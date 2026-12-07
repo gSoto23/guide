@@ -7,6 +7,7 @@ import type { PropertyDetail, PropertyList, PropertySummary } from "@guidesk/con
 import { problemNumber, problemOf } from "@/lib/properties-api";
 import { useOnline } from "@/lib/use-online";
 import { useWorkspace } from "@/lib/use-workspace";
+import { LoadingSkeleton } from "../loading-skeleton";
 
 const DAY_MS = 86_400_000;
 
@@ -45,7 +46,7 @@ export function RemovedProperties({ locale }: { locale: string }) {
     return () => controller.abort();
   }, [workspace, version]);
 
-  if (!workspace) return <p className="muted">{t("loading")}</p>;
+  if (!workspace) return <LoadingSkeleton label={t("loading")} />;
   if (!workspace.canManage) return <p className="muted">{t("start.notAllowed")}</p>;
 
   async function restore(item: PropertySummary) {
@@ -91,7 +92,7 @@ export function RemovedProperties({ locale }: { locale: string }) {
         </p>
       ) : null}
       {failed ? <p className="alert alert-error">{t("list.loadFailed")}</p> : null}
-      {!items && !failed ? <p className="muted">{t("loading")}</p> : null}
+      {!items && !failed ? <LoadingSkeleton label={t("loading")} /> : null}
       {items && items.length === 0 ? <p className="muted">{removedText("empty")}</p> : null}
       <ul className="property-list">
         {(items ?? []).map((item) => (

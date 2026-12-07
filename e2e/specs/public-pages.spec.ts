@@ -31,25 +31,27 @@ test("the home page explains Guidesk, shows the plans, and starts free (US1)", a
   const requests = recordRequests(page);
   await page.goto("/es");
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Tu casa, siempre lista para responder.",
-  );
-  await expect(page.locator(".public-steps > li")).toHaveCount(3);
-  await expect(page.getByRole("heading", { level: 2, name: "Lo que hace Guidesk" })).toBeVisible();
-  await expect(
-    page.getByRole("heading", { level: 3, name: "Chat con IA en la guía" }),
-  ).toBeVisible();
+  // Feature 023: the apple.com-style home, with real guide screenshots and a plans grid.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tu casa responde sola.");
+  await expect(page.locator(".home-hero img")).toBeVisible();
+  await expect(page.locator(".home-steps > li")).toHaveCount(3);
+  for (const id of ["guide", "assistant", "extras", "plans"]) {
+    await expect(page.locator(`#${id} h2`)).toBeVisible();
+  }
 
   const plans = page.locator("#plans");
-  await expect(plans.getByText("Gratis durante el piloto")).toBeVisible();
-  await expect(plans.getByText("USD 0")).toBeVisible();
-  await expect(plans.getByText("2 propiedades activas")).toBeVisible();
-  await expect(plans.getByText("500 respuestas de IA al mes")).toBeVisible();
-  await expect(plans.getByText("1 puesto", { exact: true })).toBeVisible();
-  await expect(plans.getByText("Precio por anunciar")).toHaveCount(2);
-  await expect(plans.getByText(/Comisión en extras: 10\s?%/)).toBeVisible();
-  await expect(plans.getByText(/Comisión en extras: 7\s?%/)).toBeVisible();
-  await expect(plans.getByText(/Comisión en extras: 5\s?%/)).toBeVisible();
+  await expect(plans.getByText(/^Gratis durante el piloto/)).toBeVisible();
+  const grid = plans.getByRole("table", { name: "Comparación de planes" });
+  await expect(grid.getByRole("columnheader")).toHaveCount(3);
+  await expect(grid.getByText("USD 0")).toBeVisible();
+  await expect(grid.getByText("Precio por anunciar")).toHaveCount(2);
+  await expect(grid.getByRole("row").nth(1)).toContainText("propiedades activas");
+  await expect(grid.getByText("500 al mes")).toBeVisible();
+  await expect(grid.getByText("300 por propiedad")).toHaveCount(2);
+  await expect(grid.getByText("puesto del equipo", { exact: true })).toBeVisible();
+  for (const fee of [10, 7, 5]) {
+    await expect(grid.getByText(new RegExp(`^${fee}\\s?%$`))).toBeVisible();
+  }
 
   const footer = page.locator(".public-footer");
   await expect(footer.getByRole("link", { name: "Privacidad" })).toHaveAttribute(
@@ -64,9 +66,7 @@ test("the home page explains Guidesk, shows the plans, and starts free (US1)", a
 
   await page.getByRole("link", { name: "English" }).click();
   await expect(page).toHaveURL(/\/en$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Your home, always ready to answer.",
-  );
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your home answers for you.");
   await expect(page.locator("#plans").getByText("Price to be announced")).toHaveCount(2);
 
   await page.getByRole("link", { name: "Start free" }).first().click();

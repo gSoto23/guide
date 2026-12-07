@@ -35,7 +35,13 @@ test("quickstart 5: offline", async ({ page, browser }) => {
   await expect(guest.getByText("Connect to the internet to show the code.").first()).toBeVisible();
   await guest.goto(home);
   await expect(guest.getByRole("heading", { name: "Casa Colibrí", level: 1 })).toBeVisible();
-  await guest.getByRole("link", { name: "Wi-Fi" }).click();
+  // Feature 023: the Wi-Fi sheet is part of the saved home page, so it opens offline.
+  await guest.locator(".quick").getByRole("link", { name: "Wi-Fi" }).click();
+  const wifiSheet = guest.getByRole("dialog", { name: "Wi-Fi" });
+  await expect(wifiSheet).toBeVisible();
+  await wifiSheet.getByRole("button", { name: "Close" }).click();
+  await expect(wifiSheet).toBeHidden();
+  await guest.getByRole("link", { name: "Recommendations" }).click();
   await expect(guest.getByText("This page isn't saved for offline use.")).toBeVisible();
 
   const cached = await guest.evaluate(async () => {

@@ -7,6 +7,7 @@ import { loadAuthClient, usePreloadAuthClient } from "@/lib/auth-client";
 import type { StepUpMethod } from "@/lib/step-up";
 import { useMe } from "@/lib/use-me";
 import { StepUpDialog } from "./step-up-dialog";
+import { LoadingSkeleton } from "./loading-skeleton";
 
 interface PasskeyItem {
   id: string;
@@ -133,7 +134,7 @@ export function SecuritySettings({ locale }: { locale: string }) {
   }
 
   if (!me) {
-    return <p className="muted">{t("loading")}</p>;
+    return <LoadingSkeleton label={t("loading")} />;
   }
 
   return (

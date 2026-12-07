@@ -223,9 +223,7 @@
       {
         "id": "data-hosts",
         "title": "Data from hosts and their teams",
-        "paragraphs": [
-          "When you create an account or work in a workspace, we handle:"
-        ],
+        "paragraphs": ["When you create an account or work in a workspace, we handle:"],
         "items": [
           "Your account: name, email, language, and sign-in methods (Google, passkeys, or email codes). We don't store passwords.",
           "Your workspace: members, roles, and invitations.",
@@ -240,9 +238,7 @@
       {
         "id": "data-guests",
         "title": "Data from guests",
-        "paragraphs": [
-          "When a guest uses the guide their host shared, we handle:"
-        ],
+        "paragraphs": ["When a guest uses the guide their host shared, we handle:"],
         "items": [
           "Visits to the guide and the chosen language, with a session cookie.",
           "Chat messages: the questions and the answers. The host can read them.",
@@ -284,16 +280,12 @@
           "Viator and Civitatis: only when a guest opens an experience's link; from then on, their own policies apply.",
           "Sentry: error reports, only when enabled, without personal data where possible."
         ],
-        "footer": [
-          "If we change providers, we update this list."
-        ]
+        "footer": ["If we change providers, we update this list."]
       },
       {
         "id": "retention",
         "title": "How long we keep data",
-        "paragraphs": [
-          "We keep each kind of data only as long as needed:"
-        ],
+        "paragraphs": ["We keep each kind of data only as long as needed:"],
         "items": [
           "Guest messages and assistant records: deleted or anonymized 12 months after the stay's checkout.",
           "Account, workspace, and property data: while the account is active. When it is closed, we delete it within 30 days, except what the law requires us to keep.",
@@ -305,9 +297,7 @@
       {
         "id": "cookies",
         "title": "Cookies",
-        "paragraphs": [
-          "We use only cookies the service needs to work:"
-        ],
+        "paragraphs": ["We use only cookies the service needs to work:"],
         "items": [
           "In the portal: the session cookie that keeps you signed in, and the language cookie.",
           "In the guide: the stay cookie, created when a stay link is opened, and the language cookie."
@@ -392,9 +382,7 @@
       {
         "id": "acceptable-use",
         "title": "Acceptable use",
-        "paragraphs": [
-          "When you use Guidesk, you agree not to:"
-        ],
+        "paragraphs": ["When you use Guidesk, you agree not to:"],
         "items": [
           "Publish content that is unlawful, misleading, or infringes others' rights.",
           "Use Guidesk to break the rules of Airbnb, Booking.com, Vrbo, or other platforms, for example to collect deposits or move a booking or its payment off the platform.",
@@ -470,9 +458,7 @@
       {
         "id": "contact",
         "title": "Contact",
-        "paragraphs": [
-          "Write to {email} with any question about these terms."
-        ]
+        "paragraphs": ["Write to {email} with any question about these terms."]
       }
     ]
   }

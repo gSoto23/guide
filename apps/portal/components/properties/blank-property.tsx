@@ -9,6 +9,7 @@ import { useStepUp } from "@/lib/use-step-up";
 import { useWorkspace } from "@/lib/use-workspace";
 import { PlanLink } from "../plan/plan-link";
 import { CoreFactsForm, type CoreFactsBody } from "./core-facts-form";
+import { LoadingSkeleton } from "../loading-skeleton";
 
 const KNOWN_ERRORS = new Set([
   "plan_limit_reached",
@@ -34,7 +35,7 @@ export function BlankProperty({ locale }: { locale: string }) {
   // The message is the plan's property limit: owners and admins get a link to the plan (feature 011).
   const [atLimit, setAtLimit] = useState(false);
 
-  if (!workspace) return <p className="muted">{t("loading")}</p>;
+  if (!workspace) return <LoadingSkeleton label={t("loading")} />;
   if (!workspace.canManage) return <p className="muted">{t("start.notAllowed")}</p>;
 
   async function create(body: CoreFactsBody): Promise<boolean> {

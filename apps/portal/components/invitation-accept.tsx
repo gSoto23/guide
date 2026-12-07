@@ -7,6 +7,7 @@ import type { AcceptInvitationResponse, InvitationPreview, MeResponse } from "@g
 import { ApiError, apiFetch } from "@/lib/api";
 import { loadAuthClient } from "@/lib/auth-client";
 import { rememberReturnTo } from "@/lib/sign-in-email";
+import { LoadingSkeleton } from "./loading-skeleton";
 
 type View =
   | { kind: "loading" }
@@ -86,7 +87,7 @@ export function InvitationAccept({ locale, token }: { locale: string; token: str
     setView({ kind: "signed-out", preview });
   }
 
-  if (view.kind === "loading") return <p className="muted">{t("loading")}</p>;
+  if (view.kind === "loading") return <LoadingSkeleton label={t("loading")} />;
   if (view.kind === "gone") {
     return (
       <p className="alert alert-error" role="alert">

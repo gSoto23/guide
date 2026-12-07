@@ -51,7 +51,7 @@ test("quickstart 2: guests request extras", async ({ page, browser }) => {
   await expect(guest.getByText("Listo. Tu solicitud está esperando a tu anfitrión.")).toBeVisible();
   await expect(guest.getByText("Esperando a tu anfitrión").first()).toBeVisible();
 
-  await guest.getByRole("link", { name: "Volver a Servicios extra" }).click();
+  await guest.getByRole("link", { name: "Extras", exact: true }).first().click();
   await guest.getByRole("link", { name: "Alquiler de bicicleta" }).click();
   await guest.getByLabel("Fecha").fill(costaRicaDay(1));
   await guest.getByRole("button", { name: "Pedir", exact: true }).click();

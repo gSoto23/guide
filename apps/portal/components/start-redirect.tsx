@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import type { OnboardingResponse } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
 import { useMe } from "@/lib/use-me";
+import { LoadingSkeleton } from "./loading-skeleton";
 
 /**
  * After sign-in: first-time users answer onboarding; returning users go straight to work in the
@@ -35,5 +36,5 @@ export function StartRedirect({ locale }: { locale: string }) {
     };
   }, [locale, me, router]);
 
-  return <p className="muted">{t("loading")}</p>;
+  return <LoadingSkeleton label={t("loading")} />;
 }

@@ -6,6 +6,7 @@ import type { PayoutOnboarding, Payouts } from "@guidesk/contracts";
 import { formatMoney } from "@/lib/payments";
 import { problemOf } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
+import { LoadingSkeleton } from "../loading-skeleton";
 
 /**
  * Payouts (feature 013 US2 and US3; screen H-33): whether guests can pay online, the payout account
@@ -58,7 +59,7 @@ export function PayoutsView({ locale }: { locale: string }) {
             {error}
           </p>
         ) : (
-          <p className="muted">{t("loading")}</p>
+          <LoadingSkeleton label={t("loading")} />
         )}
       </>
     );

@@ -38,13 +38,16 @@ test("quickstart 1: property link and QR", async ({ page, browser }) => {
   ).toBeVisible();
   expect(await guest.content()).not.toContain(LOCKBOX);
   await guest.goto(link);
-  await guest.getByRole("link", { name: "Wi-Fi" }).click();
-  await expect(guest.getByText(WIFI_PASSWORD)).toBeVisible();
-  await expect(guest.getByText("Not translated yet.")).toBeVisible();
+  // Feature 023: the Wi-Fi shortcut opens a sheet over the home page.
+  await guest.locator(".quick").getByRole("link", { name: "Wi-Fi" }).click();
+  const wifiSheet = guest.getByRole("dialog", { name: "Wi-Fi" });
+  await expect(wifiSheet.getByText(WIFI_PASSWORD)).toBeVisible();
+  await expect(wifiSheet.getByText("Not translated yet.")).toBeVisible();
   await guest.goto(link);
   await guest.getByRole("link", { name: "Recommendations" }).click();
   await expect(guest.getByText("Your host may receive a commission or other benefit from this business.")).toBeVisible();
 
+  await guest.getByRole("button", { name: /^Language: English/ }).click();
   await guest.getByRole("link", { name: "Español" }).click();
   await expect(guest).toHaveURL(/\/es\/[0-9a-f-]{36}$/);
   await guest.goto(link);

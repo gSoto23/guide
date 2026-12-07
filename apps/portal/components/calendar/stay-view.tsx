@@ -7,6 +7,7 @@ import type { StayOverview } from "@guidesk/contracts";
 import { problemOf } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
 import { GuestForm } from "./guest-form";
+import { LoadingSkeleton } from "../loading-skeleton";
 
 function money(locale: string, amount: number, currency: string): string {
   try {
@@ -97,7 +98,7 @@ export function StayView({ locale, stayId }: { locale: string; stayId: string })
       </>
     );
   }
-  if (!view) return <p className="muted">{t("loading")}</p>;
+  if (!view) return <LoadingSkeleton label={t("loading")} />;
   const { stay, property } = view;
   const guestLabel = stay.guestName ?? t("noGuest");
 

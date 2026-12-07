@@ -223,9 +223,7 @@
       {
         "id": "data-hosts",
         "title": "Datos de anfitriones y de sus equipos",
-        "paragraphs": [
-          "Cuando creas una cuenta o trabajas en un espacio de trabajo, tratamos:"
-        ],
+        "paragraphs": ["Cuando creas una cuenta o trabajas en un espacio de trabajo, tratamos:"],
         "items": [
           "Tu cuenta: nombre, correo, idioma y métodos para entrar (Google, passkeys o códigos por correo). No guardamos contraseñas.",
           "Tu espacio de trabajo: miembros, roles e invitaciones.",
@@ -240,9 +238,7 @@
       {
         "id": "data-guests",
         "title": "Datos de huéspedes",
-        "paragraphs": [
-          "Cuando un huésped usa la guía que le compartió su anfitrión, tratamos:"
-        ],
+        "paragraphs": ["Cuando un huésped usa la guía que le compartió su anfitrión, tratamos:"],
         "items": [
           "Las visitas a la guía y el idioma elegido, con una cookie de sesión.",
           "Los mensajes del chat: las preguntas y las respuestas. El anfitrión puede leerlos.",
@@ -284,16 +280,12 @@
           "Viator y Civitatis: solo cuando un huésped abre el enlace de una experiencia; desde ese momento aplican sus propias políticas.",
           "Sentry: los reportes de errores, solo si están activados, sin datos personales cuando es posible."
         ],
-        "footer": [
-          "Si cambiamos de proveedor, actualizamos esta lista."
-        ]
+        "footer": ["Si cambiamos de proveedor, actualizamos esta lista."]
       },
       {
         "id": "retention",
         "title": "Cuánto tiempo guardamos los datos",
-        "paragraphs": [
-          "Guardamos cada tipo de dato solo el tiempo necesario:"
-        ],
+        "paragraphs": ["Guardamos cada tipo de dato solo el tiempo necesario:"],
         "items": [
           "Mensajes de huéspedes y registros del asistente: se borran o anonimizan 12 meses después de la salida de la estadía.",
           "Datos de la cuenta, del espacio de trabajo y de las propiedades: mientras la cuenta esté activa. Al cerrarla, los borramos en un plazo de 30 días, salvo lo que la ley nos obligue a conservar.",
@@ -305,9 +297,7 @@
       {
         "id": "cookies",
         "title": "Cookies",
-        "paragraphs": [
-          "Usamos solo cookies necesarias para que el servicio funcione:"
-        ],
+        "paragraphs": ["Usamos solo cookies necesarias para que el servicio funcione:"],
         "items": [
           "En el portal: la cookie de sesión para mantenerte dentro y la del idioma.",
           "En la guía: la cookie de la estadía, que se crea al abrir un enlace de estadía, y la del idioma."
@@ -392,9 +382,7 @@
       {
         "id": "acceptable-use",
         "title": "Uso aceptable",
-        "paragraphs": [
-          "Al usar Guidesk te comprometes a no:"
-        ],
+        "paragraphs": ["Al usar Guidesk te comprometes a no:"],
         "items": [
           "Publicar contenido ilegal, engañoso o que infrinja derechos de terceros.",
           "Usar Guidesk para incumplir las reglas de Airbnb, Booking.com, Vrbo u otras plataformas, por ejemplo para cobrar depósitos o sacar una reserva o su pago de la plataforma.",
@@ -470,9 +458,7 @@
       {
         "id": "contact",
         "title": "Contacto",
-        "paragraphs": [
-          "Escríbenos a {email} para cualquier pregunta sobre estos términos."
-        ]
+        "paragraphs": ["Escríbenos a {email} para cualquier pregunta sobre estos términos."]
       }
     ]
   }

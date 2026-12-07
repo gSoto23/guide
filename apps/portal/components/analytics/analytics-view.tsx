@@ -12,6 +12,7 @@ import { BarList } from "./bar-list";
 import { Change } from "./change";
 import { PropertyTable } from "./property-table";
 import { UnansweredList } from "./unanswered-list";
+import { LoadingSkeleton } from "../loading-skeleton";
 
 /**
  * Analytics for a property or the whole workspace (feature 010, screen H-34): a period control, number
@@ -71,7 +72,7 @@ export function AnalyticsView({ locale, propertyId }: { locale: string; property
 
   let body: ReactNode;
   if (failed) body = <p className="alert alert-error">{errors("internal_error")}</p>;
-  else if (!data) body = <p className="muted">{t("loading")}</p>;
+  else if (!data) body = <LoadingSkeleton label={t("loading")} />;
   else {
     const q = data.questions;
     const views = sum(data.views.property, data.views.stay);

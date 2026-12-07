@@ -12,7 +12,8 @@ const EXTRA_ICONS: Record<string, IconData> = {
 
 /**
  * A real screenshot of the guest guide in a phone frame (feature 023 FR-011). The images are the
- * fixture guide, captured at 390 × 844 (2×) and stored with the portal; the size is reserved.
+ * fixture guide, captured at 390 × 844 (2×) with a 54 pt status-bar band and a 34 pt home-indicator
+ * band added (390 × 932), so the frame's round corners clip nothing; the size is reserved.
  */
 function Phone({
   src,
@@ -31,7 +32,7 @@ function Phone({
         src={src}
         alt={alt}
         width={390}
-        height={844}
+        height={932}
         decoding="async"
         loading={priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : "auto"}

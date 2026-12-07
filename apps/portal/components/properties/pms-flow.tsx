@@ -15,6 +15,7 @@ import { problemNumber, problemOf } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
 import { PmsConnect } from "./pms-connect";
 import { PmsListingSelect } from "./pms-listing-select";
+import { LoadingSkeleton } from "../loading-skeleton";
 
 type Provider = StartOptions["pmsProviders"][number];
 
@@ -76,9 +77,9 @@ export function PmsFlow({
     return () => controller.abort();
   }, [workspace, connectionId, pms, errors]);
 
-  if (!workspace) return <p className="muted">{t("loading")}</p>;
+  if (!workspace) return <LoadingSkeleton label={t("loading")} />;
   if (!workspace.canManage) return <p className="muted">{t("start.notAllowed")}</p>;
-  if (!providers || !limits) return <p className="muted">{t("loading")}</p>;
+  if (!providers || !limits) return <LoadingSkeleton label={t("loading")} />;
 
   async function start(externalIds: string[]) {
     if (!workspace || !connection) return;

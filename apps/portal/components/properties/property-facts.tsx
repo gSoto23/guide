@@ -11,6 +11,7 @@ import type { CoreFactsBody } from "./core-facts-form";
 import { bookmark, chat, Icon, qr } from "@guidesk/ui";
 import { PropertyCoverCard } from "./property-cover";
 import { SetupSteps } from "./setup-steps";
+import { LoadingSkeleton } from "../loading-skeleton";
 
 // Loaded after the facts, so the page stays inside its JavaScript budget (plan, Performance).
 // Shown only while editing, so it isn't part of the page's first download (Performance Budget).
@@ -80,7 +81,7 @@ export function PropertyFacts({
     return () => controller.abort();
   }, [workspace, propertyId, errors]);
 
-  if (!workspace || (!property && !message)) return <p className="muted">{t("loading")}</p>;
+  if (!workspace || (!property && !message)) return <LoadingSkeleton label={t("loading")} />;
   if (!property) return <p className="alert alert-error">{message?.text}</p>;
 
   async function save(body: CoreFactsBody): Promise<boolean> {

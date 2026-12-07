@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import type { PlanSummary } from "@guidesk/contracts";
 import { askMoreHref, formatDay, formatMoment, share } from "@/lib/plan";
 import { useWorkspace } from "@/lib/use-workspace";
+import { LoadingSkeleton } from "../loading-skeleton";
 
 interface Row {
   key: "properties" | "aiReplies" | "seats";
@@ -39,7 +40,7 @@ export function PlanView({ locale }: { locale: string }) {
     return () => controller.abort();
   }, [api]);
 
-  if (!workspace) return <p className="muted">{t("loading")}</p>;
+  if (!workspace) return <LoadingSkeleton label={t("loading")} />;
   if (!workspace.canManage) {
     return (
       <>
@@ -60,7 +61,7 @@ export function PlanView({ locale }: { locale: string }) {
       </>
     );
   }
-  if (!summary) return <p className="muted">{t("loading")}</p>;
+  if (!summary) return <LoadingSkeleton label={t("loading")} />;
 
   const { limits, topUps } = summary;
   // Replies above the month's allowance came from top-ups (or were already in flight).

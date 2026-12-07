@@ -33,7 +33,9 @@ describe("public settings (feature 014 research R4)", () => {
   });
 
   it("only links an HTTPS demo guide, or plain HTTP on this machine (feature 023)", () => {
-    expect(publicSettings({ DEMO_GUIDE_URL: "http://g.example.com/g/demo" }).demoGuideUrl).toBeNull();
+    expect(
+      publicSettings({ DEMO_GUIDE_URL: "http://g.example.com/g/demo" }).demoGuideUrl,
+    ).toBeNull();
     expect(publicSettings({ DEMO_GUIDE_URL: "javascript:alert(1)" }).demoGuideUrl).toBeNull();
     expect(publicSettings({ DEMO_GUIDE_URL: "http://localhost:3001/g/demo/es" }).demoGuideUrl).toBe(
       "http://localhost:3001/g/demo/es",
@@ -121,7 +123,6 @@ describe("plans on the home page (feature 014 FR-002, feature 023 compare grid)"
     expect(grid.columns[1]?.price).toBe("Price to be announced");
   });
 });
-
 
 describe("public routes (feature 014 contracts/public-pages.md)", () => {
   it("list the six public URLs", () => {

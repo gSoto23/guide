@@ -7,6 +7,7 @@ import type { PmsConnection, PmsConnectionList, PmsDisconnectResult } from "@gui
 import { problemNumber, problemOf } from "@/lib/properties-api";
 import { useOnline } from "@/lib/use-online";
 import { useWorkspace } from "@/lib/use-workspace";
+import { LoadingSkeleton } from "./loading-skeleton";
 
 /**
  * PMS connections (FR-035, FR-036, T101): status and last refresh, "Refresh now", importing more,
@@ -49,9 +50,9 @@ export function IntegrationsSettings({ locale }: { locale: string }) {
     return () => controller.abort();
   }, [load]);
 
-  if (!workspace) return <p className="muted">{t("loading")}</p>;
+  if (!workspace) return <LoadingSkeleton label={t("loading")} />;
   if (!workspace.canManage) return <p className="muted">{t("notAllowed")}</p>;
-  if (!connections) return <p className="muted">{t("loading")}</p>;
+  if (!connections) return <LoadingSkeleton label={t("loading")} />;
 
   const dateTime = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" });
 

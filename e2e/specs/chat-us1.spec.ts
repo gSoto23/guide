@@ -27,7 +27,10 @@ test("quickstart 1: ask the guide", async ({ page, browser }) => {
   await guest.goto(link);
   await openChat(guest);
   const dialog = guest.getByRole("dialog");
-  await expect(dialog.getByRole("heading", { name: "Pregunta sobre Casa Colibrí" })).toBeVisible();
+  // Feature 023: an iMessage-style header; the emergency, platform, and privacy texts sit behind ⓘ.
+  await expect(dialog.getByRole("heading", { name: "Asistente" })).toBeVisible();
+  await expect(dialog.getByText("Casa Colibrí", { exact: true })).toBeVisible();
+  await dialog.getByRole("button", { name: "Emergencias y privacidad" }).click();
   await expect(dialog.getByText("En una emergencia, llama al 911.")).toBeVisible();
   await expect(dialog.getByText(/plataforma de tu reserva/)).toBeVisible();
   await expect(dialog.getByRole("button", { name: "¿Cómo entro?" })).toBeVisible();

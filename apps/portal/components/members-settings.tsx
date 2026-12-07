@@ -11,6 +11,7 @@ import { useStepUp } from "@/lib/use-step-up";
 import { StepUpDialog } from "./step-up-dialog";
 import { Avatar } from "@/components/avatar";
 import { EmailText } from "@/components/email-text";
+import { LoadingSkeleton } from "./loading-skeleton";
 
 const KNOWN_ERRORS = new Set([
   "forbidden",
@@ -155,7 +156,7 @@ export function MembersSettings({ locale }: { locale: string }) {
     }
   }
 
-  if (!me) return <p className="muted">{t("loading")}</p>;
+  if (!me) return <LoadingSkeleton label={t("loading")} />;
 
   return (
     <>

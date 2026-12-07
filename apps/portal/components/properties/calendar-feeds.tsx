@@ -11,6 +11,7 @@ import type {
 import { problemNumber, problemOf, problemString } from "@/lib/properties-api";
 import { useOnline } from "@/lib/use-online";
 import { useWorkspace } from "@/lib/use-workspace";
+import { LoadingSkeleton } from "../loading-skeleton";
 
 const CHANNELS: FeedChannel[] = ["airbnb", "booking", "vrbo", "other"];
 const MAX_FEEDS = 5;
@@ -145,7 +146,7 @@ export function CalendarFeeds({ propertyId, onStaysChanged }: CalendarFeedsProps
           {message.text}
         </p>
       ) : null}
-      {feeds === null ? <p className="muted">{t("loading")}</p> : null}
+      {feeds === null ? <LoadingSkeleton label={t("loading")} /> : null}
       {feeds && feeds.length === 0 && !adding ? <p className="muted">{t("empty")}</p> : null}
       {feeds?.map((feed) => (
         <article key={feed.id} className="content-item">
