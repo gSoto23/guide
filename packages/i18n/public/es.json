@@ -33,94 +33,158 @@
     "toc": "En esta página"
   },
   "home": {
-    "hero": {
-      "eyebrow": "Para anfitriones de alquiler vacacional",
-      "title": "Tu casa, siempre lista para responder.",
-      "lead": "Guidesk crea la guía digital de tu propiedad y suma un asistente de IA que responde a tus huéspedes a cualquier hora, en su idioma, con tu información. Lo delicado te lo pasa a ti.",
-      "cta": "Empieza gratis",
-      "secondary": "Ya tengo cuenta"
+    "sections": {
+      "label": "Secciones",
+      "guide": "La guía",
+      "assistant": "Asistente",
+      "extras": "Extras",
+      "plans": "Planes"
     },
-    "audience": {
-      "title": "Para quién es",
-      "items": [
+    "hero": {
+      "eyebrow": "Guía digital y asistente con IA",
+      "title": "Tu casa responde sola.",
+      "lead": "La guía de tu propiedad y un asistente que contesta a tus huéspedes a cualquier hora, en su idioma. Lo delicado te lo pasa a ti.",
+      "cta": "Empieza gratis",
+      "demo": "Ver una guía de ejemplo",
+      "shotAlt": "La guía de una casa de ejemplo en un teléfono: horarios de llegada y salida, accesos rápidos y las secciones de la estadía."
+    },
+    "guide": {
+      "title": "La guía.",
+      "titleMore": "En cualquier teléfono.",
+      "text": "Wi-Fi, llegada, normas y salida en una página que abre al instante, incluso con poca señal. Sin app.",
+      "wifiAlt": "La hoja de Wi-Fi abierta sobre la guía, con el nombre de la red.",
+      "sectionAlt": "La sección de llegada y acceso, con el código de la caja de llaves protegido."
+    },
+    "assistant": {
+      "title": "Pregunta lo que sea.",
+      "titleMore": "A las 3 a. m. también.",
+      "text": "Responde con la información de tu guía, en el idioma del huésped. Emergencias, quejas, dinero y cambios de reserva te llegan a ti.",
+      "chatTitle": "Conversación de ejemplo",
+      "chatHeader": "Casa de ejemplo · Asistente",
+      "guestLabel": "Huésped",
+      "assistantLabel": "Asistente",
+      "messages": [
         {
-          "title": "Anfitriones",
-          "text": "Si tienes de una a cinco propiedades y contestas las mismas preguntas una y otra vez, Guidesk te devuelve tiempo sin perder el trato personal."
+          "from": "guest",
+          "text": "Hola, ¿puedo llegar en un carro normal?"
         },
         {
-          "title": "Administradores de propiedades",
-          "text": "Si llevas muchas propiedades con un equipo, Guidesk ordena la información de cada casa, reparte el trabajo por roles y te muestra qué necesita atención."
+          "from": "assistant",
+          "text": "Te recomiendo un 4x4. Los últimos 9 km son de piedra y cruzan un riachuelo. Si puedes, llega de día."
+        },
+        {
+          "from": "guest",
+          "text": "¿Y hay parqueo?"
+        },
+        {
+          "from": "assistant",
+          "text": "Sí, para 4 carros. Dos espacios son techados."
+        }
+      ]
+    },
+    "copilot": {
+      "title": "Tu respuesta,",
+      "titleMore": "lista para pegar.",
+      "text": "Pega el mensaje de un huésped de Airbnb, Booking.com o Vrbo y copia una respuesta con tu información.",
+      "guestLabel": "Mensaje del huésped",
+      "guestMessage": "Hi! Is the road OK for a regular car? We land in San José at 2 pm.",
+      "replyLabel": "Respuesta sugerida",
+      "reply": "Hi Sarah! I recommend a 4x4: the last 9 km are a stone road with a small river crossing. Please plan to arrive before dark."
+    },
+    "extras": {
+      "title": "Extras que",
+      "titleMore": "se ofrecen solos.",
+      "text": "Traslados, limpiezas y tours que tú defines. Comprar siempre es opcional, y cada oferta lo dice claro.",
+      "items": [
+        {
+          "id": "transfer",
+          "title": "Traslado desde el aeropuerto",
+          "text": "Ida o vuelta. Tú pones el precio."
+        },
+        {
+          "id": "cleaning",
+          "title": "Limpieza a mitad de estadía",
+          "text": "El huésped elige el día. Tú confirmas."
+        },
+        {
+          "id": "tour",
+          "title": "Tour a las cascadas",
+          "text": "De un socio local, marcado como tal."
+        }
+      ]
+    },
+    "analytics": {
+      "title": "Sabes qué preguntan.",
+      "titleMore": "Y qué ya se resolvió.",
+      "text": "Cuántos huéspedes abren la guía, qué preguntan y cuántas respuestas da el asistente sin ti.",
+      "chartTitle": "Lo más preguntado · ejemplo",
+      "items": [
+        {
+          "label": "Clave del Wi-Fi",
+          "share": 92
+        },
+        {
+          "label": "Cómo llegar en carro",
+          "share": 70
+        },
+        {
+          "label": "Hora de entrada",
+          "share": 52
+        },
+        {
+          "label": "Restaurantes cerca",
+          "share": 34
         }
       ]
     },
     "steps": {
-      "title": "Cómo funciona",
+      "title": "Tres pasos.",
       "items": [
         {
           "title": "Crea la guía con lo que ya tienes",
-          "text": "Pega el texto de tu anuncio o importa tus datos. Guidesk arma un borrador en español e inglés que tú revisas y publicas."
+          "text": "Pega el texto de tu anuncio. Guidesk arma un borrador en español e inglés que tú revisas."
         },
         {
-          "title": "Comparte el enlace con tus huéspedes",
-          "text": "Envía el enlace o el código QR en tus mensajes programados. Los códigos de acceso solo los ve quien tiene una estadía activa."
+          "title": "Comparte el enlace",
+          "text": "En tus mensajes programados o con un código QR. Los códigos de acceso solo los ve quien tiene una estadía."
         },
         {
-          "title": "El asistente responde y te avisa",
-          "text": "Responde con la información de tu guía. Emergencias, quejas, dinero y cambios de reserva te llegan a ti con una alerta."
-        }
-      ]
-    },
-    "features": {
-      "title": "Lo que hace Guidesk",
-      "items": [
-        {
-          "id": "guide",
-          "title": "Guía de la propiedad",
-          "text": "Llegada, Wi-Fi, normas, amenidades, salida y recomendaciones locales, en una página rápida que funciona en cualquier teléfono, incluso con poca señal."
-        },
-        {
-          "id": "chat",
-          "title": "Chat con IA en la guía",
-          "text": "Tus huéspedes preguntan y reciben respuestas al instante. Tú decides en qué temas responde solo y en cuáles te pide aprobación."
-        },
-        {
-          "id": "copilot",
-          "title": "Copiloto para Airbnb, Booking.com y Vrbo",
-          "text": "Pega el mensaje de un huésped y recibe una respuesta sugerida con tu información, lista para copiar en el chat de la plataforma."
-        },
-        {
-          "id": "extras",
-          "title": "Extras y experiencias",
-          "text": "Ofrece traslados, limpiezas o alquileres que tú defines, y muestra tours de socios. Comprar siempre es opcional y cada oferta lo dice claro."
-        },
-        {
-          "id": "analytics",
-          "title": "Estadísticas",
-          "text": "Mira cuántos huéspedes abren la guía, qué preguntan, cuántas respuestas resuelve el asistente y qué extras piden."
+          "title": "El asistente responde",
+          "text": "Con tu información. Si algo es delicado, te avisa a ti."
         }
       ]
     },
     "plans": {
-      "title": "Planes",
-      "lead": "Empieza gratis. Los precios de los planes de pago se anunciarán después del piloto.",
-      "pilot": "Gratis durante el piloto",
+      "title": "Elige tu plan.",
+      "lead": "Gratis durante el piloto. Los precios de Pro y Business se anuncian después.",
+      "tableLabel": "Comparación de planes",
       "tba": "Precio por anunciar",
       "free": "USD 0",
-      "propertiesOne": "{count} propiedad activa",
-      "propertiesOther": "{count} propiedades activas",
-      "propertiesUnlimited": "Propiedades sin límite",
-      "repliesFixed": "{count} respuestas de IA al mes",
-      "repliesPooled": "{count} respuestas de IA al mes por propiedad activa, compartidas, mínimo {minimum}",
-      "seatsOne": "{count} puesto",
-      "seatsOther": "{count} puestos",
-      "seatsUnlimited": "Puestos sin límite",
-      "fee": "Comisión en extras: {percent}",
+      "cta": "Empieza gratis",
+      "unlimited": "Sin límite",
+      "properties": {
+        "one": "propiedad activa",
+        "other": "propiedades activas"
+      },
+      "replies": {
+        "fixed": "{count} al mes",
+        "fixedNote": "respuestas de IA",
+        "pooled": "{count} por propiedad",
+        "pooledNote": "respuestas de IA al mes, mínimo {minimum}"
+      },
+      "seats": {
+        "one": "puesto del equipo",
+        "other": "puestos del equipo"
+      },
+      "fee": {
+        "note": "comisión en extras"
+      },
       "feesNote": "La comisión aplica solo a los extras que el huésped paga en línea con Guidesk. El huésped paga el precio publicado, sin cargos adicionales; la comisión de la tarjeta la cubre el anfitrión.",
       "items": [
         {
           "id": "free",
           "name": "Free",
-          "audience": "Para probar Guidesk con tus primeras propiedades."
+          "audience": "Para probar con tus primeras propiedades."
         },
         {
           "id": "pro",
@@ -130,13 +194,13 @@
         {
           "id": "business",
           "name": "Business",
-          "audience": "Para administradores con equipos y muchas propiedades."
+          "audience": "Para equipos con muchas propiedades."
         }
       ]
     },
     "cta": {
-      "title": "Prepara tu primera guía hoy",
-      "text": "Crea tu cuenta con Google, una passkey o un código por correo. No necesitas tarjeta.",
+      "title": "Prepara tu primera guía hoy.",
+      "text": "Sin tarjeta. Entra con Google, una passkey o un código por correo.",
       "button": "Empieza gratis"
     }
   },
@@ -159,7 +223,9 @@
       {
         "id": "data-hosts",
         "title": "Datos de anfitriones y de sus equipos",
-        "paragraphs": ["Cuando creas una cuenta o trabajas en un espacio de trabajo, tratamos:"],
+        "paragraphs": [
+          "Cuando creas una cuenta o trabajas en un espacio de trabajo, tratamos:"
+        ],
         "items": [
           "Tu cuenta: nombre, correo, idioma y métodos para entrar (Google, passkeys o códigos por correo). No guardamos contraseñas.",
           "Tu espacio de trabajo: miembros, roles e invitaciones.",
@@ -174,7 +240,9 @@
       {
         "id": "data-guests",
         "title": "Datos de huéspedes",
-        "paragraphs": ["Cuando un huésped usa la guía que le compartió su anfitrión, tratamos:"],
+        "paragraphs": [
+          "Cuando un huésped usa la guía que le compartió su anfitrión, tratamos:"
+        ],
         "items": [
           "Las visitas a la guía y el idioma elegido, con una cookie de sesión.",
           "Los mensajes del chat: las preguntas y las respuestas. El anfitrión puede leerlos.",
@@ -216,12 +284,16 @@
           "Viator y Civitatis: solo cuando un huésped abre el enlace de una experiencia; desde ese momento aplican sus propias políticas.",
           "Sentry: los reportes de errores, solo si están activados, sin datos personales cuando es posible."
         ],
-        "footer": ["Si cambiamos de proveedor, actualizamos esta lista."]
+        "footer": [
+          "Si cambiamos de proveedor, actualizamos esta lista."
+        ]
       },
       {
         "id": "retention",
         "title": "Cuánto tiempo guardamos los datos",
-        "paragraphs": ["Guardamos cada tipo de dato solo el tiempo necesario:"],
+        "paragraphs": [
+          "Guardamos cada tipo de dato solo el tiempo necesario:"
+        ],
         "items": [
           "Mensajes de huéspedes y registros del asistente: se borran o anonimizan 12 meses después de la salida de la estadía.",
           "Datos de la cuenta, del espacio de trabajo y de las propiedades: mientras la cuenta esté activa. Al cerrarla, los borramos en un plazo de 30 días, salvo lo que la ley nos obligue a conservar.",
@@ -233,7 +305,9 @@
       {
         "id": "cookies",
         "title": "Cookies",
-        "paragraphs": ["Usamos solo cookies necesarias para que el servicio funcione:"],
+        "paragraphs": [
+          "Usamos solo cookies necesarias para que el servicio funcione:"
+        ],
         "items": [
           "En el portal: la cookie de sesión para mantenerte dentro y la del idioma.",
           "En la guía: la cookie de la estadía, que se crea al abrir un enlace de estadía, y la del idioma."
@@ -318,7 +392,9 @@
       {
         "id": "acceptable-use",
         "title": "Uso aceptable",
-        "paragraphs": ["Al usar Guidesk te comprometes a no:"],
+        "paragraphs": [
+          "Al usar Guidesk te comprometes a no:"
+        ],
         "items": [
           "Publicar contenido ilegal, engañoso o que infrinja derechos de terceros.",
           "Usar Guidesk para incumplir las reglas de Airbnb, Booking.com, Vrbo u otras plataformas, por ejemplo para cobrar depósitos o sacar una reserva o su pago de la plataforma.",
@@ -394,7 +470,9 @@
       {
         "id": "contact",
         "title": "Contacto",
-        "paragraphs": ["Escríbenos a {email} para cualquier pregunta sobre estos términos."]
+        "paragraphs": [
+          "Escríbenos a {email} para cualquier pregunta sobre estos términos."
+        ]
       }
     ]
   }

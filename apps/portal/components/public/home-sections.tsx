@@ -1,143 +1,280 @@
 import Link from "next/link";
-import {
-  bookmark,
-  chart,
-  chat,
-  doorScene,
-  gift,
-  Icon,
-  type IconData,
-  Illustration,
-  message,
-} from "@guidesk/ui";
+import { amenity, car, compass, Icon, type IconData } from "@guidesk/ui";
 import type { PublicCatalog } from "@/lib/public/catalog";
-import { planCards } from "@/lib/public/plans";
+import { planGrid } from "@/lib/public/plans";
 
-/** One icon per feature (feature 017 FR-022); unknown ids show no icon. */
-const FEATURE_ICONS: Record<string, IconData> = {
-  guide: bookmark,
-  chat,
-  copilot: message,
-  extras: gift,
-  analytics: chart,
+/** One icon per sample extra; unknown ids show no icon. */
+const EXTRA_ICONS: Record<string, IconData> = {
+  transfer: car,
+  cleaning: amenity,
+  tour: compass,
 };
 
-/** The home page's sections (feature 014 FR-001 to FR-003). Server components only. */
-export function HomeSections({ locale, catalog }: { locale: string; catalog: PublicCatalog }) {
+/**
+ * A real screenshot of the guest guide in a phone frame (feature 023 FR-011). The images are the
+ * fixture guide, captured at 390 × 844 (2×) and stored with the portal; the size is reserved.
+ */
+function Phone({
+  src,
+  alt,
+  priority,
+  className,
+}: {
+  src: string;
+  alt: string;
+  priority?: boolean;
+  className?: string;
+}) {
+  return (
+    <div className={className ? `home-phone ${className}` : "home-phone"}>
+      <img
+        src={src}
+        alt={alt}
+        width={390}
+        height={844}
+        decoding="async"
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : "auto"}
+      />
+    </div>
+  );
+}
+
+/** A section title in two lines, like "The guide. / On any phone." */
+function Title({ id, first, more }: { id: string; first: string; more: string }) {
+  return (
+    <h2 id={id} className="home-title">
+      {first}
+      <br />
+      {more}
+    </h2>
+  );
+}
+
+/**
+ * The home page's sections (feature 014 FR-001 to FR-003, redesigned in feature 023 in the style
+ * of apple.com). Server components only; motion is CSS (scroll-driven), so the page ships no
+ * script of its own.
+ */
+export function HomeSections({
+  locale,
+  catalog,
+  demoGuideUrl,
+}: {
+  locale: string;
+  catalog: PublicCatalog;
+  demoGuideUrl: string | null;
+}) {
   const home = catalog.home;
-  const plans = planCards(locale, catalog);
+  const grid = planGrid(locale, catalog);
+  const shot = (name: string) => `/home/guide-${name}-${locale === "en" ? "en" : "es"}.webp`;
   return (
     <>
-      <section className="public-hero" aria-labelledby="hero-title">
-        <div className="public-container public-hero-layout">
-          <div>
-            <p className="public-eyebrow">{home.hero.eyebrow}</p>
-            <h1 id="hero-title">{home.hero.title}</h1>
-            <p className="public-lead">{home.hero.lead}</p>
-            <div className="public-actions">
-              <Link href={`/${locale}/sign-in`} className="button button-primary">
-                {home.hero.cta}
-              </Link>
-              <Link href={`/${locale}/sign-in`} className="public-text-link">
-                {home.hero.secondary}
-              </Link>
-            </div>
-          </div>
-          <Illustration data={doorScene} width={440} className="public-hero-art" />
+      <section className="home-hero" aria-labelledby="hero-title">
+        <p className="home-eyebrow">{home.hero.eyebrow}</p>
+        <h1 id="hero-title" className="home-hero-title">
+          {home.hero.title}
+        </h1>
+        <p className="home-lead">{home.hero.lead}</p>
+        <div className="home-actions">
+          <Link href={`/${locale}/sign-in`} className="home-pill">
+            {home.hero.cta}
+          </Link>
+          {demoGuideUrl ? (
+            <a href={demoGuideUrl} className="home-more" target="_blank" rel="noopener">
+              {home.hero.demo}
+              <span aria-hidden="true">{"\u00a0›"}</span>
+            </a>
+          ) : null}
         </div>
+        <Phone src={shot("home")} alt={home.hero.shotAlt} priority className="home-hero-phone" />
       </section>
 
-      <section className="public-section" aria-labelledby="audience-title">
-        <div className="public-container">
-          <h2 id="audience-title">{home.audience.title}</h2>
-          <div className="public-grid public-grid-2">
-            {home.audience.items.map((item) => (
-              <div key={item.title} className="public-card">
-                <h3>{item.title}</h3>
-                <p>{item.text}</p>
-              </div>
-            ))}
-          </div>
+      <section id="guide" className="home-section home-section-alt" aria-labelledby="guide-title">
+        <div className="home-reveal">
+          <Title id="guide-title" first={home.guide.title} more={home.guide.titleMore} />
+          <p className="home-text">{home.guide.text}</p>
         </div>
-      </section>
-
-      <section className="public-section public-section-alt" aria-labelledby="steps-title">
-        <div className="public-container">
-          <h2 id="steps-title">{home.steps.title}</h2>
-          <ol className="public-steps">
-            {home.steps.items.map((step) => (
-              <li key={step.title}>
-                <h3>{step.title}</h3>
-                <p>{step.text}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      <section className="public-section" aria-labelledby="features-title">
-        <div className="public-container">
-          <h2 id="features-title">{home.features.title}</h2>
-          <div className="public-grid public-feature-grid">
-            {home.features.items.map((feature) => (
-              <div key={feature.id} className="public-card">
-                {FEATURE_ICONS[feature.id] ? (
-                  <span className="feature-icon" aria-hidden="true">
-                    <Icon data={FEATURE_ICONS[feature.id]!} size={22} />
-                  </span>
-                ) : null}
-                <h3>{feature.title}</h3>
-                <p>{feature.text}</p>
-              </div>
-            ))}
-          </div>
+        <div className="home-phones home-reveal">
+          <Phone src={shot("wifi")} alt={home.guide.wifiAlt} />
+          <Phone src={shot("section")} alt={home.guide.sectionAlt} className="home-phone-wide" />
         </div>
       </section>
 
       <section
-        id="plans"
-        className="public-section public-section-alt"
-        aria-labelledby="plans-title"
+        id="assistant"
+        className="home-section home-section-dark"
+        aria-labelledby="assistant-title"
       >
-        <div className="public-container">
-          <h2 id="plans-title">{home.plans.title}</h2>
-          <p className="public-lead-small">{home.plans.lead}</p>
-          <p className="public-badge">{home.plans.pilot}</p>
-          <div className="public-grid public-grid-3">
-            {plans.map((plan) => (
-              <div
-                key={plan.id}
+        <div className="home-reveal">
+          <Title
+            id="assistant-title"
+            first={home.assistant.title}
+            more={home.assistant.titleMore}
+          />
+          <p className="home-text">{home.assistant.text}</p>
+        </div>
+        <figure className="home-chat" aria-labelledby="chat-caption">
+          <figcaption id="chat-caption" className="home-chat-header">
+            <span className="visually-hidden">{home.assistant.chatTitle}: </span>
+            {home.assistant.chatHeader}
+          </figcaption>
+          <ol className="home-chat-log">
+            {home.assistant.messages.map((message, index) => (
+              <li
+                key={index}
                 className={
-                  plan.id === "pro"
-                    ? "public-card public-plan public-plan-featured"
-                    : "public-card public-plan"
+                  message.from === "guest"
+                    ? "home-chat-msg home-chat-guest"
+                    : "home-chat-msg home-chat-assistant"
                 }
               >
-                <h3>{plan.name}</h3>
-                <p className="public-plan-audience">{plan.audience}</p>
-                <p className="public-plan-price">{plan.price}</p>
-                <ul>
-                  {plan.lines.map((line) => (
-                    <li key={line}>{line}</li>
-                  ))}
-                </ul>
-                <p className="public-plan-fee">{plan.fee}</p>
-              </div>
+                <span className="visually-hidden">
+                  {message.from === "guest"
+                    ? home.assistant.guestLabel
+                    : home.assistant.assistantLabel}
+                  :{" "}
+                </span>
+                {message.text}
+              </li>
             ))}
+          </ol>
+        </figure>
+      </section>
+
+      <section className="home-section" aria-labelledby="copilot-title">
+        <div className="home-reveal">
+          <Title id="copilot-title" first={home.copilot.title} more={home.copilot.titleMore} />
+          <p className="home-text">{home.copilot.text}</p>
+        </div>
+        <div className="home-copilot home-reveal">
+          <div>
+            <p className="home-label">{home.copilot.guestLabel}</p>
+            <p className="home-bubble" lang="en">
+              {home.copilot.guestMessage}
+            </p>
           </div>
-          <p className="public-note">{home.plans.feesNote}</p>
+          <div>
+            <p className="home-label">{home.copilot.replyLabel}</p>
+            <p className="home-bubble" lang="en">
+              {home.copilot.reply}
+            </p>
+          </div>
         </div>
       </section>
 
-      <section className="public-section public-cta" aria-labelledby="cta-title">
-        <div className="public-container">
-          <h2 id="cta-title">{home.cta.title}</h2>
-          <p>{home.cta.text}</p>
-          <div className="public-actions">
-            <Link href={`/${locale}/sign-in`} className="button button-primary">
-              {home.cta.button}
-            </Link>
-          </div>
+      <section id="extras" className="home-section home-section-alt" aria-labelledby="extras-title">
+        <div className="home-reveal">
+          <Title id="extras-title" first={home.extras.title} more={home.extras.titleMore} />
+          <p className="home-text">{home.extras.text}</p>
+        </div>
+        <ul className="home-tiles home-reveal">
+          {home.extras.items.map((item) => (
+            <li key={item.id} className="home-tile">
+              {EXTRA_ICONS[item.id] ? <Icon data={EXTRA_ICONS[item.id]!} size={32} /> : null}
+              <h3>{item.title}</h3>
+              <p>{item.text}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="home-section" aria-labelledby="analytics-title">
+        <div className="home-reveal">
+          <Title
+            id="analytics-title"
+            first={home.analytics.title}
+            more={home.analytics.titleMore}
+          />
+          <p className="home-text">{home.analytics.text}</p>
+        </div>
+        <figure className="home-bars home-reveal" aria-labelledby="bars-caption">
+          <figcaption id="bars-caption" className="home-label">
+            {home.analytics.chartTitle}
+          </figcaption>
+          <ul>
+            {home.analytics.items.map((item) => (
+              <li key={item.label}>
+                <span>{item.label}</span>
+                <meter min={0} max={100} value={item.share} aria-label={item.label} />
+              </li>
+            ))}
+          </ul>
+        </figure>
+      </section>
+
+      <section className="home-section home-section-alt" aria-labelledby="steps-title">
+        <h2 id="steps-title" className="home-title home-reveal">
+          {home.steps.title}
+        </h2>
+        <ol className="home-steps home-reveal">
+          {home.steps.items.map((step) => (
+            <li key={step.title}>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section id="plans" className="home-section" aria-labelledby="plans-title">
+        <div className="home-reveal">
+          <h2 id="plans-title" className="home-title">
+            {home.plans.title}
+          </h2>
+          <p className="home-text">{home.plans.lead}</p>
+        </div>
+        {/* Scrolls sideways on phones; focusable so keyboards can scroll it too. */}
+        <div
+          className="home-plans home-reveal"
+          role="region"
+          aria-label={home.plans.tableLabel}
+          tabIndex={0}
+        >
+          <table>
+            <caption className="visually-hidden">{home.plans.tableLabel}</caption>
+            <thead>
+              <tr>
+                {grid.columns.map((column) => (
+                  <th key={column.id} scope="col">
+                    <span className="home-plan-name">{column.name}</span>
+                    <span className="home-plan-audience">{column.audience}</span>
+                    <span className="home-plan-price">{column.price}</span>
+                    {column.id === "free" ? (
+                      <Link href={`/${locale}/sign-in`} className="home-pill home-pill-small">
+                        {home.plans.cta}
+                      </Link>
+                    ) : null}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {grid.rows.map((row) => (
+                <tr key={row.id}>
+                  {row.cells.map((cell, index) => (
+                    <td key={grid.columns[index]!.id}>
+                      <span className="home-plan-value">{cell.value}</span>
+                      <span className="home-plan-note">{cell.note}</span>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="home-note">{home.plans.feesNote}</p>
+      </section>
+
+      <section className="home-section home-section-alt home-final" aria-labelledby="cta-title">
+        <h2 id="cta-title" className="home-title home-reveal">
+          {home.cta.title}
+        </h2>
+        <p className="home-text">{home.cta.text}</p>
+        <div className="home-actions">
+          <Link href={`/${locale}/sign-in`} className="home-pill">
+            {home.cta.button}
+          </Link>
         </div>
       </section>
     </>
