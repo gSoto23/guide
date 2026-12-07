@@ -56,26 +56,30 @@ function renderField(guide: GuestGuide, t: Translate) {
   };
 }
 
-export function MapLinks({ address, t }: { address: string; t: Translate }) {
+/** Feature 023: the map apps a guest can open an address in, in the order iPhone users expect. */
+export function mapLinks(address: string): { app: "apple" | "google" | "waze"; href: string }[] {
   const query = encodeURIComponent(address);
+  return [
+    { app: "apple", href: `https://maps.apple.com/?q=${query}` },
+    { app: "google", href: `https://www.google.com/maps/search/?api=1&query=${query}` },
+    { app: "waze", href: `https://waze.com/ul?q=${query}` },
+  ];
+}
+
+export function MapLinks({ address, t }: { address: string; t: Translate }) {
   return (
     <span className="map-links">
-      <a
-        className="button-secondary"
-        href={`https://www.google.com/maps/search/?api=1&query=${query}`}
-        rel="noopener noreferrer"
-        target="_blank"
-      >
-        {t("facts.openMaps")}
-      </a>
-      <a
-        className="button-secondary"
-        href={`https://waze.com/ul?q=${query}`}
-        rel="noopener noreferrer"
-        target="_blank"
-      >
-        {t("facts.openWaze")}
-      </a>
+      {mapLinks(address).map((link) => (
+        <a
+          key={link.app}
+          className="button-secondary"
+          href={link.href}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          {t(`facts.open.${link.app}`)}
+        </a>
+      ))}
     </span>
   );
 }

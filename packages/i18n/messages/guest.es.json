@@ -9,8 +9,8 @@
     "home": "Inicio",
     "emergency": "Emergencia",
     "language": "Idioma",
-    "switchTo": "English",
-    "back": "Volver a la guía"
+    "back": "Volver a la guía",
+    "languageButton": "Idioma: {language}. Cambiar idioma"
   },
   "sections": {
     "arrival": "Llegada y acceso",
@@ -31,12 +31,17 @@
     "until": "hasta las {time}",
     "maxGuests": "Máximo {count, plural, one {# huésped} other {# huéspedes}}",
     "address": "Dirección",
-    "openMaps": "Abrir en Google Maps",
-    "openWaze": "Abrir en Waze"
+    "open": {
+      "apple": "Abrir en Apple Maps",
+      "google": "Abrir en Google Maps",
+      "waze": "Abrir en Waze"
+    }
   },
   "home": {
-    "intro": "Todo lo que necesitas para tu estadía.",
-    "sections": "Secciones"
+    "intro": "¡Bienvenidos! Que disfruten la estadía.",
+    "sections": "Tu estadía",
+    "more": "Más para tu estadía",
+    "quick": "Accesos rápidos"
   },
   "item": {
     "notTranslated": "Todavía no está traducido.",
@@ -146,7 +151,10 @@
     "error": "No se pudo enviar tu mensaje. Revisa tu conexión e intenta de nuevo.",
     "unavailable": "El chat no está disponible para esta guía en este momento.",
     "loading": "Cargando el chat…",
-    "offline": "Estás sin conexión. El chat vuelve a funcionar cuando te reconectes."
+    "offline": "Estás sin conexión. El chat vuelve a funcionar cuando te reconectes.",
+    "assistantName": "Asistente",
+    "welcome": "Respondo con la información de tu anfitrión.",
+    "info": "Emergencias y privacidad"
   },
   "explore": {
     "nav": "Explorar",
@@ -283,5 +291,34 @@
   "privacy": {
     "link": "Privacidad"
   },
-  "credit": "Hecho con Guidesk"
+  "credit": "Hecho con Guidesk",
+  "languages": {
+    "es": "Español",
+    "en": "English"
+  },
+  "tabs": {
+    "label": "Secciones de la guía",
+    "home": "Inicio",
+    "extras": "Extras",
+    "explore": "Cerca"
+  },
+  "quick": {
+    "wifi": "Wi-Fi",
+    "arrival": "Llegada",
+    "directions": "Cómo llegar",
+    "checkout": "Salida",
+    "house_rules": "Normas"
+  },
+  "maps": {
+    "apple": "Apple Maps",
+    "google": "Google Maps",
+    "waze": "Waze"
+  },
+  "sheet": {
+    "close": "Cerrar"
+  },
+  "wifi": {
+    "copyPassword": "Copiar contraseña",
+    "copied": "Contraseña copiada"
+  }
 }

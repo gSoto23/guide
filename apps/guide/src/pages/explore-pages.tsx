@@ -1,6 +1,6 @@
 import type { ExperienceCard, GuestExplore, GuestGuide } from "@guidesk/contracts";
 import { Recommendation } from "../components/content.js";
-import { coverPreview, Layout, type PageChrome } from "../components/layout.js";
+import { guideChrome, Layout, type PageChrome } from "../components/layout.js";
 import type { GuestLocale, Translate } from "../i18n.js";
 import { clientTexts } from "./guide-pages.js";
 
@@ -14,19 +14,6 @@ export interface ExplorePageInput extends PageChrome {
   explore: GuestExplore;
 }
 
-function chrome(input: ExplorePageInput, path: string) {
-  const { guide, locale } = input;
-  const other = guide.languages.find((language) => language !== locale) ?? null;
-  return {
-    publicId: guide.publicId,
-    propertyName: guide.propertyName,
-    homeHref: `/g/${guide.publicId}/${locale}`,
-    emergencyHref: `/g/${guide.publicId}/${locale}/emergency`,
-    switchHref: other ? `/g/${guide.publicId}/${other}${path}` : null,
-    switchLocale: (other as GuestLocale | null) ?? null,
-    previewImage: coverPreview(guide.cover, input.guideUrl),
-  };
-}
 
 function exploreTexts(t: Translate): Record<string, string> {
   return { ...clientTexts(t), "explore.offline": t("explore.offline") };
@@ -117,13 +104,12 @@ export function ExplorePage(input: ExplorePageInput) {
     <Layout
       {...input}
       title={`${t("explore.title")} · ${guide.propertyName}`}
-      guide={chrome(input, "/explore")}
+      guide={guideChrome(input, "/explore")}
+      tab="explore"
+      footer
       clientTexts={exploreTexts(t)}
     >
-      <a className="back" href={`/g/${guide.publicId}/${locale}`}>
-        {t("nav.back")}
-      </a>
-      <h1 className="title" data-explore-page="list">
+      <h1 className="title" id="page-title" data-explore-page="list">
         {t("explore.title")}
       </h1>
       {explore.tips.length > 0 ? (
@@ -187,13 +173,12 @@ export function ExperiencePage(input: ExplorePageInput & { card: ExperienceCard 
     <Layout
       {...input}
       title={`${card.title} · ${guide.propertyName}`}
-      guide={chrome(input, `/explore/${card.ref}`)}
+      guide={guideChrome(input, `/explore/${card.ref}`)}
+      back={{ href: `/g/${guide.publicId}/${locale}/explore`, label: t("tabs.explore") }}
+      tab="explore"
       clientTexts={exploreTexts(t)}
     >
-      <a className="back" href={`/g/${guide.publicId}/${locale}/explore`}>
-        {t("explore.back")}
-      </a>
-      <h1 className="title" data-explore-page="detail">
+      <h1 className="title" id="page-title" data-explore-page="detail">
         {card.title}
       </h1>
       <Photo card={card} eager />
