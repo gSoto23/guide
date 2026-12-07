@@ -711,7 +711,8 @@ a.menu-item:hover {
   margin: 0 0 0.75rem;
 }
 
-.item > :last-child {
+.item > :last-child,
+.guide-document > :last-child {
   margin-bottom: 0;
 }
 
@@ -1249,8 +1250,17 @@ div.experience-photo {
   gap: 0.75rem;
 }
 
+.extras {
+  margin-top: 1rem;
+}
+
 .extras .card {
   margin: 0;
+}
+
+.extra-name a,
+.experience-title a {
+  text-decoration: none;
 }
 
 .extra-rules {
