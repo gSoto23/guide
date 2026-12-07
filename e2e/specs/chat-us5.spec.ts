@@ -11,9 +11,16 @@ import {
 } from "../helpers/guest";
 
 /**
- * Feature 005 US5 (quickstart scenario 5, T038): a device that sends more than 20 messages in 10
- * minutes is paused with a message that points to the booking platform. Daily AI budgets are set by
- * Guidesk, so they are covered by the worker tests rather than here. Fictional data.
+ * Messages one device may send per 10 minutes. Mirrors `CHAT_DEVICE_LIMIT` in
+ * apps/api/src/chat/guest-chat.service.ts (20 in feature 005, 25 since feature 019 FR-004).
+ */
+const CHAT_DEVICE_LIMIT = 25;
+
+/**
+ * Feature 005 US5 (quickstart scenario 5, T038): a device that sends more than `CHAT_DEVICE_LIMIT`
+ * messages in 10 minutes is paused with a message that points to the booking platform. Daily AI
+ * budgets are set by Guidesk, so they are covered by the worker tests rather than here. Fictional
+ * data.
  */
 test("quickstart 5: device limit", async ({ page, browser }) => {
   test.setTimeout(180_000);
@@ -30,8 +37,8 @@ test("quickstart 5: device limit", async ({ page, browser }) => {
   await guest.goto(link);
   await openChat(guest);
   await sendChatMessage(guest, "Hola");
-  // The same device (same chat cookie) sends 19 more messages.
-  for (let i = 0; i < 19; i += 1) {
+  // The same device (same chat cookie) uses up the rest of its allowance.
+  for (let i = 1; i < CHAT_DEVICE_LIMIT; i += 1) {
     const response = await guest.request.post(`${GUIDE_URL}/api/v1/guest/chat/messages`, {
       data: { publicId, text: `Pregunta ${i}`, language: "es", clientId: randomUUID() },
     });
