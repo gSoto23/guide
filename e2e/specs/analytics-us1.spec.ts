@@ -45,7 +45,10 @@ test("quickstart 1 and 2: a property's analytics", async ({ page, browser }) => 
   const stayGuest = await staying.newPage();
   await stayGuest.goto(stayLink);
   await expect(stayGuest).toHaveURL(/\/g\/[a-z2-7]{26}\/es$/);
-  await expect(stayGuest.getByRole("heading", { name: "Tu estadía" })).toBeVisible();
+  // Feature 023: the section list is also titled "Tu estadía"; the stay card has its own heading.
+  await expect(
+    stayGuest.locator("#stay-card").getByRole("heading", { name: "Tu estadía" }),
+  ).toBeVisible();
   await staying.close();
 
   await page.goto(`/es/properties/${guide.propertyId}`);
