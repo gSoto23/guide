@@ -213,6 +213,12 @@ export const globe: IconData = [
   { d: "M12 3a14 14 0 0 0 0 18" },
 ];
 export const chevron: IconData = [{ d: "M9 6l6 6-6 6" }];
+/** Feature 023: iOS-style navigation and chat controls. */
+export const chevronLeft: IconData = [{ d: "M15 6l-6 6 6 6" }];
+export const chevronDown: IconData = [{ d: "M6 9l6 6 6-6" }];
+export const arrowUp: IconData = [{ d: "M12 19V5" }, { d: "M6 11l6-6 6 6" }];
+export const info: IconData = [{ cx: 12, cy: 12, r: 9 }, { d: "M12 11v5" }, { d: "M12 8h.01" }];
+export const close: IconData = [{ d: "M6 6l12 12" }, { d: "M18 6L6 18" }];
 export const external: IconData = [
   { d: "M14 4h6v6" },
   { d: "M20 4l-9 9" },
