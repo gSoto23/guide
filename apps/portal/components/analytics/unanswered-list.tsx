@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import type { UnansweredPage, UnansweredQuestion } from "@guidesk/contracts";
 import type { Formatters, PeriodValue } from "@/lib/analytics";
 import { useWorkspace } from "@/lib/use-workspace";
+import { LoadingSkeleton } from "../loading-skeleton";
 
 /** Questions the assistant couldn't answer, newest first, as plain text (FR-009, AC-SEC-003). */
 export function UnansweredList({
@@ -44,7 +45,7 @@ export function UnansweredList({
     void load(null).catch(() => setItems([]));
   }, [load]);
 
-  if (items === null) return <p className="muted">{t("loading")}</p>;
+  if (items === null) return <LoadingSkeleton label={t("loading")} />;
   if (items.length === 0) return <p className="muted">{t("unansweredEmpty")}</p>;
   return (
     <>

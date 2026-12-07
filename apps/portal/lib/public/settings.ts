@@ -9,6 +9,8 @@ export interface PublicSettings {
   companyName: string;
   /** The portal's public origin, for canonical URLs, alternates, and the sitemap. */
   portalUrl: string;
+  /** Feature 023: the demo workspace's published guide ("See an example guide"); null hides it. */
+  demoGuideUrl: string | null;
 }
 
 const DEFAULT_COMPANY = "Guidesk";
@@ -35,6 +37,20 @@ function origin(value: string | undefined): string {
   }
 }
 
+/** A full http(s) address, or null; only HTTPS outside a local machine. */
+function guideLink(value: string | undefined): string | null {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  try {
+    const url = new URL(trimmed);
+    const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
+    if (url.protocol === "https:" || (local && url.protocol === "http:")) return url.href;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export function publicSettings(
   env: Record<string, string | undefined> = process.env,
 ): PublicSettings {
@@ -44,5 +60,6 @@ export function publicSettings(
     contactEmail: email && isEmail(email) ? email : null,
     companyName: company && company.length <= 120 ? company : DEFAULT_COMPANY,
     portalUrl: origin(env.PORTAL_URL),
+    demoGuideUrl: guideLink(env.DEMO_GUIDE_URL),
   };
 }

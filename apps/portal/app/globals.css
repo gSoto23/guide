@@ -1492,253 +1492,6 @@ main.public-main {
   top: var(--space-2);
 }
 
-.public-header {
-  border-bottom: 1px solid var(--color-border);
-}
-
-.public-header-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  min-height: 64px;
-}
-
-.public-brand {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap-min);
-}
-
-.public-nav {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.public-nav a:not(.button) {
-  min-height: var(--tap-min);
-  display: inline-flex;
-  align-items: center;
-}
-
-.public-nav .button,
-.public-actions .button {
-  width: auto;
-  margin-top: 0;
-}
-
-.public-hero {
-  padding: var(--space-7) 0;
-  background: var(--color-surface);
-}
-
-.public-hero-layout {
-  display: grid;
-  gap: var(--space-6);
-  align-items: center;
-}
-
-/* The brand scene beside the hero text; decorative, sized by its attributes (no layout shift). */
-.public-hero-art {
-  justify-self: center;
-  width: min(100%, 280px);
-  height: auto;
-}
-
-@media (min-width: 900px) {
-  .public-hero-layout {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  }
-
-  .public-hero-art {
-    justify-self: end;
-    width: min(100%, 440px);
-  }
-}
-
-.public-hero h1 {
-  font-size: clamp(2rem, 6vw, 3.25rem);
-  line-height: 1.1;
-  max-width: 16ch;
-  margin: var(--space-2) 0 var(--space-4);
-}
-
-.public-eyebrow {
-  margin: 0;
-  font-weight: 700;
-  color: var(--color-primary-strong);
-}
-
-.public-lead {
-  font-size: 1.125rem;
-  max-width: 60ch;
-  margin: 0 0 var(--space-5);
-}
-
-.public-lead-small {
-  max-width: 60ch;
-}
-
-.public-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.public-text-link {
-  min-height: var(--tap-min);
-  display: inline-flex;
-  align-items: center;
-}
-
-.public-section {
-  padding: var(--space-7) 0;
-}
-
-.public-section-alt {
-  background: var(--color-surface);
-}
-
-.public-section h2,
-.legal h2 {
-  font-size: 1.5rem;
-  line-height: 1.25;
-  margin: 0 0 var(--space-4);
-}
-
-.public-section h3 {
-  font-size: 1.125rem;
-  margin: 0 0 var(--space-2);
-}
-
-.public-grid {
-  display: grid;
-  gap: var(--space-4);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-}
-
-.public-card {
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-5);
-}
-
-.public-card p {
-  margin: 0;
-}
-
-.public-steps {
-  list-style: none;
-  counter-reset: step;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-4);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-}
-
-.public-steps li {
-  counter-increment: step;
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-5);
-}
-
-.public-steps li::before {
-  content: counter(step);
-  display: inline-grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  margin-bottom: var(--space-3);
-  border-radius: var(--radius-full);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  font-weight: 700;
-}
-
-.public-steps p {
-  margin: 0;
-}
-
-.public-badge {
-  display: inline-block;
-  margin: 0 0 var(--space-4);
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-full);
-  background: var(--color-success-bg);
-  color: var(--color-success);
-  font-weight: 700;
-}
-
-.public-plan ul {
-  margin: var(--space-3) 0;
-  padding-left: 1.25rem;
-}
-
-.public-plan-featured {
-  border: 2px solid var(--color-primary);
-}
-
-.public-plan-audience {
-  color: var(--color-text-muted);
-}
-
-.public-card .public-plan-price {
-  margin-top: var(--space-3);
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-
-.public-card .public-plan-fee {
-  font-weight: 600;
-}
-
-.public-note {
-  max-width: 70ch;
-  margin-top: var(--space-4);
-  color: var(--color-text-muted);
-}
-
-.public-cta {
-  text-align: left;
-}
-
-.public-footer {
-  border-top: 1px solid var(--color-border);
-  padding: var(--space-5) 0;
-  color: var(--color-text-muted);
-}
-
-.public-footer-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-5);
-  align-items: center;
-}
-
-.public-footer-row p {
-  margin: 0;
-}
-
-.public-footer-links {
-  list-style: none;
-  display: flex;
-  gap: var(--space-4);
-  margin: 0;
-  padding: 0;
-}
-
-.public-footer-links a {
-  min-height: var(--tap-min);
-  display: inline-flex;
-  align-items: center;
-}
-
 .legal {
   max-width: 76ch;
   padding-top: var(--space-6);
@@ -3476,35 +3229,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
   }
 }
 
-/* Public home: feature icons and a balanced grid (FR-022). ----------------------------------- */
-
-.feature-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  margin-bottom: var(--space-3);
-  border-radius: var(--radius-full);
-  background: var(--color-primary-tint);
-  color: var(--color-primary-strong);
-}
-
-@media (min-width: 1024px) {
-  /* Five features: three on the first row, two wider ones on the second; no orphan card. */
-  .public-feature-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-
-  .public-feature-grid > * {
-    grid-column: span 2;
-  }
-
-  .public-feature-grid > :nth-child(4):nth-last-child(2),
-  .public-feature-grid > :nth-child(5):last-child {
-    grid-column: span 3;
-  }
-}
-
 /* List search: a compact field on wide screens (L3). ----------------------------------------- */
 
 @media (min-width: 600px) {
@@ -3539,141 +3263,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-min);
-}
-
-/* Public header: language pill and pill buttons (feature 017, founder review 2026-11-23). --- */
-
-.public-nav {
-  gap: var(--space-2) var(--space-3);
-}
-
-.lang-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
-  background: var(--color-surface);
-}
-
-.lang-switch-icon {
-  margin: 0 4px 0 6px;
-  color: var(--color-text-muted);
-}
-
-.lang-option {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 2.75rem;
-  min-height: 2.25rem;
-  padding: 0 10px;
-  border-radius: var(--radius-full);
-  color: var(--color-text-muted);
-  font-size: 0.875rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-decoration: none;
-}
-
-a.lang-option:hover {
-  background: var(--color-bg);
-  color: var(--color-text);
-}
-
-.lang-current {
-  background: var(--color-bg);
-  color: var(--color-primary-strong);
-  box-shadow:
-    inset 0 0 0 1px var(--color-primary),
-    0 1px 2px rgb(43 33 28 / 0.12);
-}
-
-.public-nav .public-signin,
-.public-nav .public-start {
-  min-height: var(--tap-min);
-  padding: 8px 18px;
-  border-radius: var(--radius-full);
-}
-
-.public-signin {
-  gap: 6px;
-  border: 1px solid var(--color-border-strong);
-  background: var(--color-bg);
-  color: var(--color-text);
-}
-
-.public-signin .icon {
-  transition: transform 0.15s ease;
-}
-
-.public-signin:hover {
-  border-color: var(--color-text);
-}
-
-.public-signin:hover .icon {
-  transform: translateX(2px);
-}
-
-.public-start {
-  display: none;
-}
-
-.public-actions .button {
-  border-radius: var(--radius-full);
-  padding-right: 22px;
-  padding-left: 22px;
-}
-
-@media (min-width: 600px) {
-  .public-nav .public-start {
-    display: inline-flex;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .public-signin .icon {
-    transition: none;
-  }
-}
-
-/* Phones: the pill shows the globe and the other language only; the sign-in pill drops its arrow.
-   Everything fits on one row down to 320 px. */
-@media (max-width: 599px) {
-  .public-header-row,
-  .public-nav {
-    gap: var(--space-2);
-  }
-
-  .lang-current {
-    display: none;
-  }
-
-  .public-nav .public-signin {
-    padding: 8px 14px;
-  }
-
-  .public-signin .icon {
-    display: none;
-  }
-}
-
-@media (max-width: 399px) {
-  .public-brand img {
-    width: auto;
-    height: 24px;
-  }
-}
-
-/* The public header stays at hand while reading: sticky and translucent. */
-.public-header {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  background: color-mix(in srgb, var(--color-bg) 88%, transparent);
-  -webkit-backdrop-filter: saturate(160%) blur(12px);
-  backdrop-filter: saturate(160%) blur(12px);
 }
 
 /* Names in compact chrome stay on one line (founder decision 2026-11-23): the workspace switcher,
@@ -3996,4 +3585,829 @@ a.lang-option:hover {
 .code-input input {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+/* ------------------------------------------------------------------------------------------
+   Feature 023: the public pages in the style of apple.com. A 48 px glass bar, large centered
+   headlines, alternating white and piedra sections, one dark section for the assistant, real
+   guide screenshots in phone frames, and terracota only on actions. Motion is CSS only
+   (scroll-driven) and off for people who prefer reduced motion.
+   ------------------------------------------------------------------------------------------ */
+
+.public-page {
+  --home-alt: var(--color-surface);
+  --home-dark: #0f0b09;
+  background: var(--color-bg);
+  color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+.legal h2 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  margin: 0 0 var(--space-4);
+}
+
+.public-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: color-mix(in srgb, var(--color-bg) 72%, transparent);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+
+.public-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  max-width: 1024px;
+  height: 48px;
+  margin: 0 auto;
+  padding: 0 22px;
+}
+
+.public-brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+}
+
+.public-sections {
+  display: none;
+  gap: 2rem;
+  font-size: 0.8125rem;
+}
+
+.public-sections a,
+.public-signin {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.public-sections a:hover,
+.public-signin:hover {
+  color: var(--color-text);
+}
+
+.public-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 1.125rem;
+  font-size: 0.8125rem;
+}
+
+@media (min-width: 768px) {
+  .public-sections {
+    display: flex;
+  }
+}
+
+/* Pills: the only terracota on the page. */
+.home-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-min);
+  padding: 0 1.5rem;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.home-pill:hover {
+  background: var(--color-primary-strong);
+  color: var(--color-on-primary);
+}
+
+/* The bar's small pill keeps a 44 px target around its 30 px shape (FR-013). */
+.home-pill-small {
+  position: relative;
+  min-height: 1.875rem;
+  padding: 0 0.875rem;
+  font-size: 0.8125rem;
+}
+
+.home-pill-small::after {
+  content: "";
+  position: absolute;
+  inset: -7px -4px;
+}
+
+.home-hero {
+  padding: clamp(3.5rem, 9vw, 8rem) 1.5rem clamp(5rem, 9vw, 8.75rem);
+  overflow: hidden;
+  text-align: center;
+}
+
+.home-eyebrow {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: clamp(1.0625rem, 1.4vw, 1.1875rem);
+  font-weight: 600;
+}
+
+.home-hero-title {
+  max-width: 75rem;
+  margin: 0.75rem auto 0;
+  font-size: clamp(3rem, 6.4vw, 5.75rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+.home-lead {
+  max-width: 40rem;
+  margin: 1.5rem auto 0;
+  color: var(--color-text-muted);
+  font-size: clamp(1.1875rem, 1.6vw, 1.4375rem);
+  line-height: 1.4;
+}
+
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem 1.75rem;
+  margin-top: 2.25rem;
+  font-size: 1.0625rem;
+}
+
+.home-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  color: var(--color-link);
+  text-decoration: none;
+}
+
+.home-more:hover {
+  text-decoration: underline;
+}
+
+/* A phone frame around a real screenshot; the image keeps its reserved 390 × 932 shape. */
+.home-phone {
+  position: relative;
+  flex: none;
+  width: min(78vw, 25.875rem);
+  padding: 12px;
+  border-radius: clamp(44px, 16vw, 66px);
+  background: #1c1714;
+  box-shadow: 0 60px 120px -40px rgb(0 0 0 / 0.3);
+}
+
+.home-phone img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: clamp(34px, 13vw, 54px);
+  background: #f5f4f2;
+}
+
+/* The screenshots carry a status-bar band and a home-indicator band, so the corners clip nothing;
+   the island and the home indicator sit in those bands. */
+.home-phone {
+  container-type: inline-size;
+}
+
+.home-phone::before,
+.home-phone::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  border-radius: 999px;
+  background: #1c1714;
+}
+
+.home-phone::before {
+  top: calc(12px + 2.6cqi);
+  width: 30cqi;
+  height: 8.6cqi;
+}
+
+.home-phone::after {
+  bottom: calc(12px + 2cqi);
+  width: 33cqi;
+  height: max(4px, 1.25cqi);
+  opacity: 0.85;
+}
+
+.home-hero-phone {
+  margin: clamp(3.5rem, 7vw, 5rem) auto 0;
+}
+
+.home-section {
+  padding: clamp(5.5rem, 10vw, 9.5rem) 1.5rem;
+  text-align: center;
+  scroll-margin-top: 48px;
+}
+
+.home-section-alt {
+  background: var(--home-alt);
+}
+
+.home-section-dark {
+  background: var(--home-dark);
+  color: #f5f0eb;
+}
+
+.home-title {
+  max-width: 56rem;
+  margin: 0 auto;
+  font-size: clamp(2.5rem, 5vw, 4.25rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+
+.home-text {
+  max-width: 38rem;
+  margin: 1.5rem auto 0;
+  color: var(--color-text-muted);
+  font-size: clamp(1.125rem, 1.5vw, 1.3125rem);
+  line-height: 1.45;
+}
+
+.home-section-dark .home-text {
+  color: #b8aca3;
+}
+
+.home-phones {
+  display: flex;
+  justify-content: center;
+  gap: 3.5rem;
+  margin-top: 4.5rem;
+}
+
+.home-phone-wide {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .home-phone-wide {
+    display: block;
+  }
+}
+
+/* The assistant's sample conversation; its messages appear one by one as it scrolls in. */
+.home-chat {
+  max-width: 32.5rem;
+  min-height: 26rem;
+  margin: 4.5rem auto 0;
+  padding: 1.75rem 1.375rem;
+  border-radius: 2rem;
+  background: #1f1915;
+  text-align: left;
+}
+
+.home-chat-header {
+  margin: 0 0 0.875rem;
+  color: #a3968c;
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.home-chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-chat-msg {
+  max-width: 78%;
+  padding: 0.5625rem 0.875rem;
+  border-radius: 1.25rem;
+  font-size: 1.0625rem;
+  line-height: 1.35;
+}
+
+.home-chat-guest {
+  align-self: flex-end;
+  border-bottom-right-radius: 0.375rem;
+  background: #b4452a;
+  color: #ffffff;
+}
+
+.home-chat-assistant {
+  align-self: flex-start;
+  border-bottom-left-radius: 0.375rem;
+  background: #3a302a;
+  color: #ffffff;
+}
+
+.home-copilot {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1.25rem;
+  max-width: 57.5rem;
+  margin: 4.5rem auto 0;
+  padding: 2rem;
+  border-radius: 1.75rem;
+  background: var(--home-alt);
+  text-align: left;
+}
+
+.home-label {
+  margin: 0 0 0.625rem;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.home-bubble {
+  margin: 0;
+  padding: 1.25rem;
+  border-radius: 1.125rem;
+  background: var(--color-bg);
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+
+.home-tiles,
+.home-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  max-width: 62.5rem;
+  margin: 4.5rem auto 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.home-tiles {
+  gap: 1.25rem;
+}
+
+.home-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 2rem;
+  border-radius: 1.5rem;
+  background: var(--color-bg);
+}
+
+.home-tile h3,
+.home-steps h3 {
+  margin: 0.5rem 0 0;
+  font-size: 1.3125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.home-tile p,
+.home-steps p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+
+.home-bars {
+  max-width: 47.5rem;
+  margin: 4.5rem auto 0;
+  padding: 2.25rem 2.5rem;
+  border-radius: 1.75rem;
+  background: var(--home-alt);
+  text-align: left;
+}
+
+.home-bars ul {
+  display: grid;
+  gap: 1.375rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-bars li {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 1.0625rem;
+}
+
+.home-bars meter {
+  width: 100%;
+  height: 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--color-border);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.home-bars meter::-webkit-meter-bar {
+  height: 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--color-border);
+}
+
+.home-bars meter::-webkit-meter-optimum-value {
+  border-radius: 4px;
+  background: var(--color-text);
+}
+
+.home-bars meter::-moz-meter-bar {
+  border-radius: 4px;
+  background: var(--color-text);
+}
+
+.home-steps {
+  gap: 3rem;
+  counter-reset: home-step;
+}
+
+.home-steps li {
+  counter-increment: home-step;
+}
+
+.home-steps li::before {
+  content: counter(home-step);
+  display: block;
+  color: var(--color-border-strong);
+  font-size: 3.5rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.home-steps h3 {
+  margin: 0.75rem 0 0.5rem;
+}
+
+/* Plans: a compare grid with plans as columns; it scrolls sideways on phones. */
+.home-plans {
+  max-width: 62.5rem;
+  margin: 4.5rem auto 0;
+  overflow-x: auto;
+}
+
+.home-plans table {
+  width: 100%;
+  min-width: 38rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.home-plans thead th {
+  padding: 0 1.25rem 2.25rem;
+  font-weight: 400;
+  vertical-align: top;
+}
+
+.home-plans thead th > * {
+  display: block;
+}
+
+.home-plan-name {
+  font-size: 2.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.home-plan-audience {
+  min-height: 2.75rem;
+  margin-top: 0.5rem;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+}
+
+.home-plan-price {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.home-plans thead .home-pill {
+  display: inline-flex;
+}
+
+.home-plans td {
+  padding: 1.375rem 1rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.home-plans tbody tr:last-child td {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.home-plan-value {
+  display: block;
+  font-size: 1.3125rem;
+  font-weight: 600;
+}
+
+.home-plan-note {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.home-note {
+  max-width: 40rem;
+  margin: 1.75rem auto 0;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.home-final {
+  padding-bottom: clamp(4.5rem, 8vw, 7.5rem);
+}
+
+.public-footer {
+  padding: 0 1.5rem 2.5rem;
+  background: var(--home-alt);
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.public-footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  max-width: 1024px;
+  margin: 0 auto;
+  padding-top: 1.125rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.public-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.public-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  color: var(--color-text-muted);
+}
+
+.public-footer a:hover {
+  color: var(--color-text);
+}
+
+.public-lang {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.public-lang-current {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .home-reveal {
+      animation: home-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+
+    .home-chat {
+      view-timeline: --home-chat block;
+    }
+
+    .home-chat-msg {
+      animation: home-message linear both;
+      animation-timeline: --home-chat;
+    }
+
+    .home-chat-msg:nth-child(1) {
+      animation-range: cover 12% cover 18%;
+    }
+
+    .home-chat-msg:nth-child(2) {
+      animation-range: cover 20% cover 26%;
+    }
+
+    .home-chat-msg:nth-child(3) {
+      animation-range: cover 28% cover 34%;
+    }
+
+    .home-chat-msg:nth-child(4) {
+      animation-range: cover 36% cover 42%;
+    }
+  }
+}
+
+@keyframes home-rise {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+
+@keyframes home-message {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+
+/* ------------------------------------------------------------------------------------------
+   Feature 023: the host panel in the Apple style (User Story 4). A white sidebar whose current
+   entry is a gray pill, pill buttons, larger page titles, cards without an edge, glass bars on
+   phones, and skeletons while a page loads.
+   ------------------------------------------------------------------------------------------ */
+
+.button {
+  border-radius: var(--radius-full);
+}
+
+.app-content h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.more-item.is-current,
+.side-item.is-current {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.more-item.is-current .icon,
+.side-item.is-current .icon {
+  color: var(--color-primary);
+}
+
+.side-item.is-current::before {
+  content: none;
+}
+
+.bottom-item.is-current {
+  color: var(--color-primary-strong);
+}
+
+.bottom-item.is-current .icon {
+  background: none;
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .bottom-bar,
+  .app-header {
+    background: color-mix(in srgb, var(--color-bg) 80%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .bottom-bar,
+    .app-header {
+      background: var(--color-bg);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+}
+
+@media (min-width: 1024px) {
+  .app-header {
+    background: var(--color-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .side-item:hover {
+    background: var(--color-surface);
+  }
+
+  .side-item.is-current:hover {
+    background: var(--color-surface);
+  }
+
+  .shell-placeholder {
+    background: var(--color-surface);
+  }
+
+  .app-content h1 {
+    font-size: 2.125rem;
+  }
+
+  .card {
+    border: 0;
+    border-radius: var(--radius-md);
+  }
+}
+
+.skeleton {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-2) 0 var(--space-4);
+}
+
+.skeleton-bar {
+  display: block;
+  height: 3.5rem;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+.skeleton-bar:nth-child(2) {
+  height: 5.5rem;
+}
+
+.skeleton-bar:last-child:not(:nth-child(2)) {
+  width: 70%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-bar {
+    animation: none;
+  }
+}
+
+/* Feature 023: the workspace switcher as an iOS pop-up button: a gray capsule without an edge, the
+   name on one line on phones (the role stays in the accessible name), and a thin up-down chevron.
+   The sidebar keeps the name and role in a soft gray row. */
+.switcher-current {
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+  padding: 6px 12px 6px 16px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+}
+
+.switcher-current:hover {
+  background: color-mix(in srgb, var(--color-surface) 70%, var(--color-border));
+}
+
+.switcher-chevron {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: var(--color-text-muted);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5M7 9l5-5 5 5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5M7 9l5-5 5 5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.switcher-menu {
+  border: 0;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 12px 40px rgb(43 33 28 / 0.18);
+}
+
+.switcher-option {
+  border-radius: var(--radius-md);
+}
+
+@media (max-width: 1023px) {
+  .app-header-top .switcher {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .app-header-top .switcher-current {
+    width: auto;
+    max-width: 100%;
+  }
+
+  .switcher-current .switcher-role {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 1024px) {
+  .switcher-current {
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+  }
 }

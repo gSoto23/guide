@@ -14,6 +14,7 @@ import { PageHeader } from "@/components/shell/page-header";
 import { useWorkspace } from "@/lib/use-workspace";
 import { START_OPTION_ICONS } from "./start-option-icons";
 import { StartOptionsPanel } from "./start-options";
+import { LoadingSkeleton } from "../loading-skeleton";
 
 /**
  * The property list (FR-006, T045): name, setup status, source, calendar status, and search by
@@ -69,9 +70,9 @@ export function PropertyListView({ locale }: { locale: string }) {
     setCursor(next.nextCursor);
   }
 
-  if (!workspace) return <p className="muted">{t("loading")}</p>;
+  if (!workspace) return <LoadingSkeleton label={t("loading")} />;
   if (failed) return <p className="alert alert-error">{t("list.loadFailed")}</p>;
-  if (!items || !limits) return <p className="muted">{t("loading")}</p>;
+  if (!items || !limits) return <LoadingSkeleton label={t("loading")} />;
 
   if (items.length === 0 && !search) {
     return (

@@ -28,5 +28,7 @@ export const portal = new sst.aws.Nextjs("Portal", {
     UPLOAD_ORIGINS: $interpolate`https://${uploads.domain} https://${uploads.name}.s3.us-east-1.amazonaws.com`,
     ...(stageConfig.contactEmail ? { CONTACT_EMAIL: stageConfig.contactEmail } : {}),
     ...(stageConfig.companyName ? { COMPANY_NAME: stageConfig.companyName } : {}),
+    // Feature 023: "See an example guide" on the public home.
+    ...(stageConfig.demoGuideUrl ? { DEMO_GUIDE_URL: stageConfig.demoGuideUrl } : {}),
   },
 });

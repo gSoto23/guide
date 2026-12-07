@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import type { StartOptions } from "@guidesk/contracts";
 import { Illustration, noPropertiesScene } from "@guidesk/ui";
 import { useWorkspace } from "@/lib/use-workspace";
+import { LoadingSkeleton } from "../loading-skeleton";
 
 /** Message keys of each starting option (properties.options.*). */
 const OPTION_KEYS = {
@@ -59,7 +60,7 @@ export function StartOptionsPanel({
     return () => controller.abort();
   }, [workspace]);
 
-  if (!workspace) return <p className="muted">{t("loading")}</p>;
+  if (!workspace) return <LoadingSkeleton label={t("loading")} />;
   if (!workspace.canManage) {
     return (
       <>
@@ -68,7 +69,7 @@ export function StartOptionsPanel({
       </>
     );
   }
-  if (!options) return <p className="muted">{t("loading")}</p>;
+  if (!options) return <LoadingSkeleton label={t("loading")} />;
 
   return (
     <>

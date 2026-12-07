@@ -277,7 +277,7 @@ test("guest guide and Share screens have no WCAG A/AA violations (feature 004 T0
     await expect(guest).toHaveURL(/\/g\/[a-z2-7]{26}\/(es|en)$/);
     await expect(guest.getByRole("heading", { level: 1 })).toBeVisible();
     await expectNoViolations(guest, `guest home (${locale})`);
-    await guest.locator(".tile").first().click();
+    await guest.locator("#sections-title + .group a.row").first().click();
     await expect(guest.locator(".locked-show").first()).toBeVisible();
     await expectNoViolations(guest, `arrival with a locked field (${locale})`);
     await guest.locator(".locked-show").first().click();
@@ -428,7 +428,7 @@ test("Explore, experience detail, and Explore settings have no WCAG A/AA violati
     const context = await browser.newContext({ locale, viewport: { width: 390, height: 844 } });
     const guest = await context.newPage();
     await guest.goto(link);
-    await guest.locator(".tile-explore a").click();
+    await guest.locator('a.row[href$="/explore"]').click();
     await expect(guest.locator(".experience").first()).toBeVisible({ timeout: 20_000 });
     await expectNoViolations(guest, `Explore (${locale})`);
     await guest.locator(".experience a").first().click();
@@ -473,7 +473,7 @@ test("Extras, extra detail with requests, the catalog, and Requests have no WCAG
     const guest = await context.newPage();
     await guest.goto(stayLink);
     await expect(guest).toHaveURL(/\/g\/[a-z2-7]{26}\/(es|en)$/);
-    await guest.locator(".tile-extras").click();
+    await guest.locator('a.row[href$="/extras"]').click();
     await expect(guest.locator(".extra").first()).toBeVisible();
     await expectNoViolations(guest, `Extras (${locale})`);
     await guest.goto(`${guest.url()}/${pickup.id}`);

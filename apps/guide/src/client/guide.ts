@@ -88,10 +88,14 @@ function formatDay(date: string): string {
 function wireCopy(button: HTMLButtonElement): void {
   if (!navigator.clipboard) return;
   button.hidden = false;
+  // Feature 023: "Copy password" keeps its icon; only the label's text changes.
+  const label = button.querySelector("span") ?? button;
+  const idle = label.textContent ?? "";
+  const done = button.dataset.copied ?? text("copy.copied");
   button.addEventListener("click", () => {
     void navigator.clipboard.writeText(button.dataset.copy ?? "").then(() => {
-      button.textContent = text("copy.copied") || button.textContent;
-      setTimeout(() => (button.textContent = text("copy.copy") || button.textContent), 2000);
+      label.textContent = done || idle;
+      setTimeout(() => (label.textContent = idle), 2000);
     });
   });
 }
@@ -210,12 +214,12 @@ async function reveal(field: HTMLElement, button: HTMLButtonElement): Promise<vo
 
 function openVerify(onVerified: () => void): void {
   document.getElementById("verify")?.remove();
-  const sheet = el("div", "sheet");
+  const sheet = el("div", "overlay");
   sheet.id = "verify";
   sheet.setAttribute("role", "dialog");
   sheet.setAttribute("aria-modal", "true");
   sheet.setAttribute("aria-labelledby", "verify-title");
-  const form = el("form", "sheet-body");
+  const form = el("form", "overlay-panel");
   const title = el("h2", "card-title", text("verify.title"));
   title.id = "verify-title";
   const input = el("input", "input");
@@ -746,6 +750,61 @@ function wireAsk(): void {
   });
 }
 
+// Bottom sheets (feature 023 FR-006): their links lead to the section or anchor without scripts ------
+
+function wireSheets(): void {
+  document.querySelectorAll<HTMLAnchorElement>("a[data-sheet]").forEach((link) => {
+    const sheet = document.getElementById(link.dataset.sheet ?? "");
+    if (!(sheet instanceof HTMLDialogElement) || typeof sheet.showModal !== "function") return;
+    link.addEventListener("click", (event) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      event.preventDefault();
+      sheet.showModal();
+    });
+  });
+  document.querySelectorAll<HTMLDialogElement>("dialog.sheet").forEach((sheet) => {
+    sheet.querySelectorAll("[data-close]").forEach((button) => {
+      button.addEventListener("click", () => sheet.close());
+    });
+    // A tap on the dimmed backdrop closes it, as Escape does.
+    sheet.addEventListener("click", (event) => {
+      if (event.target !== sheet) return;
+      const box = sheet.getBoundingClientRect();
+      const inside =
+        event.clientX >= box.left &&
+        event.clientX <= box.right &&
+        event.clientY >= box.top &&
+        event.clientY <= box.bottom;
+      if (!inside) sheet.close();
+    });
+    // Pulling it down from the top closes it, like iOS.
+    let startY = -1;
+    sheet.addEventListener(
+      "touchstart",
+      (event) => {
+        startY = sheet.scrollTop <= 0 ? (event.touches[0]?.clientY ?? -1) : -1;
+      },
+      { passive: true },
+    );
+    sheet.addEventListener(
+      "touchmove",
+      (event) => {
+        if (startY < 0) return;
+        const pulled = (event.touches[0]?.clientY ?? startY) - startY;
+        sheet.style.transform = pulled > 0 ? `translateY(${pulled}px)` : "";
+      },
+      { passive: true },
+    );
+    sheet.addEventListener("touchend", (event) => {
+      if (startY < 0) return;
+      const pulled = (event.changedTouches[0]?.clientY ?? startY) - startY;
+      startY = -1;
+      sheet.style.transform = "";
+      if (pulled > 90) sheet.close();
+    });
+  });
+}
+
 // Start -----------------------------------------------------------------------------------------------
 
 function start(): void {
@@ -763,6 +822,7 @@ function start(): void {
   });
   showNotice();
   offlineBanner();
+  wireSheets();
   wireAsk();
   wireExplore();
   wireExtras();

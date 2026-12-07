@@ -80,7 +80,7 @@ export function WorkspaceSwitcher({
           </span>
           {current ? <span className="switcher-role">{t(`roles.${current.role}`)}</span> : null}
         </span>
-        <span aria-hidden="true">▾</span>
+        <span className="switcher-chevron" aria-hidden="true" />
       </button>
       {open ? (
         <div id="workspace-list" className="switcher-menu card">

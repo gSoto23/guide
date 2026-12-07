@@ -9,8 +9,8 @@
     "home": "Home",
     "emergency": "Emergency",
     "language": "Language",
-    "switchTo": "Español",
-    "back": "Back to the guide"
+    "back": "Back to the guide",
+    "languageButton": "Language: {language}. Change language"
   },
   "sections": {
     "arrival": "Arrival and access",
@@ -31,12 +31,17 @@
     "until": "by {time}",
     "maxGuests": "Up to {count, plural, one {# guest} other {# guests}}",
     "address": "Address",
-    "openMaps": "Open in Google Maps",
-    "openWaze": "Open in Waze"
+    "open": {
+      "apple": "Open in Apple Maps",
+      "google": "Open in Google Maps",
+      "waze": "Open in Waze"
+    }
   },
   "home": {
-    "intro": "Everything you need for your stay.",
-    "sections": "Sections"
+    "intro": "Welcome! Enjoy your stay.",
+    "sections": "Your stay",
+    "more": "More for your stay",
+    "quick": "Shortcuts"
   },
   "item": {
     "notTranslated": "Not translated yet.",
@@ -146,7 +151,10 @@
     "error": "Your message couldn't be sent. Check your connection and try again.",
     "unavailable": "The chat isn't available for this guide right now.",
     "loading": "Loading the chat…",
-    "offline": "You're offline. The chat works again when you reconnect."
+    "offline": "You're offline. The chat works again when you reconnect.",
+    "assistantName": "Assistant",
+    "welcome": "I answer with your host's information.",
+    "info": "Emergency and privacy"
   },
   "explore": {
     "nav": "Explore",
@@ -283,5 +291,34 @@
   "privacy": {
     "link": "Privacy"
   },
-  "credit": "Made with Guidesk"
+  "credit": "Made with Guidesk",
+  "languages": {
+    "es": "Español",
+    "en": "English"
+  },
+  "tabs": {
+    "label": "Guide sections",
+    "home": "Home",
+    "extras": "Extras",
+    "explore": "Nearby"
+  },
+  "quick": {
+    "wifi": "Wi-Fi",
+    "arrival": "Arrival",
+    "directions": "Directions",
+    "checkout": "Checkout",
+    "house_rules": "Rules"
+  },
+  "maps": {
+    "apple": "Apple Maps",
+    "google": "Google Maps",
+    "waze": "Waze"
+  },
+  "sheet": {
+    "close": "Close"
+  },
+  "wifi": {
+    "copyPassword": "Copy password",
+    "copied": "Password copied"
+  }
 }

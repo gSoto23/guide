@@ -8,6 +8,7 @@ import { csvLanguage, useCsvIssueText } from "@/lib/csv";
 import { problemOf, workspacePath } from "@/lib/properties-api";
 import { useOnline } from "@/lib/use-online";
 import { useWorkspace } from "@/lib/use-workspace";
+import { LoadingSkeleton } from "../loading-skeleton";
 
 const POLL_MS = 2000;
 /** Reason codes with their own message; anything else reads as a provider problem. */
@@ -75,10 +76,10 @@ export function ImportRunView({ locale, importRunId }: { locale: string; importR
     };
   }, [api, load, version]);
 
-  if (!workspace) return <p className="muted">{t("loading")}</p>;
+  if (!workspace) return <LoadingSkeleton label={t("loading")} />;
   if (!workspace.canManage) return <p className="muted">{t("notAllowed")}</p>;
   if (failed) return <p className="alert alert-error">{errors("not_found")}</p>;
-  if (!run) return <p className="muted">{t("loading")}</p>;
+  if (!run) return <LoadingSkeleton label={t("loading")} />;
 
   async function retry(item: ImportItem) {
     setRetrying(item.id);

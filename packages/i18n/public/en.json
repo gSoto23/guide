@@ -33,88 +33,152 @@
     "toc": "On this page"
   },
   "home": {
-    "hero": {
-      "eyebrow": "For vacation rental hosts",
-      "title": "Your home, always ready to answer.",
-      "lead": "Guidesk builds your property's digital guide and adds an AI assistant that answers your guests at any hour, in their language, with your information. Sensitive topics come to you.",
-      "cta": "Start free",
-      "secondary": "I have an account"
+    "sections": {
+      "label": "Sections",
+      "guide": "The guide",
+      "assistant": "Assistant",
+      "extras": "Extras",
+      "plans": "Plans"
     },
-    "audience": {
-      "title": "Who it's for",
-      "items": [
+    "hero": {
+      "eyebrow": "Digital guide and AI assistant",
+      "title": "Your home answers for you.",
+      "lead": "Your property's guide and an assistant that answers your guests at any hour, in their language. Sensitive topics come to you.",
+      "cta": "Start free",
+      "demo": "See an example guide",
+      "shotAlt": "An example home's guide on a phone: check-in and checkout times, shortcuts, and the stay's sections."
+    },
+    "guide": {
+      "title": "The guide.",
+      "titleMore": "On any phone.",
+      "text": "Wi-Fi, arrival, house rules, and checkout on one page that opens instantly, even with a weak signal. No app.",
+      "wifiAlt": "The Wi-Fi sheet open over the guide, with the network name.",
+      "sectionAlt": "The arrival and access section, with the lockbox code protected."
+    },
+    "assistant": {
+      "title": "Ask anything.",
+      "titleMore": "At 3 a.m. too.",
+      "text": "It answers with your guide's information, in the guest's language. Emergencies, complaints, money, and booking changes come to you.",
+      "chatTitle": "Example conversation",
+      "chatHeader": "Example home · Assistant",
+      "guestLabel": "Guest",
+      "assistantLabel": "Assistant",
+      "messages": [
         {
-          "title": "Hosts",
-          "text": "If you have one to five properties and answer the same questions again and again, Guidesk gives you time back without losing the personal touch."
+          "from": "guest",
+          "text": "Hi, can I get there in a regular car?"
         },
         {
-          "title": "Property managers",
-          "text": "If you run many properties with a team, Guidesk organizes each home's information, splits the work by role, and shows you what needs attention."
+          "from": "assistant",
+          "text": "I recommend a 4x4. The last 9 km are a stone road with a small river crossing. If you can, arrive in daylight."
+        },
+        {
+          "from": "guest",
+          "text": "Is there parking?"
+        },
+        {
+          "from": "assistant",
+          "text": "Yes, for 4 cars. Two spots are covered."
+        }
+      ]
+    },
+    "copilot": {
+      "title": "Your reply,",
+      "titleMore": "ready to paste.",
+      "text": "Paste a guest's message from Airbnb, Booking.com, or Vrbo and copy a reply with your information.",
+      "guestLabel": "Guest message",
+      "guestMessage": "Hi! Is the road OK for a regular car? We land in San José at 2 pm.",
+      "replyLabel": "Suggested reply",
+      "reply": "Hi Sarah! I recommend a 4x4: the last 9 km are a stone road with a small river crossing. Please plan to arrive before dark."
+    },
+    "extras": {
+      "title": "Extras that",
+      "titleMore": "sell themselves.",
+      "text": "Transfers, cleanings, and tours you define. Buying is always optional, and every offer says so.",
+      "items": [
+        {
+          "id": "transfer",
+          "title": "Airport transfer",
+          "text": "One way or round trip. You set the price."
+        },
+        {
+          "id": "cleaning",
+          "title": "Mid-stay cleaning",
+          "text": "The guest picks the day. You confirm."
+        },
+        {
+          "id": "tour",
+          "title": "Waterfall tour",
+          "text": "From a local partner, marked as such."
+        }
+      ]
+    },
+    "analytics": {
+      "title": "Know what they ask.",
+      "titleMore": "And what's already solved.",
+      "text": "How many guests open the guide, what they ask, and how many replies the assistant gives without you.",
+      "chartTitle": "Most asked · example",
+      "items": [
+        {
+          "label": "Wi-Fi password",
+          "share": 92
+        },
+        {
+          "label": "Driving directions",
+          "share": 70
+        },
+        {
+          "label": "Check-in time",
+          "share": 52
+        },
+        {
+          "label": "Restaurants nearby",
+          "share": 34
         }
       ]
     },
     "steps": {
-      "title": "How it works",
+      "title": "Three steps.",
       "items": [
         {
-          "title": "Build the guide from what you already have",
-          "text": "Paste your listing text or import your data. Guidesk drafts the guide in Spanish and English for you to review and publish."
+          "title": "Build the guide from what you have",
+          "text": "Paste your listing's text. Guidesk drafts it in Spanish and English for you to review."
         },
         {
-          "title": "Share the link with your guests",
-          "text": "Send the link or the QR code in your scheduled messages. Access codes are shown only to guests with an active stay."
+          "title": "Share the link",
+          "text": "In your scheduled messages or with a QR code. Only guests with a stay see the access codes."
         },
         {
-          "title": "The assistant answers and keeps you posted",
-          "text": "It answers with your guide's information. Emergencies, complaints, money, and booking changes come to you with an alert."
-        }
-      ]
-    },
-    "features": {
-      "title": "What Guidesk does",
-      "items": [
-        {
-          "id": "guide",
-          "title": "Property guide",
-          "text": "Arrival, Wi-Fi, house rules, amenities, checkout, and local tips, in a fast page that works on any phone, even with a weak signal."
-        },
-        {
-          "id": "chat",
-          "title": "AI chat in the guide",
-          "text": "Your guests ask and get answers right away. You decide which topics it answers alone and which need your approval."
-        },
-        {
-          "id": "copilot",
-          "title": "Copilot for Airbnb, Booking.com, and Vrbo",
-          "text": "Paste a guest's message and get a suggested reply with your information, ready to copy into the platform's chat."
-        },
-        {
-          "id": "extras",
-          "title": "Extras and experiences",
-          "text": "Offer pickups, cleanings, or rentals you define, and show partner tours. Buying is always optional, and every offer says so clearly."
-        },
-        {
-          "id": "analytics",
-          "title": "Analytics",
-          "text": "See how many guests open the guide, what they ask, how many answers the assistant handles, and which extras they request."
+          "title": "The assistant answers",
+          "text": "With your information. If something is sensitive, it tells you."
         }
       ]
     },
     "plans": {
-      "title": "Plans",
-      "lead": "Start free. Paid plan prices will be announced after the pilot.",
-      "pilot": "Free during the pilot",
+      "title": "Choose your plan.",
+      "lead": "Free during the pilot. Pro and Business prices will be announced later.",
+      "tableLabel": "Plan comparison",
       "tba": "Price to be announced",
       "free": "USD 0",
-      "propertiesOne": "{count} active property",
-      "propertiesOther": "{count} active properties",
-      "propertiesUnlimited": "Unlimited properties",
-      "repliesFixed": "{count} AI replies a month",
-      "repliesPooled": "{count} AI replies a month per active property, pooled, at least {minimum}",
-      "seatsOne": "{count} seat",
-      "seatsOther": "{count} seats",
-      "seatsUnlimited": "Unlimited seats",
-      "fee": "Fee on extras: {percent}",
+      "cta": "Start free",
+      "unlimited": "Unlimited",
+      "properties": {
+        "one": "active property",
+        "other": "active properties"
+      },
+      "replies": {
+        "fixed": "{count} a month",
+        "fixedNote": "AI replies",
+        "pooled": "{count} per property",
+        "pooledNote": "AI replies a month, at least {minimum}"
+      },
+      "seats": {
+        "one": "team seat",
+        "other": "team seats"
+      },
+      "fee": {
+        "note": "fee on extras"
+      },
       "feesNote": "The fee applies only to extras the guest pays online through Guidesk. The guest pays the listed price with no added charges; the host covers the card fee.",
       "items": [
         {
@@ -130,13 +194,13 @@
         {
           "id": "business",
           "name": "Business",
-          "audience": "For managers with teams and many properties."
+          "audience": "For teams with many properties."
         }
       ]
     },
     "cta": {
-      "title": "Set up your first guide today",
-      "text": "Create your account with Google, a passkey, or an email code. No card needed.",
+      "title": "Set up your first guide today.",
+      "text": "No card needed. Sign in with Google, a passkey, or an email code.",
       "button": "Start free"
     }
   },

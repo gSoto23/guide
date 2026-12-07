@@ -1,5 +1,5 @@
 import type { GuestExtra, GuestExtras, GuestGuide } from "@guidesk/contracts";
-import { coverPreview, Layout, type PageChrome } from "../components/layout.js";
+import { guideChrome, Layout, type PageChrome } from "../components/layout.js";
 import type { GuestLocale, Translate } from "../i18n.js";
 import { clientTexts } from "./guide-pages.js";
 
@@ -37,20 +37,6 @@ const ERRORS = [
   "offline",
   "generic",
 ];
-
-function chrome(input: ExtrasPageInput, path: string) {
-  const { guide, locale } = input;
-  const other = guide.languages.find((language) => language !== locale) ?? null;
-  return {
-    publicId: guide.publicId,
-    propertyName: guide.propertyName,
-    homeHref: `/g/${guide.publicId}/${locale}`,
-    emergencyHref: `/g/${guide.publicId}/${locale}/emergency`,
-    switchHref: other ? `/g/${guide.publicId}/${other}${path}` : null,
-    switchLocale: (other as GuestLocale | null) ?? null,
-    previewImage: coverPreview(guide.cover, input.guideUrl),
-  };
-}
 
 /** Strings the page script shows for requests, with `{hours}` left for it to fill. */
 export function extrasTexts(t: Translate): Record<string, string> {
@@ -178,13 +164,12 @@ export function ExtrasPage(input: ExtrasPageInput) {
     <Layout
       {...input}
       title={`${t("extras.title")} · ${guide.propertyName}`}
-      guide={chrome(input, "/extras")}
+      guide={guideChrome(input, "/extras")}
+      tab="extras"
+      footer
       clientTexts={extrasTexts(t)}
     >
-      <a className="back" href={`/g/${guide.publicId}/${locale}`}>
-        {t("nav.back")}
-      </a>
-      <h1 className="title" data-extras-page="list">
+      <h1 className="title" id="page-title" data-extras-page="list">
         {t("extras.title")}
       </h1>
       <p className="lead">{t("extras.intro")}</p>
@@ -244,12 +229,11 @@ export function ExtraPage(input: ExtrasPageInput & { extra: GuestExtra }) {
     <Layout
       {...input}
       title={`${extra.name} · ${guide.propertyName}`}
-      guide={chrome(input, `/extras/${extra.id}`)}
+      guide={guideChrome(input, `/extras/${extra.id}`)}
+      back={{ href: `/g/${guide.publicId}/${locale}/extras`, label: t("tabs.extras") }}
+      tab="extras"
       clientTexts={extrasTexts(t)}
     >
-      <a className="back" href={`/g/${guide.publicId}/${locale}/extras`}>
-        {t("extras.back")}
-      </a>
       {extra.image ? (
         <img
           className="cover"
@@ -266,7 +250,7 @@ export function ExtraPage(input: ExtrasPageInput & { extra: GuestExtra }) {
           decoding="async"
         />
       ) : null}
-      <h1 className="title" data-extras-page="detail" lang={other}>
+      <h1 className="title" id="page-title" data-extras-page="detail" lang={other}>
         {extra.name}
       </h1>
       <p className="extra-price">{priceOf(extra, t, locale)}</p>

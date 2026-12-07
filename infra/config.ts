@@ -39,6 +39,8 @@ export const stageConfig = {
    */
   contactEmail: process.env.GUIDESK_CONTACT_EMAIL?.trim() ?? "",
   companyName: process.env.GUIDESK_COMPANY_NAME?.trim() ?? "",
+  /** Feature 023: the demo workspace's published guide, linked from the public home; optional. */
+  demoGuideUrl: process.env.GUIDESK_DEMO_GUIDE_URL?.trim() ?? "",
   /** Feature 011: where hosts ask for a plan change (shown on Plan and limits); optional. */
   planContactEmail: process.env.GUIDESK_PLAN_CONTACT_EMAIL ?? "",
   experienceImageOrigins: process.env.GUIDESK_EXPERIENCE_IMAGE_ORIGINS ?? "",
@@ -78,6 +80,10 @@ function looksLikeEmail(value: string): boolean {
     domain.lastIndexOf(".") > 0 &&
     domain.lastIndexOf(".") < domain.length - 1
   );
+}
+
+if (stageConfig.demoGuideUrl && !stageConfig.demoGuideUrl.startsWith("https://")) {
+  throw new Error("GUIDESK_DEMO_GUIDE_URL must be an https:// address");
 }
 
 if (stageConfig.contactEmail && !looksLikeEmail(stageConfig.contactEmail)) {

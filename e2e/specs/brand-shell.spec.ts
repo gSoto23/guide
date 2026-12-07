@@ -110,7 +110,7 @@ test("empty states and sign-in carry the brand (US4, US5)", async ({ page, brows
   }
 });
 
-test("guide tiles keep every title whole at 320 px, with icons (US2, US3)", async ({
+test("guide rows keep every title whole at 320 px, with icons (US2, US3; feature 023)", async ({
   page,
   browser,
 }) => {
@@ -123,14 +123,14 @@ test("guide tiles keep every title whole at 320 px, with icons (US2, US3)", asyn
   const context = await browser.newContext({ locale: "es-CR", viewport: { width: 320, height: 700 } });
   const guest = await context.newPage();
   await guest.goto(`${link}/es`);
-  const tiles = guest.locator(".tile");
-  await expect(tiles.first()).toBeVisible();
-  const count = await tiles.count();
+  const rows = guest.locator("#sections-title + .group a.row");
+  await expect(rows.first()).toBeVisible();
+  const count = await rows.count();
   for (let index = 0; index < count; index += 1) {
-    await expect(tiles.nth(index).locator(".tile-icon svg")).toHaveCount(1);
+    await expect(rows.nth(index).locator("svg.row-icon")).toHaveCount(1);
   }
-  // Each title fits its line box: no word is wider than the tile (no forced break).
-  const overflowing = await guest.locator(".tile-title").evaluateAll((titles) =>
+  // Each title fits its line box: no word is wider than the row (no forced break).
+  const overflowing = await guest.locator(".row-title").evaluateAll((titles) =>
     titles.filter((title) => title.scrollWidth > title.clientWidth + 1).map((title) => title.textContent),
   );
   expect(overflowing).toEqual([]);

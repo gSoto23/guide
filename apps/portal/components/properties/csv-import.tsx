@@ -20,6 +20,7 @@ import {
 import { problemOf, workspacePath } from "@/lib/properties-api";
 import { useOnline } from "@/lib/use-online";
 import { useWorkspace } from "@/lib/use-workspace";
+import { LoadingSkeleton } from "../loading-skeleton";
 
 /** The review is loaded once a file is checked, so the first screen stays light. */
 const CsvReview = dynamic(() => import("./csv-review").then((module) => module.CsvReview), {
@@ -59,7 +60,7 @@ export function CsvImportFlow({ locale }: { locale: string }) {
     limits: PropertyLimits;
   } | null>(null);
 
-  if (!workspace) return <p className="muted">{properties("loading")}</p>;
+  if (!workspace) return <LoadingSkeleton label={properties("loading")} />;
   if (!workspace.canManage) return <p className="muted">{properties("start.notAllowed")}</p>;
   const api = workspace.api;
   const language = csvLanguage(locale);

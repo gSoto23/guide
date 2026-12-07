@@ -21,6 +21,7 @@ import {
   type Month,
 } from "@/lib/calendar";
 import { useWorkspace } from "@/lib/use-workspace";
+import { LoadingSkeleton } from "../loading-skeleton";
 
 /** "noviembre de 2026" → "Noviembre de 2026": only the first letter, as Spanish writes dates. */
 function upperFirst(text: string): string {
@@ -171,7 +172,7 @@ export function CalendarView({ locale }: { locale: string }) {
           {t("error")}
         </p>
       ) : !data ? (
-        <p className="muted">{t("loading")}</p>
+        <LoadingSkeleton label={t("loading")} />
       ) : data.properties.length === 0 ? (
         <p className="muted">{t("noProperties")}</p>
       ) : narrow ? (

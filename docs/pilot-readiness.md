@@ -163,8 +163,10 @@ Pending:
   the legal pages; production refuses to deploy without it) and `GUIDESK_COMPANY_NAME` (the company
   named as responsible, once the legal entity exists, OQ-01; "Guidesk" until then).
 - [ ] **Optional stage settings:** `GUIDESK_SENTRY_DSN`, `GUIDESK_PLAN_CONTACT_EMAIL` (where hosts ask
-  for a plan change, spec 011), `GUIDESK_CIVITATIS_AFFILIATE_ID`, and
-  `GUIDESK_EXPERIENCE_IMAGE_ORIGINS` (partner photo hosts, confirm with the live Viator key).
+  for a plan change, spec 011), `GUIDESK_CIVITATIS_AFFILIATE_ID`,
+  `GUIDESK_EXPERIENCE_IMAGE_ORIGINS` (partner photo hosts, confirm with the live Viator key), and
+  `GUIDESK_DEMO_GUIDE_URL` (the demo workspace's published guide, linked from the public home as
+  "See an example guide", spec 023; the link is hidden until it is set).
 - [ ] **GuardDuty Malware Protection** on the uploads bucket, blocking for screenshots, CSV files,
   media, and documents (spec 002 R9, spec 003 R22). Uploads wait for the scan in AWS.
 - [ ] **CloudFront and WAF logs** on the guide's distribution must not record `/s/{token}` paths

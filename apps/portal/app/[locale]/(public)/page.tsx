@@ -20,9 +20,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   setRequestLocale(locale);
   const catalog = publicCatalog(locale);
+  const settings = publicSettings();
   return (
-    <PublicShell locale={locale} page="" catalog={catalog} settings={publicSettings()}>
-      <HomeSections locale={locale} catalog={catalog} />
+    <PublicShell locale={locale} page="" catalog={catalog} settings={settings}>
+      <HomeSections locale={locale} catalog={catalog} demoGuideUrl={settings.demoGuideUrl} />
     </PublicShell>
   );
 }

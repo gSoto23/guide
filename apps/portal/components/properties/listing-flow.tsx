@@ -26,6 +26,7 @@ import { useWorkspace } from "@/lib/use-workspace";
 import type { CoreFactsBody, CoreFactsValue } from "./core-facts-form";
 import { ListingInput, type PickedScreenshot } from "./listing-input";
 import { PlanLink } from "../plan/plan-link";
+import { LoadingSkeleton } from "../loading-skeleton";
 
 // The review and confirm steps come after the host submits the listing, so they load then and
 // stay out of the page's first download (Performance Budget, 150 KB per route).
@@ -102,7 +103,7 @@ export function ListingFlow({ locale }: { locale: string }) {
     setItems(extraction.result.items.map(toReviewItem));
   }
 
-  if (!workspace) return <p className="muted">{t("loading")}</p>;
+  if (!workspace) return <LoadingSkeleton label={t("loading")} />;
   if (!workspace.canManage) return <p className="muted">{t("start.notAllowed")}</p>;
   const api = workspace.api;
 

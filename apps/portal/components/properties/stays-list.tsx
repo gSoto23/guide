@@ -7,6 +7,7 @@ import { problemOf } from "@/lib/properties-api";
 import { useOnline } from "@/lib/use-online";
 import { useWorkspace } from "@/lib/use-workspace";
 import { StayForm } from "./stay-form";
+import { LoadingSkeleton } from "../loading-skeleton";
 
 const DISMISSED_KEY = "guidesk.overlap-dismissed.";
 
@@ -139,7 +140,7 @@ export function StaysList(props: StaysListProps) {
           {message.text}
         </p>
       ) : null}
-      {stays === null ? <p className="muted">{t("loading")}</p> : null}
+      {stays === null ? <LoadingSkeleton label={t("loading")} /> : null}
       {stays && stays.length === 0 ? <p className="muted">{t("empty")}</p> : null}
       {stays && stays.length > 0 ? (
         <ul className="stay-list">

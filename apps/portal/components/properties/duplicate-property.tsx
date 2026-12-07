@@ -10,6 +10,7 @@ import { useStepUp } from "@/lib/use-step-up";
 import { useWorkspace } from "@/lib/use-workspace";
 import { PlanLink } from "../plan/plan-link";
 import { CoreFactsForm, type CoreFactsBody } from "./core-facts-form";
+import { LoadingSkeleton } from "../loading-skeleton";
 
 const KNOWN_ERRORS = new Set([
   "workspace_pending_deletion",
@@ -61,7 +62,7 @@ export function DuplicateProperty({ locale, from }: { locale: string; from: stri
     return () => controller.abort();
   }, [workspace, from, locale, errors]);
 
-  if (!workspace) return <p className="muted">{t("loading")}</p>;
+  if (!workspace) return <LoadingSkeleton label={t("loading")} />;
   if (!workspace.canManage) return <p className="muted">{t("start.notAllowed")}</p>;
 
   const alert = message ? (
@@ -76,7 +77,7 @@ export function DuplicateProperty({ locale, from }: { locale: string; from: stri
         <h1>{copy("title")}</h1>
         <p className="muted">{copy("pickIntro")}</p>
         {alert}
-        {!choices && !message ? <p className="muted">{t("loading")}</p> : null}
+        {!choices && !message ? <LoadingSkeleton label={t("loading")} /> : null}
         {choices && choices.length === 0 ? <p className="muted">{copy("pickEmpty")}</p> : null}
         <ul className="property-list">
           {(choices ?? []).map((item) => (
@@ -156,7 +157,7 @@ export function DuplicateProperty({ locale, from }: { locale: string; from: stri
           onSubmit={create}
         />
       ) : !message ? (
-        <p className="muted">{t("loading")}</p>
+        <LoadingSkeleton label={t("loading")} />
       ) : null}
       <p>
         <Link href={`/${locale}/properties/new/duplicate`}>{copy("other")}</Link>

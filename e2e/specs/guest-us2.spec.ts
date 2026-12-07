@@ -27,7 +27,8 @@ test("quickstart 2: stay link", async ({ page, browser }) => {
   await guest.goto(stayLink);
   await expect(guest).toHaveURL(/\/g\/[a-z2-7]{26}\/en$/);
   expect(guest.url()).not.toContain("/s/");
-  await expect(guest.getByRole("heading", { name: "Your stay" })).toBeVisible();
+  // Feature 023: the section list is also titled "Your stay"; the stay card has its own heading.
+  await expect(guest.locator("#stay-card").getByRole("heading", { name: "Your stay" })).toBeVisible();
   await guest.getByRole("link", { name: "Arrival and access" }).click();
   const arrival = guest.url();
   await guest.getByRole("button", { name: "Show code" }).first().click();

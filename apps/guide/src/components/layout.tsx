@@ -1,5 +1,18 @@
 import type { ReactNode } from "react";
-import { BrandMark, chat, globe, Icon } from "@guidesk/ui";
+import type { GuestGuide } from "@guidesk/contracts";
+import {
+  BrandMark,
+  chat,
+  check,
+  chevronDown,
+  chevronLeft,
+  compass,
+  gift,
+  globe,
+  house,
+  Icon,
+  phone,
+} from "@guidesk/ui";
 import type { Assets } from "../assets.js";
 import type { GuestLocale, Translate } from "../i18n.js";
 
@@ -23,19 +36,59 @@ export function coverPreview(
   return cover && guideUrl ? `${guideUrl}${cover.url}` : null;
 }
 
+/** One guide language in the header's language menu (feature 023 FR-004). */
+export interface ChromeLanguage {
+  code: GuestLocale;
+  href: string;
+  current: boolean;
+}
+
+export interface GuideChrome {
+  publicId: string;
+  propertyName: string;
+  homeHref: string;
+  emergencyHref: string;
+  /** Every language of the guide, the current one first-class; one language hides the menu. */
+  languages: ChromeLanguage[];
+  /** Feature 023 FR-005: tab bar destinations; null when the property has none to show. */
+  extrasHref: string | null;
+  exploreHref: string | null;
+  /** Feature 016 FR-006: the cover, as an absolute URL, replaces the branded preview image. */
+  previewImage?: string | null;
+}
+
+/** The header, menu, and tab bar data every guide page shares; `path` follows the locale. */
+export function guideChrome(input: PageChrome & { guide: GuestGuide }, path: string): GuideChrome {
+  const { guide, locale } = input;
+  const base = `/g/${guide.publicId}`;
+  return {
+    publicId: guide.publicId,
+    propertyName: guide.propertyName,
+    homeHref: `${base}/${locale}`,
+    emergencyHref: `${base}/${locale}/emergency`,
+    languages: guide.languages.map((code) => ({
+      code: code as GuestLocale,
+      href: `${base}/${code}${path}`,
+      current: code === locale,
+    })),
+    extrasHref: guide.extras.visible ? `${base}/${locale}/extras` : null,
+    exploreHref: guide.explore.visible ? `${base}/${locale}/explore` : null,
+    previewImage: coverPreview(guide.cover, input.guideUrl),
+  };
+}
+
+type Tab = "home" | "extras" | "explore";
+
 interface LayoutProps extends PageChrome {
   title: string;
   /** Guide pages: the public ID, links, and the client texts. */
-  guide?: {
-    publicId: string;
-    propertyName: string;
-    homeHref: string;
-    emergencyHref: string;
-    switchHref: string | null;
-    switchLocale: GuestLocale | null;
-    /** Feature 016 FR-006: the cover, as an absolute URL, replaces the branded preview image. */
-    previewImage?: string | null;
-  };
+  guide?: GuideChrome;
+  /** Feature 023: the iOS back link in the header ("‹ Home"). */
+  back?: { href: string; label: string };
+  /** Feature 023: the home's cover carries the large title, so the bar starts see-through. */
+  hero?: boolean;
+  /** Feature 023: the tab bar entry for this page. */
+  tab?: Tab;
   /** Strings the browser script needs, as a JSON data block (never executed; CSP-safe). */
   clientTexts?: Record<string, string>;
   /** Feature 015 FR-022: the "Made with Guidesk" credit (Free-plan guides). */
@@ -44,12 +97,143 @@ interface LayoutProps extends PageChrome {
   previewTitle?: string;
   /** Feature 015 FR-021: status pages end with the small Guidesk mark. */
   mark?: boolean;
+  /** Feature 023 FR-002: the home ends with privacy and the credit on one line. */
+  footer?: boolean;
   children: ReactNode;
 }
 
 /** JSON for a data block: `<` escaped so the block can never close early. */
 function jsonBlock(value: unknown): string {
   return JSON.stringify(value).replace(/</g, "\\u003c");
+}
+
+/** Feature 023 FR-003, FR-004: the translucent bar with back link, name, language, emergency. */
+function Bar({
+  guide,
+  back,
+  hero,
+  t,
+}: {
+  guide: GuideChrome;
+  back?: { href: string; label: string };
+  hero?: boolean;
+  t: Translate;
+}) {
+  const current = guide.languages.find((language) => language.current);
+  return (
+    <header className={hero ? "bar bar-hero" : "bar"} id="bar">
+      <div className="bar-row">
+        {back ? (
+          <a className="bar-back" href={back.href}>
+            <Icon data={chevronLeft} size={22} />
+            <span>{back.label}</span>
+          </a>
+        ) : (
+          <span className="bar-spacer" />
+        )}
+        <a className="bar-name" href={guide.homeHref}>
+          {guide.propertyName}
+        </a>
+        <div className="bar-actions">
+          {guide.languages.length > 1 && current ? (
+            <>
+              <button
+                type="button"
+                className="bar-button bar-lang"
+                popoverTarget="lang-menu"
+                aria-label={t("nav.languageButton", { language: t(`languages.${current.code}`) })}
+              >
+                <Icon data={globe} size={17} />
+                <span lang={current.code}>{t(`languages.${current.code}`)}</span>
+                <Icon data={chevronDown} size={14} className="bar-caret" />
+              </button>
+              <div id="lang-menu" popover="auto" className="menu">
+                <p className="menu-title">{t("nav.language")}</p>
+                <ul>
+                  {guide.languages.map((language) =>
+                    language.current ? (
+                      <li key={language.code}>
+                        <span className="menu-item" aria-current="true" lang={language.code}>
+                          {t(`languages.${language.code}`)}
+                          <Icon data={check} size={18} className="menu-check" />
+                        </span>
+                      </li>
+                    ) : (
+                      <li key={language.code}>
+                        <a
+                          className="menu-item"
+                          href={language.href}
+                          hrefLang={language.code}
+                          lang={language.code}
+                          data-switch-locale={language.code}
+                        >
+                          {t(`languages.${language.code}`)}
+                        </a>
+                      </li>
+                    ),
+                  )}
+                </ul>
+              </div>
+            </>
+          ) : null}
+          <a
+            className="bar-button bar-emergency"
+            href={guide.emergencyHref}
+            aria-label={t("nav.emergency")}
+          >
+            <Icon data={phone} size={19} />
+          </a>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+/** Feature 023 FR-005: Home, Extras, Nearby, and Ask (the chat button the script reveals). */
+function TabBar({
+  guide,
+  tab,
+  assets,
+  t,
+}: {
+  guide: GuideChrome;
+  tab?: Tab;
+  assets: Assets;
+  t: Translate;
+}) {
+  const current = (name: Tab) => (tab === name ? "page" : undefined);
+  return (
+    <nav className="tabbar" aria-label={t("tabs.label")}>
+      <a className="tab" href={guide.homeHref} aria-current={current("home")}>
+        <Icon data={house} size={24} />
+        <span>{t("tabs.home")}</span>
+      </a>
+      {guide.extrasHref ? (
+        <a className="tab" href={guide.extrasHref} aria-current={current("extras")}>
+          <Icon data={gift} size={24} />
+          <span>{t("tabs.extras")}</span>
+        </a>
+      ) : null}
+      {guide.exploreHref ? (
+        <a className="tab" href={guide.exploreHref} aria-current={current("explore")}>
+          <Icon data={compass} size={24} />
+          <span>{t("tabs.explore")}</span>
+        </a>
+      ) : null}
+      {/* Hidden until the page script runs: without scripts there is no chat (edge cases). */}
+      <button
+        type="button"
+        id="ask"
+        className="tab tab-ask"
+        hidden
+        data-chat-script={assets.chatScript}
+        data-chat-style={assets.chatStyle}
+      >
+        <Icon data={chat} size={24} />
+        <span>{t("chat.ask")}</span>
+      </button>
+    </nav>
+  );
 }
 
 /** The document shell: no inline script or style, never indexed, no referrer (R15). */
@@ -59,12 +243,16 @@ export function Layout({
   assets,
   title,
   guide,
+  back,
+  hero,
+  tab,
   clientTexts,
   privacyHref,
   portalUrl,
   credit,
   previewTitle,
   mark,
+  footer,
   children,
 }: LayoutProps) {
   // Link previews never carry stay data: only the property name and fixed texts (FR-023).
@@ -81,7 +269,8 @@ export function Layout({
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="robots" content="noindex, nofollow" />
         <meta name="referrer" content="no-referrer" />
-        <meta name="theme-color" content="#FFFFFF" />
+        <meta name="theme-color" content="#F5F4F2" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#17120F" media="(prefers-color-scheme: dark)" />
         <title>{title}</title>
         {preview ? (
           <>
@@ -107,46 +296,34 @@ export function Layout({
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
         <script src={assets.script} defer />
       </head>
-      <body>
+      <body className={guide ? "guide-page" : undefined}>
         <a className="skip" href="#main">
           {t("nav.home")}
         </a>
-        {guide ? (
-          <header className="top">
-            <a className="top-name" href={guide.homeHref}>
-              {guide.propertyName}
-            </a>
-            <nav className="top-actions" aria-label={t("nav.language")}>
-              {guide.switchHref && guide.switchLocale ? (
-                <a
-                  className="top-link top-lang"
-                  href={guide.switchHref}
-                  hrefLang={guide.switchLocale}
-                  lang={guide.switchLocale}
-                  data-switch-locale={guide.switchLocale}
-                >
-                  {/* Feature 017: a language pill with the code; the full name stays for readers. */}
-                  <Icon data={globe} size={16} />
-                  {guide.switchLocale.toUpperCase()}
-                  <span className="visually-hidden"> · {t("nav.switchTo")}</span>
-                </a>
-              ) : null}
-              <a className="top-emergency" href={guide.emergencyHref}>
-                {t("nav.emergency")}
-              </a>
-            </nav>
-          </header>
-        ) : null}
+        {guide ? <Bar guide={guide} back={back} hero={hero} t={t} /> : null}
         <div id="offline-banner" className="banner" role="status" hidden />
         <div id="notice" className="banner banner-notice" role="status" hidden />
-        <main id="main" className="main">
+        <main id="main" className={hero ? "main main-hero" : "main"}>
           {children}
-          {credit && portalUrl ? (
-            <p className="credit">
-              <a href={`${portalUrl}/${locale}`} target="_blank" rel="noopener">
-                <BrandMark size={18} />
-                {t("credit")}
-              </a>
+          {footer && (privacyHref || (credit && portalUrl)) ? (
+            <p className="foot">
+              {privacyHref ? (
+                <a href={privacyHref} target="_blank" rel="noopener" className="privacy-link">
+                  {t("privacy.link")}
+                </a>
+              ) : null}
+              {privacyHref && credit && portalUrl ? <span aria-hidden="true">·</span> : null}
+              {credit && portalUrl ? (
+                <a
+                  href={`${portalUrl}/${locale}`}
+                  target="_blank"
+                  rel="noopener"
+                  className="credit"
+                >
+                  <BrandMark size={14} />
+                  {t("credit")}
+                </a>
+              ) : null}
             </p>
           ) : null}
           {mark ? (
@@ -156,20 +333,7 @@ export function Layout({
             </p>
           ) : null}
         </main>
-        {guide ? (
-          // Hidden until the page script runs: without scripts there is no chat (edge cases).
-          <button
-            type="button"
-            id="ask"
-            className="ask"
-            hidden
-            data-chat-script={assets.chatScript}
-            data-chat-style={assets.chatStyle}
-          >
-            <Icon data={chat} />
-            {t("chat.ask")}
-          </button>
-        ) : null}
+        {guide ? <TabBar guide={guide} tab={tab} assets={assets} t={t} /> : null}
         {clientTexts ? (
           <script
             type="application/json"

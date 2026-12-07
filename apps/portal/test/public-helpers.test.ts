@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { publicCatalog } from "../lib/public/catalog";
 import { legalDate } from "../lib/public/legal";
-import { planCards } from "../lib/public/plans";
+import { planGrid } from "../lib/public/plans";
 import { alternates, publicUrls, robotsAllow } from "../lib/public/routes";
 import { isEmail, publicSettings } from "../lib/public/settings";
 import { complete, fill, usableLines } from "../lib/public/text";
@@ -12,6 +12,7 @@ describe("public settings (feature 014 research R4)", () => {
       contactEmail: null,
       companyName: "Guidesk",
       portalUrl: "http://localhost:3000",
+      demoGuideUrl: null,
     });
   });
 
@@ -21,12 +22,24 @@ describe("public settings (feature 014 research R4)", () => {
         CONTACT_EMAIL: " hola@example.com ",
         COMPANY_NAME: "Example S.A.",
         PORTAL_URL: "https://app.example.com/",
+        DEMO_GUIDE_URL: " https://g.example.com/g/demo/es ",
       }),
     ).toEqual({
       contactEmail: "hola@example.com",
       companyName: "Example S.A.",
       portalUrl: "https://app.example.com",
+      demoGuideUrl: "https://g.example.com/g/demo/es",
     });
+  });
+
+  it("only links an HTTPS demo guide, or plain HTTP on this machine (feature 023)", () => {
+    expect(
+      publicSettings({ DEMO_GUIDE_URL: "http://g.example.com/g/demo" }).demoGuideUrl,
+    ).toBeNull();
+    expect(publicSettings({ DEMO_GUIDE_URL: "javascript:alert(1)" }).demoGuideUrl).toBeNull();
+    expect(publicSettings({ DEMO_GUIDE_URL: "http://localhost:3001/g/demo/es" }).demoGuideUrl).toBe(
+      "http://localhost:3001/g/demo/es",
+    );
   });
 
   it("treats an invalid contact or an overlong company as unset", () => {
@@ -68,37 +81,46 @@ describe("public text helpers", () => {
   });
 });
 
-describe("plans on the home page (feature 014 FR-002)", () => {
+describe("plans on the home page (feature 014 FR-002, feature 023 compare grid)", () => {
+  const values = (grid: ReturnType<typeof planGrid>, id: string) =>
+    grid.rows.find((row) => row.id === id)!.cells.map((cell) => `${cell.value} ${cell.note}`);
+
   it("come from the product's limits and fees", () => {
-    const cards = planCards("es", publicCatalog("es"));
-    expect(cards.map((card) => card.id)).toEqual(["free", "pro", "business"]);
-    expect(cards[0]).toMatchObject({
-      price: "USD 0",
-      lines: ["2 propiedades activas", "500 respuestas de IA al mes", "1 puesto"],
-    });
-    expect(cards[0]?.fee).toMatch(/10\s?%/);
-    expect(cards[1]?.price).toBe("Precio por anunciar");
-    expect(cards[1]?.lines).toEqual([
-      "Propiedades sin límite",
-      "300 respuestas de IA al mes por propiedad activa, compartidas, mínimo 500",
-      "3 puestos",
+    const grid = planGrid("es", publicCatalog("es"));
+    expect(grid.columns.map((column) => column.id)).toEqual(["free", "pro", "business"]);
+    expect(grid.columns.map((column) => column.price)).toEqual([
+      "USD 0",
+      "Precio por anunciar",
+      "Precio por anunciar",
     ]);
-    // Feature 019: Business pools the same 300 per property with a minimum of 1,000.
-    expect(cards[2]?.lines[1]).toBe(
-      "300 respuestas de IA al mes por propiedad activa, compartidas, mínimo 1000",
-    );
-    expect(cards[1]?.fee).toMatch(/7\s?%/);
-    expect(cards[2]?.lines[2]).toBe("Puestos sin límite");
-    expect(cards[2]?.fee).toMatch(/5\s?%/);
+    expect(values(grid, "properties")).toEqual([
+      "2 propiedades activas",
+      "Sin límite propiedades activas",
+      "Sin límite propiedades activas",
+    ]);
+    // Feature 019: Pro and Business pool 300 per property with minimums of 500 and 1,000.
+    expect(values(grid, "replies")).toEqual([
+      "500 al mes respuestas de IA",
+      "300 por propiedad respuestas de IA al mes, mínimo 500",
+      "300 por propiedad respuestas de IA al mes, mínimo 1000",
+    ]);
+    expect(values(grid, "seats")).toEqual([
+      "1 puesto del equipo",
+      "3 puestos del equipo",
+      "Sin límite puestos del equipo",
+    ]);
+    const fees = values(grid, "fee");
+    expect(fees[0]).toMatch(/^10\s?%/);
+    expect(fees[1]).toMatch(/^7\s?%/);
+    expect(fees[2]).toMatch(/^5\s?%/);
   });
 
   it("read in English", () => {
-    const cards = planCards("en", publicCatalog("en"));
-    expect(cards[0]?.lines).toEqual(["2 active properties", "500 AI replies a month", "1 seat"]);
-    expect(cards[2]?.lines[1]).toBe(
-      "300 AI replies a month per active property, pooled, at least 1,000",
-    );
-    expect(cards[1]?.price).toBe("Price to be announced");
+    const grid = planGrid("en", publicCatalog("en"));
+    expect(values(grid, "properties")[0]).toBe("2 active properties");
+    expect(values(grid, "replies")[2]).toBe("300 per property AI replies a month, at least 1,000");
+    expect(values(grid, "seats")[0]).toBe("1 team seat");
+    expect(grid.columns[1]?.price).toBe("Price to be announced");
   });
 });
 
