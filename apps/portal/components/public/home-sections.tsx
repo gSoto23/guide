@@ -72,21 +72,25 @@ export function HomeSections({
   return (
     <>
       <section className="home-hero" aria-labelledby="hero-title">
-        <p className="home-eyebrow">{home.hero.eyebrow}</p>
-        <h1 id="hero-title" className="home-hero-title">
-          {home.hero.title}
-        </h1>
-        <p className="home-lead">{home.hero.lead}</p>
-        <div className="home-actions">
-          <Link href={`/${locale}/sign-in`} className="home-pill">
-            {home.hero.cta}
-          </Link>
-          {demoGuideUrl ? (
-            <a href={demoGuideUrl} className="home-more" target="_blank" rel="noopener">
-              {home.hero.demo}
-              <span aria-hidden="true">{"\u00a0›"}</span>
-            </a>
-          ) : null}
+        {/* On phones the text fills the first screen and the phone starts below it, so the
+            headline stays the largest paint (LCP) instead of the screenshot. */}
+        <div className="home-hero-text">
+          <p className="home-eyebrow">{home.hero.eyebrow}</p>
+          <h1 id="hero-title" className="home-hero-title">
+            {home.hero.title}
+          </h1>
+          <p className="home-lead">{home.hero.lead}</p>
+          <div className="home-actions">
+            <Link href={`/${locale}/sign-in`} className="home-pill">
+              {home.hero.cta}
+            </Link>
+            {demoGuideUrl ? (
+              <a href={demoGuideUrl} className="home-more" target="_blank" rel="noopener">
+                {home.hero.demo}
+                <span aria-hidden="true">{"\u00a0›"}</span>
+              </a>
+            ) : null}
+          </div>
         </div>
         <Phone src={shot("home")} alt={home.hero.shotAlt} priority className="home-hero-phone" />
       </section>

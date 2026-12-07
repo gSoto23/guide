@@ -19,6 +19,13 @@ allowBuilds:
 # Wait 3 days (in minutes) before installing a newly published version.
 minimumReleaseAge: 4320
 
+# Forced versions for vulnerable transitive dependencies (SEC-12). Each entry needs a reason.
+overrides:
+  # GHSA-ghv9-86vm-4v8m and the backslash argument injection: cross-spawn <7.1.0, reached through
+  # glob > foreground-child (observability's OpenTelemetry GCP detector, testing's testcontainers).
+  # 7.1.x keeps the 7.x API. Remove once those packages depend on >=7.1.0 themselves.
+  cross-spawn: ^7.1.1
+
 # Advisories that `pnpm audit` (CI, SEC-12) skips. Each entry needs a reason and an exit condition.
 auditConfig:
   ignoreGhsas:

@@ -3804,6 +3804,17 @@ div.segmented > .button[aria-pressed="true"]:hover {
   opacity: 0.85;
 }
 
+/* Phones: the hero text fills the first screen (below the 48 px bar and the top padding) and the
+   screenshot starts under it, so the headline stays the largest paint (LCP, NFR-003). */
+@media (max-width: 899px) {
+  .home-hero-text {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: calc(100svh - 48px - clamp(3.5rem, 9vw, 8rem));
+  }
+}
+
 .home-hero-phone {
   margin: clamp(3.5rem, 7vw, 5rem) auto 0;
 }
