@@ -238,14 +238,19 @@ function quickActions(input: GuidePageInput): QuickAction[] {
   }
   const arrival = of("arrival");
   if (arrival) {
-    actions.push({ key: "arrival", href: sectionHref(input, arrival), icon: sectionIcon("arrival") });
+    actions.push({
+      key: "arrival",
+      href: sectionHref(input, arrival),
+      icon: sectionIcon("arrival"),
+    });
   }
   if (guide.facts.address) {
     actions.push({ key: "directions", href: "#address", icon: pin, sheet: "sheet-directions" });
   }
   for (const kind of ["checkout", "house_rules"]) {
     const section = of(kind);
-    if (section) actions.push({ key: kind, href: sectionHref(input, section), icon: sectionIcon(kind) });
+    if (section)
+      actions.push({ key: kind, href: sectionHref(input, section), icon: sectionIcon(kind) });
   }
   return actions.slice(0, 4);
 }

@@ -38,7 +38,6 @@ const ERRORS = [
   "generic",
 ];
 
-
 /** Strings the page script shows for requests, with `{hours}` left for it to fill. */
 export function extrasTexts(t: Translate): Record<string, string> {
   const texts = clientTexts(t);

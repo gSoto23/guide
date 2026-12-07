@@ -58,10 +58,7 @@ export interface GuideChrome {
 }
 
 /** The header, menu, and tab bar data every guide page shares; `path` follows the locale. */
-export function guideChrome(
-  input: PageChrome & { guide: GuestGuide },
-  path: string,
-): GuideChrome {
+export function guideChrome(input: PageChrome & { guide: GuestGuide }, path: string): GuideChrome {
   const { guide, locale } = input;
   const base = `/g/${guide.publicId}`;
   return {
@@ -317,7 +314,12 @@ export function Layout({
               ) : null}
               {privacyHref && credit && portalUrl ? <span aria-hidden="true">·</span> : null}
               {credit && portalUrl ? (
-                <a href={`${portalUrl}/${locale}`} target="_blank" rel="noopener" className="credit">
+                <a
+                  href={`${portalUrl}/${locale}`}
+                  target="_blank"
+                  rel="noopener"
+                  className="credit"
+                >
                   <BrandMark size={14} />
                   {t("credit")}
                 </a>

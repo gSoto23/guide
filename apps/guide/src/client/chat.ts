@@ -66,50 +66,111 @@ function uuid(): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-// The panel --------------------------------------------------------------------------------------------
+// Icons: the guide's line icons, drawn here so the chat ships no icon module --------------------------
+
+const SVG = "http://www.w3.org/2000/svg";
+
+function icon(paths: string[], size = 20): SVGSVGElement {
+  const svg = document.createElementNS(SVG, "svg");
+  for (const [name, value] of Object.entries({
+    class: "icon",
+    viewBox: "0 0 24 24",
+    width: String(size),
+    height: String(size),
+    fill: "none",
+    stroke: "currentColor",
+    "stroke-width": "2",
+    "stroke-linecap": "round",
+    "stroke-linejoin": "round",
+    "aria-hidden": "true",
+    focusable: "false",
+  })) {
+    svg.setAttribute(name, value);
+  }
+  for (const d of paths) {
+    const path = document.createElementNS(SVG, "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+  }
+  return svg;
+}
+
+const INFO = ["M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0", "M12 11v5", "M12 8h.01"];
+const CLOSE = ["M6 6l12 12", "M18 6L6 18"];
+const ARROW_UP = ["M12 19V5", "M6 11l6-6 6 6"];
+const COUNTER_FROM = 1800;
+
+// The sheet (feature 023 FR-009) -------------------------------------------------------------------------
 
 const dialog = el("dialog", "chat");
 dialog.setAttribute("aria-labelledby", "chat-title");
+const grabber = el("div", "chat-grabber");
+grabber.setAttribute("aria-hidden", "true");
 const head = el("div", "chat-head");
-const title = el("h2", "chat-title");
+const info = el("button", "chat-icon chat-info");
+info.type = "button";
+info.setAttribute("aria-label", text("chat.info"));
+info.setAttribute("aria-expanded", "false");
+info.setAttribute("aria-controls", "chat-details");
+info.append(icon(INFO, 22));
+const heading = el("div", "chat-heading");
+const avatar = el("span", "chat-avatar");
+avatar.setAttribute("aria-hidden", "true");
+const title = el("h2", "chat-title", text("chat.assistantName"));
 title.id = "chat-title";
-const close = el("button", "chat-close", "×");
+const subtitle = el("p", "chat-subtitle", text("chat.loading"));
+heading.append(avatar, title, subtitle);
+const close = el("button", "chat-icon chat-close");
 close.type = "button";
 close.setAttribute("aria-label", text("chat.close"));
-head.append(title, close);
+close.append(icon(CLOSE, 16));
+head.append(info, heading, close);
 
 const body = el("div", "chat-body");
 const intro = el("section", "chat-intro");
 intro.hidden = true;
+const details = el("div", "chat-details");
+details.id = "chat-details";
+details.hidden = true;
 const log = el("div", "chat-log");
 log.setAttribute("role", "list");
-const typing = el("p", "chat-typing", text("chat.typing"));
+const typing = el("div", "chat-typing");
 typing.hidden = true;
+const dots = el("span", "chat-dots");
+dots.setAttribute("aria-hidden", "true");
+dots.append(el("i"), el("i"), el("i"));
+typing.append(dots, el("span", "visually-hidden", text("chat.typing")));
 // Complete replies are announced once (FR-005); the guest's own messages are not.
 const live = el("p", "visually-hidden");
 live.setAttribute("aria-live", "polite");
 body.append(intro, log, typing, live);
 
+const chips = el("div", "chat-chips");
+chips.hidden = true;
+
 const form = el("form", "chat-form");
 const label = el("label", "visually-hidden", text("chat.label"));
 label.htmlFor = "chat-input";
+const field = el("div", "chat-field");
 const input = el("textarea", "chat-input");
 input.id = "chat-input";
-input.rows = 2;
+input.rows = 1;
 input.maxLength = MAX;
 input.placeholder = text("chat.placeholder");
-input.setAttribute("aria-describedby", "chat-counter");
-const row = el("div", "chat-row");
-const counter = el("span", "chat-counter");
-counter.id = "chat-counter";
-const send = el("button", "button-primary chat-send", text("chat.send"));
+input.enterKeyHint = "send";
+const send = el("button", "chat-send");
 send.type = "submit";
-row.append(counter, send);
+send.setAttribute("aria-label", text("chat.send"));
+send.append(icon(ARROW_UP, 20));
+field.append(input, send);
+const counter = el("p", "chat-counter");
+counter.id = "chat-counter";
+counter.hidden = true;
 const status = el("p", "chat-status");
 status.setAttribute("role", "alert");
 status.hidden = true;
-form.append(label, input, row, status);
-dialog.append(head, body, form);
+form.append(label, field, counter, status);
+dialog.append(grabber, head, body, chips, form);
 document.body.append(dialog);
 
 let lastSeq = 0;
@@ -125,8 +186,17 @@ function showStatus(message: string | null): void {
   status.hidden = !message;
 }
 
+/** The counter shows from 1,800 characters (feature 023); the field grows up to five lines. */
 function updateCounter(): void {
-  counter.textContent = text("chat.counter", { count: [...input.value].length });
+  const count = [...input.value].length;
+  const near = count >= COUNTER_FROM;
+  counter.hidden = !near;
+  counter.textContent = near ? text("chat.counter", { count }) : "";
+  if (near) input.setAttribute("aria-describedby", counter.id);
+  else input.removeAttribute("aria-describedby");
+  form.dataset.empty = input.value.trim() ? "false" : "true";
+  input.style.height = "auto";
+  input.style.height = `${input.scrollHeight}px`;
 }
 
 function who(message: Message): string {
@@ -141,7 +211,11 @@ function render(message: Message): HTMLElement {
   const item = el("div", `chat-msg chat-msg-${message.author}`);
   item.setAttribute("role", "listitem");
   item.dataset.seq = String(message.seq);
-  item.append(el("p", "chat-who", who(message)));
+  // Bubbles say who wrote them by side and color; the name stays for screen readers, and a host's
+  // name shows, since the host can step into the conversation.
+  item.append(
+    el("p", message.author === "host" ? "chat-who" : "chat-who visually-hidden", who(message)),
+  );
   if (message.kind === "emergency") {
     const card = el("div", "chat-emergency");
     card.append(el("p", "chat-emergency-title", text("chat.emergencyTitle")));
@@ -175,6 +249,7 @@ function add(messages: Message[], announce: boolean): void {
     if (message.seq <= lastSeq) continue;
     lastSeq = message.seq;
     log.append(render(message));
+    if (message.author === "guest") chips.hidden = true;
     if (announce && message.author !== "guest") {
       live.textContent = `${who(message)}: ${message.body}`;
     }
@@ -183,14 +258,19 @@ function add(messages: Message[], announce: boolean): void {
 }
 
 function setPending(value: boolean): void {
+  if (value && !pending) live.textContent = text("chat.typing");
   pending = value;
   typing.hidden = !value;
+  if (value) body.scrollTop = body.scrollHeight;
 }
 
 function introOf(chat: Chat): void {
   const { propertyName, hostName, emergencyNumber, suggestions } = chat.intro;
-  title.textContent = text("chat.title", { property: propertyName });
-  intro.replaceChildren(
+  subtitle.textContent = propertyName;
+  avatar.textContent = [...propertyName.trim()][0]?.toUpperCase() ?? "";
+  // Feature 023: one welcome line; emergency, platform, and privacy wait behind the ⓘ button.
+  intro.replaceChildren(el("p", "chat-welcome", text("chat.welcome")), details);
+  details.replaceChildren(
     el(
       "p",
       undefined,
@@ -201,13 +281,13 @@ function introOf(chat: Chat): void {
   );
   intro.hidden = false;
   if (emergencyNumber) {
-    const line = el("p", "chat-intro-emergency");
+    const line = el("p", "chat-details-emergency");
     const call = el("a", undefined, text("chat.introEmergency", { number: emergencyNumber }));
     call.href = `tel:${emergencyNumber.replace(/[^\d+]/g, "")}`;
     line.append(call);
-    intro.append(line);
+    details.append(line);
   }
-  intro.append(el("p", "chat-muted", text("chat.introPlatform")));
+  details.append(el("p", "chat-muted", text("chat.introPlatform")));
   // Feature 014 FR-010: the privacy policy, on the portal, in a new tab.
   const privacyHref = root.dataset.privacyHref;
   if (privacyHref) {
@@ -217,20 +297,19 @@ function introOf(chat: Chat): void {
     link.target = "_blank";
     link.rel = "noopener";
     line.append(link);
-    intro.append(line);
+    details.append(line);
   }
   const asks = suggestions.map((key) => text(`chat.suggestions.${key}`)).filter(Boolean);
-  if (asks.length > 0) {
-    intro.append(el("p", "chat-muted", text("chat.suggestionsTitle")));
-    const list = el("div", "chat-suggestions");
-    for (const ask of asks) {
-      const button = el("button", "button-secondary", ask);
-      button.type = "button";
-      button.addEventListener("click", () => void submit(ask));
-      list.append(button);
-    }
-    intro.append(list);
+  chips.replaceChildren();
+  chips.setAttribute("aria-label", text("chat.suggestionsTitle"));
+  chips.setAttribute("role", "group");
+  for (const ask of asks) {
+    const button = el("button", "chat-chip", ask);
+    button.type = "button";
+    button.addEventListener("click", () => void submit(ask));
+    chips.append(button);
   }
+  chips.hidden = asks.length === 0 || chat.messages.some((message) => message.author === "guest");
 }
 
 function schedule(): void {
@@ -326,7 +405,6 @@ function open(): void {
     else dialog.setAttribute("open", "");
   }
   input.focus();
-  if (!loaded) title.textContent = text("chat.loading");
   void poll();
 }
 
@@ -349,6 +427,32 @@ input.addEventListener("keydown", (event) => {
   }
 });
 close.addEventListener("click", shut);
+info.addEventListener("click", () => {
+  const expanded = info.getAttribute("aria-expanded") !== "true";
+  info.setAttribute("aria-expanded", String(expanded));
+  details.hidden = !expanded;
+});
+// Pulling the sheet down by its header closes it, like iOS.
+let pullFrom = -1;
+head.addEventListener("touchstart", (event) => (pullFrom = event.touches[0]?.clientY ?? -1), {
+  passive: true,
+});
+head.addEventListener(
+  "touchmove",
+  (event) => {
+    if (pullFrom < 0) return;
+    const pulled = (event.touches[0]?.clientY ?? pullFrom) - pullFrom;
+    dialog.style.transform = pulled > 0 ? `translateY(${pulled}px)` : "";
+  },
+  { passive: true },
+);
+head.addEventListener("touchend", (event) => {
+  if (pullFrom < 0) return;
+  const pulled = (event.changedTouches[0]?.clientY ?? pullFrom) - pullFrom;
+  pullFrom = -1;
+  dialog.style.transform = "";
+  if (pulled > 110) shut();
+});
 dialog.addEventListener("close", () => clearTimeout(timer));
 document.addEventListener("guidesk:ask", open);
 window.addEventListener("online", () => dialog.open && void poll());

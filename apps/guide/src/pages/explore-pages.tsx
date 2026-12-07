@@ -14,7 +14,6 @@ export interface ExplorePageInput extends PageChrome {
   explore: GuestExplore;
 }
 
-
 function exploreTexts(t: Translate): Record<string, string> {
   return { ...clientTexts(t), "explore.offline": t("explore.offline") };
 }

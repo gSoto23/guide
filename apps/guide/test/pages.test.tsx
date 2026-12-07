@@ -25,29 +25,47 @@ function render(guide: GuestGuide, sectionId?: string): string {
 const base = fixtureGuide(FIXTURE_PUBLIC_ID, "es")!;
 
 describe("guide pages", () => {
-  it("lists visible sections in order with Arrival first and wide, and the times", async () => {
+  it("lists visible sections in order with Arrival first, the times, and emergency last", async () => {
     const html = await (await fixtureHandler()(get(`/g/${FIXTURE_PUBLIC_ID}/es`))).text();
-    const order = [
-      "Llegada y acceso",
-      "Wi-Fi",
-      "Normas de la casa",
-      "Electrodomésticos",
-      "Emergencias",
-      "Salida",
-    ];
-    // Feature 015: titles sit in their own span inside the icon tile.
-    const positions = order.map((title) =>
-      html.indexOf(`<span class="tile-title">${title}</span>`),
-    );
+    // Feature 023: grouped rows; emergency is the red row at the end, not a section row.
+    const order = ["Llegada y acceso", "Wi-Fi", "Normas de la casa", "Electrodomésticos", "Salida"];
+    const positions = order.map((title) => html.indexOf(`<span class="row-title">${title}</span>`));
     expect(positions.every((position) => position > 0)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
-    expect(html).toContain('class="tile-wide"');
+    const emergency = html.indexOf('<a class="row row-danger"');
+    expect(emergency).toBeGreaterThan(positions.at(-1)!);
+    expect(html).not.toContain('<span class="row-title">Emergencias</span>');
     expect(html).toContain("desde las 15:00");
     expect(html).toContain("hasta las 11:00");
+    expect(html).toContain("https://maps.apple.com/?q=");
     expect(html).toContain("https://www.google.com/maps/search/?api=1&amp;query=");
     expect(html).toContain("https://waze.com/ul?q=");
     expect(html).toContain(`href="/g/${FIXTURE_PUBLIC_ID}/es/emergency"`);
     expect(html).toContain(`href="/g/${FIXTURE_PUBLIC_ID}/en"`);
+  });
+
+  it("shows up to four quick actions, and the Wi-Fi and directions sheets", async () => {
+    const html = await (await fixtureHandler()(get(`/g/${FIXTURE_PUBLIC_ID}/es`))).text();
+    const quick = html.match(/<a class="quick-action"[^>]*>/g) ?? [];
+    expect(quick.length).toBeGreaterThanOrEqual(2);
+    expect(quick.length).toBeLessThanOrEqual(4);
+    expect(quick[0]).toContain('data-sheet="sheet-wifi"');
+    expect(html).toContain(
+      '<dialog class="sheet" id="sheet-wifi" aria-labelledby="sheet-wifi-title">',
+    );
+    expect(html).toContain('<dialog class="sheet" id="sheet-directions"');
+    expect(html).toContain('aria-label="Cerrar"');
+  });
+
+  it("puts the language button with the current language and a menu in the bar", async () => {
+    const html = await (await fixtureHandler()(get(`/g/${FIXTURE_PUBLIC_ID}/es`))).text();
+    expect(html).toContain('popoverTarget="lang-menu"');
+    expect(html).toMatch(/aria-label="Idioma: Español\. Cambiar idioma"/);
+    expect(html).toMatch(/<span class="menu-item" aria-current="true" lang="es">Español/);
+    expect(html).toMatch(
+      /<a class="menu-item" href="[^"]+\/en" hrefLang="en" lang="en" data-switch-locale="en">English<\/a>/,
+    );
+    expect(html).toContain('aria-label="Emergencia"');
   });
 
   it("renders locked fields as placeholders with their label and every state text for the script", () => {

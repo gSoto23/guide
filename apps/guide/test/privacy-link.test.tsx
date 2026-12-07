@@ -27,7 +27,7 @@ describe("privacy link in the guide", () => {
       />,
     );
     expect(html).toContain(
-      '<a href="https://app.example.com/en/privacy" target="_blank" rel="noopener">Privacy</a>',
+      '<a href="https://app.example.com/en/privacy" target="_blank" rel="noopener" class="privacy-link">Privacy</a>',
     );
     expect(html).toContain('data-privacy-href="https://app.example.com/en/privacy"');
   });
