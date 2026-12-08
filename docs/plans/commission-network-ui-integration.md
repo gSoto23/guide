@@ -16,6 +16,13 @@ holds: no code until everything is defined.
 >   all 39 pages on 2026-12-08, the public pages W1–W3 included. Later the same day the founder
 >   changed G1 (the check-in card, access methods, the written address and «Pedir Uber»). This
 >   plan follows the live doc where it differs from the PDF export (46 pages).
+> - **The conflicts are decided.** On 2026-12-08 the founder answered C1–C25 (§7.1), and §3–§8
+>   follow those answers. Four decisions go beyond a visual change:
+>   - **WhatsApp and Uber keep their brand color and logo (C4, C25).** They are the only
+>     exceptions to the single action color (§1.5).
+>   - **G1, G5 and the pin pickers get a drawn map (C16).** How to build it is open (Q18).
+>   - **The merchant scans with the phone's camera (C17).** The panel has no scanner of its own.
+>   - **A purchase cannot be registered without a location (C18).**
 > - **How to update this plan.** Each page has a self-contained entry in §3. A later change to a page
 >   touches only that page's entry, plus the "Pages" column of any §5 component it names and, if
 >   it moves to another spec, its row in §8.
@@ -23,7 +30,9 @@ holds: no code until everything is defined.
 **Sources.**
 - Pages doc «Guidesk: páginas del producto» (Claude Docs): G1–G9, H1–H14, P1–P6, A1–A7, W1–W3.
   The PDF snapshot of 2026-12-08 covers most pages. The live doc, read later on 2026-12-08, is the
-  source for G1, G8, H4, H5, H6 and the wording «código de acceso».
+  source for G1, G8, H4, H5, H6, P2 (no viewfinder) and the wording «código de acceso».
+- The founder's answers to C1–C25, relayed on 2026-12-08 by the session that coordinates this
+  work.
 - Product definition «Guidesk: definición del producto» and the analysis of the 2026-12-07 meeting
   with the module verdicts (Claude Docs, 2026-12-08).
 - Design today:
@@ -84,9 +93,12 @@ only (spec 024): `color-scheme: only light` in both.
 - **Shape:** `--radius-sm` 8, `--radius-md` 12 (cards), `--radius-lg` 16 (sheets), pills for
   buttons.
 - **Other:** `--tap-min` 44 px, `--shadow-sheet` only on sheets and dialogs.
-- **Tokens to add (no new colors).** The guide gets `--success`, `--success-tint` and
-  `--warning` (text), mirroring the portal values. That lets guide status pills (G7) mean the same
-  as portal ones. `docs/brand/build/tokens.py` checks the pairs.
+- **Tokens to add.**
+  - The guide gets `--success`, `--success-tint` and `--warning` (text), mirroring the portal
+    values. These are not new colors. Guide status pills (G7) then mean the same as portal ones.
+  - Both apps get `--brand-whatsapp` (the WhatsApp green, with a label color that passes AA, Q19)
+    and `--brand-uber` (black, white label). Only the C4 and C25 buttons may use them.
+  - `docs/brand/build/tokens.py` checks every pair.
 
 ### 1.2 Layout rules
 
@@ -163,7 +175,17 @@ only (spec 024): `color-scheme: only light` in both.
   - reduced motion and reflow (1.4.10).
 - **Security and privacy:**
   - No third-party scripts, fonts or images, and no inline styles or scripts (CSP).
-  - Links out to map apps, `wa.me`, `mailto:` and `tel:` are fine; embeds are not.
+  - Links out to map apps, Uber, `wa.me`, `mailto:` and `tel:` are fine; embeds are not.
+  - **Brand exceptions (the founder's decision, 2026-12-08).** These are the only two exceptions
+    to two rules: terracota as the single action color, and no third-party brand assets.
+    - Buttons that open WhatsApp keep the WhatsApp green and logo (C4).
+    - «Pedir Uber» keeps the Uber logo and black (C25).
+
+    Both logos are inline SVGs that we host, drawn with presentation attributes or classes, never
+    a `style` attribute. Each follows its owner's brand guidelines, which the spec checks when it
+    builds the button. Instagram, TikTok, Google Maps and Waze stay text links (C23).
+  - **Maps:** G1, G5 and the pin pickers draw a map (C16). Q18 decides how. Option A keeps the
+    rule of no third-party scripts; option B would change it.
   - Light only: no dark mode.
   - Spanish and English for every text.
 
@@ -206,7 +228,7 @@ with the stay's data. Portal routes sit under `/{locale}`.
   section rows. It becomes the check-in card, the arrival cells and the block tiles.
 - **Structure** (live doc, 2026-12-08):
   1. The bar over the photo: language (ES | EN) and Emergencias.
-  2. House photo, then name and zone.
+  2. House photo, then name and zone. The name and zone are drawn over the photo, as in 023 (C6).
   3. «Instrucciones de check-in», a card:
      - «Entrada 3:00 p. m. · Salida 11:00 a. m.»;
      - «Acceso: caja de llaves» and the code (4821) with Copiar, and the hint «El código solo se ve
@@ -220,8 +242,10 @@ with the stay's data. Portal routes sit under `/{locale}`.
   5. «Cómo llegar»:
      - «Dirección» with Copiar: the written address (otras señas, then distrito, cantón, provincia
        and código postal) and the hint «Para el formulario de migración»;
+     - a map with the house's pin (C16, the founder's decision);
      - Google Maps, Waze and «Pedir Uber». Uber opens with the house as the destination and the
-       guest's location as the pickup. Apple Maps leaves G1.
+       guest's location as the pickup. «Pedir Uber» keeps the Uber logo and black (C25). Apple
+       Maps leaves G1.
   6. Guidesk Benefits card: code, points, «Ver comercios con descuento ›».
   7. «Baja para ver tu guía».
   8. «Tu guía»: block tiles with name and background photo.
@@ -235,16 +259,18 @@ with the stay's data. Portal routes sit under `/{locale}`.
     stay-link reveal already exist;
   - `mapLinks()`, changed to build Google Maps and Waze links from the pin, or from the address when
     there is no pin.
-- **New:** `CheckInCard` with `AccessMethodRow`, `AddressCard`, `MapPills` with `RideLink` (Uber),
-  `BenefitsCode` (compact), the `BlockTile` grid, `InstallCard`, and the four-tab bar. G1 shows
-  the map apps inline, so the 023 directions sheet is not needed here.
+- **New:** `CheckInCard` with `AccessMethodRow`, `AddressCard`, `MapView`, `MapPills` with
+  `RideLink` (Uber), `BenefitsCode` (compact), the `BlockTile` grid, `InstallCard`, and the
+  four-tab bar. G1 shows the map apps inline, so the 023 directions sheet is not needed here.
 - **Phone:** one column. The check-in card is the first inset group of white cells on piedra,
-  followed by Wi-Fi and «Cómo llegar». The three map pills share one row and wrap at 320 px. Tiles
-  in two columns, 4:3, with the name bottom-left in white over a dark gradient.
+  followed by Wi-Fi and «Cómo llegar». The map spans the column at 16:9, below the address. The
+  three map pills share one row and wrap at 320 px. Tiles in two columns, 4:3, with the name
+  bottom-left in white over a dark gradient.
 - **Desktop:** the guide card on piedra (from 48rem), in two columns. The check-in card is on the
-  left. Wi-Fi and «Cómo llegar» are on the right. The Benefits card spans the width. Tiles in
-  three columns from 64rem. The tab bar floats.
-- **Conflicts:** C1, C2, C5, C6, C7, C16, C25 · **Questions:** Q14, Q15, Q17.
+  left. Wi-Fi and «Cómo llegar» with its map are on the right. The Benefits card spans the width.
+  Tiles in three columns from 64rem. The tab bar floats.
+- **Budget:** the map loads after the page, as a lazy chunk (§8.2). It is never the LCP element.
+- **Conflicts:** C1, C2, C5, C6, C7, C16, C25 · **Questions:** Q14, Q15, Q17, Q18.
 
 #### G2 Bloque
 - **Route:** `/g/{publicId}/{lang}/{blockId}` (today's section page). The fixed «Bienvenida y
@@ -324,9 +350,10 @@ with the stay's data. Portal routes sit under `/{locale}`.
   3. Name, then category · distance · «Abierto ahora».
   4. «Tu descuento»: the offer and its condition.
   5. «Mostrar mi código».
-  6. «Reservar por WhatsApp», when the business takes bookings.
+  6. «Reservar por WhatsApp», when the business takes bookings. It is green with the WhatsApp logo
+     (C4).
   7. Horario.
-  8. Dirección.
+  8. Dirección, with a map of the business's pin (C16, the founder's decision).
   9. Cómo llegar · Instagram · TikTok.
   10. «Se reserva mientras tu código vale».
 
@@ -343,11 +370,13 @@ with the stay's data. Portal routes sit under `/{locale}`.
   - An open-now label, computed on the server from hours and the property time zone.
   - `ShowCodeSheet`: `BenefitsCode` at cashier size, the code at `--text-code` and the QR.
   - `SouvenirGrid`.
-  - External link pills for Instagram and TikTok: text and the external icon, with no brand logos.
-- **Phone:** as drawn.
-- **Desktop:** the photos as a three-image strip; offer and actions on the left, hours, address and
-  links on the right.
-- **Conflicts:** C1, C2, C4, C16.
+  - `WhatsAppButton` and `MapView`.
+  - External link pills for Instagram and TikTok: text and the external icon, with no brand logos
+    (C23).
+- **Phone:** as drawn; the map spans the column at 16:9 under the address.
+- **Desktop:** the photos as a three-image strip; offer and actions on the left, hours, address,
+  map and links on the right.
+- **Conflicts:** C1, C2, C4, C16, C23 · **Questions:** Q18, Q19.
 
 #### G6 Mis puntos
 - **Routes:** `/g/{publicId}/{lang}/benefits/points` (Mis puntos) and `/benefits/points/redeem`
@@ -389,10 +418,11 @@ with the stay's data. Portal routes sit under `/{locale}`.
   7. Outside a stay, «Pedir» is not offered (G8).
 - **Reuses:** `.extras`/`.extra` cards, the request script, `.sheet`, the `.requests` list.
 - **New:** `ActionSheetForm` (request variant), `ChannelChoice`, `MyRequestsList`, guide
-  `StatusPill`.
+  `StatusPill`. «Enviar por WhatsApp» is a `WhatsAppButton` (C4); «Correo» stays a terracota or gray
+  pill.
 - **Phone:** as drawn; the form as a bottom sheet.
 - **Desktop:** extras in two columns; the form as a centered dialog; the list under the catalog.
-- **Conflicts:** C1, C3, C4, C19.
+- **Conflicts:** C1, C3, C4, C19 · **Questions:** Q19.
 
 #### G8 Emergencias y guía fuera de la estadía
 - **Routes:** `/g/{publicId}/{lang}/emergency` (existing). The out-of-stay state is the G1 route
@@ -445,12 +475,13 @@ with the stay's data. Portal routes sit under `/{locale}`.
 - **Reuses:** `.sheet`, form fields, `OfferCallout`.
 - **New:**
   - `ActionSheetForm` (booking variant) and `Stepper`.
+  - «Abrir WhatsApp» as a `WhatsAppButton`: the main action, green with the logo (C4).
   - The WhatsApp message template in Spanish and English.
   - A `wa.me` link built on the server after the pending booking is saved. No script from
     WhatsApp is used.
 - **Phone:** a near full-height sheet.
 - **Desktop:** a centered 28rem dialog over G5. The link opens WhatsApp Web or the desktop app.
-- **Conflicts:** C1, C4, C19.
+- **Conflicts:** C1, C4, C19 · **Questions:** Q19.
 
 ### Host portal
 
@@ -535,10 +566,11 @@ with the stay's data. Portal routes sit under `/{locale}`.
   fields and never keeps them in plain values. The error file leaves the code columns empty, as it
   already does for calendar links.
 - **Reuses:** option cards (017 hub), `BlankProperty`, `CsvImport`, `CsvReview`, `ImportRun`.
-- **New:** `LedgerTable` review columns; each check pairs a mark with text.
+- **New:** `LedgerTable` review columns; each check pairs a mark with text. «A mano» (`/new/blank`)
+  gets `AddressFields` and the `MapPicker` (C16).
 - **Phone:** the options stacked; the review as stacked rows.
 - **Desktop:** two option cards side by side, the review table below.
-- **Conflicts:** C1, C3, C16 · **Questions:** Q5, Q16.
+- **Conflicts:** C1, C3, C16 · **Questions:** Q5, Q16, Q18.
 
 #### H5 Propiedad
 - **Route:** `/{locale}/properties/{propertyId}` (kept), plus the property tabs.
@@ -575,11 +607,11 @@ with the stay's data. Portal routes sit under `/{locale}`.
   `CopyButton`, the 017 two-column property layout, `.metric-grid`; today's facts form and
   locked-field editor for the codes.
 - **New:** `PropertyTabs`, `TodayStayCard` (with `BenefitsCode` inline), `GuideStatusCard`,
-  `HouseDataForm` with `AccessMethodField`, `AddressFields` and `MapPinField` (§5.2).
+  `HouseDataForm` with `AccessMethodField`, `AddressFields` and `MapPicker` (§5.2).
 - **Roles:** an invitado sees the access code covered and cannot show it, and sees no ₡ ganados.
 - **Phone:** the tabs; one column in the order photo, facts, guide, link, today, month.
 - **Desktop:** two columns, as drawn.
-- **Conflicts:** C10, C16 · **Questions:** Q2, Q16.
+- **Conflicts:** C10, C16 · **Questions:** Q2, Q16, Q18.
 
 #### H6 Constructor de la guía
 - **Route:** `/{locale}/properties/{propertyId}/guide` (kept), as a two-pane builder. The block
@@ -805,19 +837,24 @@ with the stay's data. Portal routes sit under `/{locale}`.
   6. «Empezar a validar».
   7. The tab bar.
 - **Reuses:** `SignInForm`, `VerifyCodeForm`, `ConsentLine`.
-- **New:** `OfferCallout` (provider summary), `HowItWorksSteps`, `Notice`, `InstallCard` (portal).
+- **New:** `OfferCallout` (provider summary), `HowItWorksSteps`, `Notice`, and `InstallCard` in
+  its shortcut variant. «Ponla en la pantalla de inicio» adds a home-screen shortcut that opens in
+  the browser, not an installed app (Q13).
 - **Phone:** as drawn.
 - **Desktop:** a centered 28rem panel for sign-in; a 36rem column for the welcome.
-- **Conflicts:** C1, C2, C3, C9, C12.
+- **Conflicts:** C1, C2, C3, C9, C12 · **Questions:** Q13.
 
 #### P2 Validar código
 - **Route:** `/{locale}/provider` (the Validar tab) and `/{locale}/provider/validate/{code}` (the
-  result). The guest's QR encodes `/v/{code}`, which redirects there, so the phone's own camera
-  app also works.
+  result). The guest's QR encodes `/v/{code}`, which redirects to the result. The merchant scans it
+  with the phone's own camera; the panel has no scanner (C17). If that browser is not signed in,
+  the merchant signs in and comes back to the result.
 - **Shell:** Provider · **Today:** *New*.
-- **Structure, scan:**
+- **Structure, scan** (live doc, after C17):
   1. «Validar código · Soda La Choza».
-  2. The camera viewfinder «Apunta al QR del huésped».
+  2. «Escanea con la cámara del teléfono»: «Apunta la cámara al QR del huésped y toca el enlace:
+     el código se valida aquí», with a still drawing of a phone and a QR. The page does not use
+     the camera.
   3. «o escribe el código»: the field and Validar.
   4. «Si no es válido»: «LF-2M9P · No es válido · Venció el 3 de diciembre: sin descuento».
   5. «Solo sirve para descuentos y puntos; no abre la puerta ni muestra el nombre».
@@ -831,11 +868,12 @@ with the stay's data. Portal routes sit under `/{locale}`.
   7. «Si no registras, queda en Compras como validado sin registrar».
   8. At a souvenir shop, also «Canjear puntos».
 - **Reuses:** the single code-field pattern (uppercase, mono).
-- **New:** `QrScanner` (camera, loaded on demand), `CodeEntry`, `ValidationResult` (valid, expired,
-  not found, not yet valid, network error), a booking hint row.
+- **New:** `ScanHint` (the camera instructions, an inline SVG drawing), `CodeEntry`,
+  `ValidationResult` (valid, expired, not found, not yet valid, network error), a booking hint
+  row.
 - **Phone:** as drawn.
-- **Desktop:** a centered 28rem column; the scanner square.
-- **Conflicts:** C1, C2, C3, C17.
+- **Desktop:** a centered 28rem column.
+- **Conflicts:** C1, C2, C3, C17 · **Questions:** Q13.
 
 #### P3 Registrar compra
 - **Routes:** `/{locale}/provider/validate/{code}/purchase` and the Compras tab
@@ -847,9 +885,16 @@ with the stay's data. Portal routes sit under `/{locale}`.
   3. «Monto total, antes del descuento» in ₡.
   4. «Con tu 10 %, el huésped paga ₡16 200».
   5. «Foto de la factura»: thumbnail, «Foto tomada · 12:40 p. m.», «Tomar otra».
-  6. «Guidesk guarda la hora y la ubicación».
+  6. «Guidesk guarda la hora y la ubicación». The location is required (C18).
   7. «Registrar compra».
   8. «El huésped gana 1 punto por cada ₡1 000».
+- **Location (C18):**
+  - At the first purchase, the panel asks for the location once, with a one-line reason.
+  - If the permission is denied, or the location is unavailable or times out, «Registrar compra»
+    is blocked. A `Notice` explains how to turn location on in iOS and in Android, with
+    «Reintentar». The amount and the photo stay filled in.
+  - A computer at the cash desk without location services cannot register a purchase. The panel
+    is used on the phone.
 - **Structure, Compras tab:**
   1. «Compras · Hoy, 12 de diciembre».
   2. «Compra registrada · LF-7K3Q · ₡18 000 · 12:40 p. m. · El huésped ganó 18 puntos».
@@ -858,14 +903,14 @@ with the stay's data. Portal routes sit under `/{locale}`.
   5. «Registradas hoy · 3»: code, amount, time · con factura.
   6. «Total de hoy ₡50 300 · Comisión de hoy: ₡2 515».
 - **New:**
-  - `PurchaseForm` with `InvoicePhotoInput`.
+  - `PurchaseForm` with `InvoicePhotoInput` and `LocationGate`.
   - `PurchaseRow` and `PendingValidationRow`.
   - The correction window, shown as text with the time left.
   - Day totals.
 - **Phone:** as drawn.
 - **Desktop:** two columns: the success notice and pending items on the left, today's list and
   totals on the right.
-- **Conflicts:** C2, C18 · **Questions:** Q11.
+- **Conflicts:** C2, C18 · **Questions:** Q11, Q17.
 
 #### P4 Canjear puntos
 - **Route:** `/{locale}/provider/validate/{code}/redeem` (souvenir shops only).
@@ -931,9 +976,12 @@ with the stay's data. Portal routes sit under `/{locale}`.
   5. «Guidesk ve las reservas confirmadas que no terminaron en compra».
 - **New:** `BookingResponse` and `ProposeTimeSheet`, `BookingRow`, `PastBookingCard` (leads to the
   `PurchaseForm`).
+- **Buttons (C4):** «Confirmar» is the main action, «Proponer otra hora» second, and «No hay
+  espacio» quiet danger. Any button that opens WhatsApp is a green `WhatsAppButton`.
+- **Location (C18):** «Vinieron: registrar» registers a purchase, so it needs the location like P3.
 - **Phone:** as drawn.
 - **Desktop:** the list on the left; the chosen booking on the right (master-detail).
-- **Conflicts:** C1, C2, C3, C4.
+- **Conflicts:** C1, C2, C3, C4, C18 · **Questions:** Q19.
 
 ### Admin portal
 
@@ -970,14 +1018,14 @@ All admin routes sit under `/{locale}/admin` and use the admin frame (§4.2).
      - «Mandar aviso» and «Sacar de la red».
 - **New:**
   - `MasterDetail` layout.
-  - `BusinessForm`: category, zone, address (`AddressFields` and `MapPinField`, shared with H5),
+  - `BusinessForm`: category, zone, address (`AddressFields` and `MapPicker`, shared with H5),
     hours, photos, social links, and the booking fields.
   - `OfferEditor`: percentages, checked so the parts add up.
   - `AccessList`: one access per email, with a role.
   - Status actions with a confirmation dialog.
 - **Phone:** the list, then the detail as a page.
 - **Desktop:** master-detail, as drawn.
-- **Conflicts:** C3, C11, C16 · **Questions:** Q16.
+- **Conflicts:** C3, C11, C16, C23 · **Questions:** Q16, Q18.
 
 #### A3 Catálogo de souvenirs
 - **Route:** `/{locale}/admin/souvenirs` · **Today:** *New*.
@@ -1003,14 +1051,15 @@ All admin routes sit under `/{locale}/admin` and use the admin frame (§4.2).
   5. «Café Volcán: 4 validados y 1 reserva sin compra ›».
   6. Side, «Factura por revisar»:
      - business · code, date · amount, and the photo;
-     - «Monto en la foto ₡17 500 ✓» and «Ubicación En el comercio ✓»;
+     - «Monto en la foto ₡17 500 ✓» and «Ubicación En el comercio ✓». Every purchase has a
+       location (C18). The check compares it with the business's pin;
      - «Factura correcta» and «Pedir aclaración»;
      - «Le llega al comercio por correo».
 - **New:** `AuditWarningCard` (with a note dialog for «Marcar revisado»), `InvoiceReviewPanel`
   (zoomable photo, checks paired with text), `MissingPurchaseItem`.
 - **Phone:** the tabs and the list; the invoice review as a page.
 - **Desktop:** two columns, as drawn.
-- **Conflicts:** C2, C10.
+- **Conflicts:** C2, C10, C18.
 
 #### A5 Cobros a comercios
 - **Route:** `/{locale}/admin/collections` · **Today:** *New*.
@@ -1154,10 +1203,14 @@ All admin routes sit under `/{locale}/admin` and use the admin frame (§4.2).
     top and the account at the bottom.
   - Content up to 52rem. Validar stays a centered 28rem task column.
   - Compras, Estado and Reservas use two columns (summary and list, or master and detail).
-- **Install:** its own web app manifest scoped to `/{locale}/provider` («Guidesk Comercios»),
-  so «Ponla en la pantalla de inicio» opens straight to Validar (Q13).
-- **Deep links:** `/v/{code}` (the guest's QR) and `/r/{shortId}` (the WhatsApp booking link)
-  keep their return URL through sign-in.
+- **No install (Q13, after C17).** The panel stays a browser page, as the definition says («sin
+  instalar nada»). On iOS, a link from the camera opens in Safari, not in an installed web app,
+  and the two keep separate storage. «Ponla en la pantalla de inicio» (P1) adds a shortcut that
+  opens Validar in the browser, so the shortcut and the camera links share one sign-in.
+- **Deep links:** `/v/{code}` (the guest's QR, opened by the phone's camera) and `/r/{shortId}`
+  (the WhatsApp booking link) keep their return URL through sign-in.
+- **Location:** the panel asks for the location at the first purchase. Registering a purchase is
+  blocked without it (C18).
 - **Roles (A2 gives one access per email, as Dueño or Caja):**
   - **Proposal:** both roles get the same four tabs and pages, because the pages doc draws one
     panel. Both validate, register, redeem, answer bookings, and correct their own purchase
@@ -1210,6 +1263,10 @@ All admin routes sit under `/{locale}/admin` and use the admin frame (§4.2).
   - the block tiles.
 
   Apple Maps leaves the guide's map links.
+- **Maps:** G1 «Cómo llegar» and G5 draw a map with one pin (C16, Q18). G4 stays a list with
+  distances, and G6 and G8 keep their links.
+- **Brand buttons:** the WhatsApp buttons (G5, G7, G9) and «Pedir Uber» (G1) keep their brands'
+  color and logo (C4, C25).
 - **Emergency:** reachable from every page (the bar control), plus the health center and the host's
   urgent contact.
 - **Removed:** Nearby/Explore and the extras payment (§6).
@@ -1254,7 +1311,9 @@ listed so each can be tested and drawn.
 | `CheckInCard` | G1; H7 preview | The times, the `AccessMethodRow`s, one host note, and «Ver los pasos con fotos ›» (shown only when the fixed block has steps). **No method set**: times and note only. **Outside a stay**: G8 draws the times as a pair and the method as a muted row. |
 | `AccessMethodRow` | G1, G8; H7 preview | One row per method: «Caja de llaves», «Código de portón», «Llaves en persona», «Recepción». **Stay link, keybox or gate**: the code in `--text-code` style at row size, read character by character, with Copiar and the hint «El código solo se ve con el enlace de estadía». **Property link**: the method and «El código se ve con tu enlace de estadía», no code. **Method without code** (in person, reception): the method only. **Gate and keybox**: two rows, each with its own code. **Code missing**: the method only. The code comes from the `LockedField` reveal, never from block text. Copy feedback goes in a status region. |
 | `AddressCard` | G1; G8 (emergency variant) | The written address in Costa Rica order (otras señas; distrito, cantón, provincia, código postal), with Copiar. Copiar copies one line in the order of the migration form. **G1**: the hint «Para el formulario de migración». **G8**: «Abrir en el mapa» instead of the hint. **No address**: G1 hides the card and keeps the map pills. |
-| `MapPills` + `RideLink` | G1 | Links, not buttons. **Google Maps** and **Waze** open at the pin, or search the written address when there is no pin. **«Pedir Uber»** is Uber's universal link (`https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=…&dropoff[longitude]=…&dropoff[nickname]=…`), built on the server from the pin. It opens the Uber app, or Uber's mobile site when the app is missing. Uber asks the guest for the pickup, so the guide never asks for the guest's location. **No pin**: «Pedir Uber» is hidden. No Uber script, logo or brand color (C25). The link never carries a code. The spec that builds it checks the parameters against Uber's deep-link docs of that time. |
+| `MapPills` + `RideLink` | G1 | Links, not buttons. **Google Maps** and **Waze** are gray pills that open at the pin, or search the written address when there is no pin. **«Pedir Uber»** is black with the Uber logo, an inline SVG that we host, following Uber's brand guidelines (C25). Its link is Uber's universal link (`https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=…&dropoff[longitude]=…&dropoff[nickname]=…`), built on the server from the pin, with no script. It opens the Uber app, or Uber's mobile site when the app is missing. Uber asks the guest for the pickup, so the guide never asks for the guest's location. **No pin**: «Pedir Uber» is hidden. The link never carries a code. The spec that builds it checks the parameters and the logo rules against Uber's docs of that time. |
+| `MapView` (read-only map) | G1, G5 | One pin, the place's name, and the attribution the tiles need (OpenStreetMap under Q18 option A). **Placeholder** of the final size before the map loads (CLS), showing the address. **Loaded**: zoom buttons of 44 px; one-finger scroll on the phone moves the page, not the map, and two fingers move the map. **No script, no WebGL or a load error**: the placeholder stays and the link pills below still work. Reduced motion turns off animated moves. The map has an accessible name, and the written address is its text equivalent. It loads after the page, when it scrolls near the view, as a lazy chunk (§8.2); it is never the LCP element. How it is built is Q18. |
+| `WhatsAppButton` (guide and portal) | G5, G7, G9; P6 | A `wa.me` link styled as a pill in the WhatsApp green, with the WhatsApp logo as an inline SVG that we host, following WhatsApp's brand guidelines (C4). The label color passes AA on the green (Q19). At least 44 px. **Main action** (G9 «Abrir WhatsApp»): full width. **Secondary** (G5 «Reservar por WhatsApp», G7 «Enviar por WhatsApp»): label width. It keeps its place in the page's order of importance. |
 | `WifiCell` | G1 | Network, password and Copiar, with copy feedback in a status region. |
 | `CategoryChips` | G4 | Links with `aria-current`. **All**, **one category**, and **empty** («No hay comercios en esta categoría»). |
 | `BusinessCard` | G4 | Photo or initials fallback; category · distance; offer line; the souvenir variant shows «y canje de puntos». |
@@ -1266,7 +1325,7 @@ listed so each can be tested and drawn.
 | `MyRequestsList` + guide `StatusPill` | G7 | Rows of name, date or detail, and a pill. A rejection shows its reason under the row. |
 | `ChannelHandoffCard` | G3 | Airbnb, Booking, Vrbo, or direct (the host's contact). It covers both cases: not in the guide, and cap reached. |
 | `HealthCenterCard` | G8 | Name, hours, distance, «Cómo llegar», «Llamar» (a `tel:` link). |
-| `InstallCard` | G1; P1 (portal copy) | **Install prompt available** (Android), **iOS instructions sheet**, **hidden** once installed. |
+| `InstallCard` | G1; P1 (shortcut variant) | **G1**: **install prompt available** (Android), **iOS instructions sheet**, **hidden** once installed. **P1**: «Ponla en la pantalla de inicio» adds a shortcut that opens the panel in the browser, with no standalone app (Q13). The spec checks that the iOS shortcut opens in Safari, so it shares the sign-in with camera links. |
 | `PlaceholderCell` | G8 | The muted "not now" cell with the lock icon (C13). |
 
 ### 5.2 Portal (host, provider, admin)
@@ -1280,18 +1339,18 @@ listed so each can be tested and drawn.
 | `Notice` (extends `.alert`) | P1, P2, P3, P4, P6; A4; H6 (AI help) | Tones: warning, success, info, danger. A tinted fill with an icon, no colored border. Role `status` or `alert` by severity. |
 | `FilterChips` / segmented | H3, H9; A2; and `CategoryChips` in the guide | 017 segmented look: a piedra track, the current chip white with a terracota edge and text, and a count in the label. |
 | `PropertyTabs` (sub-navigation) | H5 (and the pages it links to) | Seven links with `aria-current` (C10). |
-| `QrScanner` + `CodeEntry` | P2 | **Idle**, **asking for the camera**, **camera denied** (manual entry stays), **scanning**, **found** (goes to the result), **unsupported** (manual only). The code field accepts a pasted code and normalizes case and dashes. |
+| `ScanHint` + `CodeEntry` | P2 | **ScanHint**: «Escanea con la cámara del teléfono» and the two lines under it, with an inline SVG drawing. It never opens the camera, so there is no in-app scanner and no QR decoder (C17). **CodeEntry**: one field that accepts a typed or pasted code and normalizes case and dashes. States: **empty**, **typed**, **checking**, then `ValidationResult`. |
 | `ValidationResult` | P2, P3 (Compra registrada), P4 (Canje registrado) | **Valid**, **expired** (with the date), **not found**, **not yet valid**, **done**, **network error** (retry). Announced in a status region. |
-| `PurchaseForm` + `InvoicePhotoInput` | P3; P6 («Vinieron: registrar») | **Empty**, **amount entered** (shows what the guest pays), **photo taken**, **uploading** (progress), **registered**, **failed** (keeps the amount and photo, retry). The photo uses `<input type="file" accept="image/*" capture="environment">` and is downscaled in the browser before upload, with no library. |
+| `PurchaseForm` + `InvoicePhotoInput` + `LocationGate` | P3; P6 («Vinieron: registrar») | **Empty**, **amount entered** (shows what the guest pays), **photo taken**, **uploading** (progress), **registered**, **failed** (keeps the amount and photo, retry). The photo uses `<input type="file" accept="image/*" capture="environment">` and is downscaled in the browser before upload, with no library. **LocationGate** (C18): **asking** once, with a one-line reason, at the first purchase; **granted**; **denied**, **unavailable** or **timed out**: «Registrar compra» is disabled and a `Notice` shows how to turn location on in iOS and in Android, with «Reintentar». The amount and the photo stay filled in. A purchase is never saved without a location. |
 | `InvoicePhotoViewer` | P5 «Factura ›»; A4 | A zoomable image in a dialog, with the amount and time as text beside it. |
 | `RedeemChecklist` | P4 | Checkbox cards; «No alcanza» is disabled and says why; a running total. |
 | `BookingResponse` + `ProposeTimeSheet` | P6 | **Por responder**, **confirmed**, **proposed time**, **no space**, **unconfirmed**, **past without purchase** (Vinieron / No llegaron). |
 | `PrintKit` | H11 | Previews of the table tent, the TV image and the QR; «Descargar PDF» (PDF, A4 and letter; the TV image as a 1920 × 1080 PNG); «Pedir impresión». The PDF is built on the server from the same template as the previews (n10 chooses the engine). |
 | `PayoutDetailsForm` | H12 | IBAN or SINPE Móvil. The value is masked after saving and needs step-up to change. |
-| `HouseDataForm` | H5 «Editar datos de la casa»; H4 (the same fields as template columns) | Times, Wi-Fi, `AccessMethodField`, `AddressFields`, `MapPinField`. **Saved**, **invalid field** (an error by the field and a summary at the top), **saving**. The *Form* template (40rem). |
+| `HouseDataForm` | H5 «Editar datos de la casa»; H4 (the same fields as template columns) | Times, Wi-Fi, `AccessMethodField`, `AddressFields`, `MapPicker`. **Saved**, **invalid field** (an error by the field and a summary at the top), **saving**. The *Form* template (40rem). |
 | `AccessMethodField` | H5 | Radio cards: Caja de llaves, Código de portón, Portón y caja, Llaves en persona, Recepción. A code field shows for each method that needs one. The codes are saved as locked fields (`lockbox_code`, `gate_code`), masked after saving, and need step-up to show. **Invitado**: covered, with no «Ver». |
 | `AddressFields` | H5; A2 (the business address, same fields) | Provincia, cantón and distrito as linked selects from a static official list, loaded only on this route. Otras señas is a text area. The código postal is filled from the distrito and can be edited. A preview line shows the address as G1 will print it (Q16). |
-| `MapPinField` | H5; A2 | Paste a Google Maps or Waze link, or coordinates. «Usar mi ubicación» asks the browser for the location, once, for a host standing at the house. «Ver en el mapa ›» opens Google Maps at the pin to check it. No embedded map (C16). **No pin**: G1 hides «Pedir Uber». |
+| `MapPicker` (replaces the link-only `MapPinField`) | H4 «A mano», H5 «Editar datos de la casa»; A2 | A map with a pin that can be dragged, or placed with one tap or click (WCAG 2.5.7 needs a way that is not a drag). Shortcuts: «Pegar enlace» (a Google Maps or Waze link, or coordinates) and «Usar mi ubicación» (the browser asks once, for a host standing at the house). Both move the pin. The latitude and longitude also show as text. **No pin yet**, **pin set**, **link not understood**, **location denied** (the shortcut explains it, the map still works), **map unavailable** (no WebGL, no script, or a load error: only the shortcuts and the coordinates). **No pin**: G1 hides the map and «Pedir Uber». Same lazy map chunk as `MapView` (Q18). |
 | `PlanPerPropertyList`, `PlanSummaryCard`, usage meter | H3, H14; A7 | Mixed plans per house; the meter reads «212 de 450» as text, and the bar is decoration. |
 | `TopUpControl` | A7 | +50, +100, «Otra cantidad» (a number field); confirmation; the price is still to be defined. |
 | `DailyLineChart` | H13 | Inline SVG drawn from data, with a visually hidden data table; no chart library. |
@@ -1345,35 +1404,40 @@ page stays as the request form's fallback) and from the e2e and axe specs. Add a
 
 ### 7.1 Where a mockup and the design system disagree
 
-The structure never changes. Each case proposes a visual adaptation and asks the founder to confirm.
+The structure never changes. Each case proposed a visual adaptation and asked the founder a
+question. The founder answered all 25 on 2026-12-08:
+- 19 cases are accepted as proposed. C3 got no answer, so its proposal stands.
+- C4, C16, C17, C18 and C25 were decided differently.
 
-| # | Pages | The mockup shows | The design system says | Proposed adaptation | Question for the founder |
+The «Treatment» column is now what gets built.
+
+| # | Pages | The mockup shows | The design system says | Treatment (as decided) | Decision, 2026-12-08 |
 |---|---|---|---|---|---|
-| **C1** | All | Blue for primary actions, links, chosen chips, the current tab, send buttons and source chips; most buttons outlined | Terracota is the only action color (023). One filled primary pill per screen; secondary pills on a gray fill; links in `--color-link`, underlined; blue only for the focus ring | Map blue to the brand: the main action becomes a filled terracota pill; other actions become gray pills; chevron links «… ›» become text links; the current tab gets terracota text | ¿Confirmas que el azul de los dibujos se vuelve terracota (acciones) y gris (botones secundarios)? |
-| **C2** | G1, G2, G4–G9; H6, H8; P1–P6; A4 | Cards with colored outlines: blue for highlights, amber for warnings, green for success, red for emergency | 023 cards have no border; color only on actions; statuses are tinted fills with text; emergency is the only red surface in the guide | Highlight cards (code, Benefits, «Tu descuento», AI help) become white cells where size and weight give the emphasis. Warning cards get a warning-bg fill and icon; success cards a success-bg fill with a check; emergency keeps the danger-bg fill | ¿Te parece cambiar los bordes de color por fondos suaves y tipografía más grande? |
-| **C3** | G7; H3, H4, H9, H12; P1–P6; A2–A7 | Pills colored freely: blue «Aprobado» and «Confirmada», red «Rechazado», green «Activo» and «Pagado», amber «Avisado» and «Faltan datos» | Status pills by meaning (017): waiting = warning, done = success, closed = neutral; text always | Use the five tones of §5.3. A guest-facing rejection is neutral with its reason (no red in front of the guest); red only for staff alerts (Vencido, Tarjeta falló) | ¿Está bien que «Rechazado» se vea neutro y no rojo para el huésped? |
-| **C4** | G5, G7, G9; P6 | WhatsApp-green buttons («Reservar por WhatsApp», «Abrir WhatsApp», «Confirmar») | Color only for actions, in terracota; no third-party brand assets | A pill with the chat icon and the word «WhatsApp», with no green and no WhatsApp logo. «Abrir WhatsApp» is the primary terracota pill. P6: «Confirmar» primary, «Proponer otra hora» secondary, «No hay espacio» quiet danger | ¿Aceptas botones de WhatsApp sin el verde ni el logo de WhatsApp? |
-| **C5** | G1, G8 (bar) | A red-outlined «Emergencias» pill in the bar | 023 moved Emergency to a red phone icon in the bar, plus a red «Emergencias» row at the end of the home | Keep the 023 icon, with the accessible name «Emergencias», on every page. The home gets the red row after the Benefits card or after the tiles. Same reach, quieter look | ¿Volvemos a la píldora roja con texto o mantenemos el ícono rojo de 023? |
-| **C6** | G1 | Photo, then name and zone; the check-in card, Wi-Fi and «Cómo llegar» inline; no quick actions | 023 home: the name over the photo with a gradient; round quick actions open Wi-Fi and directions sheets | Keep the G1 content and order. Draw the name over the photo as in 023 (a visual choice); drop the round quick actions, because G1 shows their content inline | ¿El nombre de la casa va sobre la foto (023) o debajo (dibujo)? |
-| **C7** | G1 | Block tiles in two columns with a background photo | 023 home: grouped rows with line icons | The definition decided tiles. Treatment: 12 px radius, a dark gradient and white name, a 4:3 ratio, an icon fallback without photo; three columns on desktop | ¿Proporción 4:3 y respaldo con ícono cuando el bloque no tiene foto? |
-| **C8** | G3 | The chat as a full page with the tab bar visible and «Chat» current | 023: a near full-screen sheet on phones, a centered panel on desktop | Keep the 023 sheet: the same content, closes back to where the guest was, and the tab bar stays below it | ¿Mantenemos el chat como hoja (023)? |
-| **C9** | H1, P1 | Six separate boxes for the email code | Design system: one code field (paste, screen readers, `one-time-code`) | One field drawn as six slots (letter-spacing and a slotted background), still a single input | ¿Te sirve un solo campo que se vea como 6 casillas? |
-| **C10** | H5, H8, H10; A4 | Underlined text tabs | 017 segmented control for tabs | Segmented control for two to four tabs (H8 Calendario/Lista, H10, A4, H9 chips). For H5's seven property tabs: an underlined sub-navigation with a terracota underline on desktop, scrolling sideways on phones (the same exception as the plans table) | ¿Pestañas segmentadas donde son pocas y subrayadas solo en la propiedad? |
-| **C11** | G4; H3, H9; A2 | Filter chips outlined in blue when chosen | 017: a piedra track, the chosen chip white with a terracota edge | The 017 segmented look for every filter chip | — (follows C1) |
-| **C12** | G4; P1; W1, W2 | Numbered steps in blue circles | 023 removed numbered colored circles | Plain numbers in muted bold beside each step, or a grouped list | ¿Pasos con número simple, sin círculo de color? |
-| **C13** | G8; H3 (add tile); H6 (add block) | Dashed outlines for placeholders and "add" tiles | Flat surfaces; a 1 px border only where it separates | G8 placeholders as muted cells with a lock icon (`LockedField` look). "Add" tiles as piedra tiles with a plus icon and a terracota label | ¿Sin bordes punteados? |
-| **C14** | A5, A6 | KPI numbers colored green, red or amber | Color never alone; tiles show numbers in text color | Numbers in text color, a status pill under each label | — (follows C3) |
-| **C15** | A1–A7 | The text «Guidesk» with an outlined blue «Admin» pill | The inline SVG logo (LCP lesson); neutral pills | The logo plus a neutral «Admin» pill (disclosure tokens) | — |
-| **C16** | G1, G4, G5, G6, G8; H4, H5; A2 | Distances («1,2 km»), and «dirección con su punto en el mapa» for businesses (A2) and houses (H5) | No third-party scripts or images, so no embedded map | `MapPinField`: paste a map link or coordinates, or «Usar mi ubicación» at the house; «Ver en el mapa ›» to check. The server stores latitude and longitude and computes distances. Guests open the map apps and Uber through links. No map picture in v1 | ¿Aceptas cargar la ubicación pegando un enlace de mapa, sin mapa dibujado? |
-| **C17** | P2 | A live camera viewfinder in the page | No third-party scripts; 175 KB per route; text LCP | Use `BarcodeDetector` where the browser has it. Otherwise a QR decoder bundled with our own code (npm, self-hosted), loaded only when the camera opens. The QR also encodes `/v/{code}`, so the phone's own camera works. The `<h1>` is the LCP, not the viewfinder | ¿OK empaquetar un lector de QR propio (sin scripts de terceros) para iPhone? |
-| **C18** | P3; A4 | «Guidesk guarda la hora y la ubicación»; A4 checks «Ubicación: En el comercio ✓» | Browser location needs a permission prompt on the cashier's phone | Ask once, with a one-line reason, at the first purchase. If denied, the purchase still registers, and A4 shows «Sin ubicación» as a neutral fact | ¿Si el comercio niega la ubicación, registramos igual y lo marcamos en auditoría? |
-| **C19** | G7, G9 | G9 drawn as its own page with a back arrow; the G7 form drawn inline above the list | 023 uses bottom sheets for short tasks; links work without script | Each keeps a URL (deep link, back, no-script fallback) and opens as a bottom sheet (phones) or a dialog (desktop) when the script runs | ¿G9 y el pedido de extras como hoja con su propia URL de respaldo? |
-| **C20** | H4, H12; P3, P5; A3, A5, A6, A7 | Wide tables in a desktop window | 017 chose stacked cards on phones over tables | `LedgerTable`: a real table from 1024 px, stacked rows below | — |
-| **C21** | All | Small page titles | 023 large titles (34 px guide, 28–34 px portal) | Keep the 023 scale | — |
-| **C22** | W1, W2, W3 | The language picker in the header; plans as three cards; bordered step cards; privacy and terms side by side | 023: the language in the footer; plans as a compare table; no card borders; two legal routes | Keep the drawn order and content in 023 components: compare-table plans, steps without borders. Keep the drawn ES \| EN in the header, because the approved page shows it there, and keep Español \| English in the footer. W3 as one page shown at both routes with anchors | ¿Los planes como tabla comparativa (023) en lugar de tres tarjetas? |
-| **C23** | G5; A2 | Instagram and TikTok as pills | No third-party brand assets | Text links with the external icon, no logos | — |
-| **C24** | H13; A1 | Blue bars and a blue line | Bars are decoration next to text numbers (010) | The existing `BarList` style and a terracota line with text values | — |
-| **C25** | G1 | «Pedir Uber» drawn as a pill beside Google Maps and Waze | No third-party scripts or brand assets; links out are fine | A gray secondary pill with the text «Pedir Uber» and the external icon, like the map pills, with no Uber logo or black brand color. It is a plain link, so it adds no script to the guide | ¿«Pedir Uber» como botón de texto, sin el logo ni el negro de Uber? |
+| **C1** | All | Blue for primary actions, links, chosen chips, the current tab, send buttons and source chips; most buttons outlined | Terracota is the only action color (023). One filled primary pill per screen; secondary pills on a gray fill; links in `--color-link`, underlined; blue only for the focus ring | Map blue to the brand: the main action becomes a filled terracota pill; other actions become gray pills; chevron links «… ›» become text links; the current tab gets terracota text. The only exceptions are the WhatsApp and Uber buttons (C4, C25) | Accepted |
+| **C2** | G1, G2, G4–G9; H6, H8; P1–P6; A4 | Cards with colored outlines: blue for highlights, amber for warnings, green for success, red for emergency | 023 cards have no border; color only on actions; statuses are tinted fills with text; emergency is the only red surface in the guide | Highlight cards (code, Benefits, «Tu descuento», AI help) become white cells where size and weight give the emphasis. Warning cards get a warning-bg fill and icon; success cards a success-bg fill with a check; emergency keeps the danger-bg fill | Accepted |
+| **C3** | G7; H3, H4, H9, H12; P1–P6; A2–A7 | Pills colored freely: blue «Aprobado» and «Confirmada», red «Rechazado», green «Activo» and «Pagado», amber «Avisado» and «Faltan datos» | Status pills by meaning (017): waiting = warning, done = success, closed = neutral; text always | Use the five tones of §5.3. A guest-facing rejection is neutral with its reason (no red in front of the guest); red only for staff alerts (Vencido, Tarjeta falló) | No answer: the proposal stands |
+| **C4** | G5, G7, G9; P6 | WhatsApp-green buttons («Reservar por WhatsApp», «Abrir WhatsApp», «Confirmar») | Color only for actions, in terracota; no third-party brand assets | **A recorded exception to the single action color (§1.5).** Every button that opens WhatsApp keeps the WhatsApp green and the WhatsApp logo. The logo is an inline SVG that we host, and the button follows WhatsApp's brand guidelines. The label color must pass AA on the green (Q19). The order of importance does not change. In G9, «Abrir WhatsApp» is the main action. In P6, «Confirmar» comes first, «Proponer otra hora» second and «No hay espacio» third, as quiet danger. Any P6 button that opens WhatsApp is green | **No.** WhatsApp keeps its green and logo |
+| **C5** | G1, G8 (bar) | A red-outlined «Emergencias» pill in the bar | 023 moved Emergency to a red phone icon in the bar, plus a red «Emergencias» row at the end of the home | Keep the 023 icon, with the accessible name «Emergencias», on every page. The home gets the red row after the Benefits card or after the tiles. Same reach, quieter look | Accepted: the red 023 icon stays |
+| **C6** | G1 | Photo, then name and zone; the check-in card, Wi-Fi and «Cómo llegar» inline; no quick actions | 023 home: the name over the photo with a gradient; round quick actions open Wi-Fi and directions sheets | Keep the G1 content and order. Draw the name over the photo as in 023; drop the round quick actions, because G1 shows their content inline | Accepted: the name goes over the photo (023) |
+| **C7** | G1 | Block tiles in two columns with a background photo | 023 home: grouped rows with line icons | The definition decided tiles. Treatment: 12 px radius, a dark gradient and white name, a 4:3 ratio, an icon fallback without photo; three columns on desktop | Accepted |
+| **C8** | G3 | The chat as a full page with the tab bar visible and «Chat» current | 023: a near full-screen sheet on phones, a centered panel on desktop | Keep the 023 sheet: the same content, closes back to where the guest was, and the tab bar stays below it | Accepted: the chat stays a sheet (023) |
+| **C9** | H1, P1 | Six separate boxes for the email code | Design system: one code field (paste, screen readers, `one-time-code`) | One field drawn as six slots (letter-spacing and a slotted background), still a single input | Accepted |
+| **C10** | H5, H8, H10; A4 | Underlined text tabs | 017 segmented control for tabs | Segmented control for two to four tabs (H8 Calendario/Lista, H10, A4, H9 chips). For H5's seven property tabs: an underlined sub-navigation with a terracota underline on desktop, scrolling sideways on phones (the same exception as the plans table) | Accepted |
+| **C11** | G4; H3, H9; A2 | Filter chips outlined in blue when chosen | 017: a piedra track, the chosen chip white with a terracota edge | The 017 segmented look for every filter chip | Accepted |
+| **C12** | G4; P1; W1, W2 | Numbered steps in blue circles | 023 removed numbered colored circles | Plain numbers in muted bold beside each step, or a grouped list | Accepted |
+| **C13** | G8; H3 (add tile); H6 (add block) | Dashed outlines for placeholders and "add" tiles | Flat surfaces; a 1 px border only where it separates | G8 placeholders as muted cells with a lock icon (`LockedField` look). "Add" tiles as piedra tiles with a plus icon and a terracota label | Accepted |
+| **C14** | A5, A6 | KPI numbers colored green, red or amber | Color never alone; tiles show numbers in text color | Numbers in text color, a status pill under each label | Accepted |
+| **C15** | A1–A7 | The text «Guidesk» with an outlined blue «Admin» pill | The inline SVG logo (LCP lesson); neutral pills | The logo plus a neutral «Admin» pill (disclosure tokens) | Accepted |
+| **C16** | G1, G4, G5, G6, G8; H4, H5; A2 | Distances («1,2 km»), and «dirección con su punto en el mapa» for businesses (A2) and houses (H5) | No third-party scripts or images, so no embedded map | **A drawn map.** `MapPicker` in H4 (A mano), H5 («Editar datos de la casa») and A2: drag the pin or tap to place it; «Pegar enlace» and «Usar mi ubicación» stay as shortcuts. A read-only `MapView` with one pin in G1 «Cómo llegar» and in G5. G4 stays a list with distances computed on the server. G8 and G6 keep their links. How the map is built is still open (Q18) | **No.** A drawn map; how to build it is Q18 |
+| **C17** | P2 | A live camera viewfinder in the page | No third-party scripts; 175 KB per route; text LCP | **Only the phone's own camera.** The panel has no scanner of its own: no `BarcodeDetector` and no QR decoder. P2 says «Escanea con la cámara del teléfono» and keeps the typed short code. The QR encodes the `/v/{code}` URL, and the camera opens it in the phone's browser on the P2 result. If that browser is not signed in, the merchant signs in and comes back to the result | **«Solo cámara del teléfono».** It changes Q13 |
+| **C18** | P3, P6; A4 | «Guidesk guarda la hora y la ubicación»; A4 checks «Ubicación: En el comercio ✓» | Browser location needs a permission prompt on the cashier's phone | **Location is required.** The panel asks once, with a one-line reason, at the first purchase. If permission is denied or the location is unavailable, registration is blocked. The panel shows how to turn location on (iOS and Android) and a «Reintentar» button. A4 always has a location. W3 says that the business's location is saved with each purchase (Q17) | **«Exigir ubicación»** |
+| **C19** | G7, G9 | G9 drawn as its own page with a back arrow; the G7 form drawn inline above the list | 023 uses bottom sheets for short tasks; links work without script | Each keeps a URL (deep link, back, no-script fallback) and opens as a bottom sheet (phones) or a dialog (desktop) when the script runs | Accepted |
+| **C20** | H4, H12; P3, P5; A3, A5, A6, A7 | Wide tables in a desktop window | 017 chose stacked cards on phones over tables | `LedgerTable`: a real table from 1024 px, stacked rows below | Accepted |
+| **C21** | All | Small page titles | 023 large titles (34 px guide, 28–34 px portal) | Keep the 023 scale | Accepted |
+| **C22** | W1, W2, W3 | The language picker in the header; plans as three cards; bordered step cards; privacy and terms side by side | 023: the language in the footer; plans as a compare table; no card borders; two legal routes | Keep the drawn order and content in 023 components: compare-table plans, steps without borders. Keep the drawn ES \| EN in the header, because the approved page shows it there, and keep Español \| English in the footer. W3 as one page shown at both routes with anchors | Accepted: plans as the 023 comparison table |
+| **C23** | G5; A2 | Instagram and TikTok as pills | No third-party brand assets | Text links with the external icon, no logos | Accepted |
+| **C24** | H13; A1 | Blue bars and a blue line | Bars are decoration next to text numbers (010) | The existing `BarList` style and a terracota line with text values | Accepted |
+| **C25** | G1 | «Pedir Uber» drawn as a pill beside Google Maps and Waze | No third-party scripts or brand assets; links out are fine | **A recorded exception, of the same kind as C4.** «Pedir Uber» uses the Uber logo and black, following Uber's brand guidelines. The logo is an inline SVG that we host, and the button is a plain deep link with no script. Google Maps and Waze stay gray pills | **No.** Uber keeps its logo and black |
 
 ### 7.2 Gaps the pages doc leaves open
 
@@ -1391,11 +1455,13 @@ The structure never changes. Each case proposes a visual adaptation and asks the
 | **Q10** | H7 | Do test-chat questions count against the reply cap? | No, with a small separate cap |
 | **Q11** | P3 | What happens if the cash-desk phone is offline? | No offline queue in v1: a clear error and retry that keeps the amount and the photo |
 | **Q12** | G4, §4.3 | Is the Benefits tab shown when the property's zone has no network yet? | Hidden until the zone has active businesses |
-| **Q13** | §4.1 | Does the provider panel install as its own app («Guidesk Comercios»)? | Yes: its own manifest and start URL |
+| **Q13** | §4.1; P1, P2 | Does the provider panel install as its own app («Guidesk Comercios»)? | **No, changed after C17.** The merchant scans the guest's QR with the phone's camera. On iOS, a link opened from the camera goes to Safari, not to an installed web app, and the two keep separate storage, so an installed app would not share its sign-in with the camera links. The panel stays a browser page with no install, as the definition says («sin instalar nada»). P1's «Ponla en la pantalla de inicio» becomes a shortcut that opens in the browser |
 | **Q14** | G1, H6 | Where does the host write the one note G1 shows in the check-in card? | In the text of the fixed «Bienvenida y check-in» block (H6). G1 shows its first paragraph. House data (H5) keeps only facts |
 | **Q15** | G2, H6 | Can the check-in steps mention the access code? | No. The code lives only in house data as a locked field, because block text is public on the property link. H6 warns when a step's text contains the saved code, and the step can say «usa el código de tu tarjeta de check-in» |
 | **Q16** | H4, H5; A2 | How is the written address entered? | Provincia, cantón and distrito as lists; the código postal filled from the distrito; otras señas as free text. The same fields for houses (H5, the H4 template) and businesses (A2) |
-| **Q17** | G1, W3 | Does the privacy text mention that map and Uber links open other apps with the house's location? | Yes, one line in W3. The guide never asks for the guest's location: Uber asks for it in its own app |
+| **Q17** | G1, W3; P3 | What does the privacy text add? | Two lines in W3. First, map and Uber links open other apps with the house's location, only when the guest taps them. Second, the business's location is saved with each registered purchase, because registering needs it (C18). The guide never asks for the guest's location: Uber asks for it in its own app |
+| **Q18** | G1, G5; H4, H5; A2 | How is the drawn map built (C16)? | **(A) Self-hosted, recommended.** Map data from OpenStreetMap, as a Protomaps PMTiles extract of Costa Rica on our S3 and CloudFront, with the fonts and icons the map style needs on the same host. MapLibre GL JS is self-hosted; its CSP build serves the worker as our own file. It loads only when a map is shown, as a lazy chunk outside the route's first-load budget. Every map shows «© OpenStreetMap». No new subprocessor and no cost per view; map requests reach only our CDN. **(B) Google Maps JavaScript API.** It needs a new subprocessor and privacy text, a CSP exception for Google's script, image and connection hosts, and an API key restricted by referrer. It costs money per map load. It also breaks the §1.5 rule of no third-party scripts |
+| **Q19** | G5, G7, G9; P6 | Which label color goes on the WhatsApp green (C4)? | White text on the WhatsApp green (`#25D366`) has a contrast of about 2:1, and WCAG AA asks 4.5:1 for normal text. Proposal: carbón text (`#2B211C`) on the green, about 7.9:1, with the logo in the variant the guidelines allow on that green. The spec checks WhatsApp's brand guidelines before building. «Pedir Uber» has no such problem: white on black passes |
 
 ---
 
@@ -1412,11 +1478,11 @@ are built with the first spec that needs them. Two changes to the list are propo
 | Order | Spec | Pages | Shells and components it introduces | Depends on | Why here |
 |---|---|---|---|---|---|
 | 1 | **n1 Simplificación** | — (removals of §6) | Redirects; an interim host menu without Bandeja, Contenido compartido and Explore | — | Clears the code paths the new pages replace; shrinks bundles |
-| 2 | **n2 Guía v2** | G1, G2, G3, G7 (host requests only), G8; the house data of H5 («Editar datos de la casa») and the new H4 template columns | `BlockTile`, `CheckInCard`, `AccessMethodRow`, `AddressCard`, `MapPills` with `RideLink`, `WifiCell`, `ActionSheetForm` (request), `MyRequestsList`, guide `StatusPill` and success tokens, `ChannelHandoffCard`, `HealthCenterCard`, `InstallCard`, the four-tab bar (Benefits hidden until n3); `HouseDataForm` with `AccessMethodField`, `AddressFields` and `MapPinField`; H10 approve/reject with a reason so G7 statuses are real | n1 | The guide is the hook and what the pilot runs on. G1 needs the access method, the address and the pin, so the house data form comes with n2 inside today's property page; n7 moves it under the H5 tabs. It also needs a block photo field and the fixed «Bienvenida y check-in» block with steps; until H6 (n7) arrives, today's section editor gets both |
-| 3 | **n5a Portal admin (base)** | A2, A3, A7 (accounts list, top-ups, demo) | `AdminShell`, `MasterDetail`, `LedgerTable` (admin), portal `StatusPill`, `FilterChips`, `ReasonDialog` | n1 | Benefits shows nothing until Guidesk loads businesses, offers and souvenirs |
-| 4 | **n3 Benefits: código y puntos** | G4, G5, G6; the code in H5 and H8 (with Extender) | `BenefitsCode`, `QrImage`, `CategoryChips`, `BusinessCard`, `OfferCallout`, `SouvenirGrid`, `PointsBalance`, `ExtendCodeControl` | n2, n5a | The code must exist before anyone can validate it |
-| 5 | **n4 Panel del proveedor** | P1–P5 | `ProviderShell`, `QrScanner`, `CodeEntry`, `ValidationResult`, `PurchaseForm`, `InvoicePhotoInput`, `RedeemChecklist`, `Notice`, `MetricTile`, `InvoicePhotoViewer` | n3 | Purchases produce points, commissions and earnings |
-| 6 | **n4b / n11 Reservas por WhatsApp** | G9, the booking rows of G7, P6; the A2 booking fields; the A4 audit line | `ActionSheetForm` (booking), `Stepper`, `BookingResponse`, `ProposeTimeSheet`, the `/r/{id}` link | n4 | Builds on the provider shell and the code |
+| 2 | **n2 Guía v2** | G1, G2, G3, G7 (host requests only), G8; the house data of H5 («Editar datos de la casa») and the new H4 template columns | `BlockTile`, `CheckInCard`, `AccessMethodRow`, `AddressCard`, `MapView`, `MapPills` with `RideLink`, `WifiCell`, `WhatsAppButton` (G7) and the brand tokens, `ActionSheetForm` (request), `MyRequestsList`, guide `StatusPill` and success tokens, `ChannelHandoffCard`, `HealthCenterCard`, `InstallCard`, the four-tab bar (Benefits hidden until n3); `HouseDataForm` with `AccessMethodField`, `AddressFields` and `MapPicker`; the map stack chosen in Q18 (tiles, the lazy map chunk); H10 approve/reject with a reason so G7 statuses are real | n1; the answer to Q18 | The guide is the hook and what the pilot runs on. G1 needs the access method, the address and the pin, so the house data form comes with n2 inside today's property page; n7 moves it under the H5 tabs. It also needs a block photo field and the fixed «Bienvenida y check-in» block with steps; until H6 (n7) arrives, today's section editor gets both |
+| 3 | **n5a Portal admin (base)** | A2, A3, A7 (accounts list, top-ups, demo) | `AdminShell`, `MasterDetail`, `LedgerTable` (admin), portal `StatusPill`, `FilterChips`, `ReasonDialog`; `AddressFields` and `MapPicker` reused from n2 | n1, n2 (the map) | Benefits shows nothing until Guidesk loads businesses, offers and souvenirs |
+| 4 | **n3 Benefits: código y puntos** | G4, G5, G6; the code in H5 and H8 (with Extender) | `BenefitsCode`, `QrImage`, `CategoryChips`, `BusinessCard`, `OfferCallout`, `SouvenirGrid`, `PointsBalance`, `ExtendCodeControl`; `MapView` in G5 (from n2) | n2, n5a | The code must exist before anyone can validate it |
+| 5 | **n4 Panel del proveedor** | P1–P5 | `ProviderShell` (a browser page, no install), `ScanHint`, `CodeEntry`, `ValidationResult`, `PurchaseForm`, `InvoicePhotoInput`, `LocationGate`, `RedeemChecklist`, `Notice`, `MetricTile`, `InvoicePhotoViewer` | n3 | Purchases produce points, commissions and earnings |
+| 6 | **n4b / n11 Reservas por WhatsApp** | G9, the booking rows of G7, P6; the A2 booking fields; the A4 audit line | `ActionSheetForm` (booking), `Stepper`, `BookingResponse`, `ProposeTimeSheet`, `WhatsAppButton` (reused from n2), the `/r/{id}` link | n4 | Builds on the provider shell and the code |
 | 7 | **n6 Ganancias y pagos al host** | H12, A5, A6 | `PayoutDetailsForm`, `LedgerTable` (host and collections), `MarkPaidDialog`, exports | n4 (and the accounting advisor's review, OQ-01) | Money flow after purchases exist |
 | 8 | **n7 Portal del host v2** (can split into n7a: shell, H2, H3, H5, H9, H10; and n7b: H4, H6, H7, H13, H14) | H2–H7, H9, H10, H13, H14, the final host menu (§4.4) | `AttentionList`, `ArrivalsList`, `StepsProgress`, `PropertyCard`, `PlanSummaryCard`, `PropertyTabs`, `BlockList`/`BlockEditor`, `AiHelpCard`, `TestChat`, `QuestionCard`, `DailyLineChart`, `PlanPerPropertyList` | n2 (blocks), n3, n6 (for earnings numbers) | The host's daily screens; the tiles fill in as data exists |
 | 9 | **n5b Portal admin (rest)** | A1, A4 | `AuditWarningCard`, `InvoiceReviewPanel`, `MissingPurchaseItem`, `AttentionList` | n4, n4b, n6 | Audits need purchases, bookings and missing-purchase reports |
@@ -1435,32 +1501,41 @@ are built with the first spec that needs them. Two changes to the list are propo
   - The provincia, cantón and distrito list is static data loaded only on the routes with
     `AddressFields` (H5 details, A2).
   - Remove the routes deleted in §6.
-  - Load `QrScanner` and its decoder on demand, so `/es/provider` stays under budget.
+  - The provider panel has no scanner and no QR decoder (C17), so `/es/provider` carries no camera
+    code.
+  - The map chunk (MapLibre under Q18 option A) loads lazily, only on routes and pages that show a
+    map: G1, G5, H4 «A mano», H5 details and A2. It stays outside each route's first-load budget and
+    gets its own size line in the budget check, set when n2 measures it. Tiles, fonts and icons come
+    from our CDN.
   - Editor routes (H6) keep the 130 KB editor budget.
 - **Lighthouse (median of runs):** LCP ≤ 2.5 s, CLS ≤ 0.1, TBT ≤ 200 ms, accessibility ≥ 0.95.
   - Portal config: add `/es/home`, `/es/provider/sign-in` and `/es/provider`.
   - Guide config: add `/es/benefits` and `/es/benefits/{businessId}`; remove `/explore`.
   - The LCP stays text painted in the first paint: a server-rendered `<h1>` and the inline SVG
-    logo. Images such as tiles, photos, viewfinders and QR codes must not become the LCP
-    element.
+    logo. Images such as tiles, photos, maps and QR codes must not become the LCP element.
+  - Desktop G1 can show «Cómo llegar» in the first view, so its map loads only after the page
+    is usable, and TBT is measured with the map loading.
   - Skeletons reserve the final size.
 - **Guide budgets:** page script ≤ 15 KB gzip, page total ≤ 150 KB, chat ≤ 30 KB
   (`pnpm --filter @guidesk/guide size:check`). The QR is inline SVG, and chips and filters are
-  links, so Benefits adds no script. Sheets reuse the existing sheet code.
+  links, so Benefits adds no script. Sheets reuse the existing sheet code. The map chunk and its
+  tiles load after the page and are measured apart from the 150 KB page total, with their own cap.
 - **WCAG 2.2 AA:**
   - Targets of 44 px, and focus not hidden by tab bars or sheets (2.4.11).
   - Status messages in live regions (4.1.3): validation results, copy feedback, saves.
   - Color never alone, using the §5.3 vocabulary (1.4.1).
-  - Manual code entry as the camera alternative.
-  - Keyboard reorder for blocks (2.5.7).
+  - The typed code as the alternative to scanning with the phone's camera.
+  - Keyboard reorder for blocks, and tap-to-place for the map pin (2.5.7).
+  - Brand buttons pass AA: the WhatsApp label (Q19) and white on black for Uber.
   - Passwordless sign-in for every role (3.3.8).
   - Reduced motion and reflow at 320 px.
   - Axe e2e specs for every new route.
 - **No third-party scripts, fonts or images:**
-  - maps only as links;
-  - WhatsApp only as `wa.me` links;
-  - QR codes rendered by our server;
-  - a QR decoder bundled with our code;
+  - maps drawn from our own tiles and a self-hosted map library (Q18 option A). Option B would
+    change this rule;
+  - WhatsApp only as `wa.me` links, and Uber only as a deep link;
+  - the WhatsApp and Uber logos as inline SVGs that we host, the only brand exceptions (C4, C25);
+  - QR codes rendered by our server, and no QR decoder (C17);
   - photos served from our own storage.
 - **Light theme only** (024), and Spanish and English for every text.
 
@@ -1480,3 +1555,15 @@ are built with the first spec that needs them. Two changes to the list are propo
   - New components: `CheckInCard`, `AccessMethodRow`, `AddressCard`, `MapPills` with `RideLink`,
     `HouseDataForm`, `AccessMethodField`, `AddressFields` and `MapPinField`.
   - New: C25, Q14–Q17. Updated: C6, C16, C22, Q2 and the n2 and public rows of §8.1.
+- 2026-12-08, conflicts decided. The founder answered C1–C25, and §7.1 now has a decision column.
+  - 19 cases are accepted as proposed, and C3 stands without an answer.
+  - C4 and C25: WhatsApp and Uber keep their brand color and logo, as recorded exceptions in §1.5,
+    with the `WhatsAppButton` and the brand tokens.
+  - C16: a drawn map, with `MapView` in G1 and G5 and `MapPicker` (it replaces `MapPinField`) in
+    H4, H5 and A2. Q18 asks how to build it.
+  - C17: no in-app scanner. P2 follows the live doc; `QrScanner` became `ScanHint`, and Q13 now
+    says no install.
+  - C18: location is required to register a purchase, with `LocationGate`; Q17 adds the
+    business's location.
+  - New: Q19 (the label color on the WhatsApp green). Updated: §8.1 rows n2, n5a, n3, n4 and n4b,
+    and the §8.2 budget notes for the lazy map chunk.
