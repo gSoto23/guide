@@ -1,0 +1,87 @@
+# Data Model: Simplification (migration 0041)
+
+One forward migration, `packages/db/migrations/0041_simplification.sql`, runs in one transaction.
+Order: map rows → drop triggers and functions → drop constraints and indexes → drop columns →
+drop tables → recreate constraints and policies. Staging data is synthetic; the founder allowed
+these drops on 2026-12-08. No index is added, so no query changes its plan.
+
+## 1. Row mappings (before any CHECK is recreated)
+
+| Table.column | From | To |
+|---|---|---|
+| `agent_trace` | rows with `copilot_run_id IS NOT NULL` | deleted |
+| `agent_trace.needs_host_reason` | `draft_ready`, `taken_over` | `not_confident` |
+| `agent_trace.decision` | `drafted` | `held` |
+| `conversation.status` | `done` | `open` |
+| `chat_message` | `author = 'host'` | deleted |
+| `assistant_settings` | property rows (`property_id IS NOT NULL`) | deleted |
+| `assistant_test.outcome` | `draft` | `held` |
+| `property.source`, `listing_content.source` | `pms`, `duplicate` | `manual` |
+| `stay.source` | `pms` | `manual` |
+| `stay.guest_details_source` | `pms` | `host` |
+| `import_run` | `kind = 'pms'` (and their `import_item` rows) | deleted |
+| `restricted_value.source`, `guide_item.source` | `pms` | `manual` |
+| `vault` ciphertext referenced by `pms_connection.credential_ciphertext` | — | deleted with the table (no separate vault table holds it; confirmed when writing the SQL) |
+
+The targets are values the current CHECKs already allow (`chat.ts`, `assistant.ts`,
+`properties.ts`, `stays.ts`). `listing_content.source` and `guide_item.source` are confirmed against
+their own lists when the SQL is written.
+
+## 2. Tables dropped
+
+| Feature | Tables | Triggers and functions dropped first |
+|---|---|---|
+| Copilot | `copilot_run` | `copilot_run_matches_property` |
+| Inbox | `conversation_presence`, `assistant_suggestion_dismissal`, `agent_draft` | `conversation_presence_matches`, `assistant_suggestion_dismissal_matches_property` |
+| Explore | `experience`, `experience_destination`, `experience_partner_reference`, `experience_refresh`, `experience_click_daily`, `explore_open_daily`, `explore_settings` | `explore_settings_matches_property`, `explore_open_daily_matches_property`, `experience_click_daily_matches_property` |
+| Payments | `payment_refund`, `payment_order`, `payment_event`, `payout_account` | — |
+| PMS | `pms_connection` | — (stay and property triggers are redefined if they read dropped columns; §4) |
+
+Policies and grants go with their tables.
+
+## 3. Columns, constraints and indexes dropped
+
+| Table | Dropped |
+|---|---|
+| `agent_trace` | `copilot_run_id` (+ FK, `agent_trace_copilot_idx`, its column grant); `autonomy`, `autonomy_source`, `sent_by`, `edited` (+ grants); CHECK `agent_trace_subject` (recreated as `conversation_id IS NOT NULL`) |
+| `conversation` | `done_at`, `done_by`, `taken_over_by`, `taken_over_at` (+ grants); CHECKs `conversation_done_consistent`, `conversation_taken_over_consistent`; index `conversation_inbox_idx`; CHECK `conversation_status_valid` recreated without `done` |
+| `assistant_settings` | `autonomy`; quiet-hours columns or keys; CHECK `own_groups` recreated without `autonomy` and `quiet_hours`; property scope (property rows deleted; the property column and its uniqueness go if nothing else uses them) |
+| `workspace` | `platform_fee_bps` (+ CHECK `workspace_platform_fee_bps_range`) |
+| `property` | `source_provider`, `pms_connection_id`, `external_id`, `pms_status`, `duplicated_from_id` (+ FKs, `property_pms_connection_idx`, `property_external_uq`, CHECKs `property_source_provider_valid`, `property_pms_status_valid`) |
+| `stay` | `pms_connection_id` (+ `stay_pms_uid_uq`) |
+| `import_run` | `pms_connection_id` |
+
+## 4. Constraints and policies recreated
+
+| Object | New definition |
+|---|---|
+| `agent_trace` reason and decision CHECKs | without `draft_ready`, `taken_over`, `drafted` |
+| `conversation_status_valid` | `open`, `needs_host` |
+| `chat_message` author CHECK | `guest`, `assistant` |
+| Policy `chat_message_insert` | guest and assistant inserts only; no member branch |
+| `assistant_test.outcome` CHECK | without `draft` |
+| `property.source`, `listing_content.source` | without `pms`, `duplicate` |
+| `stay.source`, `stay.guest_details_source` | without `pms` |
+| `import_run.kind` | without `pms` |
+| `restricted_value.source`, `guide_item.source` | without `pms` (`copy` stays: shared blocks use it) |
+| Trigger functions on `stay` (0017, 0040) | redefined only if their bodies read `pms_connection_id`; behavior otherwise unchanged |
+
+`app_can_handle_conversations()` stays (0027 and 0033 use it).
+
+## 5. Entities after the change
+
+- **Guest conversation**: `open` or `needs_host` (no done, take-over or presence); messages from
+  the guest and the assistant only.
+- **Agent trace**: one per chat decision, always tied to a conversation; decisions `answered`,
+  `held`, `pointer`, `greeting`, `paused`; the reason the unanswered view reads.
+- **Assistant settings**: one row per workspace: tone, instructions, contacts, languages.
+- **Service request**: statuses `waiting`, `confirmed`, `declined`, `cancelled`, `host_cancelled`,
+  `expired`; price kept for display; no payment.
+- **Property**: sources `manual`, `listing_text`, `csv`; no PMS or duplicate fields.
+
+## 6. Verification
+
+- The integration test suite migrates a fresh database to 0041.
+- A dedicated migration test loads a database at 0040 with one synthetic row for each mapped value
+  in §1, runs 0041, and checks the mappings, that every dropped object is gone, and that
+  `pnpm lint:rls` passes.

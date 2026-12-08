@@ -80,8 +80,7 @@ the host's list.
 
 A host signs in and works in a portal that no longer shows the inbox («Bandeja»), the copilot,
 Explore settings, payout accounts, PMS integrations, property duplicate or the «Contenido
-compartido» page. The menu and the phone bar show only what still exists, the host lands on a
-working page, unanswered questions open a page that exists, and a bookmark to a removed page
+compartido» page. The menu and the phone bar show only what still exists, unanswered questions open a page that exists, and a bookmark to a removed page
 takes the host to the nearest living page instead of an error. Team members with the agent role
 are labeled «Invitado».
 
@@ -96,7 +95,7 @@ listed target; the team page shows «Invitado».
 
 1. **Given** a signed-in host, **When** they open the portal, **Then** the menu has Solicitudes,
    Propiedades, Calendario, Analítica, Equipo and Ajustes (no Bandeja, no Contenido compartido),
-   the phone bar keeps four columns with Más, and the landing page after sign-in is Propiedades.
+   and the phone bar keeps four columns with Más. Signing in still leads to the property flow, as today.
 2. **Given** a host on Ajustes, **When** they look at the settings cards, **Then** there is no
    Explore, Integraciones or Pagos (payout accounts) card.
 3. **Given** a host creating a property, **When** they see the start options, **Then** there is
@@ -217,8 +216,7 @@ change logs); staging deploys, migrates and passes the smoke test; the demo seed
   the per-property assistant page and the «Contenido compartido» pages MUST be removed, with every
   menu entry, settings card, property link and start option that leads to them.
 - **FR-006**: The host menu MUST list Solicitudes, Propiedades, Calendario, Analítica, Equipo and
-  Ajustes; the phone bar MUST keep four columns (Solicitudes, Propiedades, Calendario, Más); the
-  page after sign-in MUST be Propiedades.
+  Ajustes; the phone bar MUST keep four columns (Solicitudes, Propiedades, Calendario, Más).
 - **FR-007**: Extras requests and stays MUST show requests without payment: no payment state,
   payment link, refund or paid total. The public plans MUST NOT show platform fees.
 - **FR-008**: The unanswered-questions list MUST link each question to its property's guide.
@@ -353,7 +351,7 @@ change logs); staging deploys, migrates and passes the smoke test; the demo seed
 
 - Staging data is synthetic, and the founder allowed dropping the removed features' data in
   staging (2026-12-08). Production is not deployed.
-- The interim targets (Propiedades as the landing page, the guide home for old Explore links)
+- The interim redirect targets (Propiedades for the inbox, the guide home for old Explore links)
   last until H2 Inicio (spec 032) and Benefits (spec 028), which change the redirects.
 - Pages the UI plan removes later stay in this spec: `/settings/workspace`, `/properties/new/listing`,
   the guide's uploads page, `/share/poster`, the per-property analytics page, the Apple Maps link
