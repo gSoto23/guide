@@ -1,7 +1,7 @@
 /*
  * Guest guide styles (feature 004, redesigned in feature 023 in the iOS style): system font,
- * grouped lists on the piedra background, a translucent bar and tab bar, bottom sheets, and
- * automatic dark mode. Brand palette (docs/brand), WCAG 2.2 AA contrast in both modes.
+ * grouped lists on the piedra background, a translucent bar and tab bar, and bottom sheets. Light
+ * theme only (feature 024). Brand palette (docs/brand), WCAG 2.2 AA contrast.
  * No web fonts, no images in CSS, no inline styles (CSP).
  */
 @property --bar-tint {
@@ -56,37 +56,8 @@
   --font-sans:
     system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
     sans-serif;
-  color-scheme: light dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #17120f;
-    --cell: #241c18;
-    --label: #f6efe8;
-    --label-2: #cbbdb3;
-    --label-3: #85776d;
-    --separator: #3b302a;
-    --field-line: #8a7a6f;
-    --fill: rgb(200 180 165 / 0.16);
-    --fill-hover: rgb(200 180 165 / 0.09);
-    --glass: rgb(23 18 15 / 0.78);
-    --primary: #f0906f;
-    --primary-strong: #f6ae94;
-    --link: #f0906f;
-    --danger: #ff9bb5;
-    --danger-tint: #3d1a24;
-    --focus: #8ab4f8;
-    --notice: #3a2f1c;
-    --primary-tint: #3b2219;
-    --on-primary: #17120f;
-    --shadow: 0 10px 40px rgb(0 0 0 / 0.5);
-    --il-bg: #17120f;
-    --il-arena: #2e2621;
-    --il-terra: #f0906f;
-    --il-terra-soft: #5a3326;
-    --il-line: #8a7a6f;
-  }
+  /* Light theme only (feature 024): no dark mode, and forced dark themes leave the page alone. */
+  color-scheme: only light;
 }
 
 *,

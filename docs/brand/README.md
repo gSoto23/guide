@@ -34,7 +34,7 @@ fonts. Colors are fixed in the files; pick the version that matches the backgrou
 | File | Use |
 |---|---|
 | [`logo/guidesk-logo.svg`](logo/guidesk-logo.svg) | Primary logo (mark + wordmark) on light backgrounds |
-| [`logo/guidesk-logo-dark.svg`](logo/guidesk-logo-dark.svg) | Primary logo on dark backgrounds |
+| [`logo/guidesk-logo-dark.svg`](logo/guidesk-logo-dark.svg) | Primary logo on dark backgrounds (decks, social images; the apps are light only) |
 | [`logo/guidesk-logo-mono-black.svg`](logo/guidesk-logo-mono-black.svg) | One color (carbón), for one-ink printing, stamps, and engraving |
 | [`logo/guidesk-logo-mono-white.svg`](logo/guidesk-logo-mono-white.svg) | One color white, on terracota or on photos |
 | [`logo/guidesk-mark.svg`](logo/guidesk-mark.svg) | Mark only, full color |
@@ -110,29 +110,29 @@ these files by the build (section 9).
 | **Terracota** | `#B4452A` | Brand color: the bubble, primary buttons, links. White text on it: 5.49:1. |
 | **Terracota oscuro** | `#8E3420` | Hover and pressed states. White text on it: 7.89:1. |
 | **Sol** | `#F5BC4C` | Accent: the door, the dot of the i, small highlights. **Never text**, never the only sign of anything. |
-| **Blanco** | `#FFFFFF` | Page background (light mode). Replaced cal (`#FFFCF8`) on 2026-11-24; cal stays only in the logo files and the app icon tile. |
-| **Piedra** | `#F5F4F2` | Cards, sheets, quiet sections (light mode). Replaced arena (`#F7F1EA`) on 2026-11-24: partners found the cream and beige dated. |
+| **Blanco** | `#FFFFFF` | Page background. Replaced cal (`#FFFCF8`) on 2026-11-24; cal stays only in the logo files and the app icon tile. |
+| **Piedra** | `#F5F4F2` | Cards, sheets, quiet sections, the guide background. Replaced arena (`#F7F1EA`) on 2026-11-24: partners found the cream and beige dated. |
 | **Carbón** | `#2B211C` | Text and the wordmark: 15.36:1 on cal |
-| **Terracota claro** | `#F0906F` | The primary color in dark mode: 7.90:1 on noche |
-| **Noche** | `#17120F` | Dark mode background |
+| **Terracota claro** | `#F0906F` | Terracota on dark backgrounds made by hand: 7.90:1 on noche |
+| **Noche** | `#17120F` | Dark backgrounds made by hand (decks, social images). The apps have no dark mode (feature 024, 2026-12-07). |
 
 **Proportions:** mostly blanco and piedra with carbón text; terracota for actions and brand moments
 (about a tenth of a screen); sol in small touches only. A screen should never feel orange.
 
 ### 3.2 Contrast rules
 
-- All UI text pairs meet WCAG 2.2 AA in light and dark mode; the full list, with ratios, is in
+- All UI text pairs meet WCAG 2.2 AA (the apps are light only); the full list, with ratios, is in
   [design system §2](../ux/design-system.md#2-color). `build/tokens.py` recomputes every pair
   and fails if one drops below its minimum.
 - **Sol** reaches only 1.85:1 on white: use it for decoration, never for text, icons that carry
   meaning, or focus. On the terracota bubble it reaches 3.18:1, enough for a graphic.
 - **Terracota** text works on blanco (5.49:1) and piedra (4.99:1) at any size. Don't put it on
   darker tints.
-- **Links** use terracota oscuro (`#8E3420`, 7.89:1 on blanco) and terracota claro in dark mode,
+- **Links** use terracota oscuro (`#8E3420`, 7.89:1 on blanco),
   always underlined: the underline, not the color, is what tells a link from body text.
-- **Danger is not terracota.** Errors use a crimson (`#A0153E`, rose `#FF9BB5` in dark mode) so
+- **Danger is not terracota.** Errors use a crimson (`#A0153E`) so
   a destructive button never looks like a primary one; both always carry a text label.
-- The **focus ring** is blue (`#1E5BD6`, `#8AB4F8` in dark mode) on purpose: it must stand out
+- The **focus ring** is blue (`#1E5BD6`) on purpose: it must stand out
   against terracota buttons.
 
 ## 4. Typography
@@ -177,7 +177,7 @@ these files by the build (section 9).
 - Decorative illustrations have empty `alt` text; informative ones describe what they show.
 - **The set** (feature 015, `packages/ui/src/illustrations`): door (sign-in), welcome
   (onboarding), no properties, inbox clear, no requests, no data, offline, unavailable, and wait.
-  Shapes carry classes (`il-terra`, `il-sol`, …) that each app colors for light and dark mode.
+  Shapes carry classes (`il-terra`, `il-sol`, …) that each app colors with its tokens.
 
 **Photography** (marketing and examples):
 

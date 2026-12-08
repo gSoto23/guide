@@ -269,8 +269,9 @@ export function Layout({
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="robots" content="noindex, nofollow" />
         <meta name="referrer" content="no-referrer" />
-        <meta name="theme-color" content="#F5F4F2" media="(prefers-color-scheme: light)" />
-        <meta name="theme-color" content="#17120F" media="(prefers-color-scheme: dark)" />
+        {/* Light theme only (feature 024): one theme color, and forced dark themes stay off. */}
+        <meta name="color-scheme" content="only light" />
+        <meta name="theme-color" content="#F5F4F2" />
         <title>{title}</title>
         {preview ? (
           <>

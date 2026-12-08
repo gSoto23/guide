@@ -58,43 +58,25 @@ icons need 3:1.
 | `--color-disclosure` | `#4A3F38` | Disclosure text | 8.55:1 on disclosure-bg | AA, AAA |
 | `--color-disclosure-bg` | `#F1EAE2` | Disclosure pill | — | — |
 
-### 2.2 Dark theme
+### 2.2 Light theme only
 
-Follows `prefers-color-scheme`, with no script and no flash of the wrong theme. Every token is
-redefined, so no light value leaks into dark mode.
-
-| Token | Value | Contrast | Passes |
-|---|---|---|---|
-| `--color-bg` | `#17120F` (noche) | — | — |
-| `--color-surface` | `#221B17` | — | — |
-| `--color-text` | `#F3ECE6` | 15.89:1 on bg · 14.51:1 on surface | AA, AAA |
-| `--color-text-muted` | `#BFB1A6` | 8.90:1 on bg · 8.13:1 on surface | AA, AAA |
-| `--color-primary` | `#F0906F` (terracota claro) | 7.90:1 on bg · 7.21:1 on surface | AA, AAA |
-| `--color-on-primary` | `#2A0F06` | 7.63:1 on primary · 10.05:1 on primary-strong | AA, AAA |
-| `--color-primary-strong` | `#F6B29A` | (hover and pressed: lighter in dark mode) | — |
-| `--color-link` | `#F0906F` | 7.90:1 on bg · 7.21:1 on surface · ≥ 5.76:1 on every banner background | AA |
-| `--color-accent` | `#F5BC4C` | Decoration only | — |
-| `--color-border` | `#3A302A` | Decorative dividers only | — |
-| `--color-border-strong` | `#8A7A6F` | 4.51:1 on bg · 4.12:1 on surface | AA non-text |
-| `--color-focus` | `#8AB4F8` | 8.82:1 on bg · 8.05:1 on surface | AA non-text |
-| `--color-danger` | `#FF9BB5` | 9.39:1 on bg · 8.57:1 on surface · 7.82:1 on danger-bg | AA, AAA |
-| `--color-on-danger` | `#2B0A12` | 9.19:1 on danger | AA, AAA |
-| `--color-danger-bg` | `#3B1A22` | — | — |
-| `--color-warning` | `#F0B357` on `#3A2C12` | 7.29:1 | AA, AAA |
-| `--color-success` | `#6FCF97` on `#16301F` | 7.48:1 (9.78:1 on bg) | AA, AAA |
-| `--color-info` | `#8AB4F8` on `#18263D` | 7.20:1 (8.82:1 on bg) | AA, AAA |
-| `--color-disclosure` | `#DDD2C9` on `#2E2621` | 9.99:1 | AA, AAA |
+The apps have no dark mode (founder decision 2026-12-07, feature 024). The portal, the public
+pages, the guest guide, and the chat show the light theme whatever the device's appearance
+setting, and declare `color-scheme: only light` (CSS and the `color-scheme` meta) so native
+controls and forced dark themes stay light. The theme color is white in the portal and piedra
+(`#F5F4F2`) in the guide. The brand kit keeps its dark colors and the light-wordmark logo for dark
+backgrounds made by hand (decks, social images); see docs/brand/README.md.
 
 ### 2.3 Color rules
 
 - **Never color alone.** Every status pairs color with text and, where useful, an icon: "Locked",
   "Paid", "Emergency" (WCAG 1.4.1).
 - **Sol is decoration.** The accent never carries text, meaning, or focus.
-- **Danger is not the primary.** Danger is crimson (rose in dark mode), terracota is orange-red,
-  and the two differ in lightness too (1.43:1 light, 1.19:1 dark), so a destructive button
-  never looks like the primary one. Both always have a text label.
+- **Danger is not the primary.** Danger is crimson, terracota is orange-red, and the two differ
+  in lightness too (1.43:1), so a destructive button never looks like the primary one. Both
+  always have a text label.
 - **Text on a filled color uses its `on-` token:** `--color-on-primary` on primary,
-  `--color-on-danger` on danger. Never hard-code white: it fails on the light dark-mode fills.
+  `--color-on-danger` on danger. Never hard-code white: the token is the checked pair.
 - **Links are underlined.** `--color-link` differs from body text by only about 2:1, so the
   underline is what marks a link (WCAG 1.4.1). Never remove it from links in running text.
 - **Disclosure is neutral.** Disclosures use the neutral disclosure tokens, not warning colors.
@@ -177,7 +159,7 @@ loaded by the portal or the guest guide ([brand guide §4](../brand/README.md#4-
   `--radius-lg` 16 px (sheets, dialogs), `--radius-full` (pills, avatars). The soft corners echo
   the logo's bubble.
 - **Elevation:** flat. A 1 px border separates surfaces; only sheets and dialogs get
-  `--shadow-sheet` (warm and light in light mode, deeper in dark mode).
+  `--shadow-sheet` (warm and light).
 - **Safe areas:** fixed bars respect device safe areas (notches, home indicator).
 
 ### 4.1 The desktop layer (feature 017)
@@ -338,7 +320,7 @@ From the [performance architecture](../architecture/performance.md) (guide: LCP 
 | Maps | "Open in Google Maps", "Waze", or "Apple Maps" links, not map widgets. Waze is widely used in Costa Rica. |
 | Affiliate offers | Plain links to partner pages, no partner scripts. |
 | Portal on mobile (LCP ≤ 2.5 s, INP ≤ 200 ms) | The rich-text editor and the voice recorder load only when opened; the inbox paginates (keyset) instead of rendering everything. |
-| Dark mode | Pure CSS (`prefers-color-scheme`), no theme script. |
+| Light theme only | `color-scheme: only light`, no dark token set and no theme script (feature 024). |
 
 ## 9. Voice and microcopy
 
@@ -401,36 +383,7 @@ run `python3 docs/brand/build/tokens.py` to recheck every contrast pair.
   --radius: var(--radius-md);
   --space: var(--space-4);
   font-family: var(--font-sans);
-  color-scheme: light dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #17120f;
-    --color-surface: #221b17;
-    --color-text: #f3ece6;
-    --color-text-muted: #bfb1a6;
-    --color-primary: #f0906f;
-    --color-primary-strong: #f6b29a;
-    --color-on-primary: #2a0f06;
-    --color-link: #f0906f;
-    --color-accent: #f5bc4c;
-    --color-border: #3a302a;
-    --color-border-strong: #8a7a6f;
-    --color-focus: #8ab4f8;
-    --color-danger: #ff9bb5;
-    --color-on-danger: #2b0a12;
-    --color-danger-bg: #3b1a22;
-    --color-warning: #f0b357;
-    --color-warning-bg: #3a2c12;
-    --color-success: #6fcf97;
-    --color-success-bg: #16301f;
-    --color-info: #8ab4f8;
-    --color-info-bg: #18263d;
-    --color-disclosure: #ddd2c9;
-    --color-disclosure-bg: #2e2621;
-    --shadow-sheet: 0 8px 24px rgb(0 0 0 / 0.5);
-  }
+  color-scheme: only light;
 }
 ```
 

@@ -44,7 +44,7 @@
   --radius-full: 999px;
   --tap-min: 44px;
   --shadow-sheet: 0 8px 24px rgb(43 33 28 / 0.16);
-  /* Feature 015: illustration colors (brand guide §6), light and dark. */
+  /* Feature 015: illustration colors (brand guide §6). */
   --il-bg: #ffffff;
   --il-arena: #efe4d8;
   --il-terra: #b4452a;
@@ -56,42 +56,8 @@
   --radius: var(--radius-md);
   --space: var(--space-4);
   font-family: var(--font-sans);
-  color-scheme: light dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #17120f;
-    --color-surface: #221b17;
-    --color-text: #f3ece6;
-    --color-text-muted: #bfb1a6;
-    --color-primary: #f0906f;
-    --color-primary-strong: #f6b29a;
-    --color-on-primary: #2a0f06;
-    --color-link: #f0906f;
-    --color-accent: #f5bc4c;
-    --color-primary-tint: #3b2219;
-    --color-border: #3a302a;
-    --color-border-strong: #8a7a6f;
-    --color-focus: #8ab4f8;
-    --color-danger: #ff9bb5;
-    --color-on-danger: #2b0a12;
-    --color-danger-bg: #3b1a22;
-    --color-warning: #f0b357;
-    --color-warning-bg: #3a2c12;
-    --color-success: #6fcf97;
-    --color-success-bg: #16301f;
-    --color-info: #8ab4f8;
-    --color-info-bg: #18263d;
-    --color-disclosure: #ddd2c9;
-    --color-disclosure-bg: #2e2621;
-    --shadow-sheet: 0 8px 24px rgb(0 0 0 / 0.5);
-    --il-bg: #17120f;
-    --il-arena: #2e2621;
-    --il-terra: #f0906f;
-    --il-terra-soft: #5a3326;
-    --il-line: #8a7a6f;
-  }
+  /* Light theme only (feature 024): no dark mode, and forced dark themes leave the page alone. */
+  color-scheme: only light;
 }
 
 * {
@@ -168,12 +134,6 @@ select:not([multiple]):hover {
 select:disabled {
   cursor: not-allowed;
   opacity: 0.6;
-}
-
-@media (prefers-color-scheme: dark) {
-  select:not([multiple]) {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23bfb1a6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  }
 }
 
 button,
@@ -1542,13 +1502,12 @@ main.public-main {
   color: var(--color-text-muted);
 }
 
-/* The official logo (feature 014 brand polish): static SVGs, light and dark. */
-.brand-logo,
-.brand-logo img {
+/* The official logo (feature 014 brand polish): a static SVG. */
+.brand-logo {
   display: block;
 }
 
-/* The inline logo of the signed-in shell: the wordmark takes the text color, light and dark. */
+/* The inline logo of the signed-in shell: the wordmark takes the text color. */
 .brand-logo-wordmark {
   fill: var(--color-text);
 }
