@@ -1,0 +1,207 @@
+# 0011. Google Maps as a recorded third-party exception
+
+- **Status:** Accepted
+- **Date:** 2026-12-08
+- **Deciders:** Founder
+- **Related:** [UI integration plan §5.4, C4, C16, C25, Q18, Q20](../../plans/commission-network-ui-integration.md) ·
+  [ADR-0010](0010-guest-guide-server-rendered-without-client-framework.md) ·
+  [Security SEC-11, SEC-19, SEC-29](../security.md#4-controls) · [Performance §2](../performance.md#2-guest-guide-delivery) ·
+  [Constitution VI and VII](../../../.specify/memory/constitution.md)
+
+## Context and problem statement
+
+The commission network needs places on a map:
+
+- the guest sees the house in G1 «Cómo llegar» and each business in G5;
+- hosts place their house's pin in H4 (manual entry) and H5 («Editar datos de la casa»);
+- staff place each business's pin in A2.
+
+Until now the design system allowed no third-party scripts, fonts, images or embeds, and the
+guide sent links to map apps instead of a map. On 2026-12-08 the founder asked for a drawn map
+(C16) and chose Google Maps over a self-hosted map stack (Q18). A new vendor needs an ADR
+(constitution VII), and the change bends the CSP and the Permissions-Policy, so the limits must be
+written down.
+
+The same pages add two brand exceptions, decided the same day: the WhatsApp button (C4, Q19) and
+«Pedir Uber» (C25). This ADR records them too, so every third-party exception sits in one place.
+
+## Decision drivers
+
+- A real map where the pages ask for one, with the smallest change to the guide's script budget
+  (15 KB) and to its no-script, cache-friendly design (ADR-0010).
+- No widening of the CSP outside the pages that need it.
+- No leak of a stay token or a property link through the referrer.
+- Low, predictable cost at pilot scale and at 50 zones.
+- A solo developer: nothing to host or update beyond what is needed.
+- The guide must keep working when the map does not load.
+
+## Considered options
+
+1. **Links only** (today): Google Maps, Waze and «Pedir Uber» links, no drawn map.
+2. **Self-hosted MapLibre with PMTiles** built from OpenStreetMap data, served from our storage.
+3. **Google Maps:** the Maps Embed API (an iframe) in the guide and the Maps JavaScript API in
+   the pin pickers.
+
+## Decision outcome
+
+Chosen option: **(3) Google Maps**, because the founder chose it (Q18) and because it needs no map
+code in the guide: the guest views are a server-built iframe, and the script runs only in the
+portal pickers.
+
+### Where it is allowed
+
+| Surface | API | Pages and routes |
+|---|---|---|
+| Guest guide | Maps Embed API, an `<iframe>` | G1 «Cómo llegar» and G5 business detail only |
+| Portal pin pickers | Maps JavaScript API | H4 manual property entry, H5 «Editar datos de la casa», A2 business form only |
+
+Nothing else may load Google Maps. G4 stays a list with distances, and G6 and G8 keep links.
+Distances are computed on our server from the stored latitude and longitude, with no Google
+call. Places Autocomplete and Geocoding are not used in v1, because both are billed per request.
+
+### Guide (G1, G5)
+
+- **The iframe.** Its URL is built on the server
+  (`https://www.google.com/maps/embed/v1/place?key=…&q={lat},{lng}&zoom=…&language={lang}`), so
+  the guide adds no script. It has `loading="lazy"`, a `title` with the place's name, and a
+  placeholder of its final size with the written address (no layout shift). It is never the LCP
+  element. Google's own attribution and «Ver mapa más grande» link stay; nothing is laid over the
+  frame.
+- **Referrer.** The guide sends `Referrer-Policy: no-referrer` (`apps/guide/src/headers.ts`), and a
+  referrer-restricted key needs one. The iframe sets `referrerpolicy="origin"`, so Google gets only
+  the guide's origin. The path, which holds the property link or comes after a stay-link exchange,
+  never leaves.
+- **CSP.** Today the guide sends `default-src 'none'` with no `frame-src`. The G1 and G5 responses
+  add `frame-src https://www.google.com`, and nothing else. Guest views need no script exception.
+- **Location.** The guide keeps `geolocation=()`. The map never asks for the guest's location;
+  Uber asks for the pickup in its own app.
+
+### Portal pickers (H4, H5, A2)
+
+- **Loading.** The Maps JavaScript API loads only when a picker opens, with the CSP nonce, outside
+  the route's first-load bundle. Our picker code is a small lazy chunk.
+- **CSP, per route only (Q20).** `apps/portal/lib/csp.ts` builds one policy today. It gains a
+  picker variant that `apps/portal/proxy.ts` sends on the picker routes only. Every other portal
+  route keeps today's policy.
+  - The variant starts from Google's CSP guide for the Maps JavaScript API (updated 2026-11-19,
+    read 2026-12-08): Google's map hosts in `img-src` and `connect-src`, `frame-src` for Google,
+    `font-src https://fonts.gstatic.com`, `style-src https://fonts.googleapis.com`,
+    `worker-src blob:`, and `blob:` in `script-src`.
+  - **No `'unsafe-eval'` at first.** The picker is built without it. It is added only if the
+    picker fails without it, and then this ADR gets a dated amendment that says what failed.
+  - **Hosts are narrowed** from Google's list to what the staging CSP reports show (for example
+    `maps.googleapis.com` and `maps.gstatic.com`).
+  - No other source rides on the exception.
+- **Referrer.** The portal sends `strict-origin-when-cross-origin`, so the key restriction works
+  as is.
+- **Shortcuts.** «Pegar enlace» reads coordinates from a pasted Google Maps or Waze link, or typed
+  coordinates, on our server with no billed Google call. «Usar mi ubicación» asks the browser once.
+  Placing the pin works by tap or click, not only by drag (WCAG 2.5.7).
+
+### Permissions-Policy
+
+`apps/portal/next.config.ts` sends `geolocation=()` on every route today. Only these routes get
+`geolocation=(self)`, through the same per-route rule the interview uses for the microphone:
+
+- the picker routes («Usar mi ubicación»);
+- the provider panel's purchase registration (P3) and «Vinieron: registrar» (P6), because a
+  purchase needs a location (C18, [ADR-0013](0013-provider-panel-browser-page-with-offline-queue.md)).
+
+### Keys
+
+- **One key per stage** (UI plan §5.4), created by the founder in a Google Cloud project with
+  billing on, stored as the SST secret `GoogleMapsApiKey` and passed to the guide renderer and the
+  portal at run time, never committed.
+- The key is restricted by HTTP referrer to the stage's guide and portal origins, and by API to the
+  Maps Embed API and the Maps JavaScript API.
+- Splitting it into an embed key and a picker key is a later option if the usage reports show a
+  need; it would be a change to this ADR.
+- The keys show in the page by design; the restrictions are what protect them.
+
+### Cost
+
+From Google's price list (<https://developers.google.com/maps/billing-and-pricing/pricing>),
+updated 2026-11-19 and read on 2026-12-08:
+
+| SKU | Used by | Free per month | After the free use |
+|---|---|---|---|
+| Embed | G1, G5 | Unlimited | No price listed |
+| Dynamic Maps | The pickers in H4, H5 and A2 | 10,000 map loads | USD 7.00 per 1,000 up to 100,000, then lower tiers |
+| Autocomplete Requests | Not used in v1 | 10,000 | USD 2.83 per 1,000 |
+| Geocoding | Not used in v1 | 10,000 | USD 5.00 per 1,000 |
+
+- Google adds up the usage of every project on the billing account.
+- Pickers open only when a host or staff member sets up or edits a house or a business, so usage
+  should stay far under 10,000 loads a month.
+- **Guards:** a daily quota on the Maps JavaScript API, and a budget alert in Google Cloud.
+- The spec that builds each part checks the price list again first.
+
+### Privacy
+
+Google Maps becomes a subprocessor, next to the Google sign-in already in use. The privacy page
+(W3, Q17) and the subprocessor register (SEC-19) say:
+
+- the G1 and G5 map is a Google frame that receives the guide's origin and the place's coordinates;
+- Google may set its own cookies inside the frame;
+- the pickers send the house's or the business's location to Google while the pin is placed.
+
+### Fallback without a key or a map
+
+- **Guide:** the placeholder stays with the written address; Copiar, Google Maps, Waze and
+  «Pedir Uber» still work. With no key configured, the guide shows no iframe at all.
+- **Pickers:** «Pegar enlace», «Usar mi ubicación» and the coordinates as text still set the pin.
+- No pin yet: G1 hides the map and «Pedir Uber».
+
+### Other recorded third-party exceptions
+
+These are the only other exceptions to the rules of a single action color and no third-party
+brand assets, scripts or embeds:
+
+- **WhatsApp as `wa.me` links.** One `WhatsAppButton` for every WhatsApp action (G5, G7, G9, H8,
+  P6): a white label and logo on WhatsApp's dark green `#008069`, and `#075E54` when pressed (C4,
+  Q19). Guidesk never sends or reads those messages; the guest's own WhatsApp opens.
+- **Uber as a deep link.** «Pedir Uber» in G1 is Uber's universal link
+  (`https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=…`), built on the
+  server from the pin, with no script, never carrying a code (C25).
+- **Logos.** The WhatsApp and Uber logos are inline SVGs that we host, drawn with presentation
+  attributes or classes (no `style` attribute), following each owner's brand guidelines.
+
+Instagram, TikTok, Google Maps and Waze links stay text links without logos (C23). Block videos
+are host uploads only, with no YouTube or Vimeo player (Q9).
+
+### Consequences
+
+- Good: the drawn map the founder asked for, with no map script in the guide and no change to the
+  guide's 15 KB and 150 KB budgets, which measure our own files.
+- Good: the CSP and Permissions-Policy exceptions are per route and testable.
+- Good: no map stack to host or update.
+- Bad: a new subprocessor, and Google cookies inside the guide's map frame.
+- Bad: cost exposure beyond 10,000 picker loads a month, held by a quota and a budget alert.
+- Bad: if Google's CSP needs `'unsafe-eval'`, the picker routes run with it.
+- Bad: the founder must create the Google Cloud project and key before spec 026 can show maps;
+  until then the no-key fallback ships.
+
+### Confirmation
+
+- Header tests: `frame-src https://www.google.com` only on G1 and G5; the picker CSP variant only on
+  the picker routes; `geolocation=(self)` only on the routes listed above; every other route keeps
+  today's headers.
+- An e2e test checks the iframe's `referrerpolicy="origin"` and that the no-key fallback works.
+- Lighthouse CI keeps the text LCP on G1 and G5; the bundle check keeps the picker routes' first
+  load under 175 KB.
+- The Google Cloud budget alert and the daily quota exist before the first staging deploy with keys.
+- Revisit this ADR if usage nears the free tier, if Google changes its prices or CSP needs, or if
+  `'unsafe-eval'` turns out to be required.
+
+## Pros and cons of the options
+
+| Option | Pros | Cons |
+|---|---|---|
+| Links only | No vendor, no CSP change, no cost | No drawn map; the founder rejected it (C16) |
+| MapLibre with PMTiles | No subprocessor, no per-load cost, full CSP control | A map stack to build, host and update (tiles, styles, fonts, a JavaScript library in the guide or a static image service); more work for one developer |
+| Google Maps (Embed and Maps JavaScript API) | No map code in the guide; familiar to guests and hosts; free Embed; a free tier for the pickers | New subprocessor and cookies; per-route CSP exceptions; cost beyond the free tier; keys to manage |
+
+---
+
+*Change log:*
+- 2026-12-08: first version, for the commission network.
