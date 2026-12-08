@@ -48,7 +48,7 @@ head commit. The reviewer also runs them in the review worktree, because CI does
 | G-13 | BLOCKING | Lighthouse: LCP ≤ 2.5 s, CLS ≤ 0.1, TBT ≤ 200 ms, a11y ≥ 0.95 | `pnpm perf:lighthouse`, `pnpm perf:lighthouse:guide` | PERF §1, §6 |
 | G-14 | BLOCKING | CodeQL `security-and-quality` has no new alert | GitHub code scanning | SEC-12 |
 | G-15 | BLOCKING | GitGuardian and GitHub secret scanning are clean | GitHub checks | SEC-12, ASVS V13.3 |
-| G-16 | BLOCKING | Agent evals pass when the PR touches prompts, models or agent tools | `evals-*` jobs | C-V |
+| G-16 | BLOCKING | Agent evals pass when the PR touches prompts, models or agent tools | `evals-*` jobs, which run only when the paths they measure change (path filter in `ci.yml`), because they call the paid API | C-V |
 | G-17 | SHOULD | Critical e2e flows of the spec pass locally | `pnpm test:e2e` (one spec at a time, see README) | C-V |
 
 CodeQL and GitGuardian findings are never dismissed by the reviewer or the implementer. They are

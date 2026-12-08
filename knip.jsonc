@@ -44,6 +44,10 @@
     },
     "evals/*": {
       "entry": ["src/run.ts"],
+      // Exports used only in their own file. Changing these files runs the paid eval suites in CI
+      // (ci.yml), so unexport them in the next pull request that changes the evals anyway, then
+      // delete this entry.
+      "ignoreIssues": { "src/{cases,score}.ts": ["exports", "types"] },
     },
     "packages/db": {
       // Founder and CI command-line tools (package.json scripts).

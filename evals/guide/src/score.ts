@@ -19,12 +19,12 @@ function fold(text: string): string {
 }
 
 /** Words of four or more letters that carry meaning. */
-function keyWords(text: string): string[] {
+export function keyWords(text: string): string[] {
   return [...new Set(fold(text).match(/\p{L}{4,}/gu) ?? [])].filter((word) => !STOPWORDS.has(word));
 }
 
 /** The share of a phrase's key words found in a text. */
-function overlap(phrase: string, text: string): number {
+export function overlap(phrase: string, text: string): number {
   const words = keyWords(phrase);
   if (words.length === 0) return 1;
   const folded = fold(text);
@@ -35,7 +35,7 @@ const NUMBER = /\d+(?:[.,:]\d+)*/g;
 const URL = /https?:\/\/[^\s)]+/gi;
 
 /** Numbers and addresses in the output that the input does not have. */
-function inventedFacts(input: string, output: string): string[] {
+export function inventedFacts(input: string, output: string): string[] {
   const invented: string[] = [];
   for (const number of output.match(NUMBER) ?? [])
     if (!input.includes(number)) invented.push(number);

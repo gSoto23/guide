@@ -107,16 +107,21 @@ jobs:
           include-hidden-files: true
           retention-days: 14
 
-  # The extraction eval needs the ANTHROPIC_API_KEY repository secret, which pull requests from
-  # forks do not receive. Without it, this job leaves a notice and `evals-extraction` is skipped
-  # instead of failing. A skipped job counts as passing for a required check, so the eval gate
-  # only holds once the secret exists.
+  # The eval suites call the paid Claude API, so they run only on pull requests that change what
+  # they measure: the suite itself, its prompts and schemas, the shared LLM adapter, or the domain
+  # code it scores (budget: docs/plans/commission-network-implementation.md §8). They also need
+  # the ANTHROPIC_API_KEY repository secret, which pull requests from forks do not receive.
+  # Without it, or with no relevant change, the suite is skipped with a note in the run summary.
+  # A skipped job counts as passing for a required check.
   evals-extraction-secret:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 5
     outputs:
       present: ${{ steps.check.outputs.present }}
+      extraction: ${{ steps.paths.outputs.extraction }}
+      guide: ${{ steps.paths.outputs.guide }}
+      agent: ${{ steps.paths.outputs.agent }}
     steps:
       - id: check
         env:
@@ -125,17 +130,40 @@ jobs:
         run: |
           echo "present=$PRESENT" >> "$GITHUB_OUTPUT"
           if [ "$PRESENT" != "true" ]; then
-            message="ANTHROPIC_API_KEY is not available to this run (no repository secret, or a pull request from a fork), so the extraction eval was skipped."
-            echo "::notice title=Extraction eval skipped::$message"
+            message="ANTHROPIC_API_KEY is not available to this run (no repository secret, or a pull request from a fork), so the evals were skipped."
+            echo "::notice title=Evals skipped::$message"
             echo "$message" >> "$GITHUB_STEP_SUMMARY"
           fi
+      # The pull request's merge commit: its first parent is the base branch, so the diff between
+      # them is what the pull request changes.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: paths
+        run: |
+          changed=$(git diff --name-only HEAD^1 HEAD)
+          shared='^(packages/integrations/src/llm/(anthropic\.adapter|port)\.ts|packages/integrations/package\.json)$'
+          redaction='^packages/domain/src/properties/restricted-values\.ts$'
+          check() {
+            if grep -qE "$2|$shared" <<<"$changed"; then
+              echo "$1=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "$1=false" >> "$GITHUB_OUTPUT"
+              echo "No change to what the $1 eval measures, so it was skipped." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          }
+          check extraction "^(evals/extraction/|packages/integrations/src/llm/extraction/)|$redaction"
+          check guide "^(evals/guide/|packages/integrations/src/llm/guide/|packages/domain/src/guides/)|$redaction"
+          check agent "^(evals/agent/|packages/integrations/src/llm/agent/|packages/domain/src/agent/)"
 
-  # Listing extraction eval suite (research R6, constitution V). Runs on every pull request and
-  # blocks the merge when it fails (make it a required check in the branch protection rules).
+  # Listing extraction eval suite (research R6, constitution V). Runs on pull requests that change
+  # what it measures (see above) and blocks the merge when it fails (make it a required check in
+  # the branch protection rules).
   # One run is 35 calls to Claude, about $1–2.
   evals-extraction:
     needs: evals-extraction-secret
-    if: needs.evals-extraction-secret.outputs.present == 'true'
+    if: needs.evals-extraction-secret.outputs.present == 'true' && needs.evals-extraction-secret.outputs.extraction == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -163,7 +191,7 @@ jobs:
   # translation. Same secret gate as the extraction eval; blocks the merge when it fails.
   evals-guide:
     needs: evals-extraction-secret
-    if: needs.evals-extraction-secret.outputs.present == 'true'
+    if: needs.evals-extraction-secret.outputs.present == 'true' && needs.evals-extraction-secret.outputs.guide == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -192,7 +220,7 @@ jobs:
   # it fails.
   evals-agent:
     needs: evals-extraction-secret
-    if: needs.evals-extraction-secret.outputs.present == 'true'
+    if: needs.evals-extraction-secret.outputs.present == 'true' && needs.evals-extraction-secret.outputs.agent == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
