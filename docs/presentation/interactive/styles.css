@@ -412,6 +412,8 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .feature .sum { font-size: 0.875rem; color: var(--muted); }
 .feature .who { font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
 .feature[hidden] { display: none; }
+.feature.gone { opacity: 0.78; border-style: dashed; }
+.feature.gone .title { text-decoration: line-through; text-decoration-thickness: 1px; }
 
 /* Dialog for feature details */
 dialog.sheet {

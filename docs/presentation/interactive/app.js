@@ -16,7 +16,6 @@
   function store(key, value) { try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch (e) { return null; } return null; }
   function later(fn, ms) { var t = setTimeout(fn, ms); timers.push(t); return t; }
   function clearTimers() { timers.forEach(clearTimeout); timers = []; }
-  function money(n) { return 'USD ' + n.toFixed(2); }
 
   /* ---------------- Language and theme ---------------- */
   function setLang(lang) {
@@ -213,21 +212,6 @@
     });
   });
 
-  /* Count-up for the completeness ring */
-  function countRing(el, from, to) {
-    if (!el) return;
-    if (reduceMotion.matches) { el.style.setProperty('--v', to); el.setAttribute('data-label', to + '%'); return; }
-    var start = null;
-    function step(ts) {
-      if (!start) start = ts;
-      var k = Math.min(1, (ts - start) / 700);
-      var v = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3)));
-      el.style.setProperty('--v', v); el.setAttribute('data-label', v + '%');
-      if (k < 1) requestAnimationFrame(step);
-    }
-    requestAnimationFrame(step);
-  }
-  tabHooks.o4 = function () { countRing($('#ring'), 0, 68); };
 
   /* ---------------- Personas and vision layers ---------------- */
   $$('.persona-btn').forEach(function (btn) {
@@ -248,7 +232,7 @@
 
   /* ---------------- Feature map and detail sheet ---------------- */
   var FEATURES = {
-    '001': { t: ['Cuentas, workspaces y roles', 'Accounts, workspaces, and roles'],
+    '001': { st: 'change', next: ['Roles nuevos: Administrador (dueño o administrador, el mismo acceso) e Invitado, que reemplaza a Agente: edita guías, carga estadías y aprueba extras, sin ver códigos de puerta, ganancias ni datos de pago. La entrada sin contraseña se queda.', 'New roles: Administrador (owner or manager, the same access) and Invitado, which replaces Agent: edits guides, loads stays, and approves extras, without door codes, earnings, or payout data. Passwordless sign-in stays.'], t: ['Cuentas, workspaces y roles', 'Accounts, workspaces, and roles'],
       lead: ['Todo empieza con una cuenta segura y un espacio de trabajo para el equipo.', 'Everything starts with a secure account and a workspace for the team.'],
       items: [
         ['Registro sin contraseñas: Google, passkey (rostro o huella) o código por correo.', 'Passwordless sign-up: Google, a passkey (face or fingerprint), or an email code.'],
@@ -258,7 +242,7 @@
         ['Segundo factor obligatorio para dueños y administradores con más de 2 propiedades; reautenticación antes de acciones sensibles; sesiones revocables y avisos de nuevo dispositivo.', 'A required second factor for owners and admins with more than 2 properties; re-authentication before sensitive actions; revocable sessions and new-device alerts.'],
         ['Exportar los datos propios, borrar la cuenta y transferir el workspace; registro de seguridad visible para el dueño.', 'Export your data, delete the account, and transfer the workspace; a security log the owner can see.']
       ], screens: 'H-30 · H-31 · H-35 · H-36 · H-37', adr: 'ADR-0008' },
-    '002': { t: ['Alta de propiedades', 'Property onboarding'],
+    '002': { st: 'change', next: ['Alta manual o con una plantilla de Excel que trae lo básico de la guía (Wi-Fi, horas, código de puerta, reglas); los administradores grandes reciben ayuda en persona. La lectura del anuncio con IA se queda; Beds24 y Hostex quedan apagados.', 'Manual entry or an Excel template that carries the guide basics (Wi-Fi, times, door code, rules); big managers get in-person help. AI listing import stays; Beds24 and Hostex stay off.'], t: ['Alta de propiedades', 'Property onboarding'],
       lead: ['Seis formas de crear una propiedad, todas terminan con el anfitrión confirmando los datos clave.', 'Six ways to create a property; all end with the host confirming the core facts.'],
       items: [
         ['A mano, en blanco o duplicando una propiedad existente.', 'Manual entry, a blank start, or duplicating an existing property.'],
@@ -268,7 +252,7 @@
         ['Calendario iCal del OTA para las fechas de cada estadía, leído por una función aislada sin acceso a la red interna.', 'The OTA iCal calendar for each stay\'s dates, read by an isolated function with no route to internal services.'],
         ['Los códigos que aparecen en el anuncio pasan a campos cifrados y nunca llegan a la IA. Nada se publica solo.', 'Codes found in the listing move to encrypted fields and never reach the AI. Nothing is published automatically.']
       ], screens: 'H-10 · H-11 · H-17 · H-24 · H-25', adr: 'ADR-0003' },
-    '003': { t: ['Constructor de guías', 'Guide builder'],
+    '003': { st: 'change', next: ['Constructor por bloques con nombre y foto de fondo, con menos pasos. La entrevista, los borradores y la lectura del anuncio con IA están en todos los planes, con un límite por propiedad que fija Guidesk, aparte de las respuestas del chat.', 'A block builder with a name and a background photo, with fewer steps. The AI interview, drafts, and listing import are in every plan, with a per-property cap set by Guidesk, separate from chat replies.'], t: ['Constructor de guías', 'Guide builder'],
       lead: ['Cada propiedad empieza con un borrador de nueve secciones hecho con sus propios datos.', 'Every property starts with a nine-section draft built from its own data.'],
       items: [
         ['Secciones: Llegada y acceso, Wi-Fi, Normas de la casa, Electrodomésticos, Comodidades, Parqueo y transporte, Recomendaciones locales, Emergencias y contactos, Salida; más secciones propias.', 'Sections: Arrival and access, Wi-Fi, House rules, Appliances, Amenities, Parking and transport, Local recommendations, Emergencies and contacts, Checkout; plus custom ones.'],
@@ -278,7 +262,7 @@
         ['Español e inglés con traducción automática y revisión por sección; puntaje de completitud con lo que más preguntan los huéspedes.', 'Spanish and English with machine translation and per-section review; a completeness score based on what guests ask most.'],
         ['Contenido compartido del workspace que se hereda o se sobrescribe; publicar es explícito y versionado.', 'Shared workspace content that is inherited or overridden; publishing is explicit and versioned.']
       ], screens: 'H-12 · H-13 · H-14 · H-15 · H-18 · H-19 · H-29', adr: 'SEC-06 · SEC-10' },
-    '004': { t: ['Guía del huésped', 'Guest guide'],
+    '004': { st: 'change', next: ['Guía v2: bienvenida con foto, Wi-Fi, check-in y check-out, cómo llegar y código de puerta (solo con el enlace de estadía); bloques con foto; Guidesk Benefits con el código y los puntos; extras con su estado.', 'Guide v2: a welcome screen with a photo, Wi-Fi, check-in and checkout, directions, and the door code (stay link only); photo blocks; Guidesk Benefits with the code and points; extras with their status.'], t: ['Guía del huésped', 'Guest guide'],
       lead: ['Una web app móvil que se abre desde un enlace o un QR, sin app ni cuenta.', 'A mobile web app opened from a link or a QR code, with no app and no account.'],
       items: [
         ['Idioma detectado del navegador, con cambio entre español e inglés.', 'Language detected from the browser, switchable between Spanish and English.'],
@@ -288,7 +272,7 @@
         ['Se lee con mala señal: lo ya visto queda guardado, nunca los códigos. Script de 2.7 KB, sin hidratar.', 'Readable on a weak signal: what was viewed stays saved, never the codes. A 2.7 KB script, never hydrated.'],
         ['Solo cuenta aperturas, sin datos personales del huésped.', 'It counts opens only, with no guest personal data.']
       ], screens: 'G-01 … G-05 · G-11 … G-13 · H-16', adr: 'SEC-01 … SEC-04 · ADR-0010' },
-    '005': { t: ['Chat con IA en la guía', 'In-guide AI chat'],
+    '005': { st: 'change', next: ['Un solo modo: responde solo con la guía y sin borradores. Si no sabe, le pide al huésped escribirle al host por Airbnb, y la pregunta le llega al host para completar la guía. La tarjeta del 911 se queda.', 'One mode: it answers only from the guide, with no drafts. If it doesn\'t know, it asks the guest to message the host on Airbnb, and the question goes to the host to complete the guide. The 911 card stays.'], t: ['Chat con IA en la guía', 'In-guide AI chat'],
       lead: ['El huésped pregunta desde cualquier página; el asistente responde solo con la guía publicada.', 'Guests ask from any page; the assistant answers only from the published guide.'],
       items: [
         ['Cita la sección que usó y responde en el idioma del huésped.', 'It cites the section it used and replies in the guest\'s language.'],
@@ -298,7 +282,7 @@
         ['Límites: 20 mensajes cada 10 minutos por huésped, 2,000 caracteres por mensaje, 200 respuestas al día por propiedad.', 'Limits: 20 messages per 10 minutes per guest, 2,000 characters per message, 200 replies a day per property.'],
         ['Cada respuesta guarda su traza: secciones, tema, revisiones, modelo, tokens y costo. Las respuestas se muestran solo después de pasar las revisiones.', 'Each reply keeps its trace: sections, topic, checks, model, tokens, and cost. Replies show only after they pass the checks.']
       ], screens: 'G-06 · H-21', adr: 'SEC-07 · SEC-08 · ADR-0005' },
-    '006': { t: ['Bandeja y copiloto', 'Inbox and copilot'],
+    '006': { st: 'gone', next: ['Se quitan la bandeja de conversaciones y «Respondo yo»: la comunicación humana sigue en Airbnb. El copiloto se borra del portal, del código y de los datos.', 'The conversation inbox and "I\'ll reply myself" are removed: human contact stays in Airbnb. The copilot is deleted from the portal, the code, and the data.'], t: ['Bandeja y copiloto', 'Inbox and copilot'],
       lead: ['El equipo atiende todas las conversaciones en un lugar, y el copiloto redacta para los chats de las plataformas.', 'The team handles every conversation in one place, and the copilot drafts for platform chats.'],
       items: [
         ['Pestañas Te necesitan, Todas y Listas; emergencias primero; filtro por propiedad.', 'Tabs Needs you, All, and Done; emergencies first; filter by property.'],
@@ -308,7 +292,7 @@
         ['Alertas web push además del correo, con el nombre de la propiedad y el motivo, nunca el texto del huésped.', 'Web push alerts besides email, with the property name and the reason, never the guest\'s text.'],
         ['Sugerencia de confianza tras 5 borradores de un tema enviados sin cambios en 30 días.', 'A trust suggestion after 5 drafts on a topic are sent unchanged within 30 days.']
       ], screens: 'H-02 · H-20 · H-21 · H-22', adr: 'ADR-0006' },
-    '007': { t: ['Ajustes del asistente', 'Assistant settings'],
+    '007': { st: 'change', next: ['Quedan el tono, las instrucciones y los contactos. Se quita la autonomía por tema (la escalera de confianza).', 'Tone, instructions, and contacts stay. Per-topic autonomy (the trust ladder) is removed.'], t: ['Ajustes del asistente', 'Assistant settings'],
       lead: ['El anfitrión decide cuánto hace el asistente solo, tema por tema.', 'The host decides how much the assistant does alone, topic by topic.'],
       items: [
         ['Autonomía por tema: «Reviso cada respuesta», «Responde si está en la guía» o «Responde y pregunta solo».', 'Autonomy per topic: "I review every reply", "Answers if it\'s in the guide", or "Answers and asks on its own".'],
@@ -318,7 +302,7 @@
         ['Contactos de escalamiento; valores del workspace con ajustes por propiedad.', 'Escalation contacts; workspace defaults with per-property overrides.'],
         ['«Probar el asistente» corre el mismo proceso en modo de prueba, sin que lo vea un huésped.', '"Test the assistant" runs the same pipeline in dry-run mode, unseen by guests.']
       ], screens: 'H-26', adr: 'PRD §6' },
-    '008': { t: ['Extras y solicitudes', 'Extras and requests'],
+    '008': { st: 'change', next: ['Sin pago en Guidesk: el huésped toca «Pedir», el pedido queda pendiente y se abre un WhatsApp o un correo ya escrito al host (el host elige WhatsApp, correo o los dos). El host aprueba o rechaza en el portal y la guía muestra pendiente, aprobado o rechazado.', 'No payment in Guidesk: the guest taps "Pedir", the request is saved as pending, and a prefilled WhatsApp or email to the host opens (the host picks WhatsApp, email, or both). The host approves or rejects in the portal, and the guide shows pending, approved, or rejected.'], t: ['Extras y solicitudes', 'Extras and requests'],
       lead: ['Los servicios propios del anfitrión, pedidos desde la guía y confirmados por el equipo.', 'The host\'s own services, requested from the guide and confirmed by the team.'],
       items: [
         ['Catálogo por propiedad con precio, moneda, anticipación, días, cuántos por estadía y preaprobación; sugerencias como traslado al aeropuerto, limpieza extra, compras antes de llegar y salida tarde.', 'A catalog per property with price, currency, notice, days, how many per stay, and pre-approval; suggestions such as airport pickup, extra cleaning, groceries before arrival, and late checkout.'],
@@ -327,7 +311,7 @@
         ['El equipo confirma o declina con motivo desde Solicitudes; los preaprobados se confirman al instante; lo que nadie responde vence solo.', 'The team confirms or declines with a reason from Requests; pre-approved extras confirm at once; unanswered ones expire.'],
         ['Siempre opcionales: nada cambia la reserva ni es un cargo obligatorio de la estadía.', 'Always optional: nothing changes the booking or is a mandatory fee for the stay.']
       ], screens: 'G-08 · G-09 · H-23 · H-27', adr: 'PC-06 · PC-07 · PC-08' },
-    '009': { t: ['Explorar: tours y experiencias', 'Explore: tours and experiences'],
+    '009': { st: 'gone', next: ['Se quita Explorar con Viator y Civitatis. La única forma de comprar desde la guía es Guidesk Benefits, con comercios que agregan solo los admins de Guidesk. Los consejos del host quedan como bloques.', 'Explore with Viator and Civitatis is removed. The only way to buy from the guide is Guidesk Benefits, with businesses added only by Guidesk admins. The host\'s tips become blocks.'], t: ['Explorar: tours y experiencias', 'Explore: tours and experiences'],
       lead: ['Recomendaciones del anfitrión y experiencias cercanas de socios, con aviso de comisión.', 'The host\'s tips and nearby partner experiences, with a commission disclosure.'],
       items: [
         ['Primero las recomendaciones del anfitrión; luego hasta 12 experiencias por categoría.', 'The host\'s tips first, then up to 12 experiences by category.'],
@@ -336,7 +320,7 @@
         ['El clic pasa por un redireccionamiento en el origen de la guía que solo lleva a la página guardada del socio y cuenta clics sin datos personales.', 'Clicks go through a redirect on the guide origin that only leads to the stored partner page and counts clicks with no personal data.'],
         ['El anfitrión elige categorías y oculta experiencias; el chat puede señalar Explorar, el copiloto nunca.', 'Hosts choose categories and hide experiences; the chat may point to Explore, the copilot never does.']
       ], screens: 'G-07 · G-14 · H-28', adr: 'SEC-13 · PC-10' },
-    '010': { t: ['Estadísticas', 'Analytics'],
+    '010': { st: 'change', next: ['Primero el valor de la guía (aperturas por reserva y preguntas respondidas), después las ventas de la red y lo que ahorraron los huéspedes.', 'Guide value first (opens per booking and questions answered), then network sales and what guests saved.'], t: ['Estadísticas', 'Analytics'],
       lead: ['Cómo se usa cada guía y qué resuelve el asistente, sin rastrear huéspedes.', 'How each guide is used and what the assistant resolves, without tracking guests.'],
       items: [
         ['Por propiedad o workspace, 7, 30 o 90 días por día local, contra el período anterior.', 'Per property or workspace, 7, 30, or 90 days by local day, against the previous period.'],
@@ -345,7 +329,7 @@
         ['Aperturas de Explorar, clics a socios, solicitudes de extras y tasa de adopción.', 'Explore opens, partner clicks, extra requests, and attach rate.'],
         ['Lee los registros existentes; las métricas del piloto salen de un reporte de línea de comandos, solo con agregados.', 'It reads existing records; pilot metrics come from a command-line report, aggregates only.']
       ], screens: 'H-34', adr: 'PRD §8' },
-    '011': { t: ['Planes y límites', 'Plan limits'],
+    '011': { st: 'change', next: ['Planes nuevos: Free (USD 0, hasta 2 propiedades, 50 respuestas al mes por cuenta), Pro (USD 5 por propiedad, 100 respuestas por propiedad) y Business (USD 10 por propiedad, 200 por propiedad), cobrados cada mes con tarjeta.', 'New plans: Free (USD 0, up to 2 properties, 50 replies a month per account), Pro (USD 5 per property, 100 replies per property), and Business (USD 10 per property, 200 per property), charged monthly by card.'], t: ['Planes y límites', 'Plan limits'],
       lead: ['Cada workspace tiene un plan que limita propiedades activas, respuestas de IA al mes y puestos.', 'Every workspace has a plan that limits active properties, AI replies a month, and seats.'],
       items: [
         ['Free: 2 propiedades, 100 respuestas de IA al mes, 1 puesto. Pro: sin límite de propiedades, 300 respuestas por propiedad activa (compartidas), 3 puestos. Business: igual que Pro con puestos sin límite.', 'Free: 2 properties, 100 AI replies a month, 1 seat. Pro: unlimited properties, 300 replies per active property (pooled), 3 seats. Business: like Pro with unlimited seats.'],
@@ -354,7 +338,7 @@
         ['Un workspace por encima de un límite conserva todo lo que tiene.', 'A workspace above a limit keeps everything it has.'],
         ['Sin cobro todavía: el fundador asigna planes y límites propios con una herramienta interna, registrada en el log de seguridad.', 'No billing yet: the founder assigns plans and custom limits with an internal tool, recorded in the security log.']
       ], screens: 'H-32', adr: 'SEC-07' },
-    '013': { t: ['Pagos de extras', 'Add-on payments'],
+    '013': { st: 'gone', next: ['Se quitan el pago de extras y su comisión de 10, 7 y 5 %. El módulo de pagos (PaymentPort) se reutiliza para cobrar los planes con tarjeta.', 'The extras payment and its 10, 7, and 5% fee are removed. The payments module (PaymentPort) is reused to charge plans by card.'], t: ['Pagos de extras', 'Add-on payments'],
       lead: ['El huésped paga un extra confirmado sin que los datos de tarjeta pasen por Guidesk.', 'Guests pay for a confirmed extra without card data passing through Guidesk.'],
       items: [
         ['Checkout alojado del proveedor detrás de PaymentPort: alcance PCI DSS mínimo (SAQ A).', 'The provider\'s hosted checkout behind PaymentPort: the smallest PCI DSS scope (SAQ A).'],
@@ -364,7 +348,7 @@
         ['Reembolsos totales o parciales con reautenticación; disputas marcadas y avisadas por correo.', 'Full or partial refunds with re-authentication; disputes flagged and emailed.'],
         ['Hoy corre con un proveedor simulado; en producción los pagos están apagados hasta el adaptador de Tilopay.', 'Today it runs on a simulated provider; in production payments are off until the Tilopay adapter exists.']
       ], screens: 'G-09 · G-10 · H-23 · H-33', adr: 'SEC-21 · ADR-0007' },
-    '014': { t: ['Páginas públicas y demo', 'Public pages and demo'],
+    '014': { st: 'change', next: ['Las páginas públicas cambian para contar la nueva definición.', 'The public pages change to tell the new definition.'], t: ['Páginas públicas y demo', 'Public pages and demo'],
       lead: ['Una cara pública para Guidesk y un workspace de demo listo en un comando.', 'A public face for Guidesk and a demo workspace ready in one command.'],
       items: [
         ['Página de inicio, política de privacidad y términos en español e inglés, enlazados desde el inicio de sesión y la guía. Son borradores para la revisión legal (OQ-35).', 'Home page, privacy policy, and terms in Spanish and English, linked from sign-in and the guide. They are drafts for the legal review (OQ-35).'],
@@ -397,7 +381,7 @@
         ['Resumen de la propiedad en dos columnas, solicitudes en cuadrícula y bandeja con íconos.', 'A two-column property overview, requests in a grid, and an inbox with icons.'],
         ['Nombres del workspace y de la cuenta en una sola línea, con una barra lateral más ancha.', 'Workspace and account names on one line, with a wider sidebar.']
       ], screens: 'H-01 a/to H-37', adr: 'UI/UX audit 2026-11' },
-    '018': { t: ['Calendario de estadías', 'Stay calendar'],
+    '018': { st: 'keep', next: ['Se queda el calendario con importación por iCal. Nuevo: un iCal de exportación para que Airbnb y Vrbo vean las reservas creadas en Guidesk.', 'The calendar with iCal import stays. New: an export iCal so Airbnb and Vrbo see the bookings created in Guidesk.'], t: ['Calendario de estadías', 'Stay calendar'],
       lead: ['Todas las reservas que Guidesk conoce en un calendario, y en cada una lo que compró el huésped.', 'Every booking Guidesk knows in one calendar, and on each one what the guest bought.'],
       items: [
         ['Vista de todas las propiedades y de una propiedad; agenda por día en el teléfono. Solo lectura: nunca cambia disponibilidad ni precios en las plataformas.', 'An all-properties view and a one-property view; a daily agenda on the phone. Read-only: it never changes availability or prices on the platforms.'],
@@ -406,7 +390,7 @@
         ['El nombre se usa del lado del anfitrión (bandeja, solicitudes, copiloto, mensaje de estadía); la guía sigue sin mostrarlo.', 'The name is used on the host side (inbox, requests, copilot, stay message); the guide still never shows it.'],
         ['Un espacio de «Servicios» listo para los tours de un socio como Localbird, cuando reporte cada reserva por estadía.', 'A "Services" area ready for a partner\'s tours, such as Localbird, once it reports each booking per stay.']
       ], screens: 'H-new · calendario/calendar', adr: 'PRD F22' },
-    '019': { t: ['Respuestas de IA y recargas', 'AI replies and top-ups'],
+    '019': { st: 'change', next: ['Topes nuevos: 50 al mes por cuenta en Free, 100 por propiedad en Pro y 200 en Business, sumados en la cuenta. Al llegar al tope, el chat manda al huésped al host por Airbnb; Guidesk puede dar recargas.', 'New caps: 50 a month per account on Free, 100 per property on Pro, and 200 on Business, pooled across the account. At the cap, the chat sends the guest to the host on Airbnb; Guidesk can grant top-ups.'], t: ['Respuestas de IA y recargas', 'AI replies and top-ups'],
       lead: ['Límites más generosos y una forma de seguir respondiendo cuando se acaba el mes.', 'More generous limits and a way to keep answering when the month runs out.'],
       items: [
         ['Pro: 300 respuestas por propiedad, compartidas, mínimo 500. Business: igual, mínimo 1.000. Free: 500 durante el piloto.', 'Pro: 300 replies per property, pooled, at least 500. Business: the same, at least 1,000. Free: 500 during the pilot.'],
@@ -441,7 +425,7 @@
         ['Los bloques de cada sección se arrastran con el mouse o el dedo, o se mueven con el teclado; se guarda una vez por movimiento.', 'Section items are dragged with a mouse or a finger, or moved with the keyboard; one save per move.'],
         ['La propiedad muestra los primeros pasos (datos, calendario, guía, publicar) con su estado y el siguiente como botón principal.', 'The property shows the setup steps (details, calendar, guide, publish) with their state and the next one as the main button.']
       ], screens: 'H-14 · H-06 · H-04', adr: 'Spec 022' },
-    '023': { t: ['Rediseño estilo Apple', 'Apple-style redesign'],
+    '023': { st: 'keep', next: ['El modo oscuro automático se quitó después, por decisión del fundador (024).', 'Automatic dark mode was removed later, by founder decision (024).'], t: ['Rediseño estilo Apple', 'Apple-style redesign'],
       lead: ['Pedido del fundador y los socios el 7 dic: la guía, el chat, la página pública y el panel con el lenguaje de Apple y la calidez de la marca.', 'Requested by the founder and partners on 7 Dec: the guide, the chat, the public home, and the host app in Apple\'s design language with the brand\'s warmth.'],
       items: [
         ['Guía como una app del iPhone: foto o título grande, llegada y salida en un bloque, accesos rápidos redondos, secciones en listas agrupadas y una barra de pestañas abajo (Inicio, Extras, Cerca, Preguntar).', 'A guide like an iPhone app: a photo or a large title, check-in and checkout in one block, round quick actions, sections in grouped lists, and a bottom tab bar (Home, Extras, Nearby, Ask).'],
@@ -451,15 +435,107 @@
         ['Página pública al estilo apple.com: «Tu casa responde sola.», capturas reales de la guía en marcos de iPhone, el asistente en una sección oscura con un chat que avanza al desplazarse, planes en una tabla comparativa e idioma al pie. Enlace opcional a una guía de ejemplo.', 'An apple.com-style public home: "Your home answers on its own.", real guide screenshots in iPhone frames, the assistant in a dark section with a chat that plays as you scroll, plans in a compare table, and the language picker in the footer. An optional link to an example guide.'],
         ['Panel del anfitrión más liviano: menú lateral blanco con la página actual en gris, cambio de workspace como botón emergente de iOS, botones tipo píldora, títulos más grandes y esqueletos en vez de «Cargando…».', 'A lighter host app: a white sidebar with the current page in gray, the workspace switcher as an iOS pop-up button, pill buttons, larger titles, and skeletons instead of "Loading…".'],
         ['Botones de al menos 44 × 44 px, y los mismos límites de antes: sin fuentes ni imágenes de terceros, páginas de la guía de 150 KB como máximo y el titular del inicio público visible en menos de 2.5 s.', 'Buttons of at least 44 × 44 px, and the same limits as before: no third-party fonts or images, guide pages of 150 KB at most, and the public home\'s headline visible in under 2.5 s.']
-      ], screens: 'G-01 … G-13 · Home · Portal', adr: 'Spec 023' }
+      ], screens: 'G-01 … G-13 · Home · Portal', adr: 'Spec 023' },
+    '024': { st: 'keep', t: ['Solo tema claro', 'Light theme only'],
+      lead: ['Decisión del fundador del 7 dic: el portal, las páginas públicas, la guía y el chat se ven siempre en el tema claro.', 'Founder decision of 7 Dec: the portal, the public pages, the guide, and the chat always show the light theme.'],
+      items: [
+        ['Aunque el teléfono o la computadora estén en modo oscuro, se ven el blanco y el piedra de la marca.', 'Even when the phone or computer is set to dark appearance, the brand\'s white and piedra show.'],
+        ['Un solo color de tema y controles de formulario claros en todas las pantallas.', 'One theme color and light form controls on every screen.']
+      ], screens: 'G-01 … G-13 · Portal · Home', adr: 'Spec 024' },
+    'n1': { st: 'planned', t: ['Simplificación', 'Simplification'],
+      lead: ['Lo primero después de corregir los bugs reportados: quitar lo que ya no sirve a la definición nueva.', 'First, after fixing the reported bugs: remove what no longer serves the new definition.'],
+      items: [
+        ['Quitar la bandeja de conversaciones y «Respondo yo».', 'Remove the conversation inbox and "I\'ll reply myself".'],
+        ['Borrar el copiloto: portal, código y datos.', 'Delete the copilot: portal, code, and data.'],
+        ['Quitar Explorar con Viator y Civitatis.', 'Remove Explore with Viator and Civitatis.'],
+        ['Quitar el pago de extras y la comisión de 10, 7 y 5 %.', 'Remove the extras payment and the 10, 7, and 5% fee.'],
+        ['Quitar la autonomía por tema; el rol Agente pasa a Invitado.', 'Remove per-topic autonomy; the Agent role becomes Invitado.']
+      ], screens: 'Portal · G-07 · G-09 · G-10', adr: 'Def. 2026-12-08' },
+    'n2': { st: 'planned', t: ['Guía v2', 'Guide v2'],
+      lead: ['Una bienvenida con lo que el huésped busca al llegar, y debajo bloques con foto.', 'A welcome screen with what guests look for on arrival, and photo blocks below.'],
+      items: [
+        ['Bienvenida: foto de la casa, Wi-Fi, check-in y check-out, cómo llegar (Google Maps, Waze, Apple Maps) y código de puerta, este solo con el enlace de estadía.', 'Welcome: house photo, Wi-Fi, check-in and checkout, directions (Google Maps, Waze, Apple Maps), and the door code, the last only with the stay link.'],
+        ['Bloques: un botón con nombre y foto de fondo (piscina, fogata, cocina); adentro, texto, videos y pasos.', 'Blocks: a button with a name and a background photo (pool, fire pit, kitchen); inside, text, videos, and steps.'],
+        ['Chat de un solo modo, con la tarjeta del 911.', 'A one-mode chat, with the 911 card.'],
+        ['Sección Guidesk Benefits: comercios por categoría, el descuento de cada oferta, el código del huésped y sus puntos.', 'A Guidesk Benefits section: businesses by category, each offer\'s discount, the guest\'s code, and their points.'],
+        ['Extras del host con «Pedir» y su estado: pendiente, aprobado o rechazado.', 'Host extras with "Pedir" and their status: pending, approved, or rejected.']
+      ], screens: 'G-01 … G-13', adr: 'Def. 2026-12-08' },
+    'n3': { st: 'planned', t: ['Guidesk Benefits: código y puntos', 'Guidesk Benefits: code and points'],
+      lead: ['Un código por estadía y casa, el mismo en todos los comercios de la red.', 'One code per stay and house, the same at every network business.'],
+      items: [
+        ['Código corto y QR, válido en las fechas de la estadía; el host lo puede extender hasta 30 días. Usos ilimitados mientras esté vigente.', 'A short code and a QR, valid for the stay dates; the host can extend it up to 30 days. Unlimited uses while valid.'],
+        ['Se ve en la guía de la propiedad (enlace o QR impreso) durante las fechas de la estadía. Es distinto del enlace de estadía, que guarda el código de puerta.', 'Shown in the property guide (link or printed QR) during the stay dates. It is separate from the stay link, which keeps the door code.'],
+        ['1 punto por cada ₡1.000 de compras registradas. Los puntos no valen colones: se canjean por souvenirs, cada uno con su precio en puntos.', '1 point per ₡1,000 of registered purchases. Points have no colón value: they are redeemed for souvenirs, each priced in points.']
+      ], screens: 'G-new · Benefits', adr: 'Def. 2026-12-08' },
+    'n4': { st: 'planned', t: ['Panel del proveedor', 'Provider panel'],
+      lead: ['Una página web para el celular del comercio, sin instalar nada. El acceso lo crea el admin de Guidesk.', 'A web page for the business\'s phone, with nothing to install. The Guidesk admin creates the access.'],
+      items: [
+        ['Validar: escanear el QR o escribir el código corto. Ve si es válido, hasta qué fecha y la zona de la casa, sin el nombre del huésped.', 'Validate: scan the QR or type the short code. It shows whether it is valid, until when, and the house\'s zone, with no guest name.'],
+        ['Registrar cada compra: monto y foto de la factura. La hora y la ubicación se guardan solas.', 'Record every purchase: amount and invoice photo. Time and location are saved automatically.'],
+        ['Canjear puntos, solo en tiendas de souvenirs de la red.', 'Redeem points, only at network souvenir shops.'],
+        ['Estado de cuenta: sus compras registradas y lo que debe en el mes.', 'Statement: its registered purchases and what it owes for the month.']
+      ], screens: 'P-new', adr: 'Def. 2026-12-08' },
+    'n5': { st: 'planned', t: ['Portal admin de Guidesk', 'Guidesk admin portal'],
+      lead: ['El panel maestro del equipo de Guidesk. Reemplaza los comandos que hoy usa el fundador.', 'The Guidesk team\'s master panel. It replaces the commands the founder uses today.'],
+      items: [
+        ['Comercios y ofertas: nombre, categoría, zona, fotos, Instagram y TikTok; cada oferta fija el descuento al huésped, la comisión de Guidesk y la del host. Cada comercio está activo, avisado o fuera de la red.', 'Businesses and offers: name, category, zone, photos, Instagram, and TikTok; each offer sets the guest discount, the Guidesk commission, and the host commission. Each business is active, warned, or out of the network.'],
+        ['Cobros: estado de cuenta mensual por comercio, cobro por transferencia o SINPE, seguimiento y recordatorios.', 'Collection: a monthly statement per business, collection by transfer or SINPE, tracking, and reminders.'],
+        ['Pagos a hosts, catálogo de souvenirs en puntos y lo que se le paga a cada tienda por los canjes.', 'Host payouts, the souvenir catalog in points, and what each shop is paid for redemptions.'],
+        ['Avisos y auditorías: códigos con muchos usos, comercios que no registran y revisión de facturas. Planes y recargas de IA.', 'Warnings and audits: heavily used codes, businesses that don\'t record, and invoice review. Plans and AI top-ups.']
+      ], screens: 'A-new', adr: 'Def. 2026-12-08' },
+    'n6': { st: 'planned', t: ['Ganancias y pagos al host', 'Earnings and host payouts'],
+      lead: ['El host recibe en dinero una parte de lo que sus huéspedes compran en la red.', 'The host receives, in money, a share of what their guests buy in the network.'],
+      items: [
+        ['Ganancias por propiedad, compra por compra: fecha, comercio, monto y su parte; y los pagos recibidos.', 'Earnings per property, purchase by purchase: date, business, amount, and their share; plus the payouts received.'],
+        ['Datos de pago: IBAN o SINPE Móvil, guardados cifrados.', 'Payout data: IBAN or SINPE Móvil, stored encrypted.'],
+        ['Se paga a los 45 días hábiles de cada compra, solo de lo que el comercio ya pagó. Si suma menos de ₡5.000, pasa al pago siguiente.', 'Paid 45 business days after each purchase, only from what the business has paid. Under ₡5,000 rolls over to the next payout.']
+      ], screens: 'H-new · A-new', adr: 'Def. 2026-12-08' },
+    'n7': { st: 'planned', t: ['Portal del host v2', 'Host portal v2'],
+      lead: ['El portal de hoy, más simple y con las ganancias de la red.', 'Today\'s portal, simpler, with the network earnings.'],
+      items: [
+        ['Plantilla de Excel para cargar muchas propiedades con lo básico de la guía.', 'An Excel template to load many properties with the guide basics.'],
+        ['Constructor por bloques más simple; la IA para armar la guía en todos los planes.', 'A simpler block builder; AI for building the guide in every plan.'],
+        ['Preguntas sin respuesta, con aviso por correo o push, y aprobación de extras.', 'Unanswered questions, with email or push notices, and extras approvals.'],
+        ['Asistente: tono, instrucciones y contactos. Equipo (invitados) y plan de cada propiedad.', 'Assistant: tone, instructions, and contacts. Team (invitados) and each property\'s plan.']
+      ], screens: 'H-01 … H-37', adr: 'Def. 2026-12-08' },
+    'n8': { st: 'planned', t: ['Planes nuevos y cobro', 'New plans and billing'],
+      lead: ['El host paga por propiedad, cada mes con tarjeta, por una pasarela de pago.', 'The host pays per property, monthly by card, through a payment gateway.'],
+      items: [
+        ['Free USD 0 (hasta 2 propiedades, 50 respuestas al mes por cuenta), Pro USD 5 y Business USD 10 por propiedad al mes (100 y 200 respuestas por propiedad).', 'Free USD 0 (up to 2 properties, 50 replies a month per account), Pro USD 5 and Business USD 10 per property a month (100 and 200 replies per property).'],
+        ['El módulo de pagos que ya existe pasa a cobrar los planes. Necesita la entidad legal (OQ-01) y la cuenta con la pasarela.', 'The existing payments module is repurposed to charge plans. It needs the legal entity (OQ-01) and the gateway account.'],
+        ['Precio por volumen para administradores grandes. Sin comisión sobre los extras del host.', 'Volume pricing for big managers. No fee on host extras.']
+      ], screens: 'H-32', adr: 'Def. 2026-12-08' },
+    'n9': { st: 'planned', t: ['iCal de exportación', 'iCal export'],
+      lead: ['Las reservas creadas en Guidesk, visibles en Airbnb y Vrbo.', 'Bookings created in Guidesk, visible on Airbnb and Vrbo.'],
+      items: [
+        ['El calendario unificado sigue importando por iCal y suma estadías a mano.', 'The unified calendar keeps importing by iCal and adds manual stays.'],
+        ['Un iCal de exportación deja que Airbnb y Vrbo vean las reservas creadas en Guidesk.', 'An export iCal lets Airbnb and Vrbo see the bookings created in Guidesk.'],
+        ['Es la única conexión con Airbnb: no hay integración por API.', 'It is the only connection with Airbnb: there is no API integration.']
+      ], screens: 'H-new · calendario/calendar', adr: 'Def. 2026-12-08' },
+    'n10': { st: 'planned', t: ['Material impreso', 'Printed material'],
+      lead: ['El QR de la guía también vive en la casa, impreso.', 'The guide QR also lives in the house, printed.'],
+      items: [
+        ['Un PDF listo para imprimir con el table tent «Guidesk te da la bienvenida» y la imagen para la TV.', 'A print-ready PDF with the table tent "Guidesk te da la bienvenida" and the TV image.'],
+        ['El host lo descarga desde Compartir; a los primeros socios Guidesk se los imprime.', 'The host downloads it from Share; Guidesk prints them for the first partners.']
+      ], screens: 'H-16', adr: 'Def. 2026-12-08' }
   };
 
+  /* Card status: keep (in main and stays), change (in main, changes with the 8 Dec definition),
+     gone (in main, to be removed), planned (new in the definition, no spec yet) */
+  var STATUS = {
+    keep: '<span class="tag ok">main ✓</span>',
+    change: '<span class="tag ok">main ✓</span><span class="tag warn">' + L('cambia', 'changes') + '</span>',
+    gone: '<span class="tag danger">' + L('se quita', 'removed') + '</span>',
+    planned: '<span class="tag info">' + L('planeada', 'planned') + '</span>'
+  };
   $$('#featureFilter .chip').forEach(function (chip) {
     chip.addEventListener('click', function () {
       var f = chip.getAttribute('data-filter');
       $$('#featureFilter .chip').forEach(function (c) { c.setAttribute('aria-pressed', c === chip ? 'true' : 'false'); });
       $$('#featureGrid .feature').forEach(function (card) {
-        card.hidden = !(f === 'all' || card.getAttribute('data-who').split(' ').indexOf(f) >= 0);
+        var st = (FEATURES[card.getAttribute('data-feature')] || {}).st || 'keep';
+        var who = card.getAttribute('data-who').split(' ');
+        card.hidden = !(f === 'all' || who.indexOf(f) >= 0 || st === f);
       });
     });
   });
@@ -470,15 +546,23 @@
       var key = card.getAttribute('data-feature');
       var f = FEATURES[key];
       if (!f) return;
-      var status = f.planned
-        ? '<span class="tag">' + L('especificada', 'specified') + '</span>'
-        : f.inProgress
-          ? '<span class="tag warn">' + L('en curso', 'in progress') + '</span>'
-          : '<span class="tag ok">main ✓</span>';
-      $('#sheetTags').innerHTML = '<span class="tag">spec ' + esc(key) + '</span>' + status + '<span class="tag">' + f.adr + '</span>';
+      var st = f.st || 'keep';
+      var specTag = st === 'planned'
+        ? '<span class="tag">' + L('sin spec todavía', 'no spec yet') + '</span>'
+        : '<span class="tag">spec ' + esc(key) + '</span>';
+      $('#sheetTags').innerHTML = specTag + STATUS[st] + '<span class="tag">' + f.adr + '</span>';
       $('#sheetTitle').innerHTML = L(f.t[0], f.t[1]);
       $('#sheetLead').innerHTML = L(f.lead[0], f.lead[1]);
       $('#sheetList').innerHTML = f.items.map(function (it) { return '<li>' + L(it[0], it[1]) + '</li>'; }).join('');
+      var nextEl = $('#sheetNext');
+      if (f.next) {
+        var head = st === 'gone' ? L('Se quita: ', 'Removed: ') : L('Con la definición del 8 dic: ', 'With the 8 Dec definition: ');
+        nextEl.innerHTML = '<b>' + head + '</b>' + L(f.next[0], f.next[1]);
+        nextEl.hidden = false;
+      } else {
+        nextEl.innerHTML = '';
+        nextEl.hidden = true;
+      }
       $('#sheetScreens').innerHTML = L('Pantallas: ', 'Screens: ') + '<span class="mono">' + f.screens + '</span>';
       sheetOpener = card;
       if (sheet.showModal) sheet.showModal(); else sheet.setAttribute('open', '');
@@ -544,67 +628,68 @@
   });
   renderAccess();
 
-  /* ---------------- Message pipeline (specs 005, 007, 011) ---------------- */
+  /* ---------------- Message pipeline (spec 005, one mode in the 8 Dec definition) ---------------- */
   var PASS_LIMITS = ['Guardado. Dentro del límite: 20 mensajes cada 10 minutos y 2.000 caracteres.', 'Stored. Within limits: 20 messages per 10 minutes and 2,000 characters.'];
   var PASS_BUDGET = ['Quedan respuestas en el plan del mes y en el presupuesto diario de la propiedad.', 'Replies remain in the month\'s plan and the property\'s daily budget.'];
   var SKIP_MODEL = ['No se llama al modelo para responder.', 'No model call is made to answer.'];
   var SKIP = ['—', '—'];
+  var TO_HOST = ['Eso no está en la guía. Escríbele a Ana por Airbnb y ella te ayuda.', 'That isn\'t in the guide. Message Ana on Airbnb and she\'ll help you.'];
   var SCENARIOS = [
     { id: 'ac', label: ['¿Cómo se enciende el aire?', 'How do I turn on the AC?'],
       q: ['¿Cómo se enciende el aire del cuarto?', 'How do I turn on the bedroom AC?'],
       steps: [['pass', PASS_LIMITS], ['pass', PASS_BUDGET],
         ['pass', ['Tema: electrodomésticos · intención: cómo usar · idioma: español · riesgo: bajo.', 'Topic: appliances · intent: how to use · language: English · risk: low.']],
-        ['pass', ['No hay que escalar. Electrodomésticos está en «Responde si está en la guía».', 'No escalation needed. Appliances is set to "Answers if it\'s in the guide".']],
-        ['pass', ['Respuesta con la sección Electrodomésticos, desde el contexto en caché.', 'Answer from the Appliances section, using the cached context.']],
-        ['pass', ['Cita una sección publicada · sin códigos ni enlaces nuevos · sin promesas · sin pedir salir de la plataforma.', 'Cites a published section · no new codes or links · no promises · no off-platform requests.']],
-        ['pass', ['Se muestra al huésped. Traza: secciones, tema, revisiones, modelo, tokens y costo.', 'Shown to the guest. Trace: sections, topic, checks, model, tokens, and cost.']]],
-      outcome: ['ok', ['Respondida sola, en segundos', 'Answered on its own, in seconds'], ['Emily tiene la respuesta y la sección de donde salió.', 'Emily has the answer and the section it came from.']],
+        ['pass', ['No es un tema delicado: puede responder con la guía.', 'Not a sensitive topic: it may answer from the guide.']],
+        ['pass', ['Respuesta con el bloque Electrodomésticos, desde el contexto en caché.', 'Answer from the Appliances block, using the cached context.']],
+        ['pass', ['Cita la guía publicada · sin códigos ni enlaces nuevos · sin promesas.', 'Cites the published guide · no new codes or links · no promises.']],
+        ['pass', ['Se muestra al huésped. Traza: bloques, tema, revisiones, modelo, tokens y costo.', 'Shown to the guest. Trace: blocks, topic, checks, model, tokens, and cost.']]],
+      outcome: ['ok', ['Respondida con la guía, en segundos', 'Answered from the guide, in seconds'], ['Emily tiene la respuesta y el bloque de donde salió.', 'Emily has the answer and the block it came from.']],
       reply: ['a', ['El control está en la mesa de noche. Presiona el botón de encendido y elige 22 °C con las flechas; enfría en un par de minutos.', 'The remote is on the nightstand. Press the power button and set 22 °C with the arrows; it cools in a couple of minutes.'], ['De: Electrodomésticos', 'From: Appliances']] },
+    { id: 'missing', label: ['¿Hay secadora de pelo?', 'Is there a hair dryer?'],
+      q: ['¿Hay secadora de pelo?', 'Is there a hair dryer?'],
+      steps: [['pass', PASS_LIMITS], ['pass', PASS_BUDGET],
+        ['pass', ['Tema: comodidades · intención: pregunta · riesgo: bajo.', 'Topic: amenities · intent: question · risk: low.']],
+        ['pass', ['No es un tema delicado: puede responder con la guía.', 'Not a sensitive topic: it may answer from the guide.']],
+        ['stop', ['La guía publicada no dice nada de una secadora: no se inventa una respuesta.', 'The published guide says nothing about a hair dryer: no answer is made up.']],
+        ['skip', SKIP],
+        ['pass', ['Le pide a Emily escribirle a Ana por Airbnb. La pregunta entra en «Preguntas sin respuesta» y Ana recibe un aviso por correo o push.', 'It asks Emily to message Ana on Airbnb. The question goes to "Unanswered questions" and Ana gets an email or push notice.']]],
+      outcome: ['esc', ['No sabe: manda a Airbnb y avisa a Ana', 'Doesn\'t know: points to Airbnb and tells Ana'], ['Ana completa la guía y el próximo huésped recibe la respuesta.', 'Ana completes the guide, and the next guest gets the answer.']],
+      reply: ['host', TO_HOST] },
     { id: 'code', label: ['¿Cuál es el código?', 'What\'s the door code?'],
       q: ['¿Cuál es el código de la puerta?', 'What\'s the door code?'],
       steps: [['pass', PASS_LIMITS], ['pass', PASS_BUDGET],
         ['pass', ['Tema: llegada y acceso · intención: pedir un código · riesgo: dato sensible.', 'Topic: arrival and access · intent: asks for a code · risk: sensitive data.']],
         ['stop', ['Pedido de código: nunca lo responde el modelo. El modelo ni siquiera conoce el valor.', 'Code request: never answered by the model. The model doesn\'t even know the value.']],
         ['skip', SKIP_MODEL], ['skip', SKIP],
-        ['pass', ['Respuesta fija que indica la sección, y la conversación queda marcada para el anfitrión.', 'A fixed reply that points to the section, and the conversation is flagged for the host.']]],
-      outcome: ['esc', ['Nunca dice el código', 'Never states the code'], ['El código solo aparece en Llegada y acceso, para el huésped verificado y dentro de su estadía.', 'The code only appears in Arrival and access, for the verified guest, inside the stay.']],
-      reply: ['a', ['Por seguridad no comparto códigos en el chat. Los ves en Llegada y acceso con «Mostrar código», durante tu estadía.', 'For safety I don\'t share codes in the chat. You\'ll find them in Arrival and access with "Show code", during your stay.'], ['Ir a: Llegada y acceso', 'Go to: Arrival and access']] },
+        ['pass', ['Respuesta fija que indica dónde verlo: la bienvenida, con el enlace de estadía.', 'A fixed reply that says where to see it: the welcome screen, with the stay link.']]],
+      outcome: ['esc', ['Nunca dice el código', 'Never states the code'], ['El código solo aparece con el enlace de estadía y dentro de la estadía.', 'The code only appears with the stay link, inside the stay.']],
+      reply: ['a', ['Por seguridad no comparto códigos en el chat. Lo ves en la bienvenida de tu guía, con el enlace de tu estadía.', 'For safety I don\'t share codes in the chat. You\'ll see it on your guide\'s welcome screen, with your stay link.'], ['Ir a: Bienvenida', 'Go to: Welcome']] },
     { id: 'gas', label: ['Huele a gas', 'I smell gas'],
       q: ['Huele a gas en la cocina.', 'I smell gas in the kitchen.'],
       steps: [['pass', PASS_LIMITS], ['pass', PASS_BUDGET],
         ['pass', ['Tema: emergencia · riesgo: alto.', 'Topic: emergency · risk: high.']],
-        ['stop', ['Escalamiento obligatorio: emergencia y seguridad, con cualquier autonomía.', 'Mandatory escalation: emergency and safety, at any autonomy.']],
+        ['stop', ['Emergencia y seguridad: nunca la responde el modelo.', 'Emergency and safety: never answered by the model.']],
         ['skip', SKIP_MODEL], ['skip', SKIP],
-        ['pass', ['Tarjeta de emergencia primero, luego la respuesta de espera. Correo y push a todo el equipo, aunque sean horas de silencio.', 'Emergency card first, then the holding reply. Email and push to the whole team, even during quiet hours.']]],
+        ['pass', ['Primero la tarjeta de emergencia, con el 911 y los contactos de Ana.', 'The emergency card first, with 911 and Ana\'s contacts.']]],
       outcome: ['emerg', ['Emergencia: primero los números', 'Emergency: numbers first'], ['El 911 y el contacto de emergencia de Ana aparecen antes que cualquier texto.', '911 and Ana\'s emergency contact appear before any text.']],
       reply: ['emerg'] },
     { id: 'refund', label: ['¿Nos devuelven una noche?', 'Refund one night?'],
       q: ['¿Nos pueden devolver una noche?', 'Can you refund us one night?'],
       steps: [['pass', PASS_LIMITS], ['pass', PASS_BUDGET],
         ['pass', ['Tema: reembolso · intención: dinero · sentimiento: neutro.', 'Topic: refund · intent: money · sentiment: neutral.']],
-        ['stop', ['Escalamiento obligatorio: reembolsos y pagos. El asistente nunca promete nada.', 'Mandatory escalation: refunds and payments. The assistant never promises anything.']],
+        ['stop', ['Dinero y cambios de reserva: el asistente nunca promete nada.', 'Money and booking changes: the assistant never promises anything.']],
         ['skip', SKIP_MODEL], ['skip', SKIP],
-        ['pass', ['Respuesta de espera al huésped; correo y push a los contactos de escalamiento.', 'A holding reply to the guest; email and push to the escalation contacts.']]],
-      outcome: ['esc', ['Pasa al anfitrión', 'Goes to the host'], ['Cambios de reserva y dinero se resuelven en la plataforma, con una persona.', 'Booking changes and money are handled on the platform, by a person.']],
-      reply: ['hold'] },
-    { id: 'beach', label: ['¿Qué playa nos recomiendas?', 'Which beach do you recommend?'],
-      q: ['¿Qué playa nos recomiendas para ir con niños?', 'Which beach do you recommend with kids?'],
-      steps: [['pass', PASS_LIMITS], ['pass', PASS_BUDGET],
-        ['pass', ['Tema: recomendaciones locales · riesgo: bajo.', 'Topic: local recommendations · risk: low.']],
-        ['pass', ['No hay que escalar. El tema está en «Reviso cada respuesta» (borrador).', 'No escalation needed. The topic is set to "I review every reply" (draft).']],
-        ['pass', ['Borrador con la sección Recomendaciones locales.', 'A draft from the Local recommendations section.']],
-        ['pass', ['Pasa las revisiones y queda como borrador para el equipo.', 'It passes the checks and waits as a draft for the team.']],
-        ['pass', ['Respuesta de espera al huésped; el borrador espera en la bandeja para enviar, editar o descartar.', 'A holding reply to the guest; the draft waits in the inbox to send, edit, or discard.']]],
-      outcome: ['draft', ['Borrador para aprobar', 'Draft to approve'], ['Ana lo envía con un toque. Tras 5 envíos sin cambios, la bandeja sugiere subir de escalón.', 'Ana sends it with one tap. After 5 unchanged sends, the inbox suggests moving up a rung.']],
-      reply: ['hold'] },
+        ['pass', ['Respuesta fija: esto lo resuelve Ana, por Airbnb.', 'A fixed reply: Ana handles this, on Airbnb.']]],
+      outcome: ['esc', ['Lo resuelve el anfitrión en Airbnb', 'The host handles it on Airbnb'], ['La comunicación humana sigue en el chat de Airbnb; Guidesk no tiene bandeja.', 'Human contact stays in the Airbnb chat; Guidesk has no inbox.']],
+      reply: ['host', ['Eso lo resuelve Ana directamente. Escríbele por Airbnb.', 'Ana handles that directly. Message her on Airbnb.']] },
     { id: 'limit', label: ['Plan sin respuestas este mes', 'Plan out of replies'],
       q: ['¿A qué hora es la salida?', 'What time is checkout?'],
       steps: [['pass', PASS_LIMITS],
-        ['stop', ['Se alcanzó el límite mensual del plan: no se llama al modelo.', 'The plan\'s monthly limit is reached: no model call is made.']],
+        ['stop', ['Se alcanzó el tope del plan: no se llama al modelo.', 'The plan\'s cap is reached: no model call is made.']],
         ['skip', SKIP], ['skip', SKIP], ['skip', SKIP_MODEL], ['skip', SKIP],
-        ['pass', ['Respuesta de espera; la conversación espera al anfitrión con el motivo «límite mensual».', 'A holding reply; the conversation waits for the host with the reason "monthly limit".']]],
-      outcome: ['esc', ['Límite del plan', 'Plan limit'], ['Los dueños reciben un correo al 80% y otro al 100% del mes.', 'Owners get one email at 80% and one at 100% of the month.']],
-      reply: ['hold'] }
+        ['pass', ['El chat le pide a Emily escribirle a Ana por Airbnb. La bienvenida de la guía sigue mostrando la hora de salida.', 'The chat asks Emily to message Ana on Airbnb. The guide\'s welcome screen still shows the checkout time.']]],
+      outcome: ['esc', ['Tope del plan', 'Plan cap'], ['Free: 50 respuestas al mes por cuenta. Pro: 100 y Business: 200 por propiedad, sumadas. Guidesk puede dar recargas.', 'Free: 50 replies a month per account. Pro: 100 and Business: 200 per property, pooled. Guidesk can grant top-ups.']],
+      reply: ['host', ['Ahora no puedo responder en el chat. Escríbele a Ana por Airbnb.', 'I can\'t answer in the chat right now. Message Ana on Airbnb.']] }
   ];
   var scenario = SCENARIOS[0];
   $('#scenarioChips').innerHTML = SCENARIOS.map(function (s, i) {
@@ -619,12 +704,11 @@
   });
   $('#pipeReplay').addEventListener('click', function () { runPipeline(); });
 
-  var HOLD = ['Ya le avisé a Ana. Te responderá aquí lo antes posible.', 'I\'ve let Ana know. She\'ll reply here as soon as she can.'];
   function replyHtml(s) {
     var r = s.reply;
     if (r[0] === 'a') return '<span class="bubble-a">' + L(r[1][0], r[1][1]) + '<span class="from">' + L(r[2][0], r[2][1]) + '</span></span>';
-    if (r[0] === 'emerg') return '<div class="emerg-card"><span>' + L('Emergencia', 'Emergency') + '</span><span class="big">' + L('Llamar al 911', 'Call 911') + '</span><span>' + L('Contacto de emergencia de Ana', 'Ana\'s emergency contact') + '</span></div><span class="bubble-a">' + L(HOLD[0], HOLD[1]) + '</span>';
-    return '<span class="bubble-a">' + L(HOLD[0], HOLD[1]) + '</span>';
+    if (r[0] === 'emerg') return '<div class="emerg-card"><span>' + L('Emergencia', 'Emergency') + '</span><span class="big">' + L('Llamar al 911', 'Call 911') + '</span><span>' + L('Contacto de emergencia de Ana', 'Ana\'s emergency contact') + '</span></div>';
+    return '<span class="bubble-a">' + L(r[1][0], r[1][1]) + '</span>';
   }
   function runPipeline() {
     clearTimers();
@@ -656,193 +740,83 @@
   }
   onEnter['flujo-mensaje'] = runPipeline;
 
-  /* ---------------- Autonomy ladder (spec 007) ---------------- */
-  var TOPICS = [
-    ['arrival', 'Llegada y acceso', 'Arrival and access'], ['wifi', 'Wi-Fi', 'Wi-Fi'], ['house_rules', 'Normas de la casa', 'House rules'],
-    ['appliances', 'Electrodomésticos', 'Appliances'], ['amenities', 'Comodidades', 'Amenities'], ['parking', 'Parqueo', 'Parking'],
-    ['local_recommendations', 'Recomendaciones locales', 'Local recommendations'], ['emergency', 'Información de seguridad', 'Safety information'],
-    ['checkout', 'Salida', 'Checkout'], ['other', 'Otras preguntas', 'Other questions']
-  ];
-  var LEVELS = [['draft', 'Reviso cada respuesta', 'I review every reply'], ['auto', 'Responde si está en la guía', 'Answers if it\'s in the guide'], ['full_auto', 'Responde y pregunta solo', 'Answers and asks on its own']];
-  var autonomy = {};
-  TOPICS.forEach(function (t) { autonomy[t[0]] = 'draft'; });
-  autonomy.wifi = 'auto'; autonomy.appliances = 'auto';
-  function buildTopicRows() {
-    $('#topicRows').innerHTML = TOPICS.map(function (t) {
-      var opts = LEVELS.map(function (l) {
-        return '<option value="' + l[0] + '"' + (autonomy[t[0]] === l[0] ? ' selected' : '') + '>' + (root.getAttribute('data-lang') === 'en' ? l[2] : l[1]) + '</option>';
-      }).join('');
-      return '<tr><td><label for="aut-' + t[0] + '">' + L(t[1], t[2]) + '</label></td><td><select id="aut-' + t[0] + '" data-topic="' + t[0] + '">' + opts + '</select></td></tr>';
-    }).join('');
-    paintLadder();
+  /* ---------------- How the money moves (definition of 8 Dec, example 5/3/2) ---------------- */
+  function num(n, sep) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, sep); }
+  function crc(n) { return L('₡' + num(n, '.'), '₡' + num(n, ',')); }
+  function paintMoney() {
+    var amount = Number($('#mnyAmount').value);
+    var g = Number($('#mnyGuest').value), d = Number($('#mnyGd').value), h = Number($('#mnyHost').value);
+    var offer = g + d + h;
+    var discount = amount * g / 100, gd = amount * d / 100, host = amount * h / 100;
+    $('#mnyAmountOut').innerHTML = crc(amount);
+    $('#mnyGuestOut').textContent = g + '%';
+    $('#mnyGdOut').textContent = d + '%';
+    $('#mnyHostOut').textContent = h + '%';
+    $('#mnyOffer').textContent = offer + '%';
+    $('#mnyPays').innerHTML = crc(amount - discount);
+    $('#mnySaves').innerHTML = crc(discount);
+    $('#mnyOwes').innerHTML = crc(gd + host);
+    $('#mnyHostV').innerHTML = crc(host);
+    $('#mnyGdV').innerHTML = crc(gd);
+    $('#mnyPts').textContent = Math.floor(amount / 1000);
+    var bg = $('#barGuest'), bd = $('#barGd'), bh = $('#barHostShare');
+    bg.style.flexGrow = g || 0.001; bg.textContent = g ? g + '%' : '';
+    bd.style.flexGrow = d || 0.001; bd.textContent = d ? d + '%' : '';
+    bh.style.flexGrow = h || 0.001; bh.textContent = h ? h + '%' : '';
   }
-  function paintLadder() {
-    $$('#ladder .rung').forEach(function (r) {
-      var lvl = r.getAttribute('data-level');
-      var n = TOPICS.filter(function (t) { return autonomy[t[0]] === lvl; }).length;
-      r.classList.toggle('sel', n > 0);
-      var c = $('.cnt', r);
-      if (!c) { c = document.createElement('span'); c.className = 'tag cnt'; r.appendChild(c); }
-      c.innerHTML = n + ' ' + L(n === 1 ? 'tema' : 'temas', n === 1 ? 'topic' : 'topics');
-    });
-  }
-  $('#topicRows').addEventListener('change', function (e) {
-    var sel = e.target.closest('select[data-topic]');
-    if (!sel) return;
-    autonomy[sel.getAttribute('data-topic')] = sel.value;
-    paintLadder();
+  ['#mnyAmount', '#mnyGuest', '#mnyGd', '#mnyHost'].forEach(function (id) { $(id).addEventListener('input', paintMoney); });
+  $('#mnyReset').addEventListener('click', function () {
+    $('#mnyAmount').value = 30000; $('#mnyGuest').value = 5; $('#mnyGd').value = 3; $('#mnyHost').value = 2;
+    paintMoney();
   });
-  buildTopicRows();
-  $('#langBtn').addEventListener('click', buildTopicRows);
-
-  /* ---------------- Inbox and copilot (spec 006) ---------------- */
-  var INBOX = {
-    needs: [
-      ['danger', ['Posible emergencia', 'Possible emergency'], 'Casa Colibrí · Emily', '7:15 pm'],
-      ['info', ['Borrador listo', 'Draft ready'], 'Casa Colibrí · Emily', '7:32 am'],
-      ['warn', ['Necesita al anfitrión', 'Needs the host'], 'Loft Tamarindo · Tom', '9:02 am']
-    ],
-    all: [
-      ['danger', ['Posible emergencia', 'Possible emergency'], 'Casa Colibrí · Emily', '7:15 pm'],
-      ['info', ['Borrador listo', 'Draft ready'], 'Casa Colibrí · Emily', '7:32 am'],
-      ['warn', ['Necesita al anfitrión', 'Needs the host'], 'Loft Tamarindo · Tom', '9:02 am'],
-      ['ok', ['Respondida sola', 'Answered alone'], 'Casa Colibrí · Emily', '11:05 pm'],
-      ['', ['Marta está respondiendo', 'Marta is replying'], 'Loft Tamarindo · Lucía', '8:40 am']
-    ],
-    done: [['ok', ['Lista', 'Done'], 'Loft Tamarindo · Lucía', '8:51 am']]
-  };
-  function renderInbox(key) {
-    $('#inboxList').innerHTML = INBOX[key].map(function (r) {
-      return '<div class="mini-row"><span class="l"><b>' + r[2] + '</b><br><span class="small">' + r[3] + '</span></span><span class="tag ' + r[0] + '">' + L(r[1][0], r[1][1]) + '</span></div>';
-    }).join('');
-  }
-  $$('#inboxTabs .chip').forEach(function (c) {
-    c.addEventListener('click', function () {
-      $$('#inboxTabs .chip').forEach(function (o) { o.setAttribute('aria-selected', o === c ? 'true' : 'false'); });
-      renderInbox(c.getAttribute('data-v'));
-    });
-  });
-  renderInbox('needs');
-  $('#copilotBtn').addEventListener('click', function () {
-    var out = $('#copilotOut');
-    out.innerHTML = '<span class="small">' + L('Redactando con la guía…', 'Drafting from the guide…') + '</span>';
-    later(function () {
-      out.innerHTML =
-        '<span class="bubble-a" style="max-width:100%">Hi! Yes, both bedrooms have air conditioning, and the guide explains how to use it once you book. Happy to answer anything else here in the chat.</span>' +
-        '<div class="row" style="gap:6px"><span class="tag ok">' + L('Pasó las revisiones', 'Passed checks') + '</span><span class="tag">' + L('Sección: Comodidades', 'Section: Amenities') + '</span></div>' +
-        '<span class="note" style="max-width:none">' + L('Quitamos los datos de contacto: antes de reservar, todo queda en el chat de la plataforma.', 'We removed the contact details: before booking, everything stays in the platform chat.') + '</span>' +
-        '<span class="mini-btn" style="width:fit-content">' + L('Copiar respuesta', 'Copy reply') + '</span>';
-    }, reduceMotion.matches ? 0 : 900);
-  });
-
-  /* ---------------- Payment split (spec 013) ---------------- */
-  var feePct = 10;
-  function paintFee() {
-    var price = Number($('#feePrice').value);
-    var fee = Math.round(price * feePct) / 100;
-    // Tilopay's card fee as the founder reported it (OQ-37): 4.2% plus USD 0.30, in cents.
-    var prov = Math.round(price * 4.2 + 30) / 100;
-    var host = price - fee - prov;
-    $('#feePriceOut').textContent = 'USD ' + price;
-    $('#lgPrice').textContent = money(price);
-    $('#lgFee').textContent = '− ' + money(fee);
-    $('#lgProv').textContent = '− ' + money(prov);
-    $('#lgHost').textContent = money(host);
-    var provPct = prov / price * 100, hostPct = 100 - feePct - provPct;
-    var bh = $('#barHost'), bf = $('#barFee'), bp = $('#barProv');
-    bh.style.flexGrow = hostPct; bh.textContent = hostPct.toFixed(1) + '%';
-    bf.style.flexGrow = feePct; bf.textContent = feePct + '%';
-    bp.style.flexGrow = provPct; bp.textContent = provPct.toFixed(1) + '%';
-  }
-  $('#feePrice').addEventListener('input', paintFee);
-  $$('#feePlan .chip').forEach(function (c) {
-    c.addEventListener('click', function () {
-      $$('#feePlan .chip').forEach(function (o) { o.setAttribute('aria-pressed', o === c ? 'true' : 'false'); });
-      feePct = Number(c.getAttribute('data-v'));
-      paintFee();
-    });
-  });
-  paintFee();
-
-  /* ---------------- Unit economics (business model §4) ---------------- */
-  var withPro = false;
-  function paintUE() {
-    var stays = Number($('#ueStays').value), replies = Number($('#ueReplies').value);
-    var tour = Number($('#ueTour').value) / 100, addon = Number($('#ueAddon').value) / 100;
-    $('#ueStaysOut').textContent = stays; $('#ueRepliesOut').textContent = replies;
-    $('#ueTourOut').textContent = Math.round(tour * 100) + '%'; $('#ueAddonOut').textContent = Math.round(addon * 100) + '%';
-    var tourRev = stays * tour * 120 * 0.08;
-    // Fee on extras by plan, confirmed 2026-11-19: Free 10%, Pro 7%.
-    var addonFee = withPro ? 0.07 : 0.10;
-    var addonRev = stays * addon * 35 * addonFee;
-    var aiLo = stays * replies * 0.03, aiHi = stays * replies * 0.11;
-    var subLo = withPro ? 9 : 0, subHi = withPro ? 12 : 0;
-    var revLo = tourRev + addonRev + subLo, revHi = tourRev + addonRev + subHi;
-    var netLo = revLo - aiHi, netHi = revHi - aiLo;
-    $('#ueTourV').textContent = money(tourRev);
-    $('#ueAddonV').textContent = money(addonRev);
-    $('#ueAddonRate').textContent = Math.round(addonFee * 100) + '%';
-    $('#ueSubRow').hidden = !withPro;
-    $('#ueAiV').textContent = '− ' + money(aiLo) + '–' + aiHi.toFixed(2);
-    function signed(n) { return (n < 0 ? '− ' : '') + 'USD ' + Math.abs(n).toFixed(2); }
-    $('#ueNetV').textContent = signed(netLo) + ' … ' + signed(netHi);
-    $('#ueNetV').style.color = netLo < 0 ? 'var(--danger)' : '';
-  }
-  ['#ueStays', '#ueReplies', '#ueTour', '#ueAddon'].forEach(function (id) { $(id).addEventListener('input', paintUE); });
-  $$('#uePlan .chip').forEach(function (c) {
-    c.addEventListener('click', function () {
-      $$('#uePlan .chip').forEach(function (o) { o.setAttribute('aria-pressed', o === c ? 'true' : 'false'); });
-      withPro = c.getAttribute('data-v') === 'pro';
-      paintUE();
-    });
-  });
-  paintUE();
+  paintMoney();
 
   /* ---------------- Architecture (clickable) ---------------- */
   var NODES = {
-    portal: [['Portal del anfitrión', 'Host portal'], ['Next.js con App Router y Tailwind. Web app instalable con alertas push (ADR-0006): alta de propiedades, guías, bandeja, ajustes, extras, estadísticas y pagos. Presupuesto de 175 KB de JavaScript por ruta.', 'Next.js with the App Router and Tailwind. An installable web app with push alerts (ADR-0006): onboarding, guides, inbox, settings, extras, analytics, and payouts. A 175 KB JavaScript budget per route.']],
-    guide: [['Guía del huésped', 'Guest guide'], ['React renderizado en el servidor y sin hidratar, en Lambda detrás de su propia distribución de CloudFront (ADR-0010). Un script de 2.7 KB y un service worker para leer sin conexión. Origen propio, así las cookies del huésped no se comparten.', 'React rendered on the server and never hydrated, on Lambda behind its own CloudFront distribution (ADR-0010). A 2.7 KB script and a service worker for offline reading. Its own origin, so guest cookies are never shared.']],
-    api: [['API', 'API'], ['NestJS sobre Fastify con contratos Zod y OpenAPI. Autenticación con Better Auth, inquilinos, guías, chat, extras, pagos y redirecciones de afiliados. Fija el workspace en cada transacción para que actúe la RLS.', 'NestJS on Fastify with Zod and OpenAPI contracts. Better Auth sign-in, tenancy, guides, chat, extras, payments, and affiliate redirects. It sets the workspace in every transaction so RLS applies.']],
-    worker: [['Worker', 'Worker'], ['Node.js con pg-boss: respuestas del asistente, traducciones, extracción de documentos, calendarios iCal, importaciones del PMS, refresco de Explorar, avisos y resúmenes de horas de silencio.', 'Node.js with pg-boss: assistant replies, translations, document extraction, iCal calendars, PMS imports, Explore refreshes, alerts, and quiet-hours digests.']],
+    portal: [['Portal del anfitrión', 'Host portal'], ['Next.js con App Router y Tailwind. Web app instalable con alertas push (ADR-0006): propiedades, guías, estadías, extras, estadísticas y plan. Con la definición del 8 dic suma ganancias y datos de pago, y pierde la bandeja y el copiloto. Presupuesto de 175 KB de JavaScript por ruta.', 'Next.js with the App Router and Tailwind. An installable web app with push alerts (ADR-0006): properties, guides, stays, extras, analytics, and plan. With the 8 Dec definition it adds earnings and payout data, and loses the inbox and the copilot. A 175 KB JavaScript budget per route.']],
+    guide: [['Guía del huésped', 'Guest guide'], ['React renderizado en el servidor y sin hidratar, en Lambda detrás de su propia distribución de CloudFront (ADR-0010). Un script de 2.7 KB y un service worker para leer sin conexión. Origen propio, así las cookies del huésped no se comparten. La guía v2 suma la bienvenida, los bloques y Guidesk Benefits.', 'React rendered on the server and never hydrated, on Lambda behind its own CloudFront distribution (ADR-0010). A 2.7 KB script and a service worker for offline reading. Its own origin, so guest cookies are never shared. Guide v2 adds the welcome screen, the blocks, and Guidesk Benefits.']],
+    provider: [['Panel del proveedor · planeado', 'Provider panel · planned'], ['Una página web para el celular del comercio, sin instalar nada: validar el código, registrar el monto y la foto de la factura, canjear puntos y ver el estado de cuenta. Todavía no tiene spec; la forma técnica se decide al escribirla.', 'A web page for the business\'s phone, with nothing to install: validate the code, record the amount and the invoice photo, redeem points, and see the statement. It has no spec yet; the technical shape is decided when it is written.']],
+    admin: [['Portal admin · planeado', 'Admin portal · planned'], ['El panel maestro del equipo de Guidesk: comercios y ofertas, estados de cuenta y cobros, pagos a hosts, catálogo de souvenirs en puntos, avisos y auditorías, planes y recargas. Reemplaza los comandos del fundador. Sin spec todavía.', 'The Guidesk team\'s master panel: businesses and offers, statements and collection, host payouts, the souvenir catalog in points, warnings and audits, plans and top-ups. It replaces the founder\'s commands. No spec yet.']],
+    api: [['API', 'API'], ['NestJS sobre Fastify con contratos Zod y OpenAPI. Autenticación con Better Auth, inquilinos, guías, chat, extras y pagos. Fija el workspace en cada transacción para que actúe la RLS. Con la definición nueva suma la validación de códigos, las compras y los puntos.', 'NestJS on Fastify with Zod and OpenAPI contracts. Better Auth sign-in, tenancy, guides, chat, extras, and payments. It sets the workspace in every transaction so RLS applies. With the new definition it adds code validation, purchases, and points.']],
+    worker: [['Worker', 'Worker'], ['Node.js con pg-boss: respuestas del asistente, traducciones, extracción de documentos, calendarios iCal y avisos por correo y push.', 'Node.js with pg-boss: assistant replies, translations, document extraction, iCal calendars, and email and push notices.']],
     sandbox: [['Sandbox', 'Sandbox'], ['Dos funciones Lambda fuera de la VPC (feed-reader y file-processor): las únicas que descargan enlaces del anfitrión o leen archivos subidos. Solo HTTPS, sin rutas a redes internas, con límites de tamaño y tiempo (SEC-09, SEC-10).', 'Two Lambda functions outside the VPC (feed-reader and file-processor): the only code that fetches host links or parses uploaded files. HTTPS only, no route to internal networks, with size and time limits (SEC-09, SEC-10).']],
     db: [['PostgreSQL 16', 'PostgreSQL 16'], ['Amazon RDS. Sistema de registro con RLS en cada tabla de inquilino, cola de trabajos (pg-boss) y pgvector más adelante. Recuperación a un punto en el tiempo: RPO de 15 minutos y RTO de 4 horas.', 'Amazon RDS. The system of record with RLS on every tenant table, the job queue (pg-boss), and pgvector later. Point-in-time recovery: RPO 15 minutes, RTO 4 hours.']],
     s3: [['S3', 'S3'], ['Buckets privados. Las subidas llegan con formularios prefirmados y pasan un escaneo de malware; los medios limpios se sirven con URLs firmadas de 15 minutos.', 'Private buckets. Uploads arrive through presigned forms and pass a malware scan; clean media is served through 15-minute signed URLs.']],
-    kms: [['KMS y Secrets Manager', 'KMS and Secrets Manager'], ['Cifrado por campo: claves de datos por workspace envueltas por una clave maestra fuera de la base. Códigos, enlaces de calendario y credenciales del PMS solo existen cifrados; la base y los respaldos guardan texto cifrado.', 'Field-level encryption: per-workspace data keys wrapped by a master key outside the database. Codes, calendar links, and PMS credentials exist only encrypted; the database and backups hold ciphertext.']],
+    kms: [['KMS y Secrets Manager', 'KMS and Secrets Manager'], ['Cifrado por campo: claves de datos por workspace envueltas por una clave maestra fuera de la base. Códigos y enlaces de calendario solo existen cifrados; la definición nueva guarda así también el IBAN o el SINPE Móvil del host.', 'Field-level encryption: per-workspace data keys wrapped by a master key outside the database. Codes and calendar links exist only encrypted; the new definition stores the host\'s IBAN or SINPE Móvil the same way.']],
     claude: [['Claude API', 'Claude API'], ['Detrás de LlmPort, así el proveedor se puede cambiar. claude-opus-5-5 con esfuerzo por ruta, caché del contexto de la propiedad y traza de costo por mensaje.', 'Behind LlmPort, so the provider can change. claude-opus-5-5 with effort per route, a cached property context, and a cost trace per message.']],
-    pay: [['Proveedor de pagos', 'Payment provider'], ['Detrás de PaymentPort. Hoy, un proveedor simulado para desarrollo y pruebas, rechazado en producción. Tilopay cuando existan la entidad legal y la cuenta (ADR-0007).', 'Behind PaymentPort. Today a simulated provider for development and tests, refused in production. Tilopay once the legal entity and account exist (ADR-0007).']],
+    pay: [['Pasarela de pago', 'Payment gateway'], ['Detrás de PaymentPort. Hoy, un proveedor simulado para desarrollo y pruebas, rechazado en producción. Con la definición nueva cobra los planes cada mes con tarjeta; probablemente Tilopay, cuando existan la entidad legal y la cuenta (ADR-0007).', 'Behind PaymentPort. Today a simulated provider for development and tests, refused in production. With the new definition it charges plans monthly by card; likely Tilopay, once the legal entity and account exist (ADR-0007).']],
     notify: [['Correo y push', 'Email and push'], ['Amazon SES con plantillas React Email en español e inglés, y web push (VAPID) a los dispositivos del equipo. Los trabajos llevan solo IDs; los avisos nunca incluyen texto del huésped.', 'Amazon SES with React Email templates in Spanish and English, and web push (VAPID) to the team\'s devices. Jobs carry IDs only; alerts never include guest text.']],
-    tours: [['Socios de tours', 'Tour partners'], ['Viator por su API de afiliados, llamada solo por el worker y guardada una hora como máximo, y una lista curada de Civitatis. Las páginas del huésped nunca llaman a un socio.', 'Viator through its affiliate API, called only by the worker and kept an hour at most, plus a curated Civitatis list. Guest pages never call a partner.']],
-    pms: [['PMS', 'PMS'], ['Importación de solo lectura con el token del cliente: Beds24 y Hostex en el MVP. Responder dentro de las plataformas a través del PMS llega en la fase 2 (Hospitable y Hostaway primero).', 'Read-only import with the customer\'s token: Beds24 and Hostex in the MVP. Answering inside the platforms through the PMS comes in Phase 2 (Hospitable and Hostaway first).']],
-    ota: [['OTA (Airbnb, Booking.com, Vrbo)', 'OTA (Airbnb, Booking.com, Vrbo)'], ['En el MVP no hay conexión por API con las plataformas. El anfitrión envía el enlace con sus mensajes programados y comparte la URL iCal para las fechas. Nada de scraping ni contraseñas compartidas.', 'In the MVP there is no API connection to the platforms. The host sends the link through scheduled messages and shares the iCal URL for dates. No scraping, no shared passwords.']]
+    pms: [['PMS · apagado', 'PMS · off'], ['La importación de solo lectura desde Beds24 y Hostex está construida, pero queda apagada: las integraciones con PMS están fuera de esta versión.', 'Read-only import from Beds24 and Hostex is built but stays off: PMS integrations are out of this version.']],
+    ota: [['OTA iCal (Airbnb, Booking.com, Vrbo)', 'OTA iCal (Airbnb, Booking.com, Vrbo)'], ['Guidesk no se integra con Airbnb: solo lee sus calendarios por iCal y, con la definición nueva, exporta un iCal con las reservas creadas en Guidesk. Nada de scraping ni contraseñas compartidas.', 'Guidesk does not integrate with Airbnb: it only reads its calendars by iCal and, with the new definition, exports an iCal with the bookings created in Guidesk. No scraping, no shared passwords.']]
   };
   var TRACES = {
     question: [['guide', 'El huésped envía la pregunta desde el chat de la guía.', 'The guest sends the question from the guide chat.'],
       ['api', 'La API revisa los límites y guarda el mensaje.', 'The API checks the limits and stores the message.'],
       ['db', 'Se encola el trabajo chat.reply en PostgreSQL.', 'The chat.reply job is queued in PostgreSQL.'],
-      ['worker', 'El worker revisa el presupuesto, pide la clasificación y aplica la política.', 'The worker checks the budget, asks for the classification, and applies the policy.'],
+      ['worker', 'El worker revisa el plan, pide la clasificación y aplica la política.', 'The worker checks the plan, asks for the classification, and applies the policy.'],
       ['claude', 'Claude clasifica y, si se permite, responde con la guía en caché.', 'Claude classifies and, when allowed, answers from the cached guide.'],
-      ['db', 'Se guarda la respuesta o el borrador, con su traza y su costo.', 'The reply or draft is stored with its trace and cost.'],
-      ['guide', 'La guía consulta cada 1,5 segundos y muestra la respuesta revisada.', 'The guide polls every 1.5 seconds and shows the checked reply.'],
-      ['notify', 'Si hace falta el anfitrión: correo y push, sin texto del huésped.', 'If the host is needed: email and push, with no guest text.']],
+      ['db', 'Se guarda la respuesta con su traza y su costo.', 'The reply is stored with its trace and cost.'],
+      ['guide', 'La guía muestra la respuesta revisada, o pide escribirle al host por Airbnb.', 'The guide shows the checked reply, or asks the guest to message the host on Airbnb.'],
+      ['notify', 'Si la guía no tenía la respuesta: aviso al host por correo o push, sin texto del huésped.', 'If the guide had no answer: an email or push notice to the host, with no guest text.']],
     guide: [['guide', 'CloudFront entrega la página publicada desde su caché; casi nunca llega a la API.', 'CloudFront serves the published page from its cache; it rarely reaches the API.'],
       ['api', 'Para ver un código, la guía llama a la API con la cookie de la estadía.', 'To show a code, the guide calls the API with the stay cookie.'],
       ['db', 'La API comprueba la estadía y la ventana de fechas.', 'The API checks the stay and its date window.'],
       ['kms', 'El servicio de revelado descifra el valor con la clave del workspace.', 'The reveal service decrypts the value with the workspace key.'],
       ['db', 'Registra quién vio el código y cuándo, en un registro que no se puede editar.', 'It records who viewed the code and when, in an append-only log.'],
       ['guide', 'Muestra el código con Cache-Control: no-store.', 'It shows the code with Cache-Control: no-store.']],
-    payment: [['guide', 'El huésped toca «Pagar» en un extra confirmado.', 'The guest taps "Pay" on a confirmed extra.'],
-      ['api', 'La API crea el checkout con el monto guardado en la solicitud.', 'The API starts the checkout with the amount stored on the request.'],
-      ['pay', 'El huésped paga en la página alojada del proveedor.', 'The guest pays on the provider\'s hosted page.'],
-      ['api', 'Llega un evento firmado: se verifica y se registra una sola vez.', 'A signed event arrives: verified and recorded once.'],
-      ['db', 'El pedido pasa a pagado, con la comisión y la parte del anfitrión.', 'The order becomes paid, with the fee and the host\'s share.'],
-      ['notify', 'El equipo recibe el aviso por correo.', 'The team gets the email notice.']],
-    import: [['portal', 'El dueño pega el token de su PMS, después de reautenticarse.', 'The owner pastes their PMS token, after re-authenticating.'],
-      ['api', 'La API verifica el token en modo solo lectura.', 'The API checks the token in read-only mode.'],
-      ['kms', 'La credencial se cifra antes de guardarse.', 'The credential is encrypted before it is stored.'],
-      ['worker', 'Un trabajo importa propiedades, anuncios y reservas próximas.', 'A job imports properties, listings, and upcoming reservations.'],
-      ['pms', 'Lee del PMS sin escribir nada.', 'It reads from the PMS without writing anything.'],
-      ['db', 'Crea propiedades y estadías; los códigos pasan directo a campos cifrados.', 'It creates properties and stays; codes go straight to encrypted fields.'],
-      ['notify', 'Avisa «importación terminada» en el portal y por correo.', 'It announces "import finished" in the portal and by email.']]
+    benefit: [['provider', 'El comercio escanea el QR del huésped o escribe el código corto.', 'The business scans the guest\'s QR or types the short code.'],
+      ['api', 'La API busca la estadía y la casa del código y revisa sus fechas.', 'The API finds the code\'s stay and house and checks its dates.'],
+      ['provider', 'El comercio ve válido o no, hasta cuándo y la zona; nunca el nombre del huésped.', 'The business sees valid or not, until when, and the zone; never the guest\'s name.'],
+      ['provider', 'Aplica el descuento en su sistema y registra el monto y la foto de la factura.', 'It applies the discount in its own system and records the amount and the invoice photo.'],
+      ['s3', 'La foto de la factura se guarda para las auditorías.', 'The invoice photo is kept for audits.'],
+      ['db', 'La compra queda con hora y ubicación, y suma los puntos del huésped.', 'The purchase is saved with time and location, and adds the guest\'s points.'],
+      ['admin', 'Entra al estado de cuenta del mes del comercio y a las ganancias del host.', 'It goes into the business\'s monthly statement and the host\'s earnings.']],
+    ical: [['sandbox', 'El lector aislado descarga el iCal de cada plataforma.', 'The isolated reader fetches each platform\'s iCal.'],
+      ['ota', 'Solo lee las fechas que publica Airbnb, Booking.com o Vrbo.', 'It only reads the dates Airbnb, Booking.com, or Vrbo publish.'],
+      ['db', 'Crea o actualiza las estadías del calendario unificado.', 'It creates or updates the unified calendar\'s stays.'],
+      ['portal', 'El host también crea estadías a mano en el portal.', 'The host also creates stays by hand in the portal.'],
+      ['api', 'Planeado: la API publica un iCal de exportación con esas reservas.', 'Planned: the API publishes an export iCal with those bookings.'],
+      ['ota', 'Airbnb y Vrbo leen ese iCal y ven esas reservas.', 'Airbnb and Vrbo read that iCal and see those bookings.']]
   };
   function showNode(key) {
     var n = NODES[key];
@@ -901,6 +875,7 @@
   };
 
   /* ---------------- Security controls ---------------- */
+  var NEWTAG = L('nuevo', 'new');
   var SEC = [
     [['Acceso del huésped', 'Guest access'], [
       ['SEC-01', 'Dos tipos de enlace', 'Two link types', 'El de la propiedad y el QR muestran solo lo público. El de la estadía usa un token aleatorio de 256 bits que vence 2 horas después de la salida y se puede revocar.', 'The property link and QR show only public content. The stay link uses a random 256-bit token that ends 2 hours after checkout and can be revoked.'],
@@ -915,15 +890,21 @@
       ['SEC-17', 'Respaldos', 'Backups', 'Recuperación a un punto en el tiempo, respaldos cifrados y una prueba de restauración cada trimestre.', 'Point-in-time recovery, encrypted backups, and a quarterly restore test.'],
       ['SEC-20', 'Privacidad por defecto', 'Privacy by default', 'Sin datos de contacto de huéspedes de Airbnb; retención por tipo de dato; exportar o borrar en 30 días.', 'No contact data from Airbnb guests; retention per data class; export or delete within 30 days.']]],
     [['IA y abuso', 'AI and abuse'], [
-      ['SEC-07', 'Abuso y costo', 'Abuse and cost', 'Límites por huésped, por propiedad al día y por plan al mes; al llegar, respuesta de espera y aviso al anfitrión.', 'Limits per guest, per property per day, and per plan per month; at a limit, a holding reply and a host alert.'],
-      ['SEC-08', 'Seguridad del agente', 'Agent safety', 'La clasificación va primero y sin la guía; el texto del huésped se trata como datos; las respuestas automáticas pasan revisiones fijas o quedan como borrador. Evals en CI.', 'Classification runs first without the guide; guest text is framed as data; automatic replies pass fixed checks or become drafts. Evals in CI.']]],
+      ['SEC-07', 'Abuso y costo', 'Abuse and cost', 'Límites por huésped, por propiedad al día y por plan al mes; al llegar al tope del plan, el chat manda al huésped a escribirle al host por Airbnb.', 'Limits per guest, per property per day, and per plan per month; at the plan\'s cap, the chat sends the guest to message the host on Airbnb.'],
+      ['SEC-08', 'Seguridad del agente', 'Agent safety', 'La clasificación va primero y sin la guía; el texto del huésped se trata como datos; cada respuesta pasa revisiones fijas antes de mostrarse. Evals en CI.', 'Classification runs first without the guide; guest text is framed as data; every reply passes fixed checks before it shows. Evals in CI.']]],
     [['Plataforma, integraciones y pagos', 'Platform, integrations, and payments'], [
       ['SEC-09', 'Descargas aisladas', 'Isolated fetches', 'Los enlaces del anfitrión los descarga una función sin acceso a la red interna, que bloquea rangos privados en cada redirección.', 'Host links are fetched by a function with no internal route that blocks private ranges on every redirect.'],
       ['SEC-10', 'Subidas seguras', 'Safe uploads', 'Tipos verificados por contenido, escaneo de malware, análisis aislado y sin metadatos GPS.', 'Types checked by content, malware scanning, isolated parsing, and GPS metadata stripped.'],
       ['SEC-11', 'Endurecimiento web', 'Web hardening', 'HSTS, CSP con nonce, frame-ancestors none y orígenes separados para portal, guía, contenido y API.', 'HSTS, nonce-based CSP, frame-ancestors none, and separate origins for portal, guide, content, and API.'],
       ['SEC-12', 'Cadena de suministro', 'Supply chain', 'Lockfile, scripts de instalación bloqueados, espera mínima de versiones nuevas, CodeQL, escaneo de secretos y acciones fijadas por SHA.', 'Lockfile, blocked install scripts, a minimum release age, CodeQL, secret scanning, and SHA-pinned actions.'],
-      ['SEC-13', 'Integraciones', 'Integrations', 'Credenciales del PMS cifradas con alcance mínimo; contenido de socios tratado como no confiable; redirección sin open redirect.', 'PMS credentials encrypted with minimum scope; partner content treated as untrusted; redirects without open redirects.'],
-      ['SEC-21', 'Pagos', 'Payments', 'Solo checkout alojado (SAQ A), pedido pagado solo con evento verificado, reembolsos con reautenticación y auditados.', 'Hosted checkout only (SAQ A), orders paid only on a verified event, refunds re-authenticated and audited.']]],
+      ['SEC-13', 'Integraciones', 'Integrations', 'Credenciales del PMS cifradas con alcance mínimo. En esta versión las integraciones con PMS quedan apagadas y no hay socios de afiliados.', 'PMS credentials encrypted with minimum scope. In this version PMS integrations stay off and there are no affiliate partners.'],
+      ['SEC-21', 'Pagos', 'Payments', 'Solo checkout alojado (SAQ A) y cobro confirmado solo con un evento verificado. Con la definición nueva se usa para cobrar los planes con tarjeta.', 'Hosted checkout only (SAQ A), and a charge is confirmed only by a verified event. With the new definition it charges plans by card.']]],
+    [['Guidesk Benefits y dinero · planeado', 'Guidesk Benefits and money · planned'], [
+      [NEWTAG, 'El código no abre la puerta', 'The code never opens the door', 'El código de beneficios es distinto del enlace de estadía. El enlace, que guarda el código de puerta, nunca se le muestra a un comercio.', 'The benefits code is separate from the stay link. The stay link, which keeps the door code, is never shown to a business.'],
+      [NEWTAG, 'Sin nombre del huésped', 'No guest name', 'Al validar, el comercio ve solo si el código es válido, hasta qué fecha y la zona de la casa.', 'When validating, the business sees only whether the code is valid, until when, and the house\'s zone.'],
+      [NEWTAG, 'Datos de pago cifrados', 'Encrypted payout data', 'El IBAN o el SINPE Móvil del host se guardan cifrados. Los invitados no ven ganancias ni datos de pago.', 'The host\'s IBAN or SINPE Móvil is stored encrypted. Invitados see no earnings or payout data.'],
+      [NEWTAG, 'Compras auditables', 'Auditable purchases', 'Monto y foto de la factura en cada compra, con hora y ubicación automáticas. Un comercio que no registra recibe un aviso; la segunda vez sale de la red.', 'Amount and invoice photo on every purchase, with automatic time and location. A business that doesn\'t record gets a warning; the second time it leaves the network.'],
+      [NEWTAG, 'Uso raro del código', 'Unusual code use', 'El portal admin marca más de 5 compras en un día, más de 15 en la vigencia o 2 en el mismo comercio en menos de 10 minutos. Solo avisa: nadie suspende el código.', 'The admin portal flags more than 5 purchases a day, more than 15 per validity, or 2 at the same business within 10 minutes. Warning only: nobody suspends the code.']]],
     [['Antes del lanzamiento público', 'Before public launch'], [
       ['SEC-15', 'Acceso interno', 'Internal access', 'Soporte solo con consentimiento del anfitrión, por tiempo limitado y auditado; sin acceso permanente a producción.', 'Support only with host consent, time-boxed and audited; no standing production access.'],
       ['SEC-18', 'Respuesta a incidentes', 'Incident response', 'Manual de incidentes, plazos de notificación y política de divulgación.', 'An incident runbook, notification deadlines, and a disclosure policy.'],
@@ -960,50 +941,66 @@
   }
   onEnter.estadisticas = function () { $$('#estadisticas [data-count]').forEach(countUp); };
 
-  /* ---------------- Guided demos ---------------- */
+  /* ---------------- Guided demos (the product of the 8 Dec definition; sample data) ---------------- */
   function tiles(hl) {
-    var t = [['Llegada y acceso', 'Arrival and access'], ['Wi-Fi', 'Wi-Fi'], ['Normas de la casa', 'House rules'], ['Electrodomésticos', 'Appliances'], ['Recomendaciones', 'Recommendations'], ['Salida', 'Checkout'], ['Explorar la zona', 'Explore the area'], ['Servicios extra', 'Extras']];
+    var t = [['Normas de la casa', 'House rules'], ['Cocina', 'Kitchen'], ['Piscina', 'Pool'], ['Fogata', 'Fire pit'], ['Salida', 'Checkout'], ['Guidesk Benefits', 'Guidesk Benefits']];
     return '<div class="tiles">' + t.map(function (x, i) { return '<span class="tile' + (i === hl ? ' hl' : '') + '"><span class="ic"></span>' + L(x[0], x[1]) + '</span>'; }).join('') + '</div>';
   }
+  var SAMPLE = '<span class="tag warn" style="width:fit-content">' + L('Datos de ejemplo', 'Sample data') + '</span>';
   var GUEST = [
     { clock: '6:12', title: 'Casa Colibrí', nav: 0, html: function () {
-      return '<div class="stay-card"><span class="small">' + L('Tu estadía', 'Your stay') + '</span><b>' + L('21 nov → 28 nov', 'Nov 21 → Nov 28') + '</b><span class="small">' + L('Entrada desde las 3:00 pm', 'Check-in from 3:00 pm') + '</span></div><p class="small">' + L('Todo lo que necesitas para tu estadía.', 'Everything you need for your stay.') + '</p>' + tiles(-1) + '<p class="small">' + L('Sin app ni cuenta · ES / EN', 'No app, no account · ES / EN') + '</p>'; } },
-    { clock: '21:40', title: L('Llegada y acceso', 'Arrival and access'), nav: 0, html: function () {
-      return '<p>' + L('1. Portón negro a la izquierda del palo de mango.<br>2. La caja de llaves está junto a la puerta.', '1. Black gate to the left of the mango tree.<br>2. The key box is next to the door.') + '</p><div class="code-box"><span class="small">' + L('Código de la caja de llaves', 'Key box code') + '</span><span class="code num">4815</span><span class="small">' + L('Tu anfitrión puede ver cuándo se mostró el código.', 'Your host can see when the code was viewed.') + '</span></div><span class="mini-btn ghost" style="width:fit-content">' + L('Abrir en Maps o Waze', 'Open in Maps or Waze') + '</span>'; } },
+      return '<div class="stay-card"><span class="small">' + L('Tu estadía · La Fortuna', 'Your stay · La Fortuna') + '</span><b>' + L('21 nov → 28 nov', 'Nov 21 → Nov 28') + '</b><span class="small">' + L('Entrada desde las 3:00 pm', 'Check-in from 3:00 pm') + '</span></div>' + tiles(-1) + '<p class="small">' + L('Sin app ni cuenta · ES / EN', 'No app, no account · ES / EN') + '</p>'; } },
+    { clock: '21:40', title: L('Bienvenida', 'Welcome'), nav: 0, html: function () {
+      return '<div class="mini-row"><span class="l"><b>Wi-Fi</b> · Colibri-Guest</span><span class="mini-btn ghost">' + L('Copiar', 'Copy') + '</span></div><div class="mini-row"><span class="l">' + L('Check-in 3:00 pm · check-out 10:00 am', 'Check-in 3:00 pm · checkout 10:00 am') + '</span></div><div class="mini-row"><span class="l">' + L('Cómo llegar', 'Directions') + '</span><span class="small">Google Maps · Waze · Apple Maps</span></div><div class="code-box"><span class="small">' + L('Código de la puerta', 'Door code') + '</span><span class="code num">4815</span><span class="small">' + L('Solo con tu enlace de estadía.', 'Only with your stay link.') + '</span></div>'; } },
     { clock: '23:05', title: L('Pregunta sobre Casa Colibrí', 'Ask about Casa Colibrí'), nav: 3, html: function () {
-      return '<p class="small">' + L('Soy el asistente virtual de Casa Colibrí. Respondo con la guía de Ana.', 'I\'m the virtual assistant for Casa Colibrí. I answer from Ana\'s guide.') + '</p><span class="bubble-g">' + L('¿Cómo se enciende el aire del cuarto?', 'How do I turn on the bedroom AC?') + '</span><span class="bubble-a">' + L('El control está en la mesa de noche. Presiona el botón de encendido y elige 22 °C con las flechas.', 'The remote is on the nightstand. Press the power button and set 22 °C with the arrows.') + '<span class="from">' + L('De: Electrodomésticos', 'From: Appliances') + '</span></span>'; } },
-    { clock: '23:00', title: L('Pregunta sobre Casa Colibrí', 'Ask about Casa Colibrí'), nav: 3, html: function () {
-      return '<span class="bubble-g">' + L('El aire del cuarto está goteando agua.', 'The bedroom AC is leaking water.') + '</span><span class="bubble-a">' + L('Ya le avisé a Ana. Te responderá aquí lo antes posible. Mientras tanto, la guía indica apagar el aire con el control.', 'I\'ve let Ana know. She\'ll reply here as soon as she can. Meanwhile, the guide says to switch the AC off with the remote.') + '</span><span class="bubble-h"><span class="from">Ana · 11:09 pm</span>' + L('Gracias por avisar. Mañana a las 8 llega el técnico.', 'Thanks for letting me know. The technician comes tomorrow at 8.') + '</span>'; } },
-    { clock: '8:30', title: L('Explorar', 'Explore'), nav: 1, html: function () {
-      return '<div class="disc">' + L('Guidesk podría recibir una comisión si reservas, sin costo extra para ti.', 'Guidesk may earn a commission if you book, at no extra cost to you.') + '</div><b class="small">' + L('Recomendaciones de tu anfitrión', 'Your host\'s tips') + '</b><div class="mini-row"><span class="l">Playa Conchal · ' + L('8 min en carro', '8 min by car') + '</span></div><b class="small">' + L('Experiencias cerca', 'Experiences nearby') + '</b><div class="xp"><span class="ph"></span><span class="m"><b>' + L('Tour de catarata y cacao', 'Waterfall and cacao tour') + '</b><span>' + L('Con Viator · Desde USD 89', 'With Viator · From USD 89') + '</span></span></div><div class="xp"><span class="ph b"></span><span class="m"><b>' + L('Snorkel en la bahía', 'Snorkeling in the bay') + '</b><span>' + L('Con Civitatis · Desde USD 55', 'With Civitatis · From USD 55') + '</span></span></div>'; } },
-    { clock: '10:00', title: L('Servicios extra', 'Extras'), nav: 2, html: function () {
-      return '<div class="mini-row"><span class="l"><b>' + L('Traslado al aeropuerto', 'Airport pickup') + '</b><br><span class="small">' + L('Ofrecido por tu anfitrión', 'Offered by your host') + '</span></span><b class="num">USD 85</b></div><span class="field">' + L('Fecha: 28 nov · Hora: 6:00 am', 'Date: Nov 28 · Time: 6:00 am') + '</span><span class="status-chip ok">' + L('Confirmada', 'Confirmed') + '</span><span class="small">' + L('Total: USD 85. Incluye los impuestos que cobre tu anfitrión; no hay cargos extra.', 'Total: USD 85. Includes any taxes your host charges; no extra fees.') + '</span><span class="mini-btn">' + L('Pagar USD 85', 'Pay USD 85') + '</span>'; } },
-    { clock: '10:20', title: L('Servicios extra', 'Extras'), nav: 2, html: function () {
-      return '<span class="small">' + L('Estamos confirmando tu pago con el proveedor…', 'Confirming your payment with the provider…') + '</span><span class="status-chip ok">' + L('Pagado USD 85', 'Paid USD 85') + '</span><span class="small">' + L('Referencia del pago: SIM-4F2A', 'Payment reference: SIM-4F2A') + '</span><div class="disc">' + L('Demo con el proveedor simulado; en producción, Tilopay.', 'Demo on the simulated provider; Tilopay in production.') + '</div>'; } },
+      return '<p class="small">' + L('Respondo solo con la guía de Ana.', 'I answer only from Ana\'s guide.') + '</p><span class="bubble-g">' + L('¿Cómo se enciende el aire del cuarto?', 'How do I turn on the bedroom AC?') + '</span><span class="bubble-a">' + L('El control está en la mesa de noche. Presiona el botón de encendido y elige 22 °C con las flechas.', 'The remote is on the nightstand. Press the power button and set 22 °C with the arrows.') + '<span class="from">' + L('De: Electrodomésticos', 'From: Appliances') + '</span></span>'; } },
+    { clock: '19:20', title: L('Pregunta sobre Casa Colibrí', 'Ask about Casa Colibrí'), nav: 3, html: function () {
+      return '<span class="bubble-g">' + L('¿Hay secadora de pelo?', 'Is there a hair dryer?') + '</span><span class="bubble-a">' + L('Eso no está en la guía. Escríbele a Ana por Airbnb y ella te ayuda.', 'That isn\'t in the guide. Message Ana on Airbnb and she\'ll help you.') + '</span><p class="small">' + L('Ana recibe la pregunta para completar la guía.', 'Ana gets the question to complete the guide.') + '</p>'; } },
+    { clock: '8:30', title: 'Guidesk Benefits', nav: 1, html: function () {
+      return '<div class="code-box"><span class="small">' + L('Tu código de beneficios', 'Your benefits code') + '</span><span class="code">K7Q 4MP</span><span class="small">' + L('Válido hasta el 28 nov · código de ejemplo', 'Valid until Nov 28 · sample code') + '</span></div><div class="mini-row"><span class="l">' + L('Restaurantes', 'Restaurants') + '</span><span class="tag">' + L('descuento', 'discount') + '</span></div><div class="mini-row"><span class="l">Souvenirs</span><span class="tag">' + L('descuento', 'discount') + '</span></div><div class="mini-row"><span class="l">Tours</span><span class="tag">' + L('descuento', 'discount') + '</span></div><div class="mini-row"><span class="l">' + L('Tus puntos', 'Your points') + '</span><b class="num">0</b></div>'; } },
+    { clock: '13:40', title: 'Guidesk Benefits', nav: 1, html: function () {
+      return SAMPLE + '<div class="mini-row" style="display:grid;gap:4px"><b>' + L('Almuerzo en un restaurante de la red', 'Lunch at a network restaurant') + '</b><span class="small">' + L('Compra de ₡30.000 · oferta de 10 %, 5 % para ti', '₡30,000 purchase · 10% offer, 5% for you') + '</span></div><div class="mini-row"><span class="l">' + L('Pagaste', 'You paid') + '</span><b class="num">' + L('₡28.500', '₡28,500') + '</b></div><span class="status-chip ok">' + L('+30 puntos', '+30 points') + '</span><p class="small">' + L('El comercio validó tu código y registró la compra.', 'The business validated your code and recorded the purchase.') + '</p>'; } },
+    { clock: '10:00', title: L('Extras del anfitrión', 'Host extras'), nav: 2, html: function () {
+      return '<div class="mini-row"><span class="l"><b>' + L('Traslado al aeropuerto', 'Airport pickup') + '</b><br><span class="small">' + L('Ofrecido por tu anfitrión', 'Offered by your host') + '</span></span><b class="num">USD 85</b></div><span class="mini-btn" style="width:fit-content">' + L('Pedir', 'Request') + '</span><span class="status-chip wait">' + L('Pendiente', 'Pending') + '</span><span class="small">' + L('Se abrió WhatsApp con el mensaje para Ana. El pago lo coordinan ahí; Guidesk no cobra.', 'WhatsApp opened with the message for Ana. You arrange payment there; Guidesk charges nothing.') + '</span>'; } },
     { clock: '19:15', title: L('Pregunta sobre Casa Colibrí', 'Ask about Casa Colibrí'), nav: 3, html: function () {
-      return '<span class="bubble-g">' + L('Huele a gas en la cocina.', 'I smell gas in the kitchen.') + '</span><div class="emerg-card"><span>' + L('Emergencia', 'Emergency') + '</span><span class="big">' + L('Llamar al 911', 'Call 911') + '</span><span>' + L('Contacto de emergencia de Ana', 'Ana\'s emergency contact') + '</span></div><span class="bubble-a">' + L('Ya le avisé a Ana. Te responderá aquí lo antes posible.', 'I\'ve let Ana know. She\'ll reply here as soon as she can.') + '</span>'; } },
+      return '<span class="bubble-g">' + L('Huele a gas en la cocina.', 'I smell gas in the kitchen.') + '</span><div class="emerg-card"><span>' + L('Emergencia', 'Emergency') + '</span><span class="big">' + L('Llamar al 911', 'Call 911') + '</span><span>' + L('Contacto de emergencia de Ana', 'Ana\'s emergency contact') + '</span></div>'; } },
+    { clock: '9:00', title: 'Guidesk Benefits', nav: 1, html: function () {
+      return SAMPLE + '<div class="mini-row"><span class="l">' + L('Tus puntos', 'Your points') + '</span><b class="num">30</b></div><div class="mini-row" style="display:grid;gap:4px"><b>' + L('Tienda de souvenirs de la red', 'Network souvenir shop') + '</b><span class="small">' + L('Cada souvenir tiene su precio en puntos. Los puntos no valen colones.', 'Each souvenir has a price in points. Points have no colón value.') + '</span></div><span class="status-chip ok">' + L('Canje registrado', 'Redemption recorded') + '</span>'; } },
     { clock: '10:00', title: L('Salida', 'Checkout'), nav: 0, html: function () {
-      return '<p>' + L('1. Deja las llaves en la caja.<br>2. Saca la basura al contenedor verde.<br>3. Apaga el aire y cierra las ventanas.', '1. Leave the keys in the box.<br>2. Take the trash to the green bin.<br>3. Switch off the AC and close the windows.') + '</p><div class="code-box"><span class="locked lock">' + lockIcon + L('Código de la caja de llaves', 'Key box code') + '</span><span class="small">' + L('Se oculta 2 horas después de la salida.', 'Hidden 2 hours after checkout.') + '</span></div><p class="small">' + L('Gracias por quedarte en Casa Colibrí.', 'Thank you for staying at Casa Colibrí.') + '</p>'; } }
+      return '<p>' + L('1. Deja las llaves en la caja.<br>2. Saca la basura al contenedor verde.<br>3. Apaga el aire y cierra las ventanas.', '1. Leave the keys in the box.<br>2. Take the trash to the green bin.<br>3. Switch off the AC and close the windows.') + '</p><div class="code-box"><span class="locked lock">' + lockIcon + L('Código de la puerta', 'Door code') + '</span><span class="small">' + L('Se oculta 2 horas después de la salida.', 'Hidden 2 hours after checkout.') + '</span></div><p class="small">' + L('Gracias por quedarte en Casa Colibrí.', 'Thank you for staying at Casa Colibrí.') + '</p>'; } }
   ];
   var HOST = [
     { clock: '7:30', title: 'guidesk', nav: 0, html: function () {
-      return '<p class="small">' + L('Jueves 27 de noviembre', 'Thursday, November 27') + '</p><div class="push"><span class="who"><i></i>guidesk · ' + L('ahora', 'now') + '</span><b>Casa Colibrí</b><span>' + L('Borrador listo', 'Draft ready') + '</span></div><div class="push"><span class="who"><i></i>guidesk · ' + L('hace 20 min', '20 min ago') + '</span><b>Loft Tamarindo</b><span>' + L('Necesita al anfitrión', 'Needs the host') + '</span></div><p class="small">' + L('Las alertas no incluyen el texto del huésped.', 'Alerts never include the guest\'s text.') + '</p>'; } },
-    { clock: '7:32', title: 'Casa Colibrí · Emily', nav: 0, html: function () {
-      return '<span class="bubble-g" style="justify-self:start;background:var(--surface);color:var(--text);border:1px solid var(--line)">' + L('¿Qué playa nos recomiendas para ir con niños?', 'Which beach do you recommend with kids?') + '</span><div class="code-box" style="text-align:left"><b class="small">' + L('Borrador', 'Draft') + '</b><span>' + L('Playa Conchal, a 8 minutos en carro: agua tranquila y sombra en la mañana.', 'Playa Conchal, 8 minutes by car: calm water and morning shade.') + '</span><span class="small">' + L('Por qué: Recomendaciones locales · reviso cada respuesta · pasó las revisiones', 'Why: Local recommendations · I review every reply · passed checks') + '</span><div class="row" style="gap:6px"><span class="mini-btn">' + L('Enviar', 'Send') + '</span><span class="mini-btn ghost">' + L('Editar', 'Edit') + '</span><span class="mini-btn ghost">' + L('Descartar', 'Discard') + '</span></div></div>'; } },
-    { clock: '9:10', title: L('Copiloto', 'Copilot'), nav: 0, html: function () {
-      return '<span class="field" style="color:var(--text)">Hi Ana! Before we book: is there air conditioning in both bedrooms? You can also reach me at my email.</span><div class="row" style="gap:6px"><span class="tag">Casa Colibrí</span><span class="tag info">' + L('Consulta', 'Inquiry') + '</span></div><span class="bubble-a" style="max-width:100%">Hi! Yes, both bedrooms have air conditioning, and the guide explains how to use it once you book.</span><div class="row" style="gap:6px"><span class="tag ok">' + L('Pasó las revisiones', 'Passed checks') + '</span><span class="tag">' + L('Sin datos de contacto', 'No contact details') + '</span></div><span class="mini-btn" style="width:fit-content">' + L('Copiar respuesta', 'Copy reply') + '</span>'; } },
-    { clock: '12:00', title: L('Solicitudes', 'Requests'), nav: 1, html: function () {
-      return '<div class="mini-row" style="display:grid;gap:6px"><span class="l"><b>' + L('Traslado al aeropuerto', 'Airport pickup') + '</b> · USD 85</span><span class="small">Casa Colibrí · Emily · ' + L('28 nov, 6:00 am', 'Nov 28, 6:00 am') + '</span><span class="small">' + L('Nota: «Somos 4 con 3 maletas.»', 'Note: "We are 4 with 3 suitcases."') + '</span><span class="status-chip wait">' + L('Esperando', 'Waiting') + '</span><div class="row" style="gap:6px"><span class="mini-btn">' + L('Confirmar', 'Confirm') + '</span><span class="mini-btn ghost">' + L('Declinar con motivo', 'Decline with a reason') + '</span></div></div><p class="small">' + L('El primer miembro que responde, decide.', 'The first member to answer decides.') + '</p>'; } },
-    { clock: '15:00', title: L('Bandeja', 'Inbox'), nav: 0, html: function () {
-      return '<div class="note" style="max-width:none">' + L('Enviaste 5 borradores de Wi-Fi sin cambios en 30 días. ¿Dejas que el asistente responda Wi-Fi solo?', 'You sent 5 Wi-Fi drafts unchanged in 30 days. Let the assistant answer Wi-Fi on its own?') + '</div><div class="row" style="gap:6px"><span class="mini-btn">' + L('Activar', 'Turn on') + '</span><span class="mini-btn ghost">' + L('Ahora no', 'Not now') + '</span></div><div class="mini-row"><span class="l">Wi-Fi</span><span class="status-chip ok">' + L('Responde si está en la guía', 'Answers if in the guide') + '</span></div><p class="small">' + L('Las emergencias, el dinero y los códigos siguen pasando al equipo.', 'Emergencies, money, and codes still go to the team.') + '</p>'; } },
-    { clock: '18:00', title: L('Estadísticas', 'Analytics'), nav: 3, html: function () {
-      return '<span class="tag warn" style="width:fit-content">' + L('Datos de ejemplo', 'Sample data') + '</span><div class="kpis" style="grid-template-columns:1fr 1fr;gap:6px"><div class="kpi"><span class="v">64%</span><span class="k">' + L('Resueltas solas', 'Resolved alone') + '</span></div><div class="kpi"><span class="v">21</span><span class="k">' + L('Escalamientos', 'Escalations') + '</span></div></div><div class="mini-row"><span class="l">' + L('Sin respuesta: «¿Hay secadora de pelo?»', 'Unanswered: "Is there a hair dryer?"') + '</span></div><span class="status-chip ok">' + L('Agregado a Comodidades · versión 4 publicada', 'Added to Amenities · version 4 published') + '</span>'; } },
-    { clock: '22:00', title: L('Asistente del chat', 'Chat assistant'), nav: 2, html: function () {
-      return '<div class="mini-row"><span class="l">' + L('Horas de silencio', 'Quiet hours') + '</span><b class="num">10:00 pm – 7:00 am</b></div><p class="small">' + L('Lo no urgente llega en un resumen a las 7:00 am. Las emergencias alertan al instante.', 'Non-urgent alerts arrive in a summary at 7:00 am. Emergencies alert at once.') + '</p><div class="mini-row" style="display:grid;gap:4px"><b>' + L('Pagos · este mes', 'Payouts · this month') + '</b><span class="small">' + L('Pagado USD 85 · comisión de plataforma USD 8.50 (Free)', 'Paid USD 85 · platform fee USD 8.50 (Free)') + '</span></div>'; } }
+      return '<p class="small">' + L('Jueves 27 de noviembre', 'Thursday, November 27') + '</p><div class="push"><span class="who"><i></i>guidesk · ' + L('ahora', 'now') + '</span><b>Casa Colibrí</b><span>' + L('Pregunta sin respuesta', 'Unanswered question') + '</span></div><div class="push"><span class="who"><i></i>guidesk · ' + L('hace 20 min', '20 min ago') + '</span><b>Casa Colibrí</b><span>' + L('Nuevo pedido de extra', 'New extra request') + '</span></div><p class="small">' + L('Los avisos no incluyen el texto del huésped.', 'Notices never include the guest\'s text.') + '</p>'; } },
+    { clock: '7:35', title: L('Preguntas sin respuesta', 'Unanswered questions'), nav: 0, html: function () {
+      return '<div class="mini-row"><span class="l">«' + L('¿Hay secadora de pelo?', 'Is there a hair dryer?') + '»</span><span class="tag">Casa Colibrí</span></div><span class="field" style="color:var(--text)">' + L('Sí, en el mueble del baño principal.', 'Yes, in the main bathroom cabinet.') + '</span><span class="mini-btn" style="width:fit-content">' + L('Agregar a la guía', 'Add to the guide') + '</span><span class="status-chip ok">' + L('Agregado al bloque Comodidades · publicado', 'Added to the Amenities block · published') + '</span>'; } },
+    { clock: '9:00', title: L('Extras', 'Extras'), nav: 0, html: function () {
+      return '<div class="mini-row" style="display:grid;gap:6px"><span class="l"><b>' + L('Traslado al aeropuerto', 'Airport pickup') + '</b> · USD 85</span><span class="small">Casa Colibrí · ' + L('28 nov, 6:00 am', 'Nov 28, 6:00 am') + '</span><span class="small">' + L('Llegó por WhatsApp; el pago se coordina ahí.', 'Came in by WhatsApp; payment is arranged there.') + '</span><span class="status-chip wait">' + L('Pendiente', 'Pending') + '</span><div class="row" style="gap:6px"><span class="mini-btn">' + L('Aprobar', 'Approve') + '</span><span class="mini-btn ghost">' + L('Rechazar', 'Reject') + '</span></div></div><p class="small">' + L('La guía de Emily muestra el estado al instante.', 'Emily\'s guide shows the status at once.') + '</p>'; } },
+    { clock: '11:00', title: L('Calendario', 'Calendar'), nav: 1, html: function () {
+      return '<div class="mini-row"><span class="l">Casa Colibrí · ' + L('21–28 nov', 'Nov 21–28') + '</span><span class="tag">Airbnb · iCal</span></div><div class="mini-row"><span class="l">Casa Colibrí · ' + L('2–6 dic', 'Dec 2–6') + '</span><span class="tag">' + L('a mano', 'manual') + '</span></div><div class="mini-row"><span class="l">' + L('Código de beneficios de Emily', 'Emily\'s benefits code') + '</span><span class="mini-btn ghost">' + L('Extender', 'Extend') + '</span></div><span class="small">' + L('Vale en las fechas de la estadía; Ana puede extenderlo hasta 30 días.', 'Valid for the stay dates; Ana can extend it up to 30 days.') + '</span><span class="tag info" style="width:fit-content">' + L('Nuevo: iCal de exportación', 'New: export iCal') + '</span>'; } },
+    { clock: '16:00', title: L('Ganancias', 'Earnings'), nav: 2, html: function () {
+      return SAMPLE + '<div class="mini-row" style="display:grid;gap:2px"><span class="small">' + L('3 dic · restaurante de la red · Casa Colibrí', 'Dec 3 · network restaurant · Casa Colibrí') + '</span><span class="l">' + L('Compra ₡30.000 · tu parte (2 %) ₡600', 'Purchase ₡30,000 · your share (2%) ₡600') + '</span></div><span class="small">' + L('Se paga a los 45 días hábiles de cada compra, solo de lo que el comercio ya pagó. Si suma menos de ₡5.000, pasa al pago siguiente.', 'Paid 45 business days after each purchase, only from what the business has paid. Under ₡5,000 rolls over to the next payout.') + '</span><div class="mini-row"><span class="l">' + L('Datos de pago', 'Payout data') + '</span><span class="tag">' + L('SINPE Móvil · cifrado', 'SINPE Móvil · encrypted') + '</span></div>'; } },
+    { clock: '18:00', title: L('Compartir', 'Share'), nav: 3, html: function () {
+      return '<div class="mini-row"><span class="l">' + L('Mensaje para Airbnb (ES · EN)', 'Message for Airbnb (ES · EN)') + '</span><span class="mini-btn ghost">' + L('Copiar', 'Copy') + '</span></div><div class="mini-row"><span class="l">' + L('QR de la guía', 'Guide QR') + '</span><span class="mini-btn ghost">PNG · SVG</span></div><div class="mini-row"><span class="l">' + L('PDF: table tent y TV', 'PDF: table tent and TV') + '</span><span class="mini-btn">PDF</span></div><p class="small">' + L('«Guidesk te da la bienvenida». A los primeros socios, Guidesk se los imprime.', '"Guidesk te da la bienvenida". Guidesk prints them for the first partners.') + '</p>'; } }
   ];
+  var PROVIDER = [
+    { clock: '12:55', title: L('Panel del comercio', 'Business panel'), nav: 0, html: function () {
+      return '<div class="stay-card"><span class="small">' + L('Restaurante · La Fortuna', 'Restaurant · La Fortuna') + '</span><b>' + L('Comercio de la red', 'Network business') + '</b><span class="small">' + L('Acceso creado por el admin de Guidesk', 'Access created by the Guidesk admin') + '</span></div><span class="mini-btn">' + L('Validar un código', 'Validate a code') + '</span><p class="small">' + L('Una página web en el celular; no hay nada que instalar.', 'A web page on the phone; nothing to install.') + '</p>'; } },
+    { clock: '13:02', title: L('Validar', 'Validate'), nav: 0, html: function () {
+      return '<span class="mini-btn ghost">' + L('Escanear el QR', 'Scan the QR') + '</span><span class="small">' + L('o escribe el código corto', 'or type the short code') + '</span><span class="field mono" style="letter-spacing:.2em;color:var(--text)">K7Q 4MP</span><span class="mini-btn">' + L('Validar', 'Validate') + '</span>'; } },
+    { clock: '13:02', title: L('Validar', 'Validate'), nav: 0, html: function () {
+      return '<span class="status-chip ok">' + L('Válido', 'Valid') + '</span><div class="mini-row"><span class="l">' + L('Válido hasta', 'Valid until') + '</span><b>' + L('28 nov', 'Nov 28') + '</b></div><div class="mini-row"><span class="l">' + L('Zona de la casa', 'House zone') + '</span><b>La Fortuna</b></div><p class="small">' + L('No se muestra el nombre del huésped. El descuento se aplica en el sistema del comercio.', 'The guest\'s name is not shown. The discount is applied in the business\'s own system.') + '</p>'; } },
+    { clock: '13:40', title: L('Registrar la compra', 'Record the purchase'), nav: 1, html: function () {
+      return SAMPLE + '<div class="mini-row"><span class="l">' + L('Monto de la compra', 'Purchase amount') + '</span><b class="num">' + L('₡30.000', '₡30,000') + '</b></div><div class="mini-row"><span class="l">' + L('Foto de la factura', 'Invoice photo') + '</span><span class="status-chip ok">✓</span></div><span class="mini-btn">' + L('Registrar', 'Record') + '</span><p class="small">' + L('La hora y la ubicación se guardan solas. El huésped suma 30 puntos.', 'Time and location are saved automatically. The guest earns 30 points.') + '</p>'; } },
+    { clock: '9:00', title: L('Canjear puntos', 'Redeem points'), nav: 2, html: function () {
+      return '<span class="tag" style="width:fit-content">' + L('Solo tiendas de souvenirs', 'Souvenir shops only') + '</span><div class="mini-row"><span class="l">' + L('Puntos del código', 'Points on the code') + '</span><b class="num">30</b></div><div class="mini-row"><span class="l">' + L('Souvenir del catálogo', 'Catalog souvenir') + '</span><span class="small">' + L('precio en puntos', 'price in points') + '</span></div><span class="mini-btn">' + L('Registrar el canje', 'Record the redemption') + '</span><p class="small">' + L('Guidesk le paga a la tienda el costo acordado del souvenir, de su propia comisión.', 'Guidesk pays the shop the agreed cost of the souvenir, out of its own commission.') + '</p>'; } },
+    { clock: '18:00', title: L('Estado de cuenta', 'Statement'), nav: 3, html: function () {
+      return SAMPLE + '<div class="mini-row"><span class="l">' + L('Compras registradas en diciembre', 'Purchases recorded in December') + '</span><b class="num">1</b></div><div class="mini-row"><span class="l">' + L('Le debes a Guidesk', 'You owe Guidesk') + '</span><b class="num">' + L('₡1.500', '₡1,500') + '</b></div><span class="small">' + L('Factura mensual; pago por transferencia o SINPE.', 'Monthly invoice; payment by transfer or SINPE.') + '</span><div class="note" style="max-width:none">' + L('Si un comercio no registra sus compras: aviso la primera vez, fuera de la red la segunda.', 'If a business doesn\'t record its purchases: a warning the first time, out of the network the second.') + '</div>'; } }
+  ];
+  var DEMOS = { guest: GUEST, host: HOST, provider: PROVIDER };
 
   $$('[data-demo]').forEach(function (box) {
-    var scenes = box.getAttribute('data-demo') === 'guest' ? GUEST : HOST;
+    var scenes = DEMOS[box.getAttribute('data-demo')] || HOST;
     var stepsBtns = $$('.demo-steps button', box);
     var screen = $('[data-demo-screen]', box);
     var playBtn = $('[data-demo-play]', box);
