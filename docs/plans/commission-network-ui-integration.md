@@ -19,14 +19,15 @@ holds: no code until everything is defined.
 > - **The conflicts are decided.** On 2026-12-08 the founder answered C1–C25 (§7.1), and §3–§8
 >   follow those answers. Four decisions go beyond a visual change:
 >   - **WhatsApp and Uber keep their brand color and logo (C4, C25).** They are the only
->     exceptions to the single action color (§1.5).
+>     exceptions to the single action color (§1.5). WhatsApp uses its dark green `#008069` with
+>     a white label (Q19).
 >   - **G1, G5 and the pin pickers get a drawn Google map (C16, Q18).** It is a recorded
 >     exception to the rule of no third-party scripts and iframes (§5.4).
 >   - **The merchant scans with the phone's camera (C17).** The panel has no scanner of its own.
 >   - **A purchase cannot be registered without a location (C18).**
-> - **The open questions are answered, except two.** On 2026-12-08 the founder answered Q1–Q17
->   (§7.2); Q18 was answered earlier the same day. Fourteen answers accept the proposal. Three
->   change the pages:
+> - **The open questions are answered, and nothing in §7 is open.** On 2026-12-08 the founder
+>   answered Q1–Q20 (§7.2). Fifteen answers accept the proposal. Q18 and Q19 pick one of the
+>   options laid out. Three answers change the pages:
 >   - **Q3, shared blocks.** In H6 the host decides, block by block, whether a block is shared
 >     with other houses of the account. Editing it in one house changes it in all of them. The
 >     «Contenido compartido» page leaves the menu.
@@ -35,8 +36,12 @@ holds: no code until everything is defined.
 >     is open (§4.1). A4 shows when it was made and when it arrived.
 >   - **Q14, the check-in note.** The note in G1's check-in card is a house data field (H5), not
 >     block text.
->   - **Still open:** Q19, the label color on the WhatsApp green (the founder's pick, white on
->     `#25D366`, fails WCAG AA), and Q20, the CSP for the map pickers.
+>
+>   Two answers settle details of earlier decisions:
+>   - **Q19, the WhatsApp button.** A white label and logo on WhatsApp's dark green `#008069`
+>     (4.89:1, AA), and `#075E54` when pressed. The light `#25D366` is never behind text.
+>   - **Q20, the picker CSP.** The Maps JavaScript API gets its CSP exception only on the picker
+>     routes, and `'unsafe-eval'` only if the picker fails without it.
 > - **How to update this plan.** Each page has a self-contained entry in §3. A later change to a page
 >   touches only that page's entry, plus the "Pages" column of any §5 component it names and, if
 >   it moves to another spec, its row in §8.
@@ -46,8 +51,8 @@ holds: no code until everything is defined.
   The PDF snapshot of 2026-12-08 covers most pages. The live doc, read later on 2026-12-08, is the
   source for G1, G8, H4, H5, H6, P2 (no viewfinder) and the wording «código de acceso». Its
   revision after the answers to Q1–Q17 also updates G2, G4, G6, H7, P3, P5 and A4.
-- The founder's answers to C1–C25 and Q1–Q18, relayed on 2026-12-08 by the session that
-  coordinates this work. That includes Google Maps for C16. Q19 and Q20 are still open.
+- The founder's answers to C1–C25 and Q1–Q20, relayed on 2026-12-08 by the session that
+  coordinates this work. That includes Google Maps for C16.
 - Google Maps Platform: the price list and the CSP guide for the Maps JavaScript API, both
   updated 2026-11-19 and read on 2026-12-08 (links in §5.4).
 - Product definition «Guidesk: definición del producto» and the analysis of the 2026-12-07 meeting
@@ -113,9 +118,17 @@ only (spec 024): `color-scheme: only light` in both.
 - **Tokens to add.**
   - The guide gets `--success`, `--success-tint` and `--warning` (text), mirroring the portal
     values. These are not new colors. Guide status pills (G7) then mean the same as portal ones.
-  - Both apps get `--brand-whatsapp` with its label color (Q19 is open: white on `#008069`, or
-    carbón on `#25D366`; white on `#25D366` fails AA)
-    and `--brand-uber` (black, white label). Only the C4 and C25 buttons may use them.
+  - Both apps get the WhatsApp button tokens (C4, Q19):
+    - `--brand-whatsapp` `#008069`, WhatsApp's dark green, the button fill;
+    - `--brand-whatsapp-pressed` `#075E54`, for the pressed and hover state;
+    - `--brand-whatsapp-label` `#FFFFFF`, for the label and the logo glyph.
+
+    White is 4.89:1 on `#008069` and 7.67:1 on `#075E54`, so both pass AA for normal text. The
+    light WhatsApp green `#25D366` is never a background behind text (white on it is 1.98:1). It
+    may appear only as a non-text accent with at least 3:1 against its neighbours. On blanco
+    (1.98:1) and piedra (1.80:1) it does not reach that, so no v1 page uses it.
+  - Both apps get `--brand-uber` (black, white label). Only the C4 and C25 buttons may use the
+    brand tokens.
   - `docs/brand/build/tokens.py` checks every pair.
 
 ### 1.2 Layout rules
@@ -197,8 +210,8 @@ only (spec 024): `color-scheme: only light` in both.
     the Google Maps Embed iframe (§5.4).
   - **Brand exceptions (the founder's decision, 2026-12-08).** These are the only two exceptions
     to two rules: terracota as the single action color, and no third-party brand assets.
-    - Buttons that open WhatsApp keep the WhatsApp green and logo (C4). Their label color is
-      still open (Q19), because white on `#25D366` fails AA.
+    - Buttons that open WhatsApp use WhatsApp's dark green `#008069` with a white label and
+      logo, and `#075E54` when pressed (C4, Q19).
     - «Pedir Uber» keeps the Uber logo and black (C25).
 
     Both logos are inline SVGs that we host, drawn with presentation attributes or classes, never
@@ -380,8 +393,8 @@ with the stay's data. Portal routes sit under `/{locale}`.
   3. Name, then category · distance · «Abierto ahora».
   4. «Tu descuento»: the offer and its condition.
   5. «Mostrar mi código».
-  6. «Reservar por WhatsApp», when the business takes bookings. It is green with the WhatsApp logo
-     (C4).
+  6. «Reservar por WhatsApp», when the business takes bookings. It is the `WhatsAppButton`: a
+     white label and logo on WhatsApp's dark green (C4, Q19).
   7. Horario.
   8. Dirección, with a map of the business's pin (C16, the founder's decision).
   9. Cómo llegar · Instagram · TikTok.
@@ -450,7 +463,7 @@ with the stay's data. Portal routes sit under `/{locale}`.
   7. Outside a stay, «Pedir» is not offered (G8).
 - **Reuses:** `.extras`/`.extra` cards, the request script, `.sheet`, the `.requests` list.
 - **New:** `ActionSheetForm` (request variant), `ChannelChoice`, `MyRequestsList`, guide
-  `StatusPill`. «Enviar por WhatsApp» is a `WhatsAppButton` (C4); «Correo» stays a terracota or gray
+  `StatusPill`. «Enviar por WhatsApp» is a `WhatsAppButton` (C4, Q19); «Correo» stays a terracota or gray
   pill.
 - **Phone:** as drawn; the form as a bottom sheet.
 - **Desktop:** extras in two columns; the form as a centered dialog; the list under the catalog.
@@ -507,7 +520,8 @@ with the stay's data. Portal routes sit under `/{locale}`.
 - **Reuses:** `.sheet`, form fields, `OfferCallout`.
 - **New:**
   - `ActionSheetForm` (booking variant) and `Stepper`.
-  - «Abrir WhatsApp» as a `WhatsAppButton`: the main action, green with the logo (C4).
+  - «Abrir WhatsApp» as a `WhatsAppButton`: the main action, full width, with a white label
+    and logo on `#008069` (C4, Q19).
   - The WhatsApp message template in Spanish and English.
   - A `wa.me` link built on the server after the pending booking is saved. No script from
     WhatsApp is used.
@@ -767,9 +781,11 @@ with the stay's data. Portal routes sit under `/{locale}`.
   `StayMessageDialog`, the segmented control.
 - **New:** `StayDetailPanel`, `ExtendCodeControl` (a date up to 30 days past check-out),
   `IcalDialog` (import feeds and the export URL).
+- **WhatsApp (Q19):** «WhatsApp» in the stay panel, which sends the stay link, is the compact
+  `WhatsAppButton`, the same button as every other WhatsApp action.
 - **Phone:** the timeline scrolls sideways (`.calendar-scroll`); a bar opens the stay page.
 - **Desktop:** the timeline with the panel under it, as drawn.
-- **Conflicts:** C1, C2, C10.
+- **Conflicts:** C1, C2, C4, C10 · **Questions:** Q19.
 
 #### H9 Preguntas sin respuesta
 - **Route:** `/{locale}/questions` (new). It replaces the unanswered list in analytics and the
@@ -1074,7 +1090,8 @@ with the stay's data. Portal routes sit under `/{locale}`.
 - **New:** `BookingResponse` and `ProposeTimeSheet`, `BookingRow`, `PastBookingCard` (leads to the
   `PurchaseForm`).
 - **Buttons (C4):** «Confirmar» is the main action, «Proponer otra hora» second, and «No hay
-  espacio» quiet danger. Any button that opens WhatsApp is a green `WhatsAppButton`.
+  espacio» quiet danger. Any button that opens WhatsApp is a `WhatsAppButton`: white on
+  `#008069` (Q19).
 - **Location (C18):** «Vinieron: registrar» registers a purchase, so it needs the location like P3.
 - **Phone:** as drawn.
 - **Desktop:** the list on the left; the chosen booking on the right (master-detail).
@@ -1412,7 +1429,7 @@ All admin routes sit under `/{locale}/admin` and use the admin frame (§4.2).
 - **Maps:** G1 «Cómo llegar» and G5 show a Google Maps Embed iframe with one pin (C16, Q18, §5.4). G4 stays a list with
   distances, and G6 and G8 keep their links.
 - **Brand buttons:** the WhatsApp buttons (G5, G7, G9) and «Pedir Uber» (G1) keep their brands'
-  color and logo (C4, C25).
+  color and logo (C4, C25). WhatsApp uses its dark green `#008069` with a white label (Q19).
 - **Emergency:** reachable from every page (the bar control), plus the health center and the host's
   urgent contact.
 - **Removed:** Nearby/Explore and the extras payment (§6).
@@ -1461,7 +1478,7 @@ listed so each can be tested and drawn.
 | `AddressCard` | G1; G8 (emergency variant) | The written address in Costa Rica order (otras señas; distrito, cantón, provincia, código postal), with Copiar. Copiar copies one line in the order of the migration form. **G1**: the hint «Para el formulario de migración». **G8**: «Abrir en el mapa» instead of the hint. **No address**: G1 hides the card and keeps the map pills. |
 | `MapPills` + `RideLink` | G1 | Links, not buttons. **Google Maps** and **Waze** are gray pills that open at the pin, or search the written address when there is no pin. **«Pedir Uber»** is black with the Uber logo, an inline SVG that we host, following Uber's brand guidelines (C25). Its link is Uber's universal link (`https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=…&dropoff[longitude]=…&dropoff[nickname]=…`), built on the server from the pin, with no script. It opens the Uber app, or Uber's mobile site when the app is missing. Uber asks the guest for the pickup, so the guide never asks for the guest's location. **No pin**: «Pedir Uber» is hidden. The link never carries a code. The spec that builds it checks the parameters and the logo rules against Uber's docs of that time. |
 | `MapView` (Google Maps Embed) | G1, G5 | An `<iframe>` of the Maps Embed API in place mode at the stored latitude and longitude, with `loading="lazy"`, `referrerpolicy="origin"` and a `title` (the place's name). It is drawn on the server, so it adds no script. It keeps Google's own attribution and «Ver mapa más grande» link, which open Google Maps; nothing is laid over the iframe. **Before it loads**: a placeholder box of the final size (CLS) with the address. **No pin**: no map, only the address and the link pills. **Offline or blocked**: the placeholder stays, and Google Maps, Waze and «Pedir Uber» below still work. The written address is the text equivalent. Never the LCP element. H7 preview shows the placeholder, not the iframe. |
-| `WhatsAppButton` (guide and portal) | G5, G7, G9; P6 | A `wa.me` link styled as a pill in the WhatsApp green, with the WhatsApp logo as an inline SVG that we host, following WhatsApp's brand guidelines (C4). The label must pass AA (4.5:1). Q19 is open: white on WhatsApp's dark green `#008069` (4.89:1), or carbón on `#25D366` (7.92:1). White on `#25D366` (1.98:1), the founder's pick, fails. At least 44 px. **Main action** (G9 «Abrir WhatsApp»): full width. **Secondary** (G5 «Reservar por WhatsApp», G7 «Enviar por WhatsApp»): label width. It keeps its place in the page's order of importance. |
+| `WhatsAppButton` (guide and portal) | G5, G7, G9; H8; P6; every other WhatsApp action | A `wa.me` link styled as a pill: the label and the WhatsApp logo glyph in white (`#FFFFFF`) on WhatsApp's dark green `#008069` (4.89:1), and `#075E54` when pressed or hovered (7.67:1) (C4, Q19). The logo is an inline SVG that we host, following WhatsApp's brand guidelines. The light `#25D366` is never behind text. At least 44 px. **Main action** (G9 «Abrir WhatsApp»): full width. **Secondary** (G5 «Reservar por WhatsApp», G7 «Enviar por WhatsApp»): label width. **Compact** (H8 stay panel, P6 rows): label width at row height, still 44 px tall. It keeps its place in the page's order of importance. It is the one button for every WhatsApp action, so they all look the same. The pages-doc mockups stay line wireframes, where it is a green outline; the build uses this button. |
 | `WifiCell` | G1 | Network, password and Copiar, with copy feedback in a status region. |
 | `CategoryChips` | G4 | Links with `aria-current`. **All**, **one category**, and **empty** («No hay comercios en esta categoría»). |
 | `BusinessCard` | G4 | Photo or initials fallback; category · distance; offer line; the souvenir variant shows «y canje de puntos». |
@@ -1569,7 +1586,9 @@ read on 2026-12-08:
 
 **Guide (G1, G5).**
 - **CSP:** add `frame-src https://www.google.com` on the G1 and G5 responses only. Today
-  `apps/guide/src/headers.ts` sends `default-src 'none'` with no `frame-src`.
+  `apps/guide/src/headers.ts` sends `default-src 'none'` with no `frame-src`. The guest views
+  need no script exception: the embed is a lazy iframe, and `frame-src` for its host is the only
+  change (Q20).
 - **The iframe:** its URL is built on the server
   (`https://www.google.com/maps/embed/v1/place?key=…&q={lat},{lng}&zoom=…&language={lang}`),
   so the guide has no map script.
@@ -1580,7 +1599,7 @@ read on 2026-12-08:
 - **Cookies:** Google may set its own cookies inside the frame, and W3 says so (Q17).
 
 **Portal (H4 «A mano», H5 details, A2).**
-- **CSP, picker routes only (Q20).** The starting point is Google's CSP guide for the Maps
+- **CSP, picker routes only (Q20, answered on 2026-12-08).** The starting point is Google's CSP guide for the Maps
   JavaScript API
   (<https://developers.google.com/maps/documentation/javascript/content-security-policy>),
   updated 2026-11-19 and read on 2026-12-08. On top of the nonce and `'strict-dynamic'` we already
@@ -1591,9 +1610,16 @@ read on 2026-12-08:
   - `font-src https://fonts.gstatic.com` and `style-src https://fonts.googleapis.com`;
   - `worker-src blob:`.
 
-  The spec narrows these to the hosts the CSP reports show in staging, such as
-  `maps.googleapis.com` and `maps.gstatic.com`. Today `apps/portal/lib/csp.ts` builds one policy.
-  It gains a picker variant that `proxy.ts` chooses by route.
+  The founder accepted the exception on these terms:
+  - **Per route, never global.** Today `apps/portal/lib/csp.ts` builds one policy. It gains a
+    picker variant that `proxy.ts` chooses for the picker routes only: H4 «A mano», H5 «Editar
+    datos de la casa» and A2. Every other portal route keeps today's policy.
+  - **`'unsafe-eval'` only if needed.** The spec first builds the picker without it. It adds
+    `'unsafe-eval'` only if the picker fails without it, and writes down in the spec and the ADR
+    that it was needed and what failed.
+  - **Narrowed hosts.** It starts from Google's list and narrows the Google hosts to what the CSP
+    reports show in staging, such as `maps.googleapis.com` and `maps.gstatic.com`.
+  - **Only what the map needs.** No other source rides on the exception.
 - **Referrer:** the portal sends `strict-origin-when-cross-origin`, so the key restriction works
   as is.
 - **Location:** `apps/portal/next.config.ts` sends `geolocation=()` on every route today. The
@@ -1637,6 +1663,9 @@ page stays as the request form's fallback) and from the e2e and axe specs. Add a
 
 ## 7. Conflicts and open questions
 
+**Everything here is decided.** By 2026-12-08 the founder had answered C1–C25 (C3 got no answer,
+so its proposal stands) and Q1–Q20. Nothing in §7 is open.
+
 ### 7.1 Where a mockup and the design system disagree
 
 The structure never changes. Each case proposed a visual adaptation and asked the founder a
@@ -1651,7 +1680,7 @@ The «Treatment» column is now what gets built.
 | **C1** | All | Blue for primary actions, links, chosen chips, the current tab, send buttons and source chips; most buttons outlined | Terracota is the only action color (023). One filled primary pill per screen; secondary pills on a gray fill; links in `--color-link`, underlined; blue only for the focus ring | Map blue to the brand: the main action becomes a filled terracota pill; other actions become gray pills; chevron links «… ›» become text links; the current tab gets terracota text. The only exceptions are the WhatsApp and Uber buttons (C4, C25) | Accepted |
 | **C2** | G1, G2, G4–G9; H6, H8; P1–P6; A4 | Cards with colored outlines: blue for highlights, amber for warnings, green for success, red for emergency | 023 cards have no border; color only on actions; statuses are tinted fills with text; emergency is the only red surface in the guide | Highlight cards (code, Benefits, «Tu descuento», AI help) become white cells where size and weight give the emphasis. Warning cards get a warning-bg fill and icon; success cards a success-bg fill with a check; emergency keeps the danger-bg fill | Accepted |
 | **C3** | G7; H3, H4, H9, H12; P1–P6; A2–A7 | Pills colored freely: blue «Aprobado» and «Confirmada», red «Rechazado», green «Activo» and «Pagado», amber «Avisado» and «Faltan datos» | Status pills by meaning (017): waiting = warning, done = success, closed = neutral; text always | Use the five tones of §5.3. A guest-facing rejection is neutral with its reason (no red in front of the guest); red only for staff alerts (Vencido, Tarjeta falló) | No answer: the proposal stands |
-| **C4** | G5, G7, G9; P6 | WhatsApp-green buttons («Reservar por WhatsApp», «Abrir WhatsApp», «Confirmar») | Color only for actions, in terracota; no third-party brand assets | **A recorded exception to the single action color (§1.5).** Every button that opens WhatsApp keeps the WhatsApp green and the WhatsApp logo. The logo is an inline SVG that we host, and the button follows WhatsApp's brand guidelines. The label color must pass AA (Q19, still open). The order of importance does not change. In G9, «Abrir WhatsApp» is the main action. In P6, «Confirmar» comes first, «Proponer otra hora» second and «No hay espacio» third, as quiet danger. Any P6 button that opens WhatsApp is green | **No.** WhatsApp keeps its green and logo |
+| **C4** | G5, G7, G9; P6 | WhatsApp-green buttons («Reservar por WhatsApp», «Abrir WhatsApp», «Confirmar») | Color only for actions, in terracota; no third-party brand assets | **A recorded exception to the single action color (§1.5).** Every button that opens WhatsApp keeps the WhatsApp green and the WhatsApp logo. The logo is an inline SVG that we host, and the button follows WhatsApp's brand guidelines. The button is WhatsApp's dark green `#008069` with a white label and logo (4.89:1), and `#075E54` when pressed (Q19). The light `#25D366` is never behind text. The order of importance does not change. In G9, «Abrir WhatsApp» is the main action. In P6, «Confirmar» comes first, «Proponer otra hora» second and «No hay espacio» third, as quiet danger. Any P6 button that opens WhatsApp is a `WhatsAppButton` | **No.** WhatsApp keeps its green and logo: white on `#008069` (Q19) |
 | **C5** | G1, G8 (bar) | A red-outlined «Emergencias» pill in the bar | 023 moved Emergency to a red phone icon in the bar, plus a red «Emergencias» row at the end of the home | Keep the 023 icon, with the accessible name «Emergencias», on every page. The home gets the red row after the Benefits card or after the tiles. Same reach, quieter look | Accepted: the red 023 icon stays |
 | **C6** | G1 | Photo, then name and zone; the check-in card, Wi-Fi and «Cómo llegar» inline; no quick actions | 023 home: the name over the photo with a gradient; round quick actions open Wi-Fi and directions sheets | Keep the G1 content and order. Draw the name over the photo as in 023; drop the round quick actions, because G1 shows their content inline | Accepted: the name goes over the photo (023) |
 | **C7** | G1 | Block tiles in two columns with a background photo | 023 home: grouped rows with line icons | The definition decided tiles. Treatment: 12 px radius, a dark gradient and white name, a 4:3 ratio, an icon fallback without photo; three columns on desktop | Accepted |
@@ -1663,7 +1692,7 @@ The «Treatment» column is now what gets built.
 | **C13** | G8; H3 (add tile); H6 (add block) | Dashed outlines for placeholders and "add" tiles | Flat surfaces; a 1 px border only where it separates | G8 placeholders as muted cells with a lock icon (`LockedField` look). "Add" tiles as piedra tiles with a plus icon and a terracota label | Accepted |
 | **C14** | A5, A6 | KPI numbers colored green, red or amber | Color never alone; tiles show numbers in text color | Numbers in text color, a status pill under each label | Accepted |
 | **C15** | A1–A7 | The text «Guidesk» with an outlined blue «Admin» pill | The inline SVG logo (LCP lesson); neutral pills | The logo plus a neutral «Admin» pill (disclosure tokens) | Accepted |
-| **C16** | G1, G4, G5, G6, G8; H4, H5; A2 | Distances («1,2 km»), and «dirección con su punto en el mapa» for businesses (A2) and houses (H5) | No third-party scripts or images, so no embedded map | **A drawn map.** `MapPicker` in H4 (A mano), H5 («Editar datos de la casa») and A2: drag the pin or tap to place it; «Pegar enlace» and «Usar mi ubicación» stay as shortcuts. A read-only `MapView` with one pin in G1 «Cómo llegar» and in G5. G4 stays a list with distances computed on the server. G8 and G6 keep their links. Built with Google Maps (Q18, §5.4): the Embed API in the guide, the Maps JavaScript API in the pickers | **No.** A drawn map, with Google Maps (Q18 answered) |
+| **C16** | G1, G4, G5, G6, G8; H4, H5; A2 | Distances («1,2 km»), and «dirección con su punto en el mapa» for businesses (A2) and houses (H5) | No third-party scripts or images, so no embedded map | **A drawn map.** `MapPicker` in H4 (A mano), H5 («Editar datos de la casa») and A2: drag the pin or tap to place it; «Pegar enlace» and «Usar mi ubicación» stay as shortcuts. A read-only `MapView` with one pin in G1 «Cómo llegar» and in G5. G4 stays a list with distances computed on the server. G8 and G6 keep their links. Built with Google Maps (Q18, §5.4): the Embed API in the guide, the Maps JavaScript API in the pickers. The CSP changes per route only (Q20): the picker routes get what the Maps JavaScript API needs, with `'unsafe-eval'` only if the picker fails without it, and G1 and G5 get only `frame-src` for the embed host | **No.** A drawn map, with Google Maps (Q18 and Q20 answered) |
 | **C17** | P2 | A live camera viewfinder in the page | No third-party scripts; 175 KB per route; text LCP | **Only the phone's own camera.** The panel has no scanner of its own: no `BarcodeDetector` and no QR decoder. P2 says «Escanea con la cámara del teléfono» and keeps the typed short code. The QR encodes the `/v/{code}` URL, and the camera opens it in the phone's browser on the P2 result. If that browser is not signed in, the merchant signs in and comes back to the result | **«Solo cámara del teléfono».** It changes Q13 |
 | **C18** | P3, P6; A4 | «Guidesk guarda la hora y la ubicación»; A4 checks «Ubicación: En el comercio ✓» | Browser location needs a permission prompt on the cashier's phone | **Location is required.** The panel asks once, with a one-line reason, at the first purchase. If permission is denied or the location is unavailable, registration is blocked. The panel shows how to turn location on (iOS and Android) and a «Reintentar» button. A4 always has a location. W3 says that the business's location is saved with each purchase (Q17) | **«Exigir ubicación»** |
 | **C19** | G7, G9 | G9 drawn as its own page with a back arrow; the G7 form drawn inline above the list | 023 uses bottom sheets for short tasks; links work without script | Each keeps a URL (deep link, back, no-script fallback) and opens as a bottom sheet (phones) or a dialog (desktop) when the script runs | Accepted |
@@ -1676,9 +1705,9 @@ The «Treatment» column is now what gets built.
 
 ### 7.2 Gaps the pages doc leaves open
 
-The founder answered Q1–Q17 on 2026-12-08; Q18 was answered earlier that day. Fourteen answers
-accept the proposal. Q3, Q11 and Q14 change it, and §3–§8 follow the answers. Q19 and Q20 stay
-open.
+The founder answered all of Q1–Q20 on 2026-12-08. Fifteen answers accept the proposal. Q18 and
+Q19 pick one of the options laid out. Q3, Q11 and Q14 change the proposal. §3–§8 follow the
+answers.
 
 | # | Pages | Question | Answer |
 |---|---|---|---|
@@ -1700,8 +1729,8 @@ open.
 | **Q16** | H4, H5; A2 | How is the written address entered? | **Answered on 2026-12-08: accepted.** Provincia, cantón and distrito as lists; the código postal filled from the distrito; otras señas as free text. The same fields for houses (H5, the H4 template) and businesses (A2) |
 | **Q17** | G1, W3; P3 | What does the privacy text add? | **Answered on 2026-12-08: accepted.** Lines in W3. First, map and Uber links open other apps with the house's location, only when the guest taps them. Second, the business's location is saved with each registered purchase, because registering needs it (C18). Third, Google Maps becomes a subprocessor, next to the Google sign-in we already use. The G1 and G5 map is a Google frame that receives the page's origin and the place's coordinates, and Google may set its own cookies there (§5.4). The guide never asks for the guest's location: Uber asks for it in its own app. Fourth, a purchase saved without signal waits on the business's phone, with its invoice photo and location, until it is sent (Q11) |
 | **Q18** | G1, G5; H4, H5; A2 | How is the drawn map built (C16)? | **Answered on 2026-12-08: Google Maps (option B).** The founder chose it over (A), a self-hosted map from OpenStreetMap data with MapLibre. Guest views use the Maps Embed API; the pickers use the Maps JavaScript API. Distances stay on our server. §5.4 has the cost, the key, the CSP and the privacy text. Q20 follows from it |
-| **Q19** | G5, G7, G9; P6 | Which label color goes on the WhatsApp green (C4)? | **Open.** The founder picked white text on the WhatsApp green `#25D366`. That pair is 1.98:1; WCAG 2.2 AA asks 4.5:1 for normal text and 3:1 for large text, so it fails both. The constitution requires AA on guest-facing surfaces, so it cannot ship. Two options pass: **(a)** white text on WhatsApp's dark green `#008069`, 4.89:1, which keeps the white label; **(b)** dark text (carbón `#2B211C`) on `#25D366`, 7.92:1, which keeps the bright green. In both, the logo follows WhatsApp's brand guidelines, which the spec checks before building. «Pedir Uber» has no such problem: white on black passes |
-| **Q20** | H4, H5; A2 | Google's CSP guide for the Maps JavaScript API lists `'unsafe-eval'` and `blob:` in `script-src`, `worker-src blob:` and Google Fonts. Do we accept them on the picker routes? | **Open.** Proposal: yes, on the picker routes only, and only what the map needs. The spec first tries without `'unsafe-eval'` and keeps it only if the map breaks. It starts from Google's list and narrows the hosts to what the CSP reports show in staging. Every other portal route keeps today's policy |
+| **Q19** | G5, G7, G9; H8; P6 | Which label color goes on the WhatsApp green (C4)? | **Answered on 2026-12-08: option (a).** The label and the WhatsApp logo glyph are white (`#FFFFFF`) on WhatsApp's dark green `#008069`. That is 4.89:1, which passes WCAG 2.2 AA for normal text and meets the constitution's rule for guest surfaces. Pressed or hover: `#075E54` (7.67:1). The light `#25D366` is never a background behind text (white on it is 1.98:1). It may appear only as a non-text accent with at least 3:1 against its neighbours. The same `WhatsAppButton` serves every WhatsApp action: G5 «Reservar por WhatsApp», G9 «Abrir WhatsApp», the G7 extras request, H8's stay link and P6. The pages-doc mockups stay line wireframes, where the button is a green outline. «Pedir Uber» has no such problem: white on black passes |
+| **Q20** | H4, H5; A2 | Google's CSP guide for the Maps JavaScript API lists `'unsafe-eval'` and `blob:` in `script-src`, `worker-src blob:` and Google Fonts. Do we accept them on the picker routes? | **Answered on 2026-12-08: accepted.** Yes, per route and never in the global policy: only on the picker routes (H4 «A mano», H5 «Editar datos de la casa», A2), and only what the map needs. The spec first tries without `'unsafe-eval'`, adds it only if the picker fails without it, and writes down that it was needed. It starts from Google's list and narrows the Google hosts with the staging CSP reports. Guest views (G1, G5) keep the lazy Maps Embed iframe and need no script exception, only `frame-src` for the embed host. Every other portal route keeps today's policy (§5.4) |
 
 ---
 
@@ -1718,7 +1747,7 @@ are built with the first spec that needs them. Two changes to the list are propo
 | Order | Spec | Pages | Shells and components it introduces | Depends on | Why here |
 |---|---|---|---|---|---|
 | 1 | **n1 Simplificación** | — (removals of §6) | Redirects (§6); an interim host menu without Bandeja, Contenido compartido and Explore; H4 without Duplicar and PMS (Q5) | — | Clears the code paths the new pages replace; shrinks bundles |
-| 2 | **n2 Guía v2** | G1, G2, G3, G7 (host requests only), G8; the house data of H5 («Editar datos de la casa») and the new H4 template columns | `BlockTile`, `CheckInCard`, `AccessMethodRow`, `AddressCard`, `MapView`, `MapPills` with `RideLink`, `WifiCell`, `WhatsAppButton` (G7) and the brand tokens, `ActionSheetForm` (request), `MyRequestsList`, guide `StatusPill` and success tokens, `ChannelHandoffCard`, `HealthCenterCard`, `InstallCard`, the four-tab bar (Benefits hidden until n3); `HouseDataForm` with `AccessMethodField`, the «Nota de check-in» field (Q14), `AddressFields` and `MapPicker`; `VideoBlock` with uploads only (Q9); the Google Maps setup of §5.4 (key, CSP, Permissions-Policy); H10 approve/reject with a reason so G7 statuses are real | n1; a Google Cloud project with billing, the Maps Embed and Maps JavaScript APIs and the restricted key, set up by the founder (§5.4); the ADR for Google Maps | The guide is the hook and what the pilot runs on. G1 needs the access method, the address and the pin, so the house data form comes with n2 inside today's property page; n7 moves it under the H5 tabs. It also needs a block photo field and the fixed «Bienvenida y check-in» block with steps; until H6 (n7) arrives, today's section editor gets both |
+| 2 | **n2 Guía v2** | G1, G2, G3, G7 (host requests only), G8; the house data of H5 («Editar datos de la casa») and the new H4 template columns | `BlockTile`, `CheckInCard`, `AccessMethodRow`, `AddressCard`, `MapView`, `MapPills` with `RideLink`, `WifiCell`, `WhatsAppButton` (G7) and the brand tokens, `ActionSheetForm` (request), `MyRequestsList`, guide `StatusPill` and success tokens, `ChannelHandoffCard`, `HealthCenterCard`, `InstallCard`, the four-tab bar (Benefits hidden until n3); `HouseDataForm` with `AccessMethodField`, the «Nota de check-in» field (Q14), `AddressFields` and `MapPicker`; `VideoBlock` with uploads only (Q9); the Google Maps setup of §5.4 (key, the per-route CSP of Q20, Permissions-Policy); H10 approve/reject with a reason so G7 statuses are real | n1; a Google Cloud project with billing, the Maps Embed and Maps JavaScript APIs and the restricted key, set up by the founder (§5.4); the ADR for Google Maps | The guide is the hook and what the pilot runs on. G1 needs the access method, the address and the pin, so the house data form comes with n2 inside today's property page; n7 moves it under the H5 tabs. It also needs a block photo field and the fixed «Bienvenida y check-in» block with steps; until H6 (n7) arrives, today's section editor gets both |
 | 3 | **n5a Portal admin (base)** | A2, A3, A7 (accounts list, top-ups, demo) | `AdminShell`, `MasterDetail`, `LedgerTable` (admin), portal `StatusPill`, `FilterChips`, `ReasonDialog`; `AddressFields` and `MapPicker` reused from n2 | n1, n2 (the map) | Benefits shows nothing until Guidesk loads businesses, offers and souvenirs |
 | 4 | **n3 Benefits: código y puntos** | G4, G5, G6; the code in H5 and H8 (with Extender) | `BenefitsCode`, `QrImage`, `CategoryChips`, `BusinessCard`, `OfferCallout`, `SouvenirGrid`, `PointsBalance`, `ExtendCodeControl`, the missing-purchase variant of `ActionSheetForm` (Q8); the zone check that hides Benefits (Q12); `MapView` in G5 (from n2) | n2, n5a | The code must exist before anyone can validate it |
 | 5 | **n4 Panel del proveedor** | P1–P5 | `ProviderShell` (a browser page, no install), `ScanHint`, `CodeEntry`, `ValidationResult`, `PurchaseForm`, `InvoicePhotoInput`, `LocationGate`, `PurchaseQueue` and `OfflineQueueBanner` with the device and received times on the server (Q11), `RedeemChecklist`, `Notice`, `MetricTile`, `InvoicePhotoViewer` | n3 | Purchases produce points, commissions and earnings |
@@ -1780,13 +1809,14 @@ are built with the first spec that needs them. Two changes to the list are propo
   - Color never alone, using the §5.3 vocabulary (1.4.1).
   - The typed code as the alternative to scanning with the phone's camera.
   - Keyboard reorder for blocks, and tap-to-place for the map pin (2.5.7).
-  - Brand buttons pass AA: the WhatsApp label (Q19 is open, and white on `#25D366` fails) and
-    white on black for Uber.
+  - Brand buttons pass AA: white on `#008069` (4.89:1), and on `#075E54` when pressed
+    (7.67:1), for WhatsApp (Q19), and white on black for Uber. `tokens.py` checks these pairs.
   - Passwordless sign-in for every role (3.3.8).
   - Reduced motion and reflow at 320 px.
   - Axe e2e specs for every new route.
 - **No third-party scripts, fonts or images, with one recorded exception:**
-  - Google Maps (C16, §5.4): the Embed iframe on G1 and G5, and the Maps JavaScript API (with
+  - Google Maps (C16, Q20, §5.4), with a CSP change per route only: the Embed iframe on G1 and
+    G5, and the Maps JavaScript API (with
     its fonts) on the picker routes only;
   - WhatsApp only as `wa.me` links, and Uber only as a deep link;
   - the WhatsApp and Uber logos as inline SVGs that we host, the only brand exceptions (C4, C25);
@@ -1846,3 +1876,12 @@ are built with the first spec that needs them. Two changes to the list are propo
     1.98:1) fails. Q20 stays open with its proposal.
   - Updated: §3 (G1, G2, G4, G6, H4, H5, H6, H7, H14, P3, P5, A4, W3), §4.1, §4.3, §4.4, §5.1,
     §5.2, the §6 row of pages not drawn, §8.1 rows n1, n2, n3, n4, n7 and n5b, and §8.2.
+- 2026-12-08, Q19 and Q20 answered; §7 is fully decided.
+  - Q19, option (a): the `WhatsAppButton` has a white label and logo on WhatsApp's dark green
+    `#008069` (4.89:1), and `#075E54` when pressed (7.67:1). The light `#25D366` is never behind
+    text. The same button serves every WhatsApp action, H8's stay link included. Updated: the
+    header, the §1.1 tokens (`--brand-whatsapp`, `--brand-whatsapp-pressed`,
+    `--brand-whatsapp-label`), §1.5, G5, G7, G9, H8, P6, §4.3, §5.1, C4 and §8.2.
+  - Q20, accepted: the Maps JavaScript API's CSP exception is per route, on the picker routes
+    only, with `'unsafe-eval'` only if the picker fails without it and the Google hosts narrowed
+    with the staging CSP reports. G1 and G5 need only `frame-src`. Updated: C16, §5.4 and §8.
