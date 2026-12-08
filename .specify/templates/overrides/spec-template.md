@@ -117,7 +117,7 @@
 - **SC-003**: [User satisfaction metric, e.g., "90% of users successfully complete primary task on first attempt"]
 - **SC-004**: [Business metric, e.g., "Reduce support tickets related to [X] by 50%"]
 
-## Security Considerations *(mandatory when the feature touches authentication, restricted data, agent tools, integrations, file uploads, or payments)*
+## Security Considerations *(mandatory when the feature touches authentication, restricted data, money, agent tools, integrations, or file uploads)*
 
 <!--
   Guidesk constitution, Principle VI. Controls (SEC-xx) are defined in
@@ -138,14 +138,18 @@
 
 - **AC-SEC-001**: Given [attacker context], when [abuse attempt], then [the system refuses, limits, or alerts]
 
-### Platform Policies
+### Official Channels and Optional Guide
 
 <!--
-  Guidesk constitution, Principle II. List the applicable PC-xx constraints from
-  docs/research/platform-policies.md, or state that none apply.
+  Guidesk constitution, Principle II. State how the feature keeps to official channels (iCal
+  today; no scraping, browser automation or credential sharing) and keeps the guide optional
+  (property access never depends on a purchase, registration or third-party app). If the
+  feature changes what the host shares with guests on a rental platform, list the risk to the
+  host's listing (background in docs/research/platform-policies.md); it is a risk, not a
+  requirement. Write "Not affected" if neither applies.
 -->
 
-- **PC-xx**: [Constraint and how the feature complies]
+- [How the feature complies, or "Not affected"]
 
 ## Assumptions
 

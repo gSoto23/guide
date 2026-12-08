@@ -2,6 +2,8 @@
 
 > **Status:** Research — verified as of 2026-11-13 · **Owner:** Founder · **Related:** [PRD](../product/prd.md) · [ADR-0003](../architecture/adr/0003-phased-channel-integration-strategy.md) · [Integrations](integrations.md) · [Monetization partners](monetization-partners.md) · [Open questions](../open-questions.md)
 
+> **Not product requirements since 2026-12-08.** The founder decided that Guidesk no longer follows the rental platforms' policies, because it only reads and exports iCal calendars and does not act inside them ([constitution 2.0.0, Principle II](../../.specify/memory/constitution.md)). The `PC-xx` constraints below stay as background on the risk to the host's listing. Specs list that risk where it applies; they do not add requirements from it. Two rules remain in the constitution: official channels only (no scraping or credential sharing), and an optional guide on which property access never depends.
+
 This page sets out the rental-platform and messaging policies that constrain Guidesk's guide, agent and service sales, and turns them into testable design constraints. It is a research summary, not legal advice. Every constraint below needs legal review before it is treated as compliance guidance.
 
 ## Executive summary
@@ -159,3 +161,5 @@ These are written as testable requirements. **All require legal review** before 
 - [Enso Connect — staying compliant with Airbnb's new policy](https://ensoconnect.com/resources/staying-compliant-with-airbnb-s-new-policy-update)
 - [Touch Stay — avoiding delisting](https://help.touchstay.com/article/234-how-to-keep-your-airbnb-listings-safe-from-delisting)
 - [Hostaway — Airbnb fee and registration requirements](https://support.hostaway.com/hc/en-us/articles/37010617324827-Airbnb-Fee-and-Registration-Requirements)
+
+*Change log:* 2026-12-08: marked as risk background, not product requirements (constitution 2.0.0).
