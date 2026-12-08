@@ -141,7 +141,7 @@ API targets, measured at p95 in staging with the `perf/` scripts:
 
 ### 2.8 Review and merge
 
-A pull request merges only when all of these hold:
+A pull request that changes code merges only when all of these hold (a docs-only pull request, such as a plan or the presentation, needs only CI):
 - CI is green;
 - the auditor replied `APPROVED <sha>` for the last commit;
 - the spec's tasks are all checked;
