@@ -153,8 +153,8 @@ Phase 0 writes no product code. It lines up the documents and the gates the spec
 
 | Step | Output | Done by | Gate |
 |---|---|---|---|
-| 0.1 | Merge the UI plan (PR #56) and this plan | Coordinator | The founder's go after the partners' review (§11) |
-| 0.2 | **Constitution 2.0.0** (MAJOR): see below | Implementer, through `/speckit-constitution` | The founder's answer on disclosure (§11) |
+| 0.1 | Merge the UI plan (PR #56) and this plan | Coordinator | — (the founder said on 2026-12-08 to start now; partners' comments come in as changes) |
+| 0.2 | **Constitution 2.0.0** (MAJOR): see below | Implementer, through `/speckit-constitution` | — |
 | 0.3 | **Product docs rewritten in English:** `docs/product/` vision, business model, personas, PRD and roadmap; `docs/glossary.md`; `docs/open-questions.md` (close what was decided, add what is new) | Implementer | — |
 | 0.4 | **Architecture docs:** `docs/architecture/overview.md`, `security.md` (new data classes, §7.3) and `performance.md` (new routes and API targets) | Implementer | — |
 | 0.5 | **ADRs:** 0011 Google Maps as a recorded third-party exception; 0012 the commission ledger and statements; 0013 the provider panel as a browser page with an offline queue (IndexedDB, no service worker); 0014 the benefits code (format, entropy, rate limits); 0015 removing copilot, Explore and the inbox (it supersedes the parts of ADR-0005 they used); an update to ADR-0007 (Tilopay moves from extras payments to plan billing) | Implementer | — |
@@ -164,9 +164,7 @@ Phase 0 writes no product code. It lines up the documents and the gates the spec
 - **Principle II, Platform Compliance by Design, is redefined.** On 2026-12-08 the founder decided that Guidesk no longer follows Airbnb's policies, because it only reads iCal calendars. The `PC-xx` constraints in `docs/research/platform-policies.md` stop being product requirements, and their risk to the host's listing stays recorded as a risk. Two rules are kept:
   - Guidesk integrates with platforms only through official channels (iCal today), with no scraping or credential sharing.
   - The guide stays optional, and access to the property never depends on a purchase, a registration or a third-party app.
-- **Disclosure, decided by the founder:**
-  - The current rule says any financial benefit the host or Guidesk gets from a recommended service is disclosed to the guest.
-  - Recommendation: keep it as one line in Benefits (G4) and in W3, for example «Guidesk y tu anfitrión reciben una comisión de los comercios de la red». It costs one sentence and protects guest trust; the lawyer can confirm the wording (OQ-35).
+- **The disclosure rule is removed.** The rule said any financial benefit the host or Guidesk gets from a recommended service is disclosed to the guest. The founder removed it on 2026-12-08, so Benefits shows no commission line.
 - **Principle VIII:** replace "traceable from the host's inbox" with "traceable from the unanswered-questions view and the admin logs".
 - **Additional Constraints** gains the list of recorded third-party exceptions:
   - Google Maps: the Embed iframe in the guide, and the Maps JavaScript API on the picker routes only (Q20);
@@ -180,7 +178,7 @@ The order follows the UI plan §8.1, which the founder approved with the pages. 
 
 | Order | Spec | Pages | Depends on | External gate |
 |---|---|---|---|---|
-| 1 | **025 Simplification** (n1) | Removals (UI plan §6) | Phase 0 | Founder OK to drop the removed features' data in staging (§11) |
+| 1 | **025 Simplification** (n1) | Removals (UI plan §6) | Phase 0 | — (the founder allowed dropping the removed features' data in staging) |
 | 2 | **026 Guide v2** (n2) | G1, G2, G3, G7 (host requests), G8; house data in H5; H4 template columns | 025 | Google Maps project and keys (§11). Until they exist, the map falls back to the «Cómo llegar» links, and the fallback stays only as the no-key path the spec defines |
 | 3 | **027 Admin base** (n5a) | A2, A3, A7 | 026 (map picker) | — |
 | 4 | **028 Benefits: code and points** (n3) | G4, G5, G6; the code in H5 and H8 | 026, 027 | — |
@@ -215,7 +213,7 @@ Each entry lists what the spec must cover beyond the pages, which the UI plan al
   - extras checkout, payments and platform fees;
   - PMS integrations, property duplicate, and the shared-content page.
   §5.1 lists what belongs to each.
-- **Data:** one migration drops the removed tables, columns, enums and RLS policies. It runs in staging after the founder's OK; staging data is synthetic.
+- **Data:** one migration drops the removed tables, columns, enums and RLS policies. The founder allowed it to run in staging, where the data is synthetic.
 - **Kept, not removed:**
   - the unanswered-questions flow, which moves to H9 in 032;
   - the extras catalog and requests without payment (G7 and H10);
@@ -277,7 +275,7 @@ Each entry lists what the spec must cover beyond the pages, which the UI plan al
   - kept in a points ledger per code, with no colón value;
   - redeemed only at souvenir shops.
 - **Guide pages:**
-  - G4 Benefits, with categories, the distance from the house, the zone check (Q12) and the disclosure line if the founder keeps it;
+  - G4 Benefits, with categories, the distance from the house and the zone check (Q12);
   - G5 business detail, with the Embed map;
   - G6 my points, with «¿Falta una compra?» (Q8) reaching A4.
 
@@ -455,7 +453,7 @@ These go into `docs/architecture/security.md` with their retention:
   - Playwright e2e for every page, with axe;
   - the offline queue scenarios of UI plan §8.2;
   - contract tests for adapters.
-- **Evals:** they run when a spec changes prompts or agent settings, with recorded fixtures by default. A run that calls a paid model needs the founder's budget (§11).
+- **Evals:** they run when a spec changes prompts or agent settings, with recorded fixtures by default. Runs that call a paid model share a budget of USD 20 for the whole integration (the founder, 2026-12-08). The implementer logs each run's cost in the spec and notifies the founder before the total passes USD 15.
 - **The auditor:**
   - reviews every pull request against `docs/audit/standards.md`, the spec and the constitution, and runs the gates on the branch;
   - marks findings BLOCKING, SHOULD or NIT. BLOCKING findings are fixed before merge, and SHOULD findings are fixed in the same spec or turned into tasks;
@@ -466,7 +464,7 @@ These go into `docs/architecture/security.md` with their retention:
 
 - **Local:** docker-compose, and never the founder's Postgres on port 5432.
 - **Staging:** deploys automatically from `main`. After each merge the implementer runs a staging smoke test with synthetic data.
-- **Migrations:** forward-only. Destructive ones, which drop data, run in staging only after the founder's OK.
+- **Migrations:** forward-only. The founder allowed destructive ones in staging for removed features; anything else that drops data still asks first.
 - **Demo workspace:** the command from spec 014 grows with each phase (businesses, offers, codes, purchases, points, bookings and statements), so the product can be demoed end to end.
 - **Production:** stays off until the founder says so.
 - **The presentation:** gets a new version at the end of each phase.
@@ -491,7 +489,7 @@ These go into `docs/architecture/security.md` with their retention:
 **Stop and ask the founder only for:**
 - a product choice with no reasonable default;
 - credentials or secrets;
-- a paid API call outside the agreed budget;
+- a paid API call outside the agreed budget (USD 20 for evals);
 - dismissing a security finding;
 - anything destructive outside the repo, or in production;
 - a CI failure that cannot be fixed.
@@ -510,10 +508,10 @@ While one spec waits, work continues on any spec whose dependencies are met.
 | Gate | Needed by | Status |
 |---|---|---|
 | `gh` signed in on the Mac (`gh auth login`), so sessions can open and merge pull requests and read CI | The whole loop | Pending |
-| Go to start building after the partners' review (or now) | 0.1 | Pending |
-| Merge autonomy: merge each approved pull request to `main` (which deploys staging), including migrations that drop removed features' data in staging | 0.1, 025 | Pending |
-| Disclosure line in Benefits: keep (recommended) or drop | 0.2 | Pending |
-| Budget for paid eval runs, or none (recorded fixtures only) | Specs that change prompts | Pending |
+| Start now or after the partners' review | 0.1 | Decided 2026-12-08: start now |
+| Merge autonomy: merge each approved pull request to `main` (which deploys staging), including migrations that drop removed features' data in staging | 0.1, 025 | Decided 2026-12-08: yes |
+| Disclosure line in Benefits | 0.2 | Decided 2026-12-08: the rule is removed |
+| Budget for paid eval runs | Specs that change prompts | Decided 2026-12-08: USD 20 in total |
 | Google Cloud project with billing and a budget alert, the Maps Embed and Maps JavaScript APIs, and two restricted keys stored as SST secrets for staging | 026 | Pending |
 | The accounting advisor's review of statements, collections and payouts | 031 | Pending |
 | OQ-01 legal entity and an electronic-invoicing provider | Real invoices in 031; 034 | Open |
@@ -530,7 +528,8 @@ While one spec waits, work continues on any spec whose dependencies are met.
 | Google Maps cost grows | Embed has no listed charge; the pickers load only when opened (10,000 free loads a month); a budget alert in Google Cloud |
 | iOS sends queued purchases only with the panel open | P3 says so on screen; A4 flags late arrivals |
 | Purchase fraud or collusion | §7.2 controls and the A4 audit |
-| Dropping data in staging | Synthetic data only; a founder OK before the migration runs |
+| Dropping data in staging | Synthetic data only; the founder allowed it for removed features |
+| No commission disclosure to guests | The founder's decision; the lawyer's review (OQ-35) is where a legal requirement would show up |
 | Long autonomous runs stall | Push notifications on blockers; the parallel track keeps work moving |
 
 ## 13. Definition of done
@@ -546,3 +545,4 @@ While one spec waits, work continues on any spec whose dependencies are met.
 
 *Change log:*
 - 2026-12-08: first version, written once every C and Q question was decided.
+- 2026-12-08, later: the founder said to start now, allowed merges to `main` (staging) including the drops of removed features' data, removed the commission disclosure rule, and set a USD 20 budget for paid eval runs.
