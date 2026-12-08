@@ -1,8 +1,14 @@
 # 0003. Phased channel integration strategy
 
-- **Status:** Accepted
+- **Status:** Accepted, partly superseded by [ADR-0015](0015-remove-copilot-explore-and-inbox.md)
 - **Date:** 2026-11-13
 - **Deciders:** Founder
+- **Partly superseded:** 2026-12-08, by [ADR-0015](0015-remove-copilot-explore-and-inbox.md) (the
+  commission network). Superseded: the reply copilot, the read-only PMS import (including the
+  amendment below), the PMS partner applications, Phase 2, Phase 3, and the `ChannelPort` and
+  `PropertySourcePort` adapters for PMSs and white-label providers. Still in force: option D (the
+  guide with its own chat, the link sent through the booking platform's scheduled messages, stay
+  windows from iCal) and the exclusion of options A and E.
 - **Amended:** 2026-11-14. Read-only PMS property import moves into the MVP for PMSs that accept
   a customer's own token without a partner agreement. Messaging through PMSs stays in Phase 2.
   Approved by the founder.
@@ -112,3 +118,8 @@ doesn't change the core.
   read-only in the MVP where a customer token is allowed, and fully synced in Phase 2.
 - Revisit this ADR if any OTA reopens partner onboarding, if a PMS denies access, or if pilot
   data shows guests rarely open the guide.
+
+---
+
+*Change log:*
+- 2026-12-08: updated for the commission network (partly superseded by ADR-0015).

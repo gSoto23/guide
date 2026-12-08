@@ -1,8 +1,15 @@
 # 0005. LLM provider and agent design
 
-- **Status:** Accepted
+- **Status:** Accepted, partly superseded by [ADR-0015](0015-remove-copilot-explore-and-inbox.md)
 - **Date:** 2026-11-13
 - **Deciders:** Founder (the architect proposed the design; the founder accepted it on 2026-11-13)
+- **Partly superseded:** 2026-12-08, by [ADR-0015](0015-remove-copilot-explore-and-inbox.md) (the
+  commission network removes the copilot, the inbox and Explore). Superseded: the multi-channel
+  `ChannelPort` step, the host's autonomy settings and the `draft` outcome, the planned tool list,
+  the "disclosure present on offers" check and its eval category, and "suggests services". The
+  chat now answers or hands off: a holding reply that names the booking channel, with the question
+  sent to the host's unanswered list. Everything else below still holds, including the model, the
+  knowledge strategy, the policy engine and the eval gate.
 - **Amended:** 2026-11-14. The knowledge strategy now includes a staged hybrid (core facts in
   context plus pgvector retrieval) with explicit switch triggers, a cost model, and retrieval
   security rules. Approved by the founder.
@@ -300,3 +307,8 @@ our control.
   implementation.
 - Data handling: send the minimum guest personal data, and review Anthropic's commercial terms
   and data-processing terms before production (constitution, Principle VI).
+
+---
+
+*Change log:*
+- 2026-12-08: updated for the commission network (partly superseded by ADR-0015).

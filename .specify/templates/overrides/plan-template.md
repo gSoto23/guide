@@ -43,12 +43,12 @@
 | Principle (Guidesk constitution) | Check | Status |
 |---|---|---|
 | I. Spec-First | Spec merged; no open `[NEEDS CLARIFICATION]` | [ ] |
-| II. Platform Compliance | Applicable `PC-xx` constraints listed, with tests | [ ] |
-| III. Guest Trust and Human-in-the-Loop | Mandatory escalations, `draft` default, and audit logging respected | [ ] |
+| II. Official Channels and Optional Guide | Platforms reached only through official channels (iCal); property access never depends on the guide, a purchase or a registration | [ ] |
+| III. Guest Trust and Human-in-the-Loop | Chat answers only from the guide; mandatory escalations and reply logging respected | [ ] |
 | IV. Channel-Agnostic Core | External systems only behind ports, each adapter with contract tests | [ ] |
 | V. Test-First and Eval-Driven | Tests listed before implementation; evals updated for agent changes | [ ] |
-| VI. Security and Privacy | Spec's Security Considerations covered; `SEC-xx` controls planned; RLS on new tenant tables; restricted data encrypted and kept out of logs and prompts | [ ] |
-| VII. Simplicity | No new runtime, datastore, or vendor without an ADR; extra complexity justified in Complexity Tracking | [ ] |
+| VI. Security and Privacy | Spec's Security Considerations covered; `SEC-xx` controls planned; RLS on new tenant tables; restricted data encrypted and kept out of logs and prompts; money in integer colones with ledgers; staff writes in the admin audit log | [ ] |
+| VII. Simplicity | No new runtime, datastore, or vendor without an ADR; extra complexity justified in Complexity Tracking; replaced code deleted in this PR and the unused-code gate green | [ ] |
 | VIII. Observability | Logs, traces, error tracking, and agent traces planned | [ ] |
 | IX. International | ES/EN strings, property time zones, and currencies handled | [ ] |
 | Performance | Budget declared in the Performance Budget section and enforced in CI | [ ] |

@@ -1,9 +1,12 @@
 # 0007. Tilopay as the initial payment provider
 
-- **Status:** Accepted
+- **Status:** Accepted, amended 2026-12-08
 - **Date:** 2026-11-14
 - **Deciders:** Founder
-- **Related:** [PRD F13](../../product/prd.md#f13--guest-checkout-and-payouts-mvp-month-4) · [Security SEC-21](../security.md#4-controls) · [Monetization partners](../../research/monetization-partners.md) · [Open questions](../../open-questions.md)
+- **Amended:** 2026-12-08. The payments adapter moves from the guest extras checkout to monthly plan
+  billing by card (spec 034). Extras payments are removed ([ADR-0015](0015-remove-copilot-explore-and-inbox.md)).
+  See [Amendment (2026-12-08)](#amendment-2026-12-08) at the end.
+- **Related:** [PRD](../../product/prd.md) · [Security SEC-21](../security.md#4-controls) · [Monetization partners](../../research/monetization-partners.md) · [Open questions](../../open-questions.md) · [ADR-0012](0012-commission-ledger-and-statements.md)
 
 ## Context and problem statement
 
@@ -104,3 +107,42 @@ is not available.
 | Tilopay | Works with a Costa Rica company now; hosted checkout; split settlement; local methods | Payout model and coverage outside Central America unconfirmed; fees not public |
 | Stripe Connect (US entity) | Mature marketplace payouts; broad coverage; strong docs | Needs a US entity first (weeks of setup, tax and banking overhead); on the critical path |
 | Mercado Pago, dLocal, Adyen | Strong in Latin America | Different onboarding per country; Adyen targets larger volumes; not needed for the first pilots |
+
+## Amendment (2026-12-08)
+
+The commission network changes what the payments adapter is for. Decided by the founder on
+2026-12-08.
+
+- **From guest checkout to plan billing.** `PaymentPort` no longer charges guests for extras. In
+  spec 034 it charges hosts for their plans: a monthly card charge for the plans of the account's
+  properties (Pro and Business; Free needs no card), with volume pricing set by staff.
+- **Extras payments are removed** in spec 025, with the 10/7/5 % platform fees, refunds and host
+  payout onboarding ([ADR-0015](0015-remove-copilot-explore-and-inbox.md)). Extras stay as requests
+  that the host and guest settle between them.
+- **Kept until spec 034:** the port, the factory and the simulated adapter in
+  `packages/integrations/src/payments/`. Spec 034 reshapes them for plan billing. Anything the
+  remaining code does not use goes in spec 025.
+- **Tilopay is still the likely gateway.** The features that matter now are the hosted payment
+  page or tokenization to save a card without touching card data (SAQ A), and recurring charges
+  on a saved card. Split settlement and the payment-facilitator model no longer matter.
+- **Still waiting on** OQ-01 (the legal entity) and a gateway account (OQ-13, OQ-37). Until then
+  the simulated adapter charges nothing, and it is refused in production.
+- **Host payouts happen outside the system.** Guidesk collects commissions from businesses by
+  transfer or SINPE Móvil, and pays hosts their share by bank transfer from an exported list
+  (spec 031, [ADR-0012](0012-commission-ledger-and-statements.md)). No gateway moves network
+  money.
+
+**Confirmation, replacing items 2 and 4 above** (before spec 034 ships, in a Tilopay sandbox):
+
+1. A card is saved through the hosted page or tokenization, with no card data in Guidesk.
+2. A monthly charge on the saved card works, and a failed charge is reported by a verified event.
+3. International cards (US and Latin American) are accepted.
+4. The webhook signature or encryption scheme is verified and tested.
+
+Item 1 above (charges confirmed only after server-side verification) still holds.
+
+---
+
+*Change log:*
+- 2026-12-08: updated for the commission network.
+
