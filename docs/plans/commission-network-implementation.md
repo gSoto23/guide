@@ -112,7 +112,7 @@ The pilot is small: 10–15 businesses and about 100 properties in La Fortuna. T
   - balances come from ledger entries, not from mutable totals.
 - **Indexes:** every new index is declared in the spec's `data-model.md` next to the query it serves.
 - **Pagination:** lists use cursor pagination, and no endpoint returns an unbounded list.
-- **Background work:** month close, statements, reminders, exports and emails run as worker jobs. Each job is idempotent per key (business and period, for example), with retries and a dead-letter queue.
+- **Background work:** month close, statements, reminders, exports and emails run as pg-boss jobs in `apps/worker`. Each job is idempotent per key (business and period, for example), with retries and a dead-letter queue.
 - **Queries:** hot endpoints have integration tests that fail on N+1 queries.
 - **Images:** the browser resizes invoice photos to a long edge of 1,600 px and at most 500 KB before upload (UI plan §8.2), and the server checks the result.
 
@@ -158,7 +158,7 @@ Phase 0 writes no product code. It lines up the documents and the gates the spec
 | 0.3 | **Product docs rewritten in English:** `docs/product/` vision, business model, personas, PRD and roadmap; `docs/glossary.md`; `docs/open-questions.md` (close what was decided, add what is new) | Implementer | — |
 | 0.4 | **Architecture docs:** `docs/architecture/overview.md`, `security.md` (new data classes, §7.3) and `performance.md` (new routes and API targets) | Implementer | — |
 | 0.5 | **ADRs:** 0011 Google Maps as a recorded third-party exception; 0012 the commission ledger and statements; 0013 the provider panel as a browser page with an offline queue (IndexedDB, no service worker); 0014 the benefits code (format, entropy, rate limits); 0015 removing copilot, Explore and the inbox (it supersedes the parts of ADR-0005 they used); an update to ADR-0007 (Tilopay moves from extras payments to plan billing) | Implementer | — |
-| 0.6 | **Quality gates:** the auditor's pull request with `docs/audit/standards.md`, the baseline audit, the knip gate and the removal of code that is unused today | Auditor | — |
+| 0.6 | **Quality gates:** the auditor's pull request with `docs/audit/standards.md`, the baseline audit, the knip gate, the removal of code that is unused today, an e2e job in CI, and path filters on the paid eval jobs (§8) | Auditor | — |
 
 **Constitution 2.0.0 changes:**
 - **Principle II, Platform Compliance by Design, is redefined.** On 2026-12-08 the founder decided that Guidesk no longer follows Airbnb's policies, because it only reads iCal calendars. The `PC-xx` constraints in `docs/research/platform-policies.md` stop being product requirements, and their risk to the host's listing stays recorded as a risk. Two rules are kept:
@@ -229,7 +229,7 @@ Each entry lists what the spec must cover beyond the pages, which the UI plan al
 ### 026 Guide v2 (n2)
 
 - **House data (H5 «Editar datos de la casa»):**
-  - access method with its codes: keybox, gate code, keys in person, reception. Codes are encrypted and shown only with the stay link;
+  - access method with its codes: keybox, gate code, keys in person, reception. Codes reuse `restricted_value` (kinds `door`, `gate`, `lockbox` exist today), stay encrypted, and show only with the stay link;
   - the check-in note (Q14);
   - the written address: provincia, cantón and distrito from static lists, otras señas, and a postal code filled from the distrito (Q16);
   - the map pin.
@@ -360,19 +360,26 @@ Cuenta absorbs the workspace name and logo (Q6). The `/shared-content` redirect 
 
 ### 5.1 What the removals touch
 
-The implementer's first task in 025 is to list, with paths, everything each removed feature owns. That list goes into the spec's `plan.md`. The headings to cover, per feature:
-- API modules and their contracts;
-- DB tables, columns, enums and RLS policies;
-- portal and guide routes;
-- worker jobs;
-- packages or parts of packages;
-- unit, integration and e2e tests, fixtures and mocks;
-- i18n namespaces;
-- env vars and SST secrets;
-- infra resources;
-- budget entries;
-- evals;
-- docs.
+Inventory taken on 2026-12-08 from `main` (all paths from the repo root). 025's `plan.md` confirms it and adds whatever it finds.
+
+| Feature | API | DB | Portal and guide | Worker and packages | Tests, env, infra, budgets |
+|---|---|---|---|---|---|
+| Copilot | `apps/api/src/inbox/inbox.controller.ts` (copilot routes), `inbox.service.ts` | `copilot_run`; `agent_trace.copilot_run_id` and its check (migrations 0028–0029); the retention cleanup in `apps/worker/src/jobs/retention.ts` | `(app)/inbox/copilot`, `components/inbox/copilot-view.tsx`; the mention in `components/public/home-sections.tsx` | `jobs/copilot-draft.ts`; `packages/domain/src/agent/copilot.ts`; the copilot parts of `packages/contracts/src/inbox.ts` and `packages/integrations/src/llm/agent/schemas.ts` | API, worker, DB, contract and e2e tests (`inbox-us3`); `evals/agent/cases/copilot.json`; i18n `copilot`; budget `/es/inbox/copilot` |
+| Explore | `apps/api/src/explore/*`, `guest/explore.service.ts`, the explore routes in `guest.controller.ts`; references in guest-guide, opens, analytics and demo | Seven tables in `schema/explore.ts` (migrations 0030–0031) | `properties/[id]/explore`, `settings/explore`, `components/explore/*`; guide `/explore` routes, `pages/explore-pages.tsx`, the «Cerca» tab, the image origins in the guide CSP | `explore-refresh.ts` (cron), `explore-pointer.ts`, the chat pointer in `assistant-pipeline.ts`; `packages/integrations/src/experiences/*` and `catalog/experiences.json`; `packages/contracts/src/explore.ts`; `packages/domain/src/explore/` | Tests in every layer (`explore-us1..3`), `apps/api/test/fixtures/explore-catalog.json`; env `EXPERIENCES_MODE`, `CIVITATIS_AFFILIATE_ID`, `VIATOR_API_*`, `EXPLORE_CATALOG_FILE`, `EXPERIENCE_IMAGE_ORIGINS` and their `infra/config.ts` copies; SST secret `ViatorApiKey` (`infra/secrets.ts`, `infra/runtime-secrets.ts`, `infra/services.ts`, `infra/guide.ts`); i18n `explore` (portal and guest); two portal budget routes and `/es/explore` in `lighthouserc.guide.json` |
+| Conversation inbox | `apps/api/src/inbox/*`, `apps/api/src/conversations/*` | `conversation_presence`, `assistant_suggestion_dismissal`, `conversation.done_*` and `taken_over_*` (0028–0029), `agent_draft` (0023) | `/inbox`, `/properties/[id]/conversations[/…]`, `components/inbox/*`, `components/conversations/*` | `quiet-digest.ts` | API, worker, DB and e2e tests (`inbox-us1,2,4,5,6`); `evals/agent/cases/conversations.json`; i18n `inbox`, `conversations`, `conversationGuest`; three budget routes |
+| Extras payments and fees | `apps/api/src/payments/*` (payouts, onboarding, refunds, webhook, simulated provider), the checkout route in `guest.controller.ts`, the payment parts of `guest/extras.service.ts`, `extras/service-requests.service.ts` and `calendar.service.ts` | `payout_account`, `payment_order`, `payment_refund`, `payment_event` (0036); `workspace.platform_fee_bps` | `settings/payouts`, `components/payments/*` (used by `requests-screen.tsx` and `stay-view.tsx`); the payment parts of the guide's `pages/extras-pages.tsx` and `client/guide.ts` | `payment-notify.ts`; the fee values in `packages/domain/src/payments/index.ts`; `--fee-percent` in `packages/db/src/plans/admin.ts` and `cli/plan.ts`; `apps/portal/lib/public/plans.ts`; `packages/emails/src/payments/` | Tests in every layer (`payments-us1`, `us3`); i18n `payments`, `requests.payment`, guest `extras.payment`; budget `/es/settings/payouts`. **Kept for 034:** `packages/integrations/src/payments/{port,factory,simulated.adapter}.ts`, reshaped there for plan billing. Until then, anything the remaining code does not use goes, per §2.2 |
+| PMS | `apps/api/src/pms/*`; the PMS parts of `imports`, `integrations.module.ts`, `listing-content`, `properties.service.ts`, `stays.service.ts` | `pms_connection` (0016–0017); the `pms` values of `import_run.kind`, `stay.source`, `guest_details_source` and the property source | `properties/new/pms`, `settings/integrations`, `components/properties/pms-*`, `components/integrations-settings.tsx` | `pms-import`, `pms-refresh`, `pms-calls`, `pms-common` and the PMS cron; `packages/integrations/src/pms/**` and its fixtures; `packages/contracts/src/pms.ts` | Tests (`properties-us4-pms` and others); env `PMS_MODE`, `PMS_BEDS24`, `PMS_HOSTEX`, `GUIDESK_PMS_*`; i18n `properties.pms`, `properties.providers`, `settings.integrations`; two budget routes |
+| Duplicate property | `duplicate-draft` in `properties.controller.ts`, the duplicate parts of `properties.service.ts` | `property.duplicated_from_id`, the property source `duplicate` (not `stay.duplicate_of_id`, which marks duplicate calendar stays and stays) | `properties/new/duplicate`, `components/properties/duplicate-property.tsx` | `media-copy.ts` (only duplicates use it) | Tests (`properties-us6-lifecycle` parts); i18n `properties.duplicate`; one budget route |
+| Shared-content page | The `/shared-content` UI only. `apps/api/src/shared-blocks/*`, `shared_block`, `guide_shared_link` and `shared-block-publish.ts` stay: 032 maps them onto the per-block choice (Q3) | — | The two `shared-content` routes, `components/shared-content/*`, the menu entries in `components/shell/destinations.ts`, `/es/shared-content` in `lighthouserc.json` | — | The page's tests and e2e (`guide-us7-shared` parts); i18n `sharedContent` once 032 replaces it |
+
+**What 025 keeps and re-points:**
+- **Web push stays.** `apps/api/src/push/*`, `push_subscription`, the VAPID secrets, `notification-push.ts` and `notify.ts` carry the H9 alerts for new unanswered questions.
+- **Unanswered questions stay.** `AnalyticsService.unanswered` reads `agent_trace` with reason `not_confident`. The portal list (`components/analytics/unanswered-list.tsx`) links to the conversation routes being removed, so 025 points it at an interim detail view, which H9 (032) replaces.
+- **The n1 items in the presentation** are also in 025:
+  - remove «Respondo yo» and per-topic autonomy;
+  - rename the `agent` role's label to «Invitado» (the role value can stay);
+  - drop explore, payments and the shared-content page from the demo seed (`apps/api/src/demo/*`).
+- **The SST secret `ViatorApiKey`** is removed from staging with `sst secret remove`, which prints nothing.
 
 ## 6. Data model
 
@@ -458,7 +465,9 @@ These go into `docs/architecture/security.md` with their retention:
   - reviews every pull request against `docs/audit/standards.md`, the spec and the constitution, and runs the gates on the branch;
   - marks findings BLOCKING, SHOULD or NIT. BLOCKING findings are fixed before merge, and SHOULD findings are fixed in the same spec or turned into tasks;
   - writes `docs/audit/phase-N.md` at the end of each phase.
-- **CI on every pull request:** lint, typecheck, unit and integration tests, e2e, the budgets, Lighthouse, CodeQL, knip and the dependency audit.
+- **CI on every pull request:** lint, typecheck, unit and integration tests, the budgets, Lighthouse, CodeQL, knip and the dependency audit.
+  - Today no workflow runs the 59 Playwright e2e specs. Phase 0.6 adds an e2e job that runs on every pull request, with Postgres, Mailpit and the built apps.
+  - The three eval jobs call the paid Claude API on every pull request whenever `ANTHROPIC_API_KEY` is set. Phase 0.6 limits them to pull requests that change prompts, agent code or eval cases, using path filters, and makes `EVAL_LLM=fake` the default elsewhere. That keeps the USD 20 budget for real changes.
 
 ## 9. Environments and release
 
@@ -545,4 +554,5 @@ While one spec waits, work continues on any spec whose dependencies are met.
 
 *Change log:*
 - 2026-12-08: first version, written once every C and Q question was decided.
+- 2026-12-08, later: §5.1 filled from an inventory of `main`; §8 notes that CI runs no e2e today and that the eval jobs call the paid API on every pull request.
 - 2026-12-08, later: the founder said to start now, allowed merges to `main` (staging) including the drops of removed features' data, removed the commission disclosure rule, and set a USD 20 budget for paid eval runs.
