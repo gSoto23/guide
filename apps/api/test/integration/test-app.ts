@@ -45,7 +45,7 @@ class SensitiveProbeController {
   }
 }
 
-export class CapturingEmailAdapter implements EmailAdapter {
+class CapturingEmailAdapter implements EmailAdapter {
   readonly sent: EmailMessage[] = [];
 
   async send(message: EmailMessage) {

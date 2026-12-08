@@ -41,10 +41,6 @@ export async function latestCodeFor(address: string): Promise<string> {
   return code;
 }
 
-export async function clearMailbox(): Promise<void> {
-  await fetch(`${MAILPIT_URL}/api/v1/messages`, { method: "DELETE" });
-}
-
 /** Waits for an email to an address whose subject contains the given text. */
 export async function waitForSubject(
   address: string,

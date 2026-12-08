@@ -7,7 +7,7 @@ import { OBJECT_STORAGE } from "./storage.provider.js";
 export type UploadPurpose = "screenshot" | "csv" | "document" | "photo" | "media" | "voice";
 
 /** Accepted declared types and sizes (FR-009, FR-038). The sandbox checks the real type again. */
-export const UPLOAD_RULES: Record<UploadPurpose, { types: readonly string[]; maxBytes: number }> = {
+const UPLOAD_RULES: Record<UploadPurpose, { types: readonly string[]; maxBytes: number }> = {
   screenshot: { types: ["image/jpeg", "image/png", "image/webp"], maxBytes: 10 * 1024 * 1024 },
   csv: { types: ["text/csv", "application/vnd.ms-excel", "text/plain"], maxBytes: 2 * 1024 * 1024 },
   // Feature 003 (FR-009, FR-035, FR-039): documents, photos read for knowledge, guide media, and

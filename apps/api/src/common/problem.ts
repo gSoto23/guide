@@ -96,7 +96,7 @@ export type ProblemCode =
  * Extra members of a problem body, such as `{limit, used}` or `{reason}`. Plain values only, and
  * never a restricted value (AC-SEC-008).
  */
-export type ProblemDetails = Record<string, string | number | boolean | null | string[]>;
+type ProblemDetails = Record<string, string | number | boolean | null | string[]>;
 
 export interface ProblemBody {
   type: string;

@@ -45,7 +45,7 @@ export interface CoreFactsBody {
   guideLanguages: ("es" | "en")[];
 }
 
-export function emptyFacts(locale: string): CoreFactsValue {
+function emptyFacts(locale: string): CoreFactsValue {
   return {
     name: "",
     addressLine1: "",

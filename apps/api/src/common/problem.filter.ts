@@ -109,7 +109,7 @@ const CODE_BY_STATUS: Record<number, ProblemCode> = {
  * True for a database refusal caused by row-level security or missing grants (SQLSTATE 42501),
  * for example an insert into another workspace. Such a row is "not there" for the caller.
  */
-export function isRlsDenial(exception: unknown): boolean {
+function isRlsDenial(exception: unknown): boolean {
   const e = exception as { code?: unknown; cause?: { code?: unknown } } | null;
   return e?.code === "42501" || e?.cause?.code === "42501";
 }

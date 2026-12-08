@@ -66,7 +66,7 @@ export type InterviewAnswerOutcome =
   | "skipped";
 
 /** Thrown while the turn is not visible yet (its request is still committing), so pg-boss retries. */
-export class TurnNotReadyError extends Error {
+class TurnNotReadyError extends Error {
   constructor() {
     super("interview turn not ready");
   }

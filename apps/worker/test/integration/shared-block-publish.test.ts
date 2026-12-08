@@ -238,6 +238,7 @@ describe("the shared-block fan-out (T112)", () => {
       { workspaceId, sharedBlockId: blockId, change: "published" },
     );
     const elapsed = performance.now() - started;
+    // eslint-disable-next-line no-console -- the measurement is printed for the spec's records
     console.info(`shared-block fan-out: ${guides.length} guides in ${elapsed.toFixed(0)} ms`);
     expect(result.guidesUpdated).toBe(50);
     expect(elapsed).toBeLessThan(60_000);

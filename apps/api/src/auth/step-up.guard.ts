@@ -66,7 +66,7 @@ export class StepUpUnlessDryRunGuard extends StepUpGuard {
  * changes: someone with a stolen session and the inbox can't change the sign-in email.
  */
 @Injectable()
-export class SecondFactorStepUpGuard implements CanActivate {
+class SecondFactorStepUpGuard implements CanActivate {
   constructor(private readonly assurance: AssuranceService) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {

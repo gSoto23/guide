@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 /** Voice notes stop at 2 minutes (research R8). */
-export const MAX_RECORDING_SECONDS = 120;
+const MAX_RECORDING_SECONDS = 120;
 
 /** The first container the browser records that the file processor accepts (R8). */
 function recordingType(): string | undefined {
@@ -15,7 +15,7 @@ function recordingType(): string | undefined {
 }
 
 /** The plain content type the API expects, from what the recorder reports. */
-export function plainAudioType(type: string): "audio/webm" | "audio/mp4" | "audio/ogg" {
+function plainAudioType(type: string): "audio/webm" | "audio/mp4" | "audio/ogg" {
   if (type.startsWith("audio/mp4")) return "audio/mp4";
   if (type.startsWith("audio/ogg")) return "audio/ogg";
   return "audio/webm";

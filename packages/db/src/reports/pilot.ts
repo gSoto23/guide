@@ -6,7 +6,7 @@ import type { Database } from "../client.js";
  * cohort, read with system privileges outside the portal. The result holds counts, shares, minutes,
  * and money only: never names, emails, or IDs (FR-018).
  */
-export interface Share {
+interface Share {
   numerator: number;
   denominator: number;
   /** numerator ÷ denominator, or null when there is nothing to divide by. */
@@ -33,7 +33,7 @@ export interface PilotMetrics {
   aiRepliesByPlan: AiRepliesByPlan[];
 }
 
-export interface AiRepliesByPlan {
+interface AiRepliesByPlan {
   plan: string;
   replies: number;
   fromAllowance: number;

@@ -4,7 +4,7 @@ import { LOCALES } from "@guidesk/i18n";
  * The public pages (feature 014, contracts/public-pages.md): the only paths search engines may
  * index. Everything else on the portal domain is disallowed and marked noindex.
  */
-export const PUBLIC_PAGES = ["", "/privacy", "/terms"] as const;
+const PUBLIC_PAGES = ["", "/privacy", "/terms"] as const;
 export type PublicPage = (typeof PUBLIC_PAGES)[number];
 
 export function otherLocale(locale: string): "es" | "en" {

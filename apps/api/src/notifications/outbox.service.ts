@@ -3,7 +3,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import type { EmailMessage } from "@guidesk/integrations";
 import { JobQueueService } from "../jobs/job-queue.service.js";
 
-export const EMAIL_QUEUE = "email.send";
+const EMAIL_QUEUE = "email.send";
 
 /**
  * Email outbox (contracts/emails.md: "Sent from Worker"). The API renders the email and queues

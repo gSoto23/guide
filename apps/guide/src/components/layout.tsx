@@ -29,15 +29,12 @@ export interface PageChrome {
 }
 
 /** Feature 016: the cover as the link-preview image, absolute on the guide's origin. */
-export function coverPreview(
-  cover: { url: string } | null,
-  guideUrl: string | undefined,
-): string | null {
+function coverPreview(cover: { url: string } | null, guideUrl: string | undefined): string | null {
   return cover && guideUrl ? `${guideUrl}${cover.url}` : null;
 }
 
 /** One guide language in the header's language menu (feature 023 FR-004). */
-export interface ChromeLanguage {
+interface ChromeLanguage {
   code: GuestLocale;
   href: string;
   current: boolean;

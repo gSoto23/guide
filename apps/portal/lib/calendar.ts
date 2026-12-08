@@ -14,7 +14,7 @@ export interface Month {
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
-export function isoDate(year: number, month: number, day: number): string {
+function isoDate(year: number, month: number, day: number): string {
   return `${year}-${pad(month)}-${pad(day)}`;
 }
 

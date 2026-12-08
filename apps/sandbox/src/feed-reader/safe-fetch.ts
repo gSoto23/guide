@@ -14,11 +14,11 @@ import { Agent, request } from "undici";
  * - Redirects are followed by hand, at most 3, and every hop is checked again.
  * - The body stops at 2 MB, and the whole read at 10 seconds.
  */
-export const FEED_MAX_BYTES = 2 * 1024 * 1024;
-export const FEED_TIMEOUT_MS = 10_000;
-export const FEED_MAX_REDIRECTS = 3;
+const FEED_MAX_BYTES = 2 * 1024 * 1024;
+const FEED_TIMEOUT_MS = 10_000;
+const FEED_MAX_REDIRECTS = 3;
 
-export type FetchError =
+type FetchError =
   | "not_https"
   | "blocked_address"
   | "dns_failed"

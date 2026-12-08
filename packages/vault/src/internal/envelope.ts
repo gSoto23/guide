@@ -5,7 +5,7 @@
 import { VaultError } from "../errors.js";
 
 export const CIPHER = "aes-256-gcm";
-export const FORMAT_VERSION = 0x01;
+const FORMAT_VERSION = 0x01;
 export const KEY_BYTES = 32;
 /** 96-bit random IV, the GCM recommendation. */
 export const IV_BYTES = 12;

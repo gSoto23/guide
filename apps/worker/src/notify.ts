@@ -4,7 +4,7 @@ import { toEmailLocale, type EmailLocale } from "@guidesk/emails";
 import type { EmailMessage } from "@guidesk/integrations";
 
 /** Owners and admins of a workspace, with the language their emails use (contracts/emails.md). */
-export async function managersOf(
+async function managersOf(
   db: Database,
   workspaceId: string,
 ): Promise<{ email: string; locale: EmailLocale }[]> {

@@ -11,8 +11,6 @@ import { AUTH_PROVIDER } from "./auth.js";
 import { ABSOLUTE_SESSION_MS } from "./auth-events.js";
 import { IS_PUBLIC } from "./public.decorator.js";
 
-export { ABSOLUTE_SESSION_MS };
-
 /** Requires a valid session on every Nest route unless marked @Public() (T020). */
 @Injectable()
 export class SessionGuard implements CanActivate {

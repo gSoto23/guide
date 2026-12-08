@@ -43,7 +43,6 @@
     "@guidesk/testing": "workspace:*",
     "@nestjs/testing": "^12.4.2",
     "@sentry/node": "^11.12.0",
-    "@testcontainers/postgresql": "^12.2.1",
     "@types/pg": "^8.23.1",
     "@types/qrcode": "^1.5.6"
   }

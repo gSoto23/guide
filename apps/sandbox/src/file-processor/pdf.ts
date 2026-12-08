@@ -6,11 +6,11 @@ import {
 } from "@guidesk/integrations/sandbox-protocol";
 
 /** The largest PDF (feature 003 FR-039). */
-export const PDF_MAX_BYTES = 20 * 1024 * 1024;
+const PDF_MAX_BYTES = 20 * 1024 * 1024;
 /** Pages read from one PDF (research R9). */
 export const PDF_MAX_PAGES = 60;
 /** Scanned pages read by recognition from one PDF, behind `guide.scannedPdf` (R9). */
-export const PDF_MAX_SCANNED_PAGES = 20;
+const PDF_MAX_SCANNED_PAGES = 20;
 /** A page with less text than this is treated as scanned. */
 const SCANNED_PAGE_CHARS = 20;
 /** Scanned pages render at twice their size, so small print stays readable. */

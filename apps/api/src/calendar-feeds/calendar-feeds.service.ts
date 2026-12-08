@@ -70,7 +70,7 @@ type FeedRow = {
 };
 
 /** The channel name stays carry (shared with the worker's refresh). */
-export const channelName = feedChannelName;
+const channelName = feedChannelName;
 
 function toFeed(row: FeedRow): CalendarFeed {
   return {

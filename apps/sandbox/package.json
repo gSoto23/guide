@@ -42,8 +42,7 @@
     "pdfjs-dist": "6.5.438",
     "sharp": "0.35.5",
     "tesseract.js": "7.0.0",
-    "undici": "8.12.4",
-    "zod": "^4.6.7"
+    "undici": "8.12.4"
   },
   "devDependencies": {
     "@guidesk/config": "workspace:*"

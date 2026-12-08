@@ -9,7 +9,6 @@
     "home": "Inicio",
     "emergency": "Emergencia",
     "language": "Idioma",
-    "back": "Volver a la guía",
     "languageButton": "Idioma: {language}. Cambiar idioma"
   },
   "sections": {

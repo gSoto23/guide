@@ -105,6 +105,7 @@ describe("publishing a guide (Performance Budget)", () => {
       expect(response.json()).toEqual({ versionNumber: run + 1 });
     }
     const p95 = percentile(timings, 95);
+    // eslint-disable-next-line no-console -- the measurement is printed for the spec's records
     console.info(`guide publish p95: ${p95.toFixed(0)} ms (${ITEMS} items)`);
     expect(p95).toBeLessThanOrEqual(BUDGET_MS);
   });

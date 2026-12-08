@@ -10,7 +10,7 @@ import { GuestContext, unavailable } from "./guest-context.js";
 import { GuestSessions } from "./sessions.service.js";
 
 /** Values shown per device session per hour (FR-032). */
-export const GUEST_REVEALS_PER_HOUR = 30;
+const GUEST_REVEALS_PER_HOUR = 30;
 
 /**
  * Showing a locked value to a guest (feature 004 FR-029 to FR-032, research R7): a session inside

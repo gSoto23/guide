@@ -28,7 +28,7 @@ function runtimeSecret(name: string, value: $util.Input<string>): $util.Output<s
   return secret.arn;
 }
 
-export const databasePasswordArn = runtimeSecret("DatabasePassword", database.password);
+const databasePasswordArn = runtimeSecret("DatabasePassword", database.password);
 const feedUrlPepperArn = runtimeSecret("FeedUrlPepper", feedUrlPepper.value);
 /** Feature 006: the API reports push and stores subscriptions; the worker signs and sends. */
 const vapidSecretArns = {

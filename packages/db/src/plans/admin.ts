@@ -221,7 +221,7 @@ export function formatPlanReport(report: PlanReport): string {
 }
 
 /** Top-ups above this many replies need `--yes` (feature 019 FR-010). */
-export const TOP_UP_CONFIRM_ABOVE = 5000;
+const TOP_UP_CONFIRM_ABOVE = 5000;
 
 /** Parses `--replies` for a top-up: a whole number from 1 to 100,000. */
 export function parseTopUpReplies(value: string | undefined): number {

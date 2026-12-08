@@ -19,7 +19,7 @@ import { UploadsService } from "../uploads/uploads.service.js";
 type DocumentRow = typeof guideDocument.$inferSelect;
 
 /** A file name safe for labels: no paths, no control characters, at most 120 characters. */
-export function cleanFileName(name: string): string {
+function cleanFileName(name: string): string {
   const base = name.split(/[\\/]/).pop() ?? name;
   // eslint-disable-next-line no-control-regex -- removing control characters is the point
   const clean = base.replace(/[\u0000-\u001f\u007f]/g, "").trim();

@@ -15,7 +15,6 @@
   },
   "dependencies": {
     "@guidesk/contracts": "workspace:*",
-    "@guidesk/domain": "workspace:*",
     "@guidesk/i18n": "workspace:*",
     "@guidesk/ui": "workspace:*",
     "react": "^19.3.1",
