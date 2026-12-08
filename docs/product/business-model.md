@@ -1,169 +1,278 @@
 # Business Model
 
-> **Status:** Draft v0.2 (hypotheses to validate with design partners) · **Owner:** Founder ·
-> **Last updated:** 2026-11-24 ·
-> **Related:** [Vision](vision.md) · [PRD](prd.md) · [Monetization partners](../research/monetization-partners.md) · [Competitive landscape](../research/competitive-landscape.md) · [Open questions](../open-questions.md)
+> **Status:** Draft v1.0 (commission network; hypotheses to validate in the La Fortuna pilot) ·
+> **Owner:** Founder · **Last updated:** 2026-12-08 ·
+> **Related:** [Vision](vision.md) · [PRD](prd.md) · [Roadmap](roadmap.md) · [Competitive landscape](../research/competitive-landscape.md) · [Platform policies](../research/platform-policies.md) · [Open questions](../open-questions.md)
 
-Guidesk makes money in two ways:
+Guidesk makes money in two ways, in this order:
 
-1. **Freemium subscriptions.** The guide is free and acquires hosts. Paid plans unlock
-   integrations, more autonomy, and scale.
-2. **Commissions on services sold to guests.** These include host add-ons, tours and
-   experiences, reservations, and later insurance.
+1. **Commissions from network businesses.** Every purchase a business registers with a guest's
+   benefits code generates a commission. The business pays it monthly. Part of it goes to the host.
+2. **Plans per property.** Hosts pay per property for more AI replies: Free (USD 0), Pro (USD 5) or
+   Business (USD 10).
 
-Every number on this page is a hypothesis unless it cites research.
+The guide is the hook. It is free for up to 2 properties, so hosts adopt it and share it with every
+guest. The decisions behind this page were made by the partners on 2026-12-07 and settled by the
+founder on 2026-12-08. Every number marked *assumption* is a hypothesis for the pilot to replace.
 
 ## 1. Lean Canvas
 
 | Block | Content |
 |---|---|
-| **Problem** | 1) Repetitive guest questions at all hours, in several languages. 2) Property knowledge scattered and unread. 3) Ancillary revenue left on the table. |
-| **Customer segments** | Individual hosts (1–5 listings) and professional managers (10+), in LATAM and the US. Early adopters: hosts with international guests in tourist destinations, and managers on Hospitable or Hostaway. |
-| **Unique value proposition** | A property guide plus an AI concierge that answers guests where they already talk and turns those conversations into revenue. Works with or without a PMS, in Spanish and English, free to start. |
-| **Solution** | Guide builder with AI-assisted onboarding; guest guide with chat; AI agent in the platform chats through PMS integrations; host copilot and inbox; stay calendar with the extras each stay bought; services marketplace. |
-| **Channels** | Free guide (product-led growth); SEO content in Spanish and English; host communities; referrals; PMS marketplaces (Hostaway, Guesty, Hospitable) as distribution; direct sales to managers. |
-| **Revenue streams** | Pro and Business subscriptions (per property per month); platform fee on host add-ons; affiliate commissions on tours and reservations; revenue share on insurance (later). |
-| **Cost structure** | LLM inference; cloud hosting; payment processing; PMS or connectivity fees where charged; support; legal and compliance; the founder's time. |
-| **Key metrics** | Activation (guide published and link delivered); automated resolution rate; escalation rate; attach rate; services GMV and take rate; free-to-paid conversion; AI cost per stay; churn. |
-| **Unfair advantage** | (To be earned.) Bilingual, compliance-first product for underserved LATAM hosts; a curated local services network; agent-quality evals built on real conversations. |
+| **Problem** | 1) Hosts answer the same questions every stay and earn nothing from the local places they recommend. 2) Guests do not know which local businesses are good and pay full price. 3) Local businesses near the rentals depend on word of mouth and have no simple way to reach rental guests. |
+| **Customer segments** | Network businesses pay (restaurants, souvenir shops, tours). Hosts and property managers adopt and distribute the guide. Guests use it. Early adopters: hosts in La Fortuna with international guests, and the businesses those guests already visit. |
+| **Unique value proposition** | A house guide that costs the host little or nothing, with one code per stay that gives guests discounts at a curated network of local businesses and pays the host a share of what they spend. |
+| **Solution** | The guest guide and its chat; the benefits code and points; the provider panel on the business's phone; monthly statements and host payouts; the admin portal that runs the network. |
+| **Channels** | In-person recruitment of businesses and hosts in La Fortuna; the printed table tent, TV image and QR in each house; the suggested message hosts paste into the platform's scheduled messages; the public pages (W1 for hosts, W2 for businesses); host referrals. |
+| **Revenue streams** | Commissions on registered purchases (primary). Plans per property (secondary). Reply top-ups (price open, OQ-12). |
+| **Cost structure** | The host share of each commission (passed through). Souvenirs redeemed with points (paid to the shops). AI inference. Cloud hosting. Google Maps beyond its free use. Printing for the first partners. Payment gateway fees on plans. Electronic invoicing. Legal and accounting. The team's time for recruiting, audits, collections and payouts. |
+| **Key metrics** | Guide opens per stay; questions answered from the guide; registered purchases per stay; network sales; guest savings; statement collection rate; validations without a registered purchase; active businesses; AI cost per stay. |
+| **Unfair advantage** | (To be earned.) A curated local network under contract in each zone; hosts aligned by a money share; data on what guests buy; a bilingual product built for Costa Rica. |
 
-## 2. Plans (hypothesis)
+## 2. Revenue streams
 
-| | **Free** | **Pro** | **Business** |
+| Stream | Who pays | How it works | Status |
 |---|---|---|---|
-| Target | Individual hosts trying Guidesk | Individual hosts and small managers | Managers with 10+ listings and teams |
-| Price (hypothesis) | $0 | ~$9–12 per property per month | Volume pricing per property; annual contracts |
-| Properties | Up to 2 | Unlimited | Unlimited |
-| Guide and in-guide chat | Yes (Guidesk branding) | Yes (custom branding) | Yes (white-label option) |
-| AI replies per month ([§2.1](#21-ai-replies-allowances-top-ups-and-pause)) | 500 during the pilot; after the pilot the direction is no AI replies on Free | 300 per active property, pooled, at least 500; top-ups | 300 per active property, pooled, at least 1,000; top-ups |
-| Copilot drafts for OTA chats | Yes | Yes | Yes |
-| PMS integration (agent replies in the platform chat) | No | Yes | Yes, with multiple PMS accounts |
-| Autonomy levels | Draft and auto | Draft, auto, and full auto | Same as Pro, with approval workflows |
-| Host add-ons marketplace | Yes (higher platform fee) | Yes (lower platform fee) | Yes (negotiated fee) |
-| Team seats and roles | 1 | Up to 3 | Unlimited, with role-based access |
-| Analytics | Basic | Full | Full, plus export and API |
+| **Commissions on registered purchases** | Network businesses | Each offer sets a Guidesk commission and a host commission, on the purchase total before the discount. Each business gets a monthly statement and pays it before the 10th. Guidesk passes the host share on. | Primary. Starts with the pilot. Real electronic invoices wait for the legal entity (OQ-01) and the accounting advisor's review (OQ-41). |
+| **Plans per property** | Hosts | Free, Pro or Business per property, mixed in one account, charged monthly by card through a payment gateway. | Secondary. Card billing waits for OQ-01 and a gateway account (OQ-13, OQ-37). Until then Guidesk admins assign plans and nothing is charged. |
+| **Reply top-ups** | Hosts | Packs of AI replies for an account that reached its monthly cap. | Granted by Guidesk admins in the admin portal. Price open (OQ-12). |
+| **Volume pricing** | Large managers | A price per property negotiated per account. | Set per account in the admin portal. Levels open (OQ-46). |
 
-**Benchmarks** (from [competitive landscape](../research/competitive-landscape.md)):
+**What Guidesk does not charge for:**
+- **Extras.** Hosts offer extras (transport, extra cleaning, late checkout). The guest asks by
+  WhatsApp or email from the guide and pays the host directly. Guidesk takes no fee.
+- **WhatsApp bookings.** A business that takes bookings gets them through a prefilled WhatsApp
+  message. The booking itself earns no commission; only the registered purchase does.
+- **«Pedir Uber».** A plain link to Uber, with no commission.
+- **Joining the network.** Businesses pay no monthly or entry fee.
+- **Guests.** Guests never pay Guidesk.
 
-- Touch Stay: from ~$8.25 per property per month.
-- HostBuddy AI: ~$7–12 per property per month (third-party figures).
-- Enso Connect: $16–28 per unit per month, with a 5-unit minimum.
+<a name="2-plans-hypothesis"></a>
 
-Pro pricing sits at the low end on purpose, to win individual hosts.
+### 2.1 Plans per property
 
-### 2.1 AI replies: allowances, top-ups, and pause
+Founder decision, 2026-12-08:
 
-Founder decisions on 2026-11-24 ([spec 019](../../specs/019-ai-reply-allowances/spec.md)):
+| Plan | Price per month | Properties | AI replies per month |
+|---|---|---|---|
+| **Free** | USD 0 | Up to 2 per account | 50 per account |
+| **Pro** | USD 5 per property | No limit | 100 per property |
+| **Business** | USD 10 per property | No limit | 200 per property |
 
-- **Allowances.** Pro gets 300 AI replies per active property a month, pooled, and **at least 500**.
-  Business gets the same per property and **at least 1,000**. During the pilot, Free gets **500** a
-  month per workspace.
-- **Pace.** A guest device may send at most **25 messages every 10 minutes**. The daily budgets per
-  property and per workspace stay as abuse protection.
-- **When the month runs out.** The workspace uses a **top-up** (a pack of AI replies) if it has one.
-  Otherwise the AI pauses until the 1st. The service itself is never suspended: the guide, the chat
-  to the host, add-ons, and Explore keep working, and the host answers by hand.
-- **What is sold: replies, not tokens.** Hosts count replies, and a reply is what they can predict.
-  Guidesk prices a reply from the measured cost per reply (tokens times model price), which is
-  recorded for every model call.
-- **Top-ups during the pilot** are free and granted by the founder. After the pilot they are sold
-  in the portal (with an optional automatic top-up) once host billing exists (OQ-13).
-- **After the pilot**, the direction is AI replies only on Pro and Business. Free keeps the guide,
-  the chat to the host, add-ons, and Explore. The founder revisits the numbers with pilot data.
+- **Per property and mixed.** The host chooses a plan for each property. One account can hold Free,
+  Pro and Business properties at once. Example: 2 Pro, 1 Business and 1 Free cost USD 20 a month
+  and give 450 replies (100 + 100 + 200 + 50).
+- **Every plan has the guide, the chat and Benefits.** Plans differ only in properties and AI
+  replies. The host share of commissions is the same on every plan.
+- **AI help for building the guide** (the interview, drafts and reading the listing) is in every
+  plan, with its own cap per property set by Guidesk (proposed: 30 a month, OQ-44). It does not
+  count against chat replies.
+- **Large managers** negotiate volume pricing, and get in-person help to load their houses.
+- **Billing.** A monthly card charge through a payment gateway, likely Tilopay. The payments module
+  built in spec 013 is reused for plans; its extras checkout is removed.
 
-**What the allowances cost Guidesk** (at the §4 estimate of USD 0.03–0.11 per reply):
+**Benchmarks** (from the [competitive landscape](../research/competitive-landscape.md)): Touch Stay
+from about USD 8.25 per property per month; HostBuddy AI about USD 7–12 (third-party figures); Enso
+Connect USD 16–28 per unit with a 5-unit minimum. Guidesk's Pro sits below all of them on purpose,
+because the plan is not where Guidesk expects to make most of its money.
 
-| Case | Replies | AI cost |
-|---|---|---|
-| Typical property: 4 stays × 15 replies | 60 | ~$1.80–6.60 |
-| Pro minimum fully used (1 property) | 500 | ~$15–55 |
-| Business minimum fully used | 1,000 | ~$30–110 |
-| Pilot Free workspace fully used | 500 | ~$15–55 |
-| Pilot, 20 workspaces at typical use (2 properties each) | 2,400 | ~$72–264 |
+### 2.2 AI replies: caps, top-ups and the cap
 
-**Reading:** the minimums are generous on purpose. At typical use a property needs about 60 replies
-a month, so 500 covers about 33 stays and few small hosts will reach it. The exposure is a
-single-property Pro host who uses the whole minimum: at the high end of the cost estimate, that
-costs more than the Pro price hypothesis ($9–12). The pace limit and daily budgets stop bots, and
-top-ups move heavy real use to a paid product. The pilot must measure replies per stay and cost per
-reply before prices are set.
-
-**Top-up price (hypothesis, OQ-12):** at least 2.5 times the measured average cost per reply,
-rounded to simple packs, for example 250 replies for about USD 20 and 1,000 replies for about USD 70.
-Cost levers before raising prices: prompt caching, effort tuning, and cheaper models on routine
-questions after evals (OQ-23).
+- **Pooled.** The replies of all the account's properties add up into one monthly cap.
+- **At the cap,** the chat stops answering and sends the guest to the host on the booking platform.
+  The question reaches the host's «Preguntas sin respuesta» page with the reason «Tope de
+  respuestas». The guide itself keeps working.
+- **Top-ups** add replies for the month. Guidesk admins grant them (+50, +100 or another amount).
+  Their price is open (OQ-12).
+- **Test questions** asked from the host's preview do not count against the cap. They have a small
+  cap of their own.
+- **Abuse protection.** The per-device pace limit and the daily budgets built in
+  [spec 019](../../specs/019-ai-reply-allowances/spec.md) stay.
+- **Replies, not tokens.** Hosts count replies. Guidesk prices them from the measured cost per reply,
+  which is recorded for every model call.
 
 ## 3. Commission model (hypothesis)
 
-| Stream | Mechanism | Take rate (hypothesis) | Benchmark | Phase |
-|---|---|---|---|---|
-| Tours and experiences | Affiliate links (Viator, Civitatis, GetYourGuide); later in-app booking | Affiliate commission, ~8–10% of the order | Viator 8%, Civitatis 8–10%, GetYourGuide ~8% | MVP |
-| Host add-ons (early check-in, late checkout, transfers, cleaning, rentals) | Guest pays through Guidesk checkout; host receives a payout minus the platform fee | 5–10% (higher on Free) | Hospitable 7–10% on upsells; Touch Stay 5% on its free plan | MVP, month 4 (needs the legal entity and payments) |
-| Tours from a local partner (Localbird, Costa Rica) | Partner integration: Guidesk sends guests to Localbird's tours, and Localbird reports bookings with a Guidesk reference so they appear on the stay ([spec 018](../../specs/018-stay-calendar/spec.md) "Services" area) | Revenue share to negotiate | Localbird pays hosts affiliate commissions through its own guestbook pages (third-party description) | Candidate, after a partnership (OQ-38) |
-| Reservations (car rental, transfers, restaurants) | Affiliate or partner programs | Partner-defined | Booking.com affiliate: ~4–6% (third-party) | Phase 2 |
-| Insurance (travel, damage, cancellation) | Licensed embedded partner; Guidesk is the distribution channel | Partner revenue share | Not public | Phase 3 |
+### 3.1 How an offer is set
 
-**Decisions pending** (see [open questions](../open-questions.md)):
+- Guidesk admins create every business and its offers in the admin portal (A2). Hosts never add
+  businesses.
+- Each offer has three percentages, set per business and per offer when the business joins:
+  - the **guest discount**, applied by the business in its own system;
+  - the **Guidesk commission**, which Guidesk keeps;
+  - the **host commission**, which Guidesk passes on to the host of the stay.
+- The business pays Guidesk the Guidesk commission plus the host commission. Both are computed on
+  the purchase **total before the discount**, as are the points.
+- There is no fixed split. Offers are versioned: a change creates a new version, and each purchase
+  keeps a snapshot of the percentages it used, so a later edit never changes the past.
+- The guest sees the discount, not the commissions. Benefits shows no commission line to guests
+  (founder decision, 2026-12-08). The legal check of that choice is part of the lawyer's review
+  (OQ-35).
 
-- Whether hosts get a share of affiliate commissions, as an incentive to enable the marketplace.
-- Who absorbs payment processing fees: the guest (service fee), the host, or Guidesk.
+### 3.2 Worked example
 
-**Localbird note.** Localbird sells tours in Costa Rica and offers hosts a guestbook with tours,
-integrated with PMSs such as Guesty and Hostaway. It is a possible supplier for Explore and, through
-its guestbook, a partial competitor. A partnership only makes sense if Localbird reports bookings per
-stay and the guest stays in the Guidesk guide (OQ-38).
+A purchase of ₡30,000 (total before the discount) on an offer of 5 % to the guest, 3 % to Guidesk
+and 2 % to the host. The percentages are an example; each offer has its own.
+
+| Who | Amount |
+|---|---|
+| The guest pays | ₡28,500 (saves ₡1,500) |
+| The business owes Guidesk | ₡1,500 (3 % + 2 %) |
+| The host receives | ₡600 |
+| The guest earns | 30 points |
+| Guidesk keeps | ₡900, minus the cost of the souvenirs redeemed with points |
+
+In this example the business gives up 10 % of the sale: 5 % as the guest's discount and 5 % as
+commission. For comparison, the tour affiliate programs researched earlier pay about 8–10 % of the
+order to the referrer (see the [monetization partners](../research/monetization-partners.md)
+research).
+
+### 3.3 Points and souvenirs
+
+- The guest earns **1 point per ₡1,000** of registered purchases, rounded down per purchase.
+- Points are representative. They have **no colón value** and are never exchanged for money.
+- They are redeemed for souvenirs at network souvenir shops, by validating the code, while the code
+  is valid (usually at the end of the stay).
+- Each souvenir has a price in points and a cost in colones, both agreed by Guidesk with the shop
+  (A3).
+- **Guidesk pays the shop the agreed cost of each redeemed souvenir out of its own commission.** It
+  is netted on the shop's monthly statement. If a shop's redemptions exceed the commission it owes,
+  its total is negative and Guidesk pays the shop.
+- The points cost has to be planned when each commission is negotiated. §4 shows why.
+
+### 3.4 How the money moves
+
+1. **Each purchase** creates a commission line on the business's statement and an earning for the
+   host of the stay.
+2. **On the 1st of each month** (Costa Rica time) Guidesk closes the month and sends each business
+   its statement with the invoice. A souvenir shop's statement nets the redemptions.
+3. **Before the 10th** the business pays by bank transfer or SINPE Móvil.
+4. **On the 11th and the 15th** an overdue business gets an email reminder. After that, the Guidesk
+   team calls.
+5. **45 Costa Rica business days after each purchase,** the host's share becomes payable, but only
+   once the business has paid that statement. Business days skip weekends and national holidays.
+6. **Guidesk pays hosts** by transfer or SINPE Móvil to the IBAN or SINPE Móvil number the host
+   stored (encrypted) in the portal. A payout under ₡5,000 rolls over to the next payout.
+
+Example timeline: a purchase on Friday 4 December 2026 appears on the statement sent on 1 January
+2027, due by 10 January. Counting weekends and the 25 December and 1 January holidays, the host's
+share becomes payable around 9 February 2027, and is paid in the next payout batch (cadence open,
+OQ-48).
+
+The host's payout depends on the business paying. That disclaimer goes in the contract with each
+business and in the host terms. Real collection needs the legal entity (OQ-01), an electronic
+invoicing provider (OQ-42) and the accounting advisor's review of invoices and taxes (OQ-41).
 
 ## 4. Unit economics (illustrative)
 
-This scenario covers one active property in one month. It exists to expose the key
-sensitivities, not to forecast.
+One active property in one month. The scenario exposes the sensitivities; it is not a forecast.
 
 | Assumption | Value | Basis |
 |---|---|---|
+| Exchange rate | ₡500 per USD | Assumption, a round number for illustration |
 | Stays per month | 4 | Assumption |
-| Agent replies per stay | 15 | Assumption, to be measured in the pilot |
-| AI cost per reply | $0.03–0.11 | Estimate for `claude-opus-5-5` at low effort. ~20k-token cached property context, ~3k new input tokens, ~800 output tokens. List prices $4 / $20 per MTok input/output, $0.20 per MTok cache reads. Low end = cache hit, high end = no cache hit. See [ADR-0005](../architecture/adr/0005-llm-provider-and-agent-design.md). |
-| Tour attach rate × average order × commission | 10% × $120 × 8% | Assumption; commission from research |
-| Add-on attach rate × average order × platform fee | 25% × $35 × 8% | Assumption |
+| Stays where the guest uses the code at least once | 50 % | Assumption, to measure in the pilot |
+| Registered purchases per stay that uses the code | 2 | Assumption |
+| Average purchase, total before the discount | ₡20,000 | Assumption |
+| Offer split | 5 % guest, 3 % Guidesk, 2 % host | The definition's example; real offers vary |
+| Points redeemed | 50 % of the points earned | Assumption |
+| Cost Guidesk pays per point redeemed | ₡20 | Assumption; agreed per souvenir with each shop (OQ-43) |
+| AI replies per stay | 15 | Assumption, to measure in the pilot |
+| AI cost per reply | USD 0.03–0.11 | Estimate for `claude-opus-5-5` at low effort with a ~20k-token cached guide context. Low end with a cache hit, high end without. See [ADR-0005](../architecture/adr/0005-llm-provider-and-agent-design.md). |
 
-| Result per property per month | Amount |
+**Network result per property per month:**
+
+| Line | Amount |
 |---|---|
-| AI inference cost | ~$1.80–6.60 (midpoint ~$3.60) |
-| Tour commissions | ~$3.84 |
-| Add-on platform fees (from MVP month 4) | ~$2.80 |
-| **Commission revenue (no subscription)** | **~$6.64** |
-| Pro subscription | ~$9–12 |
+| Registered purchases | 4 (4 stays × 50 % × 2) |
+| Network sales | ₡80,000 (≈ USD 160) |
+| Guests save | ₡4,000 |
+| Businesses pay in commission | ₡4,000 |
+| Host share | ₡1,600 (≈ USD 3.20) |
+| Guidesk commission | ₡2,400 (≈ USD 4.80) |
+| Points cost (80 points, 40 redeemed at ₡20) | ₡800 (≈ USD 1.60) |
+| **Guidesk net commission** | **₡1,600 (≈ USD 3.20)** |
+
+**With the plan and the AI cost:**
+
+| Per property per month | Free property | Pro property |
+|---|---|---|
+| Guidesk net commission | USD 3.20 | USD 3.20 |
+| Plan | USD 0 | USD 5.00 |
+| AI cost | USD 0.75–2.75 (the 50 replies of a Free account shared by 2 properties) | USD 1.80–6.60 (60 replies) |
+| **Contribution before fixed costs** | **USD 0.45–2.45** | **USD 1.60–6.40** |
+
+Not included: gateway fees on plan charges (the card fee the founder reported for Tilopay, 4.2 % plus
+USD 0.30 per transaction, would be about USD 0.51 on a USD 5 charge; recurring terms to confirm,
+OQ-37), electronic invoices, printing, hosting and the team's time.
+
+**The pilot in La Fortuna** (about 100 properties and 12 businesses, same assumptions): about
+₡8,000,000 of network sales a month, ₡400,000 of commissions, ₡160,000 for hosts and ₡160,000 for
+Guidesk after the points cost (≈ USD 320). If 30 % of the properties are on Pro (an assumption),
+plans add USD 150. The pilot validates the model; it does not pay for itself. At the design limit of
+50 zones of that size (5,000 properties), the same assumptions give about USD 16,000 of net
+commission and USD 7,500 of plans a month.
 
 **What this shows:**
 
-1. **Inference cost is the biggest variable cost.** The Free plan must cap AI replies. Prompt
-   caching and effort tuning are the first levers to pull. At scale, the hybrid knowledge
-   strategy (core facts in context, long-tail knowledge retrieved) cuts the knowledge input cost
-   by about half; ADR-0005 defines when to switch. Whether cheaper models can handle routine
-   questions is an eval-driven decision for the founder (see
-   [ADR-0005](../architecture/adr/0005-llm-provider-and-agent-design.md)).
-2. **Commissions alone barely cover a free property's AI cost.** The model needs either
-   free-to-paid conversion or higher attach rates. Host add-ons are the highest-margin lever
-   because the host sets the price.
-3. **Measure everything in the pilot.** The first pilot must measure replies per stay, cache hit
-   rate, and attach rates. These numbers replace the assumptions above.
+1. **Purchases per stay and the average ticket drive the business.** Doubling either doubles the
+   commission. They are the first numbers the pilot must measure, together with guide opens per
+   stay, which comes before both.
+2. **The points cost must stay well under Guidesk's share.** At 3 % Guidesk keeps ₡30 per ₡1,000
+   of sales. A cost of ₡20 per point with half the points redeemed costs ₡10 per ₡1,000, a third
+   of Guidesk's share. At ₡40 per point and 75 % redeemed it costs the whole share. The cost per
+   point must also stay well below the full commission a business pays per ₡1,000 (₡50 in the
+   example), so a fake purchase never pays for itself in souvenirs. Souvenir prices in points are
+   set with this in mind (OQ-43).
+3. **The caps bound the AI cost.** A Free account costs at most 50 replies a month. The exposure is
+   a Business property that uses all 200 replies without cache hits (about USD 22 against USD 10).
+   Prompt caching and effort tuning come first; cheaper models on routine questions need evals and
+   the founder's approval (OQ-23).
+4. **Small host shares roll over.** At ₡1,600 a month, a one-property host crosses the ₡5,000
+   payout threshold about every three months; a manager with 10 properties is paid every month.
+   H12 shows what is pending so the host is not surprised.
+5. **Two currencies.** Commissions are in colones, while plans and AI costs are in USD.
 
-## 5. Go-to-market
+## 5. Go-to-market: La Fortuna
 
-| Stage | Individual hosts | Professional managers |
-|---|---|---|
-| Pilot (MVP) | 10–20 design partners recruited personally and in host communities | 3–5 design-partner managers on Hospitable or Hostaway |
-| Launch | Free guide and templates; Spanish and English SEO ("guía para huéspedes Airbnb", "Airbnb house manual template"); referral credits | Listings in PMS marketplaces once approved; case studies with ROI (hours saved, revenue per stay) |
-| Scale | Content and community; partnerships with host associations and co-hosting networks | Sales-assisted onboarding; Business plan; API |
+The pilot is one zone: La Fortuna, with 10 to 15 businesses (restaurants, souvenir shops and tours),
+in-person purchases only, and about 100 properties.
+
+| Step | Businesses | Hosts | Guests |
+|---|---|---|---|
+| **1. Before launch** | The Guidesk team signs 10 to 15 businesses in person, with at least one souvenir shop for points. Each contract sets the offer's percentages, the statement due date (before the 10th), the warning-then-removal rule and the host-payout disclaimer. Admins load each business, its offer, accesses and souvenirs. W2 «Para comercios» collects inbound interest with «Quiero sumarme». | — | — |
+| **2. Host onboarding** | Cashiers learn the three steps at the cash desk (validate, apply the discount, register with the invoice photo). | Hosts are recruited personally and through local host and manager networks. Free needs no card. Properties load by hand or from the Excel template; the Guidesk team helps managers with more than 10 houses in person. | — |
+| **3. Distribution** | — | Hosts paste the suggested message into the platform's scheduled messages. Guidesk prints the table tent and TV image for the first partners and brings them. | Guests find check-in, Wi-Fi and directions in the guide before they need Benefits. The Benefits tab shows the code during the stay. |
+| **4. Monthly cycle** | Statements on the 1st, payment before the 10th, reminders on the 11th and 15th, then a call. | Earnings in Ganancias; payouts 45 business days after each purchase. | Points for souvenirs before the code expires. |
+| **5. Measure and decide** | Active businesses, validations without a registered purchase, collection rate. | Guide opens per stay, retention, plan mix. | Purchases per stay, guest savings. |
+
+**Order matters.** Benefits only appears in a zone once it has active businesses (Q12 in the
+[UI plan](../plans/commission-network-ui-integration.md#72-gaps-the-pages-doc-leaves-open)). Businesses are signed before hosts are told about Benefits.
+
+**After the pilot.** Other zones of Costa Rica and other countries (Antigua, Guatemala came up in
+the partners' meeting) are out of scope for this version. The pilot's numbers decide whether and
+where to expand.
 
 ## 6. Key business risks
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| PMS partner approvals are slow or denied | No in-platform chat for pros | Apply on day 1 to four PMS programs in parallel; the copilot bridge; white-label option in Phase 3 |
-| Airbnb policy changes, or Airbnb competing directly (Services and Experiences) | Upsell restrictions; less demand for tours | Compliance by design; focus on host add-ons and local providers Airbnb doesn't cover; diversify toward Booking.com and Vrbo |
-| AI errors damage host reviews | Churn, reputation | Draft-by-default autonomy, eval gate, mandatory escalation categories |
-| Inference cost exceeds revenue on Free | Cash burn | Reply caps, caching, effort tuning, the hybrid knowledge strategy at scale, eval-driven model decisions |
-| A single-property Pro host uses the whole 500-reply minimum | AI cost above the Pro price | Pace limit and daily budgets; top-ups for heavy use; measure replies per stay in the pilot before setting prices (§2.1) |
-| Payments and legal entity (Tilopay for the MVP; Stripe is not available to Costa Rica companies) | No checkout, so no add-on commissions | Tilopay account with split settlement by week 10 of the MVP (ADR-0007, OQ-37); a second provider for markets Tilopay does not cover. Until checkout is live, affiliate tours and host-collected add-ons keep monetization going |
-| Insurance licensing | Regulatory exposure | Only through licensed embedded partners, after legal review |
+| Businesses do not register purchases | Lost commissions; guests miss points | Codes validated without a purchase show in Compras and A4; guests report «¿Falta una compra?»; confirmed bookings without a purchase are audited; a business is warned once and removed the second time |
+| Fabricated purchases or collusion | Points and souvenir costs without real sales | Invoice photo and required location on every purchase; heavy-use warnings (more than 5 purchases a day, more than 15 per validity, or 2 at the same business within 10 minutes); invoice review; a souvenir cost per point well below the commission per ₡1,000 (§4) |
+| Businesses pay late or not at all | Cash flow; hosts wait for their share | Host payouts only from paid statements, written into the contracts; reminders on the 11th and 15th, then a call; what follows the call is open (OQ-47) |
+| No legal entity or electronic invoicing yet (OQ-01, OQ-42) | No real invoices, so no real collection and no plan billing | Statements carry a simulated invoice reference until then; the invoicing adapter is the only change later; this is on the pilot's critical path |
+| Benefits shows no commission line to guests | Possible consumer-law requirement | The founder's decision (2026-12-08); the lawyer's review (OQ-35) is where a legal requirement would show up |
+| Risk to the host's listing on the platforms (links in messages, off-platform extras, required apps) | A host's listing gets a warning | Guidesk only reads and exports iCal; the guide stays optional; access never depends on a purchase, registration or app; the policies are recorded as risk in [platform policies](../research/platform-policies.md), not as requirements |
+| Guests do not open the guide | No purchases, no commissions | The guide's first screen solves check-in, Wi-Fi and directions; printed QR and TV image in every house; guide opens per stay is the first metric |
+| Points cost exceeds Guidesk's share | Negative margin per purchase | Price souvenirs in points with §4 in mind; watch redemption costs in A3 every month |
+| AI cost exceeds plan revenue | Cash burn | Per-plan caps, pooled per account; caching and effort tuning; the pace limit and daily budgets |
+| A small team runs audits, collections and payouts | Errors and slow payments | The admin portal replaces the founder's command-line tools; exports for accounting and the bank; reminders by job |
+| Seasonality in La Fortuna | Pilot numbers depend on the season | Read pilot metrics per stay, not per month; note the season in the pilot report |
+| Google Maps cost grows | An unplanned bill | The guide uses the Embed API (no listed charge); the pickers load only when opened (10,000 free loads a month); a budget alert in Google Cloud |
+| The partners revise the definition | Rework | Their comments come in as changes to the specs; the order of the build puts removals and the guide first |
+
+---
+
+*Change log:*
+- 2026-11-13 to 2026-11-24: freemium subscriptions plus commissions on add-ons and tours (v0.1–v0.2).
+- 2026-12-08: rewritten for the commission network (Guidesk Benefits).

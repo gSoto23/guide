@@ -2,15 +2,15 @@
 
 | Area | Document | What it answers |
 |---|---|---|
-| **Product** | [Vision](product/vision.md) | Why Guidesk exists, for whom, and how it is positioned |
-| | [Business model](product/business-model.md) | Lean Canvas, plans, commissions, unit economics, go-to-market |
-| | [Personas](product/personas.md) | Hosts, managers, guests, providers |
-| | [PRD](product/prd.md) | Feature catalog (F01–F21), requirements, agent rules, metrics |
-| | [Roadmap](product/roadmap.md) | Phases, exit criteria, business track |
+| **Product** | [Vision](product/vision.md) | Why Guidesk exists, for whom, and how it is positioned: the guide as the hook and Guidesk Benefits as the business |
+| | [Business model](product/business-model.md) | Lean Canvas, revenue streams (commissions first, plans per property second), the worked commission example, unit economics, go-to-market in La Fortuna, risks |
+| | [Personas](product/personas.md) | Hosts, managers, guests, network businesses, souvenir shops, and the Guidesk team |
+| | [PRD](product/prd.md) | Feature catalog (F01–F33, with retired IDs), page index (G, H, P, A, W), requirements, chat rules, NFRs, metrics |
+| | [Roadmap](product/roadmap.md) | Phases 0–6 (specs 025–034) and the parallel track, the La Fortuna pilot, founder gates, business track, what is already built |
 | **Research** | [Integrations](research/integrations.md) | How to reach the Airbnb, Booking.com, and Vrbo chats: options, costs, viability |
 | | [Competitive landscape](research/competitive-landscape.md) | Competitors, gaps, threats |
 | | [Monetization partners](research/monetization-partners.md) | Tours, insurance, payments |
-| | [Platform policies](research/platform-policies.md) | OTA rules that constrain the product (PC-xx) |
+| | [Platform policies](research/platform-policies.md) | OTA rules (PC-xx), kept as background on the risk to the host's listing; not product requirements since constitution 2.0.0 |
 | **Architecture** | [Overview](architecture/overview.md) | C4 context and containers, flows, data model, repository layout |
 | | [ADRs](architecture/adr/README.md) | Recorded decisions |
 | | [Security](architecture/security.md) | Data classes, threat model (STRIDE), controls SEC-01 to SEC-21 |
@@ -28,11 +28,11 @@
 | | [Budget](presentation/budget.md) | Development and operating costs per scenario, with sources |
 | | [Interactive presentation](presentation/interactive/index.html) | A 32-slide walkthrough to present the whole project: problem, product, the brand in the product, guided demos, architecture, business and fees, status, and the road to the demo and the pilot (Spanish and English) |
 | **Process** | [Constitution](../.specify/memory/constitution.md) | Non-negotiable engineering principles (Spec Kit) |
-| | [Open questions](open-questions.md) | Pending decisions, partner applications, assumptions |
+| | [Open questions](open-questions.md) | Pending decisions (network questions from OQ-40), closed questions with their reason, legal and partner items, pilot assumptions |
 | | [Pilot readiness](pilot-readiness.md) | Everything the founder must do before the first pilot guest |
 | | [AWS operations](operations/aws.md) | AWS accounts, signing in with IAM Identity Center, stage secrets, deploying by hand, GitHub OIDC deploys, and the domain and DNS |
 | | [Partner outreach](partner-outreach.md) | Drafts of the questions for Tilopay, Beds24, Hostex, Viator, and Civitatis, and the SES production access request |
-| | [Glossary](glossary.md) | Shared vocabulary |
+| | [Glossary](glossary.md) | Shared vocabulary, with the Spanish screen labels and the retired terms |
 
 Feature specifications live in [`/specs`](../specs/), one folder per feature, created with
 Spec Kit.
@@ -42,11 +42,14 @@ Spec Kit.
 ```mermaid
 flowchart LR
     research["Research"] --> vision["Vision &<br/>business model"]
-    vision --> prd["PRD<br/>(F01–F21)"]
-    research --> policies["Policy constraints<br/>(PC-xx)"]
-    policies --> prd
+    vision --> prd["PRD<br/>(F01–F33)"]
+    policies["Platform policies (PC-xx)<br/>risk background only"] -.-> risks["Business model risks"]
     prd --> spec["specs/NNN/spec.md"]
+    plans["UI plan &<br/>implementation plan"] --> spec
     constitution["Constitution"] --> plan["specs/NNN/plan.md"]
     adr["ADRs"] --> plan
     spec --> plan --> tasks["tasks.md"] --> code["Code + tests + evals"]
 ```
+
+Since 2026-12-08 the platform policies (PC-xx) are not product requirements: they record the risk to
+the host's listing, which the business model tracks as a risk.
