@@ -2,10 +2,11 @@ import { expect, test, type Page } from "@playwright/test";
 import { latestCodeFor, waitForSubject } from "../helpers/mailpit";
 
 /**
- * Feature 003 US4 (quickstart 5, T084), with the fake model and fake speech: the interview asks
- * the heaviest missing topic first, drafts a typed answer into the right section, sends code
- * topics to the locked fields, drafts a voice note recorded from a fixture media stream
- * (FR-037), keeps a typed code out of the draft (AC-SEC-004), and leaves every draft for review.
+ * Feature 003 US4 (quickstart 5, T084) with the interview v2 of feature 022, the fake model and
+ * fake speech: the interview asks the heaviest missing topic first, saves a typed answer and moves
+ * on at once while the draft is written, opens a protected field for a code topic, drafts a voice
+ * note recorded from a fixture media stream (FR-037), keeps a typed code out of the draft
+ * (AC-SEC-004) and offers to save it as a protected field, and leaves every draft for review.
  * Needs GUIDE_INTERVIEW_VOICE=true on the local API. All data is fictional.
  */
 /**
@@ -41,9 +42,10 @@ async function signIn(page: Page, email: string) {
   await expect(page).toHaveURL(/\/es\/onboarding/);
 }
 
+/** Types an answer to the current question and moves on (feature 022: "Guardar y seguir"). */
 async function answer(page: Page, text: string) {
-  await page.getByRole("textbox", { name: "Tu respuesta" }).fill(text);
-  await page.getByRole("button", { name: "Enviar", exact: true }).click();
+  await page.locator("#interview-answer").fill(text);
+  await page.getByRole("button", { name: "Guardar y seguir" }).click();
 }
 
 test("quickstart 5: the interview by text and voice, with codes kept out", async ({ page }) => {
@@ -67,20 +69,13 @@ test("quickstart 5: the interview by text and voice, with codes kept out", async
 
   // The heaviest missing topic first (FR-034): how to get in.
   await page.getByRole("link", { name: "Empezar la entrevista" }).click();
-  await expect(page.getByRole("heading", { name: "Entrevista" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Entrevista", level: 1 })).toBeVisible();
   await expect(page.getByText("Para la sección Llegada y acceso")).toBeVisible();
   await expect(page.getByText(/No incluyas códigos ni contraseñas/)).toBeVisible();
   await answer(page, "Al llegar, abran el portón con el control que está en el buzón.");
-  await expect(page.getByText(/Agregamos 1 texto a Llegada y acceso/)).toBeVisible({
-    timeout: 30_000,
-  });
-  await expect(
-    page.getByText("Al llegar, abran el portón con el control que está en el buzón."),
-  ).toBeVisible();
 
-  // A code topic opens the locked fields instead of asking (FR-038).
+  // The next question shows at once; a code topic opens a protected field (FR-038).
   await expect(page.getByText(/Esta respuesta es un código/)).toBeVisible();
-  await expect(page.getByRole("link", { name: /Abrir los campos protegidos/ })).toBeVisible();
   await page.getByRole("button", { name: "Saltar" }).click();
 
   // A voice note from the fixture stream, transcribed by the fake speech (FR-037).
@@ -89,29 +84,35 @@ test("quickstart 5: the interview by text and voice, with codes kept out", async
   await expect(page.getByText(/Grabando…/)).toBeVisible();
   await page.waitForTimeout(2_500);
   await page.getByRole("button", { name: "Detener" }).click();
-  await expect(page.getByText("Lo que entendimos")).toBeVisible({ timeout: 45_000 });
-  await expect(page.getByText(/Agregamos 1 texto a Electrodomésticos/)).toBeVisible({
+
+  // A typed code never reaches the draft (AC-SEC-004); the screen offers a protected field.
+  await expect(page.getByText("Para la sección Emergencias y contactos")).toBeVisible({
     timeout: 45_000,
   });
-  await expect(page.getByText(/control remoto que está en la mesa de noche/).first()).toBeVisible();
-
-  // A typed code never reaches the draft (AC-SEC-004).
-  await expect(page.getByText("Para la sección Emergencias y contactos")).toBeVisible();
   await answer(
     page,
     "Llamen a Marta, la vecina de la casa azul. La alarma se apaga con el código 4821.",
   );
-  await expect(page.getByText(/Quitamos un código de tu respuesta/)).toBeVisible({
-    timeout: 30_000,
-  });
-  await expect(page.getByText(/Agregamos 1 texto a Emergencias/)).toBeVisible({ timeout: 30_000 });
+  await expect(
+    page.getByRole("heading", { name: "Encontramos una clave en tu respuesta" }),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/Quitamos un código de tu respuesta/)).toBeVisible();
+  await page.getByRole("button", { name: "Seguir sin guardarla" }).click();
   await expect(page.getByText(/4821/)).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Terminar" }).click();
+  // The three answers are written in the background and land in the guide.
+  const answers = page.locator(".interview-answers li");
+  await expect(answers.filter({ hasText: "En la guía" })).toHaveCount(3, { timeout: 60_000 });
+  await page.getByRole("button", { name: "Terminar" }).first().click();
   await expect(page.getByText("Terminaste la entrevista.")).toBeVisible();
 
-  // Drafts wait for review, labeled with their source (FR-005).
+  // Drafts wait for review, labeled with their source (FR-005); the code stayed out.
   await page.goto(guideUrl);
   await page.getByRole("link", { name: "Electrodomésticos y cómo usarlos", exact: true }).click();
   await expect(page.getByText("De tu entrevista · Por revisar").first()).toBeVisible();
+  await expect(page.getByText(/control remoto que está en la mesa de noche/).first()).toBeVisible();
+  await page.goto(guideUrl);
+  await page.getByRole("link", { name: "Emergencias y contactos", exact: true }).click();
+  await expect(page.getByText(/Marta, la vecina/).first()).toBeVisible();
+  await expect(page.getByText(/4821/)).toHaveCount(0);
 });

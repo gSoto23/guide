@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { PORTAL_URL } from "../helpers/urls";
 import { latestCodeFor, latestMessageTo, waitForSubject } from "../helpers/mailpit";
 import { roomForTeam } from "../helpers/plan";
 
@@ -14,7 +15,7 @@ function uniqueEmail(prefix: string): string {
 }
 
 async function newPage(browser: Browser): Promise<Page> {
-  const context = await browser.newContext({ baseURL: "http://localhost:3000", locale: "es-CR" });
+  const context = await browser.newContext({ baseURL: PORTAL_URL, locale: "es-CR" });
   return context.newPage();
 }
 
@@ -60,8 +61,8 @@ test("quickstart 3: locked fields, references, code warnings, and the agent view
   await owner.getByRole("button", { name: "Agregar campo protegido" }).click();
   await owner.getByLabel("Tipo").selectOption("lockbox_code");
   await owner.getByLabel("Nombre").fill("Caja de llaves");
-  await expect(owner.getByLabel("Valor")).toHaveAttribute("type", "password");
-  await owner.getByLabel("Valor").fill(LOCKBOX);
+  await expect(owner.getByLabel("Clave", { exact: true })).toHaveAttribute("type", "password");
+  await owner.getByLabel("Clave", { exact: true }).fill(LOCKBOX);
   await owner.getByRole("button", { name: "Guardar" }).click();
   const lockbox = owner.getByRole("listitem").filter({ hasText: "Caja de llaves" });
   await expect(lockbox.getByText(/Configurado el/)).toBeVisible();
@@ -78,7 +79,7 @@ test("quickstart 3: locked fields, references, code warnings, and the agent view
   // The Wi-Fi password: public, then locked again (FR-021).
   await owner.getByRole("button", { name: "Agregar campo protegido" }).click();
   await owner.getByLabel("Tipo").selectOption("wifi_password");
-  await owner.getByLabel("Valor").fill("palmera-azul");
+  await owner.getByLabel("Clave", { exact: true }).fill("palmera-azul");
   await owner.getByRole("button", { name: "Guardar" }).click();
   const wifi = owner.getByRole("listitem").filter({ hasText: "Contraseña de Wi-Fi" });
   await expect(wifi.getByText(/^Protegido ·/)).toBeVisible();
