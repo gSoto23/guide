@@ -45,7 +45,8 @@ test("quickstart 1 and 2: AI replies, properties, and seats follow the plan", as
   await page.goto("/es/inbox");
   await expect(page.getByText("Se acabaron las respuestas de IA del mes").first()).toBeVisible();
   const banner = page.locator(".plan-banner");
-  await expect(banner).toContainText("Se acabaron las respuestas de IA de este mes.");
+  // Since feature 019 the banner goes on to mention top-ups and the return date.
+  await expect(banner).toContainText(/Se acabaron las respuestas de IA de este mes/);
 
   await page.getByRole("link", { name: "Pegar un mensaje de un huésped" }).click();
   await page.getByLabel("Mensaje del huésped").fill("¿Cómo abro la caja de llaves?");
