@@ -20,7 +20,8 @@ holds: no code until everything is defined.
 >   follow those answers. Four decisions go beyond a visual change:
 >   - **WhatsApp and Uber keep their brand color and logo (C4, C25).** They are the only
 >     exceptions to the single action color (§1.5).
->   - **G1, G5 and the pin pickers get a drawn map (C16).** How to build it is open (Q18).
+>   - **G1, G5 and the pin pickers get a drawn Google map (C16, Q18).** It is a recorded
+>     exception to the rule of no third-party scripts and iframes (§5.4).
 >   - **The merchant scans with the phone's camera (C17).** The panel has no scanner of its own.
 >   - **A purchase cannot be registered without a location (C18).**
 > - **How to update this plan.** Each page has a self-contained entry in §3. A later change to a page
@@ -32,7 +33,9 @@ holds: no code until everything is defined.
   The PDF snapshot of 2026-12-08 covers most pages. The live doc, read later on 2026-12-08, is the
   source for G1, G8, H4, H5, H6, P2 (no viewfinder) and the wording «código de acceso».
 - The founder's answers to C1–C25, relayed on 2026-12-08 by the session that coordinates this
-  work.
+  work. That includes Google Maps for C16.
+- Google Maps Platform: the price list and the CSP guide for the Maps JavaScript API, both
+  updated 2026-11-19 and read on 2026-12-08 (links in §5.4).
 - Product definition «Guidesk: definición del producto» and the analysis of the 2026-12-07 meeting
   with the module verdicts (Claude Docs, 2026-12-08).
 - Design today:
@@ -175,7 +178,8 @@ only (spec 024): `color-scheme: only light` in both.
   - reduced motion and reflow (1.4.10).
 - **Security and privacy:**
   - No third-party scripts, fonts or images, and no inline styles or scripts (CSP).
-  - Links out to map apps, Uber, `wa.me`, `mailto:` and `tel:` are fine; embeds are not.
+  - Links out to map apps, Uber, `wa.me`, `mailto:` and `tel:` are fine. Embeds are not, except
+    the Google Maps Embed iframe (§5.4).
   - **Brand exceptions (the founder's decision, 2026-12-08).** These are the only two exceptions
     to two rules: terracota as the single action color, and no third-party brand assets.
     - Buttons that open WhatsApp keep the WhatsApp green and logo (C4).
@@ -184,8 +188,10 @@ only (spec 024): `color-scheme: only light` in both.
     Both logos are inline SVGs that we host, drawn with presentation attributes or classes, never
     a `style` attribute. Each follows its owner's brand guidelines, which the spec checks when it
     builds the button. Instagram, TikTok, Google Maps and Waze stay text links (C23).
-  - **Maps:** G1, G5 and the pin pickers draw a map (C16). Q18 decides how. Option A keeps the
-    rule of no third-party scripts; option B would change it.
+  - **Google Maps (the founder's decision, 2026-12-08; §5.4).** G1 and G5 show a Google Maps
+    Embed iframe. The pin pickers (H4, H5, A2) load the Maps JavaScript API. This is a recorded
+    exception to the no-third-party rule, limited to those pages and routes. It needs an ADR
+    for the new vendor (constitution VII).
   - Light only: no dark mode.
   - Spanish and English for every text.
 
@@ -269,7 +275,8 @@ with the stay's data. Portal routes sit under `/{locale}`.
 - **Desktop:** the guide card on piedra (from 48rem), in two columns. The check-in card is on the
   left. Wi-Fi and «Cómo llegar» with its map are on the right. The Benefits card spans the width.
   Tiles in three columns from 64rem. The tab bar floats.
-- **Budget:** the map loads after the page, as a lazy chunk (§8.2). It is never the LCP element.
+- **Budget:** the map is a Google Maps Embed iframe with `loading="lazy"` and a fixed size, below the
+  fold on phones. It is never the LCP element and adds no script to the guide (§5.4, §8.2).
 - **Conflicts:** C1, C2, C5, C6, C7, C16, C25 · **Questions:** Q14, Q15, Q17, Q18.
 
 #### G2 Bloque
@@ -570,7 +577,7 @@ with the stay's data. Portal routes sit under `/{locale}`.
   gets `AddressFields` and the `MapPicker` (C16).
 - **Phone:** the options stacked; the review as stacked rows.
 - **Desktop:** two option cards side by side, the review table below.
-- **Conflicts:** C1, C3, C16 · **Questions:** Q5, Q16, Q18.
+- **Conflicts:** C1, C3, C16 · **Questions:** Q5, Q16, Q18, Q20.
 
 #### H5 Propiedad
 - **Route:** `/{locale}/properties/{propertyId}` (kept), plus the property tabs.
@@ -611,7 +618,7 @@ with the stay's data. Portal routes sit under `/{locale}`.
 - **Roles:** an invitado sees the access code covered and cannot show it, and sees no ₡ ganados.
 - **Phone:** the tabs; one column in the order photo, facts, guide, link, today, month.
 - **Desktop:** two columns, as drawn.
-- **Conflicts:** C10, C16 · **Questions:** Q2, Q16, Q18.
+- **Conflicts:** C10, C16 · **Questions:** Q2, Q16, Q18, Q20.
 
 #### H6 Constructor de la guía
 - **Route:** `/{locale}/properties/{propertyId}/guide` (kept), as a two-pane builder. The block
@@ -895,6 +902,8 @@ with the stay's data. Portal routes sit under `/{locale}`.
     «Reintentar». The amount and the photo stay filled in.
   - A computer at the cash desk without location services cannot register a purchase. The panel
     is used on the phone.
+  - Today the portal sends `geolocation=()` on every route, so the provider's purchase routes need
+    `geolocation=(self)` (§5.4).
 - **Structure, Compras tab:**
   1. «Compras · Hoy, 12 de diciembre».
   2. «Compra registrada · LF-7K3Q · ₡18 000 · 12:40 p. m. · El huésped ganó 18 puntos».
@@ -1025,7 +1034,7 @@ All admin routes sit under `/{locale}/admin` and use the admin frame (§4.2).
   - Status actions with a confirmation dialog.
 - **Phone:** the list, then the detail as a page.
 - **Desktop:** master-detail, as drawn.
-- **Conflicts:** C3, C11, C16, C23 · **Questions:** Q16, Q18.
+- **Conflicts:** C3, C11, C16, C23 · **Questions:** Q16, Q18, Q20.
 
 #### A3 Catálogo de souvenirs
 - **Route:** `/{locale}/admin/souvenirs` · **Today:** *New*.
@@ -1169,8 +1178,11 @@ All admin routes sit under `/{locale}/admin` and use the admin frame (§4.2).
   3. The note on where they are linked from.
   4. Footer.
 - **Reuses:** `LegalDocument`.
-- **Proposed text (Q17):** G1's «Pedir Uber» and map links open other apps with the house's
-  location, but only when the guest taps them. The proposal is that the privacy text says so.
+- **Proposed text (Q17):** the privacy text says three things:
+  - G1's «Pedir Uber» and map links open other apps with the house's location, but only when the
+    guest taps them;
+  - the business's location is saved with each purchase (C18);
+  - Google Maps is a subprocessor for the G1 and G5 map and the pin pickers (§5.4).
 - **Phone:** the two columns stack, privacy first.
 - **Desktop:** two columns, as drawn.
 - **Conflicts:** C22 · **Questions:** Q17.
@@ -1263,7 +1275,7 @@ All admin routes sit under `/{locale}/admin` and use the admin frame (§4.2).
   - the block tiles.
 
   Apple Maps leaves the guide's map links.
-- **Maps:** G1 «Cómo llegar» and G5 draw a map with one pin (C16, Q18). G4 stays a list with
+- **Maps:** G1 «Cómo llegar» and G5 show a Google Maps Embed iframe with one pin (C16, Q18, §5.4). G4 stays a list with
   distances, and G6 and G8 keep their links.
 - **Brand buttons:** the WhatsApp buttons (G5, G7, G9) and «Pedir Uber» (G1) keep their brands'
   color and logo (C4, C25).
@@ -1312,7 +1324,7 @@ listed so each can be tested and drawn.
 | `AccessMethodRow` | G1, G8; H7 preview | One row per method: «Caja de llaves», «Código de portón», «Llaves en persona», «Recepción». **Stay link, keybox or gate**: the code in `--text-code` style at row size, read character by character, with Copiar and the hint «El código solo se ve con el enlace de estadía». **Property link**: the method and «El código se ve con tu enlace de estadía», no code. **Method without code** (in person, reception): the method only. **Gate and keybox**: two rows, each with its own code. **Code missing**: the method only. The code comes from the `LockedField` reveal, never from block text. Copy feedback goes in a status region. |
 | `AddressCard` | G1; G8 (emergency variant) | The written address in Costa Rica order (otras señas; distrito, cantón, provincia, código postal), with Copiar. Copiar copies one line in the order of the migration form. **G1**: the hint «Para el formulario de migración». **G8**: «Abrir en el mapa» instead of the hint. **No address**: G1 hides the card and keeps the map pills. |
 | `MapPills` + `RideLink` | G1 | Links, not buttons. **Google Maps** and **Waze** are gray pills that open at the pin, or search the written address when there is no pin. **«Pedir Uber»** is black with the Uber logo, an inline SVG that we host, following Uber's brand guidelines (C25). Its link is Uber's universal link (`https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=…&dropoff[longitude]=…&dropoff[nickname]=…`), built on the server from the pin, with no script. It opens the Uber app, or Uber's mobile site when the app is missing. Uber asks the guest for the pickup, so the guide never asks for the guest's location. **No pin**: «Pedir Uber» is hidden. The link never carries a code. The spec that builds it checks the parameters and the logo rules against Uber's docs of that time. |
-| `MapView` (read-only map) | G1, G5 | One pin, the place's name, and the attribution the tiles need (OpenStreetMap under Q18 option A). **Placeholder** of the final size before the map loads (CLS), showing the address. **Loaded**: zoom buttons of 44 px; one-finger scroll on the phone moves the page, not the map, and two fingers move the map. **No script, no WebGL or a load error**: the placeholder stays and the link pills below still work. Reduced motion turns off animated moves. The map has an accessible name, and the written address is its text equivalent. It loads after the page, when it scrolls near the view, as a lazy chunk (§8.2); it is never the LCP element. How it is built is Q18. |
+| `MapView` (Google Maps Embed) | G1, G5 | An `<iframe>` of the Maps Embed API in place mode at the stored latitude and longitude, with `loading="lazy"`, `referrerpolicy="origin"` and a `title` (the place's name). It is drawn on the server, so it adds no script. It keeps Google's own attribution and «Ver mapa más grande» link, which open Google Maps; nothing is laid over the iframe. **Before it loads**: a placeholder box of the final size (CLS) with the address. **No pin**: no map, only the address and the link pills. **Offline or blocked**: the placeholder stays, and Google Maps, Waze and «Pedir Uber» below still work. The written address is the text equivalent. Never the LCP element. H7 preview shows the placeholder, not the iframe. |
 | `WhatsAppButton` (guide and portal) | G5, G7, G9; P6 | A `wa.me` link styled as a pill in the WhatsApp green, with the WhatsApp logo as an inline SVG that we host, following WhatsApp's brand guidelines (C4). The label color passes AA on the green (Q19). At least 44 px. **Main action** (G9 «Abrir WhatsApp»): full width. **Secondary** (G5 «Reservar por WhatsApp», G7 «Enviar por WhatsApp»): label width. It keeps its place in the page's order of importance. |
 | `WifiCell` | G1 | Network, password and Copiar, with copy feedback in a status region. |
 | `CategoryChips` | G4 | Links with `aria-current`. **All**, **one category**, and **empty** («No hay comercios en esta categoría»). |
@@ -1350,7 +1362,7 @@ listed so each can be tested and drawn.
 | `HouseDataForm` | H5 «Editar datos de la casa»; H4 (the same fields as template columns) | Times, Wi-Fi, `AccessMethodField`, `AddressFields`, `MapPicker`. **Saved**, **invalid field** (an error by the field and a summary at the top), **saving**. The *Form* template (40rem). |
 | `AccessMethodField` | H5 | Radio cards: Caja de llaves, Código de portón, Portón y caja, Llaves en persona, Recepción. A code field shows for each method that needs one. The codes are saved as locked fields (`lockbox_code`, `gate_code`), masked after saving, and need step-up to show. **Invitado**: covered, with no «Ver». |
 | `AddressFields` | H5; A2 (the business address, same fields) | Provincia, cantón and distrito as linked selects from a static official list, loaded only on this route. Otras señas is a text area. The código postal is filled from the distrito and can be edited. A preview line shows the address as G1 will print it (Q16). |
-| `MapPicker` (replaces the link-only `MapPinField`) | H4 «A mano», H5 «Editar datos de la casa»; A2 | A map with a pin that can be dragged, or placed with one tap or click (WCAG 2.5.7 needs a way that is not a drag). Shortcuts: «Pegar enlace» (a Google Maps or Waze link, or coordinates) and «Usar mi ubicación» (the browser asks once, for a host standing at the house). Both move the pin. The latitude and longitude also show as text. **No pin yet**, **pin set**, **link not understood**, **location denied** (the shortcut explains it, the map still works), **map unavailable** (no WebGL, no script, or a load error: only the shortcuts and the coordinates). **No pin**: G1 hides the map and «Pedir Uber». Same lazy map chunk as `MapView` (Q18). |
+| `MapPicker` (Maps JavaScript API; replaces the link-only `MapPinField`) | H4 «A mano», H5 «Editar datos de la casa»; A2 | A Google map with a draggable marker, or a marker placed with one tap or click (WCAG 2.5.7 needs a way that is not a drag). The Maps JavaScript API loads only when the picker opens, with the CSP nonce, outside the route's first-load budget. Shortcuts: «Pegar enlace» (a Google Maps or Waze link, or coordinates, read on our server with no billed Google call) and «Usar mi ubicación» (the browser asks once, for a host standing at the house). Both move the marker. The latitude and longitude also show as text. No Places Autocomplete and no Geocoding in v1: both are billed per request. **No pin yet**, **pin set**, **link not understood**, **location denied** (the shortcut explains it, the map still works), **map unavailable** (script blocked, key error or offline: only the shortcuts and the coordinates). **No pin**: G1 hides the map and «Pedir Uber». |
 | `PlanPerPropertyList`, `PlanSummaryCard`, usage meter | H3, H14; A7 | Mixed plans per house; the meter reads «212 de 450» as text, and the bar is decoration. |
 | `TopUpControl` | A7 | +50, +100, «Otra cantidad» (a number field); confirmation; the price is still to be defined. |
 | `DailyLineChart` | H13 | Inline SVG drawn from data, with a visually hidden data table; no chart library. |
@@ -1375,6 +1387,89 @@ listed so each can be tested and drawn.
 | Guide state (H3, H5) | Guía al N % | Guía publicada | — | — |
 | Unanswered reason (H9) | Tope de respuestas | — | Sin información | — |
 | Souvenirs (A3) | — | Activo | Pausado | — |
+
+### 5.4 Google Maps (C16, decided 2026-12-08)
+
+The founder wants a drawn map (C16) and chose Google Maps over running our own map stack (Q18). The
+guest views use the Maps Embed API and the pin pickers use the Maps JavaScript API. Distances stay
+on our server, computed from the stored latitude and longitude, with no Google call.
+
+**Rules it bends, and what each needs.**
+- **The design system and §1.5:** no third-party scripts, fonts, images or embeds. Google Maps is
+  the one recorded exception, limited to G1 and G5 (an iframe) and the picker routes (a script and
+  its fonts).
+- **`docs/architecture/performance.md` §2:** "Third-party scripts: none on the guide besides
+  essentials". The guide gets an iframe and no script; the script runs only on portal routes.
+- **Constitution VII:** a new vendor needs an ADR. Google Maps Platform gets one before n2.
+- **Constitution VI:** the spec carries a Security considerations section for the integration.
+
+**Cost.** The figures come from Google's official price list
+(<https://developers.google.com/maps/billing-and-pricing/pricing>), last updated 2026-11-19 and
+read on 2026-12-08:
+
+| SKU | Used by | Free per month | After the free use |
+|---|---|---|---|
+| Embed (9C10-8313-F21F) | G1, G5 | Unlimited | No price listed |
+| Dynamic Maps (FAF4-3B2D-51B2) | The pickers in H4, H5 and A2 | 10,000 map loads | USD 7.00 per 1,000 up to 100,000, then lower tiers |
+| Autocomplete Requests (4EF4-B17C-B31A) | Not used in v1 | 10,000 | USD 2.83 per 1,000 |
+| Geocoding (BAC8-4E68-E261) | Not used in v1 | 10,000 | USD 5.00 per 1,000 |
+
+- Google adds up the usage of every project on the billing account each month.
+- Hosts and staff open a picker only when they set up or edit a house or a business, so usage
+  should stay far under 10,000 loads a month.
+- Guards: a daily quota on the Maps JavaScript API and a budget alert in Google Cloud.
+- The spec checks the price list again before it builds.
+
+**Account and key.**
+- A Google Cloud project with billing turned on. Google asks for a billing account even for free
+  use. The founder creates it.
+- One API key per stage, kept as a stage secret and passed to the guide renderer and the portal at
+  run time. It is restricted two ways:
+  - by HTTP referrer, to the portal and guide domains of that stage;
+  - by API, to the Maps Embed API and the Maps JavaScript API only.
+- The key shows in the page by design, so the restrictions are what protect it.
+
+**Guide (G1, G5).**
+- **CSP:** add `frame-src https://www.google.com` on the G1 and G5 responses only. Today
+  `apps/guide/src/headers.ts` sends `default-src 'none'` with no `frame-src`.
+- **The iframe:** its URL is built on the server
+  (`https://www.google.com/maps/embed/v1/place?key=…&q={lat},{lng}&zoom=…&language={lang}`),
+  so the guide has no map script.
+- **Referrer:** the guide sends `Referrer-Policy: no-referrer`, and a referrer-restricted key needs
+  one. The iframe sets `referrerpolicy="origin"`, so Google gets only the guide's origin. The path,
+  with the property id or a stay token, never leaves.
+- **Location:** the guide keeps `geolocation=()`. The map never asks for the guest's location.
+- **Cookies:** Google may set its own cookies inside the frame, and W3 says so (Q17).
+
+**Portal (H4 «A mano», H5 details, A2).**
+- **CSP, picker routes only (Q20).** The starting point is Google's CSP guide for the Maps
+  JavaScript API
+  (<https://developers.google.com/maps/documentation/javascript/content-security-policy>),
+  updated 2026-11-19 and read on 2026-12-08. On top of the nonce and `'strict-dynamic'` we already
+  send, it lists:
+  - `'unsafe-eval'` and `blob:` in `script-src`;
+  - Google's map hosts in `img-src` and `connect-src`;
+  - `frame-src *.google.com`;
+  - `font-src https://fonts.gstatic.com` and `style-src https://fonts.googleapis.com`;
+  - `worker-src blob:`.
+
+  The spec narrows these to the hosts the CSP reports show in staging, such as
+  `maps.googleapis.com` and `maps.gstatic.com`. Today `apps/portal/lib/csp.ts` builds one policy.
+  It gains a picker variant that `proxy.ts` chooses by route.
+- **Referrer:** the portal sends `strict-origin-when-cross-origin`, so the key restriction works
+  as is.
+- **Location:** `apps/portal/next.config.ts` sends `geolocation=()` on every route today. The
+  picker routes («Usar mi ubicación») and the provider's purchase routes (C18: P3, and P6
+  «Vinieron: registrar») need `geolocation=(self)`. They can use the per-route rule the interview
+  already uses for the microphone.
+
+**Privacy (W3, Q17).** Google Maps becomes a subprocessor, next to the Google sign-in we already
+use. The text says three things:
+- the G1 and G5 map is a Google frame that receives the guide's origin and the place's
+  coordinates;
+- Google may set cookies in it;
+- the pickers send the house's or business's location to Google while a host or staff member
+  places the pin.
 
 ---
 
@@ -1428,7 +1523,7 @@ The «Treatment» column is now what gets built.
 | **C13** | G8; H3 (add tile); H6 (add block) | Dashed outlines for placeholders and "add" tiles | Flat surfaces; a 1 px border only where it separates | G8 placeholders as muted cells with a lock icon (`LockedField` look). "Add" tiles as piedra tiles with a plus icon and a terracota label | Accepted |
 | **C14** | A5, A6 | KPI numbers colored green, red or amber | Color never alone; tiles show numbers in text color | Numbers in text color, a status pill under each label | Accepted |
 | **C15** | A1–A7 | The text «Guidesk» with an outlined blue «Admin» pill | The inline SVG logo (LCP lesson); neutral pills | The logo plus a neutral «Admin» pill (disclosure tokens) | Accepted |
-| **C16** | G1, G4, G5, G6, G8; H4, H5; A2 | Distances («1,2 km»), and «dirección con su punto en el mapa» for businesses (A2) and houses (H5) | No third-party scripts or images, so no embedded map | **A drawn map.** `MapPicker` in H4 (A mano), H5 («Editar datos de la casa») and A2: drag the pin or tap to place it; «Pegar enlace» and «Usar mi ubicación» stay as shortcuts. A read-only `MapView` with one pin in G1 «Cómo llegar» and in G5. G4 stays a list with distances computed on the server. G8 and G6 keep their links. How the map is built is still open (Q18) | **No.** A drawn map; how to build it is Q18 |
+| **C16** | G1, G4, G5, G6, G8; H4, H5; A2 | Distances («1,2 km»), and «dirección con su punto en el mapa» for businesses (A2) and houses (H5) | No third-party scripts or images, so no embedded map | **A drawn map.** `MapPicker` in H4 (A mano), H5 («Editar datos de la casa») and A2: drag the pin or tap to place it; «Pegar enlace» and «Usar mi ubicación» stay as shortcuts. A read-only `MapView` with one pin in G1 «Cómo llegar» and in G5. G4 stays a list with distances computed on the server. G8 and G6 keep their links. Built with Google Maps (Q18, §5.4): the Embed API in the guide, the Maps JavaScript API in the pickers | **No.** A drawn map, with Google Maps (Q18 answered) |
 | **C17** | P2 | A live camera viewfinder in the page | No third-party scripts; 175 KB per route; text LCP | **Only the phone's own camera.** The panel has no scanner of its own: no `BarcodeDetector` and no QR decoder. P2 says «Escanea con la cámara del teléfono» and keeps the typed short code. The QR encodes the `/v/{code}` URL, and the camera opens it in the phone's browser on the P2 result. If that browser is not signed in, the merchant signs in and comes back to the result | **«Solo cámara del teléfono».** It changes Q13 |
 | **C18** | P3, P6; A4 | «Guidesk guarda la hora y la ubicación»; A4 checks «Ubicación: En el comercio ✓» | Browser location needs a permission prompt on the cashier's phone | **Location is required.** The panel asks once, with a one-line reason, at the first purchase. If permission is denied or the location is unavailable, registration is blocked. The panel shows how to turn location on (iOS and Android) and a «Reintentar» button. A4 always has a location. W3 says that the business's location is saved with each purchase (Q17) | **«Exigir ubicación»** |
 | **C19** | G7, G9 | G9 drawn as its own page with a back arrow; the G7 form drawn inline above the list | 023 uses bottom sheets for short tasks; links work without script | Each keeps a URL (deep link, back, no-script fallback) and opens as a bottom sheet (phones) or a dialog (desktop) when the script runs | Accepted |
@@ -1459,9 +1554,10 @@ The «Treatment» column is now what gets built.
 | **Q14** | G1, H6 | Where does the host write the one note G1 shows in the check-in card? | In the text of the fixed «Bienvenida y check-in» block (H6). G1 shows its first paragraph. House data (H5) keeps only facts |
 | **Q15** | G2, H6 | Can the check-in steps mention the access code? | No. The code lives only in house data as a locked field, because block text is public on the property link. H6 warns when a step's text contains the saved code, and the step can say «usa el código de tu tarjeta de check-in» |
 | **Q16** | H4, H5; A2 | How is the written address entered? | Provincia, cantón and distrito as lists; the código postal filled from the distrito; otras señas as free text. The same fields for houses (H5, the H4 template) and businesses (A2) |
-| **Q17** | G1, W3; P3 | What does the privacy text add? | Two lines in W3. First, map and Uber links open other apps with the house's location, only when the guest taps them. Second, the business's location is saved with each registered purchase, because registering needs it (C18). The guide never asks for the guest's location: Uber asks for it in its own app |
-| **Q18** | G1, G5; H4, H5; A2 | How is the drawn map built (C16)? | **(A) Self-hosted, recommended.** Map data from OpenStreetMap, as a Protomaps PMTiles extract of Costa Rica on our S3 and CloudFront, with the fonts and icons the map style needs on the same host. MapLibre GL JS is self-hosted; its CSP build serves the worker as our own file. It loads only when a map is shown, as a lazy chunk outside the route's first-load budget. Every map shows «© OpenStreetMap». No new subprocessor and no cost per view; map requests reach only our CDN. **(B) Google Maps JavaScript API.** It needs a new subprocessor and privacy text, a CSP exception for Google's script, image and connection hosts, and an API key restricted by referrer. It costs money per map load. It also breaks the §1.5 rule of no third-party scripts |
+| **Q17** | G1, W3; P3 | What does the privacy text add? | Two lines in W3. First, map and Uber links open other apps with the house's location, only when the guest taps them. Second, the business's location is saved with each registered purchase, because registering needs it (C18). Third, Google Maps becomes a subprocessor, next to the Google sign-in we already use. The G1 and G5 map is a Google frame that receives the page's origin and the place's coordinates, and Google may set its own cookies there (§5.4). The guide never asks for the guest's location: Uber asks for it in its own app |
+| **Q18** | G1, G5; H4, H5; A2 | How is the drawn map built (C16)? | **Answered on 2026-12-08: Google Maps (option B).** The founder chose it over (A), a self-hosted map from OpenStreetMap data with MapLibre. Guest views use the Maps Embed API; the pickers use the Maps JavaScript API. Distances stay on our server. §5.4 has the cost, the key, the CSP and the privacy text. Q20 follows from it |
 | **Q19** | G5, G7, G9; P6 | Which label color goes on the WhatsApp green (C4)? | White text on the WhatsApp green (`#25D366`) has a contrast of about 2:1, and WCAG AA asks 4.5:1 for normal text. Proposal: carbón text (`#2B211C`) on the green, about 7.9:1, with the logo in the variant the guidelines allow on that green. The spec checks WhatsApp's brand guidelines before building. «Pedir Uber» has no such problem: white on black passes |
+| **Q20** | H4, H5; A2 | Google's CSP guide for the Maps JavaScript API lists `'unsafe-eval'` and `blob:` in `script-src`, `worker-src blob:` and Google Fonts. Do we accept them on the picker routes? | Yes, on the picker routes only, and only what the map needs. The spec first tries without `'unsafe-eval'` and keeps it only if the map breaks. It starts from Google's list and narrows the hosts to what the CSP reports show in staging. Every other portal route keeps today's policy |
 
 ---
 
@@ -1478,7 +1574,7 @@ are built with the first spec that needs them. Two changes to the list are propo
 | Order | Spec | Pages | Shells and components it introduces | Depends on | Why here |
 |---|---|---|---|---|---|
 | 1 | **n1 Simplificación** | — (removals of §6) | Redirects; an interim host menu without Bandeja, Contenido compartido and Explore | — | Clears the code paths the new pages replace; shrinks bundles |
-| 2 | **n2 Guía v2** | G1, G2, G3, G7 (host requests only), G8; the house data of H5 («Editar datos de la casa») and the new H4 template columns | `BlockTile`, `CheckInCard`, `AccessMethodRow`, `AddressCard`, `MapView`, `MapPills` with `RideLink`, `WifiCell`, `WhatsAppButton` (G7) and the brand tokens, `ActionSheetForm` (request), `MyRequestsList`, guide `StatusPill` and success tokens, `ChannelHandoffCard`, `HealthCenterCard`, `InstallCard`, the four-tab bar (Benefits hidden until n3); `HouseDataForm` with `AccessMethodField`, `AddressFields` and `MapPicker`; the map stack chosen in Q18 (tiles, the lazy map chunk); H10 approve/reject with a reason so G7 statuses are real | n1; the answer to Q18 | The guide is the hook and what the pilot runs on. G1 needs the access method, the address and the pin, so the house data form comes with n2 inside today's property page; n7 moves it under the H5 tabs. It also needs a block photo field and the fixed «Bienvenida y check-in» block with steps; until H6 (n7) arrives, today's section editor gets both |
+| 2 | **n2 Guía v2** | G1, G2, G3, G7 (host requests only), G8; the house data of H5 («Editar datos de la casa») and the new H4 template columns | `BlockTile`, `CheckInCard`, `AccessMethodRow`, `AddressCard`, `MapView`, `MapPills` with `RideLink`, `WifiCell`, `WhatsAppButton` (G7) and the brand tokens, `ActionSheetForm` (request), `MyRequestsList`, guide `StatusPill` and success tokens, `ChannelHandoffCard`, `HealthCenterCard`, `InstallCard`, the four-tab bar (Benefits hidden until n3); `HouseDataForm` with `AccessMethodField`, `AddressFields` and `MapPicker`; the Google Maps setup of §5.4 (key, CSP, Permissions-Policy); H10 approve/reject with a reason so G7 statuses are real | n1; a Google Cloud project with billing, the Maps Embed and Maps JavaScript APIs and the restricted key, set up by the founder (§5.4); the ADR for Google Maps | The guide is the hook and what the pilot runs on. G1 needs the access method, the address and the pin, so the house data form comes with n2 inside today's property page; n7 moves it under the H5 tabs. It also needs a block photo field and the fixed «Bienvenida y check-in» block with steps; until H6 (n7) arrives, today's section editor gets both |
 | 3 | **n5a Portal admin (base)** | A2, A3, A7 (accounts list, top-ups, demo) | `AdminShell`, `MasterDetail`, `LedgerTable` (admin), portal `StatusPill`, `FilterChips`, `ReasonDialog`; `AddressFields` and `MapPicker` reused from n2 | n1, n2 (the map) | Benefits shows nothing until Guidesk loads businesses, offers and souvenirs |
 | 4 | **n3 Benefits: código y puntos** | G4, G5, G6; the code in H5 and H8 (with Extender) | `BenefitsCode`, `QrImage`, `CategoryChips`, `BusinessCard`, `OfferCallout`, `SouvenirGrid`, `PointsBalance`, `ExtendCodeControl`; `MapView` in G5 (from n2) | n2, n5a | The code must exist before anyone can validate it |
 | 5 | **n4 Panel del proveedor** | P1–P5 | `ProviderShell` (a browser page, no install), `ScanHint`, `CodeEntry`, `ValidationResult`, `PurchaseForm`, `InvoicePhotoInput`, `LocationGate`, `RedeemChecklist`, `Notice`, `MetricTile`, `InvoicePhotoViewer` | n3 | Purchases produce points, commissions and earnings |
@@ -1503,23 +1599,29 @@ are built with the first spec that needs them. Two changes to the list are propo
   - Remove the routes deleted in §6.
   - The provider panel has no scanner and no QR decoder (C17), so `/es/provider` carries no camera
     code.
-  - The map chunk (MapLibre under Q18 option A) loads lazily, only on routes and pages that show a
-    map: G1, G5, H4 «A mano», H5 details and A2. It stays outside each route's first-load budget and
-    gets its own size line in the budget check, set when n2 measures it. Tiles, fonts and icons come
-    from our CDN.
+  - The Maps JavaScript API is Google's script, loaded at run time only when a picker opens (H4
+    «A mano», H5 details, A2). It is not in our bundle, so `bundle-budget.json` keeps measuring
+    the route's first load and stays green. Our own picker code is a small lazy chunk.
+  - `/es/properties/{id}/details`, `/es/properties/new/blank` and the A2 form stay in the budget
+    file with their first-load numbers.
   - Editor routes (H6) keep the 130 KB editor budget.
 - **Lighthouse (median of runs):** LCP ≤ 2.5 s, CLS ≤ 0.1, TBT ≤ 200 ms, accessibility ≥ 0.95.
   - Portal config: add `/es/home`, `/es/provider/sign-in` and `/es/provider`.
   - Guide config: add `/es/benefits` and `/es/benefits/{businessId}`; remove `/explore`.
   - The LCP stays text painted in the first paint: a server-rendered `<h1>` and the inline SVG
     logo. Images such as tiles, photos, maps and QR codes must not become the LCP element.
-  - Desktop G1 can show «Cómo llegar» in the first view, so its map loads only after the page
-    is usable, and TBT is measured with the map loading.
+  - The guide map is a lazy iframe below the fold on phones, so Lighthouse's mobile run does not
+    load it. On desktop, «Cómo llegar» can be in the first view. The cross-origin iframe runs in
+    its own process in Chrome, so it should not add to TBT. CI keeps measuring the first load. If
+    the desktop run goes over, the map waits for the page's `load` event.
+  - The portal pickers are not on the Lighthouse URL list, and the script loads only after the
+    picker opens.
   - Skeletons reserve the final size.
 - **Guide budgets:** page script ≤ 15 KB gzip, page total ≤ 150 KB, chat ≤ 30 KB
   (`pnpm --filter @guidesk/guide size:check`). The QR is inline SVG, and chips and filters are
-  links, so Benefits adds no script. Sheets reuse the existing sheet code. The map chunk and its
-  tiles load after the page and are measured apart from the 150 KB page total, with their own cap.
+  links, so Benefits adds no script. Sheets reuse the existing sheet code. The map is a Google
+  iframe, not our script. `size:check` measures our own files, so the 15 KB and 150 KB budgets do
+  not change.
 - **WCAG 2.2 AA:**
   - Targets of 44 px, and focus not hidden by tab bars or sheets (2.4.11).
   - Status messages in live regions (4.1.3): validation results, copy feedback, saves.
@@ -1530,9 +1632,9 @@ are built with the first spec that needs them. Two changes to the list are propo
   - Passwordless sign-in for every role (3.3.8).
   - Reduced motion and reflow at 320 px.
   - Axe e2e specs for every new route.
-- **No third-party scripts, fonts or images:**
-  - maps drawn from our own tiles and a self-hosted map library (Q18 option A). Option B would
-    change this rule;
+- **No third-party scripts, fonts or images, with one recorded exception:**
+  - Google Maps (C16, §5.4): the Embed iframe on G1 and G5, and the Maps JavaScript API (with
+    its fonts) on the picker routes only;
   - WhatsApp only as `wa.me` links, and Uber only as a deep link;
   - the WhatsApp and Uber logos as inline SVGs that we host, the only brand exceptions (C4, C25);
   - QR codes rendered by our server, and no QR decoder (C17);
@@ -1567,3 +1669,13 @@ are built with the first spec that needs them. Two changes to the list are propo
     business's location.
   - New: Q19 (the label color on the WhatsApp green). Updated: §8.1 rows n2, n5a, n3, n4 and n4b,
     and the §8.2 budget notes for the lazy map chunk.
+- 2026-12-08, Google Maps. The founder chose Google Maps for C16 (option B), and Q18 is answered.
+  - `MapView` is a Maps Embed iframe in G1 and G5. `MapPicker` uses the Maps JavaScript API,
+    loaded when the picker opens.
+  - New §5.4: the cost, checked on Google's price list (Embed has no listed limit; Dynamic Maps
+    gives 10,000 free loads a month, then USD 7.00 per 1,000), the key, the CSP for each app, the
+    referrer, the location permission and the privacy text.
+  - §1.5 and §8.2 record the exception and how the budgets stay green.
+  - New: Q20 (the CSP that Google's guide asks for on the picker routes). Found while checking the
+    repo: the portal blocks geolocation on every route today, which C18 and «Usar mi ubicación»
+    need to change.
