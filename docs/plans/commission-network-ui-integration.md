@@ -12,15 +12,18 @@ holds: no code until everything is defined.
 >   Validar / Reservas / Compras / Estado, and the guide's sections and sheets. Where a mockup and the
 >   design system disagree, this plan changes only the visual treatment (tokens, components,
 >   spacing, type) and lists the case in §7 as a question for the founder.
-> - **The pages may still change.** The partners are reviewing the pages doc (PDF export of
->   2026-12-08, 46 pages). The public pages **W1–W3 are not approved yet**.
+> - **The pages may still change.** The partners are reviewing the pages doc. The founder approved
+>   all 39 pages on 2026-12-08, the public pages W1–W3 included. Later the same day the founder
+>   changed G1 (the check-in card, access methods, the written address and «Pedir Uber»). This
+>   plan follows the live doc where it differs from the PDF export (46 pages).
 > - **How to update this plan.** Each page has a self-contained entry in §3. A later change to a page
 >   touches only that page's entry, plus the "Pages" column of any §5 component it names and, if
 >   it moves to another spec, its row in §8.
 
 **Sources.**
-- Pages doc «Guidesk: páginas del producto» (Claude Docs; PDF snapshot 2026-12-08): G1–G9, H1–H14,
-  P1–P6, A1–A7, W1–W3.
+- Pages doc «Guidesk: páginas del producto» (Claude Docs): G1–G9, H1–H14, P1–P6, A1–A7, W1–W3.
+  The PDF snapshot of 2026-12-08 covers most pages. The live doc, read later on 2026-12-08, is the
+  source for G1, G8, H4, H5, H6 and the wording «código de acceso».
 - Product definition «Guidesk: definición del producto» and the analysis of the 2026-12-07 meeting
   with the module verdicts (Claude Docs, 2026-12-08).
 - Design today:
@@ -118,8 +121,10 @@ only (spec 024): `color-scheme: only light` in both.
 - **Guide:**
   - Layout and navigation: `.hero` cover with gradient and name, `.group`/`.cell`/`.row` grouped
     lists, the language `.menu` popover, `.tabbar`, `.sheet`.
-  - Content: `.times` (check-in and check-out), `MapLinks`, `CopyValue`/`.copy-password`,
-    `LockedField` (door-code states), `Item` content cards.
+  - Content: `.times` (check-in and check-out), `MapLinks` (`mapLinks()` builds Apple Maps,
+    Google Maps and Waze links from the address text), `CopyValue`/`.copy-password`,
+    `LockedField` (protected-value states; the kinds already include `gate_code` and
+    `lockbox_code`), `Item` content cards.
   - Extras: `.extras`/`.extra` cards, the `.requests` list.
   - Other: `EmergencyPage` and the emergency card, the chat (bubbles, chips, source link, dots,
     ⓘ details), `.foot`.
@@ -174,7 +179,7 @@ only (spec 024): `color-scheme: only light` in both.
 | Provider panel | P1 | Auth panel, provider variant |
 | | P2–P6 | **New provider shell** (§4.1), in `apps/portal` |
 | Admin portal | A1–A7 | **Host shell frame with the "Guidesk Admin" menu** (§4.2), in `apps/portal` |
-| Public pages | W1–W3 | Public shell (023) · *not approved yet* |
+| Public pages | W1–W3 | Public shell (023) |
 
 ---
 
@@ -194,37 +199,57 @@ with the stay's data. Portal routes sit under `/{locale}`.
 ### Guest guide
 
 #### G1 Bienvenida
-- **Route:** `/g/{publicId}/{lang}` (property link). Opened through `/s/{token}`, it also shows the
-  door code. Outside a stay it shows the G8 out-of-stay state.
+- **Route:** `/g/{publicId}/{lang}` (property link). Opened through `/s/{token}` (stay link), it
+  also shows the access codes. The property link shows the access method without its code at any
+  time, and outside a stay it shows the G8 out-of-stay state.
 - **Shell:** Guide · **Today:** *Changed*. Today's 023 home has a hero, quick actions and grouped
-  section rows; it becomes the welcome plus block tiles.
-- **Structure:**
-  1. The bar: language (ES | EN) and Emergencias.
+  section rows. It becomes the check-in card, the arrival cells and the block tiles.
+- **Structure** (live doc, 2026-12-08):
+  1. The bar over the photo: language (ES | EN) and Emergencias.
   2. House photo, then name and zone.
-  3. Wi-Fi: network, password, Copiar.
-  4. Check-in and check-out.
-  5. Cómo llegar: Google Maps, Waze, Apple Maps.
-  6. Código de la puerta, with Copiar. Stay link only.
-  7. Guidesk Benefits card: code, points, «Ver comercios con descuento ›».
-  8. «Baja para ver tu guía».
-  9. «Tu guía»: block tiles with name and background photo.
-  10. «Instala la guía en tu teléfono».
-  11. Footer: Privacidad · Hecho con Guidesk.
-  12. Tab bar Inicio · Benefits · Extras · Chat.
-- **Reuses:** the glass bar with the language popover and emergency control; the 023 `.hero`
-  cover; `CopyValue`; `.times`; `MapLinks`; `LockedField` for the door code; grouped `.cell`s;
-  `.foot`.
-- **New:** `BenefitsCode` (compact), `BlockTile` grid, `InstallCard`, inline map pills (the 023
-  directions sheet is not needed here, because G1 shows the three apps inline), the four-tab bar.
-- **Phone:** one column. The welcome items form one inset group of white cells on piedra. Tiles in
-  two columns, 4:3, the name bottom-left in white over a dark gradient.
-- **Desktop:** the guide card on piedra (from 48rem). The welcome group splits into two columns:
-  Wi-Fi and door code on the left, times and directions on the right. The Benefits card spans the
-  width. Tiles in three columns from 64rem. The tab bar floats.
-- **Conflicts:** C1, C2, C5, C6, C7.
+  3. «Instrucciones de check-in», a card:
+     - «Entrada 3:00 p. m. · Salida 11:00 a. m.»;
+     - «Acceso: caja de llaves» and the code (4821) with Copiar, and the hint «El código solo se ve
+       con el enlace de estadía». The host picks one method per house: caja de llaves, código de
+       portón, llaves en persona or presentarse en recepción. A house with a gate and a keybox shows
+       both rows, each with its own code. Keybox and gate show a code; the other two show only the
+       method. With the property link, every row shows the method without the code;
+     - one note from the host («La caja está junto al portón verde.»);
+     - «Ver los pasos con fotos ›», which opens the check-in steps as a G2 block page.
+  4. Wi-Fi: network, password, Copiar.
+  5. «Cómo llegar»:
+     - «Dirección» with Copiar: the written address (otras señas, then distrito, cantón, provincia
+       and código postal) and the hint «Para el formulario de migración»;
+     - Google Maps, Waze and «Pedir Uber». Uber opens with the house as the destination and the
+       guest's location as the pickup. Apple Maps leaves G1.
+  6. Guidesk Benefits card: code, points, «Ver comercios con descuento ›».
+  7. «Baja para ver tu guía».
+  8. «Tu guía»: block tiles with name and background photo.
+  9. «Instala la guía en tu teléfono».
+  10. Footer: Privacidad · Hecho con Guidesk.
+  11. Tab bar Inicio · Benefits · Extras · Chat.
+- **Reuses:**
+  - the glass bar with the language popover and emergency control, and the 023 `.hero` cover;
+  - `CopyValue`, `.times` (inside the check-in card), grouped `.cell`s and `.foot`;
+  - `LockedField` for the access codes. Today's `gate_code` and `lockbox_code` kinds and the
+    stay-link reveal already exist;
+  - `mapLinks()`, changed to build Google Maps and Waze links from the pin, or from the address when
+    there is no pin.
+- **New:** `CheckInCard` with `AccessMethodRow`, `AddressCard`, `MapPills` with `RideLink` (Uber),
+  `BenefitsCode` (compact), the `BlockTile` grid, `InstallCard`, and the four-tab bar. G1 shows
+  the map apps inline, so the 023 directions sheet is not needed here.
+- **Phone:** one column. The check-in card is the first inset group of white cells on piedra,
+  followed by Wi-Fi and «Cómo llegar». The three map pills share one row and wrap at 320 px. Tiles
+  in two columns, 4:3, with the name bottom-left in white over a dark gradient.
+- **Desktop:** the guide card on piedra (from 48rem), in two columns. The check-in card is on the
+  left. Wi-Fi and «Cómo llegar» are on the right. The Benefits card spans the width. Tiles in
+  three columns from 64rem. The tab bar floats.
+- **Conflicts:** C1, C2, C5, C6, C7, C16, C25 · **Questions:** Q14, Q15, Q17.
 
 #### G2 Bloque
-- **Route:** `/g/{publicId}/{lang}/{blockId}` (today's section page).
+- **Route:** `/g/{publicId}/{lang}/{blockId}` (today's section page). The fixed «Bienvenida y
+  check-in» block (H6) uses the same page at `/g/{publicId}/{lang}/check-in`, opened from G1's
+  «Ver los pasos con fotos ›».
 - **Shell:** Guide · **Today:** *Changed*. The section page with item cards becomes a block page;
   only filled parts render.
 - **Structure:**
@@ -242,7 +267,7 @@ with the stay's data. Portal routes sit under `/{locale}`.
 - **Phone:** as drawn.
 - **Desktop:** card on piedra; photo strip of three at a larger size. Steps stay one column (they
   are a sequence) with a 96 px photo on the left.
-- **Conflicts:** C1, C2 · **Questions:** Q9.
+- **Conflicts:** C1, C2 · **Questions:** Q9, Q15.
 
 #### G3 Chat
 - **Route:** none. A sheet opened by the Chat tab or any `AskCard` (today's `#ask` and
@@ -384,13 +409,16 @@ with the stay's data. Portal routes sit under `/{locale}`.
   1. Bar with name and Emergencias.
   2. Photo.
   3. Check-in and check-out.
-  4. «Código de la puerta · Se muestra con tu enlace de estadía».
+  4. «Acceso: caja de llaves · El código se ve con tu enlace de estadía»: the method without the
+     code.
   5. Benefits card «Tu código aparece durante tu estadía · Ver comercios con descuento ›».
   6. «Extras · Podrás pedirlos durante tu estadía».
   7. «Los bloques y el chat se ven igual que durante la estadía».
 - **Reuses:** `EmergencyPage`, the emergency card (`--danger-tint`, the only red surface in the
   guide), `CopyValue`, `MapLinks`, `LockedField` in its locked (property link) state.
-- **New:** `HealthCenterCard`, and the `PlaceholderCell` "not now" state.
+- **New:** `HealthCenterCard`; `AddressCard` in its emergency variant (Copiar and «Abrir en el
+  mapa»); `AccessMethodRow` in its property-link state (method only); the `PlaceholderCell` "not
+  now" state.
 - **Phone:** as drawn.
 - **Desktop:** card; the emergency groups in one column, since emergency reads top to bottom.
 - **Conflicts:** C2, C5, C13.
@@ -489,16 +517,28 @@ with the stay's data. Portal routes sit under `/{locale}`.
 - **Structure:**
   1. «Propiedades ›» and «Nueva propiedad».
   2. «A mano»: Empezar.
-  3. «Con la plantilla de Excel»: Descargar plantilla, Subir archivo.
+  3. «Con la plantilla de Excel» («Una fila por casa: Wi-Fi, horarios, acceso, dirección y
+     reglas»): Descargar plantilla, Subir archivo.
   4. «Revisión del archivo · casas-colibri.xlsx»: Casa, Wi-Fi, Horarios, Código, Estado (Lista /
      Se crea sin código).
   5. «Crear 3 propiedades» and «Lo que falte se completa después en la guía».
   6. «¿Tienes más de 10 casas? El equipo de Guidesk te ayuda a cargarlas».
+- **Template columns:**
+  - The access columns: método de acceso, with the four values plus «portón y caja»; código de
+    portón; código de caja.
+  - The address columns: provincia, cantón, distrito, otras señas and código postal.
+  - A map link or coordinates for the pin.
+  - Today's `CSV_COLUMNS` (`packages/domain/src/properties/csv.ts`) have a street, city, region
+    and postal code, with no access columns and no pin.
+  - The review's «Código» column checks that a keybox or gate method has its code.
+- **Codes in the file:** the codes travel in the uploaded file. The import stores them as locked
+  fields and never keeps them in plain values. The error file leaves the code columns empty, as it
+  already does for calendar links.
 - **Reuses:** option cards (017 hub), `BlankProperty`, `CsvImport`, `CsvReview`, `ImportRun`.
 - **New:** `LedgerTable` review columns; each check pairs a mark with text.
 - **Phone:** the options stacked; the review as stacked rows.
 - **Desktop:** two option cards side by side, the review table below.
-- **Conflicts:** C1, C3 · **Questions:** Q5.
+- **Conflicts:** C1, C3, C16 · **Questions:** Q5, Q16.
 
 #### H5 Propiedad
 - **Route:** `/{locale}/properties/{propertyId}` (kept), plus the property tabs.
@@ -507,8 +547,8 @@ with the stay's data. Portal routes sit under `/{locale}`.
 - **Structure:**
   1. «Propiedades ›», the name and the plan pill.
   2. Tabs: Resumen, Guía, Vista previa, Estadías, Extras, Compartir, Ajustes.
-  3. Photo; check-in and check-out; Wi-Fi; «Código de la puerta: •••• Ver»; «Editar datos de la
-     casa ›».
+  3. Photo; check-in and check-out; Wi-Fi; «Acceso: caja de llaves · •••• Ver»; «Dirección escrita
+     y pin en el mapa»; «Editar datos de la casa ›».
   4. Guía: «Publicada · 12 bloques · 92 %», «Falta: contacto urgente», «Editar guía».
   5. «Enlace de la propiedad»: link, Copiar, QR.
   6. «Estadía de hoy»: dates · channel · guests, «Código de beneficios LF-7K3Q», «Ver estadía ›».
@@ -525,13 +565,21 @@ with the stay's data. Portal routes sit under `/{locale}`.
   | Compartir | `/share` (H11) |
   | Ajustes | `/properties/{id}/settings` (Q2) |
 
+- **«Editar datos de la casa»:** a form page at `/properties/{id}/details` (the 017 *Form*
+  template, 40rem), with a back link to Resumen. It holds:
+  - the check-in and check-out times;
+  - Wi-Fi;
+  - the access method with its codes;
+  - the written address (provincia, cantón, distrito, otras señas, código postal) and the map pin.
 - **Reuses:** `PropertyFacts`, `PropertyCover`, `RestrictedValues` with step-up for «Ver»,
-  `CopyButton`, the 017 two-column property layout, `.metric-grid`.
-- **New:** `PropertyTabs`, `TodayStayCard` (with `BenefitsCode` inline), `GuideStatusCard`.
-- **Roles:** an invitado sees the door code covered with no «Ver», and no ₡ ganados.
+  `CopyButton`, the 017 two-column property layout, `.metric-grid`; today's facts form and
+  locked-field editor for the codes.
+- **New:** `PropertyTabs`, `TodayStayCard` (with `BenefitsCode` inline), `GuideStatusCard`,
+  `HouseDataForm` with `AccessMethodField`, `AddressFields` and `MapPinField` (§5.2).
+- **Roles:** an invitado sees the access code covered and cannot show it, and sees no ₡ ganados.
 - **Phone:** the tabs; one column in the order photo, facts, guide, link, today, month.
 - **Desktop:** two columns, as drawn.
-- **Conflicts:** C10 · **Questions:** Q2.
+- **Conflicts:** C10, C16 · **Questions:** Q2, Q16.
 
 #### H6 Constructor de la guía
 - **Route:** `/{locale}/properties/{propertyId}/guide` (kept), as a two-pane builder. The block
@@ -542,7 +590,8 @@ with the stay's data. Portal routes sit under `/{locale}`.
 - **Structure:**
   1. «Casa Colibrí · Guía» and «92 % completa · cambios sin publicar»; Vista previa, Publicar.
   2. Left, «Bloques · arrastra para ordenar»:
-     - Bienvenida (siempre arriba);
+     - «Bienvenida y check-in» (fija, siempre arriba): the check-in steps with photos, which G1
+       opens through «Ver los pasos con fotos ›»;
      - block rows with handle, thumbnail and name, with hints like «falta 1 dato»;
      - «+ Agregar bloque».
   3. Right, «Editando: Piscina»:
@@ -557,11 +606,13 @@ with the stay's data. Portal routes sit under `/{locale}`.
   - `MediaUpload` and `Uploads`;
   - `Interview` (022), and the listing extraction as «Leer el anuncio»;
   - `PublishDialog`, and the 011 usage style for the counter.
-- **New:** `BlockList`, the `BlockEditor` layout, `AiHelpCard`, the add-to-block chips.
+- **New:** `BlockList`, the `BlockEditor` layout, `AiHelpCard`, the add-to-block chips. The fixed
+  block has no drag handle and cannot be deleted. Its editor opens with «Pasos» already added and
+  links to «Editar datos de la casa» for the times, the method and the codes.
 - **Phone:** the block list first; a block opens the editor page with a back link; Publicar in a
   bottom action row.
 - **Desktop:** two panes, the list at 22rem and the editor fluid, as drawn.
-- **Conflicts:** C1, C2, C13 · **Questions:** Q4.
+- **Conflicts:** C1, C2, C13 · **Questions:** Q4, Q14, Q15.
 
 #### H7 Vista previa
 - **Route:** `/{locale}/properties/{propertyId}/guide/preview` (kept).
@@ -572,7 +623,8 @@ with the stay's data. Portal routes sit under `/{locale}`.
   2. «Ver como»: Huésped con enlace de estadía, Enlace de la propiedad, Fuera de una estadía.
   3. Idioma: Español, English.
   4. «Probar el chat»: question, answer and source chip; «Escribe una pregunta de prueba».
-  5. The phone preview.
+  5. The phone preview. The stay-link case shows the access codes as the guest sees them. The
+     property-link and out-of-stay cases show the method only.
 - **Reuses:** `GuidePreview` (the `@guidesk/ui` renderer), option radios, the segmented control,
   and `AssistantTestPanel` (007) as the base of the test chat.
 - **New:** `PreviewModes`, `TestChat` (the test panel restyled with bubbles in the guide's chat
@@ -595,7 +647,7 @@ with the stay's data. Portal routes sit under `/{locale}`.
      Guidesk»).
   5. The stay panel:
      - «Casa Colibrí · 8 al 14 de diciembre», guests and times, «Airbnb · importada por iCal»;
-     - Enlace de estadía: Copiar, WhatsApp, Correo, «Abre el código de la puerta en la guía»;
+     - Enlace de estadía: Copiar, WhatsApp, Correo, «Abre el código de acceso en la guía»;
      - Código de beneficios: LF-7K3Q, «Vale hasta…», Extender, «hasta 30 días más»;
      - «Airbnb sincronizado hace 12 min».
 - **Reuses:** `CalendarView` timeline, `StaysList`, `StayView`, `StayForm`, `CalendarFeeds`,
@@ -720,7 +772,8 @@ with the stay's data. Portal routes sit under `/{locale}`.
      - «USD 20 al mes» and a plan per house;
      - «Respuestas de IA: 212 de 450 este mes» with a bar;
      - «Tarjeta •••• 4242 · Cambiar».
-  4. Equipo: «+ Invitar»; members with their role; the note on what an invitado can do.
+  4. Equipo: «+ Invitar»; members with their role; the note on what an invitado can do (no access
+     codes, no Ganancias).
   5. Cuenta and Seguridad: described in the pages doc, not drawn.
 - **Reuses:** assistant settings (007, without autonomy), `PlanView` and the usage banner,
   `MembersSettings`, `AccountSettings`, `SecuritySettings`.
@@ -917,14 +970,14 @@ All admin routes sit under `/{locale}/admin` and use the admin frame (§4.2).
      - «Mandar aviso» and «Sacar de la red».
 - **New:**
   - `MasterDetail` layout.
-  - `BusinessForm`: category, zone, address with coordinates, hours, photos, social links, and the
-    booking fields.
+  - `BusinessForm`: category, zone, address (`AddressFields` and `MapPinField`, shared with H5),
+    hours, photos, social links, and the booking fields.
   - `OfferEditor`: percentages, checked so the parts add up.
   - `AccessList`: one access per email, with a role.
   - Status actions with a confirmation dialog.
 - **Phone:** the list, then the detail as a page.
 - **Desktop:** master-detail, as drawn.
-- **Conflicts:** C3, C11, C16.
+- **Conflicts:** C3, C11, C16 · **Questions:** Q16.
 
 #### A3 Catálogo de souvenirs
 - **Route:** `/{locale}/admin/souvenirs` · **Today:** *New*.
@@ -1011,10 +1064,12 @@ All admin routes sit under `/{locale}/admin` and use the admin frame (§4.2).
 - **Desktop:** as drawn.
 - **Conflicts:** C3, C20.
 
-### Public pages (not approved yet)
+### Public pages
 
-> W1–W3 wait for the founder's review, and the partners are reviewing the whole pages doc. These
-> entries only say how the drawn structure would map to the 023 public design.
+> The founder approved W1–W3 on 2026-12-08, with the proposals drawn in them: «Ver una guía de
+> ejemplo» and the footer line in W1, and «sin mensualidad ni costo de entrada» and the form
+> fields in W2. The partners are still reviewing the whole pages doc. W3 stays a draft for the
+> lawyer (OQ-35).
 
 #### W1 Inicio
 - **Route:** `/{locale}` (kept) · **Shell:** Public · **Today:** *Changed*. Today's page is the 023
@@ -1065,9 +1120,11 @@ All admin routes sit under `/{locale}/admin` and use the admin frame (§4.2).
   3. The note on where they are linked from.
   4. Footer.
 - **Reuses:** `LegalDocument`.
+- **Proposed text (Q17):** G1's «Pedir Uber» and map links open other apps with the house's
+  location, but only when the guest taps them. The proposal is that the privacy text says so.
 - **Phone:** the two columns stack, privacy first.
 - **Desktop:** two columns, as drawn.
-- **Conflicts:** C22.
+- **Conflicts:** C22 · **Questions:** Q17.
 
 ---
 
@@ -1137,13 +1194,22 @@ All admin routes sit under `/{locale}/admin` and use the admin frame (§4.2).
 - **Benefits section (new):** G4 `/benefits`, G5 `/benefits/{businessId}`, G6 `/benefits/points`
   and `/benefits/points/redeem`, G9 `/benefits/{businessId}/book`.
 - **Benefits code:** it shows during the stay's dates on the property link and the printed QR, not
-  only on the stay link. The door code stays on the stay link only.
+  only on the stay link.
+- **Access codes:** the keybox and gate codes show only on the stay link. The property link shows
+  the access method without the code (G1, G8). This keeps today's locked-field rule.
 - **Extras › «Mis pedidos y reservas»:** one list at `/extras#mine`, merging host requests and
   business bookings, each with its own status vocabulary (§5, `StatusPill`).
 - **One sheet form for both requests:** the extras request (G7) and the WhatsApp booking (G9) share
   `ActionSheetForm`. Each has a page fallback without script, and saves a pending item before
   opening WhatsApp or email.
-- **Home:** G1 replaces the quick actions and section rows with the welcome cells and block tiles.
+- **Home:** G1 replaces the quick actions and section rows with:
+  - the check-in card;
+  - Wi-Fi;
+  - «Cómo llegar»: the address with Copiar, Google Maps, Waze and «Pedir Uber»;
+  - the Benefits card;
+  - the block tiles.
+
+  Apple Maps leaves the guide's map links.
 - **Emergency:** reachable from every page (the bar control), plus the health center and the host's
   urgent contact.
 - **Removed:** Nearby/Explore and the extras payment (§6).
@@ -1185,7 +1251,11 @@ listed so each can be tested and drawn.
 | `BenefitsCode` | G1 (compact cell), G4 (full card), G5 `ShowCodeSheet` (cashier size), G8 (placeholder), G9 (inline line); H5, H8 portal display | **Active**: code, «Válido hasta…». **Extended**: new date. **Not during a stay**: «aparece durante tu estadía». **Expired**: «Venció el…». **Offline**: cached code with its SVG QR. The code is read character by character by screen readers and uses `--text-code` at cashier size. |
 | `QrImage` | G4, G5 sheet; H5, H11; printed PDF | An SVG rendered on the server (the existing API QR endpoints), with no client library. Two payloads: the validation URL `/v/{code}` (guest) and the property guide URL (printed). It always has a text alternative (the code or the link). |
 | `BlockTile` | G1 | **With photo**: white name over a dark gradient. **Without photo**: piedra tile, the section line icon in terracota and the name. The whole tile is one link, at least 44 px tall. |
-| Welcome cells (`WifiCell`, `TimesPair`, `MapPills`, `DoorCodeCell`) | G1, G8 | Copy feedback in a status region. The door code follows `LockedField` states. Map pills are links to Apple Maps, Google Maps and Waze. |
+| `CheckInCard` | G1; H7 preview | The times, the `AccessMethodRow`s, one host note, and «Ver los pasos con fotos ›» (shown only when the fixed block has steps). **No method set**: times and note only. **Outside a stay**: G8 draws the times as a pair and the method as a muted row. |
+| `AccessMethodRow` | G1, G8; H7 preview | One row per method: «Caja de llaves», «Código de portón», «Llaves en persona», «Recepción». **Stay link, keybox or gate**: the code in `--text-code` style at row size, read character by character, with Copiar and the hint «El código solo se ve con el enlace de estadía». **Property link**: the method and «El código se ve con tu enlace de estadía», no code. **Method without code** (in person, reception): the method only. **Gate and keybox**: two rows, each with its own code. **Code missing**: the method only. The code comes from the `LockedField` reveal, never from block text. Copy feedback goes in a status region. |
+| `AddressCard` | G1; G8 (emergency variant) | The written address in Costa Rica order (otras señas; distrito, cantón, provincia, código postal), with Copiar. Copiar copies one line in the order of the migration form. **G1**: the hint «Para el formulario de migración». **G8**: «Abrir en el mapa» instead of the hint. **No address**: G1 hides the card and keeps the map pills. |
+| `MapPills` + `RideLink` | G1 | Links, not buttons. **Google Maps** and **Waze** open at the pin, or search the written address when there is no pin. **«Pedir Uber»** is Uber's universal link (`https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=…&dropoff[longitude]=…&dropoff[nickname]=…`), built on the server from the pin. It opens the Uber app, or Uber's mobile site when the app is missing. Uber asks the guest for the pickup, so the guide never asks for the guest's location. **No pin**: «Pedir Uber» is hidden. No Uber script, logo or brand color (C25). The link never carries a code. The spec that builds it checks the parameters against Uber's deep-link docs of that time. |
+| `WifiCell` | G1 | Network, password and Copiar, with copy feedback in a status region. |
 | `CategoryChips` | G4 | Links with `aria-current`. **All**, **one category**, and **empty** («No hay comercios en esta categoría»). |
 | `BusinessCard` | G4 | Photo or initials fallback; category · distance; offer line; the souvenir variant shows «y canje de puntos». |
 | `OfferCallout` | G5, G9; P1, P2 (provider summary); A2 (`OfferEditor` shows the same text) | The offer and its condition. Emphasis comes from size, not a colored border (C2). |
@@ -1218,6 +1288,10 @@ listed so each can be tested and drawn.
 | `BookingResponse` + `ProposeTimeSheet` | P6 | **Por responder**, **confirmed**, **proposed time**, **no space**, **unconfirmed**, **past without purchase** (Vinieron / No llegaron). |
 | `PrintKit` | H11 | Previews of the table tent, the TV image and the QR; «Descargar PDF» (PDF, A4 and letter; the TV image as a 1920 × 1080 PNG); «Pedir impresión». The PDF is built on the server from the same template as the previews (n10 chooses the engine). |
 | `PayoutDetailsForm` | H12 | IBAN or SINPE Móvil. The value is masked after saving and needs step-up to change. |
+| `HouseDataForm` | H5 «Editar datos de la casa»; H4 (the same fields as template columns) | Times, Wi-Fi, `AccessMethodField`, `AddressFields`, `MapPinField`. **Saved**, **invalid field** (an error by the field and a summary at the top), **saving**. The *Form* template (40rem). |
+| `AccessMethodField` | H5 | Radio cards: Caja de llaves, Código de portón, Portón y caja, Llaves en persona, Recepción. A code field shows for each method that needs one. The codes are saved as locked fields (`lockbox_code`, `gate_code`), masked after saving, and need step-up to show. **Invitado**: covered, with no «Ver». |
+| `AddressFields` | H5; A2 (the business address, same fields) | Provincia, cantón and distrito as linked selects from a static official list, loaded only on this route. Otras señas is a text area. The código postal is filled from the distrito and can be edited. A preview line shows the address as G1 will print it (Q16). |
+| `MapPinField` | H5; A2 | Paste a Google Maps or Waze link, or coordinates. «Usar mi ubicación» asks the browser for the location, once, for a host standing at the house. «Ver en el mapa ›» opens Google Maps at the pin to check it. No embedded map (C16). **No pin**: G1 hides «Pedir Uber». |
 | `PlanPerPropertyList`, `PlanSummaryCard`, usage meter | H3, H14; A7 | Mixed plans per house; the meter reads «212 de 450» as text, and the bar is decoration. |
 | `TopUpControl` | A7 | +50, +100, «Otra cantidad» (a number field); confirmation; the price is still to be defined. |
 | `DailyLineChart` | H13 | Inline SVG drawn from data, with a visually hidden data table; no chart library. |
@@ -1256,7 +1330,8 @@ says so (the copilot); elsewhere remove the UI and keep data only as the spec de
 | **Conversation inbox** and «Respondo yo» | `/inbox`, `/properties/{id}/conversations`, `/conversations/{id}`; draft cards, reason chips, the alerts banner inside the inbox, `/properties/{id}/assistant` (per-property overrides of autonomy, tone, quiet hours and contacts) | **Bandeja** (sidebar and phone bar, with its badge) | H2 Inicio becomes the landing page. Unanswered questions go to H9. The push opt-in moves to Ajustes › Cuenta (avisos). The autonomy control and quiet hours leave the assistant settings (H14 keeps tone, instructions, contacts and languages). |
 | **Explore** (Viator and Civitatis) | Guide: `/explore` and `/explore/{ref}`, experience cards, the commission disclosure pills. Portal: `/properties/{id}/explore`, `/settings/explore`. The Explore clicks in analytics. | Guide tab **Cerca/Nearby**; the Explore card in settings | The Benefits tab takes the slot. Host recommendations become blocks (definition). |
 | **Extras payment** and the 10/7/5 % fee | Guide: the pay step, the Paid and Refunded states, the fee disclosure. Portal: `RequestPayment`, `RefundPanel`, `/settings/payouts` (gateway payout accounts), the fee rows in the plan page. | The payouts card in settings | G7 and H10 become request and approval only. H12 replaces the payout page with network earnings and payout data. The payments module is kept for plan billing (n8). |
-| **Agent role** | The «Agente» label in team and invitations | — | It becomes «Invitado» (H14), with no door codes and no money. |
+| **Apple Maps link** (G1 change, 2026-12-08) | The Apple Maps row of the 023 directions sheet and of `mapLinks()` | — | G1 keeps Google Maps and Waze and adds «Pedir Uber». Without those apps installed, the links open the providers' websites |
+| **Agent role** | The «Agente» label in team and invitations | — | It becomes «Invitado» (H14), with no access codes and no money. |
 | **Not drawn in the pages doc** (each is a question, not a decision) | `/shared-content` (Q3); `/settings/integrations` (Beds24 and Hostex, off); `/properties/new/listing`, `/new/duplicate`, `/new/pms` (Q5); the guide sub-pages `versions`, `translations`, `locked-fields`, `uploads` (Q4); `/settings/workspace` (Q6); `/properties/{id}/analytics` (covered by the H13 filter); `/share/poster` (replaced by the PDF) | **Contenido compartido**, **Equipo** (it moves into H14), **Solicitudes** (it becomes Extras) | Until the founder answers, these leave the menu but are not deleted. |
 
 For every removed route: delete it from `apps/portal/bundle-budget.json`, `lighthouserc.json` and
@@ -1279,7 +1354,7 @@ The structure never changes. Each case proposes a visual adaptation and asks the
 | **C3** | G7; H3, H4, H9, H12; P1–P6; A2–A7 | Pills colored freely: blue «Aprobado» and «Confirmada», red «Rechazado», green «Activo» and «Pagado», amber «Avisado» and «Faltan datos» | Status pills by meaning (017): waiting = warning, done = success, closed = neutral; text always | Use the five tones of §5.3. A guest-facing rejection is neutral with its reason (no red in front of the guest); red only for staff alerts (Vencido, Tarjeta falló) | ¿Está bien que «Rechazado» se vea neutro y no rojo para el huésped? |
 | **C4** | G5, G7, G9; P6 | WhatsApp-green buttons («Reservar por WhatsApp», «Abrir WhatsApp», «Confirmar») | Color only for actions, in terracota; no third-party brand assets | A pill with the chat icon and the word «WhatsApp», with no green and no WhatsApp logo. «Abrir WhatsApp» is the primary terracota pill. P6: «Confirmar» primary, «Proponer otra hora» secondary, «No hay espacio» quiet danger | ¿Aceptas botones de WhatsApp sin el verde ni el logo de WhatsApp? |
 | **C5** | G1, G8 (bar) | A red-outlined «Emergencias» pill in the bar | 023 moved Emergency to a red phone icon in the bar, plus a red «Emergencias» row at the end of the home | Keep the 023 icon, with the accessible name «Emergencias», on every page. The home gets the red row after the Benefits card or after the tiles. Same reach, quieter look | ¿Volvemos a la píldora roja con texto o mantenemos el ícono rojo de 023? |
-| **C6** | G1 | Photo, then name and zone; Wi-Fi, times, map buttons and door code inline; no quick actions | 023 home: the name over the photo with a gradient; round quick actions open Wi-Fi and directions sheets | Keep the G1 content and order. Draw the name over the photo as in 023 (a visual choice); drop the round quick actions, because G1 shows their content inline | ¿El nombre de la casa va sobre la foto (023) o debajo (dibujo)? |
+| **C6** | G1 | Photo, then name and zone; the check-in card, Wi-Fi and «Cómo llegar» inline; no quick actions | 023 home: the name over the photo with a gradient; round quick actions open Wi-Fi and directions sheets | Keep the G1 content and order. Draw the name over the photo as in 023 (a visual choice); drop the round quick actions, because G1 shows their content inline | ¿El nombre de la casa va sobre la foto (023) o debajo (dibujo)? |
 | **C7** | G1 | Block tiles in two columns with a background photo | 023 home: grouped rows with line icons | The definition decided tiles. Treatment: 12 px radius, a dark gradient and white name, a 4:3 ratio, an icon fallback without photo; three columns on desktop | ¿Proporción 4:3 y respaldo con ícono cuando el bloque no tiene foto? |
 | **C8** | G3 | The chat as a full page with the tab bar visible and «Chat» current | 023: a near full-screen sheet on phones, a centered panel on desktop | Keep the 023 sheet: the same content, closes back to where the guest was, and the tab bar stays below it | ¿Mantenemos el chat como hoja (023)? |
 | **C9** | H1, P1 | Six separate boxes for the email code | Design system: one code field (paste, screen readers, `one-time-code`) | One field drawn as six slots (letter-spacing and a slotted background), still a single input | ¿Te sirve un solo campo que se vea como 6 casillas? |
@@ -1289,22 +1364,23 @@ The structure never changes. Each case proposes a visual adaptation and asks the
 | **C13** | G8; H3 (add tile); H6 (add block) | Dashed outlines for placeholders and "add" tiles | Flat surfaces; a 1 px border only where it separates | G8 placeholders as muted cells with a lock icon (`LockedField` look). "Add" tiles as piedra tiles with a plus icon and a terracota label | ¿Sin bordes punteados? |
 | **C14** | A5, A6 | KPI numbers colored green, red or amber | Color never alone; tiles show numbers in text color | Numbers in text color, a status pill under each label | — (follows C3) |
 | **C15** | A1–A7 | The text «Guidesk» with an outlined blue «Admin» pill | The inline SVG logo (LCP lesson); neutral pills | The logo plus a neutral «Admin» pill (disclosure tokens) | — |
-| **C16** | G4, G5, G6, G8; A2 | Distances («1,2 km») and the admin's «dirección con su punto en el mapa» | No third-party scripts or images, so no embedded map | Admin pastes a map link or coordinates; the server stores latitude and longitude and computes distances. Guests open the map apps through links (existing `MapLinks`). No map picture in v1 | ¿Aceptas cargar la ubicación pegando un enlace de mapa, sin mapa dibujado? |
+| **C16** | G1, G4, G5, G6, G8; H4, H5; A2 | Distances («1,2 km»), and «dirección con su punto en el mapa» for businesses (A2) and houses (H5) | No third-party scripts or images, so no embedded map | `MapPinField`: paste a map link or coordinates, or «Usar mi ubicación» at the house; «Ver en el mapa ›» to check. The server stores latitude and longitude and computes distances. Guests open the map apps and Uber through links. No map picture in v1 | ¿Aceptas cargar la ubicación pegando un enlace de mapa, sin mapa dibujado? |
 | **C17** | P2 | A live camera viewfinder in the page | No third-party scripts; 175 KB per route; text LCP | Use `BarcodeDetector` where the browser has it. Otherwise a QR decoder bundled with our own code (npm, self-hosted), loaded only when the camera opens. The QR also encodes `/v/{code}`, so the phone's own camera works. The `<h1>` is the LCP, not the viewfinder | ¿OK empaquetar un lector de QR propio (sin scripts de terceros) para iPhone? |
 | **C18** | P3; A4 | «Guidesk guarda la hora y la ubicación»; A4 checks «Ubicación: En el comercio ✓» | Browser location needs a permission prompt on the cashier's phone | Ask once, with a one-line reason, at the first purchase. If denied, the purchase still registers, and A4 shows «Sin ubicación» as a neutral fact | ¿Si el comercio niega la ubicación, registramos igual y lo marcamos en auditoría? |
 | **C19** | G7, G9 | G9 drawn as its own page with a back arrow; the G7 form drawn inline above the list | 023 uses bottom sheets for short tasks; links work without script | Each keeps a URL (deep link, back, no-script fallback) and opens as a bottom sheet (phones) or a dialog (desktop) when the script runs | ¿G9 y el pedido de extras como hoja con su propia URL de respaldo? |
 | **C20** | H4, H12; P3, P5; A3, A5, A6, A7 | Wide tables in a desktop window | 017 chose stacked cards on phones over tables | `LedgerTable`: a real table from 1024 px, stacked rows below | — |
 | **C21** | All | Small page titles | 023 large titles (34 px guide, 28–34 px portal) | Keep the 023 scale | — |
-| **C22** | W1, W2, W3 (not approved) | The language picker in the header; plans as three cards; bordered step cards; privacy and terms side by side | 023: the language in the footer; plans as a compare table; no card borders; two legal routes | Keep the drawn order and content in 023 components: compare-table plans, steps without borders, language in the footer. W3 as one page shown at both routes with anchors | Pendiente hasta que apruebes W1–W3. |
+| **C22** | W1, W2, W3 | The language picker in the header; plans as three cards; bordered step cards; privacy and terms side by side | 023: the language in the footer; plans as a compare table; no card borders; two legal routes | Keep the drawn order and content in 023 components: compare-table plans, steps without borders. Keep the drawn ES \| EN in the header, because the approved page shows it there, and keep Español \| English in the footer. W3 as one page shown at both routes with anchors | ¿Los planes como tabla comparativa (023) en lugar de tres tarjetas? |
 | **C23** | G5; A2 | Instagram and TikTok as pills | No third-party brand assets | Text links with the external icon, no logos | — |
 | **C24** | H13; A1 | Blue bars and a blue line | Bars are decoration next to text numbers (010) | The existing `BarList` style and a terracota line with text values | — |
+| **C25** | G1 | «Pedir Uber» drawn as a pill beside Google Maps and Waze | No third-party scripts or brand assets; links out are fine | A gray secondary pill with the text «Pedir Uber» and the external icon, like the map pills, with no Uber logo or black brand color. It is a plain link, so it adds no script to the guide | ¿«Pedir Uber» como botón de texto, sin el logo ni el negro de Uber? |
 
 ### 7.2 Gaps the pages doc leaves open
 
 | # | Pages | Question | Proposal |
 |---|---|---|---|
 | **Q1** | Host shell | Which destinations go in the four-column phone bar? | Inicio · Propiedades · Estadías · Más |
-| **Q2** | H5 | What is in the property's «Ajustes» tab (not drawn)? | House data (today's facts form), the property's plan, the extras channel override, and remove property |
+| **Q2** | H5 | What is in the property's «Ajustes» tab (not drawn)? | The property's plan, the extras channel override, and remove property. House data now lives in «Editar datos de la casa» on Resumen |
 | **Q3** | — | Does shared content (`/shared-content`) stay? | Not in the pages doc: hide it from the menu; decide in n7 whether blocks can be shared between houses |
 | **Q4** | H6 | Where do versions, translations, locked fields and uploads live in the block builder? Where does the host edit the English text? | A «Más» menu in the builder header (Versiones, Traducciones, Datos protegidos); uploads go inside the block («Agregar al bloque») |
 | **Q5** | H4 | Do «Leer el anuncio», «Duplicar» and «PMS» leave the add-property page? | «Leer el anuncio» moves into H6's AI help (drawn). Duplicate and PMS are removed (PMS integrations are off) |
@@ -1316,6 +1392,10 @@ The structure never changes. Each case proposes a visual adaptation and asks the
 | **Q11** | P3 | What happens if the cash-desk phone is offline? | No offline queue in v1: a clear error and retry that keeps the amount and the photo |
 | **Q12** | G4, §4.3 | Is the Benefits tab shown when the property's zone has no network yet? | Hidden until the zone has active businesses |
 | **Q13** | §4.1 | Does the provider panel install as its own app («Guidesk Comercios»)? | Yes: its own manifest and start URL |
+| **Q14** | G1, H6 | Where does the host write the one note G1 shows in the check-in card? | In the text of the fixed «Bienvenida y check-in» block (H6). G1 shows its first paragraph. House data (H5) keeps only facts |
+| **Q15** | G2, H6 | Can the check-in steps mention the access code? | No. The code lives only in house data as a locked field, because block text is public on the property link. H6 warns when a step's text contains the saved code, and the step can say «usa el código de tu tarjeta de check-in» |
+| **Q16** | H4, H5; A2 | How is the written address entered? | Provincia, cantón and distrito as lists; the código postal filled from the distrito; otras señas as free text. The same fields for houses (H5, the H4 template) and businesses (A2) |
+| **Q17** | G1, W3 | Does the privacy text mention that map and Uber links open other apps with the house's location? | Yes, one line in W3. The guide never asks for the guest's location: Uber asks for it in its own app |
 
 ---
 
@@ -1332,7 +1412,7 @@ are built with the first spec that needs them. Two changes to the list are propo
 | Order | Spec | Pages | Shells and components it introduces | Depends on | Why here |
 |---|---|---|---|---|---|
 | 1 | **n1 Simplificación** | — (removals of §6) | Redirects; an interim host menu without Bandeja, Contenido compartido and Explore | — | Clears the code paths the new pages replace; shrinks bundles |
-| 2 | **n2 Guía v2** | G1, G2, G3, G7 (host requests only), G8 | `BlockTile`, the welcome cells, `ActionSheetForm` (request), `MyRequestsList`, guide `StatusPill` and success tokens, `ChannelHandoffCard`, `HealthCenterCard`, `InstallCard`, the four-tab bar (Benefits hidden until n3); H10 approve/reject with a reason so G7 statuses are real | n1 | The guide is the hook and what the pilot runs on. It needs a block photo field; until H6 (n7) arrives, today's section editor gets that field |
+| 2 | **n2 Guía v2** | G1, G2, G3, G7 (host requests only), G8; the house data of H5 («Editar datos de la casa») and the new H4 template columns | `BlockTile`, `CheckInCard`, `AccessMethodRow`, `AddressCard`, `MapPills` with `RideLink`, `WifiCell`, `ActionSheetForm` (request), `MyRequestsList`, guide `StatusPill` and success tokens, `ChannelHandoffCard`, `HealthCenterCard`, `InstallCard`, the four-tab bar (Benefits hidden until n3); `HouseDataForm` with `AccessMethodField`, `AddressFields` and `MapPinField`; H10 approve/reject with a reason so G7 statuses are real | n1 | The guide is the hook and what the pilot runs on. G1 needs the access method, the address and the pin, so the house data form comes with n2 inside today's property page; n7 moves it under the H5 tabs. It also needs a block photo field and the fixed «Bienvenida y check-in» block with steps; until H6 (n7) arrives, today's section editor gets both |
 | 3 | **n5a Portal admin (base)** | A2, A3, A7 (accounts list, top-ups, demo) | `AdminShell`, `MasterDetail`, `LedgerTable` (admin), portal `StatusPill`, `FilterChips`, `ReasonDialog` | n1 | Benefits shows nothing until Guidesk loads businesses, offers and souvenirs |
 | 4 | **n3 Benefits: código y puntos** | G4, G5, G6; the code in H5 and H8 (with Extender) | `BenefitsCode`, `QrImage`, `CategoryChips`, `BusinessCard`, `OfferCallout`, `SouvenirGrid`, `PointsBalance`, `ExtendCodeControl` | n2, n5a | The code must exist before anyone can validate it |
 | 5 | **n4 Panel del proveedor** | P1–P5 | `ProviderShell`, `QrScanner`, `CodeEntry`, `ValidationResult`, `PurchaseForm`, `InvoicePhotoInput`, `RedeemChecklist`, `Notice`, `MetricTile`, `InvoicePhotoViewer` | n3 | Purchases produce points, commissions and earnings |
@@ -1343,14 +1423,17 @@ are built with the first spec that needs them. Two changes to the list are propo
 | 10 | **n8 Planes nuevos y cobro** | The plan and card parts of H14 and H3; A7 volume pricing | `CardOnFileRow`, the usage meter | n7; OQ-01 and the gateway account | Blocked on the legal entity and the gateway |
 | 11 | **n9 iCal de exportación** | H8 «Calendarios iCal» (export) | `IcalDialog` | n1 | Small and independent: can run in parallel at any time |
 | 12 | **n10 Material impreso** | H11 | `PrintKit`, the PDF and the TV image | n2 (the final guide look), n3 (the QR) | Needed before the first partners get printed material; can run in parallel with n4 |
-| 13 | **Públicas** (W1–W3; inside n8 or as their own spec) | W1, W2, W3 | `JoinForm`, new screenshots | Approval of W1–W3; the lawyer for W3 (OQ-35) | Waits for the founder's review |
+| 13 (parallel) | **Públicas** (W1–W3, as their own spec) | W1, W2, W3 | `JoinForm`, new screenshots | n1. W1 also needs n3, for its G1 and G4 screenshots. W3 needs the lawyer (OQ-35) before launch | Approved on 2026-12-08. W2 and W3 can run any time after n1. W2 helps recruit the first 10 to 15 businesses, so it can come early |
 
 ### 8.2 Budgets and checks every spec carries
 
 - **Portal JS ≤ 175 KB gzip per route.**
   - Add every new route to `apps/portal/bundle-budget.json`: `/es/home`, `/es/questions`,
     `/es/extras`, `/es/earnings`, `/es/provider`, `/es/provider/purchases`,
-    `/es/provider/statement`, `/es/provider/bookings`, `/es/admin`, and each `/es/admin/*`.
+    `/es/provider/statement`, `/es/provider/bookings`, `/es/properties/{id}/details`, `/es/admin`,
+    and each `/es/admin/*`.
+  - The provincia, cantón and distrito list is static data loaded only on the routes with
+    `AddressFields` (H5 details, A2).
   - Remove the routes deleted in §6.
   - Load `QrScanner` and its decoder on demand, so `/es/provider` stays under budget.
   - Editor routes (H6) keep the 130 KB editor budget.
@@ -1383,5 +1466,17 @@ are built with the first spec that needs them. Two changes to the list are propo
 
 ---
 
-*Change log:* 2026-12-08: first version, from the pages doc PDF of 2026-12-08 (W1–W3 pending, partners
-reviewing).
+*Change log:*
+- 2026-12-08: first version, from the pages doc PDF of 2026-12-08 (W1–W3 pending, partners
+  reviewing).
+- 2026-12-08, later: from the live pages doc.
+  - The founder approved W1–W3.
+  - G1 gains the «Instrucciones de check-in» card with the access methods, and «Cómo llegar» with
+    the written address, Copiar, and «Pedir Uber»; Apple Maps leaves.
+  - G2 opens the check-in steps. G8 shows the method without the code.
+  - H4 gains access and address columns, H5 gains «Editar datos de la casa», and the fixed block
+    in H6 becomes «Bienvenida y check-in».
+  - «Código de la puerta» becomes «código de acceso».
+  - New components: `CheckInCard`, `AccessMethodRow`, `AddressCard`, `MapPills` with `RideLink`,
+    `HouseDataForm`, `AccessMethodField`, `AddressFields` and `MapPinField`.
+  - New: C25, Q14–Q17. Updated: C6, C16, C22, Q2 and the n2 and public rows of §8.1.
