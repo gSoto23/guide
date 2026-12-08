@@ -24,7 +24,7 @@ import {
  * shared by the local Node server and the Lambda adapter. Pages are server-rendered React with
  * no hydration (research R3).
  */
-export const LANGUAGE_COOKIE = "guidesk_lang";
+const LANGUAGE_COOKIE = "guidesk_lang";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const CONTENT_TYPES: Record<string, string> = {

@@ -270,7 +270,7 @@ export class CalendarService {
 }
 
 /** Totals per currency (FR-012): confirmed add-ons, and what was paid through checkout. */
-export function totalsOf(
+function totalsOf(
   items: {
     status: string;
     price: number;

@@ -25,13 +25,6 @@ export interface OtpEmail {
   acceptLanguage: string | null;
 }
 
-export interface CreatedUser {
-  id: string;
-  email: string;
-  name: string | null;
-  preferredLanguage: string | null;
-}
-
 export interface AuthDependencies {
   db: Database;
   config: ApiConfig;

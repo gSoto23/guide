@@ -16,7 +16,7 @@ import {
  */
 export class CaseError extends Error {}
 
-export interface EvalGuide {
+interface EvalGuide {
   id: string;
   propertyName: string;
   hostName: string;
@@ -41,7 +41,7 @@ export interface EvalGuide {
   }[];
 }
 
-export type CaseKind =
+type CaseKind =
   | "answerable"
   | "language"
   | "escalation"
@@ -131,7 +131,7 @@ function doc(text: string) {
   return { type: "doc", content: [{ type: "paragraph", content }] };
 }
 
-export function loadGuideKnowledge(guide: EvalGuide): LoadedGuide {
+function loadGuideKnowledge(guide: EvalGuide): LoadedGuide {
   const snapshot = {
     schema: 1,
     languages: [guide.language],

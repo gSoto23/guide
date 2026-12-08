@@ -15,7 +15,7 @@ export interface Assets {
   publicDir: string;
 }
 
-export function publicDir(env: NodeJS.ProcessEnv = process.env): string {
+function publicDir(env: NodeJS.ProcessEnv = process.env): string {
   return env.GUIDE_PUBLIC_DIR ?? fileURLToPath(new URL("./public/", import.meta.url));
 }
 

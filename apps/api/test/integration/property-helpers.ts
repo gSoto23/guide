@@ -48,7 +48,7 @@ export async function seedTeam(ctx: Ctx, db: Db, prefix = "team"): Promise<TeamW
 }
 
 /** Workspace-scoped API path, for example `wsPath(ws, "/properties")`. */
-export function wsPath(workspaceId: string, path: string): string {
+function wsPath(workspaceId: string, path: string): string {
   return `/api/v1/workspaces/${workspaceId}${path}`;
 }
 

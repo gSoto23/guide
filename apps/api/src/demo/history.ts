@@ -16,13 +16,13 @@ export interface PlannedQuestion {
   hour: number;
 }
 
-export interface PlannedClick {
+interface PlannedClick {
   partner: "viator" | "civitatis";
   ref: string;
   clicks: number;
 }
 
-export interface PlannedDay {
+interface PlannedDay {
   /** Days before the run day: 0 is today, 59 is the oldest. */
   daysAgo: number;
   propertyOpens: number;
@@ -32,7 +32,7 @@ export interface PlannedDay {
   questions: PlannedQuestion[];
 }
 
-export interface PlannedStay {
+interface PlannedStay {
   /** Check-in, in days before the run day. */
   checkInDaysAgo: number;
   nights: number;

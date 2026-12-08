@@ -15,7 +15,7 @@ import {
 import { OBJECT_STORAGE } from "./uploads/storage.provider.js";
 
 /** Proxy hops whose X-Forwarded-For entries Fastify trusts when computing request.ip (T103). */
-export function trustedProxyHops(config: Pick<ApiConfig, "NODE_ENV" | "TRUSTED_PROXY_HOPS">) {
+function trustedProxyHops(config: Pick<ApiConfig, "NODE_ENV" | "TRUSTED_PROXY_HOPS">) {
   return config.TRUSTED_PROXY_HOPS ?? (config.NODE_ENV === "production" ? 2 : 1);
 }
 
@@ -52,7 +52,7 @@ function forbidden(reply: FastifyReply) {
  * Requests without both (server-to-server tools) carry no browser cookies to abuse. Better Auth
  * applies its own origin check to /api/auth/*.
  */
-export function createOriginHook(portalUrl: string, guideUrl?: string) {
+function createOriginHook(portalUrl: string, guideUrl?: string) {
   const portalOrigin = new URL(portalUrl).origin;
   const guideOrigin = guideUrl ? new URL(guideUrl).origin : undefined;
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
@@ -71,10 +71,10 @@ export function createOriginHook(portalUrl: string, guideUrl?: string) {
 }
 
 /** Guest routes (feature 004): no member session, reached only through the guide origin. */
-export const GUEST_PREFIX = "/api/v1/guest/";
+const GUEST_PREFIX = "/api/v1/guest/";
 
 /** Response headers for every API response (SEC-04, SEC-11, T103). */
-export function createSecurityHeadersHook(secure: boolean) {
+function createSecurityHeadersHook(secure: boolean) {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
     reply.header("x-content-type-options", "nosniff");
     reply.header("referrer-policy", "no-referrer");

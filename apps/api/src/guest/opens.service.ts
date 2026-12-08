@@ -6,7 +6,7 @@ import { RateLimitService } from "../common/rate-limit.service.js";
 import { GuestContext } from "./guest-context.js";
 
 /** Opens counted per network address per hour; more are ignored silently (research R13). */
-export const OPENS_PER_HOUR = 60;
+const OPENS_PER_HOUR = 60;
 
 /** Link previews, crawlers, and monitoring identify themselves; they are never counted (FR-050). */
 export const AUTOMATED =

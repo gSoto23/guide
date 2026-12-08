@@ -32,7 +32,7 @@ function formatOffset(gmt: string): string {
 }
 
 /** A zone with its local name, its main city, and its current offset (FR-002). */
-export function describeZone(zone: string, language: "es" | "en", at = new Date()): TimeZoneOption {
+function describeZone(zone: string, language: "es" | "en", at = new Date()): TimeZoneOption {
   const city = zone.split("/").at(-1)?.replaceAll("_", " ") ?? zone;
   return {
     id: zone,

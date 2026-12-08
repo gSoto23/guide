@@ -9,12 +9,12 @@ export type DemoLanguage = "es" | "en";
 /** A text block: a paragraph, or a bulleted list. `{door}` and `{wifi}` mark the locked fields. */
 export type DemoBlock = string | { list: string[] };
 
-export interface DemoItem {
+interface DemoItem {
   topics?: string[];
   texts: Record<DemoLanguage, DemoBlock[]>;
 }
 
-export type DemoSectionKind =
+type DemoSectionKind =
   | "arrival"
   | "wifi"
   | "house_rules"
@@ -25,7 +25,7 @@ export type DemoSectionKind =
   | "emergency"
   | "checkout";
 
-export interface DemoExtra {
+interface DemoExtra {
   name: Record<DemoLanguage, string>;
   description: Record<DemoLanguage, string>;
   price: number;

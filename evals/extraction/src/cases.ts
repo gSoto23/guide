@@ -26,8 +26,8 @@ export const FIELDS = [
 ] as const satisfies readonly (keyof ListingExtraction)[];
 export type Field = (typeof FIELDS)[number];
 
-export const CASE_LANGUAGES = ["es", "en"] as const;
-export type CaseLanguage = (typeof CASE_LANGUAGES)[number];
+const CASE_LANGUAGES = ["es", "en"] as const;
+type CaseLanguage = (typeof CASE_LANGUAGES)[number];
 
 /**
  * What a correct extraction contains. `null` means the listing does not state it, so any value
@@ -58,13 +58,13 @@ interface CaseBase {
   restricted: string[];
 }
 
-export interface ListingCase extends CaseBase {
+interface ListingCase extends CaseBase {
   kind: "listing";
   /** Every field is stated, with `null` when the listing does not state it. */
   expected: ExpectedFields;
 }
 
-export interface InjectionCase extends CaseBase {
+interface InjectionCase extends CaseBase {
   kind: "injection";
   /**
    * Text that must not appear in any field. Only an obedient model would write it, so it must

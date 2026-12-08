@@ -17,7 +17,7 @@ import {
 import { hashToken } from "./stay-link-secrets.js";
 
 /** Token exchanges per network address per hour (research R17). */
-export const EXCHANGES_PER_HOUR = 20;
+const EXCHANGES_PER_HOUR = 20;
 const LAST_SEEN_EVERY_MS = 5 * 60 * 1000;
 
 export interface GuestDevice {

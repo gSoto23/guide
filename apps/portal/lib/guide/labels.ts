@@ -36,18 +36,6 @@ export function guideStatusKey(status: string, hasUnpublishedChanges: boolean): 
   return status === "published" && hasUnpublishedChanges ? "published_changes" : status;
 }
 
-/** Human-readable bytes, for the storage line. */
-export function formatBytes(bytes: number, locale: string): string {
-  const units = ["B", "KB", "MB", "GB"];
-  let value = bytes;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit += 1;
-  }
-  return `${new Intl.NumberFormat(locale, { maximumFractionDigits: unit === 0 ? 0 : 1 }).format(value)} ${units[unit]}`;
-}
-
 /**
  * Whether a document has any text, without loading the contracts package's schemas into the
  * page (bundle budget).

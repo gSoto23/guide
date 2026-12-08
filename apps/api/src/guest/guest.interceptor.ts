@@ -11,7 +11,7 @@ import { ApiProblem } from "../common/problem.js";
 import { sha256Hex } from "./guest-context.js";
 
 /** Requests per minute per network address on guest routes (feature 004 FR-053, research R17). */
-export const GUEST_REQUESTS_PER_MINUTE = 120;
+const GUEST_REQUESTS_PER_MINUTE = 120;
 
 /** The hashed client address used for guest limits; the address itself is never stored. */
 export function guestIpKey(request: FastifyRequest): string {

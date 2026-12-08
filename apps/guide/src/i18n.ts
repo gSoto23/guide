@@ -4,7 +4,6 @@ import es from "@guidesk/i18n/messages/guest.es.json" with { type: "json" };
 
 /** Guest texts (feature 004 research R10): their own catalogs, so portal pages never carry them. */
 export type GuestLocale = "es" | "en";
-export const GUEST_LOCALES: readonly GuestLocale[] = ["es", "en"];
 
 const catalogs = { es, en } as const;
 

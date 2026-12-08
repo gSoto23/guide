@@ -43,7 +43,7 @@ import { GuideViewService, type Caller, type GuideContext } from "./guide-view.s
 import { GuidesService } from "./guides.service.js";
 
 /** The number of versions listed and kept per guide (FR-055). */
-export const KEPT_VERSIONS = 20;
+const KEPT_VERSIONS = 20;
 
 /**
  * Publishing (feature 003 US3, research R12): the publish check, numbered immutable snapshots,

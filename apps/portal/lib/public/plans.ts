@@ -7,7 +7,7 @@ import { fill } from "./text";
  * grid in feature 023): the numbers come from the limits and fees the product enforces, so a
  * plan change updates the page. Server-only.
  */
-export interface PlanColumn {
+interface PlanColumn {
   id: Plan;
   name: string;
   audience: string;
@@ -15,12 +15,12 @@ export interface PlanColumn {
 }
 
 /** One cell: a large value and the small line under it ("2" over "active properties"). */
-export interface PlanCell {
+interface PlanCell {
   value: string;
   note: string;
 }
 
-export interface PlanRow {
+interface PlanRow {
   id: "properties" | "replies" | "seats" | "fee";
   cells: PlanCell[];
 }

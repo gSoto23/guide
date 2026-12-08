@@ -12,7 +12,7 @@ import type { Translate } from "../i18n.js";
  * placeholders with their label; the browser script turns them into "Show code" for a stay
  * session inside its window. No value is ever rendered here, except a public Wi-Fi password.
  */
-export function LockedField({ field, t }: { field: GuestLockedField | undefined; t: Translate }) {
+function LockedField({ field, t }: { field: GuestLockedField | undefined; t: Translate }) {
   if (!field) return null;
   if (!field.set) {
     return (
@@ -36,7 +36,7 @@ export function LockedField({ field, t }: { field: GuestLockedField | undefined;
   );
 }
 
-export function CopyValue({ value, t }: { value: string; t: Translate }) {
+function CopyValue({ value, t }: { value: string; t: Translate }) {
   return (
     <span className="copy-value">
       <span className="value">{value}</span>
@@ -66,7 +66,7 @@ export function mapLinks(address: string): { app: "apple" | "google" | "waze"; h
   ];
 }
 
-export function MapLinks({ address, t }: { address: string; t: Translate }) {
+function MapLinks({ address, t }: { address: string; t: Translate }) {
   return (
     <span className="map-links">
       {mapLinks(address).map((link) => (

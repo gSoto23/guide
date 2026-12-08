@@ -10,12 +10,7 @@
 import { fileURLToPath } from "node:url";
 import { startIcalServer } from "@guidesk/testing/ical-server";
 
-export {
-  icsCalendar,
-  startIcalServer,
-  type CalendarEvent,
-  type IcalServer,
-} from "@guidesk/testing/ical-server";
+export { startIcalServer, type IcalServer } from "@guidesk/testing/ical-server";
 
 /** Test-only certificates live in e2e/.certs (git-ignored). */
 export const CERTIFICATE_DIR = fileURLToPath(new URL("../.certs", import.meta.url));

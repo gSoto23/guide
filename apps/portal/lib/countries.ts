@@ -2,7 +2,7 @@
  * ISO 3166-1 alpha-2 codes of every country with a time zone in the IANA database (research
  * R11). Names come from Intl.DisplayNames in the host's language, so no list of names ships.
  */
-export const COUNTRY_CODES = [
+const COUNTRY_CODES = [
   "AD",
   "AE",
   "AF",

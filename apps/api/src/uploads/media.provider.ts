@@ -12,7 +12,7 @@ export const LOCAL_MEDIA_PATH = "/api/v1/local-media";
  * The secret that signs local media URLs, derived from FEED_URL_PEPPER so the API and the worker
  * sign alike without another setting. Development and test only.
  */
-export function localMediaSecret(pepper: string): Buffer {
+function localMediaSecret(pepper: string): Buffer {
   return createHmac("sha256", pepper).update("guidesk-local-media").digest();
 }
 

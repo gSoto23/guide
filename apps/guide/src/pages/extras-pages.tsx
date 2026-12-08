@@ -76,11 +76,7 @@ export function extrasTexts(t: Translate): Record<string, string> {
 }
 
 /** The price in the extra's currency, or "Free". */
-export function priceOf(
-  extra: Pick<GuestExtra, "price" | "currency">,
-  t: Translate,
-  locale: GuestLocale,
-) {
+function priceOf(extra: Pick<GuestExtra, "price" | "currency">, t: Translate, locale: GuestLocale) {
   if (extra.price === 0) return t("extras.free");
   try {
     return new Intl.NumberFormat(locale === "es" ? "es-CR" : "en-US", {

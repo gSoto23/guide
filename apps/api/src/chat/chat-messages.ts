@@ -12,7 +12,7 @@ export interface StoredChatMessage {
   createdAt: Date;
 }
 
-export function payloadSections(payload: Record<string, unknown> | null): ChatSectionRef[] {
+function payloadSections(payload: Record<string, unknown> | null): ChatSectionRef[] {
   const sections = payload?.sections;
   if (!Array.isArray(sections)) return [];
   return sections.filter(

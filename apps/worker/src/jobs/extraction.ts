@@ -15,7 +15,7 @@ import { runInJobSpan, type JobSpanDeps } from "./span.js";
  * redacted, and one model call runs on the combined redacted text. The whole job has 60 seconds
  * (FR-016); the input is kept on failure so "Try again" can reuse it.
  */
-export const EXTRACTION_DEADLINE_MS = 60_000;
+const EXTRACTION_DEADLINE_MS = 60_000;
 
 export interface ExtractionDeps {
   db: Database;

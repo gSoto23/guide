@@ -34,7 +34,7 @@ export interface ShareTarget {
 const isManager = (caller: Caller) => caller.role === "owner" || caller.role === "admin";
 
 /** A safe file name for downloads: letters, digits, and hyphens only. */
-export function fileSlug(name: string): string {
+function fileSlug(name: string): string {
   const slug = name
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")

@@ -5,8 +5,8 @@
  * elsewhere) asks the host for a JPEG or PNG instead. Loaded on demand, so it never weighs on the
  * initial bundle.
  */
-export const MAX_SIDE = 2560;
-export const MAX_BYTES = 10 * 1024 * 1024;
+const MAX_SIDE = 2560;
+const MAX_BYTES = 10 * 1024 * 1024;
 
 export type NormalizeResult =
   | { ok: true; blob: Blob; width: number; height: number }

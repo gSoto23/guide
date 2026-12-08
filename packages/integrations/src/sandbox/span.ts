@@ -12,7 +12,7 @@ export function defaultSandboxTracer(): Tracer {
 const OUTCOME_CODE = /^[a-z][a-z0-9_]{0,39}$/;
 
 /** `ok`, `not_modified` for a feed that did not change, or the error code of the response. */
-export function outcomeOf(response: object): string {
+function outcomeOf(response: object): string {
   if ("error" in response) {
     const code = response.error;
     return typeof code === "string" && OUTCOME_CODE.test(code) ? code : "invalid_outcome";

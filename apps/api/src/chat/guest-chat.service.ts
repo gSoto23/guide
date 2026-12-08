@@ -28,12 +28,12 @@ import { toGuestMessage, type StoredChatMessage } from "./chat-messages.js";
 
 /** Messages per device per 10 minutes (feature 005 FR-028, research R8; 25 since feature 019 FR-004). */
 export const CHAT_DEVICE_LIMIT = 25;
-export const CHAT_DEVICE_WINDOW_SECONDS = 600;
+const CHAT_DEVICE_WINDOW_SECONDS = 600;
 /**
  * Messages per network address per 10 minutes: a backstop for devices that drop the chat cookie to
  * escape the device limit, loose enough for a shared hotel or café network.
  */
-export const CHAT_IP_LIMIT = 60;
+const CHAT_IP_LIMIT = 60;
 /** The chat cookie lasts 90 days; conversations themselves follow research R14. */
 const CHAT_COOKIE_MAX_AGE = 90 * 24 * 3600;
 /** A reply that has not arrived after this long is no longer shown as pending. */

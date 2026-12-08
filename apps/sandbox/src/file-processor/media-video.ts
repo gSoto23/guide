@@ -8,7 +8,7 @@ import type { MediaSink } from "./media-image.js";
  * place, so no offset moves and the video plays as before. Nothing is re-encoded.
  */
 export const MEDIA_VIDEO_MAX_BYTES = 150 * 1024 * 1024;
-export const MEDIA_VIDEO_MAX_DURATION_MS = 90_000;
+const MEDIA_VIDEO_MAX_DURATION_MS = 90_000;
 
 const CONTAINERS = new Set(["moov", "trak", "mdia", "minf", "stbl", "edts", "dinf"]);
 /** Boxes neutralized wherever they appear inside these parents ("" is the file's top level). */

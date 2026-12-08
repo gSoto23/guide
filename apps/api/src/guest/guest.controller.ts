@@ -58,9 +58,9 @@ import { GuestVerification } from "./verification.service.js";
  * Public guide data (feature 004 R9): cached by the CDN for a minute, served stale for a day if
  * the origin fails. It never carries session state or locked values, so sharing it is safe.
  */
-export const PUBLIC_GUIDE_CACHE = "public, max-age=0, s-maxage=60, stale-if-error=86400";
+const PUBLIC_GUIDE_CACHE = "public, max-age=0, s-maxage=60, stale-if-error=86400";
 /** Explore keeps partner content at most an hour (Viator's limit), so stale copies stay short. */
-export const PUBLIC_EXPLORE_CACHE = "public, max-age=0, s-maxage=60, stale-if-error=600";
+const PUBLIC_EXPLORE_CACHE = "public, max-age=0, s-maxage=60, stale-if-error=600";
 
 const variantSchema = z.enum(GUEST_MEDIA_VARIANTS);
 

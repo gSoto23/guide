@@ -14,7 +14,7 @@ const VARIANTS = [
 ] as const;
 
 /** Images kept as guide media: 10 MB at most (FR-009). */
-export const MEDIA_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
+const MEDIA_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
 
 /**
  * Cleans one guide image (feature 003 research R9, SEC-10, AC-SEC-010): the type is checked by its

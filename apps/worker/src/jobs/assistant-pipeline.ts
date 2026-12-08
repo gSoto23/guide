@@ -94,7 +94,7 @@ export interface AppliedSettings {
 }
 
 /** One message the run writes, in order. */
-export interface Outgoing {
+interface Outgoing {
   kind: "text" | "holding" | "emergency" | "pointer" | "greeting";
   body: string;
   payload?: Record<string, unknown>;

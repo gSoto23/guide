@@ -1,10 +1,7 @@
-import type { Plan } from "@guidesk/contracts";
-
 /**
  * Feature 011 helpers for the client. Kept out of `@guidesk/contracts/values` so routes stay within
  * the 150 KB budget (research R9).
  */
-export const PLAN_NAMES = ["free", "pro", "business"] as const satisfies readonly Plan[];
 
 /** When this month's AI replies renew: 00:00 UTC on the 1st of next month. */
 export function nextRenewal(now: Date = new Date()): Date {

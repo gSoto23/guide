@@ -4,7 +4,7 @@ import { airbnbReservationCode, classifyFeedEntry } from "@guidesk/domain";
 import type { FeedEntry } from "../protocol.js";
 
 /** At most this many entries leave the function (the protocol's limit). */
-export const MAX_ENTRIES = 5000;
+const MAX_ENTRIES = 5000;
 
 function dateOf(value: unknown): string | null {
   if (!(value instanceof ICAL.Time)) return null;

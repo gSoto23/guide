@@ -16,7 +16,7 @@ export interface ExtrasCaller {
 
 type ExtraRow = typeof extra.$inferSelect;
 
-export function memberExtra(row: ExtraRow, media: MemberImage | null = null): MemberExtra {
+function memberExtra(row: ExtraRow, media: MemberImage | null = null): MemberExtra {
   return {
     id: row.id,
     propertyId: row.propertyId,
