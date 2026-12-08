@@ -4,7 +4,8 @@ import { publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 
 /**
  * Feature 015: the responsive shell (US1), no cut-off text (US2), icons (US3), the branded sign-in
- * (US4), illustrated empty states (US5), and accessibility in light and dark mode.
+ * (US4), illustrated empty states (US5), and accessibility. Light theme only (feature 024): a
+ * device in dark appearance still gets the light design.
  */
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -86,6 +87,7 @@ test("empty states and sign-in carry the brand (US4, US5)", async ({ page, brows
   await expect(page.locator(".empty-state .illustration")).toBeVisible();
   await expectNoViolations(page, "inbox empty");
 
+  // Feature 024: the dark appearance setting no longer changes anything; both get the light design.
   for (const scheme of ["light", "dark"] as const) {
     const context = await browser.newContext({
       locale: "es-CR",
@@ -95,6 +97,8 @@ test("empty states and sign-in carry the brand (US4, US5)", async ({ page, brows
     const visitor = await context.newPage();
     await visitor.goto("/es/sign-in");
     await expect(visitor.getByRole("link", { name: "Guidesk, inicio" })).toBeVisible();
+    await expect(visitor.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(visitor.locator("img.brand-logo")).toHaveAttribute("src", "/brand/guidesk-logo.svg");
     await expect(visitor.locator(".auth-brand-panel")).toContainText(
       "Tu casa, siempre lista para responder.",
     );
@@ -110,7 +114,7 @@ test("empty states and sign-in carry the brand (US4, US5)", async ({ page, brows
   }
 });
 
-test("guide rows keep every title whole at 320 px, with icons (US2, US3; feature 023)", async ({
+test("guide rows keep every title whole at 320 px, with icons, light in dark appearance (023, 024)", async ({
   page,
   browser,
 }) => {
@@ -120,9 +124,16 @@ test("guide rows keep every title whole at 320 px, with icons (US2, US3; feature
   await page.goto(`/es/properties/${guide.propertyId}/share`);
   const link = (await page.locator(".share-url code").textContent()) ?? "";
 
-  const context = await browser.newContext({ locale: "es-CR", viewport: { width: 320, height: 700 } });
+  // A phone in dark appearance still gets the light guide (feature 024).
+  const context = await browser.newContext({
+    locale: "es-CR",
+    colorScheme: "dark",
+    viewport: { width: 320, height: 700 },
+  });
   const guest = await context.newPage();
   await guest.goto(`${link}/es`);
+  await expect(guest.locator("body")).toHaveCSS("background-color", "rgb(245, 244, 242)");
+  await expect(guest.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#F5F4F2");
   const rows = guest.locator("#sections-title + .group a.row");
   await expect(rows.first()).toBeVisible();
   const count = await rows.count();

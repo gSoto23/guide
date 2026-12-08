@@ -20,7 +20,7 @@ function shape(item: IllustrationShape, index: number) {
 
 /**
  * A decorative Guidesk illustration (spec FR-017, FR-018). Its size is fixed by the attributes, so
- * it never shifts the layout; the colors follow the app's light and dark tokens.
+ * it never shifts the layout; the colors follow the app's tokens.
  */
 export function Illustration({
   data,

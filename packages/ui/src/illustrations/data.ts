@@ -1,7 +1,7 @@
 /**
  * Guidesk illustrations (feature 015, brand guide §6): flat shapes from the mark's vocabulary
  * (arches, speech bubbles with one square corner, sun circles, simple horizons) on a 240 × 160
- * view box. Shapes carry only classes; each app colors them with its light and dark tokens, so no
+ * view box. Shapes carry only classes; each app colors them with its tokens, so no
  * inline styles are needed under the content security policy (research R8). No text.
  */
 export const ILLUSTRATION_CLASSES = [

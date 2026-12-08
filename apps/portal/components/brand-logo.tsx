@@ -1,15 +1,18 @@
 /**
- * The official Guidesk logo (docs/brand/logo, direction "A · Bienvenida"): the full-color lockup on
- * light backgrounds and the light-wordmark version in dark mode. Served as static SVG files from
- * /brand, so it adds no JavaScript to any route (feature 014 brand polish).
+ * The official Guidesk logo (docs/brand/logo, direction "A · Bienvenida"): the full-color lockup.
+ * The apps are light only (feature 024), so there is no dark version. Served as a static SVG file
+ * from /brand, so it adds no JavaScript to any route (feature 014 brand polish).
  */
 export function BrandLogo({ alt, height = 28 }: { alt: string; height?: number }) {
   const width = Math.round((height * 199.46) / 48.35);
   return (
-    <picture className="brand-logo">
-      <source srcSet="/brand/guidesk-logo-dark.svg" media="(prefers-color-scheme: dark)" />
-      <img src="/brand/guidesk-logo.svg" alt={alt} width={width} height={height} />
-    </picture>
+    <img
+      className="brand-logo"
+      src="/brand/guidesk-logo.svg"
+      alt={alt}
+      width={width}
+      height={height}
+    />
   );
 }
 
@@ -17,7 +20,7 @@ export function BrandLogo({ alt, height = 28 }: { alt: string; height?: number }
  * The same logo drawn inline, for the signed-in shell: it is in the first paint with no request,
  * and, not being an image, it is never the page's Largest Contentful Paint, which stays on the
  * page's own text. The paths are those of /brand/guidesk-logo.svg; the wordmark takes the text
- * color, which is the dark file's light wordmark in dark mode. A server component: no JavaScript.
+ * color. A server component: no JavaScript.
  */
 export function InlineBrandLogo({ alt, height = 28 }: { alt: string; height?: number }) {
   const width = Math.round((height * 199.46) / 48.35);

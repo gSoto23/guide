@@ -13,9 +13,12 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+// Light theme only (feature 024): one theme color, and forced dark themes leave the pages alone.
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  colorScheme: "only light",
+  themeColor: "#ffffff",
 };
 
 export default async function LocaleLayout({
