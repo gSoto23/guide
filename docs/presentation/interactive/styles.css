@@ -738,6 +738,8 @@ input[type="range"] { width: 100%; accent-color: var(--primary); min-height: 28p
 .gate .gi { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--warning); }
 .gate b { display: block; }
 .gate span { font-size: 0.875rem; color: var(--text); }
+.gate.done { background: var(--success-bg); }
+.gate.done .gi { border-color: var(--success); background: var(--success); }
 
 /* Index overlay */
 .index {
