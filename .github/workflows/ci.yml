@@ -107,6 +107,86 @@ jobs:
           include-hidden-files: true
           retention-days: 14
 
+  # End-to-end tests (constitution V): every Playwright spec in e2e/ against the whole stack built
+  # from this commit, with PostgreSQL and Mailpit as services. scripts/e2e-ci.sh starts the API,
+  # worker, guide and portal, then runs each spec file on its own. Every value here is a throwaway
+  # CI value; the keys are random per run.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:16.16-alpine
+        env:
+          POSTGRES_DB: guidesk
+          POSTGRES_USER: guidesk
+          POSTGRES_PASSWORD: guidesk_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U guidesk -d guidesk"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      mailpit:
+        image: axllent/mailpit:v1.33.1
+        env:
+          MP_SMTP_AUTH_ACCEPT_ANY: "1"
+          MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+        ports:
+          - 1025:1025
+          - 8025:8025
+    env:
+      DATABASE_URL: postgres://guidesk:guidesk_ci_only@localhost:5432/guidesk
+      PORTAL_URL: http://localhost:3000
+      API_URL: http://localhost:4000
+      # Next.js fixes this rewrite at build time, so the portal is built in this job.
+      API_PROXY_URL: http://localhost:4000
+      GUIDE_URL: http://127.0.0.1:3001
+      MAILPIT_URL: http://localhost:8025
+      EMAIL_TRANSPORT: smtp
+      SMTP_HOST: localhost
+      SMTP_PORT: "1025"
+      KMS_MODE: local
+      STORAGE_MODE: local
+      SANDBOX_MODE: in-process
+      LLM_MODE: fake
+      SPEECH_MODE: fake
+      PMS_MODE: fixtures
+      # Flags that are off by default locally; their specs need them on.
+      PMS_BEDS24: "true"
+      PMS_HOSTEX: "true"
+      GUIDE_INTERVIEW_VOICE: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Throwaway keys
+        run: |
+          for name in BETTER_AUTH_SECRET FEED_URL_PEPPER; do
+            value=$(openssl rand -hex 32)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+          value=$(openssl rand -base64 32)
+          echo "::add-mask::$value"
+          echo "LOCAL_KMS_KEY=$value" >> "$GITHUB_ENV"
+      - run: pnpm build
+      - run: pnpm --filter @guidesk/e2e exec playwright install --with-deps chromium
+      - run: scripts/e2e-ci.sh
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-results
+          path: |
+            e2e/test-results/
+            e2e/playwright-report/
+          retention-days: 14
+
   # The eval suites call the paid Claude API only on pull requests that change what they measure:
   # the suite itself, its prompts and schemas, the shared LLM adapter, or the domain code it scores
   # (budget: docs/plans/commission-network-implementation.md §8). That also needs the

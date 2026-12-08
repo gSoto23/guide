@@ -135,10 +135,11 @@ pnpm dev
 | `pnpm --filter @guidesk/db plan:set -- --workspace <uuid> --plan free\|pro\|business [--properties <n>\|plan] [--seats <n>\|plan] [--ai-replies <n>\|plan] [--fee-percent <0-30>\|plan] --note "<text>"` | The founder sets a workspace's plan and custom limits (feature 011); logged in the workspace's security log; needs `DATABASE_URL` with the migration user |
 | `pnpm --filter @guidesk/db plan:show -- --workspace <uuid> [--json]` | A workspace's plan, each limit with its source, and this month's usage (feature 011) |
 | `pnpm test:e2e` | Playwright end-to-end and accessibility tests (needs the running stack) |
+| `scripts/e2e-ci.sh` | What the CI `e2e` job runs: migrates, starts the built API, worker, guide and portal, and runs each spec file with the rate-limit counters cleared in between. Needs PostgreSQL, Mailpit and `pnpm build` with `API_PROXY_URL`; ports and URLs come from the environment (see the job in `.github/workflows/ci.yml`) |
 | `pnpm --filter @guidesk/portal bundle:check` | Initial JavaScript per route ≤ 175 KB gzip |
 | `pnpm perf:lighthouse` | Lighthouse CI budgets on a production build of the portal |
 | `pnpm --filter @guidesk/domain tz:check` | Checks the time zone reference data against its sources (feature 002, research R11); `tz:generate` rebuilds it |
-| `pnpm --filter @guidesk/evals-extraction eval` | The listing extraction eval suite: 30 synthetic listings and 5 injection cases (SC-002). Calls the real model, so it needs `ANTHROPIC_API_KEY`; CI runs it on every pull request. The report goes to `evals/extraction/report/` |
+| `pnpm --filter @guidesk/evals-extraction eval` | The listing extraction eval suite: 30 synthetic listings and 5 injection cases (SC-002). Calls the real model, so it needs `ANTHROPIC_API_KEY`; `EVAL_LLM=fake` checks the runner without it. CI uses the real model only on pull requests that change what the suite measures, and the fake model otherwise. The report goes to `evals/extraction/report/` |
 | `pnpm --filter @guidesk/sandbox build && node apps/sandbox/scripts/ocr-accuracy.ts` | Text recognition accuracy on the 30 rendered sample listings (research R3) |
 
 The [spec 001 quickstart](specs/001-workspace-accounts/quickstart.md) has the full validation

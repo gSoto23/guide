@@ -29,7 +29,7 @@ the UI plan (`docs/plans/commission-network-ui-integration.md`) and the items be
 ## 0. Automated gates
 
 All of these run in CI (`.github/workflows/ci.yml`, `codeql.yml`) and must be green on the PR's
-head commit. The reviewer also runs them in the review worktree, because CI does not run e2e.
+head commit. The reviewer also runs the fast ones in the review worktree.
 
 | ID | Level | Gate | Command | Reference |
 |---|---|---|---|---|
@@ -49,10 +49,11 @@ head commit. The reviewer also runs them in the review worktree, because CI does
 | G-14 | BLOCKING | CodeQL `security-and-quality` has no new alert | GitHub code scanning | SEC-12 |
 | G-15 | BLOCKING | GitGuardian and GitHub secret scanning are clean | GitHub checks | SEC-12, ASVS V13.3 |
 | G-16 | BLOCKING | Agent evals pass when the PR touches prompts, models or agent tools | `evals-*` jobs. They call the paid model only when the paths they measure change (path filter in `ci.yml`); other pull requests run them with `EVAL_LLM=fake` | C-V |
-| G-17 | SHOULD | Critical e2e flows of the spec pass locally | `pnpm test:e2e` (one spec at a time, see README) | C-V |
+| G-17 | BLOCKING | Every e2e spec passes, and each new page or flow of the spec has one | `e2e` job (`scripts/e2e-ci.sh`; locally the same script, or `pnpm test:e2e` against `pnpm dev`) | C-V |
+| G-18 | BLOCKING | No open high or critical Dependabot alert. Fix it by upgrading the dependency (within the 3-day release-age rule), without waiting for a Dependabot PR; lower alerts are listed in each phase audit | GitHub Dependabot alerts (security PRs stay off) | SEC-12, ASVS V15.2 |
 
 CodeQL and GitGuardian findings are never dismissed by the reviewer or the implementer. They are
-escalated to the founder.
+escalated to the founder through the coordinating session, who records any dismissal reason.
 
 ## 1. Spec, scope and simplicity
 

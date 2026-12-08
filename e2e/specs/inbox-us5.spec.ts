@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { PORTAL_URL } from "../helpers/urls";
 import {
   openChat,
   propertyLink,
@@ -15,7 +16,7 @@ import { roomForTeam } from "../helpers/plan";
  * conversation page. Fake model; fictional data.
  */
 async function newPage(browser: Browser): Promise<Page> {
-  const context = await browser.newContext({ baseURL: "http://localhost:3000", locale: "es-CR" });
+  const context = await browser.newContext({ baseURL: PORTAL_URL, locale: "es-CR" });
   return context.newPage();
 }
 
@@ -60,7 +61,7 @@ test("quickstart 5: presence", async ({ page, browser }) => {
   await agent.goto("/es/inbox");
   await agent.locator(".inbox-item").first().getByRole("link").click();
   await agent.getByLabel("Tu respuesta").fill("Hola, ya te ayudo");
-  await page.goto(agent.url().replace("http://localhost:3000", ""));
+  await page.goto(agent.url().replace(PORTAL_URL, ""));
   await expect(page.getByText(/está respondiendo/)).toBeVisible({ timeout: 20_000 });
   await context.close();
 });
