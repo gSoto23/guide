@@ -133,18 +133,22 @@ migration.
 
 ## Implementation order
 
-The removals are independent enough to land as separate commits on this branch, each leaving the
-build green:
+The removals share files, so they land as ordered commits on this branch (see
+[tasks.md](tasks.md)), each leaving lint, typecheck and unit tests green:
 
-1. **US1 chat single mode** (domain policy and texts, prompt, worker pipeline, guest chat, evals).
-2. **Explore** (all layers, guide tab, CSP image hosts, infra and env).
-3. **Extras payments and fees** (all layers; trim the payments port).
-4. **PMS and duplicate** (all layers; `recordEvent` moves to `jobs/events.ts`).
-5. **Copilot and inbox** (API, portal, worker, contracts; take-over, presence, drafts, quiet
-   hours, per-property overrides; notification links).
-6. **Shared-content page, role label, redirects, menu, demo seed, retired queues.**
-7. **Migration 0041** with the schema edits that steps 2–5 left for it, then the full test run.
-8. **Docs, budget lists, e2e and the staging smoke test.**
+1. **Foundational**: shared items moved out of doomed files (R14), unknown security event types
+   rendered raw (R9), the portal redirect mechanism (R4).
+2. **US1 chat single mode**: domain policy and texts, prompt, worker pipeline, autonomy and quiet
+   hours, the copilot, the chat's Explore pointer, notification links, analytics outcomes, evals
+   (one real-model run).
+3. **US2 host portal**: inbox, conversations and host messages; per-property assistant; PMS;
+   property duplicate; the portal's Explore and payment screens; «Contenido compartido»; menu,
+   role label and the portal redirects.
+4. **US3 guest guide**: the guide's Explore tab and pay flow, the guide redirect, then the Explore
+   and payments backend; the payments port trimmed for 034; the platform fee.
+5. **US4 sweep**: retired queues, migration 0041 with its test, the removed-surface test, the
+   full integration run, environment and infrastructure, budgets, knip, the search, living docs.
+6. **Polish**: e2e, pull request, audit, merge, staging smoke test.
 
 Schema files change with the code that stops using them (so typecheck stays honest); the SQL for
 all drops is generated once, in step 7, and reviewed by hand.
@@ -154,4 +158,5 @@ all drops is generated once, in step 7, and reviewed by hand.
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |-----------|------------|-------------------------------------|
 | A knip ignore entry for `packages/integrations/src/payments/{port,factory,simulated.adapter}.ts` until spec 034 | The implementation plan keeps the payments adapter for plan billing (§5 "025", "Kept, not removed") | Deleting it and restoring it from git in 034 loses its contract tests' history and the reviewed hosted-page design; the entry carries its reason and end condition |
+| The shared-blocks workspace API (`apps/api/src/shared-blocks/*`, 12 routes) keeps no UI caller until spec 032 | Spec 032 (H6, per-block sharing) builds its UI on this API and its tables (§5 "025", Q3) | Deleting it loses the reviewed RLS and cross-tenant coverage that 032 needs; its integration and RLS tests keep running, and 032 is its end condition |
 | Temporary redirect list and retired-queue cleanup, each with an end date | Bookmarks and queued jobs outlive the deploy | Leaving them out breaks bookmarks (404) or leaves crons firing into queues with no worker; a test fails when the end date passes, so they cannot linger |

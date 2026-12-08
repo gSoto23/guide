@@ -233,7 +233,7 @@ change logs); staging deploys, migrates and passes the smoke test; the demo seed
 
 **Redirects**
 
-- **FR-012**: Removed routes MUST redirect, permanently-for-now, to their nearest living page:
+- **FR-012**: Removed routes MUST redirect, with a temporary redirect until its end date, to their nearest living page:
 
   | Removed | Target |
   |---|---|
@@ -289,7 +289,7 @@ change logs); staging deploys, migrates and passes the smoke test; the demo seed
 - **SC-001**: 0 guest-facing chat replies say the host will reply in the guide (checked over every
   hand-off reason in both languages and both tones).
 - **SC-002**: 0 links, menu entries or notifications in the portal, the guide or the emails lead to
-  a removed page; each of the 14 removed route patterns redirects to its target.
+  a removed page; each of the 15 removed route patterns redirects to its target.
 - **SC-003**: A search for the removed features' identifiers (copilot, explore, experience,
   viator, civitatis, inbox, takeover, autonomy, quiet hours, payout, refund, platform fee, PMS,
   Beds24, Hostex, duplicate property, shared-content) finds them only in history: old specs,
