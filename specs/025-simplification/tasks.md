@@ -43,9 +43,9 @@ checked.
 
 **Purpose**: Start from a branch that has the quality gates and main's latest state.
 
-- [ ] T001 Confirm the auditor's "chore: quality gates" pull request (#59, `knip.jsonc`, the e2e CI job, eval path filters) is merged, then merge `origin/main` into `025-simplification` and resolve conflicts
-- [ ] T002 Run `pnpm install`, `pnpm knip`, `pnpm lint`, `pnpm typecheck` and `pnpm test` on the merged branch and record the baseline (knip findings, failing tests if any) in the PR description draft at `specs/025-simplification/quickstart.md` (a "Baseline" note under Local)
-- [ ] T003 [P] Record each remaining portal route's first-load JS from `apps/portal/bundle-budget.json` on main as the comparison baseline for SC-004 (a table in the PR description draft; no repo file)
+- [X] T001 Confirm the auditor's "chore: quality gates" pull request (#59, `knip.jsonc`, the e2e CI job, eval path filters) is merged, then merge `origin/main` into `025-simplification` and resolve conflicts
+- [X] T002 Run `pnpm install`, `pnpm knip`, `pnpm lint`, `pnpm typecheck` and `pnpm test` on the merged branch and record the baseline (knip findings, failing tests if any) in the PR description draft at `specs/025-simplification/quickstart.md` (a "Baseline" note under Local)
+- [X] T003 [P] Record each remaining portal route's first-load JS from `apps/portal/bundle-budget.json` on main as the comparison baseline for SC-004 (a table in the PR description draft; no repo file)
 
 ---
 
@@ -56,14 +56,14 @@ security events render without their type (R9), and add the portal redirect mech
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete.
 
-- [ ] T004 [P] Move `pushSubscriptionSchema`, `PushSubscriptionBody` and `PushStatus` from `packages/contracts/src/inbox.ts` to a new `packages/contracts/src/push.ts`, export it from `packages/contracts/src/index.ts`, and update the importers in `apps/api/src/push/*`, `apps/portal/lib/push.ts` and `apps/portal/components/notifications/alerts-card.tsx`
-- [ ] T005 [P] Rename `exploreQuerySchema` to `guestLanguageQuerySchema` in a new home in `packages/contracts/src/guest.ts` (remove it from `explore.ts`) and `PUBLIC_EXPLORE_CACHE` to `PUBLIC_GUEST_CACHE` in `apps/api/src/guest/guest.controller.ts`; update the extras guest routes that use them
-- [ ] T006 [P] Move `recordEvent` from `apps/worker/src/jobs/pms-common.ts` to a new `apps/worker/src/jobs/events.ts` and update `apps/worker/src/jobs/csv.ts`, `apps/worker/src/jobs/purge-properties.ts` and `pms-common.ts` to import it
-- [ ] T007 [P] Move `AlertsCard` out of `apps/portal/components/inbox/inbox-view.tsx` onto the account settings page `(app)/settings/account/page.tsx` (the card component stays in `apps/portal/components/notifications/alerts-card.tsx`); keep its i18n namespace `alerts`
-- [ ] T008 [P] Write a test that a stored security event whose type is not in `packages/domain/src/security-events.ts` is returned with its raw type by `apps/api/src/security-log/security-log.service.ts` and `apps/api/src/account/export.service.ts`, and shown as its raw name by `apps/portal/components/security-log.tsx` (add cases to `apps/api/test/integration/security-log.test.ts` and a portal unit test); it fails first
-- [ ] T009 Make the security log service, the account export and `apps/portal/components/security-log.tsx` accept an unknown stored type (typed as `string`, label lookup falls back to the raw name) so removed event names can leave `security-events.ts` (FR-019, R9)
-- [ ] T010 [P] Write `apps/portal/test/redirects.test.ts`: every entry in `apps/portal/lib/redirects.ts` has `until` ≥ today (fails once 2027-03-08 passes, FR-013), a destination that starts with `/:locale/` and has no scheme, host or `//`, and only the `:locale(es|en)` and `:propertyId([0-9a-f-]{36})` parameters; it fails first
-- [ ] T011 Create `apps/portal/lib/redirects.ts` exporting `REMOVED_ROUTE_REDIRECTS: { source, destination, until }[]` (empty for now) and a `redirects()` in `apps/portal/next.config.ts` that maps the entries to `permanent: false` redirects (R4)
+- [X] T004 [P] Move `pushSubscriptionSchema`, `PushSubscriptionBody` and `PushStatus` from `packages/contracts/src/inbox.ts` to a new `packages/contracts/src/push.ts`, export it from `packages/contracts/src/index.ts`, and update the importers in `apps/api/src/push/*`, `apps/portal/lib/push.ts` and `apps/portal/components/notifications/alerts-card.tsx`
+- [X] T005 [P] Rename `exploreQuerySchema` to `guestLanguageQuerySchema` in a new home in `packages/contracts/src/guest.ts` (remove it from `explore.ts`) and `PUBLIC_EXPLORE_CACHE` to `PUBLIC_GUEST_CACHE` in `apps/api/src/guest/guest.controller.ts`; update the extras guest routes that use them
+- [X] T006 [P] Move `recordEvent` from `apps/worker/src/jobs/pms-common.ts` to a new `apps/worker/src/jobs/events.ts` and update `apps/worker/src/jobs/csv.ts`, `apps/worker/src/jobs/purge-properties.ts` and `pms-common.ts` to import it
+- [X] T007 [P] Move `AlertsCard` out of `apps/portal/components/inbox/inbox-view.tsx` onto the account settings page `(app)/settings/account/page.tsx` (the card component stays in `apps/portal/components/notifications/alerts-card.tsx`); keep its i18n namespace `alerts`. The account page already shows it; its `compact` variant goes with the inbox in T043
+- [X] T008 [P] Write a test that a stored security event whose type is not in `packages/domain/src/security-events.ts` is returned with its raw type by `apps/api/src/security-log/security-log.service.ts` and `apps/api/src/account/export.service.ts`, and shown as its raw name by `apps/portal/components/security-log.tsx` (add cases to `apps/api/test/integration/security-log.test.ts` and a portal unit test); it fails first
+- [X] T009 Make the security log service, the account export and `apps/portal/components/security-log.tsx` accept an unknown stored type (typed as `string`, label lookup falls back to the raw name) so removed event names can leave `security-events.ts` (FR-019, R9). Done as a check: the view contract already types `type` as a string and the portal prints it as is, so no code changed
+- [X] T010 [P] Write `apps/portal/test/redirects.test.ts`: every entry in `apps/portal/lib/redirects.ts` has `until` ≥ today (fails once 2027-03-08 passes, FR-013), a destination that starts with `/:locale/` and has no scheme, host or `//`, and only the `:locale(es|en)` and `:propertyId([0-9a-f-]{36})` parameters; it fails first
+- [X] T011 Create `apps/portal/lib/redirects.ts` exporting `REMOVED_ROUTE_REDIRECTS: { source, destination, until }[]` (empty for now) and a `redirects()` in `apps/portal/next.config.ts` that maps the entries to `permanent: false` redirects (R4)
 **Checkpoint**: Shared items live outside the doomed files; portal redirects and unknown event types
 are supported.
 

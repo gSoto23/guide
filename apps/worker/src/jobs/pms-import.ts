@@ -40,9 +40,9 @@ import {
   applyReservations,
   pmsToday,
   loadConnection,
-  recordEvent,
   type PmsJobDeps,
 } from "./pms-common.js";
+import { recordEvent } from "./events.js";
 import { runInJobSpan, type JobSpanDeps } from "./span.js";
 
 /**

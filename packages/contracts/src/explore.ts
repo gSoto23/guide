@@ -13,8 +13,6 @@ export type ExplorePartner = "viator" | "civitatis";
 
 const refSchema = z.string().regex(/^(viator|civitatis)-[A-Za-z0-9_-]{1,64}$/);
 
-export const exploreQuerySchema = z.object({ lang: z.enum(["es", "en"]).optional() }).strict();
-
 export const exploreRedirectQuerySchema = z
   .object({ lang: z.enum(["es", "en"]).optional(), c: z.literal("1").optional() })
   .passthrough();

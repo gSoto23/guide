@@ -71,4 +71,17 @@ describe("security log (T090, T098, FR-030)", () => {
     expect(all.events.every((e) => e.actor === null)).toBe(true);
     expect(all.events.map((e) => e.type)).not.toContain("workspace.created");
   });
+
+  it("keeps showing event types that are no longer emitted (spec 025 FR-019)", async () => {
+    const owner = await newOwner(ctx, "log-retired");
+    await db.query(
+      `INSERT INTO security_event (type, outcome, workspace_id, actor_user_id, target_type, target_id, metadata)
+       SELECT 'conversation.taken_over', 'success', $1, actor_user_id, 'conversation', gen_random_uuid()::text, '{}'::jsonb
+         FROM security_event WHERE workspace_id = $1 AND type = 'workspace.created'`,
+      [owner.workspaceId],
+    );
+    const url = `/api/v1/workspaces/${owner.workspaceId}/security-events`;
+    const page = (await api(ctx, "GET", url, owner.cookie)).json() as Page;
+    expect(page.events.map((e) => e.type)).toContain("conversation.taken_over");
+  });
 });

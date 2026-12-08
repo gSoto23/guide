@@ -13,7 +13,7 @@ import {
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import {
-  exploreQuerySchema,
+  guestLanguageQuerySchema,
   guestCancelRequestSchema,
   guestCheckoutSchema,
   type GuestCheckout,
@@ -60,7 +60,7 @@ import { GuestVerification } from "./verification.service.js";
  */
 const PUBLIC_GUIDE_CACHE = "public, max-age=0, s-maxage=60, stale-if-error=86400";
 /** Explore keeps partner content at most an hour (Viator's limit), so stale copies stay short. */
-const PUBLIC_EXPLORE_CACHE = "public, max-age=0, s-maxage=60, stale-if-error=600";
+const PUBLIC_GUEST_CACHE = "public, max-age=0, s-maxage=60, stale-if-error=600";
 
 const variantSchema = z.enum(GUEST_MEDIA_VARIANTS);
 
@@ -95,11 +95,12 @@ export class GuestController {
   @Get("guides/:publicId/explore")
   async exploreList(
     @Param("publicId") publicId: string,
-    @Query(new ZodValidationPipe(exploreQuerySchema)) query: z.infer<typeof exploreQuerySchema>,
+    @Query(new ZodValidationPipe(guestLanguageQuerySchema))
+    query: z.infer<typeof guestLanguageQuerySchema>,
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<GuestExplore> {
     const result = await this.explore.explore(publicId, query.lang);
-    void reply.header("cache-control", PUBLIC_EXPLORE_CACHE);
+    void reply.header("cache-control", PUBLIC_GUEST_CACHE);
     return result;
   }
 
@@ -133,11 +134,12 @@ export class GuestController {
   @Get("guides/:publicId/extras")
   async extrasList(
     @Param("publicId") publicId: string,
-    @Query(new ZodValidationPipe(exploreQuerySchema)) query: z.infer<typeof exploreQuerySchema>,
+    @Query(new ZodValidationPipe(guestLanguageQuerySchema))
+    query: z.infer<typeof guestLanguageQuerySchema>,
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<GuestExtras> {
     const result = await this.extras.list(publicId, query.lang);
-    void reply.header("cache-control", PUBLIC_EXPLORE_CACHE);
+    void reply.header("cache-control", PUBLIC_GUEST_CACHE);
     return result;
   }
 
@@ -145,7 +147,7 @@ export class GuestController {
   @Get("extras/requests")
   async extrasRequests(
     @Req() request: FastifyRequest,
-    @Query(new ZodValidationPipe(guestRequestsQuerySchema.extend(exploreQuerySchema.shape)))
+    @Query(new ZodValidationPipe(guestRequestsQuerySchema.extend(guestLanguageQuerySchema.shape)))
     query: { publicId: string; lang?: "es" | "en" },
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<GuestServiceRequests> {
@@ -157,7 +159,8 @@ export class GuestController {
   @HttpCode(201)
   async extrasRequest(
     @Req() request: FastifyRequest,
-    @Query(new ZodValidationPipe(exploreQuerySchema)) query: z.infer<typeof exploreQuerySchema>,
+    @Query(new ZodValidationPipe(guestLanguageQuerySchema))
+    query: z.infer<typeof guestLanguageQuerySchema>,
     @Body(new ZodValidationPipe(guestServiceRequestSchema)) body: GuestServiceRequestBody,
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<GuestServiceRequest> {
@@ -171,7 +174,8 @@ export class GuestController {
   async extrasCheckout(
     @Req() request: FastifyRequest,
     @Param("requestId") requestId: string,
-    @Query(new ZodValidationPipe(exploreQuerySchema)) query: z.infer<typeof exploreQuerySchema>,
+    @Query(new ZodValidationPipe(guestLanguageQuerySchema))
+    query: z.infer<typeof guestLanguageQuerySchema>,
     @Body(new ZodValidationPipe(guestCheckoutSchema)) body: GuestCheckoutBody,
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<GuestCheckout> {
@@ -189,7 +193,8 @@ export class GuestController {
   async extrasCancel(
     @Req() request: FastifyRequest,
     @Param("requestId") requestId: string,
-    @Query(new ZodValidationPipe(exploreQuerySchema)) query: z.infer<typeof exploreQuerySchema>,
+    @Query(new ZodValidationPipe(guestLanguageQuerySchema))
+    query: z.infer<typeof guestLanguageQuerySchema>,
     @Body(new ZodValidationPipe(guestCancelRequestSchema)) body: { publicId: string },
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<GuestServiceRequest> {

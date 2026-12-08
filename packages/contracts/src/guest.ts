@@ -7,6 +7,11 @@ import {
   SECTION_KIND_VALUES,
 } from "./values.js";
 
+/** The optional `lang` query of the public guest routes (moved from explore.ts by spec 025). */
+export const guestLanguageQuerySchema = z
+  .object({ lang: z.enum(["es", "en"]).optional() })
+  .strict();
+
 /**
  * Guest routes under /api/v1/guest (feature 004 contracts/http-api.md). Reached only through the
  * guide origin; no member session. Locked values appear only in `RevealResponse`.

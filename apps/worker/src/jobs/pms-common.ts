@@ -1,15 +1,11 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { pmsConnection, securityEvent, stay, type Database } from "@guidesk/db";
-import {
-  assertSafeMetadata,
-  planPmsStays,
-  type PmsReservationInput,
-  type SecurityEventType,
-} from "@guidesk/domain";
+import { pmsConnection, stay, type Database } from "@guidesk/db";
+import { planPmsStays, type PmsReservationInput } from "@guidesk/domain";
 import type { PmsPort, PmsProvider } from "@guidesk/integrations";
 import { createDataKeyStore } from "@guidesk/vault";
 import type { VaultDecrypter } from "@guidesk/vault/decrypt";
 import { reconcileDuplicates } from "./calendar-refresh.js";
+import { recordEvent } from "./events.js";
 
 /** What every PMS job needs (research R5, R7). Only the worker decrypts credentials. */
 export interface PmsJobDeps {
@@ -69,30 +65,6 @@ export async function loadConnection(
     alertedAt: row.alertedAt,
     credential,
   };
-}
-
-/** A security event from the worker, with the same metadata rules as the API (T015). */
-export async function recordEvent(
-  db: Database,
-  event: {
-    type: SecurityEventType;
-    workspaceId: string;
-    actorUserId?: string | null;
-    targetType: string;
-    targetId: string;
-    metadata: Record<string, string | number | boolean>;
-  },
-): Promise<void> {
-  assertSafeMetadata(event.metadata, event.type);
-  await db.insert(securityEvent).values({
-    type: event.type,
-    outcome: "success",
-    actorUserId: event.actorUserId ?? null,
-    workspaceId: event.workspaceId,
-    targetType: event.targetType,
-    targetId: event.targetId,
-    metadata: event.metadata,
-  });
 }
 
 /**

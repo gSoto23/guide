@@ -36,7 +36,7 @@ import type { EmailMessage, SandboxPort } from "@guidesk/integrations";
 import { createDataKeyStore, type Vault } from "@guidesk/vault";
 import type { VaultDecrypter } from "@guidesk/vault/decrypt";
 import { notifyManagers } from "../notify.js";
-import { recordEvent } from "./pms-common.js";
+import { recordEvent } from "./events.js";
 import { runInJobSpan, type JobSpanDeps } from "./span.js";
 
 /**
