@@ -22,6 +22,7 @@
 | | [Design system](ux/design-system.md) | Color tokens, typography, components, accessibility, i18n |
 | | [Brand guide](brand/README.md) | Logo, palette, type, icons, imagery, and usage rules |
 | | [Wireframes](ux/wireframes.html) | Low-fidelity mobile wireframes of 12 key screens |
+| | [Commission network UI plan](plans/commission-network-ui-integration.md) | How the 39 pages of the commission-network redefinition fit today's design: shells, components, conflicts, build order (draft) |
 | **Presentation** | [Project overview](presentation/project-overview.md) | Guidesk in plain language for investors, partners, and pilot hosts |
 | | [Budget](presentation/budget.md) | Development and operating costs per scenario, with sources |
 | | [Interactive presentation](presentation/interactive/index.html) | A 32-slide walkthrough to present the whole project: problem, product, the brand in the product, guided demos, architecture, business and fees, status, and the road to the demo and the pilot (Spanish and English) |
