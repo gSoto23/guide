@@ -128,7 +128,7 @@ function Bar({
         ) : (
           <span className="bar-spacer" />
         )}
-        <a className="bar-name" href={guide.homeHref}>
+        <a className="bar-name truncate-name" href={guide.homeHref}>
           {guide.propertyName}
         </a>
         <div className="bar-actions">
