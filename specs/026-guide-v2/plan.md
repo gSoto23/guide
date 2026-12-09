@@ -192,6 +192,7 @@ guide renderer keeps getting display-ready data from the API.
 |-----------|------------|-------------------------------------|
 | Third-party frame and script (Google Maps) | Founder decision C16/Q18: a drawn map | Recorded in ADR-0011; the no-key path is the fallback, not a substitute |
 | Per-route CSP variant in the portal | The Maps JavaScript API needs Google hosts | A global widening would expose every route; the variant applies to two routes |
+| Block PDFs keep their metadata (audit S7, F-01) | Stripping Info/XMP and the EXIF of embedded images means rewriting the PDF, which needs a PDF writer library this plan does not list | Active content is refused instead (scripts, launch actions, attached files); hosts upload house manuals they wrote, and only guests with the guide link can open them. Revisit if a PDF writer enters a later plan |
 
 ## Security considerations
 
@@ -223,6 +224,13 @@ See the spec's Security Considerations. In the plan:
   rows and the error file.
 - **Prefilled messages**: built on the server from the request's fields and the house name. No
   message contains the stay token, and tests assert it.
+- **Block PDFs** (audit S7, 2026-12-09): the sandbox refuses a block PDF with document or page
+  scripts, an action run on open (other than going to a page), attached files, rich media or form
+  fields that run scripts, as `active_content`. pdfjs reads the parsed document, so escaped names
+  and compressed objects count; a byte scan catches launch actions pdfjs only shows as links.
+- **CSV codes** (audit S3, S4, 2026-12-09): codes are saved in their own transaction after the
+  house commits; a failure leaves the house without them and marks the column `code_not_saved`.
+  Retention marks a CSV run stuck in `running` for a day as failed, so its codes are cleared.
 - **No note oracle** (audit B1, 2026-12-09): the guest gets the prefilled link back, so whether
   the note was replaced must not depend on a value the guest can't see. The note is compared only
   with the values that session may reveal right now: the designated card codes and the fields the

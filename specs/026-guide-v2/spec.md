@@ -166,8 +166,9 @@ host rejects it with a reason; the guest sees Rechazado and the reason.
    reason.
 4. **Given** the guide outside a stay, **When** a guest opens Extras, **Then** the catalog shows
    with «Podrás pedirlos durante tu estadía» and no «Pedir».
-5. **Given** the request form without the page script, **When** the guest submits it, **Then** a
-   plain page saves the request and offers the channel links.
+5. **Given** a browser where the page script does not run, **When** a guest opens Extras, **Then**
+   the catalog shows as outside a stay, with no «Pedir»: the stay is known only through the script,
+   so the cached page never offers a request it cannot check (research R17).
 
 ---
 
@@ -283,7 +284,8 @@ codes are covered in each property and the error file has empty code columns.
   section is left out.
 - A pasted link that is a short link: it is read only from known map hosts; anything else is
   "link not understood".
-- The guest's browser blocks the map frame: the placeholder and links remain.
+- The guest's browser blocks the map frame: best effort; the address and the links sit outside the
+  frame and keep working (FR-006).
 - Desktop first view includes «Cómo llegar»: the map still never becomes the largest painted
   element at load, and it waits for the page load if the desktop budget needs it.
 - An extra request whose WhatsApp or email did not open (no app): the request stays saved and
@@ -321,7 +323,10 @@ codes are covered in each property and the error file has empty code columns.
   MUST never ask for the guest's location.
 - **FR-006**: The map MUST load lazily below its placeholder, reserve its final size, never be the
   page's largest painted element at load, keep the provider's attribution, and fall back to the
-  placeholder with the address when it cannot load (no key, blocked, offline).
+  placeholder with the address when it cannot load (no key, blocked, offline). With no key, with
+  no network, or when the page came from the offline copy, the frame MUST NOT load and the
+  placeholder shows. A frame that a browser setting or an extension blocks is best effort: the
+  address and the three links sit outside the frame, so they keep working.
 - **FR-007**: Block tiles MUST show each block's name over its photo (or an icon on a plain tile
   without a photo), the whole tile being one link of at least 44 px.
 - **FR-008**: The install card MUST offer installation where the browser supports it, show iOS
@@ -342,7 +347,8 @@ codes are covered in each property and the error file has empty code columns.
   line «El pago se coordina directo con tu host. Guidesk no cobra los extras»; a request form (date
   and time, note, the channels the host enabled); and «Mis pedidos» with each request's status
   (Pendiente, Aprobado, Rechazado with its reason). The form MUST open as a sheet on phones and a
-  dialog on desktop, with a page fallback without script (C19).
+  dialog on desktop (C19). Without the page script the catalog shows as outside a stay (R17), so
+  there is no form to fall back to.
 - **FR-013**: Sending a request MUST save it before opening the channel, then open a prefilled
   WhatsApp message (`wa.me`) or email to the host. The prefilled text MUST name the house, the
   extra, the date and time and the note, and MUST NOT contain access codes or the stay link.
