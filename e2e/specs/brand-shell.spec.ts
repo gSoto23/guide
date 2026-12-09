@@ -120,7 +120,7 @@ test("empty states and sign-in carry the brand (US4, US5)", async ({ page, brows
   }
 });
 
-test("guide rows keep every title whole at 320 px, with icons, light in dark appearance (023, 024)", async ({
+test("guide tiles keep every title whole at 320 and 360 px, with icons, light in dark appearance (023, 024, 026)", async ({
   page,
   browser,
 }) => {
@@ -140,18 +140,34 @@ test("guide rows keep every title whole at 320 px, with icons, light in dark app
   await guest.goto(`${link}/es`);
   await expect(guest.locator("body")).toHaveCSS("background-color", "rgb(245, 244, 242)");
   await expect(guest.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#F5F4F2");
-  const rows = guest.locator("#sections-title + .group a.row");
-  await expect(rows.first()).toBeVisible();
-  const count = await rows.count();
+  // Spec 026: the home lists the blocks as tiles, each with its icon (no photo in this guide).
+  const tiles = guest.locator("#blocks-title + .tiles a.tile");
+  await expect(tiles.first()).toBeVisible();
+  const count = await tiles.count();
   for (let index = 0; index < count; index += 1) {
-    await expect(rows.nth(index).locator("svg.row-icon")).toHaveCount(1);
+    await expect(tiles.nth(index).locator(".tile-icon svg.icon")).toHaveCount(1);
   }
-  // Each title fits its line box: no word is wider than the row (no forced break).
-  const overflowing = await guest.locator(".row-title").evaluateAll((titles) =>
-    titles.filter((title) => title.scrollWidth > title.clientWidth + 1).map((title) => title.textContent),
-  );
-  expect(overflowing).toEqual([]);
-  await expectNothingCut(guest, "guide home at 320px");
+  // No word of a title is split across lines: one column at 320 px, two from 360 px.
+  for (const width of [320, 360]) {
+    await guest.setViewportSize({ width, height: 700 });
+    const split = await guest.locator(".tile-title").evaluateAll((titles) =>
+      titles.flatMap((title) => {
+        const text = title.firstChild;
+        if (!text) return [];
+        return [...(text.textContent ?? "").matchAll(/\S+/g)]
+          .filter((word) => {
+            const range = document.createRange();
+            range.setStart(text, word.index);
+            range.setEnd(text, word.index + word[0].length);
+            const lines = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
+            return lines.size > 1;
+          })
+          .map((word) => word[0]);
+      }),
+    );
+    expect(split, `split words at ${width} px`).toEqual([]);
+    await expectNothingCut(guest, `guide home at ${width}px`);
+  }
   await expect(guest.locator('meta[property="og:title"]')).toHaveAttribute("content", "Casa Colibrí");
   await expectNoViolations(guest, "guide home");
   await context.close();
