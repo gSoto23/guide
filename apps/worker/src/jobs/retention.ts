@@ -80,6 +80,7 @@ export interface RetentionCounts {
   guestNames: number;
   uploads: number;
   cancelledRuns: number;
+  stuckRuns: number;
   rowValues: number;
   calendarLinks: number;
   interviewContent: number;
@@ -179,6 +180,35 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
       ),
     )
     .returning({ id: importItem.id });
+
+  // Audit S3: a csv.import that used up its retries leaves its run `running`, and the pending
+  // items keep their link and codes. After a day the run counts as failed, so the next step
+  // clears them.
+  const stuckRuns = await db
+    .update(importRun)
+    .set({ status: "failed", finishedAt: now })
+    .where(
+      and(
+        eq(importRun.kind, "csv"),
+        eq(importRun.status, "running"),
+        lt(importRun.startedAt, daysBefore(now, 1)),
+      ),
+    )
+    .returning({ id: importRun.id });
+  if (stuckRuns.length > 0) {
+    await db
+      .update(importItem)
+      .set({ outcome: "failed", reasonCode: "internal" })
+      .where(
+        and(
+          inArray(
+            importItem.importRunId,
+            stuckRuns.map((run) => run.id),
+          ),
+          eq(importItem.outcome, "pending"),
+        ),
+      );
+  }
 
   // Saved or rejected links and codes are cleared by csv.import, and cancelled runs by the API;
   // this catches anything a failed job left behind (spec 026, R13).
@@ -402,6 +432,7 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
     guestNames: guestNames.length,
     uploads: expired.length,
     cancelledRuns: cancelledRuns.length,
+    stuckRuns: stuckRuns.length,
     rowValues: rowValues.length,
     calendarLinks: calendarLinks.length,
   };
@@ -420,6 +451,7 @@ export function createRetentionHandler(deps: RetentionDeps) {
           "retention.guest_names": counts.guestNames,
           "retention.uploads": counts.uploads,
           "retention.cancelled_runs": counts.cancelledRuns,
+          "retention.stuck_runs": counts.stuckRuns,
           "retention.row_values": counts.rowValues,
           "retention.calendar_links": counts.calendarLinks,
           "retention.interview_content": counts.interviewContent,

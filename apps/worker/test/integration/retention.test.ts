@@ -260,6 +260,68 @@ describe("retention.daily (data model §6)", () => {
     expect(runs.map((row) => links.get(row.id))).toEqual([false, false, true]);
   });
 
+  it("fails CSV runs stuck running for a day and clears their codes, with or without a calendar link (audit S3)", async () => {
+    const [key] = await handle.db
+      .insert(workspaceDataKey)
+      .values({ workspaceId, wrappedKey: randomBytes(60), kmsKeyId: "local" })
+      .returning({ id: workspaceDataKey.id });
+    const runs = await handle.db
+      .insert(importRun)
+      .values([
+        { workspaceId, kind: "csv", status: "running", startedAt: daysAgo(2) },
+        { workspaceId, kind: "csv", status: "running", startedAt: new Date() },
+      ])
+      .returning({ id: importRun.id });
+    for (const runRow of runs) {
+      await handle.db.insert(importItem).values({
+        workspaceId,
+        importRunId: runRow.id,
+        rowNumber: 2,
+        label: "Casa Prueba",
+        rowValues: { name: "Casa Prueba" },
+        selected: true,
+        gateCodeCiphertext: randomBytes(32),
+        lockboxCodeCiphertext: randomBytes(32),
+        dataKeyId: key!.id,
+      });
+    }
+    const counts = await run();
+    expect(counts.stuckRuns).toBe(1);
+    const states = await handle.db
+      .select({ id: importRun.id, status: importRun.status, finishedAt: importRun.finishedAt })
+      .from(importRun)
+      .where(
+        inArray(
+          importRun.id,
+          runs.map((row) => row.id),
+        ),
+      );
+    const status = new Map(states.map((row) => [row.id, row]));
+    expect(status.get(runs[0]!.id)).toMatchObject({ status: "failed" });
+    expect(status.get(runs[0]!.id)!.finishedAt).toBeInstanceOf(Date);
+    expect(status.get(runs[1]!.id)).toMatchObject({ status: "running", finishedAt: null });
+    const items = await handle.db
+      .select()
+      .from(importItem)
+      .where(
+        inArray(
+          importItem.importRunId,
+          runs.map((row) => row.id),
+        ),
+      );
+    const byRun = new Map(items.map((item) => [item.importRunId, item]));
+    expect(byRun.get(runs[0]!.id)).toMatchObject({
+      outcome: "failed",
+      reasonCode: "internal",
+      gateCodeCiphertext: null,
+      lockboxCodeCiphertext: null,
+      dataKeyId: null,
+    });
+    // A run still within its first day keeps its codes for the job's retries.
+    expect(byRun.get(runs[1]!.id)!.gateCodeCiphertext).toBeInstanceOf(Buffer);
+    expect(byRun.get(runs[1]!.id)!.outcome).toBe("pending");
+  });
+
   it("clears row values 7 days after a run finishes", async () => {
     const runs = await handle.db
       .insert(importRun)

@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import pg from "pg";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import type { CreatedCsvImport, ImportItemList, ImportRun } from "@guidesk/contracts";
 import { systemQuery } from "./helpers.js";
@@ -228,8 +229,10 @@ describe("the template (FR-037, US5 scenario 1)", () => {
         "Calendar link (iCal)",
       ].join(","),
     );
-    // Spec 026 (R13): codes may be typed, and are never shown again.
-    expect(response.body).toMatch(/Codes are stored encrypted and never shown again/);
+    // Spec 026 (R13): codes may be typed; they are shown only on the house, after step-up, and
+    // the code columns should be text so a leading zero survives (audit S6).
+    expect(response.body).toMatch(/Codes are stored encrypted and shown only on the house/);
+    expect(response.body).toMatch(/format the code columns as text/);
   });
 
   it("refuses an unknown language", async () => {
@@ -615,6 +618,32 @@ describe("roles (AC-SEC-001)", () => {
       before + attempts.length,
     );
     expect((await itemsOf(runId)).every((item) => item.outcome === "pending")).toBe(true);
+  });
+
+  it("never lets the app role read a row's link or code ciphertexts (audit S5)", async () => {
+    for (const column of [
+      "calendar_url_ciphertext",
+      "gate_code_ciphertext",
+      "lockbox_code_ciphertext",
+    ]) {
+      const client = new pg.Client({ connectionString: inject("databaseUrl") });
+      await client.connect();
+      try {
+        await client.query("BEGIN");
+        await client.query("SET LOCAL ROLE guidesk_app");
+        await client.query(
+          `SELECT set_config('app.user_id', $1, true), set_config('app.workspace_id', $2, true),
+                  set_config('app.workspace_role', 'owner', true)`,
+          [team.owner.userId, team.workspaceId],
+        );
+        await expect(
+          client.query(`SELECT ${column} FROM import_item LIMIT 1`),
+        ).rejects.toMatchObject({ code: "42501" });
+      } finally {
+        await client.query("ROLLBACK").catch(() => undefined);
+        await client.end();
+      }
+    }
   });
 
   it("keeps other workspaces' runs out of reach", async () => {
