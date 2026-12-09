@@ -22,13 +22,15 @@ on `21a538c`, and uses the same IDs and severities. The rules are in [standards.
   removed areas out of scope. It did narrow nine findings (§2). All 10 HIGH findings are still
   open.
 - **One new finding:** SEC-P1-01, LOW. GitHub's default auto-triage rule dismissed two high
-  Dependabot alerts that G-18 would have blocked on (§3).
+  Dependabot alerts that G-18 would have blocked on (§3). The founder turned the rule off on
+  2026-12-09. The two high alerts are open again, so G-18 blocks until PR #68 upgrades them.
 - **Evals:** for the first time, all three suites pass on the real model on this tree (§1). The
   baseline said earlier eval targets were claims CI had not checked. That is no longer true for
   the current cases.
 - **Removed areas:** nothing is left behind outside the redirects, the retired-queue list, the
   migrations that already ran, and their tests (§5).
-- **Deadline:** SCL-B-20 must be fixed before 2027-01-01. No spec owns it yet (next section).
+- **Deadline:** SCL-B-20 must be fixed before 2027-01-01. The implementer owns it, as a small PR
+  of its own before 026 (next section).
 
 ## Due before 2027-01-01: SCL-B-20
 
@@ -53,14 +55,14 @@ runs in and the month after, plus a default partition. 0008 only redefines the f
 3. A test that fails when the next two months have no partition.
 
 It is small and touches only `packages/db` and the worker, so it can be its own fix PR outside the
-spec order. It needs an owner before 2026-12-31.
+spec order. The implementer takes it right after the 025 closeout docs PR and before 026.
 
 ## 1. Tool results
 
 | Check | Result on `fe5dbb6` | Baseline (`21a538c`) |
 |---|---|---|
 | `pnpm audit --prod --audit-level high` | 0 high or critical. 7 moderate or low, the same advisories as the open Dependabot alerts (§4) | 0 high or critical |
-| `pnpm audit --audit-level high` (dev too) | 2 high through `@lhci/cli`: `basic-ftp` 5.3.1 (GHSA-c475-qrg2-pj4r) and `ws` 8.22.2 (GHSA-37g9-w4hg-h9qr). Dev only. GitHub auto-dismissed both (SEC-P1-01) | The same 2 high |
+| `pnpm audit --audit-level high` (dev too) | 2 high through `@lhci/cli`: `basic-ftp` 5.3.1 (GHSA-c475-qrg2-pj4r) and `ws` 8.22.2 (GHSA-37g9-w4hg-h9qr). Dev only. GitHub auto-dismissed both; they reopened on 2026-12-09 (SEC-P1-01), and PR #68 brings this to 0 | The same 2 high |
 | `pnpm knip --treat-config-hints-as-errors` | 0 issues. Only the eval-source ignores for `evals/extraction` and `evals/guide` are left; 026 removes them. `evals/agent` was cleaned in 025 | 4 unused dependencies, 66 unused exports, 17 unused types |
 | `pnpm lint` (`--max-warnings 0`) | Passes, 0 warnings | 2 warnings that CI ignored |
 | `pnpm typecheck` | Passes. About 120 test files are still not type-checked (STD-B-01), now including `evals/guide/test/score.test.ts` from #65 | Passes; 135 test files not type-checked |
@@ -77,7 +79,7 @@ spec order. It needs an owner before 2026-12-31.
 | CodeQL | 0 open. #9 and #23 dismissed by the founder | 1 open (#23), escalated |
 | Secret scanning | 0 open | 0 open |
 | GitGuardian | Not checked here; the incident stays with the founder | 1 incident open |
-| Dependabot | 8 open: 7 medium, 1 low; none high or critical, so G-18 is met. 3 auto-dismissed, 2 of them high (§3) | Alerts were disabled |
+| Dependabot | At `fe5dbb6`: 8 open (7 medium, 1 low) and 3 auto-dismissed, 2 of them high. Since 2026-12-09, with the auto-dismiss rule off: 11 open (2 high, 8 medium, 1 low), so G-18 blocks until PR #68 merges (§3, §4) | Alerts were disabled |
 
 ## 2. Baseline findings
 
@@ -144,16 +146,21 @@ The code is unchanged. The check is the one in the baseline:
 
 | ID | Sev | Finding | Fix | When |
 |---|---|---|---|---|
-| SEC-P1-01 | LOW | GitHub's default auto-triage rule for development-scope alerts dismissed Dependabot #2 (`basic-ftp`, GHSA-c475-qrg2-pj4r, high), #9 (`ws`, GHSA-37g9-w4hg-h9qr, high) and #5 (`basic-ftp`, medium) on 2026-12-08, the day alerts were enabled. All three come through `@lhci/cli`, a dev-only path. G-18 counts open alerts only, so these two high alerts never blocked anything, and nobody chose to dismiss them. Only the founder dismisses alerts. | Upgrade, which clears both, as in §4: `ws` 8.23.1 is inside `puppeteer-core`'s `^8.22.1` range, and `basic-ftp` 6.2.4 needs a pnpm override past `get-uri`'s `^5.3.1`. Both are past the 3-day release-age rule. Then the founder decides whether to keep the auto-dismiss rule. Until then, the auditor treats an auto-dismissed high or critical alert like an open one under G-18. | Next dependency PR |
+| SEC-P1-01 | LOW | GitHub's default auto-triage rule for development-scope alerts dismissed Dependabot #2 (`basic-ftp`, GHSA-c475-qrg2-pj4r, high), #9 (`ws`, GHSA-37g9-w4hg-h9qr, high) and #5 (`basic-ftp`, medium) on 2026-12-08, the day alerts were enabled. All three come through `@lhci/cli`, a dev-only path. G-18 counts open alerts only, so these two high alerts never blocked anything, and nobody chose to dismiss them. Only the founder dismisses alerts. | **Decided 2026-12-09:** the founder turned off the preset "Dismiss low-impact alerts for development-scoped dependencies" (the malware preset was already off). #2, #5 and #9 are open again, and G-18 applies as written. PR #68 upgrades all three (§4). | Done (rule); PR #68 (alerts) |
 
 ## 4. Open Dependabot alerts
 
-All were opened on 2026-12-08. None can be reached with outside input: every glob pattern in these
-paths is fixed by the code, and the esbuild advisory concerns its development server, which the
-repository never runs.
+All were opened on 2026-12-08. #2, #5 and #9 were auto-dismissed that day and reopened on
+2026-12-09 (SEC-P1-01), so 11 are open: 2 high, 8 medium, 1 low. None can be reached with
+outside input. Every glob pattern in these paths is fixed by the code. The esbuild advisory
+concerns its development server, which the repository never runs. `basic-ftp` and `ws` sit on
+the Lighthouse CI tooling path only.
 
 | # | Sev | Package (installed) | Path | Fix |
 |---|---|---|---|---|
+| 2 | **high** | `basic-ftp` 5.3.1 (GHSA-c475-qrg2-pj4r) | `@lhci/cli` → … → `get-uri` (dev) | Override to `^6.2.4` (PR #68) |
+| 9 | **high** | `ws` 8.22.2 (GHSA-37g9-w4hg-h9qr) | `@lhci/cli` → `lighthouse` → `puppeteer-core` (dev) | In-range refresh to 8.23.1 (PR #68) |
+| 5 | medium | `basic-ftp` 5.3.1 (GHSA-r4jh-29pc-gfqr) | As #2 | As #2 |
 | 1 | medium | `esbuild` 0.18.20 (GHSA-67mh-4wv8-2f99) | `better-auth` → `drizzle-kit` → `@esbuild-kit/core-utils` | When `drizzle-kit` drops the deprecated `@esbuild-kit` packages |
 | 3 | medium | `minimatch` 9.0.9, 10.2.6 (GHSA-g3hv-75wg-m249) | `eslint` (dev); `glob` 10 through `testcontainers` (dev) and `@opentelemetry/resource-detector-gcp` → `gaxios` → `rimraf` 5 | Parent upgrades (major versions) |
 | 4 | medium | `basic-ftp` 5.3.1 (GHSA-5pm8-86m8-9m6r) | `@lhci/cli` → … → `get-uri` (dev) | Override to 6.2.4 (released 2026-10-30) |
@@ -163,13 +170,12 @@ repository never runs.
 | 10 | medium | `glob` 7.2.3, 10.5.0, 14.0.5 (GHSA-c6wh-w8c3-cv3g) | All of the `glob` paths above, plus `rimraf` 3 through `chrome-launcher` (dev) | 14.x as #7; 7 and 10 need parent upgrades |
 | 11 | low | `minimatch` 11.0.8 (GHSA-3924-r96c-gp9w) | `glob` 14.0.5 under `@sentry/bundler-plugins` | In-range refresh to 11.0.10 (released 2026-11-30) |
 
-**SHOULD: one dependency PR.**
-- **Changes:** refresh `glob` 14 to 14.0.6, `minimatch` 11 to 11.0.10 and `ws` to 8.23.1 within
-  their ranges, and override `basic-ftp` to `^6.2.4`.
-- **Effect:** closes #4, #7 and #11 and both auto-dismissed high alerts. #10 narrows to `glob` 7
-  and 10.
-- **CI cost:** it changes only the root `package.json` and `pnpm-lock.yaml`, so the eval path
-  filters keep it on the fake model.
+**BLOCKING (G-18) since the two high alerts reopened: PR #68.**
+- **Changes:** it refreshes `glob` 14 to 14.0.7, `minimatch` 11 to 11.0.10 and `ws` to 8.23.1
+  within their ranges, and overrides `basic-ftp` to `^6.2.4`, which resolves to 6.2.6.
+- **Effect:** closes #2, #4, #5, #7, #9 and #11. #10 narrows to `glob` 7 and 10.
+- **CI cost:** it changes only `pnpm-workspace.yaml` (where the overrides live) and
+  `pnpm-lock.yaml`, so the eval path filters keep it on the fake model.
 - **Still open after it:** #1, #3, #6, #8 and #10. They wait on parent releases and are listed
   again in the phase 2 audit.
 
@@ -202,9 +208,10 @@ Checked on `main` with `git grep`, leaving out specs, docs and the migrations th
 
 - **Phase 2 is 026.** It touches eval paths, so the branch is reviewed before its pull request
   opens. It must carry the items deferred in §5.
-- **Owners needed:**
-  - the SCL-B-20 fix PR, before 2026-12-31;
-  - the dependency PR in §4;
-  - the founder's decision on the auto-dismiss rule (SEC-P1-01).
+- **Owners:**
+  - the SCL-B-20 fix PR: the implementer, as a small PR of its own after the 025 closeout docs
+    PR and before 026, well before 2026-12-31;
+  - PR #68 (§4): the auditor. It must merge before G-18 lets any other pull request through.
+- **Decided:** the founder turned off GitHub's auto-dismiss rule (SEC-P1-01, 2026-12-09).
 - **Before production** (on hold), as the baseline said: SEC-B-01, SEC-B-05 and STD-B-17 to
   STD-B-20.
