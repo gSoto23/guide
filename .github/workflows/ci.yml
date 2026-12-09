@@ -150,10 +150,7 @@ jobs:
       SANDBOX_MODE: in-process
       LLM_MODE: fake
       SPEECH_MODE: fake
-      PMS_MODE: fixtures
-      # Flags that are off by default locally; their specs need them on.
-      PMS_BEDS24: "true"
-      PMS_HOSTEX: "true"
+      # A flag that is off by default locally; its specs need it on.
       GUIDE_INTERVIEW_VOICE: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
