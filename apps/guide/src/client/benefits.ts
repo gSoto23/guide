@@ -14,7 +14,7 @@ const CODE = /^[A-Z]{2,3}-[2-9A-HJKMNP-TV-Z]{4}-[2-9A-HJKMNP-TV-Z]{4}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const SVG = "http://www.w3.org/2000/svg";
 
-export const storageKey = (publicId: string) => `guidesk_benefits_${publicId}`;
+const storageKey = (publicId: string) => `guidesk_benefits_${publicId}`;
 
 /** The code spelled for screen readers, as `formatBenefitCodeForSpeech` (domain) does. */
 export function spelled(code: string): string {

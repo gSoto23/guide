@@ -60,6 +60,33 @@ How to see spec 028 working, locally and on staging. Synthetic data only.
 - Budgets: `pnpm --filter @guidesk/guide size:check`, the portal `bundle:check`, Lighthouse CI for the
   Benefits page.
 
+## Local run (2026-12-09, T017, T060, T061)
+
+On the branch, against the repo's docker-compose databases (the e2e database on port 55491):
+
+| Check | Result |
+|---|---|
+| `pnpm format:check`, `pnpm lint`, `pnpm typecheck` | Pass |
+| `pnpm knip` | Pass (only untracked Finder copies are reported locally) |
+| `pnpm test` | Pass: domain 532, portal 210, guide 96, api 67, worker 23 and the other packages |
+| DB integration | Pass: 125 tests, including the triggers, the draw, the points ledger and RLS |
+| API integration | 636 of 637 in the full run. The one failure, `locked-fields` «adds a field with its value encrypted», found the 4-digit test code `4821` in the guide editor's response, most likely inside a random ID; the test predates this spec, and the file passed 3 of 3 runs alone. Listed as a follow-up |
+| Worker integration | Pass: 196 tests, including codes through calendar refreshes and the spreadsheet import |
+| `lint:rls` | Pass: every tenant or request-reachable table has forced row-level security |
+| `size:check` (guide) | Pass: guide total 18.9 KB, a rendered Benefits page with script and styles 17.7 KB (budget 150 KB gzip) |
+| `bundle:check` (portal) | Pass: every route within 175 KB gzip |
+| e2e | Pass: `benefits-guide`, `benefits-host`, `benefits-points`, `admin-businesses`, `picker-routes`, `house-data`, `house-data-errors`, `guide-steps-documents`, `guide-v2`, `a11y`, `properties-us5-csv`, `properties-us1-blank` |
+
+**200-stay refresh (T017).** One refresh that adds 200 reservations, five runs each after a warm-up,
+in a La Fortuna house and in a house outside any zone (where the trigger only checks whether the
+stay qualifies): median 39 ms against 27 ms, so about 12 ms more per 200 new stays (0.06 ms a
+stay). That is above the plan's informative 10 % in relative terms, and small next to reading the
+feed itself. This compares the branch with itself, not with `main`, whose stays have no trigger at
+all; refreshes that only move or keep stays add no code inserts.
+
+**Paid evals.** None: no file under the eval path filters changed (research R15). Cost USD 0; the
+integration total stays at about USD 6.63 of 20.
+
 ## Staging check (after merge)
 
 1. The deploy runs the two migrations; `zone` has `LF` and its distritos.

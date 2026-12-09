@@ -30,7 +30,7 @@ import { clientTexts, type GuidePageInput } from "./guide-pages.js";
 
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
-export const benefitsBase = (guide: GuestGuide, locale: GuestLocale) =>
+const benefitsBase = (guide: GuestGuide, locale: GuestLocale) =>
   `/g/${guide.publicId}/${locale}/benefits`;
 
 /** Only real categories filter the list; anything else shows every business. */

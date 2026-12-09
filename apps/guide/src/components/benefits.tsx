@@ -46,7 +46,7 @@ export function QrImage({ qr, label }: { qr: QrData; label: string }) {
 }
 
 /** The code as text, read character by character by screen readers (FR-020). */
-export function CodeText({ code, t, large }: { code: string; t: Translate; large?: boolean }) {
+function CodeText({ code, t, large }: { code: string; t: Translate; large?: boolean }) {
   return (
     <p className={large ? "benefit-code benefit-code-large" : "benefit-code"}>
       <span aria-hidden="true" translate="no">

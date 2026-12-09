@@ -79,7 +79,7 @@ export interface StayCodeRow {
 }
 
 const BENEFITS_TIME_ZONE = "America/Costa_Rica";
-export const MAX_GUEST_PHOTOS = 6;
+const MAX_GUEST_PHOTOS = 6;
 /** Points entries returned to the stay link, newest first (contracts/api.md). */
 const MAX_POINTS_ENTRIES = 100;
 
