@@ -132,9 +132,9 @@ describe("cover photo (feature 016 FR-004, FR-006)", () => {
     const html = renderToString(<HomePage {...chrome("es")} guide={guide} />);
     expect(html).toMatch(/<img class="cover" src="[^"]+\/small"[^>]*alt="Fachada con palmeras"/);
     expect(html).toContain('width="1600" height="900"');
-    // Feature 023: the name sits on the cover, inside the hero.
+    // Feature 023: the name sits on the cover, inside the hero; spec 026 FR-001: the zone too.
     expect(html).toMatch(
-      /<div class="hero"><img class="cover"[^>]*\/><h1 class="title hero-title"/,
+      /<div class="hero"><img class="cover"[^>]*\/><hgroup class="hero-text"><h1 class="title hero-title" id="page-title">Casa Demo<\/h1><p class="zone">Sámara, Nicoya<\/p><\/hgroup><\/div>/,
     );
   });
 

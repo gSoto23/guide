@@ -83,6 +83,11 @@ export interface GuestGuide {
   languages: GuestLanguage[];
   primaryLanguage: GuestLanguage;
   propertyName: string;
+  /**
+   * Spec 026 FR-001: the zone under the name, «Zapote, San José» (distrito and cantón) in Costa
+   * Rica, else the city and region; null when unknown.
+   */
+  zone: string | null;
   timeZone: string;
   country: string | null;
   emergencyNumber: string | null;

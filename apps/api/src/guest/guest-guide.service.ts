@@ -22,7 +22,7 @@ import {
   type Pin,
   type PrintedAddress,
 } from "@guidesk/domain";
-import { printHouseAddress } from "@guidesk/domain/cr-divisions";
+import { findCrDistrict, printHouseAddress } from "@guidesk/domain/cr-divisions";
 import type { MediaStoragePort } from "@guidesk/integrations";
 import { PublishService } from "../guides/publish.service.js";
 import { MEDIA_STORAGE } from "../uploads/media.provider.js";
@@ -42,6 +42,24 @@ const MEDIA_TYPES: Record<string, string> = {
 
 function hhmm(time: string | null): string | null {
   return time ? time.slice(0, 5) : null;
+}
+
+/**
+ * The hero's zone (spec 026 FR-001): the distrito and cantón from the house's distrito in Costa
+ * Rica, else the city and region; null when the house has none of them.
+ */
+function zoneOf(
+  facts: { districtCode: string | null; city: string | null; region: string | null } | undefined,
+): string | null {
+  if (!facts) return null;
+  const match = facts.districtCode ? findCrDistrict(facts.districtCode) : undefined;
+  const parts = match ? [match.district.name, match.canton.name] : [facts.city, facts.region];
+  return (
+    parts
+      .map((part) => part?.trim())
+      .filter(Boolean)
+      .join(", ") || null
+  );
 }
 
 /**
@@ -244,6 +262,7 @@ export class GuestGuideService {
       languages,
       primaryLanguage: mainLanguage(languages) as GuideLanguage,
       propertyName: preview.propertyName,
+      zone: zoneOf(facts),
       timeZone: target.timeZone,
       country: target.country,
       emergencyNumber: emergencyNumberFor(target.country),

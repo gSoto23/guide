@@ -112,6 +112,21 @@ describe("guest guide v2 (spec 026 US1)", () => {
     });
   });
 
+  it("names the zone: distrito and cantón in Costa Rica, else city and region (FR-001)", async () => {
+    expect((await read(house.publicId)).guide.zone).toBe("Zapote, San José");
+    // No distrito: the city (and region, when set).
+    expect((await read(plain.publicId)).guide.zone).toBe("Sámara");
+    await db.query(`UPDATE property SET region = 'Guanacaste' WHERE id = $1`, [plain.propertyId]);
+    expect((await read(plain.publicId)).guide.zone).toBe("Sámara, Guanacaste");
+    await db.query(`UPDATE property SET city = NULL, region = NULL WHERE id = $1`, [
+      plain.propertyId,
+    ]);
+    expect((await read(plain.publicId)).guide.zone).toBeNull();
+    await db.query(`UPDATE property SET city = 'Sámara', region = NULL WHERE id = $1`, [
+      plain.propertyId,
+    ]);
+  });
+
   it("searches the printed address without a pin, with no Uber link and no frame", async () => {
     const { guide } = await read(plain.publicId);
     expect(guide.address).toEqual({

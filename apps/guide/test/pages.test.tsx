@@ -45,6 +45,17 @@ describe("guide pages", () => {
     expect(html).toContain(`href="/g/${FIXTURE_PUBLIC_ID}/en"`);
   });
 
+  it("puts the zone under the house's name, and leaves it out when unknown (FR-001)", () => {
+    expect(render(base)).toContain(
+      '<hgroup class="page-head"><h1 class="title" id="page-title">Casa Demo</h1><p class="zone">Sámara, Nicoya</p></hgroup>',
+    );
+    const unknown = render({ ...base, zone: null });
+    expect(unknown).toContain(
+      '<hgroup class="page-head"><h1 class="title" id="page-title">Casa Demo</h1></hgroup>',
+    );
+    expect(unknown).not.toContain('class="zone"');
+  });
+
   it("builds the check-in card: times, method rows, codes as placeholders, the note (FR-002, FR-003)", () => {
     const html = render(base);
     expect(html).toContain("Entrada desde las 15:00 · Salida hasta las 11:00");

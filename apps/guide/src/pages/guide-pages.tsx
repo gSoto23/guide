@@ -149,6 +149,8 @@ function CopyPassword({ password, t }: { password: string; t: Translate }) {
 export function HomePage(input: GuidePageInput) {
   const { guide, t } = input;
   const href = (sectionId: string) => `/g/${guide.publicId}/${input.locale}/${sectionId}`;
+  // FR-001: the zone sits under the name, over the photo when there is one.
+  const zone = guide.zone ? <p className="zone">{guide.zone}</p> : null;
   return (
     <Layout
       {...input}
@@ -178,14 +180,20 @@ export function HomePage(input: GuidePageInput) {
             fetchPriority="high"
             decoding="async"
           />
-          <h1 className="title hero-title" id="page-title">
-            {guide.propertyName}
-          </h1>
+          <hgroup className="hero-text">
+            <h1 className="title hero-title" id="page-title">
+              {guide.propertyName}
+            </h1>
+            {zone}
+          </hgroup>
         </div>
       ) : (
-        <h1 className="title" id="page-title">
-          {guide.propertyName}
-        </h1>
+        <hgroup className="page-head">
+          <h1 className="title" id="page-title">
+            {guide.propertyName}
+          </h1>
+          {zone}
+        </hgroup>
       )}
       <section id="stay-card" className="card stay-card" hidden aria-live="polite" />
       <CheckInCard

@@ -51,6 +51,7 @@ export function fixtureGuide(publicId: string, language: "es" | "en"): GuestGuid
     languages: ["es", "en"],
     primaryLanguage: "es",
     propertyName: "Casa Demo",
+    zone: "Sámara, Nicoya",
     timeZone: "America/Costa_Rica",
     country: "CR",
     emergencyNumber: "911",
