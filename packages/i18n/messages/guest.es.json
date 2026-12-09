@@ -154,38 +154,6 @@
     "welcome": "Respondo con la información de tu anfitrión.",
     "info": "Emergencias y privacidad"
   },
-  "explore": {
-    "nav": "Explorar",
-    "tile": "Explorar la zona",
-    "title": "Explorar",
-    "tips": "Recomendaciones de tu anfitrión",
-    "near": "Experiencias cerca de {city}",
-    "nearNoCity": "Experiencias cerca",
-    "disclosure": "Guidesk podría recibir una comisión si reservas, sin costo extra para ti.",
-    "categories": {
-      "tours": "Tours",
-      "food_drink": "Comida y bebida",
-      "outdoor": "Naturaleza y aventura",
-      "water": "Actividades en el agua",
-      "culture": "Cultura",
-      "day_trips": "Excursiones de un día",
-      "other": "Otras experiencias"
-    },
-    "partner": "Con {partner}",
-    "from": "Desde {price}",
-    "duration": "{hours, plural, =0 {} one {# hora} other {# horas}}{minutes, plural, =0 {} other { # min}}",
-    "rating": "{rating} de 5 ({count, plural, one {# reseña} other {# reseñas}})",
-    "englishOnly": "Descripción disponible solo en inglés.",
-    "machine": "Traducción automática del sitio del socio.",
-    "open": "Ver detalles",
-    "book": "Reservar en {partner}",
-    "bookNote": "Se abre el sitio de {partner} en otra pestaña. El precio final y la disponibilidad se confirman ahí.",
-    "includes": "Incluye",
-    "description": "Descripción",
-    "offline": "Necesitas conexión para reservar.",
-    "empty": "Todavía no hay experiencias para esta zona.",
-    "back": "Volver a Explorar"
-  },
   "extras": {
     "tile": "Servicios extra",
     "title": "Servicios extra",
@@ -221,22 +189,6 @@
     "note": "Nota para tu anfitrión (opcional)",
     "noteHint": "No incluyas teléfonos, correos ni documentos.",
     "request": "Pedir",
-    "payment": {
-      "pay": "Pagar {amount}",
-      "total": "Total: {amount}. Incluye los impuestos que cobre tu anfitrión; no hay cargos extra.",
-      "open": "Pago en proceso. Si ya pagaste, en un momento se confirma aquí.",
-      "processing": "Estamos confirmando tu pago con el proveedor…",
-      "paid": "Pagado {amount}",
-      "reference": "Referencia del pago: {reference}",
-      "refunded": "Reembolsado {amount}",
-      "disputed": "Tu banco abrió una disputa por este pago. El proveedor de pagos la atiende.",
-      "redirecting": "Abriendo la página de pago…",
-      "errors": {
-        "not_payable": "Este extra ya no se puede pagar en línea. Tu anfitrión coordinará el pago contigo.",
-        "already_paid": "Este extra ya está pagado.",
-        "rate_limited": "Intentaste pagar muchas veces. Espera un rato y vuelve a intentarlo."
-      }
-    },
     "sent": "Listo. Tu solicitud está esperando a tu anfitrión.",
     "sentConfirmed": "Listo. Tu solicitud quedó confirmada: tu anfitrión acordará el pago contigo.",
     "offline": "Necesitas conexión para pedir o cancelar.",
@@ -246,7 +198,6 @@
     "status": {
       "waiting": "Esperando a tu anfitrión",
       "confirmed": "Confirmada: tu anfitrión acordará el pago contigo",
-      "confirmed_payable": "Confirmada",
       "declined": "No disponible",
       "cancelled": "Cancelada",
       "host_cancelled": "Cancelada por tu anfitrión",
@@ -297,8 +248,7 @@
   "tabs": {
     "label": "Secciones de la guía",
     "home": "Inicio",
-    "extras": "Extras",
-    "explore": "Cerca"
+    "extras": "Extras"
   },
   "quick": {
     "wifi": "Wi-Fi",

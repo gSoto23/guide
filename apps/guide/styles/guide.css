@@ -1140,78 +1140,6 @@ dialog.sheet::backdrop {
   stroke: var(--il-terra);
 }
 
-/* Feature 009: Explore (screens G-07, G-14). Photos keep their reserved size; no layout shift. */
-
-.category-title {
-  margin: 1.5rem 0 0.5rem;
-  padding: 0 0.25rem;
-  font-size: 1.0625rem;
-  font-weight: 700;
-}
-
-.experiences {
-  list-style: none;
-  display: grid;
-  gap: 0.75rem;
-  margin: 0;
-  padding: 0;
-}
-
-.experience {
-  margin: 0;
-}
-
-.experience-photo {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin-bottom: 0.75rem;
-  aspect-ratio: 3 / 2;
-  object-fit: cover;
-  border-radius: 8px;
-  background: var(--fill);
-}
-
-div.experience-photo {
-  border: 1px dashed var(--label-3);
-}
-
-.experience-title {
-  margin: 0 0 0.25rem;
-  font-size: 1.0625rem;
-}
-
-.experience-title a {
-  color: var(--label);
-}
-
-.experience-meta {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
-  margin: 0 0 0.5rem;
-  padding: 0;
-  color: var(--label-2);
-  font-size: 0.9375rem;
-}
-
-.experience-description {
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-
-.experience-book .button-primary {
-  display: flex;
-  width: 100%;
-  margin: 0.75rem 0;
-}
-
-.experience-book .button-primary[aria-disabled="true"] {
-  opacity: 0.55;
-  pointer-events: none;
-}
-
 /* Feature 008: Extras (screens G-08, G-09). */
 
 .extras,
@@ -1236,11 +1164,6 @@ div.experience-photo {
   margin: 0;
 }
 
-.extra-name a,
-.experience-title a {
-  text-decoration: none;
-}
-
 .extra-rules {
   padding-left: 1.25rem;
 }
@@ -1253,6 +1176,7 @@ div.experience-photo {
 
 .extra-name a {
   color: var(--label);
+  text-decoration: none;
 }
 
 .extra-price {
@@ -1304,7 +1228,7 @@ div.experience-photo {
   color: var(--primary-strong);
 }
 
-/* Extra and experience detail pages: the photo is a rounded card under the bar. */
+/* Extra detail pages: the photo is a rounded card under the bar. */
 .main > .cover {
   margin: 0.5rem 0 1rem;
   border-radius: var(--radius);

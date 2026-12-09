@@ -1,6 +1,7 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GuestExtra, GuestExtras } from "@guidesk/contracts";
+import { requestCard, type ExtraRequest } from "../src/client/requests.js";
 import { fixtureExtras, fixtureGuide } from "../src/fixtures/guide.js";
 import { translator } from "../src/i18n.js";
 import { ExtraPage, ExtrasPage, extrasTexts } from "../src/pages/extras-pages.js";
@@ -164,6 +165,74 @@ describe("One extra (feature 008 US2, FR-008, FR-010, FR-014)", () => {
       "Confirmada: tu anfitrión acordará el pago contigo",
     );
     expect(texts["extras.statusNote.declined"]).toBe("No se cobró nada.");
+  });
+});
+
+describe("A request's card (spec 025 FR-011)", () => {
+  const confirmed: ExtraRequest = {
+    id: "00000000-0000-4000-8000-0000000000a1",
+    extraId: "00000000-0000-4000-8000-0000000000e1",
+    name: "Airport pickup",
+    price: 85,
+    currency: "USD",
+    requestedDate: "2026-12-20",
+    requestedTime: "10:00",
+    quantity: 1,
+    status: "confirmed",
+    reasonCode: null,
+    reasonText: null,
+  };
+  const payment = {
+    es: ["Pagar", "Pagado", "Reembolsado", "Referencia del pago", "página de pago"],
+    en: ["Pay ", "Paid", "Refunded", "Payment reference", "payment page"],
+  };
+
+  it("shows a confirmed request's status with no pay button or payment text, in both languages", () => {
+    for (const language of ["es", "en"] as const) {
+      const t = translator(language);
+      const texts = extrasTexts(t);
+      const card = requestCard(confirmed, true, (key) => texts[key] ?? "");
+      // Its status only: no reason, no note, no Cancel, and no payment part or Pay button.
+      expect(card).toEqual({
+        status: t("extras.status.confirmed"),
+        reason: "",
+        note: "",
+        cancellable: false,
+      });
+      expect(Object.keys(texts).filter((key) => /payment|payable/.test(key))).toEqual([]);
+      const extra = fixtureExtras(FIXTURE_PUBLIC_ID, language)!.extras[0]!;
+      const page = renderToString(
+        <ExtraPage {...input(language, { extras: [extra] })} extra={extra} />,
+      );
+      expect(page).not.toContain("extras.payment");
+      for (const words of payment[language]) {
+        expect(JSON.stringify(texts), words).not.toContain(words);
+        expect(page, words).not.toContain(words);
+      }
+    }
+    const texts = extrasTexts(translator("en"));
+    expect(requestCard(confirmed, true, (key) => texts[key] ?? "").status).toBe(
+      "Confirmed: your host will arrange payment with you",
+    );
+  });
+
+  it("lets the guest cancel only a waiting request, and gives the host's reason", () => {
+    const texts = extrasTexts(translator("es"));
+    const text = (key: string) => texts[key] ?? "";
+    expect(requestCard({ ...confirmed, status: "waiting" }, true, text)).toEqual({
+      status: "Esperando a tu anfitrión",
+      reason: "",
+      note: "Todavía no se ha cobrado nada.",
+      cancellable: true,
+    });
+    expect(requestCard({ ...confirmed, status: "waiting" }, false, text).cancellable).toBe(false);
+    const declined = { ...confirmed, status: "declined", reasonCode: "fully_booked" };
+    expect(requestCard({ ...declined, reasonText: "Lo siento." }, true, text)).toEqual({
+      status: "No disponible",
+      reason: "Ya no hay cupo. Lo siento.",
+      note: "No se cobró nada.",
+      cancellable: false,
+    });
   });
 });
 

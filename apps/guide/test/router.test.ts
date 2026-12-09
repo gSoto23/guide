@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { REMOVED_GUIDE_ROUTES } from "../src/handler.js";
 import { fixtureHandler, FIXTURE_PUBLIC_ID, get } from "./helpers.js";
 
 /** The guest app's routes and cache policies (feature 004 T017, contracts/guide-web.md). */
@@ -72,5 +73,35 @@ describe("guest app routes", () => {
     const post = await handle(new Request("http://127.0.0.1:3001/", { method: "POST" }));
     expect(post.status).toBe(405);
     expect((await handle(get("/assets/..%2F..%2Fpackage.json"))).status).toBe(404);
+  });
+});
+
+/** Spec 025 FR-012, FR-013 (T065): old Explore links open the guide's home until their end date. */
+describe("removed guide routes", () => {
+  it("redirects Explore and an experience to the guide home, without the query", async () => {
+    for (const locale of ["es", "en"]) {
+      const home = `/g/${FIXTURE_PUBLIC_ID}/${locale}`;
+      for (const path of [
+        `${home}/explore`,
+        `${home}/explore/abc123`,
+        `${home}/explore?next=https://evil.example`,
+        `${home}/explore/abc123?next=https://evil.example`,
+      ]) {
+        const response = await handle(get(path));
+        expect(response.status, path).toBe(302);
+        expect(response.headers.get("location"), path).toBe(home);
+        expect(response.headers.get("cache-control"), path).toBe(
+          "public, max-age=0, s-maxage=60, stale-if-error=86400",
+        );
+      }
+    }
+  });
+
+  it("keeps every redirect until its end date, and fails once the date has passed", () => {
+    expect(REMOVED_GUIDE_ROUTES.map((route) => route.segment)).toEqual(["explore"]);
+    for (const route of REMOVED_GUIDE_ROUTES) {
+      expect(route.until).toBe("2027-03-08");
+      expect(Date.parse(`${route.until}T23:59:59Z`), route.segment).toBeGreaterThan(Date.now());
+    }
   });
 });

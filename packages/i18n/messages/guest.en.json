@@ -154,38 +154,6 @@
     "welcome": "I answer with your host's information.",
     "info": "Emergency and privacy"
   },
-  "explore": {
-    "nav": "Explore",
-    "tile": "Explore the area",
-    "title": "Explore",
-    "tips": "Your host's recommendations",
-    "near": "Experiences near {city}",
-    "nearNoCity": "Experiences nearby",
-    "disclosure": "Guidesk may earn a commission if you book, at no extra cost to you.",
-    "categories": {
-      "tours": "Tours",
-      "food_drink": "Food and drink",
-      "outdoor": "Nature and adventure",
-      "water": "On the water",
-      "culture": "Culture",
-      "day_trips": "Day trips",
-      "other": "More experiences"
-    },
-    "partner": "By {partner}",
-    "from": "From {price}",
-    "duration": "{hours, plural, =0 {} one {# hour} other {# hours}}{minutes, plural, =0 {} other { # min}}",
-    "rating": "{rating} out of 5 ({count, plural, one {# review} other {# reviews}})",
-    "englishOnly": "Description available in English only.",
-    "machine": "Machine-translated by the partner.",
-    "open": "See details",
-    "book": "Book on {partner}",
-    "bookNote": "Opens {partner}'s site in a new tab. The final price and availability are confirmed there.",
-    "includes": "Includes",
-    "description": "Description",
-    "offline": "You need a connection to book.",
-    "empty": "No experiences for this area yet.",
-    "back": "Back to Explore"
-  },
   "extras": {
     "tile": "Extra services",
     "title": "Extra services",
@@ -221,22 +189,6 @@
     "note": "Note for your host (optional)",
     "noteHint": "Don't include phone numbers, emails, or documents.",
     "request": "Request",
-    "payment": {
-      "pay": "Pay {amount}",
-      "total": "Total: {amount}. It includes any taxes your host charges; there are no extra charges.",
-      "open": "Payment in progress. If you already paid, it will be confirmed here in a moment.",
-      "processing": "We're confirming your payment with the provider…",
-      "paid": "Paid {amount}",
-      "reference": "Payment reference: {reference}",
-      "refunded": "Refunded {amount}",
-      "disputed": "Your bank opened a dispute on this payment. The payment provider handles it.",
-      "redirecting": "Opening the payment page…",
-      "errors": {
-        "not_payable": "This extra can't be paid online any more. Your host will arrange payment with you.",
-        "already_paid": "This extra is already paid.",
-        "rate_limited": "You tried to pay many times. Wait a while and try again."
-      }
-    },
     "sent": "Done. Your request is waiting for your host.",
     "sentConfirmed": "Done. Your request is confirmed: your host will arrange payment with you.",
     "offline": "You need a connection to request or cancel.",
@@ -246,7 +198,6 @@
     "status": {
       "waiting": "Waiting for your host",
       "confirmed": "Confirmed: your host will arrange payment with you",
-      "confirmed_payable": "Confirmed",
       "declined": "Not available",
       "cancelled": "Cancelled",
       "host_cancelled": "Cancelled by your host",
@@ -297,8 +248,7 @@
   "tabs": {
     "label": "Guide sections",
     "home": "Home",
-    "extras": "Extras",
-    "explore": "Nearby"
+    "extras": "Extras"
   },
   "quick": {
     "wifi": "Wi-Fi",

@@ -3,7 +3,6 @@ import type { GuestGuide } from "@guidesk/contracts";
 import {
   chevron,
   close,
-  compass,
   copy,
   gift,
   Icon,
@@ -353,26 +352,17 @@ export function HomePage(input: GuidePageInput) {
           ))}
         </ul>
       </section>
-      {guide.extras.visible || guide.explore.visible ? (
+      {guide.extras.visible ? (
         <section aria-labelledby="more-title">
           <h2 className="visually-hidden" id="more-title">
             {t("home.more")}
           </h2>
           <ul className="group">
-            {guide.extras.visible ? (
-              <Row
-                href={`/g/${guide.publicId}/${input.locale}/extras`}
-                icon={gift}
-                title={t("extras.tile")}
-              />
-            ) : null}
-            {guide.explore.visible ? (
-              <Row
-                href={`/g/${guide.publicId}/${input.locale}/explore`}
-                icon={compass}
-                title={t("explore.tile")}
-              />
-            ) : null}
+            <Row
+              href={`/g/${guide.publicId}/${input.locale}/extras`}
+              icon={gift}
+              title={t("extras.tile")}
+            />
           </ul>
         </section>
       ) : null}

@@ -1,6 +1,6 @@
-import type { GuestExplore, GuestExtras, GuestGuide } from "@guidesk/contracts";
+import type { GuestExtras, GuestGuide } from "@guidesk/contracts";
 import type { GuideConfig } from "./config.js";
-import { fixtureExplore, fixtureExtras, fixtureGuide } from "./fixtures/guide.js";
+import { fixtureExtras, fixtureGuide } from "./fixtures/guide.js";
 
 export type GuideResult =
   | { kind: "ok"; guide: GuestGuide }
@@ -37,12 +37,6 @@ export async function fetchGuide(
   }
 }
 
-export type ExploreResult =
-  | { kind: "ok"; explore: GuestExplore }
-  | { kind: "unavailable" }
-  | { kind: "rate_limited" }
-  | { kind: "error" };
-
 type Fetched<T> =
   { kind: "ok"; data: T } | { kind: "unavailable" } | { kind: "rate_limited" } | { kind: "error" };
 
@@ -68,25 +62,6 @@ async function getPublic<T>(
   } catch {
     return { kind: "error" };
   }
-}
-
-/** Feature 009: the host's tips and the selected experiences (contracts/http-api.md). */
-export async function fetchExplore(
-  config: GuideConfig,
-  publicId: string,
-  lang: "es" | "en",
-  forwardedFor?: string,
-): Promise<ExploreResult> {
-  if (config.fixtures) {
-    const explore = fixtureExplore(publicId, lang);
-    return explore ? { kind: "ok", explore } : { kind: "unavailable" };
-  }
-  const result = await getPublic<GuestExplore>(
-    config,
-    `guides/${publicId}/explore?lang=${lang}`,
-    forwardedFor,
-  );
-  return result.kind === "ok" ? { kind: "ok", explore: result.data } : result;
 }
 
 export type ExtrasResult =

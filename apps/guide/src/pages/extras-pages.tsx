@@ -55,23 +55,8 @@ export function extrasTexts(t: Translate): Record<string, string> {
     "extras.cancelled",
     "extras.sent",
     "extras.sentConfirmed",
-    "extras.status.confirmed_payable",
-    // Feature 013: payment states, with their placeholders left for the script.
-    "extras.payment.pay",
-    "extras.payment.total",
-    "extras.payment.open",
-    "extras.payment.processing",
-    "extras.payment.paid",
-    "extras.payment.reference",
-    "extras.payment.refunded",
-    "extras.payment.disputed",
-    "extras.payment.redirecting",
-    "extras.payment.errors.not_payable",
-    "extras.payment.errors.already_paid",
-    "extras.payment.errors.rate_limited",
   ];
-  const placeholders = { hours: "{hours}", amount: "{amount}", reference: "{reference}" };
-  for (const key of keys) texts[key] = t(key, placeholders);
+  for (const key of keys) texts[key] = t(key, { hours: "{hours}" });
   return texts;
 }
 
@@ -338,7 +323,6 @@ export function ExtraPage(input: ExtrasPageInput & { extra: GuestExtra }) {
           </p>
         </form>
         <p className="success" role="status" data-request-status />
-        <p className="muted">{t("extras.payment")}</p>
       </section>
       <Requests t={t} extraId={extra.id} />
     </Layout>
