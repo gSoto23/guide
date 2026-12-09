@@ -662,12 +662,6 @@ a.menu-item:hover {
   text-decoration: none;
 }
 
-/* «Pedir Uber» keeps Uber's black (C25); the logo joins when the founder adds it (R8). */
-.pill-uber {
-  background: #000000;
-  color: #ffffff;
-}
-
 .tiles {
   list-style: none;
   display: grid;

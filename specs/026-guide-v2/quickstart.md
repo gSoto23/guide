@@ -71,5 +71,4 @@ scripts/e2e-ci.sh
    - the picker on «Editar datos de la casa», with or without `'unsafe-eval'` (record the
      outcome in ADR-0011).
 4. Before production:
-   - Uber Brand Desk approval for the logo;
    - the five postal codes listed in research R11 checked in the Correos lookup.

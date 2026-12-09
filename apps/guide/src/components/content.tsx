@@ -75,7 +75,10 @@ function LockedField({ field, t }: { field: GuestLockedField | undefined; t: Tra
   return <CodePlaceholder fieldId={field.id} kind={field.kind} label={field.label} t={t} />;
 }
 
-/** Google Maps, Waze and «Pedir Uber» (with a pin), each in a new tab (FR-005). */
+/**
+ * Google Maps, Waze and «Pedir Uber» (with a pin), each in a new tab (FR-005). «Pedir Uber» is a
+ * plain pill like the others, with no Uber logo (founder decision 2026-12-09, research R8).
+ */
 export function MapPills({ map, t }: { map: NonNullable<GuestGuide["map"]>; t: Translate }) {
   const external = { target: "_blank", rel: "noopener noreferrer" } as const;
   return (
@@ -87,7 +90,7 @@ export function MapPills({ map, t }: { map: NonNullable<GuestGuide["map"]>; t: T
         {t("maps.waze")}
       </a>
       {map.uberUrl ? (
-        <a className="pill pill-uber" href={map.uberUrl} {...external}>
+        <a className="pill" href={map.uberUrl} {...external}>
           {t("maps.uber")}
         </a>
       ) : null}

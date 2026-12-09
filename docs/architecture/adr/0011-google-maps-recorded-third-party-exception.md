@@ -216,6 +216,10 @@ text above, this section wins.
 - **`'unsafe-eval'` is not in the picker CSP.** Whether the picker needs it is checked once on
   staging after the founder sets the `GoogleMapsApiKey` secret. CI and local runs have no key and
   take the no-key path. If it is needed, a dated amendment here says what failed.
+- **No Uber logo.** On 2026-12-09 the founder decided «Sin logo por ahora»: «Pedir Uber» is a text
+  link in the guide's neutral pill style, with the same deep link. Uber's Platform Partner Brand
+  Desk must approve any use of its logo first; a later change adds it, in black or white and using
+  the app icon, only after that approval. Only the WhatsApp logo remains a hosted SVG.
 - **No key yet:** until the founder sets the staging key, the guide shows the written address and
   the link pills with no frame, and the pickers set the pin from «Pegar enlace», «Usar mi
   ubicación» or typed coordinates.
@@ -232,4 +236,5 @@ text above, this section wins.
 
 *Change log:*
 - 2026-12-08: first version, for the commission network.
-- 2026-12-09: amendment for spec 026 as built (Embed URL, referrer policy, narrowed picker hosts).
+- 2026-12-09: amendment for spec 026 as built (Embed URL, referrer policy, narrowed picker hosts,
+  no Uber logo).

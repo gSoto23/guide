@@ -37,6 +37,18 @@ coordinator so the founder can change it.
   phone, which defaults to the WhatsApp number. The settings apply to the whole workspace. Spec 032
   moves the card into H10 and adds the per-property override.
 
+### Session 2026-12-09
+
+- Q: Does «Pedir Uber» show Uber's logo? → A: No, for now (founder: «Sin logo por ahora»). It is a
+  text link in the guide's neutral pill style, like Google Maps and Waze, with the same deep link.
+  Showing Uber's logo needs Uber's Platform Partner Brand Desk approval first; if the founder gets
+  it, a later spec adds the logo in black or white only, using the app icon, not the glyph. No
+  placeholder or flag for the logo exists until then.
+- Q: Does the WhatsApp button follow WhatsApp's brand green? → A: It follows Q19: a white label on
+  `#008069`, `#075E54` pressed or hovered, for AA contrast. Meta's guidelines only forbid changing
+  the logo's colors, and the white glyph stays white; the glyph joins when the founder supplies the
+  file or approves the download (research R8, T089).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The guest arrives with everything on the first screen (Priority: P1)
@@ -303,7 +315,9 @@ codes are covered in each property and the error file has empty code columns.
   to Google Maps, Waze and «Pedir Uber». Apple Maps MUST leave the guide.
 - **FR-005**: Google Maps and Waze MUST open at the pin, or search the written address when there
   is no pin. «Pedir Uber» MUST open Uber with the pin as the destination and Uber's own pickup
-  choice, MUST show only when a pin exists, and MUST keep Uber's logo and black (C25). The guide
+  choice, MUST show only when a pin exists, and MUST be a text link in the same neutral style as
+  the other links, with no Uber logo or glyph (founder decision 2026-12-09, replacing C25's logo
+  and black). The guide
   MUST never ask for the guest's location.
 - **FR-006**: The map MUST load lazily below its placeholder, reserve its final size, never be the
   page's largest painted element at load, keep the provider's attribution, and fall back to the
@@ -377,8 +391,8 @@ codes are covered in each property and the error file has empty code columns.
 
 - **FR-026**: Every button that opens WhatsApp, in the guide and the portal, MUST use one style: a
   white label and the WhatsApp logo on `#008069`, `#075E54` when pressed or hovered, at least 44 px
-  tall (C4, Q19). The WhatsApp and Uber logos MUST be hosted by Guidesk and follow their owners'
-  brand guidelines.
+  tall (C4, Q19). The WhatsApp logo MUST be hosted by Guidesk and follow Meta's brand guidelines.
+  No Uber logo is shown (FR-005).
 - **FR-027**: Without a map key for the stage, every map surface MUST use its no-key path (guide:
   placeholder with address and links; picker: shortcuts and coordinates) with no broken frame or
   console error, so the feature ships before the founder sets the key.

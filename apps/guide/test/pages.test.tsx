@@ -107,7 +107,11 @@ describe("guide pages", () => {
       'href="https://www.google.com/maps/search/?api=1&amp;query=9.87%2C-85.55"',
     );
     expect(html).toContain('href="https://waze.com/ul?ll=9.87%2C-85.55&amp;navigate=yes"');
-    expect(html).toContain('class="pill pill-uber"');
+    // No Uber logo or black style (founder decision 2026-12-09, research R8).
+    expect(html).not.toContain("pill-uber");
+    expect(html).toMatch(
+      /<a class="pill" href="https:\/\/m\.uber\.com\/looking\?[^"]*"[^>]*>Pedir Uber<\/a>/,
+    );
     expect(html).toContain("Pedir Uber");
     expect(html).not.toContain("maps.apple.com");
     expect(html).not.toContain("<iframe");

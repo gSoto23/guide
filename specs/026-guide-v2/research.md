@@ -168,20 +168,22 @@ None of the links carries a code or a stay token, and tests assert it.
 **Brand rules, recorded for the founder:**
 - **Uber:** the logo is black or white only, and the Uber glyph is not for partners. Anything that
   shows Uber's logo needs Platform Partner Brand Desk approval (about 3 to 5 business days) before
-  launch. Staging can ship before that; production cannot.
+  launch. On 2026-12-09 the founder decided «Sin logo por ahora», so 026 ships no Uber logo (R8).
 - **WhatsApp:** Meta's guidelines say only that the logo's colors must not change. They don't cover
   the unchanged white glyph on the founder's `#008069` (Q19); the build follows Q19.
 
 ## R8. Logo assets
 
-**Decision:** The WhatsApp glyph and the Uber logo are SVG files hosted by Guidesk, taken from the
-brand owners' official resources (Meta's WhatsApp brand page; Uber's Brand Desk). The founder
-supplies them, or approves downloading them.
-
-Until the files are in the repo:
-- `WhatsAppButton` and `RideLink` render their label without a logo, keeping the colors, size and
-  position;
-- a dated task in tasks.md adds the files.
+**Decision:**
+- **WhatsApp:** the glyph is an SVG file hosted by Guidesk, taken from Meta's WhatsApp brand page.
+  The founder supplies it or approves downloading it. Until then `WhatsAppButton` renders its label
+  without the glyph, keeping Q19's colors (white on `#008069`, `#075E54` pressed), size and
+  position, and the dated task T089 adds the file.
+- **Uber (founder decision 2026-12-09, «Sin logo por ahora»):** «Pedir Uber» is a text link in the
+  guide's neutral pill style, like Google Maps and Waze, with the same deep link (R7). It has no
+  Uber logo, glyph, black style, placeholder or flag. Uber's Platform Partner Brand Desk must
+  approve any use of the logo first. If the founder gets that approval, a later spec adds the logo
+  in black or white only, using the app icon, not the glyph.
 
 **Rationale:** A logo drawn from memory would break the owners' guidelines. Downloading a file
 needs the founder's approval.
