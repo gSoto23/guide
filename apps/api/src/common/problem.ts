@@ -79,7 +79,19 @@ export type ProblemCode =
   | "version_conflict"
   | "unknown_district"
   | "link_not_understood"
-  | "channel_unavailable";
+  | "channel_unavailable"
+  // Spec 027 (contracts/api.md).
+  | "passkey_required"
+  | "invalid_transition"
+  | "offer_changed"
+  | "offer_started"
+  | "access_exists"
+  | "too_many_images"
+  | "shop_out"
+  | "demo_not_allowed"
+  | "unknown_account"
+  | "unverified_account"
+  | "ai_help_limit_reached";
 
 /**
  * Extra members of a problem body, such as `{limit, used}` or `{reason}`. Plain values only, and

@@ -2187,5 +2187,35 @@
     "confirm": "Confirmar",
     "decline": "Rechazar",
     "openRequests": "Abrir en Solicitudes"
+  },
+  "admin": {
+    "frame": {
+      "home": "Guidesk Admin, inicio",
+      "pill": "Admin",
+      "menu": "Admin Guidesk",
+      "hostPortal": "Portal de anfitrión",
+      "team": "Equipo Guidesk · Admin Guidesk",
+      "nav": {
+        "businesses": "Comercios",
+        "souvenirs": "Souvenirs",
+        "accounts": "Cuentas"
+      },
+      "linkTitle": "Admin Guidesk",
+      "linkBody": "Comercios, souvenirs y cuentas de la red.",
+      "open": "Abrir Admin Guidesk"
+    },
+    "access": {
+      "loading": "Cargando el portal de admin",
+      "confirmTitle": "Confirma que eres tú",
+      "confirmBody": "El portal de admin pide tu passkey cada 12 horas.",
+      "passkeyTitle": "Necesitas una passkey",
+      "passkeyBody": "El portal de admin solo se abre con una passkey. Agrégala en Seguridad y vuelve.",
+      "addPasskey": "Agregar una passkey",
+      "error": "No pudimos abrir el portal de admin.",
+      "retry": "Reintentar"
+    },
+    "businesses": {
+      "title": "Comercios y ofertas"
+    }
   }
 }

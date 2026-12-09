@@ -80,13 +80,16 @@ export const SECURITY_EVENT_TYPES = [
   // Feature 008 (data model).
   "extras.changed",
   "service_request.answered",
-  // Feature 011 (data model): changed by Guidesk's founder tool, so there is no actor.
+  // Feature 011 (data model); since spec 027 changed by staff in the admin portal (actor: staff).
   "workspace.plan_changed",
-  // Feature 019 (data model): AI reply top-ups, also from the founder tool.
+  // Feature 019 (data model): AI reply top-ups, also from the admin portal since spec 027.
   "workspace.ai_top_up_added",
   "workspace.ai_top_up_corrected",
-  // Feature 014: the founder's demo command made a demo workspace (actor: its owner).
+  // Feature 014: a demo workspace was made (actor: its owner; from the admin portal since 027).
   "workspace.demo_seeded",
+  // Spec 027: the founder's command granted or removed the staff role (no actor).
+  "staff.granted",
+  "staff.revoked",
 ] as const;
 
 export type SecurityEventType = (typeof SECURITY_EVENT_TYPES)[number];
@@ -164,13 +167,16 @@ const METADATA_ALLOWLIST: Partial<Record<SecurityEventType, readonly string[]>> 
   "push.unsubscribed": ["device"],
   "extras.changed": ["propertyId", "action", "count"],
   "service_request.answered": ["propertyId", "requestId", "status"],
-  // The plans and custom limits (a number or "plan"); the founder's note stays off the log.
+  // The plans and custom limits (a number or "plan"); the staff note stays off the log.
   "workspace.plan_changed": ["from", "to", "properties", "seats", "aiReplies"],
-  // Counts and a date only; the founder's note stays on the top-up row (feature 019).
+  // Counts and a date only; the staff note stays on the top-up row (feature 019).
   "workspace.ai_top_up_added": ["replies", "expiresOn"],
   "workspace.ai_top_up_corrected": ["from", "to"],
   // Counts only; never guest names, codes, or links (feature 014).
   "workspace.demo_seeded": ["properties", "stays"],
+  // Nothing: the account is the event's target; the note stays off the log (spec 027).
+  "staff.granted": [],
+  "staff.revoked": [],
 };
 
 /** Short labels, numbers, booleans, and calendar dates; nothing that could carry free text. */

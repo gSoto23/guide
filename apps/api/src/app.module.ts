@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
 import { AccountModule } from "./account/account.module.js";
+import { AdminModule } from "./admin/admin.module.js";
 import { AuthModule } from "./auth/auth.module.js";
 import { CalendarFeedsModule } from "./calendar-feeds/calendar-feeds.module.js";
 import { SessionGuard } from "./auth/session.guard.js";
@@ -74,6 +75,7 @@ import { TenancyModule } from "./tenancy/tenancy.module.js";
     StaysModule,
     ExtractionsModule,
     ImportRunsModule,
+    AdminModule,
   ],
   controllers: [HealthController],
   providers: [

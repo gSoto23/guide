@@ -2187,5 +2187,35 @@
     "confirm": "Confirm",
     "decline": "Decline",
     "openRequests": "Open in Requests"
+  },
+  "admin": {
+    "frame": {
+      "home": "Guidesk Admin, home",
+      "pill": "Admin",
+      "menu": "Guidesk Admin",
+      "hostPortal": "Host portal",
+      "team": "Guidesk team · Guidesk Admin",
+      "nav": {
+        "businesses": "Businesses",
+        "souvenirs": "Souvenirs",
+        "accounts": "Accounts"
+      },
+      "linkTitle": "Guidesk Admin",
+      "linkBody": "The network's businesses, souvenirs and accounts.",
+      "open": "Open Guidesk Admin"
+    },
+    "access": {
+      "loading": "Loading the admin portal",
+      "confirmTitle": "Confirm it's you",
+      "confirmBody": "The admin portal asks for your passkey every 12 hours.",
+      "passkeyTitle": "You need a passkey",
+      "passkeyBody": "The admin portal only opens with a passkey. Add one in Security and come back.",
+      "addPasskey": "Add a passkey",
+      "error": "We couldn't open the admin portal.",
+      "retry": "Try again"
+    },
+    "businesses": {
+      "title": "Businesses and offers"
+    }
   }
 }

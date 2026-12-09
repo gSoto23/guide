@@ -11,7 +11,7 @@ on port 5432.
 2. Sign in to the portal as a test account and add a passkey in «Mi cuenta» (a browser virtual
    authenticator works).
 3. Make the account staff:
-   `pnpm --filter @guidesk/db staff:grant -- --email <test email> --note "local test"`.
+   `pnpm --filter @guidesk/db staff:grant -- --email <test email>`.
 4. Open `/es/admin`. Expect «Comercios y ofertas» in the admin frame (logo with «Admin», menu
    Comercios · Souvenirs · Cuentas, «Equipo Guidesk · Admin Guidesk» at the foot).
 5. **Businesses:** «Nuevo comercio» → fill every field (the pin through «Pegar enlace» works without
@@ -37,7 +37,7 @@ on port 5432.
 ## Staging (after merge)
 
 The staff flag on staging needs the founder: either they run
-`scripts/aws-task.sh staging staff grant --email <their email> --note "staging admin"` themselves,
+`scripts/aws-task.sh staging staff grant --email <their email>` themselves,
 or they tell the implementer to run it for their account. Until then the staging check covers:
 
 - `/es/admin` answers not found for the demo host account (signed in, not staff);

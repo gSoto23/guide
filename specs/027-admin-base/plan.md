@@ -142,7 +142,7 @@ apps/
 ├── worker/src/jobs/      # network-image.process; scan helper shared with media-process
 └── sandbox/              # unchanged (image path reused)
 packages/
-├── contracts/src/admin/  # businesses, offers, accesses, images, souvenirs, accounts, settings
+├── contracts/src/admin.ts # businesses, offers, accesses, images, souvenirs, accounts, settings
 ├── db/
 │   ├── src/schema/network.ts, admin.ts   # new tables
 │   ├── src/admin/accounts.ts             # listAccounts, account detail

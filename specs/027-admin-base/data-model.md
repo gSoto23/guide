@@ -60,7 +60,7 @@ the API). No insert/update grant to `guidesk_app` in this spec.
 | `district_code` | text null | A code in the static distrito list (026) |
 | `address_line1` | text null | Otras señas, ≤ 200 |
 | `postal_code` | text null | 5 digits; defaults from the distrito |
-| `latitude` / `longitude` | numeric(9,6) null | Both or neither; inside the 026 Costa Rica bounds |
+| `latitude` / `longitude` | double precision null | Both or neither; inside the 026 Costa Rica bounds |
 | `hours` | jsonb | Research R9; default every day closed |
 | `instagram_url` / `tiktok_url` / `website_url` | text null | `https`; host `instagram.com`/`www.instagram.com`, `tiktok.com`/`www.tiktok.com`; website any host; ≤ 300 |
 | `booking_enabled` | boolean default false | |
@@ -74,7 +74,7 @@ the API). No insert/update grant to `guidesk_app` in this spec.
 | `created_at` / `updated_at` | timestamptz | |
 
 - Indexes: `(zone_id, status)`, `(status, name)`.
-- Status transitions (domain `nextBusinessStatus`): active→warned, warned→active, out→active,
+- Status transitions (domain `canChangeBusinessStatus`): active→warned, warned→active, out→active,
   active→out, warned→out. Others refused (`409 invalid_transition`).
 - «Faltan datos» is computed (`missingBusinessData`): no pin, no current offer, or no ready photo.
 - RLS: ALL for staff.
@@ -91,16 +91,15 @@ the API). No insert/update grant to `guidesk_app` in this spec.
 | `condition_es` | text | 1–300 |
 | `condition_en` | text null | ≤ 300 |
 | `valid_from` | timestamptz | ≥ the save time (minus a 1-minute clock allowance) |
-| `valid_to` | timestamptz null | Set once, when the next version starts |
 | `created_by` | text FK `user.id` ON DELETE SET NULL | |
 | `created_at` | timestamptz | |
 
-- Unique `(business_id, valid_from)`; index `(business_id, valid_to)`.
-- Check `valid_to IS NULL OR valid_to > valid_from`; check the bp bounds above.
-- Trigger `business_offer_immutable`: refuses UPDATE of any column but `valid_to`, refuses changing a
-  non-null `valid_to`, refuses DELETE when `valid_from <= now()`.
-- RLS: SELECT, INSERT for staff; UPDATE (`valid_to`) for staff; DELETE for staff (the trigger limits
-  it to unstarted versions).
+- No end is stored: a version ends when the next one starts (domain `offerTimeline`). The offer in
+  force at a time `t` is the latest version with `valid_from <= t`.
+- Unique `(business_id, valid_from)`; check the bp bounds above.
+- Trigger `business_offer_immutable`: refuses every UPDATE, and DELETE when `valid_from <= now()`.
+- RLS: SELECT, INSERT and DELETE for staff, no UPDATE grant (the trigger limits DELETE to versions
+  that have not started).
 
 ## 5. `business_access`
 
@@ -182,9 +181,10 @@ the API). No insert/update grant to `guidesk_app` in this spec.
 ## 10. Domain constants and helpers
 
 - `packages/domain/src/security-policy.ts`: `STAFF_PASSKEY_WINDOW_MS = 12 h`.
-- `packages/domain/src/network/`: `BUSINESS_CATEGORIES`, `BUSINESS_STATUSES`, `nextBusinessStatus`,
-  `missingBusinessData`, `offers.ts` (bounds, `commissionTotalBp`, `formatPercentBp(bp, locale)`,
-  `currentAndScheduled`), `hours.ts` (validation, display), `AI_HELP_CAP_DEFAULT = 30`.
+- `packages/domain/src/network/index.ts`: `BUSINESS_CATEGORIES`, `BUSINESS_STATUSES`,
+  `canChangeBusinessStatus`, `statusNeedsReason`, `missingBusinessData`, offers (`offerRuleViolations`,
+  `businessPaysBp`, `parsePercentToBp`, `formatPercentBp(bp, locale)`, `offerTimeline`), hours
+  (`hoursProblems`, `endsAfterMidnight`), `normalizeBusinessLink`, `AI_HELP_CAP_DEFAULT = 30`.
 - `packages/domain/src/admin/`: `ADMIN_ACTIONS`, `adminSnapshot`.
 - `packages/domain/src/security-events.ts`: `staff.granted`, `staff.revoked`; the plan and top-up
   events gain `actor` (the staff user) instead of the command's null actor.

@@ -7,12 +7,14 @@
 #   AWS_PROFILE=guidesk-staging scripts/aws-task.sh staging demo-seed you@example.com
 #   AWS_PROFILE=guidesk-staging scripts/aws-task.sh staging plan show --workspace <uuid>
 #   AWS_PROFILE=guidesk-staging scripts/aws-task.sh staging plan topup --workspace <uuid> --replies 250 --note "pilot"
+#   AWS_PROFILE=guidesk-staging scripts/aws-task.sh staging staff grant --email you@example.com
 #
 # `plan` runs the founder's plan tool (specs 011 and 019): set, show, topup, topups, topup-correct.
+# `staff` grants or removes the Guidesk staff role by email (spec 027): grant, revoke.
 set -euo pipefail
 
 usage() {
-  echo "usage: scripts/aws-task.sh <stage> migrate | demo-seed <email> | plan <set|show|topup|topups|topup-correct> [options]" >&2
+  echo "usage: scripts/aws-task.sh <stage> migrate | demo-seed <email> | plan <set|show|topup|topups|topup-correct> [options] | staff <grant|revoke> --email <address>" >&2
   exit 2
 }
 
@@ -44,6 +46,14 @@ case "$action" in
     # The tool's own checks validate each option; python3 turns the arguments into a JSON array so
     # notes with spaces or quotes reach it unchanged.
     command=$(python3 -c 'import json, sys; print(json.dumps(["node", "node_modules/@guidesk/db/dist/cli/plan.js"] + sys.argv[1:]))' "${@:3}")
+    ;;
+  staff)
+    sub="${3:-}"
+    case "$sub" in
+      grant | revoke) ;;
+      *) usage ;;
+    esac
+    command=$(python3 -c 'import json, sys; print(json.dumps(["node", "node_modules/@guidesk/db/dist/cli/staff.js"] + sys.argv[1:]))' "${@:3}")
     ;;
   *) usage ;;
 esac

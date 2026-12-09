@@ -1,0 +1,345 @@
+import { z } from "zod";
+import { districtCodeSchema, pinSchema } from "./properties.js";
+
+/**
+ * Admin portal contracts (spec 027 contracts/api.md). Bounds match the database checks in
+ * data-model.md; the API adds the rules that need other rows (statuses, shops, revisions).
+ */
+const BUSINESS_CATEGORY_VALUES = ["food", "tours", "souvenirs"] as const;
+const BUSINESS_STATUS_VALUES = ["active", "warned", "out"] as const;
+const ACCESS_ROLE_VALUES = ["owner", "cashier"] as const;
+const PLAN_VALUES = ["free", "pro", "business"] as const;
+const IMAGE_TYPE_VALUES = ["image/jpeg", "image/png", "image/webp", "image/heic"] as const;
+const WEEKDAY_VALUES = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
+
+export const businessCategorySchema = z.enum(BUSINESS_CATEGORY_VALUES);
+export const businessStatusSchema = z.enum(BUSINESS_STATUS_VALUES);
+export const accessRoleSchema = z.enum(ACCESS_ROLE_VALUES);
+
+/** Characters as PostgreSQL's `char_length` counts them (code points). */
+const chars = (min: number, max: number) =>
+  z
+    .string()
+    .trim()
+    .refine((value) => [...value].length >= min, `Too short: at least ${min} characters`)
+    .refine((value) => [...value].length <= max, `Too long: at most ${max} characters`);
+
+/** Blank becomes null, so clearing a field works. */
+const optionalChars = (max: number) =>
+  z
+    .string()
+    .trim()
+    .refine((value) => [...value].length <= max, `Too long: at most ${max} characters`)
+    .nullable()
+    .transform((value) => (value === "" ? null : value));
+
+const hhmm = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM");
+const hoursRangeSchema = z.object({ open: hhmm, close: hhmm }).strict();
+export const businessHoursSchema = z
+  .object(
+    Object.fromEntries(WEEKDAY_VALUES.map((day) => [day, z.array(hoursRangeSchema).max(2)])) as {
+      [K in (typeof WEEKDAY_VALUES)[number]]: z.ZodArray<typeof hoursRangeSchema>;
+    },
+  )
+  .strict();
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
+const note = chars(1, 200);
+const revision = z.number().int().min(0);
+
+export const businessInputSchema = z
+  .object({
+    name: chars(1, 80),
+    category: businessCategorySchema,
+    zoneId: z.uuid(),
+    contractSignedOn: isoDate.nullable(),
+    address: z
+      .object({
+        districtCode: districtCodeSchema,
+        line1: optionalChars(200),
+        postalCode: z
+          .string()
+          .regex(/^\d{5}$/)
+          .nullable(),
+      })
+      .strict()
+      .nullable(),
+    pin: pinSchema.nullable(),
+    hours: businessHoursSchema,
+    links: z
+      .object({
+        instagram: optionalChars(300),
+        tiktok: optionalChars(300),
+        website: optionalChars(300),
+      })
+      .strict(),
+    booking: z
+      .object({
+        enabled: z.boolean(),
+        whatsapp: optionalChars(30),
+        asksTime: z.boolean(),
+        asksParty: z.boolean(),
+      })
+      .strict(),
+  })
+  .strict();
+export type BusinessInput = z.infer<typeof businessInputSchema>;
+
+export const businessUpdateSchema = businessInputSchema.extend({ revision }).strict();
+
+export const businessStatusChangeSchema = z
+  .object({
+    to: businessStatusSchema,
+    reason: optionalChars(300).optional(),
+    revision,
+  })
+  .strict();
+
+export const businessListQuerySchema = z
+  .object({ status: z.enum(["all", ...BUSINESS_STATUS_VALUES]).default("all") })
+  .strict();
+
+export const offerInputSchema = z
+  .object({
+    guestDiscountBp: z.number().int(),
+    guideskCommissionBp: z.number().int(),
+    hostCommissionBp: z.number().int(),
+    conditionEs: chars(1, 300),
+    conditionEn: optionalChars(300).optional(),
+    /** A later start; omitted means now. */
+    validFrom: z.iso.datetime({ offset: true }).optional(),
+    currentOfferId: z.uuid().nullable(),
+  })
+  .strict();
+export type OfferInput = z.infer<typeof offerInputSchema>;
+
+export const accessInputSchema = z
+  .object({
+    email: z
+      .email()
+      .max(254)
+      .transform((v) => v.trim().toLowerCase()),
+    role: accessRoleSchema,
+  })
+  .strict();
+export const accessRoleChangeSchema = z.object({ role: accessRoleSchema }).strict();
+
+export const imageCreateSchema = z
+  .object({
+    businessId: z.uuid().optional(),
+    contentType: z.enum(IMAGE_TYPE_VALUES),
+    size: z
+      .number()
+      .int()
+      .min(1)
+      .max(10 * 1024 * 1024),
+  })
+  .strict();
+
+export const photoOrderSchema = z.object({ order: z.array(z.uuid()).max(6), revision }).strict();
+
+export const souvenirInputSchema = z
+  .object({
+    shopId: z.uuid(),
+    name: chars(1, 80),
+    points: z.number().int().min(1).max(100_000),
+    costCrc: z.number().int().min(1).max(1_000_000),
+    active: z.boolean(),
+    imageId: z.uuid().nullable(),
+  })
+  .strict();
+export const souvenirUpdateSchema = souvenirInputSchema.extend({ revision }).strict();
+
+export const accountsQuerySchema = z
+  .object({
+    q: z.string().trim().max(100).default(""),
+    page: z.coerce.number().int().min(1).max(10_000).default(1),
+  })
+  .strict();
+
+const customLimit = z.number().int().min(1).max(1_000_000).nullable();
+export const planChangeSchema = z
+  .object({
+    plan: z.enum(PLAN_VALUES),
+    custom: z
+      .object({ properties: customLimit, seats: customLimit, aiReplies: customLimit })
+      .strict(),
+    note,
+    expectedPlan: z.enum(PLAN_VALUES),
+  })
+  .strict();
+
+export const topUpSchema = z
+  .object({ replies: z.number().int().min(1).max(100_000), note })
+  .strict();
+export const topUpCorrectionSchema = z
+  .object({ remaining: z.number().int().min(0).max(100_000), note })
+  .strict();
+
+export const demoAccountSchema = z
+  .object({
+    email: z
+      .email()
+      .max(254)
+      .transform((v) => v.trim().toLowerCase()),
+  })
+  .strict();
+
+export const adminSettingsSchema = z
+  .object({ aiHelpMonthlyCap: z.number().int().min(1).max(1000) })
+  .strict();
+
+// Responses -----------------------------------------------------------------------------------
+
+export type MissingBusinessItem = "pin" | "offer" | "photo";
+
+export interface AdminMe {
+  name: string;
+  email: string;
+  /** False on production, where demo accounts are not made (FR-035). */
+  demoAllowed: boolean;
+}
+
+export interface AdminZone {
+  id: string;
+  slug: string;
+  name: string;
+}
+
+export interface BusinessListItem {
+  id: string;
+  name: string;
+  category: z.infer<typeof businessCategorySchema>;
+  zone: { id: string; name: string };
+  status: z.infer<typeof businessStatusSchema>;
+  missing: MissingBusinessItem[];
+}
+
+export interface BusinessList {
+  counts: { all: number; active: number; warned: number; out: number };
+  items: BusinessListItem[];
+}
+
+export interface OfferVersion {
+  id: string;
+  guestDiscountBp: number;
+  guideskCommissionBp: number;
+  hostCommissionBp: number;
+  businessPaysBp: number;
+  conditionEs: string;
+  conditionEn: string | null;
+  validFrom: string;
+  validTo: string | null;
+  state: "current" | "scheduled" | "previous";
+}
+
+export interface BusinessPhoto {
+  id: string;
+  position: number;
+  status: "uploading" | "processing" | "ready" | "rejected";
+  url: string | null;
+}
+
+export interface BusinessAccess {
+  id: string;
+  email: string;
+  role: z.infer<typeof accessRoleSchema>;
+  status: "pending";
+  blocked: boolean;
+}
+
+export interface BusinessHistoryEntry {
+  action: string;
+  at: string;
+  staffName: string | null;
+  /** For status changes: the status moved to and the reason. */
+  status?: z.infer<typeof businessStatusSchema>;
+  reason?: string | null;
+}
+
+export interface BusinessDetail extends BusinessInput {
+  id: string;
+  zone: { id: string; name: string };
+  status: z.infer<typeof businessStatusSchema>;
+  statusReason: string | null;
+  statusChangedAt: string;
+  revision: number;
+  missing: MissingBusinessItem[];
+  photos: BusinessPhoto[];
+  offers: OfferVersion[];
+  accesses: BusinessAccess[];
+  history: BusinessHistoryEntry[];
+}
+
+export interface NetworkImageUpload {
+  imageId: string;
+  upload: { url: string; fields: Record<string, string> };
+}
+
+export interface NetworkImageView {
+  id: string;
+  status: BusinessPhoto["status"];
+  url: string | null;
+  rejectReason: string | null;
+}
+
+export interface SouvenirView {
+  id: string;
+  name: string;
+  shop: { id: string; name: string; status: z.infer<typeof businessStatusSchema> };
+  points: number;
+  costCrc: number;
+  active: boolean;
+  imageId: string | null;
+  imageUrl: string | null;
+  revision: number;
+}
+
+export interface SouvenirShop {
+  id: string;
+  name: string;
+}
+
+export type AccountStatus = "demo" | "at_cap" | "ok";
+
+export interface AccountListItem {
+  workspaceId: string;
+  name: string;
+  ownerEmail: string | null;
+  properties: number;
+  plan: (typeof PLAN_VALUES)[number];
+  replies: { used: number; limit: number };
+  status: AccountStatus;
+}
+
+export interface AccountList {
+  totals: { accounts: number; properties: number };
+  page: number;
+  pageSize: number;
+  items: AccountListItem[];
+}
+
+export interface AccountTopUp {
+  id: string;
+  granted: number;
+  remaining: number;
+  addedAt: string;
+  expiresAt: string;
+}
+
+export interface AccountDetail extends AccountListItem {
+  custom: { properties: number | null; seats: number | null; aiReplies: number | null };
+  limits: { properties: number | null; seats: number | null; aiReplies: number };
+  topUps: AccountTopUp[];
+  planNote: string | null;
+}
+
+export interface DemoAccountResult {
+  workspaceId: string;
+  workspaceName: string;
+  guides: { name: string; url: string }[];
+}
+
+export interface AdminSettings {
+  aiHelpMonthlyCap: number;
+}

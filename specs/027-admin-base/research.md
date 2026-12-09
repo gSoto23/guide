@@ -10,9 +10,9 @@ Each decision lists what was chosen, why, and what else was considered. File ref
   (`apps/api/src/auth/options.ts:115`), the auth port exposes it (`packages/integrations/src/auth/port.ts:8`),
   and `requiresMfa` already treats staff as always needing MFA. No code sets it today. Two new
   founder commands in `packages/db/src/cli/staff.ts` grant and remove it by email
-  (`staff:grant -- --email <e> --note "<text>"`, `staff:revoke …`), run locally with
+  (`staff:grant -- --email <e>`, `staff:revoke -- --email <e>`), run locally with
   `DATABASE_URL` or on AWS through `scripts/aws-task.sh <stage> staff …`. Each writes a security
-  event `staff.granted` / `staff.revoked` (new types, metadata `{ note_present }` only) in the same
+  event `staff.granted` / `staff.revoked` (new types, the account as target, no metadata) in the same
   transaction.
 - **Why:** One source of truth that sign-in already loads; `cookieCache` is off
   (`options.ts:126`), so a removed role takes effect on the next request (spec edge case).
@@ -28,7 +28,7 @@ Each decision lists what was chosen, why, and what else was considered. File ref
      `strongAuthAt` within `STAFF_PASSKEY_WINDOW_MS` (12 hours, new constant in
      `packages/domain/src/security-policy.ts`) → otherwise `403 step_up_required` with
      `methods: ["passkey"]` (and `passkey_required` when the account has no passkey).
-  `@AdminRoute({ fresh: true })` adds the 10-minute step-up window (`isStepUpFresh`) for «Sacar de
+  `@AdminFresh()` on a route adds the 10-minute step-up window (`isStepUpFresh`) for «Sacar de
   la red». Because `markStepUp` overwrites `method`, a staff session that steps up with an emailed
   code loses admin access until it confirms a passkey again, which is the intent.
 - **Why:** SEC-27 (passkey, short sessions); 404 hides the admin surface from hosts; the step-up
@@ -109,19 +109,19 @@ Each decision lists what was chosen, why, and what else was considered. File ref
   spec exercises A7.
 - **Why:** FR-038 and plan §2.2 (no unused code).
 
-## R8. Offers are immutable versions with a start and an end
+## R8. Offers are immutable versions with a start
 
 - **Decision:** `business_offer` rows (data model §4). Saving a change, under `SELECT … FOR UPDATE`
   on the business row:
   1. deletes a scheduled version that has not started (it never applied);
   2. inserts the new version with `valid_from` = now or the chosen later time;
-  3. sets the previous version's `valid_to` to the new `valid_from`.
-  A trigger refuses any `UPDATE` other than setting `valid_to` once, and any `DELETE` of a version
-  whose `valid_from` has passed. Unique `(business_id, valid_from)`. The current offer is the one
-  with `valid_from <= now() AND (valid_to IS NULL OR valid_to > now())`. Percentages are basis
+  No end is stored: a version ends when the next one starts, so nothing about a version ever
+  changes. A trigger refuses every `UPDATE`, and any `DELETE` of a version whose `valid_from` has
+  passed. Unique `(business_id, valid_from)`. The offer in force at a time `t` is the latest version
+  with `valid_from <= t`. Percentages are basis
   points (`integer`); checks: discount 1–10 000, each commission ≥ 0, their sum 1–5 000. Pure helpers
-  in `packages/domain/src/network/offers.ts` (validation, sum, formatting «5,5 %», current/scheduled
-  selection) with unit tests.
+  in `packages/domain/src/network/index.ts` (`offerRuleViolations`, `businessPaysBp`, formatting
+  «5,5 %», `offerTimeline` for each version's end and state) with unit tests.
 - **Why:** FR-024/FR-025; purchases in 028 will reference `business_offer.id`, which can never
   change under them.
 - **Alternatives:** a JSON history on the business (no stable ID to snapshot); an exclusion
@@ -131,15 +131,15 @@ Each decision lists what was chosen, why, and what else was considered. File ref
 
 - **Decision:** `business.hours jsonb`: `{ mon: Range[], …, sun: Range[] }`, each day 0–2 ranges of
   `{ open: "HH:MM", close: "HH:MM" }`; `close < open` means it ends after midnight; ranges of one day
-  may not overlap. Schema in `packages/contracts/src/admin/businesses.ts`; display in
-  `packages/domain/src/network/hours.ts`. Spec 028 adds «Abierto ahora» from the same helper.
+  may not overlap. Schema in `packages/contracts/src/admin.ts`; rules in
+  `packages/domain/src/network/index.ts`. Spec 028 adds «Abierto ahora» from the same helper.
 - **Alternatives:** a `business_hours` table (seven rows per business for a value always read
   whole).
 
 ## R10. The address and pin reuse 026
 
 - **Decision:** `business` has the property's address columns (`district_code`, `address_line1`
-  for otras señas, `postal_code`) and `latitude`/`longitude` (`numeric(9,6)`), validated with
+  for otras señas, `postal_code`) and `latitude`/`longitude` (`double precision`, as in 026), validated with
   `packages/domain/src/properties/cr-divisions.ts` and the pin checks 026 uses for houses. The portal
   reuses `AddressFields` and `MapPicker` as they are (props are not property-specific); their i18n
   namespaces move from `properties.house.address` / `properties.house.map` to a shared `address`

@@ -1,13 +1,14 @@
 # API contract: Admin base (027)
 
 All admin endpoints live under `/v1/admin`, carry `@AdminRoute()` (research R2) and validate input
-with schemas in `packages/contracts/src/admin/`. Errors use the existing problem format.
+with schemas in `packages/contracts/src/admin.ts`. Errors use the existing problem format.
 
 **Common refusals (every admin endpoint):**
 
 | Caller | Response |
 |---|---|
-| Signed out, or signed in without the staff flag | `404 not_found` |
+| Signed out | `401 unauthenticated` (as every signed-in route) |
+| Signed in without the staff flag | `404 not_found` |
 | Staff whose session's last strong sign-in or step-up was not a passkey, or is older than 12 hours | `403 step_up_required`, `methods: ["passkey"]` |
 | Staff with no passkey | `403 passkey_required` |
 | Stale revision | `409 resource_changed`, `details.current` = the current resource |
@@ -17,7 +18,7 @@ Every successful write records one `admin_action` in the same transaction.
 
 ## Session
 
-- `GET /v1/admin/me` → `{ name, email, demoAllowed, mapsKeyPresent }`. The admin layout calls it
+- `GET /v1/admin/me` → `{ name, email, demoAllowed }` (`demoAllowed` is false on production). The admin layout calls it
   first; its refusal decides not-found or the passkey dialog.
 - `GET /v1/me` (existing) gains `isStaff: boolean`.
 
@@ -34,7 +35,7 @@ Every successful write records one `admin_action` in the same transaction.
 - `GET /v1/admin/businesses/:businessId` → `BusinessDetail`.
 - `PUT /v1/admin/businesses/:businessId` body `BusinessInput & { revision }` → `BusinessDetail`.
 - `POST /v1/admin/businesses/:businessId/status` body `{ to: "active"|"warned"|"out", reason?,
-  revision }` → `BusinessDetail`. `to: "out"` uses `@AdminRoute({ fresh: true })`: without a step-up
+  revision }` → `BusinessDetail`. `to: "out"` uses `@AdminFresh()`: without a step-up
   in the last 10 minutes → `403 step_up_required`. A transition not allowed → `409
   invalid_transition`. `reason` is required for `warned` and `out` (1–300).
 
@@ -68,7 +69,8 @@ staffName, summary }]` (the last 20 admin records for the business).
   not started (`409 offer_started` otherwise).
 
 `OfferVersion` = `{ id, guestDiscountBp, guideskCommissionBp, hostCommissionBp,
-businessPaysBp, conditionEs, conditionEn, validFrom, validTo, state: "current"|"scheduled"|"previous" }`.
+businessPaysBp, conditionEs, conditionEn, validFrom, validTo, state: "current"|"scheduled"|"previous" }`;
+`validTo` is the next version's start, or null.
 
 ## Business accesses
 
@@ -132,7 +134,6 @@ businessPaysBp, conditionEs, conditionEn, validFrom, validTo, state: "current"|"
 
 ## Founder commands (packages/db)
 
-- `staff:grant -- --email <address> --note "<text>"` and `staff:revoke -- --email <address> --note
-  "<text>"`: exit 0 and print the account's name; exit 4 for an unknown email; each writes
+- `staff:grant -- --email <address>` and `staff:revoke -- --email <address>`: exit 0 and print the account's name; exit 4 for an unknown email; each writes
   `staff.granted` / `staff.revoked`. Available through `scripts/aws-task.sh <stage> staff …`.
 - Removed: `plan:set`, `plan:show`, `plan:topup`, `plan:topups`, `plan:topup-correct`, `demo:seed`.

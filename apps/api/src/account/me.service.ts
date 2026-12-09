@@ -98,6 +98,7 @@ export class MeService {
       lastWorkspaceId,
       mfa: { enabled: factors.totpEnabled || factors.hasPasskey },
       requiresMfaIn,
+      isStaff: authUser.isStaff === true,
     };
   }
 

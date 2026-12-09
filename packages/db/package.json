@@ -28,7 +28,9 @@
     "plan:show": "node --env-file-if-exists=../../.env dist/cli/plan.js show",
     "plan:topup": "node --env-file-if-exists=../../.env dist/cli/plan.js topup",
     "plan:topups": "node --env-file-if-exists=../../.env dist/cli/plan.js topups",
-    "plan:topup-correct": "node --env-file-if-exists=../../.env dist/cli/plan.js topup-correct"
+    "plan:topup-correct": "node --env-file-if-exists=../../.env dist/cli/plan.js topup-correct",
+    "staff:grant": "node --env-file-if-exists=../../.env dist/cli/staff.js grant",
+    "staff:revoke": "node --env-file-if-exists=../../.env dist/cli/staff.js revoke"
   },
   "devDependencies": {
     "@guidesk/config": "workspace:*",
