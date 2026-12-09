@@ -1,0 +1,158 @@
+# API contracts: Guide v2
+
+Paths are under `/api/v1`. Errors use the existing problem format (`type`, `title`, `status`,
+`code`). Schemas live in `packages/contracts`; field limits are in [data-model.md](../data-model.md).
+
+## Portal (members)
+
+### `GET /workspaces/:ws/properties/:id/house`
+
+Capability: property read (any member). Returns `HouseData`:
+
+```ts
+{
+  checkInTime: "15:00"; checkoutTime: "11:00"; timeZone: string;
+  wifi: { network: string | null; password: { fieldId: string; set: boolean; public: boolean } | null };
+  accessMethod: "keybox" | "gate" | "gate_keybox" | "in_person" | "reception" | null;
+  codes: { gate: { fieldId: string; set: boolean } | null; lockbox: { fieldId: string; set: boolean } | null };
+  missingCodes: ("gate" | "lockbox")[];          // required by the method but not set
+  checkInNote: string | null;
+  address: { districtCode: string | null; otrasSenas: string; postalCode: string | null; printed: string; copyLine: string };
+  pin: { latitude: number; longitude: number } | null;
+  healthCenter: { name: string; phone: string | null; hours: string | null; pin: { latitude: number; longitude: number } | null } | null;
+  version: string;                                // property updated_at, for optimistic saves
+}
+```
+
+Code values are never returned. The portal shows them through today's locked-field reveal
+(`POST …/locked-fields/:fieldId/reveal`, with step-up; not available to «Invitado»).
+
+### `PUT /workspaces/:ws/properties/:id/house`
+
+Capability `properties.manage`. Step-up and MFA (as locked-field writes) are required when the body
+sets `gateCode`, `lockboxCode` or `wifi.password.value`.
+
+Body, all fields at once (the form saves the page):
+
+```ts
+{
+  version: string;
+  checkInTime; checkoutTime;
+  wifi: { network: string | null; password?: { value?: string; public: boolean } };
+  accessMethod: … | null;
+  gateCode?: string | null;      // write-only; null deletes; omitted keeps
+  lockboxCode?: string | null;
+  checkInNote: string | null;
+  address: { districtCode: string | null; otrasSenas: string; postalCode: string | null };
+  pin: { latitude; longitude } | null;
+  healthCenter: { name; phone; hours; pin } | null;
+}
+```
+
+Response: `HouseData` plus `warnings: { noteHasCode: boolean }`. The note is compared with the
+property's codes in memory; the code itself is never echoed.
+
+Errors:
+- `400` with field errors (`fieldErrors`, as the facts form uses);
+- `409 version_conflict`;
+- `422 unknown_district`;
+- `403 step_up_required` (existing).
+
+Codes are stored as `restricted_value` rows (kinds `gate_code`, `lockbox_code`, `wifi_password`,
+`source=host`, section `arrival`), and the property's designated field ids point to them.
+
+### `POST /workspaces/:ws/properties` (create blank, changed)
+
+Accepts the optional `address.districtCode` and `pin` above. With a district, `city`, `region`
+and the default postal code are written by the API.
+
+### `POST /maps/link`
+
+Any signed-in member. Rate limit: 30 a minute per user.
+
+Body `{ text: string ≤ 2000 }`. The reply is one of:
+- `200 { latitude, longitude, source: "coordinates" | "google" | "waze" }`;
+- `422 link_not_understood`.
+
+See research R9 for the formats read and the one redirect allowed.
+
+### `GET`/`PUT /workspaces/:ws/contact`
+
+- **GET:** any member. Returns `{ whatsappNumber, whatsappEnabled, email, emailEnabled, urgentPhone, version }`;
+  a workspace without a row returns the defaults.
+- **PUT:** capability `workspace.settings`, with the same body and `version`. It returns the saved
+  row.
+- **Errors:** `400 invalid_phone`, `400 invalid_email`, `400 channel_without_value`,
+  `409 version_conflict`.
+
+### Service requests (changed)
+
+- `POST /service-requests/:id/confirm` is unchanged; the portal labels it «Aprobar».
+- `POST /service-requests/:id/decline`: `reasonCode` is required, and `reasonText` (1–200) is
+  required when `reasonCode = other`. New error `400 reason_required`.
+- List items add `channel: "whatsapp" | "email" | null`.
+
+### Guide items (changed)
+
+- Item create and update accept `kind: "step" | "document"` with their texts (data model).
+- The media upload accepts `kind: "document"` (PDF, ≤ 10 MB).
+- Saving a `step` or `text` item in the `arrival` section returns the existing `codeWarning`
+  when the text contains a code of that property.
+
+### CSV import (changed)
+
+- **Template:** gains the columns of research R13.
+- **Review:** each row gains `code: "ready" | "created_without_code" | "not_needed"`, plus problems
+  `unknown_district` and `link_not_understood` that do not block creation.
+- **Error file:** `gateCode` and `lockboxCode` are always empty.
+
+## Guest
+
+### `GET /guest/guides/:publicId` (changed, public, CDN-cached)
+
+`GuestGuide` adds:
+
+```ts
+checkIn: {
+  checkInTime; checkoutTime;
+  rows: { method: "keybox" | "gate" | "in_person" | "reception"; fieldId?: string }[];  // fieldId only for a set code
+  note: string | null;
+  stepsHref: string | null;                     // the arrival block, when it has steps
+};
+wifi: { network: string | null; password: string | null /* public value only */; passwordFieldId: string | null };
+address: { printed: string; copyLine: string } | null;
+map: { embedUrl: string | null; googleUrl: string; wazeUrl: string; uberUrl: string | null } | null;
+healthCenter: { name; hours: string | null; phone: string | null; distanceKm: number | null; directionsUrl: string | null } | null;
+contact: { whatsapp: string | null; email: string | null; urgentPhone: string | null };
+blocks: { id; kind; title; href; photo: { src; srcset; alt } | null }[];
+```
+
+- `embedUrl` is set only when a pin and a stage key exist.
+- No code value appears anywhere in this response (AC-SEC-001).
+- `guide.lockedFields` keeps today's shape.
+
+### `GET /guest/session` (changed)
+
+Adds `channel: "airbnb" | "booking" | "vrbo" | "direct"` in the `before` and `inside` states only.
+
+### `POST /guest/reveals` (changed)
+
+Accepts a `fieldId` that the snapshot references, or that the property designates for the card.
+The other errors are unchanged: `no_session`, `not_in_window`, `verification_required`,
+`unavailable`, `429`.
+
+### `POST /guest/extras/requests` (changed)
+
+- **Body:** today's strict body plus `channel: "whatsapp" | "email"`, which must be a channel the
+  host enabled.
+- **Response:** adds `channelUrl`, the `wa.me` or `mailto:` link built on the server. Its text
+  names the house, the extra, the date and time and the note. It holds no code and no stay link;
+  a note that contains a stored code is replaced (plan, Security considerations).
+- **New error:** `422 channel_unavailable`.
+
+### `GET /guest/extras/requests` (changed)
+
+Items add:
+- `channel`;
+- `channelUrl`, to reopen WhatsApp or the email app;
+- `reason`, the label of the reason code or the host's text, when declined.
