@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { findCrDistrict, matchCrDistrict } from "../../src/properties/cr-divisions.js";
 import {
   CSV_COLUMNS,
   CSV_HEADERS,
+  csvCodeStatus,
   csvErrorFileRows,
   csvIssueText,
   csvTemplateRows,
@@ -12,6 +14,7 @@ import {
   readCsvHeader,
   validateCsvRow,
   type CsvCells,
+  type CsvDistrictMatcher,
 } from "../../src/properties/csv.js";
 
 /** A complete, valid row in canonical columns. All data is fictional. */
@@ -28,6 +31,23 @@ const complete: CsvCells = {
   maxGuests: "4",
   guideLanguages: "es, en",
 };
+
+/** The columns of a file written before spec 026, in its order. */
+const OLD_COLUMNS = [
+  "name",
+  "addressLine1",
+  "addressUnit",
+  "city",
+  "region",
+  "postalCode",
+  "country",
+  "timeZone",
+  "checkInTime",
+  "checkoutTime",
+  "maxGuests",
+  "guideLanguages",
+  "calendarUrl",
+];
 
 const codes = (issues: readonly { column?: string; code: string }[]) =>
   issues.map((issue) => `${issue.column ?? "-"}:${issue.code}`);
@@ -49,7 +69,7 @@ describe("header aliases (FR-037)", () => {
       "Idiomas de la guía",
       "Enlace del calendario (iCal)",
     ]);
-    expect(result).toEqual({ ok: true, language: "es", columns: [...CSV_COLUMNS] });
+    expect(result).toEqual({ ok: true, language: "es", columns: OLD_COLUMNS });
   });
 
   it("maps English headers, and detects English", () => {
@@ -68,7 +88,7 @@ describe("header aliases (FR-037)", () => {
       "Guide languages",
       "Calendar link",
     ]);
-    expect(result).toEqual({ ok: true, language: "en", columns: [...CSV_COLUMNS] });
+    expect(result).toEqual({ ok: true, language: "en", columns: OLD_COLUMNS });
   });
 
   it("ignores unknown columns, such as the error file's row and reason columns", () => {
@@ -103,8 +123,8 @@ describe("the template (FR-037)", () => {
     const example = rows.at(-1)!;
     expect(example[0]).toMatch(/^# /);
     expect(example).toHaveLength(CSV_COLUMNS.length);
-    expect(rows.flat().join(" ")).toMatch(/código|códigos/);
-    expect(csvTemplateRows("en").flat().join(" ")).toMatch(/door code/i);
+    expect(rows.flat().join(" ")).toMatch(/Los códigos se guardan cifrados/);
+    expect(csvTemplateRows("en").flat().join(" ")).toMatch(/Codes are stored encrypted/);
   });
 });
 
@@ -357,5 +377,168 @@ describe("formula cells in downloads (FR-041, AC-SEC-006)", () => {
     expect(csvIssueText({ column: "timeZone", code: "invalid_time_zone" }, "en")).toBe(
       "Time zone: time zone not recognized",
     );
+  });
+});
+
+describe("access, address and map columns (spec 026 T082, research R13)", () => {
+  const matchDistrict: CsvDistrictMatcher = (province, canton, district) => {
+    const code = matchCrDistrict(province, canton, district);
+    return code ? findCrDistrict(code) : undefined;
+  };
+  const house: CsvCells = { name: "Casa Colibrí", country: "CR" };
+
+  it("reads the new headers in Spanish and English", () => {
+    for (const language of ["es", "en"] as const) {
+      const header = (
+        ["district", "accessMethod", "gateCode", "lockboxCode", "mapLink"] as const
+      ).map((column) => CSV_HEADERS[language][column]);
+      expect(readCsvHeader(["Nombre", ...header])).toMatchObject({
+        ok: true,
+        columns: ["name", "district", "accessMethod", "gateCode", "lockboxCode", "mapLink"],
+      });
+    }
+    expect(readCsvHeader(["Nombre", "Provincia", "Cantón", "Otras señas"])).toMatchObject({
+      columns: ["name", "region", "city", "addressLine1"],
+    });
+  });
+
+  it("reads the method in Spanish or English and keeps only the codes it uses, never in values", () => {
+    const both = validateCsvRow(
+      2,
+      { ...house, accessMethod: "Portón y caja", gateCode: "4417", lockboxCode: " 2580 " },
+      "es",
+    );
+    expect(both.house.accessMethod).toBe("gate_keybox");
+    expect(both.codes).toEqual({ gate: "4417", lockbox: "2580" });
+    expect(both.values.accessMethod).toBe("gate_keybox");
+    expect(JSON.stringify(both.values)).not.toMatch(/4417|2580/);
+    expect(csvCodeStatus(both)).toBe("ready");
+    for (const [written, method] of [
+      ["caja de llaves", "keybox"],
+      ["KEYBOX", "keybox"],
+      ["Recepción", "reception"],
+      ["in person", "in_person"],
+      ["gate", "gate"],
+    ] as const) {
+      expect(validateCsvRow(2, { ...house, accessMethod: written }, "en").house.accessMethod).toBe(
+        method,
+      );
+    }
+  });
+
+  it("creates the house without a missing code, and says so", () => {
+    const row = validateCsvRow(3, { ...house, accessMethod: "portón", lockboxCode: "2580" }, "es");
+    expect(row.creatable).toBe(true);
+    expect(row.codes).toEqual({ gate: null, lockbox: null });
+    expect(codes(row.warnings).filter((issue) => issue.includes("code"))).toEqual([
+      "gateCode:code_missing",
+      "lockboxCode:code_not_used",
+    ]);
+    expect(csvCodeStatus(row)).toBe("created_without_code");
+    const reception = validateCsvRow(4, { ...house, accessMethod: "recepción" }, "es");
+    expect(csvCodeStatus(reception)).toBe("not_needed");
+    const bad = validateCsvRow(5, { ...house, accessMethod: "ventana" }, "es");
+    expect(codes(bad.errors)).toEqual(["accessMethod:invalid_access_method"]);
+    expect(bad.creatable).toBe(true);
+    const long = validateCsvRow(
+      6,
+      { ...house, accessMethod: "caja", lockboxCode: "9".repeat(201) },
+      "es",
+    );
+    expect(codes(long.errors)).toEqual(["lockboxCode:too_long"]);
+    expect(long.codes.lockbox).toBeNull();
+    expect(csvCodeStatus(long)).toBe("created_without_code");
+  });
+
+  it("matches the distrito without accents or case, with the official names and postal code", () => {
+    const row = validateCsvRow(
+      2,
+      { name: "Casa Colibrí", region: "san jose", city: "SAN JOSE", district: "zapote" },
+      "es",
+      matchDistrict,
+    );
+    expect(row.house.districtCode).toBe("10105");
+    expect(row.facts).toMatchObject({
+      region: "San José",
+      city: "San José",
+      postalCode: "10105",
+      country: "CR",
+    });
+    expect(row.values).toMatchObject({ district: "Zapote", postalCode: "10105" });
+    expect(row.warnings.map((issue) => issue.code)).not.toContain("unknown_district");
+    const typed = validateCsvRow(
+      2,
+      { ...house, region: "San José", city: "San José", district: "Zapote", postalCode: "10101" },
+      "es",
+      matchDistrict,
+    );
+    expect(typed.facts.postalCode).toBe("10101");
+  });
+
+  it("keeps an unknown distrito and an unreadable map link as warnings that don't block", () => {
+    const row = validateCsvRow(
+      2,
+      {
+        ...house,
+        region: "Cartago",
+        city: "Paraíso",
+        district: "Zapote",
+        mapLink: "https://maps.app.goo.gl/abc123",
+      },
+      "es",
+      matchDistrict,
+    );
+    expect(row.creatable).toBe(true);
+    expect(row.house).toEqual({ accessMethod: null, districtCode: null, pin: null });
+    expect(codes(row.warnings)).toEqual(
+      expect.arrayContaining(["district:unknown_district", "mapLink:link_not_understood"]),
+    );
+    expect(row.values.mapLink).toBeUndefined();
+    const pinned = validateCsvRow(2, { ...house, mapLink: "9.8800, -85.5300" }, "es");
+    expect(pinned.house.pin).toEqual({ latitude: 9.88, longitude: -85.53 });
+    expect(pinned.values.mapLink).toBe("9.8800, -85.5300");
+  });
+
+  it("validates the stored values again to the same house (the import step)", () => {
+    const first = validateCsvRow(
+      2,
+      {
+        ...house,
+        region: "Guanacaste",
+        city: "Nicoya",
+        district: "samara",
+        accessMethod: "caja",
+        mapLink: "9.88,-85.53",
+      },
+      "es",
+      matchDistrict,
+    );
+    const again = validateCsvRow(2, first.values, "es", matchDistrict);
+    expect(again.house).toEqual(first.house);
+    expect(again.facts).toEqual(first.facts);
+  });
+
+  it("never writes a code in the error file", () => {
+    const row = validateCsvRow(
+      7,
+      { accessMethod: "caja", lockboxCode: "2580", gateCode: "4417" },
+      "es",
+    );
+    expect(row.creatable).toBe(false);
+    const file = csvErrorFileRows(
+      [
+        {
+          rowNumber: 7,
+          values: { ...row.values, gateCode: "4417", lockboxCode: "2580" } as never,
+          errors: row.errors,
+        },
+      ],
+      "es",
+    );
+    const header = file.find((line) => line[0] === "Fila")!;
+    const data = file.at(-1)!;
+    expect(data[header.indexOf("Código de portón")]).toBe("");
+    expect(data[header.indexOf("Código de caja")]).toBe("");
+    expect(file.flat().join(" ")).not.toMatch(/4417|2580/);
   });
 });

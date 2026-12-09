@@ -54,6 +54,16 @@ export const DEFAULT_FACT_ITEMS: readonly {
   { sectionKind: "checkout", factKey: "checkout_time", position: 0 },
 ];
 
+/** A locked field's default label in the guide's main language (API and CSV import). */
+export const LOCKED_FIELD_LABELS: Record<string, { es: string; en: string }> = {
+  door_code: { es: "Código de puerta", en: "Door code" },
+  gate_code: { es: "Código de portón", en: "Gate code" },
+  lockbox_code: { es: "Código de caja de llaves", en: "Lockbox code" },
+  alarm_code: { es: "Código de alarma", en: "Alarm code" },
+  wifi_password: { es: "Contraseña de Wi-Fi", en: "Wi-Fi password" },
+  other: { es: "Código", en: "Code" },
+};
+
 /** Where a locked field of each kind is listed by default (data model §2). */
 export function defaultLockedFieldSection(kind: string): DefaultSectionKind {
   return kind === "wifi_password" ? "wifi" : "arrival";

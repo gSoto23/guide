@@ -159,6 +159,7 @@ export function CsvImportFlow({ locale }: { locale: string }) {
         </a>
       </p>
       <p className="muted">{t("templateHint")}</p>
+      <p className="muted">{t("addressHint")}</p>
       <p className="alert alert-info">{t("noCodes")}</p>
       {message ? (
         <p

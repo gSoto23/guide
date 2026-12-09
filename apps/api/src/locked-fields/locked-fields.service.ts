@@ -23,6 +23,7 @@ import {
 import {
   defaultLockedFieldSection,
   docBlockTexts,
+  LOCKED_FIELD_LABELS,
   redactRestrictedValues,
   replaceWithLockedField,
   type SegDocument,
@@ -50,15 +51,6 @@ import { RevealService } from "./reveal.service.js";
 
 /** A revealed value shows for 60 seconds at most (FR-016). */
 const HIDE_AFTER_SECONDS = 60;
-
-const KIND_LABELS: Record<string, { es: string; en: string }> = {
-  door_code: { es: "Código de puerta", en: "Door code" },
-  gate_code: { es: "Código de portón", en: "Gate code" },
-  lockbox_code: { es: "Código de caja de llaves", en: "Lockbox code" },
-  alarm_code: { es: "Código de alarma", en: "Alarm code" },
-  wifi_password: { es: "Contraseña de Wi-Fi", en: "Wi-Fi password" },
-  other: { es: "Código", en: "Code" },
-};
 
 /**
  * Locked fields (feature 003 US2, FR-015 to FR-024, research R4): codes and the Wi-Fi password,
@@ -162,7 +154,8 @@ export class LockedFieldsService {
   ): Promise<LockedFieldView> {
     await this.views.load(workspaceId, propertyId);
     const id = randomUUID();
-    const label = body.label ?? KIND_LABELS[body.kind]![await this.mainLanguage(propertyId)];
+    const label =
+      body.label ?? LOCKED_FIELD_LABELS[body.kind]![await this.mainLanguage(propertyId)];
     const encrypted = body.value ? await this.encrypt(workspaceId, id, body.value) : null;
     await this.tx.insert(restrictedValue).values({
       id,

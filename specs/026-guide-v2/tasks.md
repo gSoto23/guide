@@ -255,15 +255,15 @@ shown again.
 
 ### Tests for User Story 7 (write first, they fail) ⚠️
 
-- [ ] T082 [P] [US7] Extend `packages/domain/test/properties/csv.test.ts`: the new columns of research R13, method names in Spanish and English, district names matched without accents or case, `unknown_district` and `link_not_understood` as non-blocking problems, codes never in the error rows
-- [ ] T083 [P] [US7] Extend `apps/worker/test/integration/csv-jobs.test.ts`: codes encrypted into `import_item.gate_code_ciphertext`/`lockbox_code_ciphertext`, blank in `row_values`, absent from logs and the error file; the import creates the locked values, the designations, the district and the pin
-- [ ] T084 [P] [US7] Extend `apps/api/test/integration/csv-import.test.ts` for the template columns and the review's `code` field
+- [X] T082 [P] [US7] Extend `packages/domain/test/properties/csv.test.ts`: the new columns of research R13, method names in Spanish and English, district names matched without accents or case, `unknown_district` and `link_not_understood` as non-blocking problems, codes never in the error rows
+- [X] T083 [P] [US7] Extend `apps/worker/test/integration/csv-jobs.test.ts`: codes encrypted into `import_item.gate_code_ciphertext`/`lockbox_code_ciphertext`, blank in `row_values`, absent from logs and the error file; the import creates the locked values, the designations, the district and the pin
+- [X] T084 [P] [US7] Extend `apps/api/test/integration/csv-import.test.ts` for the template columns and the review's `code` field
 
 ### Implementation for User Story 7
 
-- [ ] T085 [US7] Update `packages/domain/src/properties/csv.ts` (`CSV_COLUMNS`, headers, `validateCsvRow`, template rows with the new instruction line, error file rows with empty code columns)
-- [ ] T086 [US7] Encrypt the codes at validation and create the locked values and designations at import in `apps/worker/src/jobs/csv.ts`; return the review's `code` in `apps/api/src/imports/csv-imports.service.ts`
-- [ ] T087 [US7] Show the «Código» column (Lista, «Se crea sin código») in `apps/portal/components/properties/csv-review.tsx` and the new instructions in `csv-import.tsx`; texts in i18n
+- [X] T085 [US7] Update `packages/domain/src/properties/csv.ts` (`CSV_COLUMNS`, headers, `validateCsvRow`, template rows with the new instruction line, error file rows with empty code columns)
+- [X] T086 [US7] Encrypt the codes at validation and create the locked values and designations at import in `apps/worker/src/jobs/csv.ts`; return the review's `code` in `apps/api/src/imports/csv-imports.service.ts`
+- [X] T087 [US7] Show the «Código» column (Lista, «Se crea sin código») in `apps/portal/components/properties/csv-review.tsx` and the new instructions in `csv-import.tsx`; texts in i18n
 
 **Checkpoint**: US7 tests green.
 

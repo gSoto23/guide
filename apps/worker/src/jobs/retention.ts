@@ -180,14 +180,23 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
     )
     .returning({ id: importItem.id });
 
-  // Saved or rejected links are cleared by csv.import, and cancelled runs by the API; this
-  // catches anything a failed job left behind.
+  // Saved or rejected links and codes are cleared by csv.import, and cancelled runs by the API;
+  // this catches anything a failed job left behind (spec 026, R13).
   const calendarLinks = await db
     .update(importItem)
-    .set({ calendarUrlCiphertext: null, dataKeyId: null })
+    .set({
+      calendarUrlCiphertext: null,
+      gateCodeCiphertext: null,
+      lockboxCodeCiphertext: null,
+      dataKeyId: null,
+    })
     .where(
       and(
-        isNotNull(importItem.calendarUrlCiphertext),
+        or(
+          isNotNull(importItem.calendarUrlCiphertext),
+          isNotNull(importItem.gateCodeCiphertext),
+          isNotNull(importItem.lockboxCodeCiphertext),
+        ),
         sql`${importItem.importRunId} IN (
           SELECT id FROM import_run WHERE status IN ('completed', 'failed', 'cancelled')
         )`,

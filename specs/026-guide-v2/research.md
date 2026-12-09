@@ -276,6 +276,32 @@ New columns:
 - `provincia`, `canton` and `distrito` (names, matched without accents or case);
 - `otrasSenas`, `postalCode` and `mapLink`.
 
+As built, the address reuses the existing column keys, so files written before spec 026 still
+read:
+
+| Key | Spanish header | English header | Old headers kept as aliases |
+| --- | --- | --- | --- |
+| `region` | Provincia | Province or state | Provincia o región / State or region |
+| `city` | Cantón | Canton or city | Ciudad / City |
+| `district` (new) | Distrito | District | — |
+| `addressLine1` | Otras señas | Address details | Calle y número / Street and number |
+| `accessMethod` (new) | Método de acceso | Access method | — |
+| `gateCode` (new) | Código de portón | Gate code | — |
+| `lockboxCode` (new) | Código de caja | Lockbox code | — |
+| `mapLink` (new) | Enlace del mapa o coordenadas | Map link or coordinates | — |
+
+Row rules:
+- a distrito is matched only when the country is blank or CR; a match sets the official
+  provincia and cantón names, the district code, a blank postal code to the district code, and a
+  blank country to CR; no match is the warning `unknown_district`;
+- an unknown method is the error `invalid_access_method`; only the codes the method uses are
+  kept (`code_missing` and `code_not_used` are warnings); a code over 200 characters is
+  `too_long`; errors in the method and code columns, like the calendar link, leave the row
+  creatable;
+- a map link that `readMapLink` cannot read (short links included) is the warning
+  `link_not_understood`;
+- at import the codes become locked values listed in Llegada, designated on the property.
+
 Code handling:
 - codes are encrypted into new `import_item` columns (`gate_code_ciphertext`,
   `lockbox_code_ciphertext`), blanked in `row_values`, and never logged;

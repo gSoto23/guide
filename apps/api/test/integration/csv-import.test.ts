@@ -42,6 +42,11 @@ interface SeedRow {
   link?: boolean;
   outcome?: "pending" | "created" | "failed";
   errors?: { column: string; code: string }[];
+  warnings?: { column: string; code: string }[];
+  /** Extra stored values, such as the access method (spec 026). */
+  values?: Record<string, string>;
+  /** Encrypted gate and lockbox codes, as csv.validate leaves them (spec 026, R13). */
+  codes?: boolean;
 }
 
 /** A run as `csv.validate` leaves it: valid rows pending, invalid rows failed with their errors. */
@@ -72,8 +77,9 @@ async function seedRun(
     const name = row.name ?? `Casa Prueba ${row.rowNumber}`;
     await db.query(
       `INSERT INTO import_item (workspace_id, import_run_id, row_number, label, selected, outcome,
-         reason_code, errors, row_values, calendar_url_ciphertext, data_key_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+         reason_code, errors, row_values, calendar_url_ciphertext, data_key_id, warnings,
+         gate_code_ciphertext, lockbox_code_ciphertext)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13)`,
       [
         workspaceId,
         runId,
@@ -91,9 +97,12 @@ async function seedRun(
           city: "Sámara",
           country: valid ? "CR" : "Narnia",
           guideLanguages: "es, en",
+          ...row.values,
         }),
         row.link ? randomBytes(48) : null,
-        row.link ? keyId : null,
+        row.link || row.codes ? keyId : null,
+        JSON.stringify(row.warnings ?? []),
+        row.codes ? randomBytes(32) : null,
       ],
     );
   }
@@ -126,10 +135,11 @@ async function itemsOf(runId: string) {
     outcome: string;
     reason_code: string | null;
     selected: boolean;
-    has_link: boolean;
+    has_secrets: boolean;
   }>(
     `SELECT row_number, outcome, reason_code, selected,
-            calendar_url_ciphertext IS NOT NULL AS has_link
+            (calendar_url_ciphertext IS NOT NULL OR gate_code_ciphertext IS NOT NULL
+              OR lockbox_code_ciphertext IS NOT NULL) AS has_secrets
        FROM import_item WHERE import_run_id = $1 ORDER BY row_number`,
     [runId],
   );
@@ -164,10 +174,11 @@ describe("the template (FR-037, US5 scenario 1)", () => {
     expect(lines).toContain(
       [
         "Nombre",
-        "Calle y número",
+        "Provincia",
+        "Cantón",
+        "Distrito",
+        "Otras señas",
         "Unidad",
-        "Ciudad",
-        "Provincia o región",
         "Código postal",
         "País",
         "Zona horaria",
@@ -175,6 +186,10 @@ describe("the template (FR-037, US5 scenario 1)", () => {
         "Hora de salida",
         "Máximo de huéspedes",
         "Idiomas de la guía",
+        "Método de acceso",
+        "Código de portón",
+        "Código de caja",
+        "Enlace del mapa o coordenadas",
         "Enlace del calendario (iCal)",
       ].join(";"),
     );
@@ -194,10 +209,11 @@ describe("the template (FR-037, US5 scenario 1)", () => {
     expect(lines).toContain(
       [
         "Name",
-        "Street and number",
+        "Province or state",
+        "Canton or city",
+        "District",
+        "Address details",
         "Unit",
-        "City",
-        "State or region",
         "Postal code",
         "Country",
         "Time zone",
@@ -205,10 +221,15 @@ describe("the template (FR-037, US5 scenario 1)", () => {
         "Checkout time",
         "Maximum guests",
         "Guide languages",
+        "Access method",
+        "Gate code",
+        "Lockbox code",
+        "Map link or coordinates",
         "Calendar link (iCal)",
       ].join(","),
     );
-    expect(response.body).toMatch(/Never type door codes/);
+    // Spec 026 (R13): codes may be typed, and are never shown again.
+    expect(response.body).toMatch(/Codes are stored encrypted and never shown again/);
   });
 
   it("refuses an unknown language", async () => {
@@ -296,6 +317,36 @@ describe("uploading and validating a file (FR-038, FR-039)", () => {
       ],
     );
   });
+
+  it("says per row whether the house is created with its code (spec 026 T084, R13)", async () => {
+    const runId = await seedRun(team.workspaceId, [
+      { rowNumber: 2, values: { accessMethod: "gate_keybox" }, codes: true },
+      {
+        rowNumber: 3,
+        values: { accessMethod: "gate" },
+        warnings: [{ column: "gateCode", code: "code_missing" }],
+      },
+      { rowNumber: 4, values: { accessMethod: "reception" } },
+      { rowNumber: 5 },
+    ]);
+    const response = await wsApi(
+      ctx,
+      team.owner,
+      "GET",
+      team.workspaceId,
+      `/imports/${runId}/items`,
+    );
+    expect(response.statusCode, response.body).toBe(200);
+    const { items } = response.json() as ImportItemList;
+    expect(items.map((item) => [item.rowNumber, item.code])).toEqual([
+      [2, "ready"],
+      [3, "created_without_code"],
+      [4, "not_needed"],
+      [5, "not_needed"],
+    ]);
+    // The API never returns the codes, nor anything about their ciphertext.
+    expect(response.body).not.toMatch(/ciphertext/i);
+  });
 });
 
 describe("confirming the valid rows (FR-040, US5 scenarios 3 and 5)", () => {
@@ -320,7 +371,7 @@ describe("confirming the valid rows (FR-040, US5 scenarios 3 and 5)", () => {
     const items = await itemsOf(runId);
     expect(items.filter((item) => item.outcome === "pending" && item.selected)).toHaveLength(23);
     // The link waits, encrypted, until the property exists (FR-042).
-    expect(items.find((item) => item.row_number === 3)!.has_link).toBe(true);
+    expect(items.find((item) => item.row_number === 3)!.has_secrets).toBe(true);
     expect(await countEvents("import.started", roomy.workspaceId)).toBe(before + 1);
 
     const again = await wsApi(
@@ -339,7 +390,7 @@ describe("confirming the valid rows (FR-040, US5 scenarios 3 and 5)", () => {
     await insertProperty(db, tight.workspaceId);
     const runId = await seedRun(
       tight.workspaceId,
-      rowsFrom(5, (n) => ({ valid: n !== 4, link: true })),
+      rowsFrom(5, (n) => ({ valid: n !== 4, link: n !== 2, codes: n === 2 || n === 3 })),
     );
     const path = `/imports/${runId}/confirm`;
 
@@ -372,24 +423,24 @@ describe("confirming the valid rows (FR-040, US5 scenarios 3 and 5)", () => {
         outcome: "skipped",
         reason_code: "not_selected",
         selected: false,
-        has_link: false,
+        has_secrets: false,
       },
-      { row_number: 3, outcome: "pending", reason_code: null, selected: true, has_link: true },
+      { row_number: 3, outcome: "pending", reason_code: null, selected: true, has_secrets: true },
       {
         row_number: 4,
         outcome: "failed",
         reason_code: "invalid_row",
         selected: false,
-        has_link: false,
+        has_secrets: false,
       },
       {
         row_number: 5,
         outcome: "skipped",
         reason_code: "not_selected",
         selected: false,
-        has_link: false,
+        has_secrets: false,
       },
-      { row_number: 6, outcome: "pending", reason_code: null, selected: true, has_link: true },
+      { row_number: 6, outcome: "pending", reason_code: null, selected: true, has_secrets: true },
     ]);
     const run = (
       await wsApi(ctx, tight.owner, "GET", tight.workspaceId, `/imports/${runId}`)
@@ -431,10 +482,10 @@ describe("confirming the valid rows (FR-040, US5 scenarios 3 and 5)", () => {
 });
 
 describe("cancelling (FR-040, data model §6)", () => {
-  it("clears every calendar link of the run's rows", async () => {
+  it("clears every calendar link and code of the run's rows", async () => {
     const runId = await seedRun(
       team.workspaceId,
-      rowsFrom(4, (n) => ({ link: true, valid: n !== 3 })),
+      rowsFrom(4, (n) => ({ link: true, valid: n !== 3, codes: n === 2 })),
     );
     const response = await wsApi(
       ctx,
@@ -447,7 +498,8 @@ describe("cancelling (FR-040, data model §6)", () => {
     expect(response.json()).toMatchObject({ status: "cancelled", finishedAt: expect.any(String) });
     const { rows } = await db.query(
       `SELECT 1 FROM import_item WHERE import_run_id = $1
-         AND (calendar_url_ciphertext IS NOT NULL OR data_key_id IS NOT NULL)`,
+         AND (calendar_url_ciphertext IS NOT NULL OR gate_code_ciphertext IS NOT NULL
+           OR lockbox_code_ciphertext IS NOT NULL OR data_key_id IS NOT NULL)`,
       [runId],
     );
     expect(rows).toEqual([]);
@@ -586,6 +638,6 @@ describe("roles (AC-SEC-001)", () => {
       );
       expect(response.statusCode).toBe(404);
     }
-    expect((await itemsOf(runId))[0]!.has_link).toBe(true);
+    expect((await itemsOf(runId))[0]!.has_secrets).toBe(true);
   });
 });

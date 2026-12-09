@@ -8,6 +8,7 @@ import {
   importRun,
   membership,
   property,
+  restrictedValue,
   securityEvent,
   stay,
   upload,
@@ -79,8 +80,8 @@ function row(fileRow: number, overrides: Partial<Record<number, string>> = {}): 
 const quote = (cell: string) => (/[;"\n]/.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell);
 
 /** A file as a spreadsheet in Spanish saves it: byte-order mark, semicolons, CRLF. */
-function spanishFile(rows: string[][]): Buffer {
-  const lines = [HEADER, ...rows].map((cells) => cells.map(quote).join(";"));
+function spanishFile(rows: string[][], header: readonly string[] = HEADER): Buffer {
+  const lines = [header, ...rows].map((cells) => cells.map(quote).join(";"));
   return Buffer.from(`\ufeff${lines.join("\r\n")}\r\n`, "utf8");
 }
 
@@ -523,5 +524,129 @@ describe("csv.import (FR-040, FR-042)", () => {
     await runCsvValidate(deps(), { importRunId: runId, workspaceId });
     expect(await runCsvImport(deps(), { importRunId: runId, workspaceId })).toBe("skipped");
     expect(await propertiesOf()).toEqual([]);
+  });
+});
+
+describe("access codes, distrito and pin in the file (spec 026 T083, research R13)", () => {
+  // The spec 026 columns after today's: distrito, método, código de portón, de caja, mapa.
+  const HOUSE_HEADER = [
+    ...HEADER,
+    "Distrito",
+    "Método de acceso",
+    "Código de portón",
+    "Código de caja",
+    "Enlace del mapa o coordenadas",
+  ];
+  const houseRow = (
+    fileRow: number,
+    extra: string[],
+    overrides: Partial<Record<number, string>> = {},
+  ) => [...row(fileRow, { 3: "Nicoya", 5: "", ...overrides }), ...extra];
+  const LOCKBOX = "2580";
+  const GATE = "4417";
+
+  it("encrypts the codes apart from the values, then creates the locked values, district and pin", async () => {
+    const { runId } = await uploadedRun(
+      spanishFile(
+        [
+          houseRow(2, ["Sámara", "Caja de llaves", "", LOCKBOX, "9.8800, -85.5300"]),
+          houseRow(3, ["samara", "portón", "", "", ""]),
+          houseRow(4, ["Sámara", "recepción", "", "", ""]),
+          houseRow(5, ["Sámara", "portón", GATE, "", ""], { 6: "Narnia" }),
+        ],
+        HOUSE_HEADER,
+      ),
+    );
+    await runCsvValidate(deps(), { importRunId: runId, workspaceId });
+    const [keybox, gate, reception, invalid] = await itemsOf(runId);
+
+    expect(keybox!.lockboxCodeCiphertext).toBeInstanceOf(Buffer);
+    expect(keybox!.gateCodeCiphertext).toBeNull();
+    expect(keybox!.rowValues).toMatchObject({
+      accessMethod: "keybox",
+      district: "Sámara",
+      city: "Nicoya",
+      postalCode: "50205",
+      mapLink: "9.8800, -85.5300",
+    });
+    const decrypted = await new VaultDecrypter(kms).decryptText(
+      createDataKeyStore(handle.db),
+      {
+        workspaceId,
+        table: "import_item",
+        column: "lockbox_code_ciphertext",
+        rowId: keybox!.id,
+        dataKeyId: keybox!.dataKeyId!,
+      },
+      keybox!.lockboxCodeCiphertext!,
+    );
+    expect(decrypted).toBe(LOCKBOX);
+    expect(gate!.warnings).toEqual(
+      expect.arrayContaining([{ column: "gateCode", code: "code_missing" }]),
+    );
+    expect(gate!.gateCodeCiphertext).toBeNull();
+    // A row that cannot be created keeps no code.
+    expect(invalid).toMatchObject({ outcome: "failed", gateCodeCiphertext: null });
+    // Everything but the ciphertexts, which hold bytes that could spell anything.
+    const readable = (await itemsOf(runId)).map((item) => ({
+      values: item.rowValues,
+      errors: item.errors,
+      warnings: item.warnings,
+      label: item.label,
+    }));
+    expect(JSON.stringify(readable)).not.toMatch(new RegExp(`${LOCKBOX}|${GATE}`));
+
+    await confirm(runId);
+    expect(await runCsvImport(deps(), { importRunId: runId, workspaceId })).toBe("completed");
+    const created = await propertiesOf();
+    expect(created.map((p) => [p.name, p.accessMethod, p.districtCode])).toEqual([
+      ["Casa Ficticia 2", "keybox", "50205"],
+      ["Casa Ficticia 3", "gate", "50205"],
+      ["Casa Ficticia 4", "reception", "50205"],
+    ]);
+    expect(created[0]).toMatchObject({ latitude: 9.88, longitude: -85.53, gateCodeFieldId: null });
+    expect(created[1]).toMatchObject({ gateCodeFieldId: null, lockboxCodeFieldId: null });
+
+    const [field] = await handle.db
+      .select()
+      .from(restrictedValue)
+      .where(eq(restrictedValue.propertyId, created[0]!.id));
+    expect(field).toMatchObject({
+      id: created[0]!.lockboxCodeFieldId,
+      kind: "lockbox_code",
+      label: "Código de caja de llaves",
+      sectionKind: "arrival",
+    });
+    const value = await new VaultDecrypter(kms).decryptText(
+      createDataKeyStore(handle.db),
+      {
+        workspaceId,
+        table: "restricted_value",
+        column: "value_ciphertext",
+        rowId: field!.id,
+        dataKeyId: field!.dataKeyId!,
+      },
+      field!.valueCiphertext!,
+    );
+    expect(value).toBe(LOCKBOX);
+    const added = await handle.db
+      .select()
+      .from(securityEvent)
+      .where(
+        and(
+          eq(securityEvent.workspaceId, workspaceId),
+          eq(securityEvent.type, "restricted_value.added"),
+        ),
+      );
+    expect(added.map((event) => event.metadata)).toEqual([
+      { propertyId: created[0]!.id, fieldId: field!.id, kind: "lockbox_code" },
+    ]);
+    // Saved, the codes are no longer kept on the items.
+    expect(
+      (await itemsOf(runId)).every(
+        (item) => item.gateCodeCiphertext === null && item.lockboxCodeCiphertext === null,
+      ),
+    ).toBe(true);
+    expect(reception).toBeDefined();
   });
 });
