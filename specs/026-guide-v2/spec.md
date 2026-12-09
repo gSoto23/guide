@@ -23,8 +23,10 @@ coordinator so the founder can change it.
 - Q: Where does the nearest health center come from: the host enters it in the house data, or
   Guidesk keeps a list per zone? → A: The host enters it, optionally, in «Editar datos de la casa»:
   name, phone, opening hours as one short text, and its location (a pin or a pasted map link).
-  Guidesk computes the straight-line distance from the house's pin and shows it rounded. A list per
-  zone kept by Guidesk needs the admin pages and is left for later.
+  Guidesk computes the straight-line distance from the house's pin and shows it rounded and labeled
+  as straight-line («a 4 km en línea recta»), because in mountain areas the road can be much longer;
+  «Cómo llegar» gives the route through the map apps. A list per zone kept by Guidesk needs the admin
+  pages and is left for later.
 - Q: How does a stay know its booking channel: from the calendar feed it came from, or from a
   field the host sets? → A: From the calendar feed it came from. A stay already points to its feed,
   and each feed is Airbnb, Booking.com, Vrbo or «Otro». Stays from an «Otro» feed and stays the host
@@ -333,9 +335,11 @@ codes are covered in each property and the error file has empty code columns.
 - **FR-014**: Outside a stay, Extras MUST show «Podrás pedirlos durante tu estadía» and no «Pedir»;
   the home MUST show the access method without code and the out-of-stay placeholders (C13).
 - **FR-015**: The emergency page MUST show «Llamar al 911», the house address with Copiar and «Abrir
-  en el mapa», the nearest health center (name, hours, the straight-line distance from the house's
-  pin when both pins exist, «Cómo llegar», «Llamar») when the host set one, and the host's urgent
-  contact with «Llamar» when set. Emergencias MUST be reachable from every guide page.
+  en el mapa», the nearest health center (name, hours, the distance from the house's pin when both
+  pins exist, «Cómo llegar», «Llamar») when the host set one, and the host's urgent contact with
+  «Llamar» when set. Emergencias MUST be reachable from every guide page. Every straight-line
+  distance the guide shows MUST say so («a 4 km en línea recta» / "4 km in a straight line"), and the
+  route MUST come from «Cómo llegar» in the map apps.
 
 **Host portal (H4, H5, H10)**
 
