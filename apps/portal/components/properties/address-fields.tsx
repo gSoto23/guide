@@ -137,7 +137,7 @@ export function AddressFields({
           <select
             id="house-address-districtCode"
             value={value.districtCode}
-            required={required}
+            // Not the native `required`: the forms show their own message by the field (B3).
             aria-required={required || undefined}
             disabled={disabled || !canton}
             autoComplete="address-level3"

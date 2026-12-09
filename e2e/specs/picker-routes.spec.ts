@@ -21,6 +21,7 @@ async function createProperty(page: Page): Promise<string> {
       addressLine1: "Calle Ficticia 77",
       city: "San José",
       country: "CR",
+      districtCode: "10105",
       timeZone: "America/Costa_Rica",
       checkInTime: "15:00",
       checkoutTime: "11:00",
@@ -61,8 +62,9 @@ test("«A mano» from the start options: location, Costa Rica errors and the dup
   await page.getByLabel(/^Máximo de huéspedes/).fill("4");
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
+  // Spec 028: the distrito is required, since the Benefits zone comes from it.
   await expect(page.locator("#house-address-districtCode-error")).toHaveText(
-    "Elige la provincia, el cantón y el distrito.",
+    "Elige el distrito: la zona de Guidesk Benefits sale de él.",
   );
   await expect(page.locator("#house-address-line1-error")).toHaveText("Revisa este campo.");
   await expect(page.getByRole("combobox", { name: /^Distrito/ })).toHaveAttribute(

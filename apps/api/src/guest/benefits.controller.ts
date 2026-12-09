@@ -153,7 +153,11 @@ export class GuestBenefitsController {
     const { stay } = device.context;
     return {
       target,
-      stayRow: { id: device.stayId, checkInDate: stay.checkInDate, checkoutDate: stay.checkoutDate },
+      stayRow: {
+        id: device.stayId,
+        checkInDate: stay.checkInDate,
+        checkoutDate: stay.checkoutDate,
+      },
     };
   }
 }

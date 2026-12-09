@@ -156,7 +156,10 @@ export function missingLabels(missing: readonly MissingBusinessItem[]): MissingB
 }
 
 /** Spec 028 FR-008: the zone of a distrito, from the zones' distrito lists; null is «Sin zona». */
-export function zoneOfDistrict(zones: readonly AdminZone[], districtCode: string): AdminZone | null {
+export function zoneOfDistrict(
+  zones: readonly AdminZone[],
+  districtCode: string,
+): AdminZone | null {
   if (!districtCode) return null;
   return zones.find((zone) => zone.districts.includes(districtCode)) ?? null;
 }

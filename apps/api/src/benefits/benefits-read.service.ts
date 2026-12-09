@@ -168,7 +168,10 @@ export class BenefitsReadService {
     const businesses = rows
       .map((row) => {
         const first = photos.get(row.id)?.[0];
-        return { ...this.cardOf(row, place, lang), photo: first ? { ...first, alt: row.name } : null };
+        return {
+          ...this.cardOf(row, place, lang),
+          photo: first ? { ...first, alt: row.name } : null,
+        };
       })
       .sort(byDistanceThenName);
     return {
@@ -267,7 +270,11 @@ export class BenefitsReadService {
     stayId: string,
   ): Promise<{ id: string; code: string; extendedUntil: string | null } | undefined> {
     const [row] = await this.db
-      .select({ id: benefitCode.id, code: benefitCode.code, extendedUntil: benefitCode.extendedUntil })
+      .select({
+        id: benefitCode.id,
+        code: benefitCode.code,
+        extendedUntil: benefitCode.extendedUntil,
+      })
       .from(benefitCode)
       .where(and(eq(benefitCode.stayId, stayId), isNull(benefitCode.revokedAt)))
       .limit(1);
@@ -369,8 +376,7 @@ export class BenefitsReadService {
         text: lang === "en" ? `${percent} off` : `${percent} de descuento`,
         condition: (lang === "en" ? row.condition_en : null) ?? row.condition_es,
       },
-      distanceMeters:
-        pin && place.pin ? Math.round(distanceMeters(place.pin, pin)) : null,
+      distanceMeters: pin && place.pin ? Math.round(distanceMeters(place.pin, pin)) : null,
     };
   }
 
@@ -418,9 +424,7 @@ export class BenefitsReadService {
       id: row.id,
       name: row.name,
       points: row.points,
-      photo: row.imageId
-        ? { url: networkPhotoUrl(row.imageId, "small"), alt: row.name }
-        : null,
+      photo: row.imageId ? { url: networkPhotoUrl(row.imageId, "small"), alt: row.name } : null,
     }));
   }
 
@@ -429,7 +433,9 @@ export class BenefitsReadService {
    * in the network, or the photo of an active souvenir of such a shop. Anything else is not found.
    */
   async networkMediaUrl(imageId: string, variant: "small" | "large"): Promise<string> {
-    const result = await this.db.execute<{ variants: Record<string, { key: string; contentType?: string }> }>(sql`
+    const result = await this.db.execute<{
+      variants: Record<string, { key: string; contentType?: string }>;
+    }>(sql`
       SELECT i.variants
       FROM network_image i
       WHERE i.id = ${imageId}

@@ -30,6 +30,7 @@ async function houseWithLockbox(page: Page): Promise<{ id: string; house: string
       addressLine1: "Calle Ficticia 45",
       city: "San José",
       country: "CR",
+      districtCode: "10105",
       timeZone: "America/Costa_Rica",
       checkInTime: "15:00",
       checkoutTime: "11:00",

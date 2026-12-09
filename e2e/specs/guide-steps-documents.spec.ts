@@ -21,6 +21,7 @@ test("block editor: a new step warns about a code at once, steps edit, a PDF bec
       addressLine1: "Calle Ficticia 9",
       city: "Liberia",
       country: "CR",
+      districtCode: "50101",
       timeZone: "America/Costa_Rica",
       checkInTime: "15:00",
       checkoutTime: "11:00",

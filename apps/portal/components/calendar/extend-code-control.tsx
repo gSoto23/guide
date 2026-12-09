@@ -38,7 +38,10 @@ export function ExtendCodeControl({
 
   async function save(extendedUntil: string | null) {
     if (!workspace) return;
-    if (extendedUntil !== null && !isExtensionInRange(extendedUntil, checkoutDate, code.maxExtension)) {
+    if (
+      extendedUntil !== null &&
+      !isExtensionInRange(extendedUntil, checkoutDate, code.maxExtension)
+    ) {
       setError(t("outOfRange", limits));
       return;
     }

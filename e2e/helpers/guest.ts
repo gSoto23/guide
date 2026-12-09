@@ -47,7 +47,12 @@ const paragraph = (...content: object[]) => ({
 /** Publishes a guide with a lockbox code, a Wi-Fi password, and a benefit recommendation. */
 export async function publishGuide(
   page: Page,
-  options: { name?: string; publicWifi?: boolean } = {},
+  options: {
+    name?: string;
+    publicWifi?: boolean;
+    /** Spec 028: the house's distrito, Sámara (outside any zone) unless given. */
+    districtCode?: string;
+  } = {},
 ): Promise<PublishedGuide> {
   const request = page.request;
   const me = await json<{ lastWorkspaceId: string }>(await request.get("/api/v1/me"));
@@ -59,6 +64,8 @@ export async function publishGuide(
         addressLine1: "Calle Ficticia 123",
         city: "Sámara",
         country: "CR",
+        // Spec 028: houses in Costa Rica need their distrito.
+        districtCode: options.districtCode ?? "50205",
         timeZone: "America/Costa_Rica",
         checkInTime: "15:00",
         checkoutTime: "11:00",

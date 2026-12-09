@@ -158,9 +158,10 @@ test("property screens have no WCAG A/AA violations", async ({ browser }) => {
     mimeType: "text/csv",
     buffer: Buffer.from(
       // Headers from before spec 026 still read; the access columns show «Códigos de acceso».
-      "﻿Nombre;País;Ciudad;Calle y número;Zona horaria;Método de acceso;Código de caja\r\n" +
-        "Cabina Norte;CR;Sámara;Calle Ficticia 9;America/Costa_Rica;Caja de llaves;2580\r\n" +
-        "Cabina Sur;CR;Sámara;Calle Ficticia 11;Marte/Olimpo;;\r\n",
+      // Costa Rica rows need the distrito (spec 028), with the cantón as the city.
+      "﻿Nombre;País;Provincia o región;Ciudad;Distrito;Calle y número;Zona horaria;Método de acceso;Código de caja\r\n" +
+        "Cabina Norte;CR;Guanacaste;Nicoya;Sámara;Calle Ficticia 9;America/Costa_Rica;Caja de llaves;2580\r\n" +
+        "Cabina Sur;CR;Guanacaste;Nicoya;Sámara;Calle Ficticia 11;Marte/Olimpo;;\r\n",
       "utf8",
     ),
   });

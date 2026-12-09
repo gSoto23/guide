@@ -161,9 +161,9 @@ describe("Costa Rica address errors by the field (FR-017)", () => {
     expect(crAddressErrors({ "address.districtCode": ["district_required"] }, "")).toEqual({
       districtCode: "districtRequired",
     });
-    expect(crAddressErrors(addressErrorsOfFacts({ districtCode: ["district_required"] }), "")).toEqual(
-      { districtCode: "districtRequired" },
-    );
+    expect(
+      crAddressErrors(addressErrorsOfFacts({ districtCode: ["district_required"] }), ""),
+    ).toEqual({ districtCode: "districtRequired" });
   });
 });
 
