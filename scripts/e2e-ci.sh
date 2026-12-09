@@ -31,6 +31,15 @@ wait_for() { # url, name: waits up to 2 minutes for any HTTP answer
   exit 1
 }
 
+# A server left running on one of these ports (an earlier local run, a dev stack) would answer
+# wait_for, and the specs would test its build instead of this one.
+for url in "$API_PROXY_URL/api/health" "$GUIDE_URL/" "$PORTAL_URL/api/health"; do
+  if curl -s -o /dev/null --max-time 2 "$url"; then
+    echo "::error::Something already answers on $url; stop it or choose another port."
+    exit 1
+  fi
+done
+
 pnpm --filter @guidesk/db migrate
 
 # The iCal fixture server's test certificates (e2e/.certs), created before the API and the worker
@@ -53,7 +62,9 @@ start_worker
 (cd apps/guide && exec node --enable-source-maps dist/server.js) >"$logs/guide.log" 2>&1 &
 pids+=($!)
 portal_port=$(node -e 'console.log(new URL(process.env.PORTAL_URL).port || 80)')
-(cd apps/portal && exec pnpm exec next start --port "$portal_port") >"$logs/portal.log" 2>&1 &
+# The package's own next binary, not `pnpm exec`: pnpm does not stop the server it started when
+# cleanup kills it, so the server would outlive the run.
+(cd apps/portal && exec node_modules/.bin/next start --port "$portal_port") >"$logs/portal.log" 2>&1 &
 pids+=($!)
 
 wait_for "$API_PROXY_URL/api/health" api
