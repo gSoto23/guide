@@ -16,7 +16,7 @@ import type { Translate } from "../i18n.js";
 
 /**
  * The one WhatsApp button style (spec 026 Q19, research R7): white on #008069, #075E54 pressed, at
- * least 44 px tall. Label only, until the WhatsApp glyph is in the repository (T089).
+ * least 44 px tall. Label only; the official glyph is a follow-up (026 plan.md, Follow-ups).
  */
 export function WhatsAppButton({
   label,

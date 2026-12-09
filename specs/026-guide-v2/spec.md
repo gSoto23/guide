@@ -46,8 +46,8 @@ coordinator so the founder can change it.
   placeholder or flag for the logo exists until then.
 - Q: Does the WhatsApp button follow WhatsApp's brand green? → A: It follows Q19: a white label on
   `#008069`, `#075E54` pressed or hovered, for AA contrast. Meta's guidelines only forbid changing
-  the logo's colors, and the white glyph stays white; the glyph joins when the founder supplies the
-  file or approves the download (research R8, T089).
+  the logo's colors, and the white glyph stays white. 026 ships the label only; the glyph is a
+  follow-up once the founder accepts Meta's brand terms (founder decision 2026-12-09, research R8).
 
 ## User Scenarios & Testing *(mandatory)*
 

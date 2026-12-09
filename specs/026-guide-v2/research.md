@@ -175,10 +175,11 @@ None of the links carries a code or a stay token, and tests assert it.
 ## R8. Logo assets
 
 **Decision:**
-- **WhatsApp:** the glyph is an SVG file hosted by Guidesk, taken from Meta's WhatsApp brand page.
-  The founder supplies it or approves downloading it. Until then `WhatsAppButton` renders its label
-  without the glyph, keeping Q19's colors (white on `#008069`, `#075E54` pressed), size and
-  position, and the dated task T089 adds the file.
+- **WhatsApp (founder decision 2026-12-09, «Fusionar la 026 con solo texto (Recomendado)»):** 026 ships `WhatsAppButton`
+  with its label only, keeping Q19's colors (white on `#008069`, `#075E54` pressed), size and
+  position. The official glyph, an SVG hosted by Guidesk and taken only from Meta's WhatsApp brand
+  page, is a follow-up (plan.md Follow-ups): that page's logo pack sits behind a terms checkbox
+  that only the founder accepts.
 - **Uber (founder decision 2026-12-09, «Sin logo por ahora»):** «Pedir Uber» is a text link in the
   guide's neutral pill style, like Google Maps and Waze, with the same deep link (R7). It has no
   Uber logo, glyph, black style, placeholder or flag. Uber's Platform Partner Brand Desk must

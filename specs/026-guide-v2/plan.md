@@ -240,3 +240,14 @@ See the spec's Security Considerations. In the plan:
     incluida)»;
   - a note holding the alarm code (never shown to a guest) stays as typed;
   - before the window, a note holding the lockbox code stays as typed.
+
+## Follow-ups
+
+- **Official WhatsApp glyph** (was T089; founder decision 2026-12-09, «Fusionar la 026 con solo texto (Recomendado)»): a
+  small separate pull request adds the glyph SVG to `packages/ui` and uses it in `WhatsAppButton`,
+  after the founder accepts the terms on Meta's WhatsApp brand page themself (its logo pack sits
+  behind an acceptance checkbox; nobody else ticks it). Before building it, check two of that
+  page's rules: whether the pack's white glyph may sit on `#008069` (logo colors may not change),
+  and whether a glyph next to «Pedir por WhatsApp» meets "don't combine the WhatsApp name or logos
+  with any other logo, company name, mark, or generic terms". Then check the downloaded SVG has no
+  scripts, external references or event handlers, and that the button keeps AA contrast.
