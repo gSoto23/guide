@@ -18,9 +18,10 @@ test("quickstart 6: test the assistant", async ({ page }) => {
     .getByRole("link", { name: "Probar el asistente con esta propiedad" })
     .click();
   await expect(page).toHaveURL(
-    new RegExp(`/es/settings/assistant\\?property=${guide.propertyId}$`),
+    new RegExp(`/es/settings/assistant\\?property=${guide.propertyId}#assistant-test$`),
   );
-  const panel = page.locator("section.card", { hasText: "Probar el asistente" });
+  const panel = page.locator("#assistant-test");
+  await expect(panel).toBeInViewport();
   await expect(panel.getByLabel("Propiedad")).toHaveValue(guide.propertyId);
   await panel.getByLabel("Pregunta").fill("¿Cómo abro la caja de llaves?");
   await panel.getByRole("button", { name: "Probar" }).click();

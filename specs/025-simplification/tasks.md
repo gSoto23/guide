@@ -274,7 +274,7 @@ quickstart search finds only history; staging deploys, migrates and passes the s
 ## Phase 7: Polish & Cross-Cutting Concerns
 
 - [X] T093 Start the stack, wait for a stable `/api/health`, and run the e2e specs touched by 025 with `--workers=1` (chat-us1–6, settings-us1–6, analytics-us1/3, brand-shell, desktop-layout, plan-us1, extras-us1–3, guide-us7-shared, properties-us1/6, public-pages, a11y); check each story's independent test by hand at 390 px and 1280 px, including the FR-012 redirects and the guide's `/explore` redirect (quickstart Local 6–8)
-- [ ] T094 Mark the spec's Status as Implemented, check off the tasks, add the "Baseline" and eval cost notes to `quickstart.md`, push, and open the pull request "025: simplification" with the summary, the removed surface, the manual follow-ups (`sst secret remove ViatorApiKey` per stage, the four GitHub variables) and the eval cost
+- [X] T094 Mark the spec's Status as Implemented, check off the tasks, add the "Baseline" and eval cost notes to `quickstart.md`, push, and open the pull request "025: simplification" with the summary, the removed surface, the manual follow-ups (`sst secret remove ViatorApiKey` per stage, the four GitHub variables) and the eval cost
 - [ ] T095 When CI is green, send the branch and head commit to the auditor session, fix every BLOCKING finding and fix or add as tasks the SHOULD findings, and merge with a merge commit only after `APPROVED <sha>` on the head commit
 - [ ] T096 Check that the staging `deploy.yml` run is green (SST deploy, then migrations), run the staging smoke test of quickstart "Staging" with the demo workspace, confirm the worker log shows the retired queues removed once and no Explore or PMS cron, and send the founder a Spanish push notification
 
@@ -302,7 +302,7 @@ quickstart search finds only history; staging deploys, migrates and passes the s
     - trim the `assistant.settings_changed` allowlist;
     - simplify the guide draft's listing source;
     - drop the always-full `available` start options;
-    - link the property page's assistant card to `#assistant-test` and describe the not-published hint;
+    - link the property page's assistant card to `#assistant-test` (checked in `settings-us5`) and describe the not-published hint;
     - rewrap a long comment.
 - T100 (note, carried to spec 026): drop `pms` from `GUIDE_ITEM_SOURCES` in `packages/domain/src/guides/template.ts` and the PMS sentences in the `packages/domain/src/properties/restricted-values.ts` comments. Both paths start the paid guide and extraction evals in CI, and neither change affects what those evals measure; 026 changes both areas and runs those evals anyway (budget, implementation plan §8)
 
