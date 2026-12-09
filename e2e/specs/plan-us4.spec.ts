@@ -35,8 +35,9 @@ test("quickstart 3 and 4: the founder's plan and the Plan and limits screen", as
   await expect(page.locator(".bar-row").filter({ hasText: "Propiedades activas" })).toContainText(
     "1 · sin límite",
   );
+  // Business: 300 replies per active property, at least 1,000 (feature 019).
   await expect(page.locator(".bar-row").filter({ hasText: "Respuestas de IA" })).toContainText(
-    "0 de 300",
+    "0 de 1000",
   );
   await expect(page.getByText(/300 por propiedad activa/)).toBeVisible();
   await expect(page.getByText(/Se renuevan el/)).toBeVisible();

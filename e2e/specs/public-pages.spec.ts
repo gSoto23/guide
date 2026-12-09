@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { PORTAL_URL } from "../helpers/urls";
 
 /**
  * Feature 014: the public home, privacy policy, and terms (US1, US2), the consent line, robots and
@@ -61,7 +62,7 @@ test("the home page explains Guidesk, shows the plans, and starts free (US1)", a
   await expect(footer.getByRole("link", { name: "Términos" })).toHaveAttribute("href", "/es/terms");
   await expect(footer.getByText(/© \d{4} /)).toBeVisible();
 
-  const origin = new URL(baseURL ?? "http://localhost:3000").origin;
+  const origin = new URL(baseURL ?? PORTAL_URL).origin;
   expect(requests.filter((url) => !url.startsWith(origin) && !url.startsWith("data:"))).toEqual([]);
 
   await page.getByRole("link", { name: "English" }).click();

@@ -1,10 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
+import { PORTAL_URL } from "./helpers/urls";
 
 /**
  * End-to-end tests (spec 001 quickstart). Requires local services (docker compose up), the API,
  * and the portal with API_PROXY_URL so /api/* reaches the API through the portal's origin.
  */
-const baseURL = process.env.PORTAL_URL ?? "http://localhost:3000";
+const baseURL = PORTAL_URL;
 
 export default defineConfig({
   testDir: "./specs",

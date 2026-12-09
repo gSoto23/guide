@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { PORTAL_URL } from "../helpers/urls";
 import { latestCodeFor, waitForSubject } from "../helpers/mailpit";
 
 /**
@@ -13,7 +14,7 @@ function uniqueEmail(prefix: string): string {
 }
 
 async function newPage(browser: Browser): Promise<Page> {
-  const context = await browser.newContext({ baseURL: "http://localhost:3000", locale: "es-CR" });
+  const context = await browser.newContext({ baseURL: PORTAL_URL, locale: "es-CR" });
   return context.newPage();
 }
 

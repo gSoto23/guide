@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { PORTAL_URL } from "../helpers/urls";
 import { latestCodeFor, waitForSubject } from "../helpers/mailpit";
 import { addVirtualAuthenticator } from "../helpers/webauthn";
 
@@ -35,11 +36,11 @@ test("V5: register a passkey, sign out, and sign in with it", async ({ page }) =
 
 test("V7: a sign-in from a new device sends an alert email", async ({ browser }) => {
   const email = uniqueEmail("newdevice");
-  const first = await browser.newContext({ baseURL: "http://localhost:3000", locale: "es-CR" });
+  const first = await browser.newContext({ baseURL: PORTAL_URL, locale: "es-CR" });
   await signInWithEmail(await first.newPage(), email);
   await first.close();
 
-  const second = await browser.newContext({ baseURL: "http://localhost:3000", locale: "es-CR" });
+  const second = await browser.newContext({ baseURL: PORTAL_URL, locale: "es-CR" });
   await signInWithEmail(await second.newPage(), email);
   await second.close();
 

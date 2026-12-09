@@ -174,14 +174,21 @@ a {
 
 .bar-name {
   display: block;
-  overflow: hidden;
   color: var(--bar-ink);
   font-size: 1.0625rem;
   font-weight: 600;
   text-align: center;
   text-decoration: none;
-  text-overflow: ellipsis;
+}
+
+/* Names in compact chrome stay on one line, as in the portal (spec 023 edge cases): the header's
+   property name ends a long name in an ellipsis, and the full name stays in the large title, the
+   accessible name and the page title. Titles, rows and labels never truncate. */
+.truncate-name {
+  min-width: 0;
+  overflow: hidden;
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .bar-actions {
