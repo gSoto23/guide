@@ -135,13 +135,23 @@ export class HouseService {
       .where(and(eq(property.id, propertyId), eq(property.workspaceId, workspaceId)))
       .returning();
     const note = row!.checkInNote;
+    // The codes written in this request are not committed yet: they come from the body, and the
+    // stored values they replace are left out.
+    const written = [body.gateCode, body.lockboxCode, password?.value];
+    const replaced = [
+      current.gateCodeFieldId,
+      current.lockboxCodeFieldId,
+      current.wifiPasswordFieldId,
+    ].filter((id, index): id is string => id !== null && written[index] !== undefined);
+    const codes = note
+      ? [
+          ...(await this.reveals.valuesOf(workspaceId, propertyId, replaced)),
+          ...written.filter((value): value is string => typeof value === "string"),
+        ]
+      : [];
     return {
       ...(await this.view(row!)),
-      warnings: {
-        noteHasCode: note
-          ? textHasCode(note, await this.reveals.valuesOf(row!.workspaceId, row!.id))
-          : false,
-      },
+      warnings: { noteHasCode: note ? textHasCode(note, codes) : false },
     };
   }
 

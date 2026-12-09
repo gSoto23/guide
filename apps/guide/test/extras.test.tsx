@@ -148,6 +148,10 @@ describe("One extra (feature 008 US2, FR-008, FR-010, FR-014)", () => {
       for (const reason of ["unavailable", "fully_booked", "too_late", "other", "stay"]) {
         expect(texts[`extras.reasons.${reason}`]).toBeTruthy();
       }
+      // Spec 026: the request sheet's «Pedir» and «Cerrar» are drawn by the script.
+      for (const key of ["extras.ask", "extras.close", "extras.reopen.whatsapp"]) {
+        expect(texts[key], key).toBeTruthy();
+      }
       for (const rule of [
         "quantity",
         "needs_date",

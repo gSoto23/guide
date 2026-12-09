@@ -57,6 +57,9 @@ export function extrasTexts(t: Translate): Record<string, string> {
     "extras.sent",
     "extras.sentConfirmed",
     "extras.outside",
+    // Spec 026: the request sheet's open and close buttons.
+    "extras.ask",
+    "extras.close",
     "extras.reopen.whatsapp",
     "extras.reopen.email",
   ];

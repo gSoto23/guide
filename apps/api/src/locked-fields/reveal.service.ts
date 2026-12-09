@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, eq, isNotNull, or } from "drizzle-orm";
+import { and, eq, isNotNull, notInArray, or } from "drizzle-orm";
 import { restrictedValue, type DbHandle } from "@guidesk/db";
 import type { KeyManagementPort } from "@guidesk/integrations";
 import { createDataKeyStore } from "@guidesk/vault";
@@ -60,10 +60,15 @@ export class RevealService {
   }
 
   /**
-   * Every set value of the property (spec 026, FR-019 and FR-013): compared in memory with a note,
-   * never returned to a caller or logged.
+   * Every committed value of the property but `except` (spec 026, FR-019 and FR-013): compared in
+   * memory with a note, never returned to a caller or logged. It reads outside the request's
+   * transaction, so a caller adds the values it is writing itself.
    */
-  async valuesOf(workspaceId: string, propertyId: string): Promise<string[]> {
+  async valuesOf(
+    workspaceId: string,
+    propertyId: string,
+    except: readonly string[] = [],
+  ): Promise<string[]> {
     const rows = await this.handle.db
       .select({ id: restrictedValue.id })
       .from(restrictedValue)
@@ -72,6 +77,7 @@ export class RevealService {
           eq(restrictedValue.workspaceId, workspaceId),
           eq(restrictedValue.propertyId, propertyId),
           or(isNotNull(restrictedValue.valueCiphertext), isNotNull(restrictedValue.publicValue)),
+          except.length ? notInArray(restrictedValue.id, [...except]) : undefined,
         ),
       );
     const values: string[] = [];

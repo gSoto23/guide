@@ -153,6 +153,18 @@ describe("house data", () => {
     ]);
   });
 
+  it("warns on the save that changes a code the note holds, and not for a code it replaces", async () => {
+    const changed = await save(
+      await bodyFrom({ gateCode: "552019", checkInNote: "El portón abre con 552019." }),
+    );
+    expect(changed.statusCode, changed.body).toBe(200);
+    expect((changed.json() as HouseDataSaved).warnings).toEqual({ noteHasCode: true });
+    const stale = await save(
+      await bodyFrom({ gateCode: GATE, checkInNote: "El portón abre con 552019." }),
+    );
+    expect((stale.json() as HouseDataSaved).warnings).toEqual({ noteHasCode: false });
+  });
+
   it("warns when the note holds a saved code, without echoing it (FR-019)", async () => {
     const response = await save(
       await bodyFrom({ checkInNote: `El portón abre con 41-82-73 y la caja a la izquierda.` }),
