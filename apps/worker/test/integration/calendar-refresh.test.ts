@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from "vitest";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import {
+  benefitCode,
   calendarFeed,
   createDb,
   membership,
@@ -73,7 +74,12 @@ beforeEach(async () => {
 
 /** A property with one Airbnb feed whose link is encrypted like the API stores it. */
 async function feedFixture(
-  options: { lastSuccessAt?: Date | null; propertyStatus?: "active" | "removed" } = {},
+  options: {
+    lastSuccessAt?: Date | null;
+    propertyStatus?: "active" | "removed";
+    /** Spec 028: a Costa Rica distrito, so stays get Benefits codes where it is in a zone. */
+    districtCode?: string;
+  } = {},
 ) {
   const removed = options.propertyStatus === "removed";
   const [prop] = await handle.db
@@ -88,6 +94,7 @@ async function feedFixture(
       status: removed ? "removed" : "active",
       removedAt: removed ? new Date() : null,
       purgeAfter: removed ? new Date(Date.now() + 30 * 86_400_000) : null,
+      ...(options.districtCode ? { country: "CR", districtCode: options.districtCode } : {}),
     })
     .returning({ id: property.id });
   const feedId = randomUUID();
@@ -242,6 +249,65 @@ describe("applying a read (FR-022, FR-023)", () => {
       .from(stay)
       .where(eq(stay.id, manual!.id));
     expect(row).toEqual({ status: "active", guestName: "Persona Ficticia" });
+  });
+});
+
+describe("Benefits codes follow the refresh (spec 028 T015, FR-001)", () => {
+  /** Each stay's live code, by booking. */
+  async function liveCodes(feedId: string): Promise<Record<string, string | null>> {
+    const rows = await handle.db
+      .select({ uid: stay.externalUid, code: benefitCode.code })
+      .from(stay)
+      .leftJoin(benefitCode, and(eq(benefitCode.stayId, stay.id), isNull(benefitCode.revokedAt)))
+      .where(eq(stay.calendarFeedId, feedId));
+    return Object.fromEntries(rows.map((row) => [row.uid ?? "", row.code]));
+  }
+
+  it("adds, keeps through a move, revokes on cancel and draws again on reactivation", async () => {
+    // La Fortuna's distrito, seeded in the La Fortuna zone.
+    const { feedId } = await feedFixture({ districtCode: "21007" });
+    const a = { uid: "a", start: day(3), end: day(5), kind: "reservation" as const };
+    const b = { uid: "b", start: day(10), end: day(12), kind: "reservation" as const };
+    const c = { uid: "c", start: day(20), end: day(22), kind: "unlabeled" as const };
+    const read = (entries: (typeof a | typeof c)[], etag: string) => ({
+      entries,
+      etag,
+      lastModified: null,
+    });
+    const { sandbox } = fakeSandbox([
+      read([a, b, c], '"v1"'),
+      read([{ ...a, start: day(4), end: day(6) }, c], '"v2"'),
+      read([{ ...a, start: day(4), end: day(6) }, b, c], '"v3"'),
+    ]);
+
+    await refreshFeed(deps(sandbox, []), { feedId, workspaceId });
+    const first = await liveCodes(feedId);
+    expect(first.a).toMatch(/^LF-/);
+    expect(first.b).toMatch(/^LF-/);
+    expect(first.c).toBeNull();
+
+    await refreshFeed(deps(sandbox, []), { feedId, workspaceId });
+    const moved = await liveCodes(feedId);
+    expect(moved).toEqual({ a: first.a, b: null, c: null });
+
+    await refreshFeed(deps(sandbox, []), { feedId, workspaceId });
+    const back = await liveCodes(feedId);
+    expect(back.a).toBe(first.a);
+    expect(back.b).toMatch(/^LF-/);
+    expect(back.b).not.toBe(first.b);
+  });
+
+  it("gives no code to stays of a house outside a zone", async () => {
+    const { feedId } = await feedFixture({ districtCode: "50205" });
+    const { sandbox } = fakeSandbox([
+      {
+        entries: [{ uid: "a", start: day(3), end: day(5), kind: "reservation" }],
+        etag: '"v1"',
+        lastModified: null,
+      },
+    ]);
+    await refreshFeed(deps(sandbox, []), { feedId, workspaceId });
+    expect(await liveCodes(feedId)).toEqual({ a: null });
   });
 });
 

@@ -318,9 +318,9 @@ describe("admin businesses (T023)", () => {
       "validation_failed",
     );
     // Spec 028: the zone comes from the distrito, so a zone in the body is refused.
-    expect(
-      (await refused({ zoneId: zoneId } as unknown as Partial<BusinessInput>)).code,
-    ).toBe("validation_failed");
+    expect((await refused({ zoneId: zoneId } as unknown as Partial<BusinessInput>)).code).toBe(
+      "validation_failed",
+    );
   });
 
   it("derives the zone from the distrito, or none (spec 028 FR-008)", async () => {

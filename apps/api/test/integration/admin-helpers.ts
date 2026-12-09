@@ -69,11 +69,7 @@ export function adminCall(
 }
 
 /** A minimal fictional business in La Fortuna, for tests about its offers, accesses or photos. */
-export async function minimalBusiness(
-  ctx: TestApp,
-  cookie: string,
-  name: string,
-): Promise<string> {
+export async function minimalBusiness(ctx: TestApp, cookie: string, name: string): Promise<string> {
   const response = await adminCall(ctx, cookie, "POST", "/businesses", {
     name,
     category: "food",

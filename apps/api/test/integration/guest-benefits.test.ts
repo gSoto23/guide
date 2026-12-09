@@ -386,14 +386,15 @@ describe("codes on the property link and the stay link (research R9, FR-017)", (
   });
 
   it("answers 401 without a guest cookie and 403 for another guide's session", async () => {
-    const without = await guest(ctx, "GET", `/api/v1/guest/benefits/me?publicId=${inZone.publicId}`);
-    expect(without.statusCode).toBe(401);
-    const other = await guest(
+    const without = await guest(
       ctx,
       "GET",
-      `/api/v1/guest/benefits/me?publicId=${noZone.publicId}`,
-      { cookie },
+      `/api/v1/guest/benefits/me?publicId=${inZone.publicId}`,
     );
+    expect(without.statusCode).toBe(401);
+    const other = await guest(ctx, "GET", `/api/v1/guest/benefits/me?publicId=${noZone.publicId}`, {
+      cookie,
+    });
     expect(other.statusCode).toBe(403);
     expect((other.json() as { code: string }).code).toBe("not_stay_link");
   });

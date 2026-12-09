@@ -123,6 +123,19 @@ describe("demo workspace (feature 014 US3)", () => {
     expect(links.rows[0]!.n).toBe(4);
   });
 
+  it("gives demo houses their distrito, and their stays no Benefits code outside a zone (spec 028 T018)", async () => {
+    const { rows } = await db.query<{ district_code: string | null }>(
+      `SELECT district_code FROM property WHERE workspace_id = $1 ORDER BY district_code`,
+      [result.workspaceId],
+    );
+    expect(rows.map((row) => row.district_code)).toEqual(["10201", "60111"]);
+    const codes = await db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM benefit_code WHERE workspace_id = $1`,
+      [result.workspaceId],
+    );
+    expect(codes.rows[0]!.n).toBe(0);
+  });
+
   it("lets a guest with the current stay link see the door code (copied from the portal)", async () => {
     const brisa = (await properties()).find((row) => row.name === "Casa Brisa")!;
     const { rows } = await db.query<{ stay_id: string; door: string; public_id: string }>(
