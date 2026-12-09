@@ -19,7 +19,7 @@ import {
   uploadScreenshot,
   type ReviewItem,
 } from "@/lib/extractions";
-import { problemNumber, problemOf, problemString } from "@/lib/properties-api";
+import { factsFieldErrors, problemNumber, problemOf, problemString } from "@/lib/properties-api";
 import { useOnline } from "@/lib/use-online";
 import { useStepUp } from "@/lib/use-step-up";
 import { useWorkspace } from "@/lib/use-workspace";
@@ -187,6 +187,7 @@ export function ListingFlow({ locale }: { locale: string }) {
     } catch (error) {
       const problem = problemOf(error);
       const fields = problem?.code === "validation_failed" ? (problem.fields ?? {}) : {};
+      const factErrors = factsFieldErrors(problem);
       const itemField = Object.keys(fields).find((field) => field.startsWith("contentItems."));
       if (itemField) {
         // Codes belong in the guide's locked fields, never in listing content (FR-013).
@@ -194,8 +195,8 @@ export function ListingFlow({ locale }: { locale: string }) {
         setItemProblem(
           listing("restrictedItem", { kind: item ? listing(`kinds.${item.kind}`) : "" }),
         );
-      } else if (problem?.code === "validation_failed") {
-        setFieldErrors(problem.fields);
+      } else if (factErrors) {
+        setFieldErrors(factErrors);
       } else if (problem?.code === "plan_limit_reached") {
         setMessage({
           kind: "error",

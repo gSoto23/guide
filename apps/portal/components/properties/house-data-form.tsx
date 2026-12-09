@@ -5,8 +5,10 @@ import { useTranslations } from "next-intl";
 import type { HouseData, HouseDataSaved } from "@guidesk/contracts";
 import { countryOptions } from "@/lib/countries";
 import {
+  errorsOf,
   errorSummary,
   fieldId,
+  formErrors,
   formFromHouse,
   houseBody,
   NOTE_LIMIT,
@@ -73,14 +75,22 @@ export function HouseDataForm({
   if (!workspace || (!form && !message)) return <LoadingSkeleton label={t("loading")} />;
   if (!form || !saved) return <p className="alert alert-error">{message?.text}</p>;
   const readOnly = !workspace.canManage;
-  const set = (changes: Partial<HouseForm>) => setForm({ ...form, ...changes });
+  // From the latest form: a pasted link or a location arrives after a wait, and a copy of the form
+  // from when the button was pressed would undo what the host typed meanwhile.
+  const set = (changes: Partial<HouseForm>) =>
+    setForm((current) => (current ? { ...current, ...changes } : current));
 
   async function save(event: FormEvent) {
     event.preventDefault();
     if (!workspace || !form || !saved || saving || readOnly) return;
-    setSaving(true);
     setMessage(null);
-    setFieldErrors(undefined);
+    const local = formErrors(form);
+    setFieldErrors(local);
+    if (local) {
+      requestAnimationFrame(() => summary.current?.focus());
+      return;
+    }
+    setSaving(true);
     try {
       const result = await run(() =>
         workspace.api.put<HouseDataSaved>(path, houseBody(form, saved)),
@@ -117,15 +127,22 @@ export function HouseDataForm({
     }
   }
 
-  const invalid = errorSummary(fieldErrors);
-  const error = (name: string) =>
-    fieldErrors?.[name]?.length ? (
-      <span className="field-error" id={`${fieldId(name)}-error`}>
-        {t("invalid")}
-      </span>
-    ) : null;
   const left = noteLeft(form.checkInNote);
   const costaRica = form.country === "CR";
+  const invalid = errorSummary(fieldErrors, costaRica);
+  const hasError = (name: string) => errorsOf(fieldErrors, name, costaRica).length > 0;
+  const error = (name: string) =>
+    hasError(name) ? (
+      <span className="field-error" id={`${fieldId(name)}-error`}>
+        {errorsOf(fieldErrors, name).includes("name_required")
+          ? t("health.nameRequired")
+          : t("invalid")}
+      </span>
+    ) : null;
+  const fieldName = (field: string) => {
+    const key = `fields.${field.split(".")[0]}`;
+    return t.has(key) ? t(key) : field;
+  };
 
   return (
     <form onSubmit={save} className="house-form" noValidate>
@@ -135,7 +152,7 @@ export function HouseDataForm({
           <ul>
             {invalid.map((field) => (
               <li key={field}>
-                <a href={`#${fieldId(field)}`}>{t(`fields.${field.split(".")[0]}`)}</a>
+                <a href={`#${fieldId(field)}`}>{fieldName(field)}</a>
               </li>
             ))}
           </ul>
@@ -223,6 +240,8 @@ export function HouseDataForm({
         onMethod={(accessMethod) => set({ accessMethod })}
         codes={form.codes}
         onCode={(code, value) => set({ codes: { ...form.codes, [code]: value } })}
+        remove={form.remove}
+        onRemove={(code, remove) => set({ remove: { ...form.remove, [code]: remove } })}
         saved={saved.codes}
         readOnly={readOnly}
         errors={fieldErrors}
@@ -293,9 +312,24 @@ export function HouseDataForm({
               <input
                 id="house-address-line1"
                 maxLength={200}
+                autoComplete="address-line1"
+                aria-invalid={hasError("address.line1")}
                 value={form.line1}
                 onChange={(event) => set({ line1: event.target.value })}
               />
+              {error("address.line1")}
+            </label>
+            <label>
+              {t("address.unit")}
+              <input
+                id="house-address-unit"
+                maxLength={100}
+                autoComplete="address-line2"
+                aria-invalid={hasError("address.unit")}
+                value={form.unit}
+                onChange={(event) => set({ unit: event.target.value })}
+              />
+              {error("address.unit")}
             </label>
             <div className="field-row field-row-3">
               <label>
@@ -303,27 +337,36 @@ export function HouseDataForm({
                 <input
                   id="house-address-city"
                   maxLength={120}
+                  autoComplete="address-level2"
+                  aria-invalid={hasError("address.city")}
                   value={form.city}
                   onChange={(event) => set({ city: event.target.value })}
                 />
+                {error("address.city")}
               </label>
               <label>
                 {t("region")}
                 <input
                   id="house-address-region"
                   maxLength={120}
+                  autoComplete="address-level1"
+                  aria-invalid={hasError("address.region")}
                   value={form.region}
                   onChange={(event) => set({ region: event.target.value })}
                 />
+                {error("address.region")}
               </label>
               <label>
                 {t("postalCode")}
                 <input
                   id="house-address-postalCode"
                   maxLength={20}
+                  autoComplete="postal-code"
+                  aria-invalid={hasError("address.postalCode")}
                   value={form.postalCode}
                   onChange={(event) => set({ postalCode: event.target.value })}
                 />
+                {error("address.postalCode")}
               </label>
             </div>
           </>
@@ -339,6 +382,7 @@ export function HouseDataForm({
         nonce={nonce}
         locale={locale}
         disabled={readOnly}
+        error={hasError("pin") ? t("invalid") : undefined}
       />
 
       <fieldset disabled={readOnly}>
@@ -350,6 +394,7 @@ export function HouseDataForm({
             id="house-healthCenter-name"
             maxLength={80}
             value={form.healthName}
+            aria-invalid={hasError("healthCenter.name")}
             onChange={(event) => set({ healthName: event.target.value })}
           />
           {error("healthCenter.name")}
@@ -362,6 +407,7 @@ export function HouseDataForm({
               type="tel"
               maxLength={30}
               value={form.healthPhone}
+              aria-invalid={hasError("healthCenter.phone")}
               onChange={(event) => set({ healthPhone: event.target.value })}
             />
             {error("healthCenter.phone")}
@@ -372,8 +418,10 @@ export function HouseDataForm({
               id="house-healthCenter-hours"
               maxLength={80}
               value={form.healthHours}
+              aria-invalid={hasError("healthCenter.hours")}
               onChange={(event) => set({ healthHours: event.target.value })}
             />
+            {error("healthCenter.hours")}
           </label>
         </div>
       </fieldset>
@@ -386,6 +434,7 @@ export function HouseDataForm({
         locale={locale}
         withMap={false}
         disabled={readOnly}
+        error={hasError("healthCenter.pin") ? t("invalid") : undefined}
       />
 
       {readOnly ? null : (

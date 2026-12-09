@@ -19,6 +19,8 @@ export interface HouseForm {
   accessMethod: AccessMethod | "";
   /** New values the host typed; an empty or missing entry keeps the saved code. */
   codes: { gate: string; lockbox: string; wifi: string };
+  /** Saved codes the method no longer uses, which the host chose to delete. */
+  remove: { gate: boolean; lockbox: boolean };
   checkInNote: string;
   country: string;
   districtCode: string;
@@ -42,6 +44,7 @@ export function formFromHouse(data: HouseData): HouseForm {
     wifiPublic: data.wifi.password?.public ?? false,
     accessMethod: data.accessMethod ?? "",
     codes: { gate: "", lockbox: "", wifi: "" },
+    remove: { gate: false, lockbox: false },
     checkInNote: data.checkInNote ?? "",
     country: data.address.country ?? "",
     districtCode: data.address.districtCode ?? "",
@@ -62,14 +65,21 @@ const text = (value: string): string | null => (value.trim() === "" ? null : val
 
 /**
  * The PUT body: the whole page, with only the codes the host typed. A code the method does not
- * need is not sent, so changing the method never writes a stray code. The Wi-Fi password goes
- * only when typed or switched public or private: any code in the body asks for the identity check.
+ * need is not sent, so changing the method never writes a stray code; a saved one the method no
+ * longer uses is deleted (null) when the host asks. The Wi-Fi password goes only when typed or
+ * switched public or private: any code in the body asks for the identity check.
  */
 export function houseBody(form: HouseForm, saved: HouseData): HouseDataPutBody {
   const method = form.accessMethod || null;
   const needed = requiredCodes(method);
-  const gate = needed.includes("gate") ? text(form.codes.gate) : null;
-  const lockbox = needed.includes("lockbox") ? text(form.codes.lockbox) : null;
+  // A typed code the method needs, or null to delete a saved one it no longer uses.
+  const code = (name: "gate" | "lockbox"): { value: string | null } | null => {
+    if (!needed.includes(name)) return form.remove[name] ? { value: null } : null;
+    const typed = text(form.codes[name]);
+    return typed ? { value: typed } : null;
+  };
+  const gate = code("gate");
+  const lockbox = code("lockbox");
   const wifiValue = text(form.codes.wifi);
   const costaRica = form.country === "CR";
   const savedPassword = saved.wifi.password;
@@ -87,8 +97,8 @@ export function houseBody(form: HouseForm, saved: HouseData): HouseDataPutBody {
           : {}),
     },
     accessMethod: method,
-    ...(gate ? { gateCode: gate } : {}),
-    ...(lockbox ? { lockboxCode: lockbox } : {}),
+    ...(gate ? { gateCode: gate.value } : {}),
+    ...(lockbox ? { lockboxCode: lockbox.value } : {}),
     checkInNote: text(form.checkInNote),
     address: {
       country: text(form.country),
@@ -186,14 +196,98 @@ const FIELD_ORDER = [
   "healthCenter.pin",
 ] as const;
 
-/** The fields with errors, in page order; unknown fields go last. */
-export function errorSummary(fieldErrors: Record<string, readonly string[]> | undefined): string[] {
-  const fields = Object.keys(fieldErrors ?? {}).filter((key) => fieldErrors![key]!.length > 0);
+/**
+ * The field an error shows by: the page's own field for a nested path (`pin.latitude` → `pin`), and
+ * in Costa Rica the distrito for the cantón and provincia, which come from it.
+ */
+function fieldOf(path: string, costaRica: boolean): string {
+  const known = FIELD_ORDER.find((name) => path === name || path.startsWith(`${name}.`)) ?? path;
+  return costaRica && (known === "address.city" || known === "address.region")
+    ? "address.districtCode"
+    : known;
+}
+
+/** The fields with errors, once each and in page order; unknown fields go last. */
+export function errorSummary(
+  fieldErrors: Record<string, readonly string[]> | undefined,
+  costaRica = false,
+): string[] {
+  const paths = Object.keys(fieldErrors ?? {}).filter((key) => fieldErrors![key]!.length > 0);
+  const fields = [...new Set(paths.map((path) => fieldOf(path, costaRica)))];
   const rank = (field: string) => {
-    const known = FIELD_ORDER.findIndex((name) => field === name || field.startsWith(`${name}.`));
+    const known = FIELD_ORDER.indexOf(field as (typeof FIELD_ORDER)[number]);
     return known === -1 ? FIELD_ORDER.length : known;
   };
   return fields.sort((a, b) => rank(a) - rank(b));
+}
+
+/** The error codes a field shows, its nested paths included (`pin.latitude` shows by `pin`). */
+export function errorsOf(
+  fieldErrors: Record<string, readonly string[]> | undefined,
+  field: string,
+  costaRica = false,
+): string[] {
+  return Object.entries(fieldErrors ?? {})
+    .filter(([path]) => fieldOf(path, costaRica) === field)
+    .flatMap(([, codes]) => codes);
+}
+
+/**
+ * Errors found before saving (FR-017). The API keeps a health center only with its name, so a
+ * phone, hours or location without one would be dropped while the form says «Datos guardados».
+ */
+export function formErrors(form: HouseForm): Record<string, string[]> | undefined {
+  const healthData = text(form.healthPhone) || text(form.healthHours) || form.healthPin;
+  return healthData && !text(form.healthName)
+    ? { "healthCenter.name": ["name_required"] }
+    : undefined;
+}
+
+/**
+ * The create and edit endpoints name the core facts (`addressLine1`, `city`…), while
+ * `AddressFields` reads the house data names (`address.line1`, `address.city`…): the facts form
+ * renames them so the errors show by the fields (FR-017).
+ */
+export function addressErrorsOfFacts(
+  fields: Record<string, readonly string[]> | undefined,
+): Record<string, readonly string[]> | undefined {
+  if (!fields) return undefined;
+  const names: Record<string, string> = {
+    districtCode: "address.districtCode",
+    addressLine1: "address.line1",
+    addressUnit: "address.unit",
+    city: "address.city",
+    region: "address.region",
+    postalCode: "address.postalCode",
+  };
+  return Object.fromEntries(
+    Object.entries(fields).map(([name, codes]) => [names[name] ?? name, codes]),
+  );
+}
+
+/** The message a Costa Rica address field shows (keys of `properties.house.address.errors`). */
+export type AddressError = "unknownDistrict" | "chooseDistrict" | "invalid";
+
+/**
+ * The message by each Costa Rica address field (FR-017). The cantón and provincia come from the
+ * distrito, so their errors show by it: «Elige el distrito» when none is chosen.
+ */
+export function crAddressErrors(
+  fieldErrors: Record<string, readonly string[]> | undefined,
+  districtCode: string,
+): Partial<Record<"districtCode" | "line1" | "unit" | "postalCode", AddressError>> {
+  const at = (name: string) => errorsOf(fieldErrors, `address.${name}`, true);
+  const district = at("districtCode");
+  const own = fieldErrors?.["address.districtCode"]?.length ?? 0;
+  const result: Partial<Record<"districtCode" | "line1" | "unit" | "postalCode", AddressError>> =
+    {};
+  if (district.includes("unknown_district")) result.districtCode = "unknownDistrict";
+  else if (district.length > 0)
+    result.districtCode = own === 0 && !districtCode ? "chooseDistrict" : "invalid";
+  for (const name of ["line1", "unit", "postalCode"] as const) {
+    if (at(name).length > 0) result[name] = "invalid";
+  }
+  return result;
 }
 
 /** The id of a field's input, so the summary can link to it. */

@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { ConfirmPropertiesResult, PropertyDetail } from "@guidesk/contracts";
-import { problemNumber, problemOf } from "@/lib/properties-api";
+import { factsFieldErrors, problemNumber, problemOf } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
 import type { CoreFactsBody } from "./core-facts-form";
 import { bookmark, Icon, qr } from "@guidesk/ui";
@@ -58,6 +58,8 @@ export function PropertyFacts({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>();
   const [message, setMessage] = useState<{ kind: "info" | "error"; text: string } | null>(null);
   const [staysVersion, setStaysVersion] = useState(0);
+  // Bumped after a facts edit, so the house summary shows the new address (spec 026, FR-016).
+  const [houseVersion, setHouseVersion] = useState(0);
   const [removing, setRemoving] = useState(false);
 
   useEffect(() => {
@@ -87,11 +89,13 @@ export function PropertyFacts({
       const updated = await workspace!.api.patch<PropertyDetail>(`/properties/${propertyId}`, body);
       setProperty(updated);
       setEditing(false);
+      setHouseVersion((version) => version + 1);
       setMessage({ kind: "info", text: t("detail.saved") });
       return true;
     } catch (error) {
       const problem = problemOf(error);
-      if (problem?.code === "validation_failed") setFieldErrors(problem.fields);
+      const fields = factsFieldErrors(problem);
+      if (fields) setFieldErrors(fields);
       else
         setMessage({
           kind: "error",
@@ -319,6 +323,7 @@ export function PropertyFacts({
               locale={locale}
               propertyId={propertyId}
               canReveal={workspace.canManage}
+              version={houseVersion}
             />
           ) : null}
           <ListingContent propertyId={propertyId} />

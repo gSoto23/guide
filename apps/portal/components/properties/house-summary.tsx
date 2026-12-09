@@ -17,12 +17,15 @@ export function HouseSummary({
   locale,
   propertyId,
   canReveal,
+  version,
 }: {
   api: WorkspaceApi;
   locale: string;
   propertyId: string;
   /** Owners and admins; «Invitado» sees the codes covered, with no «Ver». */
   canReveal: boolean;
+  /** Changes after a facts edit, which can change the address: the summary loads again. */
+  version: number;
 }) {
   const t = useTranslations("properties.house.summary");
   const house = useTranslations("properties.house");
@@ -40,7 +43,7 @@ export function HouseSummary({
       .get<HouseData>(`/properties/${propertyId}/house`, controller.signal)
       .then(setData, () => undefined);
     return () => controller.abort();
-  }, [api, propertyId]);
+  }, [api, propertyId, version]);
 
   // A revealed code hides itself after its time (feature 003 FR-016).
   useEffect(() => {
@@ -74,7 +77,9 @@ export function HouseSummary({
   const codes = requiredCodes(data.accessMethod)
     .map((code) => ({ code, field: data.codes[code === "gate" ? "gate" : "lockbox"] }))
     .filter((entry) => entry.field?.set);
-  const savedCount = [data.codes.gate, data.codes.lockbox].filter((field) => field?.set).length;
+  // Only the codes the method uses: one left from an earlier method is offered for deletion in the
+  // form, and the guide never shows it.
+  const savedCount = codes.length;
   const notSet = t("notSet");
 
   return (
@@ -101,8 +106,9 @@ export function HouseSummary({
                 </>
               ) : (
                 <>
-                  <span aria-label={t("covered", { code: house(`access.code.${code}`) })}>
-                    ••••
+                  <span aria-hidden="true">••••</span>
+                  <span className="visually-hidden">
+                    {t("covered", { code: house(`access.code.${code}`) })}
                   </span>{" "}
                   {canReveal ? (
                     <button

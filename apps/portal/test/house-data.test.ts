@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest";
 import type { HouseData } from "@guidesk/contracts";
 import { CR_PROVINCES } from "@guidesk/domain/cr-divisions";
 import {
+  addressErrorsOfFacts,
   cantonsOf,
+  crAddressErrors,
   districtsOf,
+  errorsOf,
   errorSummary,
   fieldId,
+  formErrors,
   formFromHouse,
   houseBody,
   noteLeft,
@@ -96,6 +100,78 @@ describe("error summary", () => {
     expect(errorSummary(undefined)).toEqual([]);
     expect(fieldId("address.districtCode")).toBe("house-address-districtCode");
   });
+
+  it("lists a nested path once, under the field it shows by", () => {
+    const fields = {
+      "pin.latitude": ["too big"],
+      "pin.longitude": ["too big"],
+      "healthCenter.pin.latitude": ["too big"],
+      "address.city": ["too long"],
+    };
+    expect(errorSummary(fields)).toEqual(["address.city", "pin", "healthCenter.pin"]);
+    // In Costa Rica the cantón comes from the distrito, so its error shows there.
+    expect(errorSummary(fields, true)).toEqual(["address.districtCode", "pin", "healthCenter.pin"]);
+    expect(errorsOf(fields, "pin")).toEqual(["too big", "too big"]);
+    expect(errorsOf(fields, "healthCenter.pin")).toEqual(["too big"]);
+    expect(errorsOf(fields, "address.districtCode", true)).toEqual(["too long"]);
+    expect(errorsOf(fields, "address.districtCode")).toEqual([]);
+  });
+});
+
+describe("Costa Rica address errors by the field (FR-017)", () => {
+  it("renames the core facts' fields to the address fields", () => {
+    expect(
+      addressErrorsOfFacts({
+        districtCode: ["unknown_district"],
+        addressLine1: ["Too small"],
+        addressUnit: ["Too big"],
+        city: ["Too small"],
+        name: ["Too small"],
+      }),
+    ).toEqual({
+      "address.districtCode": ["unknown_district"],
+      "address.line1": ["Too small"],
+      "address.unit": ["Too big"],
+      "address.city": ["Too small"],
+      name: ["Too small"],
+    });
+    expect(addressErrorsOfFacts(undefined)).toBeUndefined();
+  });
+
+  it("asks for the distrito when the cantón is missing because none is chosen", () => {
+    const noDistrict = addressErrorsOfFacts({ city: ["Too small"], addressLine1: ["Too small"] });
+    expect(crAddressErrors(noDistrict, "")).toEqual({
+      districtCode: "chooseDistrict",
+      line1: "invalid",
+    });
+    expect(crAddressErrors(noDistrict, "10105")).toEqual({
+      districtCode: "invalid",
+      line1: "invalid",
+    });
+    expect(
+      crAddressErrors(
+        { "address.districtCode": ["unknown_district"], "address.unit": ["x"] },
+        "99999",
+      ),
+    ).toEqual({ districtCode: "unknownDistrict", unit: "invalid" });
+    expect(crAddressErrors(undefined, "")).toEqual({});
+  });
+});
+
+describe("errors found before saving", () => {
+  it("asks for the health center's name when its other data is set", () => {
+    const form = formFromHouse(SAVED);
+    expect(formErrors(form)).toBeUndefined();
+    expect(formErrors({ ...form, healthPhone: "2222-3333" })).toEqual({
+      "healthCenter.name": ["name_required"],
+    });
+    expect(formErrors({ ...form, healthHours: "24 horas" })).toBeDefined();
+    expect(formErrors({ ...form, healthPin: { latitude: 9.9, longitude: -84 } })).toBeDefined();
+    expect(formErrors({ ...form, healthName: "  ", healthPhone: "2222-3333" })).toBeDefined();
+    expect(
+      formErrors({ ...form, healthName: "EBAIS Zapote", healthPhone: "2222-3333" }),
+    ).toBeUndefined();
+  });
 });
 
 describe("the PUT body", () => {
@@ -138,6 +214,20 @@ describe("the PUT body", () => {
     expect(keybox).not.toHaveProperty("gateCode");
     expect(keybox.lockboxCode).toBe("2222");
     expect(keybox.wifi.password).toEqual({ value: "Nueva1", public: true });
+  });
+
+  it("deletes a saved code the method no longer uses only when the host asks", () => {
+    const form = { ...formFromHouse(SAVED), accessMethod: "gate" as const };
+    expect(houseBody(form, SAVED)).not.toHaveProperty("lockboxCode");
+    const body = houseBody({ ...form, remove: { gate: false, lockbox: true } }, SAVED);
+    expect(body.lockboxCode).toBeNull();
+    expect(body).not.toHaveProperty("gateCode");
+    // A code the method still needs is never deleted by the switch.
+    const kept = houseBody(
+      { ...formFromHouse(SAVED), remove: { gate: false, lockbox: true } },
+      SAVED,
+    );
+    expect(kept).not.toHaveProperty("lockboxCode");
   });
 
   it("keeps the typed cantón outside Costa Rica", () => {

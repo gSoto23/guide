@@ -727,7 +727,9 @@
         "saved": "guardado",
         "change": "Cambiar",
         "notSet": "Sin código",
-        "codeInvalid": "Revisa el código."
+        "codeInvalid": "Revisa el código.",
+        "unused": "{code}: guardado, pero este método de acceso no lo usa.",
+        "removeUnused": "Borrarlo al guardar"
       },
       "address": {
         "province": "Provincia",
@@ -744,6 +746,7 @@
         "listFailed": "No pudimos cargar la lista de provincias. Recarga la página.",
         "errors": {
           "unknownDistrict": "Ese distrito no está en la lista.",
+          "chooseDistrict": "Elige la provincia, el cantón y el distrito.",
           "invalid": "Revisa este campo."
         }
       },
@@ -770,7 +773,8 @@
         "name": "Nombre",
         "phone": "Teléfono",
         "hours": "Horario",
-        "location": "Ubicación del centro de salud"
+        "location": "Ubicación del centro de salud",
+        "nameRequired": "Escribe el nombre del centro de salud, o borra su teléfono, horario y ubicación."
       }
     }
   },
@@ -1280,7 +1284,8 @@
         "malware": "no pasó la revisión de seguridad",
         "storage_limit": "se llenó el almacenamiento",
         "unreadable": "no se pudo leer",
-        "password_protected": "el PDF tiene contraseña: quítala y súbelo de nuevo"
+        "password_protected": "el PDF tiene contraseña: quítala y súbelo de nuevo",
+        "active_content": "el PDF trae código o archivos adjuntos: guárdalo como PDF simple y súbelo de nuevo"
       },
       "hevcNote": "Este video está en HEVC: algunos teléfonos Android quizá no lo reproduzcan.",
       "heicUnsupported": "Este navegador no puede leer fotos HEIC. Usa JPEG o PNG.",
@@ -1934,7 +1939,7 @@
       "email": "Email",
       "emailEnabled": "Recibir pedidos por email",
       "urgentPhone": "Teléfono para urgencias",
-      "urgentHint": "Sale en la página de emergencias de la guía. Si lo dejas vacío, usamos el número de WhatsApp.",
+      "urgentHint": "Sale en la página de emergencias de la guía. Si lo dejas vacío, tus huéspedes ven ahí el número de WhatsApp, aunque no recibas pedidos por WhatsApp.",
       "save": "Guardar",
       "saved": "Guardado.",
       "conflict": "Alguien más cambió estos datos. Te mostramos lo último guardado.",

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { PropertyDetail } from "@guidesk/contracts";
-import { problemNumber, problemOf } from "@/lib/properties-api";
+import { factsFieldErrors, problemNumber, problemOf } from "@/lib/properties-api";
 import { useStepUp } from "@/lib/use-step-up";
 import { useWorkspace } from "@/lib/use-workspace";
 import { PlanLink } from "../plan/plan-link";
@@ -65,7 +65,8 @@ export function BlankProperty({
       return true;
     } catch (error) {
       const problem = problemOf(error);
-      if (problem?.code === "validation_failed") setFieldErrors(problem.fields);
+      const fields = factsFieldErrors(problem);
+      if (fields) setFieldErrors(fields);
       else if (problem?.code === "plan_limit_reached") {
         setMessage(t("limits.reached", { limit: problemNumber(problem, "limit") ?? 2 }));
         setAtLimit(true);

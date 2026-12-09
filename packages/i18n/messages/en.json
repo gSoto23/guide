@@ -727,7 +727,9 @@
         "saved": "saved",
         "change": "Change",
         "notSet": "No code",
-        "codeInvalid": "Check the code."
+        "codeInvalid": "Check the code.",
+        "unused": "{code}: saved, but this access method doesn't use it.",
+        "removeUnused": "Delete it when saving"
       },
       "address": {
         "province": "Provincia",
@@ -744,6 +746,7 @@
         "listFailed": "We couldn't load the list of provincias. Reload the page.",
         "errors": {
           "unknownDistrict": "That distrito isn't on the list.",
+          "chooseDistrict": "Choose the provincia, cantón, and distrito.",
           "invalid": "Check this field."
         }
       },
@@ -770,7 +773,8 @@
         "name": "Name",
         "phone": "Phone",
         "hours": "Hours",
-        "location": "Health center location"
+        "location": "Health center location",
+        "nameRequired": "Type the health center's name, or clear its phone, hours, and location."
       }
     }
   },
@@ -1280,7 +1284,8 @@
         "malware": "it did not pass the security check",
         "storage_limit": "storage is full",
         "unreadable": "it could not be read",
-        "password_protected": "the PDF has a password: remove it and upload it again"
+        "password_protected": "the PDF has a password: remove it and upload it again",
+        "active_content": "the PDF carries scripts or attached files: save it as a plain PDF and upload it again"
       },
       "hevcNote": "This video is HEVC: some Android phones may not play it.",
       "heicUnsupported": "This browser cannot read HEIC photos. Use JPEG or PNG.",
@@ -1934,7 +1939,7 @@
       "email": "Email",
       "emailEnabled": "Get requests by email",
       "urgentPhone": "Urgent phone",
-      "urgentHint": "Shown on the guide’s emergency page. Leave it empty to use the WhatsApp number.",
+      "urgentHint": "Shown on the guide’s emergency page. If you leave it empty, guests see the WhatsApp number there, even if you don’t take requests by WhatsApp.",
       "save": "Save",
       "saved": "Saved.",
       "conflict": "Someone else changed these details. Here is the latest saved version.",

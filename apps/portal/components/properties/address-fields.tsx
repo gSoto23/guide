@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import type { CrProvince } from "@guidesk/domain/cr-divisions";
 import {
   cantonsOf,
+  crAddressErrors,
   districtsOf,
   postalAfterDistrict,
   previewLine,
@@ -24,18 +25,22 @@ export interface AddressValue {
 /**
  * A Costa Rica address (spec 026, FR-020): provincia, cantón and distrito from the official list,
  * loaded on demand; otras señas; the postal code filled from the distrito and still editable; and
- * the line the guide prints.
+ * the line the guide prints. Errors use the house data names (`address.line1`…) and show by the
+ * field; the cantón's and provincia's show by the distrito.
  */
 export function AddressFields({
   value,
   onChange,
   errors,
   disabled,
+  onBlur,
 }: {
   value: AddressValue;
   onChange: (next: AddressValue) => void;
   errors?: Record<string, readonly string[]>;
   disabled?: boolean;
+  /** Feature 002: the duplicate-address check, after the distrito, otras señas or unit. */
+  onBlur?: () => void;
 }) {
   const t = useTranslations("properties.house.address");
   const [provinces, setProvinces] = useState<readonly CrProvince[] | null>(null);
@@ -58,10 +63,12 @@ export function AddressFields({
     };
   }, []);
 
-  const error = (name: string) =>
-    errors?.[name]?.length ? (
-      <span className="field-error" id={`house-${name.replace(/\./g, "-")}-error`}>
-        {t(`errors.${errors[name]![0] === "unknown_district" ? "unknownDistrict" : "invalid"}`)}
+  const messages = crAddressErrors(errors, value.districtCode);
+  // Inside each field's label, so the message is part of the field's name.
+  const error = (name: keyof typeof messages) =>
+    messages[name] ? (
+      <span className="field-error" id={`house-address-${name}-error`}>
+        {t(`errors.${messages[name]}`)}
       </span>
     ) : null;
 
@@ -122,7 +129,8 @@ export function AddressFields({
             value={value.districtCode}
             disabled={disabled || !canton}
             autoComplete="address-level3"
-            aria-invalid={Boolean(errors?.["address.districtCode"])}
+            aria-invalid={Boolean(messages.districtCode)}
+            onBlur={onBlur}
             onChange={(event) => {
               const provinceRow = provinces.find((row) => row.code === province);
               const cantonRow = cantons.find((row) => row.code === canton);
@@ -146,7 +154,7 @@ export function AddressFields({
               </option>
             ))}
           </select>
-          {error("address.districtCode")}
+          {error("districtCode")}
         </label>
       </div>
       <label>
@@ -158,13 +166,15 @@ export function AddressFields({
           disabled={disabled}
           autoComplete="address-line1"
           aria-describedby="house-address-signs-help"
+          aria-invalid={Boolean(messages.line1)}
           value={value.line1}
           onChange={(event) => onChange({ ...value, line1: event.target.value })}
+          onBlur={onBlur}
         />
         <span className="muted" id="house-address-signs-help">
           {t("signsHelp")}
         </span>
-        {error("address.line1")}
+        {error("line1")}
       </label>
       <div className="field-row">
         <label>
@@ -174,9 +184,12 @@ export function AddressFields({
             maxLength={100}
             disabled={disabled}
             autoComplete="address-line2"
+            aria-invalid={Boolean(messages.unit)}
             value={value.unit}
             onChange={(event) => onChange({ ...value, unit: event.target.value })}
+            onBlur={onBlur}
           />
+          {error("unit")}
         </label>
         <label>
           {t("postalCode")}
@@ -186,13 +199,15 @@ export function AddressFields({
             inputMode="numeric"
             disabled={disabled}
             autoComplete="postal-code"
+            aria-invalid={Boolean(messages.postalCode)}
             value={value.postalCode}
             onChange={(event) => onChange({ ...value, postalCode: event.target.value })}
           />
-          {error("address.postalCode")}
+          {error("postalCode")}
         </label>
       </div>
-      <p className="address-preview" aria-live="polite">
+      {/* Not a live region: it changes with every keystroke in otras señas. */}
+      <p className="address-preview">
         <span className="muted">{t("preview")}</span> {preview ?? t("previewEmpty")}
       </p>
     </div>

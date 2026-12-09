@@ -4115,6 +4115,11 @@ div.segmented > .button[aria-pressed="true"]:hover {
   margin-top: var(--space-3);
 }
 
+.access-code-label {
+  margin: var(--space) 0 6px;
+  font-weight: 600;
+}
+
 .covered-value {
   letter-spacing: 0.08em;
 }

@@ -107,7 +107,8 @@ export function MapPicker(props: MapPickerProps) {
         method: "POST",
         body: { text: link.trim() },
       });
-      onChange({ latitude: pin.latitude, longitude: pin.longitude });
+      // The latest callback: the answer arrives after a wait (see `change`).
+      change.current({ latitude: pin.latitude, longitude: pin.longitude });
       setLink("");
     } catch (error) {
       const code = problemOf(error)?.code;
@@ -125,7 +126,7 @@ export function MapPicker(props: MapPickerProps) {
     }
     navigator.geolocation.getCurrentPosition(
       (position) =>
-        onChange({
+        change.current({
           latitude: round(position.coords.latitude),
           longitude: round(position.coords.longitude),
         }),
@@ -211,7 +212,11 @@ export function MapPicker(props: MapPickerProps) {
           {locationError}
         </p>
       ) : null}
-      {props.error ? <p className="field-error">{props.error}</p> : null}
+      {props.error ? (
+        <p className="field-error" id={`${props.id}-error`}>
+          {props.error}
+        </p>
+      ) : null}
     </fieldset>
   );
 }

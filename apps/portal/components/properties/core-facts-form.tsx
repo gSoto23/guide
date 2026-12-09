@@ -12,6 +12,7 @@ import type {
 } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
 import { countryOptions } from "@/lib/countries";
+import { addressErrorsOfFacts } from "@/lib/house-data";
 import type { WorkspaceApi } from "@/lib/properties-api";
 import { useOnline, useSessionDraft } from "@/lib/use-online";
 
@@ -78,11 +79,16 @@ function emptyFacts(locale: string): CoreFactsValue {
   };
 }
 
-function toBody(value: CoreFactsValue, withPin: boolean): CoreFactsBody {
+/**
+ * The body for the API. A new property sends a distrito only when one is chosen (the create schema
+ * has no null); an edit sends null without one, so a cleared distrito or a move out of Costa Rica
+ * leaves no stale distrito behind.
+ */
+function toBody(value: CoreFactsValue, withPin: boolean, editing: boolean): CoreFactsBody {
   const optional = (text: string) => (text.trim() === "" ? null : text.trim());
-  const costaRica = value.country === "CR";
+  const district = value.country === "CR" ? optional(value.districtCode) : null;
   return {
-    ...(costaRica ? { districtCode: optional(value.districtCode) } : {}),
+    ...(district || editing ? { districtCode: district } : {}),
     ...(withPin && value.pin ? { pin: value.pin } : {}),
     name: value.name.trim(),
     addressLine1: value.addressLine1.trim(),
@@ -215,7 +221,9 @@ export function CoreFactsForm(props: CoreFactsFormProps) {
     if (!online || saving) return;
     setSaving(true);
     try {
-      if (await props.onSubmit(toBody(value, Boolean(props.picker)))) clearDraft();
+      if (await props.onSubmit(toBody(value, Boolean(props.picker), Boolean(propertyId)))) {
+        clearDraft();
+      }
     } finally {
       setSaving(false);
     }
@@ -279,7 +287,8 @@ export function CoreFactsForm(props: CoreFactsFormProps) {
             unit: value.addressUnit,
             postalCode: value.postalCode,
           }}
-          errors={props.fieldErrors}
+          errors={addressErrorsOfFacts(props.fieldErrors)}
+          onBlur={checkAddress}
           onChange={(next) =>
             setValue({
               ...value,
@@ -301,6 +310,7 @@ export function CoreFactsForm(props: CoreFactsFormProps) {
               maxLength={200}
               autoComplete="address-line1"
               value={value.addressLine1}
+              aria-invalid={Boolean(props.fieldErrors?.addressLine1)}
               onChange={(event) => set("addressLine1", event.target.value)}
               onBlur={checkAddress}
             />
@@ -312,9 +322,11 @@ export function CoreFactsForm(props: CoreFactsFormProps) {
               maxLength={100}
               autoComplete="address-line2"
               value={value.addressUnit}
+              aria-invalid={Boolean(props.fieldErrors?.addressUnit)}
               onChange={(event) => set("addressUnit", event.target.value)}
               onBlur={checkAddress}
             />
+            {fieldError("addressUnit")}
           </label>
           {/* Feature 017 FR-011: short address fields share a row from 600 px. */}
           <div className="field-row field-row-3">
@@ -325,6 +337,7 @@ export function CoreFactsForm(props: CoreFactsFormProps) {
                 maxLength={120}
                 autoComplete="address-level2"
                 value={value.city}
+                aria-invalid={Boolean(props.fieldErrors?.city)}
                 onChange={(event) => set("city", event.target.value)}
                 onBlur={checkAddress}
               />
@@ -336,8 +349,10 @@ export function CoreFactsForm(props: CoreFactsFormProps) {
                 maxLength={120}
                 autoComplete="address-level1"
                 value={value.region}
+                aria-invalid={Boolean(props.fieldErrors?.region)}
                 onChange={(event) => set("region", event.target.value)}
               />
+              {fieldError("region")}
             </label>
             <label>
               {t("postalCode")}
@@ -345,8 +360,10 @@ export function CoreFactsForm(props: CoreFactsFormProps) {
                 maxLength={20}
                 autoComplete="postal-code"
                 value={value.postalCode}
+                aria-invalid={Boolean(props.fieldErrors?.postalCode)}
                 onChange={(event) => set("postalCode", event.target.value)}
               />
+              {fieldError("postalCode")}
             </label>
           </div>
         </>
@@ -356,7 +373,9 @@ export function CoreFactsForm(props: CoreFactsFormProps) {
           id="facts-pin"
           legend={t("pin")}
           value={value.pin}
-          onChange={(pin) => set("pin", pin)}
+          // The latest values: a link or a location arrives after a wait, and spreading the values
+          // from when the button was pressed would undo what the host typed meanwhile.
+          onChange={(pin) => setValue({ ...latest.current, pin })}
           mapsKey={props.picker.mapsKey}
           nonce={props.picker.nonce}
           locale={props.locale}

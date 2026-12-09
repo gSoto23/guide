@@ -55,3 +55,13 @@ export function problemString(problem: Problem | null, key: string): string | un
   const value = problem?.[key];
   return typeof value === "string" ? value : undefined;
 }
+
+/**
+ * The core facts' field errors in a create or edit problem: `validation_failed` names them, and
+ * `unknown_district` (spec 026) belongs to the distrito. Null for any other problem.
+ */
+export function factsFieldErrors(problem: Problem | null): Record<string, string[]> | null {
+  if (problem?.code === "validation_failed") return problem.fields ?? {};
+  if (problem?.code === "unknown_district") return { districtCode: ["unknown_district"] };
+  return null;
+}
