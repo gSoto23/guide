@@ -1,9 +1,24 @@
 import { randomBytes } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import { and, eq, isNull, sql } from "drizzle-orm";
-import type { GuestSession, StayExchangeResponse } from "@guidesk/contracts";
-import { guide, guideLink, guideSession, property, stay, stayLink, workspace } from "@guidesk/db";
-import { isStayToken, lockState, STAY_LINK_DEVICE_LIMIT, type LockContext } from "@guidesk/domain";
+import type { BookingChannel, GuestSession, StayExchangeResponse } from "@guidesk/contracts";
+import {
+  calendarFeed,
+  guide,
+  guideLink,
+  guideSession,
+  property,
+  stay,
+  stayLink,
+  workspace,
+} from "@guidesk/db";
+import {
+  handoffChannelOf,
+  isStayToken,
+  lockState,
+  STAY_LINK_DEVICE_LIMIT,
+  type LockContext,
+} from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
 import { RateLimitService } from "../common/rate-limit.service.js";
 import { API_CONFIG, type ApiConfig } from "../config/config.js";
@@ -243,6 +258,18 @@ export class GuestSessions {
       opensAt: state.window.opensAt.toISOString(),
       closesAt: state.window.closesAt.toISOString(),
       timeZone: target.timeZone,
+      channel: await this.channelOf(device.stayId),
     };
+  }
+
+  /** Spec 026 (R3): Airbnb, Booking.com or Vrbo from the stay's feed; anything else is direct. */
+  private async channelOf(stayId: string): Promise<BookingChannel> {
+    const [row] = await this.context.db
+      .select({ channel: calendarFeed.channel })
+      .from(stay)
+      .leftJoin(calendarFeed, eq(calendarFeed.id, stay.calendarFeedId))
+      .where(eq(stay.id, stayId))
+      .limit(1);
+    return handoffChannelOf(row?.channel);
   }
 }

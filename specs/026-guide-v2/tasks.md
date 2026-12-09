@@ -128,7 +128,7 @@ address, the pin and the health center; «A mano» gets the address fields and p
 - [X] T038 [P] [US2] Write `apps/api/test/integration/maps-link.test.ts`: each format of research R9; a short link resolved through one manual redirect by an injected fake resolver; unknown hosts, `http`, private addresses and other redirect targets answer `422 link_not_understood` with no request; the 3 s timeout; 30 a minute per user
 - [X] T039 [P] [US2] Extend `apps/portal/test/csp.test.ts` (picker variant only on `/properties/[id]/details` and `/properties/new/blank`, hosts of research R10, no `'unsafe-eval'`) and add a Permissions-Policy test for `geolocation=(self)` on those two routes only
 - [X] T040 [P] [US2] Write `apps/portal/test/house-data.test.ts` for the form helpers in `apps/portal/lib/house-data.ts` (linked lists, postal code fill and edit, preview line, note counter, error summary order, body building that omits untouched codes)
-- [ ] T041 [P] [US2] Write `e2e/specs/house-data.spec.ts`: fill the form with Llavero + Portón, codes, note with a code (warning), Wi-Fi, address, pin by «Pegar enlace» with coordinates; overview shows «Acceso: … · •••• Ver», «2 códigos guardados» and the printed address; «Invitado» sees read-only; axe
+- [X] T041 [P] [US2] Write `e2e/specs/house-data.spec.ts`: fill the form with Llavero + Portón, codes, note with a code (warning), Wi-Fi, address, pin by «Pegar enlace» with coordinates; overview shows «Acceso: … · •••• Ver», «2 códigos guardados» and the printed address; «Invitado» sees read-only; axe
 
 ### Implementation for User Story 2
 
@@ -159,7 +159,7 @@ message opens; the host approves or rejects with a reason.
 - [X] T052 [P] [US3] Extend `apps/api/test/integration/extras.test.ts`: `channel` must be enabled (`422 channel_unavailable`); the response's `channelUrl` (wa.me or mailto) names the house, extra, date, time and note, holds no code and no stay token, and replaces a note containing a stored code with «(nota con un código, no incluida)»; the request is `waiting` in the host list before any channel opens; decline without a reason is `422 validation_failed` (`fields.reasonCode`, or `fields.reasonText` with `other`); list items carry `channel`, `channelUrl` and the decline `reason`
 - [X] T053 [P] [US3] Write `packages/domain/test/extras/messages.test.ts` for the prefilled texts (es and en, WhatsApp and email subject and body)
 - [X] T054 [P] [US3] Extend `apps/guide/test/extras.test.tsx`: catalog line «El pago se coordina directo con tu host. Guidesk no cobra los extras», «Pedir» links to the extra's page, channel buttons for enabled channels only, «Tu anfitrión aún no activó los pedidos», status chips Pendiente/Aprobado/Rechazado with reason
-- [ ] T055 [P] [US3] Write `e2e/specs/requests-whatsapp.spec.ts`: host enables WhatsApp; guest in a stay asks, sees Pendiente, the navigation targets `wa.me`; host rejects with a reason, guest sees Rechazado and the reason; axe
+- [X] T055 [P] [US3] Write `e2e/specs/requests-whatsapp.spec.ts`: host enables WhatsApp; guest in a stay asks, sees Pendiente, the navigation targets `wa.me`; host rejects with a reason, guest sees Rechazado and the reason; axe
 
 ### Implementation for User Story 3
 
@@ -210,16 +210,16 @@ direct stays show the host's contact.
 
 ### Tests for User Story 5 (write first, they fail) ⚠️
 
-- [ ] T071 [P] [US5] Extend `packages/domain/test/agent/replies.test.ts` for the channel-aware hand-off texts (airbnb, booking, vrbo, direct; es casual and formal, en)
-- [ ] T072 [P] [US5] Extend `apps/api/test/integration/guest-sessions.test.ts`: `channel` from the stay's feed in `before` and `inside` only; an `other` feed and a manual stay are `direct`
-- [ ] T073 [P] [US5] Extend `apps/worker/test/integration/chat-reply.test.ts`: an unanswerable question on an Airbnb stay gets the Airbnb hand-off and still reaches the unanswered view
-- [ ] T074 [P] [US5] Extend `apps/guide/test/chat.test.ts` for the hand-off card (channel link, direct contact, generic outside a stay)
+- [X] T071 [P] [US5] Extend `packages/domain/test/agent/replies.test.ts` for the channel-aware hand-off texts (airbnb, booking, vrbo, direct; es casual and formal, en)
+- [X] T072 [P] [US5] Extend `apps/api/test/integration/guest-sessions.test.ts`: `channel` from the stay's feed in `before` and `inside` only; an `other` feed and a manual stay are `direct`
+- [X] T073 [P] [US5] Extend `apps/worker/test/integration/chat-reply.test.ts`: an unanswerable question on an Airbnb stay gets the Airbnb hand-off and still reaches the unanswered view
+- [X] T074 [P] [US5] Extend `apps/guide/test/chat.test.ts` for the hand-off card (channel link, direct contact, generic outside a stay)
 
 ### Implementation for User Story 5
 
-- [ ] T075 [US5] Add the channel variants to `packages/domain/src/agent/replies.ts` and pick them in `apps/worker/src/jobs/assistant-pipeline.ts` from the conversation's stay → feed channel
-- [ ] T076 [US5] Return `channel` from `apps/api/src/guest/sessions.service.ts` in `before` and `inside`
-- [ ] T077 [US5] Draw the hand-off card in `apps/guide/src/client/chat.ts` (platform links of research R3, WhatsApp button or email for direct stays) with guest texts
+- [X] T075 [US5] Add the channel variants to `packages/domain/src/agent/replies.ts` and pick them in `apps/worker/src/jobs/assistant-pipeline.ts` from the conversation's stay → feed channel
+- [X] T076 [US5] Return `channel` from `apps/api/src/guest/sessions.service.ts` in `before` and `inside`
+- [X] T077 [US5] Draw the hand-off card in `apps/guide/src/client/chat.ts` (platform links of research R3, WhatsApp button or email for direct stays) with guest texts
 
 **Checkpoint**: US5 tests green.
 

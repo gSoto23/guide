@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { BookingChannel } from "./guest.js";
 
 /**
  * The in-guide chat (feature 005 contracts/http-api.md, spec 025): guest routes on the guide origin.
@@ -40,6 +41,8 @@ export interface GuestChatMessage {
   sections: ChatSectionRef[];
   /** For emergency cards: the local number and the guide's emergency text. */
   emergency?: { number: string | null; text: string | null };
+  /** Spec 026 (R3): for hand-offs, where the stay was booked; null without a stay. */
+  handoff?: { channel: BookingChannel | null };
   createdAt: string;
 }
 
@@ -51,6 +54,8 @@ export interface GuestChat {
     emergencyNumber: string | null;
     /** Message keys of suggested questions (guest catalog `chat.suggestions.*`). */
     suggestions: string[];
+    /** Spec 026: the host's enabled WhatsApp number and email, for a direct stay's hand-off. */
+    contact: { whatsapp: string | null; email: string | null };
   };
   conversation: { status: "open" | "needs_host"; pending: boolean } | null;
   messages: GuestChatMessage[];

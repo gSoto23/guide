@@ -147,7 +147,13 @@
     "offline": "Estás sin conexión. El chat vuelve a funcionar cuando te reconectes.",
     "assistantName": "Asistente",
     "welcome": "Respondo con la información de tu anfitrión.",
-    "info": "Emergencias y privacidad"
+    "info": "Emergencias y privacidad",
+    "handoff": {
+      "open": "Abrir {channel}",
+      "whatsapp": "Escribir por WhatsApp",
+      "email": "Escribir un correo",
+      "note": "Tu pregunta le llega a tu anfitrión para que complete la guía."
+    }
   },
   "extras": {
     "tile": "Servicios extra",

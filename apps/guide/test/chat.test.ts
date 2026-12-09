@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { handoffAction } from "../src/client/handoff.js";
 import { fixtureHandler, FIXTURE_PUBLIC_ID, get } from "./helpers.js";
 
 /**
@@ -47,5 +48,50 @@ describe("chat entry (feature 005 FR-001, FR-002)", () => {
     const en = texts(await page(`/g/${FIXTURE_PUBLIC_ID}/en`));
     expect(en["chat.send"]).toBe("Send");
     expect(en["chat.counter"]).toBe("{count} of 2,000 characters");
+  });
+});
+
+describe("the chat's hand-off card (spec 026 T074, research R3)", () => {
+  const none = { whatsapp: null, email: null };
+
+  it("opens the platform where the guest booked", () => {
+    expect(handoffAction("airbnb", none)).toEqual({
+      kind: "platform",
+      name: "Airbnb",
+      url: "https://www.airbnb.com/guest/messages",
+    });
+    expect(handoffAction("booking", none)).toMatchObject({
+      name: "Booking.com",
+      url: "https://secure.booking.com/mytrips.html",
+    });
+    expect(handoffAction("vrbo", none)).toMatchObject({
+      name: "Vrbo",
+      url: "https://www.vrbo.com/trips",
+    });
+  });
+
+  it("shows the host's WhatsApp, else email, for a direct stay; nothing outside a stay", () => {
+    const both = { whatsapp: "50688887777", email: "pedidos@example.com" };
+    expect(handoffAction("direct", both)).toEqual({
+      kind: "whatsapp",
+      url: "https://wa.me/50688887777",
+    });
+    expect(handoffAction("direct", { whatsapp: null, email: both.email })).toEqual({
+      kind: "email",
+      url: "mailto:pedidos@example.com",
+    });
+    expect(handoffAction("direct", none)).toEqual({ kind: "none" });
+    expect(handoffAction(null, both)).toBeNull();
+  });
+
+  it("ships the card's texts", async () => {
+    const es = texts(await page(`/g/${FIXTURE_PUBLIC_ID}/es`));
+    expect(es["chat.handoff.open"]).toBe("Abrir {channel}");
+    expect(es["chat.handoff.note"]).toBe(
+      "Tu pregunta le llega a tu anfitrión para que complete la guía.",
+    );
+    const en = texts(await page(`/g/${FIXTURE_PUBLIC_ID}/en`));
+    expect(en["chat.handoff.whatsapp"]).toBe("Message on WhatsApp");
+    expect(en["chat.handoff.email"]).toBe("Send an email");
   });
 });

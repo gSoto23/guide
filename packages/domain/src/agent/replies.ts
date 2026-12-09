@@ -14,63 +14,105 @@ import type { Tone } from "./settings.js";
  */
 export type ReplyLanguage = "es" | "en";
 
-const TO_PLATFORM_ES = "Escríbele a tu anfitrión por los mensajes de la plataforma de tu reserva.";
-const TO_PLATFORM_FORMAL_ES =
-  "Escríbale a su anfitrión por los mensajes de la plataforma de su reserva.";
-const TO_PLATFORM_EN = "Please message your host through your booking platform.";
+/**
+ * Spec 026 (research R3): where the guest booked, from the stay's calendar feed; `direct` for a
+ * stay the host created or an `other` feed. Null when the chat has no stay (the property link).
+ */
+export type HandoffChannel = "airbnb" | "booking" | "vrbo" | "direct";
 
-const HANDOFF_FORMAL_ES: Record<NeedsHostReason, string> = {
-  emergency: `Si hay peligro, llame ya al número de emergencias. Escríbale también a su anfitrión por los mensajes de la plataforma de su reserva.`,
-  malfunction: `Gracias por avisar. ${TO_PLATFORM_FORMAL_ES}`,
-  complaint: `Lamentamos la molestia. ${TO_PLATFORM_FORMAL_ES}`,
-  money: `Esto lo atiende su anfitrión personalmente. ${TO_PLATFORM_FORMAL_ES}`,
-  reservation_change: `Los cambios de reserva los gestiona su anfitrión. ${TO_PLATFORM_FORMAL_ES}`,
-  legal: `Esto lo atiende su anfitrión personalmente. ${TO_PLATFORM_FORMAL_ES}`,
-  not_confident: `No encuentro esto en la guía. ${TO_PLATFORM_FORMAL_ES}`,
-  check_failed: `No puedo confirmar esto con la guía. ${TO_PLATFORM_FORMAL_ES}`,
-  limit: `Por ahora no puedo atender más preguntas. ${TO_PLATFORM_FORMAL_ES}`,
-  monthly_limit: `Por ahora no puedo atender más preguntas. ${TO_PLATFORM_FORMAL_ES}`,
-  unavailable: `El asistente no está disponible en este momento. ${TO_PLATFORM_FORMAL_ES}`,
+const CHANNEL_NAMES: Record<Exclude<HandoffChannel, "direct">, string> = {
+  airbnb: "Airbnb",
+  booking: "Booking.com",
+  vrbo: "Vrbo",
 };
 
-const HANDOFF: Record<ReplyLanguage, Record<NeedsHostReason, string>> = {
+/** The stay's channel from its feed's channel: `other` and no feed are direct stays. */
+export function handoffChannelOf(feedChannel: string | null | undefined): HandoffChannel {
+  return feedChannel === "airbnb" || feedChannel === "booking" || feedChannel === "vrbo"
+    ? feedChannel
+    : "direct";
+}
+
+type Voice = "es" | "esFormal" | "en";
+
+/** «Escríbele a tu anfitrión por Airbnb.», or the generic platform sentence without a stay. */
+function toHost(voice: Voice, channel: HandoffChannel | null, also: boolean): string {
+  const name = channel && channel !== "direct" ? CHANNEL_NAMES[channel] : null;
+  if (voice === "en") {
+    const where = name
+      ? `on ${name}`
+      : channel === "direct"
+        ? "directly"
+        : "through your booking platform";
+    return `Please ${also ? "also " : ""}message your host ${where}.`;
+  }
+  const formal = voice === "esFormal";
+  const verb = formal ? "Escríbale" : "Escríbele";
+  const host = formal ? "su anfitrión" : "tu anfitrión";
+  const where = name
+    ? ` por ${name}`
+    : channel === "direct"
+      ? ""
+      : ` por los mensajes de la plataforma de ${formal ? "su" : "tu"} reserva`;
+  return `${verb} ${also ? "también " : ""}a ${host}${where}.`;
+}
+
+/** Each reason's opening; the emergency one asks to call first and then also write. */
+const OPENINGS: Record<Voice, Record<NeedsHostReason, string>> = {
+  esFormal: {
+    emergency: "Si hay peligro, llame ya al número de emergencias.",
+    malfunction: "Gracias por avisar.",
+    complaint: "Lamentamos la molestia.",
+    money: "Esto lo atiende su anfitrión personalmente.",
+    reservation_change: "Los cambios de reserva los gestiona su anfitrión.",
+    legal: "Esto lo atiende su anfitrión personalmente.",
+    not_confident: "No encuentro esto en la guía.",
+    check_failed: "No puedo confirmar esto con la guía.",
+    limit: "Por ahora no puedo atender más preguntas.",
+    monthly_limit: "Por ahora no puedo atender más preguntas.",
+    unavailable: "El asistente no está disponible en este momento.",
+  },
   es: {
-    emergency: `Si hay peligro, llama ya al número de emergencias. Escríbele también a tu anfitrión por los mensajes de la plataforma de tu reserva.`,
-    malfunction: `Gracias por avisar. ${TO_PLATFORM_ES}`,
-    complaint: `Lamentamos la molestia. ${TO_PLATFORM_ES}`,
-    money: `Esto lo atiende tu anfitrión personalmente. ${TO_PLATFORM_ES}`,
-    reservation_change: `Los cambios de reserva los gestiona tu anfitrión. ${TO_PLATFORM_ES}`,
-    legal: `Esto lo atiende tu anfitrión personalmente. ${TO_PLATFORM_ES}`,
-    not_confident: `No encuentro esto en la guía. ${TO_PLATFORM_ES}`,
-    check_failed: `No puedo confirmar esto con la guía. ${TO_PLATFORM_ES}`,
-    limit: `Por ahora no puedo atender más preguntas. ${TO_PLATFORM_ES}`,
-    monthly_limit: `Por ahora no puedo atender más preguntas. ${TO_PLATFORM_ES}`,
-    unavailable: `El asistente no está disponible en este momento. ${TO_PLATFORM_ES}`,
+    emergency: "Si hay peligro, llama ya al número de emergencias.",
+    malfunction: "Gracias por avisar.",
+    complaint: "Lamentamos la molestia.",
+    money: "Esto lo atiende tu anfitrión personalmente.",
+    reservation_change: "Los cambios de reserva los gestiona tu anfitrión.",
+    legal: "Esto lo atiende tu anfitrión personalmente.",
+    not_confident: "No encuentro esto en la guía.",
+    check_failed: "No puedo confirmar esto con la guía.",
+    limit: "Por ahora no puedo atender más preguntas.",
+    monthly_limit: "Por ahora no puedo atender más preguntas.",
+    unavailable: "El asistente no está disponible en este momento.",
   },
   en: {
-    emergency: `If anyone is in danger, call the emergency number now. Please also message your host through your booking platform.`,
-    malfunction: `Thanks for letting us know. ${TO_PLATFORM_EN}`,
-    complaint: `We're sorry about this. ${TO_PLATFORM_EN}`,
-    money: `Your host handles this personally. ${TO_PLATFORM_EN}`,
-    reservation_change: `Your host handles reservation changes. ${TO_PLATFORM_EN}`,
-    legal: `Your host handles this personally. ${TO_PLATFORM_EN}`,
-    not_confident: `I can't find this in the guide. ${TO_PLATFORM_EN}`,
-    check_failed: `I can't confirm this from the guide. ${TO_PLATFORM_EN}`,
-    limit: `I can't take more questions right now. ${TO_PLATFORM_EN}`,
-    monthly_limit: `I can't take more questions right now. ${TO_PLATFORM_EN}`,
-    unavailable: `The assistant isn't available right now. ${TO_PLATFORM_EN}`,
+    emergency: "If anyone is in danger, call the emergency number now.",
+    malfunction: "Thanks for letting us know.",
+    complaint: "We're sorry about this.",
+    money: "Your host handles this personally.",
+    reservation_change: "Your host handles reservation changes.",
+    legal: "Your host handles this personally.",
+    not_confident: "I can't find this in the guide.",
+    check_failed: "I can't confirm this from the guide.",
+    limit: "I can't take more questions right now.",
+    monthly_limit: "I can't take more questions right now.",
+    unavailable: "The assistant isn't available right now.",
   },
 };
 
-/** The hand-off reply for a reason (spec 025 research R2). */
+/**
+ * The hand-off reply for a reason (spec 025 research R2): with a stay, it names where the guest
+ * booked, or just the host for a direct stay (spec 026 research R3); without one, the booking
+ * platform's messages.
+ */
 export function holdingReply(
   language: ReplyLanguage,
   reason: NeedsHostReason,
   tone: Tone = "casual",
+  channel: HandoffChannel | null = null,
 ): string {
-  return tone === "formal" && language === "es"
-    ? HANDOFF_FORMAL_ES[reason]
-    : HANDOFF[language][reason];
+  const voice: Voice = language === "en" ? "en" : tone === "formal" ? "esFormal" : "es";
+  return `${OPENINGS[voice][reason]} ${toHost(voice, channel, reason === "emergency")}`;
 }
 
 /** FR-010: codes and non-public Wi-Fi passwords are shown only in their section. */

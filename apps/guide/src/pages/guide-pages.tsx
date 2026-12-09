@@ -70,6 +70,11 @@ export function clientTexts(t: Translate): Record<string, string> {
     "chat.source",
     "chat.emergencyTitle",
     "chat.call",
+    // Spec 026 (R3): the hand-off card under the reply.
+    "chat.handoff.open",
+    "chat.handoff.whatsapp",
+    "chat.handoff.email",
+    "chat.handoff.note",
     "chat.paused",
     "chat.tooLong",
     "chat.error",
@@ -93,6 +98,7 @@ export function clientTexts(t: Translate): Record<string, string> {
     "chat.introEmergency": { number: "{number}" },
     "chat.counter": { count: "{count}" },
     "chat.call": { number: "{number}" },
+    "chat.handoff.open": { channel: "{channel}" },
     "chat.paused": { minutes: "{minutes}" },
   };
   for (const key of keys) texts[key] = t(key, raw[key]);

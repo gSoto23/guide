@@ -147,7 +147,13 @@
     "offline": "You're offline. The chat works again when you reconnect.",
     "assistantName": "Assistant",
     "welcome": "I answer with your host's information.",
-    "info": "Emergency and privacy"
+    "info": "Emergency and privacy",
+    "handoff": {
+      "open": "Open {channel}",
+      "whatsapp": "Message on WhatsApp",
+      "email": "Send an email",
+      "note": "Your question reaches your host so they can complete the guide."
+    }
   },
   "extras": {
     "tile": "Extra services",

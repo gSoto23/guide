@@ -1,4 +1,9 @@
-import type { ChatSectionRef, GuestChatMessage } from "@guidesk/contracts";
+import {
+  BOOKING_CHANNEL_VALUES,
+  type BookingChannel,
+  type ChatSectionRef,
+  type GuestChatMessage,
+} from "@guidesk/contracts";
 
 /** A stored chat message as the guest routes read it (data model §1). */
 export interface StoredChatMessage {
@@ -32,6 +37,15 @@ export function toGuestMessage(row: StoredChatMessage): GuestChatMessage {
     sections: payloadSections(row.payload),
     createdAt: row.createdAt.toISOString(),
   };
+  if (row.kind === "holding") {
+    // Spec 026 (R3): replies stored before the channel existed have no hand-off payload.
+    const channel = (row.payload?.handoff as { channel?: unknown } | undefined)?.channel;
+    message.handoff = {
+      channel: (BOOKING_CHANNEL_VALUES as readonly unknown[]).includes(channel)
+        ? (channel as BookingChannel)
+        : null,
+    };
+  }
   if (row.kind === "emergency") {
     const emergency = (row.payload?.emergency ?? {}) as { number?: unknown; text?: unknown };
     message.emergency = {

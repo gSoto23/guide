@@ -272,7 +272,12 @@ test("guest guide and Share screens have no WCAG A/AA violations (feature 004 T0
     await expect(guest).toHaveURL(/\/g\/[a-z2-7]{26}\/(es|en)$/);
     await expect(guest.getByRole("heading", { level: 1 })).toBeVisible();
     await expectNoViolations(guest, `guest home (${locale})`);
-    await guest.locator("#sections-title + .group a.row").first().click();
+    // Spec 026: the home lists the blocks as tiles; the arrival block holds a locked field.
+    await guest
+      .locator(".tiles a.tile")
+      .filter({ hasText: /Llegada|Arrival/ })
+      .first()
+      .click();
     await expect(guest.locator(".locked-show").first()).toBeVisible();
     await expectNoViolations(guest, `arrival with a locked field (${locale})`);
     await guest.locator(".locked-show").first().click();
