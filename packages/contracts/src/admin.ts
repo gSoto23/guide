@@ -44,7 +44,8 @@ export const businessHoursSchema = z
   )
   .strict();
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
+/** A real calendar day: 2026-02-30 is refused here, not by the database (review V-01). */
+const isoDate = z.iso.date();
 const note = chars(1, 200);
 const revision = z.number().int().min(0);
 
@@ -109,7 +110,8 @@ export const offerInputSchema = z
     conditionEn: optionalChars(300).optional(),
     /** A later start; omitted means now. */
     validFrom: z.iso.datetime({ offset: true }).optional(),
-    currentOfferId: z.uuid().nullable(),
+    /** The newest version the editor saw, current or scheduled; null when there was none. */
+    latestOfferId: z.uuid().nullable(),
   })
   .strict();
 export type OfferInput = z.infer<typeof offerInputSchema>;
@@ -208,9 +210,13 @@ export interface BusinessListItem {
   missing: MissingBusinessItem[];
 }
 
+/** The most rows an admin list returns (spec 027 review D-04); `truncated` says there are more. */
+export const ADMIN_LIST_MAX = 500;
+
 export interface BusinessList {
   counts: { all: number; active: number; warned: number; out: number };
   items: BusinessListItem[];
+  truncated: boolean;
 }
 
 export interface OfferVersion {
@@ -288,6 +294,11 @@ export interface SouvenirView {
   imageId: string | null;
   imageUrl: string | null;
   revision: number;
+}
+
+export interface SouvenirList {
+  items: SouvenirView[];
+  truncated: boolean;
 }
 
 export interface SouvenirShop {

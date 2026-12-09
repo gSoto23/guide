@@ -1,11 +1,12 @@
 import { Injectable } from "@nestjs/common";
 import { and, asc, count, desc, eq, inArray, lte, sql } from "drizzle-orm";
-import type {
-  BusinessDetail,
-  BusinessHistoryEntry,
-  BusinessInput,
-  BusinessList,
-  OfferVersion,
+import {
+  ADMIN_LIST_MAX,
+  type BusinessDetail,
+  type BusinessHistoryEntry,
+  type BusinessInput,
+  type BusinessList,
+  type OfferVersion,
 } from "@guidesk/contracts";
 import { adminAction, business, businessAccess, businessOffer, user, zone } from "@guidesk/db";
 import {
@@ -79,15 +80,17 @@ export class BusinessesService {
       .from(business)
       .innerJoin(zone, eq(zone.id, business.zoneId))
       .where(status === "all" ? undefined : eq(business.status, status))
-      .orderBy(asc(business.name), asc(business.id));
-    const ids = rows.map(({ row }) => row.id);
+      .orderBy(asc(business.name), asc(business.id))
+      .limit(ADMIN_LIST_MAX + 1);
+    const shown = rows.slice(0, ADMIN_LIST_MAX);
+    const ids = shown.map(({ row }) => row.id);
     const [ready, current] = await Promise.all([
       this.images.readyCounts(ids),
       this.withCurrentOffer(ids),
     ]);
     return {
       counts,
-      items: rows.map(({ row, zoneName }) => ({
+      items: shown.map(({ row, zoneName }) => ({
         id: row.id,
         name: row.name,
         category: row.category,
@@ -99,6 +102,7 @@ export class BusinessesService {
           readyPhotos: ready.get(row.id) ?? 0,
         }),
       })),
+      truncated: rows.length > ADMIN_LIST_MAX,
     };
   }
 
@@ -305,12 +309,17 @@ export class BusinessesService {
   }
 
   /**
-   * The database's time for this transaction. Offers start at it and the immutability trigger uses
-   * it, so they are read against it too: the API's clock may differ by a few milliseconds.
+   * The database's clock now (`clock_timestamp()`, not the transaction start). Offers start at it
+   * and the immutability trigger uses it, so they are read against it too: the API's clock may
+   * differ by a few milliseconds, and a transaction may have waited for a lock.
    */
   async dbNow(): Promise<Date> {
-    const result = await this.tx.execute<{ now: Date | string }>(sql`SELECT now() AS now`);
-    return new Date(result.rows[0]!.now);
+    const result = await this.tx.execute<{ now: Date | string }>(
+      sql`SELECT clock_timestamp() AS now`,
+    );
+    const [row] = result.rows;
+    if (!row) throw new Error("SELECT now() returned no row");
+    return new Date(row.now);
   }
 
   /** Every version of the business's offer, newest first, with its state at `now` (the database's). */
@@ -341,7 +350,7 @@ export class BusinessesService {
       .selectDistinct({ businessId: businessOffer.businessId })
       .from(businessOffer)
       .where(
-        and(inArray(businessOffer.businessId, [...ids]), lte(businessOffer.validFrom, sql`now()`)),
+        and(inArray(businessOffer.businessId, [...ids]), lte(businessOffer.validFrom, sql`clock_timestamp()`)),
       );
     return new Set(rows.map((row) => row.businessId));
   }

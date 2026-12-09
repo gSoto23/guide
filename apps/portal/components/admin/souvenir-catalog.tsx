@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
-import type { SouvenirShop, SouvenirView } from "@guidesk/contracts";
+import type { SouvenirList, SouvenirShop, SouvenirView } from "@guidesk/contracts";
 import { formatColones } from "@guidesk/domain";
 import { apiFetch } from "@/lib/api";
 import { uploadNetworkImage } from "@/lib/admin/network-image";
@@ -273,10 +273,10 @@ export function SouvenirCatalog({ locale }: { locale: string }) {
   const load = useCallback(async () => {
     try {
       const [souvenirs, shopList] = await Promise.all([
-        apiFetch<SouvenirView[]>("/api/v1/admin/souvenirs"),
+        apiFetch<SouvenirList>("/api/v1/admin/souvenirs"),
         apiFetch<SouvenirShop[]>("/api/v1/admin/souvenirs/shops"),
       ]);
-      setItems(souvenirs);
+      setItems(souvenirs.items);
       setShops(shopList);
       setFailed(false);
     } catch {

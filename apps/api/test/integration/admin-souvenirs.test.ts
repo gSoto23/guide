@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import type { SouvenirShop, SouvenirView } from "@guidesk/contracts";
+import type { SouvenirList, SouvenirShop, SouvenirView } from "@guidesk/contracts";
 import { adminCall, minimalBusiness, staffAccount } from "./admin-helpers.js";
 import { systemQuery } from "./helpers.js";
 import { createTestApp } from "./test-app.js";
@@ -94,8 +94,9 @@ describe("admin souvenirs (T043)", () => {
         after: expect.objectContaining({ points: 120, costCrc: 2500, active: true }),
       },
     ]);
-    const listed = (await adminCall(ctx, staff, "GET", "/souvenirs")).json<SouvenirView[]>();
-    expect(listed.map((item) => item.id)).toContain(created.id);
+    const listed = (await adminCall(ctx, staff, "GET", "/souvenirs")).json<SouvenirList>();
+    expect(listed.items.map((item) => item.id)).toContain(created.id);
+    expect(listed.truncated).toBe(false);
 
     for (const other of [soda, closed]) {
       const refused = await adminCall(ctx, staff, "POST", "/souvenirs", input({ shopId: other }));
@@ -152,8 +153,8 @@ describe("admin souvenirs (T043)", () => {
     await db.query(`UPDATE business SET status = 'out', status_reason = 'Cerró' WHERE id = $1`, [
       leaving,
     ]);
-    const listed = (await adminCall(ctx, staff, "GET", "/souvenirs")).json<SouvenirView[]>();
-    expect(listed.find((item) => item.id === created.id)?.shop.status).toBe("out");
+    const listed = (await adminCall(ctx, staff, "GET", "/souvenirs")).json<SouvenirList>();
+    expect(listed.items.find((item) => item.id === created.id)?.shop.status).toBe("out");
     const active = await adminCall(ctx, staff, "PUT", `/souvenirs/${created.id}`, {
       ...input({ shopId: leaving, name: "Imán" }),
       revision: 0,
@@ -181,6 +182,17 @@ describe("admin souvenirs (T043)", () => {
     expect(created.imageId).toBe(first);
     const reused = await adminCall(ctx, staff, "POST", "/souvenirs", input({ imageId: first }));
     expect(reused.json()).toMatchObject({ fields: { imageId: ["unavailable"] } });
+
+    // A double submit: the unique index lets one souvenir have the photo (review D-02).
+    const shared = await photo();
+    const both = await Promise.all([
+      adminCall(ctx, staff, "POST", "/souvenirs", input({ name: "Taza", imageId: shared })),
+      adminCall(ctx, staff, "POST", "/souvenirs", input({ name: "Taza", imageId: shared })),
+    ]);
+    expect(both.map((response) => response.statusCode).sort()).toEqual([201, 422]);
+    expect(both.find((response) => response.statusCode === 422)?.json()).toMatchObject({
+      fields: { imageId: ["unavailable"] },
+    });
 
     const second = await photo();
     const replaced = await adminCall(ctx, staff, "PUT", `/souvenirs/${created.id}`, {

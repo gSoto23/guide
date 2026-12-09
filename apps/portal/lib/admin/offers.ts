@@ -102,7 +102,7 @@ export function offerFormErrors(form: OfferFormState, now: Date = new Date()): O
 }
 
 /** The body of `POST …/offers`; call it only when `offerFormErrors` is empty. */
-export function offerBody(form: OfferFormState, currentOfferId: string | null) {
+export function offerBody(form: OfferFormState, latestOfferId: string | null) {
   const rates = offerRates(form);
   return {
     guestDiscountBp: rates.guestDiscountBp!,
@@ -111,6 +111,6 @@ export function offerBody(form: OfferFormState, currentOfferId: string | null) {
     conditionEs: form.conditionEs.trim(),
     conditionEn: form.conditionEn.trim() === "" ? null : form.conditionEn.trim(),
     ...(form.startsLater ? { validFrom: new Date(form.startsAt).toISOString() } : {}),
-    currentOfferId,
+    latestOfferId,
   };
 }

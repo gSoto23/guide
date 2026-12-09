@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { BusinessPhoto, NetworkImageUpload, NetworkImageView } from "@guidesk/contracts";
 import { business, networkImage } from "@guidesk/db";
 import {
@@ -93,22 +93,37 @@ export class NetworkImagesService {
     return { imageId: id, upload: form };
   }
 
+  /**
+   * Hands the uploaded file to the worker. One conditional update, so two calls at once cannot
+   * both queue a job; the job is sent after the commit, so the worker always finds the row in
+   * `processing`. Part of adding the photo: `image.added` already recorded the staff action.
+   */
   async complete(imageId: string): Promise<NetworkImageView> {
-    const row = await this.load(imageId);
-    if (row.status !== "uploading") {
-      throw new ApiProblem(409, "conflict", "This photo was already sent.");
-    }
-    await this.tx
+    const [row] = await this.tx
       .update(networkImage)
       .set({ status: "processing" })
-      .where(eq(networkImage.id, imageId));
-    await this.jobs.send(
-      JOB_QUEUES.networkImageProcess,
-      { imageId } satisfies NetworkImageProcessJob,
-      // The malware scan can take up to 2 minutes (feature 003 research R9): retries wait for it.
-      { startAfter: 1, retryLimit: 12, retryDelay: 10 },
+      .where(and(eq(networkImage.id, imageId), eq(networkImage.status, "uploading")))
+      .returning();
+    if (!row) {
+      await this.load(imageId);
+      throw new ApiProblem(409, "conflict", "This photo was already sent.");
+    }
+    this.requestDb.afterCommit(() =>
+      this.jobs.send(
+        JOB_QUEUES.networkImageProcess,
+        { imageId } satisfies NetworkImageProcessJob,
+        // The malware scan can take up to 2 minutes (feature 003 research R9): retries wait for
+        // it, then the job rejects the photo (worker NETWORK_IMAGE_SCAN_TIMEOUT_MS).
+        {
+          singletonKey: imageId,
+          retryLimit: 8,
+          retryDelay: 10,
+          retryBackoff: true,
+          expireInSeconds: 300,
+        },
+      ),
     );
-    return this.viewOf({ ...row, status: "processing" });
+    return this.viewOf(row);
   }
 
   async view(imageId: string): Promise<NetworkImageView> {
@@ -126,8 +141,11 @@ export class NetworkImagesService {
       businessId: row.businessId,
       before: { businessId: row.businessId, position: row.position, status: row.status },
     });
-    // Also while processing: a job that finishes after the row is gone leaves nothing behind.
-    if (row.status !== "uploading") await this.media.deletePrefix(row.objectPrefix);
+    // After the commit, so a rollback never leaves a row naming deleted files. A job still
+    // processing finds no row when it finishes and deletes what it wrote (worker, review S-A4).
+    if (row.status !== "uploading") {
+      this.requestDb.afterCommit(() => this.media.deletePrefix(row.objectPrefix));
+    }
   }
 
   /** A business's photos in order, with signed URLs for the ready ones. */
@@ -156,12 +174,15 @@ export class NetworkImagesService {
       .update(networkImage)
       .set({ position: null })
       .where(eq(networkImage.businessId, businessId));
-    for (const [position, id] of order.entries()) {
-      await this.tx
-        .update(networkImage)
-        .set({ position })
-        .where(and(eq(networkImage.id, id), eq(networkImage.businessId, businessId)));
-    }
+    if (order.length === 0) return;
+    const rows = sql.join(
+      order.map((id, position) => sql`(${id}::uuid, ${position}::integer)`),
+      sql`, `,
+    );
+    await this.tx.execute(sql`
+      UPDATE network_image i SET position = o.position
+      FROM (VALUES ${rows}) AS o(id, position)
+      WHERE i.id = o.id AND i.business_id = ${businessId}`);
   }
 
   /** How many ready photos each business has (for «Faltan datos»). */

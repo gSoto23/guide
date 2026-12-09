@@ -50,13 +50,13 @@ afterAll(async () => {
 describe("admin offers (T035)", () => {
   it("saves the first offer, then a change that ends it at the new start", async () => {
     const businessId = await minimalBusiness(ctx, db, staff, "Soda El Volcán");
-    const first = await offer(businessId, { currentOfferId: null });
+    const first = await offer(businessId, { latestOfferId: null });
     expect(first.statusCode, first.body).toBe(201);
     const v1 = first.json<OfferVersion>();
     expect(v1).toMatchObject({ ...RATES, businessPaysBp: 800, state: "current", validTo: null });
     expect((await detail(businessId)).missing).not.toContain("offer");
 
-    const second = await offer(businessId, { guestDiscountBp: 1500, currentOfferId: v1.id });
+    const second = await offer(businessId, { guestDiscountBp: 1500, latestOfferId: v1.id });
     expect(second.statusCode, second.body).toBe(201);
     const v2 = second.json<OfferVersion>();
     const offers = (await detail(businessId)).offers;
@@ -70,27 +70,31 @@ describe("admin offers (T035)", () => {
 
   it("refuses a save made on a stale current offer", async () => {
     const businessId = await minimalBusiness(ctx, db, staff, "Tours Río Fortuna");
-    const v1 = (await offer(businessId, { currentOfferId: null })).json<OfferVersion>();
-    await offer(businessId, { currentOfferId: v1.id });
-    const stale = await offer(businessId, { guestDiscountBp: 2000, currentOfferId: v1.id });
+    const v1 = (await offer(businessId, { latestOfferId: null })).json<OfferVersion>();
+    await offer(businessId, { latestOfferId: v1.id });
+    const stale = await offer(businessId, { guestDiscountBp: 2000, latestOfferId: v1.id });
     expect(stale.statusCode).toBe(409);
     expect(stale.json()).toMatchObject({ code: "offer_changed" });
-    const none = await offer(businessId, { currentOfferId: null });
+    const none = await offer(businessId, { latestOfferId: null });
     expect(none.json()).toMatchObject({ code: "offer_changed" });
   });
 
   it("replaces a scheduled version, which becomes current when its time comes", async () => {
     const businessId = await minimalBusiness(ctx, db, staff, "Souvenirs Arenal");
-    const v1 = (await offer(businessId, { currentOfferId: null })).json<OfferVersion>();
+    const v1 = (await offer(businessId, { latestOfferId: null })).json<OfferVersion>();
     const later = new Date(Date.now() + 86_400_000).toISOString();
-    const scheduled = await offer(businessId, { validFrom: later, currentOfferId: v1.id });
+    const scheduled = await offer(businessId, { validFrom: later, latestOfferId: v1.id });
     expect(scheduled.json<OfferVersion>()).toMatchObject({ state: "scheduled" });
+
+    // Made on the current offer, without seeing the scheduled one: refused, not replaced.
+    const blind = await offer(businessId, { guestDiscountBp: 1100, latestOfferId: v1.id });
+    expect(blind.json()).toMatchObject({ code: "offer_changed" });
 
     const soon = new Date(Date.now() + 1500).toISOString();
     const replacing = await offer(businessId, {
       guestDiscountBp: 1200,
       validFrom: soon,
-      currentOfferId: v1.id,
+      latestOfferId: scheduled.json<OfferVersion>().id,
     });
     expect(replacing.statusCode, replacing.body).toBe(201);
     const v3 = replacing.json<OfferVersion>();
@@ -112,6 +116,48 @@ describe("admin offers (T035)", () => {
     ]);
   });
 
+  it("lets one of two saves at once through and keeps the started version", async () => {
+    const businessId = await minimalBusiness(ctx, db, staff, "Café Dos Manos");
+    const v1 = (await offer(businessId, { latestOfferId: null })).json<OfferVersion>();
+    const [a, b] = await Promise.all([
+      offer(businessId, { guestDiscountBp: 1100, latestOfferId: v1.id }),
+      offer(businessId, { guestDiscountBp: 1200, latestOfferId: v1.id }),
+    ]);
+    expect([a.statusCode, b.statusCode].sort()).toEqual([201, 409]);
+    const offers = (await detail(businessId)).offers;
+    expect(offers.map((o) => o.state)).toEqual(["current", "previous"]);
+    expect(offers[1]!.id).toBe(v1.id);
+    expect(await actions(businessId)).toEqual(["offer.version_created", "offer.version_created"]);
+  });
+
+  it("keeps both conditions, and the English one is optional", async () => {
+    const businessId = await minimalBusiness(ctx, db, staff, "Heladería Bilingüe");
+    const both = await offer(businessId, {
+      conditionEs: "En helados de dos bolas",
+      conditionEn: "On two-scoop ice creams",
+      latestOfferId: null,
+    });
+    expect(both.statusCode, both.body).toBe(201);
+    expect(both.json<OfferVersion>()).toMatchObject({
+      conditionEs: "En helados de dos bolas",
+      conditionEn: "On two-scoop ice creams",
+    });
+    const v1 = both.json<OfferVersion>();
+    const spanishOnly = await offer(businessId, {
+      conditionEs: "En helados de una bola",
+      latestOfferId: v1.id,
+    });
+    expect(spanishOnly.json<OfferVersion>()).toMatchObject({
+      conditionEs: "En helados de una bola",
+      conditionEn: null,
+    });
+    const offers = (await detail(businessId)).offers;
+    expect(offers.map((o) => [o.conditionEs, o.conditionEn])).toEqual([
+      ["En helados de una bola", null],
+      ["En helados de dos bolas", "On two-scoop ice creams"],
+    ]);
+  });
+
   it("refuses every bound by its rule", async () => {
     const businessId = await minimalBusiness(ctx, db, staff, "Restaurante Lava");
     const cases: [Record<string, unknown>, Record<string, string[]>][] = [
@@ -129,17 +175,17 @@ describe("admin offers (T035)", () => {
       [{ validFrom: new Date(Date.now() - 3_600_000).toISOString() }, { validFrom: ["in_past"] }],
     ];
     for (const [body, fields] of cases) {
-      const refused = await offer(businessId, { ...body, currentOfferId: null });
+      const refused = await offer(businessId, { ...body, latestOfferId: null });
       expect(refused.statusCode, JSON.stringify(body)).toBe(422);
       expect(refused.json()).toMatchObject({ code: "validation_failed", fields });
     }
     expect(
-      (await offer(businessId, { guestDiscountBp: 10.5, currentOfferId: null })).statusCode,
+      (await offer(businessId, { guestDiscountBp: 10.5, latestOfferId: null })).statusCode,
     ).toBe(422);
     const atMax = await offer(businessId, {
       guideskCommissionBp: 3000,
       hostCommissionBp: 2000,
-      currentOfferId: null,
+      latestOfferId: null,
     });
     expect(atMax.statusCode, atMax.body).toBe(201);
     expect(await actions(businessId)).toEqual(["offer.version_created"]);
@@ -147,10 +193,10 @@ describe("admin offers (T035)", () => {
 
   it("cancels a scheduled version, never a started one", async () => {
     const businessId = await minimalBusiness(ctx, db, staff, "Canopy Bosque");
-    const v1 = (await offer(businessId, { currentOfferId: null })).json<OfferVersion>();
+    const v1 = (await offer(businessId, { latestOfferId: null })).json<OfferVersion>();
     const later = new Date(Date.now() + 86_400_000).toISOString();
     const scheduled = (
-      await offer(businessId, { validFrom: later, currentOfferId: v1.id })
+      await offer(businessId, { validFrom: later, latestOfferId: v1.id })
     ).json<OfferVersion>();
 
     const started = await adminCall(

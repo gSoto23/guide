@@ -12,10 +12,15 @@ import {
   LocalMediaStorage,
   LocalObjectStorage,
   type ObjectStoragePort,
+  type SandboxPort,
   type ScanStatus,
 } from "@guidesk/integrations";
 import { createFileProcessor, TesseractRecognizer } from "@guidesk/sandbox/in-process";
-import { runNetworkImageProcess } from "../../src/jobs/network-image-process.js";
+import {
+  createNetworkImageProcessHandler,
+  NETWORK_IMAGE_SCAN_TIMEOUT_MS,
+  runNetworkImageProcess,
+} from "../../src/jobs/network-image-process.js";
 import { ScanPendingError } from "../../src/jobs/scan.js";
 
 /**
@@ -88,7 +93,7 @@ describe("network-image.process (T025)", () => {
   it("cleans a photo into the media bucket and marks it ready", async () => {
     const { id, uploadKey } = await seed(ENTRANCE);
     const outcome = await runNetworkImageProcess(
-      { db: handle.db, sandbox, storage, requireScan: false },
+      { db: handle.db, sandbox, storage, media, requireScan: false },
       { imageId: id },
     );
     expect(outcome).toBe("ready");
@@ -98,6 +103,8 @@ describe("network-image.process (T025)", () => {
     const large = await media.get(`${networkMediaPrefix(id)}large.webp`);
     expect(large!.subarray(8, 12).toString("latin1")).toBe("WEBP");
     expect(large!.includes(Buffer.from("Synthetic test camera"))).toBe(false);
+    // F-01: no metadata chunk survives the re-encode (GPS lives in EXIF).
+    expect(large!.includes(Buffer.from("EXIF"))).toBe(false);
     expect(await storage.get(uploadKey)).toBeNull();
   });
 
@@ -105,14 +112,14 @@ describe("network-image.process (T025)", () => {
     const pending = await seed(ENTRANCE);
     await expect(
       runNetworkImageProcess(
-        { db: handle.db, sandbox, storage: scanning("pending"), requireScan: true },
+        { db: handle.db, sandbox, storage: scanning("pending"), media, requireScan: true },
         { imageId: pending.id },
       ),
     ).rejects.toBeInstanceOf(ScanPendingError);
     const infected = await seed(ENTRANCE);
     expect(
       await runNetworkImageProcess(
-        { db: handle.db, sandbox, storage: scanning("threats"), requireScan: true },
+        { db: handle.db, sandbox, storage: scanning("threats"), media, requireScan: true },
         { imageId: infected.id },
       ),
     ).toBe("rejected");
@@ -124,7 +131,7 @@ describe("network-image.process (T025)", () => {
     const { id, uploadKey } = await seed(Buffer.from("<!doctype html><script>alert(1)</script>"));
     expect(
       await runNetworkImageProcess(
-        { db: handle.db, sandbox, storage, requireScan: false },
+        { db: handle.db, sandbox, storage, media, requireScan: false },
         { imageId: id },
       ),
     ).toBe("rejected");
@@ -133,12 +140,74 @@ describe("network-image.process (T025)", () => {
     expect(await storage.get(uploadKey)).toBeNull();
   });
 
+  it("rejects a photo whose scan never comes back (review D-07)", async () => {
+    const { id, uploadKey } = await seed(ENTRANCE);
+    const { createdAt } = await row(id);
+    const deps = {
+      db: handle.db,
+      sandbox,
+      storage: scanning("pending"),
+      media,
+      requireScan: true,
+    };
+    const later = new Date(createdAt.getTime() + NETWORK_IMAGE_SCAN_TIMEOUT_MS - 1_000);
+    await expect(runNetworkImageProcess(deps, { imageId: id }, later)).rejects.toBeInstanceOf(
+      ScanPendingError,
+    );
+    const tooLate = new Date(createdAt.getTime() + NETWORK_IMAGE_SCAN_TIMEOUT_MS + 1_000);
+    expect(await runNetworkImageProcess(deps, { imageId: id }, tooLate)).toBe("rejected");
+    expect(await row(id)).toMatchObject({ status: "rejected", rejectReason: "scan_timeout" });
+    expect(await storage.get(uploadKey)).toBeNull();
+  });
+
+  it("leaves nothing in the media bucket when staff remove the photo meanwhile", async () => {
+    const { id } = await seed(ENTRANCE);
+    const removing: SandboxPort = {
+      readFeed: (input) => sandbox.readFeed(input),
+      processFile: async (input) => {
+        const response = await sandbox.processFile(input);
+        await handle.db.delete(networkImage).where(eq(networkImage.id, id));
+        return response;
+      },
+    };
+    expect(
+      await runNetworkImageProcess(
+        { db: handle.db, sandbox: removing, storage, media, requireScan: false },
+        { imageId: id },
+      ),
+    ).toBe("skipped");
+    expect(await media.get(`${networkMediaPrefix(id)}large.webp`)).toBeNull();
+    expect(await media.get(`${networkMediaPrefix(id)}small.webp`)).toBeNull();
+  });
+
+  it("rejects the photo when the last attempt fails", async () => {
+    const { id } = await seed(ENTRANCE);
+    const down: SandboxPort = {
+      readFeed: (input) => sandbox.readFeed(input),
+      processFile: async () => {
+        throw new Error("file processor unreachable");
+      },
+    };
+    const handler = createNetworkImageProcessHandler({
+      db: handle.db,
+      sandbox: down,
+      storage,
+      media,
+      requireScan: false,
+    });
+    const job = { id: randomUUID(), data: { imageId: id }, retryLimit: 8 };
+    await expect(handler([{ ...job, retryCount: 3 }])).rejects.toThrow(/unreachable/);
+    expect((await row(id)).status).toBe("processing");
+    await expect(handler([{ ...job, retryCount: 8 }])).rejects.toThrow(/unreachable/);
+    expect(await row(id)).toMatchObject({ status: "rejected", rejectReason: "scan_timeout" });
+  });
+
   it("skips images that are not processing", async () => {
     const { id } = await seed(ENTRANCE);
     await handle.db.update(networkImage).set({ status: "ready" }).where(eq(networkImage.id, id));
     expect(
       await runNetworkImageProcess(
-        { db: handle.db, sandbox, storage, requireScan: false },
+        { db: handle.db, sandbox, storage, media, requireScan: false },
         { imageId: id },
       ),
     ).toBe("skipped");

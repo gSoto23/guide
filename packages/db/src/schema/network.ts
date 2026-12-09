@@ -96,6 +96,9 @@ export const business = pgTable(
   (t) => [
     index("business_zone_status_idx").on(t.zoneId, t.status),
     index("business_status_name_idx").on(t.status, t.name),
+    index("business_created_by_idx")
+      .on(t.createdBy)
+      .where(sql`${t.createdBy} IS NOT NULL`),
     check("business_name_length", sql`char_length(${t.name}) BETWEEN 1 AND 80`),
     check("business_category_valid", inList(t.category, BUSINESS_CATEGORIES)),
     check("business_status_valid", inList(t.status, BUSINESS_STATUSES)),
@@ -156,6 +159,9 @@ export const businessOffer = pgTable(
   },
   (t) => [
     unique("business_offer_start_uq").on(t.businessId, t.validFrom),
+    index("business_offer_created_by_idx")
+      .on(t.createdBy)
+      .where(sql`${t.createdBy} IS NOT NULL`),
     check("business_offer_discount_range", sql`${t.guestDiscountBp} BETWEEN 1 AND 10000`),
     check(
       "business_offer_commissions_range",
@@ -187,6 +193,9 @@ export const businessAccess = pgTable(
   (t) => [
     unique("business_access_email_uq").on(t.businessId, t.email),
     index("business_access_email_idx").on(t.email),
+    index("business_access_created_by_idx")
+      .on(t.createdBy)
+      .where(sql`${t.createdBy} IS NOT NULL`),
     check("business_access_role_valid", inList(t.role, BUSINESS_ACCESS_ROLES)),
     check("business_access_status_valid", inList(t.status, BUSINESS_ACCESS_STATUSES)),
     check(
@@ -228,6 +237,9 @@ export const networkImage = pgTable(
   (t) => [
     uniqueIndex("network_image_prefix_uq").on(t.objectPrefix),
     uniqueIndex("network_image_position_uq").on(t.businessId, t.position),
+    index("network_image_created_by_idx")
+      .on(t.createdBy)
+      .where(sql`${t.createdBy} IS NOT NULL`),
     check("network_image_status_valid", inList(t.status, NETWORK_IMAGE_STATUSES)),
     check("network_image_type_valid", inList(t.declaredType, NETWORK_IMAGE_TYPES)),
     check("network_image_size_valid", sql`${t.declaredSize} BETWEEN 1 AND 10485760`),
@@ -260,6 +272,13 @@ export const souvenir = pgTable(
   },
   (t) => [
     index("souvenir_shop_idx").on(t.shopId, t.active),
+    // One souvenir per image: replacing one's photo deletes the image (spec 027 review D-02).
+    uniqueIndex("souvenir_image_uq")
+      .on(t.imageId)
+      .where(sql`${t.imageId} IS NOT NULL`),
+    index("souvenir_created_by_idx")
+      .on(t.createdBy)
+      .where(sql`${t.createdBy} IS NOT NULL`),
     check("souvenir_name_length", sql`char_length(${t.name}) BETWEEN 1 AND 80`),
     check("souvenir_points_range", sql`${t.points} BETWEEN 1 AND 100000`),
     check("souvenir_cost_range", sql`${t.costCrc} BETWEEN 1 AND 1000000`),

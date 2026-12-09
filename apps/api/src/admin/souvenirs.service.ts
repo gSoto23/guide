@@ -1,6 +1,11 @@
 import { Injectable } from "@nestjs/common";
 import { and, asc, eq, isNull, ne } from "drizzle-orm";
-import type { SouvenirShop, SouvenirView } from "@guidesk/contracts";
+import {
+  ADMIN_LIST_MAX,
+  type SouvenirList,
+  type SouvenirShop,
+  type SouvenirView,
+} from "@guidesk/contracts";
 import { business, networkImage, souvenir } from "@guidesk/db";
 import { ApiProblem } from "../common/problem.js";
 import { RequestDb } from "../database/request-db.js";
@@ -9,6 +14,20 @@ import type { StaffCaller } from "./businesses.service.js";
 import { NetworkImagesService } from "./images.service.js";
 
 type SouvenirRow = typeof souvenir.$inferSelect;
+type ImageRow = typeof networkImage.$inferSelect;
+type SouvenirImage = Pick<ImageRow, "status" | "variants">;
+
+const IMAGE_TAKEN = () =>
+  new ApiProblem(422, "validation_failed", "Some fields are invalid.", {
+    fields: { imageId: ["unavailable"] },
+  });
+
+/** A second souvenir given the same photo at the same time (unique index souvenir_image_uq). */
+function imageTaken(error: unknown): never {
+  const cause = (error as { cause?: { code?: string; constraint?: string } }).cause;
+  if (cause?.code === "23505" && cause.constraint === "souvenir_image_uq") throw IMAGE_TAKEN();
+  throw error;
+}
 
 export interface SouvenirInput {
   shopId: string;
@@ -36,17 +55,24 @@ export class SouvenirsService {
     return this.requestDb.current();
   }
 
-  /** Ordered by shop, then name. */
-  async list(): Promise<SouvenirView[]> {
+  /** Ordered by shop, then name; at most ADMIN_LIST_MAX, with their photos in the same query. */
+  async list(): Promise<SouvenirList> {
     const rows = await this.tx
       .select({
         item: souvenir,
         shop: { id: business.id, name: business.name, status: business.status },
+        image: { status: networkImage.status, variants: networkImage.variants },
       })
       .from(souvenir)
       .innerJoin(business, eq(business.id, souvenir.shopId))
-      .orderBy(asc(business.name), asc(souvenir.name), asc(souvenir.id));
-    return Promise.all(rows.map((row) => this.viewOf(row.item, row.shop)));
+      .leftJoin(networkImage, eq(networkImage.id, souvenir.imageId))
+      .orderBy(asc(business.name), asc(souvenir.name), asc(souvenir.id))
+      .limit(ADMIN_LIST_MAX + 1);
+    const shown = rows.slice(0, ADMIN_LIST_MAX);
+    return {
+      items: await Promise.all(shown.map((row) => this.viewOf(row.item, row.shop, row.image))),
+      truncated: rows.length > ADMIN_LIST_MAX,
+    };
   }
 
   /** The shops a souvenir can be given: businesses in Souvenirs that are not out. */
@@ -64,7 +90,8 @@ export class SouvenirsService {
     const [row] = await this.tx
       .insert(souvenir)
       .values({ ...body, createdBy: caller.userId })
-      .returning();
+      .returning()
+      .catch(imageTaken);
     await this.log.record({
       staffUserId: caller.userId,
       action: "souvenir.created",
@@ -73,7 +100,7 @@ export class SouvenirsService {
       businessId: row!.shopId,
       after: this.snapshotOf(row!),
     });
-    return this.viewOf(row!, shop);
+    return this.viewOf(row!, shop, await this.imageOf(row!.imageId));
   }
 
   async update(
@@ -95,7 +122,8 @@ export class SouvenirsService {
       .update(souvenir)
       .set({ ...values, revision: current.revision + 1, updatedAt: new Date() })
       .where(eq(souvenir.id, souvenirId))
-      .returning();
+      .returning()
+      .catch(imageTaken);
     await this.log.record({
       staffUserId: caller.userId,
       action: "souvenir.updated",
@@ -109,7 +137,7 @@ export class SouvenirsService {
     if (current.imageId && current.imageId !== row!.imageId) {
       await this.images.remove(caller.userId, current.imageId);
     }
-    return this.viewOf(row!, shop);
+    return this.viewOf(row!, shop, await this.imageOf(row!.imageId));
   }
 
   /**
@@ -153,19 +181,26 @@ export class SouvenirsService {
       .from(souvenir)
       .where(eq(souvenir.imageId, imageId))
       .limit(1);
-    if (!image || image.status === "rejected" || taken) {
-      throw new ApiProblem(422, "validation_failed", "Some fields are invalid.", {
-        fields: { imageId: ["unavailable"] },
-      });
-    }
+    if (!image || image.status === "rejected" || taken) throw IMAGE_TAKEN();
   }
 
-  private async viewOf(row: SouvenirRow, shop: SouvenirView["shop"]): Promise<SouvenirView> {
-    let imageUrl: string | null = null;
-    if (row.imageId) {
-      const image = await this.images.load(row.imageId).catch(() => null);
-      imageUrl = image ? await this.images.urlOf(image, "small") : null;
-    }
+  /** The photo's state, or null when there is none (the row is gone with SET NULL). */
+  private async imageOf(imageId: string | null): Promise<SouvenirImage | null> {
+    if (!imageId) return null;
+    const [image] = await this.tx
+      .select({ status: networkImage.status, variants: networkImage.variants })
+      .from(networkImage)
+      .where(eq(networkImage.id, imageId))
+      .limit(1);
+    return image ?? null;
+  }
+
+  private async viewOf(
+    row: SouvenirRow,
+    shop: SouvenirView["shop"],
+    image: SouvenirImage | null,
+  ): Promise<SouvenirView> {
+    const imageUrl = image ? await this.images.urlOf(image, "small") : null;
     return {
       id: row.id,
       name: row.name,

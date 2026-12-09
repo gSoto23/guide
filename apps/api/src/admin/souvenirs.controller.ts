@@ -4,6 +4,7 @@ import {
   souvenirInputSchema,
   souvenirUpdateSchema,
   type SouvenirShop,
+  type SouvenirList,
   type SouvenirView,
 } from "@guidesk/contracts";
 import { ZodValidationPipe } from "../common/zod.pipe.js";
@@ -19,7 +20,7 @@ export class SouvenirsController {
   constructor(private readonly souvenirs: SouvenirsService) {}
 
   @Get()
-  list(): Promise<SouvenirView[]> {
+  list(): Promise<SouvenirList> {
     return this.souvenirs.list();
   }
 

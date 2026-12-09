@@ -159,11 +159,12 @@ async function main(): Promise<void> {
   await createQueue(JOB_QUEUES.networkImageProcess);
   await boss.work(
     JOB_QUEUES.networkImageProcess,
-    { localConcurrency: 2 },
+    { localConcurrency: 2, includeMetadata: true },
     createNetworkImageProcessHandler({
       db: services.db.db,
       sandbox: services.sandbox,
       storage: services.storage,
+      media: services.media,
       requireScan: services.mediaRequireScan,
     }),
   );

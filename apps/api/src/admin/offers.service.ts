@@ -38,12 +38,17 @@ export class OffersService {
     return this.requestDb.current();
   }
 
+  /**
+   * The time is read after the business lock (`clock_timestamp()`), so a save that waited for
+   * another sees that save's version as started, not scheduled, and never deletes it. Any newer
+   * version than the editor saw, scheduled ones included, refuses the save (spec edge case).
+   */
   async create(caller: StaffCaller, businessId: string, body: OfferInput): Promise<OfferVersion> {
     await this.businesses.lock(businessId);
     const now = await this.businesses.dbNow();
     const versions = await this.businesses.offersOf(businessId, now);
     const current = versions.find((offer) => offer.state === "current") ?? null;
-    if ((current?.id ?? null) !== body.currentOfferId) {
+    if ((versions[0]?.id ?? null) !== body.latestOfferId) {
       throw new ApiProblem(409, "offer_changed", "The offer changed since you opened it.");
     }
     const fields: Record<string, string[]> = {};
@@ -98,7 +103,8 @@ export class OffersService {
     const saved = (await this.businesses.offersOf(businessId, now)).find(
       (offer) => offer.id === row!.id,
     );
-    return saved!;
+    if (!saved) throw new Error("the saved offer version is missing");
+    return saved;
   }
 
   /** Cancels a scheduled version before it starts; a started one stays forever. */

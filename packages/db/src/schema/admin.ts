@@ -27,6 +27,10 @@ export const adminAction = pgTable(
     index("admin_action_business_idx").on(t.businessId, t.createdAt),
     index("admin_action_target_idx").on(t.targetKind, t.targetId, t.createdAt),
     index("admin_action_created_idx").on(t.createdAt),
+    // A user delete sets the column to null (spec 027 review D-02): found by index, not a scan.
+    index("admin_action_staff_idx")
+      .on(t.staffUserId)
+      .where(sql`${t.staffUserId} IS NOT NULL`),
     check("admin_action_action_format", sql`${t.action} ~ '^[a-z_]+\\.[a-z_]+$'`),
     check("admin_action_target_length", sql`char_length(${t.targetId}) BETWEEN 1 AND 64`),
     check(

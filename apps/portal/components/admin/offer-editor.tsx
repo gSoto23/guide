@@ -120,7 +120,8 @@ export function OfferCard({
     try {
       await apiFetch<OfferVersion>(`/api/v1/admin/businesses/${detail.id}/offers`, {
         method: "POST",
-        body: offerBody(form, current?.id ?? null),
+        // Offers come newest first: a scheduled version saved meanwhile refuses this save.
+        body: offerBody(form, detail.offers[0]?.id ?? null),
       });
       setForm(null);
       onSaved(form.startsLater ? t("savedLater") : t("saved"));

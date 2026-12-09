@@ -139,7 +139,7 @@ describe("offer editor", () => {
       hostCommissionBp: 250,
       conditionEs: "En consumo de comida",
       conditionEn: null,
-      currentOfferId: "o1",
+      latestOfferId: "o1",
     });
     expect(offerForm(version({ hostCommissionBp: 250 }), "es")).toMatchObject({
       guestDiscount: "10",
