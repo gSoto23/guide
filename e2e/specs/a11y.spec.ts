@@ -157,9 +157,10 @@ test("property screens have no WCAG A/AA violations", async ({ browser }) => {
     name: "propiedades.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(
-      "﻿Nombre;País;Ciudad;Calle y número;Zona horaria\r\n" +
-        "Cabina Norte;CR;Sámara;Calle Ficticia 9;America/Costa_Rica\r\n" +
-        "Cabina Sur;CR;Sámara;Calle Ficticia 11;Marte/Olimpo\r\n",
+      // Headers from before spec 026 still read; the access columns show «Códigos de acceso».
+      "﻿Nombre;País;Ciudad;Calle y número;Zona horaria;Método de acceso;Código de caja\r\n" +
+        "Cabina Norte;CR;Sámara;Calle Ficticia 9;America/Costa_Rica;Caja de llaves;2580\r\n" +
+        "Cabina Sur;CR;Sámara;Calle Ficticia 11;Marte/Olimpo;;\r\n",
       "utf8",
     ),
   });
@@ -167,6 +168,7 @@ test("property screens have no WCAG A/AA violations", async ({ browser }) => {
   await expect(page.getByRole("heading", { name: "Revisa el archivo" })).toBeVisible({
     timeout: 60_000,
   });
+  await expect(page.getByRole("region", { name: "Códigos de acceso" })).toContainText("Lista");
   await settled("CSV review");
   await page.getByRole("button", { name: "Crear 1 propiedad" }).click();
   await expect(page.getByText("La importación terminó")).toBeVisible({ timeout: 60_000 });

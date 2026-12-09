@@ -273,10 +273,10 @@ shown again.
 
 - [X] T088 Record in `docs/architecture/adr/0011-google-maps-recorded-third-party-exception.md` the narrowed hosts, the guide-built Embed URL, and (after the founder sets the key on staging) whether the picker needed `'unsafe-eval'` (2026-12-09: the amendment records the hosts, the URL and the referrer policy; the `'unsafe-eval'` check needs the staging key and moves to T093)
 - [ ] T089 [P] Add the official WhatsApp glyph and Uber logo SVGs to `packages/ui` once the founder supplies them or approves the download (research R8), and use them in `WhatsAppButton` and the Uber pill; until then this task stays open with its date (2026-12-08) and the PR notes it
-- [ ] T090 [P] Run Lighthouse CI for the guide (LCP ≤ 2.5 s, CLS ≤ 0.1, TBT ≤ 200 ms, a11y ≥ 0.95) on a fixture with a pin, and fix regressions; CI has no Maps key, so the run with the frame is measured once on staging after the founder sets the key and noted in the PR
+- [X] T090 [P] Run Lighthouse CI for the guide (LCP ≤ 2.5 s, CLS ≤ 0.1, TBT ≤ 200 ms, a11y ≥ 0.95) on a fixture with a pin, and fix regressions; CI has no Maps key, so the run with the frame is measured once on staging after the founder sets the key and noted in the PR (2026-12-09, local `lighthouserc.guide.json` set on the fixture with a pin, no key: every page passes, medians LCP 0.90 s, CLS ≤ 0.010, TBT ≤ 49 ms, accessibility 1.00; the run with the frame moves to T093)
 - [ ] T091 Run the full gates, the db, api and worker integration suites, `size:check`, `bundle:check` and the e2e suite (`scripts/e2e-ci.sh`); fix failures
 - [ ] T092 Log the eval runs' costs (guide, agent, extraction) in `quickstart.md` and the PR body with the running total against USD 20
-- [ ] T093 After the merge, check the staging deploy (migrations 0043 and 0044, `/api/health`, a demo guide on the no-key path) per quickstart.md; once the founder sets the staging key, check whether the picker works without `'unsafe-eval'` and amend ADR-0011 if not
+- [ ] T093 After the merge, check the staging deploy (migrations 0043 and 0044, `/api/health`, a demo guide on the no-key path) per quickstart.md; once the founder sets the staging key, check whether the picker works without `'unsafe-eval'` and amend ADR-0011 if not, and run Lighthouse once on the staging home with the frame
 
 ---
 
