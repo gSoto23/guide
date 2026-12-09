@@ -88,7 +88,7 @@ code come from a survey of `main` at `eaf6244` (spec 027 merged, plus its closeo
   cryptographic); generating in TypeScript and passing codes to the triggers (triggers cannot take
   arguments from every caller).
 - **Test:** 100,000 draws; a chi-square test per position (29 degrees of freedom, critical value
-  for p = 0.0001 ≈ 66.6), all 30 symbols seen, and the format regex (SC-002).
+  for p = 0.0001 ≈ 66.15), all 30 symbols seen, and the format regex (SC-002).
 
 ## R6. The points ledger and its never-below-zero rule
 

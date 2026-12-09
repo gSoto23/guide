@@ -116,6 +116,10 @@ export const property = pgTable(
   (t) => [
     index("property_workspace_status_idx").on(t.workspaceId, t.status, t.createdAt),
     index("property_address_key_idx").on(t.workspaceId, t.addressKey),
+    /** Spec 028: a new distrito in a zone finds its properties (`zone_district` trigger). */
+    index("property_district_idx")
+      .on(t.districtCode)
+      .where(sql`${t.districtCode} IS NOT NULL`),
     index("property_purge_idx")
       .on(t.purgeAfter)
       .where(sql`${t.status} = 'removed'`),

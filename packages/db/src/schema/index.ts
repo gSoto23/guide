@@ -18,4 +18,5 @@ export * from "./chat.js";
 export * from "./extras.js";
 export * from "./plans.js";
 export * from "./network.js";
+export * from "./benefits.js";
 export * from "./admin.js";

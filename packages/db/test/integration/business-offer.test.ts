@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { business, businessOffer, createDb, user, zone, type DbHandle } from "../../src/index.js";
+import { business, businessOffer, createDb, user, type DbHandle } from "../../src/index.js";
 
 /**
  * Offer versions never change (T006, research R8): a version is never updated, a started one is
@@ -35,10 +35,9 @@ beforeAll(async () => {
   await handle.db
     .insert(user)
     .values({ id: staff, name: "Staff", email: `${staff}@example.com`, isStaff: true });
-  const [z] = await handle.db.select({ id: zone.id }).from(zone).where(eq(zone.slug, "la-fortuna"));
   const [b] = await handle.db
     .insert(business)
-    .values({ zoneId: z!.id, name: "Tour Arenal", category: "tours", createdBy: staff })
+    .values({ districtCode: "21007", name: "Tour Arenal", category: "tours", createdBy: staff })
     .returning({ id: business.id });
   businessId = b!.id;
 });

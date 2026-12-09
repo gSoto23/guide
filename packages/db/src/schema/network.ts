@@ -49,12 +49,36 @@ export const zone = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     slug: text("slug").notNull(),
     name: text("name").notNull(),
+    /** Spec 028 FR-007: the Benefits code prefix, set by staff (`LF`). */
+    codePrefix: text("code_prefix").notNull(),
     createdAt: createdAt(),
   },
   (t) => [
     unique("zone_slug_uq").on(t.slug),
+    unique("zone_code_prefix_uq").on(t.codePrefix),
     check("zone_slug_valid", sql`${t.slug} ~ '^[a-z0-9-]{2,40}$'`),
     check("zone_name_length", sql`char_length(${t.name}) BETWEEN 1 AND 60`),
+    check("zone_code_prefix_valid", sql`${t.codePrefix} ~ '^[A-Z]{2,3}$'`),
+  ],
+);
+
+/**
+ * Spec 028 FR-007, FR-008 (the founder, 2026-12-09): the Costa Rica distritos that make up each
+ * zone. A property's or business's zone is the zone of its distrito; a distrito is in at most one
+ * zone. Rows are data: adding a distrito needs no code change.
+ */
+export const zoneDistrict = pgTable(
+  "zone_district",
+  {
+    districtCode: char("district_code", { length: 5 }).primaryKey(),
+    zoneId: uuid("zone_id")
+      .notNull()
+      .references(() => zone.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("zone_district_zone_idx").on(t.zoneId),
+    check("zone_district_code_valid", sql`${t.districtCode} ~ '^[0-9]{5}$'`),
   ],
 );
 
@@ -62,13 +86,13 @@ export const business = pgTable(
   "business",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    zoneId: uuid("zone_id")
-      .notNull()
-      .references(() => zone.id),
     name: text("name").notNull(),
     category: text("category", { enum: BUSINESS_CATEGORIES }).notNull(),
     contractSignedOn: date("contract_signed_on"),
-    /** The 026 written address: distrito code, otras señas and postal code (Q16). */
+    /**
+     * The 026 written address: distrito code, otras señas and postal code (Q16). Spec 028: the
+     * distrito gives the business its zone through `zone_district`.
+     */
     districtCode: char("district_code", { length: 5 }),
     addressLine1: text("address_line1"),
     postalCode: text("postal_code"),
@@ -95,7 +119,7 @@ export const business = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
-    index("business_zone_status_idx").on(t.zoneId, t.status),
+    index("business_district_status_idx").on(t.districtCode, t.status),
     index("business_status_name_idx").on(t.status, t.name),
     index("business_created_by_idx")
       .on(t.createdBy)

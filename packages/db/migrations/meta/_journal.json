@@ -344,6 +344,20 @@
       "when": 1796848572641,
       "tag": "0048_admin_trigger_depth",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796850873842,
+      "tag": "0049_benefits",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796850967532,
+      "tag": "0050_benefits_rls",
+      "breakpoints": true
     }
   ]
 }
