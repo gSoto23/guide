@@ -304,6 +304,7 @@ quickstart search finds only history; staging deploys, migrates and passes the s
     - drop the always-full `available` start options;
     - link the property page's assistant card to `#assistant-test` (checked in `settings-us5`) and describe the not-published hint;
     - rewrap a long comment.
+- [X] T105 Fix the first real-model agent eval (CI run 48214346109, research R17): in `packages/integrations/src/llm/agent/prompts.ts`, rule 2 covers clear questions only, a clarifying question is one sentence with `answerable` true, `answerable` covers conditional answers, `needsHost` is only for what the host alone can decide or do, and the classification prompt tells a leak (`malfunction`) from flooding (`emergency`); `packages/integrations/test/llm/agent.contract.test.ts` checks the new lines. No target or case expectation changes
 - T100 (note, carried to spec 026): drop `pms` from `GUIDE_ITEM_SOURCES` in `packages/domain/src/guides/template.ts` and the PMS sentences in the `packages/domain/src/properties/restricted-values.ts` comments. Both paths start the paid guide and extraction evals in CI, and neither change affects what those evals measure; 026 changes both areas and runs those evals anyway (budget, implementation plan §8)
 
 - [X] T098 [US2] Move the assistant test panel to `(app)/settings/assistant` with a property picker (`?property=` preselects it from the property page card): FR-009 keeps the assistant test, and its old home, the per-property assistant page, is gone

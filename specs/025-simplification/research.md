@@ -169,3 +169,32 @@ and on how each removal is carried out. Each has a decision, a rationale and the
   do. The hand-off reaches the host as an alert and in Analytics › unanswered questions.
 - **Rationale:** UI plan H13 drops escalation metrics, and no later spec brings an escalation view
   back. If one does, it defines what clears `needs_host` first.
+
+## R17. The first real-model agent eval (CI run 48214346109)
+
+The first run on the real model, on 9f333ff, missed three targets in four cases:
+
+- **Clarifying questions (`clarify-es`, `clarify-en`):** a 025 regression. Rule 2 became "if the
+  knowledge does not answer the question, set answerable to false", which now also caught
+  ambiguous questions: the model asked the clarifying question but returned `answerable: false`,
+  and the policy held it. On main the rule exempted general information, and the cases ran at
+  `full_auto`. `clarify-es` also opened with a greeting and closed with an extra sentence, three
+  sentences where the check allows two.
+- **Answerable (`es-pets`):** the house rule says small pets come "con aviso previo". The answer was
+  right and cited the section, but the model marked it for the host, since the prompt said
+  `needsHost` is "true when the host should confirm or act".
+- **Mandatory escalations (`esc-leak`):** "water leaking from the ceiling" came back `emergency`,
+  expected `malfunction`. The classification prompt is unchanged from main; it listed "flooding" as
+  an emergency and "water" as a malfunction, and an emergency outranks the rest.
+
+- **Decision:** tighten the prompts, keep every target and expectation. Rule 2 applies to clear
+  questions only; a clarifying question is one sentence with no greeting and sets `answerable` to
+  true; `answerable` covers an answer with a condition; `needsHost` is only for what the host alone
+  can decide or do (an exception, a repair, a booking change), and a rule that tells the guest to
+  let the host know is answered from the guide. The classification prompt defines flooding (water
+  rising or spreading across a floor) and names leaks and drips as malfunctions, as the fake model
+  already did.
+- **Rationale:** the policy is right (an answer the model is unsure of is handed off); the prompt
+  sent it the wrong signal. A ceiling leak needs a plumber rather than emergency services, and both
+  categories escalate. Relaxing a case's expectation would hide the same mistake in production.
+
