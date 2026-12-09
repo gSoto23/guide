@@ -20,7 +20,8 @@ address fields and map picker.
 
 The plans left three questions open. Each has a default that follows from the code and the plans,
 chosen under the autonomy protocol (implementation plan §10) and sent to the coordinator so the
-founder can change it.
+founder can change it. The founder accepted all three as written on 2026-12-09, together with the
+removal of the plan and demo commands (FR-038).
 
 - Q: How does the first staff member get the role, and who can grant it later? → A: A terminal
   command that the founder runs on the stage, by email, like today's demo command (grant and

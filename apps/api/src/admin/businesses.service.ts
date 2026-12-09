@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { and, asc, count, desc, eq, inArray, lte } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, lte, sql } from "drizzle-orm";
 import type {
   BusinessDetail,
   BusinessHistoryEntry,
@@ -304,13 +304,23 @@ export class BusinessesService {
     return row;
   }
 
-  /** Every version of the business's offer, newest first, with its state at `now`. */
-  async offersOf(businessId: string, now: Date = new Date()): Promise<OfferVersion[]> {
+  /**
+   * The database's time for this transaction. Offers start at it and the immutability trigger uses
+   * it, so they are read against it too: the API's clock may differ by a few milliseconds.
+   */
+  async dbNow(): Promise<Date> {
+    const result = await this.tx.execute<{ now: Date | string }>(sql`SELECT now() AS now`);
+    return new Date(result.rows[0]!.now);
+  }
+
+  /** Every version of the business's offer, newest first, with its state at `now` (the database's). */
+  async offersOf(businessId: string, now?: Date): Promise<OfferVersion[]> {
+    const at = now ?? (await this.dbNow());
     const rows = await this.tx
       .select()
       .from(businessOffer)
       .where(eq(businessOffer.businessId, businessId));
-    return offerTimeline(rows, now).map((offer) => ({
+    return offerTimeline(rows, at).map((offer) => ({
       id: offer.id,
       guestDiscountBp: offer.guestDiscountBp,
       guideskCommissionBp: offer.guideskCommissionBp,
@@ -331,7 +341,7 @@ export class BusinessesService {
       .selectDistinct({ businessId: businessOffer.businessId })
       .from(businessOffer)
       .where(
-        and(inArray(businessOffer.businessId, [...ids]), lte(businessOffer.validFrom, new Date())),
+        and(inArray(businessOffer.businessId, [...ids]), lte(businessOffer.validFrom, sql`now()`)),
       );
     return new Set(rows.map((row) => row.businessId));
   }

@@ -36,9 +36,11 @@ on port 5432.
 
 ## Staging (after merge)
 
-The staff flag on staging needs the founder: either they run
-`scripts/aws-task.sh staging staff grant --email <their email>` themselves,
-or they tell the implementer to run it for their account. Until then the staging check covers:
+The staff flag on staging needs the founder, who runs the grant themselves (founder's decision,
+2026-12-09); the implementer never runs it for a real account. After the deploy, with the
+`guidesk-staging` SSO profile signed in (`aws sso login --profile guidesk-staging`):
+`AWS_PROFILE=guidesk-staging scripts/aws-task.sh staging staff grant --email <their email>`.
+Until the founder confirms, the staging check covers:
 
 - `/es/admin` answers not found for the demo host account (signed in, not staff);
 - `GET /v1/admin/me` answers 404 for that session;

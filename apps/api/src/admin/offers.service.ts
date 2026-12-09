@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { and, eq, gt, sql } from "drizzle-orm";
+import { and, eq, gt } from "drizzle-orm";
 import type { OfferInput, OfferVersion } from "@guidesk/contracts";
 import { businessOffer } from "@guidesk/db";
 import { offerRuleViolations, type OfferRule } from "@guidesk/domain";
@@ -38,15 +38,9 @@ export class OffersService {
     return this.requestDb.current();
   }
 
-  /** The database's time for this transaction, which the immutability trigger also uses. */
-  private async now(): Promise<Date> {
-    const result = await this.tx.execute<{ now: Date | string }>(sql`SELECT now() AS now`);
-    return new Date(result.rows[0]!.now);
-  }
-
   async create(caller: StaffCaller, businessId: string, body: OfferInput): Promise<OfferVersion> {
     await this.businesses.lock(businessId);
-    const now = await this.now();
+    const now = await this.businesses.dbNow();
     const versions = await this.businesses.offersOf(businessId, now);
     const current = versions.find((offer) => offer.state === "current") ?? null;
     if ((current?.id ?? null) !== body.currentOfferId) {
@@ -110,7 +104,7 @@ export class OffersService {
   /** Cancels a scheduled version before it starts; a started one stays forever. */
   async cancel(caller: StaffCaller, businessId: string, offerId: string): Promise<void> {
     await this.businesses.lock(businessId);
-    const now = await this.now();
+    const now = await this.businesses.dbNow();
     const [offer] = await this.tx
       .select()
       .from(businessOffer)
