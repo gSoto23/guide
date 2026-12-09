@@ -43,6 +43,7 @@ const REASONS = new Set([
   "unsupported_codec",
   "unreadable",
   "password_protected",
+  "active_content",
 ]);
 
 const PURPOSES = {

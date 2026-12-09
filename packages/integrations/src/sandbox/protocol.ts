@@ -154,6 +154,8 @@ export const FILE_ERROR_CODES = [
   "too_many_pages",
   "too_long",
   "unsupported_codec",
+  // Spec 026 (audit S7): a block PDF with scripts, launch actions or attached files.
+  "active_content",
 ] as const;
 
 /** Why a file was not processed; stored as `upload.reject_reason` (data model §2). */
