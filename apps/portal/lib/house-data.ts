@@ -1,0 +1,202 @@
+import type { AccessMethod, HouseData, HouseDataPutBody, Pin } from "@guidesk/contracts";
+import { printAddress, requiredCodes } from "@guidesk/domain";
+import type { CrProvince } from "@guidesk/domain/cr-divisions";
+
+/**
+ * Form helpers for «Editar datos de la casa» (spec 026 US2, T040): the linked Costa Rica lists,
+ * the postal code filled from the distrito, the preview line, the note counter, the error summary
+ * and the body the API receives. Pure functions; the components keep the state.
+ */
+
+/** The «Nota de check-in» limit (FR-017). */
+export const NOTE_LIMIT = 200;
+
+export interface HouseForm {
+  checkInTime: string;
+  checkoutTime: string;
+  wifiNetwork: string;
+  wifiPublic: boolean;
+  accessMethod: AccessMethod | "";
+  /** New values the host typed; an empty or missing entry keeps the saved code. */
+  codes: { gate: string; lockbox: string; wifi: string };
+  checkInNote: string;
+  country: string;
+  districtCode: string;
+  line1: string;
+  unit: string;
+  city: string;
+  region: string;
+  postalCode: string;
+  pin: Pin | null;
+  healthName: string;
+  healthPhone: string;
+  healthHours: string;
+  healthPin: Pin | null;
+}
+
+export function formFromHouse(data: HouseData): HouseForm {
+  return {
+    checkInTime: data.checkInTime ?? "",
+    checkoutTime: data.checkoutTime ?? "",
+    wifiNetwork: data.wifi.network ?? "",
+    wifiPublic: data.wifi.password?.public ?? false,
+    accessMethod: data.accessMethod ?? "",
+    codes: { gate: "", lockbox: "", wifi: "" },
+    checkInNote: data.checkInNote ?? "",
+    country: data.address.country ?? "",
+    districtCode: data.address.districtCode ?? "",
+    line1: data.address.line1 ?? "",
+    unit: data.address.unit ?? "",
+    city: data.address.city ?? "",
+    region: data.address.region ?? "",
+    postalCode: data.address.postalCode ?? "",
+    pin: data.pin,
+    healthName: data.healthCenter?.name ?? "",
+    healthPhone: data.healthCenter?.phone ?? "",
+    healthHours: data.healthCenter?.hours ?? "",
+    healthPin: data.healthCenter?.pin ?? null,
+  };
+}
+
+const text = (value: string): string | null => (value.trim() === "" ? null : value.trim());
+
+/**
+ * The PUT body: the whole page, with only the codes the host typed. A code the method does not
+ * need is not sent, so changing the method never writes a stray code. The Wi-Fi password goes
+ * only when typed or switched public or private: any code in the body asks for the identity check.
+ */
+export function houseBody(form: HouseForm, saved: HouseData): HouseDataPutBody {
+  const method = form.accessMethod || null;
+  const needed = requiredCodes(method);
+  const gate = needed.includes("gate") ? text(form.codes.gate) : null;
+  const lockbox = needed.includes("lockbox") ? text(form.codes.lockbox) : null;
+  const wifiValue = text(form.codes.wifi);
+  const costaRica = form.country === "CR";
+  const savedPassword = saved.wifi.password;
+  const switched = savedPassword !== null && savedPassword.public !== form.wifiPublic;
+  return {
+    version: saved.version,
+    checkInTime: text(form.checkInTime),
+    checkoutTime: text(form.checkoutTime),
+    wifi: {
+      network: text(form.wifiNetwork),
+      ...(wifiValue
+        ? { password: { value: wifiValue, public: form.wifiPublic } }
+        : switched
+          ? { password: { public: form.wifiPublic } }
+          : {}),
+    },
+    accessMethod: method,
+    ...(gate ? { gateCode: gate } : {}),
+    ...(lockbox ? { lockboxCode: lockbox } : {}),
+    checkInNote: text(form.checkInNote),
+    address: {
+      country: text(form.country),
+      districtCode: costaRica ? text(form.districtCode) : null,
+      line1: text(form.line1),
+      unit: text(form.unit),
+      // With a distrito the API writes the cantón and provincia itself.
+      city: costaRica && form.districtCode ? null : text(form.city),
+      region: costaRica && form.districtCode ? null : text(form.region),
+      postalCode: text(form.postalCode),
+    },
+    pin: form.pin,
+    healthCenter: text(form.healthName)
+      ? {
+          name: form.healthName.trim(),
+          phone: text(form.healthPhone),
+          hours: text(form.healthHours),
+          pin: form.healthPin,
+        }
+      : null,
+  };
+}
+
+/**
+ * The postal code after choosing a distrito (FR-020): the distrito's code fills it unless the host
+ * typed another one, which stays.
+ */
+export function postalAfterDistrict(previous: string, next: string, postal: string): string {
+  return postal === "" || postal === previous ? next : postal;
+}
+
+/** The provincia and cantón codes a distrito code sits in. */
+export function selectionOf(districtCode: string): { province: string; canton: string } {
+  return { province: districtCode.slice(0, 1), canton: districtCode.slice(0, 3) };
+}
+
+export function cantonsOf(provinces: readonly CrProvince[], provinceCode: string) {
+  return provinces.find((province) => province.code === provinceCode)?.cantons ?? [];
+}
+
+export function districtsOf(provinces: readonly CrProvince[], cantonCode: string) {
+  return (
+    cantonsOf(provinces, cantonCode.slice(0, 1)).find((c) => c.code === cantonCode)?.districts ?? []
+  );
+}
+
+/** The address as the guide prints it (FR-020), from the list's names. */
+export function previewLine(
+  provinces: readonly CrProvince[],
+  parts: { districtCode: string; line1: string; unit: string; postalCode: string },
+): string | null {
+  const { province, canton } = selectionOf(parts.districtCode);
+  const provinceRow = provinces.find((row) => row.code === province);
+  const cantonRow = provinceRow?.cantons.find((row) => row.code === canton);
+  const district = cantonRow?.districts.find((row) => row.code === parts.districtCode);
+  if (!district) return null;
+  return (
+    printAddress({
+      addressLine1: parts.line1.trim() || null,
+      addressUnit: parts.unit.trim() || null,
+      city: cantonRow!.name,
+      region: provinceRow!.name,
+      postalCode: parts.postalCode.trim() || null,
+      districtCode: district.code,
+      districtName: district.name,
+    })?.copyLine ?? null
+  );
+}
+
+/** Characters left in the note, counting emoji as one. */
+export function noteLeft(note: string): number {
+  return NOTE_LIMIT - [...note].length;
+}
+
+/** Fields in page order, for the error summary at the top (FR-017). */
+const FIELD_ORDER = [
+  "checkInTime",
+  "checkoutTime",
+  "wifi.network",
+  "wifi.password.value",
+  "accessMethod",
+  "gateCode",
+  "lockboxCode",
+  "checkInNote",
+  "address.districtCode",
+  "address.line1",
+  "address.unit",
+  "address.city",
+  "address.region",
+  "address.postalCode",
+  "pin",
+  "healthCenter.name",
+  "healthCenter.phone",
+  "healthCenter.hours",
+  "healthCenter.pin",
+] as const;
+
+/** The fields with errors, in page order; unknown fields go last. */
+export function errorSummary(fieldErrors: Record<string, readonly string[]> | undefined): string[] {
+  const fields = Object.keys(fieldErrors ?? {}).filter((key) => fieldErrors![key]!.length > 0);
+  const rank = (field: string) => {
+    const known = FIELD_ORDER.findIndex((name) => field === name || field.startsWith(`${name}.`));
+    return known === -1 ? FIELD_ORDER.length : known;
+  };
+  return fields.sort((a, b) => rank(a) - rank(b));
+}
+
+/** The id of a field's input, so the summary can link to it. */
+export function fieldId(field: string): string {
+  return `house-${field.replace(/\./g, "-")}`;
+}

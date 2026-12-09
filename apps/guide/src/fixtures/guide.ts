@@ -58,7 +58,7 @@ export function fixtureGuide(publicId: string, language: "es" | "en"): GuestGuid
       checkInTime: "15:00",
       checkoutTime: "11:00",
       maxGuests: 4,
-      address: "Calle Ficticia 1; Sámara, Nicoya, Guanacaste, 50207",
+      address: "Calle Ficticia 1; Sámara, Nicoya, Guanacaste, 50205",
     },
     publishedAt: "2026-11-17T20:00:00.000Z",
     sections: [
@@ -165,8 +165,8 @@ export function fixtureGuide(publicId: string, language: "es" | "en"): GuestGuid
       stepsSectionId: null,
     },
     address: {
-      printed: "Calle Ficticia 1\nSámara, Nicoya, Guanacaste, 50207",
-      copyLine: "Calle Ficticia 1; Sámara, Nicoya, Guanacaste, 50207",
+      printed: "Calle Ficticia 1\nSámara, Nicoya, Guanacaste, 50205",
+      copyLine: "Calle Ficticia 1; Sámara, Nicoya, Guanacaste, 50205",
     },
     map: {
       plusCode: "66XPVFC2+22",
@@ -176,7 +176,11 @@ export function fixtureGuide(publicId: string, language: "es" | "en"): GuestGuid
         "https://m.uber.com/looking?pickup=my_location&drop[0]=%7B%22latitude%22%3A9.87%2C%22longitude%22%3A-85.55%2C%22addressLine1%22%3A%22Casa%20Demo%22%7D",
     },
     healthCenter: null,
-    contact: { whatsapp: null, email: null, urgentPhone: null },
+    contact: {
+      whatsapp: "50688887777",
+      email: "anfitrion@example.com",
+      urgentPhone: "50688887777",
+    },
     blocks: [
       ["00000000-0000-4000-8000-000000000001", "arrival"],
       ["00000000-0000-4000-8000-000000000002", "wifi"],

@@ -8,7 +8,16 @@ import type {
   GuidePreview,
   PreviewItem,
 } from "@guidesk/contracts";
-import { extra, guide, guideVersion, mediaObject, property, restrictedValue } from "@guidesk/db";
+import {
+  extra,
+  guide,
+  guideVersion,
+  mediaObject,
+  property,
+  restrictedValue,
+  workspaceContact,
+  type Database,
+} from "@guidesk/db";
 import {
   accessRows,
   emergencyNumberFor,
@@ -271,7 +280,7 @@ export class GuestGuideService {
       address,
       map: this.map(pin, address, preview.propertyName),
       healthCenter: null,
-      contact: { whatsapp: null, email: null, urgentPhone: null },
+      contact: await this.contact(db, target.workspaceId),
       blocks: sections
         .filter((section) => section.kind !== "emergency")
         .map((section) => {
@@ -293,6 +302,24 @@ export class GuestGuideService {
   }
 
   /** «Cómo llegar» (FR-004, FR-005): the pin when set, else a search for the printed address. */
+  /**
+   * The host's contact (spec 026 FR-011, FR-015, FR-024): the enabled WhatsApp number and email, and
+   * the urgent phone, which falls back to the WhatsApp number.
+   */
+  private async contact(db: Database, workspaceId: string): Promise<GuestGuide["contact"]> {
+    const [row] = await db
+      .select()
+      .from(workspaceContact)
+      .where(eq(workspaceContact.workspaceId, workspaceId))
+      .limit(1);
+    if (!row) return { whatsapp: null, email: null, urgentPhone: null };
+    return {
+      whatsapp: row.whatsappEnabled ? row.whatsappNumber : null,
+      email: row.emailEnabled ? row.email : null,
+      urgentPhone: row.urgentPhone ?? row.whatsappNumber,
+    };
+  }
+
   private map(
     pin: { latitude: number; longitude: number } | null,
     address: PrintedAddress | null,

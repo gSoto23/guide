@@ -3,6 +3,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PORTAL_URL } from "../helpers/urls";
 import { latestCodeFor, latestMessageTo, waitForSubject } from "../helpers/mailpit";
 import { roomForTeam } from "../helpers/plan";
+import { fillCostaRicaAddress } from "../helpers/address";
 
 /**
  * Accessibility checks with axe (spec 001 T104, NFR-12): WCAG 2.2 A and AA rules on the auth,
@@ -127,8 +128,7 @@ test("property screens have no WCAG A/AA violations", async ({ browser }) => {
   // A property's page, with its calendar and stay forms open.
   await page.getByLabel(/^Nombre de la propiedad/).fill("Casa Colibrí");
   await page.getByLabel(/^País/).selectOption("CR");
-  await page.getByLabel(/^Calle y número/).fill("Calle Ficticia 123");
-  await page.getByLabel(/^Ciudad/).fill("Sámara");
+  await fillCostaRicaAddress(page, "Calle Ficticia 123", "Sámara");
   await page.getByLabel(/^Máximo de huéspedes/).fill("4");
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
@@ -203,8 +203,7 @@ test("guide builder screens have no WCAG A/AA violations (feature 003 T123)", as
   await page.getByRole("link", { name: /Empezar desde cero/ }).click();
   await page.getByLabel(/^Nombre de la propiedad/).fill("Casa Accesible");
   await page.getByLabel(/^País/).selectOption("CR");
-  await page.getByLabel(/^Calle y número/).fill("Calle Ficticia 222");
-  await page.getByLabel(/^Ciudad/).fill("Sámara");
+  await fillCostaRicaAddress(page, "Calle Ficticia 222", "Sámara");
   await page.getByLabel(/^Máximo de huéspedes/).fill("4");
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
@@ -373,10 +372,12 @@ test("Extras, extra detail with requests, the catalog, and Requests have no WCAG
 }) => {
   test.setTimeout(240_000);
   const { addStay, publishGuide, signIn } = await import("../helpers/guest");
-  const { addExtra, costaRicaDay, stayLinkFor } = await import("../helpers/extras");
+  const { addExtra, costaRicaDay, enableRequestChannels, openRequestSheet, requestByWhatsApp, stayLinkFor } =
+    await import("../helpers/extras");
   const host = await newPage(browser);
   await signIn(host, uniqueEmail("a11y-extras"));
   const guide = await publishGuide(host);
+  await enableRequestChannels(host, guide);
   const stay = await addStay(host, guide, 0, 4);
   const pickup = await addExtra(host, guide, {
     name: { es: "Recogida en el aeropuerto", en: "Airport pickup" },
@@ -397,16 +398,15 @@ test("Extras, extra detail with requests, the catalog, and Requests have no WCAG
     await expect(guest.locator(".extra").first()).toBeVisible();
     await expectNoViolations(guest, `Extras (${locale})`);
     await guest.goto(`${guest.url()}/${pickup.id}`);
-    await expect(guest.locator("[data-request-form]")).toBeVisible();
+    await expect(guest.locator(".extra-request button.button-primary")).toBeVisible();
     if (locale === "es-CR") {
-      // With a request in the list and a rule error showing.
-      await guest.getByLabel("Fecha").fill(costaRicaDay(0));
-      await guest.getByLabel("Hora").fill("08:00");
-      await guest.getByRole("button", { name: "Pedir", exact: true }).click();
+      // Spec 026: the request sheet with a rule error showing, then a request in the list.
+      const sheet = await openRequestSheet(guest, { date: costaRicaDay(0), time: "08:00" });
+      await sheet.getByRole("button", { name: "Pedir por WhatsApp" }).click();
       await expect(guest.locator("[data-request-error]")).not.toBeEmpty();
-      await guest.getByLabel("Fecha").fill(costaRicaDay(2));
-      await guest.getByLabel("Hora").fill("14:30");
-      await guest.getByRole("button", { name: "Pedir", exact: true }).click();
+      await expectNoViolations(guest, "request sheet with an error");
+      await sheet.getByRole("button", { name: "Cerrar" }).click();
+      await requestByWhatsApp(guest, { date: costaRicaDay(2), time: "14:30" });
       await expect(guest.locator("[data-extra-requests] li").first()).toBeVisible();
     }
     await expectNoViolations(guest, `extra detail (${locale})`);
@@ -422,6 +422,7 @@ test("Extras, extra detail with requests, the catalog, and Requests have no WCAG
   await expectNoViolations(host, "extra form with errors");
   await host.goto("/en/requests");
   await expect(host.locator(".request-row").first()).toBeVisible();
+  await expect(host.getByRole("heading", { name: "How requests reach you" })).toBeVisible();
   await host.locator(".request-row").first().getByRole("button", { name: "Decline" }).click();
   await expectNoViolations(host, "Requests with the reason form");
 });

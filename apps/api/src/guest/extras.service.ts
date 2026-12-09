@@ -1,22 +1,43 @@
 import { Injectable } from "@nestjs/common";
 import { and, asc, desc, eq, gte, inArray, ne } from "drizzle-orm";
-import { extra, mediaObject, serviceRequest, stay, type Database } from "@guidesk/db";
-import { checkRequest, EXTRA_LIMITS, localized, lockState, type ExtraRules } from "@guidesk/domain";
+import {
+  extra,
+  mediaObject,
+  serviceRequest,
+  stay,
+  workspaceContact,
+  type Database,
+} from "@guidesk/db";
+import {
+  checkRequest,
+  EXTRA_LIMITS,
+  localized,
+  lockState,
+  requestChannelUrl,
+  type ExtraRules,
+} from "@guidesk/domain";
 import type {
   GuestExtra,
   GuestExtras,
   GuestImage,
+  GuestOwnServiceRequest,
   GuestServiceRequest,
   GuestServiceRequestBody,
   GuestServiceRequests,
 } from "@guidesk/contracts";
 import { ApiProblem } from "../common/problem.js";
 import { countRequest } from "../extras/service-requests.service.js";
+import { RevealService } from "../locked-fields/reveal.service.js";
 import { GuestContext, type GuestTarget } from "./guest-context.js";
 import { GuestSessions, type GuestDevice } from "./sessions.service.js";
 
 type ExtraRow = typeof extra.$inferSelect;
 type RequestRow = typeof serviceRequest.$inferSelect;
+/** The host's enabled channels (spec 026, FR-024): a channel counts only when on and set. */
+interface Channels {
+  whatsapp: string | null;
+  email: string | null;
+}
 
 function guestExtra(
   row: ExtraRow,
@@ -108,7 +129,57 @@ export class GuestExtrasService {
   constructor(
     private readonly context: GuestContext,
     private readonly sessions: GuestSessions,
+    private readonly reveals: RevealService,
   ) {}
+
+  /** The workspace's enabled request channels, read in the system context. */
+  private async channels(workspaceId: string): Promise<Channels> {
+    const [row] = await this.context.db
+      .select()
+      .from(workspaceContact)
+      .where(eq(workspaceContact.workspaceId, workspaceId))
+      .limit(1);
+    return {
+      whatsapp: row?.whatsappEnabled ? row.whatsappNumber : null,
+      email: row?.emailEnabled ? row.email : null,
+    };
+  }
+
+  /**
+   * The link that opens (or reopens) the prefilled message (FR-013): the house, the extra, the date,
+   * the time and the note, never a code or the stay link. `codes` loads only when a note needs it.
+   */
+  private async channelUrl(
+    row: RequestRow,
+    target: GuestTarget,
+    channels: Channels,
+    guestName: string | null,
+    language: "es" | "en",
+    codes: () => Promise<string[]>,
+  ): Promise<string | null> {
+    if (!row.channel || !channels[row.channel]) return null;
+    return requestChannelUrl(
+      row.channel,
+      channels,
+      {
+        language,
+        houseName: target.propertyName,
+        extraName: localized(row.extraName, language, row.sourceLanguage).text,
+        date: row.requestedDate,
+        time: row.requestedTime ? row.requestedTime.slice(0, 5) : null,
+        quantity: row.quantity,
+        note: row.note,
+        guestName,
+      },
+      row.note ? await codes() : [],
+    );
+  }
+
+  /** The property's stored values, loaded once per call (compared in memory, never returned). */
+  private codesOnce(target: GuestTarget): () => Promise<string[]> {
+    let loaded: Promise<string[]> | null = null;
+    return () => (loaded ??= this.reveals.valuesOf(target.workspaceId, target.propertyId));
+  }
 
   /** Visible extras of a property, in order (also for the guide's `extras.visible`). */
   async visible(db: Database, target: { workspaceId: string; propertyId: string }) {
@@ -171,11 +242,30 @@ export class GuestExtrasService {
       .orderBy(desc(serviceRequest.createdAt))
       .limit(50);
     const language = lang ?? target.languages[0] ?? "es";
-    return {
-      canRequest: reason === null,
-      reason,
-      requests: rows.map((row) => ({ ...guestRequest(row, language), channelUrl: null })),
-    };
+    const channels = await this.channels(target.workspaceId);
+    const [current] = await this.context.db
+      .select({ guestName: stay.guestName })
+      .from(stay)
+      .where(eq(stay.id, device.stayId))
+      .limit(1);
+    const codes = this.codesOnce(target);
+    const requests: GuestOwnServiceRequest[] = [];
+    for (const row of rows) {
+      // Only a waiting request reopens its message; an answered one has nothing left to send.
+      const channelUrl =
+        row.status === "waiting"
+          ? await this.channelUrl(
+              row,
+              target,
+              channels,
+              current?.guestName ?? null,
+              language,
+              codes,
+            )
+          : null;
+      requests.push({ ...guestRequest(row, language), channelUrl });
+    }
+    return { canRequest: reason === null, reason, requests };
   }
 
   private async session(publicId: string, cookieHeader: string | undefined) {
@@ -192,9 +282,12 @@ export class GuestExtrasService {
     body: GuestServiceRequestBody,
     cookieHeader: string | undefined,
     lang: "es" | "en" | undefined,
-  ): Promise<GuestServiceRequest> {
+  ): Promise<GuestOwnServiceRequest> {
     const { target, device } = await this.session(body.publicId, cookieHeader);
     const db = this.context.db;
+    // Spec 026 FR-013: only a channel the host turned on and filled in.
+    const channels = await this.channels(target.workspaceId);
+    if (!channels[body.channel]) throw new ApiProblem(422, "channel_unavailable");
     const [row] = await db
       .select()
       .from(extra)
@@ -298,13 +391,23 @@ export class GuestExtrasService {
         note: body.note ?? null,
         status: checked.status,
         expiresAt: checked.expiresAt,
+        channel: body.channel,
       })
       .returning();
     const timeZone = target.timeZone;
     await countRequest(db, { ...target, timeZone }, "waiting");
     if (checked.status === "confirmed")
       await countRequest(db, { ...target, timeZone }, "confirmed");
-    return guestRequest(stored!, lang ?? target.languages[0] ?? "es");
+    const language = lang ?? target.languages[0] ?? "es";
+    const channelUrl = await this.channelUrl(
+      stored!,
+      target,
+      channels,
+      current.guestName,
+      language,
+      this.codesOnce(target),
+    );
+    return { ...guestRequest(stored!, language), channelUrl };
   }
 
   async cancel(

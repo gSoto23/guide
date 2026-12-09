@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { latestCodeFor, waitForSubject } from "../helpers/mailpit";
+import { fillCostaRicaAddress } from "../helpers/address";
 
 /**
  * Feature 003 US4 (quickstart 5, T084) with the interview v2 of feature 022, the fake model and
@@ -57,8 +58,7 @@ test("quickstart 5: the interview by text and voice, with codes kept out", async
   await page.getByRole("link", { name: /Empezar desde cero/ }).click();
   await page.getByLabel(/^Nombre de la propiedad/).fill("Casa Tortuga");
   await page.getByLabel(/^País/).selectOption("CR");
-  await page.getByLabel(/^Calle y número/).fill("Calle Ficticia 321");
-  await page.getByLabel(/^Ciudad/).fill("Puerto Viejo");
+  await fillCostaRicaAddress(page, "Calle Ficticia 321", "Puerto Viejo");
   await page.getByLabel(/^Máximo de huéspedes/).fill("4");
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();

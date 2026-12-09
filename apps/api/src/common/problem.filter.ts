@@ -77,6 +77,10 @@ const TITLES: Record<ProblemCode, string> = {
   rule_failed: "The request doesn't meet the extra's rules",
   duplicate: "You just made the same request",
   too_many_requests: "Too many requests for this stay",
+  version_conflict: "Someone else saved this first",
+  unknown_district: "That distrito isn't on the list",
+  link_not_understood: "That link has no location we can read",
+  channel_unavailable: "The host doesn't take requests that way",
 };
 
 const CODE_BY_STATUS: Record<number, ProblemCode> = {

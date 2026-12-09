@@ -3,6 +3,7 @@ import type {
   ExtraInput,
   GuestExtras,
   GuestGuide,
+  GuestOwnServiceRequest,
   GuestServiceRequest,
   GuestServiceRequests,
   MemberExtra,
@@ -15,8 +16,12 @@ import {
   addStay,
   copyStayLink,
   crDate,
+  enableRequestChannels,
   exchange,
   guest,
+  HOST_EMAIL,
+  HOST_WHATSAPP,
+  LOCKBOX,
   publishedGuide,
   type PublishedGuide,
 } from "./guest-helpers.js";
@@ -70,6 +75,7 @@ beforeAll(async () => {
   team = await seedTeam(ctx, db, "extras");
   published = await publishedGuide(ctx, team);
   other = await publishedGuide(ctx, team, { name: "Casa Dos" });
+  await enableRequestChannels(ctx, team);
   const stayId = await addStay(ctx, team, published.propertyId, 5, 4);
   const link = await copyStayLink(ctx, team, published.propertyId, stayId);
   cookie = (await exchange(ctx, link.token)).cookie!;
@@ -83,7 +89,7 @@ afterAll(async () => {
 const path = (propertyId: string, rest = "") => `/properties/${propertyId}/extras${rest}`;
 const requestAs = (payload: object, withCookie = cookie) =>
   guest(ctx, "POST", "/api/v1/guest/extras/requests?lang=es", {
-    payload: { publicId: published.publicId, quantity: 1, ...payload },
+    payload: { publicId: published.publicId, quantity: 1, channel: "whatsapp", ...payload },
     ...(withCookie ? { cookie: withCookie } : {}),
   });
 
@@ -442,7 +448,7 @@ describe("requests without payment (spec 025 T067, FR-007)", () => {
     const guestCookie = (await exchange(ctx, link.token)).cookie!;
     const ask = async (extraId: string) => {
       const response = await guest(ctx, "POST", "/api/v1/guest/extras/requests?lang=es", {
-        payload: { publicId: other.publicId, extraId, quantity: 1 },
+        payload: { publicId: other.publicId, extraId, quantity: 1, channel: "email" },
         cookie: guestCookie,
       });
       expect(response.statusCode, response.body).toBe(201);
@@ -516,5 +522,130 @@ describe("requests without payment (spec 025 T067, FR-007)", () => {
       );
       expect(orders.rows[0]!.n).toBe(0);
     }
+  });
+});
+
+describe("request channels (spec 026 T052, FR-013, FR-024)", () => {
+  it("opens WhatsApp or email with a prefilled message only after the request is saved", async () => {
+    const dinner = (
+      (
+        await wsApi(ctx, team.owner, "POST", team.workspaceId, path(published.propertyId), {
+          ...pickup,
+          name: { es: "Cena privada", en: "Private dinner" },
+          leadTimeHours: 0,
+          dateRange: "stay",
+          maxPerStay: 5,
+        })
+      ).json() as MemberExtra
+    ).id;
+    const stayId = await addStay(ctx, team, published.propertyId, 20, 3);
+    const link = await copyStayLink(ctx, team, published.propertyId, stayId);
+    const stayCookie = (await exchange(ctx, link.token)).cookie!;
+    const ask = (payload: object) =>
+      requestAs({ extraId: dinner, date: crDate(21), time: "19:30", ...payload }, stayCookie);
+
+    // Only a channel the host turned on: with email off, email is refused and nothing is saved.
+    const contact = (await wsApi(ctx, team.owner, "GET", team.workspaceId, "/contact")).json() as {
+      version: number;
+    };
+    await wsApi(ctx, team.owner, "PUT", team.workspaceId, "/contact", {
+      whatsappNumber: HOST_WHATSAPP,
+      whatsappEnabled: true,
+      email: HOST_EMAIL,
+      emailEnabled: false,
+      urgentPhone: null,
+      version: contact.version,
+    });
+    const off = await ask({ channel: "email" });
+    expect(off.statusCode).toBe(422);
+    expect(off.json()).toMatchObject({ code: "channel_unavailable" });
+    const none = await db.query(`SELECT 1 FROM service_request WHERE stay_id = $1`, [stayId]);
+    expect(none.rowCount).toBe(0);
+
+    const made = await ask({ note: "Sin mariscos, por favor" });
+    expect(made.statusCode, made.body).toBe(201);
+    const request = made.json() as GuestOwnServiceRequest;
+    expect(request).toMatchObject({ status: "waiting", channel: "whatsapp" });
+    expect(request.channelUrl!.startsWith(`https://wa.me/${HOST_WHATSAPP}?text=`)).toBe(true);
+    const text = decodeURIComponent(request.channelUrl!.split("text=")[1]!);
+    expect(text).toContain("Casa Colibrí");
+    expect(text).toContain("Cena privada");
+    expect(text).toContain("19:30");
+    expect(text).toContain("Sin mariscos, por favor");
+    expect(text).not.toContain(LOCKBOX);
+    expect(text).not.toContain(link.token);
+    expect(text).not.toMatch(/\/s\//);
+
+    // The host sees it as Pendiente before any message is sent.
+    const page = (
+      await wsApi(
+        ctx,
+        team.agent,
+        "GET",
+        team.workspaceId,
+        `/service-requests?lang=es&stayId=${stayId}`,
+      )
+    ).json() as ServiceRequestPage;
+    expect(page.items.map((item) => [item.id, item.status, item.channel])).toEqual([
+      [request.id, "waiting", "whatsapp"],
+    ]);
+
+    // A note holding a stored code never reaches the message.
+    const coded = await ask({ time: "20:00", note: `La caja es ${LOCKBOX}` });
+    expect(coded.statusCode, coded.body).toBe(201);
+    const codedText = decodeURIComponent(
+      (coded.json() as GuestOwnServiceRequest).channelUrl!.split("text=")[1]!,
+    );
+    expect(codedText).toContain("(nota con un código, no incluida)");
+    expect(codedText).not.toContain(LOCKBOX);
+
+    // Declining needs a reason; the guest's list shows the channel, the reopen link and the reason.
+    const bare = await wsApi(
+      ctx,
+      team.owner,
+      "POST",
+      team.workspaceId,
+      `/service-requests/${request.id}/decline`,
+      {},
+    );
+    expect(bare.statusCode).toBe(422);
+    expect(bare.json()).toMatchObject({ code: "validation_failed" });
+    expect(Object.keys((bare.json() as { fields: object }).fields)).toEqual(["reasonCode"]);
+    const other = await wsApi(
+      ctx,
+      team.owner,
+      "POST",
+      team.workspaceId,
+      `/service-requests/${request.id}/decline`,
+      { reasonCode: "other" },
+    );
+    expect(other.statusCode).toBe(422);
+    expect(Object.keys((other.json() as { fields: object }).fields)).toEqual(["reasonText"]);
+    const declined = await wsApi(
+      ctx,
+      team.owner,
+      "POST",
+      team.workspaceId,
+      `/service-requests/${request.id}/decline`,
+      { reasonCode: "other", reasonText: "Esa noche no hay chef" },
+    );
+    expect(declined.statusCode, declined.body).toBe(200);
+    expect(declined.json()).toMatchObject({ status: "declined", channel: "whatsapp" });
+    const list = (
+      await guest(ctx, "GET", `/api/v1/guest/extras/requests?publicId=${published.publicId}`, {
+        cookie: stayCookie,
+      })
+    ).json() as GuestServiceRequests;
+    const mine = new Map(list.requests.map((item) => [item.id, item]));
+    expect(mine.get(request.id)).toMatchObject({
+      status: "declined",
+      channel: "whatsapp",
+      channelUrl: null,
+      reasonCode: "other",
+      reasonText: "Esa noche no hay chef",
+    });
+    const waiting = mine.get((coded.json() as GuestOwnServiceRequest).id)!;
+    expect(waiting.channelUrl).toContain(`https://wa.me/${HOST_WHATSAPP}`);
+    expect(decodeURIComponent(waiting.channelUrl!)).not.toContain(LOCKBOX);
   });
 });

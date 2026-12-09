@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull, or } from "drizzle-orm";
 import { restrictedValue, type DbHandle } from "@guidesk/db";
 import type { KeyManagementPort } from "@guidesk/integrations";
 import { createDataKeyStore } from "@guidesk/vault";
@@ -57,5 +57,28 @@ export class RevealService {
       },
       row.ciphertext,
     );
+  }
+
+  /**
+   * Every set value of the property (spec 026, FR-019 and FR-013): compared in memory with a note,
+   * never returned to a caller or logged.
+   */
+  async valuesOf(workspaceId: string, propertyId: string): Promise<string[]> {
+    const rows = await this.handle.db
+      .select({ id: restrictedValue.id })
+      .from(restrictedValue)
+      .where(
+        and(
+          eq(restrictedValue.workspaceId, workspaceId),
+          eq(restrictedValue.propertyId, propertyId),
+          or(isNotNull(restrictedValue.valueCiphertext), isNotNull(restrictedValue.publicValue)),
+        ),
+      );
+    const values: string[] = [];
+    for (const row of rows) {
+      const value = await this.valueOf(workspaceId, propertyId, row.id);
+      if (value) values.push(value);
+    }
+    return values;
   }
 }

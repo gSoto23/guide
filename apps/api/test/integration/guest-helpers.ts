@@ -263,3 +263,20 @@ export async function exchange(ctx: Ctx, token: string, cookie?: string) {
     body: response.json() as { guideUrl: string; notice: string | null },
   };
 }
+
+/** The host's WhatsApp number and email for extras requests (spec 026 FR-024), both turned on. */
+export const HOST_WHATSAPP = "50688887777";
+export const HOST_EMAIL = "pedidos@example.com";
+
+export async function enableRequestChannels(ctx: Ctx, team: TeamWorkspace): Promise<void> {
+  const current = await wsApi(ctx, team.owner, "GET", team.workspaceId, "/contact");
+  const saved = await wsApi(ctx, team.owner, "PUT", team.workspaceId, "/contact", {
+    whatsappNumber: HOST_WHATSAPP,
+    whatsappEnabled: true,
+    email: HOST_EMAIL,
+    emailEnabled: true,
+    urgentPhone: null,
+    version: (current.json() as { version: number }).version,
+  });
+  expect(saved.statusCode, saved.body).toBe(200);
+}

@@ -38,5 +38,6 @@ export * from "./guides/drafting.js";
 export * from "./guest/index.js";
 export * from "./agent/index.js";
 export * from "./extras/index.js";
+export * from "./extras/messages.js";
 export * from "./analytics/index.js";
 export * from "./plans/index.js";

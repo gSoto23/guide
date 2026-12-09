@@ -4078,3 +4078,57 @@ div.segmented > .button[aria-pressed="true"]:hover {
     border-radius: var(--radius-md);
   }
 }
+
+/* Spec 026 (US2): «Editar datos de la casa», the pin picker and the overview's house details. */
+.house-form > fieldset,
+.house-form > .map-picker {
+  margin-top: var(--space-5);
+}
+
+.map-picker-coordinates {
+  font-variant-numeric: tabular-nums;
+}
+
+.map-picker-canvas {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  margin: var(--space-2) 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.map-picker-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.map-picker-shortcuts label {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
+.access-code {
+  margin-top: var(--space-3);
+}
+
+.covered-value {
+  letter-spacing: 0.08em;
+}
+
+.address-preview {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.pre-line {
+  white-space: pre-line;
+}
+
+.house-code code {
+  font-size: 1rem;
+}

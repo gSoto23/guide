@@ -4,6 +4,7 @@ import { systemQuery } from "./helpers.js";
 import {
   addStay,
   copyStayLink,
+  enableRequestChannels,
   exchange,
   guest,
   publishedGuide,
@@ -47,6 +48,7 @@ beforeAll(async () => {
   db = systemQuery(inject("databaseUrl"));
   team = await seedTeam(ctx, db, "extras-perf");
   published = await publishedGuide(ctx, team);
+  await enableRequestChannels(ctx, team);
   for (let index = 0; index < 20; index += 1) {
     const created = await wsApi(
       ctx,
@@ -120,7 +122,7 @@ describe("Extras timings (feature 008 plan)", () => {
     const create = await time(
       () =>
         guest(ctx, "POST", "/api/v1/guest/extras/requests?lang=es", {
-          payload: { publicId: published.publicId, extraId, quantity: 1 },
+          payload: { publicId: published.publicId, extraId, quantity: 1, channel: "whatsapp" },
           cookie,
         }),
       201,

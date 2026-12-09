@@ -34,8 +34,8 @@ export function renderServiceRequestNew(
         `${details.extraName}${details.quantity > 1 ? ` × ${details.quantity}` : ""}${when ? `, ${when}` : ""}.`,
         `Stay: ${details.stay.checkInDate} → ${details.stay.checkoutDate}.`,
         details.confirmed
-          ? "It was confirmed automatically by your rules. Arrange payment with the guest."
-          : "Confirm or decline it from Requests; the guest sees your answer in the guide.",
+          ? "It was approved automatically by your rules. Payment is arranged directly with the guest."
+          : "It is Pending: approve or decline it from Requests. The guest also sends you a WhatsApp message or an email.",
         `Requests: ${details.requestsLink}`,
       ],
     });
@@ -47,8 +47,8 @@ export function renderServiceRequestNew(
       `${details.extraName}${details.quantity > 1 ? ` × ${details.quantity}` : ""}${when ? `, ${when}` : ""}.`,
       `Estadía: ${details.stay.checkInDate} → ${details.stay.checkoutDate}.`,
       details.confirmed
-        ? "Se confirmó automáticamente según tus reglas. Acuerda el pago con el huésped."
-        : "Confírmala o recházala desde Solicitudes; el huésped verá tu respuesta en la guía.",
+        ? "Quedó Aprobado automáticamente según tus reglas. El pago se coordina directo con el huésped."
+        : "Está Pendiente: apruébalo o recházalo desde Solicitudes. El huésped también te escribe por WhatsApp o email.",
       `Solicitudes: ${details.requestsLink}`,
     ],
   });

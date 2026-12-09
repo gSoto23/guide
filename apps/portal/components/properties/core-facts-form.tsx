@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import type {
   AddressCheck,
   OnboardingResponse,
+  Pin,
   TimeZoneOption,
   TimeZoneSuggestion,
 } from "@guidesk/contracts";
@@ -12,6 +14,12 @@ import { apiFetch } from "@/lib/api";
 import { countryOptions } from "@/lib/countries";
 import type { WorkspaceApi } from "@/lib/properties-api";
 import { useOnline, useSessionDraft } from "@/lib/use-online";
+
+// Spec 026 (FR-020, FR-022): the Costa Rica lists and the pin picker load only when needed.
+const AddressFields = dynamic(() => import("./address-fields").then((m) => m.AddressFields), {
+  ssr: false,
+});
+const MapPicker = dynamic(() => import("./map-picker").then((m) => m.MapPicker), { ssr: false });
 
 /** Form values; numbers stay text until submit so a half-typed field is not lost. */
 export interface CoreFactsValue extends Record<string, unknown> {
@@ -27,6 +35,9 @@ export interface CoreFactsValue extends Record<string, unknown> {
   checkoutTime: string;
   maxGuests: string;
   guideLanguages: ("es" | "en")[];
+  /** Spec 026: the Costa Rica distrito and, on «A mano», the map pin. */
+  districtCode: string;
+  pin: Pin | null;
 }
 
 /** What the API accepts as core facts (contracts: createPropertySchema without the source). */
@@ -43,6 +54,8 @@ export interface CoreFactsBody {
   checkoutTime: string;
   maxGuests: number;
   guideLanguages: ("es" | "en")[];
+  districtCode?: string | null;
+  pin?: Pin;
 }
 
 function emptyFacts(locale: string): CoreFactsValue {
@@ -60,12 +73,17 @@ function emptyFacts(locale: string): CoreFactsValue {
     maxGuests: "",
     // Spanish and English, the workspace's language first (FR-003).
     guideLanguages: locale === "en" ? ["en", "es"] : ["es", "en"],
+    districtCode: "",
+    pin: null,
   };
 }
 
-function toBody(value: CoreFactsValue): CoreFactsBody {
+function toBody(value: CoreFactsValue, withPin: boolean): CoreFactsBody {
   const optional = (text: string) => (text.trim() === "" ? null : text.trim());
+  const costaRica = value.country === "CR";
   return {
+    ...(costaRica ? { districtCode: optional(value.districtCode) } : {}),
+    ...(withPin && value.pin ? { pin: value.pin } : {}),
     name: value.name.trim(),
     addressLine1: value.addressLine1.trim(),
     addressUnit: optional(value.addressUnit),
@@ -94,6 +112,8 @@ export interface CoreFactsFormProps {
   /** Field errors from a `422 validation_failed`. */
   fieldErrors?: Record<string, string[]>;
   onSubmit: (body: CoreFactsBody) => Promise<boolean>;
+  /** «A mano» (spec 026, FR-022): the pin picker, on the routes whose CSP allows Google Maps. */
+  picker?: { mapsKey: string | null; nonce?: string };
 }
 
 /**
@@ -195,7 +215,7 @@ export function CoreFactsForm(props: CoreFactsFormProps) {
     if (!online || saving) return;
     setSaving(true);
     try {
-      if (await props.onSubmit(toBody(value))) clearDraft();
+      if (await props.onSubmit(toBody(value, Boolean(props.picker)))) clearDraft();
     } finally {
       setSaving(false);
     }
@@ -251,61 +271,97 @@ export function CoreFactsForm(props: CoreFactsFormProps) {
         </select>
         {fieldError("country")}
       </label>
-      <label>
-        {required(t("addressLine1"))}
-        <input
-          required
-          maxLength={200}
-          autoComplete="address-line1"
-          value={value.addressLine1}
-          onChange={(event) => set("addressLine1", event.target.value)}
-          onBlur={checkAddress}
+      {value.country === "CR" ? (
+        <AddressFields
+          value={{
+            districtCode: value.districtCode,
+            line1: value.addressLine1,
+            unit: value.addressUnit,
+            postalCode: value.postalCode,
+          }}
+          errors={props.fieldErrors}
+          onChange={(next) =>
+            setValue({
+              ...value,
+              districtCode: next.districtCode,
+              addressLine1: next.line1,
+              addressUnit: next.unit,
+              postalCode: next.postalCode,
+              city: next.city ?? value.city,
+              region: next.region ?? value.region,
+            })
+          }
         />
-        {fieldError("addressLine1")}
-      </label>
-      <label>
-        {t("addressUnit")}
-        <input
-          maxLength={100}
-          autoComplete="address-line2"
-          value={value.addressUnit}
-          onChange={(event) => set("addressUnit", event.target.value)}
-          onBlur={checkAddress}
+      ) : (
+        <>
+          <label>
+            {required(t("addressLine1"))}
+            <input
+              required
+              maxLength={200}
+              autoComplete="address-line1"
+              value={value.addressLine1}
+              onChange={(event) => set("addressLine1", event.target.value)}
+              onBlur={checkAddress}
+            />
+            {fieldError("addressLine1")}
+          </label>
+          <label>
+            {t("addressUnit")}
+            <input
+              maxLength={100}
+              autoComplete="address-line2"
+              value={value.addressUnit}
+              onChange={(event) => set("addressUnit", event.target.value)}
+              onBlur={checkAddress}
+            />
+          </label>
+          {/* Feature 017 FR-011: short address fields share a row from 600 px. */}
+          <div className="field-row field-row-3">
+            <label>
+              {required(t("city"))}
+              <input
+                required
+                maxLength={120}
+                autoComplete="address-level2"
+                value={value.city}
+                onChange={(event) => set("city", event.target.value)}
+                onBlur={checkAddress}
+              />
+              {fieldError("city")}
+            </label>
+            <label>
+              {t("region")}
+              <input
+                maxLength={120}
+                autoComplete="address-level1"
+                value={value.region}
+                onChange={(event) => set("region", event.target.value)}
+              />
+            </label>
+            <label>
+              {t("postalCode")}
+              <input
+                maxLength={20}
+                autoComplete="postal-code"
+                value={value.postalCode}
+                onChange={(event) => set("postalCode", event.target.value)}
+              />
+            </label>
+          </div>
+        </>
+      )}
+      {props.picker ? (
+        <MapPicker
+          id="facts-pin"
+          legend={t("pin")}
+          value={value.pin}
+          onChange={(pin) => set("pin", pin)}
+          mapsKey={props.picker.mapsKey}
+          nonce={props.picker.nonce}
+          locale={props.locale}
         />
-      </label>
-      {/* Feature 017 FR-011: short address fields share a row from 600 px. */}
-      <div className="field-row field-row-3">
-        <label>
-          {required(t("city"))}
-          <input
-            required
-            maxLength={120}
-            autoComplete="address-level2"
-            value={value.city}
-            onChange={(event) => set("city", event.target.value)}
-            onBlur={checkAddress}
-          />
-          {fieldError("city")}
-        </label>
-        <label>
-          {t("region")}
-          <input
-            maxLength={120}
-            autoComplete="address-level1"
-            value={value.region}
-            onChange={(event) => set("region", event.target.value)}
-          />
-        </label>
-        <label>
-          {t("postalCode")}
-          <input
-            maxLength={20}
-            autoComplete="postal-code"
-            value={value.postalCode}
-            onChange={(event) => set("postalCode", event.target.value)}
-          />
-        </label>
-      </div>
+      ) : null}
       {duplicates.length > 0 && !dismissed ? (
         <div className="alert alert-info" role="status">
           <p>{t("duplicateAddress", { names: duplicates.map((m) => m.name).join(", ") })}</p>

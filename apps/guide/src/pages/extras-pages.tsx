@@ -1,4 +1,5 @@
 import type { GuestExtra, GuestExtras, GuestGuide } from "@guidesk/contracts";
+import { WhatsAppButton } from "../components/content.js";
 import { guideChrome, Layout, type PageChrome } from "../components/layout.js";
 import type { GuestLocale, Translate } from "../i18n.js";
 import { clientTexts } from "./guide-pages.js";
@@ -55,6 +56,9 @@ export function extrasTexts(t: Translate): Record<string, string> {
     "extras.cancelled",
     "extras.sent",
     "extras.sentConfirmed",
+    "extras.outside",
+    "extras.reopen.whatsapp",
+    "extras.reopen.email",
   ];
   for (const key of keys) texts[key] = t(key, { hours: "{hours}" });
   return texts;
@@ -141,6 +145,7 @@ function Requests({ t, extraId }: { t: Translate; extraId?: string }) {
 export function ExtrasPage(input: ExtrasPageInput) {
   const { guide, extras, t, locale } = input;
   const base = `/g/${guide.publicId}/${locale}/extras`;
+  const requestable = hasChannel(guide);
   return (
     <Layout
       {...input}
@@ -155,7 +160,11 @@ export function ExtrasPage(input: ExtrasPageInput) {
       </h1>
       <p className="lead">{t("extras.intro")}</p>
       <p className="disclosure" role="note">
-        {t("extras.optional")}
+        {t("extras.paidDirect")}
+      </p>
+      {/* FR-014: true until the page script finds a stay that can request. */}
+      <p className="muted" data-extras-outside={requestable ? "true" : undefined}>
+        {t(requestable ? "extras.outside" : "extras.noChannel")}
       </p>
       <Requests t={t} />
       {extras.extras.length > 0 ? (
@@ -190,6 +199,12 @@ export function ExtrasPage(input: ExtrasPageInput) {
                 </p>
               ) : null}
               <p className="muted">{t("extras.offeredBy")}</p>
+              {requestable ? (
+                // Shown by the page script inside a stay (FR-012, FR-014); opens the request sheet.
+                <a className="button-secondary extra-ask" href={`${base}/${extra.id}#pedir`} hidden>
+                  {t("extras.ask")}
+                </a>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -205,6 +220,7 @@ export function ExtraPage(input: ExtrasPageInput & { extra: GuestExtra }) {
   const { guide, extra, t, locale } = input;
   const other = extra.language !== locale ? extra.language : undefined;
   const dateField = extra.needsDate && !extra.turnover;
+  const { whatsapp, email } = guide.contact;
   const timeField = extra.needsTime && (extra.needsDate || extra.turnover !== null);
   return (
     <Layout
@@ -236,6 +252,9 @@ export function ExtraPage(input: ExtrasPageInput & { extra: GuestExtra }) {
       </h1>
       <p className="extra-price">{priceOf(extra, t, locale)}</p>
       <p className="muted">{t("extras.offeredBy")}</p>
+      <p className="disclosure" role="note">
+        {t("extras.paidDirect")}
+      </p>
       {other ? <p className="muted">{t(`extras.onlyIn.${extra.language}`)}</p> : null}
       {extra.description ? (
         <section aria-labelledby="extra-description">
@@ -248,85 +267,112 @@ export function ExtraPage(input: ExtrasPageInput & { extra: GuestExtra }) {
         </section>
       ) : null}
       <Rules extra={extra} t={t} locale={locale} />
-      <section
-        className="card extra-request"
-        aria-labelledby="extra-request-title"
-        data-extra-request
-        data-extra-id={extra.id}
-        data-date-range={extra.dateRange}
-        data-lead={extra.leadTimeHours}
-      >
-        <h2 id="extra-request-title" className="card-title">
-          {t("extras.requestTitle")}
-        </h2>
-        <p data-request-note>{t("extras.blocked.no_session")}</p>
-        <button type="button" className="button-secondary" data-request-verify hidden>
-          {t("extras.verify")}
-        </button>
-        <form className="extra-form" data-request-form hidden>
-          {dateField ? (
+      {whatsapp || email ? (
+        <section
+          className="card extra-request"
+          aria-labelledby="extra-request-title"
+          data-extra-request
+          data-extra-id={extra.id}
+          data-date-range={extra.dateRange}
+          data-lead={extra.leadTimeHours}
+        >
+          <h2 id="extra-request-title" className="card-title">
+            {t("extras.requestTitle")}
+          </h2>
+          <p data-request-note>{t("extras.blocked.no_session")}</p>
+          <button type="button" className="button-secondary" data-request-verify hidden>
+            {t("extras.verify")}
+          </button>
+          <form className="extra-form" data-request-form hidden>
+            {dateField ? (
+              <div className="field">
+                <label className="label" htmlFor="extra-date">
+                  {t("extras.date")}
+                </label>
+                <input className="field-input" id="extra-date" name="date" type="date" required />
+              </div>
+            ) : null}
+            {timeField ? (
+              <div className="field">
+                <label className="label" htmlFor="extra-time">
+                  {t("extras.time")}
+                </label>
+                <input className="field-input" id="extra-time" name="time" type="time" required />
+              </div>
+            ) : null}
+            {extra.maxPerStay > 1 ? (
+              <div className="field">
+                <label className="label" htmlFor="extra-quantity">
+                  {t("extras.quantity")}
+                </label>
+                <input
+                  className="field-input"
+                  id="extra-quantity"
+                  name="quantity"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={extra.maxPerStay}
+                  defaultValue={1}
+                  required
+                />
+              </div>
+            ) : null}
             <div className="field">
-              <label className="label" htmlFor="extra-date">
-                {t("extras.date")}
+              <label className="label" htmlFor="extra-note">
+                {t("extras.note")}
               </label>
-              <input className="field-input" id="extra-date" name="date" type="date" required />
-            </div>
-          ) : null}
-          {timeField ? (
-            <div className="field">
-              <label className="label" htmlFor="extra-time">
-                {t("extras.time")}
-              </label>
-              <input className="field-input" id="extra-time" name="time" type="time" required />
-            </div>
-          ) : null}
-          {extra.maxPerStay > 1 ? (
-            <div className="field">
-              <label className="label" htmlFor="extra-quantity">
-                {t("extras.quantity")}
-              </label>
-              <input
+              <p className="field-hint" id="extra-note-hint">
+                {t("extras.noteHint")}
+              </p>
+              <textarea
                 className="field-input"
-                id="extra-quantity"
-                name="quantity"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={extra.maxPerStay}
-                defaultValue={1}
-                required
+                id="extra-note"
+                name="note"
+                rows={3}
+                maxLength={300}
+                aria-describedby="extra-note-hint"
               />
             </div>
-          ) : null}
-          <div className="field">
-            <label className="label" htmlFor="extra-note">
-              {t("extras.note")}
-            </label>
-            <p className="field-hint" id="extra-note-hint">
-              {t("extras.noteHint")}
+            <p className="error" role="alert" data-request-error />
+            {/* FR-013: one button per channel the host turned on; the request is saved first. */}
+            <div className="channel-buttons">
+              {whatsapp ? (
+                <WhatsAppButton
+                  type="submit"
+                  name="channel"
+                  value="whatsapp"
+                  label={t("extras.byWhatsApp")}
+                />
+              ) : null}
+              {email ? (
+                <button type="submit" className="button-secondary" name="channel" value="email">
+                  {t("extras.byEmail")}
+                </button>
+              ) : null}
+            </div>
+            <p className="muted" data-request-offline hidden>
+              {t("extras.offline")}
             </p>
-            <textarea
-              className="field-input"
-              id="extra-note"
-              name="note"
-              rows={3}
-              maxLength={300}
-              aria-describedby="extra-note-hint"
-            />
-          </div>
-          <p className="error" role="alert" data-request-error />
-          <button type="submit" className="button-primary">
-            {t("extras.request")}
-          </button>
-          <p className="muted" data-request-offline hidden>
-            {t("extras.offline")}
-          </p>
-        </form>
-        <p className="success" role="status" data-request-status />
-      </section>
+          </form>
+          <p className="success" role="status" data-request-status />
+        </section>
+      ) : (
+        <section className="card extra-request" aria-labelledby="extra-request-title">
+          <h2 id="extra-request-title" className="card-title">
+            {t("extras.requestTitle")}
+          </h2>
+          <p className="muted">{t("extras.noChannel")}</p>
+        </section>
+      )}
       <Requests t={t} extraId={extra.id} />
     </Layout>
   );
+}
+
+/** Whether the host turned on WhatsApp or email for requests (FR-024). */
+function hasChannel(guide: GuestGuide): boolean {
+  return Boolean(guide.contact.whatsapp || guide.contact.email);
 }
 
 export function findExtra(extras: GuestExtras, id: string): GuestExtra | null {

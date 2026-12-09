@@ -51,8 +51,8 @@ export function renderPush(locale: EmailLocale, text: PushText): { title: string
       title: text.propertyName,
       body:
         locale === "en"
-          ? `New request: ${text.extraName}`.slice(0, 120)
-          : `Nueva solicitud: ${text.extraName}`.slice(0, 120),
+          ? `Pending request: ${text.extraName}`.slice(0, 120)
+          : `Pedido pendiente: ${text.extraName}`.slice(0, 120),
     };
   }
   return { title: text.propertyName, body: REASONS[locale][text.reason] };

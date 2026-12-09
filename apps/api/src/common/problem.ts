@@ -74,7 +74,12 @@ export type ProblemCode =
   | "not_requestable"
   | "rule_failed"
   | "duplicate"
-  | "too_many_requests";
+  | "too_many_requests"
+  // Spec 026 (contracts/api.md).
+  | "version_conflict"
+  | "unknown_district"
+  | "link_not_understood"
+  | "channel_unavailable";
 
 /**
  * Extra members of a problem body, such as `{limit, used}` or `{reason}`. Plain values only, and

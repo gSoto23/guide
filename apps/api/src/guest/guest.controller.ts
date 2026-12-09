@@ -18,6 +18,7 @@ import {
   guestRequestsQuerySchema,
   guestServiceRequestSchema,
   type GuestExtras,
+  type GuestOwnServiceRequest,
   type GuestServiceRequest,
   type GuestServiceRequestBody,
   type GuestServiceRequests,
@@ -117,7 +118,7 @@ export class GuestController {
     query: z.infer<typeof guestLanguageQuerySchema>,
     @Body(new ZodValidationPipe(guestServiceRequestSchema)) body: GuestServiceRequestBody,
     @Res({ passthrough: true }) reply: FastifyReply,
-  ): Promise<GuestServiceRequest> {
+  ): Promise<GuestOwnServiceRequest> {
     void reply.header("cache-control", "no-store");
     return this.extras.create(body, request.headers.cookie, query.lang);
   }

@@ -21,6 +21,7 @@ import {
   securityEvent,
   serviceRequest,
   serviceRequestDaily,
+  workspaceContact,
   stay,
   stayLink,
   user,
@@ -214,6 +215,15 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
 
     // The workspace's assistant settings: the defaults (casual tone, every member notified).
     await tx.insert(assistantSettings).values({ workspaceId, updatedBy: owner.id });
+    // Spec 026 FR-024: requests reach the host by WhatsApp; fictional number and address.
+    await tx.insert(workspaceContact).values({
+      workspaceId,
+      whatsappNumber: "50688880000",
+      whatsappEnabled: true,
+      email: "pedidos@example.com",
+      emailEnabled: false,
+      updatedBy: owner.id,
+    });
 
     const results: DemoSeedResult["properties"] = [];
     let stayCount = 0;
@@ -587,6 +597,7 @@ async function buildProperty(
         requestedDate: entry.checkIn,
         status: request.status,
         reasonCode: request.status === "declined" ? "fully_booked" : null,
+        channel: index % 2 === 0 ? "whatsapp" : "email",
         answeredBy: ownerId,
         answeredAt: new Date(madeAt.getTime() + 2 * 3_600_000),
         expiresAt: new Date(madeAt.getTime() + DAY_MS),
@@ -609,6 +620,7 @@ async function buildProperty(
     requestedDate: day(1),
     status: "waiting",
     note: "Por la mañana, si es posible.",
+    channel: "whatsapp",
     expiresAt: new Date(now.getTime() + 2 * DAY_MS),
     createdAt: new Date(now.getTime() - 2 * 3_600_000),
   });

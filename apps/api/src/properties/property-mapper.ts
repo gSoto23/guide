@@ -54,6 +54,11 @@ export function toDetail(
     maxGuests: row.maxGuests,
     guideLanguages: row.guideLanguages,
     editedFacts: row.editedFacts,
+    districtCode: row.districtCode,
+    pin:
+      row.latitude !== null && row.longitude !== null
+        ? { latitude: row.latitude, longitude: row.longitude }
+        : null,
     updatedAt: row.updatedAt.toISOString(),
     counts,
   };

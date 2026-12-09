@@ -2,6 +2,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PORTAL_URL } from "../helpers/urls";
 import { latestCodeFor, latestMessageTo, waitForSubject } from "../helpers/mailpit";
 import { roomForTeam } from "../helpers/plan";
+import { fillCostaRicaAddress } from "../helpers/address";
 
 /**
  * Feature 003 US2 (quickstart 3, T064): locked fields are added with masked inputs, revealed for a
@@ -45,8 +46,7 @@ test("quickstart 3: locked fields, references, code warnings, and the agent view
   await owner.getByRole("link", { name: /Empezar desde cero/ }).click();
   await owner.getByLabel(/^Nombre de la propiedad/).fill("Casa Tucán");
   await owner.getByLabel(/^País/).selectOption("CR");
-  await owner.getByLabel(/^Calle y número/).fill("Calle Ficticia 456");
-  await owner.getByLabel(/^Ciudad/).fill("Nosara");
+  await fillCostaRicaAddress(owner, "Calle Ficticia 456", "Nosara");
   await owner.getByLabel(/^Máximo de huéspedes/).fill("4");
   await expect(owner.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await owner.getByRole("button", { name: "Guardar propiedad" }).click();

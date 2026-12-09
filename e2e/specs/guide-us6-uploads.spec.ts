@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { latestCodeFor, waitForSubject } from "../helpers/mailpit";
+import { fillCostaRicaAddress } from "../helpers/address";
 
 /**
  * Feature 003 US6 (quickstart 7, T107), with the fake model: a PDF manual is read, deleted, and
@@ -64,8 +65,7 @@ test("quickstart 7: a manual becomes suggestions; bad files are refused", async 
   await page.getByRole("link", { name: /Empezar desde cero/ }).click();
   await page.getByLabel(/^Nombre de la propiedad/).fill("Casa Manatí");
   await page.getByLabel(/^País/).selectOption("CR");
-  await page.getByLabel(/^Calle y número/).fill("Calle Ficticia 987");
-  await page.getByLabel(/^Ciudad/).fill("Cahuita");
+  await fillCostaRicaAddress(page, "Calle Ficticia 987", "Cahuita");
   await page.getByLabel(/^Máximo de huéspedes/).fill("4");
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();

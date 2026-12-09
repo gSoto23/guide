@@ -5,9 +5,12 @@ import {
   addItem,
   addStay,
   copyStayLink,
+  enableRequestChannels,
   exchange,
   guest,
   guideApi,
+  HOST_EMAIL,
+  HOST_WHATSAPP,
   LOCKBOX,
   publish,
   publishedGuide,
@@ -121,6 +124,29 @@ describe("guest guide v2 (spec 026 US1)", () => {
         "https://www.google.com/maps/search/?api=1&query=Calle%20Ficticia%20123%2C%20S%C3%A1mara",
       wazeUrl: "https://waze.com/ul?q=Calle%20Ficticia%20123%2C%20S%C3%A1mara&navigate=yes",
       uberUrl: null,
+    });
+  });
+
+  it("shows the host's enabled channels, and the urgent phone falls back to WhatsApp (FR-024)", async () => {
+    expect((await read(plain.publicId)).guide.contact).toEqual({
+      whatsapp: null,
+      email: null,
+      urgentPhone: null,
+    });
+    await enableRequestChannels(ctx, team);
+    expect((await read(plain.publicId)).guide.contact).toEqual({
+      whatsapp: HOST_WHATSAPP,
+      email: HOST_EMAIL,
+      urgentPhone: HOST_WHATSAPP,
+    });
+    await db.query(
+      `UPDATE workspace_contact SET email_enabled = false, urgent_phone = '50622223333' WHERE workspace_id = $1`,
+      [team.workspaceId],
+    );
+    expect((await read(plain.publicId)).guide.contact).toEqual({
+      whatsapp: HOST_WHATSAPP,
+      email: null,
+      urgentPhone: "50622223333",
     });
   });
 

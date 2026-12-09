@@ -100,8 +100,8 @@ describe("guide pages", () => {
   it("prints the address with Copiar and the pills, never Apple Maps, and no frame without a key (FR-004, FR-027)", () => {
     const html = render(base);
     expect(html).toContain('<span class="address-part">Calle Ficticia 1</span>');
-    expect(html).toContain('<span class="address-part">Sámara, Nicoya, Guanacaste, 50207</span>');
-    expect(html).toContain('data-copy="Calle Ficticia 1; Sámara, Nicoya, Guanacaste, 50207"');
+    expect(html).toContain('<span class="address-part">Sámara, Nicoya, Guanacaste, 50205</span>');
+    expect(html).toContain('data-copy="Calle Ficticia 1; Sámara, Nicoya, Guanacaste, 50205"');
     expect(html).toContain("Para el formulario de migración");
     expect(html).toContain(
       'href="https://www.google.com/maps/search/?api=1&amp;query=9.87%2C-85.55"',

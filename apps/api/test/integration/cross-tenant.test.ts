@@ -725,7 +725,7 @@ describe("feature 008 resources across workspaces (T024, AC-SEC-004)", () => {
       routes.push(
         ["POST", `${requests}/confirm`, {}],
         ["POST", `${requests}/decline`, { reasonCode: "unavailable" }],
-        ["POST", `${requests}/cancel`, { reasonCode: "other" }],
+        ["POST", `${requests}/cancel`, { reasonCode: "other", reasonText: "Prueba" }],
       );
     }
     routes.push(["GET", `/api/v1/workspaces/${bruno.workspaceId}/service-requests`, undefined]);

@@ -82,14 +82,18 @@ See research R9 for the formats read and the one redirect allowed.
   a workspace without a row returns the defaults.
 - **PUT:** capability `workspace.settings`, with the same body and `version`. It returns the saved
   row.
-- **Errors:** `400 invalid_phone`, `400 invalid_email`, `400 channel_without_value`,
-  `409 version_conflict`.
+- **Errors:** `422 validation_failed` with `fields` keyed by `whatsappNumber`, `email` or
+  `urgentPhone`, holding `invalid_phone`, a format message for the email, or
+  `channel_without_value` (a switch on without its number or email); `409 version_conflict`.
+- Phones are stored as digits (8–15), with `506` added to an 8-digit Costa Rica number; the email
+  is stored in lowercase. The first save sends `version: 0`.
 
 ### Service requests (changed)
 
 - `POST /service-requests/:id/confirm` is unchanged; the portal labels it «Aprobar».
-- `POST /service-requests/:id/decline`: `reasonCode` is required, and `reasonText` (1–200) is
-  required when `reasonCode = other`. New error `400 reason_required`.
+- `POST /service-requests/:id/decline` (and `/cancel`): `reasonCode` is required, and
+  `reasonText` (1–200) is required when `reasonCode = other`; otherwise `422 validation_failed`
+  with `fields.reasonCode` or `fields.reasonText`.
 - List items add `channel: "whatsapp" | "email" | null`.
 
 ### Guide items (changed)
@@ -159,5 +163,8 @@ The other errors are unchanged: `no_session`, `not_in_window`, `verification_req
 
 Items add:
 - `channel`;
-- `channelUrl`, to reopen WhatsApp or the email app;
-- `reason`, the label of the reason code or the host's text, when declined.
+- `channelUrl`, to reopen WhatsApp or the email app, for a waiting request whose channel is still
+  on (else null).
+
+The decline reason stays in `reasonCode` and `reasonText`; the guide shows the code's label and
+the host's text.

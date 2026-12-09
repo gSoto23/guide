@@ -12,6 +12,7 @@ import { ANSWER_REASONS } from "@/lib/extras";
 import { problemOf } from "@/lib/properties-api";
 import { Illustration, noRequestsScene } from "@guidesk/ui";
 import { PageHeader } from "@/components/shell/page-header";
+import { ChannelSettingsCard } from "./channel-settings-card";
 import { useWorkspace } from "@/lib/use-workspace";
 import { formatDateTime, formatRange } from "@/lib/dates";
 import { formatPrice } from "@/lib/extras";
@@ -31,8 +32,9 @@ const BADGE: Record<MemberServiceRequest["status"], string> = {
 
 /**
  * Requests across the workspace (feature 008 US3, FR-016 to FR-020; screen H-23): waiting first,
- * soonest date first; filters by property and status; confirm, decline with a reason, or cancel a
- * confirmed one. The first answer wins; a stale answer reloads the list.
+ * soonest date first; filters by property and status; «Aprobar», «Rechazar» with a reason, or cancel
+ * an approved one. The first answer wins; a stale answer reloads the list. Spec 026 US3: each request
+ * names the channel the guest sent it by, and «Cómo te llegan los pedidos» sets those channels.
  */
 export function RequestsScreen({ locale }: { locale: string }) {
   const t = useTranslations("requests");
@@ -136,6 +138,7 @@ export function RequestsScreen({ locale }: { locale: string }) {
   return (
     <section aria-labelledby={`${id}-title`} className="requests">
       <PageHeader title={t("title")} titleId={`${id}-title`} help={t("intro")} />
+      <ChannelSettingsCard workspace={workspace} />
       <p>{t("waitingCount", { count: page.waiting })}</p>
       <div className="filter-controls">
         <div className="toolbar-field">
@@ -210,6 +213,9 @@ export function RequestsScreen({ locale }: { locale: string }) {
                   })}
                 </li>
                 {request.stay.guestName && <li>{t("guest", { name: request.stay.guestName })}</li>}
+                {request.channel && (
+                  <li>{t("channel", { channel: t(`channels.${request.channel}`) })}</li>
+                )}
                 {request.status === "waiting" && (
                   <li className="request-wide">
                     {t("expires", { at: dateTime(request.expiresAt) })}
@@ -337,12 +343,15 @@ function ReasonForm({
           </label>
         ))}
       </fieldset>
-      <label htmlFor={`${id}-text`}>{t("reasonText")}</label>
+      <label htmlFor={`${id}-text`}>
+        {t(reasonCode === "other" ? "reasonTextRequired" : "reasonText")}
+      </label>
       <textarea
         id={`${id}-text`}
         value={reasonText}
         maxLength={200}
         rows={2}
+        required={reasonCode === "other"}
         aria-describedby={`${id}-hint`}
         onChange={(event) => setReasonText(event.target.value)}
       />

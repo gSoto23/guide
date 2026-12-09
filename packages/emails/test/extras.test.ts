@@ -21,7 +21,7 @@ describe("service request alerts (feature 008)", () => {
     expect(es.text).toContain("Recogida en el aeropuerto × 2, 2026-12-11 16:30.");
     expect(es.text).toContain("Solicitudes: http://localhost:3000/es/requests");
     const en = await renderServiceRequestNew("en", { ...details, confirmed: true });
-    expect(en.text).toContain("It was confirmed automatically by your rules.");
+    expect(en.text).toContain("It was approved automatically by your rules.");
   });
 
   it("pushes the property and the extra only", () => {
@@ -31,6 +31,6 @@ describe("service request alerts (feature 008)", () => {
         propertyName: "Casa Colibrí",
         extraName: "Kayak",
       }),
-    ).toEqual({ title: "Casa Colibrí", body: "Nueva solicitud: Kayak" });
+    ).toEqual({ title: "Casa Colibrí", body: "Pedido pendiente: Kayak" });
   });
 });

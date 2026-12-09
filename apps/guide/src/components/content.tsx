@@ -13,6 +13,28 @@ import type { Translate } from "../i18n.js";
  * session inside its window. No value is ever rendered here, except a public Wi-Fi password.
  */
 
+/**
+ * The one WhatsApp button style (spec 026 Q19, research R7): white on #008069, #075E54 pressed, at
+ * least 44 px tall. Label only, until the WhatsApp glyph is in the repository (T089).
+ */
+export function WhatsAppButton({
+  label,
+  type = "button",
+  name,
+  value,
+}: {
+  label: string;
+  type?: "button" | "submit";
+  name?: string;
+  value?: string;
+}) {
+  return (
+    <button type={type} className="button-whatsapp" name={name} value={value}>
+      {label}
+    </button>
+  );
+}
+
 /** A code's placeholder; the page script turns it into «Mostrar código» inside the stay. */
 export function CodePlaceholder({
   fieldId,

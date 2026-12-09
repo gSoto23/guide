@@ -240,7 +240,8 @@
       "save": "Guardar propiedad",
       "saving": "Guardando…",
       "duplicateAddress": "Ya tienes una propiedad en esta dirección: {names}.",
-      "duplicateAddressDismiss": "Es otra propiedad"
+      "duplicateAddressDismiss": "Es otra propiedad",
+      "pin": "Pin en el mapa (opcional)"
     },
     "factNames": {
       "name": "nombre",
@@ -265,7 +266,6 @@
       "status": "Estado",
       "missing": "Falta: {facts}",
       "notSet": "Sin definir",
-      "address": "Dirección",
       "times": "Entrada y salida",
       "timesValue": "Entrada {checkIn} · Salida {checkout} ({zone})",
       "guests": "Máximo de huéspedes",
@@ -630,6 +630,131 @@
       "publish": "Publica la guía",
       "publishBody": "Tus huéspedes la abren con el enlace o el código QR.",
       "publishAction": "Revisar y publicar"
+    },
+    "house": {
+      "title": "Datos de la casa",
+      "back": "‹ Resumen",
+      "loading": "Cargando los datos de la casa…",
+      "readOnly": "Puedes ver estos datos, pero solo el dueño o un administrador los cambia.",
+      "times": "Horarios",
+      "checkIn": "Entrada desde",
+      "checkout": "Salida hasta",
+      "wifi": "Wi-Fi",
+      "network": "Nombre de la red",
+      "password": "Contraseña",
+      "passwordSaved": "guardada",
+      "passwordHelp": "Se guarda protegida, como los códigos.",
+      "passwordReplace": "Déjala vacía para mantener la guardada, o escribe una nueva.",
+      "passwordPublic": "Mostrar la contraseña en el enlace de la propiedad, sin enlace de estadía",
+      "note": "Nota de check-in",
+      "noteHelp": "Se ve en la tarjeta de check-in de la guía, también sin enlace de estadía. No escribas códigos aquí.",
+      "noteLeft": "Quedan {count} de {limit} caracteres",
+      "noteHasCode": "La nota tiene un código guardado de esta casa. Cualquiera con el enlace de la propiedad lo vería: quítalo de la nota.",
+      "addressTitle": "Dirección",
+      "country": "País",
+      "line1": "Dirección",
+      "city": "Ciudad",
+      "region": "Estado o provincia",
+      "postalCode": "Código postal",
+      "pin": "Pin en el mapa",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "saved": "Datos guardados.",
+      "conflict": "Alguien guardó estos datos mientras editabas. Recarga la página para ver lo último.",
+      "invalid": "Revisa este campo.",
+      "summary": {
+        "title": "Datos de la casa",
+        "notSet": "Sin definir",
+        "wifi": "Wi-Fi",
+        "passwordPublic": "contraseña pública",
+        "passwordLocked": "contraseña protegida",
+        "access": "Acceso",
+        "covered": "{code} oculto",
+        "reveal": "Ver",
+        "revealCode": "Ver {code}",
+        "hidesIn": "se oculta en {seconds} s",
+        "codesSaved": "{count, plural, one {# código guardado} other {# códigos guardados}}",
+        "address": "Dirección",
+        "pinSet": "Con pin en el mapa",
+        "pinMissing": "Sin pin en el mapa",
+        "missingCodes": "Falta: {codes}.",
+        "edit": "Editar datos de la casa ›"
+      },
+      "fields": {
+        "checkInTime": "Entrada",
+        "checkoutTime": "Salida",
+        "wifi": "Wi-Fi",
+        "accessMethod": "Método de acceso",
+        "gateCode": "Código del portón",
+        "lockboxCode": "Código de la caja",
+        "checkInNote": "Nota de check-in",
+        "address": "Dirección",
+        "pin": "Pin en el mapa",
+        "healthCenter": "Centro de salud"
+      },
+      "access": {
+        "legend": "Método de acceso",
+        "method": {
+          "keybox": "Caja de llaves",
+          "gate": "Código de portón",
+          "gate_keybox": "Portón y caja",
+          "in_person": "Llaves en persona",
+          "reception": "Recepción"
+        },
+        "code": {
+          "gate": "Código del portón",
+          "lockbox": "Código de la caja"
+        },
+        "codeHelp": "Se guarda protegido: solo se ve con el enlace de estadía.",
+        "replaceHelp": "Escribe el código nuevo. El anterior se reemplaza al guardar.",
+        "saved": "guardado",
+        "change": "Cambiar",
+        "notSet": "Sin código",
+        "codeInvalid": "Revisa el código."
+      },
+      "address": {
+        "province": "Provincia",
+        "canton": "Cantón",
+        "district": "Distrito",
+        "choose": "Elige…",
+        "signs": "Otras señas",
+        "signsHelp": "Por ejemplo: 200 m norte de la iglesia, casa verde de portón negro.",
+        "unit": "Casa, apartamento o local",
+        "postalCode": "Código postal",
+        "preview": "Así se ve en la guía:",
+        "previewEmpty": "elige el distrito.",
+        "loading": "Cargando las provincias…",
+        "listFailed": "No pudimos cargar la lista de provincias. Recarga la página.",
+        "errors": {
+          "unknownDistrict": "Ese distrito no está en la lista.",
+          "invalid": "Revisa este campo."
+        }
+      },
+      "map": {
+        "noPin": "Todavía no hay pin.",
+        "pinAt": "Pin en {latitude}, {longitude}",
+        "open": "Abrir mapa",
+        "help": "Toca o haz clic en el mapa para poner el pin. También puedes arrastrarlo.",
+        "canvas": "Mapa para poner el pin",
+        "unavailable": "El mapa no cargó. Puedes pegar un enlace o usar tu ubicación.",
+        "pasteLabel": "Enlace de Google Maps o Waze, o coordenadas",
+        "paste": "Pegar enlace",
+        "reading": "Leyendo…",
+        "useLocation": "Usar mi ubicación",
+        "clear": "Quitar el pin",
+        "linkNotUnderstood": "No encontramos una ubicación en ese enlace. Prueba con el enlace de compartir de Google Maps o Waze, o con las coordenadas.",
+        "tooMany": "Demasiados intentos. Espera un minuto.",
+        "locationDenied": "El navegador no dio permiso para tu ubicación. Puedes pegar un enlace o usar el mapa.",
+        "locationUnavailable": "No pudimos leer tu ubicación. Puedes pegar un enlace o usar el mapa."
+      },
+      "health": {
+        "title": "Centro de salud más cercano (opcional)",
+        "help": "Se muestra en la página de emergencias de la guía.",
+        "name": "Nombre",
+        "phone": "Teléfono",
+        "hours": "Horario",
+        "location": "Ubicación del centro de salud"
+      }
     }
   },
   "security": {
@@ -1708,25 +1833,25 @@
   "requests": {
     "title": "Solicitudes",
     "intro": "Extras que tus huéspedes pidieron desde la guía. Primero las que esperan respuesta, la fecha más cercana primero.",
-    "waitingCount": "{count, plural, =0 {Nada en espera} one {# en espera} other {# en espera}}",
+    "waitingCount": "{count, plural, =0 {Nada pendiente} one {# pendiente} other {# pendientes}}",
     "filterProperty": "Propiedad",
     "allProperties": "Todas las propiedades",
     "filterStatus": "Estado",
     "statusFilter": {
-      "all": "Todas",
-      "waiting": "En espera",
-      "confirmed": "Confirmadas",
-      "closed": "Cerradas"
+      "all": "Todos",
+      "waiting": "Pendientes",
+      "confirmed": "Aprobados",
+      "closed": "Cerrados"
     },
     "empty": "No hay solicitudes aquí.",
     "more": "Ver más",
     "status": {
-      "waiting": "En espera",
-      "confirmed": "Confirmada",
-      "declined": "Rechazada",
-      "cancelled": "Cancelada por el huésped",
-      "host_cancelled": "Cancelada por ti",
-      "expired": "Vencida"
+      "waiting": "Pendiente",
+      "confirmed": "Aprobado",
+      "declined": "Rechazado",
+      "cancelled": "Cancelado por el huésped",
+      "host_cancelled": "Cancelado por ti",
+      "expired": "Vencido"
     },
     "reasons": {
       "unavailable": "No disponible",
@@ -1737,6 +1862,11 @@
     },
     "stay": "Estadía: {range}",
     "guest": "Huésped: {name}",
+    "channel": "Llegó por {channel}",
+    "channels": {
+      "whatsapp": "WhatsApp",
+      "email": "email"
+    },
     "when": "Para {when}",
     "noDate": "Sin fecha",
     "quantity": "Cantidad: {count}",
@@ -1745,19 +1875,41 @@
     "note": "Nota del huésped",
     "expires": "Vence {at}",
     "answeredBy": "{status} por {name}, {at}",
-    "confirm": "Confirmar",
+    "confirm": "Aprobar",
     "decline": "Rechazar",
     "cancelConfirmed": "Cancelar",
     "reasonLegend": "Motivo",
     "reasonText": "Mensaje para el huésped (opcional)",
+    "reasonTextRequired": "Mensaje para el huésped (obligatorio con «Otro»)",
     "reasonTextHint": "Hasta 200 caracteres. El huésped lo ve en la guía.",
     "send": "Enviar",
     "back": "Volver",
-    "confirmed": "Confirmada. El huésped lo ve en la guía; acuerda el pago con él o ella.",
-    "declined": "Rechazada. El huésped ve el motivo en la guía.",
-    "cancelledDone": "Cancelada. El huésped ve el motivo en la guía.",
+    "confirmed": "Aprobado. El huésped lo ve en la guía; el pago se coordina directo contigo.",
+    "declined": "Rechazado. El huésped ve el motivo en la guía.",
+    "cancelledDone": "Cancelado. El huésped ve el motivo en la guía.",
     "notWaiting": "Alguien ya respondió esta solicitud. Recargamos la lista.",
-    "notConfirmed": "Esta solicitud ya no está confirmada. Recargamos la lista."
+    "notConfirmed": "Esta solicitud ya no está confirmada. Recargamos la lista.",
+    "contact": {
+      "title": "Cómo te llegan los pedidos",
+      "intro": "Tus huéspedes eligen uno de los canales que actives. El pedido queda Pendiente aquí y se les abre un mensaje ya escrito para enviártelo.",
+      "readOnly": "Solo el dueño o un administrador cambia estos datos.",
+      "whatsappNumber": "Número de WhatsApp",
+      "whatsappHint": "Con el código de país, o los 8 dígitos de Costa Rica.",
+      "whatsappEnabled": "Recibir pedidos por WhatsApp",
+      "email": "Email",
+      "emailEnabled": "Recibir pedidos por email",
+      "urgentPhone": "Teléfono para urgencias",
+      "urgentHint": "Sale en la página de emergencias de la guía. Si lo dejas vacío, usamos el número de WhatsApp.",
+      "save": "Guardar",
+      "saved": "Guardado.",
+      "conflict": "Alguien más cambió estos datos. Te mostramos lo último guardado.",
+      "invalid": "Revisa los campos marcados.",
+      "errors": {
+        "invalid_phone": "Revisa el número: incluye el código de país o usa 8 dígitos de Costa Rica.",
+        "channel_without_value": "Escribe el dato para activar este canal.",
+        "invalid_email": "Revisa el email."
+      }
+    }
   },
   "analytics": {
     "title": "Analítica",

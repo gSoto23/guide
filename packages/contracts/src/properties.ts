@@ -62,6 +62,8 @@ export const coreFactsPatchSchema = z
     checkoutTime: timeOfDaySchema.nullable(),
     maxGuests: z.number().int().min(1).max(50).nullable(),
     guideLanguages: guideLanguagesSchema,
+    /** Spec 026: a Costa Rica distrito; the API writes its cantón, provincia and postal code. */
+    districtCode: districtCodeSchema.nullable(),
   })
   .partial()
   .strict();
@@ -183,6 +185,9 @@ export const propertyDetailSchema = propertySummarySchema.extend({
   maxGuests: z.number().int().nullable(),
   guideLanguages: z.array(guideLanguageSchema),
   editedFacts: z.array(z.string()),
+  /** Spec 026: the Costa Rica distrito and the map pin, when set. */
+  districtCode: z.string().nullable(),
+  pin: pinSchema.nullable(),
   updatedAt: z.iso.datetime(),
   counts: z.object({
     stays: z.number().int(),

@@ -6,6 +6,7 @@ import {
   addStay,
   copyStayLink,
   crDate,
+  enableRequestChannels,
   exchange,
   guest,
   publishedGuide,
@@ -65,7 +66,7 @@ async function request(cookie: string, payload: object = {}, publicId = publishe
     [team.workspaceId],
   );
   return guest(ctx, "POST", "/api/v1/guest/extras/requests?lang=es", {
-    payload: { publicId, extraId, quantity: 1, ...payload },
+    payload: { publicId, extraId, quantity: 1, channel: "whatsapp", ...payload },
     ...(cookie ? { cookie } : {}),
   });
 }
@@ -84,6 +85,7 @@ beforeAll(async () => {
   team = await seedTeam(ctx, db, "secreview008");
   published = await publishedGuide(ctx, team);
   other = await publishedGuide(ctx, team, { name: "Casa Vecina" });
+  await enableRequestChannels(ctx, team);
   const created = await wsApi(
     ctx,
     team.owner,

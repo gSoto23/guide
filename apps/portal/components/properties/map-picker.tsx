@@ -1,0 +1,217 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import type { MapLinkResult, Pin } from "@guidesk/contracts";
+import { apiFetch } from "@/lib/api";
+import { loadMaps, onMapsAuthFailure, type GoogleMarker } from "@/lib/google-maps";
+import { problemOf } from "@/lib/properties-api";
+
+/** The middle of Costa Rica, for a map with no pin yet. */
+const COSTA_RICA = { lat: 9.75, lng: -84.1 };
+
+const round = (value: number) => Math.round(value * 1e6) / 1e6;
+
+export interface MapPickerProps {
+  id: string;
+  legend: string;
+  value: Pin | null;
+  onChange: (pin: Pin | null) => void;
+  /** The stage's Maps key; null shows only the shortcuts and the coordinates. */
+  mapsKey: string | null;
+  nonce?: string;
+  locale: string;
+  /** False keeps only the shortcuts (the health center's location). */
+  withMap?: boolean;
+  disabled?: boolean;
+  error?: string;
+}
+
+/**
+ * The pin picker (spec 026, FR-021, research R10): «Abrir mapa» loads Google's map on demand, a
+ * tap or click places the pin (no drag needed, WCAG 2.5.7) and the marker drags; «Pegar enlace»
+ * and «Usar mi ubicación» work with or without the map; the coordinates show as text.
+ */
+export function MapPicker(props: MapPickerProps) {
+  const t = useTranslations("properties.house.map");
+  const { value, onChange, mapsKey, nonce, locale, withMap = true, disabled } = props;
+  const canvas = useRef<HTMLDivElement>(null);
+  const marker = useRef<GoogleMarker | null>(null);
+  const change = useRef(onChange);
+  const [open, setOpen] = useState(false);
+  const [mapState, setMapState] = useState<"idle" | "loading" | "ready" | "unavailable">("idle");
+  const [link, setLink] = useState("");
+  const [reading, setReading] = useState(false);
+  const [linkError, setLinkError] = useState<string | null>(null);
+  const [locationError, setLocationError] = useState<string | null>(null);
+
+  useEffect(() => {
+    change.current = onChange;
+  });
+
+  // The marker follows a pin set by a shortcut.
+  useEffect(() => {
+    marker.current?.setPosition(value ? { lat: value.latitude, lng: value.longitude } : null);
+  }, [value]);
+
+  useEffect(() => {
+    if (!open || !mapsKey || !canvas.current) return;
+    let cancelled = false;
+    setMapState("loading");
+    const stop = onMapsAuthFailure(() => setMapState("unavailable"));
+    loadMaps(mapsKey, nonce, locale).then(
+      ({ Map, Marker }) => {
+        if (cancelled || !canvas.current) return;
+        const start = value ? { lat: value.latitude, lng: value.longitude } : null;
+        const map = new Map(canvas.current, {
+          center: start ?? COSTA_RICA,
+          zoom: start ? 16 : 8,
+          clickableIcons: false,
+          streetViewControl: false,
+          mapTypeControl: false,
+          fullscreenControl: false,
+        });
+        const pin = new Marker({ map, position: start, draggable: !disabled, title: props.legend });
+        marker.current = pin;
+        const place = (event: { latLng: { lat(): number; lng(): number } | null }) => {
+          if (!event.latLng || disabled) return;
+          const next = {
+            latitude: round(event.latLng.lat()),
+            longitude: round(event.latLng.lng()),
+          };
+          pin.setPosition({ lat: next.latitude, lng: next.longitude });
+          change.current(next);
+        };
+        map.addListener("click", place);
+        pin.addListener("dragend", place);
+        setMapState("ready");
+      },
+      () => {
+        if (!cancelled) setMapState("unavailable");
+      },
+    );
+    return () => {
+      cancelled = true;
+      stop();
+      marker.current = null;
+    };
+    // The map is built once per opening; later pins move the marker (effect above).
+  }, [open, mapsKey]);
+
+  async function readLink() {
+    if (!link.trim() || reading) return;
+    setReading(true);
+    setLinkError(null);
+    try {
+      const pin = await apiFetch<MapLinkResult>("/api/v1/maps/link", {
+        method: "POST",
+        body: { text: link.trim() },
+      });
+      onChange({ latitude: pin.latitude, longitude: pin.longitude });
+      setLink("");
+    } catch (error) {
+      const code = problemOf(error)?.code;
+      setLinkError(t(code === "rate_limited" ? "tooMany" : "linkNotUnderstood"));
+    } finally {
+      setReading(false);
+    }
+  }
+
+  function locate() {
+    setLocationError(null);
+    if (!("geolocation" in navigator)) {
+      setLocationError(t("locationUnavailable"));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (position) =>
+        onChange({
+          latitude: round(position.coords.latitude),
+          longitude: round(position.coords.longitude),
+        }),
+      (error) => setLocationError(t(error.code === 1 ? "locationDenied" : "locationUnavailable")),
+      { enableHighAccuracy: true, timeout: 15000 },
+    );
+  }
+
+  const showMap = withMap && mapsKey !== null;
+  return (
+    <fieldset className="map-picker" id={props.id} disabled={disabled}>
+      <legend>{props.legend}</legend>
+      <p className="map-picker-coordinates" aria-live="polite">
+        {value
+          ? t("pinAt", {
+              latitude: value.latitude.toFixed(6),
+              longitude: value.longitude.toFixed(6),
+            })
+          : t("noPin")}
+      </p>
+      {showMap && !open ? (
+        <button type="button" className="button button-secondary" onClick={() => setOpen(true)}>
+          {t("open")}
+        </button>
+      ) : null}
+      {showMap && open ? (
+        <>
+          <p className="muted" id={`${props.id}-help`}>
+            {t("help")}
+          </p>
+          <div
+            ref={canvas}
+            className="map-picker-canvas"
+            role="region"
+            aria-label={t("canvas")}
+            aria-describedby={`${props.id}-help`}
+            aria-busy={mapState === "loading"}
+          />
+        </>
+      ) : null}
+      {mapState === "unavailable" ? (
+        <p className="field-warning" role="status">
+          {t("unavailable")}
+        </p>
+      ) : null}
+      <div className="map-picker-shortcuts">
+        <label>
+          {t("pasteLabel")}
+          <input
+            value={link}
+            maxLength={2000}
+            inputMode="url"
+            autoComplete="off"
+            aria-describedby={linkError ? `${props.id}-link-error` : undefined}
+            onChange={(event) => setLink(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                void readLink();
+              }
+            }}
+          />
+        </label>
+        <button type="button" className="button button-secondary" onClick={() => void readLink()}>
+          {reading ? t("reading") : t("paste")}
+        </button>
+        <button type="button" className="button button-secondary" onClick={locate}>
+          {t("useLocation")}
+        </button>
+        {value ? (
+          <button type="button" className="button-link" onClick={() => onChange(null)}>
+            {t("clear")}
+          </button>
+        ) : null}
+      </div>
+      {linkError ? (
+        <p className="field-error" id={`${props.id}-link-error`} role="alert">
+          {linkError}
+        </p>
+      ) : null}
+      {locationError ? (
+        <p className="field-warning" role="status">
+          {locationError}
+        </p>
+      ) : null}
+      {props.error ? <p className="field-error">{props.error}</p> : null}
+    </fieldset>
+  );
+}
