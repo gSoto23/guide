@@ -2677,6 +2677,7 @@
     "listFailed": "We couldn't load the list of provincias. Reload the page.",
     "errors": {
       "unknownDistrict": "That distrito isn't on the list.",
+      "districtRequired": "Choose the distrito: the Guidesk Benefits zone comes from it.",
       "chooseDistrict": "Choose the provincia, cantón, and distrito.",
       "invalid": "Check this field."
     }
@@ -2697,5 +2698,47 @@
     "tooMany": "Too many tries. Wait a minute.",
     "locationDenied": "The browser didn't allow your location. You can paste a link or use the map.",
     "locationUnavailable": "We couldn't read your location. You can paste a link or use the map."
+  },
+  "benefits": {
+    "title": "Guidesk Benefits",
+    "codeTitle": "Guidesk Benefits code",
+    "validUntil": "Valid until {date}",
+    "extendedUntil": "Extended until {date}",
+    "state": {
+      "upcoming": "Not started",
+      "active": "Valid",
+      "expired": "Expired",
+      "revoked": "Cancelled"
+    },
+    "missing": {
+      "no_district": "The house has no distrito, so this stay has no code.",
+      "no_zone": "Guidesk Benefits doesn't reach the house's distrito yet.",
+      "outside_costa_rica": "Guidesk Benefits is only in Costa Rica.",
+      "not_a_stay": "This is a block or a repeated stay: it has no code.",
+      "past_stay": "This stay ended before Guidesk Benefits and has no code."
+    },
+    "editHouse": "Edit house details",
+    "extend": "Extend",
+    "extendLabel": "Valid until",
+    "extendHelp": "Choose a day from {min} to {max}.",
+    "save": "Save",
+    "saving": "Saving…",
+    "removeExtension": "Remove the extension",
+    "cancel": "Cancel",
+    "saved": "Done: the code is valid until {date}.",
+    "outOfRange": "Choose a day between {min} and {max}.",
+    "saveFailed": "We couldn't save. Try again.",
+    "card": {
+      "zone": "Zone: {name}",
+      "noZone": "Guidesk Benefits doesn't reach this zone yet.",
+      "needsDistrict": "Add the distrito",
+      "needsDistrictBody": "Without a distrito, this house's stays have no Benefits code.",
+      "outside": "Guidesk Benefits is only in Costa Rica.",
+      "today": "Today's stay",
+      "dates": "{checkIn} – {checkout}",
+      "noCode": "No code",
+      "openStay": "Open the stay",
+      "noStay": "No stay today."
+    }
   }
 }

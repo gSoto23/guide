@@ -304,6 +304,7 @@ export function HouseDataForm({
             onChange={(next) => set(next)}
             errors={fieldErrors}
             disabled={readOnly}
+            required
           />
         ) : (
           <>

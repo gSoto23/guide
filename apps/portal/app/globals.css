@@ -4567,3 +4567,15 @@ div.segmented > .button[aria-pressed="true"]:hover {
 .top-up-list p {
   margin: 0 0 var(--space-1);
 }
+
+/* Spec 028: a Guidesk Benefits code, read and dictated character by character. */
+.benefit-code-value {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+.extend-code form {
+  display: grid;
+  gap: 0.5rem;
+}

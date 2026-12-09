@@ -2677,6 +2677,7 @@
     "listFailed": "No pudimos cargar la lista de provincias. Recarga la página.",
     "errors": {
       "unknownDistrict": "Ese distrito no está en la lista.",
+      "districtRequired": "Elige el distrito: la zona de Guidesk Benefits sale de él.",
       "chooseDistrict": "Elige la provincia, el cantón y el distrito.",
       "invalid": "Revisa este campo."
     }
@@ -2697,5 +2698,47 @@
     "tooMany": "Demasiados intentos. Espera un minuto.",
     "locationDenied": "El navegador no dio permiso para tu ubicación. Puedes pegar un enlace o usar el mapa.",
     "locationUnavailable": "No pudimos leer tu ubicación. Puedes pegar un enlace o usar el mapa."
+  },
+  "benefits": {
+    "title": "Guidesk Benefits",
+    "codeTitle": "Código Guidesk Benefits",
+    "validUntil": "Vale hasta el {date}",
+    "extendedUntil": "Extendido hasta el {date}",
+    "state": {
+      "upcoming": "Aún no empieza",
+      "active": "Vigente",
+      "expired": "Venció",
+      "revoked": "Anulado"
+    },
+    "missing": {
+      "no_district": "La casa no tiene distrito, así que esta estadía no tiene código.",
+      "no_zone": "Guidesk Benefits todavía no llega al distrito de la casa.",
+      "outside_costa_rica": "Guidesk Benefits está solo en Costa Rica.",
+      "not_a_stay": "Es un bloqueo o una estadía repetida: no lleva código.",
+      "past_stay": "Esta estadía terminó antes de Guidesk Benefits y no tiene código."
+    },
+    "editHouse": "Editar datos de la casa",
+    "extend": "Extender",
+    "extendLabel": "Vale hasta",
+    "extendHelp": "Elige un día del {min} al {max}.",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "removeExtension": "Quitar la extensión",
+    "cancel": "Cancelar",
+    "saved": "Listo: el código vale hasta el {date}.",
+    "outOfRange": "Elige un día entre el {min} y el {max}.",
+    "saveFailed": "No pudimos guardar. Intenta de nuevo.",
+    "card": {
+      "zone": "Zona: {name}",
+      "noZone": "Guidesk Benefits todavía no llega a esta zona.",
+      "needsDistrict": "Completa el distrito",
+      "needsDistrictBody": "Sin distrito, las estadías de esta casa no tienen código Benefits.",
+      "outside": "Guidesk Benefits está solo en Costa Rica.",
+      "today": "Estadía de hoy",
+      "dates": "{checkIn} – {checkout}",
+      "noCode": "Sin código",
+      "openStay": "Ver la estadía",
+      "noStay": "Hoy no hay estadía."
+    }
   }
 }

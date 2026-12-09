@@ -244,7 +244,7 @@ export function formErrors(form: HouseForm): Record<string, string[]> | undefine
 }
 
 /** The message a Costa Rica address field shows (keys of `address.errors`). */
-type AddressError = "unknownDistrict" | "chooseDistrict" | "invalid";
+type AddressError = "unknownDistrict" | "districtRequired" | "chooseDistrict" | "invalid";
 
 /**
  * The message by each Costa Rica address field (FR-017). The cantón and provincia come from the
@@ -260,6 +260,8 @@ export function crAddressErrors(
   const result: Partial<Record<"districtCode" | "line1" | "unit" | "postalCode", AddressError>> =
     {};
   if (district.includes("unknown_district")) result.districtCode = "unknownDistrict";
+  // Spec 028 FR-008a: a Costa Rica house needs its distrito (its Benefits zone comes from it).
+  else if (district.includes("district_required")) result.districtCode = "districtRequired";
   else if (district.length > 0)
     result.districtCode = own === 0 && !districtCode ? "chooseDistrict" : "invalid";
   for (const name of ["line1", "unit", "postalCode"] as const) {

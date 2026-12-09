@@ -1,4 +1,5 @@
 import type {
+  AdminZone,
   BusinessDetail,
   BusinessInput,
   BusinessListItem,

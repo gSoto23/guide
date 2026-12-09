@@ -156,6 +156,15 @@ describe("Costa Rica address errors by the field (FR-017)", () => {
     ).toEqual({ districtCode: "unknownDistrict", unit: "invalid" });
     expect(crAddressErrors(undefined, "")).toEqual({});
   });
+
+  it("says a Costa Rica house needs its distrito (spec 028 FR-008a)", () => {
+    expect(crAddressErrors({ "address.districtCode": ["district_required"] }, "")).toEqual({
+      districtCode: "districtRequired",
+    });
+    expect(crAddressErrors(addressErrorsOfFacts({ districtCode: ["district_required"] }), "")).toEqual(
+      { districtCode: "districtRequired" },
+    );
+  });
 });
 
 describe("errors found before saving", () => {

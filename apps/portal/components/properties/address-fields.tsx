@@ -35,6 +35,7 @@ export function AddressFields({
   disabled,
   onBlur,
   withUnit = true,
+  required = false,
 }: {
   value: AddressValue;
   onChange: (next: AddressValue) => void;
@@ -44,6 +45,8 @@ export function AddressFields({
   onBlur?: () => void;
   /** False for a business (spec 027): no house, apartment or local number. */
   withUnit?: boolean;
+  /** Spec 028 FR-008a: a Costa Rica house needs its distrito; a business's stays optional. */
+  required?: boolean;
 }) {
   const t = useTranslations("address");
   const [provinces, setProvinces] = useState<readonly CrProvince[] | null>(null);
@@ -130,9 +133,12 @@ export function AddressFields({
         </label>
         <label>
           {t("district")}
+          {required ? <span aria-hidden="true"> *</span> : null}
           <select
             id="house-address-districtCode"
             value={value.districtCode}
+            required={required}
+            aria-required={required || undefined}
             disabled={disabled || !canton}
             autoComplete="address-level3"
             aria-invalid={Boolean(messages.districtCode)}

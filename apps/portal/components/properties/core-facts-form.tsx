@@ -287,6 +287,7 @@ export function CoreFactsForm(props: CoreFactsFormProps) {
             postalCode: value.postalCode,
           }}
           errors={addressErrorsOfFacts(props.fieldErrors)}
+          required
           onBlur={checkAddress}
           onChange={(next) =>
             setValue({
