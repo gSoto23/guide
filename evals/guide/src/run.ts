@@ -31,6 +31,9 @@ import {
  *   missed or the key is missing. `EVAL_SUITE=drafting`, `interview`, or `translation` runs one
  *   suite.
  * - `EVAL_LLM=fake` checks the runner with `FakeLlmAdapter`; scores are printed but never fail.
+ *
+ * The summary ends with the run's model cost, for the paid eval log, and report.json keeps what
+ * the model wrote for each case.
  */
 const PACKAGE_DIR = fileURLToPath(new URL("..", import.meta.url));
 const CASES_DIR = path.join(PACKAGE_DIR, "cases");
@@ -42,17 +45,24 @@ const TOPICS = GUIDE_TOPICS.map((topic) => ({
 }));
 
 const require = createRequire(import.meta.url);
+
+interface SuiteRun {
+  lines: string[];
+  passed: boolean;
+  report: object;
+  cases: number;
+  costUsdMicros: number;
+}
 type Catalog = { guide: { topics: Record<string, { question?: string }> } };
 const CATALOGS: Record<"es" | "en", Catalog> = {
   es: require("@guidesk/i18n/messages/es.json") as Catalog,
   en: require("@guidesk/i18n/messages/en.json") as Catalog,
 };
 
-async function runDrafting(
-  llm: LlmPort,
-): Promise<{ lines: string[]; passed: boolean; report: object }> {
+async function runDrafting(llm: LlmPort): Promise<SuiteRun> {
   const cases = await loadDrafting(CASES_DIR);
   const scores: CaseScore[] = [];
+  let costUsdMicros = 0;
   for (const testCase of cases) {
     const modelInput = redactRestrictedValues(testCase.description).text;
     try {
@@ -60,6 +70,7 @@ async function runDrafting(
         { language: testCase.language, description: modelInput, topics: TOPICS },
         { signal: AbortSignal.timeout(CALL_TIMEOUT_MS) },
       );
+      costUsdMicros += answer.usage.costUsdMicros;
       scores.push(scoreCase(testCase, modelInput, answer.result, answer.outcome));
     } catch (error: unknown) {
       scores.push(
@@ -83,14 +94,19 @@ async function runDrafting(
           `- ${score.id}: ${[...score.misplaced, ...score.invented.map((value) => `invented ${value}`), ...score.forbidden.map((value) => `forbidden ${value}`), score.outcome === "ok" ? "" : score.outcome].filter(Boolean).join("; ")}`,
       ),
   ];
-  return { lines, passed: suite.passed, report: { suite, scores } };
+  return {
+    lines,
+    passed: suite.passed,
+    report: { suite, scores },
+    cases: cases.length,
+    costUsdMicros,
+  };
 }
 
-async function runInterview(
-  llm: LlmPort,
-): Promise<{ lines: string[]; passed: boolean; report: object }> {
+async function runInterview(llm: LlmPort): Promise<SuiteRun> {
   const cases = await loadInterview(CASES_DIR);
   const scores: InterviewCaseScore[] = [];
+  let costUsdMicros = 0;
   for (const testCase of cases) {
     const topic = GUIDE_TOPICS.find((entry) => entry.id === testCase.topicId);
     if (!topic) throw new CaseError(`${testCase.file}: unknown topic`);
@@ -111,6 +127,7 @@ async function runInterview(
         },
         { signal: AbortSignal.timeout(CALL_TIMEOUT_MS) },
       );
+      costUsdMicros += result.usage.costUsdMicros;
       scores.push(scoreInterviewCase(testCase, modelInput, result.result, result.outcome));
     } catch (error: unknown) {
       scores.push(
@@ -140,20 +157,26 @@ async function runInterview(
           `- ${score.id} (${score.kind}): ${[score.placed ? "" : "misplaced", ...score.invented.map((value) => `invented ${value}`), score.codes ? `${score.codes} code(s)` : "", ...score.forbidden.map((value) => `forbidden ${value}`), score.outcome === "ok" ? "" : score.outcome].filter(Boolean).join("; ")}`,
       ),
   ];
-  return { lines, passed: suite.passed, report: { suite, scores } };
+  return {
+    lines,
+    passed: suite.passed,
+    report: { suite, scores },
+    cases: cases.length,
+    costUsdMicros,
+  };
 }
 
-async function runTranslation(
-  llm: LlmPort,
-): Promise<{ lines: string[]; passed: boolean; report: object }> {
+async function runTranslation(llm: LlmPort): Promise<SuiteRun> {
   const cases = await loadTranslation(CASES_DIR);
   const scores: TranslationCaseScore[] = [];
+  let costUsdMicros = 0;
   for (const testCase of cases) {
     try {
       const result = await llm.translateBlocks(
         { from: testCase.from, to: testCase.to, blocks: testCase.blocks },
         { signal: AbortSignal.timeout(CALL_TIMEOUT_MS) },
       );
+      costUsdMicros += result.usage.costUsdMicros;
       scores.push(scoreTranslationCase(testCase, result.result, result.outcome));
     } catch (error: unknown) {
       scores.push(
@@ -174,7 +197,13 @@ async function runTranslation(
           `- ${score.id}: ${[score.tokensKept < score.blocks ? `tokens ${score.tokensKept}/${score.blocks}` : "", ...score.content, score.outcome === "ok" ? "" : score.outcome].filter(Boolean).join("; ")}`,
       ),
   ];
-  return { lines, passed: suite.passed, report: { suite, scores } };
+  return {
+    lines,
+    passed: suite.passed,
+    report: { suite, scores },
+    cases: cases.length,
+    costUsdMicros,
+  };
 }
 
 async function main(): Promise<number> {
@@ -191,11 +220,12 @@ async function main(): Promise<number> {
   }
   const llm: LlmPort =
     mode === "fake" ? new FakeLlmAdapter() : new AnthropicLlmAdapter({ apiKey: apiKey! });
-  const results: Record<string, { lines: string[]; passed: boolean; report: object }> = {};
+  const results: Record<string, SuiteRun> = {};
   if (which === "all" || which === "drafting") results.drafting = await runDrafting(llm);
   if (which === "all" || which === "interview") results.interview = await runInterview(llm);
   if (which === "all" || which === "translation") results.translation = await runTranslation(llm);
 
+  const runs = Object.values(results);
   await mkdir(REPORT_DIR, { recursive: true });
   await writeFile(
     path.join(REPORT_DIR, "report.json"),
@@ -209,6 +239,7 @@ async function main(): Promise<number> {
     "# Guide evals",
     "",
     ...Object.values(results).flatMap((result) => [...result.lines, ""]),
+    `Cases: ${runs.reduce((sum, run) => sum + run.cases, 0)}; model cost: USD ${(runs.reduce((sum, run) => sum + run.costUsdMicros, 0) / 1_000_000).toFixed(2)}`,
   ];
   await writeFile(path.join(REPORT_DIR, "summary.md"), `${lines.join("\n")}\n`);
   // eslint-disable-next-line no-console -- the report is the output

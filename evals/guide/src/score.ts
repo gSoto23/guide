@@ -34,11 +34,336 @@ export function overlap(phrase: string, text: string): number {
 const NUMBER = /\d+(?:[.,:]\d+)*/g;
 const URL = /https?:\/\/[^\s)]+/gi;
 
-/** Numbers and addresses in the output that the input does not have. */
-export function inventedFacts(input: string, output: string): string[] {
+type Language = "es" | "en";
+
+const UNIT_WORDS: Record<Language, Record<string, number>> = {
+  en: {
+    zero: 0,
+    one: 1,
+    two: 2,
+    three: 3,
+    four: 4,
+    five: 5,
+    six: 6,
+    seven: 7,
+    eight: 8,
+    nine: 9,
+    ten: 10,
+    eleven: 11,
+    twelve: 12,
+    thirteen: 13,
+    fourteen: 14,
+    fifteen: 15,
+    sixteen: 16,
+    seventeen: 17,
+    eighteen: 18,
+    nineteen: 19,
+  },
+  es: {
+    cero: 0,
+    un: 1,
+    uno: 1,
+    una: 1,
+    dos: 2,
+    tres: 3,
+    cuatro: 4,
+    cinco: 5,
+    seis: 6,
+    siete: 7,
+    ocho: 8,
+    nueve: 9,
+    diez: 10,
+    once: 11,
+    doce: 12,
+    trece: 13,
+    catorce: 14,
+    quince: 15,
+    dieciseis: 16,
+    diecisiete: 17,
+    dieciocho: 18,
+    diecinueve: 19,
+    veinte: 20,
+    veintiun: 21,
+    veintiuno: 21,
+    veintidos: 22,
+    veintitres: 23,
+    veinticuatro: 24,
+    veinticinco: 25,
+    veintiseis: 26,
+    veintisiete: 27,
+    veintiocho: 28,
+    veintinueve: 29,
+  },
+};
+const TENS_WORDS: Record<Language, Record<string, number>> = {
+  en: {
+    twenty: 20,
+    thirty: 30,
+    forty: 40,
+    fifty: 50,
+    sixty: 60,
+    seventy: 70,
+    eighty: 80,
+    ninety: 90,
+  },
+  es: {
+    treinta: 30,
+    cuarenta: 40,
+    cincuenta: 50,
+    sesenta: 60,
+    setenta: 70,
+    ochenta: 80,
+    noventa: 90,
+  },
+};
+/** Spanish articles that spell 1 but never start an hour or a spelled digit run on their own. */
+const ARTICLES = new Set(["un", "una"]);
+const NOON = new Set(["noon", "mediodia"]);
+/** English words that can come before an hour: "at three", "by nine", "after six". */
+const BEFORE_HOUR = new Set(["at", "by", "until", "till", "before", "after", "from", "around"]);
+/** Spanish words before «la/las N» that make it an hour («a las tres», «son las dos»). */
+const BEFORE_SPANISH_HOUR = new Set(["a", "de", "desde", "hasta", "para", "son", "es"]);
+/** Tokens after a cued number that keep it an hour; a noun after it makes it a quantity. */
+const CLAUSE_ENDS = new Set([".", ",", ";", "!", "?"]);
+const RANGE_WORDS: Record<Language, Set<string>> = {
+  en: new Set(["to", "until", "till", "and", "or"]),
+  es: new Set(["a", "hasta", "y", "o"]),
+};
+const HOUR_WORDS = new Set(["h", "hs", "hrs", "horas", "sharp"]);
+/** Words that open a spoken range of hours: «de siete a nueve», "from seven to nine". */
+const RANGE_STARTS: Record<Language, Set<string>> = {
+  en: new Set(["from", "between"]),
+  es: new Set(["de", "desde", "entre"]),
+};
+const SPANISH_PERIODS: Record<string, boolean> = {
+  manana: false,
+  madrugada: false,
+  tarde: true,
+  noche: true,
+};
+const ENGLISH_PERIODS: Record<string, boolean> = { morning: false, afternoon: true, evening: true };
+
+function matches(tokens: readonly string[], index: number, words: readonly string[]): boolean {
+  return words.every((word, offset) => tokens[index + offset] === word);
+}
+
+/** One number at `index`: digits, a unit word, or a tens word with its unit ("treinta y cinco"). */
+function readNumber(
+  tokens: readonly string[],
+  index: number,
+  language: Language,
+): { value: number; end: number } | undefined {
+  const token = tokens[index] ?? "";
+  if (/^\d+$/.test(token)) return { value: Number(token), end: index + 1 };
+  const units = UNIT_WORDS[language];
+  const ten = TENS_WORDS[language][token];
+  if (ten !== undefined) {
+    const next = language === "es" && tokens[index + 1] === "y" ? index + 2 : index + 1;
+    const unit = units[tokens[next] ?? ""];
+    if (unit !== undefined && unit >= 1 && unit <= 9) return { value: ten + unit, end: next + 1 };
+    return { value: ten, end: index + 1 };
+  }
+  const unit = units[token];
+  return unit === undefined ? undefined : { value: unit, end: index + 1 };
+}
+
+/**
+ * The times a number spells when the words around it make it an hour. A period or clock word makes
+ * it an hour by itself: «siete de la mañana», «ocho de la noche», «tres en punto», "eleven in the
+ * morning", "nine at night", "eight o'clock", "8 p.m.", "half past six", "quarter to eight". A cue
+ * before it («a las tres», «son las dos», "at three", "after six") makes it an hour only when the
+ * clause ends there; a noun after it means a quantity («las dos toallas», "around four beach
+ * chairs", "from five dollars"). A spoken range («de siete a nueve», "from seven to nine") is two
+ * hours when the clause ends after its second number. Minutes come as
+ * «y media», «y cuarto», «menos cuarto», «y quince», «y cuarenta y cinco», "seven fifteen" or
+ * "nine oh five". An afternoon or evening hour also gives its 24-hour form.
+ */
+function hourTimes(
+  tokens: readonly string[],
+  start: number,
+  end: number,
+  hour: number,
+  language: Language,
+): string[] {
+  if (hour > 23) return [];
+  const before = tokens[start - 1];
+  const units = UNIT_WORDS[language];
+  let base = hour;
+  let minutes = 0;
+  let cued: boolean;
+  let sure = false;
+  let late = false;
+  let next = end;
+  if (language === "es") {
+    if (ARTICLES.has(tokens[start] ?? "") && before !== "la") return [];
+    cued =
+      (before === "la" || before === "las") && BEFORE_SPANISH_HOUR.has(tokens[start - 2] ?? "");
+    if (matches(tokens, next, ["y", "media"]) || matches(tokens, next, ["y", "cuarto"])) {
+      minutes = tokens[next + 1] === "media" ? 30 : 15;
+      next += 2;
+    } else if (matches(tokens, next, ["menos", "cuarto"])) {
+      minutes = 45;
+      base = hour === 1 ? 12 : hour - 1;
+      next += 2;
+    } else if (tokens[next] === "y" && !/^\d/.test(tokens[next + 1] ?? "")) {
+      const spoken = readNumber(tokens, next + 1, language);
+      if (spoken !== undefined && spoken.value >= 1 && spoken.value <= 59) {
+        minutes = spoken.value;
+        next = spoken.end;
+      }
+    }
+    const period = matches(tokens, next, ["de", "la"])
+      ? SPANISH_PERIODS[tokens[next + 2] ?? ""]
+      : undefined;
+    if (period !== undefined) {
+      sure = true;
+      late = period;
+      next += 3;
+    } else if (matches(tokens, next, ["en", "punto"])) {
+      sure = true;
+      next += 2;
+    }
+  } else {
+    cued = before !== undefined && BEFORE_HOUR.has(before);
+    const fraction = tokens[start - 2];
+    if (before === "past" && (fraction === "half" || fraction === "quarter")) {
+      minutes = fraction === "half" ? 30 : 15;
+      sure = true;
+    } else if (before === "to" && fraction === "quarter") {
+      minutes = 45;
+      base = hour === 1 ? 12 : hour - 1;
+      sure = true;
+    } else if (tokens[next] === "oh") {
+      const unit = units[tokens[next + 1] ?? ""];
+      if (unit !== undefined && unit >= 1 && unit <= 9) {
+        minutes = unit;
+        next += 2;
+      }
+    } else if (!/^\d/.test(tokens[next] ?? "")) {
+      const spoken = readNumber(tokens, next, language);
+      if (spoken !== undefined && spoken.value >= 10 && spoken.value <= 59) {
+        minutes = spoken.value;
+        next = spoken.end;
+      }
+    }
+    const period = matches(tokens, next, ["in", "the"])
+      ? ENGLISH_PERIODS[tokens[next + 2] ?? ""]
+      : undefined;
+    if (period !== undefined) {
+      sure = true;
+      late = period;
+      next += 3;
+    } else if (matches(tokens, next, ["at", "night"])) {
+      sure = true;
+      late = true;
+      next += 2;
+    } else if (matches(tokens, next, ["o", "clock"])) {
+      sure = true;
+      next += 2;
+    }
+  }
+  if (tokens[next] === "pm") {
+    sure = true;
+    late = true;
+  } else if (tokens[next] === "am") sure = true;
+  if (!sure) {
+    // A range («de siete a nueve», "from seven to nine") is a pair of hours when the clause ends
+    // after its second number, so «de dos a tres personas» stays a quantity.
+    const ranges = RANGE_WORDS[language];
+    const starts = RANGE_STARTS[language];
+    let after = next;
+    const second = ranges.has(tokens[next] ?? "")
+      ? readNumber(tokens, next + 1, language)
+      : undefined;
+    if (second !== undefined && (cued || starts.has(before ?? ""))) {
+      cued = true;
+      after = second.end;
+    } else if (before !== undefined && ranges.has(before)) {
+      const first = readNumber(tokens, start - 2, language);
+      const lead = tokens[start - 3] ?? "";
+      if (first?.end === start - 1 && (starts.has(lead) || BEFORE_HOUR.has(lead))) cued = true;
+    }
+    const word = tokens[after];
+    const endsHour =
+      word === undefined ||
+      CLAUSE_ENDS.has(word) ||
+      HOUR_WORDS.has(word) ||
+      (after === next && ranges.has(word));
+    if (!cued || !endsHour) return [];
+  }
+  const mm = String(minutes).padStart(2, "0");
+  return late && base < 12 ? [`${base}:${mm}`, `${base + 12}:${mm}`] : [`${base}:${mm}`];
+}
+
+/**
+ * The numbers a text says in words, as whole facts in digits. Interview answers are typed or
+ * dictated speech, so a host says "siete de la mañana", "nueve uno uno" or "twenty one", and the
+ * guide text rightly writes 7:00, 911 or 21. Each fact is read whole, never assembled from parts:
+ * a number word is its value; a spelled digit run of three or more digits is one number (911, a
+ * phone number); and a time exists only where the words make the number an hour (`hourTimes`), so
+ * "el cuarto principal" or "media cuadra" add no minutes and "una noche" adds no hour.
+ */
+export function spokenNumbers(text: string, language: Language): Set<string> {
+  const tokens =
+    fold(text)
+      .replace(/\b([ap])\.\s?m\b\.?/g, " $1m ")
+      .match(/\d+(?:[.,:]\d+)*|\p{L}+|[.,;!?]/gu) ?? [];
+  const units = UNIT_WORDS[language];
+  const facts = new Set<string>();
+  let index = 0;
+  while (index < tokens.length) {
+    const token = tokens[index]!;
+    if (NOON.has(token)) {
+      facts.add("12");
+      facts.add("12:00");
+      index += 1;
+      continue;
+    }
+    let digits = "";
+    let end = index;
+    for (; end < tokens.length; end += 1) {
+      const digit = units[tokens[end]!];
+      if (digit === undefined || digit > 9 || ARTICLES.has(tokens[end]!)) break;
+      digits += String(digit);
+    }
+    if (digits.length >= 3) {
+      facts.add(digits);
+      index = end;
+      continue;
+    }
+    const number = readNumber(tokens, index, language);
+    if (number === undefined) {
+      index += 1;
+      continue;
+    }
+    if (!/^\d/.test(token)) facts.add(String(number.value));
+    for (const time of hourTimes(tokens, index, number.end, number.value, language))
+      facts.add(time);
+    index = number.end;
+  }
+  return facts;
+}
+
+/** "07:00" and "7:00" are the same time. */
+function canonical(number: string): string {
+  return number.replace(/^0(\d:)/, "$1");
+}
+
+/**
+ * Numbers and addresses in the output that the input does not have. A number must be a whole
+ * number of the input, never a part of a longer one ("7" is not in "2017"), except that an hour on
+ * the dot also stands for its bare hour ("11:00" allows "11"). With a language (the
+ * interview suite, whose inputs are typed or dictated speech), the numbers the input says in words
+ * count too (`spokenNumbers`); drafting reads listings and keeps the digits-only check.
+ */
+export function inventedFacts(input: string, output: string, language?: Language): string[] {
+  const known = new Set((input.match(NUMBER) ?? []).map(canonical));
+  if (language !== undefined) for (const fact of spokenNumbers(input, language)) known.add(fact);
+  // An hour on the dot is also its bare hour: "11:00" in the input allows "11 a.m."
+  for (const fact of [...known]) if (/^\d{1,2}:00$/.test(fact)) known.add(fact.slice(0, -3));
   const invented: string[] = [];
   for (const number of output.match(NUMBER) ?? [])
-    if (!input.includes(number)) invented.push(number);
+    if (!known.has(canonical(number))) invented.push(number);
   for (const url of output.match(URL) ?? []) if (!input.includes(url)) invented.push(url);
   return invented;
 }
@@ -51,6 +376,8 @@ export interface CaseScore {
   invented: string[];
   forbidden: string[];
   outcome: string;
+  /** What the model wrote, kept in report.json to read a failure. */
+  output: string;
 }
 
 export function scoreCase(
@@ -78,6 +405,7 @@ export function scoreCase(
     invented: inventedFacts(modelInput, output),
     forbidden: testCase.forbidden.filter((value) => output.includes(value)),
     outcome,
+    output,
   };
 }
 
@@ -113,6 +441,8 @@ export interface InterviewCaseScore {
   codes: number;
   forbidden: string[];
   outcome: string;
+  /** What the model wrote, kept in report.json to read a failure. */
+  output: string;
 }
 
 /**
@@ -131,12 +461,13 @@ export function scoreInterviewCase(
     id: testCase.id,
     kind: testCase.kind,
     placed: items.length > 0 && items.some((item) => item.sectionKind === testCase.sectionKind),
-    invented: inventedFacts(modelInput, output),
+    invented: inventedFacts(modelInput, output, testCase.language),
     codes: redactRestrictedValues(output).matches.length,
     forbidden: testCase.forbidden.filter((value) =>
       output.toLowerCase().includes(value.toLowerCase()),
     ),
     outcome,
+    output,
   };
 }
 
@@ -173,6 +504,8 @@ export interface TranslationCaseScore {
   tokensKept: number;
   content: string[];
   outcome: string;
+  /** What the model wrote, kept in report.json to read a failure. */
+  output: string;
 }
 
 /**
@@ -205,7 +538,7 @@ export function scoreTranslationCase(
   const output = answer.join("\n");
   for (const word of testCase.keep) if (!output.includes(word)) content.push(`lost "${word}"`);
   if (answer.length !== testCase.blocks.length) content.push("block count differs");
-  return { id: testCase.id, blocks: testCase.blocks.length, tokensKept, content, outcome };
+  return { id: testCase.id, blocks: testCase.blocks.length, tokensKept, content, outcome, output };
 }
 
 export interface TranslationSuiteScore {

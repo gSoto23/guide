@@ -160,6 +160,23 @@ facts not checked first-hand against the provider's documentation on 2026-11-17 
     transcripts) → right section ≥ 90%, invented facts 0, no code in the output (SC-003).
   - `translation`: 30 items with formatting, links, and locked-field tokens → tokens kept
     100%, nothing added or dropped, judged by rules plus a reference check.
+  - **2026-12-09, after the first real-model run in CI (run 48214346109):** an invented fact is a
+    number or address the input does not have as a whole fact. Numbers match whole, never as part of
+    a longer one ("7" is not in "2017"), and an hour on the dot also stands for its bare hour
+    ("11:00" allows "11"). In the interview suite, whose answers are typed or dictated
+    speech, hosts say numbers in words ("siete de la mañana", "nueve uno uno"), and guide text
+    rightly writes 7:00 or 911, so the scorer also reads spoken numbers in the case's language, each
+    one whole: a number word is its value, a spelled digit run of three or more digits is one number,
+    and a time exists only where the words make the number an hour. A period or clock word does it
+    alone ("siete de la mañana", "nine at night", "8 p.m.", "half past six"); a cue ("a las tres",
+    "at three", "after six") does it only when the clause ends after the number or after a spoken
+    range ("de siete a nueve"), so a noun after it means a quantity ("las dos toallas", "around four
+    beach chairs", "de dos a tres personas"). Spoken minutes count after an hour ("y media", "y
+    quince", "seven fifteen", "nine oh five"), and an afternoon or evening hour also gives its
+    24-hour form. Loose words never combine: "el cuarto principal" adds no minutes, "una noche" no
+    hour, and "diez" and "veinte" in different sentences never make 10:20. Drafting reads listings and keeps
+    the digits-only check. The translation prompt now keeps numbers and times exactly as written,
+    since the same run turned 22:00 into a 12-hour time.
 - **Rationale:** structured output keeps every call a draft generator with no side effects.
 - **Alternatives:** a cheaper model for translation is likely fine but needs the eval suite and
   the founder's approval (ADR-0005); it is a later change behind the same port.

@@ -7,8 +7,9 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "eslint src",
-    "eval": "tsc -p tsconfig.json && node --env-file-if-exists=../../.env dist/run.js"
+    "lint": "eslint src test",
+    "eval": "tsc -p tsconfig.json && node --env-file-if-exists=../../.env dist/run.js",
+    "test": "vitest run"
   },
   "dependencies": {
     "@guidesk/domain": "workspace:*",
