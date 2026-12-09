@@ -13,8 +13,7 @@
         "http://localhost:3000/es/properties",
         "http://localhost:3000/es/properties/new",
         "http://localhost:3000/es/properties/new/listing",
-        "http://localhost:3000/es/properties/new/blank",
-        "http://localhost:3000/es/shared-content"
+        "http://localhost:3000/es/properties/new/blank"
       ],
       "numberOfRuns": 3,
       "settings": {

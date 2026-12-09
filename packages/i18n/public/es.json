@@ -82,15 +82,6 @@
         }
       ]
     },
-    "copilot": {
-      "title": "Tu respuesta,",
-      "titleMore": "lista para pegar.",
-      "text": "Pega el mensaje de un huésped de Airbnb, Booking.com o Vrbo y copia una respuesta con tu información.",
-      "guestLabel": "Mensaje del huésped",
-      "guestMessage": "Hi! Is the road OK for a regular car? We land in San José at 2 pm.",
-      "replyLabel": "Respuesta sugerida",
-      "reply": "Hi Sarah! I recommend a 4x4: the last 9 km are a stone road with a small river crossing. Please plan to arrive before dark."
-    },
     "extras": {
       "title": "Extras que",
       "titleMore": "se ofrecen solos.",

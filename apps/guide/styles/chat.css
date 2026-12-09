@@ -213,18 +213,10 @@
   color: var(--on-primary);
 }
 
-.chat-msg-assistant,
-.chat-msg-host {
+.chat-msg-assistant {
   align-self: flex-start;
   border-bottom-left-radius: 6px;
   background: var(--bubble);
-}
-
-.chat-who {
-  margin-bottom: 0.125rem;
-  color: var(--label-2);
-  font-size: 0.8125rem;
-  font-weight: 600;
 }
 
 .chat-text {

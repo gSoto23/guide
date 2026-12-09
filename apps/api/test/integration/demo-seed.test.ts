@@ -4,6 +4,7 @@ import type { DbHandle } from "@guidesk/db";
 import type { Vault } from "@guidesk/vault";
 import { formatResult, main } from "../../src/cli/demo-seed.js";
 import { DB_HANDLE } from "../../src/database/database.module.js";
+import { DEMO_HOLDING } from "../../src/demo/content.js";
 import {
   assertDemoAllowed,
   DemoSeedError,
@@ -154,14 +155,26 @@ describe("demo workspace (feature 014 US3)", () => {
     expect(sealed.rows[0]!.door.includes(Buffer.from("4821"))).toBe(false);
   });
 
-  it("waits in the inbox with one malfunction and an open draft", async () => {
-    const { rows } = await db.query<{ reason: string; drafts: number }>(
-      `SELECT c.needs_host_reason AS reason,
-              (SELECT count(*)::int FROM agent_draft d WHERE d.conversation_id = c.id AND d.status = 'open') AS drafts
-         FROM conversation c WHERE c.workspace_id = $1 AND c.status = 'needs_host'`,
+  it("sends held questions to the booking platform and seeds no removed features (spec 025)", async () => {
+    const held = await db.query<{ body: string }>(
+      `SELECT DISTINCT m.body FROM chat_message m
+         JOIN conversation c ON c.id = m.conversation_id
+        WHERE c.workspace_id = $1 AND m.kind = 'holding'`,
       [result.workspaceId],
     );
-    expect(rows).toEqual([{ reason: "malfunction", drafts: 1 }]);
+    expect(held.rows.map((row) => row.body).sort()).toEqual(
+      [DEMO_HOLDING.en, DEMO_HOLDING.es].sort(),
+    );
+    const decisions = await db.query<{ decision: string }>(
+      `SELECT DISTINCT decision FROM agent_trace WHERE workspace_id = $1`,
+      [result.workspaceId],
+    );
+    expect(decisions.rows.map((row) => row.decision).sort()).toEqual(["answered", "held"]);
+    const authors = await db.query<{ author: string }>(
+      `SELECT DISTINCT author FROM chat_message WHERE workspace_id = $1`,
+      [result.workspaceId],
+    );
+    expect(authors.rows.map((row) => row.author).sort()).toEqual(["assistant", "guest"]);
   });
 
   it("fills every Analytics block for 30 days, with a comparison", async () => {

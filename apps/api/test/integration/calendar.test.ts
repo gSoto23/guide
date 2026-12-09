@@ -171,16 +171,15 @@ describe("GET calendar (FR-001 to FR-007)", () => {
 });
 
 describe("GET stays/{id} (FR-008 to FR-014)", () => {
-  it("brings the stay, its link state, conversations, requests, and totals together", async () => {
+  it("brings the stay, its link state, requests, and totals together", async () => {
     const response = await wsApi(ctx, team.agent, "GET", team.workspaceId, `/stays/${ids.current}`);
     expect(response.statusCode, response.body).toBe(200);
     const view = response.json() as StayOverview;
     expect(view.property.name).toBe("Casa Brisa");
     expect(view.stay).toMatchObject({ guestName: "Ana", guestDetails: { source: "host" } });
     expect(view.link.status).toBe("not_created");
-    expect(view.conversations).toEqual([
-      expect.objectContaining({ status: "needs_host", reason: "malfunction" }),
-    ]);
+    // Spec 025: the inbox is gone, so the stay lists no conversations.
+    expect("conversations" in view).toBe(false);
     expect(view.requests.map((item) => item.status).sort()).toEqual(["confirmed", "waiting"]);
     expect(view.totals).toEqual([{ currency: "USD", confirmed: 30, paid: 0 }]);
     expect(view.canManage).toBe(false);

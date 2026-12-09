@@ -81,7 +81,6 @@ export function AnalyticsView({ locale, propertyId }: { locale: string; property
       0;
     const outcomes = [
       { key: "automatic", name: t("metrics.automatic"), value: q.automatic.current },
-      { key: "withHost", name: t("metrics.withHost"), value: q.withHost.current },
       { key: "escalated", name: t("metrics.escalated"), value: q.escalated.current },
     ].map((row) => ({
       ...row,

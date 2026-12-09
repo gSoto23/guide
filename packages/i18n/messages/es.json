@@ -61,16 +61,11 @@
     "reveal_limit_reached": "Revelaste demasiados campos protegidos en una hora. Inténtalo más tarde.",
     "guide_not_published": "Primero publica la guía.",
     "stay_not_eligible": "Esa estadía ya no está activa.",
-    "draft_closed": "Otra persona ya respondió este borrador.",
-    "reply_warnings": "Revisa tu respuesta antes de enviarla.",
     "message_too_long": "El mensaje es demasiado largo.",
     "chat_paused": "El chat está en pausa.",
     "settings_changed": "Alguien cambió estos ajustes mientras los editabas.",
-    "time_zone_required": "La propiedad necesita una zona horaria para usar horas de silencio.",
     "instructions_invalid": "No se pudieron guardar las instrucciones.",
     "tests_paused": "Hiciste muchas pruebas. Inténtalo más tarde.",
-    "conversation_done": "La conversación ya estaba lista.",
-    "copilot_paused": "Preparaste muchas respuestas. Inténtalo más tarde.",
     "push_unavailable": "Las alertas push no están disponibles.",
     "extra_changed": "Este extra cambió desde que lo abriste.",
     "not_waiting": "Esta solicitud ya no está en espera.",
@@ -858,8 +853,6 @@
       "security": "Seguridad",
       "home": "Guidesk, inicio",
       "settings": "Ajustes",
-      "shared": "Contenido compartido",
-      "inbox": "Bandeja",
       "requests": "Solicitudes",
       "analytics": "Estadísticas",
       "more": "Más",
@@ -1533,43 +1526,6 @@
       "checkout": "Una foto de cómo dejar las llaves o la basura hace más fácil la salida."
     }
   },
-  "sharedContent": {
-    "title": "Contenido compartido",
-    "intro": "Escribe una vez lo que se repite en tus propiedades (políticas, contactos de emergencia, pasos de salida, recomendaciones de la zona). Cada guía lo hereda; puedes sobrescribirlo o excluirlo por propiedad.",
-    "create": "Crear bloque",
-    "name": "Nombre del bloque",
-    "section": "Sección",
-    "cancel": "Cancelar",
-    "limit": "Puedes tener hasta {limit} bloques.",
-    "empty": "Todavía no tienes contenido compartido.",
-    "status_draft": "Borrador",
-    "status_published": "Publicado",
-    "changes": "Cambios sin publicar",
-    "counts": "Lo heredan {inherit} · Copia propia {override} · Excluido {exclude}",
-    "back": "Volver al contenido compartido",
-    "items": "Contenido",
-    "addText": "Agregar texto",
-    "save": "Guardar",
-    "delete": "Eliminar",
-    "noLocked": "Los campos protegidos son de cada propiedad: no se pueden usar en contenido compartido.",
-    "publish": "Publicar",
-    "publishing": "Publicando…",
-    "published": "Publicado. Se actualizarán {count, plural, =0 {las guías cuando se publiquen} one {# guía publicada} other {# guías publicadas}}.",
-    "deleteBlock": "Eliminar bloque",
-    "deleteConfirm": "Se quitará de todas las guías, también de las publicadas. ¿Eliminar?",
-    "properties": "Propiedades",
-    "inherit": "Lo heredan",
-    "override": "Con copia propia",
-    "exclude": "Lo excluyen",
-    "behind": "la versión compartida cambió",
-    "none": "Ninguna",
-    "changed": "El bloque cambió. Recarga para ver lo último.",
-    "reload": "Recargar",
-    "textPlaceholder": "Escribe el contenido compartido…",
-    "rename": "Cambiar nombre",
-    "nameLabel": "Nombre del contenido",
-    "renamed": "Nombre guardado."
-  },
   "share": {
     "link": "Compartir",
     "title": "Compartir la guía de {property}",
@@ -1662,206 +1618,19 @@
       "close": "Cerrar"
     }
   },
-  "conversations": {
-    "link": "Conversaciones",
-    "title": "Conversaciones de {property}",
-    "titleShort": "Conversaciones",
-    "back": "Volver a la propiedad",
-    "intro": "Lo que los huéspedes preguntan en el chat de la guía. Primero las que te necesitan.",
-    "empty": "Todavía no hay conversaciones. Aparecen cuando un huésped escribe en el chat de la guía.",
-    "needsHost": "Te necesita",
-    "open": "Abierta",
-    "noStay": "Sin estadía",
-    "stayDates": "Estadía {checkIn} → {checkout}",
-    "lastAt": "Último mensaje {when}",
-    "author": {
-      "guest": "Huésped",
-      "assistant": "Asistente",
-      "host": "Anfitrión"
-    },
-    "openConversation": "Abrir conversación",
-    "conversation": "Conversación",
-    "backToList": "Volver a las conversaciones",
-    "reason": "Motivo: {reason}",
-    "reasons": {
-      "emergency": "Posible emergencia",
-      "malfunction": "Daño o algo que no funciona",
-      "complaint": "Queja",
-      "money": "Reembolso, pago o compensación",
-      "reservation_change": "Cambio de reserva",
-      "legal": "Tema legal o de seguridad",
-      "not_confident": "El asistente no pudo responder con la guía",
-      "draft_ready": "Borrador listo para revisar",
-      "check_failed": "El borrador no pasó una revisión",
-      "limit": "Límite diario del asistente",
-      "monthly_limit": "Se acabaron las respuestas de IA del mes",
-      "unavailable": "Asistente no disponible",
-      "taken_over": "El huésped volvió a escribir (conversación tomada)"
-    },
-    "you": "Huésped",
-    "assistantName": "Asistente",
-    "hostName": "{name} (anfitrión)",
-    "sentBy": "Enviado por {name}",
-    "sources": "Fuentes:",
-    "emergencyCard": "Tarjeta de emergencia mostrada al huésped",
-    "draft": {
-      "title": "Borrador del asistente",
-      "body": "El huésped recibió una respuesta de espera. Revisa el borrador y envíalo, edítalo o escribe tu propia respuesta.",
-      "send": "Enviar",
-      "edit": "Editar",
-      "sendEdited": "Enviar editado",
-      "cancel": "Cancelar",
-      "closed": "Otra persona ya respondió este borrador.",
-      "sent": "Respuesta enviada."
-    },
-    "reply": {
-      "title": "Responder",
-      "label": "Tu respuesta",
-      "hint": "El huésped la verá en el chat de la guía con tu nombre.",
-      "send": "Enviar respuesta",
-      "sent": "Respuesta enviada."
-    },
-    "warnings": {
-      "title": "Revisa tu respuesta",
-      "intro": "Tu texto podría no cumplir estas reglas:",
-      "links": "Tiene enlaces que no están en la guía.",
-      "promises": "Promete un reembolso, descuento o cambio.",
-      "off_platform": "Pide reservar o pagar fuera de la plataforma.",
-      "confirm": "¿Enviar de todas formas?",
-      "lockedNote": "Si compartes un código, el enlace de estadía es la forma más segura."
-    },
-    "why": {
-      "title": "Por qué esta respuesta",
-      "decision": "Decisión: {decision}",
-      "topic": "Tema: {topic}",
-      "autonomy": "Autonomía: {autonomy}",
-      "version": "Versión publicada de la guía: {version}",
-      "checks": "Revisiones",
-      "passed": "Pasó",
-      "failed": "No pasó",
-      "edited": "Editado por un miembro",
-      "decisions": {
-        "answered": "Respondió solo",
-        "drafted": "Preparó un borrador",
-        "held": "Pasó la conversación al anfitrión",
-        "pointer": "Indicó la sección del dato protegido",
-        "greeting": "Saludó",
-        "paused": "Pausó el chat"
-      },
-      "checkNames": {
-        "citation": "Cita una sección publicada",
-        "codes": "Sin códigos que no estén en la guía",
-        "links": "Solo enlaces de la guía",
-        "promises": "Sin promesas de reembolsos, descuentos o cambios",
-        "off_platform": "Sin pedir reservar o pagar fuera de la plataforma",
-        "price": "Sin precios en información general",
-        "clarify": "Una sola pregunta corta para aclarar"
-      },
-      "level": "Autonomía del tema: {level} ({source})",
-      "sources": {
-        "workspace": "ajuste del espacio",
-        "property": "ajuste de la propiedad"
-      },
-      "levels": {
-        "draft": "reviso cada respuesta",
-        "auto": "responde si está en la guía",
-        "full_auto": "responde y pregunta solo"
-      },
-      "kind": "Tipo de respuesta: {kind}",
-      "tone": "Tono: {tone}",
-      "tones": {
-        "casual": "cercano",
-        "formal": "formal"
-      },
-      "quietHours": "Escrita durante horas de silencio",
-      "instructionsUsed": "Usó instrucciones: {which}",
-      "instructionScopes": {
-        "workspace": "del espacio",
-        "property": "de la propiedad",
-        "both": "del espacio y de la propiedad"
-      }
-    },
-    "refresh": "Actualizar",
-    "readOnly": "Tu rol puede ver esta conversación pero no responder.",
-    "actions": {
-      "reject": "Descartar borrador",
-      "rejected": "Borrador descartado. El huésped no recibió nada.",
-      "takeOver": "Responderé yo",
-      "takeOverHint": "Mientras esté activo, el asistente no responde en esta conversación. Las emergencias igual muestran la tarjeta de emergencia.",
-      "takenOverBy": "La tomó {name} el {when}.",
-      "takenOverAnon": "Tomada por el equipo el {when}.",
-      "handBack": "Devolver al asistente",
-      "done": "Marcar como lista",
-      "reopen": "Volver a abrir",
-      "doneAt": "Lista desde el {when}.",
-      "replying": "{names} está respondiendo",
-      "banner": "Necesita a tu equipo: {reason}"
-    }
-  },
   "assistant": {
     "title": "Asistente del chat",
-    "workspaceBody": "Estos ajustes se aplican a todas las propiedades del espacio, salvo a las que tengan los suyos.",
-    "propertyTitle": "Asistente de esta propiedad",
-    "propertyBody": "Esta propiedad usa los ajustes de todo el espacio. Para cambiar un grupo solo aquí, desmarca \"Usar los ajustes del espacio\" en ese grupo. Solo el dueño y los administradores pueden cambiarlos.",
-    "follow": "Usar los ajustes del espacio",
-    "autonomy": {
-      "title": "Cuándo responde solo",
-      "body": "Por tema, elige si el asistente prepara un borrador para tu equipo o responde solo.",
-      "topics": {
-        "arrival": "Llegada y acceso",
-        "wifi": "Wi-Fi",
-        "house_rules": "Normas de la casa",
-        "appliances": "Electrodomésticos",
-        "amenities": "Amenidades",
-        "parking": "Parqueo",
-        "local_recommendations": "Recomendaciones locales",
-        "emergency": "Información de seguridad",
-        "checkout": "Salida",
-        "other": "Otras preguntas"
-      },
-      "levels": {
-        "draft": "Te sugiere la respuesta",
-        "auto": "Responde si está en la guía",
-        "full_auto": "Responde y hace preguntas de seguimiento"
-      },
-      "help": {
-        "draft": "El asistente escribe la respuesta y tu equipo la aprueba antes de que llegue al huésped. Ejemplo: \"¿Hay secadora?\" llega a tu bandeja con un borrador listo.",
-        "auto": "Responde solo cuando la respuesta está en tu guía y pasa las revisiones; lo demás llega como borrador. Ejemplo: \"¿A qué hora es la salida?\" se responde sola con la hora de tu guía.",
-        "full_auto": "Además puede pedir un dato para aclarar o dar información general del destino, siempre con las revisiones. Ejemplo: ante \"¿dónde parqueo?\" puede preguntar \"¿llegas en carro o en moto?\"."
-      },
-      "locked": "Siempre pasan a tu equipo",
-      "lockedItems": {
-        "emergency": "Emergencias y seguridad",
-        "malfunction": "Daños o algo que no funciona",
-        "complaint": "Quejas",
-        "money": "Reembolsos, pagos y compensaciones",
-        "reservation_change": "Cambios de reserva",
-        "legal": "Temas legales, discriminación o acoso",
-        "codes": "Pedidos de códigos y contraseñas (se indica la sección de la guía)",
-        "not_confident": "Lo que el asistente no sabe con certeza"
-      }
-    },
+    "workspaceBody": "Estos ajustes se aplican a todas las propiedades del espacio.",
     "tone": {
       "title": "Tono",
       "body": "Cómo escribe el asistente a los huéspedes, incluidas las respuestas de espera.",
       "casual": "Cercano (tú)",
       "formal": "Formal (usted), sin exclamaciones ni emojis"
     },
-    "quiet": {
-      "title": "Horas de silencio",
-      "body": "Durante estas horas, los avisos que no son urgentes esperan y te llegan juntos al terminar. Las emergencias y las averías se avisan de inmediato. El huésped sabe a qué hora sueles responder.",
-      "enable": "Activar horas de silencio",
-      "start": "Desde",
-      "end": "Hasta",
-      "zone": "Zona horaria de la propiedad: {zone}.",
-      "zoneWorkspace": "Se aplican en la zona horaria de cada propiedad.",
-      "noZone": "Esta propiedad no tiene zona horaria. Agrégala en los datos de la propiedad para usar horas de silencio.",
-      "same": "El inicio y el fin deben ser distintos."
-    },
     "contacts": {
       "title": "A quién avisar",
-      "body": "Quién recibe el correo cuando una conversación necesita a tu equipo.",
-      "all": "A todo el equipo que atiende conversaciones",
+      "body": "Quién recibe el aviso cuando el asistente no puede responder a un huésped.",
+      "all": "A todo el equipo que atiende a los huéspedes",
       "selected": "Solo a estas personas",
       "emergencyNote": "Las emergencias también llegan siempre a propietarios y administradores.",
       "chosen": "{count, plural, one {# persona elegida} other {# personas elegidas}}",
@@ -1873,12 +1642,10 @@
     },
     "instructions": {
       "title": "Instrucciones para el asistente",
-      "body": "Preferencias de estilo o qué destacar. No cambian las reglas: las emergencias, los pagos y los cambios de reserva siempre pasan a tu equipo, y los códigos solo se ven en la guía.",
+      "body": "Preferencias de estilo o qué destacar. No cambian las reglas: en emergencias, pagos y cambios de reserva el asistente siempre le pide al huésped que te escriba, y los códigos solo se ven en la guía.",
       "label": "Instrucciones",
       "placeholder": "Ej.: Sugiere caminar a la playa; el parqueo allá es difícil.",
       "counter": "{count}/1000",
-      "propertyNote": "Se suman a las instrucciones del espacio.",
-      "workspaceText": "Instrucciones del espacio: {text}",
       "updated": "Actualizadas el {date} por {name}.",
       "updatedNoName": "Actualizadas el {date}.",
       "issuesIntro": "No se pudieron guardar las instrucciones:",
@@ -1898,22 +1665,23 @@
     "readOnly": "Solo propietarios y administradores pueden cambiar estos ajustes.",
     "summary": {
       "configure": "Configurar el asistente",
-      "automatic": "{count, plural, =0 {Ningún tema responde solo} one {# tema responde solo} other {# temas responden solos}}",
       "tone": "Tono: {tone}",
-      "quiet": "Horas de silencio: {start} a {end}",
-      "own": "Esta propiedad tiene ajustes propios."
+      "contactsAll": "Avisa a todo el equipo",
+      "contactsSelected": "{count, plural, one {Avisa a # persona} other {Avisa a # personas}}",
+      "test": "Probar el asistente con esta propiedad"
     },
     "test": {
       "title": "Probar el asistente",
       "body": "Escribe una pregunta como la haría un huésped. Verás qué pasaría con los ajustes guardados; nadie recibe nada. Cada prueba cuenta para el límite diario.",
+      "property": "Propiedad",
+      "noProperties": "Agrega una propiedad y publica su guía para probar el asistente.",
       "label": "Pregunta",
       "submit": "Probar",
       "running": "Probando…",
       "outcome": "Resultado: {outcome}",
       "outcomes": {
         "sent": "Se enviaría al huésped",
-        "draft": "Borrador para tu equipo",
-        "held": "Pasa a tu equipo",
+        "held": "No responde: le pide al huésped escribirte por la plataforma de su reserva",
         "pointer": "Indica la sección del dato protegido",
         "greeting": "Saludo",
         "limited": "Límite diario alcanzado",
@@ -1933,92 +1701,11 @@
       "grounded": "De la guía",
       "general": "Información general",
       "clarify": "Pregunta para aclarar"
-    },
-    "backToProperty": "Volver a la propiedad"
-  },
-  "inbox": {
-    "title": "Bandeja",
-    "tabs": {
-      "needs": "Te necesitan",
-      "all": "Todas",
-      "done": "Listas"
-    },
-    "filter": "Propiedad",
-    "allProperties": "Todas las propiedades",
-    "channel": {
-      "guide_chat": "Chat de la guía"
-    },
-    "noStay": "Sin estadía",
-    "stay": "{range}",
-    "takenOver": "La tomó {name}",
-    "takenOverAnon": "Tomada por el equipo",
-    "replying": "{names} está respondiendo",
-    "caughtUp": "Estás al día.",
-    "emptyAll": "Todavía no hay conversaciones.",
-    "emptyDone": "Ninguna conversación marcada como lista.",
-    "noGuide": "Comparte tu guía para empezar a recibir preguntas.",
-    "offline": "Sin conexión. Ves la última bandeja cargada; las acciones están desactivadas.",
-    "more": "Ver más",
-    "open": "Abrir",
-    "copilot": "Pegar un mensaje de un huésped",
-    "refresh": "Actualizar",
-    "suggestion": "Ya enviaste {count} borradores sobre {topic} en {property} sin cambios. ¿Dejas que el asistente responda ese tema solo?",
-    "suggestionLink": "Revisar ajustes",
-    "suggestionDismiss": "Ahora no",
-    "author": {
-      "guest": "Huésped",
-      "assistant": "Asistente",
-      "host": "Equipo"
     }
-  },
-  "copilot": {
-    "title": "Responder un mensaje de la plataforma",
-    "body": "Pega el mensaje que te llegó en Airbnb, Booking.com o Vrbo. Preparamos una respuesta con tu guía para que la copies; nadie la recibe hasta que tú la envíes.",
-    "message": "Mensaje del huésped",
-    "property": "Propiedad",
-    "booking": "Estado de la reserva",
-    "inquiry": "Consulta (todavía sin reservar)",
-    "confirmed": "Reserva confirmada",
-    "submit": "Preparar respuesta",
-    "running": "Preparando…",
-    "again": "Preparar otra vez",
-    "counter": "{count}/4000",
-    "result": "Respuesta sugerida",
-    "passed": "Pasó las revisiones",
-    "failedChecks": "Revisa antes de enviar: {checks}",
-    "notCovered": "La guía no cubre esto del todo. Revisa la respuesta antes de enviarla.",
-    "removed": "Quitamos {items}: antes de reservar, las plataformas no permiten enlaces ni datos de contacto.",
-    "removedItems": {
-      "link": "un enlace",
-      "email": "un correo",
-      "phone": "un teléfono"
-    },
-    "copy": "Copiar respuesta",
-    "copied": "Copiada.",
-    "sources": "Fuentes:",
-    "cautions": {
-      "emergency": "Emergencia: asegúrate de que el huésped llame al número de emergencias y atiéndelo tú.",
-      "malfunction": "Algo no funciona: confirma con el huésped y coordina la solución tú.",
-      "complaint": "Queja: responde con cuidado y personalmente.",
-      "money": "Reembolsos y pagos se gestionan por la plataforma: no prometas nada en el chat.",
-      "reservation_change": "Los cambios de reserva se hacen por la plataforma: no confirmes fechas ni montos en el chat.",
-      "legal": "Tema legal o de seguridad: respóndelo tú con cuidado.",
-      "codes": "Los códigos nunca van en la respuesta: el huésped los ve en la guía o en el mensaje de la estadía."
-    },
-    "outcomes": {
-      "limited": "Se alcanzó el límite diario del asistente para esta propiedad.",
-      "monthly_limited": "Se acabaron las respuestas de IA de este mes; vuelven el {date}. Tu texto sigue aquí.",
-      "unavailable": "El asistente no está disponible ahora. Tu texto sigue aquí.",
-      "failed": "No pudimos preparar una respuesta. Tu texto sigue aquí."
-    },
-    "timeout": "Tarda más de lo normal. Inténtalo de nuevo.",
-    "paused": "Preparaste muchas respuestas. Inténtalo en {minutes} min.",
-    "notPublished": "Publica la guía de esta propiedad para usar el copiloto.",
-    "noProperties": "Agrega una propiedad con su guía publicada para usar el copiloto."
   },
   "alerts": {
     "title": "Alertas en este dispositivo",
-    "body": "Recibe un aviso cuando una conversación necesite a tu equipo. El correo siempre llega igual.",
+    "body": "Recibe un aviso cuando el asistente no pueda responder a un huésped. El correo siempre llega igual.",
     "enable": "Activar alertas",
     "disable": "Desactivar en este dispositivo",
     "test": "Enviar una prueba",
@@ -2306,7 +1993,6 @@
       "staysOpened": "Estadías que abrieron la guía",
       "questions": "Preguntas de huéspedes",
       "automatic": "Respondidas automáticamente",
-      "withHost": "Respondidas contigo",
       "escalated": "Enviadas a ti",
       "resolution": "Tasa de resolución automática",
       "resolutionHint": "Respondidas automáticamente ÷ todas las preguntas",
@@ -2359,7 +2045,7 @@
     "clicksNote": "Solo conteos. Las comisiones no se muestran aquí.",
     "unansweredHint": "Agrega las respuestas a tu guía para que el asistente pueda responder la próxima vez.",
     "unansweredEmpty": "El asistente respondió todo lo que le preguntaron en este periodo.",
-    "openConversation": "Abrir la conversación",
+    "openGuide": "Abrir la guía",
     "removedText": "El mensaje ya no está disponible.",
     "more": "Ver más",
     "table": {
@@ -2556,9 +2242,6 @@
     "devices": "{count, plural, =0 {Sin abrir} one {Abierto en # dispositivo} other {Abierto en # dispositivos}}",
     "valuesShown": "{count, plural, =0 {Códigos no vistos} one {Códigos vistos # vez} other {Códigos vistos # veces}}",
     "share": "Copiar enlace o mensaje en Compartir",
-    "conversations": "Conversaciones",
-    "noConversations": "Sin conversaciones todavía.",
-    "openConversation": "Abrir conversación",
     "services": "Servicios",
     "noServices": "Sin solicitudes de extras. Comparte el enlace de estadía para que el huésped vea tus extras.",
     "totals": "Total confirmado: {confirmed} · Pagado en Guidesk: {paid}",
@@ -2574,10 +2257,5 @@
     "confirm": "Confirmar",
     "decline": "Rechazar",
     "openRequests": "Abrir en Solicitudes"
-  },
-  "conversationGuest": {
-    "save": "Guardar nombre del huésped",
-    "label": "Nombre que escribió el huésped",
-    "saved": "Nombre guardado en la estadía."
   }
 }

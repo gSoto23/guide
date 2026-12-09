@@ -17,7 +17,6 @@ import { GuideDocumentsModule } from "./guide-documents/guide-documents.module.j
 import { InterviewsModule } from "./interviews/interviews.module.js";
 import { SharedBlocksModule } from "./shared-blocks/shared-blocks.module.js";
 import { ChatModule } from "./chat/chat.module.js";
-import { ConversationsModule } from "./conversations/conversations.module.js";
 import { AssistantModule } from "./assistant/assistant.module.js";
 import { ExploreModule } from "./explore/explore.module.js";
 import { CalendarModule } from "./calendar/calendar.module.js";
@@ -25,7 +24,6 @@ import { ExtrasModule } from "./extras/extras.module.js";
 import { AnalyticsModule } from "./analytics/analytics.module.js";
 import { PlansModule } from "./plans/plans.module.js";
 import { PaymentsModule } from "./payments/payments.module.js";
-import { InboxModule } from "./inbox/inbox.module.js";
 import { PushModule } from "./push/push.module.js";
 import { GuestModule } from "./guest/guest.module.js";
 import { ShareModule } from "./share/share.module.js";
@@ -61,7 +59,6 @@ import { TenancyModule } from "./tenancy/tenancy.module.js";
     SharedBlocksModule,
     GuestModule,
     ChatModule,
-    ConversationsModule,
     AssistantModule,
     ExploreModule,
     ExtrasModule,
@@ -69,7 +66,6 @@ import { TenancyModule } from "./tenancy/tenancy.module.js";
     AnalyticsModule,
     PlansModule,
     PaymentsModule,
-    InboxModule,
     PushModule,
     ShareModule,
     ListingContentModule,

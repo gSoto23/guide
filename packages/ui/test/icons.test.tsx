@@ -1,13 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Icon } from "../src/icons/icon.js";
-import {
-  ICONS,
-  REASON_ICONS,
-  SECTION_ICONS,
-  reasonIcon,
-  sectionIcon,
-} from "../src/icons/registry.js";
+import { ICONS, SECTION_ICONS, sectionIcon } from "../src/icons/registry.js";
 
 /** The icon set (feature 015 T002, contract icons-illustrations, spec FR-013 to FR-015). */
 const CONTRACT_NAMES = [
@@ -72,22 +66,6 @@ const SECTION_KINDS = [
   "custom",
 ];
 
-const REASONS = [
-  "emergency",
-  "malfunction",
-  "complaint",
-  "money",
-  "reservation_change",
-  "legal",
-  "not_confident",
-  "draft_ready",
-  "check_failed",
-  "limit",
-  "monthly_limit",
-  "unavailable",
-  "taken_over",
-];
-
 describe("icon set", () => {
   it("has every icon named in the contract", () => {
     expect(Object.keys(ICONS).sort()).toEqual([...CONTRACT_NAMES].sort());
@@ -111,12 +89,6 @@ describe("icon set", () => {
     expect(SECTION_ICONS.extras).toBe("gift");
     expect(SECTION_ICONS.explore).toBe("compass");
     expect(sectionIcon("not-a-kind")).toBe(ICONS.bookmark);
-  });
-
-  it("maps every needs-host reason", () => {
-    for (const reason of REASONS) expect(REASON_ICONS).toHaveProperty(reason);
-    expect(reasonIcon("emergency")).toBe(ICONS.emergency);
-    expect(reasonIcon("unknown")).toBe(ICONS.question);
   });
 
   it("uses the requested size and class", () => {

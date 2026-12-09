@@ -36,7 +36,6 @@ import { runInJobSpan, type JobSpanDeps } from "./span.js";
  *   stay), and daily chat usage after 13 months.
  * - feature 007: "test the assistant" runs (with their traces) after 30 days, and instruction
  *   versions that are neither current nor referenced by a trace.
- * - feature 006: copilot drafts (with their traces) after 30 days, and expired presence rows.
  * - feature 008: add-on requests (with the guest's note) 12 months after their stay's checkout.
  *
  * It logs counts only, never values.
@@ -63,9 +62,6 @@ const CONVERSATION_BATCH = 1000;
 /** Feature 007 research R12, R13: tests are kept 30 days; old instruction versions while traced. */
 const ASSISTANT_TEST_DAYS = 30;
 const INSTRUCTION_BATCH = 1000;
-/** Feature 006 (data model): copilot drafts are kept 30 days; presence an hour past its expiry. */
-const COPILOT_RUN_DAYS = 30;
-const PRESENCE_GRACE_MS = 3_600_000;
 /** Feature 008 research R9: requests are kept 12 months after their stay's checkout, like chats. */
 const SERVICE_REQUEST_MONTHS = 12;
 const SERVICE_REQUEST_BATCH = 1000;
@@ -98,8 +94,6 @@ export interface RetentionCounts {
   chatUsage: number;
   assistantTests: number;
   instructionVersions: number;
-  copilotRuns: number;
-  presence: number;
   serviceRequests: number;
   planUsageNotices: number;
 }
@@ -352,15 +346,6 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
     DELETE FROM assistant_test WHERE created_at < ${daysBefore(now, ASSISTANT_TEST_DAYS).toISOString()}::timestamptz
     RETURNING id
   `);
-  const copilotRuns = await db.execute<{ id: string }>(sql`
-    DELETE FROM copilot_run WHERE created_at < ${daysBefore(now, COPILOT_RUN_DAYS).toISOString()}::timestamptz
-    RETURNING id
-  `);
-  const presence = await db.execute<{ user_id: string }>(sql`
-    DELETE FROM conversation_presence
-     WHERE expires_at < ${new Date(now.getTime() - PRESENCE_GRACE_MS).toISOString()}::timestamptz
-    RETURNING user_id
-  `);
   const instructionVersions = await db.execute<{ id: string }>(sql`
     DELETE FROM assistant_instruction_version
     WHERE id IN (
@@ -368,7 +353,7 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
        WHERE NOT EXISTS (SELECT 1 FROM assistant_settings s WHERE s.instruction_version_id = v.id)
          AND NOT EXISTS (
            SELECT 1 FROM agent_trace t
-            WHERE t.workspace_instruction_version_id = v.id OR t.property_instruction_version_id = v.id
+            WHERE t.workspace_instruction_version_id = v.id
          )
        LIMIT ${INSTRUCTION_BATCH}
     )
@@ -396,8 +381,6 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
     chatUsage: chatUsage.length,
     assistantTests: assistantTests.rows.length,
     instructionVersions: instructionVersions.rows.length,
-    copilotRuns: copilotRuns.rows.length,
-    presence: presence.rows.length,
     stayLinks: stayLinks.rows.length,
     propertyLinks: propertyLinks.length,
     interviewContent: interviewContent.length,
@@ -442,8 +425,6 @@ export function createRetentionHandler(deps: RetentionDeps) {
           "retention.chat_usage": counts.chatUsage,
           "retention.assistant_tests": counts.assistantTests,
           "retention.instruction_versions": counts.instructionVersions,
-          "retention.copilot_runs": counts.copilotRuns,
-          "retention.presence": counts.presence,
           "retention.service_requests": counts.serviceRequests,
           "retention.plan_usage_notices": counts.planUsageNotices,
         });

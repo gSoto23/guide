@@ -1,8 +1,7 @@
-import type { AutonomyLevel } from "./settings.js";
-
 /**
  * The assistant's policy decision (feature 005 research R5, PRD §6.2). Mandatory escalations are
- * decided from the classification alone, before any answer is written, whatever the autonomy.
+ * decided from the classification alone, before any answer is written. Since spec 025 the chat has
+ * one mode: it answers from the guide or hands the guest off to the booking platform's messages.
  */
 export const ESCALATIONS = [
   "none",
@@ -19,9 +18,6 @@ export type Escalation = (typeof ESCALATIONS)[number];
 export const SENTIMENTS = ["positive", "neutral", "negative", "very_negative"] as const;
 export type Sentiment = (typeof SENTIMENTS)[number];
 
-/** Kept for spec 005 callers; the levels live in `settings.ts` (feature 007). */
-export type Autonomy = AutonomyLevel;
-
 export const NEEDS_HOST_REASONS = [
   "emergency",
   "malfunction",
@@ -30,14 +26,11 @@ export const NEEDS_HOST_REASONS = [
   "reservation_change",
   "legal",
   "not_confident",
-  "draft_ready",
   "check_failed",
   "limit",
   // Feature 011: the month's AI replies are used up.
   "monthly_limit",
   "unavailable",
-  // Feature 006 (research R4, R10): the guest wrote in a conversation a member took over.
-  "taken_over",
 ] as const;
 export type NeedsHostReason = (typeof NEEDS_HOST_REASONS)[number];
 
@@ -85,7 +78,7 @@ export function decideBeforeAnswer(
   return { kind: "answer" };
 }
 
-/** What the answer call wrote (feature 007 research R2). */
+/** What the answer call wrote (feature 007 research R2); `general` is an Extras answer. */
 export const ANSWER_KINDS = ["grounded", "general", "clarify"] as const;
 export type AnswerKind = (typeof ANSWER_KINDS)[number];
 
@@ -96,25 +89,23 @@ export interface CandidateAnswer {
   kind?: AnswerKind;
 }
 
-export type AfterAnswer = { kind: "send" } | { kind: "draft"; reason: NeedsHostReason };
+export type AfterAnswer = { kind: "send" } | { kind: "hold"; reason: NeedsHostReason };
 
 /**
- * Step 6 of feature 005 research R5, per level (feature 007 research R2): `draft` drafts every
- * answer; `auto` sends grounded answers that pass the checks; `full_auto` also sends general
- * answers and one clarifying question (never two in a row) that pass theirs.
+ * Step 6 of feature 005 research R5 in the single mode (spec 025 research R1): send an answer that
+ * the guide covers and that passes the checks; a clarifying question is sent once, never twice in a
+ * row. Anything else hands the guest off.
  */
 export function decideAfterAnswer(
   answer: CandidateAnswer,
-  level: AutonomyLevel,
   checksPassed: boolean,
   previousWasClarify = false,
 ): AfterAnswer {
-  if (!answer.answerable || answer.needsHost) return { kind: "draft", reason: "not_confident" };
-  if (level === "draft") return { kind: "draft", reason: "draft_ready" };
-  const kind = answer.kind ?? "grounded";
-  if (kind !== "grounded" && level !== "full_auto") return { kind: "draft", reason: "draft_ready" };
-  if (kind === "clarify" && previousWasClarify) return { kind: "draft", reason: "draft_ready" };
-  if (!checksPassed) return { kind: "draft", reason: "check_failed" };
+  if (!answer.answerable || answer.needsHost) return { kind: "hold", reason: "not_confident" };
+  if (answer.kind === "clarify" && previousWasClarify) {
+    return { kind: "hold", reason: "not_confident" };
+  }
+  if (!checksPassed) return { kind: "hold", reason: "check_failed" };
   return { kind: "send" };
 }
 

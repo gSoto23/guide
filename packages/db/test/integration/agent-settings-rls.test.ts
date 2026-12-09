@@ -7,7 +7,6 @@ import {
   assistantInstructionVersion,
   assistantSettings,
   assistantTest,
-  chatHeldNotice,
   createDb,
   membership,
   property,
@@ -19,9 +18,9 @@ import {
 
 /**
  * RLS on the feature 007 tables (T008, SEC-14, AC-SEC-003): members read the settings; only owners
- * and admins write them; tests are created by members who handle conversations, as themselves;
- * held notices are system only; nothing crosses workspaces; contacts leave with their membership;
- * instruction versions never change. Fictional data.
+ * and admins write them; settings are one row per workspace (spec 025); tests are created by
+ * members who handle conversations, as themselves; nothing crosses workspaces; contacts leave with
+ * their membership; instruction versions never change. Fictional data.
  */
 let handle: DbHandle;
 const ana = `ana-${randomUUID()}`;
@@ -79,9 +78,7 @@ beforeAll(async () => {
   betoMembership = members.find((m) => m.userId === beto)!.id;
   propA = await newProperty(wsA, ana);
   propB = await newProperty(wsB, beto);
-  await handle.db
-    .insert(assistantSettings)
-    .values({ workspaceId: wsB, autonomy: { wifi: "auto" }, tone: "formal" });
+  await handle.db.insert(assistantSettings).values({ workspaceId: wsB, tone: "formal" });
 });
 
 afterAll(async () => {
@@ -102,7 +99,6 @@ describe("feature 007 RLS (T008)", () => {
           .insert(assistantSettings)
           .values({
             workspaceId: wsA,
-            autonomy: { wifi: "auto" },
             contactsMode: "selected",
             instructionVersionId: version!.id,
             updatedBy: ana,
@@ -139,7 +135,7 @@ describe("feature 007 RLS (T008)", () => {
     expect(updated).toEqual([]);
     await expectDbError(
       withRlsContext(handle.db, { userId: aldo, workspaceId: wsA }, (tx) =>
-        tx.insert(assistantSettings).values({ workspaceId: wsA, propertyId: propA }),
+        tx.insert(assistantSettings).values({ workspaceId: wsA, tone: "casual" }),
       ),
       /row-level security/,
     );
@@ -160,7 +156,25 @@ describe("feature 007 RLS (T008)", () => {
     expect(rows.every((row) => row.workspaceId === wsA)).toBe(true);
     await expectDbError(
       withRlsContext(handle.db, { userId: ana, workspaceId: wsA }, (tx) =>
-        tx.insert(assistantSettings).values({ workspaceId: wsA, propertyId: propB }),
+        tx.insert(assistantSettings).values({ workspaceId: wsB }),
+      ),
+      /row-level security/,
+    );
+    // One row per workspace: a second one is refused.
+    await expectDbError(
+      withRlsContext(handle.db, { userId: ana, workspaceId: wsA }, (tx) =>
+        tx.insert(assistantSettings).values({ workspaceId: wsA }),
+      ),
+      /assistant_settings_workspace_uq/,
+    );
+    await expectDbError(
+      withRlsContext(handle.db, { userId: ana, workspaceId: wsA }, (tx) =>
+        tx.insert(assistantTest).values({
+          workspaceId: wsA,
+          propertyId: propB,
+          createdBy: ana,
+          question: "¿Y el wifi?",
+        }),
       ),
       /does not match its property/,
     );
@@ -206,7 +220,7 @@ describe("feature 007 RLS (T008)", () => {
     );
   });
 
-  it("lets members who handle conversations create their own tests, and hides held notices", async () => {
+  it("lets members who handle conversations create their own tests", async () => {
     await withRlsContext(handle.db, { userId: aldo, workspaceId: wsA }, (tx) =>
       tx.insert(assistantTest).values({
         workspaceId: wsA,
@@ -229,12 +243,6 @@ describe("feature 007 RLS (T008)", () => {
     await expectDbError(
       withRlsContext(handle.db, { userId: aldo, workspaceId: wsA }, (tx) =>
         tx.execute(sql`UPDATE assistant_test SET outcome = 'sent'`),
-      ),
-      /permission denied/,
-    );
-    await expectDbError(
-      withRlsContext(handle.db, { userId: ana, workspaceId: wsA }, (tx) =>
-        tx.select().from(chatHeldNotice),
       ),
       /permission denied/,
     );

@@ -78,7 +78,6 @@ export function clientTexts(t: Translate): Record<string, string> {
     "chat.typing",
     "chat.you",
     "chat.assistant",
-    "chat.host",
     "chat.source",
     "chat.emergencyTitle",
     "chat.call",
@@ -104,7 +103,6 @@ export function clientTexts(t: Translate): Record<string, string> {
     "chat.introNoHost": { property: "{property}" },
     "chat.introEmergency": { number: "{number}" },
     "chat.counter": { count: "{count}" },
-    "chat.host": { name: "{name}" },
     "chat.call": { number: "{number}" },
     "chat.paused": { minutes: "{minutes}" },
   };

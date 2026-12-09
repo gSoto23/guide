@@ -3,7 +3,7 @@ import { paymentOrder, property, serviceRequest, type Database } from "@guidesk/
 import { JOB_QUEUES, localized } from "@guidesk/domain";
 import { renderPaymentDisputed, renderPaymentPaid } from "@guidesk/emails";
 import type { EmailMessage } from "@guidesk/integrations";
-import { loadAppliedSettings } from "./assistant-pipeline.js";
+import { loadSettings } from "./assistant-pipeline.js";
 import { membersOf, recipientsFor } from "./chat-reply.js";
 import { runInJobSpan, type JobSpanDeps } from "./span.js";
 
@@ -43,7 +43,6 @@ export async function runPaymentNotify(
       amountMinor: paymentOrder.amountMinor,
       currency: paymentOrder.currency,
       propertyName: property.name,
-      timeZone: property.timeZone,
       extraName: serviceRequest.extraName,
       sourceLanguage: serviceRequest.sourceLanguage,
     })
@@ -58,14 +57,7 @@ export async function runPaymentNotify(
       ? await recipientsFor(
           db,
           row.workspaceId,
-          (
-            await loadAppliedSettings(db, {
-              workspaceId: row.workspaceId,
-              propertyId: row.propertyId,
-              timeZone: row.timeZone,
-            })
-          ).effective.contacts,
-          "draft_ready",
+          (await loadSettings(db, { workspaceId: row.workspaceId })).contacts,
         )
       : await membersOf(db, row.workspaceId, ["owner"]);
   for (const recipient of recipients) {

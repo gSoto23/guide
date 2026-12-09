@@ -288,6 +288,13 @@
       "when": 1795541708823,
       "tag": "0040_stay_guest_details",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796774230776,
+      "tag": "0041_simplification",
+      "breakpoints": true
     }
   ]
 }

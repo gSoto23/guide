@@ -74,17 +74,9 @@ export const SECURITY_EVENT_TYPES = [
   "guide.verification_locked",
   "restricted_value.guest_revealed",
   "restricted_value.exported",
-  // Feature 005 (data model §4).
-  "assistant.autonomy_changed",
-  "conversation.replied",
   // Feature 007 (research R10).
   "assistant.settings_changed",
-  // Feature 006 (data model, FR-006, FR-021).
-  "conversation.taken_over",
-  "conversation.handed_back",
-  "conversation.draft_rejected",
-  "conversation.marked_done",
-  "conversation.reopened",
+  // Feature 006 (web push, kept by spec 025).
   "push.subscribed",
   "push.unsubscribed",
   // Feature 009 (data model).
@@ -179,24 +171,15 @@ const METADATA_ALLOWLIST: Partial<Record<SecurityEventType, readonly string[]>> 
   // Guest reveals carry no actor, address, or device detail (feature 004 FR-032, SEC-20).
   "restricted_value.guest_revealed": [...LOCKED_FIELD, "stayId", "sessionId"],
   "restricted_value.exported": ["propertyId", "stayId", "fields", "language"],
-  "assistant.autonomy_changed": ["propertyId", "autonomy"],
-  "conversation.replied": ["propertyId", "conversationId", "fromDraft", "edited"],
   // One `true` flag per changed group, never the instruction text (feature 007 FR-015).
   "assistant.settings_changed": [
     "scope",
     "propertyId",
-    "autonomy",
     "tone",
-    "quietHours",
     "contacts",
     "instructions",
     "follows",
   ],
-  "conversation.taken_over": ["propertyId", "conversationId"],
-  "conversation.handed_back": ["propertyId", "conversationId"],
-  "conversation.draft_rejected": ["propertyId", "conversationId"],
-  "conversation.marked_done": ["propertyId", "conversationId"],
-  "conversation.reopened": ["propertyId", "conversationId"],
   "push.subscribed": ["device"],
   "push.unsubscribed": ["device"],
   // One `true` flag per changed field, never the values (feature 009 data model).

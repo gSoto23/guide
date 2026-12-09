@@ -63,9 +63,7 @@ import { createMediaCopyHandler } from "./jobs/media-copy.js";
 import { createMediaProcessHandler } from "./jobs/media-process.js";
 import { AGENT_COST_CHECK_CRON, createAgentCostCheckHandler } from "./jobs/agent-cost-check.js";
 import { createAssistantTestHandler } from "./jobs/assistant-test.js";
-import { createCopilotDraftHandler } from "./jobs/copilot-draft.js";
 import { createNotificationPushHandler } from "./jobs/notification-push.js";
-import { createQuietDigestHandler, QUIET_DIGEST_CRON } from "./jobs/quiet-digest.js";
 import {
   createExploreReferencesHandler,
   createExploreRefreshHandler,
@@ -205,7 +203,7 @@ async function main(): Promise<void> {
   const queuePush = async (job: NotificationPushJob): Promise<void> => {
     await boss.send(JOB_QUEUES.notificationPush, job, { retryLimit: 2, expireInSeconds: 300 });
   };
-  // Feature 009 (research R11): the guide chat's Explore pointer follows the guest route's rules.
+  // Feature 009: the curated catalog for the Explore refresh.
   const exploreKnowledge = {
     curated: loadCuratedCatalog(config.integrations.experiences.catalogFile ?? undefined),
     civitatisAffiliateId: config.integrations.experiences.civitatisAffiliateId,
@@ -221,13 +219,12 @@ async function main(): Promise<void> {
       queuePush,
       portalUrl: services.portalUrl,
       guideUrl: config.guideUrl,
-      explore: exploreKnowledge,
     }),
   );
   await createQueue(JOB_QUEUES.agentCostCheck);
   await boss.work(JOB_QUEUES.agentCostCheck, createAgentCostCheckHandler({ db: services.db.db }));
   await boss.schedule(JOB_QUEUES.agentCostCheck, AGENT_COST_CHECK_CRON, null, { tz: "UTC" });
-  // Feature 007: "test the assistant" (research R12) and the quiet hours summary (research R7).
+  // Feature 007: "test the assistant" (research R12).
   await createQueue(JOB_QUEUES.assistantTest);
   await boss.work(
     JOB_QUEUES.assistantTest,
@@ -236,27 +233,9 @@ async function main(): Promise<void> {
       db: services.db.db,
       llm: services.llm,
       guideUrl: config.guideUrl,
-      explore: exploreKnowledge,
     }),
   );
-  await createQueue(JOB_QUEUES.chatQuietDigest);
-  await boss.work(
-    JOB_QUEUES.chatQuietDigest,
-    createQuietDigestHandler({
-      db: services.db.db,
-      queueEmail: services.queueEmail,
-      queuePush,
-      portalUrl: services.portalUrl,
-    }),
-  );
-  await boss.schedule(JOB_QUEUES.chatQuietDigest, QUIET_DIGEST_CRON, null, { tz: "UTC" });
-  // Feature 006: copilot drafts (research R5) and push alerts (research R7).
-  await createQueue(JOB_QUEUES.copilotDraft);
-  await boss.work(
-    JOB_QUEUES.copilotDraft,
-    { localConcurrency: 4, pollingIntervalSeconds: CHAT_REPLY_POLL_SECONDS },
-    createCopilotDraftHandler({ db: services.db.db, llm: services.llm, guideUrl: config.guideUrl }),
-  );
+  // Feature 006: push alerts (research R7).
   await createQueue(JOB_QUEUES.notificationPush);
   await boss.work(
     JOB_QUEUES.notificationPush,

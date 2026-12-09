@@ -5,8 +5,46 @@ const PARAM = /:([A-Za-z]+)(\([^)]*\))?/g;
 const ALLOWED_PARAMS: Record<string, string> = {
   locale: "(es|en)",
   propertyId: "([0-9a-f-]{36})",
+  conversationId: "([0-9a-f-]{36})",
   blockId: "([0-9a-f-]{36})",
 };
+
+const PROPERTY = "3f6c2a1e-8b7d-4c2e-9f1a-0d5e6b7c8a91";
+const OTHER = "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
+
+/** Spec 025 FR-012: removed portal paths (after the locale) and where they land. */
+const FR_012: readonly [string, string][] = [
+  ["/inbox", "/properties"],
+  ["/inbox/copilot", "/properties"],
+  [`/properties/${PROPERTY}/conversations`, `/properties/${PROPERTY}`],
+  [`/properties/${PROPERTY}/conversations/${OTHER}`, `/properties/${PROPERTY}`],
+  [`/properties/${PROPERTY}/assistant`, `/properties/${PROPERTY}`],
+  ["/shared-content", "/properties"],
+  [`/shared-content/${OTHER}`, "/properties"],
+];
+
+/** Next's source syntax, enough for these entries: `:name(pattern)` captures, the rest is literal. */
+function matcher(source: string): RegExp {
+  let pattern = "";
+  let last = 0;
+  for (const match of source.matchAll(PARAM)) {
+    pattern += source.slice(last, match.index).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    pattern += `(?<${match[1]}>${(match[2] ?? "([^/]+)").slice(1, -1)})`;
+    last = (match.index ?? 0) + match[0].length;
+  }
+  pattern += source.slice(last).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`^${pattern}$`);
+}
+
+/** The path a request lands on: the matching entries' destinations with their parameters filled. */
+function resolve(path: string): string[] {
+  const pathname = path.split("?")[0] ?? "";
+  return REMOVED_ROUTE_REDIRECTS.flatMap((entry) => {
+    const found = matcher(entry.source).exec(pathname);
+    if (!found) return [];
+    return [entry.destination.replace(PARAM, (_all, name: string) => found.groups?.[name] ?? "")];
+  });
+}
 
 function params(path: string): string[] {
   return [...path.matchAll(PARAM)].map((match) => match[1] ?? "");
@@ -15,6 +53,23 @@ function params(path: string): string[] {
 /** Spec 025 FR-012, FR-013 and AC-SEC-002: dated, same-origin redirects with fixed targets. */
 describe("removed-route redirects", () => {
   const today = new Date().toISOString().slice(0, 10);
+
+  it.each(FR_012.flatMap(([path, target]) => ["es", "en"].map((locale) => [locale, path, target])))(
+    "/%s%s redirects to its listed page on this origin",
+    (locale, path, target) => {
+      expect(resolve(`/${locale}${path}`)).toEqual([`/${locale}${target}`]);
+      expect(resolve(`/${locale}${path}?next=https://evil.example`)).toEqual([
+        `/${locale}${target}`,
+      ]);
+    },
+  );
+
+  it("never matches another origin or an unknown locale", () => {
+    expect(resolve("//evil.example")).toEqual([]);
+    expect(resolve("//evil.example/es/inbox")).toEqual([]);
+    expect(resolve("/fr/inbox")).toEqual([]);
+    expect(resolve("/es/properties/not-an-id/conversations")).toEqual([]);
+  });
 
   it("lists each source once", () => {
     const sources = REMOVED_ROUTE_REDIRECTS.map((entry) => entry.source);

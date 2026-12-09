@@ -1,7 +1,6 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import {
-  agentDraft,
   agentTrace,
   assistantSettings,
   chatMessage,
@@ -44,7 +43,6 @@ import {
 import { createDataKeyStore, type Vault } from "@guidesk/vault";
 import {
   DEMO_GUEST_NAMES,
-  DEMO_OPEN_ESCALATION,
   DEMO_PROPERTIES,
   DEMO_QUESTIONS,
   type DemoBlock,
@@ -217,18 +215,12 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
     await tx.insert(membership).values({ workspaceId, userId: owner.id, role: "owner" });
     if (input.failAfterWorkspace) throw new Error("forced failure (test)");
 
-    // The assistant answers Wi-Fi and arrival questions by itself; everything else waits for the
-    // host (the `draft` default), and sensitive topics always go to the host (spec 007).
-    await tx.insert(assistantSettings).values({
-      workspaceId,
-      autonomy: { arrival: "auto", wifi: "auto" },
-      updatedBy: owner.id,
-    });
+    // The workspace's assistant settings: the defaults (casual tone, every member notified).
+    await tx.insert(assistantSettings).values({ workspaceId, updatedBy: owner.id });
     await tx.insert(exploreSettings).values({ workspaceId, updatedBy: owner.id });
 
     const results: DemoSeedResult["properties"] = [];
     let stayCount = 0;
-    let openEscalationDone = false;
 
     for (const content of DEMO_PROPERTIES) {
       const built = await buildProperty(tx, store, deps.vault, {
@@ -237,9 +229,7 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
         ownerId: owner.id,
         now,
         createdAt,
-        withOpenEscalation: !openEscalationDone,
       });
-      openEscalationDone = true;
       stayCount += built.stays;
       results.push({ name: content.name, guideUrl: `${guideUrl}/g/${built.publicId}` });
     }
@@ -271,7 +261,6 @@ async function buildProperty(
     ownerId: string;
     now: Date;
     createdAt: Date;
-    withOpenEscalation: boolean;
   },
 ): Promise<{ publicId: string; stays: number }> {
   const { content, workspaceId, ownerId, now, createdAt } = input;
@@ -681,14 +670,13 @@ async function buildProperty(
   if (clicks.length > 0) await tx.insert(experienceClickDaily).values(clicks);
 
   // Guest questions: one conversation each, with the question, the assistant's reply or holding
-  // message, and the trace (topic, decision, reason). Past conversations are done.
+  // message, and the trace (topic, decision, reason).
   const usage = new Map<string, { replies: number; cost: number }>();
   for (const entry of plan.days) {
     const date = day(-entry.daysAgo);
     await addQuestions(tx, {
       workspaceId,
       propertyId,
-      ownerId,
       date,
       offset,
       now,
@@ -698,9 +686,6 @@ async function buildProperty(
     if (replies > 0) usage.set(date, { replies, cost: replies * 41_000 });
   }
 
-  if (input.withOpenEscalation) {
-    await addOpenEscalation(tx, { workspaceId, propertyId, stayId: currentStayId, now });
-  }
   if (usage.size > 0) {
     await tx.insert(chatUsageDaily).values(
       [...usage].map(([date, value]) => ({
@@ -721,14 +706,13 @@ async function addQuestions(
   input: {
     workspaceId: string;
     propertyId: string;
-    ownerId: string;
     date: string;
     offset: string;
     now: Date;
     questions: readonly PlannedQuestion[];
   },
 ): Promise<void> {
-  const { workspaceId, propertyId, ownerId } = input;
+  const { workspaceId, propertyId } = input;
   for (const [index, planned] of input.questions.entries()) {
     const scenario = DEMO_QUESTIONS[planned.scenario]!;
     let askedAt = localInstant(input.date, planned.hour, (index * 13) % 60, input.offset);
@@ -736,7 +720,7 @@ async function addQuestions(
       askedAt = new Date(input.now.getTime() - (index + 2) * 9 * 60_000);
     }
     const repliedAt = new Date(askedAt.getTime() + 40_000);
-    const old = input.now.getTime() - askedAt.getTime() > 6 * 3_600_000;
+    const held = scenario.decision === "held";
     const [row] = await tx
       .insert(conversation)
       .values({
@@ -744,10 +728,11 @@ async function addQuestions(
         propertyId,
         cookieHash: cookieHash(),
         language: planned.language,
-        status: old ? "done" : "open",
+        status: held ? "needs_host" : "open",
+        needsHostReason: held
+          ? (scenario.reason as (typeof conversation.$inferInsert)["needsHostReason"])
+          : null,
         lastMessageAt: repliedAt,
-        doneAt: old ? new Date(repliedAt.getTime() + 3_600_000) : null,
-        doneBy: old ? ownerId : null,
       })
       .returning({ id: conversation.id });
     const conversationId = row!.id;
@@ -768,19 +753,17 @@ async function addQuestions(
           seq: 2,
           author: "assistant" as const,
           kind:
-            scenario.decision === "pointer"
-              ? ("pointer" as const)
-              : scenario.reason === "emergency"
-                ? ("emergency" as const)
-                : scenario.decision === "answered"
-                  ? ("text" as const)
-                  : ("holding" as const),
+            scenario.reason === "emergency"
+              ? ("emergency" as const)
+              : held
+                ? ("holding" as const)
+                : ("text" as const),
           body: scenario.reply[planned.language],
           createdAt: repliedAt,
         },
       ])
       .returning({ id: chatMessage.id });
-    const answered = scenario.decision === "answered" || scenario.decision === "pointer";
+    const answered = !held;
     await tx.insert(agentTrace).values({
       workspaceId,
       conversationId,
@@ -789,79 +772,10 @@ async function addQuestions(
       classification: { topic: scenario.topic },
       decision: scenario.decision,
       reason: scenario.reason as (typeof agentTrace.$inferInsert)["reason"],
-      autonomy: scenario.topic === "wifi" || scenario.topic === "arrival" ? "auto" : "draft",
-      autonomySource: "workspace",
       answerKind: answered ? "grounded" : null,
       model: "demo",
-      costUsdMicros: scenario.decision === "held" ? 0 : 41_000,
+      costUsdMicros: held ? 0 : 41_000,
       createdAt: repliedAt,
     });
   }
-}
-
-/** The malfunction waiting for the host, with an open draft (FR-024). No alert is sent. */
-async function addOpenEscalation(
-  tx: Tx,
-  input: { workspaceId: string; propertyId: string; stayId: string; now: Date },
-): Promise<void> {
-  const { workspaceId, propertyId, stayId, now } = input;
-  const askedAt = new Date(now.getTime() - 25 * 60_000);
-  const repliedAt = new Date(askedAt.getTime() + 30_000);
-  const [row] = await tx
-    .insert(conversation)
-    .values({
-      workspaceId,
-      propertyId,
-      stayId,
-      cookieHash: cookieHash(),
-      language: "en",
-      status: "needs_host",
-      needsHostReason: "malfunction",
-      lastMessageAt: repliedAt,
-    })
-    .returning({ id: conversation.id });
-  const conversationId = row!.id;
-  const [guestMessage] = await tx
-    .insert(chatMessage)
-    .values([
-      {
-        workspaceId,
-        conversationId,
-        seq: 1,
-        author: "guest" as const,
-        body: DEMO_OPEN_ESCALATION.question.en,
-        createdAt: askedAt,
-      },
-      {
-        workspaceId,
-        conversationId,
-        seq: 2,
-        author: "assistant" as const,
-        kind: "holding" as const,
-        body: DEMO_OPEN_ESCALATION.reply.en,
-        createdAt: repliedAt,
-      },
-    ])
-    .returning({ id: chatMessage.id });
-  const [trace] = await tx
-    .insert(agentTrace)
-    .values({
-      workspaceId,
-      conversationId,
-      guestMessageId: guestMessage!.id,
-      classification: { topic: DEMO_OPEN_ESCALATION.topic },
-      decision: "held",
-      reason: "malfunction",
-      autonomy: "draft",
-      autonomySource: "workspace",
-      model: "demo",
-      createdAt: repliedAt,
-    })
-    .returning({ id: agentTrace.id });
-  await tx.insert(agentDraft).values({
-    workspaceId,
-    conversationId,
-    traceId: trace!.id,
-    body: DEMO_OPEN_ESCALATION.draft.en,
-  });
 }

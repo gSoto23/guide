@@ -54,7 +54,6 @@ interface Totals {
   staysWithRequest: number;
   questions: PeriodCount;
   automatic: PeriodCount;
-  withHost: PeriodCount;
   escalated: PeriodCount;
   topics: Map<AnalyticsTopicKey, number>;
   reasons: Map<AnalyticsReasonKey, number>;
@@ -73,7 +72,6 @@ const emptyTotals = (): Totals => ({
   staysWithRequest: 0,
   questions: zero(),
   automatic: zero(),
-  withHost: zero(),
   escalated: zero(),
   topics: new Map(),
   reasons: new Map(),
@@ -92,8 +90,8 @@ const bump = <K>(map: Map<K, number>, key: K, n: number) => map.set(key, (map.ge
 
 /**
  * Basic analytics (feature 010, research R1 to R9): read on request from the records and daily
- * counts that already exist, by day in each property's time zone, under the workspace's RLS. Copilot
- * runs and assistant tests are never guest questions (their traces have no conversation).
+ * counts that already exist, by day in each property's time zone, under the workspace's RLS.
+ * Assistant tests are never guest questions (their traces have no conversation).
  */
 @Injectable()
 export class AnalyticsService {
@@ -246,15 +244,11 @@ export class AnalyticsService {
          AND (t.created_at AT TIME ZONE p.tz)::date BETWEEN p.prev_from AND p.today
        GROUP BY 1, 2, 3, 4, 5`);
     for (const row of traces.rows) {
-      const outcome = questionOutcome(row.decision, row.reason);
+      const outcome = questionOutcome(row.decision);
       if (!outcome) continue;
       const t = of(row.property_id);
       add(t.questions, row.is_current, row.n);
-      add(
-        outcome === "automatic" ? t.automatic : outcome === "with_host" ? t.withHost : t.escalated,
-        row.is_current,
-        row.n,
-      );
+      add(outcome === "automatic" ? t.automatic : t.escalated, row.is_current, row.n);
       if (!row.is_current) continue;
       const topic = countedTopic(row.topic ?? undefined);
       if (topic) bump(t.topics, topic, row.n);
@@ -338,7 +332,6 @@ export class AnalyticsService {
         "staysOpened",
         "questions",
         "automatic",
-        "withHost",
         "escalated",
         "exploreOpens",
         "requestsMade",
@@ -411,7 +404,6 @@ export class AnalyticsService {
       questions: {
         total: sum.questions,
         automatic: sum.automatic,
-        withHost: sum.withHost,
         escalated: sum.escalated,
       },
       topics: ranked(sum.topics, ANALYTICS_TOPICS).map(([topic, count]) => ({ topic, count })),
@@ -452,13 +444,12 @@ export class AnalyticsService {
     const since = this.earliest(scoped);
     const rows = await this.tx.execute<{
       trace_id: string;
-      conversation_id: string;
       property_id: string;
       property_name: string;
       created_at: Date | string;
       body: string | null;
     }>(sql`
-      SELECT t.id AS trace_id, t.conversation_id, c.property_id, pr.name AS property_name,
+      SELECT t.id AS trace_id, c.property_id, pr.name AS property_name,
              t.created_at, m.body
         FROM agent_trace t
         JOIN conversation c ON c.id = t.conversation_id
@@ -476,7 +467,6 @@ export class AnalyticsService {
     const page = rows.rows.slice(0, UNANSWERED_PAGE);
     const items = page.map((row) => ({
       traceId: row.trace_id,
-      conversationId: row.conversation_id,
       propertyId: row.property_id,
       propertyName: row.property_name,
       at: new Date(row.created_at).toISOString(),

@@ -52,12 +52,12 @@ beforeAll(async () => {
   );
   await db.query(
     `INSERT INTO agent_trace (workspace_id, conversation_id, guest_message_id, classification,
-       decision, reason, autonomy, created_at)
+       decision, reason, created_at)
      SELECT $1, m.conversation_id, m.id,
             jsonb_build_object('topic', (ARRAY['wifi', 'arrival', 'parking', 'checkout'])[1 + m.seq % 4]),
-            (ARRAY['answered', 'answered', 'drafted', 'held', 'pointer'])[1 + m.seq % 5],
-            CASE m.seq % 5 WHEN 2 THEN 'draft_ready' WHEN 3 THEN 'not_confident' ELSE NULL END,
-            'auto', m.created_at
+            (ARRAY['answered', 'answered', 'held', 'held', 'pointer'])[1 + m.seq % 5],
+            CASE m.seq % 5 WHEN 2 THEN 'check_failed' WHEN 3 THEN 'not_confident' ELSE NULL END,
+            m.created_at
        FROM chat_message m WHERE m.workspace_id = $1`,
     [ws],
   );

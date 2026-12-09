@@ -8,7 +8,7 @@ import {
   type PostChatMessageBody,
   type PostChatMessageResponse,
 } from "@guidesk/contracts";
-import { chatMessage, conversation, guide, guideVersion, user, workspace } from "@guidesk/db";
+import { chatMessage, conversation, guide, guideVersion, workspace } from "@guidesk/db";
 import {
   emergencyNumberFor,
   hostDisplayName,
@@ -93,14 +93,7 @@ export class GuestChatService {
     return {
       intro,
       conversation: { status: conv.status, pending: await this.pending(conv.id) },
-      // A member without a display name signs as the host (the workspace's name).
-      messages: rows.map((row) =>
-        toGuestMessage(
-          row.author === "host" && !row.authorName
-            ? { ...row, authorName: intro.hostName ?? intro.propertyName }
-            : row,
-        ),
-      ),
+      messages: rows.map((row) => toGuestMessage(row)),
     };
   }
 
@@ -162,10 +155,6 @@ export class GuestChatService {
             language: body.language,
             lastMessageAt: sql`now()`,
             stayId: sql`coalesce(excluded.stay_id, ${conversation.stayId})`,
-            // Feature 006 (research R2): a new guest message reopens a done conversation.
-            status: sql`CASE WHEN ${conversation.status} = 'done' THEN 'open' ELSE ${conversation.status} END`,
-            doneAt: sql`CASE WHEN ${conversation.status} = 'done' THEN NULL ELSE ${conversation.doneAt} END`,
-            doneBy: sql`CASE WHEN ${conversation.status} = 'done' THEN NULL ELSE ${conversation.doneBy} END`,
           },
         })
         .returning({ id: conversation.id });
@@ -209,7 +198,7 @@ export class GuestChatService {
       retryDelay: 1,
       expireInSeconds: 60,
     });
-    const message: GuestChatMessage = toGuestMessage({ ...stored.message, authorName: null });
+    const message: GuestChatMessage = toGuestMessage(stored.message);
     const pending = await this.pending(stored.conversationId);
     return { body: { message, pending }, ...(setCookie ? { setCookie } : {}) };
   }
@@ -253,7 +242,7 @@ export class GuestChatService {
       .from(chatMessage)
       .where(and(eq(chatMessage.conversationId, conv.id), eq(chatMessage.clientId, clientId)))
       .limit(1);
-    return row ? { conversationId: conv.id, message: { ...row, authorName: null } } : null;
+    return row ? { conversationId: conv.id, message: row } : null;
   }
 
   /** Messages after the cursor, oldest first; without a cursor, the latest page. */
@@ -269,11 +258,9 @@ export class GuestChatService {
         kind: chatMessage.kind,
         body: chatMessage.body,
         payload: chatMessage.payload,
-        authorName: user.name,
         createdAt: chatMessage.createdAt,
       })
       .from(chatMessage)
-      .leftJoin(user, eq(user.id, chatMessage.authorUserId))
       .where(
         and(
           eq(chatMessage.conversationId, conversationId),
@@ -285,17 +272,8 @@ export class GuestChatService {
     return after !== undefined ? rows : rows.reverse();
   }
 
-  /**
-   * A reply is pending while the latest message is the guest's and recent (research R2), unless a
-   * member took the conversation over: the assistant won't reply there (feature 006 research R4).
-   */
+  /** A reply is pending while the latest message is the guest's and recent (research R2). */
   private async pending(conversationId: string): Promise<boolean> {
-    const [conv] = await this.context.db
-      .select({ takenOverAt: conversation.takenOverAt })
-      .from(conversation)
-      .where(eq(conversation.id, conversationId))
-      .limit(1);
-    if (conv?.takenOverAt) return false;
     const [last] = await this.context.db
       .select({ author: chatMessage.author, createdAt: chatMessage.createdAt })
       .from(chatMessage)

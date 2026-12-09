@@ -147,27 +147,6 @@ export function HomeSections({
         </figure>
       </section>
 
-      <section className="home-section" aria-labelledby="copilot-title">
-        <div className="home-reveal">
-          <Title id="copilot-title" first={home.copilot.title} more={home.copilot.titleMore} />
-          <p className="home-text">{home.copilot.text}</p>
-        </div>
-        <div className="home-copilot home-reveal">
-          <div>
-            <p className="home-label">{home.copilot.guestLabel}</p>
-            <p className="home-bubble" lang="en">
-              {home.copilot.guestMessage}
-            </p>
-          </div>
-          <div>
-            <p className="home-label">{home.copilot.replyLabel}</p>
-            <p className="home-bubble" lang="en">
-              {home.copilot.reply}
-            </p>
-          </div>
-        </div>
-      </section>
-
       <section id="extras" className="home-section home-section-alt" aria-labelledby="extras-title">
         <div className="home-reveal">
           <Title id="extras-title" first={home.extras.title} more={home.extras.titleMore} />

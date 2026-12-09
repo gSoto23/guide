@@ -1,22 +1,19 @@
 /**
- * The assistant's settings (feature 007 data model): one row per scope (the workspace's defaults and
- * each property's own values), the escalation contacts, immutable custom instruction versions, and
- * the "test the assistant" runs. RLS policies and grants live in migration 0027.
+ * The assistant's settings (feature 007 data model, spec 025): one row per workspace, the escalation
+ * contacts, immutable custom instruction versions, and the "test the assistant" runs. RLS policies
+ * and grants live in migration 0027.
  */
 import { sql } from "drizzle-orm";
 import {
   check,
   index,
   integer,
-  jsonb,
   pgTable,
   primaryKey,
   text,
-  time,
   timestamp,
   unique,
   uuid,
-  boolean,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { user } from "./auth.js";
@@ -26,11 +23,9 @@ import { membership, workspace } from "./tenancy.js";
 
 export const ASSISTANT_TONES = ["casual", "formal"] as const;
 export const ASSISTANT_CONTACT_MODES = ["all", "selected"] as const;
-export const ASSISTANT_GROUPS = ["autonomy", "tone", "quiet_hours", "contacts"] as const;
 export const ASSISTANT_TEST_STATUSES = ["pending", "done"] as const;
 export const ASSISTANT_TEST_OUTCOMES = [
   "sent",
-  "draft",
   "held",
   "pointer",
   "greeting",
@@ -48,14 +43,12 @@ export const assistantInstructionVersion = pgTable(
     workspaceId: uuid("workspace_id")
       .notNull()
       .references(() => workspace.id, { onDelete: "cascade" }),
-    /** Null for the workspace's instructions. */
-    propertyId: uuid("property_id").references(() => property.id, { onDelete: "cascade" }),
     text: text("text").notNull(),
     createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
     createdAt: createdAt(),
   },
   (t) => [
-    index("assistant_instruction_version_scope_idx").on(t.workspaceId, t.propertyId),
+    index("assistant_instruction_version_scope_idx").on(t.workspaceId),
     check("assistant_instruction_version_text_len", sql`char_length(${t.text}) BETWEEN 1 AND 1000`),
   ],
 );
@@ -67,20 +60,8 @@ export const assistantSettings = pgTable(
     workspaceId: uuid("workspace_id")
       .notNull()
       .references(() => workspace.id, { onDelete: "cascade" }),
-    /** Null for the workspace's defaults. */
-    propertyId: uuid("property_id").references(() => property.id, { onDelete: "cascade" }),
-    /** `{ topic: level }` (research R1); missing topics read as `draft`. */
-    autonomy: jsonb("autonomy").$type<Record<string, string>>().notNull().default({}),
     tone: text("tone", { enum: ASSISTANT_TONES }).notNull().default("casual"),
-    quietEnabled: boolean("quiet_enabled").notNull().default(false),
-    quietStart: time("quiet_start"),
-    quietEnd: time("quiet_end"),
     contactsMode: text("contacts_mode", { enum: ASSISTANT_CONTACT_MODES }).notNull().default("all"),
-    /** Property rows: the groups the property sets itself (FR-014). */
-    ownGroups: text("own_groups")
-      .array()
-      .notNull()
-      .default(sql`'{}'::text[]`),
     instructionVersionId: uuid("instruction_version_id").references(
       (): AnyPgColumn => assistantInstructionVersion.id,
       { onDelete: "set null" },
@@ -90,19 +71,11 @@ export const assistantSettings = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    unique("assistant_settings_scope_uq").on(t.workspaceId, t.propertyId).nullsNotDistinct(),
+    unique("assistant_settings_workspace_uq").on(t.workspaceId),
     check("assistant_settings_tone_valid", inList(t.tone, ASSISTANT_TONES)),
     check(
       "assistant_settings_contacts_mode_valid",
       inList(t.contactsMode, ASSISTANT_CONTACT_MODES),
-    ),
-    check(
-      "assistant_settings_own_groups_valid",
-      sql`${t.ownGroups} <@ ARRAY['autonomy','tone','quiet_hours','contacts']::text[]`,
-    ),
-    check(
-      "assistant_settings_quiet_valid",
-      sql`NOT ${t.quietEnabled} OR (${t.quietStart} IS NOT NULL AND ${t.quietEnd} IS NOT NULL AND ${t.quietStart} <> ${t.quietEnd})`,
     ),
   ],
 );

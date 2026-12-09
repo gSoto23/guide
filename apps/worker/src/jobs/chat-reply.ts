@@ -1,8 +1,6 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import {
-  agentDraft,
   agentTrace,
-  chatHeldNotice,
   chatMessage,
   chatUsageDaily,
   conversation,
@@ -15,6 +13,7 @@ import {
   JOB_QUEUES,
   type ChatReplyJob,
   type ContactsSetting,
+  type EffectiveAssistantSettings,
   type NeedsHostReason,
   type NotificationPushJob,
 } from "@guidesk/domain";
@@ -28,23 +27,23 @@ import type { ChatTurn, EmailMessage } from "@guidesk/integrations";
 import {
   ANSWER_HISTORY,
   decideReply,
-  loadAppliedSettings,
   loadPropertyContext,
+  loadSettings,
   recordUsage,
   traceSettings,
   usageToday,
-  type AppliedSettings,
   type Outcome,
   type PipelineDeps,
   type PropertyContext,
 } from "./assistant-pipeline.js";
+import { needsHostLink } from "../notify.js";
 import { runInJobSpan, type JobSpanDeps } from "./span.js";
 
 /**
- * The assistant's reply to a guest (feature 005 research R2 to R6, R8, R9, R12; feature 007): the
- * shared decision pipeline, then the reply, holding reply, or draft with a trace for every output,
- * and the "needs the host" email to the escalation contacts, held during quiet hours unless urgent.
- * Runs in the system context; every query names the job's workspace.
+ * The assistant's reply to a guest (feature 005 research R2 to R6, R8, R9, R12; feature 007; spec
+ * 025): the shared decision pipeline, then the reply or the hand-off to the booking platform with a
+ * trace for every output, and the "needs the host" alert to the escalation contacts. Runs in the
+ * system context; every query names the job's workspace.
  */
 export interface ChatReplyDeps extends PipelineDeps {
   queueEmail: (message: EmailMessage) => Promise<void>;
@@ -52,38 +51,24 @@ export interface ChatReplyDeps extends PipelineDeps {
   queuePush?: (job: NotificationPushJob) => Promise<void>;
   portalUrl: string;
   span?: JobSpanDeps;
-  /** Tests move the clock for quiet hours. */
-  now?: () => Date;
 }
 
 export type ChatReplyOutcome =
-  | "answered"
-  | "drafted"
-  | "held"
-  | "pointer"
-  | "greeting"
-  | "skipped"
-  | "superseded"
-  | "unavailable";
+  "answered" | "held" | "pointer" | "greeting" | "skipped" | "superseded" | "unavailable";
 
 const NOTIFY_EVERY_MINUTES = 30;
-/** Reasons emailed at once even during quiet hours (feature 007 FR-008). */
-const URGENT_REASONS: ReadonlySet<NeedsHostReason> = new Set(["emergency", "malfunction"]);
 
 interface Loaded extends PropertyContext {
   conversationId: string;
-  status: "open" | "needs_host" | "done";
+  status: "open" | "needs_host";
   language: "es" | "en";
   stayId: string | null;
-  /** Feature 006: the member who took the conversation over (null when they left or nobody did). */
-  takenOverBy: string | null;
-  takenOver: boolean;
 }
 
 interface StoredMessage {
   id: string;
   seq: number;
-  author: "guest" | "assistant" | "host";
+  author: "guest" | "assistant";
   body: string;
 }
 
@@ -95,8 +80,6 @@ async function load(db: Database, job: ChatReplyJob): Promise<Loaded | null> {
       status: conversation.status,
       language: conversation.language,
       stayId: conversation.stayId,
-      takenOverBy: conversation.takenOverBy,
-      takenOverAt: conversation.takenOverAt,
     })
     .from(conversation)
     .where(
@@ -112,8 +95,6 @@ async function load(db: Database, job: ChatReplyJob): Promise<Loaded | null> {
     status: row.status,
     language: row.language,
     stayId: row.stayId,
-    takenOverBy: row.takenOverBy,
-    takenOver: row.takenOverAt !== null,
   };
 }
 
@@ -154,14 +135,14 @@ async function previousWasClarify(
   return trace?.answerKind === "clarify";
 }
 
-/** Writes the run's messages, status, draft, trace, and usage in one transaction. */
+/** Writes the run's messages, status, trace, and usage in one transaction. */
 async function write(
   db: Database,
   loaded: Loaded,
   lastSeq: number,
   batch: StoredMessage[],
   outcome: Outcome,
-  applied: AppliedSettings,
+  settings: EffectiveAssistantSettings,
 ): Promise<{ written: boolean; becameNeedsHost: boolean }> {
   return db.transaction(async (tx) => {
     const [locked] = await tx
@@ -179,7 +160,7 @@ async function write(
       }
     };
     if (!locked || (current?.seq ?? 0) !== lastSeq) {
-      // Someone wrote meanwhile (the guest again, or a member): the queued run answers it all.
+      // The guest wrote again meanwhile: the queued run answers it all.
       await record();
       return { written: false, becameNeedsHost: false };
     }
@@ -207,56 +188,28 @@ async function write(
       .set({
         lastMessageAt: sql`now()`,
         // Answers, pointers, and greetings leave an earlier "needs the host" as it was.
-        ...(needsHost
-          ? {
-              status: "needs_host" as const,
-              needsHostReason: outcome.reason,
-              // A member may have marked it done meanwhile (feature 006 research R2).
-              doneAt: null,
-              doneBy: null,
-            }
-          : {}),
+        ...(needsHost ? { status: "needs_host" as const, needsHostReason: outcome.reason } : {}),
       })
       .where(eq(conversation.id, loaded.conversationId));
-    const [trace] = await tx
-      .insert(agentTrace)
-      .values({
-        workspaceId: loaded.workspaceId,
-        conversationId: loaded.conversationId,
-        guestMessageId: batch.at(-1)!.id,
-        replyMessageId:
-          outcome.decision === "held" || outcome.decision === "drafted" ? null : ids[0]!,
-        classification: outcome.classification as Record<string, unknown> | null,
-        decision: outcome.decision,
-        reason: outcome.reason,
-        ...traceSettings(outcome, applied),
-        guideVersionId: loaded.publishedVersionId,
-        sectionIds: outcome.sectionIds,
-        checks: outcome.checks,
-        model: outcome.model,
-        inputTokens: outcome.usage.inputTokens,
-        outputTokens: outcome.usage.outputTokens,
-        cacheReadTokens: outcome.usage.cacheReadTokens,
-        cacheWriteTokens: outcome.usage.cacheWriteTokens,
-        costUsdMicros: outcome.usage.costUsdMicros,
-      })
-      .returning({ id: agentTrace.id });
-    if (outcome.draft) {
-      // One open draft per conversation: a new one supersedes the older (edge cases).
-      await tx
-        .update(agentDraft)
-        .set({ status: "superseded", actedAt: sql`now()` })
-        .where(
-          and(eq(agentDraft.conversationId, loaded.conversationId), eq(agentDraft.status, "open")),
-        );
-      await tx.insert(agentDraft).values({
-        workspaceId: loaded.workspaceId,
-        conversationId: loaded.conversationId,
-        traceId: trace!.id,
-        body: outcome.draft.body,
-        sectionIds: outcome.draft.sectionIds,
-      });
-    }
+    await tx.insert(agentTrace).values({
+      workspaceId: loaded.workspaceId,
+      conversationId: loaded.conversationId,
+      guestMessageId: batch.at(-1)!.id,
+      replyMessageId: outcome.decision === "held" ? null : ids[0]!,
+      classification: outcome.classification as Record<string, unknown> | null,
+      decision: outcome.decision,
+      reason: outcome.reason,
+      ...traceSettings(outcome, settings),
+      guideVersionId: loaded.publishedVersionId,
+      sectionIds: outcome.sectionIds,
+      checks: outcome.checks,
+      model: outcome.model,
+      inputTokens: outcome.usage.inputTokens,
+      outputTokens: outcome.usage.outputTokens,
+      cacheReadTokens: outcome.usage.cacheReadTokens,
+      cacheWriteTokens: outcome.usage.cacheWriteTokens,
+      costUsdMicros: outcome.usage.costUsdMicros,
+    });
     await record();
     return { written: true, becameNeedsHost: needsHost };
   });
@@ -299,7 +252,7 @@ export async function recipientsFor(
   db: Database,
   workspaceId: string,
   contacts: ContactsSetting,
-  reason: NeedsHostReason,
+  emergency = false,
 ): Promise<Recipient[]> {
   const handlers = await membersOf(db, workspaceId, ["owner", "admin", "agent"]);
   let chosen = handlers;
@@ -308,7 +261,7 @@ export async function recipientsFor(
     const selected = handlers.filter((member) => ids.has(member.membershipId));
     if (selected.length > 0) chosen = selected;
   }
-  if (reason === "emergency") {
+  if (emergency) {
     const leads = await membersOf(db, workspaceId, ["owner", "admin"]);
     chosen = [...chosen, ...leads];
   }
@@ -318,47 +271,21 @@ export async function recipientsFor(
     .map(({ userId, email, locale }) => ({ userId, email, locale }));
 }
 
-/**
- * `chat.needs_host` to the escalation contacts, at most once per 30 minutes (feature 005 FR-023).
- * During quiet hours, reasons other than emergencies and malfunctions become held notices that the
- * `chat.quiet-digest` job sends when the window ends (feature 007 FR-008).
- */
+/** `chat.needs_host` to the escalation contacts, at most once per 30 minutes (feature 005 FR-023). */
 async function notifyNeedsHost(
   deps: ChatReplyDeps,
   loaded: Loaded,
-  applied: AppliedSettings,
+  settings: EffectiveAssistantSettings,
   reason: NeedsHostReason,
   guestMessage: string,
 ): Promise<number> {
   const { db } = deps;
-  let recipients = await recipientsFor(db, loaded.workspaceId, applied.effective.contacts, reason);
-  if (reason === "taken_over" && loaded.takenOverBy) {
-    // Feature 006 research R10: the member who took it over, while they still handle conversations.
-    const handlers = await membersOf(db, loaded.workspaceId, ["owner", "admin", "agent"]);
-    const taker = handlers.filter((member) => member.userId === loaded.takenOverBy);
-    if (taker.length > 0) {
-      recipients = taker.map(({ userId, email, locale }) => ({ userId, email, locale }));
-    }
-  }
-  if (applied.quiet.active && applied.quiet.endsAt && !URGENT_REASONS.has(reason)) {
-    for (const recipient of recipients) {
-      await db
-        .insert(chatHeldNotice)
-        .values({
-          workspaceId: loaded.workspaceId,
-          propertyId: loaded.propertyId,
-          conversationId: loaded.conversationId,
-          userId: recipient.userId,
-          reason,
-          releaseAt: applied.quiet.endsAt,
-        })
-        .onConflictDoUpdate({
-          target: [chatHeldNotice.conversationId, chatHeldNotice.userId],
-          set: { reason, releaseAt: applied.quiet.endsAt },
-        });
-    }
-    return 0;
-  }
+  const recipients = await recipientsFor(
+    db,
+    loaded.workspaceId,
+    settings.contacts,
+    reason === "emergency",
+  );
   const claimed = await db
     .update(conversation)
     .set({ lastNotifiedAt: sql`now()` })
@@ -383,7 +310,7 @@ async function notifyNeedsHost(
       reason: reason as ChatNeedsHostReason,
       stay: stayRow ?? null,
       guestMessage,
-      conversationLink: `${deps.portalUrl}/${recipient.locale}/properties/${loaded.propertyId}/conversations/${loaded.conversationId}`,
+      link: needsHostLink(deps.portalUrl, recipient.locale, loaded.propertyId, reason),
     });
     await deps.queueEmail({ to: recipient.email, ...rendered, template: "chat.needs_host" });
     await deps.queuePush?.({
@@ -422,7 +349,7 @@ async function notifyLimit(deps: ChatReplyDeps, loaded: Loaded): Promise<void> {
     const rendered = await renderChatLimitReached(owner.locale, {
       propertyName: propertyReached ? loaded.propertyName : null,
       limit: propertyReached ? loaded.propertyLimit : loaded.workspaceLimit,
-      conversationsLink: `${deps.portalUrl}/${owner.locale}/properties/${loaded.propertyId}/conversations`,
+      planLink: `${deps.portalUrl.replace(/\/$/, "")}/${owner.locale}/settings/plan`,
     });
     await deps.queueEmail({ to: owner.email, ...rendered, template: "chat.limit_reached" });
   }
@@ -443,29 +370,28 @@ export async function runChatReply(
   const lastSeq = messages.at(-1)!.seq;
 
   if (!loaded.available) {
-    // The guide closed after the guest wrote: the guest can't see a reply, the team can.
+    // The guide closed after the guest wrote: the guest can't see a reply.
     await db
       .update(conversation)
-      .set({ status: "needs_host", needsHostReason: "unavailable", doneAt: null, doneBy: null })
+      .set({ status: "needs_host", needsHostReason: "unavailable" })
       .where(and(eq(conversation.id, loaded.conversationId), eq(conversation.status, "open")));
     return "unavailable";
   }
 
-  const applied = await loadAppliedSettings(db, loaded, deps.now?.() ?? new Date());
+  const settings = await loadSettings(db, loaded);
   const outcome = await decideReply(deps, {
     context: loaded,
     language: loaded.language,
-    applied,
+    settings,
     history: toTurns(history),
     message: batch.map((entry) => entry.body).join("\n"),
     previousWasClarify: await previousWasClarify(db, loaded, history),
-    takenOver: loaded.takenOver,
   });
-  const result = await write(db, loaded, lastSeq, batch, outcome, applied);
+  const result = await write(db, loaded, lastSeq, batch, outcome, settings);
   if (!result.written) return "superseded";
   if (outcome.reason === "limit") await notifyLimit(deps, loaded);
   if (result.becameNeedsHost && outcome.reason) {
-    await notifyNeedsHost(deps, loaded, applied, outcome.reason, batch.at(-1)!.body);
+    await notifyNeedsHost(deps, loaded, settings, outcome.reason, batch.at(-1)!.body);
   }
   return outcome.decision;
 }

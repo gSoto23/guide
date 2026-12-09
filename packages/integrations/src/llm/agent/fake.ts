@@ -160,24 +160,10 @@ export function fakeAnswer(input: AnswerGuestInput): GuestAnswer {
     if (!best || score > best.score) best = { id, score, body: text };
   }
   if (!best || best.score < 1 || !best.body.trim()) {
-    const formal = input.tone === "formal";
-    if (input.channel === "platform") {
-      return {
-        answer: input.language.startsWith("es")
-          ? "Gracias por escribir. Déjame revisarlo y te confirmo pronto."
-          : "Thanks for your message. Let me check and I'll get back to you soon.",
-        kind: "grounded",
-        sectionIds: [],
-        answerable: false,
-        needsHost: true,
-      };
-    }
     return {
       answer: input.language.startsWith("es")
-        ? formal
-          ? "No tengo esa información en la guía. Su anfitrión le responderá aquí."
-          : "No tengo esa información en la guía. Tu anfitrión te responderá aquí."
-        : "I don't have that in the guide. Your host will reply here.",
+        ? "No encuentro esa información en la guía."
+        : "I can't find that in the guide.",
       kind: "grounded",
       sectionIds: [],
       answerable: false,

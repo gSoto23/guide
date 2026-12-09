@@ -11,4 +11,32 @@ export interface RemovedRouteRedirect {
   until: string;
 }
 
-export const REMOVED_ROUTE_REDIRECTS: readonly RemovedRouteRedirect[] = [];
+const UNTIL = "2027-03-08";
+const ID = "([0-9a-f-]{36})";
+
+export const REMOVED_ROUTE_REDIRECTS: readonly RemovedRouteRedirect[] = [
+  // The inbox and the copilot go to the properties until H2 Inicio (spec 032).
+  { source: "/:locale(es|en)/inbox", destination: "/:locale/properties", until: UNTIL },
+  { source: "/:locale(es|en)/inbox/copilot", destination: "/:locale/properties", until: UNTIL },
+  {
+    source: `/:locale(es|en)/properties/:propertyId${ID}/conversations`,
+    destination: "/:locale/properties/:propertyId",
+    until: UNTIL,
+  },
+  {
+    source: `/:locale(es|en)/properties/:propertyId${ID}/conversations/:conversationId${ID}`,
+    destination: "/:locale/properties/:propertyId",
+    until: UNTIL,
+  },
+  {
+    source: `/:locale(es|en)/properties/:propertyId${ID}/assistant`,
+    destination: "/:locale/properties/:propertyId",
+    until: UNTIL,
+  },
+  { source: "/:locale(es|en)/shared-content", destination: "/:locale/properties", until: UNTIL },
+  {
+    source: `/:locale(es|en)/shared-content/:blockId${ID}`,
+    destination: "/:locale/properties",
+    until: UNTIL,
+  },
+];

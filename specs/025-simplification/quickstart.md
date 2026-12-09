@@ -31,6 +31,12 @@ installed (`pnpm install`), never the PostgreSQL on 5432.
 
 | Date | Suite | Model | Cases | Cost (USD) | Result |
 |---|---|---|---|---|---|
-| | | | | | |
+| 2026-12-08 | agent | fake (`EVAL_LLM=fake`) | 50 | 0.00 | Runner checked: every case runs and is scored; fake scores are not gated (ci.yml) |
 
 The integration's total budget is USD 20; the founder is notified before it passes USD 15.
+Integration total so far: USD 0.00.
+
+The real-model run (T035) waits on an Anthropic key: neither the repository secrets nor the local
+`.env` hold `ANTHROPIC_API_KEY` on 2026-12-08. Once the founder adds the repository secret, the
+`evals-agent` CI job runs the real model on this pull request (the path filter matches
+`evals/agent/` and `packages/domain/src/agent/`) and prints the run's cost on its last summary line.

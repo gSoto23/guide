@@ -52,7 +52,6 @@ async function seed(costs: (number | null)[], oldCost?: number): Promise<string>
     workspaceId,
     conversationId: conv!.id,
     decision: "answered" as const,
-    autonomy: "auto" as const,
     model: cost === null ? null : "claude-opus-5-5",
     costUsdMicros: cost ?? 0,
   });

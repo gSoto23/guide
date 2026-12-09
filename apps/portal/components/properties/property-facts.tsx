@@ -8,7 +8,7 @@ import type { ConfirmPropertiesResult, PropertyDetail } from "@guidesk/contracts
 import { problemNumber, problemOf } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
 import type { CoreFactsBody } from "./core-facts-form";
-import { bookmark, chat, Icon, qr } from "@guidesk/ui";
+import { bookmark, Icon, qr } from "@guidesk/ui";
 import { PropertyCoverCard } from "./property-cover";
 import { SetupSteps } from "./setup-steps";
 import { LoadingSkeleton } from "../loading-skeleton";
@@ -54,7 +54,6 @@ export function PropertyFacts({
   const t = useTranslations("properties");
   const guide = useTranslations("guide");
   const share = useTranslations("share");
-  const conversations = useTranslations("conversations");
   const errors = useTranslations("errors");
   const workspace = useWorkspace();
   const [property, setProperty] = useState<PropertyDetail | null>(null);
@@ -208,13 +207,6 @@ export function PropertyFacts({
               >
                 <Icon data={qr} />
                 {share("link")}
-              </Link>
-              <Link
-                className="button button-secondary"
-                href={`/${locale}/properties/${propertyId}/conversations`}
-              >
-                <Icon data={chat} />
-                {conversations("link")}
               </Link>
             </div>
           ) : null}

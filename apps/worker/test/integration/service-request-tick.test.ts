@@ -17,8 +17,8 @@ import { seed, setSettings, useChatDb, type Seeded } from "./chat-helpers.js";
 
 /**
  * Add-on requests in the worker (feature 008 US3, T019): alerts to the escalation contacts once,
- * held during quiet hours, expiry, cancellation when the stay ends, the daily counts, and the push
- * text, which never carries the guest's note. Fictional data only.
+ * expiry, cancellation when the stay ends, the daily counts, and the push text, which never carries
+ * the guest's note. Spec 025 removed quiet hours, so alerts are never held. Fictional data only.
  */
 let handle: DbHandle;
 
@@ -31,10 +31,9 @@ afterAll(async () => {
   await handle.pool.end();
 });
 
-/** 23:10 in Costa Rica (UTC-6), inside quiet hours 22:00 to 07:00; noon is outside. */
+/** 23:10 on 18 November in Costa Rica (UTC-6), already the 19th in UTC; then noon on the 19th. */
 const lateNight = new Date("2026-11-19T05:10:00Z");
 const noon = new Date("2026-11-19T18:00:00Z");
-const quiet = { start: "22:00", end: "07:00" };
 
 async function request(
   s: Seeded,
@@ -149,27 +148,13 @@ describe("alerts for new requests (feature 008 FR-015)", () => {
 
   it("follows the chosen contacts and says when a request was pre-approved", async () => {
     const s = await seed({ timeZone: "America/Costa_Rica" });
-    await setSettings(s, "workspace", { contacts: [s.agentMembershipId] });
+    await setSettings(s, { contacts: [s.agentMembershipId] });
     await request(s, { status: "confirmed" });
     const run = deps(noon);
     await runServiceRequestTick(run.deps);
     const sent = mine(s, run.emails);
     expect(sent.map((email) => email.to)).toEqual([s.agentEmail]);
     expect(sent[0]!.text).toContain("confirmed automatically");
-  });
-
-  it("holds alerts during quiet hours and sends them when the window ends", async () => {
-    const s = await seed({ timeZone: "America/Costa_Rica" });
-    await setSettings(s, "workspace", { quiet });
-    const r = await request(s);
-    const night = deps(lateNight);
-    const report = await runServiceRequestTick(night.deps);
-    expect(mine(s, night.emails)).toHaveLength(0);
-    expect(report.held).toBeGreaterThanOrEqual(1);
-    const morning = deps(new Date("2026-11-19T13:00:30Z"));
-    await runServiceRequestTick(morning.deps);
-    expect(mine(s, morning.emails)).toHaveLength(2);
-    expect(morning.pushes.filter((job) => job.requestId === r.id)).toHaveLength(2);
   });
 });
 

@@ -135,15 +135,6 @@ export function checkAnswer(
   return results;
 }
 
-/** Warnings for a member's own reply (PC-14): no citation needed, and their codes are their call. */
-export function memberReplyWarnings(text: string, context: CheckContext): OutputCheck[] {
-  const warnings: OutputCheck[] = [];
-  if (!linksPass(text, context)) warnings.push("links");
-  if (!promisesPass(text)) warnings.push("promises");
-  if (asksOffPlatform(text)) warnings.push("off_platform");
-  return warnings;
-}
-
 export function allPassed(results: readonly CheckResult[]): boolean {
   return results.every((result) => result.passed);
 }

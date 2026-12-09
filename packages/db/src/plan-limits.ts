@@ -73,8 +73,8 @@ export function derivedBasis(inputs: WorkspaceLimitInputs): number {
 }
 
 /**
- * AI replies this UTC month (feature 011 R3): the daily counts of every model reply or draft
- * (guide chat, copilot, tests) since the 1st. Members may read the counts of their workspace.
+ * AI replies this UTC month (feature 011 R3): the daily counts of every model reply (guide chat
+ * and tests) since the 1st. Members may read the counts of their workspace.
  */
 export async function monthlyAiReplies(
   db: Database | Transaction,

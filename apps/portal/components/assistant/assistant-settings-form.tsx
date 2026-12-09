@@ -5,86 +5,45 @@ import { useTranslations } from "next-intl";
 import type {
   AssistantGroups,
   AssistantInstructions,
-  AssistantLevel,
   AssistantMember,
-  PropertyAssistant,
   WorkspaceAssistant,
 } from "@guidesk/contracts";
-import {
-  INSTRUCTIONS_MAX as INSTRUCTIONS_MAX_LENGTH,
-  LEVELS as ASSISTANT_LEVELS,
-  LOCKED as LOCKED_CATEGORIES,
-  TOPICS as ASSISTANT_TOPICS,
-} from "@/lib/assistant";
+import { INSTRUCTIONS_MAX as INSTRUCTIONS_MAX_LENGTH } from "@/lib/assistant";
 import { problemOf } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
 import { AssistantTestPanel } from "./assistant-test-panel";
 
-type Follows = PropertyAssistant["follows"];
-type GroupKey = keyof Follows;
-
 interface FormState {
   version: number;
   groups: AssistantGroups;
-  follows: Follows | null;
   instructions: string;
   saved: AssistantInstructions | null;
-  workspace: (AssistantGroups & { instructions: AssistantInstructions | null }) | null;
   members: AssistantMember[];
   canEdit: boolean;
-  timeZone: string | null;
-  hasPublishedGuide: boolean;
 }
-
-const ALL_FOLLOW: Follows = { autonomy: true, tone: true, quietHours: true, contacts: true };
 
 function fromWorkspace(data: WorkspaceAssistant): FormState {
   return {
     version: data.version,
-    groups: {
-      autonomy: data.autonomy,
-      tone: data.tone,
-      quietHours: data.quietHours,
-      contacts: data.contacts,
-    },
-    follows: null,
+    groups: { tone: data.tone, contacts: data.contacts },
     instructions: data.instructions?.text ?? "",
     saved: data.instructions,
-    workspace: null,
     members: data.members,
     canEdit: data.canEdit,
-    timeZone: null,
-    hasPublishedGuide: false,
-  };
-}
-
-function fromProperty(data: PropertyAssistant): FormState {
-  return {
-    version: data.version,
-    groups: data.own,
-    follows: data.follows,
-    instructions: data.instructions?.text ?? "",
-    saved: data.instructions,
-    workspace: data.workspace,
-    members: data.members,
-    canEdit: data.canEdit,
-    timeZone: data.timeZone,
-    hasPublishedGuide: data.hasPublishedGuide,
   };
 }
 
 /**
- * The assistant's settings (feature 007 US1, US3, US4, screen H-26): autonomy per topic with the
- * mandatory categories locked, tone, quiet hours, escalation contacts, and custom instructions, for
- * the workspace or for one property (each group follows the workspace or has its own values). Owners
- * and admins save; agents read. A save based on old values reloads them (FR-016).
+ * The assistant's settings (feature 007 US3, US4, spec 025 FR-009): tone, escalation contacts and
+ * custom instructions for the whole workspace, then "test the assistant" on one property. Owners
+ * and admins save; members read. A save based on old values reloads them (FR-016).
  */
 export function AssistantSettingsForm({
   locale,
-  propertyId,
+  testPropertyId,
 }: {
   locale: string;
-  propertyId?: string;
+  testPropertyId?: string;
 }) {
   const t = useTranslations("assistant");
   const errors = useTranslations("errors");
@@ -94,23 +53,15 @@ export function AssistantSettingsForm({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [issues, setIssues] = useState<string[]>([]);
-  const path = propertyId ? `/properties/${propertyId}/assistant` : "/assistant";
 
   const load = useCallback(async () => {
     if (!workspace) return;
     try {
-      setState(
-        propertyId
-          ? fromProperty(await workspace.api.get<PropertyAssistant>(path))
-          : fromWorkspace(await workspace.api.get<WorkspaceAssistant>(path)),
-      );
-    } catch (cause) {
-      setMessage({
-        kind: "error",
-        text: errors(problemOf(cause)?.code === "not_found" ? "not_found" : "internal_error"),
-      });
+      setState(fromWorkspace(await workspace.api.get<WorkspaceAssistant>("/assistant")));
+    } catch {
+      setMessage({ kind: "error", text: errors("internal_error") });
     }
-  }, [workspace, path, propertyId, errors]);
+  }, [workspace, errors]);
 
   useEffect(() => {
     void load();
@@ -125,26 +76,10 @@ export function AssistantSettingsForm({
   }
 
   const editable = state.canEdit && !busy;
-  const follows = state.follows;
-  const following = (group: GroupKey) => follows?.[group] ?? false;
-  /** The values shown for a group: the workspace's while the property follows it. */
-  const shown = <K extends GroupKey>(group: K): AssistantGroups[K] =>
-    following(group) && state.workspace ? state.workspace[group] : state.groups[group];
-
-  const setGroup = <K extends GroupKey>(group: K, value: AssistantGroups[K]) =>
+  const setGroup = <K extends keyof AssistantGroups>(group: K, value: AssistantGroups[K]) =>
     setState((current) =>
       current ? { ...current, groups: { ...current.groups, [group]: value } } : current,
     );
-  const setFollow = (group: GroupKey, value: boolean) =>
-    setState((current) => {
-      if (!current?.follows) return current;
-      // Unfollowing starts from the workspace's values the first time (research R14).
-      const groups =
-        !value && current.workspace && current.version === 0
-          ? { ...current.groups, [group]: current.workspace[group] }
-          : current.groups;
-      return { ...current, groups, follows: { ...current.follows, [group]: value } };
-    });
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -153,18 +88,8 @@ export function AssistantSettingsForm({
     setMessage(null);
     setIssues([]);
     try {
-      const body = propertyId
-        ? {
-            version: state.version,
-            follows: state.follows ?? ALL_FOLLOW,
-            own: state.groups,
-            instructions: state.instructions,
-          }
-        : { version: state.version, ...state.groups, instructions: state.instructions };
-      const saved = propertyId
-        ? fromProperty(await workspace.api.put<PropertyAssistant>(path, body))
-        : fromWorkspace(await workspace.api.put<WorkspaceAssistant>(path, body));
-      setState(saved);
+      const body = { version: state.version, ...state.groups, instructions: state.instructions };
+      setState(fromWorkspace(await workspace.api.put<WorkspaceAssistant>("/assistant", body)));
       setMessage({ kind: "success", text: t("saved") });
     } catch (cause) {
       const problem = problemOf(cause);
@@ -175,8 +100,6 @@ export function AssistantSettingsForm({
       } else if (code === "instructions_invalid") {
         setIssues(Array.isArray(problem?.issues) ? (problem.issues as string[]) : []);
         setMessage({ kind: "error", text: t("instructions.issuesIntro") });
-      } else if (code === "time_zone_required") {
-        setMessage({ kind: "error", text: t("quiet.noZone") });
       } else {
         setMessage({ kind: "error", text: errors("internal_error") });
       }
@@ -185,86 +108,21 @@ export function AssistantSettingsForm({
     }
   }
 
-  const followBox = (group: GroupKey) =>
-    follows ? (
-      <label className="checkbox">
-        <input
-          type="checkbox"
-          checked={following(group)}
-          disabled={!editable}
-          onChange={(event) => setFollow(group, event.target.checked)}
-        />
-        {t("follow")}
-      </label>
-    ) : null;
-
-  const autonomy = shown("autonomy");
-  const tone = shown("tone");
-  const quiet = shown("quietHours");
-  const contacts = shown("contacts");
-  const quietLocked = !editable || following("quietHours");
-  const quietInvalid = quiet.enabled && (!quiet.start || !quiet.end || quiet.start === quiet.end);
+  const { tone, contacts } = state.groups;
   const chosen = new Set(contacts.mode === "selected" ? contacts.memberIds : []);
   const length = [...state.instructions].length;
 
   return (
     <>
       <form className="assistant-settings" onSubmit={(event) => void save(event)} noValidate>
-        <h1>{propertyId ? t("propertyTitle") : t("title")}</h1>
-        <p className="muted">{propertyId ? t("propertyBody") : t("workspaceBody")}</p>
+        <h1>{t("title")}</h1>
+        <p className="muted">{t("workspaceBody")}</p>
         {!state.canEdit && <p className="muted">{t("readOnly")}</p>}
-
-        <section className="card" aria-labelledby={`${id}-autonomy`}>
-          <h2 id={`${id}-autonomy`}>{t("autonomy.title")}</h2>
-          <p className="muted">{t("autonomy.body")}</p>
-          {followBox("autonomy")}
-          <ul className="list-plain level-help">
-            {ASSISTANT_LEVELS.map((level) => (
-              <li key={level}>
-                <strong>{t(`autonomy.levels.${level}`)}:</strong> {t(`autonomy.help.${level}`)}
-              </li>
-            ))}
-          </ul>
-          <div className="topic-rows">
-            {ASSISTANT_TOPICS.map((topic) => (
-              <div className="topic-row" key={topic}>
-                <label htmlFor={`${id}-topic-${topic}`}>{t(`autonomy.topics.${topic}`)}</label>
-                <select
-                  id={`${id}-topic-${topic}`}
-                  value={autonomy[topic]}
-                  disabled={!editable || following("autonomy")}
-                  onChange={(event) =>
-                    setGroup("autonomy", {
-                      ...state.groups.autonomy,
-                      [topic]: event.target.value as AssistantLevel,
-                    })
-                  }
-                >
-                  {ASSISTANT_LEVELS.map((level) => (
-                    <option key={level} value={level}>
-                      {t(`autonomy.levels.${level}`)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ))}
-          </div>
-          <h3>{t("autonomy.locked")}</h3>
-          <ul className="locked-list">
-            {LOCKED_CATEGORIES.map((category) => (
-              <li key={category}>
-                <span aria-hidden="true">🔒 </span>
-                {t(`autonomy.lockedItems.${category}`)}
-              </li>
-            ))}
-          </ul>
-        </section>
 
         <section className="card" aria-labelledby={`${id}-tone`}>
           <h2 id={`${id}-tone`}>{t("tone.title")}</h2>
           <p className="muted">{t("tone.body")}</p>
-          {followBox("tone")}
-          <fieldset className="choices" disabled={!editable || following("tone")}>
+          <fieldset className="choices" disabled={!editable}>
             <legend className="visually-hidden">{t("tone.title")}</legend>
             {(["casual", "formal"] as const).map((option) => (
               <label key={option} className="choice">
@@ -281,77 +139,10 @@ export function AssistantSettingsForm({
           </fieldset>
         </section>
 
-        <section className="card" aria-labelledby={`${id}-quiet`}>
-          <h2 id={`${id}-quiet`}>{t("quiet.title")}</h2>
-          <p className="muted">{t("quiet.body")}</p>
-          {followBox("quietHours")}
-          <p className="field-hint">
-            {propertyId
-              ? state.timeZone
-                ? t("quiet.zone", { zone: state.timeZone })
-                : t("quiet.noZone")
-              : t("quiet.zoneWorkspace")}
-          </p>
-          <label className="checkbox">
-            <input
-              type="checkbox"
-              checked={quiet.enabled}
-              disabled={quietLocked}
-              onChange={(event) =>
-                setGroup("quietHours", {
-                  enabled: event.target.checked,
-                  start: state.groups.quietHours.start ?? "22:00",
-                  end: state.groups.quietHours.end ?? "07:00",
-                })
-              }
-            />
-            {t("quiet.enable")}
-          </label>
-          {quiet.enabled && (
-            <div className="field-row">
-              <div>
-                <label htmlFor={`${id}-quiet-start`}>{t("quiet.start")}</label>
-                <input
-                  id={`${id}-quiet-start`}
-                  type="time"
-                  value={quiet.start ?? ""}
-                  disabled={quietLocked}
-                  aria-describedby={quietInvalid ? `${id}-quiet-error` : undefined}
-                  onChange={(event) =>
-                    setGroup("quietHours", {
-                      ...state.groups.quietHours,
-                      start: event.target.value,
-                    })
-                  }
-                />
-              </div>
-              <div>
-                <label htmlFor={`${id}-quiet-end`}>{t("quiet.end")}</label>
-                <input
-                  id={`${id}-quiet-end`}
-                  type="time"
-                  value={quiet.end ?? ""}
-                  disabled={quietLocked}
-                  aria-describedby={quietInvalid ? `${id}-quiet-error` : undefined}
-                  onChange={(event) =>
-                    setGroup("quietHours", { ...state.groups.quietHours, end: event.target.value })
-                  }
-                />
-              </div>
-            </div>
-          )}
-          {quietInvalid && (
-            <span id={`${id}-quiet-error`} className="field-error">
-              {t("quiet.same")}
-            </span>
-          )}
-        </section>
-
         <section className="card" aria-labelledby={`${id}-contacts`}>
           <h2 id={`${id}-contacts`}>{t("contacts.title")}</h2>
           <p className="muted">{t("contacts.body")}</p>
-          {followBox("contacts")}
-          <fieldset className="choices" disabled={!editable || following("contacts")}>
+          <fieldset className="choices" disabled={!editable}>
             <legend className="visually-hidden">{t("contacts.title")}</legend>
             <label className="choice">
               <input
@@ -382,7 +173,7 @@ export function AssistantSettingsForm({
                       <input
                         type="checkbox"
                         checked={chosen.has(member.id)}
-                        disabled={!editable || following("contacts")}
+                        disabled={!editable}
                         onChange={(event) => {
                           const next = new Set(chosen);
                           if (event.target.checked) next.add(member.id);
@@ -404,13 +195,6 @@ export function AssistantSettingsForm({
         <section className="card" aria-labelledby={`${id}-instructions`}>
           <h2 id={`${id}-instructions`}>{t("instructions.title")}</h2>
           <p className="muted">{t("instructions.body")}</p>
-          {propertyId && (
-            <p className="field-hint">
-              {t("instructions.propertyNote")}{" "}
-              {state.workspace?.instructions &&
-                t("instructions.workspaceText", { text: state.workspace.instructions.text })}
-            </p>
-          )}
           <label htmlFor={`${id}-instructions-text`}>{t("instructions.label")}</label>
           <textarea
             id={`${id}-instructions-text`}
@@ -460,19 +244,13 @@ export function AssistantSettingsForm({
         )}
         {state.canEdit && (
           <div className="actions">
-            <button type="submit" className="button button-primary" disabled={busy || quietInvalid}>
+            <button type="submit" className="button button-primary" disabled={busy}>
               {busy ? t("saving") : t("save")}
             </button>
           </div>
         )}
       </form>
-      {propertyId && (
-        <AssistantTestPanel
-          locale={locale}
-          propertyId={propertyId}
-          hasPublishedGuide={state.hasPublishedGuide}
-        />
-      )}
+      <AssistantTestPanel locale={locale} initialPropertyId={testPropertyId} />
     </>
   );
 }

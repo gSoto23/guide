@@ -16,15 +16,14 @@ import {
 } from "@guidesk/domain";
 import { renderServiceRequestNew } from "@guidesk/emails";
 import type { EmailMessage } from "@guidesk/integrations";
-import { loadAppliedSettings } from "./assistant-pipeline.js";
+import { loadSettings } from "./assistant-pipeline.js";
 import { recipientsFor } from "./chat-reply.js";
 import { runInJobSpan, type JobSpanDeps } from "./span.js";
 
 /**
  * Add-on requests, every minute (feature 008 research R5): expire waiting requests whose time passed,
  * cancel waiting requests of stays that are no longer active, and alert the property's escalation
- * contacts of new requests by email and push, waiting while the property is in quiet hours. Alerts
- * carry host content only (the extra's name, the date), never the guest's note (SEC-20).
+ * contacts of new requests by email and push. Alerts carry host content only (the extra's name, the date), never the guest's note (SEC-20).
  */
 export const SERVICE_REQUEST_TICK_CRON = "* * * * *";
 const BATCH = 200;
@@ -42,7 +41,6 @@ export interface ServiceRequestTickReport {
   expired: number;
   cancelled: number;
   notified: number;
-  held: number;
 }
 
 async function count(
@@ -86,7 +84,7 @@ export async function runServiceRequestTick(
 ): Promise<ServiceRequestTickReport> {
   const { db } = deps;
   const now = deps.now?.() ?? new Date();
-  const report: ServiceRequestTickReport = { expired: 0, cancelled: 0, notified: 0, held: 0 };
+  const report: ServiceRequestTickReport = { expired: 0, cancelled: 0, notified: 0 };
 
   // 1. Expiry (FR-018).
   const expired = await db
@@ -143,12 +141,11 @@ export async function runServiceRequestTick(
     );
   }
 
-  // 3. Alerts for new requests (FR-015), once each, after quiet hours.
+  // 3. Alerts for new requests (FR-015), once each.
   const pending = await db
     .select({
       request: serviceRequest,
       propertyName: property.name,
-      timeZone: property.timeZone,
       checkInDate: stay.checkInDate,
       checkoutDate: stay.checkoutDate,
     })
@@ -165,21 +162,13 @@ export async function runServiceRequestTick(
     )
     .orderBy(serviceRequest.createdAt)
     .limit(BATCH);
-  const settingsCache = new Map<string, Awaited<ReturnType<typeof loadAppliedSettings>>>();
+  const settingsCache = new Map<string, Awaited<ReturnType<typeof loadSettings>>>();
   for (const row of pending) {
     const r = row.request;
-    let applied = settingsCache.get(r.propertyId);
-    if (!applied) {
-      applied = await loadAppliedSettings(
-        db,
-        { workspaceId: r.workspaceId, propertyId: r.propertyId, timeZone: row.timeZone },
-        now,
-      );
-      settingsCache.set(r.propertyId, applied);
-    }
-    if (applied.quiet.active) {
-      report.held += 1;
-      continue;
+    let settings = settingsCache.get(r.workspaceId);
+    if (!settings) {
+      settings = await loadSettings(db, { workspaceId: r.workspaceId });
+      settingsCache.set(r.workspaceId, settings);
     }
     const claimed = await db
       .update(serviceRequest)
@@ -187,12 +176,7 @@ export async function runServiceRequestTick(
       .where(and(eq(serviceRequest.id, r.id), isNull(serviceRequest.notifiedAt)))
       .returning({ id: serviceRequest.id });
     if (claimed.length === 0) continue;
-    const recipients = await recipientsFor(
-      db,
-      r.workspaceId,
-      applied.effective.contacts,
-      "draft_ready",
-    );
+    const recipients = await recipientsFor(db, r.workspaceId, settings.contacts);
     for (const recipient of recipients) {
       const rendered = await renderServiceRequestNew(recipient.locale, {
         propertyName: row.propertyName,
@@ -230,7 +214,6 @@ export function createServiceRequestTickHandler(deps: ServiceRequestTickDeps) {
           "requests.expired": report.expired,
           "requests.cancelled": report.cancelled,
           "requests.notified": report.notified,
-          "requests.held": report.held,
         });
       },
       deps.span,

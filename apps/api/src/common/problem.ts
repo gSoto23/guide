@@ -63,16 +63,11 @@ export type ProblemCode =
   // Feature 005 (contracts/http-api.md).
   | "message_too_long"
   | "chat_paused"
-  | "draft_closed"
-  | "reply_warnings"
   // Feature 007 (contracts/http-api.md).
   | "settings_changed"
-  | "time_zone_required"
   | "instructions_invalid"
   | "tests_paused"
   // Feature 006 (contracts/http-api.md).
-  | "conversation_done"
-  | "copilot_paused"
   | "push_unavailable"
   // Feature 008 (contracts/http-api.md).
   | "extra_changed"

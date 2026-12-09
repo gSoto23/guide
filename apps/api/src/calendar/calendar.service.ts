@@ -1,7 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, desc, eq, gt, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import {
-  conversation,
   guideSession,
   property,
   securityEvent,
@@ -174,16 +173,6 @@ export class CalendarService {
           .from(user)
           .where(eq(user.id, raw.guestDetailsBy))
       : [];
-    const conversations = await this.tx
-      .select({
-        id: conversation.id,
-        status: conversation.status,
-        reason: conversation.needsHostReason,
-        lastMessageAt: conversation.lastMessageAt,
-      })
-      .from(conversation)
-      .where(and(eq(conversation.workspaceId, workspaceId), eq(conversation.stayId, stayId)))
-      .orderBy(desc(conversation.lastMessageAt));
     const page = await this.requests.list(
       { userId: caller.userId, language: caller.language },
       workspaceId,
@@ -201,12 +190,6 @@ export class CalendarService {
       },
       property: prop as CalendarProperty,
       link: await this.linkState(workspaceId, raw),
-      conversations: conversations.map((item) => ({
-        id: item.id,
-        status: item.status,
-        reason: item.reason ?? null,
-        lastMessageAt: item.lastMessageAt ? new Date(item.lastMessageAt).toISOString() : null,
-      })),
       requests: page.items,
       totals: totalsOf(page.items),
       canManage: caller.role === "owner" || caller.role === "admin",

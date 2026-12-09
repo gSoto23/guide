@@ -1,11 +1,8 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, eq, ne, sql } from "drizzle-orm";
 import {
-  agentDraft,
   assistantTest,
-  copilotRun,
   calendarFeed,
-  conversation,
   extractionRequest,
   guideDocument,
   guideItem,
@@ -51,13 +48,8 @@ const TABLES = {
   locked_field: restrictedValue,
   guide_document: guideDocument,
   interview_session: interviewSession,
-  // Feature 005 (AC-SEC-006).
-  conversation,
-  agent_draft: agentDraft,
   // Feature 007 (AC-SEC-003).
   assistant_test: assistantTest,
-  // Feature 006 (AC-SEC-004).
-  copilot_run: copilotRun,
   // Feature 008 (AC-SEC-004).
   extra,
   service_request: serviceRequest,

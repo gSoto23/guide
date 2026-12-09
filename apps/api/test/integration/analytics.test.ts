@@ -8,8 +8,8 @@ import { createTestApp } from "./test-app.js";
 /**
  * Basic analytics (feature 010 T006, T009, T012, T016): views, stays that opened the guide, questions
  * by outcome, topics, escalation reasons, unanswered questions, Explore, and add-on requests, for a
- * property and the workspace, by the property's local day, against the previous period. Copilot runs
- * never count. Synthetic data only.
+ * property and the workspace, by the property's local day, against the previous period. Synthetic
+ * data only.
  */
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
@@ -65,8 +65,8 @@ async function question(
     options.topic === null ? null : JSON.stringify({ topic: options.topic ?? "other" });
   const { rows } = await db.query<{ id: string }>(
     `INSERT INTO agent_trace (workspace_id, conversation_id, guest_message_id, classification,
-       decision, reason, autonomy, created_at)
-     VALUES ($1, $2, $3, $4::jsonb, $5, $6, 'full_auto', $7) RETURNING id`,
+       decision, reason, created_at)
+     VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7) RETURNING id`,
     [
       team.workspaceId,
       conversationId,
@@ -148,10 +148,9 @@ beforeAll(async () => {
   await stayOpened(casa, noonAgo(2));
   await stayOpened(casa, noonAgo(9));
 
-  // Questions yesterday: 4 automatic, 1 with the host, 2 escalated, and a greeting.
+  // Questions yesterday: 4 automatic, 2 escalated, and a greeting.
   for (let i = 0; i < 3; i += 1) await question(casa, noonAgo(1), "answered", { topic: "wifi" });
   await question(casa, noonAgo(1), "pointer", { topic: "arrival" });
-  await question(casa, noonAgo(1), "drafted", { reason: "draft_ready", topic: "parking" });
   await question(casa, noonAgo(1), "held", { reason: "emergency", topic: "emergency" });
   await question(casa, noonAgo(1), "held", {
     reason: "not_confident",
@@ -163,17 +162,6 @@ beforeAll(async () => {
   await question(casa, noonAgo(8), "answered", { topic: "wifi" });
   await question(casa, noonAgo(8), "answered", { topic: "wifi" });
   await question(casa, `${crDate(-6)}T05:30:00Z`, "answered", { topic: "checkout" });
-  // A copilot draft is never a guest question.
-  const { rows: run } = await db.query<{ id: string }>(
-    `INSERT INTO copilot_run (workspace_id, property_id, created_by, message, booking_status)
-     VALUES ($1, $2, $3, '¿Hay parqueo?', 'confirmed') RETURNING id`,
-    [ws, casa, team.owner.userId],
-  );
-  await db.query(
-    `INSERT INTO agent_trace (workspace_id, copilot_run_id, decision, autonomy, created_at)
-     VALUES ($1, $2, 'answered', 'draft', $3)`,
-    [ws, run[0]!.id, noonAgo(1)],
-  );
   await question(utcHouse, noonAgo(1), "answered", { topic: "wifi" });
 
   // Explore and requests.
@@ -233,9 +221,8 @@ describe("property analytics (feature 010 US1)", () => {
     });
     expect(s.staysOpened).toEqual({ current: 3, previous: 1 });
     expect(s.questions).toEqual({
-      total: { current: 7, previous: 3 },
+      total: { current: 6, previous: 3 },
       automatic: { current: 4, previous: 3 },
-      withHost: { current: 1, previous: 0 },
       escalated: { current: 2, previous: 0 },
     });
     // The property was created today, so there is nothing to compare with yet.
@@ -253,7 +240,7 @@ describe("property analytics (feature 010 US1)", () => {
   it("widens with the period and refuses other periods", async () => {
     const month = await summaryOf(`period=30&propertyId=${casa}`);
     expect(month.views.property).toEqual({ current: 14, previous: 0 });
-    expect(month.questions.total).toEqual({ current: 10, previous: 0 });
+    expect(month.questions.total).toEqual({ current: 9, previous: 0 });
     for (const query of ["period=14", "period=30&days=2", `propertyId=${casa}`]) {
       const refused = await wsApi(ctx, team.owner, "GET", team.workspaceId, `/analytics?${query}`);
       expect(refused.statusCode, query).toBe(422);
@@ -272,7 +259,7 @@ describe("property analytics (feature 010 US1)", () => {
 
   it("lets agents read analytics too", async () => {
     const s = await summaryOf(`period=7&propertyId=${casa}`, team.agent);
-    expect(s.questions.total.current).toBe(7);
+    expect(s.questions.total.current).toBe(6);
   });
 });
 
@@ -282,7 +269,6 @@ describe("topics, escalations, unanswered (feature 010 US2)", () => {
     expect(s.topics).toEqual([
       { topic: "wifi", count: 3 },
       { topic: "arrival", count: 1 },
-      { topic: "parking", count: 1 },
       { topic: "emergency", count: 1 },
       { topic: "other", count: 1 },
     ]);
@@ -353,7 +339,6 @@ describe("topics, escalations, unanswered (feature 010 US2)", () => {
     ).json() as UnansweredPage;
     expect(list.items).toHaveLength(1);
     expect(list.items[0]).toMatchObject({
-      conversationId: conversations.get(casa),
       propertyId: casa,
       propertyName: "Casa Colibrí",
       text: "¿Hay una farmacia <b>cerca</b>? <script>alert(1)</script>",
@@ -384,7 +369,7 @@ describe("workspace comparison (feature 010 US3)", () => {
     expect(byName.get("Casa Colibrí")).toMatchObject({
       removed: false,
       views: 15,
-      questions: 7,
+      questions: 6,
       automatic: 4,
       escalated: 2,
       requests: 2,

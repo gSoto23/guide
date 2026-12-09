@@ -84,7 +84,6 @@ export interface AnalyticsSummary {
   questions: {
     total: PeriodCount;
     automatic: PeriodCount;
-    withHost: PeriodCount;
     escalated: PeriodCount;
   };
   topics: { topic: AnalyticsTopicKey; count: number }[];
@@ -102,7 +101,6 @@ export interface AnalyticsSummary {
 
 export interface UnansweredQuestion {
   traceId: string;
-  conversationId: string;
   propertyId: string;
   propertyName: string;
   at: string;

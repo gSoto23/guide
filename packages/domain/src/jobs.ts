@@ -26,9 +26,7 @@ export const JOB_QUEUES = {
   agentCostCheck: "agent.cost-check",
   // Feature 007 (research R7, R12).
   assistantTest: "assistant.test",
-  chatQuietDigest: "chat.quiet-digest",
-  // Feature 006 (research R5, R7).
-  copilotDraft: "copilot.draft",
+  // Feature 006 (research R7).
   notificationPush: "notification.push",
   // Feature 009 (research R4).
   exploreRefresh: "explore.refresh",
@@ -65,8 +63,6 @@ export const QUEUE_POLICIES: Partial<
   [JOB_QUEUES.guideDraft]: "stately",
   // One queued and one active reply per conversation (feature 005 research R2).
   [JOB_QUEUES.chatReply]: "stately",
-  // The every-minute digest never overlaps itself (feature 007 research R7).
-  [JOB_QUEUES.chatQuietDigest]: "singleton",
   // One refresh at a time; a slow partner never stacks runs (feature 009 research R4).
   [JOB_QUEUES.exploreRefresh]: "singleton",
   [JOB_QUEUES.exploreReferences]: "singleton",
@@ -147,12 +143,6 @@ export interface AssistantTestJob {
   workspaceId: string;
 }
 
-/** Feature 006 research R5: draft one copilot reply. */
-export interface CopilotDraftJob {
-  runId: string;
-  workspaceId: string;
-}
-
 /**
  * Feature 006 research R7: one push to a member's devices. IDs and codes only; the job renders the
  * text in the member's language (SEC-20).
@@ -160,7 +150,7 @@ export interface CopilotDraftJob {
 export interface NotificationPushJob {
   userId: string;
   /** Feature 008 adds `service_request`: a new add-on request (`requestId`). */
-  kind: "needs_host" | "quiet_summary" | "test" | "service_request";
+  kind: "needs_host" | "test" | "service_request";
   requestId?: string;
   workspaceId?: string;
   propertyId?: string;

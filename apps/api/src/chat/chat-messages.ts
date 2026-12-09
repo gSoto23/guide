@@ -1,14 +1,13 @@
-import type { ChatSectionRef, GuestChatMessage, MemberChatMessage } from "@guidesk/contracts";
+import type { ChatSectionRef, GuestChatMessage } from "@guidesk/contracts";
 
-/** A stored chat message as the guest and member routes read it (data model §1). */
+/** A stored chat message as the guest routes read it (data model §1). */
 export interface StoredChatMessage {
   id: string;
   seq: number;
-  author: "guest" | "assistant" | "host";
+  author: "guest" | "assistant";
   kind: "text" | "holding" | "emergency" | "pointer" | "greeting" | "pause";
   body: string;
   payload: Record<string, unknown> | null;
-  authorName: string | null;
   createdAt: Date;
 }
 
@@ -24,10 +23,6 @@ function payloadSections(payload: Record<string, unknown> | null): ChatSectionRe
   );
 }
 
-/**
- * Host messages carry the member's display name; assistant replies a member sent stay the
- * assistant's (FR-027).
- */
 export function toGuestMessage(row: StoredChatMessage): GuestChatMessage {
   const message: GuestChatMessage = {
     seq: row.seq,
@@ -35,7 +30,6 @@ export function toGuestMessage(row: StoredChatMessage): GuestChatMessage {
     kind: row.kind,
     body: row.body,
     sections: payloadSections(row.payload),
-    authorName: row.author === "host" ? row.authorName : null,
     createdAt: row.createdAt.toISOString(),
   };
   if (row.kind === "emergency") {
@@ -46,17 +40,4 @@ export function toGuestMessage(row: StoredChatMessage): GuestChatMessage {
     };
   }
   return message;
-}
-
-export function toMemberMessage(row: StoredChatMessage): MemberChatMessage {
-  return {
-    id: row.id,
-    seq: row.seq,
-    author: row.author,
-    kind: row.kind,
-    body: row.body,
-    sections: payloadSections(row.payload),
-    authorName: row.author === "guest" ? null : row.authorName,
-    createdAt: row.createdAt.toISOString(),
-  };
 }

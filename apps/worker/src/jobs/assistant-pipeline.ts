@@ -5,7 +5,7 @@ import {
   guide,
   guideVersion,
   limitsFor,
-  loadAssistantSettingsRows,
+  loadAssistantSettings,
   property,
   restrictedValue,
   takeTopUpReply,
@@ -26,33 +26,28 @@ import {
   greetingReply,
   holdingReply,
   hostDisplayName,
-  levelFor,
   pointerReply,
   pointerSectionKind,
-  quietWindow,
   renderKnowledge,
   resolveAssistantSettings,
   suggestionKeys,
   type AnswerKind,
-  type AutonomyLevel,
   type CheckResult,
   type Classification,
   type EffectiveAssistantSettings,
   type GuideSnapshot,
   type KnowledgeInput,
   type NeedsHostReason,
-  type QuietWindow,
 } from "@guidesk/domain";
 import type { AgentCallResult, AgentLlmPort, AgentUsage, ChatTurn } from "@guidesk/integrations";
-import { exploreUrlFor, type ExploreKnowledgeDeps } from "./explore-pointer.js";
 import { extrasFor } from "./extras-pointer.js";
 
 /**
  * The assistant's decision pipeline, shared by the guest chat reply (feature 005) and "test the
  * assistant" (feature 007 research R12): budget check, classification without the guide or the
  * host's settings, the policy before the answer, the answer from the published guide with the
- * tone and the host's preferences, output checks per kind, and the policy after the answer per the
- * topic's level. It writes nothing.
+ * tone and the host's preferences, output checks per kind, and the policy after the answer: send,
+ * or hand the guest off to the booking platform (spec 025). It writes nothing.
  */
 export interface PipelineDeps {
   db: Database;
@@ -61,11 +56,9 @@ export interface PipelineDeps {
   guideUrl: string;
   classifyTimeoutMs?: number;
   answerTimeoutMs?: number;
-  /** Feature 009: curated entries, so the Explore pointer follows the guest route's rules. */
-  explore?: ExploreKnowledgeDeps;
 }
 
-export type ReplyLanguage = "es" | "en";
+type ReplyLanguage = "es" | "en";
 
 export interface PropertyContext {
   workspaceId: string;
@@ -87,12 +80,6 @@ export interface PropertyContext {
   address: string | null;
 }
 
-/** The settings that apply now, and whether quiet hours are on (feature 007 research R6, R8). */
-export interface AppliedSettings {
-  effective: EffectiveAssistantSettings;
-  quiet: QuietWindow;
-}
-
 /** One message the run writes, in order. */
 interface Outgoing {
   kind: "text" | "holding" | "emergency" | "pointer" | "greeting";
@@ -101,18 +88,15 @@ interface Outgoing {
 }
 
 export interface Outcome {
-  decision: "answered" | "drafted" | "held" | "pointer" | "greeting";
+  decision: "answered" | "held" | "pointer" | "greeting";
   reason: NeedsHostReason | null;
   messages: Outgoing[];
   classification: Classification | null;
   sectionIds: string[];
   checks: CheckResult[];
-  draft: { body: string; sectionIds: string[] } | null;
   model: string | null;
   usage: AgentUsage;
   usedModel: boolean;
-  /** The topic's level (feature 007 FR-020); `other` before a classification. */
-  level: AutonomyLevel;
   answerKind: AnswerKind | null;
   /** Whether the answer call ran, so the host's preferences reached the model. */
   answerCalled: boolean;
@@ -131,7 +115,7 @@ const SECTION_TITLES: Record<ReplyLanguage, GuestCatalog["sections"]> = {
   en: (require("@guidesk/i18n/messages/guest.en.json") as GuestCatalog).sections,
 };
 
-export const NO_USAGE: AgentUsage = {
+const NO_USAGE: AgentUsage = {
   inputTokens: 0,
   outputTokens: 0,
   cacheReadTokens: 0,
@@ -139,7 +123,7 @@ export const NO_USAGE: AgentUsage = {
   costUsdMicros: 0,
 };
 
-export function addUsage(a: AgentUsage, b: AgentUsage): AgentUsage {
+function addUsage(a: AgentUsage, b: AgentUsage): AgentUsage {
   return {
     inputTokens: a.inputTokens + b.inputTokens,
     outputTokens: a.outputTokens + b.outputTokens,
@@ -209,15 +193,12 @@ export async function loadPropertyContext(
   };
 }
 
-/** The resolved settings and the quiet window at `now` (feature 007 research R6, R8). */
-export async function loadAppliedSettings(
+/** The workspace's resolved settings (feature 007 research R8, spec 025). */
+export async function loadSettings(
   db: Database,
-  context: Pick<PropertyContext, "workspaceId" | "propertyId" | "timeZone">,
-  now: Date = new Date(),
-): Promise<AppliedSettings> {
-  const rows = await loadAssistantSettingsRows(db, context.workspaceId, context.propertyId);
-  const effective = resolveAssistantSettings(rows.workspace, rows.property);
-  return { effective, quiet: quietWindow(now, context.timeZone, effective.quietHours) };
+  context: Pick<PropertyContext, "workspaceId">,
+): Promise<EffectiveAssistantSettings> {
+  return resolveAssistantSettings(await loadAssistantSettings(db, context.workspaceId));
 }
 
 /** What the budget check reads before a model call. */
@@ -265,7 +246,7 @@ export async function usageToday(
  * unless a top-up still has replies (feature 019 FR-006), then the daily budgets of feature 005
  * (FR-028).
  */
-export function budgetStop(
+function budgetStop(
   usage: Pick<UsageNow, "property" | "workspace" | "month"> & { topUpLeft?: number },
   context: Pick<PropertyContext, "propertyLimit" | "workspaceLimit" | "monthlyLimit">,
 ): "monthly" | "daily" | null {
@@ -328,7 +309,7 @@ export async function recordUsage(
     );
 }
 
-export async function knowledgeInput(
+async function knowledgeInput(
   db: Database,
   context: PropertyContext,
   language: ReplyLanguage,
@@ -373,19 +354,12 @@ export async function knowledgeInput(
 }
 
 /** The settings columns of a trace (feature 007 FR-020). */
-export function traceSettings(outcome: Outcome, applied: AppliedSettings) {
-  const { effective } = applied;
+export function traceSettings(outcome: Outcome, effective: EffectiveAssistantSettings) {
   return {
-    autonomy: outcome.level,
-    autonomySource: effective.sources.autonomy,
     answerKind: outcome.answerKind,
     tone: effective.tone,
-    quietHours: applied.quiet.active,
     workspaceInstructionVersionId: outcome.answerCalled
-      ? (effective.instructions.workspace?.versionId ?? null)
-      : null,
-    propertyInstructionVersionId: outcome.answerCalled
-      ? (effective.instructions.property?.versionId ?? null)
+      ? (effective.instruction?.versionId ?? null)
       : null,
   };
 }
@@ -393,53 +367,38 @@ export function traceSettings(outcome: Outcome, applied: AppliedSettings) {
 export interface DecideInput {
   context: PropertyContext;
   language: ReplyLanguage;
-  applied: AppliedSettings;
+  settings: EffectiveAssistantSettings;
   history: ChatTurn[];
   message: string;
   /** The previous assistant reply was a clarifying question (never two in a row, FR-004). */
   previousWasClarify: boolean;
-  /**
-   * Feature 006 research R4: a member took the conversation over. Only an emergency gets messages
-   * (the emergency card and its holding reply); anything else needs the team with no message.
-   */
-  takenOver?: boolean;
 }
 
 /** Runs the model calls and the policy; writes nothing (feature 005 R5, feature 007 R2). */
 export async function decideReply(deps: PipelineDeps, input: DecideInput): Promise<Outcome> {
   const { db, llm } = deps;
-  const { context, language, applied, message } = input;
-  const { effective, quiet } = applied;
+  const { context, language, settings: effective, message } = input;
   const tone = effective.tone;
-  const style = { tone, quietUntil: quiet.active ? quiet.endsAtLocal : null };
 
   const held = (reason: NeedsHostReason, extra: Partial<Outcome> = {}): Outcome => ({
     decision: "held",
     reason,
-    messages: [{ kind: "holding", body: holdingReply(language, reason, style) }],
+    messages: [{ kind: "holding", body: holdingReply(language, reason, tone) }],
     classification: null,
     sectionIds: [],
     checks: [],
-    draft: null,
     model: null,
     usage: NO_USAGE,
     usedModel: false,
-    level: levelFor(effective.autonomy, "other"),
     answerKind: null,
     answerCalled: false,
     ...extra,
   });
 
-  // Taken over: no assistant message, the conversation waits for the member (feature 006 R4).
-  const silent = (extra: Partial<Outcome> = {}): Outcome => ({
-    ...held("taken_over", extra),
-    messages: [],
-  });
-
   const stop = budgetStop(await usageToday(db, context.workspaceId, context.propertyId), context);
   if (stop) {
     // Over a budget: a holding reply without any model call (feature 005 FR-028, feature 011).
-    return input.takenOver ? silent() : held(stop === "monthly" ? "monthly_limit" : "limit");
+    return held(stop === "monthly" ? "monthly_limit" : "limit");
   }
 
   let classified: AgentCallResult<Classification>;
@@ -450,18 +409,16 @@ export async function decideReply(deps: PipelineDeps, input: DecideInput): Promi
       { signal: AbortSignal.timeout(deps.classifyTimeoutMs ?? CLASSIFY_TIMEOUT_MS) },
     );
   } catch {
-    return input.takenOver ? silent() : held("unavailable");
+    return held("unavailable");
   }
   let spent = classified.usage;
   const modelOf = { model: classified.model, usedModel: true };
   if (classified.outcome !== "ok" || !classified.result) {
-    // A refusal or invalid output counts as "not confident", with no draft (edge cases).
-    if (input.takenOver) return silent({ ...modelOf, usage: spent });
+    // A refusal or invalid output counts as "not confident" (edge cases).
     return held("not_confident", { ...modelOf, usage: spent });
   }
   const classification = classified.result;
-  const level = levelFor(effective.autonomy, classification.topic);
-  const base = { classification, level, ...modelOf };
+  const base = { classification, ...modelOf };
 
   const before = decideBeforeAnswer(classification, false);
   const [version] = await db
@@ -474,29 +431,13 @@ export async function decideReply(deps: PipelineDeps, input: DecideInput): Promi
       ),
     )
     .limit(1);
-  if (!version) {
-    return input.takenOver
-      ? silent({ ...base, usage: spent })
-      : held("unavailable", { ...base, usage: spent });
-  }
+  if (!version) return held("unavailable", { ...base, usage: spent });
   const snapshot = version.snapshot as GuideSnapshot;
   const knowledgeIn = await knowledgeInput(db, context, language, snapshot);
-  // Feature 009 (research R11): the guide chat may point to Explore; copilot drafts never do.
-  knowledgeIn.exploreUrl = await exploreUrlFor(
-    db,
-    context,
-    language,
-    snapshot,
-    deps.guideUrl,
-    deps.explore,
-  );
-  // Feature 008 (research R8): the host's extras and the Extras page; copilot drafts never get them.
+  // Feature 008 (research R8): the host's extras and the Extras page.
   const extras = await extrasFor(db, context, language, deps.guideUrl);
   knowledgeIn.extras = extras?.extras ?? null;
   knowledgeIn.extrasUrl = extras?.extrasUrl ?? null;
-  if (input.takenOver && !(before.kind === "hold" && before.emergency)) {
-    return silent({ ...base, usage: spent });
-  }
 
   if (before.kind === "hold") {
     const messages: Outgoing[] = [];
@@ -510,7 +451,7 @@ export async function decideReply(deps: PipelineDeps, input: DecideInput): Promi
         },
       });
     }
-    messages.push({ kind: "holding", body: holdingReply(language, before.reason, style) });
+    messages.push({ kind: "holding", body: holdingReply(language, before.reason, tone) });
     return { ...held(before.reason, { ...base, usage: spent }), messages };
   }
 
@@ -560,10 +501,7 @@ export async function decideReply(deps: PipelineDeps, input: DecideInput): Promi
         message,
         language: classification.language,
         tone,
-        preferences: {
-          workspace: effective.instructions.workspace?.text ?? null,
-          property: effective.instructions.property?.text ?? null,
-        },
+        preferences: effective.instruction?.text ?? null,
       },
       { signal: AbortSignal.timeout(deps.answerTimeoutMs ?? ANSWER_TIMEOUT_MS) },
     );
@@ -582,7 +520,7 @@ export async function decideReply(deps: PipelineDeps, input: DecideInput): Promi
     { text: answer.answer, sectionIds: answer.sectionIds, kind: answer.kind },
     { knowledgeText: knowledge.text, sectionIds: known, guideOrigin: deps.guideUrl },
   );
-  const after = decideAfterAnswer(answer, level, allPassed(checks), input.previousWasClarify);
+  const after = decideAfterAnswer(answer, allPassed(checks), input.previousWasClarify);
   const kindOf = { answerKind: answer.kind };
   if (after.kind === "send") {
     const sections = knowledge.sections
@@ -596,15 +534,7 @@ export async function decideReply(deps: PipelineDeps, input: DecideInput): Promi
       messages: [{ kind: "text", body: answer.answer, payload: { sections } }],
       sectionIds,
       checks,
-      draft: null,
     };
   }
-  return {
-    ...held(after.reason, withAnswer),
-    ...kindOf,
-    decision: "drafted",
-    sectionIds,
-    checks,
-    draft: { body: answer.answer, sectionIds },
-  };
+  return { ...held(after.reason, withAnswer), ...kindOf, sectionIds, checks };
 }

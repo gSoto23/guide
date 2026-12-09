@@ -14,12 +14,10 @@ const REASONS: Record<EmailLocale, Record<ChatNeedsHostReason, string>> = {
     reservation_change: "Reservation change request",
     legal: "Legal or safety matter",
     not_confident: "A question the guide doesn't answer",
-    draft_ready: "Draft ready to review",
-    check_failed: "A draft needs your review",
+    check_failed: "An answer the guide couldn't confirm",
     limit: "Assistant limit reached: please reply",
     monthly_limit: "AI replies used up this month: please reply",
     unavailable: "Assistant unavailable: please reply",
-    taken_over: "The guest wrote again in your conversation",
   },
   es: {
     emergency: "Posible emergencia",
@@ -29,18 +27,15 @@ const REASONS: Record<EmailLocale, Record<ChatNeedsHostReason, string>> = {
     reservation_change: "Pedido de cambio de reserva",
     legal: "Tema legal o de seguridad",
     not_confident: "Una pregunta que la guía no responde",
-    draft_ready: "Borrador listo para revisar",
-    check_failed: "Un borrador necesita tu revisión",
+    check_failed: "Una respuesta que la guía no confirma",
     limit: "Límite del asistente alcanzado: responde tú",
     monthly_limit: "Se acabaron las respuestas de IA del mes: responde tú",
     unavailable: "Asistente no disponible: responde tú",
-    taken_over: "El huésped volvió a escribir en tu conversación",
   },
 };
 
 export type PushText =
   | { kind: "needs_host"; propertyName: string; reason: ChatNeedsHostReason }
-  | { kind: "quiet_summary"; propertyName: string; count: number }
   | { kind: "test" }
   // Feature 008: a new add-on request; the extra's name is the host's own text.
   | { kind: "service_request"; propertyName: string; extraName: string };
@@ -58,16 +53,6 @@ export function renderPush(locale: EmailLocale, text: PushText): { title: string
         locale === "en"
           ? `New request: ${text.extraName}`.slice(0, 120)
           : `Nueva solicitud: ${text.extraName}`.slice(0, 120),
-    };
-  }
-  if (text.kind === "quiet_summary") {
-    const many = text.count !== 1;
-    return {
-      title: text.propertyName,
-      body:
-        locale === "en"
-          ? `${text.count} ${many ? "guests are" : "guest is"} waiting for you`
-          : `${text.count} ${many ? "huéspedes esperan" : "huésped espera"} tu respuesta`,
     };
   }
   return { title: text.propertyName, body: REASONS[locale][text.reason] };

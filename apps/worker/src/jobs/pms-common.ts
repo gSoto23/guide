@@ -5,7 +5,6 @@ import type { PmsPort, PmsProvider } from "@guidesk/integrations";
 import { createDataKeyStore } from "@guidesk/vault";
 import type { VaultDecrypter } from "@guidesk/vault/decrypt";
 import { reconcileDuplicates } from "./calendar-refresh.js";
-import { recordEvent } from "./events.js";
 
 /** What every PMS job needs (research R5, R7). Only the worker decrypts credentials. */
 export interface PmsJobDeps {

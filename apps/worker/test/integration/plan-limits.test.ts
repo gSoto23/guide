@@ -5,14 +5,12 @@ import {
   aiTopUp,
   assistantTest,
   chatUsageDaily,
-  copilotRun,
   createDb,
   property,
   workspace,
   type DbHandle,
 } from "@guidesk/db";
 import { runAssistantTest } from "../../src/jobs/assistant-test.js";
-import { runCopilotDraft } from "../../src/jobs/copilot-draft.js";
 import {
   deps,
   guestSays,
@@ -26,8 +24,8 @@ import {
 
 /**
  * Monthly AI replies (feature 011 US1, T006; feature 019): at the plan's limit the guide chat holds
- * with `monthly_limit`, the copilot and tests end `monthly_limited`, and no model call is made,
- * unless a top-up has replies left. Usage of earlier months does not count; Pro pools 300 per active
+ * with `monthly_limit`, assistant tests end `monthly_limited`, and no model call is made, unless a
+ * top-up has replies left. Usage of earlier months does not count; Pro pools 300 per active
  * property (at least 500); custom limits replace the plan's. Fictional data only.
  */
 let handle: DbHandle;
@@ -61,7 +59,7 @@ async function onPlan(s: Seeded, values: Partial<typeof workspace.$inferInsert>)
 
 describe("guide chat at the monthly limit (FR-007)", () => {
   it("holds a Free workspace at 500 replies without a model call and names the monthly limit", async () => {
-    const s = await seed({ autonomy: "auto" });
+    const s = await seed();
     await used(s, 500);
     const id = await guestSays(s, "¿A qué hora es la salida?");
     const { deps: d, llm, emails } = deps();
@@ -85,7 +83,7 @@ describe("guide chat at the monthly limit (FR-007)", () => {
   });
 
   it("answers at 499 replies and ignores earlier months", async () => {
-    const s = await seed({ autonomy: "auto" });
+    const s = await seed();
     await used(s, 499);
     await used(
       s,
@@ -99,7 +97,7 @@ describe("guide chat at the monthly limit (FR-007)", () => {
   });
 
   it("pools 300 replies per active property on Pro (at least 500) and applies custom limits", async () => {
-    const pro = await seed({ autonomy: "auto" });
+    const pro = await seed();
     await onPlan(pro, { plan: "pro" });
     await handle.db.insert(property).values({
       workspaceId: pro.workspaceId,
@@ -117,7 +115,7 @@ describe("guide chat at the monthly limit (FR-007)", () => {
     expect(await run(pro, d, second)).toBe("held");
     expect(methods(llm)).toEqual([]);
 
-    const custom = await seed({ autonomy: "auto" });
+    const custom = await seed();
     await onPlan(custom, { plan: "business", aiReplyMonthlyLimit: 5 });
     await used(custom, 5);
     const asked = await guestSays(custom, "¿A qué hora es la salida?");
@@ -126,7 +124,7 @@ describe("guide chat at the monthly limit (FR-007)", () => {
   });
 
   it("names the monthly limit when the daily budget is also reached", async () => {
-    const s = await seed({ autonomy: "auto", propertyLimit: 1 });
+    const s = await seed({ propertyLimit: 1 });
     await onPlan(s, { aiReplyMonthlyLimit: 1 });
     await handle.db.insert(chatUsageDaily).values({
       workspaceId: s.workspaceId,
@@ -140,26 +138,11 @@ describe("guide chat at the monthly limit (FR-007)", () => {
   });
 });
 
-describe("copilot and assistant tests at the monthly limit (FR-007)", () => {
-  it("ends both without a model call", async () => {
-    const s = await seed({ autonomy: "auto" });
+describe("assistant tests at the monthly limit (FR-007)", () => {
+  it("ends a test without a model call", async () => {
+    const s = await seed();
     await used(s, 500);
     const { deps: d, llm } = deps();
-
-    const [run1] = await handle.db
-      .insert(copilotRun)
-      .values({
-        workspaceId: s.workspaceId,
-        propertyId: s.propertyId,
-        createdBy: s.ownerId,
-        message: "¿A qué hora es la salida?",
-        bookingStatus: "confirmed",
-      })
-      .returning({ id: copilotRun.id });
-    expect(await runCopilotDraft(d, { runId: run1!.id, workspaceId: s.workspaceId })).toBe(
-      "monthly_limited",
-    );
-
     const [test] = await handle.db
       .insert(assistantTest)
       .values({
@@ -174,11 +157,6 @@ describe("copilot and assistant tests at the monthly limit (FR-007)", () => {
       "monthly_limited",
     );
     expect(methods(llm)).toEqual([]);
-    const [stored] = await handle.db
-      .select({ outcome: copilotRun.outcome })
-      .from(copilotRun)
-      .where(eq(copilotRun.id, run1!.id));
-    expect(stored?.outcome).toBe("monthly_limited");
   });
 });
 
@@ -212,7 +190,7 @@ async function topUpRepliesToday(s: Seeded): Promise<number> {
 
 describe("top-ups after the month's allowance (feature 019 US3)", () => {
   it("answers from a top-up, counts it, and pauses when it runs out", async () => {
-    const s = await seed({ autonomy: "auto" });
+    const s = await seed();
     await used(s, 500);
     const id = await topUp(s, 1);
     const first = await guestSays(s, "¿A qué hora es la salida?");
@@ -229,7 +207,7 @@ describe("top-ups after the month's allowance (feature 019 US3)", () => {
   });
 
   it("uses the month first, then the oldest top-up, and ignores expired ones", async () => {
-    const s = await seed({ autonomy: "auto" });
+    const s = await seed();
     await used(s, 499);
     const expired = await topUp(s, 5, {
       createdAt: sql`now() - interval '13 months'`,
@@ -244,14 +222,16 @@ describe("top-ups after the month's allowance (feature 019 US3)", () => {
     expect([await topUpUsed(older), await topUpUsed(newer)]).toEqual([0, 0]);
 
     const second = await guestSays(s, "¿Y a qué hora es la entrada?");
-    // Answered or drafted: either way a model reply, paid from the oldest top-up.
-    expect(await run(s, deps().deps, second)).not.toBe("held");
+    // Answered or handed off (spec 025): either way a model reply, paid from the oldest top-up.
+    const next = deps();
+    await run(s, next.deps, second);
+    expect(methods(next.llm).length).toBeGreaterThan(0);
     expect([await topUpUsed(older), await topUpUsed(newer)]).toEqual([1, 0]);
     expect(await topUpUsed(expired)).toBe(0);
   });
 
-  it("lets copilot drafts and assistant tests draw from a top-up", async () => {
-    const s = await seed({ autonomy: "auto" });
+  it("lets assistant tests draw from a top-up", async () => {
+    const s = await seed();
     await used(s, 500);
     const id = await topUp(s, 2);
     const { deps: d } = deps();

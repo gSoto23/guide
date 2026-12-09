@@ -82,15 +82,6 @@
         }
       ]
     },
-    "copilot": {
-      "title": "Your reply,",
-      "titleMore": "ready to paste.",
-      "text": "Paste a guest's message from Airbnb, Booking.com, or Vrbo and copy a reply with your information.",
-      "guestLabel": "Guest message",
-      "guestMessage": "Hi! Is the road OK for a regular car? We land in San José at 2 pm.",
-      "replyLabel": "Suggested reply",
-      "reply": "Hi Sarah! I recommend a 4x4: the last 9 km are a stone road with a small river crossing. Please plan to arrive before dark."
-    },
     "extras": {
       "title": "Extras that",
       "titleMore": "sell themselves.",

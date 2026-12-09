@@ -4,7 +4,7 @@
  * the rest live under More there, and all show in the wide-screen sidebar.
  */
 export type DestinationId =
-  "inbox" | "requests" | "properties" | "calendar" | "analytics" | "shared" | "team" | "settings";
+  "requests" | "properties" | "calendar" | "analytics" | "team" | "settings";
 
 export interface Destination {
   id: DestinationId;
@@ -19,13 +19,11 @@ export interface Destination {
 }
 
 export const DESTINATIONS: readonly Destination[] = [
-  { id: "inbox", path: "/inbox", label: "inbox", group: "work", inBar: true },
   { id: "requests", path: "/requests", label: "requests", group: "work", inBar: true },
   { id: "properties", path: "/properties", label: "properties", group: "work", inBar: true },
-  // Feature 018: the stay calendar (under More on phones; the bar keeps four columns).
-  { id: "calendar", path: "/calendar", label: "calendar", group: "work", inBar: false },
+  // Feature 018: the stay calendar; spec 025 moved it into the bar when the inbox left.
+  { id: "calendar", path: "/calendar", label: "calendar", group: "work", inBar: true },
   { id: "analytics", path: "/analytics", label: "analytics", group: "work", inBar: false },
-  { id: "shared", path: "/shared-content", label: "shared", group: "workspace", inBar: false },
   { id: "team", path: "/settings/members", label: "team", group: "workspace", inBar: false },
   { id: "settings", path: "/settings", label: "settings", group: "workspace", inBar: false },
 ];
@@ -40,15 +38,12 @@ function under(path: string, base: string): boolean {
 
 /** The destination a portal path belongs to, or null for pages outside the navigation. */
 export function currentDestination(pathname: string): DestinationId | null {
-  // Drop the locale prefix (`/es/inbox` → `/inbox`).
+  // Drop the locale prefix (`/es/requests` → `/requests`).
   const path = pathname.replace(/^\/[a-z]{2}(?=\/|$)/, "") || "/";
-  if (under(path, "/inbox")) return "inbox";
-  if (/^\/properties\/[^/]+\/conversations(\/|$)/.test(path)) return "inbox";
   if (under(path, "/requests")) return "requests";
   if (under(path, "/calendar")) return "calendar";
   if (under(path, "/properties")) return "properties";
   if (under(path, "/analytics")) return "analytics";
-  if (under(path, "/shared-content")) return "shared";
   if (under(path, "/settings/members")) return "team";
   if (under(path, "/settings")) return "settings";
   return null;

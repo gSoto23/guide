@@ -38,7 +38,7 @@ export type GuestClassification = z.infer<typeof guestClassificationSchema>;
 
 export const guestAnswerSchema = z.object({
   answer: z.string().min(1).max(2000),
-  /** Feature 007 research R2: from the guide, general destination information, or a question. */
+  /** Feature 007 research R2: from the guide, an Extras answer (spec 025), or a question. */
   kind: z.enum(["grounded", "general", "clarify"]),
   sectionIds: z.array(z.string().max(64)).max(5),
   answerable: z.boolean(),
@@ -47,7 +47,7 @@ export const guestAnswerSchema = z.object({
 export type GuestAnswer = z.infer<typeof guestAnswerSchema>;
 
 export interface ChatTurn {
-  role: "guest" | "assistant" | "host";
+  role: "guest" | "assistant";
   text: string;
 }
 
@@ -68,13 +68,6 @@ export interface AnswerGuestInput {
   language: string;
   /** Feature 007 (FR-007): the host's tone; casual when absent. */
   tone?: "casual" | "formal";
-  /** Feature 007 (FR-011): the workspace's and the property's custom instructions. */
-  preferences?: { workspace: string | null; property: string | null };
-  /**
-   * Feature 006 (research R6): `platform` drafts a reply the host pastes into the booking
-   * platform's chat (the copilot), written as the host. `guide_chat` when absent.
-   */
-  channel?: "guide_chat" | "platform";
-  /** Feature 006: with `platform`, whether the guest has booked (PC-05). */
-  bookingStatus?: "inquiry" | "confirmed";
+  /** Feature 007 (FR-011): the workspace's custom instructions. */
+  preferences?: string | null;
 }

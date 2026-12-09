@@ -3,6 +3,7 @@ import { property, pushSubscription, serviceRequest, user, type Database } from 
 import { JOB_QUEUES, localized, type NotificationPushJob } from "@guidesk/domain";
 import { renderPush, toEmailLocale, type ChatNeedsHostReason } from "@guidesk/emails";
 import type { PushMessage, PushPort } from "@guidesk/integrations";
+import { needsHostLink } from "../notify.js";
 import { runInJobSpan, type JobSpanDeps } from "./span.js";
 
 /**
@@ -33,7 +34,7 @@ async function messageFor(
 ): Promise<PushMessage | null> {
   const base = deps.portalUrl.replace(/\/$/, "");
   if (job.kind === "test") {
-    return { ...renderPush(locale, { kind: "test" }), url: `${base}/${locale}/inbox` };
+    return { ...renderPush(locale, { kind: "test" }), url: `${base}/${locale}/settings/account` };
   }
   if (!job.workspaceId || !job.propertyId) return null;
   const [prop] = await deps.db
@@ -42,17 +43,6 @@ async function messageFor(
     .where(and(eq(property.id, job.propertyId), eq(property.workspaceId, job.workspaceId)))
     .limit(1);
   if (!prop) return null;
-  if (job.kind === "quiet_summary") {
-    return {
-      ...renderPush(locale, {
-        kind: "quiet_summary",
-        propertyName: prop.name,
-        count: job.count ?? 1,
-      }),
-      url: `${base}/${locale}/inbox?propertyId=${job.propertyId}`,
-      tag: `summary-${job.propertyId}`,
-    };
-  }
   if (job.kind === "service_request") {
     if (!job.requestId) return null;
     // Feature 008 research R5: the extra's name from the stored request, never the guest's note.
@@ -88,7 +78,7 @@ async function messageFor(
       propertyName: prop.name,
       reason: job.reason as ChatNeedsHostReason,
     }),
-    url: `${base}/${locale}/properties/${job.propertyId}/conversations/${job.conversationId}`,
+    url: needsHostLink(base, locale, job.propertyId, job.reason),
     tag: `conversation-${job.conversationId}`,
     urgency: job.reason === "emergency" || job.reason === "malfunction" ? "high" : "normal",
   };

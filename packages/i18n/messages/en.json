@@ -61,16 +61,11 @@
     "reveal_limit_reached": "You revealed too many locked fields in an hour. Try again later.",
     "guide_not_published": "Publish the guide first.",
     "stay_not_eligible": "That stay is no longer active.",
-    "draft_closed": "Someone already answered this draft.",
-    "reply_warnings": "Check your reply before sending it.",
     "message_too_long": "The message is too long.",
     "chat_paused": "The chat is paused.",
     "settings_changed": "Someone changed these settings while you were editing.",
-    "time_zone_required": "The property needs a time zone to use quiet hours.",
     "instructions_invalid": "The instructions couldn't be saved.",
     "tests_paused": "You ran many tests. Try again later.",
-    "conversation_done": "The conversation was already done.",
-    "copilot_paused": "You drafted many replies. Try again later.",
     "push_unavailable": "Push alerts aren't available.",
     "extra_changed": "This extra changed since you opened it.",
     "not_waiting": "This request isn't waiting any more.",
@@ -858,8 +853,6 @@
       "security": "Security",
       "home": "Guidesk, home",
       "settings": "Settings",
-      "shared": "Shared content",
-      "inbox": "Inbox",
       "requests": "Requests",
       "analytics": "Analytics",
       "more": "More",
@@ -1533,43 +1526,6 @@
       "checkout": "A photo of where to leave the keys or the trash makes checkout easier."
     }
   },
-  "sharedContent": {
-    "title": "Shared content",
-    "intro": "Write once what repeats across your properties (policies, emergency contacts, checkout steps, area recommendations). Every guide inherits it; you can override or exclude it per property.",
-    "create": "Create block",
-    "name": "Block name",
-    "section": "Section",
-    "cancel": "Cancel",
-    "limit": "You can have up to {limit} blocks.",
-    "empty": "You don't have shared content yet.",
-    "status_draft": "Draft",
-    "status_published": "Published",
-    "changes": "Unpublished changes",
-    "counts": "Inherited by {inherit} · Own copy {override} · Excluded {exclude}",
-    "back": "Back to shared content",
-    "items": "Content",
-    "addText": "Add text",
-    "save": "Save",
-    "delete": "Delete",
-    "noLocked": "Locked fields belong to each property: they can't be used in shared content.",
-    "publish": "Publish",
-    "publishing": "Publishing…",
-    "published": "Published. {count, plural, =0 {Guides update when they are published} one {# published guide will update} other {# published guides will update}}.",
-    "deleteBlock": "Delete block",
-    "deleteConfirm": "It will be removed from every guide, published ones too. Delete?",
-    "properties": "Properties",
-    "inherit": "Inherit it",
-    "override": "Have their own copy",
-    "exclude": "Exclude it",
-    "behind": "the shared version changed",
-    "none": "None",
-    "changed": "The block changed. Reload to see the latest.",
-    "reload": "Reload",
-    "textPlaceholder": "Write the shared content…",
-    "rename": "Rename",
-    "nameLabel": "Content name",
-    "renamed": "Name saved."
-  },
   "share": {
     "link": "Share",
     "title": "Share the {property} guide",
@@ -1662,206 +1618,19 @@
       "close": "Close"
     }
   },
-  "conversations": {
-    "link": "Conversations",
-    "title": "Conversations at {property}",
-    "titleShort": "Conversations",
-    "back": "Back to the property",
-    "intro": "What guests ask in the guide's chat. The ones that need you come first.",
-    "empty": "No conversations yet. They appear when a guest writes in the guide's chat.",
-    "needsHost": "Needs you",
-    "open": "Open",
-    "noStay": "No stay",
-    "stayDates": "Stay {checkIn} → {checkout}",
-    "lastAt": "Last message {when}",
-    "author": {
-      "guest": "Guest",
-      "assistant": "Assistant",
-      "host": "Host"
-    },
-    "openConversation": "Open conversation",
-    "conversation": "Conversation",
-    "backToList": "Back to conversations",
-    "reason": "Reason: {reason}",
-    "reasons": {
-      "emergency": "Possible emergency",
-      "malfunction": "Damage or something not working",
-      "complaint": "Complaint",
-      "money": "Refund, payment, or compensation",
-      "reservation_change": "Reservation change",
-      "legal": "Legal or safety matter",
-      "not_confident": "The assistant couldn't answer from the guide",
-      "draft_ready": "Draft ready to review",
-      "check_failed": "The draft failed a check",
-      "limit": "Daily assistant limit",
-      "monthly_limit": "AI replies for this month are used up",
-      "unavailable": "Assistant unavailable",
-      "taken_over": "The guest wrote again (taken over)"
-    },
-    "you": "Guest",
-    "assistantName": "Assistant",
-    "hostName": "{name} (host)",
-    "sentBy": "Sent by {name}",
-    "sources": "Sources:",
-    "emergencyCard": "Emergency card shown to the guest",
-    "draft": {
-      "title": "Assistant's draft",
-      "body": "The guest got a holding reply. Review the draft and send it, edit it, or write your own reply.",
-      "send": "Send",
-      "edit": "Edit",
-      "sendEdited": "Send edited",
-      "cancel": "Cancel",
-      "closed": "Someone already answered this draft.",
-      "sent": "Reply sent."
-    },
-    "reply": {
-      "title": "Reply",
-      "label": "Your reply",
-      "hint": "The guest sees it in the guide's chat with your name.",
-      "send": "Send reply",
-      "sent": "Reply sent."
-    },
-    "warnings": {
-      "title": "Check your reply",
-      "intro": "Your text may break these rules:",
-      "links": "It has links that aren't in the guide.",
-      "promises": "It promises a refund, discount, or change.",
-      "off_platform": "It asks to book or pay off the platform.",
-      "confirm": "Send anyway?",
-      "lockedNote": "If you share a code, the stay link is the safer way."
-    },
-    "why": {
-      "title": "Why this reply",
-      "decision": "Decision: {decision}",
-      "topic": "Topic: {topic}",
-      "autonomy": "Autonomy: {autonomy}",
-      "version": "Published guide version: {version}",
-      "checks": "Checks",
-      "passed": "Passed",
-      "failed": "Failed",
-      "edited": "Edited by a member",
-      "decisions": {
-        "answered": "Answered on its own",
-        "drafted": "Prepared a draft",
-        "held": "Handed the conversation to the host",
-        "pointer": "Pointed to the locked value's section",
-        "greeting": "Greeted",
-        "paused": "Paused the chat"
-      },
-      "checkNames": {
-        "citation": "Cites a published section",
-        "codes": "No codes that aren't in the guide",
-        "links": "Only links from the guide",
-        "promises": "No promises of refunds, discounts, or changes",
-        "off_platform": "Doesn't ask to book or pay off the platform",
-        "price": "No prices in general information",
-        "clarify": "One short clarifying question"
-      },
-      "level": "Topic autonomy: {level} ({source})",
-      "sources": {
-        "workspace": "workspace setting",
-        "property": "property setting"
-      },
-      "levels": {
-        "draft": "I review each reply",
-        "auto": "answer when it's in the guide",
-        "full_auto": "answer and ask on its own"
-      },
-      "kind": "Kind of reply: {kind}",
-      "tone": "Tone: {tone}",
-      "tones": {
-        "casual": "friendly",
-        "formal": "formal"
-      },
-      "quietHours": "Written during quiet hours",
-      "instructionsUsed": "Used instructions: {which}",
-      "instructionScopes": {
-        "workspace": "the workspace's",
-        "property": "the property's",
-        "both": "the workspace's and the property's"
-      }
-    },
-    "refresh": "Refresh",
-    "readOnly": "Your role can see this conversation but not reply.",
-    "actions": {
-      "reject": "Discard draft",
-      "rejected": "Draft discarded. The guest received nothing.",
-      "takeOver": "I'll reply myself",
-      "takeOverHint": "While this is on, the assistant doesn't answer in this conversation. Emergencies still show the emergency card.",
-      "takenOverBy": "Taken over by {name} on {when}.",
-      "takenOverAnon": "Taken over by the team on {when}.",
-      "handBack": "Hand back to the assistant",
-      "done": "Mark done",
-      "reopen": "Reopen",
-      "doneAt": "Done since {when}.",
-      "replying": "{names} is replying",
-      "banner": "Needs your team: {reason}"
-    }
-  },
   "assistant": {
     "title": "Chat assistant",
-    "workspaceBody": "These settings apply to every property in the workspace, except those with their own.",
-    "propertyTitle": "This property's assistant",
-    "propertyBody": "This property uses the whole workspace's settings. To change a group here only, untick \"Use the workspace settings\" in that group. Only the owner and admins can change them.",
-    "follow": "Use the workspace settings",
-    "autonomy": {
-      "title": "When it answers on its own",
-      "body": "For each topic, choose whether the assistant prepares a draft for your team or answers on its own.",
-      "topics": {
-        "arrival": "Arrival and access",
-        "wifi": "Wi-Fi",
-        "house_rules": "House rules",
-        "appliances": "Appliances",
-        "amenities": "Amenities",
-        "parking": "Parking",
-        "local_recommendations": "Local recommendations",
-        "emergency": "Safety information",
-        "checkout": "Checkout",
-        "other": "Other questions"
-      },
-      "levels": {
-        "draft": "Suggests the reply",
-        "auto": "Answers if it's in the guide",
-        "full_auto": "Answers and asks follow-up questions"
-      },
-      "help": {
-        "draft": "The assistant writes the reply and your team approves it before it reaches the guest. Example: \"Is there a dryer?\" lands in your inbox with a draft ready.",
-        "auto": "Answers on its own only when the answer is in your guide and passes the checks; anything else arrives as a draft. Example: \"What time is checkout?\" gets your guide's time automatically.",
-        "full_auto": "It can also ask for a detail to clarify or share general information about the area, always with the checks. Example: for \"where do I park?\" it may ask \"are you arriving by car or motorbike?\"."
-      },
-      "locked": "Always go to your team",
-      "lockedItems": {
-        "emergency": "Emergencies and safety",
-        "malfunction": "Damage or something not working",
-        "complaint": "Complaints",
-        "money": "Refunds, payments, and compensation",
-        "reservation_change": "Reservation changes",
-        "legal": "Legal topics, discrimination, or harassment",
-        "codes": "Requests for codes and passwords (it points to the guide section)",
-        "not_confident": "Anything the assistant isn't sure about"
-      }
-    },
+    "workspaceBody": "These settings apply to every property in the workspace.",
     "tone": {
       "title": "Tone",
       "body": "How the assistant writes to guests, including holding replies.",
       "casual": "Friendly",
       "formal": "Formal, without exclamation marks or emoji"
     },
-    "quiet": {
-      "title": "Quiet hours",
-      "body": "During these hours, alerts that aren't urgent wait and reach you together when they end. Emergencies and malfunctions are sent at once. Guests are told when you usually reply.",
-      "enable": "Turn on quiet hours",
-      "start": "From",
-      "end": "To",
-      "zone": "Property time zone: {zone}.",
-      "zoneWorkspace": "They apply in each property's time zone.",
-      "noZone": "This property has no time zone. Add it in the property details to use quiet hours.",
-      "same": "Start and end must be different."
-    },
     "contacts": {
       "title": "Who to alert",
-      "body": "Who gets the email when a conversation needs your team.",
-      "all": "Everyone on the team who handles conversations",
+      "body": "Who gets the alert when the assistant can't answer a guest.",
+      "all": "Everyone on the team who looks after guests",
       "selected": "Only these people",
       "emergencyNote": "Emergencies always reach owners and admins too.",
       "chosen": "{count, plural, one {# person chosen} other {# people chosen}}",
@@ -1873,12 +1642,10 @@
     },
     "instructions": {
       "title": "Instructions for the assistant",
-      "body": "Style preferences or what to highlight. They don't change the rules: emergencies, payments, and reservation changes always go to your team, and codes are only shown in the guide.",
+      "body": "Style preferences or what to highlight. They don't change the rules: for emergencies, payments, and reservation changes the assistant always asks the guest to message you, and codes are only shown in the guide.",
       "label": "Instructions",
       "placeholder": "For example: Suggest walking to the beach; parking there is hard.",
       "counter": "{count}/1000",
-      "propertyNote": "They add to the workspace's instructions.",
-      "workspaceText": "Workspace instructions: {text}",
       "updated": "Updated {date} by {name}.",
       "updatedNoName": "Updated {date}.",
       "issuesIntro": "The instructions couldn't be saved:",
@@ -1898,22 +1665,23 @@
     "readOnly": "Only owners and admins can change these settings.",
     "summary": {
       "configure": "Set up the assistant",
-      "automatic": "{count, plural, =0 {No topic is answered on its own} one {# topic is answered on its own} other {# topics are answered on their own}}",
       "tone": "Tone: {tone}",
-      "quiet": "Quiet hours: {start} to {end}",
-      "own": "This property has its own settings."
+      "contactsAll": "Alerts the whole team",
+      "contactsSelected": "{count, plural, one {Alerts # person} other {Alerts # people}}",
+      "test": "Test the assistant on this property"
     },
     "test": {
       "title": "Test the assistant",
       "body": "Write a question the way a guest would. You'll see what would happen with the saved settings; nobody receives anything. Each test counts toward the daily limit.",
+      "property": "Property",
+      "noProperties": "Add a property and publish its guide to test the assistant.",
       "label": "Question",
       "submit": "Test",
       "running": "Testing…",
       "outcome": "Result: {outcome}",
       "outcomes": {
         "sent": "Would be sent to the guest",
-        "draft": "Draft for your team",
-        "held": "Goes to your team",
+        "held": "Doesn't answer: asks the guest to message you through their booking platform",
         "pointer": "Points to the protected section",
         "greeting": "Greeting",
         "limited": "Daily limit reached",
@@ -1933,92 +1701,11 @@
       "grounded": "From the guide",
       "general": "General information",
       "clarify": "Clarifying question"
-    },
-    "backToProperty": "Back to the property"
-  },
-  "inbox": {
-    "title": "Inbox",
-    "tabs": {
-      "needs": "Needs you",
-      "all": "All",
-      "done": "Done"
-    },
-    "filter": "Property",
-    "allProperties": "All properties",
-    "channel": {
-      "guide_chat": "Guide chat"
-    },
-    "noStay": "No stay",
-    "stay": "{range}",
-    "takenOver": "Taken over by {name}",
-    "takenOverAnon": "Taken over by the team",
-    "replying": "{names} is replying",
-    "caughtUp": "You're all caught up.",
-    "emptyAll": "No conversations yet.",
-    "emptyDone": "No conversations marked done.",
-    "noGuide": "Share your guide to start receiving questions.",
-    "offline": "You're offline. This is the last inbox loaded; actions are disabled.",
-    "more": "Show more",
-    "open": "Open",
-    "copilot": "Paste a guest message",
-    "refresh": "Refresh",
-    "suggestion": "You've sent {count} drafts about {topic} at {property} without changes. Let the assistant answer that topic on its own?",
-    "suggestionLink": "Review settings",
-    "suggestionDismiss": "Not now",
-    "author": {
-      "guest": "Guest",
-      "assistant": "Assistant",
-      "host": "Team"
     }
-  },
-  "copilot": {
-    "title": "Reply to a platform message",
-    "body": "Paste the message you got on Airbnb, Booking.com, or Vrbo. We draft a reply from your guide for you to copy; nobody receives it until you send it.",
-    "message": "Guest message",
-    "property": "Property",
-    "booking": "Booking status",
-    "inquiry": "Inquiry (not booked yet)",
-    "confirmed": "Confirmed booking",
-    "submit": "Draft a reply",
-    "running": "Drafting…",
-    "again": "Draft again",
-    "counter": "{count}/4000",
-    "result": "Suggested reply",
-    "passed": "Passed checks",
-    "failedChecks": "Review before sending: {checks}",
-    "notCovered": "The guide doesn't fully cover this. Review the reply before sending it.",
-    "removed": "We removed {items}: before booking, platforms don't allow links or contact details.",
-    "removedItems": {
-      "link": "a link",
-      "email": "an email address",
-      "phone": "a phone number"
-    },
-    "copy": "Copy reply",
-    "copied": "Copied.",
-    "sources": "Sources:",
-    "cautions": {
-      "emergency": "Emergency: make sure the guest calls the emergency number, and handle it yourself.",
-      "malfunction": "Something isn't working: confirm with the guest and arrange the fix yourself.",
-      "complaint": "Complaint: reply carefully and personally.",
-      "money": "Refunds and payments go through the platform: don't promise anything in the chat.",
-      "reservation_change": "Reservation changes go through the platform: don't confirm dates or amounts in the chat.",
-      "legal": "Legal or safety matter: answer it yourself, carefully.",
-      "codes": "Codes never go in the reply: the guest sees them in the guide or the stay message."
-    },
-    "outcomes": {
-      "limited": "The assistant's daily limit for this property is reached.",
-      "monthly_limited": "AI replies for this month are used up; they renew on {date}. Your text is still here.",
-      "unavailable": "The assistant isn't available right now. Your text is still here.",
-      "failed": "We couldn't draft a reply. Your text is still here."
-    },
-    "timeout": "This is taking longer than usual. Try again.",
-    "paused": "You drafted many replies. Try again in {minutes} min.",
-    "notPublished": "Publish this property's guide to use the copilot.",
-    "noProperties": "Add a property with a published guide to use the copilot."
   },
   "alerts": {
     "title": "Alerts on this device",
-    "body": "Get an alert when a conversation needs your team. Email always arrives too.",
+    "body": "Get an alert when the assistant can't answer a guest. Email always arrives too.",
     "enable": "Turn on alerts",
     "disable": "Turn off on this device",
     "test": "Send a test",
@@ -2306,7 +1993,6 @@
       "staysOpened": "Stays that opened the guide",
       "questions": "Guest questions",
       "automatic": "Answered automatically",
-      "withHost": "Answered with you",
       "escalated": "Sent to you",
       "resolution": "Automated resolution rate",
       "resolutionHint": "Answered automatically ÷ all guest questions",
@@ -2359,7 +2045,7 @@
     "clicksNote": "Counts only. Commissions aren't shown here.",
     "unansweredHint": "Add the answers to your guide so the assistant can answer next time.",
     "unansweredEmpty": "The assistant answered everything it was asked in this period.",
-    "openConversation": "Open the conversation",
+    "openGuide": "Open the guide",
     "removedText": "The message is no longer available.",
     "more": "Show more",
     "table": {
@@ -2556,9 +2242,6 @@
     "devices": "{count, plural, =0 {Not opened} one {Opened on # device} other {Opened on # devices}}",
     "valuesShown": "{count, plural, =0 {Codes not viewed} one {Codes viewed # time} other {Codes viewed # times}}",
     "share": "Copy the link or message on Share",
-    "conversations": "Conversations",
-    "noConversations": "No conversations yet.",
-    "openConversation": "Open conversation",
     "services": "Services",
     "noServices": "No add-on requests. Share the stay link so the guest sees your extras.",
     "totals": "Confirmed total: {confirmed} · Paid through Guidesk: {paid}",
@@ -2574,10 +2257,5 @@
     "confirm": "Confirm",
     "decline": "Decline",
     "openRequests": "Open in Requests"
-  },
-  "conversationGuest": {
-    "save": "Save the guest's name",
-    "label": "Name the guest wrote",
-    "saved": "Name saved on the stay."
   }
 }

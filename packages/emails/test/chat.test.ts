@@ -1,49 +1,64 @@
 import { describe, expect, it } from "vitest";
-import { renderChatQuietSummary } from "../src/chat/notices.js";
+import { renderChatLimitReached, renderChatNeedsHost } from "../src/chat/notices.js";
 
-/** The quiet hours summary (feature 007 T027, contracts/emails.md). Fictional data. */
-const details = {
-  propertyName: "Casa Colibrí",
-  conversations: [
-    {
-      reason: "draft_ready" as const,
-      guestMessage: "¿Dónde puedo parquear el carro esta noche?",
-      link: "https://app.guidesk.test/es/properties/p1/conversations/c1",
-    },
-    {
-      reason: "not_confident" as const,
-      guestMessage: "x".repeat(400),
-      link: "https://app.guidesk.test/es/properties/p1/conversations/c2",
-    },
-  ],
-};
+/** Chat alerts after spec 025 (research R3): the host replies on the booking platform. Fictional data. */
+const portal = "https://app.guidesk.test";
 
-describe("chat.quiet_summary", () => {
+function portalLinksOnly(body: string): boolean {
+  const links = (body.match(/https?:\/\/[^\s"<]+/g) ?? []).filter(
+    (link) => !link.startsWith("http://www.w3.org/"),
+  );
+  return links.every((link) => link.startsWith(`${portal}/`));
+}
+
+describe("chat.needs_host", () => {
   it.each(["es", "en"] as const)(
-    "renders in %s with every waiting conversation and portal links only",
+    "renders in %s with the platform hand-off and the unanswered link for unknown questions",
     async (locale) => {
-      const email = await renderChatQuietSummary(locale, details);
+      const email = await renderChatNeedsHost(locale, {
+        propertyName: "Casa Colibrí",
+        reason: "not_confident",
+        stay: null,
+        guestMessage: "¿Dónde puedo parquear el carro esta noche?" + "x".repeat(400),
+        link: `${portal}/${locale}/analytics#unanswered`,
+      });
       expect(email.subject).toContain("Casa Colibrí");
-      expect(email.subject).toContain("2");
       for (const body of [email.html, email.text]) {
         expect(body).toContain("parquear");
-        expect(body).toContain("conversations/c1");
-        expect(body).toContain("conversations/c2");
-        expect(body).not.toContain("x".repeat(130));
-        const links = (body.match(/https?:\/\/[^\s"<]+/g) ?? []).filter(
-          (link) => !link.startsWith("http://www.w3.org/"),
-        );
-        expect(links.every((link) => link.startsWith("https://app.guidesk.test/"))).toBe(true);
+        expect(body).toContain("analytics#unanswered");
+        expect(body).toMatch(/booking platform|plataforma de su reserva/);
+        expect(body).not.toMatch(/conversations|conversación|conversation page/i);
+        expect(body).not.toContain("x".repeat(300));
+        expect(portalLinksOnly(body)).toBe(true);
       }
     },
   );
 
-  it("uses the singular for one conversation", async () => {
-    const email = await renderChatQuietSummary("en", {
-      ...details,
-      conversations: details.conversations.slice(0, 1),
+  it("links other reasons to the property", async () => {
+    const email = await renderChatNeedsHost("en", {
+      propertyName: "Villa Mar",
+      reason: "malfunction",
+      stay: { checkInDate: "2026-12-10", checkoutDate: "2026-12-14" },
+      guestMessage: "The AC is not working.",
+      link: `${portal}/en/properties/p1`,
     });
-    expect(email.subject).toBe("1 guest is waiting at Casa Colibrí");
+    expect(email.text).toContain(`Property: ${portal}/en/properties/p1`);
+    expect(email.text).toContain("2026-12-10 → 2026-12-14");
+  });
+});
+
+describe("chat.limit_reached", () => {
+  it.each(["es", "en"] as const)("renders in %s with the plan link", async (locale) => {
+    const email = await renderChatLimitReached(locale, {
+      propertyName: "Casa Colibrí",
+      limit: 50,
+      planLink: `${portal}/${locale}/settings/plan`,
+    });
+    for (const body of [email.html, email.text]) {
+      expect(body).toContain(`/${locale}/settings/plan`);
+      expect(body).not.toMatch(/conversations|conversación/i);
+      expect(portalLinksOnly(body)).toBe(true);
+    }
   });
 });
 
@@ -56,9 +71,6 @@ describe("push texts (feature 006 T009)", () => {
       title: "Casa Colibrí",
       body: "Posible emergencia",
     });
-    expect(
-      renderPush("en", { kind: "quiet_summary", propertyName: "Villa Mar", count: 1 }).body,
-    ).toBe("1 guest is waiting for you");
     expect(renderPush("en", { kind: "test" }).body).toContain("Alerts are on");
   });
 });

@@ -1079,34 +1079,10 @@ input[type="radio"] {
   padding: 0;
 }
 
-/* Feature 005: conversations and the assistant's drafts. Messages are plain text. */
-.conversation-preview,
+/* Plain text with its line breaks (questions, test replies). */
 .transcript-text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.transcript {
-  display: grid;
-  gap: 8px;
-  margin: var(--space) 0;
-}
-
-.transcript-meta {
-  margin: 0;
-}
-
-.transcript-guest {
-  border-left: 4px solid var(--color-border);
-}
-
-.transcript-host {
-  border-left: 4px solid currentColor;
-}
-
-.draft-card textarea,
-.conversation textarea {
-  width: 100%;
 }
 
 .why-list {
@@ -1115,59 +1091,18 @@ input[type="radio"] {
 }
 
 /* Feature 007: assistant settings (screen H-26). */
-.topic-rows {
-  display: grid;
-  gap: 8px;
-  margin-top: var(--space);
-}
-
-.topic-row {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 4px;
-}
-
-@media (min-width: 640px) {
-  .topic-row {
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
-  }
-}
-
-.topic-row label {
-  margin: 0;
-}
-
-.level-help {
-  font-size: 0.875rem;
-  color: var(--color-text-muted);
-  display: grid;
-  gap: 4px;
-}
-
-.locked-list {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  gap: 4px;
-}
 
 .test-result {
   margin-top: var(--space);
 }
 
-/* Feature 006: inbox, copilot, and alerts (screens H-20, H-22). */
+/* Filter rows and tabs (requests, analytics). */
 .inbox-controls {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
   margin-top: var(--space);
-}
-
-.tabs {
-  display: flex;
-  gap: 4px;
 }
 
 .tab {
@@ -1190,47 +1125,6 @@ input[type="radio"] {
   border-width: 2px;
 }
 
-.inbox-list {
-  display: grid;
-  gap: 8px;
-}
-
-.inbox-item {
-  padding: 0;
-}
-
-.inbox-urgent {
-  border-left: 4px solid var(--color-danger);
-}
-
-.inbox-link {
-  display: grid;
-  gap: 4px;
-  padding: var(--space);
-  color: inherit;
-  text-decoration: none;
-}
-
-.inbox-title {
-  font-weight: 600;
-}
-
-.inbox-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
-
-.inbox-excerpt {
-  overflow-wrap: anywhere;
-}
-
-.badge-danger {
-  border-color: var(--color-danger);
-  color: var(--color-danger);
-}
-
 .link-button {
   background: none;
   border: 0;
@@ -1239,14 +1133,6 @@ input[type="radio"] {
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
-}
-
-.copilot-draft {
-  white-space: pre-wrap;
-}
-
-.conversation-banner {
-  margin-top: var(--space);
 }
 
 .alert-warning {
@@ -1949,12 +1835,6 @@ button {
   hyphens: manual;
 }
 
-.badge-icon {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
 /* Auth screens (feature 015 US4) ------------------------------------------------------------ */
 
 .auth-shell {
@@ -2197,8 +2077,7 @@ button {
   font-size: 0.9375rem;
 }
 
-.member-row,
-.with-avatar {
+.member-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2448,7 +2327,6 @@ div:not(.choices):not(.choice-list) > .choice + .choice {
 
 /* Segmented control for tabs (FR-005). ------------------------------------------------------- */
 
-.tabs,
 div.segmented {
   display: inline-flex;
   flex-wrap: wrap;
@@ -2538,10 +2416,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
     min-width: 12rem;
     max-width: 20rem;
   }
-
-  .inbox-controls > .tabs ~ select {
-    margin-left: auto;
-  }
 }
 
 /* Page headers and sub-page back links (M2). ------------------------------------------------- */
@@ -2585,10 +2459,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
     padding: var(--space-5);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
-  }
-
-  .card.inbox-item {
-    padding: 0;
   }
 }
 
@@ -2751,74 +2621,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
 }
 
 /* Inbox rows (FR-014). ----------------------------------------------------------------------- */
-
-.inbox-list {
-  gap: var(--space-2);
-}
-
-.inbox-item {
-  margin-top: 0;
-}
-
-.inbox-link {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-1) var(--space-3);
-}
-
-.inbox-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: var(--radius-full);
-  background: var(--color-primary-tint);
-  color: var(--color-primary-strong);
-}
-
-.inbox-urgent .inbox-icon {
-  background: var(--color-danger-bg);
-  color: var(--color-danger);
-}
-
-.inbox-body {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.inbox-sub {
-  color: var(--color-text-muted);
-  font-size: 0.9375rem;
-}
-
-.inbox-excerpt {
-  margin-top: var(--space-1);
-}
-
-.inbox-meta {
-  grid-column: 2;
-}
-
-.inbox-link:hover .inbox-title {
-  color: var(--color-link);
-  text-decoration: underline;
-}
-
-@media (min-width: 1024px) {
-  .inbox-link {
-    grid-template-columns: auto minmax(0, 1fr) minmax(12rem, auto);
-    padding: var(--space-4) var(--space-5);
-  }
-
-  .inbox-meta {
-    grid-column: 3;
-    flex-direction: column;
-    align-items: flex-end;
-    text-align: end;
-  }
-}
 
 /* Option cards: add-property choices and similar hubs (FR-015). ------------------------------ */
 
@@ -3203,21 +3005,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
   }
 }
 
-@media (min-width: 1024px) {
-  /* Cards keep their side accents when they gain an edge (urgent inbox items, transcript turns). */
-  .card.inbox-urgent {
-    border-left: 4px solid var(--color-danger);
-  }
-
-  .card.transcript-guest {
-    border-left: 4px solid var(--color-border-strong);
-  }
-
-  .card.transcript-host {
-    border-left: 4px solid currentColor;
-  }
-}
-
 .issue-list .checklist-row .button-link {
   display: inline-flex;
   align-items: center;
@@ -3517,16 +3304,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-}
-.conversation-guest {
-  margin-block: 0.75rem;
-}
-.conversation-guest summary {
-  min-height: var(--tap-min);
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  color: var(--color-link);
 }
 
 /* Feature 020: the protected-field form inside the interview. */
@@ -3881,32 +3658,11 @@ div.segmented > .button[aria-pressed="true"]:hover {
   color: #ffffff;
 }
 
-.home-copilot {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-  gap: 1.25rem;
-  max-width: 57.5rem;
-  margin: 4.5rem auto 0;
-  padding: 2rem;
-  border-radius: 1.75rem;
-  background: var(--home-alt);
-  text-align: left;
-}
-
 .home-label {
   margin: 0 0 0.625rem;
   color: var(--color-text-muted);
   font-size: 0.8125rem;
   font-weight: 600;
-}
-
-.home-bubble {
-  margin: 0;
-  padding: 1.25rem;
-  border-radius: 1.125rem;
-  background: var(--color-bg);
-  font-size: 1.0625rem;
-  line-height: 1.45;
 }
 
 .home-tiles,

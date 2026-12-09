@@ -56,13 +56,6 @@ export interface CalendarResponse {
   stays: CalendarStay[];
 }
 
-export interface StayConversation {
-  id: string;
-  status: string;
-  reason: string | null;
-  lastMessageAt: string | null;
-}
-
 export interface StayTotal {
   currency: string;
   /** Confirmed add-ons: price × quantity. */
@@ -83,7 +76,6 @@ export interface StayOverview {
   };
   property: CalendarProperty;
   link: ShareStay["link"];
-  conversations: StayConversation[];
   requests: MemberServiceRequest[];
   totals: StayTotal[];
   /** Owners and admins: may edit guest details and copy links on the Share screen. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allPassed, checkAnswer, memberReplyWarnings } from "../../src/agent/checks.js";
+import { allPassed, checkAnswer } from "../../src/agent/checks.js";
 
 const context = {
   knowledgeText:
@@ -41,14 +41,6 @@ describe("output checks (feature 005 research R6)", () => {
     expect(failing("We will refund your last night.")).toEqual(["promises"]);
     expect(failing("Te damos un descuento.")).toEqual(["promises"]);
     expect(failing("Book direct next time and pay by bank transfer.")).toEqual(["off_platform"]);
-  });
-
-  it("warns members without requiring citations or blocking their codes", () => {
-    expect(memberReplyWarnings("The code is 4821.", context)).toEqual([]);
-    expect(memberReplyWarnings("I'll give you a refund via PayPal", context)).toEqual([
-      "promises",
-      "off_platform",
-    ]);
   });
 });
 

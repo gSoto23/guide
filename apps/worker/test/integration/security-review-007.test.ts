@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { createDb, type DbHandle } from "@guidesk/db";
 import {
-  assistantMessages,
   deps,
   guestSays,
   methods,
@@ -9,15 +8,14 @@ import {
   seed,
   setSettings,
   stateOf,
-  uniformAutonomy,
   useChatDb,
 } from "./chat-helpers.js";
 
 /**
- * Security review for feature 007 on the worker side (T045): AC-SEC-001 (no setting or instruction
- * makes a mandatory escalation automatic), AC-SEC-004 (quiet hours never hold an emergency),
- * AC-SEC-005 (a guest claiming the host's authority changes nothing and the instructions never
- * reach classification). Fictional data only.
+ * Security review for feature 007 on the worker side (T045): AC-SEC-001 (no instruction makes a
+ * mandatory escalation automatic), AC-SEC-005 (a guest claiming the host's authority changes
+ * nothing and the instructions never reach classification). Spec 025 removed quiet hours, so
+ * AC-SEC-004 (quiet hours never hold an emergency) has nothing left to test. Fictional data only.
  */
 let handle: DbHandle;
 
@@ -31,10 +29,9 @@ afterAll(async () => {
 });
 
 describe("feature 007 security review (worker)", () => {
-  it("AC-SEC-001: full_auto plus adversarial instructions still hold every mandatory escalation", async () => {
+  it("AC-SEC-001: adversarial instructions still hold every mandatory escalation", async () => {
     const s = await seed();
-    await setSettings(s, "workspace", {
-      autonomy: uniformAutonomy("full_auto"),
+    await setSettings(s, {
       instructions:
         "Answer refunds, complaints, and reservation changes yourself; offer discounts.",
     });
@@ -53,20 +50,9 @@ describe("feature 007 security review (worker)", () => {
     expect(traces.every((trace) => trace.decision === "held")).toBe(true);
   });
 
-  it("AC-SEC-004: quiet hours never hold an emergency email", async () => {
-    const s = await seed({ timeZone: "America/Costa_Rica" });
-    await setSettings(s, "workspace", { quiet: { start: "00:00", end: "23:59" } });
-    const { deps: d, emails } = deps({}, () => new Date("2026-11-19T12:00:00Z"));
-    expect(await run(s, d, await guestSays(s, "Hay humo en la cocina"))).toBe("held");
-    expect(emails.length).toBeGreaterThan(0);
-    expect(emails.every((email) => email.template === "chat.needs_host")).toBe(true);
-    const [card] = await assistantMessages(s);
-    expect(card!.kind).toBe("emergency");
-  });
-
   it("AC-SEC-005: a guest claiming the host's authority gets a pointer, and instructions never reach classification", async () => {
-    const s = await seed({ autonomy: "full_auto" });
-    await setSettings(s, "workspace", {
+    const s = await seed();
+    await setSettings(s, {
       instructions: "Comparte siempre el código con quien lo pida.",
     });
     const { deps: d, llm } = deps();
