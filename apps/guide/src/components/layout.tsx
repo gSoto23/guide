@@ -11,6 +11,7 @@ import {
   house,
   Icon,
   phone,
+  qr,
 } from "@guidesk/ui";
 import type { Assets } from "../assets.js";
 import type { GuestLocale, Translate } from "../i18n.js";
@@ -48,6 +49,8 @@ export interface GuideChrome {
   languages: ChromeLanguage[];
   /** Feature 023 FR-005: tab bar destinations; null when the property has none to show. */
   extrasHref: string | null;
+  /** Spec 028 FR-010: null where the property's zone has no Benefits. */
+  benefitsHref: string | null;
   /** Feature 016 FR-006: the cover, as an absolute URL, replaces the branded preview image. */
   previewImage?: string | null;
 }
@@ -67,11 +70,12 @@ export function guideChrome(input: PageChrome & { guide: GuestGuide }, path: str
       current: code === locale,
     })),
     extrasHref: guide.extras.visible ? `${base}/${locale}/extras` : null,
+    benefitsHref: guide.benefits ? `${base}/${locale}/benefits` : null,
     previewImage: coverPreview(guide.cover, input.guideUrl),
   };
 }
 
-type Tab = "home" | "extras";
+type Tab = "home" | "benefits" | "extras";
 
 interface LayoutProps extends PageChrome {
   title: string;
@@ -184,8 +188,8 @@ function Bar({
 }
 
 /**
- * Spec 026 FR-010: Inicio, Extras (when visible) and Chat (the chat button the script reveals).
- * Spec 028 adds the Beneficios tab; no slot is rendered before it.
+ * Spec 026 FR-010 and spec 028 FR-010: Inicio, Benefits (where the zone has it), Extras (when
+ * visible) and Chat (the chat button the script reveals).
  */
 function TabBar({
   guide,
@@ -205,6 +209,12 @@ function TabBar({
         <Icon data={house} size={24} />
         <span>{t("tabs.home")}</span>
       </a>
+      {guide.benefitsHref ? (
+        <a className="tab" href={guide.benefitsHref} aria-current={current("benefits")}>
+          <Icon data={qr} size={24} />
+          <span>{t("tabs.benefits")}</span>
+        </a>
+      ) : null}
       {guide.extrasHref ? (
         <a className="tab" href={guide.extrasHref} aria-current={current("extras")}>
           <Icon data={gift} size={24} />

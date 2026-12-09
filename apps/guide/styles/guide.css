@@ -1620,6 +1620,241 @@ dialog.sheet::backdrop {
   border-radius: var(--radius);
 }
 
+/* Guidesk Benefits (spec 028): code card, QR, chips, business cards and points ------------------ */
+
+.benefit-code-card {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  text-align: center;
+}
+
+.qr {
+  width: min(12rem, 60vw);
+  height: auto;
+  padding: 0.5rem;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.benefit-code {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+
+.benefit-code-large {
+  font-size: 2rem;
+}
+
+.benefit-valid {
+  margin: 0;
+  color: var(--label-2);
+}
+
+.benefit-notes {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--label-2);
+  font-size: 0.9375rem;
+}
+
+.how-steps {
+  margin: 0;
+  padding-left: 1.5rem;
+}
+
+.how-steps > li + li {
+  margin-top: 0.5rem;
+}
+
+.row-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+  color: var(--link);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.chips {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0 0 0.875rem;
+  overflow-x: auto;
+}
+
+.chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--label);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.chip[aria-current="page"] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.business-list,
+.souvenir-grid {
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.business-list > li + li {
+  margin-top: 0.75rem;
+}
+
+.business-card {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.75rem;
+  border-radius: var(--radius);
+  background: var(--cell);
+  color: var(--label);
+  text-decoration: none;
+}
+
+.business-photo,
+.souvenir-photo {
+  flex: none;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--primary-tint);
+}
+
+.business-photo {
+  width: 5rem;
+  height: 3.75rem;
+}
+
+.business-photo img,
+.souvenir-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.business-body {
+  display: grid;
+  flex: 1;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.business-name {
+  font-weight: 600;
+}
+
+.business-offer {
+  margin: 0;
+  color: var(--primary-strong);
+  font-weight: 600;
+}
+
+.business-photos {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.5rem 0 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+.business-photos img {
+  flex: none;
+  width: min(20rem, 85%);
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius);
+  scroll-snap-align: start;
+}
+
+.offer-callout .business-offer {
+  font-size: 1.25rem;
+}
+
+.offer-callout .button-block {
+  margin-top: 0.75rem;
+}
+
+.hours {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.hours > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.hours dd {
+  margin: 0;
+  color: var(--label-2);
+}
+
+.souvenir-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.souvenir {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  border-radius: var(--radius);
+  background: var(--cell);
+}
+
+.souvenir-photo {
+  aspect-ratio: 1;
+}
+
+.souvenir-name {
+  font-weight: 600;
+}
+
+.souvenir-missing {
+  color: var(--label-2);
+  font-size: 0.875rem;
+}
+
+.points-balance {
+  margin: 0 0 0.25rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.points-entry {
+  padding: 0.6875rem 1rem;
+  flex-wrap: wrap;
+}
+
+.points-amount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.group > .points-entry + .points-entry {
+  border-top: 0.5px solid var(--separator);
+}
+
 /* Laptop (spec 017 FR-023, feature 023): no box; the column sits on the piedra background, the
    cover is a rounded card, and the tab bar floats as a pill. */
 @media (min-width: 48rem) {

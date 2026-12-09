@@ -76,9 +76,12 @@ describe("guest app routes", () => {
   });
 });
 
-/** Spec 025 FR-012, FR-013 (T065): old Explore links open the guide's home until their end date. */
+/**
+ * Spec 025 FR-012, FR-013 (T065) and spec 028 US2 scenario 11: old Explore links open Benefits
+ * (which sends the guest home where the zone has none) until their end date.
+ */
 describe("removed guide routes", () => {
-  it("redirects Explore and an experience to the guide home, without the query", async () => {
+  it("redirects Explore and an experience to Benefits, without the query", async () => {
     for (const locale of ["es", "en"]) {
       const home = `/g/${FIXTURE_PUBLIC_ID}/${locale}`;
       for (const path of [
@@ -89,7 +92,7 @@ describe("removed guide routes", () => {
       ]) {
         const response = await handle(get(path));
         expect(response.status, path).toBe(302);
-        expect(response.headers.get("location"), path).toBe(home);
+        expect(response.headers.get("location"), path).toBe(`${home}/benefits`);
         expect(response.headers.get("cache-control"), path).toBe(
           "public, max-age=0, s-maxage=60, stale-if-error=86400",
         );

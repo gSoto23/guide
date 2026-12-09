@@ -3,6 +3,7 @@
  * work without it except Show code and the confirmation form. It reads its strings from the
  * page's JSON data block, never from a bundled catalog, and never stores a locked value.
  */
+import { createBenefits } from "./benefits.js";
 import { channelTarget, requestCard, type ExtraRequest } from "./requests.js";
 
 type Texts = Record<string, string>;
@@ -839,9 +840,23 @@ function start(): void {
   wireMap();
   wireInstall();
   wireExtras();
+  // Blocked storage throws on access (cookies off): the page then works without the saved copy.
+  const storage = {
+    getItem: (key: string) => {
+      try {
+        return localStorage.getItem(key);
+      } catch {
+        return null;
+      }
+    },
+    setItem: (key: string, value: string) => localStorage.setItem(key, value),
+  };
+  const benefits = createBenefits({ publicId, lang, text, api, storage });
   void loadSession().then(() => {
     countOpen();
     extraDates();
+    // Spec 028: the stay link's own code and points; the property link keeps the page's view.
+    void benefits(Boolean(session && session.state !== "public"), session?.stay?.checkInDate);
   });
   let hiddenAt = 0;
   document.addEventListener("visibilitychange", () => {

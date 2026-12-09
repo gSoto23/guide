@@ -486,16 +486,17 @@ describe("guide pages", () => {
     expect(html).not.toContain("data-switch-locale");
   });
 
-  it("has no Nearby tab: the tab bar holds Inicio, Extras and Chat (spec 025 FR-011, spec 026 FR-010)", async () => {
+  it("has no Nearby tab: the tab bar holds Inicio, Benefits, Extras and Chat (spec 028 FR-010)", async () => {
     for (const locale of ["es", "en"] as const) {
       const html = await (await fixtureHandler()(get(`/g/${FIXTURE_PUBLIC_ID}/${locale}`))).text();
       const tabbar = /<nav class="tabbar"[^>]*>(.*?)<\/nav>/s.exec(html)?.[1] ?? "";
       const tabs = tabbar.match(/<(?:a|button)[^>]*class="tab[^"]*"[^>]*>/g) ?? [];
-      expect(tabs).toHaveLength(3);
+      expect(tabs).toHaveLength(4);
       expect(tabs[0]).toContain(`href="/g/${FIXTURE_PUBLIC_ID}/${locale}"`);
-      expect(tabs[1]).toContain(`href="/g/${FIXTURE_PUBLIC_ID}/${locale}/extras"`);
-      expect(tabs[2]).toContain('id="ask"');
-      expect(tabbar).not.toMatch(/Cerca|Nearby|Explor|Beneficios|Benefits/);
+      expect(tabs[1]).toContain(`href="/g/${FIXTURE_PUBLIC_ID}/${locale}/benefits"`);
+      expect(tabs[2]).toContain(`href="/g/${FIXTURE_PUBLIC_ID}/${locale}/extras"`);
+      expect(tabs[3]).toContain('id="ask"');
+      expect(tabbar).not.toMatch(/Cerca|Nearby|Explor/);
       expect(html).not.toContain("/explore");
     }
   });

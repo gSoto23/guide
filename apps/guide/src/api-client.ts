@@ -1,6 +1,16 @@
-import type { GuestExtras, GuestGuide } from "@guidesk/contracts";
+import type {
+  GuestBenefits,
+  GuestBenefitsBusiness,
+  GuestExtras,
+  GuestGuide,
+} from "@guidesk/contracts";
 import type { GuideConfig } from "./config.js";
-import { fixtureExtras, fixtureGuide } from "./fixtures/guide.js";
+import {
+  fixtureBenefits,
+  fixtureBenefitsBusiness,
+  fixtureExtras,
+  fixtureGuide,
+} from "./fixtures/guide.js";
 
 export type GuideResult =
   | { kind: "ok"; guide: GuestGuide }
@@ -37,7 +47,7 @@ export async function fetchGuide(
   }
 }
 
-type Fetched<T> =
+export type Fetched<T> =
   { kind: "ok"; data: T } | { kind: "unavailable" } | { kind: "rate_limited" } | { kind: "error" };
 
 /** A public guest route on the API, for server-side rendering. */
@@ -87,4 +97,37 @@ export async function fetchExtras(
     forwardedFor,
   );
   return result.kind === "ok" ? { kind: "ok", extras: result.data } : result;
+}
+
+/** Spec 028: the zone's businesses and the property link's code (contracts/api.md). */
+export async function fetchBenefits(
+  config: GuideConfig,
+  publicId: string,
+  lang: "es" | "en",
+  forwardedFor?: string,
+): Promise<Fetched<GuestBenefits>> {
+  if (config.fixtures) {
+    const data = fixtureBenefits(publicId, lang);
+    return data ? { kind: "ok", data } : { kind: "unavailable" };
+  }
+  return getPublic<GuestBenefits>(config, `guides/${publicId}/benefits?lang=${lang}`, forwardedFor);
+}
+
+/** Spec 028: one business of the zone, with its photos, hours and souvenirs. */
+export async function fetchBenefitsBusiness(
+  config: GuideConfig,
+  publicId: string,
+  businessId: string,
+  lang: "es" | "en",
+  forwardedFor?: string,
+): Promise<Fetched<GuestBenefitsBusiness>> {
+  if (config.fixtures) {
+    const data = fixtureBenefitsBusiness(publicId, businessId, lang);
+    return data ? { kind: "ok", data } : { kind: "unavailable" };
+  }
+  return getPublic<GuestBenefitsBusiness>(
+    config,
+    `guides/${publicId}/benefits/businesses/${businessId}?lang=${lang}`,
+    forwardedFor,
+  );
 }

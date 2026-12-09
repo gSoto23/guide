@@ -1,4 +1,10 @@
-import type { GuestExtras, GuestGuide } from "@guidesk/contracts";
+import type {
+  CodeState,
+  GuestBenefits,
+  GuestBenefitsBusiness,
+  GuestExtras,
+  GuestGuide,
+} from "@guidesk/contracts";
 
 /**
  * A fictional guide for Lighthouse CI and local design work (feature 004 research R19). Served
@@ -204,6 +210,98 @@ export function fixtureGuide(publicId: string, language: "es" | "en"): GuestGuid
     extras: { visible: true },
     credit: true,
     cover: null,
+    benefits: { zoneName: "Sámara", propertyLinkCode: FIXTURE_CODE },
+  };
+}
+
+/** Spec 028: a fictional code with a drawn (not scannable) pattern, for design work only. */
+const FIXTURE_CODE: CodeState = {
+  state: "active",
+  code: "SA-7Q4M-2HXP",
+  validUntil: "2026-12-14",
+  qr: {
+    size: 25,
+    path: "M2 2h7V3H2zM16 2h7V3H16zM2 8h7V9H2zM16 8h7V9H16zM2 16h7V17H2zM2 22h7V23H2zM11 11h3V14H11zM17 17h4V21H17z",
+  },
+};
+
+const FIXTURE_BUSINESSES = [
+  {
+    id: "00000000-0000-4000-8000-0000000000b1",
+    name: "Soda La Playa",
+    category: "food" as const,
+    es: "10 % de descuento",
+    en: "10% off",
+    distanceMeters: 450,
+  },
+  {
+    id: "00000000-0000-4000-8000-0000000000b2",
+    name: "Tours del Río",
+    category: "tours" as const,
+    es: "15 % de descuento",
+    en: "15% off",
+    distanceMeters: 2400,
+  },
+  {
+    id: "00000000-0000-4000-8000-0000000000b3",
+    name: "Recuerdos Sámara",
+    category: "souvenirs" as const,
+    es: "5 % de descuento",
+    en: "5% off",
+    distanceMeters: 800,
+  },
+];
+
+/** Spec 028: fixture Benefits for Lighthouse CI and design work only (synthetic). */
+export function fixtureBenefits(publicId: string, language: "es" | "en"): GuestBenefits | null {
+  if (publicId !== FIXTURE_PUBLIC_ID) return null;
+  return {
+    zoneName: "Sámara",
+    propertyLinkCode: FIXTURE_CODE,
+    businesses: FIXTURE_BUSINESSES.map((business) => ({
+      id: business.id,
+      name: business.name,
+      category: business.category,
+      offer: { text: business[language], condition: null },
+      distanceMeters: business.distanceMeters,
+      photo: null,
+    })),
+  };
+}
+
+export function fixtureBenefitsBusiness(
+  publicId: string,
+  businessId: string,
+  language: "es" | "en",
+): GuestBenefitsBusiness | null {
+  const business = FIXTURE_BUSINESSES.find((candidate) => candidate.id === businessId);
+  if (publicId !== FIXTURE_PUBLIC_ID || !business) return null;
+  const open = [{ open: "08:00", close: "18:00" }];
+  return {
+    id: business.id,
+    name: business.name,
+    category: business.category,
+    offer: { text: business[language], condition: null },
+    distanceMeters: business.distanceMeters,
+    photos: [],
+    openNow: null,
+    hours: { mon: open, tue: open, wed: open, thu: open, fri: open, sat: open, sun: [] },
+    address: "Calle Ficticia 45; Sámara, Nicoya, Guanacaste",
+    pin: null,
+    links: { instagram: null, tiktok: null, directions: null },
+    souvenirs:
+      business.category === "souvenirs"
+        ? [
+            { id: "00000000-0000-4000-8000-0000000000c1", name: "Taza", points: 20, photo: null },
+            {
+              id: "00000000-0000-4000-8000-0000000000c2",
+              name: "Camiseta",
+              points: 60,
+              photo: null,
+            },
+          ]
+        : null,
+    propertyLinkCode: FIXTURE_CODE,
   };
 }
 

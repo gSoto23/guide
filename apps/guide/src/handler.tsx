@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import type { ReactElement } from "react";
 import { renderToString } from "react-dom/server";
-import { fetchExtras, fetchGuide } from "./api-client.js";
+import { fetchBenefits, fetchBenefitsBusiness, fetchExtras, fetchGuide } from "./api-client.js";
 import type { Assets } from "./assets.js";
 import type { PageChrome } from "./components/layout.js";
 import type { GuideConfig } from "./config.js";
@@ -10,7 +10,16 @@ import { CACHE, contentSecurityPolicy, securityHeaders } from "./headers.js";
 import { isGuestLocale, preferredLocale, translator, type GuestLocale } from "./i18n.js";
 import { ExtraPage, ExtrasPage, findExtra } from "./pages/extras-pages.js";
 import { drawsMap } from "./components/home.js";
-import { EmergencyPage, HomePage, SectionPage } from "./pages/guide-pages.js";
+import {
+  BenefitsPage,
+  businessDrawsMap,
+  BusinessPage,
+  categoryOf,
+  CodePage,
+  PointsPage,
+  RedeemPage,
+} from "./pages/benefits-pages.js";
+import { EmergencyPage, HomePage, SectionPage, type GuidePageInput } from "./pages/guide-pages.js";
 import {
   ExchangePage,
   OfflinePage,
@@ -38,16 +47,17 @@ const CONTENT_TYPES: Record<string, string> = {
 
 /**
  * Spec 025 FR-012, FR-013: guide pages that were removed, with their own subpaths. Each answers
- * with a temporary redirect to the guide's home until its end date; a test fails once the date
- * has passed, so the entry is deleted.
+ * with a temporary redirect until its end date; a test fails once the date has passed, so the
+ * entry is deleted.
  */
 export const REMOVED_GUIDE_ROUTES = [
-  // Feature 009 Explore and one experience, until Benefits (spec 028).
-  { segment: "explore", until: "2027-03-08" },
+  // Feature 009 Explore and one experience: Benefits takes its place (spec 028 US2 scenario 11),
+  // which sends the guest home where the zone has no Benefits.
+  { segment: "explore", until: "2027-03-08", to: "/benefits" },
 ] as const;
 
-const removed = (segment: string): boolean =>
-  REMOVED_GUIDE_ROUTES.some((route) => route.segment === segment);
+const removedRoute = (segment: string) =>
+  REMOVED_GUIDE_ROUTES.find((route) => route.segment === segment);
 
 export interface HandlerDeps {
   config: GuideConfig;
@@ -144,12 +154,91 @@ export function createHandler({ config, assets }: HandlerDeps) {
     );
   }
 
+  const failed = (lang: GuestLocale, kind: "unavailable" | "rate_limited" | "error") =>
+    kind === "unavailable"
+      ? unavailable(lang)
+      : html(
+          <RateLimitedPage {...chrome(lang)} />,
+          kind === "rate_limited" ? 429 : 503,
+          CACHE.noStore,
+        );
+
+  /**
+   * Spec 028: Benefits (G4), Mis puntos, Canjear puntos, one business (G5) and its code page.
+   * Shared-cacheable like every guide page; the stay link's script fills its own code and points.
+   */
+  async function benefitsPage(
+    request: Request,
+    input: GuidePageInput,
+    parts: string[],
+    category: string | null,
+  ): Promise<Response> {
+    const { guide, locale } = input;
+    const home = respond(null, 302, {
+      location: `/g/${guide.publicId}/${locale}`,
+      "cache-control": CACHE.guide,
+    });
+    if (!guide.benefits) return home;
+    const forwardedFor = request.headers.get("x-forwarded-for") ?? undefined;
+    const [sub, leaf] = parts;
+    if (sub === "points" && !leaf) return html(<PointsPage {...input} />, 200, CACHE.guide);
+    if (sub && sub !== "redeem") {
+      if (!UUID.test(sub) || (leaf && leaf !== "code")) return unavailable(locale);
+      const loaded = await fetchBenefitsBusiness(config, guide.publicId, sub, locale, forwardedFor);
+      if (loaded.kind === "unavailable") {
+        return respond(null, 302, {
+          location: `/g/${guide.publicId}/${locale}/benefits`,
+          "cache-control": CACHE.guide,
+        });
+      }
+      if (loaded.kind !== "ok") return failed(locale, loaded.kind);
+      if (leaf) return html(<CodePage {...input} business={loaded.data} />, 200, CACHE.guide);
+      // Spec 026 (R6): the map frame's origin only on a page that draws it.
+      const frame: Record<string, string> = businessDrawsMap(loaded.data, config.mapsKey)
+        ? { "content-security-policy": contentSecurityPolicy(config, { mapFrame: true }) }
+        : {};
+      return html(<BusinessPage {...input} business={loaded.data} />, 200, CACHE.guide, frame);
+    }
+    if (leaf) return unavailable(locale);
+    const list = await fetchBenefits(config, guide.publicId, locale, forwardedFor);
+    // The guide said Benefits but the list is gone (the last business left meanwhile): home.
+    if (list.kind === "unavailable") return home;
+    if (list.kind !== "ok") return failed(locale, list.kind);
+    if (!sub) {
+      return html(
+        <BenefitsPage {...input} benefits={list.data} category={categoryOf(category)} />,
+        200,
+        CACHE.guide,
+      );
+    }
+    const shops = await Promise.all(
+      list.data.businesses
+        .filter((business) => business.category === "souvenirs")
+        .map((business) =>
+          fetchBenefitsBusiness(config, guide.publicId, business.id, locale, forwardedFor),
+        ),
+    );
+    for (const shop of shops) {
+      if (shop.kind === "rate_limited" || shop.kind === "error") return failed(locale, shop.kind);
+    }
+    return html(
+      <RedeemPage
+        {...input}
+        shops={shops.flatMap((shop) => (shop.kind === "ok" ? [shop.data] : []))}
+      />,
+      200,
+      CACHE.guide,
+    );
+  }
+
   async function guidePage(
     request: Request,
     publicId: string,
     lang: string,
     rest: string | undefined,
     detail?: string,
+    benefitsParts: string[] = [],
+    category: string | null = null,
   ): Promise<Response> {
     if (!isGuestLocale(lang)) return unavailable(requestLocale(request));
     const result = await fetchGuide(
@@ -169,11 +258,15 @@ export function createHandler({ config, assets }: HandlerDeps) {
     if (guide.language !== lang) {
       // A language the guide does not publish: its primary language (FR-013).
       return respond(null, 302, {
-        location: `/g/${publicId}/${guide.language}${rest ? `/${rest}` : ""}${detail ? `/${detail}` : ""}`,
+        location: `/g/${publicId}/${guide.language}${[rest, detail, ...benefitsParts]
+          .filter(Boolean)
+          .map((part) => `/${part}`)
+          .join("")}`,
         "cache-control": CACHE.guide,
       });
     }
     const input = { ...chrome(lang), guide, mapsKey: config.mapsKey };
+    if (rest === "benefits") return benefitsPage(request, input, benefitsParts, category);
     if (rest === "extras") {
       // Feature 008: the host's extras and one extra (screens G-08, G-09, research R6).
       if (!guide.extras.visible) {
@@ -249,12 +342,26 @@ export function createHandler({ config, assets }: HandlerDeps) {
         "cache-control": CACHE.private,
       });
     }
-    if (parts[0] === "g" && (parts.length === 4 || parts.length === 5) && removed(parts[3]!)) {
-      // Spec 025 FR-012: the guide's home, built from the path only (never the query).
+    const gone = parts[0] === "g" && (parts.length === 4 || parts.length === 5);
+    const route = gone ? removedRoute(parts[3]!) : undefined;
+    if (route) {
+      // Spec 025 FR-012: built from the path only (never the query).
       return respond(null, 302, {
-        location: `/g/${parts[1]}/${parts[2]}`,
+        location: `/g/${parts[1]}/${parts[2]}${route.to}`,
         "cache-control": CACHE.guide,
       });
+    }
+    // Spec 028: `/benefits`, `/benefits/{points|redeem|businessId}`, `/benefits/{businessId}/code`.
+    if (parts[0] === "g" && parts[3] === "benefits" && parts.length <= 6) {
+      return guidePage(
+        request,
+        parts[1]!,
+        parts[2]!,
+        parts[3],
+        undefined,
+        parts.slice(4),
+        url.searchParams.get("c"),
+      );
     }
     if (parts[0] === "g" && (parts.length === 3 || parts.length === 4)) {
       return guidePage(request, parts[1]!, parts[2]!, parts[3]);

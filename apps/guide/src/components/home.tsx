@@ -22,9 +22,9 @@ import { CodePlaceholder, MapPills, sectionTitle } from "./content.js";
  * on the stay link.
  */
 
-/** The Maps Embed URL for the house's pin (research R6). */
-function mapEmbedUrl(plusCode: string, key: string, language: string): string {
-  const query = new URLSearchParams({ key, q: plusCode, zoom: "16", language });
+/** The Maps Embed URL for a place: the house's plus code, or a business's pin (research R6). */
+export function mapEmbedUrl(place: string, key: string, language: string): string {
+  const query = new URLSearchParams({ key, q: place, zoom: "16", language });
   return `https://www.google.com/maps/embed/v1/place?${query.toString()}`;
 }
 
