@@ -269,6 +269,14 @@ describe("A request's card (spec 025 FR-011)", () => {
       href: "mailto:host@example.com?subject=x",
       label: "Open the email again",
     });
+    // US3 by email: after the save, the page goes to the API's mailto: link.
+    expect(
+      channelTarget({
+        ...waiting,
+        channel: "email",
+        channelUrl: "mailto:host@example.com?subject=x",
+      }),
+    ).toBe("mailto:host@example.com?subject=x");
     expect(channelTarget({ ...waiting, channelUrl: "javascript:alert(1)" })).toBe(null);
     expect(channelTarget({ ...waiting, channel: "email", channelUrl: "https://wa.me/1" })).toBe(
       null,

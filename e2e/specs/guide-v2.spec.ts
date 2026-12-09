@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
+import { addStay, propertyLink, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 
 /**
  * Spec 026 US1 and US6 (T028, T079, quickstart 5–7 and 10): the guide home with the check-in card, Wi-Fi and «Cómo
@@ -59,6 +59,11 @@ test("guide v2: check-in card, Wi-Fi and «Cómo llegar»", async ({ page, brows
   });
   await guest.goto(link);
   await expect(guest).toHaveURL(/\/es$/);
+  // FR-001: the zone under the name, from the house's distrito.
+  await expect(guest.locator("hgroup .zone")).toHaveText("Sámara, Nicoya");
+  // UI plan G8: outside a stay the home says blocks and the chat work the same.
+  const outOfStay = guest.getByText("Los bloques y el chat se ven igual que durante la estadía.");
+  await expect(outOfStay).toBeVisible();
   const card = guest.getByRole("region", { name: "Instrucciones de check-in" });
   await expect(card).toContainText("Entrada desde las 15:00");
   await expect(card).toContainText("Acceso: caja de llaves");
@@ -82,7 +87,8 @@ test("guide v2: check-in card, Wi-Fi and «Cómo llegar»", async ({ page, brows
     expect(box!.y, `${id} starts within two screens`).toBeLessThan(PHONE.height * 2);
   }
 
-  await address.getByRole("button", { name: "Copiar" }).click();
+  // Each Copiar is named by its field (WCAG 2.4.6).
+  await address.getByRole("button", { name: "Copiar dirección" }).click();
   await expect(guest.locator("#copy-status")).toHaveText("Copiado");
   expect(await guest.evaluate(() => navigator.clipboard.readText())).toBe(
     "Calle Ficticia 123; Sámara, Nicoya, Guanacaste, 50205",
@@ -100,7 +106,65 @@ test("guide v2: check-in card, Wi-Fi and «Cómo llegar»", async ({ page, brows
   await expect(guest).toHaveURL(/\/es$/);
   await card.getByRole("button", { name: "Mostrar código" }).click();
   await expect(card).toContainText(CARD_CODE);
+  // Inside the stay the out-of-stay note stays hidden.
+  await expect(outOfStay).toBeHidden();
+  await expect(card.getByRole("button", { name: "Copiar Código de la caja" })).toBeVisible();
   await context.close();
+});
+
+test("guide v2: the install card prompts where the browser can install, and shows iPhone steps (R16)", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  await signIn(page, uniqueEmail("guide-v2-install"));
+  const guide = await publishGuide(page);
+  const link = await propertyLink(page, guide);
+
+  // A browser that can install fires beforeinstallprompt; «Instalar» opens its prompt, and an
+  // accepted install hides the card.
+  const context = await browser.newContext({ locale: "es-CR", viewport: PHONE });
+  const guest = await context.newPage();
+  await guest.goto(link);
+  await expect(guest).toHaveURL(/\/es$/);
+  await guest.evaluate(() => {
+    const state = window as unknown as { prompted: boolean };
+    state.prompted = false;
+    const event = Object.assign(new Event("beforeinstallprompt", { cancelable: true }), {
+      prompt: async () => {
+        state.prompted = true;
+      },
+      userChoice: Promise.resolve({ outcome: "accepted" }),
+    });
+    window.dispatchEvent(event);
+  });
+  const install = guest.getByRole("region", { name: "Instala la guía en tu teléfono" });
+  await expect(install).toBeVisible();
+  await install.getByRole("button", { name: "Instalar" }).click();
+  await expect
+    .poll(() => guest.evaluate(() => (window as unknown as { prompted: boolean }).prompted))
+    .toBe(true);
+  await expect(install).toBeHidden();
+  await context.close();
+
+  // Safari on an iPhone never fires the event: the card shows the share-sheet steps instead.
+  const iphone = await browser.newContext({
+    locale: "es-CR",
+    viewport: PHONE,
+    userAgent:
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+  });
+  const ios = await iphone.newPage();
+  await ios.goto(link);
+  await expect(ios).toHaveURL(/\/es$/);
+  const card = ios.getByRole("region", { name: "Instala la guía en tu teléfono" });
+  await expect(card).toBeVisible();
+  await card.getByRole("button", { name: "Instalar" }).click();
+  await expect(
+    card.getByText("En Safari, toca Compartir y luego «Agregar a inicio»."),
+  ).toBeVisible();
+  await expect(card.getByRole("button", { name: "Instalar" })).toBeHidden();
+  await iphone.close();
 });
 
 test("guide v2: the emergency page with the address, health center and urgent contact", async ({
