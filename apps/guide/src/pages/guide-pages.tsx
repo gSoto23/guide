@@ -71,6 +71,8 @@ export function clientTexts(t: Translate): Record<string, string> {
     "chat.source",
     "chat.emergencyTitle",
     "chat.call",
+    // Spec 026 US5 scenario 4: the emergency card also calls the host's urgent phone.
+    "emergency.callHost",
     // Spec 026 (R3): the hand-off card under the reply.
     "chat.handoff.open",
     "chat.handoff.whatsapp",

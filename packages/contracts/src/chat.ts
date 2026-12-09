@@ -54,8 +54,11 @@ export interface GuestChat {
     emergencyNumber: string | null;
     /** Message keys of suggested questions (guest catalog `chat.suggestions.*`). */
     suggestions: string[];
-    /** Spec 026: the host's enabled WhatsApp number and email, for a direct stay's hand-off. */
-    contact: { whatsapp: string | null; email: string | null };
+    /**
+     * Spec 026: the host's enabled WhatsApp number and email, for a direct stay's hand-off, and
+     * the urgent phone (falling back to the WhatsApp number) for the emergency card's call.
+     */
+    contact: { whatsapp: string | null; email: string | null; urgentPhone: string | null };
   };
   conversation: { status: "open" | "needs_host"; pending: boolean } | null;
   messages: GuestChatMessage[];

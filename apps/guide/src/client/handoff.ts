@@ -1,7 +1,8 @@
 /**
  * Spec 026 (research R3): where the chat's hand-off sends the guest. A stay booked on Airbnb,
  * Booking.com or Vrbo opens that platform's own page; a direct stay opens the host's WhatsApp, or
- * else their email; without a stay (the property link) the reply's text is enough.
+ * else their email; without a stay (the property link) the reply's text is enough. An emergency
+ * reply's card also calls the host's urgent phone.
  */
 export type HandoffChannel = "airbnb" | "booking" | "vrbo" | "direct";
 
@@ -29,7 +30,32 @@ export function handoffAction(
 ): HandoffAction | null {
   if (!channel) return null;
   if (channel !== "direct") return { kind: "platform", ...PLATFORMS[channel] };
-  if (contact.whatsapp) return { kind: "whatsapp", url: `https://wa.me/${contact.whatsapp}` };
-  if (contact.email) return { kind: "email", url: `mailto:${contact.email}` };
+  // The API validates both; the link still carries only digits and an encoded address.
+  const digits = contact.whatsapp?.replace(/\D/g, "");
+  if (digits) return { kind: "whatsapp", url: `https://wa.me/${digits}` };
+  if (contact.email) {
+    return {
+      kind: "email",
+      url: `mailto:${encodeURIComponent(contact.email).replace("%40", "@")}`,
+    };
+  }
   return { kind: "none" };
+}
+
+/** A call on the chat's emergency card: its text key and its `tel:` link. */
+export interface EmergencyCall {
+  key: "chat.call" | "emergency.callHost";
+  href: string;
+}
+
+/**
+ * Spec 026 US5 scenario 4: the emergency card calls the local emergency number first, then the
+ * host's urgent phone, which is stored as digits with the country code (research R5).
+ */
+export function emergencyCalls(number: string | null, urgentPhone: string | null): EmergencyCall[] {
+  const calls: EmergencyCall[] = [];
+  if (number) calls.push({ key: "chat.call", href: `tel:${number.replace(/[^\d+]/g, "")}` });
+  const host = urgentPhone?.replace(/\D/g, "");
+  if (host) calls.push({ key: "emergency.callHost", href: `tel:+${host}` });
+  return calls;
 }

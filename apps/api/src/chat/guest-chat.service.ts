@@ -212,13 +212,13 @@ export class GuestChatService {
       .innerJoin(workspace, eq(workspace.id, guide.workspaceId))
       .where(and(eq(guide.id, target.guideId), eq(guide.workspaceId, target.workspaceId)))
       .limit(1);
-    const contact = await hostContact(this.context.db, target.workspaceId);
     return {
       propertyName: target.propertyName,
       hostName: row ? hostDisplayName(row.hostName) : null,
       emergencyNumber: emergencyNumberFor(target.country),
       suggestions: row ? suggestionKeys(row.snapshot as GuideSnapshot) : [],
-      contact: { whatsapp: contact.whatsapp, email: contact.email },
+      // Spec 026 US5 scenario 4: the urgent phone is the emergency card's «Llamar a tu anfitrión».
+      contact: await hostContact(this.context.db, target.workspaceId),
     };
   }
 

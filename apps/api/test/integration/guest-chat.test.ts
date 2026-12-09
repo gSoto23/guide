@@ -5,8 +5,11 @@ import { systemQuery } from "./helpers.js";
 import {
   addStay,
   copyStayLink,
+  enableRequestChannels,
   exchange,
   guest,
+  HOST_EMAIL,
+  HOST_WHATSAPP,
   publishedGuide,
   type PublishedGuide,
 } from "./guest-helpers.js";
@@ -80,7 +83,7 @@ describe("guest chat (feature 005 US1)", () => {
       "local_recommendations",
     ]);
     // Spec 026: no request channel enabled yet, so a direct stay's hand-off has no contact.
-    expect(body.intro.contact).toEqual({ whatsapp: null, email: null });
+    expect(body.intro.contact).toEqual({ whatsapp: null, email: null, urgentPhone: null });
     expect(body.conversation).toBeNull();
     expect(body.messages).toEqual([]);
   });
@@ -238,5 +241,26 @@ describe("guest chat (feature 005 US1)", () => {
     expect(body.retryAfterSeconds).toBeGreaterThan(0);
     const { rows } = await db.query(`SELECT 1 FROM chat_message WHERE body = 'Mensaje 26'`);
     expect(rows).toHaveLength(0);
+  });
+
+  it("gives the emergency card the host's urgent phone, else the WhatsApp number (spec 026 US5)", async () => {
+    await enableRequestChannels(ctx, team);
+    const fallback = (await chatOf(published.publicId)).json() as GuestChat;
+    expect(fallback.intro.contact).toEqual({
+      whatsapp: HOST_WHATSAPP,
+      email: HOST_EMAIL,
+      urgentPhone: HOST_WHATSAPP,
+    });
+    // Turning WhatsApp off hides it from the hand-off; the urgent phone stays for emergencies.
+    await db.query(
+      `UPDATE workspace_contact SET whatsapp_enabled = false, urgent_phone = '50622223333' WHERE workspace_id = $1`,
+      [team.workspaceId],
+    );
+    const urgent = (await chatOf(published.publicId)).json() as GuestChat;
+    expect(urgent.intro.contact).toEqual({
+      whatsapp: null,
+      email: HOST_EMAIL,
+      urgentPhone: "50622223333",
+    });
   });
 });

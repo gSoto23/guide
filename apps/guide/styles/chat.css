@@ -255,8 +255,14 @@
   font-weight: 700;
 }
 
-.chat-emergency .button-danger {
+.chat-emergency .button-danger,
+.chat-emergency .button-secondary {
   justify-self: start;
+}
+
+/* The host's call sits on the red tint as a white pill, under «Llamar al 911». */
+.chat-emergency .button-secondary {
+  background: var(--cell);
 }
 
 /* Typing: three dots in a bubble; a polite announcement says "typing". */
