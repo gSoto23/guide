@@ -131,7 +131,7 @@ export function HouseDataForm({
     <form onSubmit={save} className="house-form" noValidate>
       {invalid.length > 0 ? (
         <div className="alert alert-error" role="alert" tabIndex={-1} ref={summary}>
-          <p>{t("summary", { count: invalid.length })}</p>
+          <p>{t("errorSummary", { count: invalid.length })}</p>
           <ul>
             {invalid.map((field) => (
               <li key={field}>

@@ -90,7 +90,7 @@ test("quickstart 10: a CSV with errors, the error file, and the rows that fit", 
   await page.goto("/es/properties/new");
   await page.getByRole("link", { name: /Importar un archivo CSV/ }).click();
   await expect(page.getByRole("heading", { name: "Importar un archivo CSV" })).toBeVisible();
-  await expect(page.getByText(/se guardan cifrados y no se vuelven a mostrar/)).toBeVisible();
+  await expect(page.getByText(/da formato de texto a las columnas de códigos/)).toBeVisible();
 
   // The template is in Spanish, with semicolons, instructions, and one example row (FR-037).
   const [templateDownload] = await Promise.all([
