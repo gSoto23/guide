@@ -251,3 +251,7 @@ See the spec's Security Considerations. In the plan:
   and whether a glyph next to «Pedir por WhatsApp» meets "don't combine the WhatsApp name or logos
   with any other logo, company name, mark, or generic terms". Then check the downloaded SVG has no
   scripts, external references or event handlers, and that the button keeps AA contrast.
+- **Checks with the staging Maps key** (from T093): when the founder sets the `GoogleMapsApiKey`
+  secret on staging, redeploy and check the map frame on the guide home, whether the picker on
+  «Editar datos de la casa» works without `'unsafe-eval'` (amend ADR-0011 if not), and run
+  Lighthouse once on the staging home with the frame (LCP ≤ 2.5 s, CLS ≤ 0.1, TBT ≤ 200 ms).

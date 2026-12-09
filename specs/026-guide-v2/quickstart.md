@@ -73,6 +73,24 @@ scripts/e2e-ci.sh
 4. Before production:
    - the five postal codes listed in research R11 checked in the Correos lookup.
 
+## Staging result (2026-12-09, T093)
+
+- `deploy.yml` run 48326249973 for 4b5b129: SST deploy and the migrate task green («Migrations
+  applied», exit 0), so 0043 and 0044 are applied. `/api/health` answers 200.
+- Portal (demo workspace, Casa Brisa): the property page shows «Datos de la casa» with Wi-Fi and
+  access not set, the address moved into «Dirección», and «Sin pin en el mapa». «Editar datos de la
+  casa» opens with times, Wi-Fi, access method, «Pegar enlace» and «Usar mi ubicación». Its CSP
+  lists `maps.googleapis.com` and `maps.gstatic.com`; `/es/properties` does not.
+- Guest guide, property link, no key: the check-in card with times; Wi-Fi with the public demo
+  value and Copiar; «Cómo llegar» with the address, «Para el formulario de migración», Copiar, and
+  the Google Maps and Waze pills; no frame, no Google host in the CSP, and no «Pedir Uber» (no pin);
+  the out-of-stay note; three block tiles; tabs Inicio, Extras and Chat (Benefits hidden).
+- Emergency page: 911, the house address with Copiar and «Abrir en el mapa», and the host's
+  instructions.
+- Not checked yet, because they need the `GoogleMapsApiKey` secret the founder has not set: the map
+  frame, the picker without `'unsafe-eval'` (ADR-0011) and Lighthouse with the frame. They are a
+  follow-up in plan.md.
+
 ## Paid eval log
 
 | Date | Suite | Model | Cases | Cost (USD) | Result |
@@ -80,8 +98,18 @@ scripts/e2e-ci.sh
 | 2026-12-09 | agent | `claude-opus-5-5` (CI run 48256511154, 302e198) | 50 | 0.23 | Passed: answerable 100%, mandatory escalations 100%, clarifying questions 100% |
 | 2026-12-09 | extraction | `claude-opus-5-5` (same run) | 35 | 0.35 | Passed: no failing cases |
 | 2026-12-09 | guide | `claude-opus-5-5` (same run) | 106 | 0.47 | Passed: drafting placement 94.6%, interview placement 100%, no invented facts, no translation issues |
+| 2026-12-09 | agent | `claude-opus-5-5` (CI run 48321853636, bd608be; the rest of the run was cancelled by the next push) | 50 | 0.23 | Passed |
+| 2026-12-09 | extraction | `claude-opus-5-5` (same run) | 35 | 0.35 | Passed |
+| 2026-12-09 | guide | `claude-opus-5-5` (same run) | 106 | 0.48 | Passed |
+| 2026-12-09 | agent | `claude-opus-5-5` (CI run 48322658810, a05554c; cancelled by the next push after the evals) | 50 | 0.16 | Passed: answerable 100%, mandatory escalations 100%, clarifying questions 100% |
+| 2026-12-09 | extraction | `claude-opus-5-5` (same run) | 35 | 0.34 | Passed |
+| 2026-12-09 | guide | `claude-opus-5-5` (same run) | 106 | 0.48 | Passed: drafting placement 95.7% |
+| 2026-12-09 | agent | `claude-opus-5-5` (CI run 48323606987, 5d35510, the approved head) | 50 | 0.16 | Passed: answerable 100%, mandatory escalations 100%, clarifying questions 100% |
+| 2026-12-09 | extraction | `claude-opus-5-5` (same run) | 35 | 0.35 | Passed |
+| 2026-12-09 | guide | `claude-opus-5-5` (same run) | 106 | 0.48 | Passed: drafting placement 95.7% |
 
-Every push to the pull request runs the three suites again (about USD 1.05), since the pull
-request changes what each one measures; the merged head's run is logged after the merge.
+Every push to the pull request runs the three suites again (about USD 1), since the pull request
+changes what each one measures. The push to main (4b5b129) skips the eval jobs, so it costs nothing.
 The integration's total budget is USD 20; the founder is notified before it passes USD 15.
-Integration total so far: about USD 3.60 (2.55 before 026, plus 1.05).
+Integration total so far: about USD 6.63 (2.55 before 026; 026's pull request runs 1.05, 1.06,
+0.98 and 0.99).
