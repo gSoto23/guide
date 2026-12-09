@@ -71,17 +71,14 @@ export function adminCall(
 /** A minimal fictional business in La Fortuna, for tests about its offers, accesses or photos. */
 export async function minimalBusiness(
   ctx: TestApp,
-  db: SystemDb,
   cookie: string,
   name: string,
 ): Promise<string> {
-  const { rows } = await db.query<{ id: string }>(`SELECT id FROM zone WHERE slug = 'la-fortuna'`);
   const response = await adminCall(ctx, cookie, "POST", "/businesses", {
     name,
     category: "food",
-    zoneId: rows[0]!.id,
     contractSignedOn: null,
-    address: null,
+    address: { districtCode: "21007", line1: null, postalCode: null },
     pin: null,
     hours: { mon: [], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] },
     links: { instagram: null, tiktok: null, website: null },

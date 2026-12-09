@@ -43,7 +43,7 @@ afterAll(async () => {
 
 describe("admin accesses (T040)", () => {
   it("adds a lowercased pending access once per business, on any number of businesses", async () => {
-    const businessId = await minimalBusiness(ctx, db, staff, "Soda Mirador");
+    const businessId = await minimalBusiness(ctx, staff, "Soda Mirador");
     const added = await add(businessId, "  Duena.Mirador@Example.com ", "owner");
     expect(added.statusCode, added.body).toBe(201);
     expect(added.json<BusinessAccess>()).toMatchObject({
@@ -55,14 +55,14 @@ describe("admin accesses (T040)", () => {
     const again = await add(businessId, "duena.mirador@example.com", "cashier");
     expect(again.statusCode).toBe(409);
     expect(again.json()).toMatchObject({ code: "access_exists" });
-    const other = await minimalBusiness(ctx, db, staff, "Tours Mirador");
+    const other = await minimalBusiness(ctx, staff, "Tours Mirador");
     expect((await add(other, "duena.mirador@example.com", "cashier")).statusCode).toBe(201);
     expect((await add(businessId, "no-es-correo", "owner")).statusCode).toBe(422);
     expect((await add(businessId, "caja@example.com", "admin")).statusCode).toBe(422);
   });
 
   it("changes the role and removes the access, with a record each", async () => {
-    const businessId = await minimalBusiness(ctx, db, staff, "Heladería Arenal");
+    const businessId = await minimalBusiness(ctx, staff, "Heladería Arenal");
     const access = (
       await add(businessId, "caja.arenal@example.com", "cashier")
     ).json<BusinessAccess>();
@@ -113,7 +113,7 @@ describe("admin accesses (T040)", () => {
   });
 
   it("shows accesses as blocked while the business is out of the network", async () => {
-    const businessId = await minimalBusiness(ctx, db, staff, "Artesanías Volcán");
+    const businessId = await minimalBusiness(ctx, staff, "Artesanías Volcán");
     await add(businessId, "dueno.volcan@example.com", "owner");
     const out = await adminCall(ctx, staff, "POST", `/businesses/${businessId}/status`, {
       to: "out",

@@ -435,6 +435,15 @@ export class PropertiesService {
         fields: { districtCode: ["country_not_cr"] },
       });
     }
+    // Spec 028 FR-008a: an edit that touches the country or the distrito may not leave a Costa
+    // Rica house without one. Edits to other facts still save (existing houses are not blocked).
+    const country = "country" in asked ? asked.country : current.country;
+    const touchesPlace = districtCode !== undefined || country !== current.country;
+    if (touchesPlace && country === "CR" && !(districtCode ?? current.districtCode)) {
+      throw new ApiProblem(422, "validation_failed", "Some fields are invalid.", {
+        fields: { districtCode: ["district_required"] },
+      });
+    }
     const district = districtCode ? districtFacts(districtCode, asked) : {};
     const values = {
       ...asked,

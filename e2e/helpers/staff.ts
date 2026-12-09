@@ -49,22 +49,21 @@ export async function openAdmin(page: Page, path = ""): Promise<void> {
   if (!path) await expect(page).toHaveURL(/\/es\/admin\/businesses$/);
 }
 
-/** A business made through the admin API with the staff member's session, for specs that need one. */
+/**
+ * A business made through the admin API with the staff member's session, for specs that need one.
+ * It is in distrito 21007, so in La Fortuna (spec 028 FR-008).
+ */
 export async function createBusiness(
   page: Page,
   name: string,
   category: "food" | "tours" | "souvenirs",
 ): Promise<string> {
-  const zones = await page.request.get("/api/v1/admin/zones");
-  expect(zones.ok(), await zones.text()).toBe(true);
-  const [zone] = (await zones.json()) as { id: string; slug: string }[];
   const response = await page.request.post("/api/v1/admin/businesses", {
     data: {
       name,
       category,
-      zoneId: zone!.id,
       contractSignedOn: null,
-      address: null,
+      address: { districtCode: "21007", line1: null, postalCode: null },
       pin: null,
       hours: { mon: [], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] },
       links: { instagram: null, tiktok: null, website: null },

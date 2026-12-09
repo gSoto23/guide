@@ -25,7 +25,7 @@ afterAll(async () => {
 describe("purging a staff account", () => {
   it("keeps admin records, offers and accesses, without the staff member", async () => {
     const staff = await staffAccount(ctx, db, { passkey: true });
-    const businessId = await minimalBusiness(ctx, db, staff.cookie, "Soda La Despedida");
+    const businessId = await minimalBusiness(ctx, staff.cookie, "Soda La Despedida");
     const offer = await adminCall(ctx, staff.cookie, "POST", `/businesses/${businessId}/offers`, {
       guestDiscountBp: 1000,
       guideskCommissionBp: 500,
@@ -86,7 +86,7 @@ describe("purging a staff account", () => {
 
   it("still refuses any other change to an admin record or an offer version", async () => {
     const staff = await staffAccount(ctx, db, { passkey: true });
-    const businessId = await minimalBusiness(ctx, db, staff.cookie, "Soda Sin Cambios");
+    const businessId = await minimalBusiness(ctx, staff.cookie, "Soda Sin Cambios");
     await expect(
       db.query(`UPDATE admin_action SET action = 'business.updated' WHERE business_id = $1`, [
         businessId,

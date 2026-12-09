@@ -450,8 +450,9 @@ export interface CsvRow {
  * Validates one row (FR-039): every column is checked and every error kept, never just the
  * first. Only a missing name blocks the row by itself; other missing facts are warnings, and the
  * property is created needing details. An invalid calendar link, access method or code is an
- * error for that column only (FR-042, R13); an unknown distrito or an unreadable map link is a
- * warning.
+ * error for that column only (FR-042, R13); an unreadable map link is a warning. Spec 028 FR-008a:
+ * a Costa Rica row needs a distrito from the official list, so a missing or unknown one blocks the
+ * row; a distrito on a row from another country is not used.
  */
 export function validateCsvRow(
   rowNumber: number,
@@ -530,9 +531,13 @@ export function validateCsvRow(
         facts.postalCode = values.postalCode = match.district.code;
       }
       if (!facts.country) facts.country = values.country = "CR";
+    } else if (failed.has("country") || (facts.country && facts.country !== "CR")) {
+      warnings.push({ column: "district", code: "district_not_used" });
     } else {
-      warnings.push({ column: "district", code: "unknown_district" });
+      fail("district", "unknown_district");
     }
+  } else if (facts.country === "CR") {
+    fail("district", "district_required");
   }
 
   const zone = cell("timeZone");
@@ -720,7 +725,7 @@ const TEMPLATE_INSTRUCTIONS: Record<CsvLanguage, readonly string[]> = {
   es: [
     "# Guidesk: plantilla para crear propiedades. Usa una fila por casa.",
     "# Las filas que empiezan con # se ignoran, como esta y el ejemplo de abajo.",
-    "# Solo el nombre es obligatorio. Si falta otro dato, la propiedad queda con datos pendientes y lo completas después.",
+    "# Obligatorios: el nombre y, para casas en Costa Rica, el distrito. Si falta otro dato, la propiedad queda con datos pendientes y lo completas después.",
     "# Dirección: provincia, cantón y distrito como en la lista oficial; el código postal sale del distrito si lo dejas vacío.",
     "# Método de acceso: caja de llaves, portón, portón y caja, en persona o recepción. Los códigos se guardan cifrados y solo se ven en la casa, tras confirmar que eres tú. En Excel, formatea las columnas de códigos como texto para no perder un cero inicial (0458).",
     "# Enlace del mapa: el enlace completo de Google Maps o Waze, o las coordenadas (9.87, -85.55).",
@@ -731,7 +736,7 @@ const TEMPLATE_INSTRUCTIONS: Record<CsvLanguage, readonly string[]> = {
   en: [
     "# Guidesk: template for creating properties. Use one row per house.",
     "# Rows that start with # are ignored, like this one and the example below.",
-    "# Only the name is required. If anything else is missing, the property is created needing details, which you fill in later.",
+    "# Required: the name and, for houses in Costa Rica, the district. If anything else is missing, the property is created needing details, which you fill in later.",
     "# Costa Rica address: province, canton and district as in the official list; a blank postal code comes from the district.",
     "# Access method: keybox, gate, gate and keybox, in person, or reception. Codes are stored encrypted and shown only on the house, after you confirm it's you. In Excel, format the code columns as text so a leading zero (0458) isn't lost.",
     "# Map link: the full Google Maps or Waze link, or the coordinates (9.87, -85.55).",
@@ -815,7 +820,9 @@ const REASONS: Record<CsvLanguage, Record<string, string>> = {
     code_missing: "falta el código, la casa se crea sin él",
     code_not_saved: "no pudimos guardar el código, la casa se crea sin él",
     code_not_used: "el método de acceso no usa este código, no se guarda",
-    unknown_district: "no está en la lista oficial, la dirección se guarda sin distrito",
+    unknown_district: "no está en la lista oficial de distritos de Costa Rica",
+    district_required: "falta el distrito, las casas en Costa Rica lo necesitan",
+    district_not_used: "el distrito solo se usa en Costa Rica, no se guarda",
     link_not_understood: "pega el enlace completo de Google Maps o Waze, o las coordenadas",
     other: "revisa este dato",
   },
@@ -837,7 +844,9 @@ const REASONS: Record<CsvLanguage, Record<string, string>> = {
     code_missing: "the code is missing, so the house is created without it",
     code_not_saved: "we couldn't save the code, so the house is created without it",
     code_not_used: "the access method doesn't use this code, so it isn't saved",
-    unknown_district: "not in the official list, so the address is saved without a district",
+    unknown_district: "not in Costa Rica's official list of districts",
+    district_required: "the district is missing; houses in Costa Rica need it",
+    district_not_used: "a district is only used in Costa Rica, so it isn't saved",
     link_not_understood: "paste the full Google Maps or Waze link, or the coordinates",
     other: "check this value",
   },

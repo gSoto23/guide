@@ -49,7 +49,7 @@ afterAll(async () => {
 
 describe("admin offers (T035)", () => {
   it("saves the first offer, then a change that ends it at the new start", async () => {
-    const businessId = await minimalBusiness(ctx, db, staff, "Soda El Volcán");
+    const businessId = await minimalBusiness(ctx, staff, "Soda El Volcán");
     const first = await offer(businessId, { latestOfferId: null });
     expect(first.statusCode, first.body).toBe(201);
     const v1 = first.json<OfferVersion>();
@@ -69,7 +69,7 @@ describe("admin offers (T035)", () => {
   });
 
   it("refuses a save made on a stale current offer", async () => {
-    const businessId = await minimalBusiness(ctx, db, staff, "Tours Río Fortuna");
+    const businessId = await minimalBusiness(ctx, staff, "Tours Río Fortuna");
     const v1 = (await offer(businessId, { latestOfferId: null })).json<OfferVersion>();
     await offer(businessId, { latestOfferId: v1.id });
     const stale = await offer(businessId, { guestDiscountBp: 2000, latestOfferId: v1.id });
@@ -80,7 +80,7 @@ describe("admin offers (T035)", () => {
   });
 
   it("replaces a scheduled version, which becomes current when its time comes", async () => {
-    const businessId = await minimalBusiness(ctx, db, staff, "Souvenirs Arenal");
+    const businessId = await minimalBusiness(ctx, staff, "Souvenirs Arenal");
     const v1 = (await offer(businessId, { latestOfferId: null })).json<OfferVersion>();
     const later = new Date(Date.now() + 86_400_000).toISOString();
     const scheduled = await offer(businessId, { validFrom: later, latestOfferId: v1.id });
@@ -117,7 +117,7 @@ describe("admin offers (T035)", () => {
   });
 
   it("lets one of two saves at once through and keeps the started version", async () => {
-    const businessId = await minimalBusiness(ctx, db, staff, "Café Dos Manos");
+    const businessId = await minimalBusiness(ctx, staff, "Café Dos Manos");
     const v1 = (await offer(businessId, { latestOfferId: null })).json<OfferVersion>();
     const [a, b] = await Promise.all([
       offer(businessId, { guestDiscountBp: 1100, latestOfferId: v1.id }),
@@ -131,7 +131,7 @@ describe("admin offers (T035)", () => {
   });
 
   it("keeps both conditions, and the English one is optional", async () => {
-    const businessId = await minimalBusiness(ctx, db, staff, "Heladería Bilingüe");
+    const businessId = await minimalBusiness(ctx, staff, "Heladería Bilingüe");
     const both = await offer(businessId, {
       conditionEs: "En helados de dos bolas",
       conditionEn: "On two-scoop ice creams",
@@ -159,7 +159,7 @@ describe("admin offers (T035)", () => {
   });
 
   it("refuses every bound by its rule", async () => {
-    const businessId = await minimalBusiness(ctx, db, staff, "Restaurante Lava");
+    const businessId = await minimalBusiness(ctx, staff, "Restaurante Lava");
     const cases: [Record<string, unknown>, Record<string, string[]>][] = [
       [{ guestDiscountBp: 0 }, { guestDiscountBp: ["discount_min"] }],
       [{ guestDiscountBp: 10_001 }, { guestDiscountBp: ["discount_max"] }],
@@ -192,7 +192,7 @@ describe("admin offers (T035)", () => {
   });
 
   it("cancels a scheduled version, never a started one", async () => {
-    const businessId = await minimalBusiness(ctx, db, staff, "Canopy Bosque");
+    const businessId = await minimalBusiness(ctx, staff, "Canopy Bosque");
     const v1 = (await offer(businessId, { latestOfferId: null })).json<OfferVersion>();
     const later = new Date(Date.now() + 86_400_000).toISOString();
     const scheduled = (
@@ -215,7 +215,7 @@ describe("admin offers (T035)", () => {
     );
     expect(cancelled.statusCode, cancelled.body).toBe(204);
     expect((await detail(businessId)).offers.map((o) => o.id)).toEqual([v1.id]);
-    const other = await minimalBusiness(ctx, db, staff, "Otro comercio");
+    const other = await minimalBusiness(ctx, staff, "Otro comercio");
     const wrongBusiness = await adminCall(
       ctx,
       staff,

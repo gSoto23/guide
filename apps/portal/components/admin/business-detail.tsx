@@ -124,7 +124,7 @@ export function BusinessDetailView({
     }).format(new Date(value));
   const meta = [
     t(`form.categories.${detail.category}`),
-    detail.zone.name,
+    detail.zone?.name ?? t("form.noZone"),
     detail.contractSignedOn ? t("contractOn", { date: date(detail.contractSignedOn) }) : null,
   ].filter(Boolean);
   const links = (["instagram", "tiktok", "website"] as const).flatMap((kind) => {

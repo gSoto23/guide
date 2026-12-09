@@ -8,7 +8,15 @@ import {
   type BusinessList,
   type OfferVersion,
 } from "@guidesk/contracts";
-import { adminAction, business, businessAccess, businessOffer, user, zone } from "@guidesk/db";
+import {
+  adminAction,
+  business,
+  businessAccess,
+  businessOffer,
+  user,
+  zone,
+  zoneDistrict,
+} from "@guidesk/db";
 import {
   businessPaysBp,
   canChangeBusinessStatus,
@@ -77,9 +85,10 @@ export class BusinessesService {
       counts.all += row.n;
     }
     const rows = await this.tx
-      .select({ row: business, zoneName: zone.name })
+      .select({ row: business, zoneId: zone.id, zoneName: zone.name })
       .from(business)
-      .innerJoin(zone, eq(zone.id, business.zoneId))
+      .leftJoin(zoneDistrict, eq(zoneDistrict.districtCode, business.districtCode))
+      .leftJoin(zone, eq(zone.id, zoneDistrict.zoneId))
       .where(status === "all" ? undefined : eq(business.status, status))
       .orderBy(asc(business.name), asc(business.id))
       .limit(ADMIN_LIST_MAX + 1);
@@ -91,11 +100,11 @@ export class BusinessesService {
     ]);
     return {
       counts,
-      items: shown.map(({ row, zoneName }) => ({
+      items: shown.map(({ row, zoneId, zoneName }) => ({
         id: row.id,
         name: row.name,
         category: row.category,
-        zone: { id: row.zoneId, name: zoneName },
+        zone: zoneId && zoneName ? { id: zoneId, name: zoneName } : null,
         status: row.status,
         missing: missingBusinessData({
           hasPin: row.latitude !== null,
@@ -225,13 +234,14 @@ export class BusinessesService {
 
   async detail(businessId: string): Promise<BusinessDetail> {
     const [found] = await this.tx
-      .select({ row: business, zoneName: zone.name })
+      .select({ row: business, zoneId: zone.id, zoneName: zone.name })
       .from(business)
-      .innerJoin(zone, eq(zone.id, business.zoneId))
+      .leftJoin(zoneDistrict, eq(zoneDistrict.districtCode, business.districtCode))
+      .leftJoin(zone, eq(zone.id, zoneDistrict.zoneId))
       .where(eq(business.id, businessId))
       .limit(1);
     if (!found) throw new ApiProblem(404, "not_found");
-    const { row, zoneName } = found;
+    const { row, zoneId, zoneName } = found;
     const [photos, offers, accesses, history] = await Promise.all([
       this.images.photosOf(businessId),
       this.offersOf(businessId),
@@ -246,8 +256,7 @@ export class BusinessesService {
       id: row.id,
       name: row.name,
       category: row.category,
-      zoneId: row.zoneId,
-      zone: { id: row.zoneId, name: zoneName },
+      zone: zoneId && zoneName ? { id: zoneId, name: zoneName } : null,
       addressText: this.addressTextOf(row),
       contractSignedOn: row.contractSignedOn,
       address: row.districtCode
@@ -385,12 +394,6 @@ export class BusinessesService {
   /** The columns a form writes, checked with the rules that need more than the schema. */
   private async valuesOf(body: BusinessInput): Promise<BusinessValues> {
     const fields: Record<string, string[]> = {};
-    const [found] = await this.tx
-      .select({ id: zone.id })
-      .from(zone)
-      .where(eq(zone.id, body.zoneId))
-      .limit(1);
-    if (!found) fields.zoneId = ["unknown_zone"];
     if (body.contractSignedOn && body.contractSignedOn > todayInCostaRica()) {
       fields.contractSignedOn = ["in_future"];
     }
@@ -419,7 +422,6 @@ export class BusinessesService {
       throw new ApiProblem(422, "validation_failed", "Some fields are invalid.", { fields });
     }
     return {
-      zoneId: body.zoneId,
       name: body.name,
       category: body.category,
       contractSignedOn: body.contractSignedOn,
@@ -457,7 +459,6 @@ export class BusinessesService {
 
   private valuesOfRow(row: BusinessRow): BusinessValues {
     return {
-      zoneId: row.zoneId,
       name: row.name,
       category: row.category,
       contractSignedOn: row.contractSignedOn,

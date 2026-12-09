@@ -37,7 +37,6 @@ export function statusActions(status: BusinessStatus): BusinessStatus[] {
 export interface BusinessFormState {
   name: string;
   category: BusinessCategory;
-  zoneId: string;
   contractSignedOn: string;
   districtCode: string;
   line1: string;
@@ -54,11 +53,10 @@ export interface BusinessFormState {
   asksParty: boolean;
 }
 
-export function emptyBusinessForm(zoneId: string): BusinessFormState {
+export function emptyBusinessForm(): BusinessFormState {
   return {
     name: "",
     category: "food",
-    zoneId,
     contractSignedOn: "",
     districtCode: "",
     line1: "",
@@ -80,7 +78,6 @@ export function formFromDetail(detail: BusinessDetail): BusinessFormState {
   return {
     name: detail.name,
     category: detail.category,
-    zoneId: detail.zoneId,
     contractSignedOn: detail.contractSignedOn ?? "",
     districtCode: detail.address?.districtCode ?? "",
     line1: detail.address?.line1 ?? "",
@@ -105,7 +102,6 @@ export function businessBody(form: BusinessFormState): BusinessInput {
   return {
     name: form.name.trim(),
     category: form.category,
-    zoneId: form.zoneId,
     contractSignedOn: orNull(form.contractSignedOn),
     address: form.districtCode
       ? {
@@ -156,4 +152,10 @@ export function businessFieldErrors(problem: Problem | null): Record<string, str
 /** «Faltan datos» items in a fixed order. */
 export function missingLabels(missing: readonly MissingBusinessItem[]): MissingBusinessItem[] {
   return (["pin", "offer", "photo"] as const).filter((item) => missing.includes(item));
+}
+
+/** Spec 028 FR-008: the zone of a distrito, from the zones' distrito lists; null is «Sin zona». */
+export function zoneOfDistrict(zones: readonly AdminZone[], districtCode: string): AdminZone | null {
+  if (!districtCode) return null;
+  return zones.find((zone) => zone.districts.includes(districtCode)) ?? null;
 }

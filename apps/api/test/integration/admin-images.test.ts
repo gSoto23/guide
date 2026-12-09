@@ -39,7 +39,7 @@ beforeAll(async () => {
   ctx = await createTestApp(inject("databaseUrl"));
   db = systemQuery(inject("databaseUrl"));
   staff = (await staffAccount(ctx, db, { passkey: true })).cookie;
-  businessId = await minimalBusiness(ctx, db, staff, "Café Catarata");
+  businessId = await minimalBusiness(ctx, staff, "Café Catarata");
 });
 
 afterAll(async () => {

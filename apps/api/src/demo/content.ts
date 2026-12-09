@@ -41,6 +41,8 @@ export interface DemoProperty {
   city: string;
   region: string;
   postalCode: string;
+  /** Spec 028 FR-008a: the Costa Rica distrito (neither is in a Benefits zone). */
+  districtCode: string;
   timeZone: string;
   checkInTime: string;
   checkoutTime: string;
@@ -88,6 +90,7 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
     city: "Santa Teresa",
     region: "Puntarenas",
     postalCode: "60111",
+    districtCode: "60111",
     timeZone: "America/Costa_Rica",
     checkInTime: "15:00",
     checkoutTime: "11:00",
@@ -307,6 +310,7 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
     city: "Escazú",
     region: "San José",
     postalCode: "10201",
+    districtCode: "10201",
     timeZone: "America/Costa_Rica",
     checkInTime: "14:00",
     checkoutTime: "11:00",

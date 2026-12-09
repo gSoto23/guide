@@ -10,6 +10,7 @@ import {
   CATEGORIES,
   emptyBusinessForm,
   formFromDetail,
+  zoneOfDistrict,
   type BusinessCategory,
   type BusinessFormState,
 } from "@/lib/admin/businesses";
@@ -79,7 +80,7 @@ export function BusinessForm({
       (list) => {
         if (cancelled) return;
         setZones(list);
-        setForm((current) => current ?? emptyBusinessForm(list[0]?.id ?? ""));
+        setForm((current) => current ?? emptyBusinessForm());
       },
       () => {
         if (!cancelled) setMessage(errors("internal_error"));
@@ -214,23 +215,6 @@ export function BusinessForm({
               ))}
             </select>
           </label>
-          <label>
-            {t("zone")}
-            <select
-              id="business-zoneId"
-              value={form.zoneId}
-              aria-invalid={Boolean(errorOf("zoneId"))}
-              aria-describedby={described("zoneId")}
-              onChange={(event) => set({ zoneId: event.target.value })}
-            >
-              {zones.map((zone) => (
-                <option key={zone.id} value={zone.id}>
-                  {zone.name}
-                </option>
-              ))}
-            </select>
-            {fieldError("zoneId")}
-          </label>
         </div>
         <label>
           {t("contract")}
@@ -261,6 +245,9 @@ export function BusinessForm({
           errors={fieldErrors}
           withUnit={false}
         />
+        <p className="muted" id="business-zone" aria-live="polite">
+          {t("zone")}: {zoneOfDistrict(zones, form.districtCode)?.name ?? t("noZone")}
+        </p>
       </fieldset>
 
       <MapPicker

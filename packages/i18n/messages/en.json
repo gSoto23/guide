@@ -468,7 +468,7 @@
       "title": "Import a CSV file",
       "intro": "Download the template, fill it in your spreadsheet with one row per property, and upload it. We check every row before creating anything.",
       "template": "Download the template",
-      "templateHint": "Only the name is required. You can fill in the rest later.",
+      "templateHint": "Only the name is required, and the district for houses in Costa Rica. You can fill in the rest later.",
       "addressHint": "In Costa Rica, type the province, canton, and district: the postal code comes from the district.",
       "noCodes": "You can type the gate and lockbox codes: they're stored encrypted, and on the property you see them only after confirming your identity. In Excel, format the code columns as text before typing them, so a code like 0458 keeps its leading zero. Don't type passwords.",
       "file": "CSV file",
@@ -552,7 +552,9 @@
         "code_missing": "the code is missing, so the house is created without it",
         "code_not_saved": "we couldn't save the code, so the house is created without it",
         "code_not_used": "the access method doesn't use this code, so it isn't saved",
-        "unknown_district": "not in the official list, so the address is saved without a district",
+        "unknown_district": "not in Costa Rica's official list of districts",
+        "district_required": "the district is missing; houses in Costa Rica need it",
+        "district_not_used": "a district is only used in Costa Rica, so it isn't saved",
         "link_not_understood": "paste the full Google Maps or Waze link, or the coordinates",
         "other": "check this value"
       }
@@ -2292,6 +2294,7 @@
           "souvenirs": "Souvenirs"
         },
         "zone": "Zone",
+        "noZone": "No zone",
         "contract": "Contract date (optional)",
         "address": "Address",
         "pin": "Location on the map",

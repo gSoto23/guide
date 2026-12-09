@@ -65,8 +65,11 @@ test("staff create a business, add its photo, offer and accesses, and change its
   expect((await newHeaders)["permissions-policy"]).toContain("geolocation=(self)");
   await page.getByLabel("Nombre", { exact: true }).fill(name);
   await page.getByRole("combobox", { name: "Categoría" }).selectOption("food");
-  await page.getByRole("combobox", { name: "Zona" }).selectOption({ label: "La Fortuna" });
+  // Spec 028: no zone field; the zone follows the distrito.
+  await expect(page.getByRole("combobox", { name: "Zona" })).toHaveCount(0);
+  await expect(page.locator("#business-zone")).toHaveText("Zona: Sin zona");
   await fillCostaRicaAddress(page, "100 m sur del parque central", "La Fortuna");
+  await expect(page.locator("#business-zone")).toHaveText("Zona: La Fortuna");
   await page.getByLabel("Enlace de Google Maps o Waze, o coordenadas").fill("10.4678, -84.6427");
   await page.getByRole("button", { name: "Pegar enlace" }).click();
   await expect(page.getByText("Pin en 10.467800, -84.642700")).toBeVisible();

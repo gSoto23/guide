@@ -468,7 +468,7 @@
       "title": "Importar un archivo CSV",
       "intro": "Descarga la plantilla, llénala en tu hoja de cálculo con una fila por propiedad y súbela. Revisamos cada fila antes de crear nada.",
       "template": "Descargar la plantilla",
-      "templateHint": "Solo el nombre es obligatorio. Lo que falte lo completas después.",
+      "templateHint": "Solo el nombre es obligatorio, y el distrito para casas en Costa Rica. Lo que falte lo completas después.",
       "addressHint": "En Costa Rica, escribe la provincia, el cantón y el distrito: el código postal sale del distrito.",
       "noCodes": "Puedes escribir los códigos del portón y de la caja de llaves: se guardan cifrados y, en la propiedad, solo los ves tras confirmar tu identidad. En Excel, da formato de texto a las columnas de códigos antes de escribirlos, para que un código como 0458 no pierda el cero. No escribas contraseñas.",
       "file": "Archivo CSV",
@@ -552,7 +552,9 @@
         "code_missing": "falta el código, la casa se crea sin él",
         "code_not_saved": "no pudimos guardar el código, la casa se crea sin él",
         "code_not_used": "el método de acceso no usa este código, no se guarda",
-        "unknown_district": "no está en la lista oficial, la dirección se guarda sin distrito",
+        "unknown_district": "no está en la lista oficial de distritos de Costa Rica",
+        "district_required": "falta el distrito, las casas en Costa Rica lo necesitan",
+        "district_not_used": "el distrito solo se usa en Costa Rica, no se guarda",
         "link_not_understood": "pega el enlace completo de Google Maps o Waze, o las coordenadas",
         "other": "revisa este dato"
       }
@@ -2292,6 +2294,7 @@
           "souvenirs": "Souvenirs"
         },
         "zone": "Zona",
+        "noZone": "Sin zona",
         "contract": "Fecha del contrato (opcional)",
         "address": "Dirección",
         "pin": "Ubicación en el mapa",

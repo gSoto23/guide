@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import type { BusinessDetail, BusinessInput, BusinessList } from "@guidesk/contracts";
+import type { AdminZone, BusinessDetail, BusinessInput, BusinessList } from "@guidesk/contracts";
 import { adminCall, staffAccount } from "./admin-helpers.js";
 import { systemQuery } from "./helpers.js";
 import { createTestApp } from "./test-app.js";
@@ -15,6 +15,7 @@ let db: ReturnType<typeof systemQuery>;
 let staff = "";
 let staffUserId = "";
 let zoneId = "";
+let otherZoneId = "";
 
 const CLOSED = { mon: [], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] };
 
@@ -22,7 +23,6 @@ function input(overrides: Partial<BusinessInput> = {}): BusinessInput {
   return {
     name: "Soda La Ceiba",
     category: "food",
-    zoneId,
     contractSignedOn: "2026-11-30",
     address: { districtCode: "21007", line1: "200 m norte de la iglesia", postalCode: null },
     pin: { latitude: 10.4713, longitude: -84.6453 },
@@ -71,6 +71,13 @@ beforeAll(async () => {
   staffUserId = account.userId;
   const { rows } = await db.query<{ id: string }>(`SELECT id FROM zone WHERE slug = 'la-fortuna'`);
   zoneId = rows[0]!.id;
+  const other = await db.query<{ id: string }>(
+    `INSERT INTO zone (slug, name, code_prefix) VALUES ('prueba-arenal', 'Prueba Arenal', 'PA') RETURNING id`,
+  );
+  otherZoneId = other.rows[0]!.id;
+  await db.query(`INSERT INTO zone_district (district_code, zone_id) VALUES ('50807', $1)`, [
+    otherZoneId,
+  ]);
 });
 
 afterAll(async () => {
@@ -310,9 +317,41 @@ describe("admin businesses (T023)", () => {
     expect((await refused({ pin: { latitude: 100, longitude: -84 } })).code).toBe(
       "validation_failed",
     );
-    expect((await refused({ zoneId: "00000000-0000-4000-8000-000000000000" })).fields).toEqual({
-      zoneId: ["unknown_zone"],
+    // Spec 028: the zone comes from the distrito, so a zone in the body is refused.
+    expect(
+      (await refused({ zoneId: zoneId } as unknown as Partial<BusinessInput>)).code,
+    ).toBe("validation_failed");
+  });
+
+  it("derives the zone from the distrito, or none (spec 028 FR-008)", async () => {
+    const inArenal = await create({
+      name: "Soda Tilarán",
+      address: { districtCode: "50807", line1: null, postalCode: null },
     });
+    expect(inArenal.zone).toEqual({ id: otherZoneId, name: "Prueba Arenal" });
+    const outside = await create({
+      name: "Soda Escazú",
+      address: { districtCode: "10201", line1: null, postalCode: null },
+    });
+    expect(outside.zone).toBeNull();
+    const noAddress = await create({ name: "Soda Sin Dirección", address: null, pin: null });
+    expect(noAddress.zone).toBeNull();
+    const list = await adminCall(ctx, staff, "GET", "/businesses?status=all");
+    const items = list.json<BusinessList>().items;
+    expect(items.find((item) => item.id === inArenal.id)?.zone?.name).toBe("Prueba Arenal");
+    expect(items.find((item) => item.id === outside.id)?.zone).toBeNull();
+  });
+
+  it("lists zones with their prefix and distritos", async () => {
+    const response = await adminCall(ctx, staff, "GET", "/zones");
+    expect(response.statusCode).toBe(200);
+    const zones = response.json<AdminZone[]>();
+    expect(zones.find((z) => z.id === zoneId)).toMatchObject({
+      name: "La Fortuna",
+      codePrefix: "LF",
+      districts: expect.arrayContaining(["21007"]),
+    });
+    expect(zones.find((z) => z.id === otherZoneId)?.districts).toEqual(["50807"]);
   });
 
   it("answers not found for unknown and malformed IDs alike", async () => {

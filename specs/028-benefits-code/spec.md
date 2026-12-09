@@ -331,8 +331,8 @@ spreadsheet with a Costa Rica row that lacks a distrito.
    get no code.
 6. **Given** a business in distrito 21007, **When** staff save it in the admin portal, **Then** its zone
    is La Fortuna, shown read-only beside the address; the form has no zone field.
-7. **Given** a business in a distrito outside every zone, **When** staff save it, **Then** it is saved,
-   the admin portal shows «Sin zona», and no guide lists it.
+7. **Given** a business in a distrito outside every zone, or with no address, **When** staff save it,
+   **Then** it is saved, the admin portal shows «Sin zona», and no guide lists it.
 8. **Given** staff add a distrito to La Fortuna in the data, **When** the next day starts, **Then**
    properties and businesses in that distrito are in La Fortuna and their current and future stays
    have codes, with no code change.
@@ -600,5 +600,6 @@ spreadsheet with a Costa Rica row that lacks a distrito.
   not part of this spec; their removal follows the constitution change in the host portal spec.
 - The demo accounts created in spec 027 get codes on their stays automatically, and their guides
   show Benefits only where their property has a zone with businesses.
-- Businesses created in spec 027 already require a distrito, so each has one; their zone is now
-  found through it.
+- A business's written address is optional in spec 027 and stays optional. A business with a
+  distrito has the zone of that distrito; one without a distrito, or outside every zone, shows «Sin
+  zona» and no guide lists it until staff complete its address.
