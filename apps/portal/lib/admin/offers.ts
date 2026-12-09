@@ -30,7 +30,7 @@ const PERCENT_FIELDS = [
 ] as const;
 
 /** Basis points as the editor shows them: «5,5» in Spanish, "5.5" in English. */
-export function bpToInput(bp: number, locale: string): string {
+function bpToInput(bp: number, locale: string): string {
   const text = String(bp / 100);
   return locale === "es" ? text.replace(".", ",") : text;
 }
@@ -49,7 +49,7 @@ export function offerForm(current: OfferVersion | null, locale: string): OfferFo
 }
 
 /** The three percentages in basis points; null where the text is not a valid percentage. */
-export function offerRates(form: OfferFormState) {
+function offerRates(form: OfferFormState) {
   return {
     guestDiscountBp: parsePercentToBp(form.guestDiscount),
     guideskCommissionBp: parsePercentToBp(form.guideskCommission),

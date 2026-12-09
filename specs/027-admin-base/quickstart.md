@@ -32,7 +32,7 @@ on port 5432.
 - `pnpm --filter @guidesk/api test:integration` (authorization matrix, admin records, accounts, demo,
   AI-help cap).
 - `pnpm --filter @guidesk/db lint:rls`, `pnpm knip`, the portal bundle check.
-- e2e: `E2E_SPECS="admin-businesses admin-souvenirs admin-accounts" bash scripts/e2e-ci.sh`.
+- e2e: `E2E_SPECS="admin-access admin-businesses admin-souvenirs admin-accounts plan-us4" bash scripts/e2e-ci.sh`.
 
 ## Staging (after merge)
 

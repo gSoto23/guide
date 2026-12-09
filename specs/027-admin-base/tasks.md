@@ -29,7 +29,7 @@ domain helpers, the admin guard and the admin record, which every story needs. E
 
 ## Phase 1: Setup
 
-- [ ] T001 Confirm the next migration numbers (`0045`, `0046`) in `packages/db/migrations/meta/_journal.json` and that no file under the CI eval path filters (`.github/workflows/ci.yml` lines 223–235) is in this spec's scope
+- [X] T001 Confirm the next migration numbers (`0045`, `0046`) in `packages/db/migrations/meta/_journal.json` and that no file under the CI eval path filters (`.github/workflows/ci.yml` lines 223–235) is in this spec's scope
 
 ---
 
@@ -68,7 +68,7 @@ domain helpers, the admin guard and the admin record, which every story needs. E
 
 - [X] T015 [P] [US1] API integration test `apps/api/test/integration/admin-access.test.ts`: an `it.each` over every route registered under `/v1/admin` (read from the Nest router, so a new route without the guard fails) for anonymous, host owner, staff without a passkey, staff with a passkey assurance 12 h 1 min old, staff signed in with an emailed code, and staff with a fresh passkey; expected 404 / 404 / `passkey_required` / `step_up_required` / `step_up_required` / allowed; plus `GET /v1/me` `isStaff`
 - [X] T016 [P] [US1] Portal unit test `apps/portal/test/admin-frame.test.ts`: the menu shows Comercios, Souvenirs, Cuentas in that order, the «Admin» pill, «Equipo Guidesk · Admin Guidesk», no workspace switcher, and the link back to the host portal
-- [ ] T017 [P] [US1] e2e `e2e/specs/admin-access.spec.ts`: a host sees not-found at `/es/admin`; a staff account with a virtual authenticator signs in with the passkey and lands on «Comercios y ofertas»; signed in with an emailed code it gets the passkey dialog first; axe at 375 and 1280 px
+- [X] T017 [P] [US1] e2e `e2e/specs/admin-access.spec.ts`: a host sees not-found at `/es/admin`; a staff account with a virtual authenticator signs in with the passkey and lands on «Comercios y ofertas»; signed in with an emailed code it gets the passkey dialog first; axe at 375 and 1280 px
 
 ### Implementation
 
@@ -94,7 +94,7 @@ domain helpers, the admin guard and the admin record, which every story needs. E
 - [X] T024 [P] [US2] API integration test `apps/api/test/integration/admin-images.test.ts`: presign bounds (type, 10 MB, 6 per business → `too_many_images`), complete enqueues `network-image.process`, signed read only when ready, delete
 - [X] T025 [P] [US2] Worker test `apps/worker/test/integration/network-image-process.test.ts`: waits for the scan, cleans through the sandbox image path, marks ready or rejected (HTML posing as JPEG → rejected, nothing stored)
 - [X] T026 [P] [US2] Portal unit tests `apps/portal/test/hours-editor.test.ts` and `business-form.test.ts`: closed days, two ranges, past midnight, overlap message; the form's body, round trip and field errors (the address and picker fields render in the T027 e2e)
-- [ ] T027 [P] [US2] e2e `e2e/specs/admin-businesses.spec.ts`: create a business with every field (pin by «Pegar enlace»), chips, master-detail at 1280 px and the detail page at 375 px, «Mandar aviso», «Sacar de la red» with the passkey, «Volver a activar»; axe
+- [X] T027 [P] [US2] e2e `e2e/specs/admin-businesses.spec.ts`: create a business with every field (pin by «Pegar enlace»), chips, master-detail at 1280 px and the detail page at 375 px, «Mandar aviso», «Sacar de la red» with the passkey, «Volver a activar»; axe
 
 ### Implementation
 
@@ -147,7 +147,7 @@ domain helpers, the admin guard and the admin record, which every story needs. E
 ### Tests first
 
 - [X] T043 [P] [US5] API integration test `apps/api/test/integration/admin-souvenirs.test.ts`: create with a Souvenirs shop, a non-souvenir or out shop refused, bounds ("points 1–100 000", "cost 1–1 000 000"), pause, `shop_out`, stale revision, records
-- [ ] T044 [P] [US5] e2e `e2e/specs/admin-souvenirs.spec.ts`: add, pause and edit a souvenir; a table at 1280 px and stacked rows at 375 px; axe
+- [X] T044 [P] [US5] e2e `e2e/specs/admin-souvenirs.spec.ts`: add, pause and edit a souvenir; a table at 1280 px and stacked rows at 375 px; axe
 
 ### Implementation
 
@@ -163,7 +163,7 @@ domain helpers, the admin guard and the admin record, which every story needs. E
 - [X] T047 [P] [US6] API integration test `apps/api/test/integration/admin-accounts.test.ts`: totals, pages of 25, search by name and by member email (with `%` and `_` escaped), statuses demo / at cap / ok, plan and custom-limit changes with note and `expectedPlan`, top-up grant and correction (the cases of the old `plan-cli.test.ts`), each with `admin_action` and the security event carrying the staff actor; 1 000 seeded accounts searched in under 1 s
 - [X] T048 [P] [US6] API integration test `apps/api/test/integration/admin-demo.test.ts`: demo creation for a verified email, unknown and unverified refused, refused when `STAGE=production`, the result has no code or stay link (replaces `demo-seed.test.ts`'s CLI cases)
 - [X] T049 [P] [US6] API integration test `apps/api/test/integration/ai-help-cap.test.ts`: interview start and block redraft count once each; at the cap → `429 ai_help_limit_reached` with `renewsAt` and no job enqueued; the first draft and extractions not counted; raising the cap applies at once; 20 parallel starts never pass the cap
-- [ ] T050 [P] [US6] e2e `e2e/specs/admin-accounts.spec.ts`: search by email, +50 with a note, correct it, change the plan, set the AI-help cap; axe
+- [X] T050 [P] [US6] e2e `e2e/specs/admin-accounts.spec.ts`: search by email, +50 with a note, correct it, change the plan, set the AI-help cap; axe
 
 ### Implementation
 
@@ -178,9 +178,9 @@ domain helpers, the admin guard and the admin record, which every story needs. E
 
 ## Phase 9: Polish & cross-cutting
 
-- [ ] T057 [P] Bundle budget entries for the admin routes in `apps/portal/bundle-budget.json`; run the check
-- [ ] T058 [P] i18n parity (es, en) and the portal i18n tests
-- [ ] T059 [P] `docs/architecture/security.md`: SEC-27 records the 12-hour value as set by spec 027; `docs/operations/aws.md` documents `aws-task.sh <stage> staff`
+- [X] T057 [P] Bundle budget entries for the admin routes in `apps/portal/bundle-budget.json`; run the check
+- [X] T058 [P] i18n parity (es, en) and the portal i18n tests
+- [X] T059 [P] `docs/architecture/security.md`: SEC-27 records the 12-hour value as set by spec 027; `docs/operations/aws.md` documents `aws-task.sh <stage> staff`
 - [ ] T060 `pnpm knip`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, the DB and API integration suites, `lint:rls` and the admin e2e specs green; quickstart local steps run
 - [ ] T061 Auditor pre-review, then the pull request with the eval cost (USD 0) and the staging plan
 - [ ] T062 After merge: staging check per quickstart (refusals and migrations; the staff steps once the founder sets the flag or says to set it), recorded in quickstart in a closeout PR

@@ -14,8 +14,8 @@ export interface SouvenirFormState {
 export type SouvenirField = "shopId" | "name" | "points" | "costCrc" | "imageId";
 export type SouvenirErrors = Partial<Record<SouvenirField, string[]>>;
 
-export const POINTS_MAX = 100_000;
-export const COST_MAX = 1_000_000;
+const POINTS_MAX = 100_000;
+const COST_MAX = 1_000_000;
 const NAME_MAX = 80;
 
 export function souvenirForm(souvenir: SouvenirView | null, shopId: string): SouvenirFormState {

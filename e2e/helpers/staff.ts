@@ -1,0 +1,76 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page } from "@playwright/test";
+import { runSql } from "./db";
+import { signIn, uniqueEmail } from "./guest";
+import { addVirtualAuthenticator } from "./webauthn";
+
+const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+/** Fails with the rule and its first targets when axe finds WCAG 2.2 AA problems. */
+export async function expectNoViolations(page: Page, screen: string): Promise<void> {
+  const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+  const summary = violations.map((v) => ({
+    rule: v.id,
+    targets: v.nodes.slice(0, 5).map((node) => node.target.join(" ")),
+  }));
+  expect(summary, `axe violations on ${screen}`).toEqual([]);
+}
+
+/** Gives a fictional account the Guidesk staff role, as `staff:grant` does (spec 027 FR-001). */
+export function grantStaff(email: string): void {
+  runSql(`UPDATE "user" SET is_staff = true, updated_at = now() WHERE lower(email) = lower($1)`, [
+    email,
+  ]);
+}
+
+/**
+ * A staff member signed in with a passkey (spec 027 FR-003): signs up with an emailed code, gets the
+ * staff role, adds a passkey on a virtual authenticator, signs out and back in with it. The
+ * authenticator stays on the page for later confirmations.
+ */
+export async function signInAsStaff(page: Page, prefix = "staff"): Promise<string> {
+  await addVirtualAuthenticator(page);
+  const email = uniqueEmail(prefix);
+  await signIn(page, email);
+  grantStaff(email);
+  await page.goto("/es/settings/security");
+  await page.getByRole("button", { name: "Agregar passkey" }).click();
+  await expect(page.getByText("Passkey agregada.")).toBeVisible();
+  await page.getByRole("button", { name: "Cerrar sesión", exact: true }).click();
+  await expect(page).toHaveURL(/\/es\/sign-in/);
+  await page.getByRole("button", { name: "Entrar con passkey" }).click();
+  await expect(page).not.toHaveURL(/\/es\/sign-in/);
+  return email;
+}
+
+/** Opens the admin portal; it lands on «Comercios y ofertas» (spec 027 FR-007). */
+export async function openAdmin(page: Page, path = ""): Promise<void> {
+  await page.goto(`/es/admin${path}`);
+  if (!path) await expect(page).toHaveURL(/\/es\/admin\/businesses$/);
+}
+
+/** A business made through the admin API with the staff member's session, for specs that need one. */
+export async function createBusiness(
+  page: Page,
+  name: string,
+  category: "food" | "tours" | "souvenirs",
+): Promise<string> {
+  const zones = await page.request.get("/api/v1/admin/zones");
+  expect(zones.ok(), await zones.text()).toBe(true);
+  const [zone] = (await zones.json()) as { id: string; slug: string }[];
+  const response = await page.request.post("/api/v1/admin/businesses", {
+    data: {
+      name,
+      category,
+      zoneId: zone!.id,
+      contractSignedOn: null,
+      address: null,
+      pin: null,
+      hours: { mon: [], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] },
+      links: { instagram: null, tiktok: null, website: null },
+      booking: { enabled: false, whatsapp: null, asksTime: false, asksParty: false },
+    },
+  });
+  expect(response.status(), await response.text()).toBe(201);
+  return ((await response.json()) as { id: string }).id;
+}

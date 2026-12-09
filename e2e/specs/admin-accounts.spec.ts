@@ -1,0 +1,70 @@
+import { expect, test } from "@playwright/test";
+import { signIn, uniqueEmail } from "../helpers/guest";
+import { expectNoViolations, openAdmin, signInAsStaff } from "../helpers/staff";
+
+/**
+ * Spec 027 US6 (T050, quickstart 7): find a host account by email, grant +50 replies with a note,
+ * correct the top-up, change the plan and set the AI-help cap. Fictional accounts only.
+ */
+test("staff look after a host account from «Cuentas y planes»", async ({ page, browser }) => {
+  test.setTimeout(180_000);
+  const hostEmail = uniqueEmail("admin-accounts-host");
+  const host = await browser.newContext({ locale: "es-CR" });
+  await signIn(await host.newPage(), hostEmail);
+  await host.close();
+
+  await signInAsStaff(page, "admin-accounts");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openAdmin(page, "/accounts");
+  await expect(page.getByRole("heading", { name: "Cuentas y planes" })).toBeVisible();
+  await expect(page.getByText(/cuentas? · .+ propiedad/)).toBeVisible();
+  await expectNoViolations(page, "accounts at 1280 px");
+
+  await page.getByLabel("Buscar cuenta o correo").fill(hostEmail);
+  const row = page.locator(".souvenir-table tbody tr");
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText(hostEmail);
+  await expect(row).toContainText("Free");
+  await expect(row).toContainText("Al día");
+  await row.getByRole("button", { name: /^Abrir/ }).click();
+
+  const panel = page.locator(".account-panel");
+  const topUp = panel.locator("section").filter({ hasText: "Recarga de respuestas" });
+  await expect(topUp).toContainText("El precio de las recargas está por definir.");
+  await topUp.getByRole("radio", { name: "+50" }).check();
+  await topUp.getByLabel("Nota (por qué)").fill("Prueba de recarga");
+  await topUp.getByRole("button", { name: "Agregar recarga" }).click();
+  await expect(panel.getByText("Recarga de 50 respuestas agregada.")).toBeVisible();
+  await expect(topUp).toContainText("Quedan 50 de 50");
+
+  await topUp.getByRole("button", { name: "Corregir" }).click();
+  await topUp.getByLabel("Quedan", { exact: true }).fill("20");
+  await topUp.getByLabel("Nota (por qué)").last().fill("Era de 20");
+  await topUp.getByRole("button", { name: "Guardar corrección" }).click();
+  await expect(panel.getByText("Recarga corregida: quedan 20.")).toBeVisible();
+  await expect(topUp).toContainText("Quedan 20 de 20");
+
+  const plan = panel.locator("section").filter({ hasText: "Plan y límites" });
+  await plan.getByRole("radio", { name: "Pro" }).check();
+  await plan.getByLabel("Respuestas de IA al mes").fill("2000");
+  await plan.getByLabel("Nota (por qué)").fill("Socio piloto");
+  await plan.getByRole("button", { name: "Guardar plan" }).click();
+  await expect(panel.getByText("Plan Pro guardado.")).toBeVisible();
+  await expect(row).toContainText("Pro");
+  await expectNoViolations(page, "account panel");
+
+  const cap = page.getByLabel("Ayuda con IA por propiedad (al mes)");
+  const before = await cap.inputValue();
+  await cap.fill("40");
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(page.getByText("Ayuda con IA: 40 al mes por propiedad.")).toBeVisible();
+  await cap.fill(before);
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(page.getByText(`Ayuda con IA: ${before} al mes por propiedad.`)).toBeVisible();
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(page.locator(".souvenir-rows li").filter({ hasText: hostEmail })).toBeVisible();
+  // From the top: axe measures controls that sit under the fixed bottom bar at that scroll.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expectNoViolations(page, "accounts at 375 px");
+});
