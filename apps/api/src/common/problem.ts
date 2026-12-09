@@ -93,7 +93,11 @@ export type ProblemCode =
   | "unverified_account"
   | "plan_changed"
   | "already_queued"
-  | "ai_help_limit_reached";
+  | "ai_help_limit_reached"
+  // Spec 028 (contracts/api.md).
+  | "not_stay_link"
+  | "code_not_valid"
+  | "report_limit";
 
 /**
  * Extra members of a problem body, such as `{limit, used}` or `{reason}`. Plain values only, and

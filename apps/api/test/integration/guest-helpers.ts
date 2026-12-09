@@ -92,11 +92,18 @@ export async function publish(ctx: Ctx, team: TeamWorkspace, propertyId: string)
 export async function publishedGuide(
   ctx: Ctx,
   team: TeamWorkspace,
-  options: { name?: string; publicWifi?: boolean; skipShare?: boolean } = {},
+  options: {
+    name?: string;
+    publicWifi?: boolean;
+    skipShare?: boolean;
+    /** Spec 028: another distrito, for a property in a Benefits zone. */
+    districtCode?: string;
+  } = {},
 ): Promise<PublishedGuide> {
   const created = await wsApi(ctx, team.owner, "POST", team.workspaceId, "/properties", {
     ...READY_FACTS,
     name: options.name ?? "Casa Colibrí",
+    ...(options.districtCode ? { districtCode: options.districtCode } : {}),
   });
   expect(created.statusCode, created.body).toBe(201);
   const propertyId = (created.json() as PropertyDetail).id;

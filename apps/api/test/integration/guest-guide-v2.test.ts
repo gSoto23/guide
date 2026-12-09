@@ -39,6 +39,12 @@ beforeAll(async () => {
   team = await seedTeam(ctx, db, "guestguidev2");
   house = await publishedGuide(ctx, team);
   plain = await publishedGuide(ctx, team, { name: "Casa Sin Pin" });
+  // A house saved before spec 028 required the distrito: city only, no distrito.
+  await db.query(
+    `UPDATE property SET district_code = NULL, city = 'Sámara', region = NULL, postal_code = NULL
+     WHERE id = $1`,
+    [plain.propertyId],
+  );
   const gate = await guideApi(
     ctx,
     team.owner,

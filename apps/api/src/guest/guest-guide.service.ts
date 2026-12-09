@@ -24,6 +24,7 @@ import {
 } from "@guidesk/domain";
 import { findCrDistrict, printHouseAddress } from "@guidesk/domain/cr-divisions";
 import type { MediaStoragePort } from "@guidesk/integrations";
+import { BenefitsReadService } from "../benefits/benefits-read.service.js";
 import { PublishService } from "../guides/publish.service.js";
 import { MEDIA_STORAGE } from "../uploads/media.provider.js";
 import { hostContact } from "../workspace-contact/host-contact.js";
@@ -74,6 +75,7 @@ export class GuestGuideService {
     private readonly publish: PublishService,
     @Inject(MEDIA_STORAGE) private readonly media: MediaStoragePort,
     private readonly extras: GuestExtrasService,
+    private readonly benefits: BenefitsReadService,
   ) {}
 
   async guide(publicId: string, lang: GuideLanguage | undefined): Promise<GuestGuide> {
@@ -320,6 +322,8 @@ export class GuestGuideService {
       // Feature 015 FR-022: only Free-plan guides carry the Guidesk credit.
       credit: target.plan === "free",
       cover: await this.coverOf(target),
+      // Spec 028 (FR-009, Q12): the Benefits entry, only where the zone has an offer.
+      benefits: await this.benefits.guideSummary(target.workspaceId, target.propertyId),
     };
   }
 

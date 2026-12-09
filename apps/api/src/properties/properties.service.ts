@@ -439,7 +439,8 @@ export class PropertiesService {
     // Rica house without one. Edits to other facts still save (existing houses are not blocked).
     const country = "country" in asked ? asked.country : current.country;
     const touchesPlace = districtCode !== undefined || country !== current.country;
-    if (touchesPlace && country === "CR" && !(districtCode ?? current.districtCode)) {
+    const nextDistrict = districtCode !== undefined ? districtCode : current.districtCode;
+    if (touchesPlace && country === "CR" && !nextDistrict) {
       throw new ApiProblem(422, "validation_failed", "Some fields are invalid.", {
         fields: { districtCode: ["district_required"] },
       });

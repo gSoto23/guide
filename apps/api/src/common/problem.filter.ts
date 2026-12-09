@@ -94,6 +94,9 @@ const TITLES: Record<ProblemCode, string> = {
   plan_changed: "The plan changed meanwhile",
   already_queued: "Already waiting to run",
   ai_help_limit_reached: "Monthly AI help for this property used up",
+  not_stay_link: "This needs the stay link",
+  code_not_valid: "The Benefits code isn't valid now",
+  report_limit: "Too many reports for this code",
 };
 
 const CODE_BY_STATUS: Record<number, ProblemCode> = {

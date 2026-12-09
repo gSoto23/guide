@@ -92,8 +92,12 @@ export const missingPurchaseInputSchema = z
     publicId: z.string().regex(/^[a-z2-7]{26}$/),
     businessId: z.uuid(),
     purchaseDate: isoDate,
-    approxAmountCrc: z.number().int().min(1).max(5_000_000),
-    note: z.string().trim().max(500).optional(),
+    approxAmountCrc: z
+      .number()
+      .int()
+      .min(1, "amount_out_of_range")
+      .max(5_000_000, "amount_out_of_range"),
+    note: z.string().trim().max(500, "note_too_long").optional(),
   })
   .strict();
 export type MissingPurchaseInput = z.infer<typeof missingPurchaseInputSchema>;
@@ -108,7 +112,7 @@ export type StayBenefitCode =
       maxExtension: string;
       canExtend: boolean;
     }
-  | { missing: "no_district" | "no_zone" | "not_a_stay" | "outside_costa_rica" };
+  | { missing: "no_district" | "no_zone" | "not_a_stay" | "outside_costa_rica" | "past_stay" };
 
 /** `PUT v1/workspaces/:ws/stays/:stayId/benefit-code`. */
 export const stayBenefitCodePutSchema = z.object({ extendedUntil: isoDate.nullable() }).strict();

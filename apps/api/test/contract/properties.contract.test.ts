@@ -92,7 +92,7 @@ describe("property endpoints contract (T035)", () => {
       team.owner,
       "GET",
       team.workspaceId,
-      `/properties/address-check?line1=${encodeURIComponent(READY_FACTS.addressLine1)}&city=Samara&country=CR`,
+      `/properties/address-check?line1=${encodeURIComponent(READY_FACTS.addressLine1)}&city=Nicoya&country=CR`,
     );
     expect(check.statusCode).toBe(200);
     expect(addressCheckSchema.parse(check.json()).matches.map((m) => m.propertyId)).toContain(

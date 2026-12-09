@@ -164,9 +164,10 @@ describe("admin access (T015)", () => {
       { method: "GET", url: "/api/v1/admin/zones", hasParams: false },
       fresh,
     );
-    expect(zones.json()).toEqual([
-      expect.objectContaining({ slug: "la-fortuna", name: "La Fortuna" }),
-    ]);
+    // Other test files add their own zones to the shared database.
+    expect(zones.json()).toEqual(
+      expect.arrayContaining([expect.objectContaining({ slug: "la-fortuna", name: "La Fortuna" })]),
+    );
   });
 
   it("says in /v1/me whether the account is staff", async () => {

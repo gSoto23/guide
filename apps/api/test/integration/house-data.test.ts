@@ -80,7 +80,7 @@ describe("house data", () => {
       codes: { gate: null, lockbox: null },
       missingCodes: [],
       checkInNote: null,
-      address: { country: "CR", districtCode: null, line1: "Calle Ficticia 123", city: "Sámara" },
+      address: { country: "CR", districtCode: "50205", line1: "Calle Ficticia 123", city: "Nicoya" },
       pin: null,
       healthCenter: null,
     });

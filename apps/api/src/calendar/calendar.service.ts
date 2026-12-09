@@ -23,6 +23,7 @@ import { STAY_LINK_DEVICE_LIMIT, type Role } from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
 import { DB_HANDLE } from "../database/database.module.js";
 import { RequestDb } from "../database/request-db.js";
+import { BenefitsHostService } from "../benefits/benefits-host.service.js";
 import { ServiceRequestsService } from "../extras/service-requests.service.js";
 import { CrossTenantService } from "../tenancy/cross-tenant.js";
 
@@ -47,6 +48,7 @@ export class CalendarService {
     private readonly requestDb: RequestDb,
     private readonly crossTenant: CrossTenantService,
     private readonly requests: ServiceRequestsService,
+    private readonly benefits: BenefitsHostService,
     @Inject(DB_HANDLE) private readonly handle: DbHandle,
   ) {}
 
@@ -176,6 +178,7 @@ export class CalendarService {
       workspaceId,
       { stayId, status: "all" },
     );
+    const canManage = caller.role === "owner" || caller.role === "admin";
     return {
       stay: {
         ...calendarStay,
@@ -190,7 +193,9 @@ export class CalendarService {
       link: await this.linkState(workspaceId, raw),
       requests: page.items,
       totals: totalsOf(page.items),
-      canManage: caller.role === "owner" || caller.role === "admin",
+      canManage,
+      // Spec 028 (FR-025): the stay's Benefits code; «Extender» for those who manage stays.
+      benefitCode: await this.benefits.stayCode(raw, canManage),
     };
   }
 
