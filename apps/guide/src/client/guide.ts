@@ -735,6 +735,30 @@ function wireSheets(): void {
   });
 }
 
+// Map frame (spec 026 FR-006) ------------------------------------------------------------------------
+
+/**
+ * Offline, the frame keeps its address as `data-src`, so the placeholder under it shows the address
+ * instead of the browser's error page; a saved copy already comes that way (sw-rules). Back online,
+ * the frame loads.
+ */
+function wireMap(): void {
+  const frames = Array.from(document.querySelectorAll<HTMLIFrameElement>(".map-box iframe"));
+  if (frames.length === 0) return;
+  const set = (online: boolean) => {
+    for (const frame of frames) {
+      const src = frame.getAttribute("src") ?? frame.dataset.src;
+      if (!src) continue;
+      frame.dataset.src = src;
+      if (!online) frame.removeAttribute("src");
+      else if (!frame.hasAttribute("src")) frame.setAttribute("src", src);
+    }
+  };
+  if (!navigator.onLine) set(false);
+  window.addEventListener("online", () => set(true));
+  window.addEventListener("offline", () => set(false));
+}
+
 // Install card (spec 026 R16) ------------------------------------------------------------------------
 
 interface InstallPrompt extends Event {
@@ -797,6 +821,7 @@ function start(): void {
   offlineBanner();
   wireSheets();
   wireAsk();
+  wireMap();
   wireInstall();
   wireExtras();
   void loadSession().then(() => {

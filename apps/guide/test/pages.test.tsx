@@ -144,6 +144,21 @@ describe("guide pages", () => {
     expect(html.indexOf('class="map-box"')).toBeGreaterThan(html.indexOf("address-text"));
   });
 
+  it("puts a placeholder with the address under the frame, for when it cannot load (US1 scenario 7)", () => {
+    const html = render(base, undefined, "test-maps-key");
+    const box = /<div class="map-box">(.*?)<\/div>/.exec(html)?.[1] ?? "";
+    expect(box).toMatch(
+      /^<p class="map-placeholder" aria-hidden="true"><svg[^>]*>.*?<\/svg><span>Calle Ficticia 1<\/span><span>Sámara, Nicoya, Guanacaste, 50205<\/span><\/p><iframe /,
+    );
+    // A pin with no written address: the house's name stands in.
+    const pinOnly = render({ ...base, address: null }, undefined, "test-maps-key");
+    expect(pinOnly).toMatch(
+      /<p class="map-placeholder"[^>]*><svg.*?<\/svg><span>Casa Demo<\/span><\/p>/,
+    );
+    // The links stay, whatever the frame does.
+    expect(pinOnly).toContain('<a class="pill" href="https://waze.com/ul?ll=9.87%2C-85.55');
+  });
+
   it("lists every block but emergency as a tile link, with its photo when set (FR-007)", () => {
     const html = render({
       ...base,

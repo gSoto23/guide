@@ -7,6 +7,7 @@ import {
   key,
   people,
   person,
+  pin,
   sectionIcon,
   wifi,
   type IconData,
@@ -196,6 +197,15 @@ export function AddressCard({
         ) : null}
         {map && map.plusCode && mapsKey ? (
           <div className="map-box">
+            {/* FR-006: the placeholder fills the box under the frame, so it shows the address
+                when the frame cannot load: offline (no frame address, see guide.ts and
+                sw-rules) or, as far as the browser allows, blocked. */}
+            <p className="map-placeholder" aria-hidden="true">
+              <Icon data={pin} size={28} />
+              {(address?.printed ?? guide.propertyName).split("\n").map((line) => (
+                <span key={line}>{line}</span>
+              ))}
+            </p>
             <iframe
               src={mapEmbedUrl(map.plusCode, mapsKey, guide.language)}
               title={t("address.mapTitle", { property: guide.propertyName })}

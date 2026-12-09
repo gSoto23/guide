@@ -26,12 +26,15 @@ export function storableMedia(status: number, type: string): boolean {
   return type === "opaque" || status === 200;
 }
 
-/** Marks a saved page so the page script shows the offline banner with the saved time. */
+/**
+ * Marks a saved page so the page script shows the offline banner with the saved time. The map
+ * frame keeps its address as `data-src`, so it doesn't load and the placeholder under it shows
+ * (spec 026 FR-006); the page script loads it once the device is back online.
+ */
 export function markOffline(html: string, savedAt: string): string {
-  return html.replace(
-    'data-offline-at=""',
-    `data-offline-at="${savedAt.replace(/[^0-9TZ:.-]/g, "")}"`,
-  );
+  return html
+    .replace('data-offline-at=""', `data-offline-at="${savedAt.replace(/[^0-9TZ:.-]/g, "")}"`)
+    .replace(/(<iframe\b[^>]*?)\ssrc=/g, "$1 data-src=");
 }
 
 /** The guide a page or media URL belongs to, for removing a guide that is no longer available. */
