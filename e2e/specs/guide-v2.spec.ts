@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 
 /**
- * Spec 026 US1 (T028, quickstart 5–7): the guide home with the check-in card, Wi-Fi and «Cómo
+ * Spec 026 US1 and US6 (T028, T079, quickstart 5–7 and 10): the guide home with the check-in card, Wi-Fi and «Cómo
  * llegar». The property link shows placeholders and no code in the HTML; the stay link shows the
  * card code; Copiar copies the address; with no Maps key there is no frame and no console error;
  * on a 390 × 844 phone the card, Wi-Fi and address start within two screens. All data is fictional.
@@ -100,5 +100,105 @@ test("guide v2: check-in card, Wi-Fi and «Cómo llegar»", async ({ page, brows
   await expect(guest).toHaveURL(/\/es$/);
   await card.getByRole("button", { name: "Mostrar código" }).click();
   await expect(card).toContainText(CARD_CODE);
+  await context.close();
+});
+
+test("guide v2: the emergency page with the address, health center and urgent contact", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  await signIn(page, uniqueEmail("guide-v2-sos"));
+  const guide = await publishGuide(page);
+  const house = (await (await page.request.get(`${guide.base}/house`)).json()) as {
+    version: string;
+  };
+  const saved = await page.request.put(`${guide.base}/house`, {
+    data: {
+      version: house.version,
+      checkInTime: "15:00",
+      checkoutTime: "11:00",
+      wifi: { network: null },
+      accessMethod: "in_person",
+      checkInNote: null,
+      address: {
+        country: "CR",
+        districtCode: "50205",
+        line1: "Calle Ficticia 123",
+        unit: null,
+        city: null,
+        region: null,
+        postalCode: null,
+      },
+      pin: { latitude: 9.8807, longitude: -85.5263 },
+      healthCenter: {
+        name: "Clínica Ficticia de Sámara",
+        phone: "2222 0000",
+        hours: "Abierta 24 horas",
+        pin: { latitude: 9.91, longitude: -85.54 },
+      },
+    },
+  });
+  expect(saved.ok(), await saved.text()).toBe(true);
+  const contact = `/api/v1/workspaces/${guide.workspaceId}/contact`;
+  const current = (await (await page.request.get(contact)).json()) as { version: number };
+  const contactSaved = await page.request.put(contact, {
+    data: {
+      whatsappNumber: "50688887777",
+      whatsappEnabled: true,
+      email: null,
+      emailEnabled: false,
+      urgentPhone: "+506 8777 6666",
+      version: current.version,
+    },
+  });
+  expect(contactSaved.status(), await contactSaved.text()).toBe(200);
+
+  await page.goto(`/es/properties/${guide.propertyId}/share`);
+  const link = (await page.locator(".share-url code").first().textContent()) ?? "";
+  const context = await browser.newContext({ locale: "es-CR", viewport: PHONE });
+  const guest = await context.newPage();
+  await guest.goto(link);
+  await expect(guest).toHaveURL(/\/es$/);
+  await guest.goto(`${guest.url()}/emergency`);
+  await expect(guest.getByRole("heading", { name: "Emergencias", level: 1 })).toBeVisible();
+
+  // FR-028: the address to read out, with Copiar and the map link.
+  const address = guest.getByRole("region", { name: "Dirección de la casa" });
+  await expect(address).toContainText("Calle Ficticia 123");
+  await expect(address).toContainText("Sámara, Nicoya, Guanacaste, 50205");
+  await expect(address.getByRole("link", { name: "Abrir en el mapa" })).toBeVisible();
+
+  // FR-029: the health center, its straight-line distance, directions and phone.
+  const center = guest.getByRole("region", { name: "Centro de salud más cercano" });
+  await expect(center).toContainText("Clínica Ficticia de Sámara");
+  await expect(center).toContainText("Abierta 24 horas");
+  await expect(center).toContainText("a 3,6 km en línea recta");
+  await expect(center.getByRole("link", { name: "Cómo llegar" })).toHaveAttribute(
+    "href",
+    /^https:\/\/www\.google\.com\/maps\//,
+  );
+  await expect(center.getByRole("link", { name: "Llamar" })).toHaveAttribute(
+    "href",
+    // A Costa Rica number typed without its country code gets +506.
+    "tel:+50622220000",
+  );
+
+  // FR-030: the host's urgent phone, and WhatsApp.
+  const host = guest.getByRole("region", { name: "Tu anfitrión" });
+  await expect(host.getByRole("link", { name: "Llamar a tu anfitrión" })).toHaveAttribute(
+    "href",
+    "tel:+50687776666",
+  );
+  await expect(host.getByRole("link", { name: "Escribir por WhatsApp" })).toHaveAttribute(
+    "href",
+    "https://wa.me/50688887777",
+  );
+
+  const { violations } = await new AxeBuilder({ page: guest }).withTags(WCAG_TAGS).analyze();
+  expect(
+    violations.map((v) => ({ rule: v.id, targets: v.nodes.slice(0, 5).map((n) => n.target) })),
+    "axe violations on the emergency page",
+  ).toEqual([]);
   await context.close();
 });
