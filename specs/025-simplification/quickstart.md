@@ -27,6 +27,16 @@ installed (`pnpm install`), never the PostgreSQL on 5432.
    step), check that `/explore` redirects.
 3. The worker log shows the retired queues removed once and no Explore or PMS cron runs.
 
+## Baseline (main before 025)
+
+- Portal first-load JS (T003, `apps/portal/scripts/check-bundle-budget.ts`): main measured 52
+  routes; after 025, 40 remain (the 12 removed routes left `bundle-budget.json`). No remaining
+  route is above its main size (mean −0.3 KB gzip), and the largest is 149.8 KB of the 175 KB
+  budget.
+- Local checks before the pull request: the API (498 tests), worker (174) and db (81) integration
+  suites, the 48 e2e specs on spare ports, and `pnpm lint:rls` on a dedicated database with 0041
+  applied (the shared local database on port 55432 was left alone, since 0041 drops data).
+
 ## Paid eval log
 
 | Date | Suite | Model | Cases | Cost (USD) | Result |
