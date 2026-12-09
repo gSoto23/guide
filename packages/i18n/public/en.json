@@ -221,7 +221,7 @@
           "Your properties and guides: addresses, times, house rules, texts, photos, videos, and documents you upload.",
           "Locked values, such as door and alarm codes, which we store encrypted.",
           "Stays: dates, the guest's first name if you enter it, and each stay's links.",
-          "Extras, requests, and, once online payments are on, the status of your payments. The payment provider, not Guidesk, handles your bank details.",
+          "The extras you offer and your guests' requests.",
           "Usage and security records: sign-ins, important changes, and use of the AI assistant.",
           "Alert subscriptions on your devices, if you turn them on."
         ]
@@ -232,17 +232,16 @@
         "paragraphs": ["When a guest uses the guide their host shared, we handle:"],
         "items": [
           "Visits to the guide and the chosen language, with a session cookie.",
-          "Chat messages: the questions and the answers. The host can read them.",
+          "Chat messages: the questions and the answers. The host sees the questions the guide doesn't answer.",
           "Extra requests: what was requested, when, and any notes the guest adds.",
-          "The guest's first name, if the host entered it on the stay.",
-          "Payments for extras, made on the payment provider's secure page. Card details never reach Guidesk."
+          "The guest's first name, if the host entered it on the stay."
         ]
       },
       {
         "id": "purposes",
         "title": "What we use the data for",
         "paragraphs": [
-          "We use the data to provide the service: show the guide, answer guests, notify the host by email and alerts, manage extras and payments, and give the host analytics.",
+          "We use the data to provide the service: show the guide, answer guests, notify the host by email and alerts, manage extras, and give the host analytics.",
           "We also use it to protect the service and accounts, prevent abuse, comply with the law, and improve Guidesk with aggregated metrics.",
           "We don't sell data, we don't use it for advertising, and we don't ask guests for their phone number, email, or identity documents."
         ]
@@ -253,7 +252,7 @@
         "paragraphs": [
           "To answer, the assistant uses the information published in the guide and the current conversation. That content is processed by our AI provider.",
           "We never send access codes or other locked values to the AI provider, and we send only the personal data an answer needs. Under its commercial terms, the provider does not use this data to train its models.",
-          "Answers can contain mistakes. Sensitive topics, such as emergencies, complaints, money, or booking changes, go to the host."
+          "Answers can contain mistakes. For sensitive topics, such as emergencies, complaints, money, or booking changes, the assistant asks the guest to write to the host through their booking platform and alerts the host."
         ]
       },
       {
@@ -267,8 +266,6 @@
           "Anthropic: the AI assistant's answers, in the United States.",
           "Amazon SES: sending the service's emails.",
           "Google: sign-in, only for people who choose to sign in with Google.",
-          "The payment provider, once online payments are on: it collects payments for extras and pays hosts.",
-          "Viator and Civitatis: only when a guest opens an experience's link; from then on, their own policies apply.",
           "Sentry: error reports, only when enabled, without personal data where possible."
         ],
         "footer": ["If we change providers, we update this list."]
@@ -358,7 +355,7 @@
         "id": "service",
         "title": "The service",
         "paragraphs": [
-          "Guidesk offers digital property guides, an AI assistant in the guide, a copilot that suggests replies for the platforms' chats, extras the host offers, partner experience recommendations, and analytics.",
+          "Guidesk offers digital property guides, an AI assistant in the guide, extras the host offers, and analytics.",
           "Guidesk is not a booking platform and is not part of the stay agreement between the host and the guest."
         ]
       },
@@ -401,11 +398,10 @@
       },
       {
         "id": "payments",
-        "title": "Fees and payments",
+        "title": "Payments",
         "paragraphs": [
-          "Once online payments are on, guests pay for extras on the payment provider's secure page, and you receive your share in your account with the provider. Guidesk never holds your money.",
-          "For each extra paid online, Guidesk charges your plan's fee: Free 10%, Pro 7%, and Business 5%, or the fee we agreed in writing. The host covers the card fee. You make refunds from the portal, and the provider handles disputes under its terms.",
-          "For partner experiences, Guidesk may earn a commission from the partner; the guide says so on each offer."
+          "Guidesk doesn't collect payments in the guide or charge fees on extras: the host and the guest agree on each extra's payment directly.",
+          "If that changes, we update these terms and email you before it applies."
         ]
       },
       {

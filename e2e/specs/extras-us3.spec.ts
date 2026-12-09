@@ -37,7 +37,7 @@ test("quickstart 3: hosts answer requests", async ({ page, browser }) => {
   // The per-minute job alerts the contacts by email, without the guest's text.
   await waitForSubject(email, "Nueva solicitud en Casa Colibrí: Recogida en el aeropuerto", 120_000);
 
-  await page.goto("/es/inbox");
+  await page.goto("/es/properties");
   await page.getByRole("link", { name: "Solicitudes" }).click();
   await expect(page.getByRole("heading", { name: "Solicitudes", level: 1 })).toBeVisible();
   await expect(page.getByText("2 en espera")).toBeVisible();

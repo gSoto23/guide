@@ -4,8 +4,8 @@ import { formatDate, renderNotice, type Rendered } from "../notice.js";
 export type MemberRole = "owner" | "admin" | "agent";
 
 const roles: Record<EmailLocale, Record<MemberRole, string>> = {
-  es: { owner: "dueño", admin: "administrador", agent: "agente" },
-  en: { owner: "owner", admin: "admin", agent: "agent" },
+  es: { owner: "dueño", admin: "administrador", agent: "invitado" },
+  en: { owner: "owner", admin: "admin", agent: "guest" },
 };
 
 /** `team.member_removed` (FR-025). */

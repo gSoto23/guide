@@ -87,7 +87,7 @@ test("quickstart 1 and 2: blank property, zone choice, agent view, and the limit
   await roomForTeam(owner);
   await owner.goto("/es/settings/members");
   await owner.getByLabel("Email", { exact: true }).fill(agentEmail);
-  await owner.getByRole("radio", { name: /Agente/ }).check();
+  await owner.getByRole("radio", { name: /Invitado/ }).check();
   await owner.getByRole("button", { name: "Enviar invitación" }).click();
   const { text } = await latestMessageTo(agentEmail);
   const invitePath = text.match(/\/es\/invite\/[A-Za-z0-9_-]{43}/)?.[0] ?? "";

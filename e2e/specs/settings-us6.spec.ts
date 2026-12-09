@@ -1,42 +1,29 @@
 import { expect, test } from "@playwright/test";
-import {
-  openChat,
-  propertyLink,
-  publishGuide,
-  sendChatMessage,
-  setAutonomy,
-  signIn,
-  uniqueEmail,
-} from "../helpers/guest";
+import { publishGuide, setAssistantSettings, signIn, uniqueEmail } from "../helpers/guest";
 
 /**
- * Feature 007 US6 (quickstart scenario 7, T042): after an automatic answer, "Why this reply" on
- * the conversation page shows the topic's level and where it came from, the kind, and the tone.
+ * Feature 007 US6 (quickstart scenario 7, T042): the saved settings show in why the assistant
+ * replies as it does. Spec 025 removed the conversation pages, so the owner reads it in "Test the
+ * assistant" (FR-009): with the formal tone saved, a question the guide doesn't cover shows the
+ * hand-off outcome, its reason, and the formal booking-platform text the guest would get.
  */
-test("quickstart 7: settings in why this reply", async ({ page, browser }) => {
-  test.setTimeout(180_000);
+test("quickstart 7: settings in the assistant test", async ({ page }) => {
+  test.setTimeout(120_000);
   await signIn(page, uniqueEmail("settings-us6"));
   const guide = await publishGuide(page);
-  await setAutonomy(page, guide, "auto");
+  await setAssistantSettings(page, guide, { tone: "formal" });
 
-  const link = await propertyLink(page, guide);
-  const context = await browser.newContext({ locale: "es-CR", viewport: { width: 390, height: 844 } });
-  const guest = await context.newPage();
-  await guest.goto(link);
-  await openChat(guest);
-  await sendChatMessage(guest, "¿Cómo abro la caja de llaves?");
-  await expect(guest.getByRole("dialog").locator(".chat-msg-assistant").last()).toContainText(
-    "Abre la caja de llaves",
-    { timeout: 15_000 },
-  );
-  await context.close();
-
-  await page.goto(`/es/properties/${guide.propertyId}/conversations`);
-  await page.locator("a[href*='/conversations/']").first().click();
-  await page.getByText("Por qué esta respuesta").first().click();
+  await page.goto(`/es/settings/assistant?property=${guide.propertyId}`);
+  const panel = page.locator("section.card", { hasText: "Probar el asistente" });
+  await panel.getByLabel("Pregunta").fill("¿Venden helados de mango?");
+  await panel.getByRole("button", { name: "Probar" }).click();
   await expect(
-    page.getByText("Autonomía del tema: responde si está en la guía (ajuste del espacio)"),
+    panel.getByText(
+      "Resultado: No responde: le pide al huésped escribirte por la plataforma de su reserva",
+    ),
+  ).toBeVisible({ timeout: 20_000 });
+  await expect(panel.getByText("Motivo: El asistente no sabía")).toBeVisible();
+  await expect(
+    panel.getByText("Escríbale a su anfitrión por los mensajes de la plataforma de su reserva."),
   ).toBeVisible();
-  await expect(page.getByText("Tipo de respuesta: De la guía")).toBeVisible();
-  await expect(page.getByText("Tono: cercano")).toBeVisible();
 });

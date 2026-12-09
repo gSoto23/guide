@@ -777,11 +777,11 @@
     "roles": {
       "owner": "Dueño",
       "admin": "Administrador",
-      "agent": "Agente"
+      "agent": "Invitado"
     },
     "roleHelp": {
       "admin": "Gestiona propiedades, guías y el equipo.",
-      "agent": "Atiende las conversaciones con huéspedes. No ve códigos de acceso."
+      "agent": "Atiende las solicitudes de los huéspedes y ve la analítica. No ve códigos de acceso."
     },
     "inviteTitle": "Invitar a alguien",
     "emailLabel": "Email",
@@ -806,7 +806,7 @@
     "revoked": "Invitación revocada; el enlace dejó de funcionar.",
     "securityLink": "Seguridad de tu cuenta",
     "makeAdmin": "Hacer administrador",
-    "makeAgent": "Hacer agente",
+    "makeAgent": "Hacer invitado",
     "remove": "Quitar",
     "removeConfirm": "¿Quitar a {name} del workspace? Pierde el acceso de inmediato.",
     "removed": "{name} ya no forma parte del workspace.",
@@ -829,7 +829,7 @@
     "gone": "Esta invitación ya no es válida. Puede que haya vencido, que la hayan revocado o que ya se haya usado. Pide una nueva a quien te invitó.",
     "roles": {
       "admin": "administrador",
-      "agent": "agente"
+      "agent": "invitado"
     }
   },
   "workspace": {
@@ -839,7 +839,7 @@
     "roles": {
       "owner": "Dueño",
       "admin": "Administrador",
-      "agent": "Agente"
+      "agent": "Invitado"
     },
     "pendingDeletion": "por eliminarse",
     "create": "Crear workspace",
@@ -1637,7 +1637,7 @@
       "roles": {
         "owner": "Propietario",
         "admin": "Administrador",
-        "agent": "Agente"
+        "agent": "Invitado"
       }
     },
     "instructions": {

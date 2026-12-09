@@ -166,34 +166,18 @@ export async function addStay(
 
 // Feature 005: the in-guide chat ---------------------------------------------------------------------
 
-/** Sets the workspace's assistant autonomy through the API (owners and admins). */
-const TOPICS = [
-  "arrival",
-  "wifi",
-  "house_rules",
-  "appliances",
-  "amenities",
-  "parking",
-  "local_recommendations",
-  "emergency",
-  "checkout",
-  "other",
-] as const;
-type Level = "draft" | "auto" | "full_auto";
-
+/**
+ * The workspace's assistant settings (feature 007 contracts). Since spec 025 they are the tone, the
+ * contacts, and the instructions, for the whole workspace only.
+ */
 interface WorkspaceSettings {
   version: number;
-  autonomy: Record<string, Level>;
   tone: "casual" | "formal";
-  quietHours: { enabled: boolean; start: string | null; end: string | null };
   contacts: { mode: "all" } | { mode: "selected"; memberIds: string[] };
   instructions: { text: string } | null;
   members: { id: string; name: string; role: string }[];
+  canEdit: boolean;
 }
-
-/** Every topic at one level (feature 007 research R1). */
-export const allTopics = (level: Level): Record<string, Level> =>
-  Object.fromEntries(TOPICS.map((topic) => [topic, level]));
 
 /** Reads the workspace's assistant settings (feature 007 contracts). */
 export async function assistantSettings(
@@ -209,29 +193,20 @@ export async function assistantSettings(
 export async function setAssistantSettings(
   page: Page,
   guide: PublishedGuide,
-  patch: Partial<Omit<WorkspaceSettings, "version" | "members" | "instructions">> & {
-    instructions?: string;
-  },
+  patch: Partial<Pick<WorkspaceSettings, "tone" | "contacts">> & { instructions?: string },
 ): Promise<void> {
   const current = await assistantSettings(page, guide);
   await json(
     await page.request.put(`/api/v1/workspaces/${guide.workspaceId}/assistant`, {
       data: {
         version: current.version,
-        autonomy: current.autonomy,
         tone: current.tone,
-        quietHours: current.quietHours,
         contacts: current.contacts,
         instructions: current.instructions?.text ?? "",
         ...patch,
       },
     }),
   );
-}
-
-/** Every topic at one level for the workspace (feature 005's two modes, feature 007's three). */
-export async function setAutonomy(page: Page, guide: PublishedGuide, autonomy: Level) {
-  await setAssistantSettings(page, guide, { autonomy: allTopics(autonomy) });
 }
 
 /** The guide's property link, from the Share overview. */

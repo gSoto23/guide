@@ -4,7 +4,6 @@ import {
   propertyLink,
   publishGuide,
   sendChatMessage,
-  setAutonomy,
   signIn,
   uniqueEmail,
 } from "../helpers/guest";
@@ -18,7 +17,6 @@ test("quickstart 3: compare properties", async ({ page, browser }) => {
   await signIn(page, uniqueEmail("analytics-us3"));
   const casa = await publishGuide(page);
   await publishGuide(page, { name: "Villa Mar" });
-  await setAutonomy(page, casa, "auto");
 
   const context = await browser.newContext({ locale: "es-CR", viewport: { width: 390, height: 844 } });
   const guest = await context.newPage();
@@ -31,7 +29,7 @@ test("quickstart 3: compare properties", async ({ page, browser }) => {
   );
   await context.close();
 
-  await page.goto("/es/inbox");
+  await page.goto("/es/properties");
   // Feature 015: on phones, Analytics lives under More in the bottom bar.
   const nav = page.getByRole("navigation", { name: "Guidesk" });
   await nav.getByRole("button", { name: "Más" }).click();

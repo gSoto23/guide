@@ -46,20 +46,22 @@ test("the shell changes with the width and marks the current page (US1)", async 
   test.setTimeout(120_000);
   await signIn(page, uniqueEmail("brand-shell"));
 
+  // Spec 025 FR-006: the bar keeps four columns, Solicitudes, Propiedades, Calendario, and Más.
   for (const width of [320, 375, 768]) {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto("/es/inbox");
+    await page.goto("/es/properties");
     const bar = page.getByRole("navigation", { name: "Guidesk" });
-    await expect(bar.getByRole("link", { name: "Bandeja" })).toHaveAttribute("aria-current", "page");
-    await expect(bar.getByRole("link", { name: "Propiedades" })).toBeVisible();
+    await expect(bar.getByRole("link", { name: "Propiedades" })).toHaveAttribute("aria-current", "page");
+    await expect(bar.locator("a.bottom-item")).toHaveText([/Solicitudes/, /Propiedades/, /Calendario/]);
     await expect(bar.getByRole("button", { name: "Más" })).toBeVisible();
     await expect(page.locator(".side-nav")).toBeHidden();
-    await expectNothingCut(page, `inbox at ${width}px`);
+    await expectNothingCut(page, `properties at ${width}px`);
   }
 
   // More opens the rest and closes with Escape, returning focus (FR-003).
   await page.getByRole("button", { name: "Más" }).click();
   await expect(page.getByRole("link", { name: "Estadísticas" })).toBeVisible();
+  await expect(page.locator(".more-menu a.more-item")).toHaveText([/Estadísticas/, /Equipo/, /Ajustes/]);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("link", { name: "Estadísticas" })).toBeHidden();
   await expect(page.getByRole("button", { name: "Más" })).toBeFocused();
@@ -72,9 +74,15 @@ test("the shell changes with the width and marks the current page (US1)", async 
   await expect(page.locator(".bottom-bar")).toBeHidden();
   await expect(side.getByRole("link", { name: "Equipo" })).toHaveAttribute("aria-current", "page");
   await expect(side.getByRole("link", { name: "Ajustes" })).not.toHaveAttribute("aria-current", "page");
-  for (const name of ["Bandeja", "Solicitudes", "Propiedades", "Estadísticas", "Contenido compartido"]) {
-    await expect(side.getByRole("link", { name })).toBeVisible();
-  }
+  // Spec 025 FR-006: no Bandeja and no Contenido compartido.
+  await expect(side.locator("a.side-item")).toHaveText([
+    /Solicitudes/,
+    /Propiedades/,
+    /Calendario/,
+    /Estadísticas/,
+    /Equipo/,
+    /Ajustes/,
+  ]);
   await expectNothingCut(page, "team at 1280px");
 });
 
@@ -83,9 +91,7 @@ test("empty states and sign-in carry the brand (US4, US5)", async ({ page, brows
   await signIn(page, uniqueEmail("brand-empty"));
   await page.goto("/es/requests");
   await expect(page.locator(".empty-state .illustration")).toBeVisible();
-  await page.goto("/es/inbox");
-  await expect(page.locator(".empty-state .illustration")).toBeVisible();
-  await expectNoViolations(page, "inbox empty");
+  await expectNoViolations(page, "requests empty");
 
   // Feature 024: the dark appearance setting no longer changes anything; both get the light design.
   for (const scheme of ["light", "dark"] as const) {

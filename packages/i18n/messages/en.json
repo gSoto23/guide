@@ -777,11 +777,11 @@
     "roles": {
       "owner": "Owner",
       "admin": "Admin",
-      "agent": "Agent"
+      "agent": "Guest"
     },
     "roleHelp": {
       "admin": "Manages properties, guides, and the team.",
-      "agent": "Handles guest conversations. Never sees access codes."
+      "agent": "Handles guest requests and sees analytics. Never sees access codes."
     },
     "inviteTitle": "Invite someone",
     "emailLabel": "Email",
@@ -806,7 +806,7 @@
     "revoked": "Invitation revoked; the link no longer works.",
     "securityLink": "Account security",
     "makeAdmin": "Make admin",
-    "makeAgent": "Make agent",
+    "makeAgent": "Make guest",
     "remove": "Remove",
     "removeConfirm": "Remove {name} from the workspace? They lose access right away.",
     "removed": "{name} is no longer in the workspace.",
@@ -829,7 +829,7 @@
     "gone": "This invitation is no longer valid. It may have expired, been revoked, or already been used. Ask the person who invited you for a new one.",
     "roles": {
       "admin": "an admin",
-      "agent": "an agent"
+      "agent": "a guest"
     }
   },
   "workspace": {
@@ -839,7 +839,7 @@
     "roles": {
       "owner": "Owner",
       "admin": "Admin",
-      "agent": "Agent"
+      "agent": "Guest"
     },
     "pendingDeletion": "pending deletion",
     "create": "Create workspace",
@@ -1637,7 +1637,7 @@
       "roles": {
         "owner": "Owner",
         "admin": "Admin",
-        "agent": "Agent"
+        "agent": "Guest"
       }
     },
     "instructions": {

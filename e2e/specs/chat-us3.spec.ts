@@ -1,14 +1,21 @@
 import { expect, test } from "@playwright/test";
 import { openChat, propertyLink, publishGuide, sendChatMessage, signIn, uniqueEmail } from "../helpers/guest";
+import { waitForSubject } from "../helpers/mailpit";
 
 /**
- * Feature 005 US3 (quickstart scenario 3, T029): with the default autonomy "draft", the guest gets
- * a holding reply; the owner opens the conversation, sends the assistant's draft, then writes a
- * reply; the guest sees both, the draft as the assistant and the reply with the owner's name.
+ * Feature 005 US3 (quickstart scenario 3, T029), after spec 025 removed drafts and host replies in
+ * the chat (FR-001, FR-004): a question the guide doesn't cover gets a reply that sends the guest
+ * to the host through the booking platform's messages, never a promise that the host replies in
+ * the guide; the team gets an email, and the chat shows only the guest's and the assistant's
+ * messages (spec 025 US1 scenario 1). Fake model; fictional data.
  */
-test("quickstart 3: review drafts and reply", async ({ page, browser }) => {
+test("quickstart 3: questions the guide doesn't cover go to the host's booking platform", async ({
+  page,
+  browser,
+}) => {
   test.setTimeout(180_000);
-  await signIn(page, uniqueEmail("chat-us3"));
+  const email = uniqueEmail("chat-us3");
+  await signIn(page, email);
   const guide = await publishGuide(page);
   const link = await propertyLink(page, guide);
 
@@ -16,34 +23,22 @@ test("quickstart 3: review drafts and reply", async ({ page, browser }) => {
   const guest = await context.newPage();
   await guest.goto(link);
   await openChat(guest);
-  await sendChatMessage(guest, "¿Cómo abro la caja de llaves?");
+  await sendChatMessage(guest, "¿Venden helados de mango?");
   const dialog = guest.getByRole("dialog");
-  await expect(dialog.locator(".chat-msg-assistant").last()).toContainText(
-    "Tu anfitrión lo revisará",
+  const handOff = dialog.locator(".chat-msg-assistant").last();
+  await expect(handOff).toContainText(
+    "No encuentro esto en la guía. Escríbele a tu anfitrión por los mensajes de la plataforma de tu reserva.",
     { timeout: 15_000 },
   );
+  await expect(handOff).not.toContainText("responderá aquí");
+  await waitForSubject(email, "Un huésped de Casa Colibrí te necesita");
 
-  await page.goto(`/es/properties/${guide.propertyId}`);
-  await page.getByRole("link", { name: "Conversaciones" }).click();
-  await expect(page.getByText("Motivo: Borrador listo para revisar")).toBeVisible();
-  await page.getByRole("link", { name: "Abrir conversación" }).first().click();
-  const draft = page.locator(".draft-card");
-  await expect(draft.getByRole("heading", { name: "Borrador del asistente" })).toBeVisible();
-  await expect(draft).toContainText("Abre la caja de llaves");
-  await draft.getByText("Por qué esta respuesta").click();
-  await expect(draft.getByText("Decisión: Preparó un borrador")).toBeVisible();
-  await draft.getByRole("button", { name: "Enviar", exact: true }).click();
-  await expect(page.getByText("Respuesta enviada.")).toBeVisible();
-  await expect(page.locator(".draft-card")).toHaveCount(0);
-
-  await page.getByLabel("Tu respuesta").fill("¡Bienvenidos! Cualquier duda, aquí estoy.");
-  await page.getByRole("button", { name: "Enviar respuesta" }).click();
-  await expect(page.locator(".transcript-host").last()).toContainText("¡Bienvenidos!");
-
-  // The chat refreshes within 5 seconds (FR-007).
-  await expect(dialog.locator(".chat-msg-host").last()).toContainText("¡Bienvenidos!", {
-    timeout: 15_000,
-  });
-  await expect(dialog.locator(".chat-msg-assistant").filter({ hasText: "Abre la caja de llaves" })).toBeVisible();
+  // Nobody writes into the guest's chat any more: after a reload it holds the two messages only.
+  await guest.reload();
+  await openChat(guest);
+  const messages = guest.getByRole("dialog").locator(".chat-msg");
+  await expect(messages).toHaveCount(2);
+  await expect(messages.nth(0)).toHaveClass(/chat-msg-guest/);
+  await expect(messages.nth(1)).toHaveClass(/chat-msg-assistant/);
   await context.close();
 });

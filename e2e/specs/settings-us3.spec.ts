@@ -10,30 +10,24 @@ import {
   uniqueEmail,
 } from "../helpers/guest";
 
-const pad = (value: number) => String(value).padStart(2, "0");
-
 /**
- * Feature 007 US3 (quickstart scenario 4, T026): quiet hours covering now in the property's time
- * zone (Costa Rica, UTC−6) and one chosen contact. A non-urgent question gets a holding reply that
- * says when the host usually answers; an emergency still shows the card first. Fake model.
+ * Feature 007 US3 (quickstart scenario 4, T026) as spec 025 left it (FR-001): one chosen contact
+ * shows on the settings screen, which no longer has silent hours; a question the guide doesn't
+ * cover gets the booking-platform hand-off with no line about when the host usually answers (spec
+ * 025 US1 scenario 5); an emergency still shows the card first. Fake model; fictional data.
  */
-test("quickstart 4: quiet hours and contacts", async ({ page, browser }) => {
+test("quickstart 4: contacts", async ({ page, browser }) => {
   test.setTimeout(180_000);
   await signIn(page, uniqueEmail("settings-us3"));
   const guide = await publishGuide(page);
-  const hour = (new Date().getUTCHours() + 24 - 6) % 24;
-  const start = `${pad((hour + 23) % 24)}:00`;
-  const end = `${pad((hour + 2) % 24)}:00`;
   const owner = (await assistantSettings(page, guide)).members.find((m) => m.role === "owner")!;
   await setAssistantSettings(page, guide, {
-    quietHours: { enabled: true, start, end },
     contacts: { mode: "selected", memberIds: [owner.id] },
   });
 
   await page.goto("/es/settings/assistant");
-  await expect(page.getByLabel("Activar horas de silencio")).toBeChecked();
-  await expect(page.getByLabel("Desde")).toHaveValue(start);
   await expect(page.getByRole("radio", { name: "Solo a estas personas" })).toBeChecked();
+  await expect(page.getByLabel("Activar horas de silencio")).toHaveCount(0);
 
   const link = await propertyLink(page, guide);
   const context = await browser.newContext({ locale: "es-CR", viewport: { width: 390, height: 844 } });
@@ -41,11 +35,10 @@ test("quickstart 4: quiet hours and contacts", async ({ page, browser }) => {
   await guest.goto(link);
   await openChat(guest);
   const dialog = guest.getByRole("dialog");
-  await sendChatMessage(guest, "¿Cuál es la red del wifi?");
-  await expect(dialog.locator(".chat-msg-assistant").last()).toContainText(
-    `Tu anfitrión suele responder después de las ${end}.`,
-    { timeout: 15_000 },
-  );
+  await sendChatMessage(guest, "¿Venden helados de mango?");
+  const handOff = dialog.locator(".chat-msg-assistant").last();
+  await expect(handOff).toContainText("plataforma de tu reserva", { timeout: 15_000 });
+  await expect(handOff).not.toContainText("suele responder");
   await sendChatMessage(guest, "Hay humo en la cocina");
   await expect(dialog.locator(".chat-emergency")).toBeVisible({ timeout: 15_000 });
   await context.close();

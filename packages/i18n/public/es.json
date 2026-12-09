@@ -221,7 +221,7 @@
           "Tus propiedades y guías: direcciones, horarios, normas, textos, fotos, videos y documentos que subes.",
           "Valores bloqueados, como códigos de puertas y alarmas, que guardamos cifrados.",
           "Estadías: fechas, el nombre de pila del huésped si lo escribes, y los enlaces de cada estadía.",
-          "Extras, solicitudes y, cuando los pagos en línea estén activos, el estado de tus cobros. Tus datos bancarios los gestiona el proveedor de pagos, no Guidesk.",
+          "Los extras que ofreces y las solicitudes de tus huéspedes.",
           "Registros de uso y de seguridad: inicios de sesión, cambios importantes y el uso del asistente de IA.",
           "Las suscripciones a alertas en tus dispositivos, si las activas."
         ]
@@ -232,17 +232,16 @@
         "paragraphs": ["Cuando un huésped usa la guía que le compartió su anfitrión, tratamos:"],
         "items": [
           "Las visitas a la guía y el idioma elegido, con una cookie de sesión.",
-          "Los mensajes del chat: las preguntas y las respuestas. El anfitrión puede leerlos.",
+          "Los mensajes del chat: las preguntas y las respuestas. El anfitrión ve las preguntas que la guía no responde.",
           "Las solicitudes de extras: qué se pidió, cuándo y las notas que el huésped agregue.",
-          "El nombre de pila del huésped, si el anfitrión lo escribió en la estadía.",
-          "Los pagos de extras, que se hacen en la página segura del proveedor de pagos. Los datos de tarjeta nunca llegan a Guidesk."
+          "El nombre de pila del huésped, si el anfitrión lo escribió en la estadía."
         ]
       },
       {
         "id": "purposes",
         "title": "Para qué usamos los datos",
         "paragraphs": [
-          "Usamos los datos para prestar el servicio: mostrar la guía, responder a los huéspedes, avisar al anfitrión por correo y alertas, gestionar extras y pagos, y dar estadísticas al anfitrión.",
+          "Usamos los datos para prestar el servicio: mostrar la guía, responder a los huéspedes, avisar al anfitrión por correo y alertas, gestionar extras, y dar estadísticas al anfitrión.",
           "También los usamos para proteger el servicio y las cuentas, prevenir abusos, cumplir la ley y mejorar Guidesk con métricas agregadas.",
           "No vendemos datos, no los usamos para publicidad y no pedimos a los huéspedes su teléfono, su correo ni documentos de identidad."
         ]
@@ -253,7 +252,7 @@
         "paragraphs": [
           "Para responder, el asistente usa la información publicada en la guía y la conversación en curso. Ese contenido se procesa con nuestro proveedor de IA.",
           "Nunca enviamos al proveedor de IA los códigos de acceso ni otros valores bloqueados, y enviamos solo los datos personales que una respuesta necesita. Según sus condiciones comerciales, el proveedor no usa estos datos para entrenar sus modelos.",
-          "Las respuestas pueden contener errores. Los temas sensibles, como emergencias, quejas, dinero o cambios de reserva, pasan al anfitrión."
+          "Las respuestas pueden contener errores. En los temas sensibles, como emergencias, quejas, dinero o cambios de reserva, el asistente le pide al huésped escribir al anfitrión por la plataforma de su reserva y avisa al anfitrión."
         ]
       },
       {
@@ -267,8 +266,6 @@
           "Anthropic: las respuestas del asistente de IA, en Estados Unidos.",
           "Amazon SES: el envío de correos del servicio.",
           "Google: el inicio de sesión, solo para quienes eligen entrar con Google.",
-          "El proveedor de pagos, cuando los pagos en línea estén activos: cobra los extras y paga a los anfitriones.",
-          "Viator y Civitatis: solo cuando un huésped abre el enlace de una experiencia; desde ese momento aplican sus propias políticas.",
           "Sentry: los reportes de errores, solo si están activados, sin datos personales cuando es posible."
         ],
         "footer": ["Si cambiamos de proveedor, actualizamos esta lista."]
@@ -358,7 +355,7 @@
         "id": "service",
         "title": "El servicio",
         "paragraphs": [
-          "Guidesk ofrece guías digitales de propiedades, un asistente de IA en la guía, un copiloto que sugiere respuestas para los chats de las plataformas, extras que el anfitrión ofrece, recomendaciones de experiencias de socios y estadísticas.",
+          "Guidesk ofrece guías digitales de propiedades, un asistente de IA en la guía, extras que el anfitrión ofrece y estadísticas.",
           "Guidesk no es una plataforma de reservas y no forma parte del contrato de la estadía entre el anfitrión y el huésped."
         ]
       },
@@ -401,11 +398,10 @@
       },
       {
         "id": "payments",
-        "title": "Comisiones y pagos",
+        "title": "Pagos",
         "paragraphs": [
-          "Cuando los pagos en línea estén activos, los huéspedes pagan los extras en la página segura del proveedor de pagos y tú recibes tu parte en tu cuenta con el proveedor. Guidesk nunca retiene tu dinero.",
-          "De cada extra pagado en línea, Guidesk cobra la comisión de tu plan: Free 10%, Pro 7% y Business 5%, o la que hayamos acordado por escrito. La comisión de la tarjeta la cubre el anfitrión. Los reembolsos los haces tú desde el portal, y las disputas las gestiona el proveedor según sus condiciones.",
-          "En las experiencias de socios, Guidesk puede recibir una comisión del socio; la guía lo indica en cada oferta."
+          "Guidesk no cobra pagos en la guía ni comisiones sobre los extras: el anfitrión y el huésped acuerdan el pago de cada extra directamente.",
+          "Si eso cambia, actualizamos estos términos y te avisamos por correo antes de que aplique."
         ]
       },
       {

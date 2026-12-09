@@ -20,7 +20,7 @@ describe("lifecycle emails (US5)", () => {
       from: "agent",
       to: "admin",
     });
-    expect(role.text).toContain("from agent to admin");
+    expect(role.text).toContain("from guest to admin");
     const owner = await renderOwnershipTransferred("es", {
       workspaceName: "Casa Marco",
       newOwnerName: "Lucía",

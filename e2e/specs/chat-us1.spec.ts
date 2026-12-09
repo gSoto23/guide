@@ -5,21 +5,20 @@ import {
   propertyLink,
   publishGuide,
   sendChatMessage,
-  setAutonomy,
   signIn,
   uniqueEmail,
 } from "../helpers/guest";
 
 /**
- * Feature 005 US1 (quickstart scenario 1, T017): with autonomy "auto", a guest opens the chat from
- * the guide, sees the intro and suggestions, gets an answer from the guide with its section, a
- * pointer for a code (never the code), and a greeting. Fake model; fictional data.
+ * Feature 005 US1 (quickstart scenario 1, T017): a guest opens the chat from the guide, sees the
+ * intro and suggestions, gets an answer from the guide with its section, a pointer for a code
+ * (never the code), and a greeting. Since spec 025 the assistant answers the same way for every
+ * topic, with no setting to change first. Fake model; fictional data.
  */
 test("quickstart 1: ask the guide", async ({ page, browser }) => {
   test.setTimeout(180_000);
   await signIn(page, uniqueEmail("chat-us1"));
   const guide = await publishGuide(page);
-  await setAutonomy(page, guide, "auto");
   const link = await propertyLink(page, guide);
 
   const context = await browser.newContext({ locale: "es-CR", viewport: { width: 390, height: 844 } });

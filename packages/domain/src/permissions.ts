@@ -7,7 +7,6 @@ export const CAPABILITIES = [
   "members.manage",
   "workspace.ownership",
   "properties.manage",
-  "integrations.manage",
   "conversations.handle",
   "restricted.reveal",
   "payments.refund",
@@ -27,7 +26,6 @@ const MATRIX: Record<Capability, readonly Role[]> = {
   "members.manage": OWNER_ADMIN,
   "workspace.ownership": ["owner"],
   "properties.manage": OWNER_ADMIN,
-  "integrations.manage": OWNER_ADMIN,
   "conversations.handle": ["owner", "admin", "agent"],
   "restricted.reveal": OWNER_ADMIN,
   // Feature 013: refunds move money, so agents can't (FR-014).

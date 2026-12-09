@@ -58,7 +58,7 @@ test("wide screens get label-sized buttons, toolbars, and icon cards (US1, US3)"
   expect(property.width).toBeLessThanOrEqual(336);
 
   // The workspace menu paints above the sidebar navigation (FR-008).
-  await page.goto("/es/inbox");
+  await page.goto("/es/properties");
   await page.locator(".app-header .switcher-current").click();
   const menu = page.locator(".switcher-menu");
   await expect(menu).toBeVisible();

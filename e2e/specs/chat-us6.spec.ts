@@ -1,24 +1,16 @@
 import { expect, test } from "@playwright/test";
-import {
-  openChat,
-  propertyLink,
-  publishGuide,
-  sendChatMessage,
-  setAutonomy,
-  signIn,
-  uniqueEmail,
-} from "../helpers/guest";
+import { openChat, propertyLink, publishGuide, sendChatMessage, signIn, uniqueEmail } from "../helpers/guest";
 
 /**
- * Feature 005 US6 (quickstart scenario 6, T041): the owner opens "Why this reply" on an answer the
- * assistant sent on its own and sees the decision, topic, autonomy, guide version, and checks;
- * never the model, tokens, or cost. Fake model; fictional data.
+ * Feature 005 US6 (quickstart scenario 6, T041): the owner sees why the assistant answered a guest
+ * on its own: the decision, the topic, the kind of reply, and the guide section it came from; never
+ * the model, tokens, or cost. Spec 025 removed the conversation pages, so the owner asks the same
+ * question in "Test the assistant" on the settings screen (FR-009). Fake model; fictional data.
  */
 test("quickstart 6: why this reply", async ({ page, browser }) => {
   test.setTimeout(180_000);
   await signIn(page, uniqueEmail("chat-us6"));
   const guide = await publishGuide(page);
-  await setAutonomy(page, guide, "auto");
   const link = await propertyLink(page, guide);
 
   const context = await browser.newContext({
@@ -35,19 +27,18 @@ test("quickstart 6: why this reply", async ({ page, browser }) => {
   );
   await context.close();
 
-  await page.goto(`/es/properties/${guide.propertyId}/conversations`);
-  await page.getByRole("link", { name: "Abrir conversación" }).first().click();
-  const answer = page.locator(".transcript-assistant").last();
-  await expect(answer).toContainText("Fuentes: Llegada y acceso");
-  await answer.getByText("Por qué esta respuesta").click();
-  await expect(answer.getByText("Decisión: Respondió solo")).toBeVisible();
-  await expect(answer.getByText("Tema: arrival")).toBeVisible();
-  // Feature 007: the topic's level and where it came from.
-  await expect(
-    answer.getByText("Autonomía del tema: responde si está en la guía (ajuste del espacio)"),
-  ).toBeVisible();
-  await expect(answer.getByText("Versión publicada de la guía: 1")).toBeVisible();
-  await expect(answer.getByText("Cita una sección publicada: Pasó")).toBeVisible();
+  // The only published property is the one tested.
+  await page.goto("/es/settings/assistant");
+  const panel = page.locator("section.card", { hasText: "Probar el asistente" });
+  await expect(panel.getByLabel("Propiedad")).toHaveValue(guide.propertyId);
+  await panel.getByLabel("Pregunta").fill("¿Cómo abro la caja de llaves?");
+  await panel.getByRole("button", { name: "Probar" }).click();
+  await expect(panel.getByText("Resultado: Se enviaría al huésped")).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(panel.getByText("Tema: Llegada y acceso")).toBeVisible();
+  await expect(panel.getByText("Tipo de respuesta: De la guía")).toBeVisible();
+  await expect(panel.getByText("Fuentes: Llegada y acceso")).toBeVisible();
   const text = (await page.locator("main").textContent()) ?? "";
   expect(text).not.toMatch(/claude|token|costo|cost|\$/i);
 });

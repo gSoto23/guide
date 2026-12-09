@@ -8,8 +8,8 @@ type Rendered = RenderedEmail & { subject: string };
 export type InvitedRole = "admin" | "agent";
 
 const roleNames: Record<EmailLocale, Record<InvitedRole, string>> = {
-  es: { admin: "administrador", agent: "agente" },
-  en: { admin: "admin", agent: "agent" },
+  es: { admin: "administrador", agent: "invitado" },
+  en: { admin: "admin", agent: "guest" },
 };
 
 const invitationCopy = {

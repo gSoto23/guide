@@ -84,11 +84,13 @@ test("the privacy policy and the terms say what Guidesk does (US2)", async ({ pa
     "Anthropic",
     "Amazon SES",
     "Google",
-    "Viator y Civitatis",
     "Sentry",
   ]) {
     await expect(page.locator("#providers")).toContainText(provider);
   }
+  // Spec 025: no partner experiences and no payment provider any more.
+  await expect(page.locator("#providers")).not.toContainText("Viator");
+  await expect(page.locator("#data-guests")).toContainText("preguntas que la guía no responde");
   await expect(page.locator("#retention")).toContainText("12 meses después de la salida");
   await expect(page.locator("#cookies")).toContainText("No usamos cookies de analítica");
   await expect(page.locator("#rights")).toContainText("30 días");
@@ -97,7 +99,8 @@ test("the privacy policy and the terms say what Guidesk does (US2)", async ({ pa
   await page.goto("/en/terms");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Terms of service");
   await expect(page.locator("#law")).toContainText("laws of Costa Rica");
-  await expect(page.locator("#payments")).toContainText("Free 10%, Pro 7%, and Business 5%");
+  await expect(page.locator("#payments")).toContainText("doesn't collect payments in the guide");
+  await expect(page.locator("#service")).not.toContainText("copilot");
   await expect(page.locator("#assistant")).toContainText("not an emergency service");
   await expect(page.locator("section[id]")).toHaveCount(
     await page.locator(".legal-toc li").count(),
