@@ -27,6 +27,8 @@ export const JOB_QUEUES = {
   serviceRequestTick: "service-request.tick",
   // Feature 011 (research R5): 80% and 100% AI usage emails, every 5 minutes.
   planUsageTick: "plan-usage.tick",
+  // Audit finding SCL-B-20: monthly, keeps `security_event` partitioned two to three months ahead.
+  securityEventPartitions: "security-event.partitions",
 } as const;
 
 export interface CalendarRefreshJob {
@@ -53,6 +55,7 @@ export const QUEUE_POLICIES: Partial<
   [JOB_QUEUES.chatReply]: "stately",
   [JOB_QUEUES.serviceRequestTick]: "singleton",
   [JOB_QUEUES.planUsageTick]: "singleton",
+  [JOB_QUEUES.securityEventPartitions]: "singleton",
 };
 
 export interface ExtractionRunJob {
