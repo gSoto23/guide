@@ -9,6 +9,7 @@ import {
   importRun,
   interviewTurn,
   mediaObject,
+  networkImage,
   planUsageNotice,
   stay,
   upload,
@@ -66,6 +67,13 @@ const INSTRUCTION_BATCH = 1000;
 const SERVICE_REQUEST_MONTHS = 12;
 const SERVICE_REQUEST_BATCH = 1000;
 
+/**
+ * Spec 027 (auditor follow-up): a staff photo still `processing` an hour after it was added never
+ * got a job (the send after the commit failed) or used up its attempts. The scan times out after
+ * 10 minutes, so an hour leaves room for the job's retries.
+ */
+const STUCK_NETWORK_IMAGE_MS = 60 * 60_000;
+
 export interface RetentionDeps {
   db: Database;
   storage: ObjectStoragePort;
@@ -81,6 +89,7 @@ export interface RetentionCounts {
   uploads: number;
   cancelledRuns: number;
   stuckRuns: number;
+  stuckImages: number;
   rowValues: number;
   calendarLinks: number;
   interviewContent: number;
@@ -233,6 +242,23 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
       ),
     )
     .returning({ id: importItem.id });
+
+  // Spec 027: staff photos left in «Revisando» are rejected like a scan that never finished, and
+  // their upload and any media the file processor wrote are deleted.
+  const stuckImages = await db
+    .update(networkImage)
+    .set({ status: "rejected", rejectReason: "scan_timeout" })
+    .where(
+      and(
+        eq(networkImage.status, "processing"),
+        lt(networkImage.createdAt, new Date(now.getTime() - STUCK_NETWORK_IMAGE_MS)),
+      ),
+    )
+    .returning({ uploadKey: networkImage.uploadKey, prefix: networkImage.objectPrefix });
+  for (const image of stuckImages) {
+    await deps.storage.delete(image.uploadKey);
+    await deps.media?.deletePrefix(image.prefix);
+  }
 
   // Feature 003 (data model §6).
   const interviewContent = await db
@@ -433,6 +459,7 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
     uploads: expired.length,
     cancelledRuns: cancelledRuns.length,
     stuckRuns: stuckRuns.length,
+    stuckImages: stuckImages.length,
     rowValues: rowValues.length,
     calendarLinks: calendarLinks.length,
   };
@@ -452,6 +479,7 @@ export function createRetentionHandler(deps: RetentionDeps) {
           "retention.uploads": counts.uploads,
           "retention.cancelled_runs": counts.cancelledRuns,
           "retention.stuck_runs": counts.stuckRuns,
+          "retention.stuck_images": counts.stuckImages,
           "retention.row_values": counts.rowValues,
           "retention.calendar_links": counts.calendarLinks,
           "retention.interview_content": counts.interviewContent,

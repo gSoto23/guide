@@ -9,7 +9,7 @@ import {
 } from "@guidesk/contracts";
 import { ZodValidationPipe } from "../common/zod.pipe.js";
 import { AdminRoute } from "./admin.guard.js";
-import { staffCaller } from "./businesses.controller.js";
+import { staffCaller } from "./caller.js";
 import { IdParam } from "./params.js";
 import { SouvenirsService, type SouvenirInput } from "./souvenirs.service.js";
 import { Idempotent } from "../common/idempotency.interceptor.js";

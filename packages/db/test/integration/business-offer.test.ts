@@ -66,6 +66,31 @@ describe("business_offer versions (T006)", () => {
     );
   });
 
+  it("lets only the foreign key clear created_by when the staff account goes (0048)", async () => {
+    const leaving = `staff-${randomUUID()}`;
+    await handle.db
+      .insert(user)
+      .values({ id: leaving, name: "Staff", email: `${leaving}@example.com`, isStaff: true });
+    const [version] = await handle.db
+      .insert(businessOffer)
+      .values({ ...offer(new Date(Date.now() - 120_000)), createdBy: leaving })
+      .returning({ id: businessOffer.id });
+    // The owner clearing the column by hand is still an update to a version.
+    await expectDbError(
+      handle.db
+        .update(businessOffer)
+        .set({ createdBy: null })
+        .where(eq(businessOffer.id, version!.id)),
+      /immutable/,
+    );
+    await handle.db.delete(user).where(eq(user.id, leaving));
+    const [kept] = await handle.db
+      .select({ createdBy: businessOffer.createdBy, discount: businessOffer.guestDiscountBp })
+      .from(businessOffer)
+      .where(eq(businessOffer.id, version!.id));
+    expect(kept).toEqual({ createdBy: null, discount: 1000 });
+  });
+
   it("deletes a scheduled version", async () => {
     const [scheduled] = await handle.db
       .insert(businessOffer)

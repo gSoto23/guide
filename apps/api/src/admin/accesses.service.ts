@@ -7,6 +7,7 @@ import { ApiProblem } from "../common/problem.js";
 import { RequestDb } from "../database/request-db.js";
 import { AdminLogService } from "./admin-log.service.js";
 import { BusinessesService, type StaffCaller } from "./businesses.service.js";
+import { onlyRow } from "./rows.js";
 
 /**
  * Provider panel accesses (spec 027 US4, research R12): one per email per business, as Dueño or
@@ -59,11 +60,13 @@ export class AccessesService {
   ): Promise<BusinessAccess> {
     const owner = await this.businesses.lock(businessId);
     const current = await this.load(businessId, accessId);
-    const [row] = await this.tx
-      .update(businessAccess)
-      .set({ role, updatedAt: new Date() })
-      .where(eq(businessAccess.id, accessId))
-      .returning();
+    const row = onlyRow(
+      await this.tx
+        .update(businessAccess)
+        .set({ role, updatedAt: new Date() })
+        .where(eq(businessAccess.id, accessId))
+        .returning(),
+    );
     await this.log.record({
       staffUserId: caller.userId,
       action: "access.role_changed",
@@ -71,9 +74,9 @@ export class AccessesService {
       targetId: accessId,
       businessId,
       before: { email: current.email, role: current.role },
-      after: { email: row!.email, role: row!.role },
+      after: { email: row.email, role: row.role },
     });
-    return this.viewOf(row!, owner.status === "out");
+    return this.viewOf(row, owner.status === "out");
   }
 
   async remove(caller: StaffCaller, businessId: string, accessId: string): Promise<void> {

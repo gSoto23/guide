@@ -27,6 +27,7 @@ import { RequestDb } from "../database/request-db.js";
 import { AdminLogService } from "./admin-log.service.js";
 import { requireFreshPasskey } from "./admin.guard.js";
 import { NetworkImagesService } from "./images.service.js";
+import { onlyRow } from "./rows.js";
 
 type BusinessRow = typeof business.$inferSelect;
 type BusinessValues = Omit<
@@ -108,19 +109,21 @@ export class BusinessesService {
 
   async create(caller: StaffCaller, body: BusinessInput): Promise<BusinessDetail> {
     const values = await this.valuesOf(body);
-    const [row] = await this.tx
-      .insert(business)
-      .values({ ...values, createdBy: caller.userId })
-      .returning();
+    const row = onlyRow(
+      await this.tx
+        .insert(business)
+        .values({ ...values, createdBy: caller.userId })
+        .returning(),
+    );
     await this.log.record({
       staffUserId: caller.userId,
       action: "business.created",
       targetKind: "business",
-      targetId: row!.id,
-      businessId: row!.id,
+      targetId: row.id,
+      businessId: row.id,
       after: values,
     });
-    return this.detail(row!.id);
+    return this.detail(row.id);
   }
 
   async update(
@@ -422,7 +425,9 @@ export class BusinessesService {
       contractSignedOn: body.contractSignedOn,
       districtCode: address?.districtCode ?? null,
       addressLine1: address?.line1 ?? null,
-      postalCode: address ? (address.postalCode ?? crPostalCode(address.districtCode)!) : null,
+      postalCode: address
+        ? (address.postalCode ?? crPostalCode(address.districtCode) ?? null)
+        : null,
       latitude: body.pin?.latitude ?? null,
       longitude: body.pin?.longitude ?? null,
       hours: body.hours,

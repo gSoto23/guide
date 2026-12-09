@@ -7,6 +7,7 @@ import { API_CONFIG, type ApiConfig } from "../config/config.js";
 import { RequestDb } from "../database/request-db.js";
 import { demoAllowedOn } from "./accounts.service.js";
 import { AdminRoute } from "./admin.guard.js";
+import { staffAuth } from "./caller.js";
 
 /** /api/v1/admin: who is signed in, and the zones (spec 027 contracts/api.md, US1). */
 @Controller("v1/admin")
@@ -19,7 +20,7 @@ export class AdminController {
 
   @Get("me")
   me(@Req() request: FastifyRequest): AdminMe {
-    const auth = request.auth!;
+    const auth = staffAuth(request);
     return {
       name: auth.user.name,
       email: auth.user.email,

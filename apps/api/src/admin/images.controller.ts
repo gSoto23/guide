@@ -7,6 +7,7 @@ import {
 } from "@guidesk/contracts";
 import { ZodValidationPipe } from "../common/zod.pipe.js";
 import { AdminRoute } from "./admin.guard.js";
+import { staffCaller } from "./caller.js";
 import { IdParam } from "./params.js";
 import { NetworkImagesService } from "./images.service.js";
 
@@ -22,7 +23,7 @@ export class NetworkImagesController {
     @Body(new ZodValidationPipe(imageCreateSchema))
     body: { businessId?: string; contentType: string; size: number },
   ): Promise<NetworkImageUpload> {
-    return this.images.create(request.auth!.user.id, body);
+    return this.images.create(staffCaller(request).userId, body);
   }
 
   @Post(":imageId/complete")
@@ -39,6 +40,6 @@ export class NetworkImagesController {
   @Delete(":imageId")
   @HttpCode(204)
   async remove(@Req() request: FastifyRequest, @IdParam("imageId") imageId: string): Promise<void> {
-    await this.images.remove(request.auth!.user.id, imageId);
+    await this.images.remove(staffCaller(request).userId, imageId);
   }
 }

@@ -105,6 +105,28 @@ describe("admin_action (T005)", () => {
     await expectDbError(handle.db.execute(sql`TRUNCATE admin_action`), /append-only/);
   });
 
+  it("lets only the foreign key clear staff_user_id when the staff account goes (0048)", async () => {
+    const leaving = `staff-${randomUUID()}`;
+    await handle.db
+      .insert(user)
+      .values({ id: leaving, name: "Staff", email: `${leaving}@example.com`, isStaff: true });
+    const [row] = await handle.db
+      .insert(adminAction)
+      .values(entry(leaving))
+      .returning({ id: adminAction.id });
+    // The owner clearing the column by hand is still a change to the record.
+    await expectDbError(
+      handle.db.update(adminAction).set({ staffUserId: null }).where(eq(adminAction.id, row!.id)),
+      /append-only/,
+    );
+    await handle.db.delete(user).where(eq(user.id, leaving));
+    const [kept] = await handle.db
+      .select({ staffUserId: adminAction.staffUserId, action: adminAction.action })
+      .from(adminAction)
+      .where(eq(adminAction.id, row!.id));
+    expect(kept).toEqual({ staffUserId: null, action: "business.created" });
+  });
+
   it("checks the action name and the 16 KB limit on each side", async () => {
     await expectDbError(
       handle.db.insert(adminAction).values({ ...entry(staff), action: "Business Created" }),

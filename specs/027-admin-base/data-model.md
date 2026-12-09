@@ -31,8 +31,9 @@ random UUIDs. Times are `timestamptz`.
   `ON DELETE SET NULL` stays an index read.
 - Check: serialized `before` and `after` each ≤ 16 KB.
 - Trigger `admin_action_append_only` BEFORE UPDATE OR DELETE raises, except the update that
-  only clears `staff_user_id` (the `ON DELETE SET NULL` when a staff account is purged, 0047). `REVOKE UPDATE, DELETE,
-  TRUNCATE ON admin_action FROM guidesk_app`.
+  only clears `staff_user_id` from inside the foreign key's `ON DELETE SET NULL` when a staff
+  account is purged (0047; `pg_trigger_depth() > 1` since 0048, so the table owner cannot do it
+  by hand). `REVOKE UPDATE, DELETE, TRUNCATE ON admin_action FROM guidesk_app`.
 - RLS: `INSERT` WITH CHECK (`app_is_staff()` AND `staff_user_id = app_current_user_id()`);
   `SELECT` USING (`app_is_staff()`).
 - Retention: as `security_event` (SEC-16); added to `docs/architecture/security.md` data classes
@@ -100,7 +101,8 @@ the API). No insert/update grant to `guidesk_app` in this spec.
   force at a time `t` is the latest version with `valid_from <= t`.
 - Unique `(business_id, valid_from)`; check the bp bounds above.
 - Trigger `business_offer_immutable`: refuses every UPDATE except the one that only clears
-  `created_by` (a purged staff account), and DELETE when `valid_from <= clock_timestamp()` (0047).
+  `created_by` from inside the foreign key action (a purged staff account; 0047, depth check
+  0048), and DELETE when `valid_from <= clock_timestamp()` (0047).
 - Each table's `created_by` has a partial index where not null (0047), for the same purge.
 - RLS: SELECT, INSERT and DELETE for staff, no UPDATE grant (the trigger limits DELETE to versions
   that have not started).
@@ -152,7 +154,7 @@ the API). No insert/update grant to `guidesk_app` in this spec.
 | `declared_size` | integer | ≤ 10 MB |
 | `variants` | jsonb default `{}` | As `media_object.variants` |
 | `width` / `height` | integer null | |
-| `reject_reason` | text null | The file processor's reason, or `scan_timeout` when the malware scan is still pending after 10 minutes or on the job's last try |
+| `reject_reason` | text null | The file processor's reason, or `scan_timeout` when the malware scan is still pending after 10 minutes, on the job's last try, or when the daily retention job finds the photo still `processing` an hour after it was added |
 | `created_by` | text FK `user.id` ON DELETE SET NULL | |
 | `created_at` | timestamptz | |
 
