@@ -169,7 +169,7 @@ code come from a survey of `main` at `eaf6244` (spec 027 merged, plus its closeo
 
 ## R11. Distance and open-now
 
-- **Decision:** `distanceMeters(a, b)` (haversine, Earth radius 6,371,008.8 m) and
+- **Decision:** `distanceMeters(a, b)` (the haversine helper already in `maps/links.ts`, radius 6,371 km) and
   `formatDistance(meters, locale)` (`800 m` under 1 km, `2,4 km` with one decimal above, through
   `Intl.NumberFormat`); `isOpenNow(hours, timeZone, now)` reads 027's `businessHoursSchema` (up to
   two ranges a weekday; a range that closes after midnight counts on the next day). All in

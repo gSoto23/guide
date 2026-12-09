@@ -134,7 +134,7 @@ follow-ups (`0048`); see plan.md for the numbers at merge time. Applied migratio
 | `validity.ts` | `benefitCodeValidity({ checkInDate, checkoutDate, extendedUntil, revokedAt, timeZone })` → `{ validFrom, validUntil, validUntilDate, state: "upcoming" \| "active" \| "expired" \| "revoked" }`; `maxExtensionDate(checkoutDate)` |
 | `property-link.ts` | `stayForPropertyLink(stays, property, now)` (research R9) |
 | `points.ts` | `pointsForPurchase(totalCrc)`, `POINTS_PER_COLONES = 1000` |
-| `distance.ts` | `distanceMeters(a, b)`, `formatDistance(meters, locale)` |
+| `distance.ts` | `formatDistance(meters, locale)`; the distance is `distanceMeters` in `maps/links.ts` (shared with spec 026) |
 | `hours.ts` | `isOpenNow(hours, timeZone, now)` |
 | `limits.ts` | `MISSING_REPORTS_PER_DAY = 5`, `MISSING_REPORTS_PER_CODE = 20`, `MISSING_REPORT_MAX_CRC = 5_000_000`, `CODE_EXTENSION_DAYS = 30` |
 
