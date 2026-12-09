@@ -59,9 +59,9 @@ benefits: { zoneName: string; propertyLinkCode: CodeState } | null
   photos: Array<{ url: string; alt: string }>;            // up to 6, in order
   openNow: boolean | null;                                // null without hours
   hours: BusinessHours;                                   // spec 027 shape
-  address: PrintedAddress;                                // Costa Rica order
+  address: string | null;                                 // Costa Rica order, null without one
   pin: { latitude: number; longitude: number } | null;
-  links: { instagram: string | null; tiktok: string | null; directions: string };
+  links: { instagram: string | null; tiktok: string | null; directions: string | null }; // null without pin or address
   souvenirs: Array<{ id; name; points: number; photo: { url; alt } | null }> | null; // shops only, active
   propertyLinkCode: CodeState;
 }
@@ -90,7 +90,7 @@ souvenir; `404` otherwise. `variant`: `small` | `large`.
 }
 ```
 
-- `401 unauthenticated` without a session cookie, `403 not_stay_link` for a session that is not a
+- `401 no_session` without a guest session cookie, `403 not_stay_link` for a session that is not a
   stay link of this guide; `Cache-Control: no-store`. Entries carry `businessName`/`amountCrc` once
   spec 029 links purchases; until then they are `null`.
 
@@ -119,7 +119,8 @@ Gains:
 benefitCode:
   | { code: string; state: "upcoming" | "active" | "expired" | "revoked"; validUntil: string;
       extendedUntil: string | null; maxExtension: string; canExtend: boolean }
-  | { missing: "no_district" | "no_zone" | "not_a_stay" };   // not_a_stay: a block or duplicate
+  | { missing: "no_district" | "no_zone" | "not_a_stay" | "outside_costa_rica" | "past_stay" };
+// not_a_stay: a block or duplicate; past_stay: checked out before Benefits started (no backfill)
 ```
 
 `canExtend` is true for owners and admins.
@@ -134,7 +135,7 @@ benefitCode:
 
 ### `GET /api/v1/workspaces/:ws/properties/:propertyId/benefits`
 
-Any member:
+Served by `apps/api/src/benefits/benefits-host.controller.ts` with the extension route. Any member:
 
 ```ts
 {

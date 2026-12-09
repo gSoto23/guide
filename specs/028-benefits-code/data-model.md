@@ -131,7 +131,7 @@ follow-ups (`0048`); see plan.md for the numbers at merge time. Applied migratio
 | Module | Exports |
 |---|---|
 | `code.ts` | `BENEFIT_CODE_ALPHABET`, `parseBenefitCode(input, knownPrefixes)` → `{ code } \| { error: "format" \| "unknown_prefix" }`, `formatBenefitCodeForSpeech(code)` |
-| `validity.ts` | `benefitCodeValidity({ checkInDate, checkoutDate, extendedUntil, revokedAt, timeZone })` → `{ validFrom, validUntil, validUntilDate, state: "upcoming" \| "active" \| "expired" \| "revoked" }`; `maxExtensionDate(checkoutDate)` |
+| `validity.ts` | `benefitCodeValidity({ checkInDate, checkoutDate, extendedUntil, revokedAt, timeZone })` → `{ validFrom, endsAt, lastDay, state: "upcoming" \| "active" \| "expired" \| "revoked" }` (`endsAt` is the instant after `lastDay`; built as `validFrom, validUntil, validUntilDate` in the first draft); `maxExtensionDate(checkoutDate)` |
 | `property-link.ts` | `stayForPropertyLink(stays, property, now)` (research R9) |
 | `points.ts` | `pointsForPurchase(totalCrc)`, `POINTS_PER_COLONES = 1000` |
 | `distance.ts` | `formatDistance(meters, locale)`; the distance is `distanceMeters` in `maps/links.ts` (shared with spec 026) |

@@ -49,8 +49,9 @@ Lighthouse CI on the Benefits page. Eval jobs run on the fake model.
 **Project Type**: Web application monorepo (apps `api`, `guide`, `portal`, `worker`; packages).
 
 **Performance Goals**:
-- Benefits pages: one API call per page render, three queries at most for the list (businesses,
-  current offers, first photos), cached at the CDN for 60 s.
+- Benefits pages: one API call per page render, a fixed number of queries for the list whatever
+  the number of businesses (six at most: the house and its zone, the property-link code, the
+  businesses with their current offers, first photos), cached at the CDN for 60 s.
 - Stay inserts during a calendar refresh: one extra indexed lookup and at most one insert per stay
   in the trigger.
 
@@ -95,7 +96,7 @@ Lighthouse CI on the Benefits page. Eval jobs run on the fake model.
 | Guide script (`guide.js`) | gzip | ≤ 15 KB (5.7 KB today; Benefits adds about 3 KB) | `size:check` |
 | Guide page total | gzip | ≤ 150 KB for script, styles and a rendered Benefits page | `size:check` (extended to the Benefits page) |
 | Portal stay and property routes | First-load JS | Not more than 3 KB above `main`, and ≤ 175 KB | `bundle-budget.json` check |
-| `GET /v1/guest/guides/:id/benefits` with 50 businesses | Queries | ≤ 3 | Integration test counting queries |
+| `GET /v1/guest/guides/:id/benefits` with 50 businesses | Queries | ≤ 6, the same for 1 and 50 businesses | Integration test counting queries |
 | Calendar refresh of 200 stays | Added time | < 10 % over `main` | Integration test timing (informative) |
 
 ## Project Structure
@@ -184,3 +185,28 @@ See the spec's Security Considerations. In the plan:
   from the API reaches the page.
 - **Docs:** `docs/architecture/security.md` gains the data classes (code, points history, reports)
   and a note on SEC-22 that codes are drawn by `benefit_code_draw`.
+
+## Deviations found while building
+
+Recorded at implementation time; the contract and data model above already reflect them.
+
+- **Routes**: the property's Benefits card (`GET properties/:id/benefits`) lives in
+  `benefits-host.controller.ts` with the extension route, not in the properties controller.
+- **Current offer**: a `LATERAL` join inside the list query instead of calling `offerTimeline()`;
+  the rule is the same (the latest version that has started). The list's query budget is six at
+  most, fixed whatever the number of businesses, not three.
+- **Missing reasons**: the stay page also says `outside_costa_rica` and `past_stay` (a stay that
+  checked out before Benefits started, which the backfill skips).
+- **Guest errors**: `401 no_session` and `403 not_stay_link`, as the other guest session routes.
+- **Portal messages**: one top-level `benefits` namespace instead of `stays.code` and
+  `properties.benefits`.
+- **Guide script**: the QR path check and the code spelling are copied into the client script so it
+  does not import `@guidesk/domain`; tests assert they equal the domain's.
+- **Explore**: the guide's removed-route entry gains a `to` field and sends `/explore` to
+  `/benefits` until 2027-03-08.
+- **Access matrix**: the property link has no session, so its row is a guest cookie of another
+  guide.
+- **Distrito field**: `aria-required` without the native `required`, so the forms keep showing
+  their own message by the field (spec 026 B3).
+- **End-to-end data**: the Benefits specs use zones of their own («Prueba Cartago», «Prueba Vacía»)
+  instead of La Fortuna, which holds the admin specs' businesses in the shared e2e database.

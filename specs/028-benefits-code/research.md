@@ -162,10 +162,12 @@ code come from a survey of `main` at `eaf6244` (spec 027 merged, plus its closeo
   - Network photos get a guest route `GET v1/guest/media/network/:imageId/:variant` (302 to a signed
     URL, like the existing guest media route), only for images of businesses or souvenirs shown to
     guests; the service worker already caches `/api/v1/guest/media/` first.
-  - The current offer comes from 027's `offerTimeline()`; reads use the system handle, as the other
-    guest reads do (no `guidesk_app` grant on network tables changes).
-- **Why:** reuse 027's offer rules and the guest media pattern; keep one query per page (no N+1:
-  businesses, current offers and first photos load in three queries).
+  - The current offer comes from a `LATERAL` join on `business_offer` (the latest version whose
+    `valid_from` has passed), the same rule as 027's `offerTimeline()` but inside the list query;
+    reads use the system handle, as the other guest reads do (no `guidesk_app` grant on network
+    tables changes).
+- **Why:** reuse 027's offer rules and the guest media pattern; no N+1: the query count is fixed
+  (six at most) whatever the number of businesses.
 
 ## R11. Distance and open-now
 
