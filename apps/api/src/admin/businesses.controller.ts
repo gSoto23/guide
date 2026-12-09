@@ -12,15 +12,11 @@ import {
 } from "@guidesk/contracts";
 import type { BusinessStatus } from "@guidesk/domain";
 import { ZodValidationPipe } from "../common/zod.pipe.js";
+import { staffCaller } from "./caller.js";
 import { AdminRoute } from "./admin.guard.js";
 import { IdParam } from "./params.js";
-import { BusinessesService, type StaffCaller } from "./businesses.service.js";
+import { BusinessesService } from "./businesses.service.js";
 import { Idempotent } from "../common/idempotency.interceptor.js";
-
-/** The signed-in staff member and their session (the guard already checked both). */
-export function staffCaller(request: FastifyRequest): StaffCaller {
-  return { userId: request.auth!.user.id, sessionId: request.auth!.session.id };
-}
 
 /** /api/v1/admin/businesses: «Comercios y ofertas» (spec 027 contracts/api.md). */
 @Controller("v1/admin/businesses")

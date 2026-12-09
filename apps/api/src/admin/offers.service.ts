@@ -7,6 +7,7 @@ import { ApiProblem } from "../common/problem.js";
 import { RequestDb } from "../database/request-db.js";
 import { AdminLogService } from "./admin-log.service.js";
 import { BusinessesService, type StaffCaller } from "./businesses.service.js";
+import { onlyRow } from "./rows.js";
 
 /** Where each broken rule shows (contracts/api.md «Offers»). */
 const RULE_FIELDS: Record<OfferRule, string[]> = {
@@ -78,30 +79,32 @@ export class OffersService {
         before: this.snapshotOf(offer),
       });
     }
-    const [row] = await this.tx
-      .insert(businessOffer)
-      .values({
-        businessId,
-        guestDiscountBp: body.guestDiscountBp,
-        guideskCommissionBp: body.guideskCommissionBp,
-        hostCommissionBp: body.hostCommissionBp,
-        conditionEs: body.conditionEs,
-        conditionEn: body.conditionEn ?? null,
-        validFrom,
-        createdBy: caller.userId,
-      })
-      .returning();
+    const row = onlyRow(
+      await this.tx
+        .insert(businessOffer)
+        .values({
+          businessId,
+          guestDiscountBp: body.guestDiscountBp,
+          guideskCommissionBp: body.guideskCommissionBp,
+          hostCommissionBp: body.hostCommissionBp,
+          conditionEs: body.conditionEs,
+          conditionEn: body.conditionEn ?? null,
+          validFrom,
+          createdBy: caller.userId,
+        })
+        .returning(),
+    );
     await this.log.record({
       staffUserId: caller.userId,
       action: "offer.version_created",
       targetKind: "offer",
-      targetId: row!.id,
+      targetId: row.id,
       businessId,
       before: current ? this.snapshotOf(current) : null,
-      after: this.snapshotOf(row!),
+      after: this.snapshotOf(row),
     });
     const saved = (await this.businesses.offersOf(businessId, now)).find(
-      (offer) => offer.id === row!.id,
+      (offer) => offer.id === row.id,
     );
     if (!saved) throw new Error("the saved offer version is missing");
     return saved;

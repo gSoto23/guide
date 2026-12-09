@@ -27,6 +27,7 @@ import {
   importItem,
   importRun,
   membership,
+  networkImage,
   planUsageNotice,
   property,
   serviceRequest,
@@ -39,6 +40,7 @@ import {
   workspaceDataKey,
   type DbHandle,
 } from "@guidesk/db";
+import { networkMediaPrefix, networkUploadKey } from "@guidesk/domain";
 import type { ObjectStoragePort } from "@guidesk/integrations";
 import { runRetention } from "../../src/jobs/retention.js";
 
@@ -360,6 +362,57 @@ describe("retention.daily (data model §6)", () => {
     const [ws] = await handle.db.select().from(workspace).where(eq(workspace.id, workspaceId));
     expect(ws).toBeDefined();
     expect(second.cancelledRuns).toBe(0);
+  });
+});
+
+describe("retention.daily for staff photos (spec 027 follow-up)", () => {
+  it("rejects photos left processing for an hour and deletes their objects, and keeps newer ones", async () => {
+    const deletedPrefixes: string[] = [];
+    const media = {
+      put: async () => undefined,
+      get: async () => null,
+      deletePrefix: async (prefix: string) => void deletedPrefixes.push(prefix),
+      signedUrl: async () => "",
+    };
+    const stuck = randomUUID();
+    const recent = randomUUID();
+    const ready = randomUUID();
+    const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000);
+    await handle.db.insert(networkImage).values(
+      [
+        { id: stuck, status: "processing" as const, createdAt: hoursAgo(2) },
+        { id: recent, status: "processing" as const, createdAt: hoursAgo(0.25) },
+        { id: ready, status: "ready" as const, createdAt: hoursAgo(5) },
+      ].map((image) => ({
+        ...image,
+        uploadKey: networkUploadKey(image.id),
+        objectPrefix: networkMediaPrefix(image.id),
+        declaredType: "image/jpeg" as const,
+        declaredSize: 1000,
+      })),
+    );
+
+    const counts = await runRetention({ db: handle.db, storage, media });
+
+    expect(counts.stuckImages).toBe(1);
+    const rows = await handle.db
+      .select({
+        id: networkImage.id,
+        status: networkImage.status,
+        reason: networkImage.rejectReason,
+      })
+      .from(networkImage)
+      .where(inArray(networkImage.id, [stuck, recent, ready]));
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    expect(byId.get(stuck)).toMatchObject({ status: "rejected", reason: "scan_timeout" });
+    expect(byId.get(recent)).toMatchObject({ status: "processing", reason: null });
+    expect(byId.get(ready)).toMatchObject({ status: "ready" });
+    // Other rules may delete leftovers of earlier tests in the same run.
+    expect(deletedObjects).toContain(networkUploadKey(stuck));
+    expect(deletedObjects).not.toContain(networkUploadKey(recent));
+    expect(deletedPrefixes).toContain(networkMediaPrefix(stuck));
+    expect(deletedPrefixes).not.toContain(networkMediaPrefix(recent));
+    expect(deletedPrefixes).not.toContain(networkMediaPrefix(ready));
   });
 });
 

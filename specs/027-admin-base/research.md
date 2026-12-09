@@ -23,7 +23,10 @@ Each decision lists what was chosen, why, and what else was considered. File ref
 
 - **Decision:** A new `AdminGuard` (`apps/api/src/admin/admin.guard.ts`) applied to every admin
   controller with `@AdminRoute()`:
-  1. no session or `isStaff` false → `404 not_found` (pages render Next's not-found);
+  1. no session or `isStaff` false → `404 not_found` (pages render Next's not-found; since
+     follow-up F4 the portal's `proxy.ts` asks `/v1/admin/me` through the public origin before an
+     admin page renders and answers a server 404 on `unauthenticated` or `not_found`, failing open
+     to the browser gate on any other answer);
   2. the session's assurance (`AssuranceService.get`) must have `method === "passkey"` and
      `strongAuthAt` within `STAFF_PASSKEY_WINDOW_MS` (12 hours, new constant in
      `packages/domain/src/security-policy.ts`) → otherwise `403 step_up_required` with

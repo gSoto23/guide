@@ -17,7 +17,7 @@ import type { Plan } from "@guidesk/domain";
 import { ZodValidationPipe } from "../common/zod.pipe.js";
 import { AccountsService } from "./accounts.service.js";
 import { AdminRoute, AdminStepUp } from "./admin.guard.js";
-import { staffCaller } from "./businesses.controller.js";
+import { staffCaller } from "./caller.js";
 import { IdParam } from "./params.js";
 import { SettingsService } from "./settings.service.js";
 import { Idempotent } from "../common/idempotency.interceptor.js";

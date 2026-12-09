@@ -12,6 +12,7 @@ import { RequestDb } from "../database/request-db.js";
 import { AdminLogService } from "./admin-log.service.js";
 import type { StaffCaller } from "./businesses.service.js";
 import { NetworkImagesService } from "./images.service.js";
+import { onlyRow } from "./rows.js";
 
 type SouvenirRow = typeof souvenir.$inferSelect;
 type ImageRow = typeof networkImage.$inferSelect;
@@ -87,20 +88,22 @@ export class SouvenirsService {
   async create(caller: StaffCaller, body: SouvenirInput): Promise<SouvenirView> {
     const shop = await this.checkShop(body, null);
     await this.checkImage(body.imageId, null);
-    const [row] = await this.tx
-      .insert(souvenir)
-      .values({ ...body, createdBy: caller.userId })
-      .returning()
-      .catch(imageTaken);
+    const row = onlyRow(
+      await this.tx
+        .insert(souvenir)
+        .values({ ...body, createdBy: caller.userId })
+        .returning()
+        .catch(imageTaken),
+    );
     await this.log.record({
       staffUserId: caller.userId,
       action: "souvenir.created",
       targetKind: "souvenir",
-      targetId: row!.id,
-      businessId: row!.shopId,
-      after: this.snapshotOf(row!),
+      targetId: row.id,
+      businessId: row.shopId,
+      after: this.snapshotOf(row),
     });
-    return this.viewOf(row!, shop, await this.imageOf(row!.imageId));
+    return this.viewOf(row, shop, await this.imageOf(row.imageId));
   }
 
   async update(
@@ -118,26 +121,28 @@ export class SouvenirsService {
     const shop = await this.checkShop(body, current);
     await this.checkImage(body.imageId, current);
     const { revision: _revision, ...values } = body;
-    const [row] = await this.tx
-      .update(souvenir)
-      .set({ ...values, revision: current.revision + 1, updatedAt: new Date() })
-      .where(eq(souvenir.id, souvenirId))
-      .returning()
-      .catch(imageTaken);
+    const row = onlyRow(
+      await this.tx
+        .update(souvenir)
+        .set({ ...values, revision: current.revision + 1, updatedAt: new Date() })
+        .where(eq(souvenir.id, souvenirId))
+        .returning()
+        .catch(imageTaken),
+    );
     await this.log.record({
       staffUserId: caller.userId,
       action: "souvenir.updated",
       targetKind: "souvenir",
       targetId: souvenirId,
-      businessId: row!.shopId,
+      businessId: row.shopId,
       before: this.snapshotOf(current),
-      after: this.snapshotOf(row!),
+      after: this.snapshotOf(row),
     });
     // The replaced photo belongs to nothing else (checkImage), so its files go too.
-    if (current.imageId && current.imageId !== row!.imageId) {
+    if (current.imageId && current.imageId !== row.imageId) {
       await this.images.remove(caller.userId, current.imageId);
     }
-    return this.viewOf(row!, shop, await this.imageOf(row!.imageId));
+    return this.viewOf(row, shop, await this.imageOf(row.imageId));
   }
 
   /**

@@ -187,9 +187,10 @@ domain helpers, the admin guard and the admin record, which every story needs. E
 - [X] T062 After merge: staging check per quickstart (refusals and migrations; the staff steps once the founder sets the flag or says to set it), recorded in quickstart in a closeout PR (2026-12-09: refusals and migrations; the staff steps wait for the founder's grant)
 
 **Follow-ups from the auditor's approval (non-blocking, in a fix PR after this closeout):**
-- A sweep for network images left in `processing` when the after-commit send fails or the job's last attempt expires.
-- The 0047 triggers: also require `pg_trigger_depth() > 1`, with a test, so only the foreign-key action can clear `staff_user_id` / `created_by`.
-- The `row!` / `request.auth!` assertions left in the admin services.
+- [X] F1 A sweep for network images left in `processing` when the after-commit send fails or the job's last attempt expires: the daily retention job rejects them an hour after they were added (`scan_timeout`) and deletes their upload and media (`retention.test.ts`).
+- [X] F2 The 0047 triggers: also require `pg_trigger_depth() > 1`, with a test, so only the foreign-key action can clear `staff_user_id` / `created_by` (migration 0048; `admin-action.test.ts`, `business-offer.test.ts`).
+- [X] F3 The `row!` / `request.auth!` assertions left in the admin services: `onlyRow` and `staffAuth` / `staffCaller` (`apps/api/src/admin/rows.ts`, `caller.ts`).
+- [X] F4 Answer 404 from the server at `/{locale}/admin…` for anyone who is not staff (research R2), instead of HTTP 200 with the browser gate's not-found: `apps/portal/proxy.ts` asks `/api/v1/admin/me` through `PORTAL_URL` (in AWS the API is reached only through CloudFront) and rewrites to an unknown path on `unauthenticated` or `not_found`; any other answer, an error or a 3-second timeout leaves the page to the browser gate (`lib/admin-door.ts`, `test/admin-door.test.ts`, `e2e/specs/admin-access.spec.ts`).
 
 ---
 

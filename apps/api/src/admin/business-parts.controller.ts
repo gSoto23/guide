@@ -12,7 +12,7 @@ import type { BusinessAccessRole } from "@guidesk/domain";
 import { ZodValidationPipe } from "../common/zod.pipe.js";
 import { AccessesService } from "./accesses.service.js";
 import { AdminRoute, AdminStepUp } from "./admin.guard.js";
-import { staffCaller } from "./businesses.controller.js";
+import { staffCaller } from "./caller.js";
 import { OffersService } from "./offers.service.js";
 import { IdParam } from "./params.js";
 
