@@ -95,7 +95,7 @@ describe("the chat's hand-off card (spec 026 T074, research R3)", () => {
     });
     expect(handoffAction("direct", { whatsapp: null, email: '"a@b"@example.com' })).toEqual({
       kind: "email",
-      url: "mailto:%22a@b%22@example.com",
+      url: "mailto:%22a%40b%22@example.com",
     });
   });
 

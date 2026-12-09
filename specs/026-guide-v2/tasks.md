@@ -297,9 +297,9 @@ shown again.
 
 ## Phase 12: CI fixes on the pull request (2026-12-09, CI run 48256511154 on 302e198)
 
-- [X] T106 [P] [US2] Build the short-link request from a fixed origin plus the link's path and query, so the host never comes from input (CodeQL js/request-forgery, alert 24) in `apps/api/src/maps/link-resolver.ts`, `apps/api/test/unit/link-resolver.test.ts`
-- [X] T107 [P] [US5] Keep every `@` in the hand-off's `mailto:` link, not only the first (CodeQL js/incomplete-sanitization, alert 25) in `apps/guide/src/client/handoff.ts`, `apps/guide/test/chat.test.ts`
-- [X] T108 [P] [US1] Stack the home tiles in one column below 375 px, since wider fonts (Samsung's, CI's DejaVu Sans) split «Recomendaciones» in two columns at 360 px (e2e brand-shell) in `apps/guide/styles/guide.css`, `e2e/specs/brand-shell.spec.ts`
+- [X] T106 [P] [US2] Build the short-link request from a fixed origin plus the link's path and query (CodeQL js/request-forgery) in `apps/api/src/maps/link-resolver.ts`, `apps/api/test/unit/link-resolver.test.ts`. Alert 24 closed; CodeQL 2.27.6 re-raised the same flow as alert 26 (`fetch(target)`), since the feature must fetch the host's short link and the path stays theirs. Alert 26 goes to the founder as a false positive; only the founder dismisses it
+- [X] T107 [P] [US5] Encode each side of the last `@` in the hand-off's `mailto:` link, so an `@` inside a quoted local part stays encoded (CodeQL js/incomplete-sanitization alert 25, RFC 6068 §6.2) in `apps/guide/src/client/handoff.ts`, `apps/guide/test/chat.test.ts`
+- [X] T108 [P] [US1] Keep every tile title whole in wide fonts (Samsung's, CI's DejaVu Sans): one column below 375 px, two columns with 13 px titles and 8 px side padding from 375 to 479 px, 15 px from 480 px; the e2e measures 320, 360, 375 and 390 px (e2e brand-shell) in `apps/guide/styles/guide.css`, `e2e/specs/brand-shell.spec.ts`
 
 ---
 

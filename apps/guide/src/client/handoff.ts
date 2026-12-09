@@ -23,6 +23,16 @@ const PLATFORMS: Record<Exclude<HandoffChannel, "direct">, { name: string; url: 
   vrbo: { name: "Vrbo", url: "https://www.vrbo.com/trips" },
 };
 
+/**
+ * Each side of the last `@` encoded on its own, so an `@` inside a quoted local part stays
+ * encoded (RFC 6068 §6.2: `mailto:%22not%40me%22@example.org`).
+ */
+function mailtoAddress(email: string): string {
+  const at = email.lastIndexOf("@");
+  if (at < 0) return encodeURIComponent(email);
+  return `${encodeURIComponent(email.slice(0, at))}@${encodeURIComponent(email.slice(at + 1))}`;
+}
+
 /** Null without a stay: no card. `none` is a direct stay whose host enabled no channel. */
 export function handoffAction(
   channel: HandoffChannel | null,
@@ -33,12 +43,7 @@ export function handoffAction(
   // The API validates both; the link still carries only digits and an encoded address.
   const digits = contact.whatsapp?.replace(/\D/g, "");
   if (digits) return { kind: "whatsapp", url: `https://wa.me/${digits}` };
-  if (contact.email) {
-    return {
-      kind: "email",
-      url: `mailto:${encodeURIComponent(contact.email).replace(/%40/g, "@")}`,
-    };
-  }
+  if (contact.email) return { kind: "email", url: `mailto:${mailtoAddress(contact.email)}` };
   return { kind: "none" };
 }
 

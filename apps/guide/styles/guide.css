@@ -764,7 +764,7 @@ a.menu-item:hover {
 }
 
 /* 15 px keeps the longest built-in names («Electrodomésticos», "Recommendations") whole in two
-   columns from 375 px (spec 023's whole titles). */
+   columns from 480 px (spec 023's whole titles); narrower phones get the sizes below. */
 .tile-title {
   position: relative;
   z-index: 1;
@@ -784,6 +784,18 @@ a.menu-item:hover {
   .tile {
     aspect-ratio: auto;
     min-height: 5rem;
+  }
+}
+
+/* Two columns on phones from 375 to 479 px: a 13 px title and 8 px side padding keep those names
+   whole in wide fonts too (about 10.4 em in DejaVu Sans Bold, 135 px of the 149 px at 375 px). */
+@media (min-width: 23.4375rem) and (max-width: 29.9375rem) {
+  .tile {
+    padding-inline: 0.5rem;
+  }
+
+  .tile-title {
+    font-size: 0.8125rem;
   }
 }
 
