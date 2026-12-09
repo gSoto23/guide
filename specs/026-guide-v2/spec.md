@@ -218,7 +218,7 @@ from an Airbnb calendar: the hand-off names Airbnb and offers «Abrir Airbnb».
 3. **Given** the property link with no current stay, **When** the chat hands off, **Then** it keeps
    the generic text of spec 025 (the booking platform's messages).
 4. **Given** an emergency, **When** the chat replies, **Then** the emergency card with «Llamar al
-   911» and «Llamar al host» comes first.
+   911» and «Llamar a tu anfitrión» (the guide's word for the host, as on the emergency page) comes first.
 
 ---
 

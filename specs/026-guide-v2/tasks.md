@@ -281,6 +281,22 @@ shown again.
 
 ---
 
+## Phase 11: Auditor pre-review fixes (2026-12-09, review of bced278)
+
+- [X] T095 [US3] Compare a guest's note only with the codes the session may reveal now (designated card codes and fields the published snapshot references, inside the window, verified when required), so the prefilled link is no oracle for other locked values (audit B1) in `apps/api/src/guest/extras.service.ts`, `apps/api/test/integration/extras.test.ts`
+- [X] T096 [P] Return "not understood" for a map link with a malformed percent escape instead of throwing, so `/maps/link` answers 422 and one bad CSV cell doesn't stop the import (audit S1) in `packages/domain/src/maps/read-link.ts` and its tests
+- [X] T097 [P] [US2] Lock the property row before the house save's version check, so two saves with one version give one 200 and one 409 (audit S2) in `apps/api/src/house/house.service.ts`, `apps/api/test/integration/house-data.test.ts`
+- [X] T098 [P] [US7] Save CSV codes in their own transaction after the house commits; on failure keep the house, add `code_not_saved` on the code column, record a span failure; template tells hosts to keep code columns as text (audit S4, S6) in `apps/worker/src/jobs/csv.ts`, `packages/domain/src/properties/csv.ts`
+- [X] T099 [P] [US7] Mark CSV runs stuck in `running` for a day as failed in retention so their codes are cleared; test codes without a calendar link and the app role refused on the three ciphertext columns (audit S3, S5) in `apps/worker/src/jobs/retention.ts` and the retention, CSV job and CSV import tests
+- [X] T100 [P] [US4] Refuse block PDFs with scripts, open actions, launch actions, attached files, rich media or script-running form fields as `active_content`, with the document mode's time limit; record the metadata waiver in plan.md Complexity Tracking (audit S7, NIT) in `apps/sandbox/src/file-processor/media-document.ts`, `packages/integrations/src/sandbox/protocol.ts`, `apps/worker/src/jobs/media-process.ts`
+- [X] T101 [P] Unexport the extraction eval's own helpers and remove its knip `ignoreIssues` (audit S8) in `evals/extraction/src/{cases,score}.ts`, `knip.jsonc`
+- [X] T102 [P] Cap the stored distrito and unknown access method cells, and fail a CSV run when the data key changes between a row's encrypt calls (audit NITs) in `packages/domain/src/properties/csv.ts`, `apps/worker/src/jobs/csv.ts`
+- [X] T103 [P] Align the spec with R17 for extras without script and say which map fallbacks are best effort (audit NIT, B7) in `specs/026-guide-v2/spec.md`
+- [X] T104 [US2] Portal fixes: the house form's error count key, «A mano» create in Costa Rica without a distrito and API field errors by their fields, plain links into picker routes, step warnings on create, health center name required, field errors for pin, hours, unit, city and region, the note counted like the database, shortcuts that keep typed changes, a fresh house summary, the duplicate-address warning, accessibility fixes, and the e2e flows for them (audit B2–B5, S14–S21) in `apps/portal/**`, `packages/contracts/src/properties.ts`, `packages/i18n/messages/{es,en}.json`, `e2e/specs/`
+- [X] T105 [US1] Guest guide fixes: «Llamar a tu anfitrión» in the chat's emergency card, the map placeholder offline and from the offline copy, emergency steps numbered in runs and announced, the Emergencias map link with a pin and no address, the hero zone, the G1 desktop layout, «Mis pedidos», the out-of-stay note, and tests for the hand-off card, «Abrir Airbnb», email requests, the install card and steps outside a section page (audit B6–B8, S9–S13, NITs) in `apps/guide/**`, `apps/api/src/guest/**`, `packages/i18n/messages/guest.*.json`, `e2e/specs/`
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies
