@@ -185,7 +185,7 @@ outside it, on the stay link and the property link, with and without script.
    hours set it says neither.
 3. **Given** an active code, **When** the guest taps «Mostrar mi código», **Then** a sheet shows the
    code at cashier size and the QR, focus moves into it and returns when it closes, and without
-   script the same content is reachable as a page.
+   script the same content opens as a page.
 4. **Given** no active code (outside the stay, or expired), **When** the guest opens a business,
    **Then** «Mostrar mi código» is replaced by the line that says when the code appears or that it
    expired.
@@ -240,12 +240,12 @@ says «Lo revisamos». Staff review the reports in A4 (spec 033).
 **Why this priority**: It protects points and commission when a business forgets to register a
 purchase, but it is only useful once 029 registers purchases.
 
-**Independent Test**: Send a report from the stay link with and without script, send too many,
-and send one after the code expired.
+**Independent Test**: Send a report from the stay link, send too many, and send one after the code
+expired.
 
 **Acceptance Scenarios**:
 
-1. **Given** an active code on the stay link, **When** the guest picks a business, a date within the
+1. **Given** an active code on the stay link (with the guide's script), **When** the guest picks a business, a date within the
    code's dates, an amount of ₡15.000 and a note, and saves, **Then** the report is stored with the
    code, business, date, amount, note and status «pending», and the sheet says «Lo revisamos».
 2. **Given** a date outside the code's dates, a future date, an amount of zero or more than ₡5.000.000,
@@ -264,14 +264,15 @@ and send one after the code expired.
 
 On a stay's page in the portal, the host sees «Código de beneficios LF-7K3Q-M9XA · Vale hasta el
 14 de diciembre» and «Extender». Extending lets them pick a new date, up to 30 days after
-checkout. On the property's page, «Estadía de hoy» shows the current stay's code. Hosts with
-either workspace role can see and extend codes.
+checkout. On the property's page, «Estadía de hoy» shows the current stay's code. Every member of
+the workspace sees codes; owners and admins, who manage stays, can extend them.
 
 **Why this priority**: Hosts give a late-checkout guest a few more days at the businesses, and
 answer «¿cuál es mi código?» without opening the guide. It needs Story 1.
 
-**Independent Test**: As an admin and as an invitado, open a stay with a code, extend it to
-checkout + 30 days, try checkout + 31, and open the property page during the stay.
+**Independent Test**: As an admin and as an agent, open a stay with a code; as the admin, extend it
+to checkout + 30 days and try checkout + 31; as the agent, try to extend it; open the property page
+during the stay.
 
 **Acceptance Scenarios**:
 
@@ -286,7 +287,8 @@ checkout + 30 days, try checkout + 31, and open the property page during the sta
 5. **Given** an extended code, **When** an import moves the checkout one week earlier, **Then** the
    extension is kept only up to 30 days after the new checkout.
 6. **Given** a host of another workspace, **When** they ask for or extend this stay's code, **Then**
-   they get not found.
+   they get not found; **Given** an agent of this workspace, **When** they try to extend it, **Then**
+   it is forbidden and they see the code without «Extender».
 7. **Given** a stay without a code (property without a zone), **When** the host opens it, **Then** the
    page says the property needs a zone for Benefits and links to «Editar datos de la casa».
 8. **Given** an active stay today, **When** the host opens the property's page, **Then** «Estadía de
@@ -345,7 +347,10 @@ spreadsheet with a Costa Rica row that lacks a distrito.
 - **Overlapping stays at one property** (a changeover day): each stay keeps its own code. The
   property link shows the departing stay's code until its checkout time and the arriving stay's
   after it. Two stays that overlap for more than a day (a host error) show the one that started
-  last.
+  first until it ends.
+- **A calendar entry that may be an owner's block** («¿Es un bloqueo?», feature 002) or a stay
+  marked as a duplicate of another feed's stay gets no code; it gets one when the host confirms it is
+  a stay. A stay later marked as a duplicate loses its code, since the other copy has its own.
 - **The property's zone changes** (a new distrito, or the distrito moved to another zone): existing
   codes keep their prefix and stay valid (a code's prefix records the zone it was made in); new
   stays get the new prefix. Losing the zone hides Benefits but revokes no code.
@@ -356,8 +361,10 @@ spreadsheet with a Costa Rica row that lacks a distrito.
   «Pronto habrá souvenirs aquí».
 - **Thousands of codes per zone**: generation stays unbiased and unique at 50,000 unexpired codes in
   one zone (ADR-0014).
-- **A guest with script turned off**: the code, QR, chips, «Mostrar mi código» and the missing-purchase
-  form all work as plain pages.
+- **A guest with script turned off**: the property link's code, the QR, the chips, the business pages
+  and «Mostrar mi código» work as plain pages. What belongs to one stay (its own code when it
+  differs from the property link's, the points and the missing-purchase form) needs the guide's
+  script on the stay link, as access codes do today.
 - **The stay link opened on several phones**: each shows the same code and balance; nothing about the
   code is tied to one phone.
 - **The map key is not set** (spec 026 no-key path): G5 shows the address and links without a map.
@@ -465,9 +472,9 @@ spreadsheet with a Costa Rica row that lacks a distrito.
 
 **Host portal**
 
-- **FR-025**: The stay page MUST show the code, «Vale hasta …» and «Extender»; extending MUST accept
-  a date from the day after checkout to 30 days after it, and removing the extension MUST be
-  possible. Both workspace roles can do it.
+- **FR-025**: The stay page MUST show the code and «Vale hasta …» to every member, and «Extender» to
+  owners and admins (the roles that manage stays); extending MUST accept a date from the day after
+  checkout to 30 days after it, and removing the extension MUST be possible.
 - **FR-026**: The property page MUST show the active stay's code under «Estadía de hoy».
 - **FR-027**: A stay without a code MUST say that the property needs a zone, with a link to «Editar
   datos de la casa».
@@ -500,8 +507,8 @@ spreadsheet with a Costa Rica row that lacks a distrito.
 - **SC-001**: 100 % of active, current or future stays in a property with a zone have exactly one
   code, checked after manual creation, calendar import, demo seeding, a distrito change and a new
   distrito in a zone.
-- **SC-002**: In a test that draws 1,000,000 codes, every symbol of the alphabet appears within 1 %
-  of its expected frequency in every position, and no code is repeated in the database.
+- **SC-002**: A chi-square test over 100,000 drawn codes finds no bias in any of the 8 positions at
+  the 0.0001 level, every symbol of the alphabet appears, and no code is repeated in the database.
 - **SC-003**: A guest on a phone sees their code and QR within 2 taps of opening the guide (the home
   card shows the code; one tap opens Benefits).
 - **SC-004**: The Benefits and business pages keep the guide's performance budgets: LCP under 2.5 s
