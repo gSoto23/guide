@@ -85,6 +85,7 @@ describe("admin businesses (T023)", () => {
       name: "Soda La Ceiba",
       zone: { id: zoneId, name: "La Fortuna" },
       address: { districtCode: "21007", line1: "200 m norte de la iglesia", postalCode: "21007" },
+      addressText: expect.stringContaining("La Fortuna"),
       pin: { latitude: 10.4713, longitude: -84.6453 },
       links: {
         instagram: "https://instagram.com/sodalaceiba",

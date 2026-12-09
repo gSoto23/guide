@@ -261,6 +261,8 @@ export interface BusinessHistoryEntry {
 export interface BusinessDetail extends BusinessInput {
   id: string;
   zone: { id: string; name: string };
+  /** The address as the guide prints it, or null without a distrito. */
+  addressText: string | null;
   status: z.infer<typeof businessStatusSchema>;
   statusReason: string | null;
   statusChangedAt: string;

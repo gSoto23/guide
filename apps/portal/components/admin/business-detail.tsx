@@ -1,0 +1,281 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import type { BusinessDetail } from "@guidesk/contracts";
+import { formatPhone, WEEKDAYS } from "@guidesk/domain";
+import { apiFetch } from "@/lib/api";
+import {
+  closesNextDay,
+  missingLabels,
+  statusActions,
+  statusBadgeClass,
+  type BusinessStatus,
+} from "@/lib/admin/businesses";
+import { problemOf } from "@/lib/properties-api";
+import { BusinessForm } from "./business-form";
+import { useBusinesses } from "./businesses-shell";
+import { PhotoManager } from "./photo-manager";
+import { StatusDialog } from "./status-dialog";
+
+type LoadState = { kind: "loading" } | { kind: "missing" } | { kind: "error" } | { kind: "ready" };
+
+/**
+ * A business in «Comercios y ofertas» (spec 027 US2, screen A2): its status and the reason,
+ * what is missing, the address and pin, hours, links, photos and booking settings, the latest
+ * admin records, and the status actions. «Editar» opens the same form as «Nuevo comercio».
+ */
+export function BusinessDetailView({
+  locale,
+  businessId,
+  mapsKey,
+  nonce,
+}: {
+  locale: string;
+  businessId: string;
+  mapsKey: string | null;
+  nonce?: string;
+}) {
+  const t = useTranslations("admin.businesses");
+  const list = useBusinesses();
+  const [detail, setDetail] = useState<BusinessDetail | null>(null);
+  const [state, setState] = useState<LoadState>({ kind: "loading" });
+  const [editing, setEditing] = useState(false);
+  const [changing, setChanging] = useState<BusinessStatus | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  const load = useCallback(async () => {
+    try {
+      setDetail(await apiFetch<BusinessDetail>(`/api/v1/admin/businesses/${businessId}`));
+      setState({ kind: "ready" });
+    } catch (caught) {
+      setState({ kind: problemOf(caught)?.code === "not_found" ? "missing" : "error" });
+    }
+  }, [businessId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  function changed(next: BusinessDetail, message?: string) {
+    setDetail(next);
+    setNotice(message ?? null);
+    list?.reload();
+  }
+
+  async function conflict() {
+    setEditing(false);
+    setChanging(null);
+    await load();
+    setNotice(t("conflict"));
+    list?.reload();
+  }
+
+  if (state.kind === "loading") {
+    return (
+      <p className="muted" role="status">
+        {t("loading")}
+      </p>
+    );
+  }
+  if (state.kind !== "ready" || !detail) {
+    return (
+      <div className="card">
+        <p>{state.kind === "missing" ? t("notFound") : t("loadFailed")}</p>
+        <Link className="back-link" href={`/${locale}/admin/businesses`}>
+          {t("backToList")}
+        </Link>
+      </div>
+    );
+  }
+
+  const date = (value: string) =>
+    new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(
+      new Date(`${value}T00:00:00Z`),
+    );
+  const dateTime = (value: string) =>
+    new Intl.DateTimeFormat(locale, {
+      day: "numeric",
+      month: "short",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: "America/Costa_Rica",
+    }).format(new Date(value));
+  const meta = [
+    t(`form.categories.${detail.category}`),
+    detail.zone.name,
+    detail.contractSignedOn ? t("contractOn", { date: date(detail.contractSignedOn) }) : null,
+  ].filter(Boolean);
+  const links = (["instagram", "tiktok", "website"] as const).filter((kind) => detail.links[kind]);
+  const missing = missingLabels(detail.missing);
+
+  return (
+    <article className="business-detail" aria-labelledby="business-title">
+      <Link className="back-link business-detail-back" href={`/${locale}/admin/businesses`}>
+        {t("backToList")}
+      </Link>
+      <header className="business-detail-header">
+        <h2 id="business-title" ref={heading} tabIndex={-1}>
+          {detail.name}
+        </h2>
+        <span className={statusBadgeClass(detail.status)}>{t(`statuses.${detail.status}`)}</span>
+      </header>
+      <p className="muted">{meta.join(" · ")}</p>
+      {detail.statusReason ? (
+        <p className="alert alert-info">
+          {t(`reasonLabel.${detail.status}`)} {detail.statusReason}
+        </p>
+      ) : null}
+      {missing.length > 0 ? (
+        <p>
+          <span className="badge badge-warning-status">{t("missing.title")}</span>{" "}
+          {missing.map((item) => t(`missing.${item}`)).join(", ")}
+        </p>
+      ) : null}
+      <p role="status" className={notice ? "alert alert-success" : "visually-hidden"}>
+        {notice}
+      </p>
+
+      {editing ? (
+        <BusinessForm
+          locale={locale}
+          mapsKey={mapsKey}
+          nonce={nonce}
+          detail={detail}
+          onSaved={(saved) => {
+            setEditing(false);
+            changed(saved, t("saved"));
+            heading.current?.focus();
+          }}
+          onCancel={() => setEditing(false)}
+        />
+      ) : (
+        <>
+          <div className="actions">
+            <button
+              type="button"
+              className="button button-secondary"
+              onClick={() => setEditing(true)}
+            >
+              {t("edit")}
+            </button>
+            {statusActions(detail.status).map((to) => (
+              <button
+                key={to}
+                type="button"
+                className={to === "out" ? "button button-danger" : "button button-secondary"}
+                onClick={() => setChanging(to)}
+              >
+                {t(`actions.${to}`)}
+              </button>
+            ))}
+          </div>
+          {changing ? (
+            <StatusDialog
+              detail={detail}
+              to={changing}
+              onDone={(next) => {
+                setChanging(null);
+                changed(next, t(`changed.${next.status}`));
+                heading.current?.focus();
+              }}
+              onCancel={() => setChanging(null)}
+              onConflict={() => void conflict()}
+            />
+          ) : null}
+
+          <section className="card" aria-labelledby="business-address-title">
+            <h3 id="business-address-title">{t("sections.address")}</h3>
+            <p>{detail.addressText ?? t("noAddress")}</p>
+            <p className="muted">
+              {detail.pin
+                ? t("pinAt", { latitude: detail.pin.latitude, longitude: detail.pin.longitude })
+                : t("noPin")}
+            </p>
+          </section>
+
+          <section className="card" aria-labelledby="business-hours-title">
+            <h3 id="business-hours-title">{t("sections.hours")}</h3>
+            <dl className="hours-list">
+              {WEEKDAYS.map((day) => (
+                <div key={day}>
+                  <dt>{t(`hours.days.${day}`)}</dt>
+                  <dd>
+                    {detail.hours[day].length === 0
+                      ? t("hours.closed")
+                      : detail.hours[day]
+                          .map(
+                            (range) =>
+                              `${range.open}–${range.close}${closesNextDay(range) ? ` ${t("hours.nextDay")}` : ""}`,
+                          )
+                          .join(", ")}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <section className="card" aria-labelledby="business-links-title">
+            <h3 id="business-links-title">{t("sections.links")}</h3>
+            {links.length === 0 ? <p className="muted">{t("noLinks")}</p> : null}
+            <ul className="link-list">
+              {links.map((kind) => (
+                <li key={kind}>
+                  <a href={detail.links[kind]!} target="_blank" rel="noopener noreferrer">
+                    {t(`form.link.${kind}`)}
+                    <span className="visually-hidden"> {t("opensNewTab")}</span>
+                    <span aria-hidden="true"> ↗</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <PhotoManager
+              detail={detail}
+              onChange={(next) => changed(next)}
+              onConflict={() => void conflict()}
+            />
+          </section>
+
+          <section className="card" aria-labelledby="business-booking-title">
+            <h3 id="business-booking-title">{t("sections.booking")}</h3>
+            <p>
+              {detail.booking.enabled && detail.booking.whatsapp
+                ? t("bookingOn", {
+                    phone: formatPhone(detail.booking.whatsapp),
+                    asks:
+                      [
+                        detail.booking.asksTime ? t("asks.time") : null,
+                        detail.booking.asksParty ? t("asks.party") : null,
+                      ]
+                        .filter(Boolean)
+                        .join(t("asks.and")) || t("asks.nothing"),
+                  })
+                : t("bookingOff")}
+            </p>
+          </section>
+
+          <section className="card" aria-labelledby="business-history-title">
+            <h3 id="business-history-title">{t("sections.history")}</h3>
+            <ol className="history-list">
+              {detail.history.map((entry, index) => (
+                <li key={`${entry.at}-${index}`}>
+                  <span className="muted">
+                    {dateTime(entry.at)} · {entry.staffName ?? t("history.someone")}
+                  </span>{" "}
+                  {entry.status
+                    ? t(`history.status.${entry.status}`)
+                    : t.has(`history.actions.${entry.action}`)
+                      ? t(`history.actions.${entry.action}`)
+                      : entry.action}
+                  {entry.reason ? `: ${entry.reason}` : null}
+                </li>
+              ))}
+            </ol>
+          </section>
+        </>
+      )}
+    </article>
+  );
+}

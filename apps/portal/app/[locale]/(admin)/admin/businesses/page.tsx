@@ -1,14 +1,9 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { PageHeader } from "@/components/shell/page-header";
 
-/** «Comercios y ofertas» (spec 027 US2, screen A2). */
+/** The detail side before a business is chosen (shown from 1024 px; the list is the page). */
 export default async function BusinessesPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "admin.businesses" });
-  return (
-    <main>
-      <PageHeader title={t("title")} />
-    </main>
-  );
+  return <p className="master-detail-empty muted">{t("choose")}</p>;
 }

@@ -53,7 +53,8 @@ links           { instagram, tiktok, website }      (https, hosts per data model
 booking         { enabled, whatsapp (phone) | null, asksTime, asksParty }
 ```
 
-`BusinessDetail` = the input fields plus `id`, `zone: { id, name }`, `status`, `statusReason`,
+`BusinessDetail` = the input fields plus `id`, `zone: { id, name }`, `addressText` (the address as
+the guide prints it, or null), `status`, `statusReason`,
 `statusChangedAt`, `revision`, `missing`, `photos: [{ id, position, status, url }]` (in order;
 `url` only when ready), `offers: OfferVersion[]` (every version newest first, each with `validTo`
 and `state`: `current`, `scheduled` or `previous`), `accesses: [{ id, email, role, status,

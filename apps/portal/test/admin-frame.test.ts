@@ -14,15 +14,16 @@ vi.mock("next/link", () => ({
 
 function render(): string {
   return renderToStaticMarkup(
-    createElement(
-      NextIntlClientProvider,
-      { locale: "es", messages: es, timeZone: "America/Costa_Rica" },
-      createElement(
-        AdminFrame,
-        { locale: "es", me: { name: "Ana Staff", email: "ana@example.com", demoAllowed: true } },
-        createElement("main", null, "contenido"),
-      ),
-    ),
+    createElement(NextIntlClientProvider, {
+      locale: "es",
+      messages: es,
+      timeZone: "America/Costa_Rica",
+      children: createElement(AdminFrame, {
+        locale: "es",
+        me: { name: "Ana Staff", email: "ana@example.com", demoAllowed: true },
+        children: createElement("main", null, "contenido"),
+      }),
+    }),
   );
 }
 

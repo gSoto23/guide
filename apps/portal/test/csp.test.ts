@@ -73,13 +73,19 @@ describe("pin picker CSP (spec 026, research R10)", () => {
     ["/es/properties/0b5f/guide", false],
     ["/es/properties/new/listing", false],
     ["/es/properties/0b5f/details/extra", false],
+    ["/es/admin/businesses/new", true],
+    ["/en/admin/businesses/0b5f", true],
+    ["/es/admin/businesses", false],
+    ["/es/admin/souvenirs", false],
+    ["/es/admin/accounts", false],
+    ["/es/admin/businesses/0b5f/extra", false],
   ])("treats %s as a picker path: %s", (path, expected) => {
     expect(isPickerPath(path)).toBe(expected);
   });
 });
 
 describe("Permissions-Policy (spec 026)", () => {
-  it("allows geolocation on the two picker routes only", () => {
+  it("allows geolocation on the picker routes only", () => {
     expect(permissionsPolicy()).toContain("geolocation=()");
     expect(permissionsPolicy()).toContain("microphone=()");
     expect(permissionsPolicy({ geolocation: true })).toContain("geolocation=(self)");
@@ -88,6 +94,7 @@ describe("Permissions-Policy (spec 026)", () => {
     expect(PICKER_ROUTES).toEqual([
       "/:locale/properties/:propertyId/details",
       "/:locale/properties/new/blank",
+      "/:locale/admin/businesses/:businessId",
     ]);
   });
 });

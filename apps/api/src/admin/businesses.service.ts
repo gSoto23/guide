@@ -20,7 +20,7 @@ import {
   statusNeedsReason,
   type BusinessStatus,
 } from "@guidesk/domain";
-import { crPostalCode, findCrDistrict } from "@guidesk/domain/cr-divisions";
+import { crPostalCode, findCrDistrict, printHouseAddress } from "@guidesk/domain/cr-divisions";
 import { AssuranceService } from "../auth/assurance.service.js";
 import { ApiProblem } from "../common/problem.js";
 import { RequestDb } from "../database/request-db.js";
@@ -248,6 +248,7 @@ export class BusinessesService {
       category: row.category,
       zoneId: row.zoneId,
       zone: { id: row.zoneId, name: zoneName },
+      addressText: this.addressTextOf(row),
       contractSignedOn: row.contractSignedOn,
       address: row.districtCode
         ? { districtCode: row.districtCode, line1: row.addressLine1, postalCode: row.postalCode }
@@ -413,6 +414,20 @@ export class BusinessesService {
       bookingAsksTime: body.booking.asksTime,
       bookingAsksParty: body.booking.asksParty,
     };
+  }
+
+  private addressTextOf(row: BusinessRow): string | null {
+    const match = row.districtCode ? findCrDistrict(row.districtCode) : undefined;
+    if (!match) return null;
+    return (
+      printHouseAddress({
+        addressLine1: row.addressLine1,
+        city: match.canton.name,
+        region: match.province.name,
+        postalCode: row.postalCode,
+        districtCode: row.districtCode,
+      })?.copyLine ?? null
+    );
   }
 
   private valuesOfRow(row: BusinessRow): BusinessValues {

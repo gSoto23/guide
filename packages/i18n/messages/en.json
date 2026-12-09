@@ -731,42 +731,6 @@
         "unused": "{code}: saved, but this access method doesn't use it.",
         "removeUnused": "Delete it when saving"
       },
-      "address": {
-        "province": "Provincia",
-        "canton": "Cantón",
-        "district": "Distrito",
-        "choose": "Choose…",
-        "signs": "Directions (otras señas)",
-        "signsHelp": "For example: 200 m north of the church, green house with a black gate.",
-        "unit": "House, apartment or unit",
-        "postalCode": "Postal code",
-        "preview": "How the guide shows it:",
-        "previewEmpty": "choose the distrito.",
-        "loading": "Loading the provincias…",
-        "listFailed": "We couldn't load the list of provincias. Reload the page.",
-        "errors": {
-          "unknownDistrict": "That distrito isn't on the list.",
-          "chooseDistrict": "Choose the provincia, cantón, and distrito.",
-          "invalid": "Check this field."
-        }
-      },
-      "map": {
-        "noPin": "No pin yet.",
-        "pinAt": "Pin at {latitude}, {longitude}",
-        "open": "Open map",
-        "help": "Tap or click the map to place the pin. You can also drag it.",
-        "canvas": "Map to place the pin",
-        "unavailable": "The map didn't load. You can paste a link or use your location.",
-        "pasteLabel": "Google Maps or Waze link, or coordinates",
-        "paste": "Paste link",
-        "reading": "Reading…",
-        "useLocation": "Use my location",
-        "clear": "Remove the pin",
-        "linkNotUnderstood": "We found no location in that link. Try the share link from Google Maps or Waze, or the coordinates.",
-        "tooMany": "Too many tries. Wait a minute.",
-        "locationDenied": "The browser didn't allow your location. You can paste a link or use the map.",
-        "locationUnavailable": "We couldn't read your location. You can paste a link or use the map."
-      },
       "health": {
         "title": "Nearest health center (optional)",
         "help": "It shows on the guide's emergency page.",
@@ -2215,7 +2179,264 @@
       "retry": "Try again"
     },
     "businesses": {
-      "title": "Businesses and offers"
+      "title": "Businesses and offers",
+      "new": "New business",
+      "newTitle": "New business",
+      "filterLabel": "Filter by status",
+      "filters": {
+        "all": "All {count}",
+        "active": "Active {count}",
+        "warned": "Warned {count}",
+        "out": "Out {count}"
+      },
+      "loading": "Loading the businesses…",
+      "loadFailed": "We couldn't load the businesses. Reload the page.",
+      "empty": "No businesses yet. Add the first one.",
+      "emptyFilter": "No businesses with this status.",
+      "choose": "Choose a business from the list or add a new one.",
+      "statuses": {
+        "active": "Active",
+        "warned": "Warned",
+        "out": "Out of the network"
+      },
+      "missing": {
+        "title": "Missing details",
+        "pin": "map pin",
+        "offer": "offer",
+        "photo": "photo"
+      },
+      "notFound": "We couldn't find this business.",
+      "backToList": "‹ All businesses",
+      "contractOn": "contract signed on {date}",
+      "reasonLabel": {
+        "warned": "Warning:",
+        "out": "Out of the network:"
+      },
+      "saved": "Changes saved.",
+      "conflict": "Someone changed this business while you were editing. Here are the current details.",
+      "edit": "Edit",
+      "actions": {
+        "active": "Make active again",
+        "warned": "Send a warning",
+        "out": "Take out of the network"
+      },
+      "changed": {
+        "active": "The business is active.",
+        "warned": "Warning saved.",
+        "out": "The business left the network."
+      },
+      "sections": {
+        "address": "Address",
+        "hours": "Hours",
+        "links": "Links and photos",
+        "booking": "Bookings",
+        "history": "History"
+      },
+      "noAddress": "No written address.",
+      "pinAt": "Pin at {latitude}, {longitude}",
+      "noPin": "No map pin.",
+      "noLinks": "No links.",
+      "opensNewTab": "(opens in a new tab)",
+      "bookingOn": "WhatsApp {phone} · asks for {asks}",
+      "asks": {
+        "time": "the time",
+        "party": "the party size",
+        "and": " and ",
+        "nothing": "just the message"
+      },
+      "bookingOff": "Takes no bookings.",
+      "history": {
+        "someone": "Someone on the team",
+        "status": {
+          "active": "Made it active again",
+          "warned": "Sent a warning",
+          "out": "Took it out of the network"
+        },
+        "actions": {
+          "business": {
+            "created": "Created the business",
+            "updated": "Edited the business"
+          },
+          "image": {
+            "added": "Added a photo",
+            "removed": "Removed a photo"
+          },
+          "offer": {
+            "version_created": "Saved an offer",
+            "cancelled": "Cancelled a scheduled offer"
+          },
+          "access": {
+            "added": "Added an access",
+            "role_changed": "Changed an access's role",
+            "removed": "Removed an access"
+          }
+        }
+      },
+      "form": {
+        "loading": "Loading the form…",
+        "basics": "Business details",
+        "name": "Name",
+        "category": "Category",
+        "categories": {
+          "food": "Food",
+          "tours": "Tours",
+          "souvenirs": "Souvenirs"
+        },
+        "zone": "Zone",
+        "contract": "Contract date (optional)",
+        "address": "Address",
+        "pin": "Location on the map",
+        "links": "Links",
+        "linksHelp": "https links. They show as text, with no logos.",
+        "link": {
+          "instagram": "Instagram",
+          "tiktok": "TikTok",
+          "website": "Website"
+        },
+        "linkPlaceholder": {
+          "instagram": "https://instagram.com/…",
+          "tiktok": "https://tiktok.com/@…",
+          "website": "https://…"
+        },
+        "booking": "WhatsApp bookings",
+        "bookingEnabled": "Takes bookings on WhatsApp",
+        "whatsapp": "WhatsApp number",
+        "whatsappHelp": "With the country code, for example +506 8888 7777. Eight digits alone count as Costa Rica.",
+        "asksTime": "Asks for the time",
+        "asksParty": "Asks for the party size",
+        "photosLater": "Photos are added after the business is saved.",
+        "save": "Save changes",
+        "saving": "Saving…",
+        "create": "Create business",
+        "cancel": "Cancel",
+        "fixErrors": "Check the marked fields.",
+        "conflict": "Someone changed this business while you were editing. Reload to see the current details.",
+        "errors": {
+          "invalid": "Check this field.",
+          "unknown_zone": "That zone doesn't exist.",
+          "in_future": "The contract date can't be in the future.",
+          "invalid_link": "Use an https link to the right site.",
+          "invalid_phone": "That number doesn't look valid.",
+          "required": "Enter the number to take bookings."
+        }
+      },
+      "hours": {
+        "legend": "Hours",
+        "help": "Up to two ranges a day. If it closes after midnight, enter the next day's closing time.",
+        "days": {
+          "mon": "Monday",
+          "tue": "Tuesday",
+          "wed": "Wednesday",
+          "thu": "Thursday",
+          "fri": "Friday",
+          "sat": "Saturday",
+          "sun": "Sunday"
+        },
+        "closed": "Closed",
+        "opensLabel": "{day}, range {number}: opens",
+        "closesLabel": "{day}, range {number}: closes",
+        "rangeName": "{day}, range {number}",
+        "nextDay": "(closes the next day)",
+        "remove": "Remove",
+        "addFirst": "Add hours",
+        "addSecond": "Add another range",
+        "problems": {
+          "format": "Use full times, for example 08:00.",
+          "too_many": "At most two ranges a day.",
+          "empty_range": "The closing time can't be the same as the opening time.",
+          "overlap": "This day's ranges overlap."
+        }
+      },
+      "photos": {
+        "title": "Photos ({count} of {max})",
+        "empty": "No photos yet.",
+        "alt": "Photo {number}",
+        "status": {
+          "uploading": "Uploading…",
+          "processing": "Checking the photo…",
+          "ready": "Ready",
+          "rejected": "Couldn't be used"
+        },
+        "earlier": "Earlier",
+        "later": "Later",
+        "remove": "Remove",
+        "add": "Add a photo",
+        "uploading": "Uploading the photo…",
+        "full": "It has 6 photos. Remove one to add another.",
+        "tooMany": "A business has at most 6 photos.",
+        "rejected": "We couldn't use that photo: {reason}",
+        "reasons": {
+          "malware": "the file didn't pass the security check",
+          "unsupported_type": "it isn't a JPEG, PNG or WebP image",
+          "too_large": "it's too large",
+          "unreadable": "it couldn't be read",
+          "active_content": "the file didn't pass the security check",
+          "too_long": "it couldn't be read",
+          "unsupported_codec": "it couldn't be read",
+          "password_protected": "it couldn't be read"
+        },
+        "cannot_decode": "This browser can't open that format. Try a JPEG or PNG photo.",
+        "too_large": "The photo is too large, even reduced.",
+        "upload_failed": "The photo couldn't be uploaded. Check the connection and try again.",
+        "still_checking": "The photo is still being checked. Reload in a moment."
+      },
+      "status": {
+        "reason": "Reason",
+        "reasonHelp": "It stays in the business's history. Up to 300 characters.",
+        "reasonRequired": "Enter the reason.",
+        "cancel": "Cancel",
+        "warned": {
+          "title": "Send {name} a warning",
+          "body": "The business stays in the network. The warning stays in its history.",
+          "confirm": "Send the warning"
+        },
+        "out": {
+          "title": "Take {name} out of the network",
+          "body": "It stops showing in guides and its panel accesses are blocked. We'll ask for your passkey.",
+          "confirm": "Take out of the network"
+        },
+        "active": {
+          "title": "Make {name} active again",
+          "body": "It shows in guides again and the warning's reason is cleared.",
+          "confirm": "Make active again"
+        }
+      }
     }
+  },
+  "address": {
+    "province": "Provincia",
+    "canton": "Cantón",
+    "district": "Distrito",
+    "choose": "Choose…",
+    "signs": "Directions (otras señas)",
+    "signsHelp": "For example: 200 m north of the church, green house with a black gate.",
+    "unit": "House, apartment or unit",
+    "postalCode": "Postal code",
+    "preview": "How the guide shows it:",
+    "previewEmpty": "choose the distrito.",
+    "loading": "Loading the provincias…",
+    "listFailed": "We couldn't load the list of provincias. Reload the page.",
+    "errors": {
+      "unknownDistrict": "That distrito isn't on the list.",
+      "chooseDistrict": "Choose the provincia, cantón, and distrito.",
+      "invalid": "Check this field."
+    }
+  },
+  "map": {
+    "noPin": "No pin yet.",
+    "pinAt": "Pin at {latitude}, {longitude}",
+    "open": "Open map",
+    "help": "Tap or click the map to place the pin. You can also drag it.",
+    "canvas": "Map to place the pin",
+    "unavailable": "The map didn't load. You can paste a link or use your location.",
+    "pasteLabel": "Google Maps or Waze link, or coordinates",
+    "paste": "Paste link",
+    "reading": "Reading…",
+    "useLocation": "Use my location",
+    "clear": "Remove the pin",
+    "linkNotUnderstood": "We found no location in that link. Try the share link from Google Maps or Waze, or the coordinates.",
+    "tooMany": "Too many tries. Wait a minute.",
+    "locationDenied": "The browser didn't allow your location. You can paste a link or use the map.",
+    "locationUnavailable": "We couldn't read your location. You can paste a link or use the map."
   }
 }
