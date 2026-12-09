@@ -6,7 +6,7 @@ import { FIXTURE_PUBLIC_ID } from "../src/fixtures/guide.js";
 export { FIXTURE_PUBLIC_ID };
 
 /** A handler over the fixture guide, with no built assets needed. */
-export function fixtureHandler(overrides: { secure?: boolean } = {}) {
+export function fixtureHandler(overrides: { secure?: boolean; mapsKey?: string | null } = {}) {
   return createHandler({
     config: {
       apiUrl: "http://api.invalid",
@@ -16,6 +16,7 @@ export function fixtureHandler(overrides: { secure?: boolean } = {}) {
       edgeSecret: null,
       portalUrl: "http://localhost:3000",
       guideUrl: "http://127.0.0.1:3001",
+      mapsKey: overrides.mapsKey ?? null,
     },
     assets: {
       script: "/assets/guide.test.js",

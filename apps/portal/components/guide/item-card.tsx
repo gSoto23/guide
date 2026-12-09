@@ -18,6 +18,7 @@ import {
   readLocalDraft,
   saveLocalDraft,
 } from "@/lib/guide/autosave";
+import { paragraphs, paragraphTexts } from "@/lib/guide/docs";
 import { sourceLabel } from "@/lib/guide/labels";
 import { useOnline } from "@/lib/use-online";
 import type { SortableHandleProps } from "@/lib/use-sortable";
@@ -29,6 +30,12 @@ const RecommendationForm = dynamic(
   { ssr: false },
 );
 
+// Spec 026: steps edit in a small form, and a step's photo uploads like any photo, on demand.
+const StepForm = dynamic(() => import("./step-form").then((m) => m.StepForm), { ssr: false });
+const MediaUploadButton = dynamic(() => import("./media-upload").then((m) => m.MediaUploadButton), {
+  ssr: false,
+});
+
 /** Loaded only when a section is open, so the editor never weighs on the guide pages (research R3). */
 const TextItemEditor = dynamic<TextItemEditorProps>(() => import("./text-item-editor"), {
   ssr: false,
@@ -38,7 +45,13 @@ const TextItemEditor = dynamic<TextItemEditorProps>(() => import("./text-item-ed
 export interface ItemActions {
   save: (
     item: ItemView,
-    body: { doc?: GuideDocument; recommendation?: Recommendation; keepCodeWarning?: boolean },
+    body: {
+      doc?: GuideDocument;
+      recommendation?: Recommendation;
+      keepCodeWarning?: boolean;
+      /** Spec 026: a step's photo, or null to remove it. */
+      mediaId?: string | null;
+    },
   ) => Promise<CodeWarning[]>;
   approve: (item: ItemView) => Promise<void>;
   /** Moves a block that looks like a code into a new locked field (FR-019, US2). */
@@ -46,21 +59,19 @@ export interface ItemActions {
   remove: (item: ItemView) => Promise<void>;
 }
 
-function docOf(text: string): GuideDocument {
-  const trimmed = text.trim();
-  return trimmed
-    ? { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: trimmed }] }] }
-    : { type: "doc", content: [] };
+function plainOf(doc: GuideDocument | null | undefined): string {
+  return paragraphTexts(doc).join("\n");
 }
 
-function plainOf(doc: GuideDocument | null | undefined): string {
-  return (doc?.content ?? [])
-    .map((block) =>
-      "content" in block && block.type !== "bulletList" && block.type !== "orderedList"
-        ? (block.content ?? []).map((node) => (node.type === "text" ? node.text : "")).join("")
-        : "",
-    )
-    .join("\n");
+/** «1,2 MB» or «48 KB» in the portal's language. */
+function fileSize(bytes: number, locale: string): string {
+  const format = new Intl.NumberFormat(locale === "es" ? "es-CR" : "en-US", {
+    maximumFractionDigits: 1,
+  });
+  const megabytes = bytes / (1024 * 1024);
+  return megabytes >= 1
+    ? `${format.format(megabytes)} MB`
+    : `${format.format(Math.max(1, Math.round(bytes / 1024)))} KB`;
 }
 
 /**
@@ -79,6 +90,7 @@ export function ItemCard({
   handle,
   itemRef,
   dragging = false,
+  initialWarnings,
 }: {
   item: ItemView;
   view: GuideView;
@@ -91,6 +103,8 @@ export function ItemCard({
   handle?: SortableHandleProps;
   itemRef?: (element: HTMLLIElement | null) => void;
   dragging?: boolean;
+  /** The code warnings the item's creation returned (spec 026, FR-019). */
+  initialWarnings?: CodeWarning[];
 }) {
   const t = useTranslations("guide");
   const online = useOnline();
@@ -99,8 +113,9 @@ export function ItemCard({
   const text = item.texts[language] ?? item.texts[item.sourceLanguage];
   const key = draftKey(item.id, language);
   const [state, setState] = useState<"saved" | "saving" | "unsaved">("saved");
-  const [warnings, setWarnings] = useState<CodeWarning[]>([]);
+  const [warnings, setWarnings] = useState<CodeWarning[]>(initialWarnings ?? []);
   const [editingRecommendation, setEditingRecommendation] = useState(false);
+  const [editingStep, setEditingStep] = useState(false);
   /** Remounts the editor when the server changed the text, such as after a move (FR-019). */
   const [editorKey, setEditorKey] = useState(0);
   const pending = useRef<GuideDocument | null>(readLocalDraft<GuideDocument>(key));
@@ -134,6 +149,11 @@ export function ItemCard({
   }, [online]);
 
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  // The card can render before its creation's warnings reach it.
+  useEffect(() => {
+    if (initialWarnings?.length) setWarnings(initialWarnings);
+  }, [initialWarnings]);
 
   function changed(doc: GuideDocument) {
     pending.current = doc;
@@ -249,19 +269,111 @@ export function ItemCard({
           )}
           {editable ? (
             <input
-              aria-label={t("editor.caption")}
-              placeholder={t("editor.caption")}
+              aria-label={item.kind === "video" ? t("editor.videoCaption") : t("editor.caption")}
+              placeholder={item.kind === "video" ? t("editor.videoCaption") : t("editor.caption")}
               defaultValue={plainOf(text?.doc)}
-              maxLength={300}
+              maxLength={item.kind === "video" ? 140 : 300}
               onBlur={(event) => {
                 if (event.target.value.trim() !== plainOf(text?.doc))
-                  void actions.save(item, { doc: docOf(event.target.value) });
+                  void actions.save(item, { doc: paragraphs(event.target.value) });
               }}
             />
           ) : (
             <figcaption>{plainOf(text?.doc)}</figcaption>
           )}
         </figure>
+      )}
+
+      {item.kind === "step" &&
+        (editingStep ? (
+          <StepForm
+            initial={{
+              title: paragraphTexts(text?.doc)[0] ?? "",
+              line: paragraphTexts(text?.doc)[1] ?? "",
+            }}
+            onCancel={() => setEditingStep(false)}
+            onSave={async (title, line) => {
+              // The editor shows a failed save; the form then stays open with the text.
+              const saved = await actions.save(item, { doc: paragraphs(title, line) }).then(
+                (found) => found,
+                () => null,
+              );
+              if (!saved) return;
+              setWarnings(saved);
+              setEditingStep(false);
+            }}
+          />
+        ) : (
+          <div>
+            {item.media?.urls.small && (
+              <img
+                src={item.media.urls.small}
+                alt={t("editor.stepPhoto")}
+                width={item.media.width ?? undefined}
+                height={item.media.height ?? undefined}
+                loading="lazy"
+                style={{ maxWidth: "100%", height: "auto" }}
+              />
+            )}
+            <strong>{paragraphTexts(text?.doc)[0]}</strong>
+            {paragraphTexts(text?.doc)[1] && <p>{paragraphTexts(text?.doc)[1]}</p>}
+            {editable && (
+              <div className="actions">
+                <button type="button" className="button-link" onClick={() => setEditingStep(true)}>
+                  {t("editor.edit")}
+                </button>
+                <MediaUploadButton
+                  propertyId={propertyId}
+                  kind="image"
+                  label={item.media ? t("editor.stepPhotoChange") : t("editor.stepPhotoAdd")}
+                  onReady={async (media) => {
+                    await actions.save(item, { mediaId: media.id });
+                  }}
+                  disabled={!online}
+                />
+                {item.media && (
+                  <button
+                    type="button"
+                    className="button-link"
+                    onClick={() => void actions.save(item, { mediaId: null })}
+                  >
+                    {t("editor.stepPhotoRemove")}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        ))}
+
+      {item.kind === "document" && item.media && (
+        <div>
+          {editable ? (
+            <>
+              <label htmlFor={`document-title-${item.id}`}>{t("editor.documentTitle")}</label>
+              <input
+                id={`document-title-${item.id}`}
+                defaultValue={plainOf(text?.doc)}
+                maxLength={80}
+                required
+                onBlur={(event) => {
+                  const value = event.target.value.trim();
+                  if (value && value !== plainOf(text?.doc))
+                    void actions.save(item, { doc: paragraphs(value) });
+                }}
+              />
+            </>
+          ) : (
+            <strong>{plainOf(text?.doc)}</strong>
+          )}{" "}
+          <span className="muted">
+            {t("editor.documentMeta", { size: fileSize(item.media.bytes ?? 0, locale) })}
+          </span>{" "}
+          {item.media.urls.original && (
+            <a href={item.media.urls.original} target="_blank" rel="noopener noreferrer">
+              {t("editor.open")}
+            </a>
+          )}
+        </div>
       )}
 
       {item.kind === "recommendation" &&
@@ -272,8 +384,11 @@ export function ItemCard({
             initialTip={plainOf(text?.doc)}
             onCancel={() => setEditingRecommendation(false)}
             onSave={async (recommendation, tip) => {
-              await actions.save(item, { recommendation, doc: docOf(tip) });
-              setEditingRecommendation(false);
+              const saved = await actions.save(item, { recommendation, doc: paragraphs(tip) }).then(
+                () => true,
+                () => false,
+              );
+              if (saved) setEditingRecommendation(false);
             }}
           />
         ) : (

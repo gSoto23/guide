@@ -14,8 +14,16 @@ const UPLOAD_RULES: Record<UploadPurpose, { types: readonly string[]; maxBytes: 
   // interview voice notes. Images kept as media are capped at 10 MB by the caller.
   document: { types: ["application/pdf"], maxBytes: 20 * 1024 * 1024 },
   photo: { types: ["image/jpeg", "image/png", "image/webp"], maxBytes: 10 * 1024 * 1024 },
+  // Spec 026: a block's PDF document is guide media too, at most 10 MB (set by the caller).
   media: {
-    types: ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime"],
+    types: [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "video/mp4",
+      "video/quicktime",
+      "application/pdf",
+    ],
     maxBytes: 150 * 1024 * 1024,
   },
   voice: {

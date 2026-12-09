@@ -145,6 +145,7 @@ Staging on 2026-11-23:
 | `VapidPublicKey`, `VapidPrivateKey` | A generated VAPID pair (`npx web-push generate-vapid-keys`) |
 | `GoogleClientId`, `GoogleClientSecret` | `unset` until the founder creates the Google OAuth client. It needs the deployed portal URL: the redirect URI is `<portal-url>/api/auth/callback/google` |
 | `AnthropicApiKey` | `unset` until the founder enters a key with a spending limit (paid model calls need the founder's approval) |
+| `GoogleMapsApiKey` | Placeholder `unset` (spec 026) keeps the guide map and the portal pin picker on their no-key path. To turn them on, the founder creates one key per stage in Google Cloud, restricted by HTTP referrer to the stage's guide and portal hosts and to the Maps Embed API and Maps JavaScript API only, sets it with `pnpm sst secret set GoogleMapsApiKey --stage <stage> < file`, and redeploys. The key is public by design: it reaches browsers |
 | `ViatorApiKey` | Removed with Explore (spec 025): delete it per stage with `pnpm sst secret remove ViatorApiKey --stage <stage>` |
 
 ### Warning: `sst secret list` prints values

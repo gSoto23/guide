@@ -59,6 +59,18 @@ describe("service worker rules", () => {
     expect(markOffline(html, '"><script>')).toBe('<html lang="es" data-offline-at="">');
   });
 
+  it("keeps a saved page's map frame from loading, so its placeholder shows (spec 026 FR-006)", () => {
+    const page =
+      '<html data-offline-at=""><div class="map-box"><p class="map-placeholder">Casa</p>' +
+      '<iframe src="https://www.google.com/maps/embed/v1/place?q=x" title="Mapa"></iframe></div>';
+    const saved = markOffline(page, "2026-12-12T21:40:00.000Z");
+    expect(saved).toContain(
+      '<iframe data-src="https://www.google.com/maps/embed/v1/place?q=x" title="Mapa">',
+    );
+    expect(saved).not.toMatch(/<iframe[^>]*\ssrc=/);
+    expect(markOffline(saved, "2026-12-12T21:40:00.000Z")).toBe(saved);
+  });
+
   it("finds the guide a cached URL belongs to", () => {
     expect(guideOf(`/g/${id}/es/x`)).toBe(id);
     expect(guideOf(`/api/v1/guest/media/${id}/m/large`)).toBe(id);

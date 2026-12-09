@@ -7,6 +7,7 @@ import {
   importRun,
   lockPropertySlots,
   property,
+  restrictedValue,
   stay,
   upload,
   type Database,
@@ -20,6 +21,8 @@ import {
   initialSetupStatus,
   isBlankCsvRow,
   JOB_QUEUES,
+  LOCKED_FIELD_LABELS,
+  mainLanguage,
   missingFacts,
   normalizeAddressKey,
   normalizeFeedUrl,
@@ -28,16 +31,19 @@ import {
   readCsvHeader,
   todayIn,
   validateCsvRow,
+  type CardCode,
+  type CsvDistrictMatcher,
   type CsvIssue,
   type CsvRow,
 } from "@guidesk/domain";
+import { findCrDistrict, matchCrDistrict } from "@guidesk/domain/cr-divisions";
 import { renderImportFinished } from "@guidesk/emails";
 import type { EmailMessage, SandboxPort } from "@guidesk/integrations";
 import { createDataKeyStore, type Vault } from "@guidesk/vault";
 import type { VaultDecrypter } from "@guidesk/vault/decrypt";
 import { notifyManagers } from "../notify.js";
 import { recordEvent } from "./events.js";
-import { runInJobSpan, type JobSpanDeps } from "./span.js";
+import { runInJobSpan, type JobSpan, type JobSpanDeps } from "./span.js";
 
 /**
  * CSV import (feature 002 US5, FR-037 to FR-042, research R10, T110).
@@ -49,6 +55,9 @@ import { runInJobSpan, type JobSpanDeps } from "./span.js";
  * `csv.import` creates the chosen rows within the free slots, then reads each calendar link
  * through the same isolated feed reader as the portal. A link rejected then is an error on its
  * column; either way the item's link is set to null.
+ *
+ * Spec 026 (research R13): the gate and keybox codes are encrypted the same way at validation,
+ * become the house's locked values at import, and are cleared from the item either way.
  */
 export interface CsvJob {
   importRunId: string;
@@ -69,6 +78,18 @@ export interface CsvJobDeps {
 }
 
 const ROW_LABEL = { es: "Fila", en: "Row" } as const;
+
+/** Costa Rica distritos by name, from the division list (research R13). */
+const matchDistrict: CsvDistrictMatcher = (province, canton, district) => {
+  const code = matchCrDistrict(province, canton, district);
+  return code ? findCrDistrict(code) : undefined;
+};
+
+/** Each code's item column, locked field kind and the property's designation. */
+const CODE_FIELDS = {
+  gate: { column: "gate_code_ciphertext", kind: "gate_code" },
+  lockbox: { column: "lockbox_code_ciphertext", kind: "lockbox_code" },
+} as const satisfies Record<CardCode, { column: string; kind: string }>;
 /** Items inserted per statement. */
 const INSERT_CHUNK = 100;
 
@@ -129,7 +150,12 @@ export async function runCsvValidate(deps: CsvJobDeps, job: CsvJob): Promise<Csv
     const mapped = csvCells(cells, columns.columns);
     if (isBlankCsvRow(mapped)) return;
     rows.push(
-      validateCsvRow(response.rowNumbers[index + 1] ?? index + 2, mapped, columns.language),
+      validateCsvRow(
+        response.rowNumbers[index + 1] ?? index + 2,
+        mapped,
+        columns.language,
+        matchDistrict,
+      ),
     );
   });
   if (rows.length === 0) return fail("no_rows");
@@ -145,20 +171,24 @@ export async function runCsvValidate(deps: CsvJobDeps, job: CsvJob): Promise<Csv
     const values: (typeof importItem.$inferInsert)[] = [];
     for (const row of flagged) {
       const id = randomUUID();
-      // A row that cannot be created keeps no link: nothing will ever read it.
-      const link =
-        row.creatable && row.calendarUrl
-          ? await deps.vault.encrypt(
+      // A row that cannot be created keeps no link and no code: nothing will ever read them.
+      const encrypt = (column: string, value: string | null) =>
+        row.creatable && value
+          ? deps.vault.encrypt(
               keys,
-              {
-                workspaceId: job.workspaceId,
-                table: "import_item",
-                column: "calendar_url_ciphertext",
-                rowId: id,
-              },
-              row.calendarUrl,
+              { workspaceId: job.workspaceId, table: "import_item", column, rowId: id },
+              value,
             )
           : null;
+      const link = await encrypt("calendar_url_ciphertext", row.calendarUrl);
+      const gate = await encrypt(CODE_FIELDS.gate.column, row.codes.gate);
+      const lockbox = await encrypt(CODE_FIELDS.lockbox.column, row.codes.lockbox);
+      // The row keeps one data key for its ciphertexts. A rotation between the calls would leave
+      // one unreadable, so the run fails here and pg-boss retries it with the new key.
+      const rowKeys = new Set(
+        [link, gate, lockbox].flatMap((part) => (part ? [part.dataKeyId] : [])),
+      );
+      if (rowKeys.size > 1) throw new Error("data key changed while encrypting one row");
       values.push({
         id,
         workspaceId: job.workspaceId,
@@ -172,7 +202,9 @@ export async function runCsvValidate(deps: CsvJobDeps, job: CsvJob): Promise<Csv
         warnings: row.warnings,
         rowValues: row.values,
         calendarUrlCiphertext: link?.ciphertext ?? null,
-        dataKeyId: link?.dataKeyId ?? null,
+        gateCodeCiphertext: gate?.ciphertext ?? null,
+        lockboxCodeCiphertext: lockbox?.ciphertext ?? null,
+        dataKeyId: (link ?? gate ?? lockbox)?.dataKeyId ?? null,
       });
     }
     for (let start = 0; start < values.length; start += INSERT_CHUNK) {
@@ -195,7 +227,12 @@ export async function runCsvValidate(deps: CsvJobDeps, job: CsvJob): Promise<Csv
 type ItemRow = typeof importItem.$inferSelect;
 
 type RowResult =
-  | { outcome: "created" | "needs_details"; propertyId: string; timeZone: string | null }
+  | {
+      outcome: "created" | "needs_details";
+      propertyId: string;
+      timeZone: string | null;
+      language: "es" | "en";
+    }
   | { outcome: "skipped" | "failed"; reasonCode: string };
 
 /** Creates one row's property inside one transaction holding the workspace's slots. */
@@ -213,9 +250,15 @@ async function createRow(
       return { outcome: "skipped", reasonCode: "plan_limit" };
     }
     // The stored values are already normalized, so validating them again gives the same facts.
-    const row = validateCsvRow(input.item.rowNumber ?? 0, input.item.rowValues ?? {}, "es");
+    const row = validateCsvRow(
+      input.item.rowNumber ?? 0,
+      input.item.rowValues ?? {},
+      "es",
+      matchDistrict,
+    );
     if (!row.creatable || !row.facts.name) return { outcome: "failed", reasonCode: "invalid_row" };
     const facts = row.facts;
+    const { house } = row;
     const setupStatus = initialSetupStatus("csv", facts);
     const [created] = await tx
       .insert(property)
@@ -238,6 +281,11 @@ async function createRow(
         missingFacts: missingFacts(facts),
         source: "csv",
         createdBy: input.startedBy,
+        // Spec 026 (R13): the house data the row sets.
+        accessMethod: house.accessMethod,
+        districtCode: house.districtCode,
+        latitude: house.pin?.latitude ?? null,
+        longitude: house.pin?.longitude ?? null,
       })
       .returning({ id: property.id });
     // Feature 003: the guide and its sections exist from the start (FR-001); the AI part of the
@@ -251,8 +299,88 @@ async function createRow(
       outcome: setupStatus === "needs_details" ? "needs_details" : "created",
       propertyId: created!.id,
       timeZone: facts.timeZone ?? null,
+      language: mainLanguage(facts.guideLanguages ?? ["es", "en"]),
     };
   });
+}
+
+/**
+ * Spec 026 (R13): the row's codes become the house's locked values, listed in Llegada, and the
+ * property designates them for the check-in card. A code is decrypted from the item and
+ * encrypted again for its locked value; neither is ever logged. It runs in its own transaction
+ * after the house is created (audit S4), so a code that fails to save leaves the house without
+ * it, as R13 says, instead of failing the row.
+ */
+async function saveCodes(
+  deps: CsvJobDeps,
+  tx: Database,
+  input: {
+    workspaceId: string;
+    propertyId: string;
+    language: "es" | "en";
+    startedBy: string | null;
+    item: ItemRow;
+  },
+): Promise<void> {
+  const { item } = input;
+  if (!item.dataKeyId) return;
+  const keys = createDataKeyStore(tx);
+  const designations: { gateCodeFieldId?: string; lockboxCodeFieldId?: string } = {};
+  for (const code of ["gate", "lockbox"] as const) {
+    const ciphertext = code === "gate" ? item.gateCodeCiphertext : item.lockboxCodeCiphertext;
+    if (!ciphertext) continue;
+    const field = CODE_FIELDS[code];
+    const value = await deps.decrypter.decryptText(
+      keys,
+      {
+        workspaceId: input.workspaceId,
+        table: "import_item",
+        column: field.column,
+        rowId: item.id,
+        dataKeyId: item.dataKeyId,
+      },
+      ciphertext,
+    );
+    const id = randomUUID();
+    const encrypted = await deps.vault.encrypt(
+      keys,
+      {
+        workspaceId: input.workspaceId,
+        table: "restricted_value",
+        column: "value_ciphertext",
+        rowId: id,
+      },
+      value,
+    );
+    await tx.insert(restrictedValue).values({
+      id,
+      workspaceId: input.workspaceId,
+      propertyId: input.propertyId,
+      kind: field.kind,
+      label: LOCKED_FIELD_LABELS[field.kind]![input.language],
+      valueCiphertext: encrypted.ciphertext,
+      dataKeyId: encrypted.dataKeyId,
+      source: "host",
+      sectionKind: "arrival",
+      valueSetAt: new Date(),
+      updatedBy: input.startedBy,
+    });
+    await recordEvent(tx, {
+      type: "restricted_value.added",
+      workspaceId: input.workspaceId,
+      actorUserId: input.startedBy,
+      targetType: "locked_field",
+      targetId: id,
+      metadata: { propertyId: input.propertyId, fieldId: id, kind: field.kind },
+    });
+    designations[code === "gate" ? "gateCodeFieldId" : "lockboxCodeFieldId"] = id;
+  }
+  if (Object.keys(designations).length > 0) {
+    await tx
+      .update(property)
+      .set(designations)
+      .where(and(eq(property.id, input.propertyId), eq(property.workspaceId, input.workspaceId)));
+  }
 }
 
 /** The label of a feed on another channel: the link's host, which carries no token. */
@@ -378,8 +506,10 @@ async function finishItem(
       reasonCode: "reasonCode" in result ? result.reasonCode.slice(0, 40) : null,
       ...("propertyId" in result ? { propertyId: result.propertyId } : {}),
       errors: [...item.errors, ...(extraErrors as { column: string; code: string }[])],
-      // Saved or rejected, the link is no longer kept (data model §6).
+      // Saved or rejected, the link and the codes are no longer kept (data model §6, R13).
       calendarUrlCiphertext: null,
+      gateCodeCiphertext: null,
+      lockboxCodeCiphertext: null,
       dataKeyId: null,
     })
     .where(eq(importItem.id, item.id));
@@ -399,7 +529,11 @@ async function finishItem(
 
 export type CsvImportOutcome = "skipped" | "completed";
 
-export async function runCsvImport(deps: CsvJobDeps, job: CsvJob): Promise<CsvImportOutcome> {
+export async function runCsvImport(
+  deps: CsvJobDeps,
+  job: CsvJob,
+  span?: JobSpan,
+): Promise<CsvImportOutcome> {
   const { db } = deps;
   const run = await loadRun(db, job);
   if (run.kind !== "csv" || run.status !== "running") return "skipped";
@@ -424,9 +558,33 @@ export async function runCsvImport(deps: CsvJobDeps, job: CsvJob): Promise<CsvIm
         item,
       });
     } catch {
+      // The error is dropped unread: it could quote a row value.
+      span?.recordFailure("row_internal");
       result = { outcome: "failed", reasonCode: "internal" };
     }
     const extraErrors: CsvIssue[] = [];
+    if ("propertyId" in result && item.dataKeyId) {
+      const created = result;
+      try {
+        await db.transaction((tx) =>
+          saveCodes(deps, tx, {
+            workspaceId: job.workspaceId,
+            propertyId: created.propertyId,
+            language: created.language,
+            startedBy: run.startedBy,
+            item,
+          }),
+        );
+      } catch {
+        // Unread for the same reason; the house stays, without the codes (R13).
+        span?.recordFailure("code_not_saved");
+        if (item.gateCodeCiphertext)
+          extraErrors.push({ column: "gateCode", code: "code_not_saved" });
+        if (item.lockboxCodeCiphertext) {
+          extraErrors.push({ column: "lockboxCode", code: "code_not_saved" });
+        }
+      }
+    }
     if ("propertyId" in result && item.calendarUrlCiphertext) {
       const saved = await saveFeed(deps, {
         workspaceId: job.workspaceId,
@@ -492,7 +650,7 @@ export async function runCsvImport(deps: CsvJobDeps, job: CsvJob): Promise<CsvIm
 /** The pg-boss handlers: one span per run (constitution VIII). */
 function createCsvHandler(
   queue: string,
-  run: (deps: CsvJobDeps, job: CsvJob) => Promise<string>,
+  run: (deps: CsvJobDeps, job: CsvJob, span: JobSpan) => Promise<string>,
   deps: CsvJobDeps,
 ) {
   return async (jobs: { id: string; data: unknown }[]): Promise<void> => {
@@ -503,7 +661,7 @@ function createCsvHandler(
       await runInJobSpan(
         { queue, workspaceId: payload.workspaceId },
         async (span) => {
-          const outcome = await run(deps, payload);
+          const outcome = await run(deps, payload, span);
           span.set({ "job.outcome": outcome });
           if (outcome === "failed") span.recordFailure("csv_unreadable");
         },

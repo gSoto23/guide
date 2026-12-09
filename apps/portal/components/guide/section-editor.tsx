@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type {
+  CodeWarning,
   GuideDocument,
   GuideView,
   ItemView,
@@ -14,6 +15,7 @@ import type {
   SectionWriteResult,
 } from "@guidesk/contracts";
 import { createWriteQueue } from "@/lib/guide/autosave";
+import { paragraphs } from "@/lib/guide/docs";
 import { sectionTitle } from "@/lib/guide/labels";
 import { problemOf } from "@/lib/properties-api";
 import { useOnline } from "@/lib/use-online";
@@ -39,6 +41,9 @@ const MediaUploadButton = dynamic(() => import("./media-upload").then((m) => m.M
   ssr: false,
   loading: () => <span className="button button-secondary" aria-hidden="true" />,
 });
+
+/** Spec 026: the step form opens on demand (Performance Budget). */
+const StepForm = dynamic(() => import("./step-form").then((m) => m.StepForm), { ssr: false });
 
 /** Loaded only in sections the workspace shares content into (US7). */
 const SharedBlocksPanel = dynamic(() => import("./shared-blocks-panel"), { ssr: false });
@@ -74,6 +79,9 @@ export function SectionEditor({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [addingRecommendation, setAddingRecommendation] = useState(false);
+  const [addingStep, setAddingStep] = useState(false);
+  /** The code warning of the item just created, shown on its card at once (FR-019). */
+  const [created, setCreated] = useState<{ itemId: string; warnings: CodeWarning[] } | null>(null);
   /** The latest revision the editor knows, read by queued writes (FR-012). */
   const revisionRef = useRef(0);
   const language: "es" | "en" = view?.mainLanguage ?? (locale === "en" ? "en" : "es");
@@ -206,7 +214,7 @@ export function SectionEditor({
 
   if (!workspace) return null;
   if (failed) return <p className="alert alert-error">{errors("internal_error")}</p>;
-  if (!view || !section) return <p className="working">{t("drafting")}</p>;
+  if (!view || !section) return <p className="working">{t("loading")}</p>;
 
   const canEdit = view.canEdit;
   const title = sectionTitle(t, section, locale);
@@ -222,28 +230,55 @@ export function SectionEditor({
     ).catch(() => undefined);
   }
 
-  async function addMedia(media: MediaView) {
+  async function addMedia(media: MediaView, fileName: string) {
+    // Spec 026: a PDF starts with its file's name as the title, which the host can change.
+    const doc =
+      media.kind === "document"
+        ? paragraphs(
+            fileName
+              .replace(/\.pdf$/i, "")
+              .trim()
+              .slice(0, 80) || t("editor.documentDefault"),
+          )
+        : undefined;
     await write((revision) =>
       workspace!.api.post<SectionWriteResult>(
         `${base}/sections/${sectionId}/items`,
-        { revision, kind: media.kind, language, mediaId: media.id },
+        { revision, kind: media.kind, language, mediaId: media.id, ...(doc ? { doc } : {}) },
         { idempotent: true },
       ),
     ).catch(() => undefined);
+  }
+
+  // write() shows a failure; the form then stays open with the host's text.
+  async function addStep(title: string, line: string) {
+    const result = await write((revision) =>
+      workspace!.api.post<SectionWriteResult>(
+        `${base}/sections/${sectionId}/items`,
+        { revision, kind: "step", language, doc: paragraphs(title, line) },
+        { idempotent: true },
+      ),
+    ).catch(() => null);
+    if (!result) return;
+    // A step that holds a code warns on its first save, as an edit does (US4 scenario 4).
+    if (result.item && result.warnings.length > 0) {
+      setCreated({ itemId: result.item.id, warnings: result.warnings });
+    }
+    setAddingStep(false);
   }
 
   async function addRecommendation(recommendation: Recommendation, tip: string) {
     const doc: GuideDocument = tip
       ? { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: tip }] }] }
       : { type: "doc", content: [] };
-    await write((revision) =>
+    const result = await write((revision) =>
       workspace!.api.post<SectionWriteResult>(
         `${base}/sections/${sectionId}/items`,
         { revision, kind: "recommendation", language, recommendation, doc },
         { idempotent: true },
       ),
-    );
-    setAddingRecommendation(false);
+    ).catch(() => null);
+    if (result) setAddingRecommendation(false);
   }
 
   return (
@@ -313,6 +348,7 @@ export function SectionEditor({
                   locale={locale}
                   propertyId={propertyId}
                   actions={actions}
+                  {...(created?.itemId === item.id ? { initialWarnings: created.warnings } : {})}
                   {...(own.length > 1 && item.sharedBlockId === null
                     ? {
                         handle: sortable.handleProps(item.id),
@@ -363,6 +399,21 @@ export function SectionEditor({
               onReady={addMedia}
               disabled={!online}
             />
+            <button
+              type="button"
+              className="button button-secondary"
+              onClick={() => setAddingStep(true)}
+              disabled={!online}
+            >
+              {t("editor.addStep")}
+            </button>
+            <MediaUploadButton
+              propertyId={propertyId}
+              kind="document"
+              label={t("editor.addDocument")}
+              onReady={addMedia}
+              disabled={!online}
+            />
             {section.kind === "local_recommendations" && (
               <button
                 type="button"
@@ -380,6 +431,7 @@ export function SectionEditor({
               onCancel={() => setAddingRecommendation(false)}
             />
           )}
+          {addingStep && <StepForm onSave={addStep} onCancel={() => setAddingStep(false)} />}
 
           <div className="actions">
             {section.items.some((item) => !item.reviewed) && (

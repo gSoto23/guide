@@ -13,6 +13,7 @@ import { useOnline } from "@/lib/use-online";
  * The checked file (US5, FR-039, FR-040, T111): how many rows can be created, the errors by row
  * and column with the error file, the warnings, and, when the rows are more than the plan's free
  * slots, the choice of which to create (US5 scenario 5). Creating continues on the run's page.
+ * Spec 026 (R13): rows whose access method uses a code say whether it came in the file.
  */
 export function CsvReview({
   locale,
@@ -39,6 +40,8 @@ export function CsvReview({
   const valid = items.filter((item) => item.outcome === "pending");
   const withErrors = items.filter((item) => item.errors.length > 0);
   const warned = valid.filter((item) => item.warnings.length > 0);
+  // Spec 026 (R13): the rows whose access method uses a code.
+  const coded = valid.filter((item) => item.code !== "not_needed");
   const free = roomFor(limits);
   const mustChoose = valid.length > free;
   const [selected, setSelected] = useState<Set<number>>(
@@ -144,6 +147,24 @@ export function CsvReview({
             ))}
           </ul>
         </details>
+      ) : null}
+
+      {coded.length > 0 ? (
+        <section aria-labelledby="csv-codes">
+          <h2 id="csv-codes">{t("codeTitle")}</h2>
+          <p className="muted">{t("codeIntro")}</p>
+          <ul className="issue-list">
+            {coded.map((item) => (
+              <li key={item.id}>
+                <strong>{rowTitle(item)}</strong>
+                {" · "}
+                <span className={item.code === "ready" ? undefined : "muted"}>
+                  {item.code === "ready" ? t("codeReady") : t("codeMissing")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       {valid.length === 0 ? (

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   emergencyReply,
   greetingReply,
+  handoffChannelOf,
   holdingReply,
   NEEDS_HOST_REASONS,
   pointerReply,
@@ -76,5 +77,45 @@ describe("tone in fixed replies (feature 007 research R5)", () => {
     expect(greetingReply("es", "Casa Colibrí", "formal")).not.toMatch(/[!¡]|Pregúntame/);
     expect(greetingReply("en", "Casa Colibrí", "formal")).not.toContain("!");
     expect(emergencyReply("es", "911", "formal")).toBe("Emergencia: llame ya al 911.");
+  });
+});
+
+describe("channel-aware hand-offs (spec 026 T071, research R3)", () => {
+  it("names Airbnb, Booking.com or Vrbo in every voice", () => {
+    expect(holdingReply("es", "not_confident", "casual", "airbnb")).toBe(
+      "No encuentro esto en la guía. Escríbele a tu anfitrión por Airbnb.",
+    );
+    expect(holdingReply("es", "money", "formal", "booking")).toBe(
+      "Esto lo atiende su anfitrión personalmente. Escríbale a su anfitrión por Booking.com.",
+    );
+    expect(holdingReply("en", "limit", "casual", "vrbo")).toBe(
+      "I can't take more questions right now. Please message your host on Vrbo.",
+    );
+    expect(holdingReply("es", "emergency", "casual", "airbnb")).toBe(
+      "Si hay peligro, llama ya al número de emergencias. Escríbele también a tu anfitrión por Airbnb.",
+    );
+  });
+
+  it("sends a direct stay to the host, and keeps the platform text without a stay", () => {
+    expect(holdingReply("es", "complaint", "casual", "direct")).toBe(
+      "Lamentamos la molestia. Escríbele a tu anfitrión.",
+    );
+    expect(holdingReply("es", "complaint", "formal", "direct")).toBe(
+      "Lamentamos la molestia. Escríbale a su anfitrión.",
+    );
+    expect(holdingReply("en", "complaint", "casual", "direct")).toBe(
+      "We're sorry about this. Please message your host directly.",
+    );
+    expect(holdingReply("es", "complaint", "casual", null)).toBe(
+      "Lamentamos la molestia. Escríbele a tu anfitrión por los mensajes de la plataforma de tu reserva.",
+    );
+  });
+
+  it("reads the channel from the stay's feed: other feeds and manual stays are direct", () => {
+    expect(handoffChannelOf("airbnb")).toBe("airbnb");
+    expect(handoffChannelOf("booking")).toBe("booking");
+    expect(handoffChannelOf("vrbo")).toBe("vrbo");
+    expect(handoffChannelOf("other")).toBe("direct");
+    expect(handoffChannelOf(null)).toBe("direct");
   });
 });

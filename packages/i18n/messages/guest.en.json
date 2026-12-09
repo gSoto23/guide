@@ -29,18 +29,11 @@
     "from": "from {time}",
     "until": "by {time}",
     "maxGuests": "Up to {count, plural, one {# guest} other {# guests}}",
-    "address": "Address",
-    "open": {
-      "apple": "Open in Apple Maps",
-      "google": "Open in Google Maps",
-      "waze": "Open in Waze"
-    }
+    "address": "Address"
   },
   "home": {
-    "intro": "Welcome! Enjoy your stay.",
-    "sections": "Your stay",
-    "more": "More for your stay",
-    "quick": "Shortcuts"
+    "sections": "Your guide",
+    "outOfStay": "Blocks and the chat look the same as during the stay."
   },
   "item": {
     "notTranslated": "Not translated yet.",
@@ -48,14 +41,23 @@
     "video": "Video of {section}",
     "openSite": "Visit the website",
     "personalTip": "Your host's personal tip",
-    "disclosure": "Your host may receive a commission or other benefit from this business."
+    "disclosure": "Your host may receive a commission or other benefit from this business.",
+    "stepPhoto": "Photo for step {number}",
+    "documentMeta": "PDF · {size}",
+    "document": "PDF",
+    "open": "Open",
+    "ask": "Still have a question? Ask the assistant ›"
   },
   "copy": {
     "copy": "Copy",
-    "copied": "Copied"
+    "copied": "Copied",
+    "address": "Copy address",
+    "wifiNetwork": "Copy Wi-Fi network",
+    "wifiPassword": "Copy Wi-Fi password",
+    "field": "Copy {field}"
   },
   "locked": {
-    "public": "Codes appear only with your stay link.",
+    "public": "The code shows with your stay link.",
     "fallback": "Your access details are also in your booking messages.",
     "before": "Available from {date}.",
     "ended": "Your stay has ended.",
@@ -95,7 +97,17 @@
     "title": "Emergency",
     "number": "Emergency number",
     "call": "Call {number}",
-    "hostSection": "Your host's instructions"
+    "hostSection": "Your host's instructions",
+    "address": "The house's address",
+    "addressHint": "Read it out if you're asked for the location.",
+    "openMap": "Open in the map",
+    "healthCenter": "Nearest health center",
+    "distance": "{distance} km in a straight line",
+    "directions": "Directions",
+    "callCenter": "Call",
+    "host": "Your host",
+    "callHost": "Call your host",
+    "whatsapp": "Message on WhatsApp"
   },
   "unavailable": {
     "title": "This guide isn't available",
@@ -116,7 +128,6 @@
     "body": "Try again in a moment."
   },
   "chat": {
-    "ask": "Ask",
     "title": "Ask about {property}",
     "close": "Close the chat",
     "intro": "I'm the virtual assistant for {property}. My answers come from {host}'s guide; your host can see the questions I can't find in it.",
@@ -152,13 +163,19 @@
     "offline": "You're offline. The chat works again when you reconnect.",
     "assistantName": "Assistant",
     "welcome": "I answer with your host's information.",
-    "info": "Emergency and privacy"
+    "info": "Emergency and privacy",
+    "handoff": {
+      "open": "Open {channel}",
+      "whatsapp": "Message on WhatsApp",
+      "email": "Send an email",
+      "note": "Your question reaches your host so they can complete the guide."
+    }
   },
   "extras": {
     "tile": "Extra services",
     "title": "Extra services",
     "intro": "Services your host offers for your stay.",
-    "optional": "Extra services are optional. Nothing is charged in the guide: if your host confirms, they'll arrange payment with you.",
+    "paidDirect": "Payment is arranged directly with your host. Guidesk doesn't charge for extras.",
     "offeredBy": "Offered by your host",
     "free": "Free",
     "empty": "There are no extra services for now.",
@@ -177,6 +194,16 @@
     "lead": "Request it at least {hours, plural, one {# hour} other {# hours}} ahead.",
     "max": "{count, plural, one {One per stay.} other {Up to # per stay.}}",
     "requestTitle": "Request this service",
+    "ask": "Request",
+    "outside": "You can request them during your stay.",
+    "noChannel": "Your host hasn't turned on requests yet.",
+    "byWhatsApp": "Request on WhatsApp",
+    "byEmail": "Request by email",
+    "reopen": {
+      "whatsapp": "Open WhatsApp again",
+      "email": "Open the email again"
+    },
+    "close": "Close",
     "blocked": {
       "no_session": "To request it, open the guide from the stay link your host sent you.",
       "ended": "Your stay has ended, so you can't request extra services.",
@@ -188,17 +215,16 @@
     "quantity": "Quantity",
     "note": "Note for your host (optional)",
     "noteHint": "Don't include phone numbers, emails, or documents.",
-    "request": "Request",
-    "sent": "Done. Your request is waiting for your host.",
-    "sentConfirmed": "Done. Your request is confirmed: your host will arrange payment with you.",
+    "sent": "Done: your request is Pending. Send the message so your host gets it.",
+    "sentConfirmed": "Done: your request is Approved. Send the message to arrange it with your host.",
     "offline": "You need a connection to request or cancel.",
-    "yourRequests": "Your requests",
+    "yourRequests": "My requests",
     "cancel": "Cancel request",
     "cancelled": "You cancelled the request.",
     "status": {
-      "waiting": "Waiting for your host",
-      "confirmed": "Confirmed: your host will arrange payment with you",
-      "declined": "Not available",
+      "waiting": "Pending",
+      "confirmed": "Approved",
+      "declined": "Declined",
       "cancelled": "Cancelled",
       "host_cancelled": "Cancelled by your host",
       "expired": "Expired without an answer"
@@ -248,25 +274,50 @@
   "tabs": {
     "label": "Guide sections",
     "home": "Home",
-    "extras": "Extras"
-  },
-  "quick": {
-    "wifi": "Wi-Fi",
-    "arrival": "Arrival",
-    "directions": "Directions",
-    "checkout": "Checkout",
-    "house_rules": "Rules"
+    "extras": "Extras",
+    "chat": "Chat"
   },
   "maps": {
-    "apple": "Apple Maps",
     "google": "Google Maps",
-    "waze": "Waze"
+    "waze": "Waze",
+    "uber": "Request an Uber"
   },
   "sheet": {
     "close": "Close"
   },
   "wifi": {
     "copyPassword": "Copy password",
-    "copied": "Password copied"
+    "copied": "Password copied",
+    "title": "Wi-Fi",
+    "network": "Network",
+    "password": "Password"
+  },
+  "checkIn": {
+    "title": "Check-in instructions",
+    "in": "Check-in from {time}",
+    "out": "Check-out by {time}",
+    "method": {
+      "keybox": "Access: key box",
+      "gate": "Access: gate code",
+      "in_person": "Access: keys in person",
+      "reception": "Access: check in at reception"
+    },
+    "code": {
+      "keybox": "Key box code",
+      "gate": "Gate code"
+    },
+    "steps": "See the steps with photos"
+  },
+  "address": {
+    "title": "Getting here",
+    "label": "Address",
+    "hint": "For the immigration form",
+    "mapTitle": "Map of {property}"
+  },
+  "install": {
+    "title": "Install the guide on your phone",
+    "body": "Open it from your home screen, without looking for the link.",
+    "action": "Install",
+    "ios": "In Safari, tap Share, then “Add to Home Screen”."
   }
 }

@@ -41,6 +41,8 @@ export const SERVICE_REQUEST_STATUSES = [
   "host_cancelled",
   "expired",
 ] as const;
+/** Spec 026: the channel the guest chose to send the request (research R4). */
+export const SERVICE_REQUEST_CHANNELS = ["whatsapp", "email"] as const;
 export const SERVICE_REQUEST_REASONS = [
   "unavailable",
   "fully_booked",
@@ -150,6 +152,8 @@ export const serviceRequest = pgTable(
     status: text("status", { enum: SERVICE_REQUEST_STATUSES }).notNull().default("waiting"),
     reasonCode: text("reason_code", { enum: SERVICE_REQUEST_REASONS }),
     reasonText: text("reason_text"),
+    /** Set at creation and never updated (spec 026); null for older requests. */
+    channel: text("channel", { enum: SERVICE_REQUEST_CHANNELS }),
     answeredBy: text("answered_by").references(() => user.id, { onDelete: "set null" }),
     answeredAt: timestamp("answered_at", { withTimezone: true }),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
@@ -177,6 +181,10 @@ export const serviceRequest = pgTable(
     check(
       "service_request_reason_text_len",
       sql`${t.reasonText} IS NULL OR char_length(${t.reasonText}) BETWEEN 1 AND 200`,
+    ),
+    check(
+      "service_request_channel_valid",
+      sql`${t.channel} IS NULL OR ${inList(t.channel, SERVICE_REQUEST_CHANNELS)}`,
     ),
     check(
       "service_request_answered",

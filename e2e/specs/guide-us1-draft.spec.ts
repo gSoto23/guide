@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PORTAL_URL } from "../helpers/urls";
 import { latestCodeFor, waitForSubject } from "../helpers/mailpit";
+import { fillCostaRicaAddress } from "../helpers/address";
 
 /**
  * Feature 003 US1 on a phone viewport (quickstart 1 and 2, T045): a property from listing text
@@ -69,8 +70,7 @@ test("quickstart 1 and 2: the draft from listing text, editing, media, approval,
     "Casa Colibrí frente al mar",
   );
   await page.getByLabel(/^País/).selectOption("CR");
-  await page.getByLabel(/^Calle y número/).fill("Calle Ficticia 123");
-  await page.getByLabel(/^Ciudad/).fill("Sámara");
+  await fillCostaRicaAddress(page, "Calle Ficticia 123", "Sámara");
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
   await expect(page.getByRole("heading", { name: "Casa Colibrí frente al mar" })).toBeVisible();

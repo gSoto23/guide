@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import {
   agentTrace,
+  calendarFeed,
   chatMessage,
   chatUsageDaily,
   conversation,
@@ -10,10 +11,12 @@ import {
   type Database,
 } from "@guidesk/db";
 import {
+  handoffChannelOf,
   JOB_QUEUES,
   type ChatReplyJob,
   type ContactsSetting,
   type EffectiveAssistantSettings,
+  type HandoffChannel,
   type NeedsHostReason,
   type NotificationPushJob,
 } from "@guidesk/domain";
@@ -355,6 +358,18 @@ async function notifyLimit(deps: ChatReplyDeps, loaded: Loaded): Promise<void> {
   }
 }
 
+/** Spec 026 (R3): the conversation's stay's booking channel, from its calendar feed. */
+async function channelOf(db: Database, loaded: Loaded): Promise<HandoffChannel | null> {
+  if (!loaded.stayId) return null;
+  const [row] = await db
+    .select({ channel: calendarFeed.channel })
+    .from(stay)
+    .leftJoin(calendarFeed, eq(calendarFeed.id, stay.calendarFeedId))
+    .where(and(eq(stay.id, loaded.stayId), eq(stay.workspaceId, loaded.workspaceId)))
+    .limit(1);
+  return row ? handoffChannelOf(row.channel) : null;
+}
+
 export async function runChatReply(
   deps: ChatReplyDeps,
   job: ChatReplyJob,
@@ -386,6 +401,7 @@ export async function runChatReply(
     history: toTurns(history),
     message: batch.map((entry) => entry.body).join("\n"),
     previousWasClarify: await previousWasClarify(db, loaded, history),
+    channel: await channelOf(db, loaded),
   });
   const result = await write(db, loaded, lastSeq, batch, outcome, settings);
   if (!result.written) return "superseded";

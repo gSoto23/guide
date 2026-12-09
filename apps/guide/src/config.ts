@@ -16,6 +16,14 @@ export interface GuideConfig {
   /** Feature 014: the portal's origin, where the privacy policy lives. */
   portalUrl: string;
   guideUrl: string | null;
+  /** Spec 026: the stage's Google Maps key for the map frame; null draws no frame (FR-027). */
+  mapsKey: string | null;
+}
+
+/** An empty value or the infra placeholder `unset` means no key (spec 026, research R6). */
+function mapsKeyOf(value: string | undefined): string | null {
+  const key = value?.trim();
+  return key && key !== "unset" ? key : null;
 }
 
 function originOf(url: string | undefined): string | null {
@@ -40,5 +48,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): GuideConfig {
     portalUrl: originOf(env.PORTAL_URL) ?? "http://localhost:3000",
     // Feature 016: the guide's own origin, for absolute link-preview images.
     guideUrl: originOf(env.GUIDE_URL),
+    mapsKey: mapsKeyOf(env.GOOGLE_MAPS_API_KEY),
   };
 }

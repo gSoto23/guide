@@ -193,6 +193,37 @@ are host uploads only, with no YouTube or Vimeo player (Q9).
 - Revisit this ADR if usage nears the free tier, if Google changes its prices or CSP needs, or if
   `'unsafe-eval'` turns out to be required.
 
+## Amendment 2026-12-09: as built in spec 026
+
+Spec 026 built the G1 frame and the H4 and H5 pickers
+([research R6 and R10](../../../specs/026-guide-v2/research.md)). Where the build differs from the
+text above, this section wins.
+
+- **The Embed URL** is built on the server as
+  `https://www.google.com/maps/embed/v1/place?key={key}&q={plus code}&zoom=16&language={lang}`
+  (`apps/guide/src/components/home.tsx`). The pin goes as an Open Location Code computed from the
+  stored latitude and longitude (`packages/domain/src/maps/plus-code.ts`), because Google documents
+  plus codes for `q` and does not document `lat,lng`.
+- **The frame's referrer policy** is `strict-origin-when-cross-origin`, Google's recommendation,
+  not `origin`. On HTTPS both send Google only the guide's origin, so the path with the property
+  link or the stay exchange still never leaves. The e2e and header tests check this value.
+- **The picker CSP's hosts are narrowed** to `https://maps.googleapis.com` and
+  `https://maps.gstatic.com` in `script-src`, `img-src` and `connect-src`, plus
+  `https://fonts.googleapis.com` in `style-src`, `https://fonts.gstatic.com` in `font-src`,
+  `blob:` in `worker-src` and `frame-src https://www.google.com` (`apps/portal/lib/csp.ts`). The
+  variant applies only to `/properties/{id}/details` and `/properties/new/blank` (`isPickerPath`),
+  which are also the only routes with `geolocation=(self)` so far.
+- **`'unsafe-eval'` is not in the picker CSP.** Whether the picker needs it is checked once on
+  staging after the founder sets the `GoogleMapsApiKey` secret. CI and local runs have no key and
+  take the no-key path. If it is needed, a dated amendment here says what failed.
+- **No Uber logo.** On 2026-12-09 the founder decided «Sin logo por ahora»: «Pedir Uber» is a text
+  link in the guide's neutral pill style, with the same deep link. Uber's Platform Partner Brand
+  Desk must approve any use of its logo first; a later change adds it, in black or white and using
+  the app icon, only after that approval. Only the WhatsApp logo remains a hosted SVG.
+- **No key yet:** until the founder sets the staging key, the guide shows the written address and
+  the link pills with no frame, and the pickers set the pin from «Pegar enlace», «Usar mi
+  ubicación» or typed coordinates.
+
 ## Pros and cons of the options
 
 | Option | Pros | Cons |
@@ -205,3 +236,5 @@ are host uploads only, with no YouTube or Vimeo player (Q9).
 
 *Change log:*
 - 2026-12-08: first version, for the commission network.
+- 2026-12-09: amendment for spec 026 as built (Embed URL, referrer policy, narrowed picker hosts,
+  no Uber logo).

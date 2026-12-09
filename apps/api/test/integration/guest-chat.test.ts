@@ -5,8 +5,11 @@ import { systemQuery } from "./helpers.js";
 import {
   addStay,
   copyStayLink,
+  enableRequestChannels,
   exchange,
   guest,
+  HOST_EMAIL,
+  HOST_WHATSAPP,
   publishedGuide,
   type PublishedGuide,
 } from "./guest-helpers.js";
@@ -79,6 +82,8 @@ describe("guest chat (feature 005 US1)", () => {
       "house_rules",
       "local_recommendations",
     ]);
+    // Spec 026: no request channel enabled yet, so a direct stay's hand-off has no contact.
+    expect(body.intro.contact).toEqual({ whatsapp: null, email: null, urgentPhone: null });
     expect(body.conversation).toBeNull();
     expect(body.messages).toEqual([]);
   });
@@ -145,7 +150,9 @@ describe("guest chat (feature 005 US1)", () => {
     await db.query(
       `INSERT INTO chat_message (workspace_id, conversation_id, seq, author, kind, body, payload)
        VALUES ($1, $2, 2, 'assistant', 'text', 'La salida es a las 11:00.', $3),
-              ($1, $2, 3, 'assistant', 'text', 'Con gusto.', NULL)`,
+              ($1, $2, 3, 'assistant', 'text', 'Con gusto.', NULL),
+              ($1, $2, 4, 'assistant', 'holding', 'Escríbele a tu anfitrión por Airbnb.', '{"handoff":{"channel":"airbnb"}}'),
+              ($1, $2, 5, 'assistant', 'holding', 'Escríbele a tu anfitrión por los mensajes de la plataforma de tu reserva.', NULL)`,
       [
         conv.workspace_id,
         conv.id,
@@ -156,8 +163,17 @@ describe("guest chat (feature 005 US1)", () => {
     expect(after.messages.map((message) => [message.seq, message.author])).toEqual([
       [2, "assistant"],
       [3, "assistant"],
+      [4, "assistant"],
+      [5, "assistant"],
     ]);
     expect(after.messages[0]!.sections[0]!.title).toBe("Salida");
+    // Spec 026 (R3): hand-offs carry the stay's channel; older ones and text replies don't.
+    expect(after.messages.map((message) => message.handoff)).toEqual([
+      undefined,
+      undefined,
+      { channel: "airbnb" },
+      { channel: null },
+    ]);
     // Spec 025: guests see the assistant only; no member name ever reaches them.
     expect(after.messages.every((message) => !("authorName" in message))).toBe(true);
     expect(after.conversation?.pending).toBe(false);
@@ -225,5 +241,26 @@ describe("guest chat (feature 005 US1)", () => {
     expect(body.retryAfterSeconds).toBeGreaterThan(0);
     const { rows } = await db.query(`SELECT 1 FROM chat_message WHERE body = 'Mensaje 26'`);
     expect(rows).toHaveLength(0);
+  });
+
+  it("gives the emergency card the host's urgent phone, else the WhatsApp number (spec 026 US5)", async () => {
+    await enableRequestChannels(ctx, team);
+    const fallback = (await chatOf(published.publicId)).json() as GuestChat;
+    expect(fallback.intro.contact).toEqual({
+      whatsapp: HOST_WHATSAPP,
+      email: HOST_EMAIL,
+      urgentPhone: HOST_WHATSAPP,
+    });
+    // Turning WhatsApp off hides it from the hand-off; the urgent phone stays for emergencies.
+    await db.query(
+      `UPDATE workspace_contact SET whatsapp_enabled = false, urgent_phone = '50622223333' WHERE workspace_id = $1`,
+      [team.workspaceId],
+    );
+    const urgent = (await chatOf(published.publicId)).json() as GuestChat;
+    expect(urgent.intro.contact).toEqual({
+      whatsapp: null,
+      email: HOST_EMAIL,
+      urgentPhone: "50622223333",
+    });
   });
 });

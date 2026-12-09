@@ -89,7 +89,7 @@ export function Translations({ locale, propertyId }: { locale: string; propertyI
   }, [waiting, editing, view, load]);
 
   if (!workspace) return null;
-  if (!view) return <p className="working">{error ?? t("drafting")}</p>;
+  if (!view) return <p className="working">{error ?? t("loading")}</p>;
 
   if (view.languages.length < 2) {
     return (

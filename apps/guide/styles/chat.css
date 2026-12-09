@@ -242,13 +242,27 @@
   background: var(--danger-tint);
 }
 
+/* Spec 026 (R3): the hand-off's button to the booking channel or the host. */
+.chat-handoff {
+  display: grid;
+  justify-items: start;
+  gap: 0.375rem;
+  margin-top: 0.5rem;
+}
+
 .chat-emergency-title {
   color: var(--danger);
   font-weight: 700;
 }
 
-.chat-emergency .button-danger {
+.chat-emergency .button-danger,
+.chat-emergency .button-secondary {
   justify-self: start;
+}
+
+/* The host's call sits on the red tint as a white pill, under «Llamar al 911». */
+.chat-emergency .button-secondary {
+  background: var(--cell);
 }
 
 /* Typing: three dots in a bubble; a polite announcement says "typing". */

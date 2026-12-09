@@ -1,6 +1,6 @@
 import createMiddleware from "next-intl/middleware";
 import type { NextRequest } from "next/server";
-import { contentSecurityPolicy, mediaOriginOf, uploadOriginsOf } from "./lib/csp";
+import { contentSecurityPolicy, isPickerPath, mediaOriginOf, uploadOriginsOf } from "./lib/csp";
 import { routing } from "./i18n/routing";
 
 const handleI18nRouting = createMiddleware(routing);
@@ -16,6 +16,7 @@ export default function proxy(request: NextRequest) {
     https,
     mediaOriginOf(process.env.MEDIA_ORIGIN),
     uploadOriginsOf(process.env.UPLOAD_ORIGINS),
+    isPickerPath(request.nextUrl.pathname),
   );
   // next-intl forwards the request headers to rendering, where Next.js picks up the nonce.
   request.headers.set("x-nonce", nonce);

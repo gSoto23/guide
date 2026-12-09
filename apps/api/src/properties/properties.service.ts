@@ -68,6 +68,7 @@ import {
   type PmsOption,
   type Role,
 } from "@guidesk/domain";
+import { findCrDistrict } from "@guidesk/domain/cr-divisions";
 import { ApiProblem } from "../common/problem.js";
 import { JobQueueService } from "../jobs/job-queue.service.js";
 import { API_CONFIG, type ApiConfig } from "../config/config.js";
@@ -298,13 +299,14 @@ export class PropertiesService {
     body: CreatePropertyBody,
   ): Promise<PropertyDetail> {
     assertKnownTimeZone(body.timeZone);
+    const district = districtFacts(body.districtCode ?? null, body);
     const tx = this.requestDb.current();
     const extraction =
       body.source === "listing_text"
         ? await this.acceptedExtraction(caller, workspaceId, body)
         : null;
     await this.limits.withCreationSlot(tx, workspaceId, 1);
-    const facts = factsOf(body);
+    const facts = factsOf({ ...body, ...district });
     const [row] = await tx
       .insert(property)
       .values({
@@ -312,9 +314,12 @@ export class PropertiesService {
         name: body.name,
         addressLine1: body.addressLine1,
         addressUnit: body.addressUnit ?? null,
-        city: body.city,
-        region: body.region ?? null,
-        postalCode: body.postalCode ?? null,
+        city: district.city ?? body.city,
+        region: district.region ?? body.region ?? null,
+        postalCode: district.postalCode ?? body.postalCode ?? null,
+        districtCode: body.districtCode ?? null,
+        latitude: body.pin?.latitude ?? null,
+        longitude: body.pin?.longitude ?? null,
         country: body.country,
         timeZone: body.timeZone,
         checkInTime: body.checkInTime,
@@ -424,9 +429,21 @@ export class PropertiesService {
   ): Promise<PropertyDetail> {
     const current = await this.loadActive(caller, workspaceId, propertyId);
     assertKnownTimeZone(body.timeZone);
-    const facts: CoreFacts = { ...factsOf(current), ...body };
+    const { districtCode, ...asked } = body;
+    if (districtCode && (asked.country ?? current.country) !== "CR") {
+      throw new ApiProblem(422, "validation_failed", "Some fields are invalid.", {
+        fields: { districtCode: ["country_not_cr"] },
+      });
+    }
+    const district = districtCode ? districtFacts(districtCode, asked) : {};
+    const values = {
+      ...asked,
+      ...district,
+      ...(districtCode !== undefined ? { districtCode } : {}),
+    };
+    const facts: CoreFacts = { ...factsOf(current), ...asked, ...district };
     const changed = CORE_FACT_KEYS.filter(
-      (key) => key in body && !sameFact(currentFact(current, key), body[key]),
+      (key) => key in facts && key in values && !sameFact(currentFact(current, key), facts[key]),
     );
     const imported = current.source === "csv";
     const editedFacts = imported
@@ -436,7 +453,7 @@ export class PropertiesService {
       .current()
       .update(property)
       .set({
-        ...body,
+        ...values,
         addressKey: normalizeAddressKey(facts),
         setupStatus: setupStatusAfterEdit(current.setupStatus, current.source, facts),
         missingFacts: missingFacts(facts),
@@ -748,6 +765,24 @@ export class PropertiesService {
       cover: await this.coverOf(row.coverMediaId, row.coverAlt ?? row.name),
     };
   }
+}
+
+/**
+ * Spec 026 (FR-020): a distrito writes its official cantón and provincia, and its code as the
+ * postal code unless the host typed one. An unknown code is refused.
+ */
+function districtFacts(
+  code: string | null,
+  typed: { postalCode?: string | null },
+): { city?: string; region?: string; postalCode?: string } {
+  if (!code) return {};
+  const match = findCrDistrict(code);
+  if (!match) throw new ApiProblem(422, "unknown_district");
+  return {
+    city: match.canton.name,
+    region: match.province.name,
+    postalCode: typed.postalCode || match.district.code,
+  };
 }
 
 function factsOf(source: CoreFacts | PropertyRow): Required<CoreFacts> {

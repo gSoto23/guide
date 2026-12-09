@@ -154,7 +154,7 @@ describe("alerts for new requests (feature 008 FR-015)", () => {
     await runServiceRequestTick(run.deps);
     const sent = mine(s, run.emails);
     expect(sent.map((email) => email.to)).toEqual([s.agentEmail]);
-    expect(sent[0]!.text).toContain("confirmed automatically");
+    expect(sent[0]!.text).toContain("approved automatically");
   });
 });
 

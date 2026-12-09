@@ -37,6 +37,14 @@ const DAY_MS = 86_400_000;
 /** A UTF-8 byte-order mark, so spreadsheets read accents correctly. */
 const BOM = "\ufeff";
 
+/** Clears a row's encrypted calendar link and codes, which the API never reads (R13). */
+const NO_SECRETS = {
+  calendarUrlCiphertext: null,
+  gateCodeCiphertext: null,
+  lockboxCodeCiphertext: null,
+  dataKeyId: null,
+};
+
 /** Writes rows as a CSV file for spreadsheets: byte-order mark, CRLF, and the host's separator. */
 function toCsvFile(rows: string[][], language: CsvLanguage): string {
   return BOM + stringify(rows, { delimiter: csvDelimiter(language), record_delimiter: "windows" });
@@ -47,8 +55,8 @@ function toCsvFile(rows: string[][], language: CsvLanguage): string {
  * validation, confirming the rows within the free slots, cancelling, and the error file. Parsing
  * and creation run in the worker (`csv.validate`, `csv.import`).
  *
- * Calendar links are never selected here: `import_item.calendar_url_ciphertext` is not readable
- * by the API's role. Confirming and cancelling only set it to null.
+ * Calendar links and codes are never selected here: their `import_item` ciphertext columns are not
+ * readable by the API's role. Confirming and cancelling only set them to null.
  */
 @Injectable()
 export class CsvImportsService {
@@ -206,10 +214,10 @@ export class CsvImportsService {
           ),
         );
     }
-    // Rows that will not be created keep no calendar link (data model §6).
+    // Rows that will not be created keep no calendar link and no code (data model §6, R13).
     await tx
       .update(importItem)
-      .set({ calendarUrlCiphertext: null, dataKeyId: null })
+      .set(NO_SECRETS)
       .where(and(eq(importItem.importRunId, run.id), notInArray(importItem.id, chosenIds)));
     await tx.update(importItem).set({ selected: true }).where(inArray(importItem.id, chosenIds));
     const [started] = await tx
@@ -239,17 +247,14 @@ export class CsvImportsService {
     return toImportRun(started!, null);
   }
 
-  /** Cancels a file before any row is created, clearing every calendar link it held. */
+  /** Cancels a file before any row is created, clearing every calendar link and code it held. */
   async cancel(workspaceId: string, importRunId: string): Promise<ImportRun> {
     const run = await this.loadCsvRun(workspaceId, importRunId);
     if (run.status !== "validating" && run.status !== "awaiting_confirmation") {
       throw new ApiProblem(409, "conflict", "This import can no longer be cancelled.");
     }
     const tx = this.requestDb.current();
-    await tx
-      .update(importItem)
-      .set({ calendarUrlCiphertext: null, dataKeyId: null })
-      .where(eq(importItem.importRunId, run.id));
+    await tx.update(importItem).set(NO_SECRETS).where(eq(importItem.importRunId, run.id));
     const [cancelled] = await tx
       .update(importRun)
       .set({ status: "cancelled", finishedAt: new Date() })

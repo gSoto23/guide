@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { contentSecurityPolicy, mediaOriginOf, uploadOriginsOf } from "../lib/csp";
+import { contentSecurityPolicy, isPickerPath, mediaOriginOf, uploadOriginsOf } from "../lib/csp";
+import { permissionsPolicy, PICKER_ROUTES } from "../lib/permissions";
 
 /** Feature 016 (research R5): the portal allows photos from the stage's media origin. */
 describe("portal content security policy", () => {
@@ -38,5 +39,55 @@ describe("uploads in the portal CSP (feature 020, G-01)", () => {
     );
     expect(contentSecurityPolicy("n", false, true)).toContain("connect-src 'self';");
     expect(uploadOriginsOf(undefined)).toEqual([]);
+  });
+});
+
+describe("pin picker CSP (spec 026, research R10)", () => {
+  it("adds the Maps hosts, fonts, frame and blob workers on the picker routes only", () => {
+    const csp = contentSecurityPolicy("n", false, true, null, [], true);
+    expect(csp).toContain(
+      "script-src 'self' 'nonce-n' 'strict-dynamic' https://maps.googleapis.com https://maps.gstatic.com;",
+    );
+    expect(csp).toContain(
+      "img-src 'self' data: blob: https://maps.googleapis.com https://maps.gstatic.com;",
+    );
+    expect(csp).toContain(
+      "connect-src 'self' https://maps.googleapis.com https://maps.gstatic.com;",
+    );
+    expect(csp).toContain("style-src 'self' 'nonce-n' https://fonts.googleapis.com;");
+    expect(csp).toContain("font-src 'self' https://fonts.gstatic.com;");
+    expect(csp).toContain("frame-src https://www.google.com;");
+    expect(csp).toContain("worker-src 'self' blob:;");
+    expect(csp).not.toContain("'unsafe-eval'");
+    const plain = contentSecurityPolicy("n", false);
+    expect(plain).not.toMatch(/googleapis|gstatic|www\.google\.com|frame-src/);
+    expect(plain).toContain("worker-src 'self';");
+  });
+
+  it.each([
+    ["/es/properties/0b5f/details", true],
+    ["/en/properties/0b5f/details/", true],
+    ["/es/properties/new/blank", true],
+    ["/properties/new/blank", true],
+    ["/es/properties/0b5f", false],
+    ["/es/properties/0b5f/guide", false],
+    ["/es/properties/new/listing", false],
+    ["/es/properties/0b5f/details/extra", false],
+  ])("treats %s as a picker path: %s", (path, expected) => {
+    expect(isPickerPath(path)).toBe(expected);
+  });
+});
+
+describe("Permissions-Policy (spec 026)", () => {
+  it("allows geolocation on the two picker routes only", () => {
+    expect(permissionsPolicy()).toContain("geolocation=()");
+    expect(permissionsPolicy()).toContain("microphone=()");
+    expect(permissionsPolicy({ geolocation: true })).toContain("geolocation=(self)");
+    expect(permissionsPolicy({ geolocation: true })).toContain("microphone=()");
+    expect(permissionsPolicy({ microphone: true })).toContain("geolocation=()");
+    expect(PICKER_ROUTES).toEqual([
+      "/:locale/properties/:propertyId/details",
+      "/:locale/properties/new/blank",
+    ]);
   });
 });

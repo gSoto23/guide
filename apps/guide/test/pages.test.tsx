@@ -2,7 +2,7 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GuestGuide } from "@guidesk/contracts";
 import { fixtureGuide } from "../src/fixtures/guide.js";
-import { SectionPage, HomePage } from "../src/pages/guide-pages.js";
+import { EmergencyPage, SectionPage, HomePage } from "../src/pages/guide-pages.js";
 import { translator } from "../src/i18n.js";
 import { fixtureHandler, FIXTURE_PUBLIC_ID, get } from "./helpers.js";
 
@@ -15,8 +15,8 @@ const assets = {
   publicDir: "/tmp",
 };
 
-function render(guide: GuestGuide, sectionId?: string): string {
-  const input = { t: translator(guide.language), locale: guide.language, assets, guide };
+function render(guide: GuestGuide, sectionId?: string, mapsKey: string | null = null): string {
+  const input = { t: translator(guide.language), locale: guide.language, assets, guide, mapsKey };
   return renderToString(
     sectionId ? <SectionPage {...input} sectionId={sectionId} /> : <HomePage {...input} />,
   );
@@ -25,36 +25,209 @@ function render(guide: GuestGuide, sectionId?: string): string {
 const base = fixtureGuide(FIXTURE_PUBLIC_ID, "es")!;
 
 describe("guide pages", () => {
-  it("lists visible sections in order with Arrival first, the times, and emergency last", async () => {
+  it("shows the home in the FR-001 order: card, Wi-Fi, «Cómo llegar», tiles, install (spec 026)", async () => {
     const html = await (await fixtureHandler()(get(`/g/${FIXTURE_PUBLIC_ID}/es`))).text();
-    // Feature 023: grouped rows; emergency is the red row at the end, not a section row.
-    const order = ["Llegada y acceso", "Wi-Fi", "Normas de la casa", "Electrodomésticos", "Salida"];
-    const positions = order.map((title) => html.indexOf(`<span class="row-title">${title}</span>`));
-    expect(positions.every((position) => position > 0)).toBe(true);
-    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
-    const emergency = html.indexOf('<a class="row row-danger"');
-    expect(emergency).toBeGreaterThan(positions.at(-1)!);
-    expect(html).not.toContain('<span class="row-title">Emergencias</span>');
-    expect(html).toContain("desde las 15:00");
-    expect(html).toContain("hasta las 11:00");
-    expect(html).toContain("https://maps.apple.com/?q=");
-    expect(html).toContain("https://www.google.com/maps/search/?api=1&amp;query=");
-    expect(html).toContain("https://waze.com/ul?q=");
+    const order = [
+      'id="page-title"',
+      'id="checkin-title"',
+      'id="wifi-title"',
+      'id="address-title"',
+      'id="blocks-title"',
+      'id="install"',
+      'class="foot"',
+    ].map((marker) => html.indexOf(marker));
+    expect(order.every((position) => position > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    // The 023 quick actions, section rows and sheets are gone.
+    expect(html).not.toContain("quick-action");
+    expect(html).not.toContain('<dialog class="sheet"');
     expect(html).toContain(`href="/g/${FIXTURE_PUBLIC_ID}/es/emergency"`);
     expect(html).toContain(`href="/g/${FIXTURE_PUBLIC_ID}/en"`);
   });
 
-  it("shows up to four quick actions, and the Wi-Fi and directions sheets", async () => {
-    const html = await (await fixtureHandler()(get(`/g/${FIXTURE_PUBLIC_ID}/es`))).text();
-    const quick = html.match(/<a class="quick-action"[^>]*>/g) ?? [];
-    expect(quick.length).toBeGreaterThanOrEqual(2);
-    expect(quick.length).toBeLessThanOrEqual(4);
-    expect(quick[0]).toContain('data-sheet="sheet-wifi"');
-    expect(html).toContain(
-      '<dialog class="sheet" id="sheet-wifi" aria-labelledby="sheet-wifi-title">',
+  it("pairs the check-in card with Wi-Fi and «Cómo llegar» for the laptop's two columns (UI plan G1)", () => {
+    const html = render(base);
+    expect(html).toMatch(
+      /<div class="arrival"><section class="checkin"[^>]*>.*?<\/section><div class="arrival-side"><section aria-labelledby="wifi-title">.*?<section id="address"/,
     );
-    expect(html).toContain('<dialog class="sheet" id="sheet-directions"');
-    expect(html).toContain('aria-label="Cerrar"');
+    // Without Wi-Fi and address the side is empty, so the card takes the whole width.
+    const bare = render({
+      ...base,
+      wifi: { network: null, fieldId: null, password: null },
+      address: null,
+      map: null,
+    });
+    expect(bare).toContain('<div class="arrival-side"></div>');
+  });
+
+  it("has the out-of-stay note above the tiles, for the script to show (UI plan G8)", () => {
+    const html = render(base);
+    expect(html).toContain(
+      '<p id="out-of-stay" class="muted out-of-stay" hidden="">Los bloques y el chat se ven igual que durante la estadía.</p>',
+    );
+    expect(html.indexOf('id="out-of-stay"')).toBeLessThan(html.indexOf('id="blocks-title"'));
+    expect(render(fixtureGuide(FIXTURE_PUBLIC_ID, "en")!)).toContain(
+      "Blocks and the chat look the same as during the stay.",
+    );
+  });
+
+  it("puts the zone under the house's name, and leaves it out when unknown (FR-001)", () => {
+    expect(render(base)).toContain(
+      '<hgroup class="page-head"><h1 class="title" id="page-title">Casa Demo</h1><p class="zone">Sámara, Nicoya</p></hgroup>',
+    );
+    const unknown = render({ ...base, zone: null });
+    expect(unknown).toContain(
+      '<hgroup class="page-head"><h1 class="title" id="page-title">Casa Demo</h1></hgroup>',
+    );
+    expect(unknown).not.toContain('class="zone"');
+  });
+
+  it("builds the check-in card: times, method rows, codes as placeholders, the note (FR-002, FR-003)", () => {
+    const html = render(base);
+    expect(html).toContain("Entrada desde las 15:00 · Salida hasta las 11:00");
+    expect(html).toContain("Acceso: caja de llaves");
+    expect(html).toContain('data-field-id="00000000-0000-4000-8000-0000000000f1"');
+    expect(html).toContain("El código se ve con tu enlace de estadía.");
+    expect(html).toContain("<q>La caja está junto a la puerta azul.</q>");
+    expect(html).not.toContain("Ver los pasos con fotos");
+    const both = render({
+      ...base,
+      checkIn: {
+        rows: [
+          { method: "gate", fieldId: "00000000-0000-4000-8000-0000000000f2" },
+          { method: "keybox", fieldId: null },
+        ],
+        note: null,
+        stepsSectionId: "00000000-0000-4000-8000-000000000001",
+      },
+    });
+    expect(both.indexOf("Acceso: código de portón")).toBeLessThan(
+      both.indexOf("Acceso: caja de llaves"),
+    );
+    expect(both).toContain('data-kind="gate_code"');
+    expect(both.match(/data-field-id=/g)).toHaveLength(1);
+    expect(both).toContain(
+      `href="/g/${FIXTURE_PUBLIC_ID}/es/00000000-0000-4000-8000-000000000001"`,
+    );
+    expect(both).toContain("Ver los pasos con fotos");
+  });
+
+  it("shows the Wi-Fi network with Copiar, and the password public or as a placeholder", () => {
+    const html = render(base);
+    expect(html).toContain('<span class="value">CasaDemo</span>');
+    expect(html).toContain('data-copy="CasaDemo"');
+    // Each Copiar names its field (WCAG 2.4.6); the label still reads «Copiar».
+    expect(html).toMatch(
+      /data-copy="CasaDemo" aria-label="Copiar red del Wi-Fi" hidden="">.*?<span>Copiar<\/span><\/button>/,
+    );
+    const open = render({
+      ...base,
+      wifi: {
+        network: "CasaDemo",
+        fieldId: "00000000-0000-4000-8000-0000000000f3",
+        password: "Palmera77",
+      },
+    });
+    expect(open).toContain('data-copy="Palmera77" aria-label="Copiar contraseña del Wi-Fi"');
+    const locked = render({
+      ...base,
+      wifi: { network: null, fieldId: "00000000-0000-4000-8000-0000000000f3", password: null },
+    });
+    expect(locked).toContain('data-field-id="00000000-0000-4000-8000-0000000000f3"');
+    const none = render({ ...base, wifi: { network: null, fieldId: null, password: null } });
+    expect(none).not.toContain('id="wifi-title"');
+  });
+
+  it("prints the address with Copiar and the pills, never Apple Maps, and no frame without a key (FR-004, FR-027)", () => {
+    const html = render(base);
+    expect(html).toContain('<span class="address-part">Calle Ficticia 1</span>');
+    expect(html).toContain('<span class="address-part">Sámara, Nicoya, Guanacaste, 50205</span>');
+    expect(html).toContain(
+      'data-copy="Calle Ficticia 1; Sámara, Nicoya, Guanacaste, 50205" aria-label="Copiar dirección"',
+    );
+    expect(html).toContain("Para el formulario de migración");
+    expect(html).toContain(
+      'href="https://www.google.com/maps/search/?api=1&amp;query=9.87%2C-85.55"',
+    );
+    expect(html).toContain('href="https://waze.com/ul?ll=9.87%2C-85.55&amp;navigate=yes"');
+    // No Uber logo or black style (founder decision 2026-12-09, research R8).
+    expect(html).not.toContain("pill-uber");
+    expect(html).toMatch(
+      /<a class="pill" href="https:\/\/m\.uber\.com\/looking\?[^"]*"[^>]*>Pedir Uber<\/a>/,
+    );
+    expect(html).toContain("Pedir Uber");
+    expect(html).not.toContain("maps.apple.com");
+    expect(html).not.toContain("<iframe");
+    expect(html).not.toContain("map-box");
+    const external = html.match(/<a class="pill[^"]*"[^>]*>/g) ?? [];
+    expect(external).toHaveLength(3);
+    for (const tag of external) expect(tag).toContain('rel="noopener noreferrer"');
+    const noPin = render(
+      {
+        ...base,
+        map: { ...base.map!, plusCode: null, uberUrl: null },
+      },
+      undefined,
+      "test-maps-key",
+    );
+    expect(noPin).not.toContain("<iframe");
+    expect(noPin).not.toContain("Pedir Uber");
+  });
+
+  it("draws the lazy map frame with a pin and a key (FR-006)", () => {
+    const html = render(base, undefined, "test-maps-key");
+    const frame = /<iframe[^>]*>/.exec(html)?.[0] ?? "";
+    expect(frame).toContain(
+      'src="https://www.google.com/maps/embed/v1/place?key=test-maps-key&amp;q=66XPVFC2%2B22&amp;zoom=16&amp;language=es"',
+    );
+    expect(frame).toContain('loading="lazy"');
+    expect(frame).toContain('referrerPolicy="strict-origin-when-cross-origin"');
+    expect(frame).toContain('title="Mapa de Casa Demo"');
+    expect(frame).toContain('allowFullScreen=""');
+    expect(html.indexOf('class="map-box"')).toBeGreaterThan(html.indexOf("address-text"));
+  });
+
+  it("puts a placeholder with the address under the frame, for when it cannot load (US1 scenario 7)", () => {
+    const html = render(base, undefined, "test-maps-key");
+    const box = /<div class="map-box">(.*?)<\/div>/.exec(html)?.[1] ?? "";
+    expect(box).toMatch(
+      /^<p class="map-placeholder" aria-hidden="true"><svg[^>]*>.*?<\/svg><span>Calle Ficticia 1<\/span><span>Sámara, Nicoya, Guanacaste, 50205<\/span><\/p><iframe /,
+    );
+    // A pin with no written address: the house's name stands in.
+    const pinOnly = render({ ...base, address: null }, undefined, "test-maps-key");
+    expect(pinOnly).toMatch(
+      /<p class="map-placeholder"[^>]*><svg.*?<\/svg><span>Casa Demo<\/span><\/p>/,
+    );
+    // The links stay, whatever the frame does.
+    expect(pinOnly).toContain('<a class="pill" href="https://waze.com/ul?ll=9.87%2C-85.55');
+  });
+
+  it("lists every block but emergency as a tile link, with its photo when set (FR-007)", () => {
+    const html = render({
+      ...base,
+      blocks: [
+        {
+          id: "00000000-0000-4000-8000-000000000003",
+          kind: "house_rules",
+          title: null,
+          photo: { url: "/api/v1/guest/media/x/m/large", smallUrl: null, alt: "" },
+        },
+        {
+          id: "00000000-0000-4000-8000-000000000008",
+          kind: "custom",
+          title: "Piscina",
+          photo: null,
+        },
+      ],
+    });
+    const tiles = html.match(/<a class="tile[^"]*" href="[^"]+">/g) ?? [];
+    expect(tiles).toEqual([
+      `<a class="tile tile-with-photo" href="/g/${FIXTURE_PUBLIC_ID}/es/00000000-0000-4000-8000-000000000003">`,
+      `<a class="tile" href="/g/${FIXTURE_PUBLIC_ID}/es/00000000-0000-4000-8000-000000000008">`,
+    ]);
+    expect(html).toContain('<span class="tile-title">Normas de la casa</span>');
+    expect(html).toContain('<span class="tile-title">Piscina</span>');
+    expect(html).not.toContain('<span class="tile-title">Emergencias</span>');
   });
 
   it("puts the language button with the current language and a menu in the bar", async () => {
@@ -72,7 +245,7 @@ describe("guide pages", () => {
     const html = render(base, "00000000-0000-4000-8000-000000000001");
     expect(html).toContain('data-field-id="00000000-0000-4000-8000-0000000000f1"');
     expect(html).toContain("Código de la caja");
-    expect(html).toContain("Los códigos aparecen solo con tu enlace de estadía.");
+    expect(html).toContain("El código se ve con tu enlace de estadía.");
     expect(html).toContain("Tus datos de acceso también están en los mensajes de tu reserva.");
     expect(html).toContain('id="guest-texts"');
     expect(html).toContain("Disponible desde el {date}.");
@@ -81,10 +254,14 @@ describe("guide pages", () => {
   it("shows a public Wi-Fi password with Copy, and 'Ask your host' for a field without a value", () => {
     const guide: GuestGuide = {
       ...base,
-      wifi: { fieldId: "00000000-0000-4000-8000-0000000000f1", password: "PalmeraAzul77" },
+      wifi: {
+        network: null,
+        fieldId: "00000000-0000-4000-8000-0000000000f1",
+        password: "TEST-0000",
+      },
     };
     expect(render(guide, "00000000-0000-4000-8000-000000000001")).toContain(
-      'data-copy="PalmeraAzul77"',
+      'data-copy="TEST-0000" aria-label="Copiar contraseña del Wi-Fi"',
     );
     const unset: GuestGuide = {
       ...base,
@@ -93,6 +270,151 @@ describe("guide pages", () => {
     const html = render(unset, "00000000-0000-4000-8000-000000000001");
     expect(html).toContain("Pregúntale a tu anfitrión.");
     expect(html).not.toContain("data-field-id");
+  });
+
+  it("renders a block with a video, photos, steps and a PDF in order, and the ask footer (spec 026 US4)", () => {
+    const paragraphs = (...texts: string[]) => ({
+      type: "doc" as const,
+      content: texts.map((text) => ({
+        type: "paragraph" as const,
+        content: [{ type: "text" as const, text }],
+      })),
+    });
+    const media = (id: string, kind: "image" | "video" | "document", bytes?: number) => ({
+      kind,
+      url: `/api/v1/guest/media/${FIXTURE_PUBLIC_ID}/${id}/${kind === "image" ? "large" : "original"}`,
+      smallUrl: kind === "image" ? `/api/v1/guest/media/${FIXTURE_PUBLIC_ID}/${id}/small` : null,
+      width: kind === "document" ? null : 1200,
+      height: kind === "document" ? null : 800,
+      ...(bytes ? { bytes } : {}),
+    });
+    const item = (id: string, kind: GuestGuide["sections"][number]["items"][number]["kind"]) => ({
+      id: `00000000-0000-4000-8000-0000000003${id}`,
+      kind,
+      language: "es" as const,
+      translated: true,
+      doc: null,
+    });
+    const sectionId = "00000000-0000-4000-8000-000000000301";
+    const guide: GuestGuide = {
+      ...base,
+      sections: [
+        {
+          id: sectionId,
+          kind: "arrival",
+          title: null,
+          items: [
+            {
+              ...item("10", "video"),
+              doc: paragraphs("Así se abre la caja de llaves."),
+              media: media("a1", "video"),
+            },
+            { ...item("11", "image"), media: media("a2", "image") },
+            {
+              ...item("12", "step"),
+              doc: paragraphs("Abrí el portón", "El control está junto a la puerta."),
+              media: media("a3", "image"),
+            },
+            { ...item("13", "step"), doc: paragraphs("Subí al segundo piso"), media: null },
+            { ...item("14", "step"), doc: paragraphs("Abrí la caja", "Está a la derecha.") },
+            {
+              ...item("15", "document"),
+              doc: paragraphs("Reglamento del condominio"),
+              media: media("a4", "document", 1_258_291),
+            },
+          ],
+        },
+      ],
+    };
+    const html = render(guide, sectionId);
+    const video = html.match(/<video[^>]*>/)?.[0] ?? "";
+    expect(video).toContain('preload="metadata"');
+    // The poster is the block's first image, at its small size.
+    expect(video).toContain(`poster="/api/v1/guest/media/${FIXTURE_PUBLIC_ID}/a2/small"`);
+    expect(html).toMatch(/<figcaption>Así se abre la caja de llaves\.<\/figcaption>/);
+    const steps = html.match(/<ol class="steps" start="1" role="list">([\s\S]*?)<\/ol>/)?.[1] ?? "";
+    expect(steps.match(/<li class="step"/g)).toHaveLength(3);
+    expect(steps).toContain('alt="Foto del paso 1"');
+    // The list has no markers: the drawn number is the one screen readers hear.
+    expect(steps).toContain('<span class="step-number">2</span>');
+    expect(steps).not.toContain('aria-hidden="true">2<');
+    expect(steps).toContain("Subí al segundo piso");
+    expect(html).toMatch(
+      new RegExp(
+        `<a class="document-row" href="/api/v1/guest/media/${FIXTURE_PUBLIC_ID}/a4/original" target="_blank" rel="noopener"`,
+      ),
+    );
+    expect(html).toContain("PDF · 1,2 MB");
+    expect(html).toContain("Abrir");
+    // Without a known size the row says only «PDF».
+    const sizeless = render(
+      {
+        ...guide,
+        sections: guide.sections.map((section) => ({
+          ...section,
+          items: section.items.map((one) =>
+            one.kind === "document" ? { ...one, media: media("a4", "document") } : one,
+          ),
+        })),
+      },
+      sectionId,
+    );
+    expect(sizeless).toContain('<span class="muted document-meta" lang="es">PDF</span>');
+    expect(sizeless).not.toContain("KB");
+    const order = ["<video", '/a2/large"', '<ol class="steps"', "document-row"].map((marker) =>
+      html.indexOf(marker),
+    );
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(html).toMatch(/<p class="section-ask" hidden="" data-ask-link="true">/);
+    expect(html).toContain("¿Te queda una duda? Pregúntale al asistente ›");
+  });
+
+  it("numbers steps on the emergency page in one list, going on after other items (audit S9)", () => {
+    const step = (id: string, text: string) => ({
+      id: `00000000-0000-4000-8000-0000000005${id}`,
+      kind: "step" as const,
+      language: "es" as const,
+      translated: true,
+      doc: {
+        type: "doc" as const,
+        content: [{ type: "paragraph" as const, content: [{ type: "text" as const, text }] }],
+      },
+      media: null,
+    });
+    const guide: GuestGuide = {
+      ...base,
+      sections: base.sections.map((section) =>
+        section.kind === "emergency"
+          ? {
+              ...section,
+              items: [
+                step("11", "Cierra la llave del gas"),
+                step("12", "Sal por la puerta de atrás"),
+                ...section.items,
+                step("13", "Espera en la calle"),
+              ],
+            }
+          : section,
+      ),
+    };
+    const html = renderToString(
+      <EmergencyPage t={translator("es")} locale="es" assets={assets} guide={guide} />,
+    );
+    const lists = html.match(/<ol class="steps"[^>]*>/g) ?? [];
+    expect(lists).toEqual([
+      '<ol class="steps" start="1" role="list">',
+      '<ol class="steps" start="3" role="list">',
+    ]);
+    const numbers = [...html.matchAll(/<span class="step-number">(\d+)<\/span>/g)].map((m) => m[1]);
+    expect(numbers).toEqual(["1", "2", "3"]);
+  });
+
+  it("links the check-in card to the steps when the arrival block has them (R14)", () => {
+    const stepsSectionId = base.sections.find((section) => section.kind === "arrival")!.id;
+    const html = render({ ...base, checkIn: { ...base.checkIn, stepsSectionId } });
+    expect(html).toContain(`href="/g/${FIXTURE_PUBLIC_ID}/es/${stepsSectionId}"`);
+    expect(html).toContain("Ver los pasos con fotos");
+    expect(render(base)).not.toContain("Ver los pasos con fotos");
   });
 
   it("discloses benefits, marks untranslated items, and keeps links safe", () => {
@@ -164,7 +486,7 @@ describe("guide pages", () => {
     expect(html).not.toContain("data-switch-locale");
   });
 
-  it("has no Nearby tab: the tab bar holds Home, Extras, and Ask (spec 025 FR-011)", async () => {
+  it("has no Nearby tab: the tab bar holds Inicio, Extras and Chat (spec 025 FR-011, spec 026 FR-010)", async () => {
     for (const locale of ["es", "en"] as const) {
       const html = await (await fixtureHandler()(get(`/g/${FIXTURE_PUBLIC_ID}/${locale}`))).text();
       const tabbar = /<nav class="tabbar"[^>]*>(.*?)<\/nav>/s.exec(html)?.[1] ?? "";
@@ -173,7 +495,7 @@ describe("guide pages", () => {
       expect(tabs[0]).toContain(`href="/g/${FIXTURE_PUBLIC_ID}/${locale}"`);
       expect(tabs[1]).toContain(`href="/g/${FIXTURE_PUBLIC_ID}/${locale}/extras"`);
       expect(tabs[2]).toContain('id="ask"');
-      expect(tabbar).not.toMatch(/Cerca|Nearby|Explor/);
+      expect(tabbar).not.toMatch(/Cerca|Nearby|Explor|Beneficios|Benefits/);
       expect(html).not.toContain("/explore");
     }
   });
@@ -184,7 +506,7 @@ describe("guide pages", () => {
     const handle = fixtureHandler();
     const home = await (await handle(get(`/g/${FIXTURE_PUBLIC_ID}/es`))).text();
     expect(home).toContain(`href="/g/${FIXTURE_PUBLIC_ID}/es/${section!.id}"`);
-    expect(home).toContain('<span class="row-title">Recomendaciones</span>');
+    expect(home).toContain('<span class="tile-title">Recomendaciones</span>');
     const page = await (await handle(get(`/g/${FIXTURE_PUBLIC_ID}/es/${section!.id}`))).text();
     expect(page).toContain(
       '<div class="card recommendation"><h3 class="recommendation-name">Soda de ejemplo</h3>',
@@ -192,6 +514,76 @@ describe("guide pages", () => {
     expect(page).toContain("Recomendación personal de tu anfitrión");
     const english = await (await handle(get(`/g/${FIXTURE_PUBLIC_ID}/en/${section!.id}`))).text();
     expect(english).toContain('<h3 class="recommendation-name">Sample diner</h3>');
+  });
+
+  it("orders the emergency page: 911, the address, the health center, the host (spec 026 T079)", () => {
+    const emergency = (guide: GuestGuide) =>
+      renderToString(
+        <EmergencyPage
+          t={translator(guide.language)}
+          locale={guide.language}
+          assets={assets}
+          guide={guide}
+          mapsKey="test-key"
+        />,
+      );
+    const html = emergency(base);
+    const order = [
+      'href="tel:911"',
+      'id="emergency-address-title"',
+      'id="health-center-title"',
+      'id="urgent-contact-title"',
+    ].map((marker) => html.indexOf(marker));
+    expect(order.every((position) => position > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    // The address to read out, with Copiar and «Abrir en el mapa»; never a map frame here.
+    expect(html).toContain(
+      'data-copy="Calle Ficticia 1; Sámara, Nicoya, Guanacaste, 50205" aria-label="Copiar dirección"',
+    );
+    expect(html).toMatch(
+      /<a class="button-secondary" href="https:\/\/www.google.com\/maps\/search\/\?api=1&amp;query=9.87%2C-85.55" target="_blank" rel="noopener noreferrer">Abrir en el mapa<\/a>/,
+    );
+    expect(html).not.toContain("<iframe");
+    expect(html).toContain("Clínica Ficticia de Sámara");
+    expect(html).toContain("Abierta 24 horas");
+    expect(html).toContain("a 4,2 km en línea recta");
+    expect(html).toContain(">Cómo llegar</a>");
+    expect(html).toContain('href="tel:+50622220000"');
+    expect(html).toMatch(/href="tel:\+50688887777"><svg[^>]*>.*?<\/svg>Llamar a tu anfitrión<\/a>/);
+    expect(html).toContain('class="button-whatsapp" href="https://wa.me/50688887777"');
+    const english = emergency(fixtureGuide(FIXTURE_PUBLIC_ID, "en")!);
+    expect(english).toContain("4.2 km in a straight line");
+    expect(english).toContain("Call your host");
+
+    // No health center and no WhatsApp: those parts are left out, the rest still shows.
+    const bare = emergency({
+      ...base,
+      healthCenter: null,
+      contact: { whatsapp: null, email: null, urgentPhone: "50622223333" },
+    });
+    expect(bare).not.toContain('id="health-center-title"');
+    expect(bare).not.toContain("wa.me");
+    expect(bare).toContain('href="tel:+50622223333"');
+    expect(bare).toContain('id="emergency-address-title"');
+
+    // A pin with no written address still opens the map (audit S10, FR-015); nothing to copy.
+    const pinOnly = emergency({ ...base, address: null });
+    expect(pinOnly).toContain('id="emergency-address-title"');
+    expect(pinOnly).toMatch(
+      /<a class="button-secondary" href="https:\/\/www.google.com\/maps\/search\/\?api=1&amp;query=9.87%2C-85.55"[^>]*>Abrir en el mapa<\/a>/,
+    );
+    expect(pinOnly).not.toContain("address-text");
+    expect(pinOnly).not.toContain('data-copy="Calle');
+    // Neither an address nor a pin: no address card.
+    expect(emergency({ ...base, address: null, map: null })).not.toContain(
+      'id="emergency-address-title"',
+    );
+  });
+
+  it("shows the access method without its code outside a stay (spec 026 T079, FR-014)", () => {
+    const html = render(base);
+    expect(html).toContain("El código se ve con tu enlace de estadía.");
+    expect(html).not.toContain("846251");
   });
 
   it("shows the emergency number with a call link", async () => {

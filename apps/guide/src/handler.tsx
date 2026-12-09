@@ -6,9 +6,10 @@ import { fetchExtras, fetchGuide } from "./api-client.js";
 import type { Assets } from "./assets.js";
 import type { PageChrome } from "./components/layout.js";
 import type { GuideConfig } from "./config.js";
-import { CACHE, securityHeaders } from "./headers.js";
+import { CACHE, contentSecurityPolicy, securityHeaders } from "./headers.js";
 import { isGuestLocale, preferredLocale, translator, type GuestLocale } from "./i18n.js";
 import { ExtraPage, ExtrasPage, findExtra } from "./pages/extras-pages.js";
+import { drawsMap } from "./components/home.js";
 import { EmergencyPage, HomePage, SectionPage } from "./pages/guide-pages.js";
 import {
   ExchangePage,
@@ -70,10 +71,16 @@ export function createHandler({ config, assets }: HandlerDeps) {
     headers: Record<string, string>,
   ): Response => new Response(body, { status, headers: { ...security, ...headers } });
 
-  const html = (element: ReactElement, status: number, cache: string): Response =>
+  const html = (
+    element: ReactElement,
+    status: number,
+    cache: string,
+    extra: Record<string, string> = {},
+  ): Response =>
     respond(`<!doctype html>${renderToString(element)}`, status, {
       "content-type": "text/html; charset=utf-8",
       "cache-control": cache,
+      ...extra,
     });
 
   const chrome = (locale: GuestLocale): PageChrome => ({
@@ -166,7 +173,7 @@ export function createHandler({ config, assets }: HandlerDeps) {
         "cache-control": CACHE.guide,
       });
     }
-    const input = { ...chrome(lang), guide };
+    const input = { ...chrome(lang), guide, mapsKey: config.mapsKey };
     if (rest === "extras") {
       // Feature 008: the host's extras and one extra (screens G-08, G-09, research R6).
       if (!guide.extras.visible) {
@@ -200,7 +207,13 @@ export function createHandler({ config, assets }: HandlerDeps) {
       return html(<ExtraPage {...input} extras={loaded.extras} extra={extra} />, 200, CACHE.guide);
     }
     if (detail) return unavailable(lang);
-    if (!rest) return html(<HomePage {...input} />, 200, CACHE.guide);
+    if (!rest) {
+      // Spec 026 (R6): the map frame's origin is allowed only on a home that draws it.
+      const frame: Record<string, string> = drawsMap(guide, config.mapsKey)
+        ? { "content-security-policy": contentSecurityPolicy(config, { mapFrame: true }) }
+        : {};
+      return html(<HomePage {...input} />, 200, CACHE.guide, frame);
+    }
     if (rest === "emergency") return html(<EmergencyPage {...input} />, 200, CACHE.guide);
     if (UUID.test(rest) && guide.sections.some((section) => section.id === rest)) {
       return html(<SectionPage {...input} sectionId={rest} />, 200, CACHE.guide);

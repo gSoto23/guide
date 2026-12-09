@@ -51,6 +51,7 @@ export function fixtureGuide(publicId: string, language: "es" | "en"): GuestGuid
     languages: ["es", "en"],
     primaryLanguage: "es",
     propertyName: "Casa Demo",
+    zone: "Sámara, Nicoya",
     timeZone: "America/Costa_Rica",
     country: "CR",
     emergencyNumber: "911",
@@ -58,7 +59,7 @@ export function fixtureGuide(publicId: string, language: "es" | "en"): GuestGuid
       checkInTime: "15:00",
       checkoutTime: "11:00",
       maxGuests: 4,
-      address: "Calle Ficticia 1, Sámara",
+      address: "Calle Ficticia 1; Sámara, Nicoya, Guanacaste, 50205",
     },
     publishedAt: "2026-11-17T20:00:00.000Z",
     sections: [
@@ -154,7 +155,52 @@ export function fixtureGuide(publicId: string, language: "es" | "en"): GuestGuid
         set: true,
       },
     ],
-    wifi: { fieldId: null, password: null },
+    wifi: { network: "CasaDemo", fieldId: null, password: null },
+    // Spec 026: the house data of the home (synthetic; the pin is in the sea off Sámara).
+    checkIn: {
+      rows: [{ method: "keybox", fieldId: "00000000-0000-4000-8000-0000000000f1" }],
+      note:
+        language === "es"
+          ? "La caja está junto a la puerta azul."
+          : "The lockbox is next to the blue door.",
+      stepsSectionId: null,
+    },
+    address: {
+      printed: "Calle Ficticia 1\nSámara, Nicoya, Guanacaste, 50205",
+      copyLine: "Calle Ficticia 1; Sámara, Nicoya, Guanacaste, 50205",
+    },
+    map: {
+      plusCode: "66XPVFC2+22",
+      googleUrl: "https://www.google.com/maps/search/?api=1&query=9.87%2C-85.55",
+      wazeUrl: "https://waze.com/ul?ll=9.87%2C-85.55&navigate=yes",
+      uberUrl:
+        "https://m.uber.com/looking?pickup=my_location&drop[0]=%7B%22latitude%22%3A9.87%2C%22longitude%22%3A-85.55%2C%22addressLine1%22%3A%22Casa%20Demo%22%7D",
+    },
+    healthCenter: {
+      name: language === "es" ? "Clínica Ficticia de Sámara" : "Sámara Sample Clinic",
+      hours: language === "es" ? "Abierta 24 horas" : "Open 24 hours",
+      phone: "50622220000",
+      distanceKm: 4.2,
+      directionsUrl: "https://www.google.com/maps/search/?api=1&query=9.9%2C-85.52",
+    },
+    contact: {
+      whatsapp: "50688887777",
+      email: "anfitrion@example.com",
+      urgentPhone: "50688887777",
+    },
+    blocks: [
+      ["00000000-0000-4000-8000-000000000001", "arrival"],
+      ["00000000-0000-4000-8000-000000000002", "wifi"],
+      ["00000000-0000-4000-8000-000000000003", "house_rules"],
+      ["00000000-0000-4000-8000-000000000004", "appliances"],
+      ["00000000-0000-4000-8000-000000000007", "local_recommendations"],
+      ["00000000-0000-4000-8000-000000000006", "checkout"],
+    ].map(([id, kind]) => ({
+      id: id!,
+      kind: kind as GuestGuide["blocks"][number]["kind"],
+      title: null,
+      photo: null,
+    })),
     extras: { visible: true },
     credit: true,
     cover: null,

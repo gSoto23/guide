@@ -25,6 +25,9 @@ import { PlansModule } from "./plans/plans.module.js";
 import { PushModule } from "./push/push.module.js";
 import { GuestModule } from "./guest/guest.module.js";
 import { ShareModule } from "./share/share.module.js";
+import { HouseModule } from "./house/house.module.js";
+import { MapsModule } from "./maps/maps.module.js";
+import { WorkspaceContactModule } from "./workspace-contact/workspace-contact.module.js";
 import { LockedFieldsModule } from "./locked-fields/locked-fields.module.js";
 import { ImportRunsModule } from "./imports/import-runs.module.js";
 import { HealthController } from "./health/health.controller.js";
@@ -51,6 +54,9 @@ import { TenancyModule } from "./tenancy/tenancy.module.js";
     GuidesModule,
     GuideMediaModule,
     LockedFieldsModule,
+    HouseModule,
+    MapsModule,
+    WorkspaceContactModule,
     InterviewsModule,
     GuideDocumentsModule,
     SharedBlocksModule,

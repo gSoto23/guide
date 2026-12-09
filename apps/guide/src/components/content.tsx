@@ -4,7 +4,8 @@ import type {
   GuestLockedField,
   GuestRecommendation,
 } from "@guidesk/contracts";
-import { GuideDocumentView, Icon, lock, type RenderableDocument } from "@guidesk/ui";
+import { documentPlainText, type GuideDocument } from "@guidesk/contracts";
+import { external, GuideDocumentView, Icon, lock, type RenderableDocument } from "@guidesk/ui";
 import type { Translate } from "../i18n.js";
 
 /**
@@ -12,6 +13,55 @@ import type { Translate } from "../i18n.js";
  * placeholders with their label; the browser script turns them into "Show code" for a stay
  * session inside its window. No value is ever rendered here, except a public Wi-Fi password.
  */
+
+/**
+ * The one WhatsApp button style (spec 026 Q19, research R7): white on #008069, #075E54 pressed, at
+ * least 44 px tall. Label only; the official glyph is a follow-up (026 plan.md, Follow-ups).
+ */
+export function WhatsAppButton({
+  label,
+  type = "button",
+  name,
+  value,
+}: {
+  label: string;
+  type?: "button" | "submit";
+  name?: string;
+  value?: string;
+}) {
+  return (
+    <button type={type} className="button-whatsapp" name={name} value={value}>
+      {label}
+    </button>
+  );
+}
+
+/** A code's placeholder; the page script turns it into «Mostrar código» inside the stay. */
+export function CodePlaceholder({
+  fieldId,
+  kind,
+  label,
+  t,
+}: {
+  fieldId: string;
+  kind: string;
+  label: string;
+  t: Translate;
+}) {
+  return (
+    <span className="locked" data-field-id={fieldId} data-kind={kind} data-state="public">
+      <span className="locked-label">
+        <Icon data={lock} size={18} />
+        {label}
+      </span>
+      <span className="locked-status" aria-live="polite">
+        {t("locked.public")}
+      </span>
+      <span className="locked-fallback">{t("locked.fallback")}</span>
+    </span>
+  );
+}
+
 function LockedField({ field, t }: { field: GuestLockedField | undefined; t: Translate }) {
   if (!field) return null;
   if (!field.set) {
@@ -22,17 +72,29 @@ function LockedField({ field, t }: { field: GuestLockedField | undefined; t: Tra
       </span>
     );
   }
+  return <CodePlaceholder fieldId={field.id} kind={field.kind} label={field.label} t={t} />;
+}
+
+/**
+ * Google Maps, Waze and «Pedir Uber» (with a pin), each in a new tab (FR-005). «Pedir Uber» is a
+ * plain pill like the others, with no Uber logo (founder decision 2026-12-09, research R8).
+ */
+export function MapPills({ map, t }: { map: NonNullable<GuestGuide["map"]>; t: Translate }) {
+  const external = { target: "_blank", rel: "noopener noreferrer" } as const;
   return (
-    <span className="locked" data-field-id={field.id} data-kind={field.kind} data-state="public">
-      <span className="locked-label">
-        <Icon data={lock} size={18} />
-        {field.label}
-      </span>
-      <span className="locked-status" aria-live="polite">
-        {t("locked.public")}
-      </span>
-      <span className="locked-fallback">{t("locked.fallback")}</span>
-    </span>
+    <p className="pills">
+      <a className="pill" href={map.googleUrl} {...external}>
+        {t("maps.google")}
+      </a>
+      <a className="pill" href={map.wazeUrl} {...external}>
+        {t("maps.waze")}
+      </a>
+      {map.uberUrl ? (
+        <a className="pill" href={map.uberUrl} {...external}>
+          {t("maps.uber")}
+        </a>
+      ) : null}
+    </p>
   );
 }
 
@@ -40,7 +102,13 @@ function CopyValue({ value, t }: { value: string; t: Translate }) {
   return (
     <span className="copy-value">
       <span className="value">{value}</span>
-      <button type="button" className="copy" data-copy={value} hidden>
+      <button
+        type="button"
+        className="copy"
+        data-copy={value}
+        aria-label={t("copy.wifiPassword")}
+        hidden
+      >
         {t("copy.copy")}
       </button>
     </span>
@@ -54,34 +122,6 @@ function renderField(guide: GuestGuide, t: Translate) {
     }
     return <LockedField field={guide.lockedFields.find((field) => field.id === fieldId)} t={t} />;
   };
-}
-
-/** Feature 023: the map apps a guest can open an address in, in the order iPhone users expect. */
-export function mapLinks(address: string): { app: "apple" | "google" | "waze"; href: string }[] {
-  const query = encodeURIComponent(address);
-  return [
-    { app: "apple", href: `https://maps.apple.com/?q=${query}` },
-    { app: "google", href: `https://www.google.com/maps/search/?api=1&query=${query}` },
-    { app: "waze", href: `https://waze.com/ul?q=${query}` },
-  ];
-}
-
-function MapLinks({ address, t }: { address: string; t: Translate }) {
-  return (
-    <span className="map-links">
-      {mapLinks(address).map((link) => (
-        <a
-          key={link.app}
-          className="button-secondary"
-          href={link.href}
-          rel="noopener noreferrer"
-          target="_blank"
-        >
-          {t(`facts.open.${link.app}`)}
-        </a>
-      ))}
-    </span>
-  );
 }
 
 function Recommendation({ rec, t }: { rec: GuestRecommendation; t: Translate }) {
@@ -105,7 +145,7 @@ function Recommendation({ rec, t }: { rec: GuestRecommendation; t: Translate }) 
   );
 }
 
-function Fact({ item, t }: { item: GuestItem; t: Translate }) {
+function Fact({ item, guide, t }: { item: GuestItem; guide: GuestGuide; t: Translate }) {
   const fact = item.fact;
   if (!fact || fact.value === null) return null;
   switch (fact.key) {
@@ -130,43 +170,139 @@ function Fact({ item, t }: { item: GuestItem; t: Translate }) {
           <p>
             <strong>{t("facts.address")}</strong> {fact.value}
           </p>
-          <MapLinks address={fact.value} t={t} />
+          {guide.map ? <MapPills map={guide.map} t={t} /> : null}
         </div>
       );
   }
 }
 
-export function Item({
+/** «1,2 MB» or «48 KB», in the guide's language. */
+function fileSize(bytes: number, language: string): string {
+  const format = new Intl.NumberFormat(language === "es" ? "es-CR" : "en-US", {
+    maximumFractionDigits: 1,
+  });
+  const megabytes = bytes / (1024 * 1024);
+  return megabytes >= 1
+    ? `${format.format(megabytes)} MB`
+    : `${format.format(Math.max(1, Math.round(bytes / 1024)))} KB`;
+}
+
+function plainText(doc: GuestItem["doc"]): string {
+  return doc ? documentPlainText(doc as GuideDocument).trim() : "";
+}
+
+/**
+ * Spec 026 (R14): a block's steps, numbered, each with its optional photo, its title and its line.
+ * `start` continues the numbering when other items sit between two runs of steps.
+ */
+function Steps({
+  steps,
+  start,
+  guide,
+  t,
+}: {
+  steps: GuestItem[];
+  start: number;
+  guide: GuestGuide;
+  t: Translate;
+}) {
+  // role="list": Safari drops the list role when the list has no markers.
+  return (
+    <ol className="steps" start={start} role="list">
+      {steps.map((step, index) => (
+        <li key={step.id} className="step" lang={step.translated ? undefined : step.language}>
+          {step.media?.kind === "image" ? (
+            <img
+              className="step-photo"
+              src={step.media.smallUrl ?? step.media.url}
+              alt={t("item.stepPhoto", { number: start + index })}
+              loading="lazy"
+              decoding="async"
+              {...(step.media.width && step.media.height
+                ? { width: step.media.width, height: step.media.height }
+                : {})}
+            />
+          ) : null}
+          <div className="step-text">
+            {/* The list has no markers, so this drawn number is the one announced. */}
+            <span className="step-number">{start + index}</span>
+            <GuideDocumentView
+              doc={step.doc as RenderableDocument | null}
+              renderLockedField={renderField(guide, t)}
+            />
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Item({
   item,
   guide,
   sectionTitle,
   t,
   eager,
+  poster,
 }: {
   item: GuestItem;
   guide: GuestGuide;
   sectionTitle: string;
   t: Translate;
   eager: boolean;
+  /** Spec 026: the block's first image, shown before a video plays. */
+  poster?: string | null;
 }) {
-  if (item.kind === "fact") return <Fact item={item} t={t} />;
+  if (item.kind === "fact") return <Fact item={item} guide={guide} t={t} />;
   if (item.kind === "recommendation" && item.recommendation) {
     return <Recommendation rec={item.recommendation} t={t} />;
+  }
+  if (item.kind === "document" && item.media) {
+    const title = plainText(item.doc);
+    return (
+      <a
+        className="document-row"
+        href={item.media.url}
+        target="_blank"
+        rel="noopener"
+        lang={item.translated ? undefined : item.language}
+      >
+        <span className="document-text">
+          <span className="document-title">{title}</span>
+          <span className="muted document-meta" lang={guide.language}>
+            {item.media.bytes
+              ? t("item.documentMeta", { size: fileSize(item.media.bytes, guide.language) })
+              : t("item.document")}
+          </span>
+        </span>
+        <span className="document-open" lang={guide.language}>
+          {t("item.open")}
+          <Icon data={external} size={16} />
+        </span>
+      </a>
+    );
   }
   if ((item.kind === "image" || item.kind === "video") && item.media) {
     const media = item.media;
     const ratio = media.width && media.height ? { width: media.width, height: media.height } : {};
     if (media.kind === "video") {
+      const caption = plainText(item.doc);
       return (
-        <video
-          className="media"
-          controls
-          playsInline
-          preload="none"
-          src={media.url}
-          aria-label={t("item.video", { section: sectionTitle })}
-          {...ratio}
-        />
+        <figure className="video">
+          <video
+            className="media"
+            controls
+            playsInline
+            preload="metadata"
+            src={media.url}
+            poster={poster ?? undefined}
+            aria-label={caption || t("item.video", { section: sectionTitle })}
+            {...ratio}
+          />
+          {caption ? (
+            <figcaption lang={item.translated ? undefined : item.language}>{caption}</figcaption>
+          ) : null}
+        </figure>
       );
     }
     return (
@@ -197,7 +333,66 @@ export function Item({
   );
 }
 
-export function sectionTitle(section: GuestGuide["sections"][number], t: Translate): string {
+/**
+ * A block's items in order (spec 026, R14): runs of steps share one numbered list, the numbering
+ * going on across runs; the first photo or video loads eagerly when `eager`, and the block's first
+ * image is the video poster.
+ */
+export function ItemList({
+  items,
+  guide,
+  sectionTitle,
+  t,
+  eager,
+}: {
+  items: GuestItem[];
+  guide: GuestGuide;
+  sectionTitle: string;
+  t: Translate;
+  eager: boolean;
+}) {
+  const image = items.find((item) => item.kind === "image")?.media;
+  const poster = image ? (image.smallUrl ?? image.url) : null;
+  const runs: (GuestItem | { steps: GuestItem[]; start: number })[] = [];
+  let stepCount = 0;
+  for (const item of items) {
+    const last = runs.at(-1);
+    if (item.kind !== "step") runs.push(item);
+    else if (last && "steps" in last) last.steps.push(item);
+    else runs.push({ steps: [item], start: stepCount + 1 });
+    if (item.kind === "step") stepCount += 1;
+  }
+  let firstMedia = eager;
+  return (
+    <div className="items">
+      {runs.map((run) => {
+        if ("steps" in run) {
+          return (
+            <Steps key={run.steps[0]!.id} steps={run.steps} start={run.start} guide={guide} t={t} />
+          );
+        }
+        const media = firstMedia && (run.kind === "image" || run.kind === "video");
+        if (media) firstMedia = false;
+        return (
+          <Item
+            key={run.id}
+            item={run}
+            guide={guide}
+            sectionTitle={sectionTitle}
+            t={t}
+            eager={media}
+            poster={poster}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+export function sectionTitle(
+  section: Pick<GuestGuide["sections"][number], "kind" | "title">,
+  t: Translate,
+): string {
   return section.kind === "custom"
     ? (section.title ?? t("sections.custom"))
     : t(`sections.${section.kind}`);

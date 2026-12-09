@@ -220,7 +220,8 @@ export async function propertyLink(page: Page, guide: PublishedGuide): Promise<s
 
 /** Opens the chat from a guide page (the Ask button loads the chat on demand). */
 export async function openChat(guest: Page): Promise<void> {
-  await guest.getByRole("button", { name: /^(Preguntar|Ask)$/ }).click();
+  // Spec 026 (FR-010): the tab bar's last tab, «Chat» in both languages.
+  await guest.getByRole("button", { name: "Chat", exact: true }).click();
   await expect(guest.getByRole("dialog")).toBeVisible();
   await expect(guest.locator(".chat-intro")).not.toBeEmpty();
 }

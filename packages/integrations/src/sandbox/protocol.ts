@@ -122,16 +122,22 @@ export const MEDIA_OBJECT_PREFIX = /^media\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/$/;
 export const fileProcessRequestSchema = z
   .strictObject({
     objectKey: z.string().regex(UPLOAD_OBJECT_KEY),
-    purpose: z.enum(["screenshot", "csv", "document", "media_image", "media_video", "audio"]),
+    purpose: z.enum([
+      "screenshot",
+      "csv",
+      "document",
+      "media_image",
+      "media_video",
+      "media_document",
+      "audio",
+    ]),
     /** Media only: where the cleaned file goes. */
     mediaPrefix: z.string().regex(MEDIA_OBJECT_PREFIX).optional(),
     /** Documents only: read scanned pages with text recognition (flag `GUIDE_SCANNED_PDF`). */
     scannedPdf: z.boolean().optional(),
   })
   .refine(
-    (request) =>
-      (request.purpose === "media_image" || request.purpose === "media_video") ===
-      (request.mediaPrefix !== undefined),
+    (request) => request.purpose.startsWith("media_") === (request.mediaPrefix !== undefined),
     { message: "mediaPrefix is required for media and only for media" },
   );
 export type FileProcessRequest = z.infer<typeof fileProcessRequestSchema>;
@@ -148,6 +154,8 @@ export const FILE_ERROR_CODES = [
   "too_many_pages",
   "too_long",
   "unsupported_codec",
+  // Spec 026 (audit S7): a block PDF with scripts, launch actions or attached files.
+  "active_content",
 ] as const;
 
 /** Why a file was not processed; stored as `upload.reject_reason` (data model §2). */
@@ -188,10 +196,13 @@ const mediaVariantSchema = z.strictObject({
   height: z.int().min(1).optional(),
 });
 
-/** A cleaned guide image or video written to the media bucket (feature 003 research R9). */
+/**
+ * A cleaned guide image or video, or a checked block PDF (spec 026), written to the media bucket
+ * (feature 003 research R9).
+ */
 export const fileMediaSchema = z.strictObject({
   media: z.strictObject({
-    kind: z.enum(["image", "video"]),
+    kind: z.enum(["image", "video", "document"]),
     variants: z.record(z.string(), mediaVariantSchema),
     bytes: z.int().min(0),
     width: z.int().min(1).optional(),

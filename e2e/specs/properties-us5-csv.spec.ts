@@ -39,21 +39,31 @@ async function textOf(download: Download): Promise<string> {
   return readFile((await download.path())!, "utf8");
 }
 
-/** Row `fileRow` of the file (the header is row 1): a complete property unless overridden. */
+/**
+ * Row `fileRow` of the file (the header is row 1): a complete property unless overridden, in the
+ * template's columns (spec 026, research R13): the distrito sets the postal code, and the keybox
+ * code is typed.
+ */
+const COLUMN = { timeZone: 8, maxGuests: 11, lockboxCode: 15, calendarUrl: 17 } as const;
 function row(fileRow: number, overrides: Record<number, string> = {}): string[] {
   const cells = [
     `Casa Ficticia ${fileRow}`,
+    "Guanacaste",
+    "Nicoya",
+    "Sámara",
     `Calle Ficticia ${fileRow}`,
     "",
-    "Sámara",
-    "Guanacaste",
-    "50205",
+    "",
     "Costa Rica",
     "America/Costa_Rica",
     "3 pm",
     "11:00",
     "4",
     "Español, Inglés",
+    "Caja de llaves",
+    "",
+    "2580",
+    "",
     "",
   ];
   for (const [index, value] of Object.entries(overrides)) cells[Number(index)] = value;
@@ -80,7 +90,7 @@ test("quickstart 10: a CSV with errors, the error file, and the rows that fit", 
   await page.goto("/es/properties/new");
   await page.getByRole("link", { name: /Importar un archivo CSV/ }).click();
   await expect(page.getByRole("heading", { name: "Importar un archivo CSV" })).toBeVisible();
-  await expect(page.getByText(/No escribas códigos de puertas/)).toBeVisible();
+  await expect(page.getByText(/da formato de texto a las columnas de códigos/)).toBeVisible();
 
   // The template is in Spanish, with semicolons, instructions, and one example row (FR-037).
   const [templateDownload] = await Promise.all([
@@ -91,15 +101,18 @@ test("quickstart 10: a CSV with errors, the error file, and the rows that fit", 
   expect(template.startsWith("\ufeff")).toBe(true);
   const templateLines = template.slice(1).split("\r\n");
   const header = templateLines.find((line) => line.startsWith("Nombre;"))!;
-  expect(header).toContain("Nombre;Calle y número;Unidad;Ciudad");
+  expect(header).toContain("Nombre;Provincia;Cantón;Distrito;Otras señas");
+  expect(header).toContain("Método de acceso;Código de portón;Código de caja");
   expect(templateLines.some((line) => /^"?# /.test(line))).toBe(true);
 
   // A file as a spreadsheet in Spanish saves it: semicolons, accents, byte-order mark.
   const rows = Array.from({ length: 25 }, (_, i) => {
     const fileRow = i + 2;
-    if (fileRow === 3) return row(fileRow, { 12: BLOCKED_LINK });
-    if (fileRow === 7) return row(fileRow, { 7: "Marte/Olimpo" });
-    if (fileRow === 19) return row(fileRow, { 0: FORMULA, 10: "cuatro" });
+    if (fileRow === 3) {
+      return row(fileRow, { [COLUMN.calendarUrl]: BLOCKED_LINK, [COLUMN.lockboxCode]: "" });
+    }
+    if (fileRow === 7) return row(fileRow, { [COLUMN.timeZone]: "Marte/Olimpo" });
+    if (fileRow === 19) return row(fileRow, { 0: FORMULA, [COLUMN.maxGuests]: "cuatro" });
     return row(fileRow);
   });
   const file = `\ufeff${[header, ...rows.map((cells) => cells.map(quote).join(";"))].join("\r\n")}\r\n`;
@@ -133,12 +146,22 @@ test("quickstart 10: a CSV with errors, the error file, and the rows that fit", 
   expect(errorFile).toContain(`"'=HYPERLINK(""https://evil.example"")"`);
   expect(errorFile).not.toMatch(/(^|[;\n])=HYPERLINK/);
   expect(errorFile).not.toContain("169.254.169.254");
+  expect(errorFile).not.toContain("2580");
   const errorLines = errorFile.slice(1).split("\r\n").filter(Boolean);
   const errorHeader = errorLines.findIndex((line) => line.startsWith("Fila;Errores;Nombre;"));
   expect(errorLines.slice(errorHeader + 1).map((line) => line.split(";")[0])).toEqual([
     "7",
     "19",
   ]);
+
+  // Each row says whether its house gets the code (spec 026, R13); the code is never shown.
+  const codes = page.getByRole("region", { name: "Códigos de acceso" });
+  await expect(codes.getByText("Fila 2 · Casa Ficticia 2")).toBeVisible();
+  await expect(codes.locator("li", { hasText: "Fila 2 · Casa" }).getByText("Lista")).toBeVisible();
+  await expect(
+    codes.locator("li", { hasText: "Fila 3 · Casa" }).getByText("Se crea sin código"),
+  ).toBeVisible();
+  await expect(page.getByText("2580")).toHaveCount(0);
 
   // The Free plan has 2 slots: the host chooses which rows to create (US5 scenario 5).
   await expect(page.getByRole("heading", { name: "Elige qué filas crear" })).toBeVisible();

@@ -1,10 +1,11 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { and, asc, eq, sql } from "drizzle-orm";
 import {
   agentTrace,
   assistantContact,
   assistantInstructionVersion,
   assistantSettings,
+  calendarFeed,
   chatMessage,
   conversation,
   createGuideForProperty,
@@ -13,8 +14,10 @@ import {
   membership,
   property,
   restrictedValue,
+  stay,
   user,
   workspace,
+  workspaceDataKey,
   type DbHandle,
 } from "@guidesk/db";
 import type { NotificationPushJob } from "@guidesk/domain";
@@ -205,6 +208,55 @@ export async function seed(
     ownerMembershipId: members.find((member) => member.userId === ownerId)!.id,
     agentMembershipId: members.find((member) => member.userId === agentId)!.id,
   };
+}
+
+/**
+ * Spec 026 (R3): ties the conversation to a stay imported from a calendar feed of this channel
+ * (placeholder link ciphertext; nothing reads it here), or to a stay the host created.
+ */
+export async function bookedOn(
+  s: Seeded,
+  channel: "airbnb" | "booking" | "vrbo" | "other" | "manual",
+): Promise<void> {
+  const db = handle.db;
+  let calendarFeedId: string | null = null;
+  if (channel !== "manual") {
+    const [key] = await db
+      .insert(workspaceDataKey)
+      .values({ workspaceId: s.workspaceId, wrappedKey: randomBytes(60), kmsKeyId: "local" })
+      .returning({ id: workspaceDataKey.id });
+    const [feed] = await db
+      .insert(calendarFeed)
+      .values({
+        workspaceId: s.workspaceId,
+        propertyId: s.propertyId,
+        channel,
+        channelLabel: channel === "other" ? "Otro" : null,
+        urlCiphertext: randomBytes(64),
+        urlFingerprint: randomUUID(),
+        displayHint: "example.com/…/1.ics",
+        dataKeyId: key!.id,
+      })
+      .returning({ id: calendarFeed.id });
+    calendarFeedId = feed!.id;
+  }
+  const [row] = await db
+    .insert(stay)
+    .values({
+      workspaceId: s.workspaceId,
+      propertyId: s.propertyId,
+      source: calendarFeedId ? "ical" : "manual",
+      calendarFeedId,
+      externalUid: calendarFeedId ? `uid-${randomUUID()}` : null,
+      checkInDate: "2026-12-01",
+      checkoutDate: "2026-12-04",
+      channel: "Reservado",
+    })
+    .returning({ id: stay.id });
+  await db
+    .update(conversation)
+    .set({ stayId: row!.id })
+    .where(eq(conversation.id, s.conversationId));
 }
 
 export interface SettingsPatch {

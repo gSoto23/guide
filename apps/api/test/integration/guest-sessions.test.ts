@@ -10,7 +10,7 @@ import {
   publishedGuide,
   type PublishedGuide,
 } from "./guest-helpers.js";
-import { seedTeam, type TeamWorkspace } from "./property-helpers.js";
+import { insertFeed, insertStay, seedTeam, type TeamWorkspace } from "./property-helpers.js";
 import { createTestApp } from "./test-app.js";
 
 /**
@@ -130,7 +130,9 @@ describe("guest sessions (feature 004 US2)", () => {
       checkoutTime: "11:00",
     });
     expect(before.opensAt).toBeTruthy();
-    expect(JSON.stringify(before)).not.toMatch(/guestName|channel|Directo/);
+    // Spec 026 (R3): a stay the host created is direct; its free-text label stays internal.
+    expect(before.channel).toBe("direct");
+    expect(JSON.stringify(before)).not.toMatch(/guestName|Directo/);
     // The stay moves to today in the calendar: the window follows (US2-9).
     await db.query(`UPDATE stay SET check_in_date = $1, checkout_date = $2 WHERE id = $3`, [
       crDate(0),
@@ -147,7 +149,35 @@ describe("guest sessions (feature 004 US2)", () => {
     const ended = await sessionOf(early.cookie);
     expect(ended.state).toBe("ended");
     expect(ended.stay).toBeUndefined();
+    expect(ended.channel).toBeUndefined();
     expect((await exchange(ctx, futureLink.token)).body.notice).toBe("ended");
+  });
+
+  it("names the booking channel from the stay's feed, in before and inside only (spec 026 T072)", async () => {
+    expect((await sessionOf(null)).channel).toBeUndefined();
+    const feedStay = async (channel: "airbnb" | "booking" | "vrbo" | "other", offset: number) => {
+      const feedId = await insertFeed(db, team.workspaceId, published.propertyId, {
+        channel,
+        ...(channel === "other" ? { channelLabel: `Otro ${offset}` } : {}),
+      });
+      const stayId = await insertStay(db, team.workspaceId, published.propertyId, {
+        source: "ical",
+        calendarFeedId: feedId,
+        checkInDate: crDate(offset),
+        checkoutDate: crDate(offset + 2),
+        channel: "Reservado",
+      });
+      const { token } = await copyStayLink(ctx, team, published.propertyId, stayId);
+      return sessionOf((await exchange(ctx, token)).cookie);
+    };
+    const airbnb = await feedStay("airbnb", 0);
+    expect(airbnb.state).toBe("inside");
+    expect(airbnb.channel).toBe("airbnb");
+    const booking = await feedStay("booking", 4);
+    expect(booking.state).toBe("before");
+    expect(booking.channel).toBe("booking");
+    expect((await feedStay("vrbo", 8)).channel).toBe("vrbo");
+    expect((await feedStay("other", 12)).channel).toBe("direct");
   });
 
   it("treats a session of another property as no session (AC-SEC-015)", async () => {

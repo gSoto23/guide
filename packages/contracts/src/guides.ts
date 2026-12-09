@@ -87,7 +87,8 @@ export type RevisionBody = z.infer<typeof revisionBodySchema>;
 export const createItemSchema = z
   .object({
     revision,
-    kind: z.enum(["text", "image", "video", "recommendation"]),
+    // Spec 026 (R14): steps carry an optional photo, documents a PDF.
+    kind: z.enum(["text", "image", "video", "recommendation", "step", "document"]),
     position: z.int().min(0).max(500).optional(),
     language,
     doc: guideDocumentSchema.optional(),
@@ -95,16 +96,21 @@ export const createItemSchema = z
     recommendation: recommendationSchema.optional(),
   })
   .strict()
-  .refine((body) => (body.kind === "image" || body.kind === "video") === Boolean(body.mediaId), {
-    message: "Images and videos need their media, and only they",
-    path: ["mediaId"],
-  })
+  .refine(
+    (body) =>
+      body.kind === "step" ||
+      ["image", "video", "document"].includes(body.kind) === Boolean(body.mediaId),
+    {
+      message: "Images, videos and documents need their media; steps may have a photo",
+      path: ["mediaId"],
+    },
+  )
   .refine((body) => (body.kind === "recommendation") === Boolean(body.recommendation), {
     message: "Recommendations need their details, and only they",
     path: ["recommendation"],
   })
-  .refine((body) => body.kind !== "text" || Boolean(body.doc), {
-    message: "Text items need a document",
+  .refine((body) => !["text", "step", "document"].includes(body.kind) || Boolean(body.doc), {
+    message: "Text items, steps and documents need a document",
     path: ["doc"],
   });
 export type CreateItemBody = z.infer<typeof createItemSchema>;
@@ -121,6 +127,8 @@ export const updateItemSchema = z
     language,
     doc: guideDocumentSchema.optional(),
     recommendation: recommendationSchema.optional(),
+    /** Spec 026: a step's photo changes or goes (null); other kinds refuse it. */
+    mediaId: z.uuid().nullable().optional(),
     /** Keep the text as it is despite a code warning (FR-023). */
     keepCodeWarning: z.boolean().optional(),
   })
@@ -153,6 +161,8 @@ export interface MediaView {
   height: number | null;
   durationMs: number | null;
   videoCodec: "h264" | "hevc" | null;
+  /** Stored size once ready (spec 026: the guide shows a document's size). */
+  bytes: number | null;
   /** Signed URLs, valid 15 minutes, only when ready. */
   urls: Partial<Record<"large" | "small" | "original", string>>;
 }
@@ -251,7 +261,14 @@ export interface SectionWriteResult {
 export const createMediaSchema = z
   .object({
     kind: z.enum(MEDIA_KIND_VALUES),
-    contentType: z.enum(["image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime"]),
+    contentType: z.enum([
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "video/mp4",
+      "video/quicktime",
+      "application/pdf",
+    ]),
     size: z
       .int()
       .min(1)
@@ -259,12 +276,14 @@ export const createMediaSchema = z
     fileName: z.string().trim().min(1).max(200),
   })
   .strict()
-  .refine((body) => (body.kind === "image") === body.contentType.startsWith("image/"), {
-    message: "The type does not match the kind",
-    path: ["contentType"],
-  })
+  .refine(
+    (body) =>
+      body.contentType.startsWith(`${body.kind}/`) ||
+      (body.kind === "document" && body.contentType === "application/pdf"),
+    { message: "The type does not match the kind", path: ["contentType"] },
+  )
   .refine((body) => body.kind === "video" || body.size <= 10 * 1024 * 1024, {
-    message: "Images are at most 10 MB",
+    message: "Images and documents are at most 10 MB",
     path: ["size"],
   });
 export type CreateMediaBody = z.infer<typeof createMediaSchema>;

@@ -68,6 +68,8 @@ export const importItemSchema = z.object({
   errors: z.array(csvIssueSchema),
   /** Missing facts, duplicate rows, and matches with existing properties (FR-040). */
   warnings: z.array(csvIssueSchema),
+  /** Spec 026 (R13): the review's «Código» column, from the row's method and code issues. */
+  code: z.enum(["ready", "created_without_code", "not_needed"]),
 });
 export type ImportItem = z.infer<typeof importItemSchema>;
 

@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PORTAL_URL } from "../helpers/urls";
 import { latestCodeFor, waitForSubject } from "../helpers/mailpit";
+import { fillCostaRicaAddress } from "../helpers/address";
 
 /**
  * Feature 002 US2 on a phone viewport with the fake model (LLM_MODE=fake, T053): a URL alone asks
@@ -94,8 +95,7 @@ test("quickstart 4 to 6: paste a listing, review it, and confirm the property", 
   await expect(page.getByLabel(/^Hora de entrada/)).toHaveValue("15:00");
   await expect(page.getByLabel(/^Máximo de huéspedes/)).toHaveValue("4");
   await page.getByLabel(/^País/).selectOption("CR");
-  await page.getByLabel(/^Calle y número/).fill("Calle Ficticia 123");
-  await page.getByLabel(/^Ciudad/).fill("Sámara");
+  await fillCostaRicaAddress(page, "Calle Ficticia 123", "Sámara");
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
 

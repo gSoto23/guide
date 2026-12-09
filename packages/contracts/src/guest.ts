@@ -24,13 +24,15 @@ const stayTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 export const guestGuideQuerySchema = z.object({ lang: z.enum(["es", "en"]).optional() }).strict();
 
 export interface GuestMedia {
-  kind: "image" | "video";
+  kind: "image" | "video" | "document";
   /** Stable guest address that redirects to a short-lived signed URL (research R11). */
   url: string;
   /** Smaller image variant for narrow screens, when it exists. */
   smallUrl: string | null;
   width: number | null;
   height: number | null;
+  /** Spec 026: a document's size, for «PDF · 1,2 MB». */
+  bytes?: number;
 }
 
 export interface GuestRecommendation {
@@ -46,7 +48,7 @@ export interface GuestRecommendation {
 
 export interface GuestItem {
   id: string;
-  kind: "text" | "image" | "video" | "recommendation" | "fact";
+  kind: "text" | "image" | "video" | "recommendation" | "fact" | "step" | "document";
   /** The language this item is shown in; differs from the guide language when untranslated. */
   language: GuestLanguage;
   translated: boolean;
@@ -81,6 +83,11 @@ export interface GuestGuide {
   languages: GuestLanguage[];
   primaryLanguage: GuestLanguage;
   propertyName: string;
+  /**
+   * Spec 026 FR-001: the zone under the name, «Zapote, San José» (distrito and cantón) in Costa
+   * Rica, else the city and region; null when unknown.
+   */
+  zone: string | null;
   timeZone: string;
   country: string | null;
   emergencyNumber: string | null;
@@ -93,8 +100,45 @@ export interface GuestGuide {
   publishedAt: string | null;
   sections: GuestSection[];
   lockedFields: GuestLockedField[];
-  /** The Wi-Fi password only when the host made it public (FR-018). */
-  wifi: { fieldId: string | null; password: string | null };
+  /**
+   * The Wi-Fi network, and the password only when the host made it public (FR-018); otherwise
+   * `fieldId` is the locked field the stay link reveals.
+   */
+  wifi: { network: string | null; fieldId: string | null; password: string | null };
+  /** Spec 026: the check-in card (FR-002). `fieldId` only for a code that is set. */
+  checkIn: {
+    rows: { method: "keybox" | "gate" | "in_person" | "reception"; fieldId: string | null }[];
+    note: string | null;
+    /** The arrival block, when it has steps. */
+    stepsSectionId: string | null;
+  };
+  /** Spec 026: «Cómo llegar» (FR-004, FR-005); null when the house has no address and no pin. */
+  address: { printed: string; copyLine: string } | null;
+  map: {
+    /** With a pin; the guide builds the Embed URL from it and its own key (research R6). */
+    plusCode: string | null;
+    googleUrl: string;
+    wazeUrl: string;
+    uberUrl: string | null;
+  } | null;
+  /** Spec 026: the nearest health center the host entered (FR-015). */
+  healthCenter: {
+    name: string;
+    hours: string | null;
+    phone: string | null;
+    /** Straight-line distance from the house, rounded (research R17). */
+    distanceKm: number | null;
+    directionsUrl: string | null;
+  } | null;
+  /** Spec 026: the host's enabled request channels and urgent phone (FR-024). */
+  contact: { whatsapp: string | null; email: string | null; urgentPhone: string | null };
+  /** Spec 026: block tiles (FR-007); every section but emergency, with its first photo. */
+  blocks: {
+    id: string;
+    kind: (typeof SECTION_KIND_VALUES)[number];
+    title: string | null;
+    photo: { url: string; smallUrl: string | null; alt: string } | null;
+  }[];
   /** Feature 008: whether the property has visible extras. */
   extras: { visible: boolean };
   /** Feature 015: show the "Made with Guidesk" credit (Free-plan workspaces only). */
@@ -133,7 +177,12 @@ export interface GuestSession {
   codeRequired: boolean;
   verified: boolean;
   lockedUntil: string | null;
+  /** Spec 026: the stay's booking channel, in `before` and `inside` only (research R3). */
+  channel?: BookingChannel;
 }
+
+export const BOOKING_CHANNEL_VALUES = ["airbnb", "booking", "vrbo", "direct"] as const;
+export type BookingChannel = (typeof BOOKING_CHANNEL_VALUES)[number];
 
 export const guestVerifySchema = z
   .object({ publicId: publicIdSchema, code: z.string().trim().min(1).max(20) })

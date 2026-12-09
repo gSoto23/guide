@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { latestCodeFor, waitForSubject } from "../helpers/mailpit";
+import { fillCostaRicaAddress } from "../helpers/address";
 
 /**
  * Feature 003 US3 (quickstart 4, T074): the publish check warns without blocking; publishing
@@ -55,8 +56,7 @@ test("quickstart 4: publish, edit, preview, restore, and unpublish", async ({ pa
   await page.getByRole("link", { name: /Empezar desde cero/ }).click();
   await page.getByLabel(/^Nombre de la propiedad/).fill("Casa Garza");
   await page.getByLabel(/^País/).selectOption("CR");
-  await page.getByLabel(/^Calle y número/).fill("Calle Ficticia 789");
-  await page.getByLabel(/^Ciudad/).fill("Tamarindo");
+  await fillCostaRicaAddress(page, "Calle Ficticia 789", "Tamarindo");
   await page.getByLabel(/^Máximo de huéspedes/).fill("4");
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();

@@ -71,7 +71,7 @@ beforeEach(async () => {
 });
 
 /** A media row in `processing` with its uploaded file on disk. */
-async function seedMedia(bytes: Buffer, kind: "image" | "video" = "image") {
+async function seedMedia(bytes: Buffer, kind: "image" | "video" | "document" = "image") {
   const mediaId = randomUUID();
   const uploadId = randomUUID();
   const objectKey = `uploads/${workspaceId}/${uploadId}`;
@@ -103,6 +103,29 @@ const ENTRANCE = readFileSync(
   new URL("../../../sandbox/test/fixtures/media/entrance-gps.jpg", import.meta.url),
 );
 const jpeg = async () => ENTRANCE;
+
+/** A minimal one-page PDF built from synthetic text. */
+function onePagePdf(text: string): Buffer {
+  const stream = `BT /F1 12 Tf 72 720 Td (${text}) Tj ET`;
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let body = "%PDF-1.4\n";
+  const offsets: number[] = [];
+  objects.forEach((object, index) => {
+    offsets.push(Buffer.byteLength(body, "latin1"));
+    body += `${index + 1} 0 obj\n${object}\nendobj\n`;
+  });
+  const xref = Buffer.byteLength(body, "latin1");
+  body += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const offset of offsets) body += `${String(offset).padStart(10, "0")} 00000 n \n`;
+  body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(body, "latin1");
+}
 
 function scanning(status: ScanStatus): ObjectStoragePort {
   return new Proxy(storage, {
@@ -155,6 +178,30 @@ describe("media.process", () => {
       rejectReason: "malware",
     });
     expect(await storage.get(infected.objectKey)).toBeNull();
+  });
+
+  it("stores a block PDF as it came and rejects a renamed file (spec 026)", async () => {
+    const pdf = onePagePdf("Reglamento del condominio.");
+    const { mediaId, objectKey } = await seedMedia(pdf, "document");
+    expect(
+      await runMediaProcess(
+        { db: handle.db, sandbox, storage, media, requireScan: false },
+        { workspaceId, mediaId },
+      ),
+    ).toBe("ready");
+    expect(await row(mediaId)).toMatchObject({ status: "ready", bytes: pdf.length });
+    const stored = await media.get(`media/${workspaceId}/${mediaId}/original.pdf`);
+    expect(stored!.equals(pdf)).toBe(true);
+    expect(await storage.get(objectKey)).toBeNull();
+    const renamed = await seedMedia(await jpeg(), "document");
+    await runMediaProcess(
+      { db: handle.db, sandbox, storage, media, requireScan: false },
+      { workspaceId, mediaId: renamed.mediaId },
+    );
+    expect(await row(renamed.mediaId)).toMatchObject({
+      status: "rejected",
+      rejectReason: "unsupported_type",
+    });
   });
 
   it("rejects a file that is not what it claims, with its reason", async () => {

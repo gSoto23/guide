@@ -30,28 +30,30 @@ function home(locale: "es" | "en", credit: boolean) {
   return { guide, html: renderToString(<HomePage {...chrome(locale)} guide={guide} />) };
 }
 
-describe("guide rows (feature 015 FR-010, FR-014; feature 023 FR-002)", () => {
-  it("gives every row an icon, the whole title, and a chevron", () => {
-    const { guide, html } = home("es", false);
+describe("guide rows and tiles (feature 015 FR-010, FR-014; spec 026 FR-007)", () => {
+  it("gives the extras row an icon, the whole title, and a chevron", () => {
+    const { html } = home("es", false);
     const rows = html.match(/<a class="row"[^>]*>.*?<\/a>/g) ?? [];
-    const listed = guide.sections.filter((section) => section.kind !== "emergency").length;
-    const maps = guide.facts.address ? 3 : 0;
-    expect(rows).toHaveLength(listed + (guide.extras.visible ? 1 : 0) + maps * 2);
-    for (const row of rows) {
-      expect(row).toMatch(/<span class="row-title">[^<]+<\/span>/);
-      expect(row).toContain("row-chevron");
-      expect(row).toContain('aria-hidden="true"');
-    }
-    const sectionRows = rows.filter((row) => row.includes('class="icon row-icon"'));
-    expect(sectionRows).toHaveLength(listed + (guide.extras.visible ? 1 : 0));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toContain('class="icon row-icon"');
+    expect(rows[0]).toMatch(/<span class="row-title">[^<]+<\/span>/);
+    expect(rows[0]).toContain("row-chevron");
   });
 
-  it("ends the home with a red emergency row, without a chevron", () => {
+  it("gives every block a tile with a decorative icon when it has no photo", () => {
+    const { guide, html } = home("es", false);
+    const tiles = html.match(/<a class="tile"[^>]*>.*?<\/a>/g) ?? [];
+    expect(tiles).toHaveLength(guide.blocks.length);
+    for (const tile of tiles) {
+      expect(tile).toContain('class="tile-icon"');
+      expect(tile).toContain('aria-hidden="true"');
+      expect(tile).toMatch(/<span class="tile-title">[^<]+<\/span>/);
+    }
+  });
+
+  it("reaches emergency from the bar on the home", () => {
     const { html } = home("es", false);
-    const row = html.match(/<a class="row row-danger"[^>]*>.*?<\/a>/)?.[0] ?? "";
-    expect(row).toContain("/emergency");
-    expect(row).toContain("Emergencia");
-    expect(row).not.toContain("row-chevron");
+    expect(html).toMatch(/<a[^>]*href="\/g\/[a-z2-7]+\/es\/emergency"[^>]*aria-label="Emergencia"/);
   });
 
   it("gives section pages a large title and a back link to the home", () => {
@@ -130,9 +132,9 @@ describe("cover photo (feature 016 FR-004, FR-006)", () => {
     const html = renderToString(<HomePage {...chrome("es")} guide={guide} />);
     expect(html).toMatch(/<img class="cover" src="[^"]+\/small"[^>]*alt="Fachada con palmeras"/);
     expect(html).toContain('width="1600" height="900"');
-    // Feature 023: the name sits on the cover, inside the hero.
+    // Feature 023: the name sits on the cover, inside the hero; spec 026 FR-001: the zone too.
     expect(html).toMatch(
-      /<div class="hero"><img class="cover"[^>]*\/><h1 class="title hero-title"/,
+      /<div class="hero"><img class="cover"[^>]*\/><hgroup class="hero-text"><h1 class="title hero-title" id="page-title">Casa Demo<\/h1><p class="zone">Sámara, Nicoya<\/p><\/hgroup><\/div>/,
     );
   });
 

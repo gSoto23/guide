@@ -20,6 +20,17 @@ export const countryCodeSchema = z.string().regex(/^[A-Z]{2}$/, "Use an ISO 3166
 /** An IANA zone name; the API also checks that the runtime knows it. */
 export const timeZoneSchema = z.string().regex(/^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+){1,2}$|^UTC$/);
 
+/** Spec 026: a map pin. */
+export const pinSchema = z
+  .object({
+    latitude: z.number().min(-90).max(90),
+    longitude: z.number().min(-180).max(180),
+  })
+  .strict();
+export type Pin = z.infer<typeof pinSchema>;
+/** Spec 026: a Costa Rica distrito's 5-digit territorial code. */
+export const districtCodeSchema = z.string().regex(/^\d{5}$/);
+
 const guideLanguagesSchema = z
   .array(guideLanguageSchema)
   .min(1)
@@ -32,6 +43,19 @@ const optionalText = (max: number) =>
     .string()
     .trim()
     .max(max)
+    .nullable()
+    .optional()
+    .transform((value) => (value === "" ? null : value));
+
+/**
+ * Like `optionalText`, but the limit counts characters as PostgreSQL's `char_length` does (code
+ * points: an emoji is one), so the form's counter, the API and the database agree (spec 026).
+ */
+const optionalChars = (max: number) =>
+  z
+    .string()
+    .trim()
+    .refine((value) => [...value].length <= max, `Too long: at most ${max} characters`)
     .nullable()
     .optional()
     .transform((value) => (value === "" ? null : value));
@@ -51,6 +75,8 @@ export const coreFactsPatchSchema = z
     checkoutTime: timeOfDaySchema.nullable(),
     maxGuests: z.number().int().min(1).max(50).nullable(),
     guideLanguages: guideLanguagesSchema,
+    /** Spec 026: a Costa Rica distrito; the API writes its cantón, provincia and postal code. */
+    districtCode: districtCodeSchema.nullable(),
   })
   .partial()
   .strict();
@@ -81,8 +107,15 @@ export const createPropertySchema = z
     /** Listing text: the extraction whose items were accepted (US2). */
     extractionRequestId: z.uuid().optional(),
     contentItems: z.array(contentItemInputSchema).max(4).optional(),
+    /** Spec 026: a Costa Rica distrito (the API writes the official cantón and provincia). */
+    districtCode: districtCodeSchema.optional(),
+    pin: pinSchema.optional(),
   })
   .strict()
+  .refine((body) => !body.districtCode || body.country === "CR", {
+    message: "A distrito needs country CR",
+    path: ["districtCode"],
+  })
   .refine((body) => body.source !== "listing_text" || body.extractionRequestId, {
     message: "extractionRequestId is required for listing text",
     path: ["extractionRequestId"],
@@ -165,6 +198,9 @@ export const propertyDetailSchema = propertySummarySchema.extend({
   maxGuests: z.number().int().nullable(),
   guideLanguages: z.array(guideLanguageSchema),
   editedFacts: z.array(z.string()),
+  /** Spec 026: the Costa Rica distrito and the map pin, when set. */
+  districtCode: z.string().nullable(),
+  pin: pinSchema.nullable(),
   updatedAt: z.iso.datetime(),
   counts: z.object({
     stays: z.number().int(),
@@ -241,3 +277,110 @@ export const propertyRemovalSchema = z.object({
   ),
 });
 export type PropertyRemoval = z.infer<typeof propertyRemovalSchema>;
+
+// Spec 026: house data («Editar datos de la casa», contracts/api.md) --------------------------
+
+export const ACCESS_METHOD_VALUES = [
+  "keybox",
+  "gate",
+  "gate_keybox",
+  "in_person",
+  "reception",
+] as const;
+export type AccessMethod = (typeof ACCESS_METHOD_VALUES)[number];
+
+const lockedCode = z.string().trim().min(1).max(200);
+
+export const houseDataPutSchema = z
+  .object({
+    /** The `version` read with the house data, for optimistic saves. */
+    version: z.string().min(1).max(40),
+    checkInTime: timeOfDaySchema.nullable(),
+    checkoutTime: timeOfDaySchema.nullable(),
+    wifi: z
+      .object({
+        network: optionalText(64),
+        /** Omitted keeps the password; `value` null deletes it. */
+        password: z
+          .object({ value: lockedCode.nullable().optional(), public: z.boolean() })
+          .strict()
+          .optional(),
+      })
+      .strict(),
+    accessMethod: z.enum(ACCESS_METHOD_VALUES).nullable(),
+    /** Write-only: omitted keeps the code, null deletes it. */
+    gateCode: lockedCode.nullable().optional(),
+    lockboxCode: lockedCode.nullable().optional(),
+    checkInNote: optionalChars(200),
+    address: z
+      .object({
+        country: countryCodeSchema.nullable(),
+        districtCode: districtCodeSchema.nullable(),
+        line1: optionalText(200),
+        unit: optionalText(100),
+        city: optionalText(120),
+        region: optionalText(120),
+        postalCode: optionalText(20),
+      })
+      .strict()
+      .refine((address) => !address.districtCode || address.country === "CR", {
+        message: "A distrito needs country CR",
+        path: ["districtCode"],
+      }),
+    pin: pinSchema.nullable(),
+    healthCenter: z
+      .object({
+        name: z.string().trim().min(1).max(80),
+        /** Any common format; the API stores digits (8–15). */
+        phone: optionalText(40),
+        hours: optionalText(80),
+        pin: pinSchema.nullable(),
+      })
+      .strict()
+      .nullable(),
+  })
+  .strict();
+export type HouseDataPutBody = z.infer<typeof houseDataPutSchema>;
+
+/** `GET /workspaces/:ws/properties/:id/house`. Never carries a code value. */
+export interface HouseData {
+  checkInTime: string | null;
+  checkoutTime: string | null;
+  timeZone: string | null;
+  wifi: {
+    network: string | null;
+    password: { fieldId: string; set: boolean; public: boolean } | null;
+  };
+  accessMethod: AccessMethod | null;
+  codes: {
+    gate: { fieldId: string; set: boolean } | null;
+    lockbox: { fieldId: string; set: boolean } | null;
+  };
+  /** Codes the method needs that are not saved. */
+  missingCodes: ("gate" | "lockbox")[];
+  checkInNote: string | null;
+  address: {
+    country: string | null;
+    districtCode: string | null;
+    line1: string | null;
+    unit: string | null;
+    city: string | null;
+    region: string | null;
+    postalCode: string | null;
+    printed: string | null;
+    copyLine: string | null;
+  };
+  pin: Pin | null;
+  healthCenter: {
+    name: string;
+    phone: string | null;
+    hours: string | null;
+    pin: Pin | null;
+  } | null;
+  version: string;
+}
+
+/** The PUT response: the saved house data and the note's code warning (FR-019). */
+export interface HouseDataSaved extends HouseData {
+  warnings: { noteHasCode: boolean };
+}

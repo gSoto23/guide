@@ -15,3 +15,4 @@ specs/
 .tz-sources/
 evals/extraction/report/
 packages/domain/src/properties/time-zone-data.ts
+packages/domain/src/properties/cr-divisions-data.ts

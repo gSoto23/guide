@@ -3,7 +3,7 @@
  * work without it except Show code and the confirmation form. It reads its strings from the
  * page's JSON data block, never from a bundled catalog, and never stores a locked value.
  */
-import { requestCard, type ExtraRequest } from "./requests.js";
+import { channelTarget, requestCard, type ExtraRequest } from "./requests.js";
 
 type Texts = Record<string, string>;
 
@@ -94,10 +94,21 @@ function wireCopy(button: HTMLButtonElement): void {
   const label = button.querySelector("span") ?? button;
   const idle = label.textContent ?? "";
   const done = button.dataset.copied ?? text("copy.copied");
+  // A button named by its field («Copiar dirección») takes «Copiado» as its name while it shows
+  // it, so the visible text stays part of the name (WCAG 2.5.3).
+  const name = button.getAttribute("aria-label");
   button.addEventListener("click", () => {
     void navigator.clipboard.writeText(button.dataset.copy ?? "").then(() => {
       label.textContent = done || idle;
-      setTimeout(() => (label.textContent = idle), 2000);
+      if (name) button.setAttribute("aria-label", done || idle);
+      // Spec 026 SC-006: screen readers hear it once, from the page's live region.
+      const status = document.getElementById("copy-status");
+      if (status) status.textContent = done || text("copy.copied");
+      setTimeout(() => {
+        label.textContent = idle;
+        if (name) button.setAttribute("aria-label", name);
+        if (status) status.textContent = "";
+      }, 2000);
     });
   });
 }
@@ -153,6 +164,12 @@ function applyState(): void {
   }
 }
 
+/** UI plan G8: outside a stay, the home says blocks and the chat work the same. */
+function outOfStay(): void {
+  const note = document.getElementById("out-of-stay");
+  if (note) note.hidden = session?.state !== "public" && session?.state !== "ended";
+}
+
 function stayCard(): void {
   const card = document.getElementById("stay-card");
   if (!card) return;
@@ -188,6 +205,9 @@ async function reveal(field: HTMLElement, button: HTMLButtonElement): Promise<vo
       const copy = el("button", "copy", text("copy.copy"));
       copy.type = "button";
       copy.dataset.copy = value;
+      // «Copiar Código de la caja»: each copy button names its field (WCAG 2.4.6).
+      const name = field.querySelector(".locked-label")?.textContent?.trim();
+      if (name) copy.setAttribute("aria-label", text("copy.field", { field: name }));
       box.append(shown, copy, el("span", "locked-note", text("locked.viewed")));
       field.querySelector(".locked-status")?.after(box);
       wireCopy(copy);
@@ -296,6 +316,7 @@ async function loadSession(): Promise<void> {
   }
   applyState();
   stayCard();
+  outOfStay();
 }
 
 function countOpen(): void {
@@ -347,6 +368,39 @@ function extraDates(): void {
   input.max = arrival ? stay.checkInDate : stay.checkoutDate;
 }
 
+/**
+ * Spec 026 FR-012 (C19): the request form opens as a sheet on phones and a dialog on desktop over
+ * the extra's page. Without script, or without <dialog>, it stays in the page.
+ */
+function requestSheet(card: HTMLElement, form: HTMLFormElement): HTMLDialogElement | null {
+  if (typeof HTMLDialogElement !== "function" || !("showModal" in HTMLDialogElement.prototype)) {
+    return null;
+  }
+  const sheet = el("dialog", "sheet");
+  sheet.id = "request-sheet";
+  sheet.setAttribute("aria-labelledby", "request-sheet-title");
+  const head = el("div", "sheet-head");
+  const title = el(
+    "h2",
+    "sheet-title",
+    card.querySelector("#extra-request-title")?.textContent ?? "",
+  );
+  title.id = "request-sheet-title";
+  const close = el("button", "sheet-close", "✕");
+  close.type = "button";
+  close.setAttribute("aria-label", text("extras.close"));
+  close.addEventListener("click", () => sheet.close());
+  head.append(el("span"), title, close);
+  const body = el("div", "sheet-body");
+  body.append(form);
+  sheet.append(el("div", "sheet-grabber"), head, body);
+  sheet.addEventListener("click", (event) => {
+    if (event.target === sheet) sheet.close();
+  });
+  document.body.append(sheet);
+  return sheet;
+}
+
 function wireExtras(): void {
   if (!document.querySelector("[data-extras-page]") || !publicId) return;
   const box = document.querySelector<HTMLElement>("[data-extra-requests]");
@@ -356,7 +410,18 @@ function wireExtras(): void {
   const verify = card?.querySelector<HTMLButtonElement>("[data-request-verify]");
   const error = card?.querySelector<HTMLElement>("[data-request-error]");
   const done = card?.querySelector<HTMLElement>("[data-request-status]");
-  const submit = form?.querySelector<HTMLButtonElement>("button[type=submit]");
+  const submits = Array.from(
+    form?.querySelectorAll<HTMLButtonElement>("button[type=submit]") ?? [],
+  );
+  const outside = document.querySelector<HTMLElement>("[data-extras-outside]");
+  const sheet = card && form ? requestSheet(card, form) : null;
+  const open = sheet ? el("button", "button-primary", text("extras.ask")) : null;
+  if (open && note) {
+    open.type = "button";
+    open.hidden = true;
+    open.addEventListener("click", () => sheet?.showModal());
+    note.after(open);
+  }
   let state: ExtraRequests | null = null;
   const offline = () => !navigator.onLine || Boolean(root.dataset.offlineAt);
 
@@ -404,6 +469,12 @@ function wireExtras(): void {
     );
     if (view.reason) li.append(el("p", "", view.reason));
     if (view.note) li.append(el("p", "muted", view.note));
+    if (view.reopen) {
+      const reopen = el("a", "request-reopen", view.reopen.label);
+      reopen.href = view.reopen.href;
+      reopen.rel = "noopener";
+      li.append(reopen);
+    }
     if (view.cancellable) {
       const message = el("p", "error");
       message.setAttribute("role", "alert");
@@ -420,19 +491,39 @@ function wireExtras(): void {
     box.hidden = shown.length === 0;
   };
 
+  const applyList = () => {
+    const allowed = Boolean(state?.canRequest);
+    document.querySelectorAll<HTMLElement>(".extra-ask").forEach((link) => {
+      link.hidden = !allowed;
+    });
+    if (!outside) return;
+    outside.hidden = allowed;
+    // FR-014: before the stay, «Podrás pedirlos durante tu estadía»; after it, why not.
+    outside.textContent =
+      state?.reason === "ended" || state?.reason === "verify"
+        ? text(`extras.blocked.${state.reason}`)
+        : text("extras.outside");
+  };
+
   const applyForm = () => {
-    if (!form || !note || !submit) return;
+    if (!form || !note) return;
     const allowed = Boolean(state?.canRequest);
     form.hidden = !allowed;
+    if (open) open.hidden = !allowed;
     note.hidden = allowed;
     note.textContent =
       !state && offline()
         ? text("extras.offline")
         : text(`extras.blocked.${state?.reason ?? ""}`) || text("extras.blocked.no_session");
     if (verify) verify.hidden = state?.reason !== "verify";
-    submit.disabled = offline();
+    for (const button of submits) button.disabled = offline();
     const offlineNote = form.querySelector<HTMLElement>("[data-request-offline]");
     if (offlineNote) offlineNote.hidden = !offline();
+    // «Pedir» on the list leads here with #pedir: the sheet opens once the stay can request.
+    if (allowed && sheet && !sheet.open && location.hash === "#pedir") {
+      history.replaceState(null, "", location.pathname + location.search);
+      sheet.showModal();
+    }
   };
 
   async function load(): Promise<void> {
@@ -443,13 +534,16 @@ function wireExtras(): void {
       state = null;
     }
     render();
+    applyList();
     applyForm();
   }
 
   verify?.addEventListener("click", () => openVerify(() => void load()));
   form?.addEventListener("submit", (event) => {
     event.preventDefault();
-    if (!card || !error || !submit) return;
+    if (!card || !error) return;
+    const chosen =
+      event.submitter instanceof HTMLButtonElement ? event.submitter.value : submits[0]?.value;
     if (offline()) {
       error.textContent = text("extras.errors.offline");
       return;
@@ -459,12 +553,13 @@ function wireExtras(): void {
       publicId,
       extraId: card.dataset.extraId,
       quantity: Number(data.get("quantity") ?? 1),
+      channel: chosen,
     };
     for (const key of ["date", "time", "note"]) {
       const value = String(data.get(key) ?? "").trim();
       if (value) body[key] = value;
     }
-    submit.disabled = true;
+    for (const button of submits) button.disabled = true;
     error.textContent = "";
     if (done) done.textContent = "";
     void api(`extras/requests?lang=${lang}`, body)
@@ -478,11 +573,15 @@ function wireExtras(): void {
             requests: [created, ...(state?.requests ?? [])],
           };
           render();
+          sheet?.close();
           if (done) {
             done.textContent = text(
               created.status === "confirmed" ? "extras.sentConfirmed" : "extras.sent",
             );
           }
+          // FR-013: saved first; now the prefilled WhatsApp message or email opens.
+          const target = channelTarget(created);
+          if (target) window.location.assign(target);
           return;
         }
         const problem = (await response.json().catch(() => ({}))) as {
@@ -505,7 +604,7 @@ function wireExtras(): void {
         error.textContent = text(offline() ? "extras.errors.offline" : "extras.errors.generic");
       })
       .finally(() => {
-        submit.disabled = offline();
+        for (const button of submits) button.disabled = offline();
       });
   });
   window.addEventListener("online", () => void load());
@@ -572,6 +671,11 @@ function wireAsk(): void {
   const ask = document.getElementById("ask") as HTMLButtonElement | null;
   if (!ask || !publicId) return;
   ask.hidden = false;
+  // Spec 026: a block page's «Pregúntale al asistente» opens the same chat.
+  document.querySelectorAll<HTMLElement>("[data-ask-link]").forEach((link) => {
+    link.hidden = false;
+    link.querySelector("button")?.addEventListener("click", () => ask.click());
+  });
   let loaded = false;
   ask.addEventListener("click", () => {
     if (loaded) {
@@ -646,6 +750,73 @@ function wireSheets(): void {
   });
 }
 
+// Map frame (spec 026 FR-006) ------------------------------------------------------------------------
+
+/**
+ * Offline, the frame keeps its address as `data-src`, so the placeholder under it shows the address
+ * instead of the browser's error page; a saved copy already comes that way (sw-rules). Back online,
+ * the frame loads.
+ */
+function wireMap(): void {
+  const frames = Array.from(document.querySelectorAll<HTMLIFrameElement>(".map-box iframe"));
+  if (frames.length === 0) return;
+  const set = (online: boolean) => {
+    for (const frame of frames) {
+      const src = frame.getAttribute("src") ?? frame.dataset.src;
+      if (!src) continue;
+      frame.dataset.src = src;
+      if (!online) frame.removeAttribute("src");
+      else if (!frame.hasAttribute("src")) frame.setAttribute("src", src);
+    }
+  };
+  if (!navigator.onLine) set(false);
+  window.addEventListener("online", () => set(true));
+  window.addEventListener("offline", () => set(false));
+}
+
+// Install card (spec 026 R16) ------------------------------------------------------------------------
+
+interface InstallPrompt extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
+function wireInstall(): void {
+  const card = document.getElementById("install");
+  const button = document.getElementById("install-button");
+  const ios = document.getElementById("install-ios");
+  if (!card || !button || !ios) return;
+  const standalone =
+    window.matchMedia?.("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  if (standalone) return;
+  let deferred: InstallPrompt | null = null;
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferred = event as InstallPrompt;
+    card.hidden = false;
+  });
+  window.addEventListener("appinstalled", () => (card.hidden = true));
+  button.addEventListener("click", () => {
+    if (deferred) {
+      void deferred
+        .prompt()
+        .then(() => deferred?.userChoice)
+        .then((choice) => {
+          if (choice?.outcome === "accepted") card.hidden = true;
+          deferred = null;
+        });
+    } else {
+      ios.hidden = false;
+      button.hidden = true;
+    }
+  });
+  // iOS Safari never fires beforeinstallprompt: show the card with the share-sheet steps.
+  const iosSafari =
+    /iP(hone|ad|od)/.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
+  if (iosSafari) card.hidden = false;
+}
+
 // Start -----------------------------------------------------------------------------------------------
 
 function start(): void {
@@ -665,6 +836,8 @@ function start(): void {
   offlineBanner();
   wireSheets();
   wireAsk();
+  wireMap();
+  wireInstall();
   wireExtras();
   void loadSession().then(() => {
     countOpen();

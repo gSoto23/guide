@@ -183,7 +183,10 @@ function Bar({
   );
 }
 
-/** Feature 023 FR-005: Home, Extras, and Ask (the chat button the script reveals). */
+/**
+ * Spec 026 FR-010: Inicio, Extras (when visible) and Chat (the chat button the script reveals).
+ * Spec 028 adds the Beneficios tab; no slot is rendered before it.
+ */
 function TabBar({
   guide,
   tab,
@@ -218,7 +221,7 @@ function TabBar({
         data-chat-style={assets.chatStyle}
       >
         <Icon data={chat} size={24} />
-        <span>{t("chat.ask")}</span>
+        <span>{t("tabs.chat")}</span>
       </button>
     </nav>
   );
@@ -292,6 +295,8 @@ export function Layout({
         {guide ? <Bar guide={guide} back={back} hero={hero} t={t} /> : null}
         <div id="offline-banner" className="banner" role="status" hidden />
         <div id="notice" className="banner banner-notice" role="status" hidden />
+        {/* Spec 026 SC-006: Copiar announces «Copiado» here. */}
+        <p id="copy-status" className="visually-hidden" aria-live="polite" />
         <main id="main" className={hero ? "main main-hero" : "main"}>
           {children}
           {footer && (privacyHref || (credit && portalUrl)) ? (

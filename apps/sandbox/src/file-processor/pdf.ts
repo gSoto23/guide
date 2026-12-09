@@ -1,5 +1,5 @@
 import type { TextRecognitionPort } from "@guidesk/integrations/ocr-port";
-import type { PDFPageProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
+import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
 import {
   FILE_MAX_TEXT_LENGTH,
   type FileProcessResponse,
@@ -24,8 +24,37 @@ export interface PdfOptions {
   signal?: AbortSignal;
 }
 
-function isPdf(bytes: Buffer): boolean {
+export function isPdf(bytes: Buffer): boolean {
   return bytes.subarray(0, 5).toString("latin1") === "%PDF-";
+}
+
+/**
+ * Opens a PDF with `pdfjs-dist` without running its scripts, forms or fonts; encrypted files are
+ * `password_protected` and broken ones `unreadable`. The caller closes it.
+ */
+export async function openPdf(
+  bytes: Buffer,
+): Promise<
+  | { document: PDFDocumentProxy; close: () => Promise<void> }
+  | { error: "password_protected" | "unreadable" }
+> {
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const task = pdfjs.getDocument({
+    data: new Uint8Array(bytes),
+    disableFontFace: true,
+    useSystemFonts: false,
+    enableXfa: false,
+    stopAtErrors: false,
+    verbosity: 0,
+  });
+  const close = () => task.destroy().catch(() => undefined);
+  try {
+    return { document: await task.promise, close };
+  } catch (error: unknown) {
+    await close();
+    if (error instanceof pdfjs.PasswordException) return { error: "password_protected" };
+    return { error: "unreadable" };
+  }
 }
 
 /** Cuts the text to `max` UTF-16 units without splitting a surrogate pair. */
@@ -45,23 +74,9 @@ export async function readPdf(bytes: Buffer, options: PdfOptions): Promise<FileP
   if (bytes.length > (options.maxBytes ?? PDF_MAX_BYTES)) return { error: "too_large" };
   if (!isPdf(bytes)) return { error: "unsupported_type" };
 
-  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  const task = pdfjs.getDocument({
-    data: new Uint8Array(bytes),
-    disableFontFace: true,
-    useSystemFonts: false,
-    enableXfa: false,
-    stopAtErrors: false,
-    verbosity: 0,
-  });
-  let document: Awaited<typeof task.promise>;
-  try {
-    document = await task.promise;
-  } catch (error: unknown) {
-    await task.destroy().catch(() => undefined);
-    if (error instanceof pdfjs.PasswordException) return { error: "password_protected" };
-    return { error: "unreadable" };
-  }
+  const opened = await openPdf(bytes);
+  if ("error" in opened) return { error: opened.error };
+  const { document } = opened;
   try {
     if (document.numPages > PDF_MAX_PAGES) return { error: "too_many_pages" };
     const pages: string[] = [];
@@ -100,7 +115,7 @@ export async function readPdf(bytes: Buffer, options: PdfOptions): Promise<FileP
       scannedPages,
     };
   } finally {
-    await task.destroy().catch(() => undefined);
+    await opened.close();
   }
 }
 

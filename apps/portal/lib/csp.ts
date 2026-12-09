@@ -9,29 +9,40 @@ export function contentSecurityPolicy(
   https = true,
   mediaOrigin: string | null = null,
   uploadOrigins: readonly string[] = [],
+  picker = false,
 ): string {
   // Feature 016 (research R5): signed media URLs live on the media bucket's origin in AWS.
   const media = mediaOrigin ? ` ${mediaOrigin}` : "";
   // Feature 020 (G-01): browsers post files straight to the uploads bucket in AWS, a different
   // origin, so `connect-src` must name it or the upload is blocked before it leaves.
   const uploads = uploadOrigins.length > 0 ? ` ${uploadOrigins.join(" ")}` : "";
+  // Spec 026 (research R10, ADR-0011): the Maps JavaScript API, on the pin picker routes only.
+  const maps = picker ? ` ${MAPS_ORIGINS}` : "";
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${development ? " 'unsafe-eval'" : ""}`,
-    `style-src 'self' ${development ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
-    `img-src 'self' data: blob:${media}`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${maps}${development ? " 'unsafe-eval'" : ""}`,
+    `style-src 'self' ${development ? "'unsafe-inline'" : `'nonce-${nonce}'`}${picker ? " https://fonts.googleapis.com" : ""}`,
+    `img-src 'self' data: blob:${media}${maps}`,
     `media-src 'self' blob:${media}`,
-    "font-src 'self'",
-    `connect-src 'self'${uploads}`,
+    `font-src 'self'${picker ? " https://fonts.gstatic.com" : ""}`,
+    `connect-src 'self'${uploads}${maps}`,
     // Feature 006: the push service worker and the web app manifest (research R7).
-    "worker-src 'self'",
+    `worker-src 'self'${picker ? " blob:" : ""}`,
     "manifest-src 'self'",
+    ...(picker ? ["frame-src https://www.google.com"] : []),
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",
     "frame-ancestors 'none'",
     ...(https ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
+}
+
+const MAPS_ORIGINS = "https://maps.googleapis.com https://maps.gstatic.com";
+
+/** The two pages with the pin picker (spec 026, research R10): house data and «A mano». */
+export function isPickerPath(pathname: string): boolean {
+  return /^(?:\/[a-z]{2})?\/properties\/(?:[^/]+\/details|new\/blank)\/?$/.test(pathname);
 }
 
 /** The media origin from the stage, only as a valid https origin (feature 016). */

@@ -24,17 +24,18 @@ export const MAX_VIDEOS_PER_SECTION = 3;
 /** Characters of text per section and language (FR-010). */
 export const MAX_SECTION_TEXT_LENGTH = 20_000;
 
-export const GUIDE_ITEM_KINDS = ["text", "image", "video", "recommendation", "fact"] as const;
+export const GUIDE_ITEM_KINDS = [
+  "text",
+  "image",
+  "video",
+  "recommendation",
+  "fact",
+  "step",
+  "document",
+] as const;
 export type GuideItemKind = (typeof GUIDE_ITEM_KINDS)[number];
 
-export const GUIDE_ITEM_SOURCES = [
-  "host",
-  "listing",
-  "pms",
-  "document",
-  "interview",
-  "copy",
-] as const;
+export const GUIDE_ITEM_SOURCES = ["host", "listing", "document", "interview", "copy"] as const;
 export type GuideItemSource = (typeof GUIDE_ITEM_SOURCES)[number];
 
 /** Core facts shown as live values (FR-006). */
@@ -52,6 +53,16 @@ export const DEFAULT_FACT_ITEMS: readonly {
   { sectionKind: "house_rules", factKey: "max_guests", position: 0 },
   { sectionKind: "checkout", factKey: "checkout_time", position: 0 },
 ];
+
+/** A locked field's default label in the guide's main language (API and CSV import). */
+export const LOCKED_FIELD_LABELS: Record<string, { es: string; en: string }> = {
+  door_code: { es: "Código de puerta", en: "Door code" },
+  gate_code: { es: "Código de portón", en: "Gate code" },
+  lockbox_code: { es: "Código de caja de llaves", en: "Lockbox code" },
+  alarm_code: { es: "Código de alarma", en: "Alarm code" },
+  wifi_password: { es: "Contraseña de Wi-Fi", en: "Wi-Fi password" },
+  other: { es: "Código", en: "Code" },
+};
 
 /** Where a locked field of each kind is listed by default (data model §2). */
 export function defaultLockedFieldSection(kind: string): DefaultSectionKind {

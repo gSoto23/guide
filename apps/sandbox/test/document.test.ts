@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { processMediaDocument } from "../src/file-processor/media-document.js";
 import { PDF_MAX_PAGES, readPdf } from "../src/file-processor/pdf.js";
 
 /**
@@ -11,13 +12,20 @@ function escapePdf(text: string): string {
   return text.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
 }
 
-/** A minimal PDF: one page per entry, each with one line of Helvetica text (or none). */
-function buildPdf(pages: (string | null)[], options: { encrypted?: boolean } = {}): Buffer {
+/**
+ * A minimal PDF: one page per entry, each with one line of Helvetica text (or none). `objects`
+ * come first (numbered from 1), `catalog` and `page` are added to those dictionaries.
+ */
+function buildPdf(
+  pages: (string | null)[],
+  options: { encrypted?: boolean; objects?: string[]; catalog?: string; page?: string } = {},
+): Buffer {
   const objects: string[] = [];
   const add = (body: string) => {
     objects.push(body);
     return objects.length;
   };
+  for (const object of options.objects ?? []) add(object);
   const font = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
   const pagesId = objects.length + 1 + pages.length * 2;
   const kids: number[] = [];
@@ -26,14 +34,14 @@ function buildPdf(pages: (string | null)[], options: { encrypted?: boolean } = {
     const content = add(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
     kids.push(
       add(
-        `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 ${font} 0 R >> >> /Contents ${content} 0 R >>`,
+        `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 ${font} 0 R >> >> /Contents ${content} 0 R${options.page ?? ""} >>`,
       ),
     );
   }
   add(
     `<< /Type /Pages /Kids [${kids.map((id) => `${id} 0 R`).join(" ")}] /Count ${kids.length} >>`,
   );
-  const catalog = add(`<< /Type /Catalog /Pages ${pagesId} 0 R >>`);
+  const catalog = add(`<< /Type /Catalog /Pages ${pagesId} 0 R${options.catalog ?? ""} >>`);
   const encrypt = options.encrypted
     ? add(
         `<< /Filter /Standard /V 1 /R 2 /O <${"ab".repeat(32)}> /U <${"cd".repeat(32)}> /P -44 >>`,
@@ -124,6 +132,97 @@ describe("the document mode (T104)", () => {
     const big = Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(20 * 1024 * 1024)]);
     expect(await readPdf(big, { recognizer: recognizer(""), readScannedPages: false })).toEqual({
       error: "too_large",
+    });
+  });
+});
+
+/** Spec 026 (T065, R14): a block's PDF is checked and stored as it came, never read. */
+describe("the media_document mode (spec 026)", () => {
+  const prefix = "media/00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000002/";
+  const sink = () => {
+    const puts: { key: string; bytes: Buffer; contentType: string }[] = [];
+    return {
+      puts,
+      put: async (key: string, bytes: Buffer, contentType: string) =>
+        void puts.push({ key, bytes, contentType }),
+    };
+  };
+
+  it("stores a PDF unchanged as the original variant", async () => {
+    const pdf = buildPdf(["Reglamento del condominio: silencio después de las 22:00."]);
+    const target = sink();
+    const result = await processMediaDocument(pdf, prefix, target);
+    expect(result).toEqual({
+      media: {
+        kind: "document",
+        variants: {
+          original: {
+            key: `${prefix}original.pdf`,
+            bytes: pdf.length,
+            contentType: "application/pdf",
+          },
+        },
+        bytes: pdf.length,
+      },
+    });
+    expect(target.puts).toHaveLength(1);
+    expect(target.puts[0]!.bytes.equals(pdf)).toBe(true);
+  });
+
+  it("refuses files that are not PDFs, broken or encrypted PDFs, and files over 10 MB", async () => {
+    const target = sink();
+    const zip = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.alloc(64)]);
+    expect(await processMediaDocument(zip, prefix, target)).toEqual({ error: "unsupported_type" });
+    const fake = Buffer.from("%PDF-1.4 this is not really a pdf");
+    expect(await processMediaDocument(fake, prefix, target)).toEqual({ error: "unreadable" });
+    const locked = buildPdf(["Contenido protegido."], { encrypted: true });
+    expect(await processMediaDocument(locked, prefix, target)).toEqual({
+      error: "password_protected",
+    });
+    const big = Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(10 * 1024 * 1024)]);
+    expect(await processMediaDocument(big, prefix, target)).toEqual({ error: "too_large" });
+    expect(target.puts).toHaveLength(0);
+  });
+
+  it("refuses PDFs with scripts, launch actions or attached files, also behind escaped names (audit S7)", async () => {
+    const target = sink();
+    const text = ["Manual de la casa."];
+    const active = [
+      // A script run on open, its name escaped so only the parsed document shows it.
+      buildPdf(text, { catalog: " /OpenAction << /S /J#61vaScript /JS (app.alert\\(1\\)) >>" }),
+      // Document-level scripts in the name tree, escaped the same way.
+      buildPdf(text, {
+        objects: ["<< /S /J#61vaScript /JS (app.alert\\(2\\)) >>"],
+        catalog: " /Names << /J#61vaScript << /Names [(init) 1 0 R] >> >>",
+      }),
+      // A launch action behind a link.
+      buildPdf(text, {
+        page: " /Annots [<< /Type /Annot /Subtype /Link /Rect [0 0 100 100] /A << /S /Launch /F (calc.exe) >> >>]",
+      }),
+      // An attached file, its names escaped.
+      buildPdf(text, {
+        objects: ["<< /Length 4 >>\nstream\nhola\nendstream"],
+        catalog:
+          " /Names << /Embedded#46iles << /Names [(nota.txt) << /Type /Filespec /F (nota.txt) /EF << /F 1 0 R >> >>] >> >>",
+      }),
+      // A form field that runs a script when touched.
+      buildPdf(text, {
+        catalog: " /AcroForm << /Fields [] >>",
+        page: " /Annots [<< /Type /Annot /Subtype /Widget /FT /Btn /T (b) /Rect [0 0 50 50] /AA << /D << /S /J#61vaScript /JS (app.alert\\(3\\)) >> >> >>]",
+      }),
+    ];
+    for (const pdf of active) {
+      expect(await processMediaDocument(pdf, prefix, target)).toEqual({ error: "active_content" });
+    }
+    expect(target.puts).toHaveLength(0);
+    // An open action that only goes to the first page is fine (font is 1, content 2, page 3).
+    // Past the time limit, the check stops and the file is unreadable.
+    expect(await processMediaDocument(buildPdf(text), prefix, target, AbortSignal.abort())).toEqual(
+      { error: "unreadable" },
+    );
+    const plain = buildPdf(text, { catalog: " /OpenAction [3 0 R /Fit]" });
+    expect(await processMediaDocument(plain, prefix, target)).toMatchObject({
+      media: { kind: "document" },
     });
   });
 });

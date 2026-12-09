@@ -1,7 +1,7 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GuestExtra, GuestExtras } from "@guidesk/contracts";
-import { requestCard, type ExtraRequest } from "../src/client/requests.js";
+import { channelTarget, requestCard, type ExtraRequest } from "../src/client/requests.js";
 import { fixtureExtras, fixtureGuide } from "../src/fixtures/guide.js";
 import { translator } from "../src/i18n.js";
 import { ExtraPage, ExtrasPage, extrasTexts } from "../src/pages/extras-pages.js";
@@ -9,8 +9,8 @@ import { HomePage } from "../src/pages/guide-pages.js";
 import { fixtureHandler, FIXTURE_PUBLIC_ID, get } from "./helpers.js";
 
 /**
- * Extras pages (feature 008 T011, T013): the list with prices or "Free", "Offered by your host"
- * and the optional note; one extra with its rules and a form the page script shows only to a stay's
+ * Extras pages (feature 008 T011, T013; spec 026 T054): the list with prices or "Free", "Offered by
+ * your host", the payment line and «Pedir»; the channel buttons and the no-channel state; one extra with its rules and a form the page script shows only to a stay's
  * guest; host text as text; the home tile only with visible extras; and the script's texts for
  * every status, reason, rule, and error. Synthetic data only.
  */
@@ -64,12 +64,24 @@ describe("Extras list (feature 008 US2, FR-007)", () => {
     expect(html).toContain("Gratis");
     expect(html).toMatch(/₡\s?15\s?000/);
     expect(html.split("Ofrecido por tu anfitrión").length - 1).toBe(extras.extras.length);
-    expect(html).toContain("Los servicios extra son opcionales. En la guía no se cobra nada");
+    // Spec 026 FR-012: payment is settled with the host; «Pedir» leads to the extra's sheet.
+    expect(html).toContain("El pago se coordina directo con tu host. Guidesk no cobra los extras.");
+    expect(html).toMatch(
+      new RegExp(
+        `<a class="button-secondary extra-ask" href="/g/${FIXTURE_PUBLIC_ID}/es/extras/00000000-0000-4000-8000-0000000000e1#pedir" hidden="">Pedir</a>`,
+      ),
+    );
+    // FR-014: outside a stay the page says when they can be requested (the script hides it).
+    expect(html).toContain("Podrás pedirlos durante tu estadía.");
     expect(html).toContain(
       `href="/g/${FIXTURE_PUBLIC_ID}/es/extras/00000000-0000-4000-8000-0000000000e1"`,
     );
     // The stay's requests are filled by the script, never rendered in cached HTML.
     expect(html).toMatch(/<section[^>]*data-extra-requests="true"[^>]*hidden=""/);
+    // UI plan G7: the guest's list is «Mis pedidos».
+    expect(html).toContain('<h2 id="extra-requests-title" class="subtitle">Mis pedidos</h2>');
+    const english = renderToString(<ExtrasPage {...input("en", extras)} />);
+    expect(english).toContain('<h2 id="extra-requests-title" class="subtitle">My requests</h2>');
   });
 
   it("shortens long descriptions and says when there are none", () => {
@@ -140,6 +152,10 @@ describe("One extra (feature 008 US2, FR-008, FR-010, FR-014)", () => {
       for (const reason of ["unavailable", "fully_booked", "too_late", "other", "stay"]) {
         expect(texts[`extras.reasons.${reason}`]).toBeTruthy();
       }
+      // Spec 026: the request sheet's «Pedir» and «Cerrar» are drawn by the script.
+      for (const key of ["extras.ask", "extras.close", "extras.reopen.whatsapp"]) {
+        expect(texts[key], key).toBeTruthy();
+      }
       for (const rule of [
         "quantity",
         "needs_date",
@@ -160,10 +176,10 @@ describe("One extra (feature 008 US2, FR-008, FR-010, FR-014)", () => {
       for (const value of Object.values(texts)) expect(value).not.toMatch(/^extras\./);
     }
     const texts = extrasTexts(translator("es"));
-    expect(texts["extras.status.waiting"]).toBe("Esperando a tu anfitrión");
-    expect(texts["extras.status.confirmed"]).toBe(
-      "Confirmada: tu anfitrión acordará el pago contigo",
-    );
+    expect(texts["extras.status.waiting"]).toBe("Pendiente");
+    expect(texts["extras.status.confirmed"]).toBe("Aprobado");
+    expect(texts["extras.status.declined"]).toBe("Rechazado");
+    expect(texts["extras.reopen.whatsapp"]).toBe("Abrir WhatsApp de nuevo");
     expect(texts["extras.statusNote.declined"]).toBe("No se cobró nada.");
   });
 });
@@ -181,6 +197,8 @@ describe("A request's card (spec 025 FR-011)", () => {
     status: "confirmed",
     reasonCode: null,
     reasonText: null,
+    channel: "whatsapp",
+    channelUrl: null,
   };
   const payment = {
     es: ["Pagar", "Pagado", "Reembolsado", "Referencia del pago", "página de pago"],
@@ -198,6 +216,7 @@ describe("A request's card (spec 025 FR-011)", () => {
         reason: "",
         note: "",
         cancellable: false,
+        reopen: null,
       });
       expect(Object.keys(texts).filter((key) => /payment|payable/.test(key))).toEqual([]);
       const extra = fixtureExtras(FIXTURE_PUBLIC_ID, language)!.extras[0]!;
@@ -211,28 +230,101 @@ describe("A request's card (spec 025 FR-011)", () => {
       }
     }
     const texts = extrasTexts(translator("en"));
-    expect(requestCard(confirmed, true, (key) => texts[key] ?? "").status).toBe(
-      "Confirmed: your host will arrange payment with you",
-    );
+    expect(requestCard(confirmed, true, (key) => texts[key] ?? "").status).toBe("Approved");
   });
 
   it("lets the guest cancel only a waiting request, and gives the host's reason", () => {
     const texts = extrasTexts(translator("es"));
     const text = (key: string) => texts[key] ?? "";
-    expect(requestCard({ ...confirmed, status: "waiting" }, true, text)).toEqual({
-      status: "Esperando a tu anfitrión",
+    const wa = "https://wa.me/50688887777?text=Hola";
+    expect(requestCard({ ...confirmed, status: "waiting", channelUrl: wa }, true, text)).toEqual({
+      status: "Pendiente",
       reason: "",
       note: "Todavía no se ha cobrado nada.",
       cancellable: true,
+      reopen: { href: wa, label: "Abrir WhatsApp de nuevo" },
     });
     expect(requestCard({ ...confirmed, status: "waiting" }, false, text).cancellable).toBe(false);
     const declined = { ...confirmed, status: "declined", reasonCode: "fully_booked" };
-    expect(requestCard({ ...declined, reasonText: "Lo siento." }, true, text)).toEqual({
-      status: "No disponible",
+    expect(
+      requestCard({ ...declined, reasonText: "Lo siento.", channelUrl: wa }, true, text),
+    ).toEqual({
+      status: "Rechazado",
       reason: "Ya no hay cupo. Lo siento.",
       note: "No se cobró nada.",
       cancellable: false,
+      reopen: null,
     });
+  });
+
+  it("reopens only the API's WhatsApp or email links (FR-013)", () => {
+    const text = (key: string) => extrasTexts(translator("en"))[key] ?? "";
+    const waiting = { ...confirmed, status: "waiting" };
+    const email = requestCard(
+      { ...waiting, channel: "email", channelUrl: "mailto:host@example.com?subject=x" },
+      true,
+      text,
+    );
+    expect(email.reopen).toEqual({
+      href: "mailto:host@example.com?subject=x",
+      label: "Open the email again",
+    });
+    // US3 by email: after the save, the page goes to the API's mailto: link.
+    expect(
+      channelTarget({
+        ...waiting,
+        channel: "email",
+        channelUrl: "mailto:host@example.com?subject=x",
+      }),
+    ).toBe("mailto:host@example.com?subject=x");
+    expect(channelTarget({ ...waiting, channelUrl: "javascript:alert(1)" })).toBe(null);
+    expect(channelTarget({ ...waiting, channel: "email", channelUrl: "https://wa.me/1" })).toBe(
+      null,
+    );
+    expect(requestCard({ ...waiting, channelUrl: "https://evil.example" }, true, text).reopen).toBe(
+      null,
+    );
+  });
+});
+
+describe("Request channels on an extra's page (spec 026 FR-012, FR-013, FR-024)", () => {
+  const extra = () => fixtureExtras(FIXTURE_PUBLIC_ID, "es")!.extras[0]!;
+  const page = (contact: { whatsapp: string | null; email: string | null }) => {
+    const base = input("es", { extras: [extra()] });
+    const guide = { ...base.guide, contact: { ...contact, urgentPhone: null } };
+    return renderToString(<ExtraPage {...base} guide={guide} extra={extra()} />);
+  };
+
+  it("offers one button per channel the host turned on, WhatsApp in its own style", () => {
+    const both = page({ whatsapp: "50688887777", email: "host@example.com" });
+    expect(both).toContain("El pago se coordina directo con tu host. Guidesk no cobra los extras.");
+    expect(both).toMatch(
+      /<button type="submit" class="button-whatsapp" value="whatsapp" name="channel">Pedir por WhatsApp<\/button>/,
+    );
+    expect(both).toMatch(
+      /<button type="submit" class="button-secondary" value="email" name="channel">Pedir por email<\/button>/,
+    );
+    // The page never carries the host's number or email: the API builds the link after saving.
+    expect(both).not.toContain("50688887777");
+    expect(both).not.toContain("host@example.com");
+    const whatsappOnly = page({ whatsapp: "50688887777", email: null });
+    expect(whatsappOnly).toContain('value="whatsapp"');
+    expect(whatsappOnly).not.toContain('value="email"');
+  });
+
+  it("says the host has not turned requests on, with no form, when there is no channel", () => {
+    const none = page({ whatsapp: null, email: null });
+    expect(none).toContain("Tu anfitrión aún no activó los pedidos.");
+    expect(none).not.toContain("data-request-form");
+    const base = input("es", fixtureExtras(FIXTURE_PUBLIC_ID, "es")!);
+    const list = renderToString(
+      <ExtrasPage
+        {...base}
+        guide={{ ...base.guide, contact: { whatsapp: null, email: null, urgentPhone: null } }}
+      />,
+    );
+    expect(list).toContain("Tu anfitrión aún no activó los pedidos.");
+    expect(list).not.toContain("extra-ask");
   });
 });
 
@@ -244,7 +336,7 @@ describe("Extras through the router (feature 008 research R6)", () => {
     expect(list.headers.get("cache-control")).toContain("s-maxage=60");
     const listHtml = await list.text();
     expect(listHtml).toContain("Airport pickup");
-    expect(textsOf(listHtml)["extras.status.waiting"]).toBe("Waiting for your host");
+    expect(textsOf(listHtml)["extras.status.waiting"]).toBe("Pending");
     const detail = await handle(
       get(`/g/${FIXTURE_PUBLIC_ID}/en/extras/00000000-0000-4000-8000-0000000000e1`),
     );

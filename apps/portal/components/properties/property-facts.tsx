@@ -5,10 +5,11 @@ import dynamic from "next/dynamic";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { ConfirmPropertiesResult, PropertyDetail } from "@guidesk/contracts";
-import { problemNumber, problemOf } from "@/lib/properties-api";
+import { factsFieldErrors, problemNumber, problemOf } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
 import type { CoreFactsBody } from "./core-facts-form";
 import { bookmark, Icon, qr } from "@guidesk/ui";
+import { HouseSummary } from "./house-summary";
 import { PropertyCoverCard } from "./property-cover";
 import { SetupSteps } from "./setup-steps";
 import { LoadingSkeleton } from "../loading-skeleton";
@@ -57,6 +58,8 @@ export function PropertyFacts({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>();
   const [message, setMessage] = useState<{ kind: "info" | "error"; text: string } | null>(null);
   const [staysVersion, setStaysVersion] = useState(0);
+  // Bumped after a facts edit, so the house summary shows the new address (spec 026, FR-016).
+  const [houseVersion, setHouseVersion] = useState(0);
   const [removing, setRemoving] = useState(false);
 
   useEffect(() => {
@@ -86,11 +89,13 @@ export function PropertyFacts({
       const updated = await workspace!.api.patch<PropertyDetail>(`/properties/${propertyId}`, body);
       setProperty(updated);
       setEditing(false);
+      setHouseVersion((version) => version + 1);
       setMessage({ kind: "info", text: t("detail.saved") });
       return true;
     } catch (error) {
       const problem = problemOf(error);
-      if (problem?.code === "validation_failed") setFieldErrors(problem.fields);
+      const fields = factsFieldErrors(problem);
+      if (fields) setFieldErrors(fields);
       else
         setMessage({
           kind: "error",
@@ -143,16 +148,6 @@ export function PropertyFacts({
   const removed = property.status === "removed";
   const notSet = t("detail.notSet");
   const missing = property.missingFacts.map((fact) => t(`factNames.${fact}`)).join(", ");
-  const address = [
-    property.addressLine1,
-    property.addressUnit,
-    property.city,
-    property.region,
-    property.postalCode,
-    property.country,
-  ]
-    .filter(Boolean)
-    .join(", ");
   const zone = property.timeZone ?? notSet;
 
   return (
@@ -275,6 +270,7 @@ export function PropertyFacts({
                   checkoutTime: property.checkoutTime ?? "",
                   maxGuests: property.maxGuests ? String(property.maxGuests) : "",
                   guideLanguages: property.guideLanguages,
+                  districtCode: property.districtCode ?? "",
                 }}
                 onSubmit={save}
               />
@@ -289,8 +285,6 @@ export function PropertyFacts({
           ) : (
             <>
               <dl className="facts-list">
-                <dt>{t("detail.address")}</dt>
-                <dd>{address || notSet}</dd>
                 <dt>{t("detail.times")}</dt>
                 <dd>
                   {t("detail.timesValue", {
@@ -323,6 +317,15 @@ export function PropertyFacts({
               ) : null}
             </>
           )}
+          {!removed ? (
+            <HouseSummary
+              api={workspace.api}
+              locale={locale}
+              propertyId={propertyId}
+              canReveal={workspace.canManage}
+              version={houseVersion}
+            />
+          ) : null}
           <ListingContent propertyId={propertyId} />
           {workspace.canManage && !removed ? (
             <CalendarFeeds

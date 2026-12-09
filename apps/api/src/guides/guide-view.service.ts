@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { printHouseAddress } from "@guidesk/domain/cr-divisions";
 import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 import type {
   GuideView,
@@ -81,7 +82,11 @@ export interface GuideContext {
   publishedVersion: number | null;
 }
 
-const MEDIA_TYPES: Record<string, string> = { image: "image/webp", video: "video/mp4" };
+const MEDIA_TYPES: Record<string, string> = {
+  image: "image/webp",
+  video: "video/mp4",
+  document: "application/pdf",
+};
 
 function hhmm(time: string | null): string | null {
   return time ? time.slice(0, 5) : null;
@@ -115,6 +120,9 @@ export class GuideViewService {
         addressLine1: property.addressLine1,
         addressUnit: property.addressUnit,
         city: property.city,
+        region: property.region,
+        postalCode: property.postalCode,
+        districtCode: property.districtCode,
       })
       .from(property)
       .where(
@@ -210,7 +218,7 @@ export class GuideViewService {
         .limit(1);
       publishedVersion = version?.number ?? null;
     }
-    const address = [prop.addressLine1, prop.addressUnit, prop.city].filter(Boolean).join(", ");
+    const address = printHouseAddress(prop)?.copyLine;
     return {
       workspaceId,
       property: {
@@ -326,6 +334,7 @@ export class GuideViewService {
       height: row.height,
       durationMs: row.durationMs,
       videoCodec: row.videoCodec,
+      bytes: row.status === "ready" ? row.bytes : null,
       urls,
     };
   }

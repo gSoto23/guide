@@ -73,12 +73,11 @@ export function StartOptionsPanel({
       <h1>{title ?? t("start.title")}</h1>
       {subtitle ? <p className="muted">{subtitle}</p> : null}
       <ul className="list-plain option-grid">
-        {options.options.map(({ option, recommended }) => (
-          <li key={option}>
-            <Link
-              className={recommended ? "option-card option-card-recommended" : "option-card"}
-              href={`/${locale}${OPTION_PATHS[option]}`}
-            >
+        {options.options.map(({ option, recommended }) => {
+          const className = recommended ? "option-card option-card-recommended" : "option-card";
+          const href = `/${locale}${OPTION_PATHS[option]}`;
+          const content = (
+            <>
               {icons?.[option] ? (
                 <span className="option-icon" aria-hidden="true">
                   {icons[option]}
@@ -97,9 +96,24 @@ export function StartOptionsPanel({
                     : t(`options.${OPTION_KEYS[option]}.body`)}
                 </span>
               </span>
-            </Link>
-          </li>
-        ))}
+            </>
+          );
+          return (
+            <li key={option}>
+              {/* «A mano» is a pin picker page: a full load, so its own CSP and geolocation
+                  permission apply (spec 026, research R10). */}
+              {option === "blank" ? (
+                <a className={className} href={href}>
+                  {content}
+                </a>
+              ) : (
+                <Link className={className} href={href}>
+                  {content}
+                </Link>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </>
   );

@@ -38,7 +38,7 @@ export class GuideMediaService {
     const file = {
       contentType: body.contentType,
       size: body.size,
-      maxBytes: body.kind === "image" ? 10 * 1024 * 1024 : 150 * 1024 * 1024,
+      maxBytes: body.kind === "video" ? 150 * 1024 * 1024 : 10 * 1024 * 1024,
     };
     if (!UploadsService.accepts("media", file)) {
       throw new ApiProblem(422, "validation_failed", "This file type or size is not accepted.", {

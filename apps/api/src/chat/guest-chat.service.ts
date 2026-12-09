@@ -24,6 +24,7 @@ import { API_CONFIG, type ApiConfig } from "../config/config.js";
 import { GuestContext, readCookie, sha256Hex, type GuestTarget } from "../guest/guest-context.js";
 import { GuestSessions } from "../guest/sessions.service.js";
 import { JobQueueService } from "../jobs/job-queue.service.js";
+import { hostContact } from "../workspace-contact/host-contact.js";
 import { toGuestMessage, type StoredChatMessage } from "./chat-messages.js";
 
 /** Messages per device per 10 minutes (feature 005 FR-028, research R8; 25 since feature 019 FR-004). */
@@ -216,6 +217,8 @@ export class GuestChatService {
       hostName: row ? hostDisplayName(row.hostName) : null,
       emergencyNumber: emergencyNumberFor(target.country),
       suggestions: row ? suggestionKeys(row.snapshot as GuideSnapshot) : [],
+      // Spec 026 US5 scenario 4: the urgent phone is the emergency card's «Llamar a tu anfitrión».
+      contact: await hostContact(this.context.db, target.workspaceId),
     };
   }
 

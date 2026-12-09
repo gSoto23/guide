@@ -4,6 +4,13 @@
  * every message as plain text, and polls for replies: every 1.5 seconds while one is pending,
  * every 5 seconds otherwise, only while the chat is open (research R2, FR-007).
  */
+import {
+  emergencyCalls,
+  handoffAction,
+  type HandoffChannel,
+  type HandoffContact,
+} from "./handoff.js";
+
 type Texts = Record<string, string>;
 
 interface Section {
@@ -18,7 +25,11 @@ interface Message {
   body: string;
   sections: Section[];
   emergency?: { number: string | null; text: string | null };
+  handoff?: { channel: HandoffChannel | null };
 }
+
+/** Spec 026: the hand-off's channels and the urgent phone for the emergency card. */
+type Contact = HandoffContact & { urgentPhone: string | null };
 
 interface Chat {
   intro: {
@@ -26,6 +37,7 @@ interface Chat {
     hostName: string | null;
     emergencyNumber: string | null;
     suggestions: string[];
+    contact: Contact;
   };
   conversation: { status: string; pending: boolean } | null;
   messages: Message[];
@@ -202,6 +214,34 @@ function who(message: Message): string {
   return message.author === "guest" ? text("chat.you") : text("chat.assistant");
 }
 
+let contact: Contact = { whatsapp: null, email: null, urgentPhone: null };
+
+function outLink(className: string, label: string, href: string): HTMLAnchorElement {
+  const link = el("a", className, label);
+  link.href = href;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  return link;
+}
+
+/** Spec 026 (research R3): the card under a hand-off, with its button and the note. */
+function handoffCard(channel: HandoffChannel | null): HTMLElement | null {
+  const action = handoffAction(channel, contact);
+  if (!action) return null;
+  const card = el("div", "chat-handoff");
+  if (action.kind === "platform") {
+    card.append(
+      outLink("button-secondary", text("chat.handoff.open", { channel: action.name }), action.url),
+    );
+  } else if (action.kind === "whatsapp") {
+    card.append(outLink("button-whatsapp", text("chat.handoff.whatsapp"), action.url));
+  } else if (action.kind === "email") {
+    card.append(outLink("button-secondary", text("chat.handoff.email"), action.url));
+  }
+  card.append(el("p", "chat-muted", text("chat.handoff.note")));
+  return card;
+}
+
 function render(message: Message): HTMLElement {
   const item = el("div", `chat-msg chat-msg-${message.author}`);
   item.setAttribute("role", "listitem");
@@ -212,16 +252,26 @@ function render(message: Message): HTMLElement {
     const card = el("div", "chat-emergency");
     card.append(el("p", "chat-emergency-title", text("chat.emergencyTitle")));
     card.append(el("p", "chat-text", message.body));
-    const number = message.emergency?.number;
-    if (number) {
-      const call = el("a", "button-danger", text("chat.call", { number }));
-      call.href = `tel:${number.replace(/[^\d+]/g, "")}`;
-      card.append(call);
+    // Spec 026 US5 scenario 4: «Llamar al 911», then «Llamar a tu anfitrión».
+    const number = message.emergency?.number ?? null;
+    for (const call of emergencyCalls(number, contact.urgentPhone)) {
+      const danger = call.key === "chat.call";
+      const link = el(
+        "a",
+        danger ? "button-danger" : "button-secondary",
+        text(call.key, { number: number ?? "" }),
+      );
+      link.href = call.href;
+      card.append(link);
     }
     if (message.emergency?.text) card.append(el("p", "chat-text", message.emergency.text));
     item.append(card);
   } else {
     item.append(el("p", "chat-text", message.body));
+  }
+  if (message.kind === "holding") {
+    const card = handoffCard(message.handoff?.channel ?? null);
+    if (card) item.append(card);
   }
   if (message.sections.length > 0) {
     const source = el("p", "chat-source", `${text("chat.source")} `);
@@ -258,6 +308,7 @@ function setPending(value: boolean): void {
 
 function introOf(chat: Chat): void {
   const { propertyName, hostName, emergencyNumber, suggestions } = chat.intro;
+  contact = chat.intro.contact;
   subtitle.textContent = propertyName;
   avatar.textContent = [...propertyName.trim()][0]?.toUpperCase() ?? "";
   // Feature 023: one welcome line; emergency, platform, and privacy wait behind the ⓘ button.

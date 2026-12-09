@@ -1,5 +1,6 @@
 import { createRequire } from "node:module";
 import { and, eq, sql } from "drizzle-orm";
+import { printHouseAddress } from "@guidesk/domain/cr-divisions";
 import {
   chatUsageDaily,
   guide,
@@ -36,6 +37,7 @@ import {
   type Classification,
   type EffectiveAssistantSettings,
   type GuideSnapshot,
+  type HandoffChannel,
   type KnowledgeInput,
   type NeedsHostReason,
 } from "@guidesk/domain";
@@ -155,6 +157,9 @@ export async function loadPropertyContext(
       addressLine1: property.addressLine1,
       addressUnit: property.addressUnit,
       city: property.city,
+      region: property.region,
+      postalCode: property.postalCode,
+      districtCode: property.districtCode,
       hostName: workspace.name,
       workspaceStatus: workspace.status,
       propertyLimit: workspace.chatPropertyDailyLimit,
@@ -169,7 +174,7 @@ export async function loadPropertyContext(
     .limit(1);
   if (!row) return null;
   const inputs = await workspaceLimitInputs(db, workspaceId);
-  const address = [row.addressLine1, row.addressUnit, row.city].filter(Boolean).join(", ");
+  const address = printHouseAddress(row)?.copyLine;
   return {
     workspaceId,
     propertyId,
@@ -372,6 +377,8 @@ export interface DecideInput {
   message: string;
   /** The previous assistant reply was a clarifying question (never two in a row, FR-004). */
   previousWasClarify: boolean;
+  /** Spec 026 (R3): where the conversation's stay was booked; none without a stay. */
+  channel?: HandoffChannel | null;
 }
 
 /** Runs the model calls and the policy; writes nothing (feature 005 R5, feature 007 R2). */
@@ -379,11 +386,18 @@ export async function decideReply(deps: PipelineDeps, input: DecideInput): Promi
   const { db, llm } = deps;
   const { context, language, settings: effective, message } = input;
   const tone = effective.tone;
+  // The hand-off names the channel; the guide draws its button from the same payload (R3).
+  const channel = input.channel ?? null;
+  const holding = (reason: NeedsHostReason): Outgoing => ({
+    kind: "holding",
+    body: holdingReply(language, reason, tone, channel),
+    payload: { handoff: { channel } },
+  });
 
   const held = (reason: NeedsHostReason, extra: Partial<Outcome> = {}): Outcome => ({
     decision: "held",
     reason,
-    messages: [{ kind: "holding", body: holdingReply(language, reason, tone) }],
+    messages: [holding(reason)],
     classification: null,
     sectionIds: [],
     checks: [],
@@ -451,7 +465,7 @@ export async function decideReply(deps: PipelineDeps, input: DecideInput): Promi
         },
       });
     }
-    messages.push({ kind: "holding", body: holdingReply(language, before.reason, tone) });
+    messages.push(holding(before.reason));
     return { ...held(before.reason, { ...base, usage: spent }), messages };
   }
 

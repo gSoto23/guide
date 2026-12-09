@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { PropertyDetail } from "@guidesk/contracts";
-import { problemNumber, problemOf } from "@/lib/properties-api";
+import { factsFieldErrors, problemNumber, problemOf } from "@/lib/properties-api";
 import { useStepUp } from "@/lib/use-step-up";
 import { useWorkspace } from "@/lib/use-workspace";
 import { PlanLink } from "../plan/plan-link";
@@ -24,7 +24,16 @@ const KNOWN_ERRORS = new Set([
  * A blank property (US1): the confirmation step, then the new property's page. The page renders the
  * heading on the server (first paint), so this renders only what needs the workspace.
  */
-export function BlankProperty({ locale }: { locale: string }) {
+export function BlankProperty({
+  locale,
+  mapsKey,
+  nonce,
+}: {
+  locale: string;
+  /** Spec 026 (FR-022): the pin picker's Maps key (null: shortcuts only) and the CSP nonce. */
+  mapsKey: string | null;
+  nonce?: string;
+}) {
   const t = useTranslations("properties");
   const errors = useTranslations("errors");
   const router = useRouter();
@@ -56,7 +65,8 @@ export function BlankProperty({ locale }: { locale: string }) {
       return true;
     } catch (error) {
       const problem = problemOf(error);
-      if (problem?.code === "validation_failed") setFieldErrors(problem.fields);
+      const fields = factsFieldErrors(problem);
+      if (fields) setFieldErrors(fields);
       else if (problem?.code === "plan_limit_reached") {
         setMessage(t("limits.reached", { limit: problemNumber(problem, "limit") ?? 2 }));
         setAtLimit(true);
@@ -82,6 +92,7 @@ export function BlankProperty({ locale }: { locale: string }) {
         draftKey={`blank-property:${workspace.workspaceId}`}
         fieldErrors={fieldErrors}
         onSubmit={create}
+        picker={{ mapsKey, nonce }}
       />
       {dialog}
     </>

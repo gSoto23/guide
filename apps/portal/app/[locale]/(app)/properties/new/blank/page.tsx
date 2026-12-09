@@ -1,5 +1,7 @@
+import { headers } from "next/headers";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { BlankProperty } from "@/components/properties/blank-property";
+import { mapsKeyOf } from "@/lib/google-maps";
 
 /**
  * A blank property: the core-facts confirmation step (US1, T045). The heading renders here on the
@@ -17,7 +19,11 @@ export default async function BlankPropertyPage({
   return (
     <main>
       <h1>{t("facts.title")}</h1>
-      <BlankProperty locale={locale} />
+      <BlankProperty
+        locale={locale}
+        mapsKey={mapsKeyOf(process.env.GOOGLE_MAPS_API_KEY)}
+        nonce={(await headers()).get("x-nonce") ?? undefined}
+      />
     </main>
   );
 }

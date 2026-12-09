@@ -1,0 +1,495 @@
+province_code,province,canton_code,canton,district_code,district,postal_code
+1,San José,01,San José,01,Carmen,10101
+1,San José,01,San José,02,Merced,10102
+1,San José,01,San José,03,Hospital,10103
+1,San José,01,San José,04,Catedral,10104
+1,San José,01,San José,05,Zapote,10105
+1,San José,01,San José,06,San Francisco de Dos Ríos,10106
+1,San José,01,San José,07,Uruca,10107
+1,San José,01,San José,08,Mata Redonda,10108
+1,San José,01,San José,09,Pavas,10109
+1,San José,01,San José,10,Hatillo,10110
+1,San José,01,San José,11,San Sebastián,10111
+1,San José,02,Escazú,01,Escazú,10201
+1,San José,02,Escazú,02,San Antonio,10202
+1,San José,02,Escazú,03,San Rafael,10203
+1,San José,03,Desamparados,01,Desamparados,10301
+1,San José,03,Desamparados,02,San Miguel,10302
+1,San José,03,Desamparados,03,San Juan de Dios,10303
+1,San José,03,Desamparados,04,San Rafael Arriba,10304
+1,San José,03,Desamparados,05,San Antonio,10305
+1,San José,03,Desamparados,06,Frailes,10306
+1,San José,03,Desamparados,07,Patarrá,10307
+1,San José,03,Desamparados,08,San Cristóbal,10308
+1,San José,03,Desamparados,09,Rosario,10309
+1,San José,03,Desamparados,10,Damas,10310
+1,San José,03,Desamparados,11,San Rafael Abajo,10311
+1,San José,03,Desamparados,12,Gravilias,10312
+1,San José,03,Desamparados,13,Los Guido,10313
+1,San José,04,Puriscal,01,Santiago,10401
+1,San José,04,Puriscal,02,Mercedes Sur,10402
+1,San José,04,Puriscal,03,Barbacoas,10403
+1,San José,04,Puriscal,04,Grifo Alto,10404
+1,San José,04,Puriscal,05,San Rafael,10405
+1,San José,04,Puriscal,06,Candelarita,10406
+1,San José,04,Puriscal,07,Desamparaditos,10407
+1,San José,04,Puriscal,08,San Antonio,10408
+1,San José,04,Puriscal,09,Chires,10409
+1,San José,05,Tarrazú,01,San Marcos,10501
+1,San José,05,Tarrazú,02,San Lorenzo,10502
+1,San José,05,Tarrazú,03,San Carlos,10503
+1,San José,06,Aserrí,01,Aserrí,10601
+1,San José,06,Aserrí,02,Tarbaca,10602
+1,San José,06,Aserrí,03,Vuelta de Jorco,10603
+1,San José,06,Aserrí,04,San Gabriel,10604
+1,San José,06,Aserrí,05,Legua,10605
+1,San José,06,Aserrí,06,Monterrey,10606
+1,San José,06,Aserrí,07,Salitrillos,10607
+1,San José,07,Mora,01,Colón,10701
+1,San José,07,Mora,02,Guayabo,10702
+1,San José,07,Mora,03,Tabarcia,10703
+1,San José,07,Mora,04,Piedras Negras,10704
+1,San José,07,Mora,05,Picagres,10705
+1,San José,07,Mora,06,Jaris,10706
+1,San José,07,Mora,07,Quitirrisí,10707
+1,San José,08,Goicoechea,01,Guadalupe,10801
+1,San José,08,Goicoechea,02,San Francisco,10802
+1,San José,08,Goicoechea,03,Calle Blancos,10803
+1,San José,08,Goicoechea,04,Mata de Plátano,10804
+1,San José,08,Goicoechea,05,Ipís,10805
+1,San José,08,Goicoechea,06,Rancho Redondo,10806
+1,San José,08,Goicoechea,07,Purral,10807
+1,San José,09,Santa Ana,01,Santa Ana,10901
+1,San José,09,Santa Ana,02,Salitral,10902
+1,San José,09,Santa Ana,03,Pozos,10903
+1,San José,09,Santa Ana,04,Uruca,10904
+1,San José,09,Santa Ana,05,Piedades,10905
+1,San José,09,Santa Ana,06,Brasil,10906
+1,San José,10,Alajuelita,01,Alajuelita,11001
+1,San José,10,Alajuelita,02,San Josecito,11002
+1,San José,10,Alajuelita,03,San Antonio,11003
+1,San José,10,Alajuelita,04,Concepción,11004
+1,San José,10,Alajuelita,05,San Felipe,11005
+1,San José,11,Vázquez de Coronado,01,San Isidro,11101
+1,San José,11,Vázquez de Coronado,02,San Rafael,11102
+1,San José,11,Vázquez de Coronado,03,Dulce Nombre de Jesús,11103
+1,San José,11,Vázquez de Coronado,04,Patalillo,11104
+1,San José,11,Vázquez de Coronado,05,Cascajal,11105
+1,San José,12,Acosta,01,San Ignacio,11201
+1,San José,12,Acosta,02,Guaitil,11202
+1,San José,12,Acosta,03,Palmichal,11203
+1,San José,12,Acosta,04,Cangrejal,11204
+1,San José,12,Acosta,05,Sabanillas,11205
+1,San José,13,Tibás,01,San Juan,11301
+1,San José,13,Tibás,02,Cinco Esquinas,11302
+1,San José,13,Tibás,03,Anselmo Llorente,11303
+1,San José,13,Tibás,04,León XIII,11304
+1,San José,13,Tibás,05,Colima,11305
+1,San José,14,Moravia,01,San Vicente,11401
+1,San José,14,Moravia,02,San Jerónimo,11402
+1,San José,14,Moravia,03,La Trinidad,11403
+1,San José,15,Montes de Oca,01,San Pedro,11501
+1,San José,15,Montes de Oca,02,Sabanilla,11502
+1,San José,15,Montes de Oca,03,Mercedes,11503
+1,San José,15,Montes de Oca,04,San Rafael,11504
+1,San José,16,Turrubares,01,San Pablo,11601
+1,San José,16,Turrubares,02,San Pedro,11602
+1,San José,16,Turrubares,03,San Juan de Mata,11603
+1,San José,16,Turrubares,04,San Luis,11604
+1,San José,16,Turrubares,05,Carara,11605
+1,San José,17,Dota,01,Santa María,11701
+1,San José,17,Dota,02,Jardín,11702
+1,San José,17,Dota,03,Copey,11703
+1,San José,18,Curridabat,01,Curridabat,11801
+1,San José,18,Curridabat,02,Granadilla,11802
+1,San José,18,Curridabat,03,Sánchez,11803
+1,San José,18,Curridabat,04,Tirrases,11804
+1,San José,19,Pérez Zeledón,01,San Isidro de El General,11901
+1,San José,19,Pérez Zeledón,02,El General,11902
+1,San José,19,Pérez Zeledón,03,Daniel Flores,11903
+1,San José,19,Pérez Zeledón,04,Rivas,11904
+1,San José,19,Pérez Zeledón,05,San Pedro,11905
+1,San José,19,Pérez Zeledón,06,Platanares,11906
+1,San José,19,Pérez Zeledón,07,Pejibaye,11907
+1,San José,19,Pérez Zeledón,08,Cajón,11908
+1,San José,19,Pérez Zeledón,09,Barú,11909
+1,San José,19,Pérez Zeledón,10,Río Nuevo,11910
+1,San José,19,Pérez Zeledón,11,Páramo,11911
+1,San José,19,Pérez Zeledón,12,La Amistad,11912
+1,San José,20,León Cortés Castro,01,San Pablo,12001
+1,San José,20,León Cortés Castro,02,San Andrés,12002
+1,San José,20,León Cortés Castro,03,Llano Bonito,12003
+1,San José,20,León Cortés Castro,04,San Isidro,12004
+1,San José,20,León Cortés Castro,05,Santa Cruz,12005
+1,San José,20,León Cortés Castro,06,San Antonio,12006
+2,Alajuela,01,Alajuela,01,Alajuela,20101
+2,Alajuela,01,Alajuela,02,San José,20102
+2,Alajuela,01,Alajuela,03,Carrizal,20103
+2,Alajuela,01,Alajuela,04,San Antonio,20104
+2,Alajuela,01,Alajuela,05,Guácima,20105
+2,Alajuela,01,Alajuela,06,San Isidro,20106
+2,Alajuela,01,Alajuela,07,Sabanilla,20107
+2,Alajuela,01,Alajuela,08,San Rafael,20108
+2,Alajuela,01,Alajuela,09,Río Segundo,20109
+2,Alajuela,01,Alajuela,10,Desamparados,20110
+2,Alajuela,01,Alajuela,11,Turrúcares,20111
+2,Alajuela,01,Alajuela,12,Tambor,20112
+2,Alajuela,01,Alajuela,13,Garita,20113
+2,Alajuela,01,Alajuela,14,Sarapiquí,20114
+2,Alajuela,02,San Ramón,01,San Ramón,20201
+2,Alajuela,02,San Ramón,02,Santiago,20202
+2,Alajuela,02,San Ramón,03,San Juan,20203
+2,Alajuela,02,San Ramón,04,Piedades Norte,20204
+2,Alajuela,02,San Ramón,05,Piedades Sur,20205
+2,Alajuela,02,San Ramón,06,San Rafael,20206
+2,Alajuela,02,San Ramón,07,San Isidro,20207
+2,Alajuela,02,San Ramón,08,Ángeles,20208
+2,Alajuela,02,San Ramón,09,Alfaro,20209
+2,Alajuela,02,San Ramón,10,Volio,20210
+2,Alajuela,02,San Ramón,11,Concepción,20211
+2,Alajuela,02,San Ramón,12,Zapotal,20212
+2,Alajuela,02,San Ramón,13,Peñas Blancas,20213
+2,Alajuela,02,San Ramón,14,San Lorenzo,20214
+2,Alajuela,03,Grecia,01,Grecia,20301
+2,Alajuela,03,Grecia,02,San Isidro,20302
+2,Alajuela,03,Grecia,03,San José,20303
+2,Alajuela,03,Grecia,04,San Roque,20304
+2,Alajuela,03,Grecia,05,Tacares,20305
+2,Alajuela,03,Grecia,07,Puente de Piedra,20307
+2,Alajuela,03,Grecia,08,Bolívar,20308
+2,Alajuela,04,San Mateo,01,San Mateo,20401
+2,Alajuela,04,San Mateo,02,Desmonte,20402
+2,Alajuela,04,San Mateo,03,Jesús María,20403
+2,Alajuela,04,San Mateo,04,Labrador,20404
+2,Alajuela,05,Atenas,01,Atenas,20501
+2,Alajuela,05,Atenas,02,Jesús,20502
+2,Alajuela,05,Atenas,03,Mercedes,20503
+2,Alajuela,05,Atenas,04,San Isidro,20504
+2,Alajuela,05,Atenas,05,Concepción,20505
+2,Alajuela,05,Atenas,06,San José,20506
+2,Alajuela,05,Atenas,07,Santa Eulalia,20507
+2,Alajuela,05,Atenas,08,Escobal,20508
+2,Alajuela,06,Naranjo,01,Naranjo,20601
+2,Alajuela,06,Naranjo,02,San Miguel,20602
+2,Alajuela,06,Naranjo,03,San José,20603
+2,Alajuela,06,Naranjo,04,Cirrí Sur,20604
+2,Alajuela,06,Naranjo,05,San Jerónimo,20605
+2,Alajuela,06,Naranjo,06,San Juan,20606
+2,Alajuela,06,Naranjo,07,El Rosario,20607
+2,Alajuela,06,Naranjo,08,Palmitos,20608
+2,Alajuela,07,Palmares,01,Palmares,20701
+2,Alajuela,07,Palmares,02,Zaragoza,20702
+2,Alajuela,07,Palmares,03,Buenos Aires,20703
+2,Alajuela,07,Palmares,04,Santiago,20704
+2,Alajuela,07,Palmares,05,Candelaria,20705
+2,Alajuela,07,Palmares,06,Esquipulas,20706
+2,Alajuela,07,Palmares,07,La Granja,20707
+2,Alajuela,08,Poás,01,San Pedro,20801
+2,Alajuela,08,Poás,02,San Juan,20802
+2,Alajuela,08,Poás,03,San Rafael,20803
+2,Alajuela,08,Poás,04,Carrillos,20804
+2,Alajuela,08,Poás,05,Sabana Redonda,20805
+2,Alajuela,09,Orotina,01,Orotina,20901
+2,Alajuela,09,Orotina,02,El Mastate,20902
+2,Alajuela,09,Orotina,03,Hacienda Vieja,20903
+2,Alajuela,09,Orotina,04,Coyolar,20904
+2,Alajuela,09,Orotina,05,La Ceiba,20905
+2,Alajuela,10,San Carlos,01,Quesada,21001
+2,Alajuela,10,San Carlos,02,Florencia,21002
+2,Alajuela,10,San Carlos,03,Buenavista,21003
+2,Alajuela,10,San Carlos,04,Aguas Zarcas,21004
+2,Alajuela,10,San Carlos,05,Venecia,21005
+2,Alajuela,10,San Carlos,06,Pital,21006
+2,Alajuela,10,San Carlos,07,La Fortuna,21007
+2,Alajuela,10,San Carlos,08,La Tigra,21008
+2,Alajuela,10,San Carlos,09,La Palmera,21009
+2,Alajuela,10,San Carlos,10,Venado,21010
+2,Alajuela,10,San Carlos,11,Cutris,21011
+2,Alajuela,10,San Carlos,12,Monterrey,21012
+2,Alajuela,10,San Carlos,13,Pocosol,21013
+2,Alajuela,11,Zarcero,01,Zarcero,21101
+2,Alajuela,11,Zarcero,02,Laguna,21102
+2,Alajuela,11,Zarcero,03,Tapesco,21103
+2,Alajuela,11,Zarcero,04,Guadalupe,21104
+2,Alajuela,11,Zarcero,05,Palmira,21105
+2,Alajuela,11,Zarcero,06,Zapote,21106
+2,Alajuela,11,Zarcero,07,Brisas,21107
+2,Alajuela,12,Sarchí,01,Sarchí Norte,21201
+2,Alajuela,12,Sarchí,02,Sarchí Sur,21202
+2,Alajuela,12,Sarchí,03,Toro Amarillo,21203
+2,Alajuela,12,Sarchí,04,San Pedro,21204
+2,Alajuela,12,Sarchí,05,Rodríguez,21205
+2,Alajuela,13,Upala,01,Upala,21301
+2,Alajuela,13,Upala,02,Aguas Claras,21302
+2,Alajuela,13,Upala,03,San José o Pizote,21303
+2,Alajuela,13,Upala,04,Bijagua,21304
+2,Alajuela,13,Upala,05,Delicias,21305
+2,Alajuela,13,Upala,06,Dos Ríos,21306
+2,Alajuela,13,Upala,07,Yolillal,21307
+2,Alajuela,13,Upala,08,Canalete,21308
+2,Alajuela,14,Los Chiles,01,Los Chiles,21401
+2,Alajuela,14,Los Chiles,02,Caño Negro,21402
+2,Alajuela,14,Los Chiles,03,El Amparo,21403
+2,Alajuela,14,Los Chiles,04,San Jorge,21404
+2,Alajuela,15,Guatuso,01,San Rafael,21501
+2,Alajuela,15,Guatuso,02,Buenavista,21502
+2,Alajuela,15,Guatuso,03,Cote,21503
+2,Alajuela,15,Guatuso,04,Katira,21504
+2,Alajuela,16,Río Cuarto,01,Río Cuarto,21601
+2,Alajuela,16,Río Cuarto,02,Santa Rita,21602
+2,Alajuela,16,Río Cuarto,03,Santa Isabel,21603
+3,Cartago,01,Cartago,01,Oriental,30101
+3,Cartago,01,Cartago,02,Occidental,30102
+3,Cartago,01,Cartago,03,Carmen,30103
+3,Cartago,01,Cartago,04,San Nicolás,30104
+3,Cartago,01,Cartago,05,Aguacaliente o San Francisco,30105
+3,Cartago,01,Cartago,06,Guadalupe o Arenilla,30106
+3,Cartago,01,Cartago,07,Corralillo,30107
+3,Cartago,01,Cartago,08,Tierra Blanca,30108
+3,Cartago,01,Cartago,09,Dulce Nombre,30109
+3,Cartago,01,Cartago,10,Llano Grande,30110
+3,Cartago,01,Cartago,11,Quebradilla,30111
+3,Cartago,02,Paraíso,01,Paraíso,30201
+3,Cartago,02,Paraíso,02,Santiago,30202
+3,Cartago,02,Paraíso,03,Orosi,30203
+3,Cartago,02,Paraíso,04,Cachí,30204
+3,Cartago,02,Paraíso,05,Llanos de Santa Lucía,30205
+3,Cartago,02,Paraíso,06,Birrisito,30206
+3,Cartago,03,La Unión,01,Tres Ríos,30301
+3,Cartago,03,La Unión,02,San Diego,30302
+3,Cartago,03,La Unión,03,San Juan,30303
+3,Cartago,03,La Unión,04,San Rafael,30304
+3,Cartago,03,La Unión,05,Concepción,30305
+3,Cartago,03,La Unión,06,Dulce Nombre,30306
+3,Cartago,03,La Unión,07,San Ramón,30307
+3,Cartago,03,La Unión,08,Río Azul,30308
+3,Cartago,04,Jiménez,01,Juan Viñas,30401
+3,Cartago,04,Jiménez,02,Tucurrique,30402
+3,Cartago,04,Jiménez,03,Pejivalle,30403
+3,Cartago,04,Jiménez,04,La Victoria,30404
+3,Cartago,05,Turrialba,01,Turrialba,30501
+3,Cartago,05,Turrialba,02,La Suiza,30502
+3,Cartago,05,Turrialba,03,Peralta,30503
+3,Cartago,05,Turrialba,04,Santa Cruz,30504
+3,Cartago,05,Turrialba,05,Santa Teresita,30505
+3,Cartago,05,Turrialba,06,Pavones,30506
+3,Cartago,05,Turrialba,07,Tuis,30507
+3,Cartago,05,Turrialba,08,Tayutic,30508
+3,Cartago,05,Turrialba,09,Santa Rosa,30509
+3,Cartago,05,Turrialba,10,Tres Equis,30510
+3,Cartago,05,Turrialba,11,La Isabel,30511
+3,Cartago,05,Turrialba,12,Chirripó,30512
+3,Cartago,06,Alvarado,01,Pacayas,30601
+3,Cartago,06,Alvarado,02,Cervantes,30602
+3,Cartago,06,Alvarado,03,Capellades,30603
+3,Cartago,07,Oreamuno,01,San Rafael,30701
+3,Cartago,07,Oreamuno,02,Cot,30702
+3,Cartago,07,Oreamuno,03,Potrero Cerrado,30703
+3,Cartago,07,Oreamuno,04,Cipreses,30704
+3,Cartago,07,Oreamuno,05,Santa Rosa,30705
+3,Cartago,08,El Guarco,01,El Tejar,30801
+3,Cartago,08,El Guarco,02,San Isidro,30802
+3,Cartago,08,El Guarco,03,Tobosi,30803
+3,Cartago,08,El Guarco,04,Patio de Agua,30804
+4,Heredia,01,Heredia,01,Heredia,40101
+4,Heredia,01,Heredia,02,Mercedes,40102
+4,Heredia,01,Heredia,03,San Francisco,40103
+4,Heredia,01,Heredia,04,Ulloa,40104
+4,Heredia,01,Heredia,05,Vara Blanca,40105
+4,Heredia,02,Barva,01,Barva,40201
+4,Heredia,02,Barva,02,San Pedro,40202
+4,Heredia,02,Barva,03,San Pablo,40203
+4,Heredia,02,Barva,04,San Roque,40204
+4,Heredia,02,Barva,05,Santa Lucía,40205
+4,Heredia,02,Barva,06,San José de la Montaña,40206
+4,Heredia,02,Barva,07,Puente Salas,40207
+4,Heredia,03,Santo Domingo,01,Santo Domingo,40301
+4,Heredia,03,Santo Domingo,02,San Vicente,40302
+4,Heredia,03,Santo Domingo,03,San Miguel,40303
+4,Heredia,03,Santo Domingo,04,Paracito,40304
+4,Heredia,03,Santo Domingo,05,Santo Tomás,40305
+4,Heredia,03,Santo Domingo,06,Santa Rosa,40306
+4,Heredia,03,Santo Domingo,07,Tures,40307
+4,Heredia,03,Santo Domingo,08,Pará,40308
+4,Heredia,04,Santa Bárbara,01,Santa Bárbara,40401
+4,Heredia,04,Santa Bárbara,02,San Pedro,40402
+4,Heredia,04,Santa Bárbara,03,San Juan,40403
+4,Heredia,04,Santa Bárbara,04,Jesús,40404
+4,Heredia,04,Santa Bárbara,05,Santo Domingo,40405
+4,Heredia,04,Santa Bárbara,06,Purabá,40406
+4,Heredia,05,San Rafael,01,San Rafael,40501
+4,Heredia,05,San Rafael,02,San Josecito,40502
+4,Heredia,05,San Rafael,03,Santiago,40503
+4,Heredia,05,San Rafael,04,Ángeles,40504
+4,Heredia,05,San Rafael,05,Concepción,40505
+4,Heredia,06,San Isidro,01,San Isidro,40601
+4,Heredia,06,San Isidro,02,San José,40602
+4,Heredia,06,San Isidro,03,Concepción,40603
+4,Heredia,06,San Isidro,04,San Francisco,40604
+4,Heredia,07,Belén,01,San Antonio,40701
+4,Heredia,07,Belén,02,La Ribera,40702
+4,Heredia,07,Belén,03,La Asunción,40703
+4,Heredia,08,Flores,01,San Joaquín,40801
+4,Heredia,08,Flores,02,Barrantes,40802
+4,Heredia,08,Flores,03,Llorente,40803
+4,Heredia,09,San Pablo,01,San Pablo,40901
+4,Heredia,09,San Pablo,02,Rincón de Sabanilla,40902
+4,Heredia,10,Sarapiquí,01,Puerto Viejo,41001
+4,Heredia,10,Sarapiquí,02,La Virgen,41002
+4,Heredia,10,Sarapiquí,03,Las Horquetas,41003
+4,Heredia,10,Sarapiquí,04,Llanuras del Gaspar,41004
+4,Heredia,10,Sarapiquí,05,Cureña,41005
+5,Guanacaste,01,Liberia,01,Liberia,50101
+5,Guanacaste,01,Liberia,02,Cañas Dulces,50102
+5,Guanacaste,01,Liberia,03,Mayorga,50103
+5,Guanacaste,01,Liberia,04,Nacascolo,50104
+5,Guanacaste,01,Liberia,05,Curubandé,50105
+5,Guanacaste,02,Nicoya,01,Nicoya,50201
+5,Guanacaste,02,Nicoya,02,Mansión,50202
+5,Guanacaste,02,Nicoya,03,San Antonio,50203
+5,Guanacaste,02,Nicoya,04,Quebrada Honda,50204
+5,Guanacaste,02,Nicoya,05,Sámara,50205
+5,Guanacaste,02,Nicoya,06,Nosara,50206
+5,Guanacaste,02,Nicoya,07,Belén de Nosarita,50207
+5,Guanacaste,03,Santa Cruz,01,Santa Cruz,50301
+5,Guanacaste,03,Santa Cruz,02,Bolsón,50302
+5,Guanacaste,03,Santa Cruz,03,Veintisiete de Abril,50303
+5,Guanacaste,03,Santa Cruz,04,Tempate,50304
+5,Guanacaste,03,Santa Cruz,05,Cartagena,50305
+5,Guanacaste,03,Santa Cruz,06,Cuajiniquil,50306
+5,Guanacaste,03,Santa Cruz,07,Diriá,50307
+5,Guanacaste,03,Santa Cruz,08,Cabo Velas,50308
+5,Guanacaste,03,Santa Cruz,09,Tamarindo,50309
+5,Guanacaste,04,Bagaces,01,Bagaces,50401
+5,Guanacaste,04,Bagaces,02,La Fortuna,50402
+5,Guanacaste,04,Bagaces,03,Mogote,50403
+5,Guanacaste,04,Bagaces,04,Río Naranjo,50404
+5,Guanacaste,04,Bagaces,05,Pijije,50405
+5,Guanacaste,05,Carrillo,01,Filadelfia,50501
+5,Guanacaste,05,Carrillo,02,Palmira,50502
+5,Guanacaste,05,Carrillo,03,Sardinal,50503
+5,Guanacaste,05,Carrillo,04,Belén,50504
+5,Guanacaste,06,Cañas,01,Cañas,50601
+5,Guanacaste,06,Cañas,02,Palmira,50602
+5,Guanacaste,06,Cañas,03,San Miguel,50603
+5,Guanacaste,06,Cañas,04,Bebedero,50604
+5,Guanacaste,06,Cañas,05,Porozal,50605
+5,Guanacaste,07,Abangares,01,Las Juntas,50701
+5,Guanacaste,07,Abangares,02,Sierra,50702
+5,Guanacaste,07,Abangares,03,San Juan,50703
+5,Guanacaste,07,Abangares,04,Colorado,50704
+5,Guanacaste,08,Tilarán,01,Tilarán,50801
+5,Guanacaste,08,Tilarán,02,Quebrada Grande,50802
+5,Guanacaste,08,Tilarán,03,Tronadora,50803
+5,Guanacaste,08,Tilarán,04,Santa Rosa,50804
+5,Guanacaste,08,Tilarán,05,Líbano,50805
+5,Guanacaste,08,Tilarán,06,Tierras Morenas,50806
+5,Guanacaste,08,Tilarán,07,Arenal,50807
+5,Guanacaste,08,Tilarán,08,Cabeceras,50808
+5,Guanacaste,09,Nandayure,01,Carmona,50901
+5,Guanacaste,09,Nandayure,02,Santa Rita,50902
+5,Guanacaste,09,Nandayure,03,Zapotal,50903
+5,Guanacaste,09,Nandayure,04,San Pablo,50904
+5,Guanacaste,09,Nandayure,05,Porvenir,50905
+5,Guanacaste,09,Nandayure,06,Bejuco,50906
+5,Guanacaste,10,La Cruz,01,La Cruz,51001
+5,Guanacaste,10,La Cruz,02,Santa Cecilia,51002
+5,Guanacaste,10,La Cruz,03,La Garita,51003
+5,Guanacaste,10,La Cruz,04,Santa Elena,51004
+5,Guanacaste,11,Hojancha,01,Hojancha,51101
+5,Guanacaste,11,Hojancha,02,Monte Romo,51102
+5,Guanacaste,11,Hojancha,03,Puerto Carrillo,51103
+5,Guanacaste,11,Hojancha,04,Huacas,51104
+5,Guanacaste,11,Hojancha,05,Matambú,51105
+6,Puntarenas,01,Puntarenas,01,Puntarenas,60101
+6,Puntarenas,01,Puntarenas,02,Pitahaya,60102
+6,Puntarenas,01,Puntarenas,03,Chomes,60103
+6,Puntarenas,01,Puntarenas,04,Lepanto,60104
+6,Puntarenas,01,Puntarenas,05,Paquera,60105
+6,Puntarenas,01,Puntarenas,06,Manzanillo,60106
+6,Puntarenas,01,Puntarenas,07,Guacimal,60107
+6,Puntarenas,01,Puntarenas,08,Barranca,60108
+6,Puntarenas,01,Puntarenas,10,Isla del Coco,60110
+6,Puntarenas,01,Puntarenas,11,Cóbano,60111
+6,Puntarenas,01,Puntarenas,12,Chacarita,60112
+6,Puntarenas,01,Puntarenas,13,Chira,60113
+6,Puntarenas,01,Puntarenas,14,Acapulco,60114
+6,Puntarenas,01,Puntarenas,15,El Roble,60115
+6,Puntarenas,01,Puntarenas,16,Arancibia,60116
+6,Puntarenas,02,Esparza,01,Espíritu Santo,60201
+6,Puntarenas,02,Esparza,02,San Juan Grande,60202
+6,Puntarenas,02,Esparza,03,Macacona,60203
+6,Puntarenas,02,Esparza,04,San Rafael,60204
+6,Puntarenas,02,Esparza,05,San Jerónimo,60205
+6,Puntarenas,02,Esparza,06,Caldera,60206
+6,Puntarenas,03,Buenos Aires,01,Buenos Aires,60301
+6,Puntarenas,03,Buenos Aires,02,Volcán,60302
+6,Puntarenas,03,Buenos Aires,03,Potrero Grande,60303
+6,Puntarenas,03,Buenos Aires,04,Boruca,60304
+6,Puntarenas,03,Buenos Aires,05,Pilas,60305
+6,Puntarenas,03,Buenos Aires,06,Colinas,60306
+6,Puntarenas,03,Buenos Aires,07,Chánguena,60307
+6,Puntarenas,03,Buenos Aires,08,Biolley,60308
+6,Puntarenas,03,Buenos Aires,09,Brunka,60309
+6,Puntarenas,03,Buenos Aires,10,Cabagra,60310
+6,Puntarenas,04,Montes de Oro,01,Miramar,60401
+6,Puntarenas,04,Montes de Oro,02,La Unión,60402
+6,Puntarenas,04,Montes de Oro,03,San Isidro,60403
+6,Puntarenas,05,Osa,01,Puerto Cortés,60501
+6,Puntarenas,05,Osa,02,Palmar,60502
+6,Puntarenas,05,Osa,03,Sierpe,60503
+6,Puntarenas,05,Osa,04,Bahía Ballena,60504
+6,Puntarenas,05,Osa,05,Piedras Blancas,60505
+6,Puntarenas,05,Osa,06,Bahía Drake,60506
+6,Puntarenas,06,Quepos,01,Quepos,60601
+6,Puntarenas,06,Quepos,02,Savegre,60602
+6,Puntarenas,06,Quepos,03,Naranjito,60603
+6,Puntarenas,07,Golfito,01,Golfito,60701
+6,Puntarenas,07,Golfito,03,Guaycará,60703
+6,Puntarenas,07,Golfito,04,Pavón,60704
+6,Puntarenas,08,Coto Brus,01,San Vito,60801
+6,Puntarenas,08,Coto Brus,02,Sabalito,60802
+6,Puntarenas,08,Coto Brus,03,Aguabuena,60803
+6,Puntarenas,08,Coto Brus,04,Limoncito,60804
+6,Puntarenas,08,Coto Brus,05,Pittier,60805
+6,Puntarenas,08,Coto Brus,06,Gutiérrez Braun,60806
+6,Puntarenas,09,Parrita,01,Parrita,60901
+6,Puntarenas,10,Corredores,01,Corredor,61001
+6,Puntarenas,10,Corredores,02,La Cuesta,61002
+6,Puntarenas,10,Corredores,03,Canoas,61003
+6,Puntarenas,10,Corredores,04,Laurel,61004
+6,Puntarenas,11,Garabito,01,Jacó,61101
+6,Puntarenas,11,Garabito,02,Tárcoles,61102
+6,Puntarenas,11,Garabito,03,Lagunillas,61103
+6,Puntarenas,12,Monteverde,01,Monteverde,61201
+6,Puntarenas,13,Puerto Jiménez,01,Puerto Jiménez,61301
+7,Limón,01,Limón,01,Limón,70101
+7,Limón,01,Limón,02,Valle La Estrella,70102
+7,Limón,01,Limón,03,Río Blanco,70103
+7,Limón,01,Limón,04,Matama,70104
+7,Limón,02,Pococí,01,Guápiles,70201
+7,Limón,02,Pococí,02,Jiménez,70202
+7,Limón,02,Pococí,03,Rita,70203
+7,Limón,02,Pococí,04,Roxana,70204
+7,Limón,02,Pococí,05,Cariari,70205
+7,Limón,02,Pococí,06,Colorado,70206
+7,Limón,02,Pococí,07,La Colonia,70207
+7,Limón,03,Siquirres,01,Siquirres,70301
+7,Limón,03,Siquirres,02,Pacuarito,70302
+7,Limón,03,Siquirres,03,Florida,70303
+7,Limón,03,Siquirres,04,Germania,70304
+7,Limón,03,Siquirres,05,El Cairo,70305
+7,Limón,03,Siquirres,06,Alegría,70306
+7,Limón,03,Siquirres,07,Reventazón,70307
+7,Limón,04,Talamanca,01,Bratsi,70401
+7,Limón,04,Talamanca,02,Sixaola,70402
+7,Limón,04,Talamanca,03,Cahuita,70403
+7,Limón,04,Talamanca,04,Telire,70404
+7,Limón,05,Matina,01,Matina,70501
+7,Limón,05,Matina,02,Batán,70502
+7,Limón,05,Matina,03,Carrandi,70503
+7,Limón,06,Guácimo,01,Guácimo,70601
+7,Limón,06,Guácimo,02,Mercedes,70602
+7,Limón,06,Guácimo,03,Pocora,70603
+7,Limón,06,Guácimo,04,Río Jiménez,70604
+7,Limón,06,Guácimo,05,Duacarí,70605

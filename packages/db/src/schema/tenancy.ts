@@ -11,6 +11,7 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -154,5 +155,48 @@ export const invitation = pgTable(
       sql`${t.status} IN ('pending', 'accepted', 'revoked', 'expired')`,
     ),
     check("invitation_email_normalized", sql`${t.email} = lower(btrim(${t.email}))`),
+  ],
+);
+
+/**
+ * Spec 026: how guests reach the workspace for extras requests, and the host's urgent phone (data
+ * model, migration 0044). Writes go through `workspace_contact_upsert` (owner or admin).
+ */
+export const workspaceContact = pgTable(
+  "workspace_contact",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspace.id, { onDelete: "cascade" }),
+    whatsappNumber: text("whatsapp_number"),
+    whatsappEnabled: boolean("whatsapp_enabled").notNull().default(false),
+    email: text("email"),
+    emailEnabled: boolean("email_enabled").notNull().default(false),
+    urgentPhone: text("urgent_phone"),
+    version: integer("version").notNull().default(1),
+    updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("workspace_contact_workspace_uq").on(t.workspaceId),
+    check(
+      "workspace_contact_whatsapp_valid",
+      sql`${t.whatsappNumber} IS NULL OR ${t.whatsappNumber} ~ '^[0-9]{8,15}$'`,
+    ),
+    check(
+      "workspace_contact_whatsapp_enabled",
+      sql`NOT ${t.whatsappEnabled} OR ${t.whatsappNumber} IS NOT NULL`,
+    ),
+    check(
+      "workspace_contact_email_valid",
+      sql`${t.email} IS NULL OR (char_length(${t.email}) <= 254 AND position('@' in ${t.email}) > 1)`,
+    ),
+    check("workspace_contact_email_enabled", sql`NOT ${t.emailEnabled} OR ${t.email} IS NOT NULL`),
+    check(
+      "workspace_contact_urgent_phone_valid",
+      sql`${t.urgentPhone} IS NULL OR ${t.urgentPhone} ~ '^[0-9]{8,15}$'`,
+    ),
   ],
 );

@@ -98,6 +98,9 @@ export const importItem = pgTable(
     rowValues: jsonb("row_values").$type<Record<string, string>>(),
     /** The CSV calendar link, encrypted at validation; set to null once read or cancelled. */
     calendarUrlCiphertext: bytea("calendar_url_ciphertext"),
+    /** Spec 026: the CSV access codes, encrypted at validation with the same data key. */
+    gateCodeCiphertext: bytea("gate_code_ciphertext"),
+    lockboxCodeCiphertext: bytea("lockbox_code_ciphertext"),
     dataKeyId: uuid("data_key_id").references(() => workspaceDataKey.id),
     propertyId: uuid("property_id").references((): AnyPgColumn => property.id, {
       onDelete: "set null",
@@ -113,8 +116,9 @@ export const importItem = pgTable(
       sql`${t.reasonCode} IS NULL OR char_length(${t.reasonCode}) <= 40`,
     ),
     check(
-      "import_item_calendar_key",
-      sql`${t.calendarUrlCiphertext} IS NULL OR ${t.dataKeyId} IS NOT NULL`,
+      "import_item_ciphertext_key",
+      sql`(${t.calendarUrlCiphertext} IS NULL AND ${t.gateCodeCiphertext} IS NULL
+        AND ${t.lockboxCodeCiphertext} IS NULL) OR ${t.dataKeyId} IS NOT NULL`,
     ),
   ],
 );

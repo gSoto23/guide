@@ -6,6 +6,8 @@ import {
   type CoreFacts,
   type GuideLanguage,
 } from "./core-facts.js";
+import { readMapLink } from "../maps/read-link.js";
+import { ACCESS_METHODS, requiredCodes, type AccessMethod, type CardCode } from "./house-data.js";
 import { COUNTRY_ZONES } from "./time-zone-data.js";
 import { isKnownTimeZone, suggestTimeZone, timeZoneMatchesCountry } from "./time-zones.js";
 
@@ -14,15 +16,20 @@ import { isKnownTimeZone, suggestTimeZone, timeZoneMatchesCountry } from "./time
  * aliases, row validation, duplicate warnings, and the error file. Parsing the bytes happens in
  * the sandbox's file processor; this module only sees cells.
  *
- * Calendar links are restricted: a row's link is returned apart from its values, so it is never
- * stored with them, and the error file leaves its column empty.
+ * Calendar links and access codes are restricted: a row's link and codes are returned apart from
+ * its values, so they are never stored with them, and the error file leaves their columns empty.
+ *
+ * Spec 026 (research R13): the Costa Rica address reuses `region` (provincia), `city` (cantón)
+ * and `addressLine1` (otras señas), and adds the distrito; the access method, its codes and a
+ * map link or coordinates for the pin are new columns.
  */
 export const CSV_COLUMNS = [
   "name",
+  "region",
+  "city",
+  "district",
   "addressLine1",
   "addressUnit",
-  "city",
-  "region",
   "postalCode",
   "country",
   "timeZone",
@@ -30,10 +37,16 @@ export const CSV_COLUMNS = [
   "checkoutTime",
   "maxGuests",
   "guideLanguages",
+  "accessMethod",
+  "gateCode",
+  "lockboxCode",
+  "mapLink",
   "calendarUrl",
 ] as const;
 export type CsvColumn = (typeof CSV_COLUMNS)[number];
-export type CsvValueColumn = Exclude<CsvColumn, "calendarUrl">;
+/** The columns never kept with a row's values. */
+type CsvRestrictedColumn = "calendarUrl" | "gateCode" | "lockboxCode";
+export type CsvValueColumn = Exclude<CsvColumn, CsvRestrictedColumn>;
 export type CsvLanguage = "es" | "en";
 
 /** Up to 500 data rows and 2 MB per file (FR-038). */
@@ -53,10 +66,11 @@ export interface CsvIssue {
 export const CSV_HEADERS: Record<CsvLanguage, Record<CsvColumn, string>> = {
   es: {
     name: "Nombre",
-    addressLine1: "Calle y número",
+    region: "Provincia",
+    city: "Cantón",
+    district: "Distrito",
+    addressLine1: "Otras señas",
     addressUnit: "Unidad",
-    city: "Ciudad",
-    region: "Provincia o región",
     postalCode: "Código postal",
     country: "País",
     timeZone: "Zona horaria",
@@ -64,14 +78,19 @@ export const CSV_HEADERS: Record<CsvLanguage, Record<CsvColumn, string>> = {
     checkoutTime: "Hora de salida",
     maxGuests: "Máximo de huéspedes",
     guideLanguages: "Idiomas de la guía",
+    accessMethod: "Método de acceso",
+    gateCode: "Código de portón",
+    lockboxCode: "Código de caja",
+    mapLink: "Enlace del mapa o coordenadas",
     calendarUrl: "Enlace del calendario (iCal)",
   },
   en: {
     name: "Name",
-    addressLine1: "Street and number",
+    region: "Province or state",
+    city: "Canton or city",
+    district: "District",
+    addressLine1: "Address details",
     addressUnit: "Unit",
-    city: "City",
-    region: "State or region",
     postalCode: "Postal code",
     country: "Country",
     timeZone: "Time zone",
@@ -79,6 +98,10 @@ export const CSV_HEADERS: Record<CsvLanguage, Record<CsvColumn, string>> = {
     checkoutTime: "Checkout time",
     maxGuests: "Maximum guests",
     guideLanguages: "Guide languages",
+    accessMethod: "Access method",
+    gateCode: "Gate code",
+    lockboxCode: "Lockbox code",
+    mapLink: "Map link or coordinates",
     calendarUrl: "Calendar link (iCal)",
   },
 };
@@ -87,18 +110,19 @@ export const CSV_HEADERS: Record<CsvLanguage, Record<CsvColumn, string>> = {
 const MORE_ALIASES: Record<CsvColumn, Record<CsvLanguage, readonly string[]>> = {
   name: { es: ["nombre de la propiedad", "propiedad"], en: ["property name", "property"] },
   addressLine1: {
-    es: ["calle", "direccion", "direccion linea 1"],
-    en: ["street", "street line", "address", "address line 1"],
+    es: ["calle y numero", "calle", "direccion", "direccion linea 1", "senas"],
+    en: ["street and number", "street", "street line", "address", "address line 1"],
   },
   addressUnit: {
     es: ["apartamento", "apto", "numero de unidad"],
     en: ["apartment", "apt", "suite", "address line 2"],
   },
-  city: { es: ["localidad", "distrito"], en: ["town"] },
+  city: { es: ["ciudad", "localidad"], en: ["city", "town", "canton"] },
   region: {
-    es: ["provincia", "region", "estado", "departamento"],
-    en: ["state", "region", "province", "county"],
+    es: ["provincia o region", "region", "estado", "departamento"],
+    en: ["state or region", "state", "region", "province", "county"],
   },
+  district: { es: [], en: [] },
   postalCode: { es: ["cp"], en: ["zip", "zip code", "postcode"] },
   country: { es: [], en: [] },
   timeZone: { es: [], en: ["timezone"] },
@@ -115,6 +139,16 @@ const MORE_ALIASES: Record<CsvColumn, Record<CsvLanguage, readonly string[]>> = 
     en: ["max guests", "guests", "capacity"],
   },
   guideLanguages: { es: ["idiomas", "idioma"], en: ["languages", "language"] },
+  accessMethod: { es: ["acceso", "tipo de acceso"], en: ["access", "check in method"] },
+  gateCode: { es: ["codigo del porton"], en: [] },
+  lockboxCode: {
+    es: ["codigo de caja de llaves", "codigo de la caja"],
+    en: ["keybox code", "key box code"],
+  },
+  mapLink: {
+    es: ["enlace del mapa", "mapa", "coordenadas", "ubicacion"],
+    en: ["map link", "map", "coordinates", "location"],
+  },
   calendarUrl: {
     es: ["enlace del calendario", "calendario", "enlace ical", "ical"],
     en: ["calendar link", "calendar", "ical link", "ical url", "ical"],
@@ -313,6 +347,32 @@ export function parseGuideLanguages(value: string): GuideLanguage[] | null {
   return languages.length > 0 ? languages : null;
 }
 
+/** Spec 026 (R13): the five access methods in Spanish and English, folded. */
+const ACCESS_METHOD_WORDS: Record<string, AccessMethod> = {
+  "caja de llaves": "keybox",
+  caja: "keybox",
+  keybox: "keybox",
+  lockbox: "keybox",
+  "key box": "keybox",
+  porton: "gate",
+  gate: "gate",
+  "porton y caja": "gate_keybox",
+  "porton y caja de llaves": "gate_keybox",
+  "gate and keybox": "gate_keybox",
+  "gate and lockbox": "gate_keybox",
+  "en persona": "in_person",
+  "in person": "in_person",
+  recepcion: "reception",
+  reception: "reception",
+  "front desk": "reception",
+};
+
+/** An access method from its name in either language or its stored key; null when unknown. */
+function parseAccessMethod(value: string): AccessMethod | null {
+  if ((ACCESS_METHODS as readonly string[]).includes(value)) return value as AccessMethod;
+  return ACCESS_METHOD_WORDS[fold(value)] ?? null;
+}
+
 /** True for an `https:` link of at most 2,048 characters; nothing is fetched (FR-042). */
 export function isCalendarLinkFormat(value: string): boolean {
   if (value.length > 2048 || /\s/.test(value)) return false;
@@ -326,30 +386,79 @@ export function isCalendarLinkFormat(value: string): boolean {
 
 // --- rows ---
 
+/** A distrito found by its names, with the official names (spec 026, research R13). */
+export interface CsvDistrict {
+  province: { name: string };
+  canton: { name: string };
+  district: { code: string; name: string };
+}
+
+/**
+ * Finds a Costa Rica distrito by provincia, cantón and distrito names. Injected by the worker
+ * from `@guidesk/domain/cr-divisions`, so this module stays free of the division data.
+ */
+export type CsvDistrictMatcher = (
+  province: string,
+  canton: string,
+  district: string,
+) => CsvDistrict | undefined;
+
+/** Errors in these columns leave the row creatable, without that value (FR-042, R13). */
+const NON_BLOCKING = new Set<CsvColumn | undefined>([
+  "calendarUrl",
+  "accessMethod",
+  "gateCode",
+  "lockboxCode",
+]);
+
+const CODE_COLUMNS: readonly [CardCode, "gateCode" | "lockboxCode"][] = [
+  ["gate", "gateCode"],
+  ["lockbox", "lockboxCode"],
+];
+
+/** A locked field's value holds at most 200 characters. */
+const CODE_MAX_LENGTH = 200;
+const MAP_LINK_MAX_LENGTH = 2048;
+
 export interface CsvRow {
   rowNumber: number;
   /**
-   * The values to keep, never the calendar link: normalized when valid (country code, `HH:MM`,
-   * zone, languages), as typed otherwise, so the error file shows what the host wrote.
+   * The values to keep, never the calendar link or a code: normalized when valid (country code,
+   * `HH:MM`, zone, languages, method, official division names), as typed otherwise, so the error
+   * file shows what the host wrote.
    */
   values: Partial<Record<CsvValueColumn, string>>;
   /** The link, only when its format is valid; stored encrypted apart from the values. */
   calendarUrl: string | null;
+  /** The codes the access method uses; stored encrypted apart from the values (R13). */
+  codes: Record<CardCode, string | null>;
+  /** Spec 026: the house data the row sets besides the facts. */
+  house: {
+    accessMethod: AccessMethod | null;
+    districtCode: string | null;
+    pin: { latitude: number; longitude: number } | null;
+  };
   /** Facts from the valid values; a blank zone is suggested from the country and city. */
   facts: CoreFacts;
   errors: CsvIssue[];
   warnings: CsvIssue[];
-  /** No error outside the calendar link column: the row can be created (FR-040, FR-042). */
+  /** No error outside the link, method and code columns: the row can be created (FR-040). */
   creatable: boolean;
 }
 
 /**
  * Validates one row (FR-039): every column is checked and every error kept, never just the
  * first. Only a missing name blocks the row by itself; other missing facts are warnings, and the
- * property is created needing details. An invalid calendar link is an error for that column
- * only (FR-042).
+ * property is created needing details. An invalid calendar link, access method or code is an
+ * error for that column only (FR-042, R13); an unknown distrito or an unreadable map link is a
+ * warning.
  */
-export function validateCsvRow(rowNumber: number, cells: CsvCells, language: CsvLanguage): CsvRow {
+export function validateCsvRow(
+  rowNumber: number,
+  cells: CsvCells,
+  language: CsvLanguage,
+  matchDistrict?: CsvDistrictMatcher,
+): CsvRow {
   const errors: CsvIssue[] = [];
   const warnings: CsvIssue[] = [];
   const values: Partial<Record<CsvValueColumn, string>> = {};
@@ -398,6 +507,32 @@ export function validateCsvRow(rowNumber: number, cells: CsvCells, language: Csv
     values.country = code ?? country;
     if (code) facts.country = code;
     else fail("country", "invalid_country");
+  }
+
+  // Spec 026 (R13): the distrito by name sets the official names and, when blank, the postal
+  // code; a Costa Rica row needs no country.
+  let districtCode: string | null = null;
+  const districtName = cell("district");
+  if (districtName) {
+    // Kept for the review and the error file, capped like the other names (an unknown distrito
+    // only warns, so a long cell never fails the row).
+    values.district = districtName.slice(0, MAX_LENGTHS.city);
+    const match =
+      !failed.has("country") && (!facts.country || facts.country === "CR")
+        ? matchDistrict?.(facts.region ?? "", facts.city ?? "", districtName)
+        : undefined;
+    if (match) {
+      districtCode = match.district.code;
+      values.district = match.district.name;
+      facts.region = values.region = match.province.name;
+      facts.city = values.city = match.canton.name;
+      if (!facts.postalCode && !failed.has("postalCode")) {
+        facts.postalCode = values.postalCode = match.district.code;
+      }
+      if (!facts.country) facts.country = values.country = "CR";
+    } else {
+      warnings.push({ column: "district", code: "unknown_district" });
+    }
   }
 
   const zone = cell("timeZone");
@@ -450,6 +585,41 @@ export function validateCsvRow(rowNumber: number, cells: CsvCells, language: Csv
     else fail("calendarUrl", "invalid_calendar_link");
   }
 
+  // Spec 026 (R13): the access method and the codes it uses; a missing code is a warning, and
+  // the house is created without it.
+  const methodCell = cell("accessMethod");
+  const accessMethod = methodCell ? parseAccessMethod(methodCell) : null;
+  if (methodCell) {
+    values.accessMethod = accessMethod ?? methodCell.slice(0, 40);
+    if (!accessMethod) fail("accessMethod", "invalid_access_method");
+  }
+  const needed = requiredCodes(accessMethod);
+  const codes: Record<CardCode, string | null> = { gate: null, lockbox: null };
+  for (const [code, column] of CODE_COLUMNS) {
+    const value = cell(column);
+    if (!value) {
+      if (needed.includes(code)) warnings.push({ column, code: "code_missing" });
+    } else if (!needed.includes(code)) {
+      warnings.push({ column, code: "code_not_used" });
+    } else if (value.length > CODE_MAX_LENGTH) {
+      fail(column, "too_long");
+    } else {
+      codes[code] = value;
+    }
+  }
+
+  const mapLink = cell("mapLink");
+  let pin: CsvRow["house"]["pin"] = null;
+  if (mapLink) {
+    const read = mapLink.length <= MAP_LINK_MAX_LENGTH ? readMapLink(mapLink) : null;
+    if (read) {
+      values.mapLink = mapLink;
+      pin = { latitude: read.latitude, longitude: read.longitude };
+    } else {
+      warnings.push({ column: "mapLink", code: "link_not_understood" });
+    }
+  }
+
   for (const fact of REQUIRED_FACTS) {
     if (fact === "name" || failed.has(fact)) continue;
     const value = facts[fact];
@@ -460,11 +630,37 @@ export function validateCsvRow(rowNumber: number, cells: CsvCells, language: Csv
     rowNumber,
     values,
     calendarUrl,
+    codes,
+    house: { accessMethod, districtCode, pin },
     facts,
     errors,
     warnings,
-    creatable: errors.every((error) => error.column === "calendarUrl"),
+    creatable: errors.every((error) => NON_BLOCKING.has(error.column)),
   };
+}
+
+/**
+ * The review's «Código» column (spec 026, R13): `ready` when the method's codes came in the
+ * file, `created_without_code` when one is missing or unusable, `not_needed` otherwise. Read
+ * from the stored values and issues, since the API never reads the encrypted codes.
+ */
+export type CsvCodeStatus = "ready" | "created_without_code" | "not_needed";
+
+export function csvCodeStatus(item: {
+  values: Partial<Record<string, string>> | null;
+  errors: readonly CsvIssue[];
+  warnings: readonly CsvIssue[];
+}): CsvCodeStatus {
+  const method = parseAccessMethod(item.values?.accessMethod ?? "");
+  if (requiredCodes(method).length === 0) return "not_needed";
+  const missing = [...item.errors, ...item.warnings].some(
+    (issue) =>
+      (issue.column === "gateCode" || issue.column === "lockboxCode") &&
+      (issue.code === "code_missing" ||
+        issue.code === "too_long" ||
+        issue.code === "code_not_saved"),
+  );
+  return missing ? "created_without_code" : "ready";
 }
 
 /** What makes two rows the same property: the address when known, else the name. */
@@ -522,19 +718,25 @@ export function csvDelimiter(language: CsvLanguage): ";" | "," {
 
 const TEMPLATE_INSTRUCTIONS: Record<CsvLanguage, readonly string[]> = {
   es: [
-    "# Guidesk: plantilla para crear propiedades. Usa una fila por propiedad.",
+    "# Guidesk: plantilla para crear propiedades. Usa una fila por casa.",
     "# Las filas que empiezan con # se ignoran, como esta y el ejemplo de abajo.",
     "# Solo el nombre es obligatorio. Si falta otro dato, la propiedad queda con datos pendientes y lo completas después.",
+    "# Dirección: provincia, cantón y distrito como en la lista oficial; el código postal sale del distrito si lo dejas vacío.",
+    "# Método de acceso: caja de llaves, portón, portón y caja, en persona o recepción. Los códigos se guardan cifrados y solo se ven en la casa, tras confirmar que eres tú. En Excel, formatea las columnas de códigos como texto para no perder un cero inicial (0458).",
+    "# Enlace del mapa: el enlace completo de Google Maps o Waze, o las coordenadas (9.87, -85.55).",
     "# País: código de 2 letras (CR) o nombre. Horas: 15:00. Idiomas: es, en o ambos. Zona horaria: por ejemplo America/Costa_Rica; si la dejas vacía, la sugerimos.",
-    "# Enlace del calendario (opcional): el enlace https para exportar el calendario (iCal) de tu canal. Nunca escribas códigos de puertas, de cajas de llaves ni contraseñas.",
+    "# Enlace del calendario (opcional): el enlace https para exportar el calendario (iCal) de tu canal.",
     "# Hasta 500 filas y 2 MB. Guarda el archivo como CSV UTF-8.",
   ],
   en: [
-    "# Guidesk: template for creating properties. Use one row per property.",
+    "# Guidesk: template for creating properties. Use one row per house.",
     "# Rows that start with # are ignored, like this one and the example below.",
     "# Only the name is required. If anything else is missing, the property is created needing details, which you fill in later.",
+    "# Costa Rica address: province, canton and district as in the official list; a blank postal code comes from the district.",
+    "# Access method: keybox, gate, gate and keybox, in person, or reception. Codes are stored encrypted and shown only on the house, after you confirm it's you. In Excel, format the code columns as text so a leading zero (0458) isn't lost.",
+    "# Map link: the full Google Maps or Waze link, or the coordinates (9.87, -85.55).",
     "# Country: 2-letter code (US) or name. Times: 15:00. Languages: en, es, or both. Time zone: for example America/New_York; leave it blank and we suggest one.",
-    "# Calendar link (optional): your channel's https calendar export (iCal) link. Never type door codes, lockbox codes, or passwords.",
+    "# Calendar link (optional): your channel's https calendar export (iCal) link.",
     "# Up to 500 rows and 2 MB. Save the file as CSV UTF-8.",
   ],
 };
@@ -542,32 +744,42 @@ const TEMPLATE_INSTRUCTIONS: Record<CsvLanguage, readonly string[]> = {
 const TEMPLATE_EXAMPLES: Record<CsvLanguage, Record<CsvColumn, string>> = {
   es: {
     name: "# Casa Colibrí (ejemplo)",
-    addressLine1: "Calle Ficticia 123",
-    addressUnit: "",
-    city: "Sámara",
     region: "Guanacaste",
-    postalCode: "50205",
+    city: "Nicoya",
+    district: "Sámara",
+    addressLine1: "200 m al norte de la plaza, casa azul",
+    addressUnit: "",
+    postalCode: "",
     country: "CR",
     timeZone: "America/Costa_Rica",
     checkInTime: "15:00",
     checkoutTime: "11:00",
     maxGuests: "4",
     guideLanguages: "es, en",
+    accessMethod: "caja de llaves",
+    gateCode: "",
+    lockboxCode: "",
+    mapLink: "9.8800, -85.5300",
     calendarUrl: "",
   },
   en: {
     name: "# Hummingbird House (example)",
-    addressLine1: "123 Fictional Street",
-    addressUnit: "",
-    city: "Sámara",
     region: "Guanacaste",
-    postalCode: "50205",
+    city: "Nicoya",
+    district: "Sámara",
+    addressLine1: "200 m north of the square, blue house",
+    addressUnit: "",
+    postalCode: "",
     country: "CR",
     timeZone: "America/Costa_Rica",
     checkInTime: "15:00",
     checkoutTime: "11:00",
     maxGuests: "4",
     guideLanguages: "en, es",
+    accessMethod: "keybox",
+    gateCode: "",
+    lockboxCode: "",
+    mapLink: "9.8800, -85.5300",
     calendarUrl: "",
   },
 };
@@ -599,6 +811,12 @@ const REASONS: Record<CsvLanguage, Record<string, string>> = {
     duplicate_row: "repite la fila {row}",
     existing_property: "ya tienes una propiedad igual",
     time_zone_mismatch: "la zona horaria no es de ese país",
+    invalid_access_method: "usa caja de llaves, portón, portón y caja, en persona o recepción",
+    code_missing: "falta el código, la casa se crea sin él",
+    code_not_saved: "no pudimos guardar el código, la casa se crea sin él",
+    code_not_used: "el método de acceso no usa este código, no se guarda",
+    unknown_district: "no está en la lista oficial, la dirección se guarda sin distrito",
+    link_not_understood: "pega el enlace completo de Google Maps o Waze, o las coordenadas",
     other: "revisa este dato",
   },
   en: {
@@ -615,6 +833,12 @@ const REASONS: Record<CsvLanguage, Record<string, string>> = {
     duplicate_row: "repeats row {row}",
     existing_property: "you already have a property like this",
     time_zone_mismatch: "the time zone isn't in that country",
+    invalid_access_method: "use keybox, gate, gate and keybox, in person, or reception",
+    code_missing: "the code is missing, so the house is created without it",
+    code_not_saved: "we couldn't save the code, so the house is created without it",
+    code_not_used: "the access method doesn't use this code, so it isn't saved",
+    unknown_district: "not in the official list, so the address is saved without a district",
+    link_not_understood: "paste the full Google Maps or Waze link, or the coordinates",
     other: "check this value",
   },
 };
@@ -628,13 +852,15 @@ export function csvIssueText(issue: CsvIssue, language: CsvLanguage): string {
   return issue.column ? `${CSV_HEADERS[language][issue.column]}: ${reason}` : reason;
 }
 
+const RESTRICTED_COLUMNS = new Set<CsvColumn>(["calendarUrl", "gateCode", "lockboxCode"]);
+
 const ERROR_FILE_TEXT: Record<CsvLanguage, { row: string; errors: string; notes: string[] }> = {
   es: {
     row: "Fila",
     errors: "Errores",
     notes: [
       "# Guidesk: filas con errores. Corrígelas aquí y sube este archivo de nuevo; las columnas Fila y Errores se ignoran.",
-      "# Por seguridad, los enlaces del calendario no se incluyen: vuelve a pegarlos.",
+      "# Por seguridad, los enlaces del calendario y los códigos no se incluyen: vuelve a escribirlos.",
     ],
   },
   en: {
@@ -642,15 +868,15 @@ const ERROR_FILE_TEXT: Record<CsvLanguage, { row: string; errors: string; notes:
     errors: "Errors",
     notes: [
       "# Guidesk: rows with errors. Fix them here and upload this file again; the Row and Errors columns are ignored.",
-      "# For your security, calendar links are not included: paste them again.",
+      "# For your security, calendar links and codes are not included: type them again.",
     ],
   },
 };
 
 /**
  * The error file's rows (FR-039, FR-041, FR-042): every row with an error, its row number, its
- * reasons in the host's language, and its values with the calendar link left empty. Every cell
- * is neutralized.
+ * reasons in the host's language, and its values with the calendar link and the codes left empty
+ * (spec 026, R13). Every cell is neutralized.
  */
 export function csvErrorFileRows(
   items: readonly {
@@ -673,7 +899,7 @@ export function csvErrorFileRows(
       String(item.rowNumber),
       item.errors.map((issue) => csvIssueText(issue, language)).join("; "),
       ...CSV_COLUMNS.map((column) =>
-        column === "calendarUrl" ? "" : (item.values?.[column] ?? ""),
+        RESTRICTED_COLUMNS.has(column) ? "" : (item.values?.[column] ?? ""),
       ),
     ]);
   }

@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { and, desc, eq } from "drizzle-orm";
 import type { ImportItemList, ImportRun, ImportRunList } from "@guidesk/contracts";
 import { importItem, importRun, upload } from "@guidesk/db";
+import { csvCodeStatus, type CsvIssue } from "@guidesk/domain";
 import { assertUuid } from "../common/ids.js";
 import { RequestDb } from "../database/request-db.js";
 import { CrossTenantService } from "../tenancy/cross-tenant.js";
@@ -94,6 +95,7 @@ export class ImportRunsService {
         propertyId: importItem.propertyId,
         errors: importItem.errors,
         warnings: importItem.warnings,
+        values: importItem.rowValues,
       })
       .from(importItem)
       .where(
@@ -103,6 +105,15 @@ export class ImportRunsService {
         ),
       )
       .orderBy(importItem.rowNumber, importItem.label);
-    return { items: rows };
+    return {
+      items: rows.map(({ values, ...item }) => ({
+        ...item,
+        code: csvCodeStatus({
+          values,
+          errors: item.errors as CsvIssue[],
+          warnings: item.warnings as CsvIssue[],
+        }),
+      })),
+    };
   }
 }

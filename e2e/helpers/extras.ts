@@ -54,3 +54,62 @@ export function costaRicaDay(offset: number): string {
   date.setUTCDate(date.getUTCDate() + offset);
   return date.toISOString().slice(0, 10);
 }
+
+/** Spec 026 FR-024: the host's fictional WhatsApp number and email for requests. */
+export const HOST_WHATSAPP = "50688887777";
+
+export async function enableRequestChannels(
+  page: Page,
+  guide: PublishedGuide,
+  channels: { whatsapp?: boolean; email?: boolean } = { whatsapp: true, email: true },
+): Promise<void> {
+  const contact = `/api/v1/workspaces/${guide.workspaceId}/contact`;
+  const current = (await (await page.request.get(contact)).json()) as { version: number };
+  const saved = await page.request.put(contact, {
+    data: {
+      whatsappNumber: HOST_WHATSAPP,
+      whatsappEnabled: channels.whatsapp ?? false,
+      email: "pedidos@example.com",
+      emailEnabled: channels.email ?? false,
+      urgentPhone: null,
+      version: current.version,
+    },
+  });
+  expect(saved.status(), await saved.text()).toBe(200);
+}
+
+/**
+ * Spec 026 FR-012, FR-013: opens the request sheet on an extra's page, fills it, and sends it by
+ * WhatsApp. WhatsApp itself is stubbed: the guest lands on wa.me, the prefilled text is returned,
+ * and the guest comes back to the guide.
+ */
+export async function requestByWhatsApp(
+  guest: Page,
+  fill: { date?: string; time?: string; note?: string } = {},
+): Promise<string> {
+  await guest
+    .context()
+    .route("https://wa.me/**", (route) =>
+      route.fulfill({ contentType: "text/html", body: "<title>WhatsApp</title>" }),
+    );
+  const sheet = await openRequestSheet(guest, fill);
+  await sheet.getByRole("button", { name: "Pedir por WhatsApp" }).click();
+  await guest.waitForURL(/^https:\/\/wa\.me\//);
+  const text = new URL(guest.url()).searchParams.get("text") ?? "";
+  await guest.goBack();
+  return text;
+}
+
+/** Opens the sheet and fills what is given; returns the sheet for the caller's next step. */
+export async function openRequestSheet(
+  guest: Page,
+  fill: { date?: string; time?: string; note?: string } = {},
+) {
+  await guest.getByRole("button", { name: "Pedir", exact: true }).click();
+  const sheet = guest.getByRole("dialog", { name: "Pedir este servicio" });
+  await expect(sheet).toBeVisible();
+  if (fill.date) await sheet.getByLabel("Fecha").fill(fill.date);
+  if (fill.time) await sheet.getByLabel("Hora").fill(fill.time);
+  if (fill.note) await sheet.getByLabel("Nota para tu anfitrión (opcional)").fill(fill.note);
+  return sheet;
+}

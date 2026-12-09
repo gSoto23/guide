@@ -1,7 +1,8 @@
 /**
  * One of the stay's extra requests and what its card says (feature 008 research R6), kept pure so
  * it can be tested without a browser. Spec 025 FR-011: the guide shows a request's status only,
- * never a payment step.
+ * never a payment step. Spec 026 FR-012, FR-013: the status reads Pendiente, Aprobado or Rechazado
+ * with the host's reason, and a waiting request can reopen its WhatsApp or email message.
  */
 export interface ExtraRequest {
   id: string;
@@ -15,6 +16,9 @@ export interface ExtraRequest {
   status: string;
   reasonCode: string | null;
   reasonText: string | null;
+  channel: "whatsapp" | "email" | null;
+  /** The prefilled message's link, built by the API; only for a waiting request. */
+  channelUrl: string | null;
 }
 
 export interface RequestCard {
@@ -25,6 +29,17 @@ export interface RequestCard {
   note: string;
   /** Only a waiting request can be cancelled, and only while the stay can still request. */
   cancellable: boolean;
+  /** «Abrir WhatsApp de nuevo» or «Abrir el email de nuevo», for a waiting request. */
+  reopen: { href: string; label: string } | null;
+}
+
+/** Only links the API builds for these channels may open from a card. */
+function safeChannelUrl(request: ExtraRequest): string | null {
+  const url = request.channelUrl;
+  if (!url) return null;
+  if (request.channel === "whatsapp" && url.startsWith("https://wa.me/")) return url;
+  if (request.channel === "email" && url.startsWith("mailto:")) return url;
+  return null;
 }
 
 export function requestCard(
@@ -32,6 +47,7 @@ export function requestCard(
   canRequest: boolean,
   text: (key: string) => string,
 ): RequestCard {
+  const href = request.status === "waiting" ? safeChannelUrl(request) : null;
   return {
     status: text(`extras.status.${request.status}`),
     reason: [
@@ -42,5 +58,11 @@ export function requestCard(
       .join(" "),
     note: text(`extras.statusNote.${request.status}`),
     cancellable: request.status === "waiting" && canRequest,
+    reopen: href ? { href, label: text(`extras.reopen.${request.channel}`) } : null,
   };
+}
+
+/** Where the browser goes after a saved request: the API's WhatsApp or email link, if safe. */
+export function channelTarget(request: ExtraRequest): string | null {
+  return safeChannelUrl(request);
 }

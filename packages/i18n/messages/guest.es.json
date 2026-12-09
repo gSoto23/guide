@@ -29,18 +29,11 @@
     "from": "desde las {time}",
     "until": "hasta las {time}",
     "maxGuests": "Máximo {count, plural, one {# huésped} other {# huéspedes}}",
-    "address": "Dirección",
-    "open": {
-      "apple": "Abrir en Apple Maps",
-      "google": "Abrir en Google Maps",
-      "waze": "Abrir en Waze"
-    }
+    "address": "Dirección"
   },
   "home": {
-    "intro": "¡Bienvenidos! Que disfruten la estadía.",
-    "sections": "Tu estadía",
-    "more": "Más para tu estadía",
-    "quick": "Accesos rápidos"
+    "sections": "Tu guía",
+    "outOfStay": "Los bloques y el chat se ven igual que durante la estadía."
   },
   "item": {
     "notTranslated": "Todavía no está traducido.",
@@ -48,14 +41,23 @@
     "video": "Video de {section}",
     "openSite": "Ver el sitio",
     "personalTip": "Recomendación personal de tu anfitrión",
-    "disclosure": "Tu anfitrión podría recibir una comisión u otro beneficio de este lugar."
+    "disclosure": "Tu anfitrión podría recibir una comisión u otro beneficio de este lugar.",
+    "stepPhoto": "Foto del paso {number}",
+    "documentMeta": "PDF · {size}",
+    "document": "PDF",
+    "open": "Abrir",
+    "ask": "¿Te queda una duda? Pregúntale al asistente ›"
   },
   "copy": {
     "copy": "Copiar",
-    "copied": "Copiado"
+    "copied": "Copiado",
+    "address": "Copiar dirección",
+    "wifiNetwork": "Copiar red del Wi-Fi",
+    "wifiPassword": "Copiar contraseña del Wi-Fi",
+    "field": "Copiar {field}"
   },
   "locked": {
-    "public": "Los códigos aparecen solo con tu enlace de estadía.",
+    "public": "El código se ve con tu enlace de estadía.",
     "fallback": "Tus datos de acceso también están en los mensajes de tu reserva.",
     "before": "Disponible desde el {date}.",
     "ended": "Tu estadía terminó.",
@@ -95,7 +97,17 @@
     "title": "Emergencias",
     "number": "Número de emergencias",
     "call": "Llamar al {number}",
-    "hostSection": "Indicaciones de tu anfitrión"
+    "hostSection": "Indicaciones de tu anfitrión",
+    "address": "Dirección de la casa",
+    "addressHint": "Léela si te piden la ubicación.",
+    "openMap": "Abrir en el mapa",
+    "healthCenter": "Centro de salud más cercano",
+    "distance": "a {distance} km en línea recta",
+    "directions": "Cómo llegar",
+    "callCenter": "Llamar",
+    "host": "Tu anfitrión",
+    "callHost": "Llamar a tu anfitrión",
+    "whatsapp": "Escribir por WhatsApp"
   },
   "unavailable": {
     "title": "Esta guía no está disponible",
@@ -116,7 +128,6 @@
     "body": "Inténtalo de nuevo en un momento."
   },
   "chat": {
-    "ask": "Preguntar",
     "title": "Pregunta sobre {property}",
     "close": "Cerrar el chat",
     "intro": "Soy el asistente virtual de {property}. Respondo con la guía de {host}; tu anfitrión puede ver las preguntas que no encuentro en ella.",
@@ -152,13 +163,19 @@
     "offline": "Estás sin conexión. El chat vuelve a funcionar cuando te reconectes.",
     "assistantName": "Asistente",
     "welcome": "Respondo con la información de tu anfitrión.",
-    "info": "Emergencias y privacidad"
+    "info": "Emergencias y privacidad",
+    "handoff": {
+      "open": "Abrir {channel}",
+      "whatsapp": "Escribir por WhatsApp",
+      "email": "Escribir un correo",
+      "note": "Tu pregunta le llega a tu anfitrión para que complete la guía."
+    }
   },
   "extras": {
     "tile": "Servicios extra",
     "title": "Servicios extra",
     "intro": "Servicios que tu anfitrión ofrece para tu estadía.",
-    "optional": "Los servicios extra son opcionales. En la guía no se cobra nada: si tu anfitrión confirma, acuerda el pago contigo.",
+    "paidDirect": "El pago se coordina directo con tu host. Guidesk no cobra los extras.",
     "offeredBy": "Ofrecido por tu anfitrión",
     "free": "Gratis",
     "empty": "Por ahora no hay servicios extra.",
@@ -177,6 +194,16 @@
     "lead": "Pídelo con al menos {hours, plural, one {# hora} other {# horas}} de anticipación.",
     "max": "{count, plural, one {Uno por estadía.} other {Hasta # por estadía.}}",
     "requestTitle": "Pedir este servicio",
+    "ask": "Pedir",
+    "outside": "Podrás pedirlos durante tu estadía.",
+    "noChannel": "Tu anfitrión aún no activó los pedidos.",
+    "byWhatsApp": "Pedir por WhatsApp",
+    "byEmail": "Pedir por email",
+    "reopen": {
+      "whatsapp": "Abrir WhatsApp de nuevo",
+      "email": "Abrir el email de nuevo"
+    },
+    "close": "Cerrar",
     "blocked": {
       "no_session": "Para pedirlo, abre la guía desde el enlace de tu estadía que te envió tu anfitrión.",
       "ended": "Tu estadía ya terminó, así que no puedes pedir servicios extra.",
@@ -188,19 +215,18 @@
     "quantity": "Cantidad",
     "note": "Nota para tu anfitrión (opcional)",
     "noteHint": "No incluyas teléfonos, correos ni documentos.",
-    "request": "Pedir",
-    "sent": "Listo. Tu solicitud está esperando a tu anfitrión.",
-    "sentConfirmed": "Listo. Tu solicitud quedó confirmada: tu anfitrión acordará el pago contigo.",
+    "sent": "Listo: tu pedido quedó Pendiente. Envía el mensaje para que tu anfitrión lo reciba.",
+    "sentConfirmed": "Listo: tu pedido quedó Aprobado. Envía el mensaje para coordinar con tu anfitrión.",
     "offline": "Necesitas conexión para pedir o cancelar.",
-    "yourRequests": "Tus solicitudes",
+    "yourRequests": "Mis pedidos",
     "cancel": "Cancelar solicitud",
     "cancelled": "Cancelaste la solicitud.",
     "status": {
-      "waiting": "Esperando a tu anfitrión",
-      "confirmed": "Confirmada: tu anfitrión acordará el pago contigo",
-      "declined": "No disponible",
-      "cancelled": "Cancelada",
-      "host_cancelled": "Cancelada por tu anfitrión",
+      "waiting": "Pendiente",
+      "confirmed": "Aprobado",
+      "declined": "Rechazado",
+      "cancelled": "Cancelado",
+      "host_cancelled": "Cancelado por tu anfitrión",
       "expired": "Venció sin respuesta"
     },
     "statusNote": {
@@ -248,25 +274,50 @@
   "tabs": {
     "label": "Secciones de la guía",
     "home": "Inicio",
-    "extras": "Extras"
-  },
-  "quick": {
-    "wifi": "Wi-Fi",
-    "arrival": "Llegada",
-    "directions": "Cómo llegar",
-    "checkout": "Salida",
-    "house_rules": "Normas"
+    "extras": "Extras",
+    "chat": "Chat"
   },
   "maps": {
-    "apple": "Apple Maps",
     "google": "Google Maps",
-    "waze": "Waze"
+    "waze": "Waze",
+    "uber": "Pedir Uber"
   },
   "sheet": {
     "close": "Cerrar"
   },
   "wifi": {
     "copyPassword": "Copiar contraseña",
-    "copied": "Contraseña copiada"
+    "copied": "Contraseña copiada",
+    "title": "Wi-Fi",
+    "network": "Red",
+    "password": "Contraseña"
+  },
+  "checkIn": {
+    "title": "Instrucciones de check-in",
+    "in": "Entrada desde las {time}",
+    "out": "Salida hasta las {time}",
+    "method": {
+      "keybox": "Acceso: caja de llaves",
+      "gate": "Acceso: código de portón",
+      "in_person": "Acceso: llaves en persona",
+      "reception": "Acceso: presentarse en recepción"
+    },
+    "code": {
+      "keybox": "Código de la caja",
+      "gate": "Código del portón"
+    },
+    "steps": "Ver los pasos con fotos"
+  },
+  "address": {
+    "title": "Cómo llegar",
+    "label": "Dirección",
+    "hint": "Para el formulario de migración",
+    "mapTitle": "Mapa de {property}"
+  },
+  "install": {
+    "title": "Instala la guía en tu teléfono",
+    "body": "Ábrela desde tu pantalla de inicio, sin buscar el enlace.",
+    "action": "Instalar",
+    "ios": "En Safari, toca Compartir y luego «Agregar a inicio»."
   }
 }

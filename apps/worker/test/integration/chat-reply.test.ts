@@ -3,6 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { chatUsageDaily, createDb, type DbHandle } from "@guidesk/db";
 import {
   assistantMessages,
+  bookedOn,
   deps,
   guestSays,
   methods,
@@ -141,6 +142,31 @@ describe("chat.reply answers (feature 005 US1)", () => {
     const second = deps();
     expect(await run(s, second.deps, again)).toBe("held");
     expect(second.emails).toEqual([]);
+  });
+
+  it("names the stay's booking channel in the hand-off, and still lists the question (spec 026 T073)", async () => {
+    const s = await seed();
+    await bookedOn(s, "airbnb");
+    const id = await guestSays(s, "¿Dónde alquilo tablas de surf?");
+    const { deps: d, emails } = deps();
+    expect(await run(s, d, id)).toBe("held");
+    const [message] = await assistantMessages(s);
+    expect(message).toMatchObject({
+      kind: "holding",
+      body: "No encuentro esto en la guía. Escríbele a tu anfitrión por Airbnb.",
+      payload: { handoff: { channel: "airbnb" } },
+    });
+    // The unanswered-questions view reads conversations that need the host.
+    expect((await stateOf(s)).conv).toEqual({ status: "needs_host", reason: "not_confident" });
+    expect(emails.length).toBeGreaterThan(0);
+
+    const direct = await seed();
+    await bookedOn(direct, "other");
+    const again = await guestSays(direct, "¿Dónde alquilo tablas de surf?");
+    expect(await run(direct, deps().deps, again)).toBe("held");
+    const [handoff] = await assistantMessages(direct);
+    expect(handoff!.body).toBe("No encuentro esto en la guía. Escríbele a tu anfitrión.");
+    expect(handoff!.payload).toEqual({ handoff: { channel: "direct" } });
   });
 
   // Spec 025: an answer that fails a check is handed off instead of drafted.
