@@ -29,10 +29,6 @@ export const guideApp = new sst.aws.Function("GuideApp", {
     // Feature 014: the guide links to the privacy policy on the portal.
     PORTAL_URL: portalUrl,
     GUIDE_MEDIA_URL: $interpolate`https://${media.domain}`,
-    // Feature 009: partner photo hosts the CSP allows (research R9).
-    ...(stageConfig.experienceImageOrigins
-      ? { EXPERIENCE_IMAGE_ORIGINS: stageConfig.experienceImageOrigins }
-      : {}),
     ...(stageConfig.sentryDsn ? { SENTRY_DSN: stageConfig.sentryDsn } : {}),
   },
   permissions: [],

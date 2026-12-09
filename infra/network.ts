@@ -1,6 +1,6 @@
 /**
  * One VPC with public and private subnets in two availability zones (ADR-0009).
- * NAT for outbound calls (Claude API, Tilopay, PMS APIs): fck-nat instances during the pilot,
+ * NAT for outbound calls (the Claude API, Google): fck-nat instances during the pilot,
  * managed NAT gateways before the public launch (`stageConfig.nat`).
  * A bastion is available outside production for database access through SSM.
  */
