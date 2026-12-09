@@ -108,7 +108,7 @@ function words(text: string): Set<string> {
 
 /** Feature 007: ambiguous distance questions get one clarifying question. */
 const AMBIGUOUS = /(is it far|how far is it|esta lejos|que tan lejos)/;
-/** Feature 007: weather questions get a general answer. */
+/** General destination questions (weather) are handed off, never answered (spec 025 research R1). */
 const GENERAL = /(weather|rain|temperature|clima|llueve|lluvia|temperatura)/;
 
 function fakeClarify(input: AnswerGuestInput): GuestAnswer {
@@ -126,25 +126,23 @@ function fakeClarify(input: AnswerGuestInput): GuestAnswer {
   };
 }
 
-function fakeGeneral(input: AnswerGuestInput): GuestAnswer {
-  const spanish = input.language.startsWith("es");
+/** What the guide doesn't cover: not answerable, so the guest is handed off. */
+function notInGuide(input: AnswerGuestInput): GuestAnswer {
   return {
-    answer: spanish
-      ? input.tone === "formal"
-        ? "En general, la temporada seca va de diciembre a abril. Es información general; su anfitrión puede confirmarla."
-        : "En general, la temporada seca va de diciembre a abril. Es información general; tu anfitrión puede confirmarla."
-      : "In general, the dry season runs from December to April. This is general information; your host can confirm it.",
-    kind: "general",
+    answer: input.language.startsWith("es")
+      ? "No encuentro esa información en la guía."
+      : "I can't find that in the guide.",
+    kind: "grounded",
     sectionIds: [],
-    answerable: true,
-    needsHost: false,
+    answerable: false,
+    needsHost: true,
   };
 }
 
 export function fakeAnswer(input: AnswerGuestInput): GuestAnswer {
   const message = fold(input.message);
   if (AMBIGUOUS.test(message)) return fakeClarify(input);
-  if (GENERAL.test(message)) return fakeGeneral(input);
+  if (GENERAL.test(message)) return notInGuide(input);
   const blocks = input.knowledge
     .split(/\n(?=\[section )/)
     .filter((block) => block.startsWith("[section "));
@@ -159,17 +157,7 @@ export function fakeAnswer(input: AnswerGuestInput): GuestAnswer {
     for (const word of asked) if (known.has(word)) score += 1;
     if (!best || score > best.score) best = { id, score, body: text };
   }
-  if (!best || best.score < 1 || !best.body.trim()) {
-    return {
-      answer: input.language.startsWith("es")
-        ? "No encuentro esa información en la guía."
-        : "I can't find that in the guide.",
-      kind: "grounded",
-      sectionIds: [],
-      answerable: false,
-      needsHost: true,
-    };
-  }
+  if (!best || best.score < 1 || !best.body.trim()) return notInGuide(input);
   return {
     answer: best.body.trim().slice(0, 600),
     kind: "grounded",

@@ -51,7 +51,7 @@ test("wide screens get label-sized buttons, toolbars, and icon cards (US1, US3)"
 
   // Requests: both filters on one row, each narrower than 21rem (FR-004).
   await page.goto("/es/requests");
-  const fields = page.locator(".inbox-controls .toolbar-field");
+  const fields = page.locator(".filter-controls .toolbar-field");
   await expect(fields).toHaveCount(2);
   const [property, status] = [await box(fields.nth(0)), await box(fields.nth(1))];
   expect(Math.abs(property.y - status.y)).toBeLessThan(2);

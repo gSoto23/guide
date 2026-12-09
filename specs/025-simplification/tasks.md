@@ -285,6 +285,25 @@ quickstart search finds only history; staging deploys, migrates and passes the s
 - [X] T101 Remove the Explore-only parts of the e2e runner: the `late` group, the worker restart, `sleep 10` and the second loop in `scripts/e2e-ci.sh` (one plain loop; a11y runs in the normal order); and the `PMS_MODE`, `PMS_BEDS24`, `PMS_HOSTEX` settings of the `e2e` job in `.github/workflows/ci.yml` (auditor pre-review)
 - [X] T102 Add the FR-012 redirects T064 missed: `/settings/integrations`, `/properties/new/duplicate`, `/properties/new/pms` and `/settings/payouts`, with their rows in `apps/portal/test/redirects.test.ts`
 - [X] T103 Finish T061's e2e part: `e2e/specs/guide-us7-shared.spec.ts` still opened the deleted Shared content pages, so it now creates and publishes the block through the shared-blocks API and keeps overriding and excluding it in the section editor's panel; also reword the settings card for the assistant (`settings.descriptions.assistant` in `packages/i18n/messages/{es,en}.json`), which still promised per-topic autonomy and hours (found in the T093 check at 390 px)
+- [X] T104 Fix the audit of 864f75e in one batch:
+  - **BLOCKING:** drop `AlertsCard`'s inbox-only `compact` banner, its two `alerts` keys and `.alert-row`; make `GuestForm`'s `count` required and drop its name-only mode; delete `simulatedFee`.
+  - **SHOULD:**
+    - remove the calendar's open-escalation mark (research R16);
+    - give the Analytics unanswered heading `id="unanswered"`, which the alerts link to, and check it in `analytics-us1`;
+    - bump the guide service worker to v2, so no cached Explore page outlives the removal;
+    - unit-test that every FR-012 redirect is temporary (`removedRouteRedirects`);
+    - name the analytics entry and titles «Analítica» (FR-006, UI plan H13);
+    - rename `packages/db/src/schema/inbox.ts` to `push.ts`;
+    - rename `.inbox-controls` to `.filter-controls` and delete the empty inbox CSS header and `.avatar-24`;
+    - mark the inbox chips, the inbox-clear illustration and PC-14 as removed in `docs/brand/README.md` and `docs/research/platform-policies.md`;
+    - fix the `evals/agent` description.
+  - **NIT:**
+    - hand off weather questions in the fake model, with the worker test and `settings-us2` updated;
+    - trim the `assistant.settings_changed` allowlist;
+    - simplify the guide draft's listing source;
+    - drop the always-full `available` start options;
+    - link the property page's assistant card to `#assistant-test` and describe the not-published hint;
+    - rewrap a long comment.
 - T100 (note, carried to spec 026): drop `pms` from `GUIDE_ITEM_SOURCES` in `packages/domain/src/guides/template.ts` and the PMS sentences in the `packages/domain/src/properties/restricted-values.ts` comments. Both paths start the paid guide and extraction evals in CI, and neither change affects what those evals measure; 026 changes both areas and runs those evals anyway (budget, implementation plan §8)
 
 - [X] T098 [US2] Move the assistant test panel to `(app)/settings/assistant` with a property picker (`?property=` preselects it from the property page card): FR-009 keeps the assistant test, and its old home, the per-property assistant page, is gone

@@ -81,16 +81,31 @@ describe("clarifying questions and general answers (feature 007 US2)", () => {
     ]);
   });
 
-  // Spec 025: any answer kind is sent when it passes every check.
+  // Spec 025: any answer kind is sent when it passes every check (an Extras answer is "general").
   it("sends a general answer", async () => {
     const s = await seed();
-    const { deps: d } = deps();
-    expect(await run(s, d, await guestSays(s, "What's the weather like in March?"))).toBe(
-      "answered",
-    );
+    const { deps: d } = deps({
+      agentAnswer: () => ({
+        answer: "You can ask for an airport pickup on the Extras page of your guide.",
+        kind: "general",
+        sectionIds: [],
+        answerable: true,
+        needsHost: false,
+      }),
+    });
+    expect(await run(s, d, await guestSays(s, "Can I get an airport pickup?"))).toBe("answered");
     const { traces } = await stateOf(s);
     expect(traces[0]).toMatchObject({ answerKind: "general", sectionIds: [] });
     expect(traces[0]!.checks).toContainEqual({ check: "price", passed: true });
+  });
+
+  // Spec 025 research R1: general destination questions are handed off, not answered.
+  it("hands off a weather question as not confident", async () => {
+    const s = await seed();
+    const { deps: d } = deps();
+    expect(await run(s, d, await guestSays(s, "What's the weather like in March?"))).toBe("held");
+    const { conv } = await stateOf(s);
+    expect(conv).toEqual({ status: "needs_host", reason: "not_confident" });
   });
 
   // Spec 025: a failed check hands the guest off instead of drafting.

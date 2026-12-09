@@ -109,7 +109,7 @@ See [integrations.md](integrations.md#option-d--guide-chat-adopted-and-whatsapp-
 - **The in-guide chat must be anonymous by default.** Guests are identified by their reservation context, not by phone or email.
 - **Selling belongs in the guide, with disclosure.** In OTA threads the agent should stick to stay-related service replies until partner terms on commercial messages are clarified.
 - **Policy rules must be per channel.** Airbnb has the most restrictive of the researched rules. The research suggests reserving more prominent offers for Booking.com and Vrbo bookings, subject to their own policies, which were not researched.
-- **Copilot drafts carry the same exposure.** A non-compliant draft pasted by the host still puts the host's listing at risk.
+- **Copilot drafts carried the same exposure.** A non-compliant draft pasted by the host put the host's listing at risk. The copilot was removed on 2026-12-08 ([spec 025](../../specs/025-simplification/spec.md)).
 
 ## Design constraints
 
@@ -120,7 +120,7 @@ These are written as testable requirements. **All require legal review** before 
 3. **PC-03:** Guidesk MUST NOT request phone numbers, email addresses, identity documents or other personal data from Airbnb guests, unless the law (or a documented Airbnb community standard) requires it. The in-guide chat MUST work without any guest contact data.
 4. **PC-04:** Identity verification and guest-registration forms MUST be off by default for Airbnb bookings. They may be enabled only where legally required, with the legal basis recorded in the property configuration.
 5. **PC-05:** The guide link MUST only be sent after booking confirmation. Pre-booking Airbnb messages generated or drafted by Guidesk MUST contain no links or contact details.
-6. **PC-06:** No link or content produced by Guidesk (guide, agent, message templates, copilot drafts) may move the booking, a booking change, or its payment off-platform. Fees that are mandatory for the stay MUST be collected only through the OTA.
+6. **PC-06:** No link or content produced by Guidesk (guide, agent, message templates) may move the booking, a booking change, or its payment off-platform. Fees that are mandatory for the stay MUST be collected only through the OTA.
 7. **PC-07:** Any commission or other direct financial benefit to the host from a recommended service MUST be disclosed in the guest UI at the point of offer. Partner commissions earned by Guidesk SHOULD also be disclosed, as Enso does.
 8. **PC-08:** All purchases MUST be opt-in and charged only with the guest's explicit consent. Access to the property MUST never depend on a purchase.
 9. **PC-09:** Guidesk MUST NOT be used to require a security deposit from Airbnb guests. Damage waivers, if offered, MUST be optional and offered only after booking.
@@ -128,7 +128,7 @@ These are written as testable requirements. **All require legal review** before 
 11. **PC-11:** Guest data received through integrations (for example, from a PMS) MUST NOT be used for marketing.
 12. **PC-12:** Guidesk MUST NOT read or send OTA messages through scraping, browser automation or email-reply relays. It MUST NOT store hosts' OTA passwords or 2FA codes.
 13. **PC-13:** Outbound Booking.com messages through an integration MUST only be sent between reservation and 7 days after checkout. The messaging layer MUST enforce this window.
-14. **PC-14:** Copilot drafts that the host pastes into an OTA chat MUST pass the same policy checks as automated messages (PC-05, PC-06, PC-10).
+14. **PC-14 (removed 2026-12-08 with the copilot, [spec 025](../../specs/025-simplification/spec.md)):** Copilot drafts that the host pasted into an OTA chat had to pass the same policy checks as automated messages (PC-05, PC-06, PC-10).
 15. **PC-15:** Any new guest channel (for example WhatsApp, email or SMS) MUST pass a policy and legal review before it is built. These channels are out of scope under the 2026-11-13 decision.
 
 ## Unverified / open items

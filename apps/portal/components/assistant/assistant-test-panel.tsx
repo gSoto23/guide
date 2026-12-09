@@ -3,7 +3,10 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import type { AssistantTest, PropertyList } from "@guidesk/contracts";
-import { TEST_QUESTION_MAX as ASSISTANT_TEST_QUESTION_MAX } from "@/lib/assistant";
+import {
+  ASSISTANT_TEST_ANCHOR,
+  TEST_QUESTION_MAX as ASSISTANT_TEST_QUESTION_MAX,
+} from "@/lib/assistant";
 import { problemNumber, problemOf } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
 
@@ -43,6 +46,7 @@ export function AssistantTestPanel({
   const [result, setResult] = useState<AssistantTest | null>(null);
   const [error, setError] = useState<string | null>(null);
   const cancelled = useRef(false);
+  const section = useRef<HTMLElement>(null);
 
   useEffect(() => {
     // Set on every mount: React's development double mount runs the cleanup once in between.
@@ -78,6 +82,15 @@ export function AssistantTestPanel({
       active = false;
     };
   }, [workspace]);
+
+  // The property page links to `#assistant-test`; the panel renders only once the properties load,
+  // after the browser looked for the anchor, so it scrolls itself into view.
+  const loaded = properties !== null;
+  useEffect(() => {
+    if (loaded && window.location.hash === `#${ASSISTANT_TEST_ANCHOR}`) {
+      section.current?.scrollIntoView({ block: "start" });
+    }
+  }, [loaded]);
 
   if (!workspace || !properties) return null;
   const base = `/properties/${propertyId}/assistant/tests`;
@@ -123,7 +136,12 @@ export function AssistantTestPanel({
     topics.has(topic as "other") ? topics(topic as "other") : topic;
 
   return (
-    <section className="card" aria-labelledby={`${id}-title`}>
+    <section
+      ref={section}
+      id={ASSISTANT_TEST_ANCHOR}
+      className="card"
+      aria-labelledby={`${id}-title`}
+    >
       <h2 id={`${id}-title`}>{t("title")}</h2>
       <p className="muted">{t("body")}</p>
       {properties.length === 0 ? (
@@ -133,6 +151,7 @@ export function AssistantTestPanel({
           <label htmlFor={`${id}-property`}>{t("property")}</label>
           <select
             id={`${id}-property`}
+            aria-describedby={selected && !selected.published ? `${id}-not-published` : undefined}
             value={propertyId}
             disabled={running}
             onChange={(event) => {
@@ -147,7 +166,11 @@ export function AssistantTestPanel({
               </option>
             ))}
           </select>
-          {selected && !selected.published && <p className="field-hint">{t("notPublished")}</p>}
+          {selected && !selected.published && (
+            <p id={`${id}-not-published`} className="field-hint">
+              {t("notPublished")}
+            </p>
+          )}
           <label htmlFor={`${id}-question`}>{t("label")}</label>
           <textarea
             id={`${id}-question`}

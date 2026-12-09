@@ -45,7 +45,6 @@ export interface CalendarStay {
   bookingReference: string | null;
   marks: {
     linkOpened: boolean;
-    openEscalation: boolean;
     waitingRequests: number;
     confirmedExtras: number;
   };

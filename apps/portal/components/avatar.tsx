@@ -12,7 +12,7 @@ export function Avatar({
 }: {
   name: string | null | undefined;
   email?: string | null;
-  size?: 24 | 32 | 40;
+  size?: 32 | 40;
 }) {
   return (
     <span className={`avatar avatar-${size}`} aria-hidden="true">

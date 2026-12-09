@@ -159,3 +159,13 @@ and on how each removal is carried out. Each has a decision, a rationale and the
   `/properties/new/listing`, `/share/poster`, the per-property analytics page, the Apple Maps link
   and the Equipo entry (026, 032, printed material). The onboarding survey's PMS answer stays (it
   records what the host uses, not an integration).
+
+## R16. The calendar's open-escalation mark (found in the audit)
+
+- **Decision:** the calendar loses `marks.openEscalation`, its «Escalamiento abierto» mark and the
+  red bar. A conversation still becomes `needs_host`, which throttles the alerts and shows the
+  guest that the host was told, but nothing returns it to `open` now that the inbox's "done" and
+  take-over are gone, so the mark would stay on the stay for good with nothing for the host to
+  do. The hand-off reaches the host as an alert and in Analytics › unanswered questions.
+- **Rationale:** UI plan H13 drops escalation metrics, and no later spec brings an escalation view
+  back. If one does, it defines what clears `needs_host` first.

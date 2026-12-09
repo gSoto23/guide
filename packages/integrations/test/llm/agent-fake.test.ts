@@ -62,14 +62,14 @@ describe("fake assistant, feature 007 kinds and tone", () => {
     expect(fakeAnswer(input("¿Está lejos?", "es", "formal")).answer).toContain("le respondo");
   });
 
-  it("gives a general answer for weather questions, in the tone", () => {
-    expect(fakeAnswer(input("What's the weather like in March?"))).toMatchObject({
-      kind: "general",
-      answerable: true,
-    });
-    expect(fakeAnswer(input("¿Cómo es el clima en marzo?", "es", "formal")).answer).toContain(
-      "su anfitrión",
-    );
+  it("hands off weather questions instead of answering from general knowledge", () => {
+    for (const question of ["What's the weather like in March?", "¿Cómo es el clima en marzo?"]) {
+      expect(fakeAnswer(input(question, "es"))).toMatchObject({
+        sectionIds: [],
+        answerable: false,
+        needsHost: true,
+      });
+    }
   });
 
   it("marks guide answers as grounded", () => {

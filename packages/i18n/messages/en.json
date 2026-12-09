@@ -1576,8 +1576,6 @@
     "unsupported": "This browser doesn't support push alerts. We'll alert you by email.",
     "blocked": "You blocked alerts for Guidesk. Allow them in your browser's settings for this site.",
     "ios": "On iPhone, first add Guidesk to your home screen: tap Share, then \"Add to Home Screen\". Open it from there and turn on alerts.",
-    "banner": "Alerts are off on this device.",
-    "bannerLink": "Turn them on",
     "devices": "{count, plural, =0 {No devices with alerts} one {# device with alerts} other {# devices with alerts}}"
   },
   "extras": {
@@ -1938,7 +1936,6 @@
     "cancelled": "Cancelled",
     "continues": "Continues",
     "markLink": "Opened the link",
-    "markEscalation": "Open escalation",
     "markWaiting": "{count, plural, one {# request to answer} other {# requests to answer}}",
     "markExtras": "{count, plural, one {# confirmed extra} other {# confirmed extras}}",
     "arrives": "Arrives",

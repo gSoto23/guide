@@ -3,7 +3,6 @@ import {
   createPaymentAdapter,
   SIGNATURE_HEADER,
   SimulatedPaymentAdapter,
-  simulatedFee,
 } from "../../src/index.js";
 
 /**
@@ -47,7 +46,7 @@ describe("simulated payment adapter", () => {
       providerReference: "sim_1",
       amountMinor: 8500,
       currency: "USD",
-      providerFeeMinor: simulatedFee(8500, "USD"),
+      providerFeeMinor: 387,
     });
     const parsed = JSON.parse(JSON.stringify(body)) as unknown;
     expect(adapter.verifyEvent(parsed, headers)).toMatchObject({ type: "payment.succeeded" });
@@ -74,9 +73,7 @@ describe("simulated payment adapter", () => {
     expect(adapter.verifyEvent(signed.body, signed.headers)).toBeNull();
   });
 
-  it("charges an illustrative card fee; off has no adapter", () => {
-    expect(simulatedFee(8500, "USD")).toBe(387);
-    expect(simulatedFee(1_000_000, "CRC")).toBe(57_000);
+  it("has no adapter when off, and refuses a provider it doesn't know", () => {
     expect(createPaymentAdapter("off", { secret: "x", pagesUrl: "http://x" })).toBeNull();
     expect(() => createPaymentAdapter("tilopay", { secret: "x", pagesUrl: "http://x" })).toThrow();
   });

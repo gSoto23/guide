@@ -60,10 +60,10 @@ test("the shell changes with the width and marks the current page (US1)", async 
 
   // More opens the rest and closes with Escape, returning focus (FR-003).
   await page.getByRole("button", { name: "Más" }).click();
-  await expect(page.getByRole("link", { name: "Estadísticas" })).toBeVisible();
-  await expect(page.locator(".more-menu a.more-item")).toHaveText([/Estadísticas/, /Equipo/, /Ajustes/]);
+  await expect(page.getByRole("link", { name: "Analítica" })).toBeVisible();
+  await expect(page.locator(".more-menu a.more-item")).toHaveText([/Analítica/, /Equipo/, /Ajustes/]);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("link", { name: "Estadísticas" })).toBeHidden();
+  await expect(page.getByRole("link", { name: "Analítica" })).toBeHidden();
   await expect(page.getByRole("button", { name: "Más" })).toBeFocused();
 
   // Wide screens get the sidebar with every destination.
@@ -79,7 +79,7 @@ test("the shell changes with the width and marks the current page (US1)", async 
     /Solicitudes/,
     /Propiedades/,
     /Calendario/,
-    /Estadísticas/,
+    /Analítica/,
     /Equipo/,
     /Ajustes/,
   ]);

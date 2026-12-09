@@ -1096,8 +1096,8 @@ input[type="radio"] {
   margin-top: var(--space);
 }
 
-/* Filter rows and tabs (requests, analytics). */
-.inbox-controls {
+/* Filter rows (requests). */
+.filter-controls {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -2036,12 +2036,6 @@ button {
   line-height: 1;
 }
 
-.avatar-24 {
-  width: 24px;
-  height: 24px;
-  font-size: 0.6875rem;
-}
-
 .avatar-32 {
   width: 32px;
   height: 32px;
@@ -2363,7 +2357,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 
 /* Filter toolbar (FR-004). -------------------------------------------------------------------- */
 
-.inbox-controls {
+.filter-controls {
   gap: var(--space-3);
   margin: var(--space-4) 0;
 }
@@ -2380,14 +2374,14 @@ div.segmented > .button[aria-pressed="true"]:hover {
 }
 
 @media (min-width: 600px) {
-  .inbox-controls {
+  .filter-controls {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
   }
 
-  .inbox-controls > select,
-  .inbox-controls > .toolbar-field {
+  .filter-controls > select,
+  .filter-controls > .toolbar-field {
     flex: 0 1 16rem;
     width: auto;
     min-width: 12rem;
@@ -2509,23 +2503,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
   }
 }
 
-/* Banners with an action keep the action on the message row (M7). --------------------------- */
-
-.alert-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-4);
-}
-
-.alert-row .link-button {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap-min);
-  font-weight: 600;
-}
-
 /* Requests: compact cards in a grid (FR-012). ------------------------------------------------ */
 
 .request-list {
@@ -2596,8 +2573,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
   margin-top: var(--space-1);
   font-size: 0.875rem;
 }
-
-/* Inbox rows (FR-014). ----------------------------------------------------------------------- */
 
 /* Option cards: add-property choices and similar hubs (FR-015). ------------------------------ */
 
@@ -3140,9 +3115,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
   background: var(--color-surface);
   color: var(--color-text-muted);
   text-decoration: line-through;
-}
-.calendar-bar-alert {
-  border-left: 4px solid var(--color-warning);
 }
 .calendar-cut-start {
   border-top-left-radius: 0;

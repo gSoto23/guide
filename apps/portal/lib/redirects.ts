@@ -62,3 +62,19 @@ export const REMOVED_ROUTE_REDIRECTS: readonly RemovedRouteRedirect[] = [
     until: UNTIL,
   },
 ];
+
+/**
+ * The entries as Next.js redirects. Always temporary (307): a cached permanent redirect would
+ * outlive the entry's end date in browsers.
+ */
+export function removedRouteRedirects(): {
+  source: string;
+  destination: string;
+  permanent: false;
+}[] {
+  return REMOVED_ROUTE_REDIRECTS.map(({ source, destination }) => ({
+    source,
+    destination,
+    permanent: false,
+  }));
+}

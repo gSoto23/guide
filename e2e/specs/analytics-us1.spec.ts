@@ -50,8 +50,8 @@ test("quickstart 1 and 2: a property's analytics", async ({ page, browser }) => 
   await staying.close();
 
   await page.goto(`/es/properties/${guide.propertyId}`);
-  await page.getByRole("link", { name: "Ver estadísticas" }).click();
-  await expect(page.getByRole("heading", { name: "Estadísticas: Casa Colibrí", level: 1 })).toBeVisible();
+  await page.getByRole("link", { name: "Ver analítica" }).click();
+  await expect(page.getByRole("heading", { name: "Analítica: Casa Colibrí", level: 1 })).toBeVisible();
   const card = (label: string) =>
     page.locator(".metric").filter({ has: page.locator(".metric-label").getByText(label, { exact: true }) });
   await expect(card("Visitas a la guía").locator(".metric-value")).toHaveText("2");
@@ -72,6 +72,13 @@ test("quickstart 1 and 2: a property's analytics", async ({ page, browser }) => 
   await expect(unanswered).toBeVisible();
   await page.getByLabel("7 días").check();
   await expect(card("Preguntas de huéspedes").locator(".metric-value")).toHaveText("2");
+  // The "needs the host" alerts link to the unanswered questions (spec 025 research R3).
+  await page.goto("/es/analytics#unanswered");
+  await expect(page.locator("#unanswered")).toHaveText(
+    "Preguntas que el asistente no supo responder",
+  );
+  await expect(page.locator(".unanswered-item").filter({ hasText: "¿Venden helados de mango?" })).toBeVisible();
+  await page.goto(`/es/properties/${guide.propertyId}/analytics`);
   await unanswered.getByRole("link", { name: "Abrir la guía" }).click();
   await expect(page).toHaveURL(new RegExp(`/es/properties/${guide.propertyId}/guide$`));
   await expect(page.getByRole("heading", { name: "Guía de Casa Colibrí" })).toBeVisible();

@@ -10,10 +10,11 @@ import {
 
 /**
  * Feature 007 US2 (quickstart scenario 3, T021): in the assistant's single mode (spec 025 FR-001),
- * an ambiguous question gets one clarifying question and a weather question a general answer.
+ * an ambiguous question gets one clarifying question, and a weather question is handed off to the
+ * host (spec 025 research R1).
  * Fake model; fictional data.
  */
-test("quickstart 3: clarifying questions and general answers", async ({ page, browser }) => {
+test("quickstart 3: clarifying questions, and general questions handed off", async ({ page, browser }) => {
   test.setTimeout(180_000);
   await signIn(page, uniqueEmail("settings-us2"));
   const guide = await publishGuide(page);
@@ -30,7 +31,7 @@ test("quickstart 3: clarifying questions and general answers", async ({ page, br
   });
   await sendChatMessage(guest, "¿Cómo es el clima en marzo?");
   await expect(dialog.locator(".chat-msg-assistant").last()).toContainText(
-    "Es información general",
+    "plataforma de tu reserva",
     { timeout: 15_000 },
   );
   await context.close();

@@ -104,6 +104,7 @@ beforeAll(async () => {
   ids.april = await insertStay(casa, { checkIn: "2031-04-10", checkout: "2031-04-12" });
   await insertRequest(ids.current!, casa, "waiting", 20);
   await insertRequest(ids.current!, casa, "confirmed", 15);
+  // An escalated chat adds no mark: spec 025 removed the open-escalation mark with the inbox.
   await db.query(
     `INSERT INTO conversation (workspace_id, property_id, stay_id, cookie_hash, language, status, needs_host_reason)
      VALUES ($1, $2, $3, md5(random()::text) || md5(random()::text), 'es', 'needs_host', 'malfunction')`,
@@ -130,7 +131,11 @@ describe("GET calendar (FR-001 to FR-007)", () => {
       guestName: "Ana",
       checkInTime: "15:00",
       checkoutTime: "11:00",
-      marks: { openEscalation: true, waitingRequests: 1, confirmedExtras: 1, linkOpened: false },
+    });
+    expect(byId.get(ids.current!)!.marks).toEqual({
+      waitingRequests: 1,
+      confirmedExtras: 1,
+      linkOpened: false,
     });
     expect(byId.get(ids.feed!)).toMatchObject({ bookingReference: "HMABC12345", guestName: null });
     // A stay that continues into April shows in March too.

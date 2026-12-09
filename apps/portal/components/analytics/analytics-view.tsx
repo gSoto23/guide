@@ -153,7 +153,8 @@ export function AnalyticsView({ locale, propertyId }: { locale: string; property
           empty={t("noneYet")}
         />
 
-        <h2>{t("sections.unanswered")}</h2>
+        {/* The "needs the host" alerts link here (apps/worker/src/notify.ts). */}
+        <h2 id="unanswered">{t("sections.unanswered")}</h2>
         <UnansweredList
           locale={locale}
           period={period}

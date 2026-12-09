@@ -159,14 +159,7 @@ const METADATA_ALLOWLIST: Partial<Record<SecurityEventType, readonly string[]>> 
   "restricted_value.guest_revealed": [...LOCKED_FIELD, "stayId", "sessionId"],
   "restricted_value.exported": ["propertyId", "stayId", "fields", "language"],
   // One `true` flag per changed group, never the instruction text (feature 007 FR-015).
-  "assistant.settings_changed": [
-    "scope",
-    "propertyId",
-    "tone",
-    "contacts",
-    "instructions",
-    "follows",
-  ],
+  "assistant.settings_changed": ["scope", "tone", "contacts", "instructions"],
   "push.subscribed": ["device"],
   "push.unsubscribed": ["device"],
   "extras.changed": ["propertyId", "action", "count"],

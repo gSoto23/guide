@@ -32,7 +32,7 @@ const keys = { ...generateVAPIDKeys(), subject: "https://app.guidesk.test" };
 const message = {
   title: "Casa Colibrí",
   body: "Possible emergency",
-  url: "/es/properties/p1/conversations/c1",
+  url: "/es/properties/p1",
   tag: "conversation-c1",
   urgency: "high" as const,
 };

@@ -102,7 +102,6 @@ export class CalendarService {
     },
   ): Promise<(CalendarStay & { raw: typeof stay.$inferSelect })[]> {
     const marks = {
-      openEscalation: sql<boolean>`EXISTS (SELECT 1 FROM conversation c WHERE c.stay_id = ${stay.id} AND c.status = 'needs_host')`,
       waitingRequests: sql<number>`(SELECT count(*)::int FROM service_request r WHERE r.stay_id = ${stay.id} AND r.status = 'waiting')`,
       confirmedExtras: sql<number>`(SELECT count(*)::int FROM service_request r WHERE r.stay_id = ${stay.id} AND r.status = 'confirmed')`,
     };
@@ -151,7 +150,6 @@ export class CalendarService {
       bookingReference: row.raw.bookingReference,
       marks: {
         linkOpened: row.raw.guideOpenedAt !== null,
-        openEscalation: Boolean(row.openEscalation),
         waitingRequests: Number(row.waitingRequests),
         confirmedExtras: Number(row.confirmedExtras),
       },

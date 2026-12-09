@@ -10,8 +10,6 @@ export type StartOption = (typeof START_OPTIONS)[number];
 export interface StartOptionsInput {
   /** The host's path from the onboarding answers (`derivePath`). */
   path: OnboardingPath;
-  /** Paths that exist in this build. */
-  available: readonly StartOption[];
 }
 
 export interface OrderedStartOption {
@@ -26,7 +24,5 @@ export interface OrderedStartOption {
 export function orderStartOptions(input: StartOptionsInput): OrderedStartOption[] {
   const order: StartOption[] =
     input.path === "manager" ? ["csv", "listing", "blank"] : ["listing", "csv", "blank"];
-  return order
-    .filter((option) => input.available.includes(option))
-    .map((option, index) => ({ option, recommended: index === 0 }));
+  return order.map((option, index) => ({ option, recommended: index === 0 }));
 }

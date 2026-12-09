@@ -753,7 +753,7 @@
       "home": "Guidesk, inicio",
       "settings": "Ajustes",
       "requests": "Solicitudes",
-      "analytics": "Estadísticas",
+      "analytics": "Analítica",
       "more": "Más",
       "account": "Mi cuenta",
       "calendar": "Calendario"
@@ -1576,8 +1576,6 @@
     "unsupported": "Este navegador no admite alertas push. Te avisamos por correo.",
     "blocked": "Bloqueaste las alertas para Guidesk. Actívalas en los ajustes del navegador para este sitio.",
     "ios": "En iPhone, primero agrega Guidesk a tu pantalla de inicio: toca Compartir y luego «Agregar a inicio». Ábrelo desde ahí y activa las alertas.",
-    "banner": "Las alertas están apagadas en este dispositivo.",
-    "bannerLink": "Activarlas",
     "devices": "{count, plural, =0 {Ningún dispositivo con alertas} one {# dispositivo con alertas} other {# dispositivos con alertas}}"
   },
   "extras": {
@@ -1762,15 +1760,15 @@
     "notConfirmed": "Esta solicitud ya no está confirmada. Recargamos la lista."
   },
   "analytics": {
-    "title": "Estadísticas",
-    "workspaceTitle": "Estadísticas: todas las propiedades",
-    "propertyTitle": "Estadísticas: {name}",
+    "title": "Analítica",
+    "workspaceTitle": "Analítica: todas las propiedades",
+    "propertyTitle": "Analítica: {name}",
     "intro": "Cómo usan tus huéspedes la guía, a partir de las visitas y preguntas que Guidesk ya cuenta. No se rastrea a ningún huésped.",
     "backToProperty": "Volver a la propiedad",
     "allProperties": "Ver todas las propiedades",
-    "cardTitle": "Estadísticas",
+    "cardTitle": "Analítica",
     "cardBody": "Visitas a la guía, preguntas que respondió el asistente y lo que preguntaron los huéspedes, en los últimos 7, 30 o 90 días.",
-    "open": "Ver estadísticas",
+    "open": "Ver analítica",
     "periodLegend": "Periodo",
     "periods": {
       "7": "7 días",
@@ -1938,7 +1936,6 @@
     "cancelled": "Cancelada",
     "continues": "Continúa",
     "markLink": "Abrió el enlace",
-    "markEscalation": "Escalamiento abierto",
     "markWaiting": "{count, plural, one {# solicitud por responder} other {# solicitudes por responder}}",
     "markExtras": "{count, plural, one {# extra confirmado} other {# extras confirmados}}",
     "arrives": "Llega",

@@ -40,7 +40,8 @@ export async function notifyManagers(
 
 /**
  * Where a "needs the host" alert links (spec 025 research R3): the unanswered questions when the
- * guide didn't cover the question, the property page for every other reason.
+ * guide didn't cover the question, the property page for every other reason. `#unanswered` is the
+ * id of that section's heading in the portal's Analytics view.
  */
 export function needsHostLink(
   portalUrl: string,

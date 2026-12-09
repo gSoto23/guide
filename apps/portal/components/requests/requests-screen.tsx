@@ -137,7 +137,7 @@ export function RequestsScreen({ locale }: { locale: string }) {
     <section aria-labelledby={`${id}-title`} className="requests">
       <PageHeader title={t("title")} titleId={`${id}-title`} help={t("intro")} />
       <p>{t("waitingCount", { count: page.waiting })}</p>
-      <div className="inbox-controls">
+      <div className="filter-controls">
         <div className="toolbar-field">
           <label htmlFor={`${id}-property`}>{t("filterProperty")}</label>
           <select

@@ -207,7 +207,6 @@ function Marks({ stay }: { stay: CalendarStay }) {
   const marks: { symbol: string; label: string }[] = [];
   if (stay.status === "cancelled") marks.push({ symbol: "✕", label: t("cancelled") });
   if (stay.mayBeBlock) marks.push({ symbol: "?", label: t("mayBeBlock") });
-  if (stay.marks.openEscalation) marks.push({ symbol: "!", label: t("markEscalation") });
   if (stay.marks.waitingRequests > 0) {
     marks.push({
       symbol: `◷${stay.marks.waitingRequests}`,
@@ -239,7 +238,6 @@ function stayClass(stay: CalendarStay): string {
     "calendar-bar",
     stay.mayBeBlock ? "calendar-bar-block" : "",
     stay.status === "cancelled" ? "calendar-bar-cancelled" : "",
-    stay.marks.openEscalation ? "calendar-bar-alert" : "",
   ]
     .filter(Boolean)
     .join(" ");

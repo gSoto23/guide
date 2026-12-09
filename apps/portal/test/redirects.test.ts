@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { REMOVED_ROUTE_REDIRECTS } from "../lib/redirects";
+import { REMOVED_ROUTE_REDIRECTS, removedRouteRedirects } from "../lib/redirects";
 
 const PARAM = /:([A-Za-z]+)(\([^)]*\))?/g;
 const ALLOWED_PARAMS: Record<string, string> = {
@@ -75,6 +75,18 @@ describe("removed-route redirects", () => {
     expect(resolve("//evil.example/es/inbox")).toEqual([]);
     expect(resolve("/fr/inbox")).toEqual([]);
     expect(resolve("/es/properties/not-an-id/conversations")).toEqual([]);
+  });
+
+  it("hands every entry to Next.js as a temporary redirect, never a permanent one", () => {
+    const redirects = removedRouteRedirects();
+    expect(redirects).toHaveLength(REMOVED_ROUTE_REDIRECTS.length);
+    for (const [index, redirect] of redirects.entries()) {
+      expect(redirect).toEqual({
+        source: REMOVED_ROUTE_REDIRECTS[index]!.source,
+        destination: REMOVED_ROUTE_REDIRECTS[index]!.destination,
+        permanent: false,
+      });
+    }
   });
 
   it("lists each source once", () => {

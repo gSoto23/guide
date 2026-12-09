@@ -23,7 +23,8 @@ import { runInJobSpan, type JobSpanDeps } from "./span.js";
 /**
  * Add-on requests, every minute (feature 008 research R5): expire waiting requests whose time passed,
  * cancel waiting requests of stays that are no longer active, and alert the property's escalation
- * contacts of new requests by email and push. Alerts carry host content only (the extra's name, the date), never the guest's note (SEC-20).
+ * contacts of new requests by email and push. Alerts carry host content only (the extra's name,
+ * the date), never the guest's note (SEC-20).
  */
 export const SERVICE_REQUEST_TICK_CRON = "* * * * *";
 const BATCH = 200;

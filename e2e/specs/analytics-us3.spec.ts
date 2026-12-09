@@ -33,9 +33,9 @@ test("quickstart 3: compare properties", async ({ page, browser }) => {
   // Feature 015: on phones, Analytics lives under More in the bottom bar.
   const nav = page.getByRole("navigation", { name: "Guidesk" });
   await nav.getByRole("button", { name: "Más" }).click();
-  await nav.getByRole("link", { name: "Estadísticas" }).click();
+  await nav.getByRole("link", { name: "Analítica" }).click();
   await expect(
-    page.getByRole("heading", { name: "Estadísticas: todas las propiedades", level: 1 }),
+    page.getByRole("heading", { name: "Analítica: todas las propiedades", level: 1 }),
   ).toBeVisible();
   const table = page.getByRole("table", { name: "Propiedades en este periodo" });
   await expect(table.getByRole("row")).toHaveCount(3);
@@ -54,5 +54,5 @@ test("quickstart 3: compare properties", async ({ page, browser }) => {
   await expect(table.getByRole("row").nth(1)).toContainText("Villa Mar");
 
   await table.getByRole("link", { name: "Casa Colibrí" }).click();
-  await expect(page.getByRole("heading", { name: "Estadísticas: Casa Colibrí", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Analítica: Casa Colibrí", level: 1 })).toBeVisible();
 });

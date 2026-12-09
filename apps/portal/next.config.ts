@@ -1,7 +1,7 @@
 import path from "node:path";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
-import { REMOVED_ROUTE_REDIRECTS } from "./lib/redirects";
+import { removedRouteRedirects } from "./lib/redirects";
 
 // Locally, settings such as API_PROXY_URL live in the repository's .env (README). Variables already
 // in the environment win, and CI and AWS have no such file.
@@ -66,11 +66,7 @@ const nextConfig: NextConfig = {
   },
   // Routes removed by spec 025 go to their nearest living page until each entry's end date.
   async redirects() {
-    return REMOVED_ROUTE_REDIRECTS.map(({ source, destination }) => ({
-      source,
-      destination,
-      permanent: false,
-    }));
+    return removedRouteRedirects();
   },
   ...(apiProxy
     ? {

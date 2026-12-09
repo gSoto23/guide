@@ -17,7 +17,7 @@ type State =
   "loading" | "unavailable" | "unsupported" | "ios-home-screen" | "blocked" | "off" | "on";
 
 /** Web push on this device (feature 006 US4, FR-015): turn on, test, turn off. Email always arrives. */
-export function AlertsCard({ compact = false }: { compact?: boolean }) {
+export function AlertsCard() {
   const t = useTranslations("alerts");
   const errors = useTranslations("errors");
   const id = useId();
@@ -107,32 +107,6 @@ export function AlertsCard({ compact = false }: { compact?: boolean }) {
   }
 
   if (state === "loading") return null;
-  // In the inbox, the banner shows only when this device could have alerts but doesn't.
-  if (compact) {
-    if (state !== "off" && state !== "ios-home-screen" && state !== "blocked") return null;
-    return (
-      <p className="alert alert-info alert-row" role="status">
-        <span>
-          {state === "ios-home-screen"
-            ? t("ios")
-            : state === "blocked"
-              ? t("blocked")
-              : t("banner")}
-        </span>{" "}
-        {state === "off" && (
-          <button
-            type="button"
-            className="link-button"
-            onClick={() => void enable()}
-            disabled={busy}
-          >
-            {t("bannerLink")}
-          </button>
-        )}
-      </p>
-    );
-  }
-
   return (
     <section className="card" aria-labelledby={`${id}-title`} id="alerts">
       <h2 id={`${id}-title`}>{t("title")}</h2>

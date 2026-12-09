@@ -67,7 +67,6 @@ import {
   type GuideTranslateJob,
   type PmsOption,
   type Role,
-  type StartOption,
 } from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
 import { JobQueueService } from "../jobs/job-queue.service.js";
@@ -79,12 +78,6 @@ import { CrossTenantService } from "../tenancy/cross-tenant.js";
 import { PropertyLimitService } from "./property-limit.service.js";
 import { PhotosService } from "../photos/photos.service.js";
 import { toDetail, toSummary, toTimeOfDay, type PropertyRow } from "./property-mapper.js";
-
-/**
- * Creation paths built so far; `start-options` leaves out the others (T042). Each user story adds
- * its path here when it lands.
- */
-const AVAILABLE_START_OPTIONS: readonly StartOption[] = ["listing", "csv", "blank"];
 
 /** A removed property can be restored for 30 days, then it is purged (FR-045). */
 const RESTORE_WINDOW_MS = 30 * 86_400_000;
@@ -291,7 +284,6 @@ export class PropertiesService {
         propertiesBucket: answers?.propertiesBucket ?? null,
         pms: (answers?.pms as PmsOption | null) ?? null,
       }),
-      available: AVAILABLE_START_OPTIONS,
     });
     return { options, screenshotsEnabled: this.config.integrations.flags.extractionScreenshots };
   }
