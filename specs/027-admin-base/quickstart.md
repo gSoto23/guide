@@ -44,7 +44,7 @@ Until the founder confirms, the staging check covers:
 
 - `/es/admin` answers not found for the demo host account (signed in, not staff);
 - `GET /v1/admin/me` answers 404 for that session;
-- the `0045`/`0046` migrations applied (deploy log), and the host portal unchanged;
+- the `0045`–`0047` migrations applied (deploy log), and the host portal unchanged;
 - the AI-help cap: the demo property can start an interview (30 available).
 
 With the flag set, repeat local steps 4–7 on staging with synthetic businesses (names prefixed
