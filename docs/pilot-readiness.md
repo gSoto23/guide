@@ -179,8 +179,9 @@ Pending:
 - [ ] **CloudFront and WAF logs** on the guide's distribution must not record `/s/{token}` paths
   (standard logs off or URI redaction, spec 004 R20).
 - [ ] **Database access for the founder's tools** in staging and production: `report:pilot` (spec
-  010) runs where migrations run; the plan tool (`plan:set`, `plan:show`, and spec 019's top-ups) runs
-  on AWS with `scripts/aws-task.sh <stage> plan …` ([AWS runbook](operations/aws.md)).
+  010) runs where migrations run. Plans, top-ups and demo accounts are managed by staff in the admin
+  portal (spec 027 US6); the staff role is granted with `scripts/aws-task.sh <stage> staff grant`
+  ([AWS runbook](operations/aws.md)).
 
 ## 3. Checks with real services and people
 
@@ -218,21 +219,19 @@ Run each spec's quickstart on staging with real phones on mobile data (each `spe
 - [ ] Migrations run after every deploy as a one-off task of the API (`scripts/aws-task.sh <stage>
   migrate`, also a step of the deploy workflow).
 - [ ] The public home, privacy policy, and terms on the stage's domain, and the demo workspace
-  (`AWS_PROFILE=guidesk-staging scripts/aws-task.sh staging demo-seed <email>`, spec 014 quickstart
-  scenario 5).
+  (admin portal → Cuentas → «Crear cuenta de demostración», spec 027 US6).
 - [ ] Plan limits, the usage emails, and Plan and limits (011).
 
 ## 5. Pilot operations
 
-- [ ] Move each design partner to Pro or Business with `pnpm --filter @guidesk/db plan:set -- --workspace
-  <uuid> --plan pro --note "pilot"` (spec 011); set a negotiated fee with `--fee-percent` (spec 013).
+- [ ] Move each design partner to Pro or Business in the admin portal (Cuentas → the account →
+  Plan, with a note; spec 027 US6).
 - [ ] Run `pnpm --filter @guidesk/db report:pilot -- --from <date>` monthly for the PRD §8 metrics
   (spec 010).
 - [ ] Close the GitGuardian incident for the synthetic Wi-Fi password in test fixtures (opened with spec
   004; the code uses neutral values such as `TEST-0000` since then).
-- [ ] When a workspace runs out of AI replies, grant a top-up with the founder tool (spec 019) and note
-  why: `pnpm --filter @guidesk/db plan:topup -- --workspace <uuid> --replies 250 --note "<why>"`
-  locally, or `scripts/aws-task.sh <stage> plan topup …` on AWS. The monthly report shows replies
+- [ ] When a workspace runs out of AI replies, grant a top-up in the admin portal (Cuentas → the
+  account → +50, +100 or another amount, with a note; spec 027 US6). The monthly report shows replies
   from allowances and top-ups and the cost per reply.
 - [ ] Decide pricing from pilot evidence (roadmap exit criteria, OQ-10), including the top-up price
   (OQ-12) and whether Free keeps AI replies after the pilot.

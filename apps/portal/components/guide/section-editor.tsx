@@ -14,6 +14,7 @@ import type {
   SectionView,
   SectionWriteResult,
 } from "@guidesk/contracts";
+import { aiHelpLimit } from "@/lib/guide/ai-help";
 import { createWriteQueue } from "@/lib/guide/autosave";
 import { paragraphs } from "@/lib/guide/docs";
 import { sectionTitle } from "@/lib/guide/labels";
@@ -474,8 +475,16 @@ export function SectionEditor({
                       await workspace.api.post(`${base}/sections/${sectionId}/redraft`);
                       setNotice(t("editor.redraftQueued"));
                     } catch (caught) {
-                      const code = problemOf(caught)?.code ?? "internal_error";
-                      setError(errors.has(code) ? errors(code) : errors("internal_error"));
+                      const problem = problemOf(caught);
+                      const limit = aiHelpLimit(problem, locale);
+                      const code = problem?.code ?? "internal_error";
+                      setError(
+                        limit
+                          ? t("aiHelpLimit", limit)
+                          : errors.has(code)
+                            ? errors(code)
+                            : errors("internal_error"),
+                      );
                     }
                   }}
                 >

@@ -196,13 +196,11 @@ AWS_PROFILE=guidesk-staging GUIDESK_EMAIL_SENDER=<verified-sender-address> pnpm 
   AWS_PROFILE=guidesk-staging scripts/aws-task.sh staging migrate
   ```
 
-- The founder's plan tool runs the same way (specs 011 and 019): `plan show`, `plan set`, `plan
-  topup`, `plan topups`, and `plan topup-correct`, with the options of
-  `packages/db/src/cli/plan.ts`. The script passes the arguments as JSON, so notes may hold spaces:
+- Plans, top-ups and demo accounts are managed in the admin portal (spec 027 US6), which replaced
+  the plan and demo commands. Only the staff role is granted from the terminal, the same way:
 
   ```bash
-  AWS_PROFILE=guidesk-staging scripts/aws-task.sh staging plan show --workspace <uuid>
-  AWS_PROFILE=guidesk-staging scripts/aws-task.sh staging plan topup --workspace <uuid> --replies 250 --note "pilot"
+  AWS_PROFILE=guidesk-staging scripts/aws-task.sh staging staff grant --email you@example.com
   ```
 
 - Remove the worktree when done: `git worktree remove ../guidesk-deploy`.

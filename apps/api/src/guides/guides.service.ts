@@ -229,17 +229,24 @@ export class GuidesService {
     return this.finish(workspaceId, propertyId, sectionId);
   }
 
-  /** Drafts a section again from the listing content (FR-007); results arrive unreviewed. */
+  /**
+   * Drafts a section again from the listing content (FR-007); results arrive unreviewed. Each
+   * request is one AI-help action of the property's month (spec 027 FR-037), taken before the
+   * daily limit, so a refused one uses neither.
+   */
   async redraftSection(workspaceId: string, propertyId: string, sectionId: string): Promise<void> {
     const { ctx, section } = await this.sectionOf(workspaceId, propertyId, sectionId);
     if (section.kind === "custom") {
       throw new ApiProblem(422, "validation_failed", "Custom sections have no listing content.");
     }
+    await this.limits.consumeAiHelp(workspaceId, propertyId);
     await this.limits.consumeAi(workspaceId);
     await this.jobs.send(
       JOB_QUEUES.guideDraft,
       { guideId: ctx.guide.id, workspaceId, sectionId, limitTaken: true } satisfies GuideDraftJob,
-      { startAfter: 1, retryLimit: 3, retryBackoff: true },
+      // Keyed by section: on the `stately` queue, unkeyed redrafts shared one slot, so a redraft
+      // sent while another account's waited was dropped yet still counted (spec 027 FR-037).
+      { startAfter: 1, retryLimit: 3, retryBackoff: true, singletonKey: sectionId },
     );
   }
 

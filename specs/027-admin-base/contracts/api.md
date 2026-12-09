@@ -124,11 +124,13 @@ businessPaysBp, conditionEs, conditionEn, validFrom, validTo, state: "current"|"
   properties, seats, aiReplies }, limits, replies: { used, limit }, topUps: [{ id, granted, remaining,
   addedAt, expiresAt }], demo, planNote }`.
 - `PUT /v1/admin/accounts/:workspaceId/plan` body `{ plan, custom: { properties, seats, aiReplies }
-  (number | null each), note (1–200), expectedPlan }` → the account.
+  (number | null each), note (1–200), expectedPlan }` → the account. A different current plan →
+  `409 plan_changed`.
 - `POST /v1/admin/accounts/:workspaceId/top-ups` body `{ replies (1–100 000), note (1–200) }` →
   `201` the account. The quick choices +50 and +100 are portal buttons for the same call.
 - `PATCH /v1/admin/accounts/:workspaceId/top-ups/:topUpId` body `{ remaining (0–granted), note }` →
-  the account.
+  the account. Only lowers what is left (`422`, `fields.remaining: ["not_lower"]` otherwise); a top-up
+  of another account → `404`.
 - `POST /v1/admin/accounts/demo` body `{ email }` → `201 { workspaceId, workspaceName, guides: [{
   name, url }] }`. Production → `403 demo_not_allowed`; unknown email → `404 unknown_account`;
   unverified → `422 unverified_account`.

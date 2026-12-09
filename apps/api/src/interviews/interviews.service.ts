@@ -58,7 +58,9 @@ export class InterviewsService {
 
   /**
    * Starts an interview, or returns the caller's active one (FR-034, FR-035), scoped to the section
-   * asked for now, or to the whole guide when none (feature 020 FR-005).
+   * asked for now, or to the whole guide when none (feature 020 FR-005). Only a new session is an
+   * AI-help action of the property's month (spec 027 FR-037); at the cap the refusal rolls the
+   * session back, and nothing has reached the model.
    */
   async start(
     caller: Caller,
@@ -80,7 +82,11 @@ export class InterviewsService {
       })
       .onConflictDoNothing()
       .returning();
-    if (created) return this.viewOf(ctx, created);
+    if (created) {
+      // Counted after the insert, so the start that loses a double tap does not count.
+      await this.limits.consumeAiHelp(workspaceId, propertyId);
+      return this.viewOf(ctx, created);
+    }
     const winner = await this.activeOf(ctx);
     if (!winner) throw new ApiProblem(409, "interview_active");
     return this.resume(ctx, caller, winner, body.sectionKind ?? null);

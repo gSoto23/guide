@@ -175,12 +175,7 @@ export const topUpCorrectionSchema = z
   .strict();
 
 export const demoAccountSchema = z
-  .object({
-    email: z
-      .email()
-      .max(254)
-      .transform((v) => v.trim().toLowerCase()),
-  })
+  .object({ email: z.string().trim().toLowerCase().pipe(z.email().max(254)) })
   .strict();
 
 export const adminSettingsSchema = z

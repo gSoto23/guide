@@ -1,4 +1,6 @@
 import { Module } from "@nestjs/common";
+import { AccountsController } from "./accounts.controller.js";
+import { AccountsService } from "./accounts.service.js";
 import { AdminController } from "./admin.controller.js";
 import { AdminGuard } from "./admin.guard.js";
 import { AccessesService } from "./accesses.service.js";
@@ -9,6 +11,7 @@ import { BusinessesService } from "./businesses.service.js";
 import { NetworkImagesController } from "./images.controller.js";
 import { NetworkImagesService } from "./images.service.js";
 import { OffersService } from "./offers.service.js";
+import { SettingsService } from "./settings.service.js";
 import { SouvenirsController } from "./souvenirs.controller.js";
 import { SouvenirsService } from "./souvenirs.service.js";
 
@@ -20,6 +23,7 @@ import { SouvenirsService } from "./souvenirs.service.js";
     BusinessPartsController,
     NetworkImagesController,
     SouvenirsController,
+    AccountsController,
   ],
   providers: [
     AdminGuard,
@@ -29,6 +33,8 @@ import { SouvenirsService } from "./souvenirs.service.js";
     OffersService,
     AccessesService,
     SouvenirsService,
+    AccountsService,
+    SettingsService,
   ],
 })
 export class AdminModule {}

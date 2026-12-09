@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
+  consumeAiHelp,
   consumeDailyCount,
   dailyCount,
   derivedBasis,
@@ -69,6 +70,27 @@ export class GuideLimitsService {
         details: { limit: ai, resetsAt: resetsAt.toISOString() },
         retryAfterSeconds: Math.ceil((resetsAt.getTime() - now.getTime()) / 1000),
       });
+    }
+  }
+
+  /**
+   * Takes one AI-help action from the property's monthly cap (spec 027 FR-037, research R13), or
+   * refuses with the renewal before anything is queued. It counts in the request transaction, so
+   * a request refused later (the daily limit) gives the action back.
+   */
+  async consumeAiHelp(workspaceId: string, propertyId: string): Promise<void> {
+    const now = new Date();
+    const result = await consumeAiHelp(this.requestDb.current(), workspaceId, propertyId, now);
+    if (!result.ok) {
+      throw new ApiProblem(
+        429,
+        "ai_help_limit_reached",
+        "This property used its AI help for this month.",
+        {
+          details: { cap: result.cap, renewsAt: result.renewsAt.toISOString() },
+          retryAfterSeconds: Math.ceil((result.renewsAt.getTime() - now.getTime()) / 1000),
+        },
+      );
     }
   }
 

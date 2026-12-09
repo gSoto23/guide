@@ -45,7 +45,8 @@
     "/es/admin/businesses",
     "/es/admin/businesses/new",
     "/es/admin/businesses/00000000-0000-4000-8000-000000000000",
-    "/es/admin/souvenirs"
+    "/es/admin/souvenirs",
+    "/es/admin/accounts"
   ],
   "editorBudgetKb": 130
 }

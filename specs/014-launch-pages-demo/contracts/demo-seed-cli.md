@@ -1,5 +1,10 @@
 # Contract: Demo Seed Command
 
+> **Superseded by spec 027 (2026-12-09).** The command and its `demo:seed` script are removed. Staff
+> create demo accounts in the admin portal (`POST /v1/admin/accounts/demo`, spec 027
+> `contracts/api.md`), with the same content and the same refusals. This contract stays as the
+> record of feature 014.
+
 ## Invocation
 
 ```text

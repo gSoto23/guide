@@ -91,6 +91,7 @@ export type ProblemCode =
   | "demo_not_allowed"
   | "unknown_account"
   | "unverified_account"
+  | "plan_changed"
   | "ai_help_limit_reached";
 
 /**

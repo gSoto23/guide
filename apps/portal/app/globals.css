@@ -4512,3 +4512,57 @@ div.segmented > .button[aria-pressed="true"]:hover {
     display: none;
   }
 }
+
+/* «Cuentas y planes» (spec 027 US6, screen A7): stacked rows, a table from 1024 px ---------- */
+
+.account-search {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 28rem;
+  margin: var(--space-3) 0;
+}
+
+.account-cell .muted {
+  display: block;
+  font-weight: 400;
+}
+
+.account-row {
+  grid-template-columns: 1fr auto;
+}
+
+.account-panel {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.account-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.account-panel-head h2 {
+  margin: 0;
+}
+
+.top-up-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.top-up-list li {
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.top-up-list p {
+  margin: 0 0 var(--space-1);
+}

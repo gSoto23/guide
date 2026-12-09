@@ -2,7 +2,6 @@ import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import type { AnalyticsSummary } from "@guidesk/contracts";
 import type { DbHandle } from "@guidesk/db";
 import type { Vault } from "@guidesk/vault";
-import { formatResult, main } from "../../src/cli/demo-seed.js";
 import { DB_HANDLE } from "../../src/database/database.module.js";
 import { DEMO_HOLDING } from "../../src/demo/content.js";
 import {
@@ -12,6 +11,7 @@ import {
   type DemoSeedResult,
 } from "../../src/demo/seed.js";
 import { VAULT } from "../../src/integrations/integrations.module.js";
+import { staffAccount } from "./admin-helpers.js";
 import { exchange, guest } from "./guest-helpers.js";
 import { systemQuery, uniqueEmail } from "./helpers.js";
 import { newOwner } from "./invitation-helpers.js";
@@ -19,14 +19,16 @@ import { wsApi, type Member } from "./property-helpers.js";
 import { createTestApp, GUIDE_URL } from "./test-app.js";
 
 /**
- * The founder's demo command (feature 014 US3, T021): a complete workspace from synthetic data, in
- * one transaction, with door codes and stay links sealed by the vault, no secret in the output,
- * and refusals before any write. Synthetic data only.
+ * The demo workspace (feature 014 US3, T021; asked for by staff in the admin portal since spec
+ * 027): a complete workspace from synthetic data, in one transaction, with door codes and stay
+ * links sealed by the vault, no secret in the result, and refusals before any write. The admin
+ * endpoint is tested in `admin-demo.test.ts`. Synthetic data only.
  */
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
 let deps: { db: DbHandle["db"]; vault: Vault };
 let owner: Member;
+let staffUserId = "";
 let result: DemoSeedResult;
 let emailsBefore = 0;
 
@@ -39,9 +41,14 @@ beforeAll(async () => {
   ]);
   owner = { email: created.email, cookie: created.cookie, userId: rows[0]!.id };
   deps = { db: ctx.app.get<DbHandle>(DB_HANDLE).db, vault: ctx.app.get<Vault>(VAULT) };
+  staffUserId = (await staffAccount(ctx, db, { passkey: true })).userId;
   emailsBefore = ctx.email.sent.length;
   const started = Date.now();
-  result = await seedDemo(deps, { email: owner.email.toUpperCase(), guideUrl: GUIDE_URL });
+  result = await seedDemo(deps, {
+    email: owner.email.toUpperCase(),
+    guideUrl: GUIDE_URL,
+    staffUserId,
+  });
   // Plan Performance Budget: the local run stays within 60 seconds.
   expect(Date.now() - started).toBeLessThan(60_000);
 }, 120_000);
@@ -208,7 +215,7 @@ describe("demo workspace (feature 014 US3)", () => {
     expect(usage.rows[0]!.replies).toBeLessThan(600);
   });
 
-  it("has extras and requests in several states, and records one security event", async () => {
+  it("has extras and requests in several states, and records one security event and one admin record", async () => {
     const extras = await db.query<{ n: number }>(
       `SELECT count(*)::int AS n FROM extra WHERE workspace_id = $1`,
       [result.workspaceId],
@@ -230,15 +237,29 @@ describe("demo workspace (feature 014 US3)", () => {
     );
     expect(events.rows).toHaveLength(1);
     expect(events.rows[0]).toMatchObject({
-      actor: owner.userId,
+      actor: staffUserId,
       metadata: { properties: 2, stays: result.stays },
     });
+    const records = await db.query<{ staff_user_id: string; after: Record<string, unknown> }>(
+      `SELECT staff_user_id, after FROM admin_action
+        WHERE action = 'account.demo_created' AND target_id = $1`,
+      [result.workspaceId],
+    );
+    expect(records.rows).toEqual([
+      {
+        staff_user_id: staffUserId,
+        after: { workspaceName: "Demo · Guidesk", properties: 2, stays: result.stays },
+      },
+    ]);
   });
 
-  it("prints names and guide links, never a code or a stay link, and sends no email", () => {
-    const text = formatResult(result, owner.email);
-    expect(text).toContain("Demo workspace created: Demo · Guidesk");
-    expect(text).toContain("Casa Brisa guide: http://127.0.0.1:3001/g/");
+  it("returns names and guide links, never a code or a stay link, and sends no email", () => {
+    const text = JSON.stringify(result);
+    expect(result.workspaceName).toBe("Demo · Guidesk");
+    expect(result.properties).toContainEqual({
+      name: "Casa Brisa",
+      guideUrl: expect.stringContaining("http://127.0.0.1:3001/g/"),
+    });
     expect(text).not.toContain("/s/");
     expect(text).not.toContain("4821");
     expect(text).not.toContain("7395");
@@ -246,7 +267,7 @@ describe("demo workspace (feature 014 US3)", () => {
   });
 });
 
-describe("demo command refusals (AC-SEC-001, AC-SEC-002, AC-SEC-008)", () => {
+describe("demo refusals (AC-SEC-001, AC-SEC-002, AC-SEC-008)", () => {
   const demoCount = async () =>
     (
       await db.query<{ n: number }>(
@@ -256,29 +277,27 @@ describe("demo command refusals (AC-SEC-001, AC-SEC-002, AC-SEC-008)", () => {
       )
     ).rows[0]!.n;
 
-  it("refuses the production stage, and a deployed stage without STAGE", async () => {
+  it("refuses the production stage, and a deployed stage without STAGE", () => {
     expect(() => assertDemoAllowed({ NODE_ENV: "production", STAGE: "production" })).toThrow(
       DemoSeedError,
     );
     expect(() => assertDemoAllowed({ NODE_ENV: "production" })).toThrow(DemoSeedError);
     expect(() => assertDemoAllowed({ NODE_ENV: "production", STAGE: "staging" })).not.toThrow();
     expect(() => assertDemoAllowed({ NODE_ENV: "test" })).not.toThrow();
-    const before = await demoCount();
-    expect(await main(["--email", owner.email], { ...process.env, STAGE: "production" })).toBe(3);
-    expect(await main([], process.env)).toBe(2);
-    expect(await demoCount()).toBe(before);
   });
 
   it("refuses an unknown or unverified account and writes nothing", async () => {
     await expect(
-      seedDemo(deps, { email: uniqueEmail("nobody"), guideUrl: GUIDE_URL }),
+      seedDemo(deps, { email: uniqueEmail("nobody"), guideUrl: GUIDE_URL, staffUserId }),
     ).rejects.toMatchObject({ code: "unknown_account" });
     const unverified = uniqueEmail("unverified");
     await db.query(
       `INSERT INTO "user" (id, name, email, email_verified) VALUES ($1, 'Sin verificar', $2, false)`,
       [`demo-unverified-${Date.now()}`, unverified],
     );
-    await expect(seedDemo(deps, { email: unverified, guideUrl: GUIDE_URL })).rejects.toMatchObject({
+    await expect(
+      seedDemo(deps, { email: unverified, guideUrl: GUIDE_URL, staffUserId }),
+    ).rejects.toMatchObject({
       code: "unverified_account",
     });
   });
@@ -286,13 +305,18 @@ describe("demo command refusals (AC-SEC-001, AC-SEC-002, AC-SEC-008)", () => {
   it("leaves nothing behind when the run fails midway", async () => {
     const before = await demoCount();
     await expect(
-      seedDemo(deps, { email: owner.email, guideUrl: GUIDE_URL, failAfterWorkspace: true }),
+      seedDemo(deps, {
+        email: owner.email,
+        guideUrl: GUIDE_URL,
+        staffUserId,
+        failAfterWorkspace: true,
+      }),
     ).rejects.toThrow("forced failure");
     expect(await demoCount()).toBe(before);
   });
 
   it("numbers a second demo workspace and leaves the first one alone", async () => {
-    const second = await seedDemo(deps, { email: owner.email, guideUrl: GUIDE_URL });
+    const second = await seedDemo(deps, { email: owner.email, guideUrl: GUIDE_URL, staffUserId });
     expect(second.workspaceName).toBe("Demo · Guidesk 2");
     expect(second.workspaceId).not.toBe(result.workspaceId);
     const first = await db.query<{ n: number }>(

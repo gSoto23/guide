@@ -3,7 +3,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { fillCostaRicaAddress } from "../helpers/address";
 import { signIn, uniqueEmail } from "../helpers/guest";
 import { latestCodeFor, latestMessageTo, waitForSubject } from "../helpers/mailpit";
-import { roomForTeam } from "../helpers/plan";
+import { roomForTeam } from "../helpers/db";
 import { PORTAL_URL } from "../helpers/urls";
 
 /**

@@ -5,6 +5,7 @@ import type { AdminMe, AdminZone } from "@guidesk/contracts";
 import { zone } from "@guidesk/db";
 import { API_CONFIG, type ApiConfig } from "../config/config.js";
 import { RequestDb } from "../database/request-db.js";
+import { demoAllowedOn } from "./accounts.service.js";
 import { AdminRoute } from "./admin.guard.js";
 
 /** /api/v1/admin: who is signed in, and the zones (spec 027 contracts/api.md, US1). */
@@ -22,7 +23,7 @@ export class AdminController {
     return {
       name: auth.user.name,
       email: auth.user.email,
-      demoAllowed: this.config.STAGE !== "production",
+      demoAllowed: demoAllowedOn(this.config),
     };
   }
 

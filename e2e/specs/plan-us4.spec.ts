@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 import { latestCodeFor, latestMessageTo, waitForSubject } from "../helpers/mailpit";
-import { setPlan, workspaceIdOf } from "../helpers/plan";
+import { setPlan, workspaceIdOf } from "../helpers/db";
 
 /**
  * Feature 011 US3 and US4 (quickstart 3 and 4, T019): the founder moves a Free workspace to Business
@@ -28,8 +28,7 @@ test("quickstart 3 and 4: the founder's plan and the Plan and limits screen", as
   await expect(page.locator(".bar-row").filter({ hasText: "Asientos" })).toContainText("1 de 1");
   await expect(page.getByText(workspaceId)).toBeVisible();
 
-  const output = setPlan(workspaceId, "business", { note: "e2e pilot partner" });
-  expect(output).toContain("Plan changed from free to business.");
+  setPlan(workspaceId, "business");
   await page.reload();
   await expect(page.getByRole("heading", { name: "Plan Business" })).toBeVisible();
   await expect(page.locator(".bar-row").filter({ hasText: "Propiedades activas" })).toContainText(

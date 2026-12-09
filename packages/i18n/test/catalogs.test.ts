@@ -85,6 +85,9 @@ describe("message catalogs (constitution, Principle IX)", () => {
       "confirmation_mismatch",
       "feed_rejected",
       "extraction_limit_reached",
+      // Spec 027 (contracts/api.md): the host-side AI-help cap and the staff account pages.
+      "ai_help_limit_reached",
+      "plan_changed",
     ];
     const errorKeys = keys(load("es")).filter((k) => k.startsWith("errors."));
     for (const code of codes) expect(errorKeys).toContain(`errors.${code}`);

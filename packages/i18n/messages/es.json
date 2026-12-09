@@ -71,7 +71,9 @@
     "not_requestable": "Ahora no se pueden hacer solicitudes para esta estadía.",
     "rule_failed": "La solicitud no cumple las reglas del extra.",
     "duplicate": "Se acaba de hacer la misma solicitud.",
-    "too_many_requests": "Demasiadas solicitudes para esta estadía."
+    "too_many_requests": "Demasiadas solicitudes para esta estadía.",
+    "ai_help_limit_reached": "Esta propiedad usó todas sus ayudas de IA de este mes. Se renuevan el día 1 del próximo mes.",
+    "plan_changed": "El plan cambió mientras lo editabas. Vuelve a cargar la cuenta."
   },
   "auth": {
     "signInCta": "Entrar o crear cuenta",
@@ -1514,7 +1516,8 @@
       "wifi": "Una foto del router con el nombre de la red ayuda si el Wi-Fi falla.",
       "appliances": "Fotos de los controles (aire, lavadora, cocina) responden preguntas antes de que lleguen.",
       "checkout": "Una foto de cómo dejar las llaves o la basura hace más fácil la salida."
-    }
+    },
+    "aiHelpLimit": "{cap, plural, one {Esta propiedad usó su ayuda de IA de este mes. Se renueva el {date}.} other {Esta propiedad usó sus # ayudas de IA de este mes. Se renuevan el {date}.}}"
   },
   "share": {
     "link": "Compartir",
@@ -2548,6 +2551,108 @@
       "cancel": "Cancelar",
       "created": "{name} agregado al catálogo.",
       "saved": "Cambios en {name} guardados."
+    },
+    "accounts": {
+      "title": "Cuentas y planes",
+      "help": "Las cuentas de hosts: su plan, sus respuestas de IA del mes y las recargas. Reemplaza los comandos del founder.",
+      "totals": "{accounts, plural, one {# cuenta} other {{accountsText} cuentas}} · {properties, plural, one {# propiedad} other {{propertiesText} propiedades}}",
+      "search": "Buscar cuenta o correo",
+      "loading": "Cargando las cuentas…",
+      "loadFailed": "No pudimos cargar las cuentas. Recarga la página.",
+      "empty": "Todavía no hay cuentas.",
+      "emptySearch": "Ninguna cuenta coincide con la búsqueda.",
+      "columns": {
+        "account": "Cuenta",
+        "properties": "Casas",
+        "plan": "Plan",
+        "replies": "Respuestas del mes",
+        "status": "Estado",
+        "actions": "Acciones"
+      },
+      "noOwner": "Sin dueño",
+      "plans": {
+        "free": "Free",
+        "pro": "Pro",
+        "business": "Business"
+      },
+      "repliesValue": "{used} de {limit}",
+      "rowSummary": "{properties, plural, one {# casa} other {# casas}} · {plan} · {replies}",
+      "statuses": {
+        "ok": "Al día",
+        "at_cap": "Llegó al tope",
+        "demo": "Demostración"
+      },
+      "open": "Abrir",
+      "close": "Cerrar",
+      "pagination": "Páginas de cuentas",
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "pageOf": "Página {page} de {pages}",
+      "unlimited": "sin límite",
+      "summary": "Plan {plan} · propiedades {properties} · asientos {seats} · {replies} respuestas al mes",
+      "note": "Nota (por qué)",
+      "noteRule": "Escribe una nota de 1 a 200 caracteres.",
+      "fixErrors": "Revisa los campos marcados.",
+      "saving": "Guardando…",
+      "cancel": "Cancelar",
+      "limits": {
+        "properties": "Propiedades",
+        "seats": "Asientos",
+        "aiReplies": "Respuestas de IA al mes"
+      },
+      "plan": {
+        "title": "Plan y límites",
+        "plan": "Plan",
+        "custom": "Límites propios",
+        "customHelp": "Vacío usa el valor del plan.",
+        "planValue": "Del plan",
+        "limitRule": "Deja vacío o escribe un número entero de 1 a 1 000 000.",
+        "lastNote": "Última nota: {note}",
+        "save": "Guardar plan",
+        "saved": "Plan {plan} guardado.",
+        "changed": "Alguien cambió el plan de esta cuenta mientras lo editabas. Cierra y vuelve a abrir la cuenta."
+      },
+      "topUps": {
+        "title": "Recarga de respuestas",
+        "usage": "{name} lleva {used} de {limit} respuestas este mes.",
+        "amount": "Cantidad",
+        "other": "Otra cantidad",
+        "otherLabel": "Respuestas (1 a 100 000)",
+        "amountRule": "Escribe un número entero de 1 a 100 000.",
+        "add": "Agregar recarga",
+        "added": "Recarga de {replies} respuestas agregada.",
+        "priceTbd": "El precio de las recargas está por definir.",
+        "open": "Recargas abiertas",
+        "row": "Quedan {remaining} de {granted} · vence el {expires}",
+        "correct": "Corregir",
+        "remaining": "Quedan",
+        "correctRule": "Escribe un número menor que {remaining} y una nota.",
+        "saveCorrection": "Guardar corrección",
+        "corrected": "Recarga corregida: quedan {remaining}."
+      },
+      "tools": {
+        "title": "Límites y herramientas",
+        "cap": "Ayuda con IA por propiedad (al mes)",
+        "capHelp": "Ahora: {cap} al mes. Cuenta las entrevistas y los bloques redactados de nuevo; un cambio aplica de inmediato y cuenta lo ya usado este mes.",
+        "capLoading": "Cargando el valor actual…",
+        "capRule": "Escribe un número entero de 1 a 1 000.",
+        "capSave": "Guardar",
+        "capSaved": "Ayuda con IA: {cap} al mes por propiedad.",
+        "saving": "Guardando…",
+        "demo": "Cuenta de demostración: correo de la cuenta",
+        "demoHelp": "Crea un espacio de demostración con dos casas de ejemplo para una cuenta existente con el correo verificado.",
+        "demoEmailRule": "Escribe un correo válido.",
+        "demoCreate": "Crear",
+        "demoCreating": "Creando…",
+        "demoCreated": "{name} creado. Sus guías:",
+        "demoGuide": "Guía de {name}",
+        "demoErrors": {
+          "demo_not_allowed": "Las cuentas de demostración no se crean en producción.",
+          "unknown_account": "No hay una cuenta con ese correo.",
+          "unverified_account": "Esa cuenta todavía no verificó su correo."
+        },
+        "replaces": "Reemplaza los comandos del founder para planes, recargas y demostraciones."
+      }
     }
   },
   "address": {

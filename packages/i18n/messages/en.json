@@ -71,7 +71,9 @@
     "not_requestable": "Requests aren't available for this stay now.",
     "rule_failed": "The request doesn't meet the extra's rules.",
     "duplicate": "The same request was just made.",
-    "too_many_requests": "Too many requests for this stay."
+    "too_many_requests": "Too many requests for this stay.",
+    "ai_help_limit_reached": "This property used all its AI help for this month. It renews on the 1st of next month.",
+    "plan_changed": "The plan changed while you were editing it. Load the account again."
   },
   "auth": {
     "signInCta": "Sign in or create an account",
@@ -1514,7 +1516,8 @@
       "wifi": "A photo of the router with the network name helps if the Wi-Fi fails.",
       "appliances": "Photos of the controls (AC, washer, stove) answer questions before they come.",
       "checkout": "A photo of where to leave the keys or the trash makes checkout easier."
-    }
+    },
+    "aiHelpLimit": "{cap, plural, one {This property used its AI help for this month. It renews on {date}.} other {This property used its # AI help requests for this month. They renew on {date}.}}"
   },
   "share": {
     "link": "Share",
@@ -2548,6 +2551,108 @@
       "cancel": "Cancel",
       "created": "{name} added to the catalog.",
       "saved": "Changes to {name} saved."
+    },
+    "accounts": {
+      "title": "Accounts and plans",
+      "help": "Host accounts: their plan, this month's AI replies and top-ups. Replaces the founder's commands.",
+      "totals": "{accounts, plural, one {# account} other {{accountsText} accounts}} · {properties, plural, one {# property} other {{propertiesText} properties}}",
+      "search": "Search account or email",
+      "loading": "Loading accounts…",
+      "loadFailed": "We couldn't load the accounts. Reload the page.",
+      "empty": "No accounts yet.",
+      "emptySearch": "No account matches the search.",
+      "columns": {
+        "account": "Account",
+        "properties": "Homes",
+        "plan": "Plan",
+        "replies": "Replies this month",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "noOwner": "No owner",
+      "plans": {
+        "free": "Free",
+        "pro": "Pro",
+        "business": "Business"
+      },
+      "repliesValue": "{used} of {limit}",
+      "rowSummary": "{properties, plural, one {# home} other {# homes}} · {plan} · {replies}",
+      "statuses": {
+        "ok": "Up to date",
+        "at_cap": "Reached the cap",
+        "demo": "Demo"
+      },
+      "open": "Open",
+      "close": "Close",
+      "pagination": "Account pages",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {pages}",
+      "unlimited": "unlimited",
+      "summary": "{plan} plan · properties {properties} · seats {seats} · {replies} replies a month",
+      "note": "Note (why)",
+      "noteRule": "Write a note of 1 to 200 characters.",
+      "fixErrors": "Check the marked fields.",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "limits": {
+        "properties": "Properties",
+        "seats": "Seats",
+        "aiReplies": "AI replies a month"
+      },
+      "plan": {
+        "title": "Plan and limits",
+        "plan": "Plan",
+        "custom": "Custom limits",
+        "customHelp": "Blank uses the plan's value.",
+        "planValue": "Plan's",
+        "limitRule": "Leave blank or write a whole number from 1 to 1,000,000.",
+        "lastNote": "Last note: {note}",
+        "save": "Save plan",
+        "saved": "{plan} plan saved.",
+        "changed": "Someone changed this account's plan while you were editing it. Close and open the account again."
+      },
+      "topUps": {
+        "title": "Reply top-up",
+        "usage": "{name} has used {used} of {limit} replies this month.",
+        "amount": "Amount",
+        "other": "Other amount",
+        "otherLabel": "Replies (1 to 100,000)",
+        "amountRule": "Write a whole number from 1 to 100,000.",
+        "add": "Add top-up",
+        "added": "Top-up of {replies} replies added.",
+        "priceTbd": "The top-up price is still to be defined.",
+        "open": "Open top-ups",
+        "row": "{remaining} of {granted} left · expires {expires}",
+        "correct": "Correct",
+        "remaining": "Left",
+        "correctRule": "Write a number below {remaining} and a note.",
+        "saveCorrection": "Save correction",
+        "corrected": "Top-up corrected: {remaining} left."
+      },
+      "tools": {
+        "title": "Limits and tools",
+        "cap": "AI help per property (a month)",
+        "capHelp": "Now: {cap} a month. Interviews and blocks drafted again count; a change applies at once and counts what was already used this month.",
+        "capLoading": "Loading the current value…",
+        "capRule": "Write a whole number from 1 to 1,000.",
+        "capSave": "Save",
+        "capSaved": "AI help: {cap} a month per property.",
+        "saving": "Saving…",
+        "demo": "Demo account: the account's email",
+        "demoHelp": "Creates a demo workspace with two sample homes for an existing account with a verified email.",
+        "demoEmailRule": "Write a valid email.",
+        "demoCreate": "Create",
+        "demoCreating": "Creating…",
+        "demoCreated": "{name} created. Its guides:",
+        "demoGuide": "{name} guide",
+        "demoErrors": {
+          "demo_not_allowed": "Demo accounts are not created on production.",
+          "unknown_account": "There is no account with that email.",
+          "unverified_account": "That account has not verified its email yet."
+        },
+        "replaces": "Replaces the founder's commands for plans, top-ups and demos."
+      }
     }
   },
   "address": {

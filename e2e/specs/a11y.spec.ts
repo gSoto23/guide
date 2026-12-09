@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PORTAL_URL } from "../helpers/urls";
 import { latestCodeFor, latestMessageTo, waitForSubject } from "../helpers/mailpit";
-import { roomForTeam } from "../helpers/plan";
+import { roomForTeam } from "../helpers/db";
 import { fillCostaRicaAddress } from "../helpers/address";
 
 /**
@@ -471,11 +471,11 @@ test("Plan and limits and the AI usage banner have no WCAG A/AA violations (feat
   test.setTimeout(240_000);
   const { openChat, propertyLink, publishGuide, sendChatMessage, signIn } =
     await import("../helpers/guest");
-  const { setPlan, workspaceIdOf } = await import("../helpers/plan");
+  const { setPlan, workspaceIdOf } = await import("../helpers/db");
   const host = await newPage(browser);
   await signIn(host, uniqueEmail("a11y-plan"));
   const guide = await publishGuide(host);
-  setPlan(await workspaceIdOf(host), "pro", { aiReplies: 1, note: "a11y" });
+  setPlan(await workspaceIdOf(host), "pro", { aiReplies: 1 });
   const context = await browser.newContext({
     locale: "es-CR",
     viewport: { width: 390, height: 844 },
