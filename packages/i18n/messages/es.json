@@ -783,7 +783,7 @@
       "workspace": "Su nombre, quién es dueño y salir del workspace.",
       "plan": "Tu plan, el uso del mes y los límites.",
       "team": "Invita a tu equipo y define qué puede hacer cada uno.",
-      "assistant": "Qué responde solo el asistente, su tono y horario.",
+      "assistant": "El tono del asistente, a quién avisar y tus instrucciones.",
       "account": "Tu email, tus datos y eliminar tu cuenta.",
       "security": "Passkeys, app de autenticación y códigos de recuperación.",
       "log": "Inicios de sesión, cambios y códigos revelados."

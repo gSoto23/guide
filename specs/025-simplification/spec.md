@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-08
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: Implementation plan step n1 ([commission-network-implementation.md](../../docs/plans/commission-network-implementation.md)
 §4, §5 "025 Simplification" and §5.1; UI plan
