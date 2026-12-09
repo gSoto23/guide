@@ -45,6 +45,21 @@ describe("guide pages", () => {
     expect(html).toContain(`href="/g/${FIXTURE_PUBLIC_ID}/en"`);
   });
 
+  it("pairs the check-in card with Wi-Fi and «Cómo llegar» for the laptop's two columns (UI plan G1)", () => {
+    const html = render(base);
+    expect(html).toMatch(
+      /<div class="arrival"><section class="checkin"[^>]*>.*?<\/section><div class="arrival-side"><section aria-labelledby="wifi-title">.*?<section id="address"/,
+    );
+    // Without Wi-Fi and address the side is empty, so the card takes the whole width.
+    const bare = render({
+      ...base,
+      wifi: { network: null, fieldId: null, password: null },
+      address: null,
+      map: null,
+    });
+    expect(bare).toContain('<div class="arrival-side"></div>');
+  });
+
   it("puts the zone under the house's name, and leaves it out when unknown (FR-001)", () => {
     expect(render(base)).toContain(
       '<hgroup class="page-head"><h1 class="title" id="page-title">Casa Demo</h1><p class="zone">Sámara, Nicoya</p></hgroup>',

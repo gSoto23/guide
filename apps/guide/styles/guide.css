@@ -1659,6 +1659,27 @@ dialog.sheet::backdrop {
   }
 }
 
+/* UI plan G1 on a laptop: two columns, the check-in card on the left and Wi-Fi with «Cómo llegar»
+   on the right; a missing side gives the other the whole width. Tiles in three columns from 64rem. */
+@media (min-width: 48rem) {
+  .arrival {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    column-gap: 1.25rem;
+    align-items: start;
+  }
+
+  .arrival-side:empty {
+    display: none;
+  }
+}
+
+@media (min-width: 64rem) {
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (min-width: 48rem) and (prefers-reduced-motion: no-preference) {
   @keyframes sheet-in {
     from {

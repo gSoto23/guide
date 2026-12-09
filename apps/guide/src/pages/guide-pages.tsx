@@ -196,13 +196,19 @@ export function HomePage(input: GuidePageInput) {
         </hgroup>
       )}
       <section id="stay-card" className="card stay-card" hidden aria-live="polite" />
-      <CheckInCard
-        guide={guide}
-        stepsHref={guide.checkIn.stepsSectionId ? href(guide.checkIn.stepsSectionId) : null}
-        t={t}
-      />
-      <WifiCell guide={guide} t={t} />
-      <AddressCard guide={guide} mapsKey={input.mapsKey ?? null} t={t} />
+      {/* UI plan G1: from 48rem the check-in card is on the left, Wi-Fi and «Cómo llegar» on the
+          right (guide.css); on phones the three stack. */}
+      <div className="arrival">
+        <CheckInCard
+          guide={guide}
+          stepsHref={guide.checkIn.stepsSectionId ? href(guide.checkIn.stepsSectionId) : null}
+          t={t}
+        />
+        <div className="arrival-side">
+          <WifiCell guide={guide} t={t} />
+          <AddressCard guide={guide} mapsKey={input.mapsKey ?? null} t={t} />
+        </div>
+      </div>
       <BlockTiles guide={guide} hrefOf={href} t={t} />
       {guide.extras.visible ? (
         <ul className="group">
