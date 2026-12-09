@@ -167,10 +167,6 @@
         "one": "team seat",
         "other": "team seats"
       },
-      "fee": {
-        "note": "fee on extras"
-      },
-      "feesNote": "The fee applies only to extras the guest pays online through Guidesk. The guest pays the listed price with no added charges; the host covers the card fee.",
       "items": [
         {
           "id": "free",

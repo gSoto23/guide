@@ -14,11 +14,6 @@
       // `k6/*` modules are built into the k6 binary, not npm packages.
       "ignoreDependencies": ["k6"],
     },
-    "apps/api": {
-      // Commission-network pivot (2026-12-08): areas the integration deletes. Remove each line
-      // in the PR that deletes its area, so the gate checks that nothing is left behind.
-      "ignore": ["test/integration/payments-helpers.ts"],
-    },
     "apps/guide": {
       // The server, the browser scripts and the service worker that scripts/build-assets.ts bundles.
       "entry": ["src/server.ts", "src/client/{guide,chat,sw}.ts", "scripts/*.ts"],

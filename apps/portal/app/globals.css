@@ -3824,14 +3824,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
   font-size: 0.8125rem;
 }
 
-.home-note {
-  max-width: 40rem;
-  margin: 1.75rem auto 0;
-  color: var(--color-text-muted);
-  font-size: 0.8125rem;
-  line-height: 1.5;
-}
-
 .home-final {
   padding-bottom: clamp(4.5rem, 8vw, 7.5rem);
 }

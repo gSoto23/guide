@@ -6,7 +6,6 @@ import {
   formatTopUps,
   listTopUps,
   parseCustomLimit,
-  parseFeePercent,
   parseTopUpReplies,
   PlanAdminError,
   setPlan,
@@ -31,7 +30,7 @@ const option = (name: string): string | undefined => {
 };
 const USAGE = [
   "Usage:",
-  '  plan:set -- --workspace <uuid> --plan free|pro|business [--properties <n>|plan] [--seats <n>|plan] [--ai-replies <n>|plan] [--fee-percent <0-30>|plan] --note "<text>"',
+  '  plan:set -- --workspace <uuid> --plan free|pro|business [--properties <n>|plan] [--seats <n>|plan] [--ai-replies <n>|plan] --note "<text>"',
   "  plan:show -- --workspace <uuid> [--json]",
   '  plan:topup -- --workspace <uuid> --replies <1-100000> --note "<text>" [--yes]',
   "  plan:topups -- --workspace <uuid> [--json]",
@@ -55,7 +54,6 @@ try {
       properties: parseCustomLimit("properties", option("properties")),
       seats: parseCustomLimit("seats", option("seats")),
       aiReplies: parseCustomLimit("ai-replies", option("ai-replies")),
-      feeBps: parseFeePercent(option("fee-percent")),
       note: option("note") ?? "",
     });
     console.warn(`Plan changed from ${result.from} to ${result.to}.`);

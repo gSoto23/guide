@@ -71,7 +71,7 @@ test("wide screens get label-sized buttons, toolbars, and icon cards (US1, US3)"
 
   // Settings: grouped icon cards with descriptions (FR-018).
   await page.goto("/es/settings");
-  await expect(page.locator(".settings-card")).toHaveCount(9);
+  await expect(page.locator(".settings-card")).toHaveCount(7);
   await expect(page.getByRole("link", { name: /Plan y límites/ })).toContainText("límites");
   await expectNoViolations(page, "settings at 1280px");
 });

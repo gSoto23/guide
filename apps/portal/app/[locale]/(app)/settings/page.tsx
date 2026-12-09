@@ -3,7 +3,6 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import {
   chat,
   clock,
-  coin,
   gauge,
   Icon,
   type IconData,
@@ -14,12 +13,11 @@ import {
 } from "@guidesk/ui";
 import { PageHeader } from "@/components/shell/page-header";
 
-type Section =
-  "workspace" | "plan" | "payouts" | "team" | "assistant" | "account" | "security" | "log";
+type Section = "workspace" | "plan" | "team" | "assistant" | "account" | "security" | "log";
 
 /** Settings in three groups (feature 017 FR-018): the workspace, what guests get, and you. */
 const GROUPS: readonly { id: "workspace" | "guests" | "you"; sections: readonly Section[] }[] = [
-  { id: "workspace", sections: ["workspace", "plan", "payouts", "team"] },
+  { id: "workspace", sections: ["workspace", "plan", "team"] },
   { id: "guests", sections: ["assistant"] },
   { id: "you", sections: ["account", "security", "log"] },
 ];
@@ -27,7 +25,6 @@ const GROUPS: readonly { id: "workspace" | "guests" | "you"; sections: readonly 
 const PATHS: Record<Section, string> = {
   workspace: "settings/workspace",
   plan: "settings/plan",
-  payouts: "settings/payouts",
   team: "settings/members",
   assistant: "settings/assistant",
   account: "settings/account",
@@ -38,7 +35,6 @@ const PATHS: Record<Section, string> = {
 const ICONS: Record<Section, IconData> = {
   workspace: sliders,
   plan: gauge,
-  payouts: coin,
   team: people,
   assistant: chat,
   account: person,

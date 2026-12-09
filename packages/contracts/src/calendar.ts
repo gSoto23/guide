@@ -60,8 +60,6 @@ export interface StayTotal {
   currency: string;
   /** Confirmed add-ons: price × quantity. */
   confirmed: number;
-  /** Paid through Guidesk checkout, minus refunds. */
-  paid: number;
 }
 
 /** `GET stays/{stayId}` (FR-008 to FR-014). */

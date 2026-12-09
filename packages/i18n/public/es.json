@@ -167,10 +167,6 @@
         "one": "puesto del equipo",
         "other": "puestos del equipo"
       },
-      "fee": {
-        "note": "comisión en extras"
-      },
-      "feesNote": "La comisión aplica solo a los extras que el huésped paga en línea con Guidesk. El huésped paga el precio publicado, sin cargos adicionales; la comisión de la tarjeta la cubre el anfitrión.",
       "items": [
         {
           "id": "free",

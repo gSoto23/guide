@@ -139,14 +139,6 @@ export const frown: IconData = [
   { d: "M9.5 10h.01" },
   { d: "M14.5 10h.01" },
 ];
-export const coin: IconData = [
-  { cx: 12, cy: 12, r: 9 },
-  {
-    d: "M14.5 9.5c-.4-.9-1.4-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1.1 1.6 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1.1 0-2.1-.6-2.5-1.5",
-  },
-  { d: "M12 6.5V8" },
-  { d: "M12 16v1.5" },
-];
 export const calendar: IconData = [
   { x: 3.5, y: 5, width: 17, height: 15.5, rx: 3 },
   { d: "M3.5 10h17" },

@@ -71,8 +71,7 @@
     "not_requestable": "Requests aren't available for this stay now.",
     "rule_failed": "The request doesn't meet the extra's rules.",
     "duplicate": "The same request was just made.",
-    "too_many_requests": "Too many requests for this stay.",
-    "refund_first": "Refund this request's payment in full first; then you can cancel it."
+    "too_many_requests": "Too many requests for this stay."
   },
   "auth": {
     "signInCta": "Sign in or create an account",
@@ -768,7 +767,6 @@
     "sections": {
       "workspace": "Workspace",
       "plan": "Plan and limits",
-      "payouts": "Payouts",
       "team": "Team",
       "account": "Your account",
       "security": "Security",
@@ -784,7 +782,6 @@
     "descriptions": {
       "workspace": "Its name, who owns it, and leaving it.",
       "plan": "Your plan, this month’s usage, and the limits.",
-      "payouts": "Online guest payments and fees.",
       "team": "Invite your team and choose what each person can do.",
       "assistant": "What the assistant answers on its own, its tone, and its hours.",
       "account": "Your email, your data, and deleting your account.",
@@ -1762,8 +1759,7 @@
     "declined": "Declined. The guest sees the reason in the guide.",
     "cancelledDone": "Cancelled. The guest sees the reason in the guide.",
     "notWaiting": "Someone already answered this request. We reloaded the list.",
-    "notConfirmed": "This request isn't confirmed any more. We reloaded the list.",
-    "payment": "Nothing is charged in Guidesk: arrange payment with the guest."
+    "notConfirmed": "This request isn't confirmed any more. We reloaded the list."
   },
   "analytics": {
     "title": "Analytics",
@@ -1921,69 +1917,6 @@
     "askMoreSubject": "More AI replies for workspace {workspaceId}",
     "bannerTopUp": "This month's AI replies are used up; your top-up keeps answering ({left} left)."
   },
-  "payments": {
-    "title": "Payouts",
-    "loading": "Loading…",
-    "intro": "Guests can pay online for confirmed extras. The payment provider processes the payment and your share goes to your payout account; Guidesk never sees card details.",
-    "off": "Online payments aren't available yet. Meanwhile, arrange payment directly with the guest.",
-    "simulated": "Test environment: the payment provider is simulated and no real money moves.",
-    "accountTitle": "Your payout account",
-    "account": {
-      "none": "Not set up",
-      "pending": "Under review",
-      "active": "Active",
-      "rejected": "Not approved"
-    },
-    "accountHint": {
-      "none": "Set it up so guests can pay online. The provider checks your identity and your bank account.",
-      "pending": "The provider is reviewing your details. You can resume if you didn't finish.",
-      "active": "Guests can pay online for confirmed extras.",
-      "rejected": "The provider didn't approve the account. Resume to see what's missing."
-    },
-    "setUp": "Set up payouts",
-    "resume": "Resume setup",
-    "ownerOnly": "Only the workspace owner can set up the payout account.",
-    "feesTitle": "Fees",
-    "fee": "Guidesk's fee: {percent}%.",
-    "feePlan": "It depends on your plan.",
-    "feeCustom": "Agreed with Guidesk.",
-    "feesHow": "The guest pays the extra's price with no added charges. Guidesk's fee and the card fee come out of that amount; the rest is your share.",
-    "monthTitle": "This month",
-    "monthEmpty": "No payments this month yet.",
-    "monthCaption": "This month's payments by currency",
-    "columns": {
-      "currency": "Currency",
-      "orders": "Payments",
-      "paid": "Collected",
-      "refunded": "Refunded",
-      "platformFee": "Guidesk's fee",
-      "providerFee": "Card fee",
-      "hostShare": "Your share"
-    },
-    "states": {
-      "open": "Payment in progress",
-      "paid": "Paid",
-      "partially_refunded": "Partly refunded",
-      "refunded": "Refunded",
-      "disputed": "Disputed",
-      "failed": "Payment declined",
-      "expired": "Payment not completed",
-      "cancelled": "Payment cancelled"
-    },
-    "refunded": "refunded {amount}",
-    "split": "Guidesk's fee {fee} · card {card} · your share {share}",
-    "refundDue": "This payment arrived after the request stopped being confirmed. Refund it to the guest.",
-    "refund": "Refund",
-    "refundAmount": "Amount to refund ({currency})",
-    "refundHint": "Up to {max}.",
-    "refundAmountInvalid": "Enter an amount above zero and up to {max}.",
-    "refundConfirm": "Confirm the refund",
-    "back": "Back",
-    "errors": {
-      "amount_too_large": "The amount is more than what is left to refund.",
-      "not_refundable": "This payment can't be refunded from Guidesk any more."
-    }
-  },
   "calendar": {
     "title": "Calendar",
     "intro": "The stays Guidesk knows: from your calendars and the ones you added by hand. To change dates or availability, use your platform.",
@@ -2053,7 +1986,7 @@
     "share": "Copy the link or message on Share",
     "services": "Services",
     "noServices": "No add-on requests. Share the stay link so the guest sees your extras.",
-    "totals": "Confirmed total: {confirmed} · Paid through Guidesk: {paid}",
+    "totals": "Confirmed total: {confirmed}",
     "requestStatus": {
       "waiting": "To answer",
       "confirmed": "Confirmed",
@@ -2062,7 +1995,6 @@
       "host_cancelled": "Cancelled by you",
       "expired": "Expired"
     },
-    "paymentState": "Payment: {state}",
     "confirm": "Confirm",
     "decline": "Decline",
     "openRequests": "Open in Requests"

@@ -181,7 +181,7 @@ describe("GET stays/{id} (FR-008 to FR-014)", () => {
     // Spec 025: the inbox is gone, so the stay lists no conversations.
     expect("conversations" in view).toBe(false);
     expect(view.requests.map((item) => item.status).sort()).toEqual(["confirmed", "waiting"]);
-    expect(view.totals).toEqual([{ currency: "USD", confirmed: 30, paid: 0 }]);
+    expect(view.totals).toEqual([{ currency: "USD", confirmed: 30 }]);
     expect(view.canManage).toBe(false);
     const owner = await wsApi(ctx, team.owner, "GET", team.workspaceId, `/stays/${ids.current}`);
     expect((owner.json() as StayOverview).canManage).toBe(true);

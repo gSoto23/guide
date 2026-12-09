@@ -29,8 +29,8 @@ function day(locale: string, date: string): string {
 
 /**
  * One stay (feature 018 US2, US3): dates and source, the guest, the stay link's state, and its
- * add-on requests with their payments and totals. Owners and admins edit the
- * guest and reach the Share screen; members who answer requests may confirm a waiting one here.
+ * add-on requests with their confirmed totals. Owners and admins edit the guest and reach the
+ * Share screen; members who answer requests may confirm a waiting one here.
  */
 export function StayView({ locale, stayId }: { locale: string; stayId: string }) {
   const t = useTranslations("stayView");
@@ -226,12 +226,6 @@ export function StayView({ locale, stayId }: { locale: string; stayId: string })
                     {request.requestedDate ? ` · ${day(locale, request.requestedDate)}` : ""}
                     {request.requestedTime ? ` ${request.requestedTime.slice(0, 5)}` : ""}{" "}
                     <span className="badge">{t(`requestStatus.${request.status}`)}</span>
-                    {request.payment ? (
-                      <span className="muted">
-                        {" "}
-                        · {t("paymentState", { state: request.payment.state })}
-                      </span>
-                    ) : null}
                     {request.status === "waiting" ? (
                       <span className="actions">
                         <button
@@ -251,7 +245,6 @@ export function StayView({ locale, stayId }: { locale: string; stayId: string })
                 <p key={total.currency}>
                   {t("totals", {
                     confirmed: money(locale, total.confirmed, total.currency),
-                    paid: money(locale, total.paid, total.currency),
                   })}
                 </p>
               ))}

@@ -50,9 +50,9 @@ test("the home page explains Guidesk, shows the plans, and starts free (US1)", a
   await expect(grid.getByText("500 al mes")).toBeVisible();
   await expect(grid.getByText("300 por propiedad")).toHaveCount(2);
   await expect(grid.getByText("puesto del equipo", { exact: true })).toBeVisible();
-  for (const fee of [10, 7, 5]) {
-    await expect(grid.getByText(new RegExp(`^${fee}\\s?%$`))).toBeVisible();
-  }
+  // Spec 025: no platform fee on extras.
+  await expect(grid.getByRole("row")).toHaveCount(4);
+  await expect(grid.getByText(/comisión/)).toHaveCount(0);
 
   const footer = page.locator(".public-footer");
   await expect(footer.getByRole("link", { name: "Privacidad" })).toHaveAttribute(

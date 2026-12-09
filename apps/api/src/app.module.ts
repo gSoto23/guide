@@ -22,7 +22,6 @@ import { CalendarModule } from "./calendar/calendar.module.js";
 import { ExtrasModule } from "./extras/extras.module.js";
 import { AnalyticsModule } from "./analytics/analytics.module.js";
 import { PlansModule } from "./plans/plans.module.js";
-import { PaymentsModule } from "./payments/payments.module.js";
 import { PushModule } from "./push/push.module.js";
 import { GuestModule } from "./guest/guest.module.js";
 import { ShareModule } from "./share/share.module.js";
@@ -62,7 +61,6 @@ import { TenancyModule } from "./tenancy/tenancy.module.js";
     CalendarModule,
     AnalyticsModule,
     PlansModule,
-    PaymentsModule,
     PushModule,
     ShareModule,
     ListingContentModule,

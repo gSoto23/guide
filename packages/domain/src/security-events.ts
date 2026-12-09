@@ -85,12 +85,6 @@ export const SECURITY_EVENT_TYPES = [
   // Feature 019 (data model): AI reply top-ups, also from the founder tool.
   "workspace.ai_top_up_added",
   "workspace.ai_top_up_corrected",
-  // Feature 013 (data model).
-  "payment.refunded",
-  "payment.disputed",
-  "payment.event_refused",
-  "payouts.onboarding_started",
-  "payouts.status_changed",
   // Feature 014: the founder's demo command made a demo workspace (actor: its owner).
   "workspace.demo_seeded",
 ] as const;
@@ -178,16 +172,10 @@ const METADATA_ALLOWLIST: Partial<Record<SecurityEventType, readonly string[]>> 
   "extras.changed": ["propertyId", "action", "count"],
   "service_request.answered": ["propertyId", "requestId", "status"],
   // The plans and custom limits (a number or "plan"); the founder's note stays off the log.
-  "workspace.plan_changed": ["from", "to", "properties", "seats", "aiReplies", "feeBps"],
+  "workspace.plan_changed": ["from", "to", "properties", "seats", "aiReplies"],
   // Counts and a date only; the founder's note stays on the top-up row (feature 019).
   "workspace.ai_top_up_added": ["replies", "expiresOn"],
   "workspace.ai_top_up_corrected": ["from", "to"],
-  // Amounts and IDs only; never card data or the guest's details (feature 013 SEC-20).
-  "payment.refunded": ["orderId", "amountMinor", "currency", "full"],
-  "payment.disputed": ["orderId"],
-  "payment.event_refused": ["provider", "reason"],
-  "payouts.onboarding_started": ["provider"],
-  "payouts.status_changed": ["provider", "status"],
   // Counts only; never guest names, codes, or links (feature 014).
   "workspace.demo_seeded": ["properties", "stays"],
 };

@@ -25,7 +25,6 @@ export const ICONS = {
   more: icons.more,
   wrench: icons.wrench,
   frown: icons.frown,
-  coin: icons.coin,
   calendar: icons.calendar,
   scale: icons.scale,
   question: icons.question,

@@ -247,7 +247,6 @@ export function HomeSections({
             </tbody>
           </table>
         </div>
-        <p className="home-note">{home.plans.feesNote}</p>
       </section>
 
       <section className="home-section home-section-alt home-final" aria-labelledby="cta-title">

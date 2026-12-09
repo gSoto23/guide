@@ -27,7 +27,6 @@ const CONTRACT_NAMES = [
   "more",
   "wrench",
   "frown",
-  "coin",
   "calendar",
   "scale",
   "question",

@@ -252,34 +252,18 @@ export class CalendarService {
   }
 }
 
-/** Totals per currency (FR-012): confirmed add-ons, and what was paid through checkout. */
+/** Totals per currency (FR-012): confirmed add-ons. */
 function totalsOf(
-  items: {
-    status: string;
-    price: number;
-    quantity: number;
-    currency: string;
-    payment: { state: string; amountMinor: number; refundedMinor: number; currency: string } | null;
-  }[],
+  items: { status: string; price: number; quantity: number; currency: string }[],
 ): StayTotal[] {
-  const byCurrency = new Map<string, StayTotal>();
-  const entry = (currency: string) => {
-    const current = byCurrency.get(currency) ?? { currency, confirmed: 0, paid: 0 };
-    byCurrency.set(currency, current);
-    return current;
-  };
+  const byCurrency = new Map<string, number>();
   for (const item of items) {
-    if (item.status === "confirmed") {
-      entry(item.currency).confirmed += Math.round(item.price * item.quantity * 100) / 100;
-    }
-    const payment = item.payment;
-    if (payment && ["paid", "partially_refunded", "disputed"].includes(payment.state)) {
-      entry(payment.currency).paid += (payment.amountMinor - payment.refundedMinor) / 100;
-    }
+    if (item.status !== "confirmed") continue;
+    const line = Math.round(item.price * item.quantity * 100) / 100;
+    byCurrency.set(item.currency, (byCurrency.get(item.currency) ?? 0) + line);
   }
-  return [...byCurrency.values()].map((total) => ({
-    currency: total.currency,
-    confirmed: Math.round(total.confirmed * 100) / 100,
-    paid: Math.round(total.paid * 100) / 100,
+  return [...byCurrency].map(([currency, confirmed]) => ({
+    currency,
+    confirmed: Math.round(confirmed * 100) / 100,
   }));
 }
