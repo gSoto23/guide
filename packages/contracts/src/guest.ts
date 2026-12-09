@@ -24,13 +24,15 @@ const stayTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 export const guestGuideQuerySchema = z.object({ lang: z.enum(["es", "en"]).optional() }).strict();
 
 export interface GuestMedia {
-  kind: "image" | "video";
+  kind: "image" | "video" | "document";
   /** Stable guest address that redirects to a short-lived signed URL (research R11). */
   url: string;
   /** Smaller image variant for narrow screens, when it exists. */
   smallUrl: string | null;
   width: number | null;
   height: number | null;
+  /** Spec 026: a document's size, for «PDF · 1,2 MB». */
+  bytes?: number;
 }
 
 export interface GuestRecommendation {
@@ -46,7 +48,7 @@ export interface GuestRecommendation {
 
 export interface GuestItem {
   id: string;
-  kind: "text" | "image" | "video" | "recommendation" | "fact";
+  kind: "text" | "image" | "video" | "recommendation" | "fact" | "step" | "document";
   /** The language this item is shown in; differs from the guide language when untranslated. */
   language: GuestLanguage;
   translated: boolean;

@@ -42,7 +42,14 @@ const REASONS = new Set([
   "too_long",
   "unsupported_codec",
   "unreadable",
+  "password_protected",
 ]);
+
+const PURPOSES = {
+  image: "media_image",
+  video: "media_video",
+  document: "media_document",
+} as const;
 
 export async function runMediaProcess(
   deps: MediaProcessDeps,
@@ -93,7 +100,7 @@ export async function runMediaProcess(
 
   const response = await deps.sandbox.processFile({
     objectKey: row.objectKey,
-    purpose: row.kind === "image" ? "media_image" : "media_video",
+    purpose: PURPOSES[row.kind],
     mediaPrefix: row.prefix,
   });
   if ("error" in response)

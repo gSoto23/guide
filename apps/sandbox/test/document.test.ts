@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { processMediaDocument } from "../src/file-processor/media-document.js";
 import { PDF_MAX_PAGES, readPdf } from "../src/file-processor/pdf.js";
 
 /**
@@ -125,5 +126,54 @@ describe("the document mode (T104)", () => {
     expect(await readPdf(big, { recognizer: recognizer(""), readScannedPages: false })).toEqual({
       error: "too_large",
     });
+  });
+});
+
+/** Spec 026 (T065, R14): a block's PDF is checked and stored as it came, never read. */
+describe("the media_document mode (spec 026)", () => {
+  const prefix = "media/00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000002/";
+  const sink = () => {
+    const puts: { key: string; bytes: Buffer; contentType: string }[] = [];
+    return {
+      puts,
+      put: async (key: string, bytes: Buffer, contentType: string) =>
+        void puts.push({ key, bytes, contentType }),
+    };
+  };
+
+  it("stores a PDF unchanged as the original variant", async () => {
+    const pdf = buildPdf(["Reglamento del condominio: silencio después de las 22:00."]);
+    const target = sink();
+    const result = await processMediaDocument(pdf, prefix, target);
+    expect(result).toEqual({
+      media: {
+        kind: "document",
+        variants: {
+          original: {
+            key: `${prefix}original.pdf`,
+            bytes: pdf.length,
+            contentType: "application/pdf",
+          },
+        },
+        bytes: pdf.length,
+      },
+    });
+    expect(target.puts).toHaveLength(1);
+    expect(target.puts[0]!.bytes.equals(pdf)).toBe(true);
+  });
+
+  it("refuses files that are not PDFs, broken or encrypted PDFs, and files over 10 MB", async () => {
+    const target = sink();
+    const zip = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.alloc(64)]);
+    expect(await processMediaDocument(zip, prefix, target)).toEqual({ error: "unsupported_type" });
+    const fake = Buffer.from("%PDF-1.4 this is not really a pdf");
+    expect(await processMediaDocument(fake, prefix, target)).toEqual({ error: "unreadable" });
+    const locked = buildPdf(["Contenido protegido."], { encrypted: true });
+    expect(await processMediaDocument(locked, prefix, target)).toEqual({
+      error: "password_protected",
+    });
+    const big = Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(10 * 1024 * 1024)]);
+    expect(await processMediaDocument(big, prefix, target)).toEqual({ error: "too_large" });
+    expect(target.puts).toHaveLength(0);
   });
 });

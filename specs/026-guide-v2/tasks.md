@@ -98,7 +98,7 @@ window (quickstart scenarios 5, 6, 12).
 - [X] T025 [P] [US1] Write `apps/api/test/integration/guest-guide-v2.test.ts`: `checkIn` rows and `fieldId` only for set codes, `wifi`, `address.printed`/`copyLine`, `map` (`plusCode` with a pin, Google and Waze search links without one, `uberUrl` only with a pin), `blocks` with tile photos; the AC-SEC-001 sweep (GET `guides/:publicId`, extras list, session, for a property with codes: no code value in any body)
 - [X] T026 [P] [US1] Extend `apps/api/test/integration/guest-reveals.test.ts`: a designated card code reveals inside the window with a verified session and logs `restricted_value.guest_revealed`; an undesignated, unreferenced field is still `404 unavailable`; a designated field is refused without a session and outside the window
 - [X] T027 [P] [US1] Extend `apps/guide/test/pages.test.tsx` and `apps/guide/test/headers.test.ts`: home order of FR-001, card rows and «El código se ve con tu enlace de estadía», no iframe without a key or pin, iframe attributes with both, pills and no Apple Maps link, block tiles ≥ 44 px links, tab bar Inicio/Extras/Chat; `frame-src https://www.google.com` only on the home with a pin and a key
-- [ ] T028 [P] [US1] (after US2, whose house data endpoint it uses) Write `e2e/specs/guide-v2.spec.ts`: property link shows placeholders and no code in the HTML; stay link inside the window reveals the card code after verification; Copiar on the address; no console error and no frame on the no-key path (FR-027); at 390 × 844 px the card, Wi-Fi and address start within the first two screens (SC-001); axe on the home
+- [X] T028 [P] [US1] (after US2, whose house data endpoint it uses) Write `e2e/specs/guide-v2.spec.ts`: property link shows placeholders and no code in the HTML; stay link inside the window reveals the card code after verification; Copiar on the address; no console error and no frame on the no-key path (FR-027); at 390 × 844 px the card, Wi-Fi and address start within the first two screens (SC-001); axe on the home
 
 ### Implementation for User Story 1
 
@@ -186,16 +186,16 @@ the PDF opens through the guest media route.
 
 ### Tests for User Story 4 (write first, they fail) ⚠️
 
-- [ ] T064 [P] [US4] Extend `apps/api/test/integration/guides.test.ts` and `guide-media.test.ts`: create `step` (optional image; title ≤ 60, line ≤ 160) and `document` (PDF media, title ≤ 80) items; a non-PDF or > 10 MB document is refused; a step with a code in the `arrival` section returns `codeWarning`; publish snapshots carry both kinds; the guest media route serves a document as a 302 with `Content-Disposition: inline`
-- [ ] T065 [P] [US4] Extend `apps/sandbox/test/document.test.ts` for the PDF check (magic bytes, size)
-- [ ] T066 [P] [US4] Extend `apps/guide/test/pages.test.tsx`: video `preload="metadata"` with the block's first image as poster and the caption, numbered steps, document rows with «PDF · size» and «Abrir», footer «¿Te queda una duda? Pregúntale al asistente ›»
+- [X] T064 [P] [US4] Write `apps/api/test/integration/guide-blocks.test.ts` (and a PDF case in `apps/worker/test/integration/media-process.test.ts`): create `step` (optional image; title ≤ 60, line ≤ 160) and `document` (PDF media, title ≤ 80) items; a non-PDF or > 10 MB document is refused; a step with a code in the `arrival` section returns `codeWarning`; publish snapshots carry both kinds; the guest media route serves a document as a 302 with `Content-Disposition: inline`
+- [X] T065 [P] [US4] Extend `apps/sandbox/test/document.test.ts` for the PDF check (magic bytes, size)
+- [X] T066 [P] [US4] Extend `apps/guide/test/pages.test.tsx`: video `preload="metadata"` with the block's first image as poster and the caption, numbered steps, document rows with «PDF · size» and «Abrir», footer «¿Te queda una duda? Pregúntale al asistente ›»
 
 ### Implementation for User Story 4
 
-- [ ] T067 [US4] Accept `step` and `document` items in `apps/api/src/guides/guides.service.ts` and the publish snapshot in `apps/api/src/guides/publish.service.ts` and `packages/domain/src/guides/snapshot.ts`; copy their texts in translation (`apps/worker/src/jobs/guide-translate.ts`)
-- [ ] T068 [US4] Accept the `document` media kind in `apps/api/src/guide-media/guide-media.service.ts`, check it in `apps/sandbox/src/file-processor/handler.ts` (new `media-document.ts`), store it without transcoding in `apps/worker/src/jobs/media-process.ts`, and serve it inline through the guest media route in `apps/api/src/guest/guest.controller.ts`
-- [ ] T069 [US4] Add step and document items to the block editor (`apps/portal/components/guide/section-editor.tsx`, `item-card.tsx`, `media-upload.tsx` accepting PDF) with the step code warning; texts in i18n
-- [ ] T070 [US4] Render steps, documents, the video poster and caption, and the footer link in `apps/guide/src/components/content.tsx` and `SectionPage` in `apps/guide/src/pages/guide-pages.tsx`; «Ver los pasos con fotos ›» on the card when the arrival block has steps; styles and guest texts
+- [X] T067 [US4] Accept `step` and `document` items in `apps/api/src/guides/guides.service.ts` and the publish snapshot in `apps/api/src/guides/publish.service.ts` and `packages/domain/src/guides/snapshot.ts`; copy their texts in translation (`apps/worker/src/jobs/guide-translate.ts`)
+- [X] T068 [US4] Accept the `document` media kind in `apps/api/src/guide-media/guide-media.service.ts`, check it in `apps/sandbox/src/file-processor/handler.ts` (new `media-document.ts`), store it without transcoding in `apps/worker/src/jobs/media-process.ts`, and serve it inline through the guest media route in `apps/api/src/guest/guest.controller.ts`
+- [X] T069 [US4] Add step and document items to the block editor (`apps/portal/components/guide/section-editor.tsx`, `item-card.tsx`, `media-upload.tsx` accepting PDF) with the step code warning; texts in i18n
+- [X] T070 [US4] Render steps, documents, the video poster and caption, and the footer link in `apps/guide/src/components/content.tsx` and `SectionPage` in `apps/guide/src/pages/guide-pages.tsx`; «Ver los pasos con fotos ›» on the card when the arrival block has steps; styles and guest texts
 
 **Checkpoint**: US4 tests green.
 

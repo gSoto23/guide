@@ -1,0 +1,213 @@
+import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import type { GuestGuide, GuideView, SectionWriteResult } from "@guidesk/contracts";
+import { systemQuery } from "./helpers.js";
+import { guest, guideApi, publish, publishedGuide, type PublishedGuide } from "./guest-helpers.js";
+import { seedTeam, type TeamWorkspace } from "./property-helpers.js";
+import { createTestApp } from "./test-app.js";
+
+/**
+ * Spec 026 US4 (T064, R14): steps with an optional photo and PDF documents in a block, their text
+ * limits and code warning, both kinds in the published guide, and the document opened inline
+ * through the guest media route. Every value is fictional.
+ */
+let ctx: Awaited<ReturnType<typeof createTestApp>>;
+let db: ReturnType<typeof systemQuery>;
+let team: TeamWorkspace;
+let house: PublishedGuide;
+
+const PDF_BYTES = 1_234_567;
+const doc = (...paragraphs: string[]) => ({
+  type: "doc",
+  content: paragraphs.map((text) => ({ type: "paragraph", content: [{ type: "text", text }] })),
+});
+
+beforeAll(async () => {
+  ctx = await createTestApp(inject("databaseUrl"));
+  db = systemQuery(inject("databaseUrl"));
+  team = await seedTeam(ctx, db, "guide-blocks");
+  house = await publishedGuide(ctx, team, { name: "Casa Pasos" });
+});
+
+afterAll(async () => {
+  await db.close();
+  await ctx.app.close();
+});
+
+async function readyMedia(kind: "image" | "document"): Promise<string> {
+  const variants =
+    kind === "image"
+      ? `jsonb_build_object('large', jsonb_build_object('key', p || 'large.webp'),
+                            'small', jsonb_build_object('key', p || 'small.webp'))`
+      : `jsonb_build_object('original', jsonb_build_object('key', p || 'original.pdf',
+                            'bytes', ${PDF_BYTES}, 'contentType', 'application/pdf'))`;
+  const { rows } = await db.query<{ id: string }>(
+    `WITH prefix AS (SELECT 'media/' || $1::text || '/' || gen_random_uuid() || '/' AS p)
+     INSERT INTO media_object (workspace_id, kind, status, object_prefix, bytes, variants)
+     SELECT $1::uuid, $2, 'ready', p, ${PDF_BYTES}, ${variants} FROM prefix
+     RETURNING id`,
+    [team.workspaceId, kind],
+  );
+  return rows[0]!.id;
+}
+
+async function arrival() {
+  const view = (
+    await guideApi(ctx, team.owner, team, house.propertyId, "GET", "/guide")
+  ).json() as GuideView;
+  return view.sections.find((section) => section.kind === "arrival")!;
+}
+
+async function addToArrival(body: object) {
+  const section = await arrival();
+  return guideApi(
+    ctx,
+    team.owner,
+    team,
+    house.propertyId,
+    "POST",
+    `/guide/sections/${section.id}/items`,
+    { revision: section.revision, language: "es", ...body },
+  );
+}
+
+describe("block steps and documents (spec 026 US4)", () => {
+  it("takes a PDF upload of at most 10 MB as document media", async () => {
+    const media = (body: object) =>
+      guideApi(ctx, team.owner, team, house.propertyId, "POST", "/guide/media", body);
+    const ok = await media({
+      kind: "document",
+      contentType: "application/pdf",
+      size: 2_000_000,
+      fileName: "reglamento.pdf",
+    });
+    expect(ok.statusCode, ok.body).toBe(201);
+    for (const body of [
+      {
+        kind: "document",
+        contentType: "application/pdf",
+        size: 11 * 1024 * 1024,
+        fileName: "x.pdf",
+      },
+      { kind: "document", contentType: "image/jpeg", size: 100, fileName: "x.jpg" },
+      { kind: "image", contentType: "application/pdf", size: 100, fileName: "x.pdf" },
+    ]) {
+      expect((await media(body)).statusCode, JSON.stringify(body)).toBe(422);
+    }
+  });
+
+  it("adds steps with and without a photo and documents, within their text limits", async () => {
+    const photo = await readyMedia("image");
+    const pdf = await readyMedia("document");
+    const step = await addToArrival({
+      kind: "step",
+      mediaId: photo,
+      doc: doc("Abrí el portón", "El control está colgado junto a la puerta."),
+    });
+    expect(step.statusCode, step.body).toBe(201);
+    const plainStep = await addToArrival({ kind: "step", doc: doc("Dejá los zapatos afuera") });
+    expect(plainStep.statusCode, plainStep.body).toBe(201);
+    const document = await addToArrival({
+      kind: "document",
+      mediaId: pdf,
+      doc: doc("Reglamento del condominio"),
+    });
+    expect(document.statusCode, document.body).toBe(201);
+    const items = (document.json() as SectionWriteResult).section.items;
+    expect(items.filter((item) => item.kind === "step")).toHaveLength(2);
+    expect(items.find((item) => item.kind === "document")?.media?.bytes).toBe(PDF_BYTES);
+
+    for (const body of [
+      { kind: "step", doc: doc("x".repeat(61)) },
+      { kind: "step", doc: doc("Título", "x".repeat(161)) },
+      { kind: "step", doc: doc("Título", "Línea", "Otra línea") },
+      { kind: "step", mediaId: pdf, doc: doc("Con un PDF por foto") },
+      { kind: "document", mediaId: pdf, doc: doc("x".repeat(81)) },
+      { kind: "document", mediaId: photo, doc: doc("Una foto por PDF") },
+      { kind: "document", doc: doc("Sin archivo") },
+    ]) {
+      const refused = await addToArrival(body);
+      expect(refused.statusCode, JSON.stringify(body)).toBe(422);
+    }
+  });
+
+  it("warns when a step's text holds a code (FR-019)", async () => {
+    const added = await addToArrival({
+      kind: "step",
+      doc: doc("Abrí la caja", "El código de la caja es 846251."),
+    });
+    expect(added.statusCode, added.body).toBe(201);
+    expect((added.json() as SectionWriteResult).warnings).toEqual([
+      expect.objectContaining({ language: "es", blockIndex: 1 }),
+    ]);
+  });
+
+  it("changes or removes a step's photo, and refuses a photo on other kinds", async () => {
+    const section = await arrival();
+    const step = section.items.find((item) => item.kind === "step" && item.media)!;
+    const removed = await guideApi(
+      ctx,
+      team.owner,
+      team,
+      house.propertyId,
+      "PATCH",
+      `/guide/items/${step.id}`,
+      { revision: section.revision, language: "es", mediaId: null },
+    );
+    expect(removed.statusCode, removed.body).toBe(200);
+    const after = (removed.json() as SectionWriteResult).section;
+    expect(after.items.find((item) => item.id === step.id)?.media).toBeNull();
+    const photo = await readyMedia("image");
+    const back = await guideApi(
+      ctx,
+      team.owner,
+      team,
+      house.propertyId,
+      "PATCH",
+      `/guide/items/${step.id}`,
+      { revision: after.revision, language: "es", mediaId: photo },
+    );
+    expect(back.statusCode, back.body).toBe(200);
+    const text = after.items.find((item) => item.kind === "text")!;
+    const refused = await guideApi(
+      ctx,
+      team.owner,
+      team,
+      house.propertyId,
+      "PATCH",
+      `/guide/items/${text.id}`,
+      {
+        revision: (back.json() as SectionWriteResult).section.revision,
+        language: "es",
+        mediaId: photo,
+      },
+    );
+    expect(refused.statusCode).toBe(422);
+  });
+
+  it("publishes both kinds, links the card to the steps, and opens the PDF inline", async () => {
+    await publish(ctx, team, house.propertyId);
+    const response = await guest(ctx, "GET", `/api/v1/guest/guides/${house.publicId}?lang=es`);
+    expect(response.statusCode, response.body).toBe(200);
+    const guide = response.json() as GuestGuide;
+    const block = guide.sections.find((section) => section.kind === "arrival")!;
+    expect(guide.checkIn.stepsSectionId).toBe(block.id);
+    const steps = block.items.filter((item) => item.kind === "step");
+    expect(steps).toHaveLength(3);
+    expect(steps[0]?.media).toMatchObject({ kind: "image" });
+    expect(steps[1]?.media).toBeNull();
+    const document = block.items.find((item) => item.kind === "document")!;
+    expect(document.media).toEqual({
+      kind: "document",
+      url: expect.stringMatching(
+        new RegExp(`^/api/v1/guest/media/${house.publicId}/[0-9a-f-]{36}/original$`),
+      ),
+      smallUrl: null,
+      width: null,
+      height: null,
+      bytes: PDF_BYTES,
+    });
+    const opened = await guest(ctx, "GET", document.media!.url);
+    expect(opened.statusCode).toBe(302);
+    expect(String(opened.headers.location)).toContain("type=application%2Fpdf");
+  });
+});

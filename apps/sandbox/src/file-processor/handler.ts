@@ -10,6 +10,7 @@ import { checkAudio } from "./audio.js";
 import { parseCsvFile } from "./csv.js";
 import { readPdf } from "./pdf.js";
 import { processMediaImage, type MediaSink } from "./media-image.js";
+import { processMediaDocument } from "./media-document.js";
 import { MEDIA_VIDEO_MAX_BYTES, processMediaVideo } from "./media-video.js";
 import { S3MediaSink } from "./s3-media-sink.js";
 import { detectImageType, normalizeImage } from "./images.js";
@@ -99,11 +100,15 @@ export function createFileProcessor(
       }
       if (purpose === "csv") return parseCsvFile(bytes);
       if (purpose === "screenshot") return await recognizeScreenshot(bytes, deps);
-      if (purpose === "media_image" || purpose === "media_video") {
+      if (purpose === "media_image" || purpose === "media_video" || purpose === "media_document") {
         if (!deps.mediaSink || !mediaPrefix) return { error: "internal" };
-        return purpose === "media_image"
-          ? await processMediaImage(bytes, mediaPrefix, deps.mediaSink)
-          : await processMediaVideo(bytes, mediaPrefix, deps.mediaSink);
+        if (purpose === "media_image") {
+          return await processMediaImage(bytes, mediaPrefix, deps.mediaSink);
+        }
+        if (purpose === "media_document") {
+          return await processMediaDocument(bytes, mediaPrefix, deps.mediaSink);
+        }
+        return await processMediaVideo(bytes, mediaPrefix, deps.mediaSink);
       }
       if (purpose === "document") {
         return await readPdf(bytes, {

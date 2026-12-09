@@ -40,7 +40,11 @@
     "video": "Video of {section}",
     "openSite": "Visit the website",
     "personalTip": "Your host's personal tip",
-    "disclosure": "Your host may receive a commission or other benefit from this business."
+    "disclosure": "Your host may receive a commission or other benefit from this business.",
+    "stepPhoto": "Photo for step {number}",
+    "documentMeta": "PDF · {size}",
+    "open": "Open",
+    "ask": "Still have a question? Ask the assistant ›"
   },
   "copy": {
     "copy": "Copy",

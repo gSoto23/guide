@@ -82,7 +82,11 @@ export interface GuideContext {
   publishedVersion: number | null;
 }
 
-const MEDIA_TYPES: Record<string, string> = { image: "image/webp", video: "video/mp4" };
+const MEDIA_TYPES: Record<string, string> = {
+  image: "image/webp",
+  video: "video/mp4",
+  document: "application/pdf",
+};
 
 function hhmm(time: string | null): string | null {
   return time ? time.slice(0, 5) : null;
@@ -330,6 +334,7 @@ export class GuideViewService {
       height: row.height,
       durationMs: row.durationMs,
       videoCodec: row.videoCodec,
+      bytes: row.status === "ready" ? row.bytes : null,
       urls,
     };
   }

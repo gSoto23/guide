@@ -4,7 +4,8 @@ import type {
   GuestLockedField,
   GuestRecommendation,
 } from "@guidesk/contracts";
-import { GuideDocumentView, Icon, lock, type RenderableDocument } from "@guidesk/ui";
+import { documentPlainText, type GuideDocument } from "@guidesk/contracts";
+import { external, GuideDocumentView, Icon, lock, type RenderableDocument } from "@guidesk/ui";
 import type { Translate } from "../i18n.js";
 
 /**
@@ -166,37 +167,133 @@ function Fact({ item, guide, t }: { item: GuestItem; guide: GuestGuide; t: Trans
   }
 }
 
+/** «1,2 MB» or «48 KB», in the guide's language. */
+function fileSize(bytes: number, language: string): string {
+  const format = new Intl.NumberFormat(language === "es" ? "es-CR" : "en-US", {
+    maximumFractionDigits: 1,
+  });
+  const megabytes = bytes / (1024 * 1024);
+  return megabytes >= 1
+    ? `${format.format(megabytes)} MB`
+    : `${format.format(Math.max(1, Math.round(bytes / 1024)))} KB`;
+}
+
+function plainText(doc: GuestItem["doc"]): string {
+  return doc ? documentPlainText(doc as GuideDocument).trim() : "";
+}
+
+/**
+ * Spec 026 (R14): a block's steps, numbered, each with its optional photo, its title and its line.
+ * `start` continues the numbering when other items sit between two runs of steps.
+ */
+export function Steps({
+  steps,
+  start,
+  guide,
+  t,
+}: {
+  steps: GuestItem[];
+  start: number;
+  guide: GuestGuide;
+  t: Translate;
+}) {
+  return (
+    <ol className="steps" start={start}>
+      {steps.map((step, index) => (
+        <li key={step.id} className="step" lang={step.translated ? undefined : step.language}>
+          {step.media?.kind === "image" ? (
+            <img
+              className="step-photo"
+              src={step.media.smallUrl ?? step.media.url}
+              alt={t("item.stepPhoto", { number: start + index })}
+              loading="lazy"
+              decoding="async"
+              {...(step.media.width && step.media.height
+                ? { width: step.media.width, height: step.media.height }
+                : {})}
+            />
+          ) : null}
+          <div className="step-text">
+            {/* The list's own numbering is announced; this one is drawn. */}
+            <span className="step-number" aria-hidden="true">
+              {start + index}
+            </span>
+            <GuideDocumentView
+              doc={step.doc as RenderableDocument | null}
+              renderLockedField={renderField(guide, t)}
+            />
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export function Item({
   item,
   guide,
   sectionTitle,
   t,
   eager,
+  poster,
 }: {
   item: GuestItem;
   guide: GuestGuide;
   sectionTitle: string;
   t: Translate;
   eager: boolean;
+  /** Spec 026: the block's first image, shown before a video plays. */
+  poster?: string | null;
 }) {
   if (item.kind === "fact") return <Fact item={item} guide={guide} t={t} />;
   if (item.kind === "recommendation" && item.recommendation) {
     return <Recommendation rec={item.recommendation} t={t} />;
   }
+  if (item.kind === "step") return <Steps steps={[item]} start={1} guide={guide} t={t} />;
+  if (item.kind === "document" && item.media) {
+    const title = plainText(item.doc);
+    return (
+      <a
+        className="document-row"
+        href={item.media.url}
+        target="_blank"
+        rel="noopener"
+        lang={item.translated ? undefined : item.language}
+      >
+        <span className="document-text">
+          <span className="document-title">{title}</span>
+          <span className="muted document-meta" lang={guide.language}>
+            {t("item.documentMeta", { size: fileSize(item.media.bytes ?? 0, guide.language) })}
+          </span>
+        </span>
+        <span className="document-open" lang={guide.language}>
+          {t("item.open")}
+          <Icon data={external} size={16} />
+        </span>
+      </a>
+    );
+  }
   if ((item.kind === "image" || item.kind === "video") && item.media) {
     const media = item.media;
     const ratio = media.width && media.height ? { width: media.width, height: media.height } : {};
     if (media.kind === "video") {
+      const caption = plainText(item.doc);
       return (
-        <video
-          className="media"
-          controls
-          playsInline
-          preload="none"
-          src={media.url}
-          aria-label={t("item.video", { section: sectionTitle })}
-          {...ratio}
-        />
+        <figure className="video">
+          <video
+            className="media"
+            controls
+            playsInline
+            preload="metadata"
+            src={media.url}
+            poster={poster ?? undefined}
+            aria-label={caption || t("item.video", { section: sectionTitle })}
+            {...ratio}
+          />
+          {caption ? (
+            <figcaption lang={item.translated ? undefined : item.language}>{caption}</figcaption>
+          ) : null}
+        </figure>
       );
     }
     return (

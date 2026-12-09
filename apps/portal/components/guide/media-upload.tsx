@@ -11,9 +11,10 @@ const POLL_MS = 2000;
 const GIVE_UP_MS = 4 * 60 * 1000;
 
 /**
- * Adds a photo or a short video (FR-009, research R9): images are re-encoded in the browser first
- * (which also drops their location data early), files go straight to the uploads bucket through a
- * presigned form, and the media is ready once the worker has checked and cleaned it.
+ * Adds a photo, a short video or, for spec 026, a block's PDF (FR-009, research R9): images are
+ * re-encoded in the browser first (which also drops their location data early), files go straight
+ * to the uploads bucket through a presigned form, and the media is ready once the worker has
+ * checked and cleaned it. `onReady` also gets the file's name, a PDF's first title.
  */
 export function MediaUploadButton({
   propertyId,
@@ -23,9 +24,9 @@ export function MediaUploadButton({
   disabled,
 }: {
   propertyId: string;
-  kind: "image" | "video";
+  kind: "image" | "video" | "document";
   label: string;
-  onReady: (media: MediaView) => Promise<void>;
+  onReady: (media: MediaView, fileName: string) => Promise<void>;
   disabled?: boolean;
 }) {
   const t = useTranslations("guide.media");
@@ -98,7 +99,7 @@ export function MediaUploadButton({
         setMessage(t("rejected", { reason: t(`reasons.${media.rejectReason ?? "unreadable"}`) }));
         return;
       }
-      await onReady(media);
+      await onReady(media, file.name);
     } catch (caught) {
       const code = problemOf(caught)?.code;
       setMessage(
@@ -123,7 +124,13 @@ export function MediaUploadButton({
         ref={input}
         type="file"
         className="visually-hidden"
-        accept={kind === "image" ? "image/*" : "video/mp4,video/quicktime"}
+        accept={
+          kind === "image"
+            ? "image/*"
+            : kind === "document"
+              ? "application/pdf"
+              : "video/mp4,video/quicktime"
+        }
         capture={kind === "image" ? "environment" : undefined}
         onChange={pick}
         tabIndex={-1}

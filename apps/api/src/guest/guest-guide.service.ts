@@ -40,7 +40,11 @@ import { GuestContext, unavailable, type GuestTarget } from "./guest-context.js"
 export const GUEST_MEDIA_VARIANTS = ["large", "small", "original"] as const;
 export type GuestMediaVariant = (typeof GUEST_MEDIA_VARIANTS)[number];
 
-const MEDIA_TYPES: Record<string, string> = { image: "image/webp", video: "video/mp4" };
+const MEDIA_TYPES: Record<string, string> = {
+  image: "image/webp",
+  video: "video/mp4",
+  document: "application/pdf",
+};
 
 function hhmm(time: string | null): string | null {
   return time ? time.slice(0, 5) : null;
@@ -284,7 +288,7 @@ export class GuestGuideService {
       blocks: sections
         .filter((section) => section.kind !== "emergency")
         .map((section) => {
-          const photo = section.items.find((item) => item.media?.kind === "image")?.media;
+          const photo = section.items.find((item) => item.kind === "image")?.media;
           return {
             id: section.id,
             kind: section.kind,
@@ -343,8 +347,6 @@ export class GuestGuideService {
   }
 
   private item(target: GuestTarget, language: GuideLanguage, item: PreviewItem): GuestItem | null {
-    // Steps and documents reach guests with the block pages (US5).
-    if (item.kind === "step" || item.kind === "document") return null;
     const base = {
       id: item.id,
       kind: item.kind,
@@ -352,10 +354,17 @@ export class GuestGuideService {
       translated: item.docLanguage === language,
       doc: item.doc,
     };
-    if (item.kind === "image" || item.kind === "video") {
+    if (item.kind === "image" || item.kind === "video" || item.kind === "document") {
       const media = item.media ? this.guestMedia(target.publicId, item.media) : null;
       if (!media) return null;
-      return { ...base, translated: true, media };
+      // A video's caption and a document's title are translated like any text; a photo has none.
+      return { ...base, ...(item.kind === "image" ? { translated: true } : {}), media };
+    }
+    // Spec 026 (R14): a step's photo is optional, and a step without its photo still shows.
+    if (item.kind === "step") {
+      if (!item.doc) return null;
+      const media = item.media ? this.guestMedia(target.publicId, item.media) : null;
+      return { ...base, media };
     }
     if (item.kind === "fact") {
       if (!item.fact) return null;
@@ -388,6 +397,18 @@ export class GuestGuideService {
     if (media.status !== "ready") return null;
     const path = (variant: GuestMediaVariant) =>
       `/api/v1/guest/media/${publicId}/${media.id}/${variant}`;
+    if (media.kind === "document") {
+      return media.urls.original
+        ? {
+            kind: "document",
+            url: path("original"),
+            smallUrl: null,
+            width: null,
+            height: null,
+            bytes: media.bytes ?? 0,
+          }
+        : null;
+    }
     if (media.kind === "video") {
       return media.urls.original
         ? {

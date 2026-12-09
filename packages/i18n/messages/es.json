@@ -1232,7 +1232,23 @@
       "dragHandle": "Mover: {name}",
       "dragHelp": "Arrastra para cambiar el orden. Con el teclado, usa las flechas arriba y abajo, Inicio o Fin.",
       "movedTo": "Movido a la posición {position} de {total}.",
-      "moveCancelled": "Orden sin cambios."
+      "moveCancelled": "Orden sin cambios.",
+      "addStep": "Agregar un paso",
+      "addDocument": "Agregar un PDF",
+      "stepTitle": "Título del paso",
+      "stepLine": "Detalle (opcional)",
+      "charactersLeft": "Quedan {count} de {limit} caracteres",
+      "saveStep": "Guardar paso",
+      "cancel": "Cancelar",
+      "stepPhotoAdd": "Agregar foto al paso",
+      "stepPhotoChange": "Cambiar foto",
+      "stepPhotoRemove": "Quitar foto",
+      "stepPhoto": "Foto del paso",
+      "documentTitle": "Título del documento",
+      "documentMeta": "PDF · {size}",
+      "open": "Abrir",
+      "documentDefault": "Documento",
+      "videoCaption": "Descripción del video (se muestra debajo)"
     },
     "media": {
       "uploading": "Subiendo…",
@@ -1245,14 +1261,15 @@
         "unsupported_codec": "formato de video no compatible",
         "malware": "no pasó la revisión de seguridad",
         "storage_limit": "se llenó el almacenamiento",
-        "unreadable": "no se pudo leer"
+        "unreadable": "no se pudo leer",
+        "password_protected": "el PDF tiene contraseña: quítala y súbelo de nuevo"
       },
       "hevcNote": "Este video está en HEVC: algunos teléfonos Android quizá no lo reproduzcan.",
       "heicUnsupported": "Este navegador no puede leer fotos HEIC. Usa JPEG o PNG.",
       "uploadNetwork": "No pudimos subir el archivo: revisa tu conexión e intenta de nuevo.",
       "uploadFailed": "El almacenamiento rechazó el archivo (error {status}). Intenta de nuevo; si sigue pasando, avísanos con este número.",
       "stillChecking": "Seguimos revisando el archivo por seguridad y tarda más de lo normal. No se agregó: intenta de nuevo en unos minutos.",
-      "uploadUnknown": "No pudimos subir el archivo. Usa una foto JPG, PNG, WebP o HEIC de hasta 10 MB, o un video MP4 o MOV de hasta 90 segundos, e intenta de nuevo."
+      "uploadUnknown": "No pudimos subir el archivo. Usa una foto JPG, PNG, WebP o HEIC de hasta 10 MB, un video MP4 o MOV de hasta 90 segundos, o un PDF de hasta 10 MB, e intenta de nuevo."
     },
     "recommendation": {
       "name": "Nombre del lugar",

@@ -656,6 +656,11 @@ function wireAsk(): void {
   const ask = document.getElementById("ask") as HTMLButtonElement | null;
   if (!ask || !publicId) return;
   ask.hidden = false;
+  // Spec 026: a block page's «Pregúntale al asistente» opens the same chat.
+  document.querySelectorAll<HTMLElement>("[data-ask-link]").forEach((link) => {
+    link.hidden = false;
+    link.querySelector("button")?.addEventListener("click", () => ask.click());
+  });
   let loaded = false;
   ask.addEventListener("click", () => {
     if (loaded) {

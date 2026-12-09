@@ -1232,7 +1232,23 @@
       "dragHandle": "Move: {name}",
       "dragHelp": "Drag to change the order. With the keyboard, use the up and down arrows, Home, or End.",
       "movedTo": "Moved to position {position} of {total}.",
-      "moveCancelled": "Order unchanged."
+      "moveCancelled": "Order unchanged.",
+      "addStep": "Add a step",
+      "addDocument": "Add a PDF",
+      "stepTitle": "Step title",
+      "stepLine": "Detail (optional)",
+      "charactersLeft": "{count} of {limit} characters left",
+      "saveStep": "Save step",
+      "cancel": "Cancel",
+      "stepPhotoAdd": "Add a photo to the step",
+      "stepPhotoChange": "Change photo",
+      "stepPhotoRemove": "Remove photo",
+      "stepPhoto": "Step photo",
+      "documentTitle": "Document title",
+      "documentMeta": "PDF · {size}",
+      "open": "Open",
+      "documentDefault": "Document",
+      "videoCaption": "Video description (shown below it)"
     },
     "media": {
       "uploading": "Uploading…",
@@ -1245,14 +1261,15 @@
         "unsupported_codec": "video format not supported",
         "malware": "it did not pass the security check",
         "storage_limit": "storage is full",
-        "unreadable": "it could not be read"
+        "unreadable": "it could not be read",
+        "password_protected": "the PDF has a password: remove it and upload it again"
       },
       "hevcNote": "This video is HEVC: some Android phones may not play it.",
       "heicUnsupported": "This browser cannot read HEIC photos. Use JPEG or PNG.",
       "uploadNetwork": "We couldn't upload the file: check your connection and try again.",
       "uploadFailed": "Storage refused the file (error {status}). Try again; if it keeps happening, tell us this number.",
       "stillChecking": "We're still checking the file for safety and it's taking longer than usual. It wasn't added: try again in a few minutes.",
-      "uploadUnknown": "We couldn't upload the file. Use a JPG, PNG, WebP, or HEIC photo up to 10 MB, or an MP4 or MOV video up to 90 seconds, and try again."
+      "uploadUnknown": "We couldn't upload the file. Use a JPG, PNG, WebP, or HEIC photo up to 10 MB, an MP4 or MOV video up to 90 seconds, or a PDF up to 10 MB, and try again."
     },
     "recommendation": {
       "name": "Place name",

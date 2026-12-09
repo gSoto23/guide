@@ -33,6 +33,7 @@ import {
   docBlockTexts,
   docPlainText,
   isGuideTopicId,
+  itemTextFits,
   JOB_QUEUES,
   MAX_CUSTOM_SECTIONS,
   MAX_IMAGES_PER_SECTION,
@@ -42,6 +43,7 @@ import {
   textHash,
   TRANSLATE_DEBOUNCE_SECONDS,
   type GuideDraftJob,
+  type GuideItemKind,
   type GuideTranslateJob,
   type SegDocument,
 } from "@guidesk/domain";
@@ -260,10 +262,18 @@ export class GuidesService {
         throw new ApiProblem(422, "item_limit", undefined, { details: { limit } });
       }
     }
+    // Spec 026 (R14): a document's PDF, and a step's optional photo.
+    if (body.kind === "document") await this.assertMedia(workspaceId, body.mediaId!, "document");
+    if (body.kind === "step" && body.mediaId) {
+      await this.assertMedia(workspaceId, body.mediaId, "image");
+    }
     if (body.kind === "recommendation" && !body.recommendation?.benefit) {
       throw new ApiProblem(422, "benefit_required");
     }
-    if (body.doc) this.assertTextLength(ctx, sectionId, body.language, body.doc);
+    if (body.doc) {
+      this.assertItemText(body.kind, body.doc);
+      this.assertTextLength(ctx, sectionId, body.language, body.doc);
+    }
     await this.bump(caller, sectionId, body.revision);
     const position =
       body.position ?? Math.max(-1, ...sectionItems.map((item) => item.position)) + 1;
@@ -324,7 +334,16 @@ export class GuidesService {
     if (item.kind === "recommendation" && !recommendation?.benefit) {
       throw new ApiProblem(422, "benefit_required");
     }
-    if (body.doc) this.assertTextLength(ctx, item.sectionId!, body.language, body.doc, item.id);
+    if (body.mediaId !== undefined && item.kind !== "step") {
+      throw new ApiProblem(422, "validation_failed", "Only a step's photo changes here.", {
+        fields: { mediaId: ["Only steps"] },
+      });
+    }
+    if (body.mediaId) await this.assertMedia(workspaceId, body.mediaId, "image");
+    if (body.doc) {
+      this.assertItemText(item.kind, body.doc);
+      this.assertTextLength(ctx, item.sectionId!, body.language, body.doc, item.id);
+    }
     await this.bump(caller, item.sectionId!, body.revision);
     const now = new Date();
     let ack = item.codeWarningAck;
@@ -375,6 +394,7 @@ export class GuidesService {
         updatedBy: caller.userId,
         codeWarningAck: ack,
         ...(body.recommendation ? { recommendation: body.recommendation } : {}),
+        ...(body.mediaId !== undefined ? { mediaId: body.mediaId } : {}),
       })
       .where(eq(guideItem.id, item.id));
     const warnings = body.keepCodeWarning ? [] : this.warningsOf(body.doc, body.language);
@@ -504,7 +524,7 @@ export class GuidesService {
   private async assertMedia(
     workspaceId: string,
     mediaId: string,
-    kind: "image" | "video",
+    kind: "image" | "video" | "document",
   ): Promise<void> {
     const [row] = await this.tx
       .select({ kind: mediaObject.kind, status: mediaObject.status })
@@ -518,6 +538,14 @@ export class GuidesService {
         fields: { mediaId: ["Wrong kind or rejected"] },
       });
     }
+  }
+
+  /** Spec 026 (R14): a step's title and line, a document's title, a video's caption. */
+  private assertItemText(kind: GuideItemKind, doc: GuideDocument): void {
+    if (itemTextFits(kind, docBlockTexts(doc as SegDocument))) return;
+    throw new ApiProblem(422, "validation_failed", "This text does not fit the item.", {
+      fields: { doc: ["Too long or missing a title for this item"] },
+    });
   }
 
   /** At most 20,000 characters per section and language (FR-010). */

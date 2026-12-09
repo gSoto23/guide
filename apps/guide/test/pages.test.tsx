@@ -210,6 +210,93 @@ describe("guide pages", () => {
     expect(html).not.toContain("data-field-id");
   });
 
+  it("renders a block with a video, photos, steps and a PDF in order, and the ask footer (spec 026 US4)", () => {
+    const paragraphs = (...texts: string[]) => ({
+      type: "doc" as const,
+      content: texts.map((text) => ({
+        type: "paragraph" as const,
+        content: [{ type: "text" as const, text }],
+      })),
+    });
+    const media = (id: string, kind: "image" | "video" | "document", bytes?: number) => ({
+      kind,
+      url: `/api/v1/guest/media/${FIXTURE_PUBLIC_ID}/${id}/${kind === "image" ? "large" : "original"}`,
+      smallUrl: kind === "image" ? `/api/v1/guest/media/${FIXTURE_PUBLIC_ID}/${id}/small` : null,
+      width: kind === "document" ? null : 1200,
+      height: kind === "document" ? null : 800,
+      ...(bytes ? { bytes } : {}),
+    });
+    const item = (id: string, kind: GuestGuide["sections"][number]["items"][number]["kind"]) => ({
+      id: `00000000-0000-4000-8000-0000000003${id}`,
+      kind,
+      language: "es" as const,
+      translated: true,
+      doc: null,
+    });
+    const sectionId = "00000000-0000-4000-8000-000000000301";
+    const guide: GuestGuide = {
+      ...base,
+      sections: [
+        {
+          id: sectionId,
+          kind: "arrival",
+          title: null,
+          items: [
+            {
+              ...item("10", "video"),
+              doc: paragraphs("Así se abre la caja de llaves."),
+              media: media("a1", "video"),
+            },
+            { ...item("11", "image"), media: media("a2", "image") },
+            {
+              ...item("12", "step"),
+              doc: paragraphs("Abrí el portón", "El control está junto a la puerta."),
+              media: media("a3", "image"),
+            },
+            { ...item("13", "step"), doc: paragraphs("Subí al segundo piso"), media: null },
+            { ...item("14", "step"), doc: paragraphs("Abrí la caja", "Está a la derecha.") },
+            {
+              ...item("15", "document"),
+              doc: paragraphs("Reglamento del condominio"),
+              media: media("a4", "document", 1_258_291),
+            },
+          ],
+        },
+      ],
+    };
+    const html = render(guide, sectionId);
+    const video = html.match(/<video[^>]*>/)?.[0] ?? "";
+    expect(video).toContain('preload="metadata"');
+    expect(video).toContain(`poster="/api/v1/guest/media/${FIXTURE_PUBLIC_ID}/a2/large"`);
+    expect(html).toMatch(/<figcaption>Así se abre la caja de llaves\.<\/figcaption>/);
+    const steps = html.match(/<ol class="steps" start="1">([\s\S]*?)<\/ol>/)?.[1] ?? "";
+    expect(steps.match(/<li class="step"/g)).toHaveLength(3);
+    expect(steps).toContain('alt="Foto del paso 1"');
+    expect(steps).toMatch(/aria-hidden="true">2<\/span>/);
+    expect(steps).toContain("Subí al segundo piso");
+    expect(html).toMatch(
+      new RegExp(
+        `<a class="document-row" href="/api/v1/guest/media/${FIXTURE_PUBLIC_ID}/a4/original" target="_blank" rel="noopener"`,
+      ),
+    );
+    expect(html).toContain("PDF · 1,2 MB");
+    expect(html).toContain("Abrir");
+    const order = ["<video", '/a2/large"', '<ol class="steps"', "document-row"].map((marker) =>
+      html.indexOf(marker),
+    );
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(html).toMatch(/<p class="section-ask" hidden="" data-ask-link="true">/);
+    expect(html).toContain("¿Te queda una duda? Pregúntale al asistente ›");
+  });
+
+  it("links the check-in card to the steps when the arrival block has them (R14)", () => {
+    const stepsSectionId = base.sections.find((section) => section.kind === "arrival")!.id;
+    const html = render({ ...base, checkIn: { ...base.checkIn, stepsSectionId } });
+    expect(html).toContain(`href="/g/${FIXTURE_PUBLIC_ID}/es/${stepsSectionId}"`);
+    expect(html).toContain("Ver los pasos con fotos");
+    expect(render(base)).not.toContain("Ver los pasos con fotos");
+  });
+
   it("discloses benefits, marks untranslated items, and keeps links safe", () => {
     const guide: GuestGuide = {
       ...base,
