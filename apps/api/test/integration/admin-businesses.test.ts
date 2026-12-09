@@ -140,6 +140,32 @@ describe("admin businesses (T023)", () => {
     expect(updated?.after).toMatchObject({ name: "Tours Arenal Verde", districtCode: null });
   });
 
+  it("keeps profile edits under the 12-hour sign-in, unlike offers (A-03 waiver)", async () => {
+    const created = await create({ name: "Soda El Puente" });
+    const later = await staffAccount(ctx, db, { passkey: true, age: "11 minutes" });
+    const edit = await adminCall(ctx, later.cookie, "PUT", `/businesses/${created.id}`, {
+      ...input({ name: "Soda El Puente Viejo" }),
+      revision: 0,
+    });
+    expect(edit.statusCode, edit.body).toBe(200);
+    expect(edit.json<BusinessDetail>()).toMatchObject({ name: "Soda El Puente Viejo" });
+    const warned = await adminCall(ctx, later.cookie, "POST", `/businesses/${created.id}/status`, {
+      to: "warned",
+      reason: "Horario sin actualizar",
+      revision: 1,
+    });
+    expect(warned.statusCode, warned.body).toBe(200);
+    const offer = await adminCall(ctx, later.cookie, "POST", `/businesses/${created.id}/offers`, {
+      guestDiscountBp: 1000,
+      guideskCommissionBp: 300,
+      hostCommissionBp: 200,
+      conditionEs: "En consumo de comida",
+      latestOfferId: null,
+    });
+    expect(offer.statusCode).toBe(403);
+    expect(offer.json()).toMatchObject({ code: "step_up_required", methods: ["passkey"] });
+  });
+
   it("lists by name with the chip counts and filters by status", async () => {
     const warned = await create({ name: "AAA Heladería Aviso" });
     await adminCall(ctx, staff, "POST", `/businesses/${warned.id}/status`, {
@@ -277,7 +303,10 @@ describe("admin businesses (T023)", () => {
           links: { instagram: "http://example.com", tiktok: null, website: null },
         })
       ).fields,
-    ).toEqual({ "address.districtCode": ["unknown_district"], "links.instagram": ["invalid_link"] });
+    ).toEqual({
+      "address.districtCode": ["unknown_district"],
+      "links.instagram": ["invalid_link"],
+    });
     expect((await refused({ pin: { latitude: 100, longitude: -84 } })).code).toBe(
       "validation_failed",
     );
