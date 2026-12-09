@@ -91,7 +91,17 @@
     "title": "Emergency",
     "number": "Emergency number",
     "call": "Call {number}",
-    "hostSection": "Your host's instructions"
+    "hostSection": "Your host's instructions",
+    "address": "The house's address",
+    "addressHint": "Read it out if you're asked for the location.",
+    "openMap": "Open in the map",
+    "healthCenter": "Nearest health center",
+    "distance": "{distance} km in a straight line",
+    "directions": "Directions",
+    "callCenter": "Call",
+    "host": "Your host",
+    "callHost": "Call your host",
+    "whatsapp": "Message on WhatsApp"
   },
   "unavailable": {
     "title": "This guide isn't available",

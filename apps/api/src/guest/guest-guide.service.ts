@@ -15,9 +15,11 @@ import {
   encodePlusCode,
   googleMapsUrl,
   mainLanguage,
+  straightLineKm,
   uberUrl,
   wazeUrl,
   type GuideLanguage,
+  type Pin,
   type PrintedAddress,
 } from "@guidesk/domain";
 import { printHouseAddress } from "@guidesk/domain/cr-divisions";
@@ -171,6 +173,11 @@ export class GuestGuideService {
         gateCodeFieldId: property.gateCodeFieldId,
         lockboxCodeFieldId: property.lockboxCodeFieldId,
         wifiPasswordFieldId: property.wifiPasswordFieldId,
+        healthCenterName: property.healthCenterName,
+        healthCenterPhone: property.healthCenterPhone,
+        healthCenterHours: property.healthCenterHours,
+        healthCenterLatitude: property.healthCenterLatitude,
+        healthCenterLongitude: property.healthCenterLongitude,
       })
       .from(property)
       .where(and(eq(property.id, target.propertyId), eq(property.workspaceId, target.workspaceId)))
@@ -275,7 +282,7 @@ export class GuestGuideService {
       },
       address,
       map: this.map(pin, address, preview.propertyName),
-      healthCenter: null,
+      healthCenter: facts ? this.healthCenter(facts, pin) : null,
       contact: await hostContact(db, target.workspaceId),
       blocks: sections
         .filter((section) => section.kind !== "emergency")
@@ -297,9 +304,37 @@ export class GuestGuideService {
     };
   }
 
+  /**
+   * The nearest health center the host entered (FR-015): its directions from its own pin, and the
+   * straight-line distance only when the house has a pin too (research R17).
+   */
+  private healthCenter(
+    facts: {
+      healthCenterName: string | null;
+      healthCenterPhone: string | null;
+      healthCenterHours: string | null;
+      healthCenterLatitude: number | null;
+      healthCenterLongitude: number | null;
+    },
+    house: Pin | null,
+  ): GuestGuide["healthCenter"] {
+    if (!facts.healthCenterName) return null;
+    const center =
+      facts.healthCenterLatitude != null && facts.healthCenterLongitude != null
+        ? { latitude: facts.healthCenterLatitude, longitude: facts.healthCenterLongitude }
+        : null;
+    return {
+      name: facts.healthCenterName,
+      hours: facts.healthCenterHours,
+      phone: facts.healthCenterPhone,
+      distanceKm: house && center ? straightLineKm(house, center) : null,
+      directionsUrl: center ? googleMapsUrl(center) : null,
+    };
+  }
+
   /** «Cómo llegar» (FR-004, FR-005): the pin when set, else a search for the printed address. */
   private map(
-    pin: { latitude: number; longitude: number } | null,
+    pin: Pin | null,
     address: PrintedAddress | null,
     houseName: string,
   ): GuestGuide["map"] {

@@ -33,7 +33,7 @@ export function drawsMap(guide: GuestGuide, mapsKey: string | null): boolean {
 }
 
 /** A copy button the page script shows when the clipboard is available. */
-function CopyButton({ value, label, t }: { value: string; label?: string; t: Translate }) {
+export function CopyButton({ value, label, t }: { value: string; label?: string; t: Translate }) {
   return (
     <button type="button" className="copy copy-inline" data-copy={value} hidden>
       <Icon data={copy} size={16} />

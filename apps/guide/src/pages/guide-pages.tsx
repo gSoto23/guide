@@ -1,6 +1,7 @@
 import type { GuestGuide, GuestItem } from "@guidesk/contracts";
 import { chevron, copy, gift, Icon, phone, type IconData } from "@guidesk/ui";
 import { Item, sectionTitle, Steps } from "../components/content.js";
+import { EmergencyAddress, HealthCenterCard, UrgentContact } from "../components/emergency.js";
 import { AddressCard, BlockTiles, CheckInCard, InstallCard, WifiCell } from "../components/home.js";
 import { guideChrome, Layout, type PageChrome } from "../components/layout.js";
 import type { Translate } from "../i18n.js";
@@ -301,6 +302,9 @@ export function EmergencyPage(input: GuidePageInput) {
           </a>
         </section>
       ) : null}
+      <EmergencyAddress guide={guide} t={t} />
+      <HealthCenterCard guide={guide} t={t} />
+      <UrgentContact guide={guide} t={t} />
       {section ? (
         <section>
           <h2 className="group-title">{t("emergency.hostSection")}</h2>

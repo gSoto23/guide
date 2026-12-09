@@ -1629,3 +1629,20 @@ dialog.sheet::backdrop {
     animation: none;
   }
 }
+
+/* Spec 026 (FR-015): the emergency page's address, health center and urgent contact. */
+.emergency-card {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.emergency-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.health-center-name {
+  font-weight: 600;
+}

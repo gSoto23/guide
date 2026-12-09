@@ -234,13 +234,13 @@ the host's urgent contact; outside a stay the guide shows the placeholders.
 
 ### Tests for User Story 6 (write first, they fail) ⚠️
 
-- [ ] T078 [P] [US6] Extend `apps/api/test/integration/guest-guide-v2.test.ts`: `healthCenter` with `distanceKm` only when both pins exist, `directionsUrl`, `contact.urgentPhone` defaulting to WhatsApp
-- [ ] T079 [P] [US6] Extend `apps/guide/test/pages.test.tsx`: emergency order (911, address with Copiar and «Abrir en el mapa», health center «a 4,2 km en línea recta» / "4.2 km in a straight line", «Llamar a tu anfitrión», WhatsApp when enabled), no frame on emergency; outside a stay the card shows the method without code and Extras shows «Podrás pedirlos durante tu estadía»
+- [X] T078 [P] [US6] Extend `apps/api/test/integration/guest-guide-v2.test.ts`: `healthCenter` with `distanceKm` only when both pins exist, `directionsUrl`, `contact.urgentPhone` defaulting to WhatsApp
+- [X] T079 [P] [US6] Extend `apps/guide/test/pages.test.tsx`: emergency order (911, address with Copiar and «Abrir en el mapa», health center «a 4,2 km en línea recta» / "4.2 km in a straight line", «Llamar a tu anfitrión», WhatsApp when enabled), no frame on emergency; outside a stay the card shows the method without code and Extras shows «Podrás pedirlos durante tu estadía»
 
 ### Implementation for User Story 6
 
-- [ ] T080 [US6] Fill `healthCenter` (haversine distance, directions link) and `contact.urgentPhone` in `apps/api/src/guest/guest-guide.service.ts`
-- [ ] T081 [US6] Rebuild `EmergencyPage` in `apps/guide/src/pages/guide-pages.tsx` with the address card, `HealthCenterCard` and the urgent contact; distances formatted with the locale's decimal mark; guest texts
+- [X] T080 [US6] Fill `healthCenter` (haversine distance, directions link) and `contact.urgentPhone` in `apps/api/src/guest/guest-guide.service.ts`
+- [X] T081 [US6] Rebuild `EmergencyPage` in `apps/guide/src/pages/guide-pages.tsx` with the address card, `HealthCenterCard` and the urgent contact; distances formatted with the locale's decimal mark; guest texts
 
 **Checkpoint**: US6 tests green.
 

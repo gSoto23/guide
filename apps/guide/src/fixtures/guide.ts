@@ -175,7 +175,13 @@ export function fixtureGuide(publicId: string, language: "es" | "en"): GuestGuid
       uberUrl:
         "https://m.uber.com/looking?pickup=my_location&drop[0]=%7B%22latitude%22%3A9.87%2C%22longitude%22%3A-85.55%2C%22addressLine1%22%3A%22Casa%20Demo%22%7D",
     },
-    healthCenter: null,
+    healthCenter: {
+      name: language === "es" ? "Clínica Ficticia de Sámara" : "Sámara Sample Clinic",
+      hours: language === "es" ? "Abierta 24 horas" : "Open 24 hours",
+      phone: "50622220000",
+      distanceKm: 4.2,
+      directionsUrl: "https://www.google.com/maps/search/?api=1&query=9.9%2C-85.52",
+    },
     contact: {
       whatsapp: "50688887777",
       email: "anfitrion@example.com",

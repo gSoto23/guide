@@ -2,7 +2,7 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GuestGuide } from "@guidesk/contracts";
 import { fixtureGuide } from "../src/fixtures/guide.js";
-import { SectionPage, HomePage } from "../src/pages/guide-pages.js";
+import { EmergencyPage, SectionPage, HomePage } from "../src/pages/guide-pages.js";
 import { translator } from "../src/i18n.js";
 import { fixtureHandler, FIXTURE_PUBLIC_ID, get } from "./helpers.js";
 
@@ -394,6 +394,61 @@ describe("guide pages", () => {
     expect(page).toContain("Recomendación personal de tu anfitrión");
     const english = await (await handle(get(`/g/${FIXTURE_PUBLIC_ID}/en/${section!.id}`))).text();
     expect(english).toContain('<h3 class="recommendation-name">Sample diner</h3>');
+  });
+
+  it("orders the emergency page: 911, the address, the health center, the host (spec 026 T079)", () => {
+    const emergency = (guide: GuestGuide) =>
+      renderToString(
+        <EmergencyPage
+          t={translator(guide.language)}
+          locale={guide.language}
+          assets={assets}
+          guide={guide}
+          mapsKey="test-key"
+        />,
+      );
+    const html = emergency(base);
+    const order = [
+      'href="tel:911"',
+      'id="emergency-address-title"',
+      'id="health-center-title"',
+      'id="urgent-contact-title"',
+    ].map((marker) => html.indexOf(marker));
+    expect(order.every((position) => position > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    // The address to read out, with Copiar and «Abrir en el mapa»; never a map frame here.
+    expect(html).toContain('data-copy="Calle Ficticia 1; Sámara, Nicoya, Guanacaste, 50205"');
+    expect(html).toMatch(
+      /<a class="button-secondary" href="https:\/\/www.google.com\/maps\/search\/\?api=1&amp;query=9.87%2C-85.55" target="_blank" rel="noopener noreferrer">Abrir en el mapa<\/a>/,
+    );
+    expect(html).not.toContain("<iframe");
+    expect(html).toContain("Clínica Ficticia de Sámara");
+    expect(html).toContain("Abierta 24 horas");
+    expect(html).toContain("a 4,2 km en línea recta");
+    expect(html).toContain(">Cómo llegar</a>");
+    expect(html).toContain('href="tel:+50622220000"');
+    expect(html).toMatch(/href="tel:\+50688887777"><svg[^>]*>.*?<\/svg>Llamar a tu anfitrión<\/a>/);
+    expect(html).toContain('class="button-whatsapp" href="https://wa.me/50688887777"');
+    const english = emergency(fixtureGuide(FIXTURE_PUBLIC_ID, "en")!);
+    expect(english).toContain("4.2 km in a straight line");
+    expect(english).toContain("Call your host");
+
+    // No health center and no WhatsApp: those parts are left out, the rest still shows.
+    const bare = emergency({
+      ...base,
+      healthCenter: null,
+      contact: { whatsapp: null, email: null, urgentPhone: "50622223333" },
+    });
+    expect(bare).not.toContain('id="health-center-title"');
+    expect(bare).not.toContain("wa.me");
+    expect(bare).toContain('href="tel:+50622223333"');
+    expect(bare).toContain('id="emergency-address-title"');
+  });
+
+  it("shows the access method without its code outside a stay (spec 026 T079, FR-014)", () => {
+    const html = render(base);
+    expect(html).toContain("El código se ve con tu enlace de estadía.");
+    expect(html).not.toContain("846251");
   });
 
   it("shows the emergency number with a call link", async () => {

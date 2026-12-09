@@ -150,6 +150,40 @@ describe("guest guide v2 (spec 026 US1)", () => {
     });
   });
 
+  it("adds the health center, its directions, and a straight-line distance only with both pins (spec 026 T078, FR-015)", async () => {
+    expect((await read(house.publicId)).guide.healthCenter).toBeNull();
+    const setCenter = async (propertyId: string, pin: [number, number] | null) =>
+      db.query(
+        `UPDATE property SET health_center_name = 'Clínica Ficticia', health_center_phone = '50622220000',
+           health_center_hours = 'Abierta 24 horas', health_center_latitude = $1,
+           health_center_longitude = $2
+         WHERE id = $3`,
+        [pin?.[0] ?? null, pin?.[1] ?? null, propertyId],
+      );
+    // 0.0287° of latitude north of the house: about 3.19 km, printed with one decimal.
+    await setCenter(house.propertyId, [9.95, -84.0617]);
+    expect((await read(house.publicId)).guide.healthCenter).toEqual({
+      name: "Clínica Ficticia",
+      hours: "Abierta 24 horas",
+      phone: "50622220000",
+      distanceKm: 3.2,
+      directionsUrl: "https://www.google.com/maps/search/?api=1&query=9.95%2C-84.0617",
+    });
+    // The house without a pin: directions, but no distance.
+    await setCenter(plain.propertyId, [9.95, -84.0617]);
+    expect((await read(plain.publicId)).guide.healthCenter).toMatchObject({
+      distanceKm: null,
+      directionsUrl: "https://www.google.com/maps/search/?api=1&query=9.95%2C-84.0617",
+    });
+    // A center without a pin: neither.
+    await setCenter(plain.propertyId, null);
+    expect((await read(plain.publicId)).guide.healthCenter).toMatchObject({
+      name: "Clínica Ficticia",
+      distanceKm: null,
+      directionsUrl: null,
+    });
+  });
+
   it("lists block tiles with the block's first photo, and never the emergency block (FR-007)", async () => {
     const { rows } = await db.query<{ id: string }>(
       `WITH prefix AS (SELECT 'media/' || $1::text || '/' || gen_random_uuid() || '/' AS p)

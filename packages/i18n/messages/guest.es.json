@@ -91,7 +91,17 @@
     "title": "Emergencias",
     "number": "Número de emergencias",
     "call": "Llamar al {number}",
-    "hostSection": "Indicaciones de tu anfitrión"
+    "hostSection": "Indicaciones de tu anfitrión",
+    "address": "Dirección de la casa",
+    "addressHint": "Léela si te piden la ubicación.",
+    "openMap": "Abrir en el mapa",
+    "healthCenter": "Centro de salud más cercano",
+    "distance": "a {distance} km en línea recta",
+    "directions": "Cómo llegar",
+    "callCenter": "Llamar",
+    "host": "Tu anfitrión",
+    "callHost": "Llamar a tu anfitrión",
+    "whatsapp": "Escribir por WhatsApp"
   },
   "unavailable": {
     "title": "Esta guía no está disponible",
