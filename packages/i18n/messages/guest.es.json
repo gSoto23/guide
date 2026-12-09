@@ -29,18 +29,10 @@
     "from": "desde las {time}",
     "until": "hasta las {time}",
     "maxGuests": "Máximo {count, plural, one {# huésped} other {# huéspedes}}",
-    "address": "Dirección",
-    "open": {
-      "apple": "Abrir en Apple Maps",
-      "google": "Abrir en Google Maps",
-      "waze": "Abrir en Waze"
-    }
+    "address": "Dirección"
   },
   "home": {
-    "intro": "¡Bienvenidos! Que disfruten la estadía.",
-    "sections": "Tu estadía",
-    "more": "Más para tu estadía",
-    "quick": "Accesos rápidos"
+    "sections": "Tu guía"
   },
   "item": {
     "notTranslated": "Todavía no está traducido.",
@@ -55,7 +47,7 @@
     "copied": "Copiado"
   },
   "locked": {
-    "public": "Los códigos aparecen solo con tu enlace de estadía.",
+    "public": "El código se ve con tu enlace de estadía.",
     "fallback": "Tus datos de acceso también están en los mensajes de tu reserva.",
     "before": "Disponible desde el {date}.",
     "ended": "Tu estadía terminó.",
@@ -116,7 +108,6 @@
     "body": "Inténtalo de nuevo en un momento."
   },
   "chat": {
-    "ask": "Preguntar",
     "title": "Pregunta sobre {property}",
     "close": "Cerrar el chat",
     "intro": "Soy el asistente virtual de {property}. Respondo con la guía de {host}; tu anfitrión puede ver las preguntas que no encuentro en ella.",
@@ -248,25 +239,50 @@
   "tabs": {
     "label": "Secciones de la guía",
     "home": "Inicio",
-    "extras": "Extras"
-  },
-  "quick": {
-    "wifi": "Wi-Fi",
-    "arrival": "Llegada",
-    "directions": "Cómo llegar",
-    "checkout": "Salida",
-    "house_rules": "Normas"
+    "extras": "Extras",
+    "chat": "Chat"
   },
   "maps": {
-    "apple": "Apple Maps",
     "google": "Google Maps",
-    "waze": "Waze"
+    "waze": "Waze",
+    "uber": "Pedir Uber"
   },
   "sheet": {
     "close": "Cerrar"
   },
   "wifi": {
     "copyPassword": "Copiar contraseña",
-    "copied": "Contraseña copiada"
+    "copied": "Contraseña copiada",
+    "title": "Wi-Fi",
+    "network": "Red",
+    "password": "Contraseña"
+  },
+  "checkIn": {
+    "title": "Instrucciones de check-in",
+    "in": "Entrada desde las {time}",
+    "out": "Salida hasta las {time}",
+    "method": {
+      "keybox": "Acceso: caja de llaves",
+      "gate": "Acceso: código de portón",
+      "in_person": "Acceso: llaves en persona",
+      "reception": "Acceso: presentarse en recepción"
+    },
+    "code": {
+      "keybox": "Código de la caja",
+      "gate": "Código del portón"
+    },
+    "steps": "Ver los pasos con fotos"
+  },
+  "address": {
+    "title": "Cómo llegar",
+    "label": "Dirección",
+    "hint": "Para el formulario de migración",
+    "mapTitle": "Mapa de {property}"
+  },
+  "install": {
+    "title": "Instala la guía en tu teléfono",
+    "body": "Ábrela desde tu pantalla de inicio, sin buscar el enlace.",
+    "action": "Instalar",
+    "ios": "En Safari, toca Compartir y luego «Agregar a inicio»."
   }
 }

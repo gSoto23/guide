@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
-import { and, eq, sql } from "drizzle-orm";
-import { guide, guideVersion, restrictedValue } from "@guidesk/db";
+import { and, eq, or, sql } from "drizzle-orm";
+import { guide, guideVersion, property, restrictedValue } from "@guidesk/db";
 import { lockState } from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
 import { RateLimitService } from "../common/rate-limit.service.js";
@@ -16,7 +16,9 @@ const GUEST_REVEALS_PER_HOUR = 30;
  * Showing a locked value to a guest (feature 004 FR-029 to FR-032, research R7): a session inside
  * its stay window, verified when the property asks for a code, under the per-session limit, for a
  * field the published guide references. Each value shown is recorded for the host's reveal
- * history; the value itself comes only from feature 003's reveal service.
+ * history; the value itself comes only from feature 003's reveal service. Spec 026 (FR-002): the
+ * codes the host designates for the check-in card and Wi-Fi are revealable too, without a guide
+ * reference.
  */
 @Injectable()
 export class GuestReveals {
@@ -61,6 +63,23 @@ export class GuestReveals {
         ),
       )
       .limit(1);
+    const [designated] = published
+      ? []
+      : await this.context.db
+          .select({ id: property.id })
+          .from(property)
+          .where(
+            and(
+              eq(property.id, target.propertyId),
+              eq(property.workspaceId, target.workspaceId),
+              or(
+                eq(property.gateCodeFieldId, fieldId),
+                eq(property.lockboxCodeFieldId, fieldId),
+                eq(property.wifiPasswordFieldId, fieldId),
+              ),
+            ),
+          )
+          .limit(1);
     const [field] = await this.context.db
       .select({ kind: restrictedValue.kind })
       .from(restrictedValue)
@@ -72,7 +91,7 @@ export class GuestReveals {
         ),
       )
       .limit(1);
-    if (!published || !field) throw unavailable();
+    if (!(published || designated) || !field) throw unavailable();
     const limit = await this.rateLimit.consume(
       `guest-reveal:session:${device.sessionId}`,
       GUEST_REVEALS_PER_HOUR,

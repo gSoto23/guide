@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { and, eq } from "drizzle-orm";
 import type { StayMessage } from "@guidesk/contracts";
 import { property, restrictedValuePublic } from "@guidesk/db";
+import { printHouseAddress } from "@guidesk/domain/cr-divisions";
 import {
   documentText,
   lockedFieldPlaceholder,
@@ -60,6 +61,9 @@ export class StayMessagesService {
         addressLine1: property.addressLine1,
         addressUnit: property.addressUnit,
         city: property.city,
+        region: property.region,
+        postalCode: property.postalCode,
+        districtCode: property.districtCode,
       })
       .from(property)
       .where(and(eq(property.id, target.propertyId), eq(property.workspaceId, workspaceId)))
@@ -98,9 +102,7 @@ export class StayMessagesService {
     };
     const arrival = await sectionText("arrival");
     const wifi = await sectionText("wifi");
-    const address = [facts?.addressLine1, facts?.addressUnit, facts?.city]
-      .filter(Boolean)
-      .join(", ");
+    const address = facts ? (printHouseAddress(facts)?.copyLine ?? "") : "";
     const text = stayMessage(language, {
       propertyName: target.propertyName,
       stayLink: link.url,

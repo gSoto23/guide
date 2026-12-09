@@ -41,7 +41,23 @@ describe("guest app headers", () => {
       edgeSecret: null,
       portalUrl: "http://localhost:3000",
       guideUrl: null,
+      mapsKey: null,
     });
     expect(csp).toContain("img-src 'self' data:;");
+  });
+
+  it("allows the map frame only on a home that draws it (spec 026, research R6)", async () => {
+    const withKey = fixtureHandler({ mapsKey: "test-maps-key" });
+    const home = await withKey(get(`/g/${FIXTURE_PUBLIC_ID}/es`));
+    expect(home.headers.get("content-security-policy")).toContain(
+      "frame-src https://www.google.com",
+    );
+    expect(home.headers.get("permissions-policy")).toContain("geolocation=()");
+    for (const path of ["/emergency", "/00000000-0000-4000-8000-000000000001", "/extras"]) {
+      const other = await withKey(get(`/g/${FIXTURE_PUBLIC_ID}/es${path}`));
+      expect(other.headers.get("content-security-policy")).not.toContain("frame-src");
+    }
+    const noKey = await fixtureHandler()(get(`/g/${FIXTURE_PUBLIC_ID}/es`));
+    expect(noKey.headers.get("content-security-policy")).not.toContain("frame-src");
   });
 });

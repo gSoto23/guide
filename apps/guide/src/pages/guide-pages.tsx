@@ -1,17 +1,7 @@
-import type { ReactNode } from "react";
 import type { GuestGuide } from "@guidesk/contracts";
-import {
-  chevron,
-  close,
-  copy,
-  gift,
-  Icon,
-  phone,
-  pin,
-  sectionIcon,
-  type IconData,
-} from "@guidesk/ui";
-import { Item, mapLinks, sectionTitle } from "../components/content.js";
+import { chevron, copy, gift, Icon, phone, type IconData } from "@guidesk/ui";
+import { Item, sectionTitle } from "../components/content.js";
+import { AddressCard, BlockTiles, CheckInCard, InstallCard, WifiCell } from "../components/home.js";
 import { guideChrome, Layout, type PageChrome } from "../components/layout.js";
 import type { Translate } from "../i18n.js";
 
@@ -111,77 +101,22 @@ export function clientTexts(t: Translate): Record<string, string> {
 
 export interface GuidePageInput extends PageChrome {
   guide: GuestGuide;
+  /** Spec 026: the stage's Google Maps key; null draws no map frame (FR-027). */
+  mapsKey?: string | null;
 }
 
-type Section = GuestGuide["sections"][number];
-
-function sectionHref(input: GuidePageInput, section: Section): string {
-  return `/g/${input.guide.publicId}/${input.locale}/${section.id}`;
-}
-
-/** Feature 023: a row in a rounded group, like iPhone Settings (icon, title, detail, chevron). */
-function Row({
-  href,
-  icon,
-  title,
-  detail,
-  sheet,
-  danger,
-  external,
-}: {
-  href: string;
-  icon?: IconData;
-  title: string;
-  detail?: string | null;
-  sheet?: string;
-  danger?: boolean;
-  external?: boolean;
-}) {
+/** Feature 023: a row in a rounded group, like iPhone Settings (icon, title, chevron). */
+function Row({ href, icon, title }: { href: string; icon: IconData; title: string }) {
   return (
     <li>
-      <a
-        className={danger ? "row row-danger" : "row"}
-        href={href}
-        data-sheet={sheet}
-        {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-      >
-        {icon ? <Icon data={icon} size={24} className="row-icon" /> : null}
+      <a className="row" href={href}>
+        <Icon data={icon} size={24} className="row-icon" />
         <span className="row-body">
           <span className="row-title">{title}</span>
-          {detail ? <span className="row-detail">{detail}</span> : null}
-          {danger ? null : <Icon data={chevron} size={16} className="row-chevron" />}
+          <Icon data={chevron} size={16} className="row-chevron" />
         </span>
       </a>
     </li>
-  );
-}
-
-/** Feature 023 FR-006: a bottom sheet the page script opens; its trigger links work without it. */
-function Sheet({
-  id,
-  title,
-  t,
-  children,
-}: {
-  id: string;
-  title: string;
-  t: Translate;
-  children: ReactNode;
-}) {
-  return (
-    <dialog className="sheet" id={id} aria-labelledby={`${id}-title`}>
-      <div className="sheet-grabber" aria-hidden="true" />
-      <div className="sheet-head">
-        <span className="sheet-spacer" />
-        <h2 className="sheet-title" id={`${id}-title`}>
-          {title}
-        </h2>
-        <button type="button" className="sheet-close" data-close aria-label={t("sheet.close")}>
-          <Icon data={close} size={14} />
-        </button>
-      </div>
-      <div className="sheet-body">{children}</div>
-    </dialog>
   );
 }
 
@@ -201,70 +136,10 @@ function CopyPassword({ password, t }: { password: string; t: Translate }) {
   );
 }
 
-/** The map apps for an address, as grouped rows (feature 023: Apple Maps, Google Maps, Waze). */
-function MapRows({ address, t }: { address: string; t: Translate }) {
-  return (
-    <>
-      {mapLinks(address).map((link) => (
-        <Row key={link.app} href={link.href} title={t(`maps.${link.app}`)} external />
-      ))}
-    </>
-  );
-}
-
-interface QuickAction {
-  key: string;
-  href: string;
-  icon: IconData;
-  sheet?: string;
-}
-
-/** Feature 023 FR-002: up to four round shortcuts, from the sections the guide has. */
-function quickActions(input: GuidePageInput): QuickAction[] {
-  const { guide } = input;
-  const of = (kind: string) => guide.sections.find((section) => section.kind === kind);
-  const actions: QuickAction[] = [];
-  const wifiSection = of("wifi");
-  if (wifiSection) {
-    actions.push({
-      key: "wifi",
-      href: sectionHref(input, wifiSection),
-      icon: sectionIcon("wifi"),
-      sheet: "sheet-wifi",
-    });
-  }
-  const arrival = of("arrival");
-  if (arrival) {
-    actions.push({
-      key: "arrival",
-      href: sectionHref(input, arrival),
-      icon: sectionIcon("arrival"),
-    });
-  }
-  if (guide.facts.address) {
-    actions.push({ key: "directions", href: "#address", icon: pin, sheet: "sheet-directions" });
-  }
-  for (const kind of ["checkout", "house_rules"]) {
-    const section = of(kind);
-    if (section)
-      actions.push({ key: kind, href: sectionHref(input, section), icon: sectionIcon(kind) });
-  }
-  return actions.slice(0, 4);
-}
-
-/** A row's detail: the check-in and checkout times next to their sections. */
-function detailOf(guide: GuestGuide, section: Section): string | null {
-  if (section.kind === "arrival") return guide.facts.checkInTime;
-  if (section.kind === "checkout") return guide.facts.checkoutTime;
-  return null;
-}
-
-/** G-01: the guide home (feature 023 layout). */
+/** G1: the guide home (spec 026, FR-001): check-in card, Wi-Fi, «Cómo llegar», tiles, install. */
 export function HomePage(input: GuidePageInput) {
   const { guide, t } = input;
-  const quick = quickActions(input);
-  const wifiSection = guide.sections.find((section) => section.kind === "wifi");
-  const listed = guide.sections.filter((section) => section.kind !== "emergency");
+  const href = (sectionId: string) => `/g/${guide.publicId}/${input.locale}/${sectionId}`;
   return (
     <Layout
       {...input}
@@ -303,113 +178,25 @@ export function HomePage(input: GuidePageInput) {
           {guide.propertyName}
         </h1>
       )}
-      <p className="lead">{t("home.intro")}</p>
       <section id="stay-card" className="card stay-card" hidden aria-live="polite" />
-      {guide.facts.checkInTime || guide.facts.checkoutTime ? (
-        <dl className="times">
-          {guide.facts.checkInTime ? (
-            <div>
-              <dt>{t("facts.checkIn")}</dt>
-              <dd>{t("facts.from", { time: guide.facts.checkInTime })}</dd>
-            </div>
-          ) : null}
-          {guide.facts.checkoutTime ? (
-            <div>
-              <dt>{t("facts.checkout")}</dt>
-              <dd>{t("facts.until", { time: guide.facts.checkoutTime })}</dd>
-            </div>
-          ) : null}
-        </dl>
-      ) : null}
-      {quick.length >= 2 ? (
-        <ul className="quick" aria-label={t("home.quick")}>
-          {quick.map((action) => (
-            <li key={action.key}>
-              <a className="quick-action" href={action.href} data-sheet={action.sheet}>
-                <span className="quick-icon">
-                  <Icon data={action.icon} size={24} />
-                </span>
-                <span className="quick-label">{t(`quick.${action.key}`)}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <section aria-labelledby="sections-title">
-        <h2 className="group-title" id="sections-title">
-          {t("home.sections")}
-        </h2>
-        <ul className="group">
-          {listed.map((section) => (
-            <Row
-              key={section.id}
-              href={sectionHref(input, section)}
-              icon={sectionIcon(section.kind)}
-              title={sectionTitle(section, t)}
-              detail={detailOf(guide, section)}
-              sheet={section.kind === "wifi" ? "sheet-wifi" : undefined}
-            />
-          ))}
-        </ul>
-      </section>
+      <CheckInCard
+        guide={guide}
+        stepsHref={guide.checkIn.stepsSectionId ? href(guide.checkIn.stepsSectionId) : null}
+        t={t}
+      />
+      <WifiCell guide={guide} t={t} />
+      <AddressCard guide={guide} mapsKey={input.mapsKey ?? null} t={t} />
+      <BlockTiles guide={guide} hrefOf={href} t={t} />
       {guide.extras.visible ? (
-        <section aria-labelledby="more-title">
-          <h2 className="visually-hidden" id="more-title">
-            {t("home.more")}
-          </h2>
-          <ul className="group">
-            <Row
-              href={`/g/${guide.publicId}/${input.locale}/extras`}
-              icon={gift}
-              title={t("extras.tile")}
-            />
-          </ul>
-        </section>
+        <ul className="group">
+          <Row
+            href={`/g/${guide.publicId}/${input.locale}/extras`}
+            icon={gift}
+            title={t("extras.tile")}
+          />
+        </ul>
       ) : null}
-      {guide.facts.address ? (
-        <section id="address" aria-labelledby="address-title">
-          <h2 className="group-title" id="address-title">
-            {t("facts.address")}
-          </h2>
-          <ul className="group">
-            <li className="cell">{guide.facts.address}</li>
-            <MapRows address={guide.facts.address} t={t} />
-          </ul>
-        </section>
-      ) : null}
-      <ul className="group">
-        <Row
-          href={`/g/${guide.publicId}/${input.locale}/emergency`}
-          icon={phone}
-          title={t("nav.emergency")}
-          danger
-        />
-      </ul>
-      {wifiSection ? (
-        <Sheet id="sheet-wifi" title={sectionTitle(wifiSection, t)} t={t}>
-          {guide.wifi.password ? <CopyPassword password={guide.wifi.password} t={t} /> : null}
-          <div className="items">
-            {wifiSection.items.map((item) => (
-              <Item
-                key={item.id}
-                item={item}
-                guide={guide}
-                sectionTitle={sectionTitle(wifiSection, t)}
-                t={t}
-                eager={false}
-              />
-            ))}
-          </div>
-        </Sheet>
-      ) : null}
-      {guide.facts.address ? (
-        <Sheet id="sheet-directions" title={t("quick.directions")} t={t}>
-          <p className="sheet-lead">{guide.facts.address}</p>
-          <ul className="group">
-            <MapRows address={guide.facts.address} t={t} />
-          </ul>
-        </Sheet>
-      ) : null}
+      <InstallCard t={t} />
     </Layout>
   );
 }

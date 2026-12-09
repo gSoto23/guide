@@ -97,7 +97,13 @@ function wireCopy(button: HTMLButtonElement): void {
   button.addEventListener("click", () => {
     void navigator.clipboard.writeText(button.dataset.copy ?? "").then(() => {
       label.textContent = done || idle;
-      setTimeout(() => (label.textContent = idle), 2000);
+      // Spec 026 SC-006: screen readers hear it once, from the page's live region.
+      const status = document.getElementById("copy-status");
+      if (status) status.textContent = done || text("copy.copied");
+      setTimeout(() => {
+        label.textContent = idle;
+        if (status) status.textContent = "";
+      }, 2000);
     });
   });
 }
@@ -646,6 +652,49 @@ function wireSheets(): void {
   });
 }
 
+// Install card (spec 026 R16) ------------------------------------------------------------------------
+
+interface InstallPrompt extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
+function wireInstall(): void {
+  const card = document.getElementById("install");
+  const button = document.getElementById("install-button");
+  const ios = document.getElementById("install-ios");
+  if (!card || !button || !ios) return;
+  const standalone =
+    window.matchMedia?.("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  if (standalone) return;
+  let deferred: InstallPrompt | null = null;
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferred = event as InstallPrompt;
+    card.hidden = false;
+  });
+  window.addEventListener("appinstalled", () => (card.hidden = true));
+  button.addEventListener("click", () => {
+    if (deferred) {
+      void deferred
+        .prompt()
+        .then(() => deferred?.userChoice)
+        .then((choice) => {
+          if (choice?.outcome === "accepted") card.hidden = true;
+          deferred = null;
+        });
+    } else {
+      ios.hidden = false;
+      button.hidden = true;
+    }
+  });
+  // iOS Safari never fires beforeinstallprompt: show the card with the share-sheet steps.
+  const iosSafari =
+    /iP(hone|ad|od)/.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
+  if (iosSafari) card.hidden = false;
+}
+
 // Start -----------------------------------------------------------------------------------------------
 
 function start(): void {
@@ -665,6 +714,7 @@ function start(): void {
   offlineBanner();
   wireSheets();
   wireAsk();
+  wireInstall();
   wireExtras();
   void loadSession().then(() => {
     countOpen();

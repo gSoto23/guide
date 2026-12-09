@@ -1,5 +1,6 @@
 import { createRequire } from "node:module";
 import { and, eq, sql } from "drizzle-orm";
+import { printHouseAddress } from "@guidesk/domain/cr-divisions";
 import {
   chatUsageDaily,
   guide,
@@ -155,6 +156,9 @@ export async function loadPropertyContext(
       addressLine1: property.addressLine1,
       addressUnit: property.addressUnit,
       city: property.city,
+      region: property.region,
+      postalCode: property.postalCode,
+      districtCode: property.districtCode,
       hostName: workspace.name,
       workspaceStatus: workspace.status,
       propertyLimit: workspace.chatPropertyDailyLimit,
@@ -169,7 +173,7 @@ export async function loadPropertyContext(
     .limit(1);
   if (!row) return null;
   const inputs = await workspaceLimitInputs(db, workspaceId);
-  const address = [row.addressLine1, row.addressUnit, row.city].filter(Boolean).join(", ");
+  const address = printHouseAddress(row)?.copyLine;
   return {
     workspaceId,
     propertyId,

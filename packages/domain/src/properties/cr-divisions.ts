@@ -3,6 +3,7 @@
  * generated `cr-divisions-data.ts`. The postal code is the distrito's 5-digit territorial code.
  * The portal loads this module on demand through `@guidesk/domain/cr-divisions`.
  */
+import { printAddress, type AddressParts, type PrintedAddress } from "./address.js";
 import { CR_DIVISION_ROWS } from "./cr-divisions-data.js";
 
 export interface CrDistrict {
@@ -53,6 +54,14 @@ for (const province of CR_PROVINCES) {
 /** The distrito with this 5-digit code, with its cantón and provincia. */
 export function findCrDistrict(code: string): CrDistrictMatch | undefined {
   return BY_CODE.get(code);
+}
+
+/** {@link printAddress} with the distrito's name read from the list (API and worker). */
+export function printHouseAddress(
+  parts: Omit<AddressParts, "districtName">,
+): PrintedAddress | null {
+  const match = parts.districtCode ? BY_CODE.get(parts.districtCode) : undefined;
+  return printAddress({ ...parts, districtName: match?.district.name ?? null });
 }
 
 /** The default postal code of a distrito: its territorial code (research R11). */

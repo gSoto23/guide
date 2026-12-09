@@ -6,6 +6,7 @@ import {
   crPostalCode,
   findCrDistrict,
   matchCrDistrict,
+  printHouseAddress,
 } from "../../src/properties/cr-divisions.js";
 
 const districts = CR_PROVINCES.flatMap((p) => p.cantons.flatMap((c) => c.districts));
@@ -56,5 +57,23 @@ describe("Costa Rica divisions (spec 026, research R11)", () => {
     expect(matchCrDistrict("Cartago", "Cartago", "San Francisco")).toBe("30105");
     expect(matchCrDistrict("Cartago", "Cartago", "Aguacaliente o San Francisco")).toBe("30105");
     expect(matchCrDistrict("Cartago", "Paraíso", "Zapote")).toBeUndefined();
+  });
+
+  it("prints a house address with the distrito's name from the list", () => {
+    expect(
+      printHouseAddress({
+        addressLine1: "200 m norte de la iglesia",
+        city: "San José",
+        region: "San José",
+        postalCode: "10105",
+        districtCode: "10105",
+      }),
+    ).toEqual({
+      printed: "200 m norte de la iglesia\nZapote, San José, San José, 10105",
+      copyLine: "200 m norte de la iglesia; Zapote, San José, San José, 10105",
+    });
+    expect(printHouseAddress({ addressLine1: "Calle 1", city: "Tamarindo" })?.printed).toBe(
+      "Calle 1, Tamarindo",
+    );
   });
 });

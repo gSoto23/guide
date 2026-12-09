@@ -29,18 +29,10 @@
     "from": "from {time}",
     "until": "by {time}",
     "maxGuests": "Up to {count, plural, one {# guest} other {# guests}}",
-    "address": "Address",
-    "open": {
-      "apple": "Open in Apple Maps",
-      "google": "Open in Google Maps",
-      "waze": "Open in Waze"
-    }
+    "address": "Address"
   },
   "home": {
-    "intro": "Welcome! Enjoy your stay.",
-    "sections": "Your stay",
-    "more": "More for your stay",
-    "quick": "Shortcuts"
+    "sections": "Your guide"
   },
   "item": {
     "notTranslated": "Not translated yet.",
@@ -55,7 +47,7 @@
     "copied": "Copied"
   },
   "locked": {
-    "public": "Codes appear only with your stay link.",
+    "public": "The code shows with your stay link.",
     "fallback": "Your access details are also in your booking messages.",
     "before": "Available from {date}.",
     "ended": "Your stay has ended.",
@@ -116,7 +108,6 @@
     "body": "Try again in a moment."
   },
   "chat": {
-    "ask": "Ask",
     "title": "Ask about {property}",
     "close": "Close the chat",
     "intro": "I'm the virtual assistant for {property}. My answers come from {host}'s guide; your host can see the questions I can't find in it.",
@@ -248,25 +239,50 @@
   "tabs": {
     "label": "Guide sections",
     "home": "Home",
-    "extras": "Extras"
-  },
-  "quick": {
-    "wifi": "Wi-Fi",
-    "arrival": "Arrival",
-    "directions": "Directions",
-    "checkout": "Checkout",
-    "house_rules": "Rules"
+    "extras": "Extras",
+    "chat": "Chat"
   },
   "maps": {
-    "apple": "Apple Maps",
     "google": "Google Maps",
-    "waze": "Waze"
+    "waze": "Waze",
+    "uber": "Request an Uber"
   },
   "sheet": {
     "close": "Close"
   },
   "wifi": {
     "copyPassword": "Copy password",
-    "copied": "Password copied"
+    "copied": "Password copied",
+    "title": "Wi-Fi",
+    "network": "Network",
+    "password": "Password"
+  },
+  "checkIn": {
+    "title": "Check-in instructions",
+    "in": "Check-in from {time}",
+    "out": "Check-out by {time}",
+    "method": {
+      "keybox": "Access: key box",
+      "gate": "Access: gate code",
+      "in_person": "Access: keys in person",
+      "reception": "Access: check in at reception"
+    },
+    "code": {
+      "keybox": "Key box code",
+      "gate": "Gate code"
+    },
+    "steps": "See the steps with photos"
+  },
+  "address": {
+    "title": "Getting here",
+    "label": "Address",
+    "hint": "For the immigration form",
+    "mapTitle": "Map of {property}"
+  },
+  "install": {
+    "title": "Install the guide on your phone",
+    "body": "Open it from your home screen, without looking for the link.",
+    "action": "Install",
+    "ios": "In Safari, tap Share, then “Add to Home Screen”."
   }
 }

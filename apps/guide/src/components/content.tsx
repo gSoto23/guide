@@ -12,6 +12,33 @@ import type { Translate } from "../i18n.js";
  * placeholders with their label; the browser script turns them into "Show code" for a stay
  * session inside its window. No value is ever rendered here, except a public Wi-Fi password.
  */
+
+/** A code's placeholder; the page script turns it into «Mostrar código» inside the stay. */
+export function CodePlaceholder({
+  fieldId,
+  kind,
+  label,
+  t,
+}: {
+  fieldId: string;
+  kind: string;
+  label: string;
+  t: Translate;
+}) {
+  return (
+    <span className="locked" data-field-id={fieldId} data-kind={kind} data-state="public">
+      <span className="locked-label">
+        <Icon data={lock} size={18} />
+        {label}
+      </span>
+      <span className="locked-status" aria-live="polite">
+        {t("locked.public")}
+      </span>
+      <span className="locked-fallback">{t("locked.fallback")}</span>
+    </span>
+  );
+}
+
 function LockedField({ field, t }: { field: GuestLockedField | undefined; t: Translate }) {
   if (!field) return null;
   if (!field.set) {
@@ -22,17 +49,26 @@ function LockedField({ field, t }: { field: GuestLockedField | undefined; t: Tra
       </span>
     );
   }
+  return <CodePlaceholder fieldId={field.id} kind={field.kind} label={field.label} t={t} />;
+}
+
+/** Google Maps, Waze and «Pedir Uber» (with a pin), each in a new tab (FR-005). */
+export function MapPills({ map, t }: { map: NonNullable<GuestGuide["map"]>; t: Translate }) {
+  const external = { target: "_blank", rel: "noopener noreferrer" } as const;
   return (
-    <span className="locked" data-field-id={field.id} data-kind={field.kind} data-state="public">
-      <span className="locked-label">
-        <Icon data={lock} size={18} />
-        {field.label}
-      </span>
-      <span className="locked-status" aria-live="polite">
-        {t("locked.public")}
-      </span>
-      <span className="locked-fallback">{t("locked.fallback")}</span>
-    </span>
+    <p className="pills">
+      <a className="pill" href={map.googleUrl} {...external}>
+        {t("maps.google")}
+      </a>
+      <a className="pill" href={map.wazeUrl} {...external}>
+        {t("maps.waze")}
+      </a>
+      {map.uberUrl ? (
+        <a className="pill pill-uber" href={map.uberUrl} {...external}>
+          {t("maps.uber")}
+        </a>
+      ) : null}
+    </p>
   );
 }
 
@@ -56,34 +92,6 @@ function renderField(guide: GuestGuide, t: Translate) {
   };
 }
 
-/** Feature 023: the map apps a guest can open an address in, in the order iPhone users expect. */
-export function mapLinks(address: string): { app: "apple" | "google" | "waze"; href: string }[] {
-  const query = encodeURIComponent(address);
-  return [
-    { app: "apple", href: `https://maps.apple.com/?q=${query}` },
-    { app: "google", href: `https://www.google.com/maps/search/?api=1&query=${query}` },
-    { app: "waze", href: `https://waze.com/ul?q=${query}` },
-  ];
-}
-
-function MapLinks({ address, t }: { address: string; t: Translate }) {
-  return (
-    <span className="map-links">
-      {mapLinks(address).map((link) => (
-        <a
-          key={link.app}
-          className="button-secondary"
-          href={link.href}
-          rel="noopener noreferrer"
-          target="_blank"
-        >
-          {t(`facts.open.${link.app}`)}
-        </a>
-      ))}
-    </span>
-  );
-}
-
 function Recommendation({ rec, t }: { rec: GuestRecommendation; t: Translate }) {
   const href = rec.url && /^https?:\/\//.test(rec.url) ? rec.url : null;
   return (
@@ -105,7 +113,7 @@ function Recommendation({ rec, t }: { rec: GuestRecommendation; t: Translate }) 
   );
 }
 
-function Fact({ item, t }: { item: GuestItem; t: Translate }) {
+function Fact({ item, guide, t }: { item: GuestItem; guide: GuestGuide; t: Translate }) {
   const fact = item.fact;
   if (!fact || fact.value === null) return null;
   switch (fact.key) {
@@ -130,7 +138,7 @@ function Fact({ item, t }: { item: GuestItem; t: Translate }) {
           <p>
             <strong>{t("facts.address")}</strong> {fact.value}
           </p>
-          <MapLinks address={fact.value} t={t} />
+          {guide.map ? <MapPills map={guide.map} t={t} /> : null}
         </div>
       );
   }
@@ -149,7 +157,7 @@ export function Item({
   t: Translate;
   eager: boolean;
 }) {
-  if (item.kind === "fact") return <Fact item={item} t={t} />;
+  if (item.kind === "fact") return <Fact item={item} guide={guide} t={t} />;
   if (item.kind === "recommendation" && item.recommendation) {
     return <Recommendation rec={item.recommendation} t={t} />;
   }
@@ -197,7 +205,10 @@ export function Item({
   );
 }
 
-export function sectionTitle(section: GuestGuide["sections"][number], t: Translate): string {
+export function sectionTitle(
+  section: Pick<GuestGuide["sections"][number], "kind" | "title">,
+  t: Translate,
+): string {
   return section.kind === "custom"
     ? (section.title ?? t("sections.custom"))
     : t(`sections.${section.kind}`);

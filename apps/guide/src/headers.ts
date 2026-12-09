@@ -17,7 +17,14 @@ export const CACHE = {
   revalidate: "no-cache",
 } as const;
 
-export function contentSecurityPolicy(config: GuideConfig): string {
+/**
+ * The policy for one response. `mapFrame` adds `frame-src https://www.google.com`, only for the
+ * home when it draws the map (spec 026, research R6); every other response allows no frame.
+ */
+export function contentSecurityPolicy(
+  config: GuideConfig,
+  options: { mapFrame?: boolean } = {},
+): string {
   const media = config.mediaOrigin ? ` ${config.mediaOrigin}` : "";
   return [
     "default-src 'none'",
@@ -32,6 +39,7 @@ export function contentSecurityPolicy(config: GuideConfig): string {
     "base-uri 'none'",
     "form-action 'self'",
     "frame-ancestors 'none'",
+    ...(options.mapFrame ? ["frame-src https://www.google.com"] : []),
   ].join("; ");
 }
 

@@ -9,7 +9,18 @@ import type {
   PreviewItem,
 } from "@guidesk/contracts";
 import { extra, guide, guideVersion, mediaObject, property, restrictedValue } from "@guidesk/db";
-import { emergencyNumberFor, mainLanguage, type GuideLanguage } from "@guidesk/domain";
+import {
+  accessRows,
+  emergencyNumberFor,
+  encodePlusCode,
+  googleMapsUrl,
+  mainLanguage,
+  uberUrl,
+  wazeUrl,
+  type GuideLanguage,
+  type PrintedAddress,
+} from "@guidesk/domain";
+import { printHouseAddress } from "@guidesk/domain/cr-divisions";
 import type { MediaStoragePort } from "@guidesk/integrations";
 import { PublishService } from "../guides/publish.service.js";
 import { MEDIA_STORAGE } from "../uploads/media.provider.js";
@@ -144,6 +155,17 @@ export class GuestGuideService {
         addressLine1: property.addressLine1,
         addressUnit: property.addressUnit,
         city: property.city,
+        region: property.region,
+        postalCode: property.postalCode,
+        districtCode: property.districtCode,
+        latitude: property.latitude,
+        longitude: property.longitude,
+        accessMethod: property.accessMethod,
+        checkInNote: property.checkInNote,
+        wifiNetwork: property.wifiNetwork,
+        gateCodeFieldId: property.gateCodeFieldId,
+        lockboxCodeFieldId: property.lockboxCodeFieldId,
+        wifiPasswordFieldId: property.wifiPasswordFieldId,
       })
       .from(property)
       .where(and(eq(property.id, target.propertyId), eq(property.workspaceId, target.workspaceId)))
@@ -179,12 +201,20 @@ export class GuestGuideService {
         label: field.label,
         set: Boolean(field.isSet),
       }));
-    const publicWifi = fields.find(
-      (field) => field.kind === "wifi_password" && field.publicValue !== null,
-    );
-    const address = [facts?.addressLine1, facts?.addressUnit, facts?.city]
-      .filter(Boolean)
-      .join(", ");
+    // Spec 026: the designated Wi-Fi password first, else any public one (feature 004 FR-018).
+    const designatedWifi = fields.find((field) => field.id === facts?.wifiPasswordFieldId);
+    const publicWifi =
+      designatedWifi?.publicValue != null
+        ? designatedWifi
+        : fields.find((field) => field.kind === "wifi_password" && field.publicValue !== null);
+    const setCode = (id: string | null | undefined) =>
+      fields.find((field) => field.id === id && field.isSet && field.publicValue === null)?.id ??
+      null;
+    const address = facts ? printHouseAddress(facts) : null;
+    const pin =
+      facts?.latitude != null && facts.longitude != null
+        ? { latitude: facts.latitude, longitude: facts.longitude }
+        : null;
     const languages = preview.languages as GuideLanguage[];
     const sections = preview.sections
       .map((section) => ({
@@ -209,15 +239,51 @@ export class GuestGuideService {
         checkInTime: hhmm(target.checkInTime),
         checkoutTime: hhmm(target.checkoutTime),
         maxGuests: facts?.maxGuests ?? null,
-        address: address || null,
+        address: address?.copyLine ?? null,
       },
       publishedAt: published?.publishedAt?.toISOString() ?? null,
       sections,
       lockedFields,
       wifi: {
-        fieldId: publicWifi?.id ?? null,
+        network: facts?.wifiNetwork ?? null,
+        fieldId: publicWifi?.id ?? setCode(facts?.wifiPasswordFieldId),
         password: publicWifi?.publicValue ?? null,
       },
+      // Spec 026 (FR-002): rows from the access method; a code's field only when it is set, and
+      // its value only through the stay link's reveal.
+      checkIn: {
+        rows: accessRows(facts?.accessMethod).map((method) => ({
+          method,
+          fieldId:
+            method === "gate"
+              ? setCode(facts?.gateCodeFieldId)
+              : method === "keybox"
+                ? setCode(facts?.lockboxCodeFieldId)
+                : null,
+        })),
+        note: facts?.checkInNote ?? null,
+        stepsSectionId:
+          preview.sections.find(
+            (section) =>
+              section.kind === "arrival" && section.items.some((item) => item.kind === "step"),
+          )?.id ?? null,
+      },
+      address,
+      map: this.map(pin, address, preview.propertyName),
+      healthCenter: null,
+      contact: { whatsapp: null, email: null, urgentPhone: null },
+      blocks: sections
+        .filter((section) => section.kind !== "emergency")
+        .map((section) => {
+          const photo = section.items.find((item) => item.media?.kind === "image")?.media;
+          return {
+            id: section.id,
+            kind: section.kind,
+            title: section.title,
+            // Decorative: the tile's title names the block.
+            photo: photo ? { url: photo.url, smallUrl: photo.smallUrl, alt: "" } : null,
+          };
+        }),
       // Feature 008: the Extras entry shows when the property has visible extras (FR-007).
       extras: { visible: (await this.extras.visible(db, target)).length > 0 },
       // Feature 015 FR-022: only Free-plan guides carry the Guidesk credit.
@@ -226,7 +292,32 @@ export class GuestGuideService {
     };
   }
 
+  /** «Cómo llegar» (FR-004, FR-005): the pin when set, else a search for the printed address. */
+  private map(
+    pin: { latitude: number; longitude: number } | null,
+    address: PrintedAddress | null,
+    houseName: string,
+  ): GuestGuide["map"] {
+    if (pin) {
+      return {
+        plusCode: encodePlusCode(pin.latitude, pin.longitude),
+        googleUrl: googleMapsUrl(pin),
+        wazeUrl: wazeUrl(pin),
+        uberUrl: uberUrl(pin, houseName),
+      };
+    }
+    if (!address) return null;
+    return {
+      plusCode: null,
+      googleUrl: googleMapsUrl(address.copyLine),
+      wazeUrl: wazeUrl(address.copyLine),
+      uberUrl: null,
+    };
+  }
+
   private item(target: GuestTarget, language: GuideLanguage, item: PreviewItem): GuestItem | null {
+    // Steps and documents reach guests with the block pages (US5).
+    if (item.kind === "step" || item.kind === "document") return null;
     const base = {
       id: item.id,
       kind: item.kind,

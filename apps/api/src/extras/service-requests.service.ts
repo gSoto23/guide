@@ -147,6 +147,7 @@ export class ServiceRequestsService {
       status: r.status,
       reasonCode: r.reasonCode,
       reasonText: r.reasonText,
+      channel: r.channel,
       createdAt: r.createdAt.toISOString(),
       propertyId: r.propertyId,
       propertyName: row.propertyName,

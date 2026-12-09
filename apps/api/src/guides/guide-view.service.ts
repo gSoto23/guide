@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { printHouseAddress } from "@guidesk/domain/cr-divisions";
 import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 import type {
   GuideView,
@@ -115,6 +116,9 @@ export class GuideViewService {
         addressLine1: property.addressLine1,
         addressUnit: property.addressUnit,
         city: property.city,
+        region: property.region,
+        postalCode: property.postalCode,
+        districtCode: property.districtCode,
       })
       .from(property)
       .where(
@@ -210,7 +214,7 @@ export class GuideViewService {
         .limit(1);
       publishedVersion = version?.number ?? null;
     }
-    const address = [prop.addressLine1, prop.addressUnit, prop.city].filter(Boolean).join(", ");
+    const address = printHouseAddress(prop)?.copyLine;
     return {
       workspaceId,
       property: {

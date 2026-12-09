@@ -114,18 +114,22 @@ See research R9 for the formats read and the one redirect allowed.
 
 ```ts
 checkIn: {
-  checkInTime; checkoutTime;
-  rows: { method: "keybox" | "gate" | "in_person" | "reception"; fieldId?: string }[];  // fieldId only for a set code
+  rows: { method: "keybox" | "gate" | "in_person" | "reception"; fieldId: string | null }[];  // fieldId only for a set code
   note: string | null;
-  stepsHref: string | null;                     // the arrival block, when it has steps
+  stepsSectionId: string | null;               // the arrival block, when it has steps
 };
-wifi: { network: string | null; password: string | null /* public value only */; passwordFieldId: string | null };
+wifi: { network: string | null; fieldId: string | null; password: string | null /* public value only */ };
 address: { printed: string; copyLine: string } | null;
 map: { plusCode: string | null; googleUrl: string; wazeUrl: string; uberUrl: string | null } | null;
 healthCenter: { name; hours: string | null; phone: string | null; distanceKm: number | null; directionsUrl: string | null } | null;
 contact: { whatsapp: string | null; email: string | null; urgentPhone: string | null };
-blocks: { id; kind; title; href; photo: { src; srcset; alt } | null }[];
+blocks: { id; kind; title; photo: { url; smallUrl: string | null; alt: "" } | null }[];
 ```
+
+- The times stay in `facts.checkInTime` and `facts.checkoutTime`; `facts.address` becomes the copy
+  line. The guide builds every page link from the ids.
+- `wifi.fieldId` is the public password's field, or the designated password's field for the stay
+  link's reveal.
 
 - `plusCode` is set when the house has a pin. The guide builds the Embed URL from it and its own
   stage key (research R6), so the API holds no Maps key.

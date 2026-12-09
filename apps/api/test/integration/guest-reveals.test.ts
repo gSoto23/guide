@@ -114,6 +114,54 @@ describe("guest reveals (feature 004 US2)", () => {
     expect((await reveal(insideCookie)).json()).toEqual({ value: "902614" });
   });
 
+  it("reveals a code the host designates for the check-in card (spec 026, FR-002)", async () => {
+    const created = await guideApi(
+      ctx,
+      team.owner,
+      team,
+      published.propertyId,
+      "POST",
+      "/guide/locked-fields",
+      { kind: "gate_code", label: "Portón", value: "418273" },
+    );
+    const gateId = (created.json() as { id: string }).id;
+    const loose = await guideApi(
+      ctx,
+      team.owner,
+      team,
+      published.propertyId,
+      "POST",
+      "/guide/locked-fields",
+      { kind: "alarm_code", label: "Alarma", value: "550917" },
+    );
+    const looseId = (loose.json() as { id: string }).id;
+    expect((await reveal(insideCookie, gateId)).statusCode).toBe(404);
+    await db.query(
+      `UPDATE property SET access_method = 'gate', gate_code_field_id = $1 WHERE id = $2`,
+      [gateId, published.propertyId],
+    );
+    const shown = await reveal(insideCookie, gateId);
+    expect(shown.statusCode, shown.body).toBe(200);
+    expect(shown.json()).toEqual({ value: "418273" });
+    const { rows } = await db.query<{ metadata: Record<string, string> }>(
+      `SELECT metadata FROM security_event WHERE workspace_id = $1 AND type = 'restricted_value.guest_revealed' AND target_id = $2`,
+      [team.workspaceId, gateId],
+    );
+    expect(rows[0]?.metadata).toMatchObject({ fieldId: gateId, kind: "gate_code" });
+    // A field that is neither referenced nor designated stays unavailable.
+    const other = await reveal(insideCookie, looseId);
+    expect(other.statusCode).toBe(404);
+    expect(other.body).not.toContain("550917");
+    // The card code keeps every other rule: no session, or outside the window.
+    expect((await reveal(null, gateId)).json()).toMatchObject({ code: "no_session" });
+    const future = await addStay(ctx, team, published.propertyId, 8);
+    const { token } = await copyStayLink(ctx, team, published.propertyId, future);
+    const early = (await exchange(ctx, token)).cookie!;
+    const before = await reveal(early, gateId);
+    expect(before.statusCode).toBe(409);
+    expect(before.body).not.toContain("418273");
+  });
+
   it("limits reveals per session per hour", async () => {
     const extra = await addStay(ctx, team, published.propertyId, 0, 1);
     const { token } = await copyStayLink(ctx, team, published.propertyId, extra);

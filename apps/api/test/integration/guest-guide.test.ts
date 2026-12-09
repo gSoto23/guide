@@ -82,9 +82,13 @@ describe("public guide (feature 004 US1)", () => {
       [published.lockboxId, published.wifiId].sort(),
     );
     expect(guide.lockedFields.every((field) => field.set)).toBe(true);
-    expect(guide.wifi).toEqual({ fieldId: null, password: null });
+    expect(guide.wifi).toEqual({ network: null, fieldId: null, password: null });
     const open = await read(publicWifi.publicId);
-    expect(open.guide.wifi).toEqual({ fieldId: publicWifi.wifiId, password: WIFI_PASSWORD });
+    expect(open.guide.wifi).toEqual({
+      network: null,
+      fieldId: publicWifi.wifiId,
+      password: WIFI_PASSWORD,
+    });
     expect(open.guide.lockedFields.map((field) => field.id)).toEqual([publicWifi.lockboxId]);
     expect(open.response.body).not.toContain(LOCKBOX);
   });

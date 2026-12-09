@@ -21,7 +21,7 @@ export interface GuideConfig {
 }
 
 /** An empty value or the infra placeholder `unset` means no key (spec 026, research R6). */
-export function mapsKeyOf(value: string | undefined): string | null {
+function mapsKeyOf(value: string | undefined): string | null {
   const key = value?.trim();
   return key && key !== "unset" ? key : null;
 }

@@ -24,7 +24,7 @@ describe("chat entry (feature 005 FR-001, FR-002)", () => {
       );
       // Feature 023: the last tab of the tab bar, icon above the label.
       expect(html).toMatch(
-        /id="ask"[^>]*><svg[^>]*aria-hidden="true".*?<\/svg><span>Preguntar<\/span><\/button><\/nav>/,
+        /id="ask"[^>]*><svg[^>]*aria-hidden="true".*?<\/svg><span>Chat<\/span><\/button><\/nav>/,
       );
       // Only the page script loads up front; the chat's files are not linked.
       expect(html).not.toContain('src="/assets/chat.test.js"');

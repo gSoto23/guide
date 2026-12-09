@@ -92,6 +92,7 @@ function guestRequest(row: RequestRow, language: "es" | "en"): GuestServiceReque
     status: row.status,
     reasonCode: row.reasonCode,
     reasonText: row.reasonText,
+    channel: row.channel,
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -173,7 +174,7 @@ export class GuestExtrasService {
     return {
       canRequest: reason === null,
       reason,
-      requests: rows.map((row) => guestRequest(row, language)),
+      requests: rows.map((row) => ({ ...guestRequest(row, language), channelUrl: null })),
     };
   }
 

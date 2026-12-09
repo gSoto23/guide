@@ -58,7 +58,7 @@ async function section(ctx: Ctx, team: TeamWorkspace, propertyId: string, kind: 
   return view.sections.find((candidate) => candidate.kind === kind)!;
 }
 
-async function addItem(
+export async function addItem(
   ctx: Ctx,
   team: TeamWorkspace,
   propertyId: string,

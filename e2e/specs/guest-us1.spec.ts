@@ -32,17 +32,16 @@ test("quickstart 1: property link and QR", async ({ page, browser }) => {
   await expect(guest.getByRole("heading", { name: "Casa Colibrí", level: 1 })).toBeVisible();
   await guest.getByRole("link", { name: "Arrival and access" }).click();
   // The Spanish item shows untranslated next to the English one: both carry the placeholder.
-  await expect(guest.getByText("Codes appear only with your stay link.").first()).toBeVisible();
+  await expect(guest.getByText("The code shows with your stay link.").first()).toBeVisible();
   await expect(
     guest.getByText("Your access details are also in your booking messages.").first(),
   ).toBeVisible();
   expect(await guest.content()).not.toContain(LOCKBOX);
   await guest.goto(link);
-  // Feature 023: the Wi-Fi shortcut opens a sheet over the home page.
-  await guest.locator(".quick").getByRole("link", { name: "Wi-Fi" }).click();
-  const wifiSheet = guest.getByRole("dialog", { name: "Wi-Fi" });
-  await expect(wifiSheet.getByText(WIFI_PASSWORD)).toBeVisible();
-  await expect(wifiSheet.getByText("Not translated yet.")).toBeVisible();
+  // Spec 026: the Wi-Fi tile opens the Wi-Fi block.
+  await guest.locator(".tiles").getByRole("link", { name: "Wi-Fi" }).click();
+  await expect(guest.getByText(WIFI_PASSWORD).first()).toBeVisible();
+  await expect(guest.getByText("Not translated yet.").first()).toBeVisible();
   await guest.goto(link);
   await guest.getByRole("link", { name: "Recommendations" }).click();
   await expect(guest.getByText("Your host may receive a commission or other benefit from this business.")).toBeVisible();
