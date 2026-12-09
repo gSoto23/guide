@@ -3,6 +3,13 @@
 > **Status:** Draft v0.1 (provisional) · **Owner:** Founder · **Last updated:** 2026-11-14 ·
 > **Related:** [PRD](../product/prd.md) · [Personas](../product/personas.md) · [Platform policies](../research/platform-policies.md) · [Security](../architecture/security.md) · [Performance](../architecture/performance.md) · [Spec 001](../../specs/001-workspace-accounts/spec.md)
 
+> **Removed on 2026-12-08 ([spec 025](../../specs/025-simplification/spec.md)):** the copilot for the
+> platforms' chats, the conversation inbox and host replies, autonomy per topic, quiet hours,
+> Explore (Viator, Civitatis), online payments and payouts, the PMS integrations (Beds24, Hostex),
+> property duplicate and «Contenido compartido». The sections that describe them are kept as
+> history; the commission-network design is in the
+> [implementation plan](../../docs/plans/commission-network-implementation.md).
+
 The UX documentation turns the PRD, the platform policies, and the security and performance
 constraints into principles, structure, flows, screens, and the visual foundation.
 It does not change any product, policy, or security decision. Feature specs remain the source of

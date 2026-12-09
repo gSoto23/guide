@@ -3,6 +3,13 @@
 > **Status:** Draft v0.1 (provisional) · **Owner:** Founder · **Last updated:** 2026-11-14 ·
 > **Related:** [UX index](README.md) · [Principles and IA](principles-and-ia.md) · [User flows](user-flows.md) · [Design system](design-system.md) · [Wireframes](wireframes.html) · [PRD feature catalog](../product/prd.md#4-feature-catalog-and-prioritization)
 
+> **Removed on 2026-12-08 ([spec 025](../../specs/025-simplification/spec.md)):** the copilot for the
+> platforms' chats, the conversation inbox and host replies, autonomy per topic, quiet hours,
+> Explore (Viator, Civitatis), online payments and payouts, the PMS integrations (Beds24, Hostex),
+> property duplicate and «Contenido compartido». The sections that describe them are kept as
+> history; the commission-network design is in the
+> [implementation plan](../../docs/plans/commission-network-implementation.md).
+
 Every screen Guidesk needs, by surface. Each row gives the purpose and key content, the primary
 actions, the states that need design, the main persona, and the phase. Screens marked ★ have a
 low-fidelity wireframe in [wireframes.html](wireframes.html).

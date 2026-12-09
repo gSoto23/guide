@@ -145,7 +145,7 @@ Staging on 2026-11-23:
 | `VapidPublicKey`, `VapidPrivateKey` | A generated VAPID pair (`npx web-push generate-vapid-keys`) |
 | `GoogleClientId`, `GoogleClientSecret` | `unset` until the founder creates the Google OAuth client. It needs the deployed portal URL: the redirect URI is `<portal-url>/api/auth/callback/google` |
 | `AnthropicApiKey` | `unset` until the founder enters a key with a spending limit (paid model calls need the founder's approval) |
-| `ViatorApiKey` | `unset` (its default) until Guidesk joins Viator |
+| `ViatorApiKey` | Removed with Explore (spec 025): delete it per stage with `pnpm sst secret remove ViatorApiKey --stage <stage>` |
 
 ### Warning: `sst secret list` prints values
 

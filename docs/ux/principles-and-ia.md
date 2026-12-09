@@ -3,6 +3,13 @@
 > **Status:** Draft v0.1 (provisional) · **Owner:** Founder · **Last updated:** 2026-11-14 ·
 > **Related:** [UX index](README.md) · [Personas](../product/personas.md) · [PRD](../product/prd.md) · [Platform policies](../research/platform-policies.md) · [Security](../architecture/security.md) · [Performance](../architecture/performance.md) · [User flows](user-flows.md) · [Screens](screens.md)
 
+> **Removed on 2026-12-08 ([spec 025](../../specs/025-simplification/spec.md)):** the copilot for the
+> platforms' chats, the conversation inbox and host replies, autonomy per topic, quiet hours,
+> Explore (Viator, Civitatis), online payments and payouts, the PMS integrations (Beds24, Hostex),
+> property duplicate and «Contenido compartido». The sections that describe them are kept as
+> history; the commission-network design is in the
+> [implementation plan](../../docs/plans/commission-network-implementation.md).
+
 This document turns the personas and the recorded constraints into design principles, then
 defines the information architecture (IA) of the two products: the **guest guide** and the
 **host portal**. It does not change any product, policy, or security decision. Where a decision

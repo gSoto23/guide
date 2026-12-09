@@ -3,6 +3,13 @@
 > **Status:** v1.0, brand decided · **Owner:** Founder · **Last updated:** 2026-11-24 ·
 > **Related:** [Brand guide](../brand/README.md) · [UX index](README.md) · [Principles and IA](principles-and-ia.md) · [Screens](screens.md) · [Wireframes](wireframes.html) · [Performance](../architecture/performance.md) · [ADR-0004 stack](../architecture/adr/0004-typescript-monorepo-stack.md)
 
+> **Removed on 2026-12-08 ([spec 025](../../specs/025-simplification/spec.md)):** the copilot for the
+> platforms' chats, the conversation inbox and host replies, autonomy per topic, quiet hours,
+> Explore (Viator, Civitatis), online payments and payouts, the PMS integrations (Beds24, Hostex),
+> property duplicate and «Contenido compartido». The sections that describe them are kept as
+> history; the commission-network design is in the
+> [implementation plan](../../docs/plans/commission-network-implementation.md).
+
 The visual identity was decided on 2026-11-17: direction "Bienvenida" (terracota, sol, arena,
 carbón; on 2026-11-24 the light backgrounds moved from cal and arena to blanco and piedra),
 described in the [brand guide](../brand/README.md). This document turns it into

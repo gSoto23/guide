@@ -1,23 +1,29 @@
 # Guidesk
 
-**The property guide and AI concierge for short-term rentals.** Guidesk gives every property a
-complete digital guidebook. It answers guests inside the rental platforms' chats and in the
-guide, and turns those conversations into extra revenue through optional services.
+**The property guidebook for short-term rentals, paid for by a network of local businesses.**
+Guidesk gives every property a complete digital guidebook with an AI assistant that answers from
+it. Guidesk earns commissions from a curated network of local businesses that guests use
+(Guidesk Benefits, being built from December 2026).
 
-> **Status:** Building the MVP. Spec 001 (workspaces, accounts, roles, and invitations) is implemented and tested locally; it hasn't been deployed yet. See the [roadmap](docs/product/roadmap.md) and the [spec 001 tasks](specs/001-workspace-accounts/tasks.md).
+> **Status:** The phase 1 MVP (specs 001–024) runs in staging. The commission-network integration (specs 025–034) is being built; see the [implementation plan](docs/plans/commission-network-implementation.md) and the [roadmap](docs/product/roadmap.md).
 
 ## What Guidesk does
 
 - **Guide:** a mobile-first digital guidebook per property, opened from a link or QR code with
-  no app or account. Drafted automatically from a PMS import or the host's own listing text and
-  screenshots, then completed with templates, an AI interview, and uploaded documents. Managers
-  share content across all their properties.
-- **Agent:** an AI concierge that answers from the guide.
-  - Where: in Airbnb, Booking.com, and Vrbo chats (through PMS integrations) and in the guide.
-  - Control: autonomy per topic, chosen by the host, with mandatory human escalation for
-    sensitive cases.
-- **Marketplace:** optional, disclosed services: host add-ons, tours and experiences,
-  reservations, and later insurance.
+  no app or account. Drafted from the host's own listing text and screenshots, then completed
+  with templates, an AI interview, and uploaded documents. Managers share blocks across their
+  properties.
+- **Assistant:** an AI chat in the guide that answers only from the guide. Anything the guide
+  doesn't cover, and every sensitive case, goes to the host: the guest is asked to write through
+  the booking platform, and the question shows in the host's unanswered questions.
+- **Extras:** services the host offers (airport pickup, early check-in) that guests request from
+  the guide; the host and the guest settle the payment directly.
+- **Benefits (in progress):** discounts at local businesses in the guide, paid for by commissions
+  to Guidesk ([implementation plan](docs/plans/commission-network-implementation.md)).
+
+Calendars come in through iCal links only. Spec 025 removed the copilot for the platforms' chats,
+the conversation inbox, the PMS integrations, Explore (partner tours) and online payments on
+2026-12-08 ([spec 025](specs/025-simplification/spec.md)).
 
 Built for individual hosts and professional managers in Latin America and the United States,
 in Spanish and English.
@@ -40,11 +46,11 @@ Start with the [documentation index](docs/README.md).
 | Decision | Choice | Record |
 |---|---|---|
 | Development method | Spec-Driven Development with GitHub Spec Kit | [ADR-0002](docs/architecture/adr/0002-spec-driven-development-with-spec-kit.md) |
-| Guest channels | Platform chats (Airbnb, Booking.com, Vrbo) and the in-guide chat only | [ADR-0003](docs/architecture/adr/0003-phased-channel-integration-strategy.md) |
-| Integration strategy | Guide + in-guide chat (MVP) → PMS partner APIs → white-label connectivity; official channels only | [ADR-0003](docs/architecture/adr/0003-phased-channel-integration-strategy.md) |
+| Guest channels | The in-guide chat only (the platforms' chats and PMS APIs were dropped on 2026-12-08, spec 025) | [ADR-0003](docs/architecture/adr/0003-phased-channel-integration-strategy.md) |
+| Integration strategy | Official channels only: iCal calendar links today | [Constitution II](.specify/memory/constitution.md) |
 | Stack | TypeScript monorepo: Next.js, NestJS, PostgreSQL | [ADR-0004](docs/architecture/adr/0004-typescript-monorepo-stack.md) |
 | AI | Claude (`claude-opus-5-5`) behind a deterministic policy engine. Full property context with prompt caching in the MVP, then a hybrid with pgvector retrieval when cost or size triggers fire | [ADR-0005](docs/architecture/adr/0005-llm-provider-and-agent-design.md) |
-| Payments | Tilopay initially (works with a Costa Rica company), behind `PaymentPort` | [ADR-0007](docs/architecture/adr/0007-tilopay-initial-payment-provider.md) |
+| Payments | No payments in the guide since spec 025; the provider port stays for plan billing (spec 034), Tilopay first | [ADR-0007](docs/architecture/adr/0007-tilopay-initial-payment-provider.md) |
 | Delivery | Web-first: mobile-first PWAs for guests and hosts, no native apps (host app re-evaluated after the pilot) | [ADR-0006](docs/architecture/adr/0006-web-first-pwa-no-native-apps.md) |
 
 ## How we work
@@ -157,10 +163,7 @@ node e2e/helpers/ical-server.ts
 
 It prints a feed link and two settings, `SANDBOX_TEST_ALLOW_HOST` and `SANDBOX_TEST_CA_FILE`.
 Add them to `.env` and restart `pnpm dev`, so the API and the worker read them. Both settings are refused in production (research R2). The end-to-end test of calendars
-(`e2e/specs/properties-us3-calendar.spec.ts`) needs them too. The PMS import uses recorded
-fixture servers by default (`PMS_MODE=fixtures`); turn on `PMS_BEDS24` or `PMS_HOSTEX` to see
-it in the portal, with the fixture invite code `FIXTURE-BEDS24-INVITE` or the token
-`FIXTURE-HOSTEX-TOKEN`.
+(`e2e/specs/properties-us3-calendar.spec.ts`) needs them too.
 
 Load tests run with k6 in Docker against the local stack:
 

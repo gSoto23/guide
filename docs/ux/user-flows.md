@@ -3,6 +3,13 @@
 > **Status:** Draft v0.1 (provisional) · **Owner:** Founder · **Last updated:** 2026-11-14 ·
 > **Related:** [UX index](README.md) · [Principles and IA](principles-and-ia.md) · [Screens](screens.md) · [Wireframes](wireframes.html) · [PRD](../product/prd.md) · [Architecture flows](../architecture/overview.md#5-key-flows) · [Spec 001](../../specs/001-workspace-accounts/spec.md)
 
+> **Removed on 2026-12-08 ([spec 025](../../specs/025-simplification/spec.md)):** the copilot for the
+> platforms' chats, the conversation inbox and host replies, autonomy per topic, quiet hours,
+> Explore (Viator, Civitatis), online payments and payouts, the PMS integrations (Beds24, Hostex),
+> property duplicate and «Contenido compartido». The sections that describe them are kept as
+> history; the commission-network design is in the
+> [implementation plan](../../docs/plans/commission-network-implementation.md).
+
 Each flow has a diagram, a short narrative, and its key states. Screen IDs (for example `G-03`)
 point to the [screen inventory](screens.md). The flows follow the PRD and the architecture
 flows; where a decision is still open, the flow shows the assumption and names the open

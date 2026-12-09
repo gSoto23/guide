@@ -6,6 +6,13 @@
 > [Design system](../ux/design-system.md) · [Screens](../ux/screens.md) ·
 > [Performance](../architecture/performance.md)
 
+> **Removed on 2026-12-08 ([spec 025](../../specs/025-simplification/spec.md)):** the copilot for the
+> platforms' chats, the conversation inbox and host replies, autonomy per topic, quiet hours,
+> Explore (Viator, Civitatis), online payments and payouts, the PMS integrations (Beds24, Hostex),
+> property duplicate and «Contenido compartido». The sections that describe them are kept as
+> history; the commission-network design is in the
+> [implementation plan](../../docs/plans/commission-network-implementation.md).
+
 How strongly the "Bienvenida" identity shows across the product today, and how to make it show
 more, including the use of images. The audit ran the product locally with a demo workspace
 (`demo:seed`), on a phone (390 px) and a desktop (1280 px) viewport, in light mode, and read the
