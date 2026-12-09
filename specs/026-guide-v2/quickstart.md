@@ -87,6 +87,26 @@ scripts/e2e-ci.sh
   the out-of-stay note; three block tiles; tabs Inicio, Extras and Chat (Benefits hidden).
 - Emergency page: 911, the house address with Copiar and «Abrir en el mapa», and the host's
   instructions.
+- Chat sheet (G3), property link: it opens with the earlier unanswered question and the reply that
+  sends the guest to the booking platform; the emergency card shows «En una emergencia, llama al
+  911.» and the platform-messages line. No hand-off card and no «Llamar a tu anfitrión» without a
+  stay, as designed.
+- Outside the stay (G8), Casa Brisa and Loft Escazú: the out-of-stay note, codes not shown, blocks
+  and chat available.
+- Solicitudes (G7, H10): the «Cómo te llegan los pedidos» card (both channels off), «Nada
+  pendiente», the Pendientes, Aprobados and Cerrados filters, and the demo requests' statuses
+  Aprobado, Rechazado with its reason («Sin cupo») and Vencido. The guest extras page says requests
+  are not on yet («Tu anfitrión aún no activó los pedidos»).
+- Guide editor on a hand-made property (Casa Brisa): «Cargando la guía…» while loading, never
+  «Preparando el borrador».
+- Not run on staging, covered by e2e (`guide-v2`, `guest-handoff`, `guest-requests-email`,
+  `extras-us2`): code rows on a stay link, the hand-off card naming the booking channel, a new
+  request and approving or rejecting it with a reason, and the label-only WhatsApp button. Each
+  needs Lucía's stay link (the founder's emailed step-up code) or turning a request channel on (a
+  setting change); no demo property has an access method set.
+- Seen in passing, not from 026: the demo seed stores Casa Brisa's guide as 100 % complete
+  (`apps/api/src/demo/seed.ts`), while the editor computes 64 % live; the list shows the stored
+  value until the next draft change recomputes it.
 - Not checked yet, because they need the `GoogleMapsApiKey` secret the founder has not set: the map
   frame, the picker without `'unsafe-eval'` (ADR-0011) and Lighthouse with the frame. They are a
   follow-up in plan.md.
