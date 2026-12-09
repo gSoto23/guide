@@ -67,7 +67,14 @@ export class HouseService {
     body: HouseDataPutBody,
   ): Promise<HouseDataSaved> {
     const current = await this.properties.loadActive(caller, workspaceId, propertyId);
-    if (current.updatedAt.toISOString() !== body.version) {
+    // Audit S2: lock the row before comparing, so of two saves with the same version one waits,
+    // then sees the new version and gets the conflict.
+    const [locked] = await this.tx
+      .select({ updatedAt: property.updatedAt })
+      .from(property)
+      .where(and(eq(property.id, propertyId), eq(property.workspaceId, workspaceId)))
+      .for("update");
+    if (!locked || locked.updatedAt.toISOString() !== body.version) {
       throw new ApiProblem(409, "version_conflict");
     }
     const { address } = body;

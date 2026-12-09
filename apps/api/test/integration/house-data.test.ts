@@ -235,6 +235,14 @@ describe("house data", () => {
     expect(stale.statusCode).toBe(409);
     expect(stale.json()).toMatchObject({ code: "version_conflict" });
 
+    // Audit S2: two saves sent at once with the same version: one wins, the other conflicts.
+    const same = await bodyFrom();
+    const both = await Promise.all([
+      save({ ...same, checkInNote: "Primera." }),
+      save({ ...same, checkInNote: "Segunda." }),
+    ]);
+    expect(both.map((response) => response.statusCode).sort()).toEqual([200, 409]);
+
     const body = await bodyFrom();
     const unknown = await save({ ...body, address: { ...body.address, districtCode: "79999" } });
     expect(unknown.statusCode).toBe(422);
