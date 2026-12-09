@@ -2,7 +2,10 @@ import { Injectable } from "@nestjs/common";
 import { and, asc, desc, eq, gte, inArray, ne } from "drizzle-orm";
 import {
   extra,
+  guide,
+  guideVersion,
   mediaObject,
+  property,
   serviceRequest,
   stay,
   workspaceContact,
@@ -14,7 +17,9 @@ import {
   localized,
   lockState,
   requestChannelUrl,
+  snapshotLockedFieldIds,
   type ExtraRules,
+  type GuideSnapshot,
 } from "@guidesk/domain";
 import type {
   GuestExtra,
@@ -175,10 +180,48 @@ export class GuestExtrasService {
     );
   }
 
-  /** The property's stored values, loaded once per call (compared in memory, never returned). */
-  private codesOnce(target: GuestTarget): () => Promise<string[]> {
+  /**
+   * The values this session may reveal right now, loaded once per call and compared in memory
+   * only. Audit B1: the reply says whether the note was replaced, so comparing it with any other
+   * value (an alarm code, a code before the window opens) would let a guest test guesses. Outside
+   * the stay window, or before a required verification, nothing is compared and the note goes as
+   * typed.
+   */
+  private codesOnce(target: GuestTarget, device: GuestDevice): () => Promise<string[]> {
     let loaded: Promise<string[]> | null = null;
-    return () => (loaded ??= this.reveals.valuesOf(target.workspaceId, target.propertyId));
+    return () => (loaded ??= this.revealable(target, device));
+  }
+
+  /** The fields `GuestReveals` would show this session now: designated or guide-referenced. */
+  private async revealable(target: GuestTarget, device: GuestDevice): Promise<string[]> {
+    if (lockState(device.context, new Date()).state !== "inside") return [];
+    if (target.requireConfirmationCode && !device.verified) return [];
+    const db = this.context.db;
+    const [published] = await db
+      .select({ snapshot: guideVersion.snapshot })
+      .from(guide)
+      .innerJoin(guideVersion, eq(guideVersion.id, guide.publishedVersionId))
+      .where(eq(guide.id, target.guideId))
+      .limit(1);
+    const [house] = await db
+      .select({
+        gate: property.gateCodeFieldId,
+        lockbox: property.lockboxCodeFieldId,
+        wifi: property.wifiPasswordFieldId,
+      })
+      .from(property)
+      .where(and(eq(property.id, target.propertyId), eq(property.workspaceId, target.workspaceId)))
+      .limit(1);
+    const ids = new Set<string>(
+      published ? snapshotLockedFieldIds(published.snapshot as GuideSnapshot) : [],
+    );
+    for (const id of [house?.gate, house?.lockbox, house?.wifi]) if (id) ids.add(id);
+    const values: string[] = [];
+    for (const id of ids) {
+      const value = await this.reveals.valueOf(target.workspaceId, target.propertyId, id);
+      if (value) values.push(value);
+    }
+    return values;
   }
 
   /** Visible extras of a property, in order (also for the guide's `extras.visible`). */
@@ -248,7 +291,7 @@ export class GuestExtrasService {
       .from(stay)
       .where(eq(stay.id, device.stayId))
       .limit(1);
-    const codes = this.codesOnce(target);
+    const codes = this.codesOnce(target, device);
     const requests: GuestOwnServiceRequest[] = [];
     for (const row of rows) {
       // Only a waiting request reopens its message; an answered one has nothing left to send.
@@ -405,7 +448,7 @@ export class GuestExtrasService {
       channels,
       current.guestName,
       language,
-      this.codesOnce(target),
+      this.codesOnce(target, device),
     );
     return { ...guestRequest(stored!, language), channelUrl };
   }

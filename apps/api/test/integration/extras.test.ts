@@ -19,6 +19,7 @@ import {
   enableRequestChannels,
   exchange,
   guest,
+  guideApi,
   HOST_EMAIL,
   HOST_WHATSAPP,
   LOCKBOX,
@@ -92,6 +93,9 @@ const requestAs = (payload: object, withCookie = cookie) =>
     payload: { publicId: published.publicId, quantity: 1, channel: "whatsapp", ...payload },
     ...(withCookie ? { cookie: withCookie } : {}),
   });
+
+/** A fictional alarm code: stored for the house, never referenced by the guide. */
+const ALARM = "739104";
 
 let pickupId = "";
 let bikesId = "";
@@ -590,14 +594,15 @@ describe("request channels (spec 026 T052, FR-013, FR-024)", () => {
       [request.id, "waiting", "whatsapp"],
     ]);
 
-    // A note holding a stored code never reaches the message.
+    // Audit B1: before the stay window this session may reveal nothing, so the note isn't
+    // compared with any stored value and goes as the guest typed it.
     const coded = await ask({ time: "20:00", note: `La caja es ${LOCKBOX}` });
     expect(coded.statusCode, coded.body).toBe(201);
     const codedText = decodeURIComponent(
       (coded.json() as GuestOwnServiceRequest).channelUrl!.split("text=")[1]!,
     );
-    expect(codedText).toContain("(nota con un código, no incluida)");
-    expect(codedText).not.toContain(LOCKBOX);
+    expect(codedText).toContain(`La caja es ${LOCKBOX}`);
+    expect(codedText).not.toContain("(nota con un código, no incluida)");
 
     // Declining needs a reason; the guest's list shows the channel, the reopen link and the reason.
     const bare = await wsApi(
@@ -646,6 +651,52 @@ describe("request channels (spec 026 T052, FR-013, FR-024)", () => {
     });
     const waiting = mine.get((coded.json() as GuestOwnServiceRequest).id)!;
     expect(waiting.channelUrl).toContain(`https://wa.me/${HOST_WHATSAPP}`);
-    expect(decodeURIComponent(waiting.channelUrl!)).not.toContain(LOCKBOX);
+    expect(decodeURIComponent(waiting.channelUrl!)).toContain("La caja es");
+  });
+
+  it("compares a note only with the codes the session may reveal now (audit B1)", async () => {
+    const alarm = await guideApi(
+      ctx,
+      team.owner,
+      team,
+      published.propertyId,
+      "POST",
+      "/guide/locked-fields",
+      { kind: "alarm_code", label: "Alarma", value: ALARM },
+    );
+    expect(alarm.statusCode, alarm.body).toBe(201);
+    const lunch = (
+      (
+        await wsApi(ctx, team.owner, "POST", team.workspaceId, path(published.propertyId), {
+          ...pickup,
+          name: { es: "Almuerzo en la casa", en: "Lunch at the house" },
+          leadTimeHours: 0,
+          dateRange: "stay",
+          maxPerStay: 5,
+        })
+      ).json() as MemberExtra
+    ).id;
+    const stayId = await addStay(ctx, team, published.propertyId, 0, 3);
+    const link = await copyStayLink(ctx, team, published.propertyId, stayId);
+    const insideCookie = (await exchange(ctx, link.token)).cookie!;
+    const textOf = async (note: string, time: string) => {
+      const made = await requestAs(
+        { extraId: lunch, date: crDate(1), time, note, channel: "whatsapp" },
+        insideCookie,
+      );
+      expect(made.statusCode, made.body).toBe(201);
+      return decodeURIComponent(
+        (made.json() as GuestOwnServiceRequest).channelUrl!.split("text=")[1]!,
+      );
+    };
+
+    // Inside the window the guide's lockbox code is revealable, so a note holding it is replaced.
+    const lockbox = await textOf(`La caja es ${LOCKBOX}`, "12:00");
+    expect(lockbox).toContain("(nota con un código, no incluida)");
+    expect(lockbox).not.toContain(LOCKBOX);
+    // The alarm code is never shown to a guest, so the reply says nothing about it.
+    const typed = await textOf(`La alarma es ${ALARM}`, "12:30");
+    expect(typed).toContain(`La alarma es ${ALARM}`);
+    expect(typed).not.toContain("(nota con un código, no incluida)");
   });
 });

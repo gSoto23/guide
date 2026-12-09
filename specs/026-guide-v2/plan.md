@@ -221,6 +221,14 @@ See the spec's Security Considerations. In the plan:
 - **Import** (AC-SEC-005): codes are encrypted per row (as `calendar_url_ciphertext` is), blanked
   in `row_values`, and never in logs or the error file. A worker integration test reads the import
   rows and the error file.
-- **Prefilled messages**: built on the server from the request's fields and the house name. A
-  test asserts that a guest note containing a stored code is replaced by «(nota con un código, no
-  incluida)», and that no message contains the stay token.
+- **Prefilled messages**: built on the server from the request's fields and the house name. No
+  message contains the stay token, and tests assert it.
+- **No note oracle** (audit B1, 2026-12-09): the guest gets the prefilled link back, so whether
+  the note was replaced must not depend on a value the guest can't see. The note is compared only
+  with the values that session may reveal right now: the designated card codes and the fields the
+  published guide references, and only inside the stay window and after a required verification.
+  Otherwise it goes as typed. Tests assert that:
+  - inside the window, a note holding the lockbox code is replaced by «(nota con un código, no
+    incluida)»;
+  - a note holding the alarm code (never shown to a guest) stays as typed;
+  - before the window, a note holding the lockbox code stays as typed.
