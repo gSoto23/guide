@@ -50,6 +50,24 @@ Until the founder confirms, the staging check covers:
 With the flag set, repeat local steps 4–7 on staging with synthetic businesses (names prefixed
 «Prueba»), and record the result here.
 
+## Staging result (2026-12-09, T062)
+
+- `deploy.yml` run 48396800740 for the merge commit 147012b: SST deploy and the migrate task green
+  («Migrations applied», exit 0), so `0045`–`0047` are applied. `/api/health` answers 200.
+- Signed out, `GET /api/v1/admin/me` through the portal answers `401 unauthenticated`.
+- The demo host account (signed in, not staff): `GET /api/v1/admin/me` answers `404 not_found`
+  with nothing about staff in the body, and `/v1/me` says `isStaff: false`. `/es/admin` shows the
+  not-found page with nothing of the admin frame, and the host menu has no «Admin Guidesk» link.
+- The host portal is unchanged: «Propiedades» lists the demo workspace's four properties.
+- `/es/admin/businesses/new` is served with the picker's `geolocation=(self)`.
+- Not run on staging: starting an interview against the AI-help cap, because on staging it calls
+  the model (a paid call); the API integration suite covers the cap (`ai-help-cap.test.ts`). The
+  staff steps (local steps 4–7) wait for the founder's grant.
+- Seen in passing, not from 027: `/es/admin` answers HTTP 200 with the not-found page (the admin
+  gate runs in the browser), while unknown paths answer 404; the page shown is the same and the
+  route is public in the repository. Next's built-in not-found page logs CSP `style-src` errors
+  for its inline styles on every 404.
+
 ## Paid eval log
 
 No prompt, agent, model or eval input changes in this spec, so the eval jobs run on the fake model.
