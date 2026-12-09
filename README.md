@@ -138,8 +138,7 @@ pnpm dev
 | `pnpm test:integration` | API and database tests against a disposable PostgreSQL (Testcontainers; needs Docker) |
 | `pnpm lint:rls` | Fails if a tenant table lacks forced row-level security |
 | `pnpm --filter @guidesk/db report:pilot -- --from YYYY-MM-DD [--to YYYY-MM-DD] [--json]` | The founder's pilot metrics (PRD §8) for a sign-up cohort, aggregates only (feature 010); needs `DATABASE_URL` with the migration user |
-| `pnpm --filter @guidesk/db plan:set -- --workspace <uuid> --plan free\|pro\|business [--properties <n>\|plan] [--seats <n>\|plan] [--ai-replies <n>\|plan] [--fee-percent <0-30>\|plan] --note "<text>"` | The founder sets a workspace's plan and custom limits (feature 011); logged in the workspace's security log; needs `DATABASE_URL` with the migration user |
-| `pnpm --filter @guidesk/db plan:show -- --workspace <uuid> [--json]` | A workspace's plan, each limit with its source, and this month's usage (feature 011) |
+| `pnpm --filter @guidesk/db staff:grant -- --email <address>` | Gives an account the Guidesk staff role for the admin portal (spec 027), where plans, top-ups and demo accounts are managed; `staff:revoke` removes it; needs `DATABASE_URL` with the migration user |
 | `pnpm test:e2e` | Playwright end-to-end and accessibility tests (needs the running stack) |
 | `scripts/e2e-ci.sh` | What the CI `e2e` job runs: migrates, starts the built API, worker, guide and portal, and runs each spec file with the rate-limit counters cleared in between. Needs PostgreSQL, Mailpit and `pnpm build` with `API_PROXY_URL`; ports and URLs come from the environment (see the job in `.github/workflows/ci.yml`) |
 | `pnpm --filter @guidesk/portal bundle:check` | Initial JavaScript per route ≤ 175 KB gzip |

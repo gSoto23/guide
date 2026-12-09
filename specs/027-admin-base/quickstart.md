@@ -1,0 +1,56 @@
+# Quickstart: Admin base (027)
+
+How to check the feature locally and on staging. Synthetic data only; never the founder's Postgres
+on port 5432.
+
+## Local
+
+1. Start the stack with the repo's docker-compose and run the migrations
+   (`pnpm --filter @guidesk/db migrate`). `0045` and `0046` create the network tables, seed La
+   Fortuna and the settings row.
+2. Sign in to the portal as a test account and add a passkey in «Mi cuenta» (a browser virtual
+   authenticator works).
+3. Make the account staff:
+   `pnpm --filter @guidesk/db staff:grant -- --email <test email>`.
+4. Open `/es/admin`. Expect «Comercios y ofertas» in the admin frame (logo with «Admin», menu
+   Comercios · Souvenirs · Cuentas, «Equipo Guidesk · Admin Guidesk» at the foot).
+5. **Businesses:** «Nuevo comercio» → fill every field (the pin through «Pegar enlace» works without
+   a Maps key) → save. Add an offer (10 % / 3 % / 2 %): the card shows «El comercio paga 5 %». Change
+   the host part to 2,5 %: «Versiones anteriores» lists the first version. Add an owner access.
+   «Mandar aviso», then «Sacar de la red» (asks for the passkey), then «Volver a activar».
+6. **Souvenirs:** add a Souvenirs business, then «Nuevo souvenir» with 120 points and ₡2 500.
+7. **Accounts:** search a host test account by email, grant +50 with a note, correct it, change the
+   plan, set «Ayuda con IA por propiedad» to 1, then as that host start an interview twice: the
+   second is refused with the renewal date.
+8. **Refusals:** sign in as a host and open `/es/admin` (not found); sign in as staff with an emailed
+   code (the passkey dialog appears before any data).
+
+## Automated
+
+- `pnpm --filter @guidesk/domain test` (offers, hours, snapshots).
+- `pnpm --filter @guidesk/db test:integration` (RLS, append-only, offer trigger, AI-help counter).
+- `pnpm --filter @guidesk/api test:integration` (authorization matrix, admin records, accounts, demo,
+  AI-help cap).
+- `pnpm --filter @guidesk/db lint:rls`, `pnpm knip`, the portal bundle check.
+- e2e: `E2E_SPECS="admin-access admin-businesses admin-souvenirs admin-accounts plan-us4" bash scripts/e2e-ci.sh`.
+
+## Staging (after merge)
+
+The staff flag on staging needs the founder, who runs the grant themselves (founder's decision,
+2026-12-09); the implementer never runs it for a real account. After the deploy, with the
+`guidesk-staging` SSO profile signed in (`aws sso login --profile guidesk-staging`):
+`AWS_PROFILE=guidesk-staging scripts/aws-task.sh staging staff grant --email <their email>`.
+Until the founder confirms, the staging check covers:
+
+- `/es/admin` answers not found for the demo host account (signed in, not staff);
+- `GET /v1/admin/me` answers 404 for that session;
+- the `0045`–`0047` migrations applied (deploy log), and the host portal unchanged;
+- the AI-help cap: the demo property can start an interview (30 available).
+
+With the flag set, repeat local steps 4–7 on staging with synthetic businesses (names prefixed
+«Prueba»), and record the result here.
+
+## Paid eval log
+
+No prompt, agent, model or eval input changes in this spec, so the eval jobs run on the fake model.
+Cost: USD 0.

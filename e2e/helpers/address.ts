@@ -5,6 +5,8 @@ const DISTRICTS: Record<string, string> = {
   Cahuita: "70403",
   Golfito: "60701",
   Jacó: "61101",
+  // La Fortuna, San Carlos, Alajuela: the first zone of the business network (spec 027).
+  "La Fortuna": "21007",
   Liberia: "50101",
   Nosara: "50206",
   // Puerto Viejo de Talamanca sits in the Cahuita distrito.

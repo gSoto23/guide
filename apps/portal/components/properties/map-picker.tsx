@@ -33,7 +33,7 @@ export interface MapPickerProps {
  * and «Usar mi ubicación» work with or without the map; the coordinates show as text.
  */
 export function MapPicker(props: MapPickerProps) {
-  const t = useTranslations("properties.house.map");
+  const t = useTranslations("map");
   const { value, onChange, mapsKey, nonce, locale, withMap = true, disabled } = props;
   const canvas = useRef<HTMLDivElement>(null);
   const marker = useRef<GoogleMarker | null>(null);

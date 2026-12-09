@@ -243,7 +243,7 @@ export function formErrors(form: HouseForm): Record<string, string[]> | undefine
     : undefined;
 }
 
-/** The message a Costa Rica address field shows (keys of `properties.house.address.errors`). */
+/** The message a Costa Rica address field shows (keys of `address.errors`). */
 type AddressError = "unknownDistrict" | "chooseDistrict" | "invalid";
 
 /**

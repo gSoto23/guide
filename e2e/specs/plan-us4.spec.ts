@@ -1,15 +1,16 @@
 import { expect, test } from "@playwright/test";
 import { publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 import { latestCodeFor, latestMessageTo, waitForSubject } from "../helpers/mailpit";
-import { setPlan, workspaceIdOf } from "../helpers/plan";
+import { workspaceIdOf } from "../helpers/db";
+import { signInAsStaff } from "../helpers/staff";
 
 /**
- * Feature 011 US3 and US4 (quickstart 3 and 4, T019): the founder moves a Free workspace to Business
- * with the tool; Plan and limits shows the plan, unlimited properties and seats, the AI allowance
- * with its renewal, the workspace ID, and the security log shows the change by Guidesk; an agent
- * can't open the screen. Fictional data.
+ * Feature 011 US3 and US4 (quickstart 3 and 4, T019): staff move a Free workspace to Business from
+ * «Cuentas y planes» (spec 027 US6, which replaced the founder's tool); Plan and limits shows the
+ * plan, unlimited properties and seats, the AI allowance with its renewal, the workspace ID, and the
+ * security log shows the change by Guidesk; an agent can't open the screen. Fictional data.
  */
-test("quickstart 3 and 4: the founder's plan and the Plan and limits screen", async ({
+test("quickstart 3 and 4: the plan set by staff and the Plan and limits screen", async ({
   page,
   browser,
 }) => {
@@ -28,8 +29,19 @@ test("quickstart 3 and 4: the founder's plan and the Plan and limits screen", as
   await expect(page.locator(".bar-row").filter({ hasText: "Asientos" })).toContainText("1 de 1");
   await expect(page.getByText(workspaceId)).toBeVisible();
 
-  const output = setPlan(workspaceId, "business", { note: "e2e pilot partner" });
-  expect(output).toContain("Plan changed from free to business.");
+  const staffContext = await browser.newContext({ locale: "es-CR" });
+  const staff = await staffContext.newPage();
+  await signInAsStaff(staff, "plan-us4-staff");
+  const changed = await staff.request.put(`/api/v1/admin/accounts/${workspaceId}/plan`, {
+    data: {
+      plan: "business",
+      custom: { properties: null, seats: null, aiReplies: null },
+      note: "e2e pilot partner",
+      expected: { plan: "free", custom: { properties: null, seats: null, aiReplies: null } },
+    },
+  });
+  expect(changed.status(), await changed.text()).toBe(200);
+  await staffContext.close();
   await page.reload();
   await expect(page.getByRole("heading", { name: "Plan Business" })).toBeVisible();
   await expect(page.locator(".bar-row").filter({ hasText: "Propiedades activas" })).toContainText(

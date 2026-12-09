@@ -18,6 +18,7 @@ import {
   membership,
   property,
   restrictedValue,
+  adminAction,
   securityEvent,
   serviceRequest,
   serviceRequestDaily,
@@ -55,8 +56,7 @@ import { aiReplies, planHistory, type PlannedQuestion } from "./history.js";
  * product does. It never calls the AI model or a notification channel, and it never returns or
  * logs a code or a stay link.
  */
-export type DemoSeedErrorCode =
-  "usage" | "production_refused" | "unknown_account" | "unverified_account";
+export type DemoSeedErrorCode = "production_refused" | "unknown_account" | "unverified_account";
 
 export class DemoSeedError extends Error {
   constructor(
@@ -70,12 +70,12 @@ export class DemoSeedError extends Error {
 /** AC-SEC-001: never on the production stage, or on a deployed stage that doesn't say which. */
 export function assertDemoAllowed(env: { NODE_ENV?: string; STAGE?: string }): void {
   if (env.STAGE === "production") {
-    throw new DemoSeedError("production_refused", "The demo command never runs on production.");
+    throw new DemoSeedError("production_refused", "Demo accounts are never made on production.");
   }
   if (env.NODE_ENV === "production" && !env.STAGE) {
     throw new DemoSeedError(
       "production_refused",
-      "STAGE is not set on a deployed stage, so the demo command can't tell it isn't production.",
+      "STAGE is not set on a deployed stage, so it can't be told apart from production.",
     );
   }
 }
@@ -95,6 +95,8 @@ export interface DemoSeedDeps {
 export interface DemoSeedInput {
   email: string;
   guideUrl: string;
+  /** The staff member who asked for it in the admin portal (spec 027 FR-035). */
+  staffUserId: string;
   now?: Date;
   /** Tests only: fails after the first inserts, to prove the run is all or nothing. */
   failAfterWorkspace?: boolean;
@@ -175,7 +177,6 @@ function plainLength(blocks: readonly DemoBlock[]): number {
 
 export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promise<DemoSeedResult> {
   const email = input.email.trim().toLowerCase();
-  if (!email.includes("@")) throw new DemoSeedError("usage", "Pass the account's email.");
   const [owner] = await deps.db
     .select({ id: user.id, emailVerified: user.emailVerified })
     .from(user)
@@ -240,10 +241,17 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
       results.push({ name: content.name, guideUrl: `${guideUrl}/g/${built.publicId}` });
     }
 
+    await tx.insert(adminAction).values({
+      staffUserId: input.staffUserId,
+      action: "account.demo_created",
+      targetKind: "workspace",
+      targetId: workspaceId,
+      after: { workspaceName, properties: results.length, stays: stayCount },
+    });
     await tx.insert(securityEvent).values({
       type: "workspace.demo_seeded",
       outcome: "success",
-      actorUserId: owner.id,
+      actorUserId: input.staffUserId,
       workspaceId,
       targetType: "workspace",
       targetId: workspaceId,
@@ -555,7 +563,7 @@ async function buildProperty(
   const currentStayId = stayRows[stays.length - 2]!.id;
 
   // Stay links for the current and upcoming stays: the token is generated, hashed, and encrypted
-  // here, then dropped; the founder copies the link from the portal (FR-028, AC-SEC-003).
+  // here, then dropped; staff copy the link from the portal (FR-028, AC-SEC-003).
   for (const stayId of [currentStayId, stayRows[stays.length - 1]!.id]) {
     const id = randomUUID();
     const token = encodeStayToken(randomBytes(STAY_TOKEN_BYTES));

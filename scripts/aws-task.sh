@@ -4,15 +4,14 @@
 # logs, and exits with its exit code.
 #
 #   AWS_PROFILE=guidesk-staging scripts/aws-task.sh staging migrate
-#   AWS_PROFILE=guidesk-staging scripts/aws-task.sh staging demo-seed you@example.com
-#   AWS_PROFILE=guidesk-staging scripts/aws-task.sh staging plan show --workspace <uuid>
-#   AWS_PROFILE=guidesk-staging scripts/aws-task.sh staging plan topup --workspace <uuid> --replies 250 --note "pilot"
+#   AWS_PROFILE=guidesk-staging scripts/aws-task.sh staging staff grant --email you@example.com
 #
-# `plan` runs the founder's plan tool (specs 011 and 019): set, show, topup, topups, topup-correct.
+# `staff` grants or removes the Guidesk staff role by email (spec 027): grant, revoke. Plans,
+# top-ups and demo accounts are managed in the admin portal (spec 027 US6).
 set -euo pipefail
 
 usage() {
-  echo "usage: scripts/aws-task.sh <stage> migrate | demo-seed <email> | plan <set|show|topup|topups|topup-correct> [options]" >&2
+  echo "usage: scripts/aws-task.sh <stage> migrate | staff <grant|revoke> --email <address>" >&2
   exit 2
 }
 
@@ -25,25 +24,13 @@ case "$action" in
   migrate)
     command='["node","node_modules/@guidesk/db/dist/cli/migrate.js"]'
     ;;
-  demo-seed)
-    email="${3:-}"
-    # A plain address only, so it can sit inside the JSON override as is.
-    case "$email" in
-      "" | *[!A-Za-z0-9@._+-]* | *@*@* | @* | *@) usage ;;
-      *@*.*) ;;
-      *) usage ;;
-    esac
-    command="[\"node\",\"dist/cli/demo-seed.js\",\"--email\",\"$email\"]"
-    ;;
-  plan)
+  staff)
     sub="${3:-}"
     case "$sub" in
-      set | show | topup | topups | topup-correct) ;;
+      grant | revoke) ;;
       *) usage ;;
     esac
-    # The tool's own checks validate each option; python3 turns the arguments into a JSON array so
-    # notes with spaces or quotes reach it unchanged.
-    command=$(python3 -c 'import json, sys; print(json.dumps(["node", "node_modules/@guidesk/db/dist/cli/plan.js"] + sys.argv[1:]))' "${@:3}")
+    command=$(python3 -c 'import json, sys; print(json.dumps(["node", "node_modules/@guidesk/db/dist/cli/staff.js"] + sys.argv[1:]))' "${@:3}")
     ;;
   *) usage ;;
 esac

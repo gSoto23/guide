@@ -6,7 +6,7 @@ import type { SecurityEventPage, SecurityEventView } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
 import { useMeContext } from "@/lib/me-context";
 
-/** Events written by Guidesk's founder tool, shown as made by Guidesk. */
+/** Events written by Guidesk staff (the admin portal, spec 027), shown as made by Guidesk. */
 const GUIDESK_EVENTS = new Set([
   "workspace.plan_changed",
   "workspace.ai_top_up_added",
@@ -91,7 +91,7 @@ export function SecurityLog({ locale }: { locale: string }) {
                   ? ` · ${
                       event.actor
                         ? event.actor.name || event.actor.email
-                        : // Plan changes and top-ups come from Guidesk's founder tool (011 FR-018, 019).
+                        : // Plan changes and top-ups come from Guidesk staff, whose name stays hidden.
                           GUIDESK_EVENTS.has(event.type)
                           ? t("guidesk")
                           : t("unknownActor")

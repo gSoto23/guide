@@ -1,0 +1,106 @@
+import { Injectable } from "@nestjs/common";
+import { and, eq } from "drizzle-orm";
+import type { BusinessAccess } from "@guidesk/contracts";
+import { businessAccess } from "@guidesk/db";
+import type { BusinessAccessRole } from "@guidesk/domain";
+import { ApiProblem } from "../common/problem.js";
+import { RequestDb } from "../database/request-db.js";
+import { AdminLogService } from "./admin-log.service.js";
+import { BusinessesService, type StaffCaller } from "./businesses.service.js";
+
+/**
+ * Provider panel accesses (spec 027 US4, research R12): one per email per business, as Dueño or
+ * Caja. They stay pending until spec 029 opens the panel, and show as blocked while the business
+ * is out of the network.
+ */
+@Injectable()
+export class AccessesService {
+  constructor(
+    private readonly requestDb: RequestDb,
+    private readonly businesses: BusinessesService,
+    private readonly log: AdminLogService,
+  ) {}
+
+  private get tx() {
+    return this.requestDb.current();
+  }
+
+  async add(
+    caller: StaffCaller,
+    businessId: string,
+    body: { email: string; role: BusinessAccessRole },
+  ): Promise<BusinessAccess> {
+    const owner = await this.businesses.lock(businessId);
+    // No exception inside the request's transaction: a taken email inserts nothing.
+    const [row] = await this.tx
+      .insert(businessAccess)
+      .values({ businessId, email: body.email, role: body.role, createdBy: caller.userId })
+      .onConflictDoNothing({ target: [businessAccess.businessId, businessAccess.email] })
+      .returning();
+    if (!row) {
+      throw new ApiProblem(409, "access_exists", "This email already has access to the business.");
+    }
+    await this.log.record({
+      staffUserId: caller.userId,
+      action: "access.added",
+      targetKind: "access",
+      targetId: row.id,
+      businessId,
+      after: { email: row.email, role: row.role },
+    });
+    return this.viewOf(row, owner.status === "out");
+  }
+
+  async changeRole(
+    caller: StaffCaller,
+    businessId: string,
+    accessId: string,
+    role: BusinessAccessRole,
+  ): Promise<BusinessAccess> {
+    const owner = await this.businesses.lock(businessId);
+    const current = await this.load(businessId, accessId);
+    const [row] = await this.tx
+      .update(businessAccess)
+      .set({ role, updatedAt: new Date() })
+      .where(eq(businessAccess.id, accessId))
+      .returning();
+    await this.log.record({
+      staffUserId: caller.userId,
+      action: "access.role_changed",
+      targetKind: "access",
+      targetId: accessId,
+      businessId,
+      before: { email: current.email, role: current.role },
+      after: { email: row!.email, role: row!.role },
+    });
+    return this.viewOf(row!, owner.status === "out");
+  }
+
+  async remove(caller: StaffCaller, businessId: string, accessId: string): Promise<void> {
+    await this.businesses.lock(businessId);
+    const current = await this.load(businessId, accessId);
+    await this.tx.delete(businessAccess).where(eq(businessAccess.id, accessId));
+    await this.log.record({
+      staffUserId: caller.userId,
+      action: "access.removed",
+      targetKind: "access",
+      targetId: accessId,
+      businessId,
+      before: { email: current.email, role: current.role },
+    });
+  }
+
+  private async load(businessId: string, accessId: string) {
+    const [row] = await this.tx
+      .select()
+      .from(businessAccess)
+      .where(and(eq(businessAccess.id, accessId), eq(businessAccess.businessId, businessId)))
+      .limit(1);
+    if (!row) throw new ApiProblem(404, "not_found");
+    return row;
+  }
+
+  private viewOf(row: typeof businessAccess.$inferSelect, blocked: boolean): BusinessAccess {
+    return { id: row.id, email: row.email, role: row.role, status: row.status, blocked };
+  }
+}

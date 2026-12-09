@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PORTAL_URL } from "../helpers/urls";
 import { latestCodeFor, latestMessageTo, waitForSubject } from "../helpers/mailpit";
-import { roomForTeam } from "../helpers/plan";
+import { roomForTeam } from "../helpers/db";
 import { fillCostaRicaAddress } from "../helpers/address";
 
 /**

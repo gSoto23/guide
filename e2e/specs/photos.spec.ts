@@ -1,34 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { publishGuide, signIn, uniqueEmail } from "../helpers/guest";
+import { drawnPhoto as photo } from "../helpers/photo";
 
 /**
  * Feature 016: a cover photo through the real upload pipeline (US1), photo prompts (US3), and
  * initials avatars (US4). The photo is a JPEG drawn in the page.
  */
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
-/** A real JPEG drawn in the page (a sky, a sun, and a house front), as an upload buffer. */
-async function photo(page: Page): Promise<Buffer> {
-  const dataUrl = await page.evaluate(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 800;
-    canvas.height = 500;
-    const g = canvas.getContext("2d")!;
-    g.fillStyle = "#7fb8d8";
-    g.fillRect(0, 0, 800, 500);
-    g.fillStyle = "#f5bc4c";
-    g.beginPath();
-    g.arc(640, 110, 55, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = "#fbf3e6";
-    g.fillRect(220, 210, 360, 200);
-    g.fillStyle = "#b4452a";
-    g.fillRect(370, 300, 60, 110);
-    return canvas.toDataURL("image/jpeg", 0.85);
-  });
-  return Buffer.from(dataUrl.split(",")[1]!, "base64");
-}
-
 async function expectNoViolations(page: Page, screen: string) {
   const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   expect(

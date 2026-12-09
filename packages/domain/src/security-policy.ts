@@ -6,6 +6,20 @@ export const MFA_PROPERTY_THRESHOLD = 2;
 /** Sensitive actions need re-authentication within this window (FR-011, research R5). */
 export const STEP_UP_WINDOW_MS = 10 * 60 * 1000;
 
+/** Admin access needs a passkey sign-in or confirmation within this window (spec 027, SEC-27). */
+export const STAFF_PASSKEY_WINDOW_MS = 12 * 60 * 60 * 1000;
+
+/** True when the session's latest strong authentication was a passkey in the last 12 hours. */
+export function isStaffPasskeyRecent(
+  method: string | null,
+  strongAuthAt: Date | null,
+  now: Date = new Date(),
+): boolean {
+  if (method !== "passkey" || !strongAuthAt) return false;
+  const age = now.getTime() - strongAuthAt.getTime();
+  return age >= 0 && age <= STAFF_PASSKEY_WINDOW_MS;
+}
+
 export interface MfaInput {
   isStaff: boolean;
   role: Role | null;

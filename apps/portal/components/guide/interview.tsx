@@ -10,6 +10,7 @@ import type {
   InterviewView,
   MediaView,
 } from "@guidesk/contracts";
+import { aiHelpLimit, type AiHelpLimit } from "@/lib/guide/ai-help";
 import { problemOf, problemString } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
 import { InterviewCodeField } from "./interview-code-field";
@@ -66,7 +67,10 @@ export function Interview({
   /** A code was removed from an answer: offer to save it before the next question (FR-005). */
   const [codeStep, setCodeStep] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+  /** Why the interview could not start: the error code shown in its place. */
+  const [failed, setFailed] = useState<"ai_help_limit_reached" | "internal_error" | null>(null);
+  /** The property used its AI help this month, so no interview starts (spec 027 FR-037). */
+  const [limit, setLimit] = useState<AiHelpLimit | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   /** Questions answered or skipped on this screen, for the progress bar. */
   const [handled, setHandled] = useState(0);
@@ -88,14 +92,18 @@ export function Interview({
       .catch(async (caught: unknown) => {
         const problem = problemOf(caught);
         const sessionId = problemString(problem, "sessionId");
-        if (problem?.code === "interview_active" && sessionId) {
+        const reached = aiHelpLimit(problem, locale);
+        if (reached) {
+          setLimit(reached);
+        } else if (problem?.code === "interview_active" && sessionId) {
           setBusyElsewhere(true);
           show(await workspace.api.get<InterviewView>(`${base}/interview/${sessionId}`));
         } else {
-          setFailed(true);
+          // A cap reply without its details still says what happened.
+          setFailed(problem?.code === "ai_help_limit_reached" ? problem.code : "internal_error");
         }
       });
-  }, [workspace, base, sectionKind, show]);
+  }, [workspace, base, sectionKind, show, locale]);
 
   const load = useCallback(async () => {
     if (!workspace || !sessionRef.current) return null;
@@ -122,7 +130,22 @@ export function Interview({
   }, [writing, view, lastAnswerAt, load, current, codeStep]);
 
   if (!workspace) return null;
-  if (failed) return <p className="alert alert-error">{errors("internal_error")}</p>;
+  if (failed) return <p className="alert alert-error">{errors(failed)}</p>;
+  if (limit) {
+    return (
+      <section aria-labelledby="interview-title" className="interview">
+        <p>
+          <Link className="back-link" href={`/${locale}${base}`}>
+            {t("editor.backToGuide")}
+          </Link>
+        </p>
+        <h1 id="interview-title">{t("interview.title")}</h1>
+        <p className="alert alert-warning" role="status">
+          {t("aiHelpLimit", limit)}
+        </p>
+      </section>
+    );
+  }
   if (!view) return <p className="working">{t("interview.queued")}</p>;
 
   const sectionName = (kind: string) => t(`sections.${kind}`);

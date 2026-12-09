@@ -34,6 +34,7 @@ export function AddressFields({
   errors,
   disabled,
   onBlur,
+  withUnit = true,
 }: {
   value: AddressValue;
   onChange: (next: AddressValue) => void;
@@ -41,8 +42,10 @@ export function AddressFields({
   disabled?: boolean;
   /** Feature 002: the duplicate-address check, after the distrito, otras señas or unit. */
   onBlur?: () => void;
+  /** False for a business (spec 027): no house, apartment or local number. */
+  withUnit?: boolean;
 }) {
-  const t = useTranslations("properties.house.address");
+  const t = useTranslations("address");
   const [provinces, setProvinces] = useState<readonly CrProvince[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [province, setProvince] = useState(selectionOf(value.districtCode).province);
@@ -181,21 +184,23 @@ export function AddressFields({
         {error("line1")}
       </label>
       <div className="field-row">
-        <label>
-          {t("unit")}
-          <input
-            id="house-address-unit"
-            maxLength={100}
-            disabled={disabled}
-            autoComplete="address-line2"
-            aria-invalid={Boolean(messages.unit)}
-            aria-describedby={describedBy("unit")}
-            value={value.unit}
-            onChange={(event) => onChange({ ...value, unit: event.target.value })}
-            onBlur={onBlur}
-          />
-          {error("unit")}
-        </label>
+        {withUnit ? (
+          <label>
+            {t("unit")}
+            <input
+              id="house-address-unit"
+              maxLength={100}
+              disabled={disabled}
+              autoComplete="address-line2"
+              aria-invalid={Boolean(messages.unit)}
+              aria-describedby={describedBy("unit")}
+              value={value.unit}
+              onChange={(event) => onChange({ ...value, unit: event.target.value })}
+              onBlur={onBlur}
+            />
+            {error("unit")}
+          </label>
+        ) : null}
         <label>
           {t("postalCode")}
           <input

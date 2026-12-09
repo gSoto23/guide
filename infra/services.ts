@@ -98,7 +98,7 @@ export const api = new sst.aws.Service("Api", {
   link: linked,
   environment: {
     NODE_ENV: "production",
-    // Feature 014 (research R11): the demo command refuses the production stage.
+    // Spec 027: the admin portal's demo-account endpoint reads STAGE and refuses production.
     STAGE: $app.stage,
     PORT: "4000",
     PORTAL_URL: portalUrl,

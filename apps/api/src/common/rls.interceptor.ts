@@ -9,11 +9,12 @@ import type { FastifyRequest } from "fastify";
 import { from, lastValueFrom, type Observable } from "rxjs";
 import { withRlsContext, type DbHandle } from "@guidesk/db";
 import { REQUEST_DB_HANDLE } from "../database/database.module.js";
-import { RequestDb } from "../database/request-db.js";
+import { RequestDb, runAfterCommit, type AfterCommitTask } from "../database/request-db.js";
 
 /**
  * Wraps each signed-in request in an RLS transaction (research R4, T020): the handler runs as
- * guidesk_app with app.user_id and, on workspace routes, app.workspace_id.
+ * guidesk_app with app.user_id and, on workspace routes, app.workspace_id. Work queued with
+ * `RequestDb.afterCommit` runs once the transaction has committed, before the response is sent.
  */
 @Injectable()
 export class RlsInterceptor implements NestInterceptor {
@@ -29,13 +30,21 @@ export class RlsInterceptor implements NestInterceptor {
       return next.handle();
     }
     const params = (request.params ?? {}) as Record<string, string | undefined>;
+    const afterCommit: AfterCommitTask[] = [];
     return from(
       withRlsContext(
         this.handle.db,
         { userId: auth.user.id, workspaceId: params.workspaceId },
         (tx) =>
-          this.requestDb.run(tx, () => lastValueFrom(next.handle(), { defaultValue: undefined })),
-      ),
+          this.requestDb.run(
+            tx,
+            () => lastValueFrom(next.handle(), { defaultValue: undefined }),
+            afterCommit,
+          ),
+      ).then(async (result) => {
+        await runAfterCommit(afterCommit);
+        return result;
+      }),
     );
   }
 }

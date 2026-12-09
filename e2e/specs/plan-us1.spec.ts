@@ -7,7 +7,7 @@ import {
   signIn,
   uniqueEmail,
 } from "../helpers/guest";
-import { setPlan, workspaceIdOf } from "../helpers/plan";
+import { setPlan, workspaceIdOf } from "../helpers/db";
 
 /**
  * Feature 011 US1 and US2 (quickstart 1 and 2, T019): with the month's AI replies used up, the guest
@@ -22,7 +22,7 @@ test("quickstart 1 and 2: AI replies, properties, and seats follow the plan", as
   test.setTimeout(240_000);
   await signIn(page, uniqueEmail("plan-us1"));
   const casa = await publishGuide(page);
-  setPlan(await workspaceIdOf(page), "free", { aiReplies: 1, note: "e2e monthly limit" });
+  setPlan(await workspaceIdOf(page), "free", { aiReplies: 1 });
 
   const context = await browser.newContext({
     locale: "es-CR",

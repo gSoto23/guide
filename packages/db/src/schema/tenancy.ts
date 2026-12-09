@@ -33,10 +33,10 @@ export const workspace = pgTable(
       .default("active"),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     purgeAfter: timestamp("purge_after", { withTimezone: true }),
-    /** Feature 011: Free, Pro, or Business (data model); only the founder tool changes it. */
+    /** Feature 011: Free, Pro, or Business; only staff change it, in the admin portal (spec 027). */
     plan: text("plan", { enum: PLAN_VALUES }).notNull().default("free"),
     planChangedAt: timestamp("plan_changed_at", { withTimezone: true }),
-    /** The founder's last note about the plan; never returned by the API. */
+    /** Staff's last note about the plan; returned only by the admin API (spec 027). */
     planNote: text("plan_note"),
     /** Custom limits set by Guidesk (feature 011 FR-003); null uses the plan's value. */
     seatLimit: integer("seat_limit"),
@@ -49,8 +49,8 @@ export const workspace = pgTable(
     chatDailyLimit: integer("chat_daily_limit").notNull().default(1000),
     chatPropertyDailyLimit: integer("chat_property_daily_limit").notNull().default(200),
     /**
-     * Feature 014: synthetic data made by the founder's demo command. Never set or read by the API's
-     * HTTP surface or the portal; the pilot report leaves these workspaces out.
+     * Feature 014: synthetic data, made by staff from the admin portal since spec 027. Only the
+     * admin API reads it (the «Demostración» status); the pilot report leaves these workspaces out.
      */
     demo: boolean("demo").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

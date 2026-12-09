@@ -1,0 +1,27 @@
+/**
+ * The admin portal's destinations (spec 027 FR-007, UI plan §4.2). This spec builds Comercios,
+ * Souvenirs and Cuentas; Resumen, Compras, Cobros and Pagos a hosts join, in the plan's order,
+ * with the specs that build them. Three fit the phone's bottom bar, so there is no More list yet.
+ */
+export type AdminDestinationId = "businesses" | "souvenirs" | "accounts";
+
+export interface AdminDestination {
+  id: AdminDestinationId;
+  /** Path after the locale. */
+  path: string;
+}
+
+export const ADMIN_DESTINATIONS: readonly AdminDestination[] = [
+  { id: "businesses", path: "/admin/businesses" },
+  { id: "souvenirs", path: "/admin/souvenirs" },
+  { id: "accounts", path: "/admin/accounts" },
+];
+
+/** The admin destination a portal path belongs to, or null. */
+export function currentAdminDestination(pathname: string): AdminDestinationId | null {
+  const path = pathname.replace(/^\/[a-z]{2}(?=\/|$)/, "") || "/";
+  const found = ADMIN_DESTINATIONS.find(
+    (destination) => path === destination.path || path.startsWith(`${destination.path}/`),
+  );
+  return found?.id ?? null;
+}

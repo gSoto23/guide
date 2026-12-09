@@ -71,7 +71,10 @@
     "not_requestable": "Requests aren't available for this stay now.",
     "rule_failed": "The request doesn't meet the extra's rules.",
     "duplicate": "The same request was just made.",
-    "too_many_requests": "Too many requests for this stay."
+    "too_many_requests": "Too many requests for this stay.",
+    "ai_help_limit_reached": "This property used all its AI help for this month. It renews on the 1st of next month.",
+    "plan_changed": "The plan changed while you were editing it. Load the account again.",
+    "already_queued": "This block is already being drafted again. Wait for it to finish."
   },
   "auth": {
     "signInCta": "Sign in or create an account",
@@ -730,42 +733,6 @@
         "codeInvalid": "Check the code.",
         "unused": "{code}: saved, but this access method doesn't use it.",
         "removeUnused": "Delete it when saving"
-      },
-      "address": {
-        "province": "Provincia",
-        "canton": "Cantón",
-        "district": "Distrito",
-        "choose": "Choose…",
-        "signs": "Directions (otras señas)",
-        "signsHelp": "For example: 200 m north of the church, green house with a black gate.",
-        "unit": "House, apartment or unit",
-        "postalCode": "Postal code",
-        "preview": "How the guide shows it:",
-        "previewEmpty": "choose the distrito.",
-        "loading": "Loading the provincias…",
-        "listFailed": "We couldn't load the list of provincias. Reload the page.",
-        "errors": {
-          "unknownDistrict": "That distrito isn't on the list.",
-          "chooseDistrict": "Choose the provincia, cantón, and distrito.",
-          "invalid": "Check this field."
-        }
-      },
-      "map": {
-        "noPin": "No pin yet.",
-        "pinAt": "Pin at {latitude}, {longitude}",
-        "open": "Open map",
-        "help": "Tap or click the map to place the pin. You can also drag it.",
-        "canvas": "Map to place the pin",
-        "unavailable": "The map didn't load. You can paste a link or use your location.",
-        "pasteLabel": "Google Maps or Waze link, or coordinates",
-        "paste": "Paste link",
-        "reading": "Reading…",
-        "useLocation": "Use my location",
-        "clear": "Remove the pin",
-        "linkNotUnderstood": "We found no location in that link. Try the share link from Google Maps or Waze, or the coordinates.",
-        "tooMany": "Too many tries. Wait a minute.",
-        "locationDenied": "The browser didn't allow your location. You can paste a link or use the map.",
-        "locationUnavailable": "We couldn't read your location. You can paste a link or use the map."
       },
       "health": {
         "title": "Nearest health center (optional)",
@@ -1550,7 +1517,8 @@
       "wifi": "A photo of the router with the network name helps if the Wi-Fi fails.",
       "appliances": "Photos of the controls (AC, washer, stove) answer questions before they come.",
       "checkout": "A photo of where to leave the keys or the trash makes checkout easier."
-    }
+    },
+    "aiHelpLimit": "{cap, plural, one {This property used its AI help for this month. It renews on {date}.} other {This property used its # AI help requests for this month. They renew on {date}.}}"
   },
   "share": {
     "link": "Share",
@@ -2187,5 +2155,544 @@
     "confirm": "Confirm",
     "decline": "Decline",
     "openRequests": "Open in Requests"
+  },
+  "admin": {
+    "frame": {
+      "home": "Guidesk Admin, home",
+      "pill": "Admin",
+      "menu": "Guidesk Admin",
+      "hostPortal": "Host portal",
+      "team": "Guidesk team · Guidesk Admin",
+      "nav": {
+        "businesses": "Businesses",
+        "souvenirs": "Souvenirs",
+        "accounts": "Accounts"
+      },
+      "linkTitle": "Guidesk Admin",
+      "linkBody": "The network's businesses, souvenirs and accounts.",
+      "open": "Open Guidesk Admin"
+    },
+    "access": {
+      "loading": "Loading…",
+      "confirmTitle": "Confirm it's you",
+      "confirmBody": "The admin portal asks for your passkey every 12 hours.",
+      "passkeyTitle": "You need a passkey",
+      "passkeyBody": "The admin portal only opens with a passkey. Add one in Security and come back.",
+      "addPasskey": "Add a passkey",
+      "error": "We couldn't open the admin portal.",
+      "retry": "Try again"
+    },
+    "businesses": {
+      "title": "Businesses and offers",
+      "new": "New business",
+      "newTitle": "New business",
+      "filterLabel": "Filter by status",
+      "filters": {
+        "all": "All {count}",
+        "active": "Active {count}",
+        "warned": "Warned {count}",
+        "out": "Out {count}"
+      },
+      "loading": "Loading the businesses…",
+      "loadFailed": "We couldn't load the businesses. Reload the page.",
+      "empty": "No businesses yet. Add the first one.",
+      "emptyFilter": "No businesses with this status.",
+      "truncated": "Showing the first {count} businesses. Filter by status to see the rest.",
+      "choose": "Choose a business from the list or add a new one.",
+      "statuses": {
+        "active": "Active",
+        "warned": "Warned",
+        "out": "Out of the network"
+      },
+      "missing": {
+        "title": "Missing details",
+        "pin": "map pin",
+        "offer": "offer",
+        "photo": "photo"
+      },
+      "notFound": "We couldn't find this business.",
+      "backToList": "All businesses",
+      "contractOn": "contract signed on {date}",
+      "reasonLabel": {
+        "warned": "Warning:",
+        "out": "Out of the network:"
+      },
+      "saved": "Changes saved.",
+      "conflict": "Someone changed this business while you were editing. Here are the current details.",
+      "edit": "Edit",
+      "actions": {
+        "active": "Make active again",
+        "warned": "Send a warning",
+        "out": "Take out of the network"
+      },
+      "changed": {
+        "active": "The business is active.",
+        "warned": "Warning saved.",
+        "out": "The business left the network."
+      },
+      "sections": {
+        "address": "Address",
+        "hours": "Hours",
+        "links": "Links and photos",
+        "booking": "Bookings",
+        "history": "History"
+      },
+      "noAddress": "No written address.",
+      "pinAt": "Pin at {latitude}, {longitude}",
+      "noPin": "No map pin.",
+      "noLinks": "No links.",
+      "opensNewTab": "(opens in a new tab)",
+      "bookingOn": "WhatsApp {phone} · asks for {asks}",
+      "asks": {
+        "time": "the time",
+        "party": "the party size",
+        "and": " and ",
+        "nothing": "just the message"
+      },
+      "bookingOff": "Takes no bookings.",
+      "history": {
+        "someone": "Someone on the team",
+        "status": {
+          "active": "Made it active again",
+          "warned": "Sent a warning",
+          "out": "Took it out of the network"
+        },
+        "actions": {
+          "business": {
+            "created": "Created the business",
+            "updated": "Edited the business"
+          },
+          "image": {
+            "added": "Added a photo",
+            "removed": "Removed a photo"
+          },
+          "offer": {
+            "version_created": "Saved an offer",
+            "version_cancelled": "Cancelled a scheduled offer"
+          },
+          "access": {
+            "added": "Added an access",
+            "role_changed": "Changed an access's role",
+            "removed": "Removed an access"
+          },
+          "souvenir": {
+            "created": "Added a souvenir",
+            "updated": "Edited a souvenir"
+          }
+        }
+      },
+      "form": {
+        "loading": "Loading the form…",
+        "basics": "Business details",
+        "name": "Name",
+        "category": "Category",
+        "categories": {
+          "food": "Food",
+          "tours": "Tours",
+          "souvenirs": "Souvenirs"
+        },
+        "zone": "Zone",
+        "contract": "Contract date (optional)",
+        "address": "Address",
+        "pin": "Location on the map",
+        "links": "Links",
+        "linksHelp": "https links. They show as text, with no logos.",
+        "link": {
+          "instagram": "Instagram",
+          "tiktok": "TikTok",
+          "website": "Website"
+        },
+        "linkPlaceholder": {
+          "instagram": "https://instagram.com/…",
+          "tiktok": "https://tiktok.com/@…",
+          "website": "https://…"
+        },
+        "booking": "WhatsApp bookings",
+        "bookingEnabled": "Takes bookings on WhatsApp",
+        "whatsapp": "WhatsApp number",
+        "whatsappHelp": "With the country code, for example +506 8888 7777. Eight digits alone count as Costa Rica.",
+        "asksTime": "Asks for the time",
+        "asksParty": "Asks for the party size",
+        "photosLater": "Photos are added after the business is saved.",
+        "save": "Save changes",
+        "saving": "Saving…",
+        "create": "Create business",
+        "cancel": "Cancel",
+        "fixErrors": "Check the marked fields.",
+        "conflict": "Someone changed this business while you were editing. Reload to see the current details.",
+        "errors": {
+          "invalid": "Check this field.",
+          "unknown_zone": "That zone doesn't exist.",
+          "in_future": "The contract date can't be in the future.",
+          "invalid_link": "Use an https link to the right site.",
+          "invalid_phone": "That number doesn't look valid.",
+          "required": "Enter the number to take bookings."
+        }
+      },
+      "hours": {
+        "legend": "Hours",
+        "help": "Up to two ranges a day. If it closes after midnight, enter the next day's closing time.",
+        "days": {
+          "mon": "Monday",
+          "tue": "Tuesday",
+          "wed": "Wednesday",
+          "thu": "Thursday",
+          "fri": "Friday",
+          "sat": "Saturday",
+          "sun": "Sunday"
+        },
+        "closed": "Closed",
+        "opensLabel": "{day}, range {number}: opens",
+        "closesLabel": "{day}, range {number}: closes",
+        "rangeName": "{day}, range {number}",
+        "nextDay": "(closes the next day)",
+        "remove": "Remove",
+        "addFirst": "Add hours",
+        "addSecond": "Add another range",
+        "problems": {
+          "format": "Use full times, for example 08:00.",
+          "too_many": "At most two ranges a day.",
+          "empty_range": "The closing time can't be the same as the opening time.",
+          "overlap": "This day's ranges overlap."
+        }
+      },
+      "photos": {
+        "title": "Photos ({count} of {max})",
+        "empty": "No photos yet.",
+        "alt": "Photo {number}",
+        "status": {
+          "uploading": "Uploading…",
+          "processing": "Checking the photo…",
+          "ready": "Ready",
+          "rejected": "Couldn't be used"
+        },
+        "earlier": "Earlier",
+        "later": "Later",
+        "remove": "Remove",
+        "add": "Add a photo",
+        "uploading": "Uploading the photo…",
+        "full": "It has 6 photos. Remove one to add another.",
+        "tooMany": "A business has at most 6 photos.",
+        "rejected": "We couldn't use that photo: {reason}",
+        "reasons": {
+          "malware": "the file didn't pass the security check",
+          "unsupported_type": "it isn't a JPEG, PNG or WebP image",
+          "too_large": "it's too large",
+          "unreadable": "it couldn't be read",
+          "active_content": "the file didn't pass the security check",
+          "too_long": "it couldn't be read",
+          "unsupported_codec": "it couldn't be read",
+          "password_protected": "it couldn't be read",
+          "scan_timeout": "the security check took too long; upload it again"
+        },
+        "cannot_decode": "This browser can't open that format. Try a JPEG or PNG photo.",
+        "too_large": "The photo is too large, even reduced.",
+        "upload_failed": "The photo couldn't be uploaded. Check the connection and try again.",
+        "still_checking": "The photo is still being checked. Reload in a moment."
+      },
+      "status": {
+        "reason": "Reason",
+        "reasonHelp": "It stays in the business's history. Up to 300 characters.",
+        "reasonRequired": "Enter the reason.",
+        "cancel": "Cancel",
+        "warned": {
+          "title": "Send {name} a warning",
+          "body": "The business stays in the network. The warning stays in its history.",
+          "confirm": "Send the warning"
+        },
+        "out": {
+          "title": "Take {name} out of the network",
+          "body": "It stops showing in guides and its panel accesses are blocked. We'll ask for your passkey.",
+          "confirm": "Take out of the network"
+        },
+        "active": {
+          "title": "Make {name} active again",
+          "body": "It shows in guides again; the warning stays in the history.",
+          "confirm": "Make active again"
+        }
+      }
+    },
+    "offers": {
+      "title": "Offer",
+      "none": "No offer yet. Without an offer, the business doesn't show in guides.",
+      "discount": "Offer: {value} guest discount",
+      "guidesk": "Guidesk commission {value}",
+      "host": "Host's share {value}",
+      "pays": "The business pays {value}",
+      "paysPending": "The business pays: enter both commissions",
+      "inEnglish": "In English:",
+      "since": "In force since {date}",
+      "scheduled": "Scheduled",
+      "startsOn": "starts on {date}",
+      "cancelScheduled": "Cancel the scheduled offer",
+      "scheduledCancelled": "Scheduled offer cancelled.",
+      "alreadyStarted": "That offer has started and can't be cancelled.",
+      "previous": "{count, plural, one {Earlier versions (#)} other {Earlier versions (#)}}",
+      "range": "From {from} to {to}",
+      "help": "Percentages of the purchase total before the discount, with up to two decimals. Saving creates a new version; earlier ones don't change.",
+      "fields": {
+        "guestDiscount": "Guest discount",
+        "guideskCommission": "Guidesk commission",
+        "hostCommission": "Host's share",
+        "conditionEs": "Condition in Spanish",
+        "conditionEn": "Condition in English (optional)",
+        "start": "Starts"
+      },
+      "conditionEnHelp": "When it's missing, guests reading in English see the Spanish condition.",
+      "startNow": "Now, when saved",
+      "startLater": "On another date",
+      "startAt": "Start date and time (Costa Rica time)",
+      "replacesScheduled": "It replaces the scheduled offer.",
+      "rules": {
+        "format": "Enter a number with up to two decimals, for example 5 or 5.5.",
+        "discount_min": "The guest discount must be above 0%.",
+        "discount_max": "The guest discount can't pass 100%.",
+        "commission_min": "A commission can't be negative.",
+        "commissions_sum_min": "The two commissions together must add up to more than 0%.",
+        "commissions_sum_max": "The two commissions together can't pass 50%.",
+        "whole_bp": "Enter a number with up to two decimals.",
+        "required": "Enter the condition.",
+        "in_past": "The start date must be in the future.",
+        "invalid": "Check this field."
+      },
+      "fixErrors": "Check the marked fields.",
+      "save": "Save the offer",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "change": "Change the offer",
+      "add": "Add an offer",
+      "saved": "Offer saved. The new version is in force.",
+      "savedLater": "Offer scheduled."
+    },
+    "accesses": {
+      "title": "Panel accesses",
+      "pendingHelp": "Accesses are recorded. Nobody can sign in yet and no email is sent.",
+      "none": "No accesses yet.",
+      "pending": "Pending: the panel opens with spec 029",
+      "blocked": "Blocked while the business is out of the network",
+      "roleOf": "Role of {email}",
+      "roles": {
+        "owner": "Owner",
+        "cashier": "Cashier"
+      },
+      "roleHelp": {
+        "owner": "sees the whole panel",
+        "cashier": "registers purchases"
+      },
+      "remove": "Remove",
+      "removeTitle": "Remove {email}'s access?",
+      "removeBody": "They lose access to this business's panel. You can add them again later.",
+      "removeConfirm": "Remove access",
+      "cancel": "Cancel",
+      "add": "+ Add",
+      "addConfirm": "Add access",
+      "email": "Email",
+      "role": "Role",
+      "invalidEmail": "Enter a valid email.",
+      "exists": "That email already has access to this business.",
+      "added": "Access added.",
+      "roleChanged": "{email}'s role changed.",
+      "removed": "{email}'s access removed."
+    },
+    "souvenirs": {
+      "title": "Souvenir catalog",
+      "help": "What guests will trade points for at the network's shops. Redemptions and shop payments come later.",
+      "new": "New souvenir",
+      "loading": "Loading the catalog…",
+      "loadFailed": "We couldn't load the catalog. Reload the page.",
+      "empty": "No souvenirs yet. Add the first one.",
+      "truncated": "Showing the first {count} souvenirs.",
+      "conflict": "Someone changed that souvenir while you were editing. Here are the current details.",
+      "columns": {
+        "souvenir": "Souvenir",
+        "shop": "Shop",
+        "points": "Points",
+        "cost": "Agreed cost",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "pointsValue": "{value} points",
+      "costShort": "cost {value}",
+      "statuses": {
+        "active": "Active",
+        "paused": "Paused"
+      },
+      "shopIsOut": "Out of the network",
+      "shopOut": "{name} (out of the network)",
+      "edit": "Edit",
+      "newTitle": "New souvenir",
+      "editTitle": "Edit {name}",
+      "noShops": "There are no active souvenir shops. Create a business in the Souvenirs category first.",
+      "fields": {
+        "shop": "Shop",
+        "name": "Name",
+        "points": "Points",
+        "cost": "Agreed cost (colones)",
+        "photo": "Photo",
+        "status": "Status"
+      },
+      "noPhoto": "No photo.",
+      "addPhoto": "Add a photo",
+      "changePhoto": "Change the photo",
+      "rules": {
+        "required": "Fill in this field.",
+        "too_long": "At most 80 characters.",
+        "points_range": "Enter a whole number from 1 to 100,000.",
+        "cost_range": "Enter a whole amount from ₡1 to ₡1,000,000.",
+        "not_a_shop": "Choose a souvenir shop that is in the network.",
+        "unavailable": "That photo can't be used. Upload another.",
+        "shopId": "Choose a shop.",
+        "name": "Check the name.",
+        "points": "Enter a whole number from 1 to 100,000.",
+        "costCrc": "Enter a whole amount from ₡1 to ₡1,000,000.",
+        "imageId": "That photo can't be used. Upload another."
+      },
+      "fixErrors": "Check the marked fields.",
+      "shopOutActive": "The shop is out of the network: the souvenir can only stay Paused.",
+      "save": "Save changes",
+      "create": "Create souvenir",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "created": "{name} added to the catalog.",
+      "saved": "Changes to {name} saved."
+    },
+    "accounts": {
+      "title": "Accounts and plans",
+      "help": "Host accounts: their plan, this month's AI replies and top-ups. Replaces the founder's commands.",
+      "totals": "{accounts, plural, one {# account} other {{accountsText} accounts}} · {properties, plural, one {# property} other {{propertiesText} properties}}",
+      "search": "Search account or email",
+      "loading": "Loading accounts…",
+      "loadFailed": "We couldn't load the accounts. Reload the page.",
+      "empty": "No accounts yet.",
+      "emptySearch": "No account matches “{query}”.",
+      "columns": {
+        "account": "Account",
+        "properties": "Homes",
+        "plan": "Plan",
+        "replies": "Replies this month",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "noOwner": "No owner",
+      "plans": {
+        "free": "Free",
+        "pro": "Pro",
+        "business": "Business"
+      },
+      "repliesValue": "{used} of {limit}",
+      "rowSummary": "{properties, plural, one {# home} other {# homes}} · {plan} · {replies}",
+      "statuses": {
+        "ok": "Up to date",
+        "at_cap": "Reached the cap",
+        "demo": "Demo"
+      },
+      "open": "Open",
+      "close": "Close",
+      "pagination": "Account pages",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {pages}",
+      "unlimited": "unlimited",
+      "summary": "{plan} plan · properties {properties} · seats {seats} · {replies} replies a month",
+      "note": "Note (why)",
+      "noteRule": "Write a note of 1 to 200 characters.",
+      "fixErrors": "Check the marked fields.",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "limits": {
+        "properties": "Properties",
+        "seats": "Seats",
+        "aiReplies": "AI replies a month"
+      },
+      "plan": {
+        "title": "Plan and limits",
+        "plan": "Plan",
+        "custom": "Custom limits",
+        "customHelp": "Blank uses the plan's value.",
+        "planValue": "Plan's",
+        "limitRule": "Leave blank or write a whole number from 1 to 1,000,000.",
+        "lastNote": "Last note: {note}",
+        "save": "Save plan",
+        "saved": "{plan} plan saved.",
+        "changed": "Someone changed this account's plan or limits while you were editing them. We loaded the current values."
+      },
+      "topUps": {
+        "title": "Reply top-up",
+        "usage": "{name} has used {used} of {limit} replies this month.",
+        "amount": "Amount",
+        "other": "Other amount",
+        "otherLabel": "Replies (1 to 100,000)",
+        "amountRule": "Write a whole number from 1 to 100,000.",
+        "add": "Add top-up",
+        "added": "Top-up of {replies} replies added.",
+        "priceTbd": "The top-up price is still to be defined.",
+        "open": "Open top-ups",
+        "row": "{remaining} of {granted} left · expires {expires}",
+        "correct": "Correct",
+        "remaining": "Left",
+        "correctRule": "Write a number below {remaining} and a note.",
+        "saveCorrection": "Save correction",
+        "corrected": "Top-up corrected: {remaining} left."
+      },
+      "tools": {
+        "title": "Limits and tools",
+        "cap": "AI help per property (a month)",
+        "capHelp": "Now: {cap} a month. Interviews and blocks drafted again count; a change applies at once and counts what was already used this month.",
+        "capLoading": "Loading the current value…",
+        "capRule": "Write a whole number from 1 to 1,000.",
+        "capSave": "Save",
+        "capSaved": "AI help: {cap} a month per property.",
+        "saving": "Saving…",
+        "demo": "Demo account: the account's email",
+        "demoHelp": "Creates a demo workspace with two sample homes for an existing account with a verified email.",
+        "demoEmailRule": "Write a valid email.",
+        "demoCreate": "Create",
+        "demoCreating": "Creating…",
+        "demoCreated": "{name} created. Its guides:",
+        "demoGuide": "{name} guide",
+        "demoErrors": {
+          "demo_not_allowed": "Demo accounts are not created on production.",
+          "unknown_account": "There is no account with that email.",
+          "unverified_account": "That account has not verified its email yet."
+        },
+        "replaces": "Replaces the founder's commands for plans, top-ups and demos."
+      }
+    }
+  },
+  "address": {
+    "province": "Provincia",
+    "canton": "Cantón",
+    "district": "Distrito",
+    "choose": "Choose…",
+    "signs": "Directions (otras señas)",
+    "signsHelp": "For example: 200 m north of the church, green house with a black gate.",
+    "unit": "House, apartment or unit",
+    "postalCode": "Postal code",
+    "preview": "How the guide shows it:",
+    "previewEmpty": "choose the distrito.",
+    "loading": "Loading the provincias…",
+    "listFailed": "We couldn't load the list of provincias. Reload the page.",
+    "errors": {
+      "unknownDistrict": "That distrito isn't on the list.",
+      "chooseDistrict": "Choose the provincia, cantón, and distrito.",
+      "invalid": "Check this field."
+    }
+  },
+  "map": {
+    "noPin": "No pin yet.",
+    "pinAt": "Pin at {latitude}, {longitude}",
+    "open": "Open map",
+    "help": "Tap or click the map to place the pin. You can also drag it.",
+    "canvas": "Map to place the pin",
+    "unavailable": "The map didn't load. You can paste a link or use your location.",
+    "pasteLabel": "Google Maps or Waze link, or coordinates",
+    "paste": "Paste link",
+    "reading": "Reading…",
+    "useLocation": "Use my location",
+    "clear": "Remove the pin",
+    "linkNotUnderstood": "We found no location in that link. Try the share link from Google Maps or Waze, or the coordinates.",
+    "tooMany": "Too many tries. Wait a minute.",
+    "locationDenied": "The browser didn't allow your location. You can paste a link or use the map.",
+    "locationUnavailable": "We couldn't read your location. You can paste a link or use the map."
   }
 }

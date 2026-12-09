@@ -22,7 +22,8 @@ import {
   type ScanStatus,
 } from "@guidesk/integrations";
 import { createFileProcessor, TesseractRecognizer } from "@guidesk/sandbox/in-process";
-import { runMediaProcess, ScanPendingError } from "../../src/jobs/media-process.js";
+import { runMediaProcess } from "../../src/jobs/media-process.js";
+import { ScanPendingError } from "../../src/jobs/scan.js";
 
 /**
  * media.process (feature 003 T043, research R9, FR-065, AC-SEC-010): the scan wait, cleaning into

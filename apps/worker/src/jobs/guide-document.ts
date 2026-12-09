@@ -29,7 +29,7 @@ import {
   type SandboxPort,
 } from "@guidesk/integrations";
 import { recordGuideAi, takeGuideAi } from "./guide-ai.js";
-import { ScanPendingError } from "./media-process.js";
+import { awaitScan } from "./scan.js";
 import { runInJobSpan, type JobSpanDeps } from "./span.js";
 
 /**
@@ -107,14 +107,10 @@ export async function runGuideDocument(
     }
   };
 
-  if (deps.requireScan) {
-    const scan = await deps.storage.scanStatus(row.objectKey);
-    if (scan === "pending") throw new ScanPendingError();
-    if (scan === "threats" || scan === "failed") {
-      await deps.storage.delete(row.objectKey);
-      await finish("rejected", scan === "threats" ? "malware" : "unreadable");
-      return "rejected";
-    }
+  const scan = await awaitScan(deps.storage, row.objectKey, deps.requireScan);
+  if (scan !== "clean") {
+    await finish("rejected", scan);
+    return "rejected";
   }
 
   await db.update(guideDocument).set({ status: "reading" }).where(eq(guideDocument.id, row.id));

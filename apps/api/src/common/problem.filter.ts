@@ -81,6 +81,19 @@ const TITLES: Record<ProblemCode, string> = {
   unknown_district: "That distrito isn't on the list",
   link_not_understood: "That link has no location we can read",
   channel_unavailable: "The host doesn't take requests that way",
+  passkey_required: "The admin portal needs a passkey",
+  invalid_transition: "That status change is not allowed",
+  offer_changed: "The offer changed since you opened it",
+  offer_started: "This offer version already started",
+  access_exists: "This email already has access to the business",
+  too_many_images: "Photo limit for this business reached",
+  shop_out: "The shop is out of the network",
+  demo_not_allowed: "Demo accounts are not available on this stage",
+  unknown_account: "No account with that email",
+  unverified_account: "The account's email is not verified",
+  plan_changed: "The plan changed meanwhile",
+  already_queued: "Already waiting to run",
+  ai_help_limit_reached: "Monthly AI help for this property used up",
 };
 
 const CODE_BY_STATUS: Record<number, ProblemCode> = {

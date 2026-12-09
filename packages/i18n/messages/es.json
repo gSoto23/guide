@@ -71,7 +71,10 @@
     "not_requestable": "Ahora no se pueden hacer solicitudes para esta estadía.",
     "rule_failed": "La solicitud no cumple las reglas del extra.",
     "duplicate": "Se acaba de hacer la misma solicitud.",
-    "too_many_requests": "Demasiadas solicitudes para esta estadía."
+    "too_many_requests": "Demasiadas solicitudes para esta estadía.",
+    "ai_help_limit_reached": "Esta propiedad usó todas sus ayudas de IA de este mes. Se renuevan el día 1 del próximo mes.",
+    "plan_changed": "El plan cambió mientras lo editabas. Vuelve a cargar la cuenta.",
+    "already_queued": "Este bloque ya se está redactando de nuevo. Espera a que termine."
   },
   "auth": {
     "signInCta": "Entrar o crear cuenta",
@@ -730,42 +733,6 @@
         "codeInvalid": "Revisa el código.",
         "unused": "{code}: guardado, pero este método de acceso no lo usa.",
         "removeUnused": "Borrarlo al guardar"
-      },
-      "address": {
-        "province": "Provincia",
-        "canton": "Cantón",
-        "district": "Distrito",
-        "choose": "Elige…",
-        "signs": "Otras señas",
-        "signsHelp": "Por ejemplo: 200 m norte de la iglesia, casa verde de portón negro.",
-        "unit": "Casa, apartamento o local",
-        "postalCode": "Código postal",
-        "preview": "Así se ve en la guía:",
-        "previewEmpty": "elige el distrito.",
-        "loading": "Cargando las provincias…",
-        "listFailed": "No pudimos cargar la lista de provincias. Recarga la página.",
-        "errors": {
-          "unknownDistrict": "Ese distrito no está en la lista.",
-          "chooseDistrict": "Elige la provincia, el cantón y el distrito.",
-          "invalid": "Revisa este campo."
-        }
-      },
-      "map": {
-        "noPin": "Todavía no hay pin.",
-        "pinAt": "Pin en {latitude}, {longitude}",
-        "open": "Abrir mapa",
-        "help": "Toca o haz clic en el mapa para poner el pin. También puedes arrastrarlo.",
-        "canvas": "Mapa para poner el pin",
-        "unavailable": "El mapa no cargó. Puedes pegar un enlace o usar tu ubicación.",
-        "pasteLabel": "Enlace de Google Maps o Waze, o coordenadas",
-        "paste": "Pegar enlace",
-        "reading": "Leyendo…",
-        "useLocation": "Usar mi ubicación",
-        "clear": "Quitar el pin",
-        "linkNotUnderstood": "No encontramos una ubicación en ese enlace. Prueba con el enlace de compartir de Google Maps o Waze, o con las coordenadas.",
-        "tooMany": "Demasiados intentos. Espera un minuto.",
-        "locationDenied": "El navegador no dio permiso para tu ubicación. Puedes pegar un enlace o usar el mapa.",
-        "locationUnavailable": "No pudimos leer tu ubicación. Puedes pegar un enlace o usar el mapa."
       },
       "health": {
         "title": "Centro de salud más cercano (opcional)",
@@ -1550,7 +1517,8 @@
       "wifi": "Una foto del router con el nombre de la red ayuda si el Wi-Fi falla.",
       "appliances": "Fotos de los controles (aire, lavadora, cocina) responden preguntas antes de que lleguen.",
       "checkout": "Una foto de cómo dejar las llaves o la basura hace más fácil la salida."
-    }
+    },
+    "aiHelpLimit": "{cap, plural, one {Esta propiedad usó su ayuda de IA de este mes. Se renueva el {date}.} other {Esta propiedad usó sus # ayudas de IA de este mes. Se renuevan el {date}.}}"
   },
   "share": {
     "link": "Compartir",
@@ -2187,5 +2155,544 @@
     "confirm": "Confirmar",
     "decline": "Rechazar",
     "openRequests": "Abrir en Solicitudes"
+  },
+  "admin": {
+    "frame": {
+      "home": "Guidesk Admin, inicio",
+      "pill": "Admin",
+      "menu": "Admin Guidesk",
+      "hostPortal": "Portal de anfitrión",
+      "team": "Equipo Guidesk · Admin Guidesk",
+      "nav": {
+        "businesses": "Comercios",
+        "souvenirs": "Souvenirs",
+        "accounts": "Cuentas"
+      },
+      "linkTitle": "Admin Guidesk",
+      "linkBody": "Comercios, souvenirs y cuentas de la red.",
+      "open": "Abrir Admin Guidesk"
+    },
+    "access": {
+      "loading": "Cargando…",
+      "confirmTitle": "Confirma que eres tú",
+      "confirmBody": "El portal de admin pide tu passkey cada 12 horas.",
+      "passkeyTitle": "Necesitas una passkey",
+      "passkeyBody": "El portal de admin solo se abre con una passkey. Agrégala en Seguridad y vuelve.",
+      "addPasskey": "Agregar una passkey",
+      "error": "No pudimos abrir el portal de admin.",
+      "retry": "Reintentar"
+    },
+    "businesses": {
+      "title": "Comercios y ofertas",
+      "new": "Nuevo comercio",
+      "newTitle": "Nuevo comercio",
+      "filterLabel": "Filtrar por estado",
+      "filters": {
+        "all": "Todos {count}",
+        "active": "Activos {count}",
+        "warned": "Avisados {count}",
+        "out": "Fuera {count}"
+      },
+      "loading": "Cargando los comercios…",
+      "loadFailed": "No pudimos cargar los comercios. Recarga la página.",
+      "empty": "Todavía no hay comercios. Agrega el primero.",
+      "emptyFilter": "No hay comercios con este estado.",
+      "truncated": "Mostramos los primeros {count} comercios. Filtra por estado para ver los demás.",
+      "choose": "Elige un comercio de la lista o agrega uno nuevo.",
+      "statuses": {
+        "active": "Activo",
+        "warned": "Avisado",
+        "out": "Fuera de la red"
+      },
+      "missing": {
+        "title": "Faltan datos",
+        "pin": "pin en el mapa",
+        "offer": "oferta",
+        "photo": "foto"
+      },
+      "notFound": "No encontramos este comercio.",
+      "backToList": "Todos los comercios",
+      "contractOn": "contrato firmado el {date}",
+      "reasonLabel": {
+        "warned": "Aviso:",
+        "out": "Fuera de la red:"
+      },
+      "saved": "Cambios guardados.",
+      "conflict": "Alguien cambió este comercio mientras lo editabas. Te mostramos los datos actuales.",
+      "edit": "Editar",
+      "actions": {
+        "active": "Volver a activar",
+        "warned": "Mandar aviso",
+        "out": "Sacar de la red"
+      },
+      "changed": {
+        "active": "El comercio está activo.",
+        "warned": "Aviso guardado.",
+        "out": "El comercio salió de la red."
+      },
+      "sections": {
+        "address": "Dirección",
+        "hours": "Horario",
+        "links": "Redes y fotos",
+        "booking": "Reservas",
+        "history": "Historial"
+      },
+      "noAddress": "Sin dirección escrita.",
+      "pinAt": "Pin en {latitude}, {longitude}",
+      "noPin": "Sin pin en el mapa.",
+      "noLinks": "Sin redes.",
+      "opensNewTab": "(se abre en otra pestaña)",
+      "bookingOn": "WhatsApp {phone} · pide {asks}",
+      "asks": {
+        "time": "la hora",
+        "party": "cuántas personas",
+        "and": " y ",
+        "nothing": "solo el mensaje"
+      },
+      "bookingOff": "No recibe reservas.",
+      "history": {
+        "someone": "Alguien del equipo",
+        "status": {
+          "active": "Lo volvió a activar",
+          "warned": "Mandó un aviso",
+          "out": "Lo sacó de la red"
+        },
+        "actions": {
+          "business": {
+            "created": "Creó el comercio",
+            "updated": "Editó el comercio"
+          },
+          "image": {
+            "added": "Agregó una foto",
+            "removed": "Quitó una foto"
+          },
+          "offer": {
+            "version_created": "Guardó una oferta",
+            "version_cancelled": "Canceló una oferta programada"
+          },
+          "access": {
+            "added": "Agregó un acceso",
+            "role_changed": "Cambió el rol de un acceso",
+            "removed": "Quitó un acceso"
+          },
+          "souvenir": {
+            "created": "Agregó un souvenir",
+            "updated": "Editó un souvenir"
+          }
+        }
+      },
+      "form": {
+        "loading": "Cargando el formulario…",
+        "basics": "Datos del comercio",
+        "name": "Nombre",
+        "category": "Categoría",
+        "categories": {
+          "food": "Comida",
+          "tours": "Tours",
+          "souvenirs": "Souvenirs"
+        },
+        "zone": "Zona",
+        "contract": "Fecha del contrato (opcional)",
+        "address": "Dirección",
+        "pin": "Ubicación en el mapa",
+        "links": "Redes",
+        "linksHelp": "Enlaces https. Se muestran como texto, sin logos.",
+        "link": {
+          "instagram": "Instagram",
+          "tiktok": "TikTok",
+          "website": "Sitio web"
+        },
+        "linkPlaceholder": {
+          "instagram": "https://instagram.com/…",
+          "tiktok": "https://tiktok.com/@…",
+          "website": "https://…"
+        },
+        "booking": "Reservas por WhatsApp",
+        "bookingEnabled": "Recibe reservas por WhatsApp",
+        "whatsapp": "Número de WhatsApp",
+        "whatsappHelp": "Con código de país, por ejemplo +506 8888 7777. Ocho dígitos solos cuentan como Costa Rica.",
+        "asksTime": "Pide la hora",
+        "asksParty": "Pide cuántas personas",
+        "photosLater": "Las fotos se agregan después de guardar el comercio.",
+        "save": "Guardar cambios",
+        "saving": "Guardando…",
+        "create": "Crear comercio",
+        "cancel": "Cancelar",
+        "fixErrors": "Revisa los campos marcados.",
+        "conflict": "Alguien cambió este comercio mientras lo editabas. Recarga para ver los datos actuales.",
+        "errors": {
+          "invalid": "Revisa este campo.",
+          "unknown_zone": "Esa zona no existe.",
+          "in_future": "La fecha del contrato no puede ser futura.",
+          "invalid_link": "Usa un enlace https del sitio correcto.",
+          "invalid_phone": "Ese número no parece válido.",
+          "required": "Escribe el número para recibir reservas."
+        }
+      },
+      "hours": {
+        "legend": "Horario",
+        "help": "Hasta dos horarios por día. Si cierra después de medianoche, pon la hora de cierre del día siguiente.",
+        "days": {
+          "mon": "Lunes",
+          "tue": "Martes",
+          "wed": "Miércoles",
+          "thu": "Jueves",
+          "fri": "Viernes",
+          "sat": "Sábado",
+          "sun": "Domingo"
+        },
+        "closed": "Cerrado",
+        "opensLabel": "{day}, horario {number}: abre",
+        "closesLabel": "{day}, horario {number}: cierra",
+        "rangeName": "{day}, horario {number}",
+        "nextDay": "(cierra al día siguiente)",
+        "remove": "Quitar",
+        "addFirst": "Agregar horario",
+        "addSecond": "Agregar otro horario",
+        "problems": {
+          "format": "Usa horas completas, por ejemplo 08:00.",
+          "too_many": "Máximo dos horarios por día.",
+          "empty_range": "La hora de cierre no puede ser igual a la de apertura.",
+          "overlap": "Los horarios de este día se cruzan."
+        }
+      },
+      "photos": {
+        "title": "Fotos ({count} de {max})",
+        "empty": "Sin fotos todavía.",
+        "alt": "Foto {number}",
+        "status": {
+          "uploading": "Subiendo…",
+          "processing": "Revisando la foto…",
+          "ready": "Lista",
+          "rejected": "No se pudo usar"
+        },
+        "earlier": "Antes",
+        "later": "Después",
+        "remove": "Quitar",
+        "add": "Agregar foto",
+        "uploading": "Subiendo foto…",
+        "full": "Ya tiene 6 fotos. Quita una para agregar otra.",
+        "tooMany": "Un comercio tiene como máximo 6 fotos.",
+        "rejected": "No pudimos usar esa foto: {reason}",
+        "reasons": {
+          "malware": "el archivo no pasó la revisión de seguridad",
+          "unsupported_type": "el formato no es una imagen JPEG, PNG o WebP",
+          "too_large": "es demasiado grande",
+          "unreadable": "no se pudo leer",
+          "active_content": "el archivo no pasó la revisión de seguridad",
+          "too_long": "no se pudo leer",
+          "unsupported_codec": "no se pudo leer",
+          "password_protected": "no se pudo leer",
+          "scan_timeout": "la revisión de seguridad tardó demasiado; súbela otra vez"
+        },
+        "cannot_decode": "Este navegador no abre ese formato. Prueba con una foto JPEG o PNG.",
+        "too_large": "La foto es demasiado grande, aun reducida.",
+        "upload_failed": "La foto no se pudo subir. Revisa la conexión e inténtalo de nuevo.",
+        "still_checking": "La foto todavía se está revisando. Recarga en un momento."
+      },
+      "status": {
+        "reason": "Motivo",
+        "reasonHelp": "Queda en el historial del comercio. Hasta 300 caracteres.",
+        "reasonRequired": "Escribe el motivo.",
+        "cancel": "Cancelar",
+        "warned": {
+          "title": "Mandar aviso a {name}",
+          "body": "El comercio sigue en la red. El aviso queda en su historial.",
+          "confirm": "Mandar aviso"
+        },
+        "out": {
+          "title": "Sacar a {name} de la red",
+          "body": "Deja de aparecer en las guías y sus accesos al panel quedan bloqueados. Te pediremos tu passkey.",
+          "confirm": "Sacar de la red"
+        },
+        "active": {
+          "title": "Volver a activar {name}",
+          "body": "Vuelve a aparecer en las guías; el aviso queda en el historial.",
+          "confirm": "Volver a activar"
+        }
+      }
+    },
+    "offers": {
+      "title": "Oferta",
+      "none": "Sin oferta todavía. Sin oferta, el comercio no aparece en las guías.",
+      "discount": "Oferta: {value} de descuento al huésped",
+      "guidesk": "Comisión de Guidesk {value}",
+      "host": "Parte del host {value}",
+      "pays": "El comercio paga {value}",
+      "paysPending": "El comercio paga: escribe las dos comisiones",
+      "inEnglish": "En inglés:",
+      "since": "Vigente desde el {date}",
+      "scheduled": "Programada",
+      "startsOn": "empieza el {date}",
+      "cancelScheduled": "Cancelar la programada",
+      "scheduledCancelled": "Oferta programada cancelada.",
+      "alreadyStarted": "Esa oferta ya empezó y no se puede cancelar.",
+      "previous": "{count, plural, one {Versiones anteriores (#)} other {Versiones anteriores (#)}}",
+      "range": "Del {from} al {to}",
+      "help": "Porcentajes del total de la compra antes del descuento, con hasta dos decimales. Guardar crea una versión nueva; las anteriores no cambian.",
+      "fields": {
+        "guestDiscount": "Descuento al huésped",
+        "guideskCommission": "Comisión de Guidesk",
+        "hostCommission": "Parte del host",
+        "conditionEs": "Condición en español",
+        "conditionEn": "Condición en inglés (opcional)",
+        "start": "Empieza"
+      },
+      "conditionEnHelp": "Si falta, los huéspedes que leen en inglés ven la condición en español.",
+      "startNow": "Ahora, al guardar",
+      "startLater": "En otra fecha",
+      "startAt": "Fecha y hora de inicio (hora de Costa Rica)",
+      "replacesScheduled": "Reemplaza la oferta programada.",
+      "rules": {
+        "format": "Escribe un número con hasta dos decimales, por ejemplo 5 o 5,5.",
+        "discount_min": "El descuento al huésped tiene que ser mayor a 0 %.",
+        "discount_max": "El descuento al huésped no puede pasar de 100 %.",
+        "commission_min": "Una comisión no puede ser negativa.",
+        "commissions_sum_min": "Las dos comisiones juntas tienen que sumar más de 0 %.",
+        "commissions_sum_max": "Las dos comisiones juntas no pueden pasar de 50 %.",
+        "whole_bp": "Escribe un número con hasta dos decimales.",
+        "required": "Escribe la condición.",
+        "in_past": "La fecha de inicio tiene que ser futura.",
+        "invalid": "Revisa este campo."
+      },
+      "fixErrors": "Revisa los campos marcados.",
+      "save": "Guardar oferta",
+      "saving": "Guardando…",
+      "cancel": "Cancelar",
+      "change": "Cambiar oferta",
+      "add": "Agregar oferta",
+      "saved": "Oferta guardada. La versión nueva ya está vigente.",
+      "savedLater": "Oferta programada."
+    },
+    "accesses": {
+      "title": "Accesos al panel",
+      "pendingHelp": "Los accesos quedan registrados. Nadie puede entrar todavía y no se manda ningún correo.",
+      "none": "Sin accesos todavía.",
+      "pending": "Pendiente: el panel abre con la especificación 029",
+      "blocked": "Bloqueado mientras el comercio está fuera de la red",
+      "roleOf": "Rol de {email}",
+      "roles": {
+        "owner": "Dueño",
+        "cashier": "Caja"
+      },
+      "roleHelp": {
+        "owner": "ve todo el panel",
+        "cashier": "registra compras"
+      },
+      "remove": "Quitar",
+      "removeTitle": "¿Quitar el acceso de {email}?",
+      "removeBody": "Deja de tener acceso al panel de este comercio. Puedes agregarlo de nuevo después.",
+      "removeConfirm": "Quitar acceso",
+      "cancel": "Cancelar",
+      "add": "+ Agregar",
+      "addConfirm": "Agregar acceso",
+      "email": "Correo",
+      "role": "Rol",
+      "invalidEmail": "Escribe un correo válido.",
+      "exists": "Ese correo ya tiene acceso a este comercio.",
+      "added": "Acceso agregado.",
+      "roleChanged": "Rol de {email} cambiado.",
+      "removed": "Acceso de {email} quitado."
+    },
+    "souvenirs": {
+      "title": "Catálogo de souvenirs",
+      "help": "Lo que los huéspedes cambiarán por puntos en las tiendas de la red. Los canjes y los pagos a las tiendas llegan después.",
+      "new": "Nuevo souvenir",
+      "loading": "Cargando el catálogo…",
+      "loadFailed": "No pudimos cargar el catálogo. Recarga la página.",
+      "empty": "Todavía no hay souvenirs. Agrega el primero.",
+      "truncated": "Mostramos los primeros {count} souvenirs.",
+      "conflict": "Alguien cambió ese souvenir mientras lo editabas. Te mostramos los datos actuales.",
+      "columns": {
+        "souvenir": "Souvenir",
+        "shop": "Tienda",
+        "points": "Puntos",
+        "cost": "Costo acordado",
+        "status": "Estado",
+        "actions": "Acciones"
+      },
+      "pointsValue": "{value} puntos",
+      "costShort": "costo {value}",
+      "statuses": {
+        "active": "Activo",
+        "paused": "Pausado"
+      },
+      "shopIsOut": "Fuera de la red",
+      "shopOut": "{name} (fuera de la red)",
+      "edit": "Editar",
+      "newTitle": "Nuevo souvenir",
+      "editTitle": "Editar {name}",
+      "noShops": "No hay tiendas de souvenirs activas. Crea un comercio en la categoría Souvenirs primero.",
+      "fields": {
+        "shop": "Tienda",
+        "name": "Nombre",
+        "points": "Puntos",
+        "cost": "Costo acordado (colones)",
+        "photo": "Foto",
+        "status": "Estado"
+      },
+      "noPhoto": "Sin foto.",
+      "addPhoto": "Agregar foto",
+      "changePhoto": "Cambiar foto",
+      "rules": {
+        "required": "Completa este campo.",
+        "too_long": "Máximo 80 caracteres.",
+        "points_range": "Escribe un número entero de 1 a 100 000.",
+        "cost_range": "Escribe un monto entero de ₡1 a ₡1 000 000.",
+        "not_a_shop": "Elige una tienda de souvenirs que esté en la red.",
+        "unavailable": "Esa foto no se puede usar. Sube otra.",
+        "shopId": "Elige una tienda.",
+        "name": "Revisa el nombre.",
+        "points": "Escribe un número entero de 1 a 100 000.",
+        "costCrc": "Escribe un monto entero de ₡1 a ₡1 000 000.",
+        "imageId": "Esa foto no se puede usar. Sube otra."
+      },
+      "fixErrors": "Revisa los campos marcados.",
+      "shopOutActive": "La tienda está fuera de la red: el souvenir solo puede quedar Pausado.",
+      "save": "Guardar cambios",
+      "create": "Crear souvenir",
+      "saving": "Guardando…",
+      "cancel": "Cancelar",
+      "created": "{name} agregado al catálogo.",
+      "saved": "Cambios en {name} guardados."
+    },
+    "accounts": {
+      "title": "Cuentas y planes",
+      "help": "Las cuentas de hosts: su plan, sus respuestas de IA del mes y las recargas. Reemplaza los comandos del founder.",
+      "totals": "{accounts, plural, one {# cuenta} other {{accountsText} cuentas}} · {properties, plural, one {# propiedad} other {{propertiesText} propiedades}}",
+      "search": "Buscar cuenta o correo",
+      "loading": "Cargando las cuentas…",
+      "loadFailed": "No pudimos cargar las cuentas. Recarga la página.",
+      "empty": "Todavía no hay cuentas.",
+      "emptySearch": "Ninguna cuenta coincide con «{query}».",
+      "columns": {
+        "account": "Cuenta",
+        "properties": "Casas",
+        "plan": "Plan",
+        "replies": "Respuestas del mes",
+        "status": "Estado",
+        "actions": "Acciones"
+      },
+      "noOwner": "Sin dueño",
+      "plans": {
+        "free": "Free",
+        "pro": "Pro",
+        "business": "Business"
+      },
+      "repliesValue": "{used} de {limit}",
+      "rowSummary": "{properties, plural, one {# casa} other {# casas}} · {plan} · {replies}",
+      "statuses": {
+        "ok": "Al día",
+        "at_cap": "Llegó al tope",
+        "demo": "Demostración"
+      },
+      "open": "Abrir",
+      "close": "Cerrar",
+      "pagination": "Páginas de cuentas",
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "pageOf": "Página {page} de {pages}",
+      "unlimited": "sin límite",
+      "summary": "Plan {plan} · propiedades {properties} · asientos {seats} · {replies} respuestas al mes",
+      "note": "Nota (por qué)",
+      "noteRule": "Escribe una nota de 1 a 200 caracteres.",
+      "fixErrors": "Revisa los campos marcados.",
+      "saving": "Guardando…",
+      "cancel": "Cancelar",
+      "limits": {
+        "properties": "Propiedades",
+        "seats": "Asientos",
+        "aiReplies": "Respuestas de IA al mes"
+      },
+      "plan": {
+        "title": "Plan y límites",
+        "plan": "Plan",
+        "custom": "Límites propios",
+        "customHelp": "Vacío usa el valor del plan.",
+        "planValue": "Del plan",
+        "limitRule": "Deja vacío o escribe un número entero de 1 a 1 000 000.",
+        "lastNote": "Última nota: {note}",
+        "save": "Guardar plan",
+        "saved": "Plan {plan} guardado.",
+        "changed": "Alguien cambió el plan o los límites de esta cuenta mientras los editabas. Cargamos lo actual."
+      },
+      "topUps": {
+        "title": "Recarga de respuestas",
+        "usage": "{name} lleva {used} de {limit} respuestas este mes.",
+        "amount": "Cantidad",
+        "other": "Otra cantidad",
+        "otherLabel": "Respuestas (1 a 100 000)",
+        "amountRule": "Escribe un número entero de 1 a 100 000.",
+        "add": "Agregar recarga",
+        "added": "Recarga de {replies} respuestas agregada.",
+        "priceTbd": "El precio de las recargas está por definir.",
+        "open": "Recargas abiertas",
+        "row": "Quedan {remaining} de {granted} · vence el {expires}",
+        "correct": "Corregir",
+        "remaining": "Quedan",
+        "correctRule": "Escribe un número menor que {remaining} y una nota.",
+        "saveCorrection": "Guardar corrección",
+        "corrected": "Recarga corregida: quedan {remaining}."
+      },
+      "tools": {
+        "title": "Límites y herramientas",
+        "cap": "Ayuda con IA por propiedad (al mes)",
+        "capHelp": "Ahora: {cap} al mes. Cuenta las entrevistas y los bloques redactados de nuevo; un cambio aplica de inmediato y cuenta lo ya usado este mes.",
+        "capLoading": "Cargando el valor actual…",
+        "capRule": "Escribe un número entero de 1 a 1 000.",
+        "capSave": "Guardar",
+        "capSaved": "Ayuda con IA: {cap} al mes por propiedad.",
+        "saving": "Guardando…",
+        "demo": "Cuenta de demostración: correo de la cuenta",
+        "demoHelp": "Crea un espacio de demostración con dos casas de ejemplo para una cuenta existente con el correo verificado.",
+        "demoEmailRule": "Escribe un correo válido.",
+        "demoCreate": "Crear",
+        "demoCreating": "Creando…",
+        "demoCreated": "{name} creado. Sus guías:",
+        "demoGuide": "Guía de {name}",
+        "demoErrors": {
+          "demo_not_allowed": "Las cuentas de demostración no se crean en producción.",
+          "unknown_account": "No hay una cuenta con ese correo.",
+          "unverified_account": "Esa cuenta todavía no verificó su correo."
+        },
+        "replaces": "Reemplaza los comandos del founder para planes, recargas y demostraciones."
+      }
+    }
+  },
+  "address": {
+    "province": "Provincia",
+    "canton": "Cantón",
+    "district": "Distrito",
+    "choose": "Elige…",
+    "signs": "Otras señas",
+    "signsHelp": "Por ejemplo: 200 m norte de la iglesia, casa verde de portón negro.",
+    "unit": "Casa, apartamento o local",
+    "postalCode": "Código postal",
+    "preview": "Así se ve en la guía:",
+    "previewEmpty": "elige el distrito.",
+    "loading": "Cargando las provincias…",
+    "listFailed": "No pudimos cargar la lista de provincias. Recarga la página.",
+    "errors": {
+      "unknownDistrict": "Ese distrito no está en la lista.",
+      "chooseDistrict": "Elige la provincia, el cantón y el distrito.",
+      "invalid": "Revisa este campo."
+    }
+  },
+  "map": {
+    "noPin": "Todavía no hay pin.",
+    "pinAt": "Pin en {latitude}, {longitude}",
+    "open": "Abrir mapa",
+    "help": "Toca o haz clic en el mapa para poner el pin. También puedes arrastrarlo.",
+    "canvas": "Mapa para poner el pin",
+    "unavailable": "El mapa no cargó. Puedes pegar un enlace o usar tu ubicación.",
+    "pasteLabel": "Enlace de Google Maps o Waze, o coordenadas",
+    "paste": "Pegar enlace",
+    "reading": "Leyendo…",
+    "useLocation": "Usar mi ubicación",
+    "clear": "Quitar el pin",
+    "linkNotUnderstood": "No encontramos una ubicación en ese enlace. Prueba con el enlace de compartir de Google Maps o Waze, o con las coordenadas.",
+    "tooMany": "Demasiados intentos. Espera un minuto.",
+    "locationDenied": "El navegador no dio permiso para tu ubicación. Puedes pegar un enlace o usar el mapa.",
+    "locationUnavailable": "No pudimos leer tu ubicación. Puedes pegar un enlace o usar el mapa."
   }
 }

@@ -23,6 +23,8 @@ export const meResponseSchema = z.object({
   mfa: z.object({ enabled: z.boolean() }),
   /** Workspaces where the user must use a second factor (filled by US2, T054). */
   requiresMfaIn: z.array(z.uuid()),
+  /** Spec 027: Guidesk staff, who see the «Admin Guidesk» link. */
+  isStaff: z.boolean(),
 });
 export type MeResponse = z.infer<typeof meResponseSchema>;
 
