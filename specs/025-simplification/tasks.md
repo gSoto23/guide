@@ -276,7 +276,11 @@ quickstart search finds only history; staging deploys, migrates and passes the s
 - [X] T093 Start the stack, wait for a stable `/api/health`, and run the e2e specs touched by 025 with `--workers=1` (chat-us1–6, settings-us1–6, analytics-us1/3, brand-shell, desktop-layout, plan-us1, extras-us1–3, guide-us7-shared, properties-us1/6, public-pages, a11y); check each story's independent test by hand at 390 px and 1280 px, including the FR-012 redirects and the guide's `/explore` redirect (quickstart Local 6–8)
 - [X] T094 Mark the spec's Status as Implemented, check off the tasks, add the "Baseline" and eval cost notes to `quickstart.md`, push, and open the pull request "025: simplification" with the summary, the removed surface, the manual follow-ups (`sst secret remove ViatorApiKey` per stage, the four GitHub variables) and the eval cost
 - [X] T095 When CI is green, send the branch and head commit to the auditor session, fix every BLOCKING finding and fix or add as tasks the SHOULD findings, and merge with a merge commit only after `APPROVED <sha>` on the head commit
-- [ ] T096 Check that the staging `deploy.yml` run is green (SST deploy, then migrations), run the staging smoke test of quickstart "Staging" with the demo workspace, confirm the worker log shows the retired queues removed once and no Explore or PMS cron, and send the founder a Spanish push notification
+- [X] T096 Check that the staging `deploy.yml` run is green (SST deploy, then migrations), run the staging smoke test of quickstart "Staging" with the demo workspace, confirm the worker log shows the retired queues removed once and no Explore or PMS cron, and send the founder a Spanish push notification
+  - Closed with the evidence verified on 2026-12-09 (founder decision «Cerrar con lo verificado»); results
+    in quickstart "Staging result". Submitting an extra from a stay link was not run on staging: the stay
+    link needs the founder's emailed step-up code. The e2e spec `extras-us2` («guests request extras»,
+    green on main) covers that step.
 
 ---
 

@@ -27,6 +27,25 @@ installed (`pnpm install`), never the PostgreSQL on 5432.
    step), check that `/explore` redirects.
 3. The worker log shows the retired queues removed once and no Explore or PMS cron runs.
 
+## Staging result (2026-12-09, T096)
+
+- `deploy.yml` run 48222568076: SST deploy and migrations green («Migrations applied», exit 0).
+- Without sign-in: the 7 removed portal routes tried answer 307 to their FR-012 page; the guide's
+  `/explore` and its subpaths answer 302 to the guide home; service worker v2; `/api/health` 200.
+- Signed in (demo workspace): Propiedades, Casa Brisa's page and its guide editor open; the menu
+  has no Bandeja, Explore or Contenido compartido; the guest guide's tabs are Inicio, Extras and
+  Preguntar; an unanswerable question gets the "write to your host through the booking platform"
+  reply; the extras page says nothing is charged in the guide and the host's request list has no
+  payment fields.
+- Worker log (task 518c6a93): one «Removed retired queues» line at 03:43:24Z listing the 11
+  retired queues, then «Guidesk worker started»; no Explore, PMS or copilot job lines and no
+  errors afterwards. The old task's pg-boss errors before its SIGTERM are the rolling deploy.
+- Not run on staging: submitting an extra from a stay link, because the stay link needs the
+  founder's emailed step-up code. The founder chose to close with the evidence above; e2e
+  `extras-us2` («guests request extras», green on main) covers that step.
+- Demo data added: one synthetic stay on Casa Brisa (guest Lucía, 2 guests, 9–12 Dec, direct),
+  created through the portal like a host would. It stays as demo data.
+
 ## Baseline (main before 025)
 
 - Portal first-load JS (T003, `apps/portal/scripts/check-bundle-budget.ts`): main measured 52
