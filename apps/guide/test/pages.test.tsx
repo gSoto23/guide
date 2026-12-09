@@ -520,6 +520,19 @@ describe("guide pages", () => {
     expect(bare).not.toContain("wa.me");
     expect(bare).toContain('href="tel:+50622223333"');
     expect(bare).toContain('id="emergency-address-title"');
+
+    // A pin with no written address still opens the map (audit S10, FR-015); nothing to copy.
+    const pinOnly = emergency({ ...base, address: null });
+    expect(pinOnly).toContain('id="emergency-address-title"');
+    expect(pinOnly).toMatch(
+      /<a class="button-secondary" href="https:\/\/www.google.com\/maps\/search\/\?api=1&amp;query=9.87%2C-85.55"[^>]*>Abrir en el mapa<\/a>/,
+    );
+    expect(pinOnly).not.toContain("address-text");
+    expect(pinOnly).not.toContain('data-copy="Calle');
+    // Neither an address nor a pin: no address card.
+    expect(emergency({ ...base, address: null, map: null })).not.toContain(
+      'id="emergency-address-title"',
+    );
   });
 
   it("shows the access method without its code outside a stay (spec 026 T079, FR-014)", () => {

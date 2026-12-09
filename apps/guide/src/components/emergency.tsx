@@ -21,25 +21,29 @@ function distance(km: number, language: string, t: Translate): string {
   return t("emergency.distance", { distance: format.format(km) });
 }
 
+/** The address to read out with Copiar, and «Abrir en el mapa»; a pin alone still gets the link. */
 export function EmergencyAddress({ guide, t }: { guide: GuestGuide; t: Translate }) {
-  if (!guide.address) return null;
+  const { address, map } = guide;
+  if (!address && !map) return null;
   return (
     <section className="card emergency-card" aria-labelledby="emergency-address-title">
       <h2 className="card-title" id="emergency-address-title">
         {t("emergency.address")}
       </h2>
-      <p className="address-text">
-        {guide.address.printed.split("\n").map((line) => (
-          <span key={line} className="address-part">
-            {line}
-          </span>
-        ))}
-        <span className="muted address-hint">{t("emergency.addressHint")}</span>
-      </p>
+      {address ? (
+        <p className="address-text">
+          {address.printed.split("\n").map((line) => (
+            <span key={line} className="address-part">
+              {line}
+            </span>
+          ))}
+          <span className="muted address-hint">{t("emergency.addressHint")}</span>
+        </p>
+      ) : null}
       <p className="emergency-actions">
-        <CopyButton value={guide.address.copyLine} t={t} />
-        {guide.map ? (
-          <a className="button-secondary" href={guide.map.googleUrl} {...external}>
+        {address ? <CopyButton value={address.copyLine} t={t} /> : null}
+        {map ? (
+          <a className="button-secondary" href={map.googleUrl} {...external}>
             {t("emergency.openMap")}
           </a>
         ) : null}
