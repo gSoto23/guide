@@ -2269,6 +2269,10 @@
             "added": "Agregó un acceso",
             "role_changed": "Cambió el rol de un acceso",
             "removed": "Quitó un acceso"
+          },
+          "souvenir": {
+            "created": "Agregó un souvenir",
+            "updated": "Editó un souvenir"
           }
         }
       },
@@ -2483,6 +2487,67 @@
       "added": "Acceso agregado.",
       "roleChanged": "Rol de {email} cambiado.",
       "removed": "Acceso de {email} quitado."
+    },
+    "souvenirs": {
+      "title": "Catálogo de souvenirs",
+      "help": "Lo que los huéspedes cambiarán por puntos en las tiendas de la red. Los canjes y los pagos a las tiendas llegan después.",
+      "new": "Nuevo souvenir",
+      "loading": "Cargando el catálogo…",
+      "loadFailed": "No pudimos cargar el catálogo. Recarga la página.",
+      "empty": "Todavía no hay souvenirs. Agrega el primero.",
+      "conflict": "Alguien cambió ese souvenir mientras lo editabas. Te mostramos los datos actuales.",
+      "columns": {
+        "souvenir": "Souvenir",
+        "shop": "Tienda",
+        "points": "Puntos",
+        "cost": "Costo acordado",
+        "status": "Estado",
+        "actions": "Acciones"
+      },
+      "pointsValue": "{value} puntos",
+      "costShort": "costo {value}",
+      "statuses": {
+        "active": "Activo",
+        "paused": "Pausado"
+      },
+      "shopIsOut": "Fuera de la red",
+      "shopOut": "{name} (fuera de la red)",
+      "edit": "Editar",
+      "newTitle": "Nuevo souvenir",
+      "editTitle": "Editar {name}",
+      "noShops": "No hay tiendas de souvenirs activas. Crea un comercio en la categoría Souvenirs primero.",
+      "fields": {
+        "shop": "Tienda",
+        "name": "Nombre",
+        "points": "Puntos",
+        "cost": "Costo acordado (colones)",
+        "photo": "Foto",
+        "status": "Estado"
+      },
+      "noPhoto": "Sin foto.",
+      "addPhoto": "Agregar foto",
+      "changePhoto": "Cambiar foto",
+      "rules": {
+        "required": "Completa este campo.",
+        "too_long": "Máximo 80 caracteres.",
+        "points_range": "Escribe un número entero de 1 a 100 000.",
+        "cost_range": "Escribe un monto entero de ₡1 a ₡1 000 000.",
+        "not_a_shop": "Elige una tienda de souvenirs que esté en la red.",
+        "unavailable": "Esa foto no se puede usar. Sube otra.",
+        "shopId": "Elige una tienda.",
+        "name": "Revisa el nombre.",
+        "points": "Escribe un número entero de 1 a 100 000.",
+        "costCrc": "Escribe un monto entero de ₡1 a ₡1 000 000.",
+        "imageId": "Esa foto no se puede usar. Sube otra."
+      },
+      "fixErrors": "Revisa los campos marcados.",
+      "shopOutActive": "La tienda está fuera de la red: el souvenir solo puede quedar Pausado.",
+      "save": "Guardar cambios",
+      "create": "Crear souvenir",
+      "saving": "Guardando…",
+      "cancel": "Cancelar",
+      "created": "{name} agregado al catálogo.",
+      "saved": "Cambios en {name} guardados."
     }
   },
   "address": {

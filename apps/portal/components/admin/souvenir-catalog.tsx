@@ -1,0 +1,428 @@
+"use client";
+
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useTranslations } from "next-intl";
+import type { SouvenirShop, SouvenirView } from "@guidesk/contracts";
+import { formatColones } from "@guidesk/domain";
+import { apiFetch } from "@/lib/api";
+import { uploadNetworkImage } from "@/lib/admin/network-image";
+import {
+  souvenirBody,
+  souvenirForm,
+  souvenirFormErrors,
+  type SouvenirErrors,
+  type SouvenirField,
+  type SouvenirFormState,
+} from "@/lib/admin/souvenirs";
+import { problemOf } from "@/lib/properties-api";
+import { PageHeader } from "../shell/page-header";
+
+type Editing = { kind: "new" } | { kind: "edit"; souvenir: SouvenirView };
+
+/** The souvenir form, as an inline dialog (spec 027 US5, FR-028). */
+function SouvenirForm({
+  editing,
+  shops,
+  onSaved,
+  onCancel,
+  onConflict,
+}: {
+  editing: Editing;
+  shops: SouvenirShop[];
+  onSaved: (message: string) => void;
+  onCancel: () => void;
+  onConflict: () => void;
+}) {
+  const t = useTranslations("admin.souvenirs");
+  const photos = useTranslations("admin.businesses.photos");
+  const errorsT = useTranslations("errors");
+  const id = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const current = editing.kind === "edit" ? editing.souvenir : null;
+  const [form, setForm] = useState<SouvenirFormState>(() =>
+    souvenirForm(current, shops[0]?.id ?? ""),
+  );
+  const [errors, setErrors] = useState<SouvenirErrors>({});
+  const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
+
+  // A souvenir keeps its shop after the shop leaves the list; it shows with the shop's status.
+  const options =
+    current && !shops.some((shop) => shop.id === current.shop.id)
+      ? [...shops, { id: current.shop.id, name: t("shopOut", { name: current.shop.name }) }]
+      : shops;
+
+  function set<K extends keyof SouvenirFormState>(key: K, value: SouvenirFormState[K]) {
+    setForm((previous) => ({ ...previous, [key]: value }));
+  }
+
+  async function upload(file: File) {
+    setUploading(true);
+    setMessage(null);
+    const result = await uploadNetworkImage(file);
+    setUploading(false);
+    if (result.ok) {
+      setForm((previous) => ({
+        ...previous,
+        imageId: result.image.id,
+        imageUrl: result.image.url,
+      }));
+    } else {
+      setMessage(
+        result.reason === "rejected"
+          ? photos("rejected", { reason: photos(`reasons.${result.rejectReason}`) })
+          : photos(result.reason),
+      );
+    }
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const found = souvenirFormErrors(form);
+    setErrors(found);
+    if (Object.keys(found).length > 0) {
+      setMessage(t("fixErrors"));
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    try {
+      const body = souvenirBody(form);
+      if (current) {
+        await apiFetch<SouvenirView>(`/api/v1/admin/souvenirs/${current.id}`, {
+          method: "PUT",
+          body: { ...body, revision: current.revision },
+        });
+      } else {
+        await apiFetch<SouvenirView>("/api/v1/admin/souvenirs", { method: "POST", body });
+      }
+      onSaved(current ? t("saved", { name: body.name }) : t("created", { name: body.name }));
+    } catch (caught) {
+      const problem = problemOf(caught);
+      if (problem?.code === "version_conflict") {
+        onConflict();
+      } else if (problem?.code === "shop_out") {
+        setMessage(t("shopOutActive"));
+      } else if (problem?.fields) {
+        const fields = problem.fields as Record<string, string[]>;
+        const next: SouvenirErrors = {};
+        for (const key of ["shopId", "name", "points", "costCrc", "imageId"] as const) {
+          if (fields[key]) next[key] = fields[key];
+        }
+        setErrors(next);
+        setMessage(t("fixErrors"));
+      } else {
+        setMessage(errorsT.has(problem?.code ?? "") ? errorsT(problem!.code) : errorsT("network"));
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const ruleText = (field: SouvenirField, rule: string) =>
+    t.has(`rules.${rule}`) ? t(`rules.${rule}`) : t(`rules.${field}`);
+  const fieldError = (field: SouvenirField) =>
+    errors[field]?.length ? (
+      <span className="field-error" id={`${id}-${field}-error`}>
+        {errors[field]!.map((rule) => ruleText(field, rule)).join(" ")}
+      </span>
+    ) : null;
+  const described = (field: SouvenirField) =>
+    errors[field]?.length
+      ? { "aria-invalid": true as const, "aria-describedby": `${id}-${field}-error` }
+      : {};
+
+  return (
+    <div className="card status-dialog" role="dialog" aria-labelledby={`${id}-title`}>
+      <h2 id={`${id}-title`} ref={heading} tabIndex={-1}>
+        {current ? t("editTitle", { name: current.name }) : t("newTitle")}
+      </h2>
+      {shops.length === 0 && !current ? <p className="alert alert-info">{t("noShops")}</p> : null}
+      <form className="offer-form" onSubmit={(event) => void submit(event)} noValidate>
+        <label>
+          {t("fields.shop")}
+          <select
+            value={form.shopId}
+            onChange={(event) => set("shopId", event.target.value)}
+            {...described("shopId")}
+          >
+            {options.map((shop) => (
+              <option key={shop.id} value={shop.id}>
+                {shop.name}
+              </option>
+            ))}
+          </select>
+          {fieldError("shopId")}
+        </label>
+        <label>
+          {t("fields.name")}
+          <input
+            maxLength={80}
+            value={form.name}
+            onChange={(event) => set("name", event.target.value)}
+            {...described("name")}
+          />
+          {fieldError("name")}
+        </label>
+        <div className="field-row">
+          <label>
+            {t("fields.points")}
+            <input
+              inputMode="numeric"
+              autoComplete="off"
+              value={form.points}
+              onChange={(event) => set("points", event.target.value)}
+              {...described("points")}
+            />
+            {fieldError("points")}
+          </label>
+          <label>
+            {t("fields.cost")}
+            <span className="input-suffix">
+              <span aria-hidden="true">₡</span>
+              <input
+                inputMode="numeric"
+                autoComplete="off"
+                value={form.costCrc}
+                onChange={(event) => set("costCrc", event.target.value)}
+                {...described("costCrc")}
+              />
+            </span>
+            {fieldError("costCrc")}
+          </label>
+        </div>
+        <fieldset>
+          <legend>{t("fields.photo")}</legend>
+          {form.imageUrl ? (
+            // Signed URL of the cleaned file.
+            <img className="souvenir-thumb souvenir-thumb-large" src={form.imageUrl} alt="" />
+          ) : (
+            <p className="muted">{t("noPhoto")}</p>
+          )}
+          <label className="button button-secondary">
+            {uploading ? photos("uploading") : form.imageId ? t("changePhoto") : t("addPhoto")}
+            <input
+              className="visually-hidden"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+              disabled={uploading || busy}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (file) void upload(file);
+              }}
+            />
+          </label>
+          {fieldError("imageId")}
+        </fieldset>
+        <fieldset>
+          <legend>{t("fields.status")}</legend>
+          <label className="checkbox">
+            <input
+              type="radio"
+              name={`${id}-active`}
+              checked={form.active}
+              onChange={() => set("active", true)}
+            />
+            {t("statuses.active")}
+          </label>
+          <label className="checkbox">
+            <input
+              type="radio"
+              name={`${id}-active`}
+              checked={!form.active}
+              onChange={() => set("active", false)}
+            />
+            {t("statuses.paused")}
+          </label>
+        </fieldset>
+        <p role="status" className={message ? "alert alert-error" : "visually-hidden"}>
+          {message}
+        </p>
+        <div className="actions">
+          <button type="submit" className="button" disabled={busy || uploading}>
+            {busy ? t("saving") : current ? t("save") : t("create")}
+          </button>
+          <button type="button" className="button button-secondary" onClick={onCancel}>
+            {t("cancel")}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+/**
+ * «Catálogo de souvenirs» (spec 027 US5, screen A3, C20): a table from 1024 px and stacked rows
+ * below, with Souvenir, Tienda, Puntos, Costo acordado and Estado.
+ */
+export function SouvenirCatalog({ locale }: { locale: string }) {
+  const t = useTranslations("admin.souvenirs");
+  const [items, setItems] = useState<SouvenirView[] | null>(null);
+  const [shops, setShops] = useState<SouvenirShop[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const lang = locale === "es" ? "es" : "en";
+
+  const load = useCallback(async () => {
+    try {
+      const [souvenirs, shopList] = await Promise.all([
+        apiFetch<SouvenirView[]>("/api/v1/admin/souvenirs"),
+        apiFetch<SouvenirShop[]>("/api/v1/admin/souvenirs/shops"),
+      ]);
+      setItems(souvenirs);
+      setShops(shopList);
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const points = (value: number) =>
+    t("pointsValue", { value: new Intl.NumberFormat(locale).format(value) });
+  const status = (item: SouvenirView) => (
+    <span className={item.active ? "badge badge-success" : "badge"}>
+      {item.active ? t("statuses.active") : t("statuses.paused")}
+    </span>
+  );
+  const shopCell = (item: SouvenirView) => (
+    <>
+      {item.shop.name}
+      {item.shop.status === "out" ? <span className="badge"> {t("shopIsOut")}</span> : null}
+    </>
+  );
+  const edit = (item: SouvenirView) => (
+    <button
+      type="button"
+      className="button button-quiet"
+      onClick={() => {
+        setNotice(null);
+        setEditing({ kind: "edit", souvenir: item });
+      }}
+    >
+      {t("edit")}
+      <span className="visually-hidden"> {item.name}</span>
+    </button>
+  );
+  const thumb = (item: SouvenirView) =>
+    item.imageUrl ? (
+      <img className="souvenir-thumb" src={item.imageUrl} alt="" />
+    ) : (
+      <span className="souvenir-thumb" aria-hidden="true" />
+    );
+
+  return (
+    <section aria-labelledby="souvenirs-title">
+      <PageHeader
+        title={t("title")}
+        titleId="souvenirs-title"
+        help={t("help")}
+        action={
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              setNotice(null);
+              setEditing({ kind: "new" });
+            }}
+          >
+            {t("new")}
+          </button>
+        }
+      />
+      <p role="status" className={notice ? "alert alert-success" : "visually-hidden"}>
+        {notice}
+      </p>
+      {editing ? (
+        <SouvenirForm
+          key={editing.kind === "edit" ? editing.souvenir.id : "new"}
+          editing={editing}
+          shops={shops}
+          onSaved={(message) => {
+            setEditing(null);
+            setNotice(message);
+            void load();
+          }}
+          onCancel={() => setEditing(null)}
+          onConflict={() => {
+            setEditing(null);
+            setNotice(t("conflict"));
+            void load();
+          }}
+        />
+      ) : null}
+      {failed ? <p className="alert alert-error">{t("loadFailed")}</p> : null}
+      {!items && !failed ? (
+        <p className="muted" role="status">
+          {t("loading")}
+        </p>
+      ) : null}
+      {items && items.length === 0 ? <p className="muted">{t("empty")}</p> : null}
+      {items && items.length > 0 ? (
+        <>
+          <div className="table-scroll souvenir-table">
+            <table className="data-table">
+              <caption className="visually-hidden">{t("title")}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t("columns.souvenir")}</th>
+                  <th scope="col">{t("columns.shop")}</th>
+                  <th scope="col">{t("columns.points")}</th>
+                  <th scope="col">{t("columns.cost")}</th>
+                  <th scope="col">{t("columns.status")}</th>
+                  <th scope="col">
+                    <span className="visually-hidden">{t("columns.actions")}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item) => (
+                  <tr key={item.id}>
+                    <th scope="row">
+                      <span className="souvenir-name">
+                        {thumb(item)}
+                        {item.name}
+                      </span>
+                    </th>
+                    <td className="souvenir-shop">{shopCell(item)}</td>
+                    <td>{points(item.points)}</td>
+                    <td>{formatColones(item.costCrc, lang)}</td>
+                    <td>{status(item)}</td>
+                    <td>{edit(item)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <ul className="souvenir-rows">
+            {items.map((item) => (
+              <li key={item.id} className="souvenir-row">
+                {thumb(item)}
+                <div>
+                  <p className="souvenir-row-name">{item.name}</p>
+                  <p className="muted">{shopCell(item)}</p>
+                  <p>
+                    {points(item.points)} ·{" "}
+                    {t("costShort", { value: formatColones(item.costCrc, lang) })}
+                  </p>
+                  {status(item)}
+                </div>
+                {edit(item)}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+    </section>
+  );
+}

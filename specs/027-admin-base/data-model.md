@@ -125,7 +125,7 @@ the API). No insert/update grant to `guidesk_app` in this spec.
 | `name` | text | 1–80 |
 | `points` | integer | 1–100 000 |
 | `cost_crc` | integer | 1–1 000 000 (whole colones) |
-| `active` | boolean default true | Activo / Pausado; cannot be true while the shop is out |
+| `active` | boolean default true | Activo / Pausado; cannot be saved as true while the shop is out (`409 shop_out`); a souvenir keeps a shop that left the list, so 028 also checks the shop's status |
 | `image_id` | uuid null FK `network_image.id` ON DELETE SET NULL | |
 | `revision` | integer default 0 | |
 | `created_by` | text FK `user.id` ON DELETE SET NULL | |

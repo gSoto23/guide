@@ -108,9 +108,11 @@ businessPaysBp, conditionEs, conditionEn, validFrom, validTo, state: "current"|"
   imageUrl?, revision }]`, ordered by shop then name.
 - `GET /v1/admin/souvenirs/shops` → businesses in `souvenirs` that are not `out`.
 - `POST /v1/admin/souvenirs` body `{ shopId, name, points, costCrc, active, imageId? }` → `201`.
-  A shop outside the list → `422 validation_failed` (`fields.shopId`).
+  A shop outside the list → `422 validation_failed` (`fields.shopId: ["not_a_shop"]`); an image
+  that is not a free staff upload → `fields.imageId: ["unavailable"]`.
 - `PUT /v1/admin/souvenirs/:souvenirId` body the same plus `revision` → the souvenir. `active: true`
-  while the shop is out → `409 shop_out`.
+  while the shop is out → `409 shop_out`. An update may keep a shop that has left the list (paused);
+  a replaced photo is deleted.
 
 ## Accounts
 

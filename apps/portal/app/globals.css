@@ -4441,3 +4441,74 @@ div.segmented > .button[aria-pressed="true"]:hover {
 .access-row select {
   width: auto;
 }
+
+/* «Catálogo de souvenirs» (spec 027 US5, screen A3, C20): stacked rows, a table from 1024 px --- */
+
+.souvenir-table {
+  display: none;
+}
+
+.souvenir-rows {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.souvenir-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.souvenir-row p {
+  margin: 0 0 var(--space-1);
+}
+
+.souvenir-row-name {
+  font-weight: 600;
+}
+
+.souvenir-thumb {
+  display: inline-block;
+  width: 3rem;
+  height: 3rem;
+  flex: none;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  background: var(--color-surface);
+}
+
+.souvenir-thumb-large {
+  display: block;
+  width: 9rem;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  margin-bottom: var(--space-2);
+}
+
+.souvenir-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.souvenir-table td.souvenir-shop {
+  text-align: left;
+  white-space: normal;
+}
+
+@media (min-width: 1024px) {
+  .souvenir-table {
+    display: block;
+  }
+
+  .souvenir-rows {
+    display: none;
+  }
+}

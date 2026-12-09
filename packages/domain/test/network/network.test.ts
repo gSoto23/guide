@@ -4,6 +4,7 @@ import {
   canChangeBusinessStatus,
   closedAllWeek,
   endsAfterMidnight,
+  formatColones,
   formatPercentBp,
   hoursProblems,
   isStaffPasskeyRecent,
@@ -102,6 +103,13 @@ describe("offers in basis points (FR-021 to FR-024)", () => {
     expect(formatPercentBp(550, "en")).toBe("5.5%");
     expect(formatPercentBp(1000, "es")).toBe("10 %");
     expect(formatPercentBp(225, "es")).toBe("2,25 %");
+  });
+
+  it("formats whole colones, grouped from four digits", () => {
+    expect(formatColones(2500, "es")).toBe("₡2\u00a0500");
+    expect(formatColones(1_000_000, "es")).toBe("₡1\u00a0000\u00a0000");
+    expect(formatColones(2500, "en")).toBe("₡2,500");
+    expect(formatColones(800, "es")).toBe("₡800");
   });
 
   it("derives each version's end and state from the start times", () => {

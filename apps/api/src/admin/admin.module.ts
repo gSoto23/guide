@@ -9,6 +9,8 @@ import { BusinessesService } from "./businesses.service.js";
 import { NetworkImagesController } from "./images.controller.js";
 import { NetworkImagesService } from "./images.service.js";
 import { OffersService } from "./offers.service.js";
+import { SouvenirsController } from "./souvenirs.controller.js";
+import { SouvenirsService } from "./souvenirs.service.js";
 
 /** The Guidesk admin portal's API (spec 027): staff only, under /v1/admin. */
 @Module({
@@ -17,6 +19,7 @@ import { OffersService } from "./offers.service.js";
     BusinessesController,
     BusinessPartsController,
     NetworkImagesController,
+    SouvenirsController,
   ],
   providers: [
     AdminGuard,
@@ -25,6 +28,7 @@ import { OffersService } from "./offers.service.js";
     NetworkImagesService,
     OffersService,
     AccessesService,
+    SouvenirsService,
   ],
 })
 export class AdminModule {}

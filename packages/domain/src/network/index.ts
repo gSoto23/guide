@@ -131,6 +131,15 @@ export function formatPercentBp(bp: number, locale: "es" | "en"): string {
   return locale === "es" ? `${value} %` : `${value}%`;
 }
 
+/** Whole colones with the locale's grouping, always grouped: «₡2 500» (es), "₡2,500" (en). */
+export function formatColones(crc: number, locale: "es" | "en"): string {
+  const value = new Intl.NumberFormat(locale === "es" ? "es-CR" : "en-US", {
+    maximumFractionDigits: 0,
+    useGrouping: "always",
+  }).format(crc);
+  return `₡${value}`;
+}
+
 export interface OfferVersionTimes {
   id: string;
   validFrom: Date;

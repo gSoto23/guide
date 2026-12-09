@@ -146,13 +146,13 @@ domain helpers, the admin guard and the admin record, which every story needs. E
 
 ### Tests first
 
-- [ ] T043 [P] [US5] API integration test `apps/api/test/integration/admin-souvenirs.test.ts`: create with a Souvenirs shop, a non-souvenir or out shop refused, bounds ("points 1–100 000", "cost 1–1 000 000"), pause, `shop_out`, stale revision, records
+- [X] T043 [P] [US5] API integration test `apps/api/test/integration/admin-souvenirs.test.ts`: create with a Souvenirs shop, a non-souvenir or out shop refused, bounds ("points 1–100 000", "cost 1–1 000 000"), pause, `shop_out`, stale revision, records
 - [ ] T044 [P] [US5] e2e `e2e/specs/admin-souvenirs.spec.ts`: add, pause and edit a souvenir; a table at 1280 px and stacked rows at 375 px; axe
 
 ### Implementation
 
-- [ ] T045 [US5] `apps/api/src/admin-souvenirs/` module (`GET/POST /v1/admin/souvenirs`, `GET …/shops`, `PUT …/:souvenirId`)
-- [ ] T046 [US5] Portal `(admin)/souvenirs/page.tsx` with `SouvenirTable` (table from 1024 px, stacked rows below, C20) and `SouvenirForm` dialog with its photo; strings in i18n (`admin.souvenirs`)
+- [X] T045 [US5] Souvenirs in `apps/api/src/admin/souvenirs.service.ts` and `souvenirs.controller.ts` (`GET/POST /v1/admin/souvenirs`, `GET …/shops`, `PUT …/:souvenirId`); a souvenir keeps a shop that left the list, paused only
+- [X] T046 [US5] Portal `(admin)/souvenirs/page.tsx` with `SouvenirCatalog` (`apps/portal/components/admin/souvenir-catalog.tsx`: table from 1024 px, stacked rows below, C20) and its `SouvenirForm` dialog with the photo; `formatColones` in the domain; unit test `apps/portal/test/souvenir-form.test.ts`; strings in i18n (`admin.souvenirs`)
 
 ---
 

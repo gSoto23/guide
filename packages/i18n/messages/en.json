@@ -2269,6 +2269,10 @@
             "added": "Added an access",
             "role_changed": "Changed an access's role",
             "removed": "Removed an access"
+          },
+          "souvenir": {
+            "created": "Added a souvenir",
+            "updated": "Edited a souvenir"
           }
         }
       },
@@ -2483,6 +2487,67 @@
       "added": "Access added.",
       "roleChanged": "{email}'s role changed.",
       "removed": "{email}'s access removed."
+    },
+    "souvenirs": {
+      "title": "Souvenir catalog",
+      "help": "What guests will trade points for at the network's shops. Redemptions and shop payments come later.",
+      "new": "New souvenir",
+      "loading": "Loading the catalog…",
+      "loadFailed": "We couldn't load the catalog. Reload the page.",
+      "empty": "No souvenirs yet. Add the first one.",
+      "conflict": "Someone changed that souvenir while you were editing. Here are the current details.",
+      "columns": {
+        "souvenir": "Souvenir",
+        "shop": "Shop",
+        "points": "Points",
+        "cost": "Agreed cost",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "pointsValue": "{value} points",
+      "costShort": "cost {value}",
+      "statuses": {
+        "active": "Active",
+        "paused": "Paused"
+      },
+      "shopIsOut": "Out of the network",
+      "shopOut": "{name} (out of the network)",
+      "edit": "Edit",
+      "newTitle": "New souvenir",
+      "editTitle": "Edit {name}",
+      "noShops": "There are no active souvenir shops. Create a business in the Souvenirs category first.",
+      "fields": {
+        "shop": "Shop",
+        "name": "Name",
+        "points": "Points",
+        "cost": "Agreed cost (colones)",
+        "photo": "Photo",
+        "status": "Status"
+      },
+      "noPhoto": "No photo.",
+      "addPhoto": "Add a photo",
+      "changePhoto": "Change the photo",
+      "rules": {
+        "required": "Fill in this field.",
+        "too_long": "At most 80 characters.",
+        "points_range": "Enter a whole number from 1 to 100,000.",
+        "cost_range": "Enter a whole amount from ₡1 to ₡1,000,000.",
+        "not_a_shop": "Choose a souvenir shop that is in the network.",
+        "unavailable": "That photo can't be used. Upload another.",
+        "shopId": "Choose a shop.",
+        "name": "Check the name.",
+        "points": "Enter a whole number from 1 to 100,000.",
+        "costCrc": "Enter a whole amount from ₡1 to ₡1,000,000.",
+        "imageId": "That photo can't be used. Upload another."
+      },
+      "fixErrors": "Check the marked fields.",
+      "shopOutActive": "The shop is out of the network: the souvenir can only stay Paused.",
+      "save": "Save changes",
+      "create": "Create souvenir",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "created": "{name} added to the catalog.",
+      "saved": "Changes to {name} saved."
     }
   },
   "address": {
