@@ -764,7 +764,7 @@ a.menu-item:hover {
 }
 
 /* 15 px keeps the longest built-in names («Electrodomésticos», "Recommendations") whole in two
-   columns from 360 px (spec 023's whole titles). */
+   columns from 375 px (spec 023's whole titles). */
 .tile-title {
   position: relative;
   z-index: 1;
@@ -774,8 +774,9 @@ a.menu-item:hover {
   overflow-wrap: break-word;
 }
 
-/* Below 360 px two columns would split those names, so the tiles stack in one column. */
-@media (max-width: 22.4375rem) {
+/* Below 375 px two columns split those names in wider fonts (Samsung's, Linux's DejaVu Sans), so
+   the tiles stack in one column. */
+@media (max-width: 23.375rem) {
   .tiles {
     grid-template-columns: minmax(0, 1fr);
   }

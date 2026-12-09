@@ -32,9 +32,9 @@ helpers and infra that several stories share. Each story leaves `pnpm lint`, `pn
 
 **Purpose**: Start from main with the 025 closeout and the SCL-B-20 fix, and record baselines.
 
-- [ ] T001 Merge `origin/main` into the 026 branch once PR #69 (migration 0042) is merged, so the new migrations number from 0043; resolve conflicts in `packages/db/migrations/meta/_journal.json` if any
-- [ ] T002 Run the gates (`pnpm knip --treat-config-hints-as-errors`, lint, typecheck, `turbo run test --force`, `format:check`) on the merged branch and note the baseline in the PR description draft (scratchpad, not the repo)
-- [ ] T003 [P] Record the guide sizes (`pnpm --filter @guidesk/guide size:check`) and the portal first-load JS of `/properties/[propertyId]`, `/properties/new/blank` and `/requests` from `apps/portal/bundle-budget.json` as the SC-005 baseline (PR description draft)
+- [X] T001 Merge `origin/main` into the 026 branch once PR #69 (migration 0042) is merged, so the new migrations number from 0043; resolve conflicts in `packages/db/migrations/meta/_journal.json` if any
+- [X] T002 Run the gates (`pnpm knip --treat-config-hints-as-errors`, lint, typecheck, `turbo run test --force`, `format:check`) on the merged branch and note the baseline in the PR description draft (scratchpad, not the repo)
+- [X] T003 [P] Record the guide sizes (`pnpm --filter @guidesk/guide size:check`) and the portal first-load JS of `/properties/[propertyId]`, `/properties/new/blank` and `/requests` from `apps/portal/bundle-budget.json` as the SC-005 baseline (PR description draft)
 
 ---
 
@@ -275,7 +275,7 @@ shown again.
 - [ ] T089 [P] Add the official WhatsApp glyph SVG to `packages/ui` once the founder supplies it or approves the download (research R8), and use it in `WhatsAppButton`; until then this task stays open with its date (2026-12-08) and the PR notes it. The Uber logo is out of scope: the founder decided on 2026-12-09 to ship «Pedir Uber» as a text pill with no logo (spec clarifications 2026-12-09)
 - [X] T090 [P] Run Lighthouse CI for the guide (LCP ≤ 2.5 s, CLS ≤ 0.1, TBT ≤ 200 ms, a11y ≥ 0.95) on a fixture with a pin, and fix regressions; CI has no Maps key, so the run with the frame is measured once on staging after the founder sets the key and noted in the PR (2026-12-09, local `lighthouserc.guide.json` set on the fixture with a pin, no key: every page passes, medians LCP 0.90 s, CLS ≤ 0.010, TBT ≤ 49 ms, accessibility 1.00; the run with the frame moves to T093)
 - [X] T091 Run the full gates, the db, api and worker integration suites, `size:check`, `bundle:check` and the e2e suite (`scripts/e2e-ci.sh`); fix failures
-- [ ] T092 Log the eval runs' costs (guide, agent, extraction) in `quickstart.md` and the PR body with the running total against USD 20
+- [X] T092 Log the eval runs' costs (guide, agent, extraction) in `quickstart.md` and the PR body with the running total against USD 20
 - [ ] T093 After the merge, check the staging deploy (migrations 0043 and 0044, `/api/health`, a demo guide on the no-key path) per quickstart.md; once the founder sets the staging key, check whether the picker works without `'unsafe-eval'` and amend ADR-0011 if not, and run Lighthouse once on the staging home with the frame
 - [X] T094 [P] Show «Cargando la guía…» («Loading the guide…», `guide.loading`) while the guide, section and translations pages load, keeping «Preparando el borrador desde tu anuncio…» only for a draft in progress, in `apps/portal/components/guide/{guide-review,section-editor,translations}.tsx` and `packages/i18n/messages/{es,en}.json` (found on a hand-made property in the 025 staging check, 2026-12-09)
 
@@ -294,6 +294,12 @@ shown again.
 - [X] T103 [P] Align the spec with R17 for extras without script and say which map fallbacks are best effort (audit NIT, B7) in `specs/026-guide-v2/spec.md`
 - [X] T104 [US2] Portal fixes: the house form's error count key, «A mano» create in Costa Rica without a distrito and API field errors by their fields, plain links into picker routes, step warnings on create, health center name required, field errors for pin, hours, unit, city and region, the note counted like the database, shortcuts that keep typed changes, a fresh house summary, the duplicate-address warning, accessibility fixes, and the e2e flows for them (audit B2–B5, S14–S21) in `apps/portal/**`, `packages/contracts/src/properties.ts`, `packages/i18n/messages/{es,en}.json`, `e2e/specs/`
 - [X] T105 [US1] Guest guide fixes: «Llamar a tu anfitrión» in the chat's emergency card, the map placeholder offline and from the offline copy, emergency steps numbered in runs and announced, the Emergencias map link with a pin and no address, the hero zone, the G1 desktop layout, «Mis pedidos», the out-of-stay note, and tests for the hand-off card, «Abrir Airbnb», email requests, the install card and steps outside a section page (audit B6–B8, S9–S13, NITs) in `apps/guide/**`, `apps/api/src/guest/**`, `packages/i18n/messages/guest.*.json`, `e2e/specs/`
+
+## Phase 12: CI fixes on the pull request (2026-12-09, CI run 48256511154 on 302e198)
+
+- [X] T106 [P] [US2] Build the short-link request from a fixed origin plus the link's path and query, so the host never comes from input (CodeQL js/request-forgery, alert 24) in `apps/api/src/maps/link-resolver.ts`, `apps/api/test/unit/link-resolver.test.ts`
+- [X] T107 [P] [US5] Keep every `@` in the hand-off's `mailto:` link, not only the first (CodeQL js/incomplete-sanitization, alert 25) in `apps/guide/src/client/handoff.ts`, `apps/guide/test/chat.test.ts`
+- [X] T108 [P] [US1] Stack the home tiles in one column below 375 px, since wider fonts (Samsung's, CI's DejaVu Sans) split «Recomendaciones» in two columns at 360 px (e2e brand-shell) in `apps/guide/styles/guide.css`, `e2e/specs/brand-shell.spec.ts`
 
 ---
 

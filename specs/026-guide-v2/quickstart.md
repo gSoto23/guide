@@ -72,3 +72,16 @@ scripts/e2e-ci.sh
      outcome in ADR-0011).
 4. Before production:
    - the five postal codes listed in research R11 checked in the Correos lookup.
+
+## Paid eval log
+
+| Date | Suite | Model | Cases | Cost (USD) | Result |
+|---|---|---|---|---|---|
+| 2026-12-09 | agent | `claude-opus-5-5` (CI run 48256511154, 302e198) | 50 | 0.23 | Passed: answerable 100%, mandatory escalations 100%, clarifying questions 100% |
+| 2026-12-09 | extraction | `claude-opus-5-5` (same run) | 35 | 0.35 | Passed: no failing cases |
+| 2026-12-09 | guide | `claude-opus-5-5` (same run) | 106 | 0.47 | Passed: drafting placement 94.6%, interview placement 100%, no invented facts, no translation issues |
+
+Every push to the pull request runs the three suites again (about USD 1.05), since the pull
+request changes what each one measures; the merged head's run is logged after the merge.
+The integration's total budget is USD 20; the founder is notified before it passes USD 15.
+Integration total so far: about USD 3.60 (2.55 before 026, plus 1.05).

@@ -36,7 +36,7 @@ export function handoffAction(
   if (contact.email) {
     return {
       kind: "email",
-      url: `mailto:${encodeURIComponent(contact.email).replace("%40", "@")}`,
+      url: `mailto:${encodeURIComponent(contact.email).replace(/%40/g, "@")}`,
     };
   }
   return { kind: "none" };

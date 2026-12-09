@@ -147,7 +147,7 @@ test("guide tiles keep every title whole at 320 and 360 px, with icons, light in
   for (let index = 0; index < count; index += 1) {
     await expect(tiles.nth(index).locator(".tile-icon svg.icon")).toHaveCount(1);
   }
-  // No word of a title is split across lines: one column at 320 px, two from 360 px.
+  // No word of a title is split across lines: one column below 375 px, two from 375 px.
   for (const width of [320, 360]) {
     await guest.setViewportSize({ width, height: 700 });
     const split = await guest.locator(".tile-title").evaluateAll((titles) =>

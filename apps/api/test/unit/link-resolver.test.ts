@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FetchLinkResolver } from "../../src/maps/link-resolver.js";
+import { FetchLinkResolver, shortLinkRequestUrl } from "../../src/maps/link-resolver.js";
 
 /** The real resolver (research R9): fixed hosts, one manual redirect, a 3-second timeout. */
 describe("FetchLinkResolver", () => {
@@ -20,6 +20,20 @@ describe("FetchLinkResolver", () => {
     expect(url).toBe("https://maps.app.goo.gl/AbC");
     expect(init.redirect).toBe("manual");
     expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("requests a fixed origin with only the link's path and query", () => {
+    expect(shortLinkRequestUrl("https://maps.app.goo.gl/AbC?g_st=ic")).toBe(
+      "https://maps.app.goo.gl/AbC?g_st=ic",
+    );
+    expect(shortLinkRequestUrl(" https://goo.gl/maps/XyZ ")).toBe("https://goo.gl/maps/XyZ");
+    expect(shortLinkRequestUrl("https://maps.app.goo.gl//example.com/x")).toBe(
+      "https://maps.app.goo.gl//example.com/x",
+    );
+    expect(shortLinkRequestUrl("https://user@maps.app.goo.gl/AbC")).toBeNull();
+    expect(shortLinkRequestUrl("https://maps.app.goo.gl:8443/AbC")).toBeNull();
+    expect(shortLinkRequestUrl("http://maps.app.goo.gl/AbC")).toBeNull();
+    expect(shortLinkRequestUrl("https://maps.app.goo.gl.example.com/AbC")).toBeNull();
   });
 
   it("returns null for another host, a non-redirect, or a failed request", async () => {
