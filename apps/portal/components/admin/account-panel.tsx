@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import type { AccountDetail, AccountTopUp } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
@@ -15,24 +15,31 @@ import {
   type PlanFormErrors,
   type PlanFormState,
 } from "@/lib/admin/accounts";
+import { focusSoon } from "@/lib/admin/focus";
+import { useSubmissionKey } from "@/lib/admin/submission-key";
 import { problemOf } from "@/lib/properties-api";
+import { useAdminAccessCheck, useAdminWrite } from "./admin-actions";
 
 function useErrorText() {
   const errorsT = useTranslations("errors");
   return (code: string | undefined) =>
-    errorsT.has(code ?? "") ? errorsT(code!) : errorsT("network");
+    code && errorsT.has(code) ? errorsT(code) : errorsT("internal_error");
 }
 
 /** Plan and custom limits, with a note (spec 027 FR-033). Blank limits use the plan's value. */
 function PlanCard({
   account,
   onSaved,
+  onConflict,
 }: {
   account: AccountDetail;
   onSaved: (account: AccountDetail, message: string) => void;
+  /** Someone changed the plan or limits meanwhile: the panel reads the account again. */
+  onConflict: () => void;
 }) {
   const t = useTranslations("admin.accounts");
   const errorText = useErrorText();
+  const write = useAdminWrite();
   const id = useId();
   const [form, setForm] = useState<PlanFormState>(() => planForm(account));
   const [errors, setErrors] = useState<PlanFormErrors>({});
@@ -50,15 +57,19 @@ function PlanCard({
     setBusy(true);
     setMessage(null);
     try {
-      const saved = await apiFetch<AccountDetail>(
-        `/api/v1/admin/accounts/${account.workspaceId}/plan`,
-        { method: "PUT", body: planBody(form, account) },
+      const saved = await write(() =>
+        apiFetch<AccountDetail>(`/api/v1/admin/accounts/${account.workspaceId}/plan`, {
+          method: "PUT",
+          body: planBody(form, account),
+        }),
       );
+      if (!saved) return;
       setForm(planForm(saved));
       onSaved(saved, t("plan.saved", { plan: t(`plans.${saved.plan}`) }));
     } catch (caught) {
       const problem = problemOf(caught);
-      setMessage(problem?.code === "plan_changed" ? t("plan.changed") : errorText(problem?.code));
+      if (problem?.code === "plan_changed") onConflict();
+      else setMessage(errorText(problem?.code));
     } finally {
       setBusy(false);
     }
@@ -160,6 +171,7 @@ function CorrectTopUp({
 }) {
   const t = useTranslations("admin.accounts");
   const errorText = useErrorText();
+  const write = useAdminWrite();
   const id = useId();
   const [remaining, setRemaining] = useState(String(topUp.remaining));
   const [note, setNote] = useState("");
@@ -176,10 +188,13 @@ function CorrectTopUp({
     setBusy(true);
     setMessage(null);
     try {
-      const saved = await apiFetch<AccountDetail>(
-        `/api/v1/admin/accounts/${account.workspaceId}/top-ups/${topUp.id}`,
-        { method: "PATCH", body: { remaining: value, note: note.trim() } },
+      const saved = await write(() =>
+        apiFetch<AccountDetail>(
+          `/api/v1/admin/accounts/${account.workspaceId}/top-ups/${topUp.id}`,
+          { method: "PATCH", body: { remaining: value, note: note.trim() } },
+        ),
       );
+      if (!saved) return;
       onSaved(saved, t("topUps.corrected", { remaining: value }));
     } catch (caught) {
       const problem = problemOf(caught);
@@ -201,6 +216,7 @@ function CorrectTopUp({
           <input
             inputMode="numeric"
             autoComplete="off"
+            data-focus={`top-up-${topUp.id}-remaining`}
             value={remaining}
             onChange={(event) => setRemaining(event.target.value)}
           />
@@ -241,6 +257,8 @@ function TopUpCard({
 }) {
   const t = useTranslations("admin.accounts");
   const errorText = useErrorText();
+  const write = useAdminWrite();
+  const submission = useSubmissionKey();
   const id = useId();
   const [choice, setChoice] = useState<"50" | "100" | "other">("50");
   const [other, setOther] = useState("");
@@ -270,10 +288,17 @@ function TopUpCard({
     setBusy(true);
     setMessage(null);
     try {
-      const saved = await apiFetch<AccountDetail>(
-        `/api/v1/admin/accounts/${account.workspaceId}/top-ups`,
-        { method: "POST", body: { replies, note: note.trim() } },
+      const body = { replies, note: note.trim() };
+      // A retry after a lost answer reuses the key, so the replies are granted once.
+      const saved = await write(() =>
+        apiFetch<AccountDetail>(`/api/v1/admin/accounts/${account.workspaceId}/top-ups`, {
+          method: "POST",
+          body,
+          headers: submission.headersFor(body),
+        }),
       );
+      if (!saved) return;
+      submission.reset();
       setNote("");
       setOther("");
       onSaved(saved, t("topUps.added", { replies: number.format(replies) }));
@@ -286,7 +311,9 @@ function TopUpCard({
 
   return (
     <section className="card" aria-labelledby={`${id}-title`}>
-      <h3 id={`${id}-title`}>{t("topUps.title")}</h3>
+      <h3 id={`${id}-title`} tabIndex={-1} data-focus={`${id}-title`}>
+        {t("topUps.title")}
+      </h3>
       <p>
         {t("topUps.usage", {
           name: account.name,
@@ -356,14 +383,22 @@ function TopUpCard({
                     onSaved={(saved, text) => {
                       setCorrecting(null);
                       onSaved(saved, text);
+                      focusSoon(`${id}-title`);
                     }}
-                    onCancel={() => setCorrecting(null)}
+                    onCancel={() => {
+                      focusSoon(`top-up-${topUp.id}-correct`);
+                      setCorrecting(null);
+                    }}
                   />
                 ) : topUp.remaining > 0 ? (
                   <button
                     type="button"
                     className="button button-quiet"
-                    onClick={() => setCorrecting(topUp.id)}
+                    data-focus={`top-up-${topUp.id}-correct`}
+                    onClick={() => {
+                      setCorrecting(topUp.id);
+                      focusSoon(`top-up-${topUp.id}-remaining`);
+                    }}
                   >
                     {t("topUps.correct")}
                   </button>
@@ -395,6 +430,7 @@ export function AccountPanel({
   const [account, setAccount] = useState<AccountDetail | null>(null);
   const [failed, setFailed] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const checkAccess = useAdminAccessCheck();
   const number = new Intl.NumberFormat(locale);
 
   useEffect(() => {
@@ -407,11 +443,27 @@ export function AccountPanel({
         setAccount(detail);
         heading.current?.focus();
       })
-      .catch(() => live && setFailed(true));
+      .catch((caught: unknown) => {
+        if (!live) return;
+        setFailed(true);
+        void checkAccess(caught);
+      });
     return () => {
       live = false;
     };
-  }, [workspaceId]);
+  }, [workspaceId, checkAccess]);
+
+  /** After a refused plan change: the account as it is now, and why the form changed. */
+  const reloadChanged = useCallback(async () => {
+    try {
+      setAccount(await apiFetch<AccountDetail>(`/api/v1/admin/accounts/${workspaceId}`));
+      setNotice(t("plan.changed"));
+      heading.current?.focus();
+    } catch (caught) {
+      setFailed(true);
+      await checkAccess(caught);
+    }
+  }, [workspaceId, t, checkAccess]);
 
   const saved = (detail: AccountDetail, message: string) => {
     setAccount(detail);
@@ -453,7 +505,12 @@ export function AccountPanel({
           <p role="status" className={notice ? "alert alert-success" : "visually-hidden"}>
             {notice}
           </p>
-          <PlanCard key={`${account.plan}-${account.planNote}`} account={account} onSaved={saved} />
+          <PlanCard
+            key={`${account.plan}-${account.planNote}-${JSON.stringify(account.custom)}`}
+            account={account}
+            onSaved={saved}
+            onConflict={() => void reloadChanged()}
+          />
           <TopUpCard account={account} locale={locale} onSaved={saved} />
         </>
       ) : null}

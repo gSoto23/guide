@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { BusinessDetail } from "@guidesk/contracts";
+import { closedAllWeek } from "@guidesk/domain";
 import {
   businessBody,
   businessFieldErrors,
-  closedWeek,
   emptyBusinessForm,
   formFromDetail,
   missingLabels,
@@ -24,7 +24,7 @@ function detail(overrides: Partial<BusinessDetail> = {}): BusinessDetail {
     contractSignedOn: "2026-12-02",
     address: { districtCode: "21007", line1: "200 m norte de la iglesia", postalCode: "21007" },
     pin: { latitude: 10.47, longitude: -84.64 },
-    hours: { ...closedWeek(), mon: [{ open: "08:00", close: "14:00" }] },
+    hours: { ...closedAllWeek(), mon: [{ open: "08:00", close: "14:00" }] },
     links: { instagram: "https://instagram.com/ceiba", tiktok: null, website: null },
     booking: { enabled: true, whatsapp: "50688887777", asksTime: true, asksParty: false },
     status: "active",

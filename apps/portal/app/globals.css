@@ -4442,13 +4442,14 @@ div.segmented > .button[aria-pressed="true"]:hover {
   width: auto;
 }
 
-/* «Catálogo de souvenirs» (spec 027 US5, screen A3, C20): stacked rows, a table from 1024 px --- */
+/* Admin lists, «Catálogo de souvenirs» (spec 027 US5, A3, C20) and «Cuentas y planes» (US6, A7):
+   stacked rows, a table from 1024 px ------------------------------------------------------- */
 
-.souvenir-table {
+.ledger-table {
   display: none;
 }
 
-.souvenir-rows {
+.ledger-rows {
   display: grid;
   gap: var(--space-2);
   margin: var(--space-4) 0 0;
@@ -4456,7 +4457,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   list-style: none;
 }
 
-.souvenir-row {
+.ledger-row {
   display: grid;
   grid-template-columns: auto 1fr auto;
   gap: var(--space-3);
@@ -4466,11 +4467,11 @@ div.segmented > .button[aria-pressed="true"]:hover {
   border-radius: var(--radius-md);
 }
 
-.souvenir-row p {
+.ledger-row p {
   margin: 0 0 var(--space-1);
 }
 
-.souvenir-row-name {
+.ledger-row-name {
   font-weight: 600;
 }
 
@@ -4498,17 +4499,17 @@ div.segmented > .button[aria-pressed="true"]:hover {
   gap: var(--space-3);
 }
 
-.souvenir-table td.souvenir-shop {
+.ledger-table td.souvenir-shop {
   text-align: left;
   white-space: normal;
 }
 
 @media (min-width: 1024px) {
-  .souvenir-table {
+  .ledger-table {
     display: block;
   }
 
-  .souvenir-rows {
+  .ledger-rows {
     display: none;
   }
 }

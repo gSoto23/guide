@@ -1,11 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { AccountList, AccountListItem } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
 import { accountStatusClass } from "@/lib/admin/accounts";
+import { focusSoon } from "@/lib/admin/focus";
 import { PageHeader } from "../shell/page-header";
+import { useAdminAccessCheck } from "./admin-actions";
 import { AccountPanel } from "./account-panel";
 import { AccountTools } from "./account-tools";
 
@@ -23,6 +25,8 @@ export function AccountsPage({ locale }: { locale: string }) {
   const [list, setList] = useState<AccountList | null>(null);
   const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
+  const checkAccess = useAdminAccessCheck();
+  const pending = useRef<AbortController | null>(null);
   const number = new Intl.NumberFormat(locale);
 
   // The search runs a moment after typing stops.
@@ -35,18 +39,29 @@ export function AccountsPage({ locale }: { locale: string }) {
   }, [query]);
 
   const load = useCallback(async () => {
+    // A slower answer for an earlier search or page never replaces the newer one.
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
     try {
       const params = new URLSearchParams({ page: String(page) });
       if (search) params.set("q", search);
-      setList(await apiFetch<AccountList>(`/api/v1/admin/accounts?${params.toString()}`));
+      const next = await apiFetch<AccountList>(`/api/v1/admin/accounts?${params.toString()}`, {
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
+      setList(next);
       setFailed(false);
-    } catch {
+    } catch (caught) {
+      if (controller.signal.aborted) return;
       setFailed(true);
+      await checkAccess(caught);
     }
-  }, [page, search]);
+  }, [page, search, checkAccess]);
 
   useEffect(() => {
     void load();
+    return () => pending.current?.abort();
   }, [load]);
 
   const pages = list ? Math.max(1, Math.ceil(list.totals.accounts / list.pageSize)) : 1;
@@ -62,7 +77,8 @@ export function AccountsPage({ locale }: { locale: string }) {
     <button
       type="button"
       className="button button-quiet"
-      aria-pressed={selected === item.workspaceId}
+      aria-current={selected === item.workspaceId ? "true" : undefined}
+      data-focus={`account-open-${item.workspaceId}`}
       onClick={() => setSelected(item.workspaceId)}
     >
       {t("open")}
@@ -101,11 +117,11 @@ export function AccountsPage({ locale }: { locale: string }) {
         </p>
       ) : null}
       {list && list.items.length === 0 ? (
-        <p className="muted">{search ? t("emptySearch") : t("empty")}</p>
+        <p className="muted">{search ? t("emptySearch", { query: search }) : t("empty")}</p>
       ) : null}
       {list && list.items.length > 0 ? (
         <>
-          <div className="table-scroll souvenir-table">
+          <div className="table-scroll ledger-table">
             <table className="data-table">
               <caption className="visually-hidden">{t("title")}</caption>
               <thead>
@@ -137,11 +153,11 @@ export function AccountsPage({ locale }: { locale: string }) {
               </tbody>
             </table>
           </div>
-          <ul className="souvenir-rows">
+          <ul className="ledger-rows">
             {list.items.map((item) => (
-              <li key={item.workspaceId} className="souvenir-row account-row">
+              <li key={item.workspaceId} className="ledger-row account-row">
                 <div>
-                  <p className="souvenir-row-name">{item.name}</p>
+                  <p className="ledger-row-name">{item.name}</p>
                   <p className="muted">{item.ownerEmail ?? t("noOwner")}</p>
                   <p>
                     {t("rowSummary", {
@@ -185,7 +201,10 @@ export function AccountsPage({ locale }: { locale: string }) {
           workspaceId={selected}
           locale={locale}
           onChanged={() => void load()}
-          onClose={() => setSelected(null)}
+          onClose={() => {
+            focusSoon(`account-open-${selected}`);
+            setSelected(null);
+          }}
         />
       ) : null}
       <AccountTools />

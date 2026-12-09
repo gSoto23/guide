@@ -4,9 +4,10 @@ import { describe, expect, it } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
 import es from "@guidesk/i18n/messages/es.json";
 import type { BusinessDetail, OfferVersion } from "@guidesk/contracts";
+import { closedAllWeek } from "@guidesk/domain";
 import { OfferCard } from "../components/admin/offer-editor";
-import { closedWeek } from "../lib/admin/businesses";
 import {
+  costaRicaInstant,
   formBusinessPaysBp,
   offerBody,
   offerForm,
@@ -34,7 +35,7 @@ function render(offers: OfferVersion[]): string {
   const detail = {
     id: "b1",
     name: "Soda La Ceiba",
-    hours: closedWeek(),
+    hours: closedAllWeek(),
     offers,
     accesses: [],
   } as unknown as BusinessDetail;
@@ -114,7 +115,13 @@ describe("offer editor", () => {
       hostCommissionBp: ["format"],
     });
     expect(offerFormErrors({ ...FORM, guideskCommission: "-1" })).toEqual({
-      guideskCommissionBp: ["format"],
+      guideskCommissionBp: ["commission_min"],
+    });
+    expect(offerFormErrors({ ...FORM, guestDiscount: "-5" })).toEqual({
+      guestDiscountBp: ["discount_min"],
+    });
+    expect(offerFormErrors({ ...FORM, hostCommission: "-x" })).toEqual({
+      hostCommissionBp: ["format"],
     });
     expect(offerFormErrors({ ...FORM, guideskCommission: "0", hostCommission: "0" })).toEqual({
       commissions: ["commissions_sum_min"],
@@ -130,6 +137,24 @@ describe("offer editor", () => {
     expect(offerFormErrors({ ...FORM, startsLater: true }, now)).toEqual({
       validFrom: ["required"],
     });
+    // 05:59 in Costa Rica is 11:59 UTC, still before now; 06:01 is after it.
+    expect(
+      offerFormErrors({ ...FORM, startsLater: true, startsAt: "2026-12-09T05:59" }, now),
+    ).toEqual({ validFrom: ["in_past"] });
+    expect(
+      offerFormErrors({ ...FORM, startsLater: true, startsAt: "2026-12-09T06:01" }, now),
+    ).toEqual({});
+  });
+
+  it("reads a scheduled start as Costa Rica time, whatever the browser's zone", () => {
+    expect(costaRicaInstant("2027-01-01T00:00")?.toISOString()).toBe("2027-01-01T06:00:00.000Z");
+    expect(costaRicaInstant("2027-01-01T00:00:30")?.toISOString()).toBe("2027-01-01T06:00:30.000Z");
+    expect(costaRicaInstant("")).toBeNull();
+    expect(costaRicaInstant("2027-13-01T00:00")).toBeNull();
+    expect(
+      offerBody({ ...FORM, startsLater: true, startsAt: "2027-01-01T08:30" }, null)?.validFrom,
+    ).toBe("2027-01-01T14:30:00.000Z");
+    expect(offerBody({ ...FORM, hostCommission: "x" }, null)).toBeNull();
   });
 
   it("sends basis points, a blank English condition as null, and the current offer it saw", () => {

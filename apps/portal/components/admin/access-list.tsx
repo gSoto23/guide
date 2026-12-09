@@ -5,7 +5,9 @@ import { useTranslations } from "next-intl";
 import type { BusinessAccess, BusinessDetail } from "@guidesk/contracts";
 import { BUSINESS_ACCESS_ROLES, type BusinessAccessRole } from "@guidesk/domain";
 import { apiFetch } from "@/lib/api";
+import { focusSoon } from "@/lib/admin/focus";
 import { problemOf } from "@/lib/properties-api";
+import { useAdminWrite } from "./admin-actions";
 
 /** Confirms removing an access (spec 027 US4 scenario 4). */
 function RemoveDialog({
@@ -62,6 +64,7 @@ export function AccessList({
 }) {
   const t = useTranslations("admin.accesses");
   const errorsT = useTranslations("errors");
+  const write = useAdminWrite();
   const id = useId();
   const [adding, setAdding] = useState(false);
   const [email, setEmail] = useState("");
@@ -74,7 +77,7 @@ export function AccessList({
 
   function failed(caught: unknown) {
     const code = problemOf(caught)?.code ?? "";
-    setMessage(errorsT.has(code) ? errorsT(code) : errorsT("network"));
+    setMessage(errorsT.has(code) ? errorsT(code) : errorsT("internal_error"));
   }
 
   async function add(event: FormEvent) {
@@ -87,10 +90,14 @@ export function AccessList({
     setEmailError(null);
     setMessage(null);
     try {
-      await apiFetch<BusinessAccess>(base, { method: "POST", body: { email: email.trim(), role } });
+      const done = await write(() =>
+        apiFetch<BusinessAccess>(base, { method: "POST", body: { email: email.trim(), role } }),
+      );
+      if (!done) return;
       setAdding(false);
       setEmail("");
       onChanged(t("added"));
+      focusSoon(`${id}-add`);
     } catch (caught) {
       const problem = problemOf(caught);
       if (problem?.code === "access_exists") setEmailError(t("exists"));
@@ -105,10 +112,13 @@ export function AccessList({
     setBusy(true);
     setMessage(null);
     try {
-      await apiFetch<BusinessAccess>(`${base}/${access.id}`, {
-        method: "PATCH",
-        body: { role: next },
-      });
+      const done = await write(() =>
+        apiFetch<BusinessAccess>(`${base}/${access.id}`, {
+          method: "PATCH",
+          body: { role: next },
+        }),
+      );
+      if (!done) return;
       onChanged(t("roleChanged", { email: access.email }));
     } catch (caught) {
       failed(caught);
@@ -121,9 +131,14 @@ export function AccessList({
     setBusy(true);
     setMessage(null);
     try {
-      await apiFetch(`${base}/${access.id}`, { method: "DELETE" });
+      const done = await write(async () => {
+        await apiFetch(`${base}/${access.id}`, { method: "DELETE" });
+        return true;
+      });
+      if (!done) return;
       setRemoving(null);
       onChanged(t("removed", { email: access.email }));
+      focusSoon(`${id}-add`);
     } catch (caught) {
       failed(caught);
     } finally {
@@ -163,6 +178,7 @@ export function AccessList({
               type="button"
               className="button button-quiet"
               disabled={busy}
+              data-focus={`${id}-remove-${access.id}`}
               onClick={() => setRemoving(access)}
             >
               {t("remove")}
@@ -176,7 +192,10 @@ export function AccessList({
           access={removing}
           busy={busy}
           onConfirm={() => void remove(removing)}
-          onCancel={() => setRemoving(null)}
+          onCancel={() => {
+            setRemoving(null);
+            focusSoon(`${id}-remove-${removing.id}`);
+          }}
         />
       ) : null}
       <p role="status" className={message ? "alert alert-error" : "visually-hidden"}>
@@ -189,6 +208,7 @@ export function AccessList({
             <input
               type="email"
               autoComplete="off"
+              data-focus={`${id}-email`}
               maxLength={254}
               value={email}
               aria-invalid={emailError ? true : undefined}
@@ -227,6 +247,7 @@ export function AccessList({
               onClick={() => {
                 setAdding(false);
                 setEmailError(null);
+                focusSoon(`${id}-add`);
               }}
             >
               {t("cancel")}
@@ -234,7 +255,15 @@ export function AccessList({
           </div>
         </form>
       ) : (
-        <button type="button" className="button button-secondary" onClick={() => setAdding(true)}>
+        <button
+          type="button"
+          className="button button-secondary"
+          data-focus={`${id}-add`}
+          onClick={() => {
+            setAdding(true);
+            focusSoon(`${id}-email`);
+          }}
+        >
           {t("add")}
         </button>
       )}

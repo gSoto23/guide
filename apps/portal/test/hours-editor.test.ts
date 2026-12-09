@@ -3,9 +3,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
 import es from "@guidesk/i18n/messages/es.json";
-import type { BusinessHours } from "@guidesk/domain";
+import { closedAllWeek, type BusinessHours } from "@guidesk/domain";
 import { HoursEditor } from "../components/admin/hours-editor";
-import { closedWeek, closesNextDay, withRange } from "../lib/admin/businesses";
+import { closesNextDay, withRange } from "../lib/admin/businesses";
 
 function render(hours: BusinessHours, serverErrors?: Record<string, string[]>): string {
   return renderToStaticMarkup(
@@ -27,7 +27,7 @@ const count = (html: string, text: string) => html.split(text).length - 1;
 /** The hours editor (spec 027 T026, research R9). */
 describe("hours editor", () => {
   it("shows every day closed with a button to add hours", () => {
-    const html = render(closedWeek());
+    const html = render(closedAllWeek());
     for (const day of ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]) {
       expect(html).toContain(day);
     }
@@ -37,7 +37,7 @@ describe("hours editor", () => {
 
   it("takes two ranges a day at most", () => {
     const html = render({
-      ...closedWeek(),
+      ...closedAllWeek(),
       mon: [
         { open: "08:00", close: "12:00" },
         { open: "14:00", close: "18:00" },
@@ -51,7 +51,7 @@ describe("hours editor", () => {
   });
 
   it("says when a range closes after midnight", () => {
-    const html = render({ ...closedWeek(), fri: [{ open: "18:00", close: "02:00" }] });
+    const html = render({ ...closedAllWeek(), fri: [{ open: "18:00", close: "02:00" }] });
     expect(html).toContain("(cierra al día siguiente)");
     expect(closesNextDay({ open: "18:00", close: "02:00" })).toBe(true);
     expect(closesNextDay({ open: "08:00", close: "17:00" })).toBe(false);
@@ -60,7 +60,7 @@ describe("hours editor", () => {
 
   it("shows overlaps and equal times by their day, and the API's errors too", () => {
     const html = render({
-      ...closedWeek(),
+      ...closedAllWeek(),
       wed: [
         { open: "08:00", close: "12:00" },
         { open: "11:00", close: "15:00" },
@@ -70,7 +70,7 @@ describe("hours editor", () => {
     expect(html).toContain("Los horarios de este día se cruzan.");
     expect(html).toContain("La hora de cierre no puede ser igual a la de apertura.");
     expect(html).toContain('aria-describedby="hours-wed-error"');
-    const fromApi = render(closedWeek(), { "hours.sat": ["too_many"] });
+    const fromApi = render(closedAllWeek(), { "hours.sat": ["too_many"] });
     expect(fromApi).toContain("Máximo dos horarios por día.");
   });
 

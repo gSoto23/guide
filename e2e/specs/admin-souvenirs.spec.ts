@@ -26,7 +26,7 @@ test("staff add, pause and edit a souvenir", async ({ page }) => {
   await form.getByRole("button", { name: "Crear souvenir" }).click();
   await expect(page.getByText(`${souvenir} agregado al catálogo.`)).toBeVisible();
 
-  const row = page.locator(".souvenir-table tr").filter({ hasText: souvenir });
+  const row = page.locator(".ledger-table tr").filter({ hasText: souvenir });
   await expect(row).toContainText(shop);
   await expect(row).toContainText("120 puntos");
   await expect(row).toContainText("₡2 500");
@@ -42,8 +42,8 @@ test("staff add, pause and edit a souvenir", async ({ page }) => {
   await expect(row).toContainText("Pausado");
 
   await page.setViewportSize({ width: 375, height: 812 });
-  await expect(page.locator(".souvenir-table")).toBeHidden();
-  const stacked = page.locator(".souvenir-rows li").filter({ hasText: souvenir });
+  await expect(page.locator(".ledger-table")).toBeHidden();
+  const stacked = page.locator(".ledger-rows li").filter({ hasText: souvenir });
   await expect(stacked).toContainText("150 puntos");
   await expect(stacked).toContainText("Pausado");
   await expectNoViolations(page, "souvenir rows at 375 px");

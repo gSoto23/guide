@@ -4,13 +4,16 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import type { AdminSettings, DemoAccountResult } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
+import { useSubmissionKey } from "@/lib/admin/submission-key";
 import { problemOf } from "@/lib/properties-api";
+import { useAdminWrite } from "./admin-actions";
 import { useAdminMe } from "./admin-gate";
 
 /** «Ayuda con IA por propiedad» (spec 027 FR-036): a whole number from 1 to 1 000 a month. */
 function AiHelpCapField() {
   const t = useTranslations("admin.accounts.tools");
   const errorsT = useTranslations("errors");
+  const write = useAdminWrite();
   const id = useId();
   const [current, setCurrent] = useState<number | null>(null);
   const [value, setValue] = useState("");
@@ -23,7 +26,10 @@ function AiHelpCapField() {
         setCurrent(settings.aiHelpMonthlyCap);
         setValue(String(settings.aiHelpMonthlyCap));
       })
-      .catch(() => setMessage({ ok: false, text: errorsT("network") }));
+      .catch((caught: unknown) => {
+        const code = problemOf(caught)?.code;
+        setMessage({ ok: false, text: errorsT(code === "network" ? "network" : "internal_error") });
+      });
   }, [errorsT]);
 
   async function submit(event: FormEvent) {
@@ -37,15 +43,21 @@ function AiHelpCapField() {
     setBusy(true);
     setMessage(null);
     try {
-      const saved = await apiFetch<AdminSettings>("/api/v1/admin/settings", {
-        method: "PUT",
-        body: { aiHelpMonthlyCap: cap },
-      });
+      const saved = await write(() =>
+        apiFetch<AdminSettings>("/api/v1/admin/settings", {
+          method: "PUT",
+          body: { aiHelpMonthlyCap: cap },
+        }),
+      );
+      if (!saved) return;
       setCurrent(saved.aiHelpMonthlyCap);
       setMessage({ ok: true, text: t("capSaved", { cap: saved.aiHelpMonthlyCap }) });
     } catch (caught) {
       const code = problemOf(caught)?.code ?? "";
-      setMessage({ ok: false, text: errorsT.has(code) ? errorsT(code) : errorsT("network") });
+      setMessage({
+        ok: false,
+        text: code && errorsT.has(code) ? errorsT(code) : errorsT("internal_error"),
+      });
     } finally {
       setBusy(false);
     }
@@ -89,6 +101,8 @@ function AiHelpCapField() {
 function DemoAccountForm() {
   const t = useTranslations("admin.accounts.tools");
   const errorsT = useTranslations("errors");
+  const write = useAdminWrite();
+  const submission = useSubmissionKey();
   const id = useId();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
@@ -105,12 +119,18 @@ function DemoAccountForm() {
     setMessage(null);
     setResult(null);
     try {
-      setResult(
-        await apiFetch<DemoAccountResult>("/api/v1/admin/accounts/demo", {
+      const body = { email: email.trim() };
+      // A retry after a lost answer reuses the key, so one demo workspace is made.
+      const made = await write(() =>
+        apiFetch<DemoAccountResult>("/api/v1/admin/accounts/demo", {
           method: "POST",
-          body: { email: email.trim() },
+          body,
+          headers: submission.headersFor(body),
         }),
       );
+      if (!made) return;
+      submission.reset();
+      setResult(made);
       setEmail("");
     } catch (caught) {
       const code = problemOf(caught)?.code ?? "";
@@ -119,7 +139,7 @@ function DemoAccountForm() {
           ? t(`demoErrors.${code}`)
           : errorsT.has(code)
             ? errorsT(code)
-            : errorsT("network"),
+            : errorsT("internal_error"),
       );
     } finally {
       setBusy(false);

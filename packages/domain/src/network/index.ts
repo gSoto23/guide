@@ -1,7 +1,8 @@
 /**
  * The commission network's rules for staff (spec 027): business categories and statuses, the
- * offer rules in basis points, and opening hours. Pure, so the API and the portal share them.
- * The database keeps the same lists (kept in step by a test in packages/db).
+ * offer rules in basis points, and opening hours. Pure, so the API, the portal and the database
+ * schema share them; the contracts keep their own copies, checked against these by
+ * apps/api/test/unit/network-lists.test.ts.
  */
 export const BUSINESS_CATEGORIES = ["food", "tours", "souvenirs"] as const;
 export type BusinessCategory = (typeof BUSINESS_CATEGORIES)[number];
@@ -72,9 +73,9 @@ export function missingBusinessData(input: {
 // Offers --------------------------------------------------------------------------------------
 
 /** 100 % in basis points. */
-export const BP_PER_WHOLE = 10_000;
+const BP_PER_WHOLE = 10_000;
 /** The two commissions together may not pass 50 % (FR-023). */
-export const MAX_COMMISSIONS_BP = 5_000;
+const MAX_COMMISSIONS_BP = 5_000;
 
 export interface OfferRates {
   guestDiscountBp: number;
@@ -145,7 +146,7 @@ export interface OfferVersionTimes {
   validFrom: Date;
 }
 
-export type OfferState = "current" | "scheduled" | "previous";
+type OfferState = "current" | "scheduled" | "previous";
 
 /**
  * Each version's state and end, from the start times alone: a version ends when the next one
@@ -198,7 +199,7 @@ function span(range: HoursRange): [number, number] {
   return [open, close];
 }
 
-export type HoursProblem = "format" | "too_many" | "empty_range" | "overlap";
+type HoursProblem = "format" | "too_many" | "empty_range" | "overlap";
 
 /** Problems per weekday; empty when the hours are valid (research R9). */
 export function hoursProblems(hours: BusinessHours): Partial<Record<Weekday, HoursProblem>> {

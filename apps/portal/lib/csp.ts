@@ -40,7 +40,10 @@ export function contentSecurityPolicy(
 
 const MAPS_ORIGINS = "https://maps.googleapis.com https://maps.gstatic.com";
 
-/** The two pages with the pin picker (spec 026, research R10): house data and «A mano». */
+/**
+ * The pages with the pin picker (spec 026, research R10): house data, «A mano», and the admin
+ * business pages, «Nuevo comercio» included (spec 027).
+ */
 export function isPickerPath(pathname: string): boolean {
   return /^(?:\/[a-z]{2})?\/(?:properties\/(?:[^/]+\/details|new\/blank)|admin\/businesses\/[^/]+)\/?$/.test(
     pathname,

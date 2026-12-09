@@ -1,3 +1,13 @@
+import {
+  AI_HELP_CAP_DEFAULT,
+  AI_HELP_CAP_MAX,
+  BUSINESS_ACCESS_ROLES,
+  BUSINESS_CATEGORIES,
+  BUSINESS_STATUSES,
+  MAX_NETWORK_IMAGE_BYTES,
+  NETWORK_IMAGE_TYPES,
+  type BusinessHours,
+} from "@guidesk/domain";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -28,19 +38,10 @@ import { workspace } from "./tenancy.js";
  * staff reach them through `app_is_staff()` policies (research R3); `ai_help_usage` is a tenant
  * table with workspace policies.
  */
-export const BUSINESS_CATEGORIES = ["food", "tours", "souvenirs"] as const;
-export const BUSINESS_STATUSES = ["active", "warned", "out"] as const;
-export const BUSINESS_ACCESS_ROLES = ["owner", "cashier"] as const;
-export const BUSINESS_ACCESS_STATUSES = ["pending"] as const;
-export const NETWORK_IMAGE_STATUSES = ["uploading", "processing", "ready", "rejected"] as const;
-export const NETWORK_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
-
-/** One weekday's opening ranges; `close < open` ends after midnight (research R9). */
-export type HoursRange = { open: string; close: string };
-export type BusinessHours = Record<
-  "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun",
-  HoursRange[]
->;
+// The category, status, role and image-type lists, the photo size and the AI-help cap come from
+// @guidesk/domain, which the API and the portal use too; these two belong to the database only.
+const BUSINESS_ACCESS_STATUSES = ["pending"] as const;
+const NETWORK_IMAGE_STATUSES = ["uploading", "processing", "ready", "rejected"] as const;
 
 export const zone = pgTable(
   "zone",
@@ -242,7 +243,10 @@ export const networkImage = pgTable(
       .where(sql`${t.createdBy} IS NOT NULL`),
     check("network_image_status_valid", inList(t.status, NETWORK_IMAGE_STATUSES)),
     check("network_image_type_valid", inList(t.declaredType, NETWORK_IMAGE_TYPES)),
-    check("network_image_size_valid", sql`${t.declaredSize} BETWEEN 1 AND 10485760`),
+    check(
+      "network_image_size_valid",
+      sql`${t.declaredSize} BETWEEN 1 AND ${sql.raw(String(MAX_NETWORK_IMAGE_BYTES))}`,
+    ),
     check(
       "network_image_position_valid",
       sql`(${t.businessId} IS NULL AND ${t.position} IS NULL) OR (${t.businessId} IS NOT NULL AND ${t.position} BETWEEN 0 AND 5)`,
@@ -291,13 +295,16 @@ export const networkSetting = pgTable(
   "network_setting",
   {
     id: smallint("id").primaryKey(),
-    aiHelpMonthlyCap: integer("ai_help_monthly_cap").notNull().default(30),
+    aiHelpMonthlyCap: integer("ai_help_monthly_cap").notNull().default(AI_HELP_CAP_DEFAULT),
     updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
     updatedAt: updatedAt(),
   },
   (t) => [
     check("network_setting_single_row", sql`${t.id} = 1`),
-    check("network_setting_ai_help_cap", sql`${t.aiHelpMonthlyCap} BETWEEN 1 AND 1000`),
+    check(
+      "network_setting_ai_help_cap",
+      sql`${t.aiHelpMonthlyCap} BETWEEN 1 AND ${sql.raw(String(AI_HELP_CAP_MAX))}`,
+    ),
   ],
 );
 

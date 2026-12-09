@@ -7,6 +7,7 @@ import { MAX_BUSINESS_PHOTOS } from "@guidesk/domain";
 import { apiFetch } from "@/lib/api";
 import { uploadNetworkImage } from "@/lib/admin/network-image";
 import { problemOf } from "@/lib/properties-api";
+import { useAdminWrite } from "./admin-actions";
 
 /**
  * A business's photos (spec 027 FR-017, research R11): up to six, uploaded one at a time, moved
@@ -23,6 +24,7 @@ export function PhotoManager({
 }) {
   const t = useTranslations("admin.businesses.photos");
   const errors = useTranslations("errors");
+  const write = useAdminWrite();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<"idle" | "uploading" | "saving">("idle");
   const [message, setMessage] = useState<string | null>(null);
@@ -51,11 +53,17 @@ export function PhotoManager({
     setBusy("uploading");
     setMessage(null);
     try {
-      const result = await uploadNetworkImage(file, detail.id);
+      // A lapsed passkey stops the first call, before anything is uploaded; it then runs again.
+      const result = await write(() => uploadNetworkImage(file, detail.id));
+      if (!result) return;
       if (!result.ok) {
         setMessage(
           result.reason === "rejected"
-            ? t("rejected", { reason: t(`reasons.${result.rejectReason}`) })
+            ? t("rejected", {
+                reason: t.has(`reasons.${result.rejectReason}`)
+                  ? t(`reasons.${result.rejectReason}`)
+                  : t("reasons.unreadable"),
+              })
             : t(result.reason),
         );
       }
@@ -70,16 +78,18 @@ export function PhotoManager({
   async function move(index: number, by: -1 | 1) {
     const order = photos.map((photo) => photo.id);
     const [moved] = order.splice(index, 1);
-    order.splice(index + by, 0, moved!);
+    if (!moved) return;
+    order.splice(index + by, 0, moved);
     setBusy("saving");
     setMessage(null);
     try {
-      onChange(
-        await apiFetch<BusinessDetail>(`${base}/photos`, {
+      const next = await write(() =>
+        apiFetch<BusinessDetail>(`${base}/photos`, {
           method: "PUT",
           body: { order, revision: detail.revision },
         }),
       );
+      if (next) onChange(next);
     } catch (caught) {
       failure(caught);
     } finally {
@@ -91,8 +101,11 @@ export function PhotoManager({
     setBusy("saving");
     setMessage(null);
     try {
-      await apiFetch(`/api/v1/admin/images/${imageId}`, { method: "DELETE" });
-      await reload();
+      const done = await write(async () => {
+        await apiFetch(`/api/v1/admin/images/${imageId}`, { method: "DELETE" });
+        return true;
+      });
+      if (done) await reload();
     } catch (caught) {
       failure(caught);
     } finally {

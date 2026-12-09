@@ -1,3 +1,4 @@
+import { ADMIN_ACTIONS, ADMIN_SNAPSHOT_MAX_BYTES, ADMIN_TARGET_KINDS } from "@guidesk/domain";
 import { sql } from "drizzle-orm";
 import { check, index, jsonb, pgTable, text, uuid } from "drizzle-orm/pg-core";
 import { user } from "./auth.js";
@@ -14,8 +15,10 @@ export const adminAction = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     staffUserId: text("staff_user_id").references(() => user.id, { onDelete: "set null" }),
-    action: text("action").notNull(),
-    targetKind: text("target_kind").notNull(),
+    // The domain's vocabulary types the columns; the check keeps the format only, so a later
+    // action needs no migration.
+    action: text("action", { enum: ADMIN_ACTIONS }).notNull(),
+    targetKind: text("target_kind", { enum: ADMIN_TARGET_KINDS }).notNull(),
     targetId: text("target_id").notNull(),
     /** Set for business, offer, access and image actions: a business's history is one read. */
     businessId: uuid("business_id"),
@@ -35,11 +38,11 @@ export const adminAction = pgTable(
     check("admin_action_target_length", sql`char_length(${t.targetId}) BETWEEN 1 AND 64`),
     check(
       "admin_action_before_size",
-      sql`${t.before} IS NULL OR octet_length(${t.before}::text) <= 16384`,
+      sql`${t.before} IS NULL OR octet_length(${t.before}::text) <= ${sql.raw(String(ADMIN_SNAPSHOT_MAX_BYTES))}`,
     ),
     check(
       "admin_action_after_size",
-      sql`${t.after} IS NULL OR octet_length(${t.after}::text) <= 16384`,
+      sql`${t.after} IS NULL OR octet_length(${t.after}::text) <= ${sql.raw(String(ADMIN_SNAPSHOT_MAX_BYTES))}`,
     ),
   ],
 );

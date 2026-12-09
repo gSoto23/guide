@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import type { SouvenirList, SouvenirShop, SouvenirView } from "@guidesk/contracts";
 import { formatColones } from "@guidesk/domain";
 import { apiFetch } from "@/lib/api";
+import { focusSoon } from "@/lib/admin/focus";
 import { uploadNetworkImage } from "@/lib/admin/network-image";
 import {
   souvenirBody,
@@ -14,8 +15,10 @@ import {
   type SouvenirField,
   type SouvenirFormState,
 } from "@/lib/admin/souvenirs";
+import { useSubmissionKey } from "@/lib/admin/submission-key";
 import { problemOf } from "@/lib/properties-api";
 import { PageHeader } from "../shell/page-header";
+import { useAdminAccessCheck, useAdminWrite } from "./admin-actions";
 
 type Editing = { kind: "new" } | { kind: "edit"; souvenir: SouvenirView };
 
@@ -36,6 +39,8 @@ function SouvenirForm({
   const t = useTranslations("admin.souvenirs");
   const photos = useTranslations("admin.businesses.photos");
   const errorsT = useTranslations("errors");
+  const write = useAdminWrite();
+  const submission = useSubmissionKey();
   const id = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const current = editing.kind === "edit" ? editing.souvenir : null;
@@ -46,6 +51,13 @@ function SouvenirForm({
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  /** Photos uploaded in this form and not saved yet: removed when replaced or cancelled. */
+  const unsaved = useRef(new Set<string>());
+
+  function discard(imageId: string | null) {
+    if (!imageId || !unsaved.current.delete(imageId)) return;
+    void apiFetch(`/api/v1/admin/images/${imageId}`, { method: "DELETE" }).catch(() => undefined);
+  }
 
   useEffect(() => {
     heading.current?.focus();
@@ -61,23 +73,39 @@ function SouvenirForm({
     setForm((previous) => ({ ...previous, [key]: value }));
   }
 
+  const errorText = (code: string | undefined) =>
+    code && errorsT.has(code) ? errorsT(code) : errorsT("internal_error");
+
   async function upload(file: File) {
     setUploading(true);
     setMessage(null);
-    const result = await uploadNetworkImage(file);
-    setUploading(false);
-    if (result.ok) {
-      setForm((previous) => ({
-        ...previous,
-        imageId: result.image.id,
-        imageUrl: result.image.url,
-      }));
-    } else {
-      setMessage(
-        result.reason === "rejected"
-          ? photos("rejected", { reason: photos(`reasons.${result.rejectReason}`) })
-          : photos(result.reason),
-      );
+    try {
+      const result = await write(() => uploadNetworkImage(file));
+      if (!result) return;
+      if (result.ok) {
+        discard(form.imageId);
+        unsaved.current.add(result.image.id);
+        setForm((previous) => ({
+          ...previous,
+          imageId: result.image.id,
+          imageUrl: result.image.url,
+        }));
+      } else {
+        setMessage(
+          result.reason === "rejected"
+            ? photos("rejected", {
+                reason: photos.has(`reasons.${result.rejectReason}`)
+                  ? photos(`reasons.${result.rejectReason}`)
+                  : photos("reasons.unreadable"),
+              })
+            : photos(result.reason),
+        );
+      }
+    } catch (caught) {
+      const code = problemOf(caught)?.code;
+      setMessage(code === "too_many_images" ? photos("tooMany") : errorText(code));
+    } finally {
+      setUploading(false);
     }
   }
 
@@ -93,18 +121,27 @@ function SouvenirForm({
     setMessage(null);
     try {
       const body = souvenirBody(form);
-      if (current) {
-        await apiFetch<SouvenirView>(`/api/v1/admin/souvenirs/${current.id}`, {
-          method: "PUT",
-          body: { ...body, revision: current.revision },
-        });
-      } else {
-        await apiFetch<SouvenirView>("/api/v1/admin/souvenirs", { method: "POST", body });
-      }
+      const saved = await write(() =>
+        current
+          ? apiFetch<SouvenirView>(`/api/v1/admin/souvenirs/${current.id}`, {
+              method: "PUT",
+              body: { ...body, revision: current.revision },
+            })
+          : // A retry of the same new souvenir reuses its key, so it is made once.
+            apiFetch<SouvenirView>("/api/v1/admin/souvenirs", {
+              method: "POST",
+              body,
+              headers: submission.headersFor(body),
+            }),
+      );
+      if (!saved) return;
+      submission.reset();
+      unsaved.current.clear();
       onSaved(current ? t("saved", { name: body.name }) : t("created", { name: body.name }));
     } catch (caught) {
       const problem = problemOf(caught);
       if (problem?.code === "version_conflict") {
+        discard(form.imageId);
         onConflict();
       } else if (problem?.code === "shop_out") {
         setMessage(t("shopOutActive"));
@@ -117,7 +154,7 @@ function SouvenirForm({
         setErrors(next);
         setMessage(t("fixErrors"));
       } else {
-        setMessage(errorsT.has(problem?.code ?? "") ? errorsT(problem!.code) : errorsT("network"));
+        setMessage(errorText(problem?.code));
       }
     } finally {
       setBusy(false);
@@ -126,12 +163,14 @@ function SouvenirForm({
 
   const ruleText = (field: SouvenirField, rule: string) =>
     t.has(`rules.${rule}`) ? t(`rules.${rule}`) : t(`rules.${field}`);
-  const fieldError = (field: SouvenirField) =>
-    errors[field]?.length ? (
+  const fieldError = (field: SouvenirField) => {
+    const rules = errors[field];
+    return rules?.length ? (
       <span className="field-error" id={`${id}-${field}-error`}>
-        {errors[field]!.map((rule) => ruleText(field, rule)).join(" ")}
+        {rules.map((rule) => ruleText(field, rule)).join(" ")}
       </span>
     ) : null;
+  };
   const described = (field: SouvenirField) =>
     errors[field]?.length
       ? { "aria-invalid": true as const, "aria-describedby": `${id}-${field}-error` }
@@ -204,7 +243,7 @@ function SouvenirForm({
           ) : (
             <p className="muted">{t("noPhoto")}</p>
           )}
-          <label className="button button-secondary">
+          <label className="button button-secondary file-button">
             {uploading ? photos("uploading") : form.imageId ? t("changePhoto") : t("addPhoto")}
             <input
               className="visually-hidden"
@@ -248,7 +287,14 @@ function SouvenirForm({
           <button type="submit" className="button" disabled={busy || uploading}>
             {busy ? t("saving") : current ? t("save") : t("create")}
           </button>
-          <button type="button" className="button button-secondary" onClick={onCancel}>
+          <button
+            type="button"
+            className="button button-secondary"
+            onClick={() => {
+              discard(form.imageId);
+              onCancel();
+            }}
+          >
             {t("cancel")}
           </button>
         </div>
@@ -263,7 +309,8 @@ function SouvenirForm({
  */
 export function SouvenirCatalog({ locale }: { locale: string }) {
   const t = useTranslations("admin.souvenirs");
-  const [items, setItems] = useState<SouvenirView[] | null>(null);
+  const checkAccess = useAdminAccessCheck();
+  const [list, setList] = useState<SouvenirList | null>(null);
   const [shops, setShops] = useState<SouvenirShop[]>([]);
   const [failed, setFailed] = useState(false);
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -276,13 +323,18 @@ export function SouvenirCatalog({ locale }: { locale: string }) {
         apiFetch<SouvenirList>("/api/v1/admin/souvenirs"),
         apiFetch<SouvenirShop[]>("/api/v1/admin/souvenirs/shops"),
       ]);
-      setItems(souvenirs.items);
+      setList(souvenirs);
       setShops(shopList);
       setFailed(false);
-    } catch {
+    } catch (caught) {
       setFailed(true);
+      await checkAccess(caught);
     }
-  }, []);
+  }, [checkAccess]);
+  const items = list?.items ?? null;
+  /** Where focus goes back to when the form closes: the button that opened it. */
+  const opener = (current: Editing) =>
+    current.kind === "edit" ? `souvenir-edit-${current.souvenir.id}` : "souvenir-new";
 
   useEffect(() => {
     void load();
@@ -305,6 +357,7 @@ export function SouvenirCatalog({ locale }: { locale: string }) {
     <button
       type="button"
       className="button button-quiet"
+      data-focus={`souvenir-edit-${item.id}`}
       onClick={() => {
         setNotice(null);
         setEditing({ kind: "edit", souvenir: item });
@@ -331,6 +384,7 @@ export function SouvenirCatalog({ locale }: { locale: string }) {
           <button
             type="button"
             className="button"
+            data-focus="souvenir-new"
             onClick={() => {
               setNotice(null);
               setEditing({ kind: "new" });
@@ -349,12 +403,17 @@ export function SouvenirCatalog({ locale }: { locale: string }) {
           editing={editing}
           shops={shops}
           onSaved={(message) => {
+            focusSoon(opener(editing));
             setEditing(null);
             setNotice(message);
             void load();
           }}
-          onCancel={() => setEditing(null)}
+          onCancel={() => {
+            focusSoon(opener(editing));
+            setEditing(null);
+          }}
           onConflict={() => {
+            focusSoon(opener(editing));
             setEditing(null);
             setNotice(t("conflict"));
             void load();
@@ -368,9 +427,12 @@ export function SouvenirCatalog({ locale }: { locale: string }) {
         </p>
       ) : null}
       {items && items.length === 0 ? <p className="muted">{t("empty")}</p> : null}
+      {list?.truncated ? (
+        <p className="alert alert-info">{t("truncated", { count: list.items.length })}</p>
+      ) : null}
       {items && items.length > 0 ? (
         <>
-          <div className="table-scroll souvenir-table">
+          <div className="table-scroll ledger-table">
             <table className="data-table">
               <caption className="visually-hidden">{t("title")}</caption>
               <thead>
@@ -404,12 +466,12 @@ export function SouvenirCatalog({ locale }: { locale: string }) {
               </tbody>
             </table>
           </div>
-          <ul className="souvenir-rows">
+          <ul className="ledger-rows">
             {items.map((item) => (
-              <li key={item.id} className="souvenir-row">
+              <li key={item.id} className="ledger-row">
                 {thumb(item)}
                 <div>
-                  <p className="souvenir-row-name">{item.name}</p>
+                  <p className="ledger-row-name">{item.name}</p>
                   <p className="muted">{shopCell(item)}</p>
                   <p>
                     {points(item.points)} ·{" "}

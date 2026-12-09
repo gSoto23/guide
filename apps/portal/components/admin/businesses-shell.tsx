@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   createContext,
@@ -8,6 +7,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -16,6 +16,7 @@ import type { BusinessList } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
 import { STATUS_FILTERS, statusBadgeClass, type StatusFilter } from "@/lib/admin/businesses";
 import { PageHeader } from "../shell/page-header";
+import { useAdminAccessCheck } from "./admin-actions";
 
 const BusinessesContext = createContext<{ reload: () => void } | null>(null);
 
@@ -27,27 +28,43 @@ export function useBusinesses() {
 /**
  * «Comercios y ofertas» (spec 027 US2, screen A2, C11): the list with the status chips beside the
  * selected business from 1024 px; under that, the list and the business are separate pages.
+ * Business pages hold the pin picker, so they open with a full load: their own CSP and
+ * geolocation permission apply (spec 026 research R10).
  */
 export function BusinessesShell({ locale, children }: { locale: string; children: ReactNode }) {
   const t = useTranslations("admin.businesses");
   const pathname = usePathname();
+  const checkAccess = useAdminAccessCheck();
   const selected = /\/admin\/businesses\/([^/]+)\/?$/.exec(pathname)?.[1] ?? null;
   const [filter, setFilter] = useState<StatusFilter>("all");
   const [list, setList] = useState<BusinessList | null>(null);
   const [failed, setFailed] = useState(false);
+  const pending = useRef<AbortController | null>(null);
 
   const reload = useCallback(() => {
-    apiFetch<BusinessList>(`/api/v1/admin/businesses?status=${filter}`).then(
+    // A slower answer for an earlier chip never replaces the newer one (review S-P8).
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
+    apiFetch<BusinessList>(`/api/v1/admin/businesses?status=${filter}`, {
+      signal: controller.signal,
+    }).then(
       (next) => {
+        if (controller.signal.aborted) return;
         setList(next);
         setFailed(false);
       },
-      () => setFailed(true),
+      (error: unknown) => {
+        if (controller.signal.aborted) return;
+        setFailed(true);
+        void checkAccess(error);
+      },
     );
-  }, [filter]);
+  }, [filter, checkAccess]);
 
   useEffect(() => {
     reload();
+    return () => pending.current?.abort();
   }, [reload]);
 
   const context = useMemo(() => ({ reload }), [reload]);
@@ -61,9 +78,9 @@ export function BusinessesShell({ locale, children }: { locale: string; children
             title={t("title")}
             titleId="businesses-title"
             action={
-              <Link className="button" href={`${base}/new`}>
+              <a className="button" href={`${base}/new`}>
                 {t("new")}
-              </Link>
+              </a>
             }
           />
           <div className="business-list-body">
@@ -89,10 +106,13 @@ export function BusinessesShell({ locale, children }: { locale: string; children
             {list && list.items.length === 0 ? (
               <p className="muted">{filter === "all" ? t("empty") : t("emptyFilter")}</p>
             ) : null}
+            {list?.truncated ? (
+              <p className="alert alert-info">{t("truncated", { count: list.items.length })}</p>
+            ) : null}
             <ul className="business-list">
               {list?.items.map((item) => (
                 <li key={item.id}>
-                  <Link
+                  <a
                     href={`${base}/${item.id}`}
                     aria-current={item.id === selected ? "page" : undefined}
                     className="business-row"
@@ -109,7 +129,7 @@ export function BusinessesShell({ locale, children }: { locale: string; children
                         <span className="badge badge-warning-status">{t("missing.title")}</span>
                       ) : null}
                     </span>
-                  </Link>
+                  </a>
                 </li>
               ))}
             </ul>

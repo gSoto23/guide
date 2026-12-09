@@ -9,7 +9,7 @@ export interface OfferFormState {
   conditionEs: string;
   conditionEn: string;
   startsLater: boolean;
-  /** A `datetime-local` value, read in the browser's time zone. */
+  /** A `datetime-local` value, read as Costa Rica time (`costaRicaInstant`). */
   startsAt: string;
 }
 
@@ -67,13 +67,28 @@ export function formBusinessPaysBp(form: OfferFormState): number | null {
   });
 }
 
+/**
+ * A `datetime-local` value read as Costa Rica time, whatever the browser's zone: staff schedule
+ * offers in the zone the businesses work in (UTC−6 all year, no daylight saving).
+ */
+export function costaRicaInstant(local: string): Date | null {
+  const match = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(:\d{2})?$/.exec(local);
+  if (!match) return null;
+  const instant = new Date(`${match[1]}${match[2] ?? ":00"}-06:00`);
+  return Number.isNaN(instant.getTime()) ? null : instant;
+}
+
 /** Every rule the form breaks, under the field that shows it (FR-023), as the API names them. */
 export function offerFormErrors(form: OfferFormState, now: Date = new Date()): OfferErrors {
   const errors: OfferErrors = {};
   const add = (field: OfferField, rule: string) => (errors[field] ??= []).push(rule);
   const rates = offerRates(form);
-  for (const [, field] of PERCENT_FIELDS) {
-    if (rates[field] === null) add(field, "format");
+  for (const [key, field] of PERCENT_FIELDS) {
+    if (rates[field] !== null) continue;
+    // A negative number names the rule it breaks rather than the format (US3 scenario 3).
+    const negative = parsePercentToBp(form[key].trim().replace(/^-/, "")) !== null;
+    if (!form[key].trim().startsWith("-") || !negative) add(field, "format");
+    else add(field, field === "guestDiscountBp" ? "discount_min" : "commission_min");
   }
   if (
     rates.guestDiscountBp !== null &&
@@ -94,23 +109,28 @@ export function offerFormErrors(form: OfferFormState, now: Date = new Date()): O
   }
   if (form.conditionEs.trim() === "") add("conditionEs", "required");
   if (form.startsLater) {
-    const start = new Date(form.startsAt);
-    if (form.startsAt === "" || Number.isNaN(start.getTime())) add("validFrom", "required");
+    const start = costaRicaInstant(form.startsAt);
+    if (!start) add("validFrom", "required");
     else if (start.getTime() <= now.getTime()) add("validFrom", "in_past");
   }
   return errors;
 }
 
-/** The body of `POST …/offers`; call it only when `offerFormErrors` is empty. */
+/** The body of `POST …/offers`, or null while `offerFormErrors` finds something. */
 export function offerBody(form: OfferFormState, latestOfferId: string | null) {
-  const rates = offerRates(form);
+  const { guestDiscountBp, guideskCommissionBp, hostCommissionBp } = offerRates(form);
+  const start = form.startsLater ? costaRicaInstant(form.startsAt) : null;
+  if (guestDiscountBp === null || guideskCommissionBp === null || hostCommissionBp === null) {
+    return null;
+  }
+  if (form.startsLater && !start) return null;
   return {
-    guestDiscountBp: rates.guestDiscountBp!,
-    guideskCommissionBp: rates.guideskCommissionBp!,
-    hostCommissionBp: rates.hostCommissionBp!,
+    guestDiscountBp,
+    guideskCommissionBp,
+    hostCommissionBp,
     conditionEs: form.conditionEs.trim(),
     conditionEn: form.conditionEn.trim() === "" ? null : form.conditionEn.trim(),
-    ...(form.startsLater ? { validFrom: new Date(form.startsAt).toISOString() } : {}),
+    ...(start ? { validFrom: start.toISOString() } : {}),
     latestOfferId,
   };
 }

@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import type { AdminMe } from "@guidesk/contracts";
 import { ApiError, apiFetch } from "@/lib/api";
 import { LoadingSkeleton } from "../loading-skeleton";
+import { AdminActionsProvider } from "./admin-actions";
 import { AdminFrame } from "./admin-frame";
 
 const StepUpDialog = dynamic(
@@ -23,7 +24,8 @@ type GateState =
   | { kind: "passkey" }
   | { kind: "error" };
 
-const AdminMeContext = createContext<AdminMe | null>(null);
+/** The signed-in staff member; the gate provides it (exported for the component tests). */
+export const AdminMeContext = createContext<AdminMe | null>(null);
 
 /** The signed-in staff member, inside the admin frame. */
 export function useAdminMe(): AdminMe | null {
@@ -67,9 +69,11 @@ export function AdminGate({ locale, children }: { locale: string; children: Reac
   if (state.kind === "ready") {
     return (
       <AdminMeContext.Provider value={state.me}>
-        <AdminFrame locale={locale} me={state.me}>
-          {children}
-        </AdminFrame>
+        <AdminActionsProvider locale={locale}>
+          <AdminFrame locale={locale} me={state.me}>
+            {children}
+          </AdminFrame>
+        </AdminActionsProvider>
       </AdminMeContext.Provider>
     );
   }

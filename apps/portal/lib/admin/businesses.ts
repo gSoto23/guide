@@ -5,7 +5,12 @@ import type {
   MissingBusinessItem,
   Pin,
 } from "@guidesk/contracts";
-import { endsAfterMidnight, WEEKDAYS, type BusinessHours, type HoursRange } from "@guidesk/domain";
+import {
+  closedAllWeek,
+  endsAfterMidnight,
+  type BusinessHours,
+  type HoursRange,
+} from "@guidesk/domain";
 import type { Problem } from "../api";
 
 export type BusinessStatus = BusinessListItem["status"];
@@ -49,10 +54,6 @@ export interface BusinessFormState {
   asksParty: boolean;
 }
 
-export function closedWeek(): BusinessHours {
-  return Object.fromEntries(WEEKDAYS.map((day) => [day, []])) as unknown as BusinessHours;
-}
-
 export function emptyBusinessForm(zoneId: string): BusinessFormState {
   return {
     name: "",
@@ -64,7 +65,7 @@ export function emptyBusinessForm(zoneId: string): BusinessFormState {
     unit: "",
     postalCode: "",
     pin: null,
-    hours: closedWeek(),
+    hours: closedAllWeek(),
     instagram: "",
     tiktok: "",
     website: "",

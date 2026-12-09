@@ -52,7 +52,7 @@ const SNAPSHOT_BUDGET_BYTES = 10_000;
 const MAX_TEXT = 1_000;
 const CUT_MARK = "…[cut]";
 
-export type SnapshotValue =
+type SnapshotValue =
   string | number | boolean | null | SnapshotValue[] | { [key: string]: SnapshotValue };
 
 function plain(value: unknown): SnapshotValue {

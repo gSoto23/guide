@@ -6,7 +6,7 @@ import type { BusinessDetail } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
 import type { BusinessStatus } from "@/lib/admin/businesses";
 import { problemOf } from "@/lib/properties-api";
-import { useStepUp } from "@/lib/use-step-up";
+import { useAdminWrite } from "./admin-actions";
 
 const REASON_MAX = 300;
 
@@ -30,7 +30,7 @@ export function StatusDialog({
 }) {
   const t = useTranslations("admin.businesses.status");
   const errors = useTranslations("errors");
-  const { run, dialog } = useStepUp();
+  const write = useAdminWrite();
   const heading = useRef<HTMLHeadingElement>(null);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -50,7 +50,7 @@ export function StatusDialog({
     setBusy(true);
     setMessage(null);
     try {
-      const next = await run(() =>
+      const next = await write(() =>
         apiFetch<BusinessDetail>(`/api/v1/admin/businesses/${detail.id}/status`, {
           method: "POST",
           body: {
@@ -121,7 +121,6 @@ export function StatusDialog({
           </button>
         </div>
       </form>
-      {dialog}
     </div>
   );
 }

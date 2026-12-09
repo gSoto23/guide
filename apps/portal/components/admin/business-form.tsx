@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import type { AdminZone, BusinessDetail } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
@@ -13,9 +13,12 @@ import {
   type BusinessCategory,
   type BusinessFormState,
 } from "@/lib/admin/businesses";
+import { focusSoon } from "@/lib/admin/focus";
+import { useSubmissionKey } from "@/lib/admin/submission-key";
 import { problemOf } from "@/lib/properties-api";
 import { AddressFields } from "../properties/address-fields";
 import { MapPicker } from "../properties/map-picker";
+import { useAdminWrite } from "./admin-actions";
 import { HoursEditor } from "./hours-editor";
 
 /** Today in Costa Rica, the latest contract date (the API checks it too). */
@@ -35,6 +38,8 @@ export function BusinessForm({
   detail,
   onSaved,
   onCancel,
+  onConflict,
+  focusOnOpen = false,
 }: {
   locale: string;
   mapsKey: string | null;
@@ -43,9 +48,16 @@ export function BusinessForm({
   detail?: BusinessDetail;
   onSaved: (saved: BusinessDetail) => void;
   onCancel?: () => void;
+  /** Someone else saved the business meanwhile: the page reloads it and says so. */
+  onConflict?: () => void;
+  /** Opened from «Editar»: focus goes to the first field once the form shows. */
+  focusOnOpen?: boolean;
 }) {
   const t = useTranslations("admin.businesses.form");
   const errors = useTranslations("errors");
+  const common = useTranslations("common");
+  const write = useAdminWrite();
+  const submission = useSubmissionKey();
   const [zones, setZones] = useState<AdminZone[] | null>(null);
   const [form, setForm] = useState<BusinessFormState | null>(
     detail ? formFromDetail(detail) : null,
@@ -53,6 +65,13 @@ export function BusinessForm({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>();
   const [message, setMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [zonesTry, setZonesTry] = useState(0);
+  const firstField = useRef<HTMLInputElement>(null);
+  const ready = Boolean(form && zones);
+
+  useEffect(() => {
+    if (ready && focusOnOpen) firstField.current?.focus();
+  }, [ready, focusOnOpen]);
 
   useEffect(() => {
     let cancelled = false;
@@ -69,11 +88,23 @@ export function BusinessForm({
     return () => {
       cancelled = true;
     };
-  }, [errors]);
+  }, [errors, zonesTry]);
 
   if (!form || !zones) {
     return message ? (
-      <p className="alert alert-error">{message}</p>
+      <div className="alert alert-error" role="alert">
+        <p>{message}</p>
+        <button
+          type="button"
+          className="button button-secondary"
+          onClick={() => {
+            setMessage(null);
+            setZonesTry((count) => count + 1);
+          }}
+        >
+          {common("retry")}
+        </button>
+      </div>
     ) : (
       <p className="muted" role="status">
         {t("loading")}
@@ -103,12 +134,21 @@ export function BusinessForm({
     setFieldErrors(undefined);
     try {
       const body = businessBody(form);
-      const saved = detail
-        ? await apiFetch<BusinessDetail>(`/api/v1/admin/businesses/${detail.id}`, {
-            method: "PUT",
-            body: { ...body, revision: detail.revision },
-          })
-        : await apiFetch<BusinessDetail>("/api/v1/admin/businesses", { method: "POST", body });
+      const saved = await write(() =>
+        detail
+          ? apiFetch<BusinessDetail>(`/api/v1/admin/businesses/${detail.id}`, {
+              method: "PUT",
+              body: { ...body, revision: detail.revision },
+            })
+          : // A retry of the same new business reuses its key, so it is made once.
+            apiFetch<BusinessDetail>("/api/v1/admin/businesses", {
+              method: "POST",
+              body,
+              headers: submission.headersFor(body),
+            }),
+      );
+      if (!saved) return;
+      submission.reset();
       onSaved(saved);
     } catch (caught) {
       const problem = problemOf(caught);
@@ -116,6 +156,9 @@ export function BusinessForm({
       if (fields) {
         setFieldErrors(fields);
         setMessage(t("fixErrors"));
+        focusSoon("business-form-summary");
+      } else if (problem?.code === "version_conflict" && onConflict) {
+        onConflict();
       } else if (problem?.code === "version_conflict") {
         setMessage(t("conflict"));
       } else {
@@ -130,7 +173,12 @@ export function BusinessForm({
   return (
     <form className="business-form" onSubmit={(event) => void save(event)} noValidate>
       {message ? (
-        <p className="alert alert-error" role="alert">
+        <p
+          className="alert alert-error"
+          role="alert"
+          tabIndex={-1}
+          data-focus="business-form-summary"
+        >
           {message}
         </p>
       ) : null}
@@ -141,6 +189,7 @@ export function BusinessForm({
           {t("name")}
           <input
             id="business-name"
+            ref={firstField}
             required
             maxLength={80}
             value={form.name}
@@ -222,7 +271,11 @@ export function BusinessForm({
         mapsKey={mapsKey}
         nonce={nonce}
         locale={locale}
-        error={errorOf("pin") || errorOf("pin.latitude") ? t("errors.invalid") : undefined}
+        error={
+          errorOf("pin") || errorOf("pin.latitude") || errorOf("pin.longitude")
+            ? t("errors.invalid")
+            : undefined
+        }
       />
 
       <HoursEditor

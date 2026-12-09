@@ -14,7 +14,9 @@ import {
   type OfferField,
   type OfferFormState,
 } from "@/lib/admin/offers";
+import { focusSoon } from "@/lib/admin/focus";
 import { problemOf } from "@/lib/properties-api";
+import { useAdminWrite } from "./admin-actions";
 
 const CONDITION_MAX = 300;
 
@@ -62,6 +64,7 @@ export function OfferCard({
 }) {
   const t = useTranslations("admin.offers");
   const errorsT = useTranslations("errors");
+  const write = useAdminWrite();
   const current = detail.offers.find((offer) => offer.state === "current") ?? null;
   const scheduled = detail.offers.find((offer) => offer.state === "scheduled") ?? null;
   const previous = detail.offers.filter((offer) => offer.state === "previous");
@@ -78,7 +81,15 @@ export function OfferCard({
       year: "numeric",
       hour: "numeric",
       minute: "2-digit",
+      timeZone: "America/Costa_Rica",
     }).format(new Date(value));
+  const errorText = (code: string | undefined) =>
+    code && errorsT.has(code) ? errorsT(code) : errorsT("internal_error");
+  const closeForm = () => {
+    setForm(null);
+    setErrors({});
+    focusSoon(`${id}-open`);
+  };
 
   function set<K extends keyof OfferFormState>(key: K, value: OfferFormState[K]) {
     setForm((previousForm) => (previousForm ? { ...previousForm, [key]: value } : previousForm));
@@ -89,17 +100,22 @@ export function OfferCard({
     setBusy(true);
     setMessage(null);
     try {
-      await apiFetch(`/api/v1/admin/businesses/${detail.id}/offers/${scheduled.id}`, {
-        method: "DELETE",
+      const done = await write(async () => {
+        await apiFetch(`/api/v1/admin/businesses/${detail.id}/offers/${scheduled.id}`, {
+          method: "DELETE",
+        });
+        return true;
       });
+      if (!done) return;
       onSaved(t("scheduledCancelled"));
+      focusSoon(`${id}-open`);
     } catch (caught) {
       const problem = problemOf(caught);
       if (problem?.code === "offer_started") {
         setMessage(t("alreadyStarted"));
         onConflict();
       } else {
-        setMessage(errorsT.has(problem?.code ?? "") ? errorsT(problem!.code) : errorsT("network"));
+        setMessage(errorText(problem?.code));
       }
     } finally {
       setBusy(false);
@@ -111,24 +127,28 @@ export function OfferCard({
     if (!form) return;
     const found = offerFormErrors(form);
     setErrors(found);
-    if (Object.keys(found).length > 0) {
+    // Offers come newest first: a scheduled version saved meanwhile refuses this save.
+    const body = offerBody(form, detail.offers[0]?.id ?? null);
+    if (Object.keys(found).length > 0 || !body) {
       setMessage(t("fixErrors"));
       return;
     }
     setBusy(true);
     setMessage(null);
     try {
-      await apiFetch<OfferVersion>(`/api/v1/admin/businesses/${detail.id}/offers`, {
-        method: "POST",
-        // Offers come newest first: a scheduled version saved meanwhile refuses this save.
-        body: offerBody(form, detail.offers[0]?.id ?? null),
-      });
-      setForm(null);
+      const saved = await write(() =>
+        apiFetch<OfferVersion>(`/api/v1/admin/businesses/${detail.id}/offers`, {
+          method: "POST",
+          body,
+        }),
+      );
+      if (!saved) return;
+      closeForm();
       onSaved(form.startsLater ? t("savedLater") : t("saved"));
     } catch (caught) {
       const problem = problemOf(caught);
       if (problem?.code === "offer_changed") {
-        setForm(null);
+        closeForm();
         onConflict();
         return;
       }
@@ -136,21 +156,23 @@ export function OfferCard({
         setErrors(problem.fields as OfferErrors);
         setMessage(t("fixErrors"));
       } else {
-        setMessage(errorsT.has(problem?.code ?? "") ? errorsT(problem!.code) : errorsT("network"));
+        setMessage(errorText(problem?.code));
       }
     } finally {
       setBusy(false);
     }
   }
 
-  const fieldError = (field: OfferField) =>
-    errors[field]?.length ? (
+  const fieldError = (field: OfferField) => {
+    const rules = errors[field];
+    return rules?.length ? (
       <p className="field-error" id={`${id}-${field}-error`}>
-        {errors[field]!.map((rule) =>
-          t.has(`rules.${rule}`) ? t(`rules.${rule}`) : t("rules.invalid"),
-        ).join(" ")}
+        {rules
+          .map((rule) => (t.has(`rules.${rule}`) ? t(`rules.${rule}`) : t("rules.invalid")))
+          .join(" ")}
       </p>
     ) : null;
+  };
   const described = (field: OfferField) =>
     errors[field]?.length
       ? { "aria-invalid": true as const, "aria-describedby": `${id}-${field}-error` }
@@ -194,7 +216,9 @@ export function OfferCard({
             {previous.map((offer) => (
               <li key={offer.id}>
                 <p className="muted">
-                  {t("range", { from: when(offer.validFrom), to: when(offer.validTo!) })}
+                  {offer.validTo
+                    ? t("range", { from: when(offer.validFrom), to: when(offer.validTo) })
+                    : t("since", { date: when(offer.validFrom) })}
                 </p>
                 <OfferValues offer={offer} locale={locale} />
               </li>
@@ -222,6 +246,7 @@ export function OfferCard({
               <div className="input-suffix">
                 <input
                   id={`${id}-${key}`}
+                  data-focus={key === "guestDiscount" ? `${id}-first` : undefined}
                   inputMode="decimal"
                   autoComplete="off"
                   value={form[key]}
@@ -288,9 +313,7 @@ export function OfferCard({
             </label>
             {form.startsLater ? (
               <>
-                <label className="visually-hidden" htmlFor={`${id}-at`}>
-                  {t("startAt")}
-                </label>
+                <label htmlFor={`${id}-at`}>{t("startAt")}</label>
                 <input
                   id={`${id}-at`}
                   type="datetime-local"
@@ -313,8 +336,7 @@ export function OfferCard({
               className="button button-secondary"
               disabled={busy}
               onClick={() => {
-                setForm(null);
-                setErrors({});
+                closeForm();
                 setMessage(null);
               }}
             >
@@ -326,10 +348,12 @@ export function OfferCard({
         <button
           type="button"
           className="button button-secondary"
+          data-focus={`${id}-open`}
           onClick={() => {
             setForm(offerForm(current, locale));
             setErrors({});
             setMessage(null);
+            focusSoon(`${id}-first`);
           }}
         >
           {current ? t("change") : t("add")}

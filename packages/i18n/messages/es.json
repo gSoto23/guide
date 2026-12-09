@@ -73,7 +73,8 @@
     "duplicate": "Se acaba de hacer la misma solicitud.",
     "too_many_requests": "Demasiadas solicitudes para esta estadía.",
     "ai_help_limit_reached": "Esta propiedad usó todas sus ayudas de IA de este mes. Se renuevan el día 1 del próximo mes.",
-    "plan_changed": "El plan cambió mientras lo editabas. Vuelve a cargar la cuenta."
+    "plan_changed": "El plan cambió mientras lo editabas. Vuelve a cargar la cuenta.",
+    "already_queued": "Este bloque ya se está redactando de nuevo. Espera a que termine."
   },
   "auth": {
     "signInCta": "Entrar o crear cuenta",
@@ -2172,7 +2173,7 @@
       "open": "Abrir Admin Guidesk"
     },
     "access": {
-      "loading": "Cargando el portal de admin",
+      "loading": "Cargando…",
       "confirmTitle": "Confirma que eres tú",
       "confirmBody": "El portal de admin pide tu passkey cada 12 horas.",
       "passkeyTitle": "Necesitas una passkey",
@@ -2196,6 +2197,7 @@
       "loadFailed": "No pudimos cargar los comercios. Recarga la página.",
       "empty": "Todavía no hay comercios. Agrega el primero.",
       "emptyFilter": "No hay comercios con este estado.",
+      "truncated": "Mostramos los primeros {count} comercios. Filtra por estado para ver los demás.",
       "choose": "Elige un comercio de la lista o agrega uno nuevo.",
       "statuses": {
         "active": "Activo",
@@ -2209,7 +2211,7 @@
         "photo": "foto"
       },
       "notFound": "No encontramos este comercio.",
-      "backToList": "‹ Todos los comercios",
+      "backToList": "Todos los comercios",
       "contractOn": "contrato firmado el {date}",
       "reasonLabel": {
         "warned": "Aviso:",
@@ -2380,7 +2382,8 @@
           "active_content": "el archivo no pasó la revisión de seguridad",
           "too_long": "no se pudo leer",
           "unsupported_codec": "no se pudo leer",
-          "password_protected": "no se pudo leer"
+          "password_protected": "no se pudo leer",
+          "scan_timeout": "la revisión de seguridad tardó demasiado; súbela otra vez"
         },
         "cannot_decode": "Este navegador no abre ese formato. Prueba con una foto JPEG o PNG.",
         "too_large": "La foto es demasiado grande, aun reducida.",
@@ -2404,7 +2407,7 @@
         },
         "active": {
           "title": "Volver a activar {name}",
-          "body": "Vuelve a aparecer en las guías y se borra el motivo del aviso.",
+          "body": "Vuelve a aparecer en las guías; el aviso queda en el historial.",
           "confirm": "Volver a activar"
         }
       }
@@ -2438,7 +2441,7 @@
       "conditionEnHelp": "Si falta, los huéspedes que leen en inglés ven la condición en español.",
       "startNow": "Ahora, al guardar",
       "startLater": "En otra fecha",
-      "startAt": "Fecha y hora de inicio",
+      "startAt": "Fecha y hora de inicio (hora de Costa Rica)",
       "replacesScheduled": "Reemplaza la oferta programada.",
       "rules": {
         "format": "Escribe un número con hasta dos decimales, por ejemplo 5 o 5,5.",
@@ -2498,6 +2501,7 @@
       "loading": "Cargando el catálogo…",
       "loadFailed": "No pudimos cargar el catálogo. Recarga la página.",
       "empty": "Todavía no hay souvenirs. Agrega el primero.",
+      "truncated": "Mostramos los primeros {count} souvenirs.",
       "conflict": "Alguien cambió ese souvenir mientras lo editabas. Te mostramos los datos actuales.",
       "columns": {
         "souvenir": "Souvenir",
@@ -2560,7 +2564,7 @@
       "loading": "Cargando las cuentas…",
       "loadFailed": "No pudimos cargar las cuentas. Recarga la página.",
       "empty": "Todavía no hay cuentas.",
-      "emptySearch": "Ninguna cuenta coincide con la búsqueda.",
+      "emptySearch": "Ninguna cuenta coincide con «{query}».",
       "columns": {
         "account": "Cuenta",
         "properties": "Casas",
@@ -2610,7 +2614,7 @@
         "lastNote": "Última nota: {note}",
         "save": "Guardar plan",
         "saved": "Plan {plan} guardado.",
-        "changed": "Alguien cambió el plan de esta cuenta mientras lo editabas. Cierra y vuelve a abrir la cuenta."
+        "changed": "Alguien cambió el plan o los límites de esta cuenta mientras los editabas. Cargamos lo actual."
       },
       "topUps": {
         "title": "Recarga de respuestas",

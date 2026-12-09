@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
 import es from "@guidesk/i18n/messages/es.json";
 import type { AccountDetail } from "@guidesk/contracts";
+import { AccountTools } from "../components/admin/account-tools";
 import { AccountsPage } from "../components/admin/accounts-page";
+import { AdminMeContext } from "../components/admin/admin-gate";
 import {
   accountStatusClass,
   parseLimit,
@@ -87,5 +89,22 @@ describe("account forms", () => {
     expect(html).toContain("Límites y herramientas");
     expect(html).toContain("Ayuda con IA por propiedad");
     expect(html).not.toContain("Cuenta de demostración");
+  });
+
+  it("shows the demo form only where the API allows demo accounts (FR-035)", () => {
+    const tools = (demoAllowed: boolean) =>
+      renderToStaticMarkup(
+        createElement(NextIntlClientProvider, {
+          locale: "es",
+          messages: es,
+          timeZone: "America/Costa_Rica",
+          children: createElement(AdminMeContext.Provider, {
+            value: { name: "Equipo", email: "staff@example.com", demoAllowed },
+            children: createElement(AccountTools),
+          }),
+        }),
+      );
+    expect(tools(true)).toContain("Cuenta de demostración");
+    expect(tools(false)).not.toContain("Cuenta de demostración");
   });
 });

@@ -88,6 +88,7 @@ describe("message catalogs (constitution, Principle IX)", () => {
       // Spec 027 (contracts/api.md): the host-side AI-help cap and the staff account pages.
       "ai_help_limit_reached",
       "plan_changed",
+      "already_queued",
     ];
     const errorKeys = keys(load("es")).filter((k) => k.startsWith("errors."));
     for (const code of codes) expect(errorKeys).toContain(`errors.${code}`);

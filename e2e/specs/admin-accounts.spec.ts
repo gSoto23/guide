@@ -21,7 +21,7 @@ test("staff look after a host account from «Cuentas y planes»", async ({ page,
   await expectNoViolations(page, "accounts at 1280 px");
 
   await page.getByLabel("Buscar cuenta o correo").fill(hostEmail);
-  const row = page.locator(".souvenir-table tbody tr");
+  const row = page.locator(".ledger-table tbody tr");
   await expect(row).toHaveCount(1);
   await expect(row).toContainText(hostEmail);
   await expect(row).toContainText("Free");
@@ -63,7 +63,7 @@ test("staff look after a host account from «Cuentas y planes»", async ({ page,
   await expect(page.getByText(`Ayuda con IA: ${before} al mes por propiedad.`)).toBeVisible();
 
   await page.setViewportSize({ width: 375, height: 812 });
-  await expect(page.locator(".souvenir-rows li").filter({ hasText: hostEmail })).toBeVisible();
+  await expect(page.locator(".ledger-rows li").filter({ hasText: hostEmail })).toBeVisible();
   // From the top: axe measures controls that sit under the fixed bottom bar at that scroll.
   await page.evaluate(() => window.scrollTo(0, 0));
   await expectNoViolations(page, "accounts at 375 px");

@@ -1,7 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { hoursProblems, WEEKDAYS, type BusinessHours, type Weekday } from "@guidesk/domain";
+import {
+  hoursProblems,
+  MAX_RANGES_PER_DAY,
+  WEEKDAYS,
+  type BusinessHours,
+  type Weekday,
+} from "@guidesk/domain";
 import { closesNextDay, withRange } from "@/lib/admin/businesses";
 
 /**
@@ -107,7 +113,7 @@ export function HoursEditor({
                   </button>
                 </div>
               ))}
-              {ranges.length < 2 ? (
+              {ranges.length < MAX_RANGES_PER_DAY ? (
                 <button
                   type="button"
                   className="button button-quiet"

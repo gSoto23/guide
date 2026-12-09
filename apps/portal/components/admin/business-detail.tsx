@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -13,13 +14,19 @@ import {
   statusBadgeClass,
   type BusinessStatus,
 } from "@/lib/admin/businesses";
+import { focusSoon } from "@/lib/admin/focus";
 import { problemOf } from "@/lib/properties-api";
-import { BusinessForm } from "./business-form";
+import { useAdminAccessCheck } from "./admin-actions";
 import { useBusinesses } from "./businesses-shell";
 import { AccessList } from "./access-list";
 import { OfferCard } from "./offer-editor";
 import { PhotoManager } from "./photo-manager";
 import { StatusDialog } from "./status-dialog";
+
+/** Loaded on «Editar»: the address fields, pin picker and hours stay out of the first load. */
+const BusinessForm = dynamic(() => import("./business-form").then((m) => m.BusinessForm), {
+  ssr: false,
+});
 
 type LoadState = { kind: "loading" } | { kind: "missing" } | { kind: "error" } | { kind: "ready" };
 
@@ -41,6 +48,7 @@ export function BusinessDetailView({
 }) {
   const t = useTranslations("admin.businesses");
   const list = useBusinesses();
+  const checkAccess = useAdminAccessCheck();
   const [detail, setDetail] = useState<BusinessDetail | null>(null);
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [editing, setEditing] = useState(false);
@@ -54,8 +62,9 @@ export function BusinessDetailView({
       setState({ kind: "ready" });
     } catch (caught) {
       setState({ kind: problemOf(caught)?.code === "not_found" ? "missing" : "error" });
+      await checkAccess(caught);
     }
-  }, [businessId]);
+  }, [businessId, checkAccess]);
 
   useEffect(() => {
     void load();
@@ -80,6 +89,7 @@ export function BusinessDetailView({
     await load();
     setNotice(t("conflict"));
     list?.reload();
+    heading.current?.focus();
   }
 
   if (state.kind === "loading") {
@@ -117,7 +127,10 @@ export function BusinessDetailView({
     detail.zone.name,
     detail.contractSignedOn ? t("contractOn", { date: date(detail.contractSignedOn) }) : null,
   ].filter(Boolean);
-  const links = (["instagram", "tiktok", "website"] as const).filter((kind) => detail.links[kind]);
+  const links = (["instagram", "tiktok", "website"] as const).flatMap((kind) => {
+    const url = detail.links[kind];
+    return url ? [{ kind, url }] : [];
+  });
   const missing = missingLabels(detail.missing);
 
   return (
@@ -153,12 +166,17 @@ export function BusinessDetailView({
           mapsKey={mapsKey}
           nonce={nonce}
           detail={detail}
+          focusOnOpen
           onSaved={(saved) => {
             setEditing(false);
             changed(saved, t("saved"));
             heading.current?.focus();
           }}
-          onCancel={() => setEditing(false)}
+          onCancel={() => {
+            setEditing(false);
+            focusSoon("business-edit");
+          }}
+          onConflict={() => void conflict()}
         />
       ) : (
         <>
@@ -166,6 +184,7 @@ export function BusinessDetailView({
             <button
               type="button"
               className="button button-secondary"
+              data-focus="business-edit"
               onClick={() => setEditing(true)}
             >
               {t("edit")}
@@ -175,6 +194,7 @@ export function BusinessDetailView({
                 key={to}
                 type="button"
                 className={to === "out" ? "button button-danger" : "button button-secondary"}
+                data-focus={`business-status-${to}`}
                 onClick={() => setChanging(to)}
               >
                 {t(`actions.${to}`)}
@@ -190,7 +210,10 @@ export function BusinessDetailView({
                 changed(next, t(`changed.${next.status}`));
                 heading.current?.focus();
               }}
-              onCancel={() => setChanging(null)}
+              onCancel={() => {
+                focusSoon(`business-status-${changing}`);
+                setChanging(null);
+              }}
               onConflict={() => void conflict()}
             />
           ) : null}
@@ -230,9 +253,9 @@ export function BusinessDetailView({
             <h3 id="business-links-title">{t("sections.links")}</h3>
             {links.length === 0 ? <p className="muted">{t("noLinks")}</p> : null}
             <ul className="link-list">
-              {links.map((kind) => (
+              {links.map(({ kind, url }) => (
                 <li key={kind}>
-                  <a href={detail.links[kind]!} target="_blank" rel="noopener noreferrer">
+                  <a href={url} target="_blank" rel="noopener noreferrer">
                     {t(`form.link.${kind}`)}
                     <span className="visually-hidden"> {t("opensNewTab")}</span>
                     <span aria-hidden="true"> ↗</span>

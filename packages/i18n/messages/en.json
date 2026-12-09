@@ -73,7 +73,8 @@
     "duplicate": "The same request was just made.",
     "too_many_requests": "Too many requests for this stay.",
     "ai_help_limit_reached": "This property used all its AI help for this month. It renews on the 1st of next month.",
-    "plan_changed": "The plan changed while you were editing it. Load the account again."
+    "plan_changed": "The plan changed while you were editing it. Load the account again.",
+    "already_queued": "This block is already being drafted again. Wait for it to finish."
   },
   "auth": {
     "signInCta": "Sign in or create an account",
@@ -2172,7 +2173,7 @@
       "open": "Open Guidesk Admin"
     },
     "access": {
-      "loading": "Loading the admin portal",
+      "loading": "Loading…",
       "confirmTitle": "Confirm it's you",
       "confirmBody": "The admin portal asks for your passkey every 12 hours.",
       "passkeyTitle": "You need a passkey",
@@ -2196,6 +2197,7 @@
       "loadFailed": "We couldn't load the businesses. Reload the page.",
       "empty": "No businesses yet. Add the first one.",
       "emptyFilter": "No businesses with this status.",
+      "truncated": "Showing the first {count} businesses. Filter by status to see the rest.",
       "choose": "Choose a business from the list or add a new one.",
       "statuses": {
         "active": "Active",
@@ -2209,7 +2211,7 @@
         "photo": "photo"
       },
       "notFound": "We couldn't find this business.",
-      "backToList": "‹ All businesses",
+      "backToList": "All businesses",
       "contractOn": "contract signed on {date}",
       "reasonLabel": {
         "warned": "Warning:",
@@ -2380,7 +2382,8 @@
           "active_content": "the file didn't pass the security check",
           "too_long": "it couldn't be read",
           "unsupported_codec": "it couldn't be read",
-          "password_protected": "it couldn't be read"
+          "password_protected": "it couldn't be read",
+          "scan_timeout": "the security check took too long; upload it again"
         },
         "cannot_decode": "This browser can't open that format. Try a JPEG or PNG photo.",
         "too_large": "The photo is too large, even reduced.",
@@ -2404,7 +2407,7 @@
         },
         "active": {
           "title": "Make {name} active again",
-          "body": "It shows in guides again and the warning's reason is cleared.",
+          "body": "It shows in guides again; the warning stays in the history.",
           "confirm": "Make active again"
         }
       }
@@ -2438,7 +2441,7 @@
       "conditionEnHelp": "When it's missing, guests reading in English see the Spanish condition.",
       "startNow": "Now, when saved",
       "startLater": "On another date",
-      "startAt": "Start date and time",
+      "startAt": "Start date and time (Costa Rica time)",
       "replacesScheduled": "It replaces the scheduled offer.",
       "rules": {
         "format": "Enter a number with up to two decimals, for example 5 or 5.5.",
@@ -2498,6 +2501,7 @@
       "loading": "Loading the catalog…",
       "loadFailed": "We couldn't load the catalog. Reload the page.",
       "empty": "No souvenirs yet. Add the first one.",
+      "truncated": "Showing the first {count} souvenirs.",
       "conflict": "Someone changed that souvenir while you were editing. Here are the current details.",
       "columns": {
         "souvenir": "Souvenir",
@@ -2560,7 +2564,7 @@
       "loading": "Loading accounts…",
       "loadFailed": "We couldn't load the accounts. Reload the page.",
       "empty": "No accounts yet.",
-      "emptySearch": "No account matches the search.",
+      "emptySearch": "No account matches “{query}”.",
       "columns": {
         "account": "Account",
         "properties": "Homes",
@@ -2610,7 +2614,7 @@
         "lastNote": "Last note: {note}",
         "save": "Save plan",
         "saved": "{plan} plan saved.",
-        "changed": "Someone changed this account's plan while you were editing it. Close and open the account again."
+        "changed": "Someone changed this account's plan or limits while you were editing them. We loaded the current values."
       },
       "topUps": {
         "title": "Reply top-up",
