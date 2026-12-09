@@ -80,7 +80,7 @@ export function GuideReview({
 
   if (!workspace) return null;
   if (failed) return <p className="alert alert-error">{errors("internal_error")}</p>;
-  if (!view) return <p className="working">{t("drafting")}</p>;
+  if (!view) return <p className="working">{t("loading")}</p>;
 
   const base = `/${locale}/properties/${propertyId}/guide`;
   const statusKey = guideStatusKey(view.status, view.hasUnpublishedChanges);

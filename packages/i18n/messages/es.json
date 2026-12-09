@@ -1183,6 +1183,7 @@
     },
     "keepCodesOut": "No escribas códigos de puertas aquí. Agrégalos en los campos protegidos.",
     "drafting": "Preparando el borrador desde tu anuncio…",
+    "loading": "Cargando la guía…",
     "draftWaiting": "El borrador sigue a las {time}, cuando se renueva el límite diario de IA.",
     "review": {
       "title": "Guía de {name}",

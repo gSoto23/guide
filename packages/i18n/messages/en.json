@@ -1183,6 +1183,7 @@
     },
     "keepCodesOut": "Don't add door codes here. Add them in the locked fields.",
     "drafting": "Drafting from your listing…",
+    "loading": "Loading the guide…",
     "draftWaiting": "Drafting continues at {time}, when the daily AI limit resets.",
     "review": {
       "title": "{name} guide",

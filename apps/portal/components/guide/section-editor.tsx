@@ -211,7 +211,7 @@ export function SectionEditor({
 
   if (!workspace) return null;
   if (failed) return <p className="alert alert-error">{errors("internal_error")}</p>;
-  if (!view || !section) return <p className="working">{t("drafting")}</p>;
+  if (!view || !section) return <p className="working">{t("loading")}</p>;
 
   const canEdit = view.canEdit;
   const title = sectionTitle(t, section, locale);
