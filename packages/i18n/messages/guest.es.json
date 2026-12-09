@@ -43,6 +43,7 @@
     "disclosure": "Tu anfitrión podría recibir una comisión u otro beneficio de este lugar.",
     "stepPhoto": "Foto del paso {number}",
     "documentMeta": "PDF · {size}",
+    "document": "PDF",
     "open": "Abrir",
     "ask": "¿Te queda una duda? Pregúntale al asistente ›"
   },

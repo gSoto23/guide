@@ -1,6 +1,6 @@
-import type { GuestGuide, GuestItem } from "@guidesk/contracts";
+import type { GuestGuide } from "@guidesk/contracts";
 import { chevron, copy, gift, Icon, phone, type IconData } from "@guidesk/ui";
-import { Item, sectionTitle, Steps } from "../components/content.js";
+import { ItemList, sectionTitle } from "../components/content.js";
 import { EmergencyAddress, HealthCenterCard, UrgentContact } from "../components/emergency.js";
 import { AddressCard, BlockTiles, CheckInCard, InstallCard, WifiCell } from "../components/home.js";
 import { guideChrome, Layout, type PageChrome } from "../components/layout.js";
@@ -215,18 +215,6 @@ export function SectionPage(input: GuidePageInput & { sectionId: string }) {
   const { guide, t } = input;
   const section = guide.sections.find((candidate) => candidate.id === input.sectionId)!;
   const title = sectionTitle(section, t);
-  let firstMedia = true;
-  // Spec 026 (R14): the block's first image is the video poster; runs of steps share one list.
-  const poster = section.items.find((item) => item.kind === "image")?.media?.url ?? null;
-  const runs: (GuestItem | { steps: GuestItem[]; start: number })[] = [];
-  let stepCount = 0;
-  for (const item of section.items) {
-    const last = runs.at(-1);
-    if (item.kind !== "step") runs.push(item);
-    else if (last && "steps" in last) last.steps.push(item);
-    else runs.push({ steps: [item], start: stepCount + 1 });
-    if (item.kind === "step") stepCount += 1;
-  }
   return (
     <Layout
       {...input}
@@ -242,34 +230,7 @@ export function SectionPage(input: GuidePageInput & { sectionId: string }) {
       {section.kind === "wifi" && guide.wifi.password ? (
         <CopyPassword password={guide.wifi.password} t={t} />
       ) : null}
-      <div className="items">
-        {runs.map((run) => {
-          if ("steps" in run) {
-            return (
-              <Steps
-                key={run.steps[0]!.id}
-                steps={run.steps}
-                start={run.start}
-                guide={guide}
-                t={t}
-              />
-            );
-          }
-          const eager = firstMedia && (run.kind === "image" || run.kind === "video");
-          if (eager) firstMedia = false;
-          return (
-            <Item
-              key={run.id}
-              item={run}
-              guide={guide}
-              sectionTitle={title}
-              t={t}
-              eager={eager}
-              poster={poster}
-            />
-          );
-        })}
-      </div>
+      <ItemList items={section.items} guide={guide} sectionTitle={title} t={t} eager />
       {/* Spec 026: the chat sheet opens from here once the page script runs (no chat without it). */}
       <p className="section-ask" hidden data-ask-link>
         <button type="button" className="button-secondary">
@@ -310,18 +271,13 @@ export function EmergencyPage(input: GuidePageInput) {
       {section ? (
         <section>
           <h2 className="group-title">{t("emergency.hostSection")}</h2>
-          <div className="items">
-            {section.items.map((item) => (
-              <Item
-                key={item.id}
-                item={item}
-                guide={guide}
-                sectionTitle={t("emergency.title")}
-                t={t}
-                eager={false}
-              />
-            ))}
-          </div>
+          <ItemList
+            items={section.items}
+            guide={guide}
+            sectionTitle={t("emergency.title")}
+            t={t}
+            eager={false}
+          />
         </section>
       ) : null}
     </Layout>

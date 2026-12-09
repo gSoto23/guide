@@ -286,12 +286,15 @@ describe("guide pages", () => {
     const html = render(guide, sectionId);
     const video = html.match(/<video[^>]*>/)?.[0] ?? "";
     expect(video).toContain('preload="metadata"');
-    expect(video).toContain(`poster="/api/v1/guest/media/${FIXTURE_PUBLIC_ID}/a2/large"`);
+    // The poster is the block's first image, at its small size.
+    expect(video).toContain(`poster="/api/v1/guest/media/${FIXTURE_PUBLIC_ID}/a2/small"`);
     expect(html).toMatch(/<figcaption>Así se abre la caja de llaves\.<\/figcaption>/);
-    const steps = html.match(/<ol class="steps" start="1">([\s\S]*?)<\/ol>/)?.[1] ?? "";
+    const steps = html.match(/<ol class="steps" start="1" role="list">([\s\S]*?)<\/ol>/)?.[1] ?? "";
     expect(steps.match(/<li class="step"/g)).toHaveLength(3);
     expect(steps).toContain('alt="Foto del paso 1"');
-    expect(steps).toMatch(/aria-hidden="true">2<\/span>/);
+    // The list has no markers: the drawn number is the one screen readers hear.
+    expect(steps).toContain('<span class="step-number">2</span>');
+    expect(steps).not.toContain('aria-hidden="true">2<');
     expect(steps).toContain("Subí al segundo piso");
     expect(html).toMatch(
       new RegExp(
@@ -300,12 +303,67 @@ describe("guide pages", () => {
     );
     expect(html).toContain("PDF · 1,2 MB");
     expect(html).toContain("Abrir");
+    // Without a known size the row says only «PDF».
+    const sizeless = render(
+      {
+        ...guide,
+        sections: guide.sections.map((section) => ({
+          ...section,
+          items: section.items.map((one) =>
+            one.kind === "document" ? { ...one, media: media("a4", "document") } : one,
+          ),
+        })),
+      },
+      sectionId,
+    );
+    expect(sizeless).toContain('<span class="muted document-meta" lang="es">PDF</span>');
+    expect(sizeless).not.toContain("KB");
     const order = ["<video", '/a2/large"', '<ol class="steps"', "document-row"].map((marker) =>
       html.indexOf(marker),
     );
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(html).toMatch(/<p class="section-ask" hidden="" data-ask-link="true">/);
     expect(html).toContain("¿Te queda una duda? Pregúntale al asistente ›");
+  });
+
+  it("numbers steps on the emergency page in one list, going on after other items (audit S9)", () => {
+    const step = (id: string, text: string) => ({
+      id: `00000000-0000-4000-8000-0000000005${id}`,
+      kind: "step" as const,
+      language: "es" as const,
+      translated: true,
+      doc: {
+        type: "doc" as const,
+        content: [{ type: "paragraph" as const, content: [{ type: "text" as const, text }] }],
+      },
+      media: null,
+    });
+    const guide: GuestGuide = {
+      ...base,
+      sections: base.sections.map((section) =>
+        section.kind === "emergency"
+          ? {
+              ...section,
+              items: [
+                step("11", "Cierra la llave del gas"),
+                step("12", "Sal por la puerta de atrás"),
+                ...section.items,
+                step("13", "Espera en la calle"),
+              ],
+            }
+          : section,
+      ),
+    };
+    const html = renderToString(
+      <EmergencyPage t={translator("es")} locale="es" assets={assets} guide={guide} />,
+    );
+    const lists = html.match(/<ol class="steps"[^>]*>/g) ?? [];
+    expect(lists).toEqual([
+      '<ol class="steps" start="1" role="list">',
+      '<ol class="steps" start="3" role="list">',
+    ]);
+    const numbers = [...html.matchAll(/<span class="step-number">(\d+)<\/span>/g)].map((m) => m[1]);
+    expect(numbers).toEqual(["1", "2", "3"]);
   });
 
   it("links the check-in card to the steps when the arrival block has them (R14)", () => {

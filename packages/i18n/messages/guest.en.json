@@ -43,6 +43,7 @@
     "disclosure": "Your host may receive a commission or other benefit from this business.",
     "stepPhoto": "Photo for step {number}",
     "documentMeta": "PDF · {size}",
+    "document": "PDF",
     "open": "Open",
     "ask": "Still have a question? Ask the assistant ›"
   },

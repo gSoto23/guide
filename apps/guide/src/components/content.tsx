@@ -189,7 +189,7 @@ function plainText(doc: GuestItem["doc"]): string {
  * Spec 026 (R14): a block's steps, numbered, each with its optional photo, its title and its line.
  * `start` continues the numbering when other items sit between two runs of steps.
  */
-export function Steps({
+function Steps({
   steps,
   start,
   guide,
@@ -200,8 +200,9 @@ export function Steps({
   guide: GuestGuide;
   t: Translate;
 }) {
+  // role="list": Safari drops the list role when the list has no markers.
   return (
-    <ol className="steps" start={start}>
+    <ol className="steps" start={start} role="list">
       {steps.map((step, index) => (
         <li key={step.id} className="step" lang={step.translated ? undefined : step.language}>
           {step.media?.kind === "image" ? (
@@ -217,10 +218,8 @@ export function Steps({
             />
           ) : null}
           <div className="step-text">
-            {/* The list's own numbering is announced; this one is drawn. */}
-            <span className="step-number" aria-hidden="true">
-              {start + index}
-            </span>
+            {/* The list has no markers, so this drawn number is the one announced. */}
+            <span className="step-number">{start + index}</span>
             <GuideDocumentView
               doc={step.doc as RenderableDocument | null}
               renderLockedField={renderField(guide, t)}
@@ -232,7 +231,7 @@ export function Steps({
   );
 }
 
-export function Item({
+function Item({
   item,
   guide,
   sectionTitle,
@@ -252,7 +251,6 @@ export function Item({
   if (item.kind === "recommendation" && item.recommendation) {
     return <Recommendation rec={item.recommendation} t={t} />;
   }
-  if (item.kind === "step") return <Steps steps={[item]} start={1} guide={guide} t={t} />;
   if (item.kind === "document" && item.media) {
     const title = plainText(item.doc);
     return (
@@ -266,7 +264,9 @@ export function Item({
         <span className="document-text">
           <span className="document-title">{title}</span>
           <span className="muted document-meta" lang={guide.language}>
-            {t("item.documentMeta", { size: fileSize(item.media.bytes ?? 0, guide.language) })}
+            {item.media.bytes
+              ? t("item.documentMeta", { size: fileSize(item.media.bytes, guide.language) })
+              : t("item.document")}
           </span>
         </span>
         <span className="document-open" lang={guide.language}>
@@ -323,6 +323,62 @@ export function Item({
           {t("item.notTranslated")}
         </p>
       )}
+    </div>
+  );
+}
+
+/**
+ * A block's items in order (spec 026, R14): runs of steps share one numbered list, the numbering
+ * going on across runs; the first photo or video loads eagerly when `eager`, and the block's first
+ * image is the video poster.
+ */
+export function ItemList({
+  items,
+  guide,
+  sectionTitle,
+  t,
+  eager,
+}: {
+  items: GuestItem[];
+  guide: GuestGuide;
+  sectionTitle: string;
+  t: Translate;
+  eager: boolean;
+}) {
+  const image = items.find((item) => item.kind === "image")?.media;
+  const poster = image ? (image.smallUrl ?? image.url) : null;
+  const runs: (GuestItem | { steps: GuestItem[]; start: number })[] = [];
+  let stepCount = 0;
+  for (const item of items) {
+    const last = runs.at(-1);
+    if (item.kind !== "step") runs.push(item);
+    else if (last && "steps" in last) last.steps.push(item);
+    else runs.push({ steps: [item], start: stepCount + 1 });
+    if (item.kind === "step") stepCount += 1;
+  }
+  let firstMedia = eager;
+  return (
+    <div className="items">
+      {runs.map((run) => {
+        if ("steps" in run) {
+          return (
+            <Steps key={run.steps[0]!.id} steps={run.steps} start={run.start} guide={guide} t={t} />
+          );
+        }
+        const media = firstMedia && (run.kind === "image" || run.kind === "video");
+        if (media) firstMedia = false;
+        return (
+          <Item
+            key={run.id}
+            item={run}
+            guide={guide}
+            sectionTitle={sectionTitle}
+            t={t}
+            eager={media}
+            poster={poster}
+          />
+        );
+      })}
     </div>
   );
 }
