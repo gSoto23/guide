@@ -63,10 +63,11 @@ With the flag set, repeat local steps 4–7 on staging with synthetic businesses
 - Not run on staging: starting an interview against the AI-help cap, because on staging it calls
   the model (a paid call); the API integration suite covers the cap (`ai-help-cap.test.ts`). The
   staff steps (local steps 4–7) wait for the founder's grant.
-- Seen in passing, not from 027: `/es/admin` answers HTTP 200 with the not-found page (the admin
-  gate runs in the browser), while unknown paths answer 404; the page shown is the same and the
-  route is public in the repository. Next's built-in not-found page logs CSP `style-src` errors
-  for its inline styles on every 404.
+- From 027: `/es/admin` answers HTTP 200 and the not-found page appears only after the admin gate
+  runs in the browser, while unknown paths answer 404 from the server (research R2 meant a server
+  404 for everyone who is not staff). The page shown is the same and the route is public in the
+  repository; it is follow-up 4 in tasks.md. Not from 027: Next's built-in not-found page logs CSP
+  `style-src` errors for its inline styles on every 404 (carried into the phase-3 audit).
 
 ## Paid eval log
 

@@ -187,9 +187,10 @@ domain helpers, the admin guard and the admin record, which every story needs. E
 - [X] T062 After merge: staging check per quickstart (refusals and migrations; the staff steps once the founder sets the flag or says to set it), recorded in quickstart in a closeout PR (2026-12-09: refusals and migrations; the staff steps wait for the founder's grant)
 
 **Follow-ups from the auditor's approval (non-blocking, in a fix PR after this closeout):**
-- A sweep for network images left in `processing` when the after-commit send fails or the job's last attempt expires.
-- The 0047 triggers: also require `pg_trigger_depth() > 1`, with a test, so only the foreign-key action can clear `staff_user_id` / `created_by`.
-- The `row!` / `request.auth!` assertions left in the admin services.
+- [X] F1 A sweep for network images left in `processing` when the after-commit send fails or the job's last attempt expires: the daily retention job rejects them an hour after they were added (`scan_timeout`) and deletes their upload and media (`retention.test.ts`).
+- [X] F2 The 0047 triggers: also require `pg_trigger_depth() > 1`, with a test, so only the foreign-key action can clear `staff_user_id` / `created_by` (migration 0048; `admin-action.test.ts`, `business-offer.test.ts`).
+- [X] F3 The `row!` / `request.auth!` assertions left in the admin services: `onlyRow` and `staffAuth` / `staffCaller` (`apps/api/src/admin/rows.ts`, `caller.ts`).
+- [ ] F4 Answer 404 from the server at `/{locale}/admin…` for anyone who is not staff (research R2), instead of HTTP 200 with the browser gate's not-found. Needs a design first: in AWS the portal server reaches the API only through CloudFront (the edge secret), so the check would go through the public origin or a CloudFront function. Planned with spec 033 (admin rest), before production.
 
 ---
 
