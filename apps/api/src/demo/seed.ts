@@ -56,8 +56,7 @@ import { aiReplies, planHistory, type PlannedQuestion } from "./history.js";
  * product does. It never calls the AI model or a notification channel, and it never returns or
  * logs a code or a stay link.
  */
-export type DemoSeedErrorCode =
-  "production_refused" | "unknown_account" | "unverified_account";
+export type DemoSeedErrorCode = "production_refused" | "unknown_account" | "unverified_account";
 
 export class DemoSeedError extends Error {
   constructor(

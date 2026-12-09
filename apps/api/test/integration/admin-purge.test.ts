@@ -34,10 +34,16 @@ describe("purging a staff account", () => {
       latestOfferId: null,
     });
     expect(offer.statusCode, offer.body).toBe(201);
-    const access = await adminCall(ctx, staff.cookie, "POST", `/businesses/${businessId}/accesses`, {
-      email: "caja.despedida@example.com",
-      role: "cashier",
-    });
+    const access = await adminCall(
+      ctx,
+      staff.cookie,
+      "POST",
+      `/businesses/${businessId}/accesses`,
+      {
+        email: "caja.despedida@example.com",
+        role: "cashier",
+      },
+    );
     expect(access.statusCode, access.body).toBe(201);
 
     await db.query(

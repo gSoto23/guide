@@ -250,8 +250,22 @@ describe("admin accounts (T047)", () => {
     const before = (await account(workspaceId)).topUps.length;
     const key = { "idempotency-key": `top-up-${tag}` };
     const body = { replies: 100, note: "Recarga reintentada" };
-    const first = await adminCall(ctx, staff, "POST", `/accounts/${workspaceId}/top-ups`, body, key);
-    const retry = await adminCall(ctx, staff, "POST", `/accounts/${workspaceId}/top-ups`, body, key);
+    const first = await adminCall(
+      ctx,
+      staff,
+      "POST",
+      `/accounts/${workspaceId}/top-ups`,
+      body,
+      key,
+    );
+    const retry = await adminCall(
+      ctx,
+      staff,
+      "POST",
+      `/accounts/${workspaceId}/top-ups`,
+      body,
+      key,
+    );
     expect([first.statusCode, retry.statusCode]).toEqual([201, 201]);
     expect(retry.json()).toEqual(first.json());
     expect((await account(workspaceId)).topUps).toHaveLength(before + 1);
