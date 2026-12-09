@@ -21,6 +21,10 @@ import { createCsvImportHandler, createCsvValidateHandler } from "./jobs/csv.js"
 import { createPropertiesPurgeHandler, PURGE_PROPERTIES_CRON } from "./jobs/purge-properties.js";
 import { createRetentionHandler, RETENTION_CRON } from "./jobs/retention.js";
 import {
+  createSecurityEventPartitionsHandler,
+  SECURITY_EVENT_PARTITIONS_CRON,
+} from "./jobs/security-event-partitions.js";
+import {
   createExpireInvitationsHandler,
   EXPIRE_INVITATIONS_CRON,
   EXPIRE_INVITATIONS_QUEUE,
@@ -309,6 +313,16 @@ async function main(): Promise<void> {
     }),
   );
   await boss.schedule(JOB_QUEUES.retentionDaily, RETENTION_CRON, null, { tz: "UTC" });
+
+  // Audit finding SCL-B-20: security_event partitions two to three months ahead.
+  await createQueue(JOB_QUEUES.securityEventPartitions);
+  await boss.work(
+    JOB_QUEUES.securityEventPartitions,
+    createSecurityEventPartitionsHandler({ db: services.db.db }),
+  );
+  await boss.schedule(JOB_QUEUES.securityEventPartitions, SECURITY_EVENT_PARTITIONS_CRON, null, {
+    tz: "UTC",
+  });
   console.warn("Guidesk worker started");
 
   const shutdown = async (signal: string): Promise<void> => {
