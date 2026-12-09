@@ -216,6 +216,10 @@ describe("the media_document mode (spec 026)", () => {
     }
     expect(target.puts).toHaveLength(0);
     // An open action that only goes to the first page is fine (font is 1, content 2, page 3).
+    // Past the time limit, the check stops and the file is unreadable.
+    expect(await processMediaDocument(buildPdf(text), prefix, target, AbortSignal.abort())).toEqual(
+      { error: "unreadable" },
+    );
     const plain = buildPdf(text, { catalog: " /OpenAction [3 0 R /Fit]" });
     expect(await processMediaDocument(plain, prefix, target)).toMatchObject({
       media: { kind: "document" },

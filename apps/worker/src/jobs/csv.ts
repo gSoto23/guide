@@ -183,6 +183,12 @@ export async function runCsvValidate(deps: CsvJobDeps, job: CsvJob): Promise<Csv
       const link = await encrypt("calendar_url_ciphertext", row.calendarUrl);
       const gate = await encrypt(CODE_FIELDS.gate.column, row.codes.gate);
       const lockbox = await encrypt(CODE_FIELDS.lockbox.column, row.codes.lockbox);
+      // The row keeps one data key for its ciphertexts. A rotation between the calls would leave
+      // one unreadable, so the run fails here and pg-boss retries it with the new key.
+      const rowKeys = new Set(
+        [link, gate, lockbox].flatMap((part) => (part ? [part.dataKeyId] : [])),
+      );
+      if (rowKeys.size > 1) throw new Error("data key changed while encrypting one row");
       values.push({
         id,
         workspaceId: job.workspaceId,
@@ -198,7 +204,6 @@ export async function runCsvValidate(deps: CsvJobDeps, job: CsvJob): Promise<Csv
         calendarUrlCiphertext: link?.ciphertext ?? null,
         gateCodeCiphertext: gate?.ciphertext ?? null,
         lockboxCodeCiphertext: lockbox?.ciphertext ?? null,
-        // One active key per workspace: every ciphertext of the row uses the same one.
         dataKeyId: (link ?? gate ?? lockbox)?.dataKeyId ?? null,
       });
     }

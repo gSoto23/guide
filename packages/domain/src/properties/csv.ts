@@ -514,7 +514,9 @@ export function validateCsvRow(
   let districtCode: string | null = null;
   const districtName = cell("district");
   if (districtName) {
-    values.district = districtName;
+    // Kept for the review and the error file, capped like the other names (an unknown distrito
+    // only warns, so a long cell never fails the row).
+    values.district = districtName.slice(0, MAX_LENGTHS.city);
     const match =
       !failed.has("country") && (!facts.country || facts.country === "CR")
         ? matchDistrict?.(facts.region ?? "", facts.city ?? "", districtName)
@@ -588,7 +590,7 @@ export function validateCsvRow(
   const methodCell = cell("accessMethod");
   const accessMethod = methodCell ? parseAccessMethod(methodCell) : null;
   if (methodCell) {
-    values.accessMethod = accessMethod ?? methodCell;
+    values.accessMethod = accessMethod ?? methodCell.slice(0, 40);
     if (!accessMethod) fail("accessMethod", "invalid_access_method");
   }
   const needed = requiredCodes(accessMethod);

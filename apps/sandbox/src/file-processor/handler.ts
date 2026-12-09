@@ -106,7 +106,12 @@ export function createFileProcessor(
           return await processMediaImage(bytes, mediaPrefix, deps.mediaSink);
         }
         if (purpose === "media_document") {
-          return await processMediaDocument(bytes, mediaPrefix, deps.mediaSink);
+          return await processMediaDocument(
+            bytes,
+            mediaPrefix,
+            deps.mediaSink,
+            AbortSignal.timeout(DOCUMENT_TIMEOUT_MS),
+          );
         }
         return await processMediaVideo(bytes, mediaPrefix, deps.mediaSink);
       }
