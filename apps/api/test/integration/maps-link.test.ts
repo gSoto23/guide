@@ -94,6 +94,8 @@ describe("POST /maps/link", () => {
       "https://10.0.0.1/maps/@9.9,-84.1",
       "Casa Colibrí, Sámara",
       "0, 0",
+      // Audit S1: a malformed escape is a 422, not a 500.
+      "https://www.google.com/maps/place/Casa%E0%A4%A/@9.9,-84.1,14z",
     ]) {
       const response = await read(text);
       expect(response.statusCode, text).toBe(422);

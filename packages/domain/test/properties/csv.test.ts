@@ -494,6 +494,14 @@ describe("access, address and map columns (spec 026 T082, research R13)", () => 
       expect.arrayContaining(["district:unknown_district", "mapLink:link_not_understood"]),
     );
     expect(row.values.mapLink).toBeUndefined();
+    // Audit S1: a malformed escape in one cell is a warning on that row, not a thrown error.
+    const broken = validateCsvRow(
+      2,
+      { ...house, mapLink: "https://www.google.com/maps/place/%E0%A4%A/@9.9,-84.1,14z" },
+      "es",
+    );
+    expect(broken.creatable).toBe(true);
+    expect(codes(broken.warnings)).toContain("mapLink:link_not_understood");
     const pinned = validateCsvRow(2, { ...house, mapLink: "9.8800, -85.5300" }, "es");
     expect(pinned.house.pin).toEqual({ latitude: 9.88, longitude: -85.53 });
     expect(pinned.values.mapLink).toBe("9.8800, -85.5300");

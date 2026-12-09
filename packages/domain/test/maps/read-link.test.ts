@@ -43,6 +43,8 @@ describe("readMapLink (spec 026, research R9)", () => {
     expect(readMapLink("http://www.google.com/maps/@9.63,-85.15,15z")).toBeNull();
     expect(readMapLink("https://www.google.com/maps/place/Casa")).toBeNull();
     expect(readMapLink("la casa verde")).toBeNull();
+    // Audit S1: a malformed escape is not understood, never a thrown URIError.
+    expect(readMapLink("https://www.google.com/maps/place/Casa%E0%A4%A/@9.9,-84.1,14z")).toBeNull();
   });
 
   it("recognizes only Google's short map links", () => {

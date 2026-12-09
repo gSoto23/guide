@@ -58,6 +58,15 @@ export function isShortMapLink(text: string): boolean {
   );
 }
 
+/** A malformed escape (`%E0%A4%A`) means the link isn't understood, never a thrown error. */
+function safeDecode(text: string): string | null {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return null;
+  }
+}
+
 /** The pin in the pasted text, or null when it is not understood. */
 export function readMapLink(text: string): ReadPin | null {
   const plain = pair(text, "coordinates");
@@ -65,7 +74,8 @@ export function readMapLink(text: string): ReadPin | null {
   const url = parseUrl(text);
   if (!url) return null;
   if (isGoogleMapsHost(url.hostname)) {
-    const decoded = decodeURIComponent(url.pathname + url.search);
+    const decoded = safeDecode(url.pathname + url.search);
+    if (decoded === null) return null;
     // The place's own pin (`!3d…!4d…`) beats a search query, which beats the map's center.
     const pins = [...decoded.matchAll(new RegExp(String.raw`!3d(${NUMBER})!4d(${NUMBER})`, "g"))];
     const last = pins.at(-1);
