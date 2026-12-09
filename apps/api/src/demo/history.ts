@@ -141,7 +141,7 @@ function hasConfirmed(stay: PlannedStay): boolean {
   return stay.requests.some((request) => request.status === "confirmed");
 }
 
-/** Assistant replies counted toward the plan for a day's questions (answers and drafts). */
+/** Assistant replies counted toward the plan for a day's questions (all but the fixed hand-off). */
 export function aiReplies(questions: readonly PlannedQuestion[]): number {
   return questions.filter((question) => DEMO_QUESTIONS[question.scenario]!.decision !== "held")
     .length;
