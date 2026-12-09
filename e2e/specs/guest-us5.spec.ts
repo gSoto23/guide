@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addStay, LOCKBOX, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
+import { addStay, LOCKBOX, publishGuide, signIn, uniqueEmail, WIFI_PASSWORD } from "../helpers/guest";
 
 /**
  * Feature 004 US5 (quickstart scenario 5, T057): pages already viewed open offline with a banner;
@@ -9,7 +9,7 @@ import { addStay, LOCKBOX, publishGuide, signIn, uniqueEmail } from "../helpers/
 test("quickstart 5: offline", async ({ page, browser }) => {
   test.setTimeout(120_000);
   await signIn(page, uniqueEmail("guest-us5"));
-  const guide = await publishGuide(page);
+  const guide = await publishGuide(page, { publicWifi: true });
   const stay = await addStay(page, guide, 0);
   const copied = await page.request.post(`${guide.base}/share/stays/${stay.id}/link`, { data: {} });
   const { url } = (await copied.json()) as { url: string };
@@ -35,12 +35,9 @@ test("quickstart 5: offline", async ({ page, browser }) => {
   await expect(guest.getByText("Connect to the internet to show the code.").first()).toBeVisible();
   await guest.goto(home);
   await expect(guest.getByRole("heading", { name: "Casa Colibrí", level: 1 })).toBeVisible();
-  // Feature 023: the Wi-Fi sheet is part of the saved home page, so it opens offline.
-  await guest.locator(".quick").getByRole("link", { name: "Wi-Fi" }).click();
-  const wifiSheet = guest.getByRole("dialog", { name: "Wi-Fi" });
-  await expect(wifiSheet).toBeVisible();
-  await wifiSheet.getByRole("button", { name: "Close" }).click();
-  await expect(wifiSheet).toBeHidden();
+  // Spec 026: Wi-Fi is a cell on the saved home page, so the public password shows offline.
+  await expect(guest.locator("#wifi-title")).toBeVisible();
+  await expect(guest.getByText(WIFI_PASSWORD)).toBeVisible();
   await guest.getByRole("link", { name: "Recommendations" }).click();
   await expect(guest.getByText("This page isn't saved for offline use.")).toBeVisible();
 
