@@ -119,8 +119,22 @@ const TENS_WORDS: Record<Language, Record<string, number>> = {
 /** Spanish articles that spell 1 but never start an hour or a spelled digit run on their own. */
 const ARTICLES = new Set(["un", "una"]);
 const NOON = new Set(["noon", "mediodia"]);
-/** English words before an hour: "at three", "by nine", "after six". */
+/** English words that can come before an hour: "at three", "by nine", "after six". */
 const BEFORE_HOUR = new Set(["at", "by", "until", "till", "before", "after", "from", "around"]);
+/** Spanish words before «la/las N» that make it an hour («a las tres», «son las dos»). */
+const BEFORE_SPANISH_HOUR = new Set(["a", "de", "desde", "hasta", "para", "son", "es"]);
+/** Tokens after a cued number that keep it an hour; a noun after it makes it a quantity. */
+const CLAUSE_ENDS = new Set([".", ",", ";", "!", "?"]);
+const RANGE_WORDS: Record<Language, Set<string>> = {
+  en: new Set(["to", "until", "till", "and", "or"]),
+  es: new Set(["a", "hasta", "y", "o"]),
+};
+const HOUR_WORDS = new Set(["h", "hs", "hrs", "horas", "sharp"]);
+/** Words that open a spoken range of hours: «de siete a nueve», "from seven to nine". */
+const RANGE_STARTS: Record<Language, Set<string>> = {
+  en: new Set(["from", "between"]),
+  es: new Set(["de", "desde", "entre"]),
+};
 const SPANISH_PERIODS: Record<string, boolean> = {
   manana: false,
   madrugada: false,
@@ -154,10 +168,15 @@ function readNumber(
 }
 
 /**
- * The times a number spells when the words around it make it an hour: "a las tres", "la una de la
- * tarde", "siete de la mañana", "diez y media", "once menos cuarto"; "at three", "eleven in the
- * morning", "nine at night", "half past six", "quarter to eight", "8 p.m.". An afternoon or evening
- * hour also gives its 24-hour form. Anything else is not an hour, so it gives no time.
+ * The times a number spells when the words around it make it an hour. A period or clock word makes
+ * it an hour by itself: «siete de la mañana», «ocho de la noche», «tres en punto», "eleven in the
+ * morning", "nine at night", "eight o'clock", "8 p.m.", "half past six", "quarter to eight". A cue
+ * before it («a las tres», «son las dos», "at three", "after six") makes it an hour only when the
+ * clause ends there; a noun after it means a quantity («las dos toallas», "around four beach
+ * chairs", "from five dollars"). A spoken range («de siete a nueve», "from seven to nine") is two
+ * hours when the clause ends after its second number. Minutes come as
+ * «y media», «y cuarto», «menos cuarto», «y quince», «y cuarenta y cinco», "seven fifteen" or
+ * "nine oh five". An afternoon or evening hour also gives its 24-hour form.
  */
 function hourTimes(
   tokens: readonly string[],
@@ -168,58 +187,110 @@ function hourTimes(
 ): string[] {
   if (hour > 23) return [];
   const before = tokens[start - 1];
+  const units = UNIT_WORDS[language];
   let base = hour;
   let minutes = 0;
-  let context = false;
+  let cued: boolean;
+  let sure = false;
   let late = false;
   let next = end;
   if (language === "es") {
     if (ARTICLES.has(tokens[start] ?? "") && before !== "la") return [];
-    if (before === "la" || before === "las") context = true;
+    cued =
+      (before === "la" || before === "las") && BEFORE_SPANISH_HOUR.has(tokens[start - 2] ?? "");
     if (matches(tokens, next, ["y", "media"]) || matches(tokens, next, ["y", "cuarto"])) {
       minutes = tokens[next + 1] === "media" ? 30 : 15;
       next += 2;
-      context = true;
     } else if (matches(tokens, next, ["menos", "cuarto"])) {
       minutes = 45;
       base = hour === 1 ? 12 : hour - 1;
       next += 2;
-      context = true;
+    } else if (tokens[next] === "y" && !/^\d/.test(tokens[next + 1] ?? "")) {
+      const spoken = readNumber(tokens, next + 1, language);
+      if (spoken !== undefined && spoken.value >= 1 && spoken.value <= 59) {
+        minutes = spoken.value;
+        next = spoken.end;
+      }
     }
     const period = matches(tokens, next, ["de", "la"])
       ? SPANISH_PERIODS[tokens[next + 2] ?? ""]
       : undefined;
     if (period !== undefined) {
-      context = true;
+      sure = true;
       late = period;
-    } else if (matches(tokens, next, ["en", "punto"])) context = true;
+      next += 3;
+    } else if (matches(tokens, next, ["en", "punto"])) {
+      sure = true;
+      next += 2;
+    }
   } else {
-    if (before !== undefined && BEFORE_HOUR.has(before)) context = true;
+    cued = before !== undefined && BEFORE_HOUR.has(before);
     const fraction = tokens[start - 2];
     if (before === "past" && (fraction === "half" || fraction === "quarter")) {
       minutes = fraction === "half" ? 30 : 15;
-      context = true;
+      sure = true;
     } else if (before === "to" && fraction === "quarter") {
       minutes = 45;
       base = hour === 1 ? 12 : hour - 1;
-      context = true;
+      sure = true;
+    } else if (tokens[next] === "oh") {
+      const unit = units[tokens[next + 1] ?? ""];
+      if (unit !== undefined && unit >= 1 && unit <= 9) {
+        minutes = unit;
+        next += 2;
+      }
+    } else if (!/^\d/.test(tokens[next] ?? "")) {
+      const spoken = readNumber(tokens, next, language);
+      if (spoken !== undefined && spoken.value >= 10 && spoken.value <= 59) {
+        minutes = spoken.value;
+        next = spoken.end;
+      }
     }
     const period = matches(tokens, next, ["in", "the"])
       ? ENGLISH_PERIODS[tokens[next + 2] ?? ""]
       : undefined;
     if (period !== undefined) {
-      context = true;
+      sure = true;
       late = period;
+      next += 3;
     } else if (matches(tokens, next, ["at", "night"])) {
-      context = true;
+      sure = true;
       late = true;
-    } else if (matches(tokens, next, ["o", "clock"])) context = true;
+      next += 2;
+    } else if (matches(tokens, next, ["o", "clock"])) {
+      sure = true;
+      next += 2;
+    }
   }
   if (tokens[next] === "pm") {
-    context = true;
+    sure = true;
     late = true;
-  } else if (tokens[next] === "am") context = true;
-  if (!context) return [];
+  } else if (tokens[next] === "am") sure = true;
+  if (!sure) {
+    // A range («de siete a nueve», "from seven to nine") is a pair of hours when the clause ends
+    // after its second number, so «de dos a tres personas» stays a quantity.
+    const ranges = RANGE_WORDS[language];
+    const starts = RANGE_STARTS[language];
+    let after = next;
+    const second = ranges.has(tokens[next] ?? "")
+      ? readNumber(tokens, next + 1, language)
+      : undefined;
+    if (second !== undefined && (cued || starts.has(before ?? ""))) {
+      cued = true;
+      after = second.end;
+    } else if (before !== undefined && ranges.has(before)) {
+      const first = readNumber(tokens, start - 2, language);
+      const lead = tokens[start - 3] ?? "";
+      if (first?.end === start - 1 && (starts.has(lead) || BEFORE_HOUR.has(lead))) cued = true;
+    }
+    const word = tokens[after];
+    const endsHour =
+      word === undefined ||
+      CLAUSE_ENDS.has(word) ||
+      HOUR_WORDS.has(word) ||
+      (after === next && ranges.has(word));
+    if (!cued || !endsHour) return [];
+  }
   const mm = String(minutes).padStart(2, "0");
   return late && base < 12 ? [`${base}:${mm}`, `${base + 12}:${mm}`] : [`${base}:${mm}`];
 }
@@ -236,7 +307,7 @@ export function spokenNumbers(text: string, language: Language): Set<string> {
   const tokens =
     fold(text)
       .replace(/\b([ap])\.\s?m\b\.?/g, " $1m ")
-      .match(/\d+(?:[.,:]\d+)*|\p{L}+|[.;!?]/gu) ?? [];
+      .match(/\d+(?:[.,:]\d+)*|\p{L}+|[.,;!?]/gu) ?? [];
   const units = UNIT_WORDS[language];
   const facts = new Set<string>();
   let index = 0;
