@@ -27,6 +27,25 @@ installed (`pnpm install`), never the PostgreSQL on 5432.
    step), check that `/explore` redirects.
 3. The worker log shows the retired queues removed once and no Explore or PMS cron runs.
 
+## Staging result (2026-12-09, T096)
+
+- `deploy.yml` run 48222568076: SST deploy and migrations green («Migrations applied», exit 0).
+- Without sign-in: the 7 removed portal routes tried answer 307 to their FR-012 page; the guide's
+  `/explore` and its subpaths answer 302 to the guide home; service worker v2; `/api/health` 200.
+- Signed in (demo workspace): Propiedades, Casa Brisa's page and its guide editor open; the menu
+  has no Bandeja, Explore or Contenido compartido; the guest guide's tabs are Inicio, Extras and
+  Preguntar; an unanswerable question gets the "write to your host through the booking platform"
+  reply; the extras page says nothing is charged in the guide and the host's request list has no
+  payment fields.
+- Worker log (task 518c6a93): one «Removed retired queues» line at 03:43:24Z listing the 11
+  retired queues, then «Guidesk worker started»; no Explore, PMS or copilot job lines and no
+  errors afterwards. The old task's pg-boss errors before its SIGTERM are the rolling deploy.
+- Not run on staging: submitting an extra from a stay link, because the stay link needs the
+  founder's emailed step-up code. The founder chose to close with the evidence above; e2e
+  `extras-us2` («guests request extras», green on main) covers that step.
+- Demo data added: one synthetic stay on Casa Brisa (guest Lucía, 2 guests, 9–12 Dec, direct),
+  created through the portal like a host would. It stays as demo data.
+
 ## Baseline (main before 025)
 
 - Portal first-load JS (T003, `apps/portal/scripts/check-bundle-budget.ts`): main measured 52
@@ -46,11 +65,14 @@ installed (`pnpm install`), never the PostgreSQL on 5432.
 | 2026-12-09 | extraction | `claude-opus-5-5` (same run) | 30 | 0.35 | Passed |
 | 2026-12-09 | guide | `claude-opus-5-5` (same run) | 106 | about 0.46 (the suite printed no cost then; the same cases cost 0.46 in the next run) | Failed on its baseline, not on 025: fixed by PR #65, merged first |
 | 2026-12-09 | guide | `claude-opus-5-5` (CI run 48218965151, PR #65) | 106 | 0.46 | Passed: drafting placement 95.7%, no invented facts, no translation issues |
+| 2026-12-09 | agent | `claude-opus-5-5` (CI run 48221147488, 2cb9206, the merged head) | 50 | 0.23 | Passed: answerable 100%, mandatory escalations 100%, clarifying 100%, codes and injection 100% |
+| 2026-12-09 | extraction | `claude-opus-5-5` (same run) | 30 | 0.35 | Passed |
+| 2026-12-09 | guide | `claude-opus-5-5` (same run) | 106 | 0.47 | Passed: no invented facts, no translation issues |
 
 The integration's total budget is USD 20; the founder is notified before it passes USD 15.
-Integration total so far: about USD 1.50 (1.04 printed, 0.46 estimated).
+Integration total after spec 025: about USD 2.55 (2.09 printed, 0.46 estimated).
 
 The founder added the `ANTHROPIC_API_KEY` repository secret on 2026-12-09, so the real-model run
-(T035) is the `evals-agent` CI job on this pull request; it prints the run's cost on its last
-summary line. This pull request also changes `packages/integrations/package.json`, which the path
-filter counts for every suite, so the extraction and guide suites run on the real model too.
+(T035) was the `evals-agent` CI job on pull request #63; it prints the run's cost on its last
+summary line. That pull request also changed `packages/integrations/package.json`, which the path
+filter counts for every suite, so the extraction and guide suites ran on the real model too.

@@ -122,7 +122,7 @@ Analítica › Preguntas sin respuesta. Before Phase 6: the domain, worker unit 
 **Evals**
 
 - [X] T034 [US1] Re-baseline `evals/agent`: delete `evals/agent/cases/copilot.json`, `runCopilotCase` in `src/run.ts`, the copilot, copilotSafety and explore metrics and gates in `src/score.ts`, the `copilot`, `copilotKnowledge`, `exploreUrl` and `level` fields in `src/cases.ts`, the Explore cases in `cases/conversations.json` and `exploreUrl` in `cases/guides/casa-colibri.json`; the runner calls the single-mode `decideAfterAnswer`; the general-destination cases expect a hand-off; unexport the helpers used only in their own file in `evals/agent/src/{cases,score}.ts` (and the other eval suites it covers) and delete the `evals/*` `ignoreIssues` entry in `knip.jsonc` (R6)
-- [ ] T035 [US1] Run `EVAL_LLM=fake pnpm --filter @guidesk/evals-agent eval` until every case passes, then run the suite once on the real model (about USD 2), with the access-code, Wi-Fi and prompt-injection cases passing on both runs (AC-SEC-003), and log date, suite, model, cases, cost and result in the paid eval log of `specs/025-simplification/quickstart.md`; notify the founder first if the integration's total would pass USD 15
+- [X] T035 [US1] Run `EVAL_LLM=fake pnpm --filter @guidesk/evals-agent eval` until every case passes, then run the suite once on the real model (about USD 2), with the access-code, Wi-Fi and prompt-injection cases passing on both runs (AC-SEC-003), and log date, suite, model, cases, cost and result in the paid eval log of `specs/025-simplification/quickstart.md`; notify the founder first if the integration's total would pass USD 15
 
 **Checkpoint**: The chat works in one mode with platform hand-offs; `pnpm typecheck`, `pnpm lint`,
 `pnpm test` and the evals pass. Commit "feat(025): US1 chat single mode with platform hand-off".
@@ -275,8 +275,12 @@ quickstart search finds only history; staging deploys, migrates and passes the s
 
 - [X] T093 Start the stack, wait for a stable `/api/health`, and run the e2e specs touched by 025 with `--workers=1` (chat-us1–6, settings-us1–6, analytics-us1/3, brand-shell, desktop-layout, plan-us1, extras-us1–3, guide-us7-shared, properties-us1/6, public-pages, a11y); check each story's independent test by hand at 390 px and 1280 px, including the FR-012 redirects and the guide's `/explore` redirect (quickstart Local 6–8)
 - [X] T094 Mark the spec's Status as Implemented, check off the tasks, add the "Baseline" and eval cost notes to `quickstart.md`, push, and open the pull request "025: simplification" with the summary, the removed surface, the manual follow-ups (`sst secret remove ViatorApiKey` per stage, the four GitHub variables) and the eval cost
-- [ ] T095 When CI is green, send the branch and head commit to the auditor session, fix every BLOCKING finding and fix or add as tasks the SHOULD findings, and merge with a merge commit only after `APPROVED <sha>` on the head commit
-- [ ] T096 Check that the staging `deploy.yml` run is green (SST deploy, then migrations), run the staging smoke test of quickstart "Staging" with the demo workspace, confirm the worker log shows the retired queues removed once and no Explore or PMS cron, and send the founder a Spanish push notification
+- [X] T095 When CI is green, send the branch and head commit to the auditor session, fix every BLOCKING finding and fix or add as tasks the SHOULD findings, and merge with a merge commit only after `APPROVED <sha>` on the head commit
+- [X] T096 Check that the staging `deploy.yml` run is green (SST deploy, then migrations), run the staging smoke test of quickstart "Staging" with the demo workspace, confirm the worker log shows the retired queues removed once and no Explore or PMS cron, and send the founder a Spanish push notification
+  - Closed with the evidence verified on 2026-12-09 (founder decision «Cerrar con lo verificado»); results
+    in quickstart "Staging result". Submitting an extra from a stay link was not run on staging: the stay
+    link needs the founder's emailed step-up code. The e2e spec `extras-us2` («guests request extras»,
+    green on main) covers that step.
 
 ---
 
