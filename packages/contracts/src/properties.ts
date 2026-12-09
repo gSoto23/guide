@@ -47,6 +47,19 @@ const optionalText = (max: number) =>
     .optional()
     .transform((value) => (value === "" ? null : value));
 
+/**
+ * Like `optionalText`, but the limit counts characters as PostgreSQL's `char_length` does (code
+ * points: an emoji is one), so the form's counter, the API and the database agree (spec 026).
+ */
+const optionalChars = (max: number) =>
+  z
+    .string()
+    .trim()
+    .refine((value) => [...value].length <= max, `Too long: at most ${max} characters`)
+    .nullable()
+    .optional()
+    .transform((value) => (value === "" ? null : value));
+
 /** Every core fact (FR-001), each optional, for edits. */
 export const coreFactsPatchSchema = z
   .object({
@@ -298,7 +311,7 @@ export const houseDataPutSchema = z
     /** Write-only: omitted keeps the code, null deletes it. */
     gateCode: lockedCode.nullable().optional(),
     lockboxCode: lockedCode.nullable().optional(),
-    checkInNote: optionalText(200),
+    checkInNote: optionalChars(200),
     address: z
       .object({
         country: countryCodeSchema.nullable(),
