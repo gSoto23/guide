@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { CodeState } from "./benefits.js";
 import type { GuideDocument } from "./guide-document.js";
 import {
   BENEFIT_VALUES,
@@ -112,6 +113,12 @@ export interface GuestGuide {
     /** The arrival block, when it has steps. */
     stepsSectionId: string | null;
   };
+  /**
+   * Spec 028 FR-009, FR-010: Guidesk Benefits, or null when the property has no zone or its zone
+   * has no business in the network with a current offer (Q12). The code is the property link's
+   * (research R9); the stay link's script asks `benefits/me` for its own.
+   */
+  benefits: { zoneName: string; propertyLinkCode: CodeState } | null;
   /** Spec 026: «Cómo llegar» (FR-004, FR-005); null when the house has no address and no pin. */
   address: { printed: string; copyLine: string } | null;
   map: {

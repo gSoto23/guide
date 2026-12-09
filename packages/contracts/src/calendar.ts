@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { MemberServiceRequest } from "./extras.js";
 import type { ShareStay } from "./share.js";
+import type { StayBenefitCode } from "./benefits.js";
 
 /**
  * Feature 018 (contracts/http-api.md): the stay calendar and the stay view. Read-only: Guidesk
@@ -77,4 +78,6 @@ export interface StayOverview {
   totals: StayTotal[];
   /** Owners and admins: may edit guest details and copy links on the Share screen. */
   canManage: boolean;
+  /** Spec 028 FR-025, FR-027: the stay's Benefits code, or why it has none. */
+  benefitCode: StayBenefitCode;
 }

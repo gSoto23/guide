@@ -53,7 +53,6 @@ export const businessInputSchema = z
   .object({
     name: chars(1, 80),
     category: businessCategorySchema,
-    zoneId: z.uuid(),
     contractSignedOn: isoDate.nullable(),
     address: z
       .object({
@@ -197,17 +196,21 @@ export interface AdminMe {
   demoAllowed: boolean;
 }
 
+/** Spec 028 FR-007: a zone with its code prefix and the distritos that make it up. */
 export interface AdminZone {
   id: string;
   slug: string;
   name: string;
+  codePrefix: string;
+  districts: string[];
 }
 
 export interface BusinessListItem {
   id: string;
   name: string;
   category: z.infer<typeof businessCategorySchema>;
-  zone: { id: string; name: string };
+  /** Spec 028 FR-008: the zone of the distrito, or null («Sin zona»). */
+  zone: { id: string; name: string } | null;
   status: z.infer<typeof businessStatusSchema>;
   missing: MissingBusinessItem[];
 }
@@ -260,7 +263,8 @@ export interface BusinessHistoryEntry {
 
 export interface BusinessDetail extends BusinessInput {
   id: string;
-  zone: { id: string; name: string };
+  /** Spec 028 FR-008: the zone of the distrito, or null («Sin zona»). */
+  zone: { id: string; name: string } | null;
   /** The address as the guide prints it, or null without a distrito. */
   addressText: string | null;
   status: z.infer<typeof businessStatusSchema>;

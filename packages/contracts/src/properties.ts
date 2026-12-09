@@ -116,6 +116,11 @@ export const createPropertySchema = z
     message: "A distrito needs country CR",
     path: ["districtCode"],
   })
+  // Spec 028 FR-008a (the founder, 2026-12-09): a Costa Rica address needs its distrito.
+  .refine((body) => body.country !== "CR" || Boolean(body.districtCode), {
+    message: "district_required",
+    path: ["districtCode"],
+  })
   .refine((body) => body.source !== "listing_text" || body.extractionRequestId, {
     message: "extractionRequestId is required for listing text",
     path: ["extractionRequestId"],
@@ -325,6 +330,11 @@ export const houseDataPutSchema = z
       .strict()
       .refine((address) => !address.districtCode || address.country === "CR", {
         message: "A distrito needs country CR",
+        path: ["districtCode"],
+      })
+      // Spec 028 FR-008a: a Costa Rica address needs its distrito.
+      .refine((address) => address.country !== "CR" || Boolean(address.districtCode), {
+        message: "district_required",
         path: ["districtCode"],
       }),
     pin: pinSchema.nullable(),
