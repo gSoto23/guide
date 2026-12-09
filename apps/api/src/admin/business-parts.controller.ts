@@ -11,14 +11,16 @@ import {
 import type { BusinessAccessRole } from "@guidesk/domain";
 import { ZodValidationPipe } from "../common/zod.pipe.js";
 import { AccessesService } from "./accesses.service.js";
-import { AdminRoute } from "./admin.guard.js";
+import { AdminRoute, AdminStepUp } from "./admin.guard.js";
 import { staffCaller } from "./businesses.controller.js";
 import { OffersService } from "./offers.service.js";
 import { IdParam } from "./params.js";
 
 /**
  * A business's offer versions and panel accesses (spec 027 US3, US4, contracts/api.md):
- * /api/v1/admin/businesses/:businessId/offers and …/accesses.
+ * /api/v1/admin/businesses/:businessId/offers and …/accesses. Every write here touches money or
+ * access, so each needs a passkey confirmation in the last 10 minutes (`AdminStepUp`, on each
+ * method so it runs after the class's `AdminGuard`).
  */
 @Controller("v1/admin/businesses/:businessId")
 @AdminRoute()
@@ -29,6 +31,7 @@ export class BusinessPartsController {
   ) {}
 
   @Post("offers")
+  @AdminStepUp()
   createOffer(
     @Req() request: FastifyRequest,
     @IdParam("businessId") businessId: string,
@@ -38,6 +41,7 @@ export class BusinessPartsController {
   }
 
   @Delete("offers/:offerId")
+  @AdminStepUp()
   @HttpCode(204)
   async cancelOffer(
     @Req() request: FastifyRequest,
@@ -48,6 +52,7 @@ export class BusinessPartsController {
   }
 
   @Post("accesses")
+  @AdminStepUp()
   addAccess(
     @Req() request: FastifyRequest,
     @IdParam("businessId") businessId: string,
@@ -58,6 +63,7 @@ export class BusinessPartsController {
   }
 
   @Patch("accesses/:accessId")
+  @AdminStepUp()
   changeAccessRole(
     @Req() request: FastifyRequest,
     @IdParam("businessId") businessId: string,
@@ -68,6 +74,7 @@ export class BusinessPartsController {
   }
 
   @Delete("accesses/:accessId")
+  @AdminStepUp()
   @HttpCode(204)
   async removeAccess(
     @Req() request: FastifyRequest,

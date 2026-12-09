@@ -13,7 +13,6 @@ import {
   businessPaysBp,
   canChangeBusinessStatus,
   hoursProblems,
-  isStepUpFresh,
   missingBusinessData,
   normalizeBusinessLink,
   normalizePhone,
@@ -26,6 +25,7 @@ import { AssuranceService } from "../auth/assurance.service.js";
 import { ApiProblem } from "../common/problem.js";
 import { RequestDb } from "../database/request-db.js";
 import { AdminLogService } from "./admin-log.service.js";
+import { requireFreshPasskey } from "./admin.guard.js";
 import { NetworkImagesService } from "./images.service.js";
 
 type BusinessRow = typeof business.$inferSelect;
@@ -151,16 +151,9 @@ export class BusinessesService {
     businessId: string,
     body: { to: BusinessStatus; reason?: string | null; revision: number },
   ): Promise<BusinessDetail> {
-    if (body.to === "out") {
-      // «Sacar de la red» also needs a passkey confirmation in the last 10 minutes (research R2);
-      // the admin guard already checked that the session's last confirmation was a passkey.
-      const { strongAuthAt } = await this.assurance.get(caller.sessionId);
-      if (!isStepUpFresh(strongAuthAt)) {
-        throw new ApiProblem(403, "step_up_required", "Confirm it's you with your passkey.", {
-          methods: ["passkey"],
-        });
-      }
-    }
+    // «Sacar de la red» also needs a passkey confirmation in the last 10 minutes (research R2);
+    // the admin guard already checked that the session's last confirmation was a passkey.
+    if (body.to === "out") await requireFreshPasskey(this.assurance, caller.sessionId);
     const current = await this.lock(businessId, body.revision);
     if (!canChangeBusinessStatus(current.status, body.to)) {
       throw new ApiProblem(409, "invalid_transition", "This status change isn't allowed.");
@@ -350,7 +343,10 @@ export class BusinessesService {
       .selectDistinct({ businessId: businessOffer.businessId })
       .from(businessOffer)
       .where(
-        and(inArray(businessOffer.businessId, [...ids]), lte(businessOffer.validFrom, sql`clock_timestamp()`)),
+        and(
+          inArray(businessOffer.businessId, [...ids]),
+          lte(businessOffer.validFrom, sql`clock_timestamp()`),
+        ),
       );
     return new Set(rows.map((row) => row.businessId));
   }

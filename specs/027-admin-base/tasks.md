@@ -94,7 +94,7 @@ domain helpers, the admin guard and the admin record, which every story needs. E
 - [X] T024 [P] [US2] API integration test `apps/api/test/integration/admin-images.test.ts`: presign bounds (type, 10 MB, 6 per business → `too_many_images`), complete enqueues `network-image.process`, signed read only when ready, delete
 - [X] T025 [P] [US2] Worker test `apps/worker/test/integration/network-image-process.test.ts`: waits for the scan, cleans through the sandbox image path, marks ready or rejected (HTML posing as JPEG → rejected, nothing stored)
 - [X] T026 [P] [US2] Portal unit tests `apps/portal/test/hours-editor.test.ts` and `business-form.test.ts`: closed days, two ranges, past midnight, overlap message; the form's body, round trip and field errors (the address and picker fields render in the T027 e2e)
-- [X] T027 [P] [US2] e2e `e2e/specs/admin-businesses.spec.ts`: create a business with every field (pin by «Pegar enlace»), chips, master-detail at 1280 px and the detail page at 375 px, «Mandar aviso», «Sacar de la red» with the passkey, «Volver a activar»; axe
+- [X] T027 [P] [US2] e2e `e2e/specs/admin-businesses.spec.ts`: create a business with every field (pin by «Pegar enlace»), «Nuevo comercio» and a list row opened as document loads with the picker's Permissions-Policy, chips, master-detail at 1280 px and the detail page at 375 px, a photo through the real pipeline, an offer and a new version with the host commission at 2,5 % (US3), an access added, changed and removed (US4), «Mandar aviso» with its reason and date in the history, «Sacar de la red» with the passkey dialog forced by aging the assurance past 10 minutes, «Volver a activar»; axe
 
 ### Implementation
 
@@ -118,7 +118,7 @@ domain helpers, the admin guard and the admin record, which every story needs. E
 
 ### Tests first
 
-- [X] T035 [P] [US3] API integration test `apps/api/test/integration/admin-offers.test.ts`: first offer; a change ends the previous version at the new start; a scheduled version replaces an earlier scheduled one and becomes current when its time comes; `offer_changed` on a stale `currentOfferId`; every bound refused with its rule; deleting a started version → `409 offer_started`; records `offer.version_created` / `offer.version_cancelled` (written with the clock time, so one write's records keep their order)
+- [X] T035 [P] [US3] API integration test `apps/api/test/integration/admin-offers.test.ts`: first offer; a change ends the previous version at the new start; a scheduled version replaces an earlier scheduled one and becomes current when its time comes; `offer_changed` on a stale `latestOfferId` (the newest version, scheduled ones included), two saves at once give 201 and 409, `conditionEn` kept; every bound refused with its rule; deleting a started version → `409 offer_started`; records `offer.version_created` / `offer.version_cancelled` (written with the clock time, so one write's records keep their order)
 - [X] T036 [P] [US3] Portal unit test `apps/portal/test/offer-editor.test.ts`: «El comercio paga» is the sum, decimal comma in es, refusals named, «Versiones anteriores» and «Programada»
 
 ### Implementation
@@ -147,7 +147,7 @@ domain helpers, the admin guard and the admin record, which every story needs. E
 ### Tests first
 
 - [X] T043 [P] [US5] API integration test `apps/api/test/integration/admin-souvenirs.test.ts`: create with a Souvenirs shop, a non-souvenir or out shop refused, bounds ("points 1–100 000", "cost 1–1 000 000"), pause, `shop_out`, stale revision, records
-- [X] T044 [P] [US5] e2e `e2e/specs/admin-souvenirs.spec.ts`: add, pause and edit a souvenir; a table at 1280 px and stacked rows at 375 px; axe
+- [X] T044 [P] [US5] e2e `e2e/specs/admin-souvenirs.spec.ts`: add a souvenir with its photo, pause and edit it; a table at 1280 px and stacked rows at 375 px; axe
 
 ### Implementation
 
@@ -160,7 +160,7 @@ domain helpers, the admin guard and the admin record, which every story needs. E
 
 ### Tests first
 
-- [X] T047 [P] [US6] API integration test `apps/api/test/integration/admin-accounts.test.ts`: totals, pages of 25, search by name and by member email (with `%` and `_` escaped), statuses demo / at cap / ok, plan and custom-limit changes with note and `expectedPlan`, top-up grant and correction (the cases of the old `plan-cli.test.ts`), each with `admin_action` and the security event carrying the staff actor; 1 000 seeded accounts searched in under 1 s
+- [X] T047 [P] [US6] API integration test `apps/api/test/integration/admin-accounts.test.ts`: totals, pages of 25, search by name and by member email (with `%` and `_` escaped), statuses demo / at cap / ok, plan and custom-limit changes with note and `expected` (the plan and custom limits seen; a stale limit is refused too), a top-up retried with the same Idempotency-Key granted once, top-up grant and correction (the cases of the old `plan-cli.test.ts`), each with `admin_action` and the security event carrying the staff actor; 1 000 seeded accounts searched in under 1 s
 - [X] T048 [P] [US6] API integration test `apps/api/test/integration/admin-demo.test.ts`: demo creation for a verified email, unknown and unverified refused, refused when `STAGE=production`, the result has no code or stay link (replaces `demo-seed.test.ts`'s CLI cases)
 - [X] T049 [P] [US6] API integration test `apps/api/test/integration/ai-help-cap.test.ts`: interview start and block redraft count once each; at the cap → `429 ai_help_limit_reached` with `renewsAt` and no job enqueued; the first draft and extractions not counted; raising the cap applies at once; 20 parallel starts never pass the cap
 - [X] T050 [P] [US6] e2e `e2e/specs/admin-accounts.spec.ts`: search by email, +50 with a note, correct it, change the plan, set the AI-help cap; axe
@@ -183,6 +183,7 @@ domain helpers, the admin guard and the admin record, which every story needs. E
 - [X] T059 [P] `docs/architecture/security.md`: SEC-27 records the 12-hour value as set by spec 027; `docs/operations/aws.md` documents `aws-task.sh <stage> staff`
 - [ ] T060 `pnpm knip`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, the DB and API integration suites, `lint:rls` and the admin e2e specs green; quickstart local steps run
 - [ ] T061 Auditor pre-review, then the pull request with the eval cost (USD 0) and the staging plan
+- [X] T063 Review round 1 (auditor, 2026-12-09): staff purge keeps the admin records and offer versions (0047), image job sent after commit with a scan timeout and orphan cleanup, list caps, offer and plan races, redraft `already_queued`, idempotent creations, picker document loads, shared passkey dialog and lost-role redirect, conflict reloads, focus return, Costa Rica offer times, the shared network lists (U-01), RLS write refusals on every network table, and the e2e above; item 12 (founder decision of 2026-12-09 on A-03): `AdminStepUp` on the money and access writes, checked route by route in `admin-access.test.ts`, the waiver in Complexity Tracking, SEC-27 and FR-005 updated
 - [ ] T062 After merge: staging check per quickstart (refusals and migrations; the staff steps once the founder sets the flag or says to set it), recorded in quickstart in a closeout PR
 
 ---

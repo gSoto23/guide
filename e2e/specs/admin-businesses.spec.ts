@@ -1,34 +1,68 @@
 import { expect, test, type Page } from "@playwright/test";
 import { fillCostaRicaAddress } from "../helpers/address";
+import { runSql } from "../helpers/db";
+import { drawnPhoto } from "../helpers/photo";
 import { expectNoViolations, openAdmin, signInAsStaff } from "../helpers/staff";
 
 /**
- * Spec 027 US2 (T027, quickstart 3): a business with every field, the pin from «Pegar enlace» (the
- * no-key path), the status chips, master-detail at 1280 px and the detail page at 375 px, then
- * «Mandar aviso», «Sacar de la red» (with the passkey when the last one is older than 10 minutes)
- * and «Volver a activar». Fictional business only.
+ * Spec 027 US2 to US4 (T027, quickstart 3 to 5): a business with every field, the pin from «Pegar
+ * enlace» (the no-key path), the status chips, master-detail at 1280 px and the detail page at
+ * 375 px; a photo through the real upload pipeline; an offer and a new version with the host
+ * commission at 2,5 % (the passkey asked again after 10 minutes); an access added, changed and
+ * removed; then «Mandar aviso» with its reason and date, «Sacar de la red» with the passkey once
+ * the last one is older than 10 minutes, and «Volver a activar». The business pages hold the pin
+ * picker, so they open with a document load and their own headers (spec 026 research R10).
+ * Fictional business and emails only.
  */
-async function changeStatus(page: Page, action: string, reason: string | null) {
+const DAY_MONTH = new Intl.DateTimeFormat("es", {
+  day: "numeric",
+  month: "short",
+  timeZone: "America/Costa_Rica",
+});
+
+async function changeStatus(page: Page, action: string, reason: string | null, passkey = false) {
   await page.locator(".business-detail").getByRole("button", { name: action }).click();
   const dialog = page.getByRole("dialog");
   if (reason) await dialog.getByLabel("Motivo").fill(reason);
   await dialog.getByRole("button", { name: action }).click();
-  // A passkey older than 10 minutes is asked again; a fresh sign-in skips it.
-  const passkey = page.getByRole("button", { name: "Usar mi passkey" });
-  if (await passkey.waitFor({ timeout: 2_000 }).then(() => true, () => false)) {
-    await passkey.click();
-  }
+  if (passkey) await page.getByRole("button", { name: "Usar mi passkey" }).click();
 }
 
-test("staff create a business and move it through the network statuses", async ({ page }) => {
-  test.setTimeout(180_000);
-  const name = `Soda La Ceiba ${Date.now().toString(36)}`;
-  await signInAsStaff(page, "admin-businesses");
+/** Moves the staff member's last passkey confirmation 11 minutes back (A-03, US2-9). */
+function agePasskey(email: string) {
+  runSql(
+    `UPDATE session_assurance SET strong_auth_at = now() - interval '11 minutes'
+      WHERE user_id = (SELECT id FROM "user" WHERE lower(email) = lower($1))`,
+    [email],
+  );
+}
+
+/** Waits for the document load of a business page and returns its response headers. */
+function documentHeaders(page: Page, path: RegExp) {
+  return page
+    .waitForResponse(
+      (response) =>
+        path.test(new URL(response.url()).pathname) &&
+        response.request().resourceType() === "document",
+    )
+    .then((response) => response.headers());
+}
+
+test("staff create a business, add its photo, offer and accesses, and change its status", async ({
+  page,
+}) => {
+  test.setTimeout(360_000);
+  const tag = Date.now().toString(36);
+  const name = `Soda La Ceiba ${tag}`;
+  const owner = `duena-${tag}@example.com`;
+  const email = await signInAsStaff(page, "admin-businesses");
   await page.setViewportSize({ width: 1280, height: 800 });
   await openAdmin(page);
 
+  // «Nuevo comercio» is a document load: the picker's own Permissions-Policy applies.
+  const newHeaders = documentHeaders(page, /^\/es\/admin\/businesses\/new$/);
   await page.getByRole("link", { name: "Nuevo comercio" }).click();
-  await expect(page).toHaveURL(/\/es\/admin\/businesses\/new$/);
+  expect((await newHeaders)["permissions-policy"]).toContain("geolocation=(self)");
   await page.getByLabel("Nombre", { exact: true }).fill(name);
   await page.getByRole("combobox", { name: "Categoría" }).selectOption("food");
   await page.getByRole("combobox", { name: "Zona" }).selectOption({ label: "La Fortuna" });
@@ -58,14 +92,72 @@ test("staff create a business and move it through the network statuses", async (
   await expect(list.getByText(name)).toBeVisible();
   await expectNoViolations(page, "business detail at 1280 px");
 
+  // Opening a business from the list is a document load too.
+  const openHeaders = documentHeaders(page, /^\/es\/admin\/businesses\/[0-9a-f-]{36}$/);
+  await list.getByRole("link", { name: new RegExp(name) }).click();
+  expect((await openHeaders)["permissions-policy"]).toContain("geolocation=(self)");
+  await expect(detail.getByRole("heading", { name })).toBeVisible();
+
   await page.getByRole("button", { name: /^Fuera \d+$/ }).click();
   await expect(list.getByText(name)).toHaveCount(0);
   await page.getByRole("button", { name: /^Activos \d+$/ }).click();
   await expect(list.getByText(name)).toBeVisible();
 
+  // A photo through the real pipeline: uploaded, scanned and cleaned (US2, research R11).
+  await detail
+    .locator(".photo-manager input[type=file]")
+    .setInputFiles({ name: "soda.jpg", mimeType: "image/jpeg", buffer: await drawnPhoto(page) });
+  await expect(detail.locator(".photo-grid img")).toHaveCount(1, { timeout: 240_000 });
+  await expect(detail.getByRole("heading", { name: "Fotos (1 de 6)" })).toBeVisible();
+
+  // An offer, then a new version with the host commission at 2,5 % (US3).
+  await detail.getByRole("button", { name: "Agregar oferta" }).click();
+  await detail.getByLabel("Descuento al huésped").fill("10");
+  await detail.getByLabel("Comisión de Guidesk").fill("3");
+  await detail.getByLabel("Parte del host").fill("2");
+  await expect(detail.locator("form .offer-pays")).toHaveText(/El comercio paga 5\s?%/);
+  await detail.getByLabel("Condición en español").fill("En consumo de comida");
+  await detail.getByRole("button", { name: "Guardar oferta" }).click();
+  await expect(detail.getByText("Oferta guardada. La versión nueva ya está vigente.")).toBeVisible();
+  await expect(detail.locator(".offer-values .offer-pays")).toHaveText(/El comercio paga 5\s?%/);
+  await detail.getByRole("button", { name: "Cambiar oferta" }).click();
+  await detail.getByLabel("Parte del host").fill("2,5");
+  await expect(detail.locator("form .offer-pays")).toHaveText(/El comercio paga 5,5\s?%/);
+  // A commission change asks for the passkey again after 10 minutes (A-03), then saves.
+  agePasskey(email);
+  await detail.getByRole("button", { name: "Guardar oferta" }).click();
+  await page.getByRole("button", { name: "Usar mi passkey" }).click();
+  await expect(detail.locator(".offer-values .offer-pays").first()).toHaveText(
+    /El comercio paga 5,5\s?%/,
+  );
+  await expect(detail.getByText("Versiones anteriores (1)")).toBeVisible();
+  await expect(detail).not.toContainText("Faltan datos");
+
+  // An access as Dueño, changed to Caja, then removed (US4).
+  await detail.getByRole("button", { name: "+ Agregar" }).click();
+  await detail.getByLabel("Correo").fill(owner);
+  await detail.getByRole("radio", { name: /Dueño/ }).check();
+  await detail.getByRole("button", { name: "Agregar acceso" }).click();
+  await expect(detail.getByText("Acceso agregado.")).toBeVisible();
+  await detail.getByRole("combobox", { name: `Rol de ${owner}` }).selectOption({ label: "Caja" });
+  await expect(detail.getByText(`Rol de ${owner} cambiado.`)).toBeVisible();
+  await expect(detail.getByRole("combobox", { name: `Rol de ${owner}` })).toHaveValue("cashier");
+  await detail.getByRole("button", { name: `Quitar ${owner}` }).click();
+  await detail.getByRole("dialog").getByRole("button", { name: "Quitar acceso" }).click();
+  await expect(detail.getByText(`Acceso de ${owner} quitado.`)).toBeVisible();
+  await expect(detail.locator(".access-list")).not.toContainText(owner);
+
+  // «Mandar aviso»: the reason shows, and the history keeps it with the date (US2-8).
   await changeStatus(page, "Mandar aviso", "Cambió el horario sin avisar");
   await expect(detail.locator(".business-detail-header")).toContainText("Avisado");
-  await changeStatus(page, "Sacar de la red", "Cerró el local");
+  await expect(detail.getByText("Aviso: Cambió el horario sin avisar", { exact: true })).toBeVisible();
+  const warned = detail.locator(".history-list li").first();
+  await expect(warned).toContainText("Mandó un aviso: Cambió el horario sin avisar");
+  await expect(warned).toContainText(DAY_MONTH.format(new Date()));
+
+  // «Sacar de la red» asks for the passkey once the last one is older than 10 minutes (US2-9).
+  agePasskey(email);
+  await changeStatus(page, "Sacar de la red", "Cerró el local", true);
   await expect(detail.locator(".business-detail-header")).toContainText("Fuera de la red");
   await page.getByRole("button", { name: /^Fuera \d+$/ }).click();
   await expect(list.getByText(name)).toBeVisible();
@@ -78,6 +170,6 @@ test("staff create a business and move it through the network statuses", async (
   await expect(detail.getByRole("heading", { name })).toBeVisible();
   // Under 1024 px the page header stays and the list body steps aside.
   await expect(page.locator(".business-list-body")).toBeHidden();
-  await expect(detail.getByRole("link", { name: "‹ Todos los comercios" })).toBeVisible();
+  await expect(detail.getByRole("link", { name: "Todos los comercios" })).toBeVisible();
   await expectNoViolations(page, "business detail at 375 px");
 });

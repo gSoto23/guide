@@ -28,8 +28,11 @@ Each decision lists what was chosen, why, and what else was considered. File ref
      `strongAuthAt` within `STAFF_PASSKEY_WINDOW_MS` (12 hours, new constant in
      `packages/domain/src/security-policy.ts`) → otherwise `403 step_up_required` with
      `methods: ["passkey"]` (and `passkey_required` when the account has no passkey).
-  «Sacar de la red» also needs the 10-minute step-up window (`isStepUpFresh`); its service checks
-  it, because the guard does not read the request body (`to: "out"`). Because `markStepUp` overwrites `method`, a staff session that steps up with an emailed
+  Writes on money and access (offers, plans and limits, top-ups, business accesses, the AI-help
+  cap, demo accounts) also need the 10-minute step-up window (`isStepUpFresh`) through
+  `AdminStepUpGuard`, set on each method so it runs after `AdminGuard` and before the idempotency
+  interceptor (founder decision of 2026-12-09 on standards A-03). «Sacar de la red» needs the same
+  window; its service checks it, because a guard does not read the request body (`to: "out"`). Because `markStepUp` overwrites `method`, a staff session that steps up with an emailed
   code loses admin access until it confirms a passkey again, which is the intent.
 - **Why:** SEC-27 (passkey, short sessions); 404 hides the admin surface from hosts; the step-up
   dialog already handles `step_up_required` with a method list.

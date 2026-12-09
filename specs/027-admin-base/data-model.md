@@ -20,16 +20,18 @@ random UUIDs. Times are `timestamptz`.
 | `staff_user_id` | text, FK `user.id` ON DELETE SET NULL | Required at insert; equals `app_current_user_id()` under `guidesk_app` |
 | `action` | text | One of `ADMIN_ACTIONS` (domain): `business.created`, `business.updated`, `business.status_changed`, `offer.version_created`, `offer.version_cancelled`, `access.added`, `access.role_changed`, `access.removed`, `souvenir.created`, `souvenir.updated`, `image.added`, `image.removed`, `account.plan_changed`, `account.top_up_added`, `account.top_up_corrected`, `account.demo_created`, `setting.ai_help_cap_changed` |
 | `target_kind` | text | `business`, `offer`, `access`, `souvenir`, `image`, `workspace`, `top_up`, `setting` |
-| `target_id` | text | The target's ID (`network_setting` uses `"ai_help"`) |
+| `target_id` | text | The target's ID (`network_setting` uses `"ai_help_monthly_cap"`) |
 | `business_id` | uuid null | Set for business, offer, access and image actions, so a business's history is one indexed read |
 | `before` | jsonb null | `adminSnapshot()` output; null on create |
 | `after` | jsonb null | `adminSnapshot()` output; null on delete |
 | `created_at` | timestamptz default now() | |
 
 - Indexes: `(business_id, created_at desc)`, `(target_kind, target_id, created_at desc)`,
-  `(created_at desc)`.
+  `(created_at desc)`, and `(staff_user_id)` where not null (0047), so purging a staff account's
+  `ON DELETE SET NULL` stays an index read.
 - Check: serialized `before` and `after` each ≤ 16 KB.
-- Trigger `admin_action_append_only` BEFORE UPDATE OR DELETE raises. `REVOKE UPDATE, DELETE,
+- Trigger `admin_action_append_only` BEFORE UPDATE OR DELETE raises, except the update that
+  only clears `staff_user_id` (the `ON DELETE SET NULL` when a staff account is purged, 0047). `REVOKE UPDATE, DELETE,
   TRUNCATE ON admin_action FROM guidesk_app`.
 - RLS: `INSERT` WITH CHECK (`app_is_staff()` AND `staff_user_id = app_current_user_id()`);
   `SELECT` USING (`app_is_staff()`).
@@ -97,7 +99,9 @@ the API). No insert/update grant to `guidesk_app` in this spec.
 - No end is stored: a version ends when the next one starts (domain `offerTimeline`). The offer in
   force at a time `t` is the latest version with `valid_from <= t`.
 - Unique `(business_id, valid_from)`; check the bp bounds above.
-- Trigger `business_offer_immutable`: refuses every UPDATE, and DELETE when `valid_from <= now()`.
+- Trigger `business_offer_immutable`: refuses every UPDATE except the one that only clears
+  `created_by` (a purged staff account), and DELETE when `valid_from <= clock_timestamp()` (0047).
+- Each table's `created_by` has a partial index where not null (0047), for the same purge.
 - RLS: SELECT, INSERT and DELETE for staff, no UPDATE grant (the trigger limits DELETE to versions
   that have not started).
 
@@ -131,7 +135,8 @@ the API). No insert/update grant to `guidesk_app` in this spec.
 | `created_by` | text FK `user.id` ON DELETE SET NULL | |
 | `created_at` / `updated_at` | timestamptz | |
 
-- Index `(shop_id, active)`. RLS: ALL for staff.
+- Index `(shop_id, active)`; unique `(image_id)` where not null (0047): two souvenirs never share
+  a photo, so a double submit gets `fields.imageId: ["unavailable"]`. RLS: ALL for staff.
 
 ## 7. `network_image`
 
@@ -147,7 +152,7 @@ the API). No insert/update grant to `guidesk_app` in this spec.
 | `declared_size` | integer | ≤ 10 MB |
 | `variants` | jsonb default `{}` | As `media_object.variants` |
 | `width` / `height` | integer null | |
-| `reject_reason` | text null | |
+| `reject_reason` | text null | The file processor's reason, or `scan_timeout` when the malware scan is still pending after 10 minutes or on the job's last try |
 | `created_by` | text FK `user.id` ON DELETE SET NULL | |
 | `created_at` | timestamptz | |
 
@@ -181,10 +186,15 @@ the API). No insert/update grant to `guidesk_app` in this spec.
 ## 10. Domain constants and helpers
 
 - `packages/domain/src/security-policy.ts`: `STAFF_PASSKEY_WINDOW_MS = 12 h`.
-- `packages/domain/src/network/index.ts`: `BUSINESS_CATEGORIES`, `BUSINESS_STATUSES`,
+- `packages/domain/src/network/index.ts` (the db schema imports its lists and limits; the
+  contracts keep copies checked by `apps/api/test/unit/network-lists.test.ts`):
+  `BUSINESS_CATEGORIES`, `BUSINESS_STATUSES`, `BUSINESS_ACCESS_ROLES`, `NETWORK_IMAGE_TYPES`,
+  `MAX_NETWORK_IMAGE_BYTES`, `MAX_BUSINESS_PHOTOS`, `MAX_RANGES_PER_DAY`, `closedAllWeek`,
   `canChangeBusinessStatus`, `statusNeedsReason`, `missingBusinessData`, offers (`offerRuleViolations`,
   `businessPaysBp`, `parsePercentToBp`, `formatPercentBp(bp, locale)`, `offerTimeline`), hours
-  (`hoursProblems`, `endsAfterMidnight`), `normalizeBusinessLink`, `AI_HELP_CAP_DEFAULT = 30`.
-- `packages/domain/src/admin/`: `ADMIN_ACTIONS`, `adminSnapshot`.
+  (`hoursProblems`, `endsAfterMidnight`), `normalizeBusinessLink`, `AI_HELP_CAP_DEFAULT = 30`,
+  `AI_HELP_CAP_MAX = 1000`.
+- `packages/domain/src/admin/`: `ADMIN_ACTIONS`, `ADMIN_TARGET_KINDS` (they type the
+  `admin_action` columns), `ADMIN_SNAPSHOT_MAX_BYTES` (the size check), `adminSnapshot`.
 - `packages/domain/src/security-events.ts`: `staff.granted`, `staff.revoked`; the plan and top-up
   events gain `actor` (the staff user) instead of the command's null actor.

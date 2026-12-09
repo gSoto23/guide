@@ -9,8 +9,10 @@
 Guidesk staff get an admin portal at `/{locale}/admin`:
 - **Access:** staff are accounts with the existing `user.is_staff` flag, granted only by a new
   founder command. Every admin request is checked on the server: no staff flag → not found; no
-  passkey sign-in or confirmation in the last 12 hours → the passkey dialog. «Sacar de la red» also
-  needs a fresh passkey step-up.
+  passkey sign-in or confirmation in the last 12 hours → the passkey dialog. Writes on money and
+  access (offers, plans and limits, top-ups, business accesses, the AI-help cap, demo accounts and
+  «Sacar de la red») also need a passkey in the last 10 minutes (FR-005, founder decision of
+  2026-12-09 on standards A-03).
 - **Admin record:** every staff write leaves an append-only `admin_action` row with the staff
   member, action, target, time and masked before/after values, in the same transaction.
 - **Comercios y ofertas (A2):** businesses with category, zone (La Fortuna, seeded), contract date,
@@ -83,7 +85,7 @@ packages).
 | III. Guest Trust and Human-in-the-Loop | No chat change. The AI-help cap stops guide-building AI before the model; the host still reviews every draft | [x] |
 | IV. Channel-Agnostic Core | Offer math, statuses, hours and snapshots are pure functions in `packages/domain`; WhatsApp is a stored number, links are built in 030 | [x] |
 | V. Test-First and Eval-Driven | Tests listed before each story's code; money math (basis points, sums, rounding of displays) unit-tested; authorization matrix over every admin route; no prompt change, so no eval run | [x] |
-| VI. Security and Privacy | SEC-27 (staff flag, passkey 12 h, fresh step-up to take a business out, append-only admin record without restricted values); SEC-28 (RLS on every new table, matrix tests); SEC-10 (image cleaning reused); SEC-29 (picker CSP only on the two business form routes); money in whole colones and basis points | [x] |
+| VI. Security and Privacy | SEC-27 (staff flag, passkey 12 h, fresh step-up on money and access writes, append-only admin record without restricted values); SEC-28 (RLS on every new table, matrix tests); SEC-10 (image cleaning reused); SEC-29 (picker CSP only on the two business form routes); money in whole colones and basis points | [x] |
 | VII. Simplicity | Reuses `is_staff`, the plan tool, the address fields and map picker, the sandbox image path and the step-up dialog; deletes the six replaced commands with their helpers and docs; knip green | [x] |
 | VIII. Observability | Admin endpoints traced like their neighbors; every staff write in `admin_action`; staff grants in the security log; AI-help refusals counted | [x] |
 | IX. International | Admin pages in Spanish and English; percentages with the locale's decimal mark; colones as whole numbers with ₡; times in Costa Rica time | [x] |
@@ -167,12 +169,15 @@ modules, each with `@AdminRoute()`. Pure rules (offers, statuses, hours, snapsho
 | Host accounts read and changed through the owner handle (no RLS) | Staff work across every workspace; the plan tool already runs this way | Staff policies on eight tenant tables would widen every host query's policy set (research R5). The `AdminGuard` and the matrix tests protect the endpoints |
 | A second, small image pipeline (`network_image`) | Business and souvenir photos have no workspace | Making `upload.workspace_id` and `media_object.workspace_id` nullable touches RLS and queries on two tenant tables (research R11); the cleaning step and scan wait are shared, not copied |
 | A trigger that keeps offer versions immutable | Purchases from 028 snapshot an offer ID; a later edit would change past statements | An application-only rule can be bypassed by any future code path |
+| Standards A-03 waived for the business profile, photos and souvenirs: they need the 12-hour passkey sign-in, not a 10-minute step-up | Founder decision of 2026-12-09, answer «Dinero y accesos (Recomendado)» to the option «Vuelve a pedir la passkey en lo que toca dinero o accesos: ofertas y comisiones, planes y límites, recargas y correcciones, accesos del comercio, tope de IA, cuentas demo y «Sacar de la red». Perfil, fotos y souvenirs quedan solo con la entrada de 12 h. Excepción anotada para el resto.» | A step-up on every write would ask staff for the passkey every 10 minutes while they load a business's profile and photos, which move no money and grant no access; those writes still need staff, a passkey within 12 hours and leave an admin record |
 
 ## Security considerations
 
 See the spec's Security Considerations. In the plan:
 - **Staff check** (research R2): `AdminGuard` on every admin controller; a test lists every route
-  registered under `/v1/admin` and fails if one lacks the guard.
+  registered under `/v1/admin` and fails if one lacks the guard. `AdminStepUp` adds the 10-minute
+  passkey check on the money and access writes (FR-005); the same test lists which routes must
+  have it and fails when one is missing.
 - **RLS** (research R3): `app_is_staff()` reads `user.is_staff` for the request's user; network
   tables are invisible to host and anonymous sessions; `lint:rls` covers all of them.
 - **Admin record** (research R4): append-only by trigger and grants; `adminSnapshot` masks

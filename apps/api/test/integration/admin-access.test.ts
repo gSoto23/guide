@@ -11,7 +11,8 @@ import { createTestApp, PORTAL_URL } from "./test-app.js";
  * Admin access (spec 027 T015, FR-003, FR-004, research R2): every route under /v1/admin, read
  * from the app's controllers so a new route without the guard fails here, refuses the signed out,
  * hosts, staff without a passkey, and staff whose last strong sign-in was not a recent passkey.
- * Fictional data.
+ * Writes on money and access also need a passkey in the last 10 minutes (founder decision of
+ * 2026-12-09 on standards A-03); the rest keep the 12-hour window. Fictional data.
  */
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
@@ -20,7 +21,23 @@ interface Route {
   method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   url: string;
   hasParams: boolean;
+  /** The route as declared, e.g. `POST /api/v1/admin/settings`. */
+  pattern?: string;
 }
+
+/** The writes on money and access (A-03, SEC-27); «Sacar de la red» is checked by its service. */
+const STEP_UP_ROUTES = [
+  "POST /api/v1/admin/businesses/:businessId/offers",
+  "DELETE /api/v1/admin/businesses/:businessId/offers/:offerId",
+  "POST /api/v1/admin/businesses/:businessId/accesses",
+  "PATCH /api/v1/admin/businesses/:businessId/accesses/:accessId",
+  "DELETE /api/v1/admin/businesses/:businessId/accesses/:accessId",
+  "POST /api/v1/admin/accounts/demo",
+  "PUT /api/v1/admin/accounts/:workspaceId/plan",
+  "POST /api/v1/admin/accounts/:workspaceId/top-ups",
+  "PATCH /api/v1/admin/accounts/:workspaceId/top-ups/:topUpId",
+  "PUT /api/v1/admin/settings",
+];
 
 function adminRoutes(): Route[] {
   const routes: Route[] = [];
@@ -41,6 +58,7 @@ function adminRoutes(): Route[] {
           method: RequestMethod[method] as Route["method"],
           url: full.replace(/:[A-Za-z]+/g, randomUUID()),
           hasParams: full.includes(":"),
+          pattern: `${RequestMethod[method]} ${full}`,
         });
       }
     }
@@ -68,6 +86,7 @@ let noPasskey = "";
 let stale = "";
 let emailed = "";
 let fresh = "";
+let lapsed = "";
 
 beforeAll(async () => {
   ctx = await createTestApp(inject("databaseUrl"));
@@ -80,6 +99,7 @@ beforeAll(async () => {
   await setAssurance(db, emailedAccount.email, "email_otp", "1 minute");
   emailed = emailedAccount.cookie;
   fresh = (await staffAccount(ctx, db, { passkey: true })).cookie;
+  lapsed = (await staffAccount(ctx, db, { passkey: true, age: "11 minutes" })).cookie;
 });
 
 afterAll(async () => {
@@ -114,6 +134,22 @@ describe("admin access (T015)", () => {
         code: "step_up_required",
         methods: ["passkey"],
       });
+    }
+  });
+
+  it("asks for the passkey again on money and access writes after 10 minutes (A-03)", async () => {
+    const patterns = routes.map((route) => route.pattern);
+    expect(patterns).toEqual(expect.arrayContaining(STEP_UP_ROUTES));
+    for (const route of routes.filter((r) => r.method !== "GET")) {
+      const label = route.pattern ?? route.url;
+      const body = (await call(route, lapsed)).json() as { code?: string; methods?: string[] };
+      if (STEP_UP_ROUTES.includes(route.pattern ?? "")) {
+        expect(body, label).toMatchObject({ code: "step_up_required", methods: ["passkey"] });
+      } else {
+        // Profile, photos, souvenirs and status changes other than «Sacar de la red» stay under
+        // the 12-hour sign-in: the empty body gets past the guards to validation or not found.
+        expect(body.code, label).not.toBe("step_up_required");
+      }
     }
   });
 

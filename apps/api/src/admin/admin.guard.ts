@@ -8,7 +8,7 @@ import {
 } from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
 import { eq } from "drizzle-orm";
-import { isStaffPasskeyRecent } from "@guidesk/domain";
+import { isStaffPasskeyRecent, isStepUpFresh } from "@guidesk/domain";
 import { user, type DbHandle } from "@guidesk/db";
 import { AssuranceService } from "../auth/assurance.service.js";
 import { ApiProblem } from "../common/problem.js";
@@ -17,8 +17,9 @@ import { DB_HANDLE } from "../database/database.module.js";
 /**
  * Admin requests (spec 027 research R2, SEC-27): the staff flag is read from the database on each
  * request, so a revoked role ends access at once; everyone else gets not found. Staff need a
- * passkey sign-in or confirmation within 12 hours. «Sacar de la red» also needs one within 10
- * minutes, which its service checks (the guard does not read the request body).
+ * passkey sign-in or confirmation within 12 hours. Writes on money and access ask again
+ * (`AdminStepUp`); «Sacar de la red» also needs one within 10 minutes, which its service checks
+ * since only the request body says the business goes out.
  */
 @Injectable()
 export class AdminGuard implements CanActivate {
@@ -52,3 +53,37 @@ export class AdminGuard implements CanActivate {
 
 /** Every admin controller: staff only, with a recent passkey. */
 export const AdminRoute = () => applyDecorators(UseGuards(AdminGuard));
+
+/** The passkey confirmation a money or access write needs (standards A-03, SEC-27). */
+export async function requireFreshPasskey(
+  assurance: AssuranceService,
+  sessionId: string,
+): Promise<void> {
+  const { strongAuthAt } = await assurance.get(sessionId);
+  if (isStepUpFresh(strongAuthAt)) return;
+  throw new ApiProblem(403, "step_up_required", "Confirm it's you with your passkey.", {
+    methods: ["passkey"],
+  });
+}
+
+/**
+ * Writes on money and access (founder decision of 2026-12-09 on standards A-03): offers and
+ * commissions, plans and limits, top-ups and corrections, business accesses, the AI-help cap and
+ * demo accounts need a passkey confirmation in the last 10 minutes. It runs after `AdminGuard`,
+ * which already checked that the session's last confirmation was a passkey, and before the
+ * idempotency interceptor, so a refused request keeps its key.
+ */
+@Injectable()
+export class AdminStepUpGuard implements CanActivate {
+  constructor(private readonly assurance: AssuranceService) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const auth = context.switchToHttp().getRequest<FastifyRequest>().auth;
+    if (!auth) throw new ApiProblem(404, "not_found");
+    await requireFreshPasskey(this.assurance, auth.session.id);
+    return true;
+  }
+}
+
+/** A money or access write: a passkey confirmation in the last 10 minutes. */
+export const AdminStepUp = () => applyDecorators(UseGuards(AdminStepUpGuard));

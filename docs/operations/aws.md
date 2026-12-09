@@ -328,5 +328,6 @@ production account exists, and before its first deploy:
   organization.
 - Pilot estimate for both stages: about USD 200 to 230 a month, with fck-nat instances instead of
   managed NAT gateways and AWS WAF in production only (ADR-0009, updates of 2026-11-23).
-- One-off commands (migrations, the demo seed) run as short ECS tasks through
-  `scripts/aws-task.sh`, so no bastion host or standing database access is needed.
+- One-off commands (migrations, `staff grant` and `staff revoke`) run as short ECS tasks through
+  `scripts/aws-task.sh`, so no bastion host or standing database access is needed. Demo
+  accounts are made in the admin portal (spec 027).

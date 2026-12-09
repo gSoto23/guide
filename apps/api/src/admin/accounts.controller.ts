@@ -16,7 +16,7 @@ import type { CustomLimits } from "@guidesk/db";
 import type { Plan } from "@guidesk/domain";
 import { ZodValidationPipe } from "../common/zod.pipe.js";
 import { AccountsService } from "./accounts.service.js";
-import { AdminRoute } from "./admin.guard.js";
+import { AdminRoute, AdminStepUp } from "./admin.guard.js";
 import { staffCaller } from "./businesses.controller.js";
 import { IdParam } from "./params.js";
 import { SettingsService } from "./settings.service.js";
@@ -24,7 +24,9 @@ import { Idempotent } from "../common/idempotency.interceptor.js";
 
 /**
  * Host accounts and the network's settings (spec 027 US6, contracts/api.md «Accounts», «Settings»):
- * /api/v1/admin/accounts and /api/v1/admin/settings.
+ * /api/v1/admin/accounts and /api/v1/admin/settings. Every write here touches money or access
+ * (plans, top-ups, demo accounts, the AI-help cap), so each needs a passkey confirmation in the
+ * last 10 minutes (`AdminStepUp`, on each method so it runs after the class's `AdminGuard`).
  */
 @Controller("v1/admin")
 @AdminRoute()
@@ -42,6 +44,7 @@ export class AccountsController {
   }
 
   @Post("accounts/demo")
+  @AdminStepUp()
   @Idempotent()
   createDemo(
     @Req() request: FastifyRequest,
@@ -56,6 +59,7 @@ export class AccountsController {
   }
 
   @Put("accounts/:workspaceId/plan")
+  @AdminStepUp()
   setPlan(
     @Req() request: FastifyRequest,
     @IdParam("workspaceId") workspaceId: string,
@@ -71,6 +75,7 @@ export class AccountsController {
   }
 
   @Post("accounts/:workspaceId/top-ups")
+  @AdminStepUp()
   @Idempotent()
   addTopUp(
     @Req() request: FastifyRequest,
@@ -81,6 +86,7 @@ export class AccountsController {
   }
 
   @Patch("accounts/:workspaceId/top-ups/:topUpId")
+  @AdminStepUp()
   correctTopUp(
     @Req() request: FastifyRequest,
     @IdParam("workspaceId") workspaceId: string,
@@ -96,6 +102,7 @@ export class AccountsController {
   }
 
   @Put("settings")
+  @AdminStepUp()
   updateSettings(
     @Req() request: FastifyRequest,
     @Body(new ZodValidationPipe(adminSettingsSchema)) body: AdminSettings,

@@ -2,7 +2,7 @@ import { Module } from "@nestjs/common";
 import { AccountsController } from "./accounts.controller.js";
 import { AccountsService } from "./accounts.service.js";
 import { AdminController } from "./admin.controller.js";
-import { AdminGuard } from "./admin.guard.js";
+import { AdminGuard, AdminStepUpGuard } from "./admin.guard.js";
 import { AccessesService } from "./accesses.service.js";
 import { AdminLogService } from "./admin-log.service.js";
 import { BusinessPartsController } from "./business-parts.controller.js";
@@ -27,6 +27,7 @@ import { SouvenirsService } from "./souvenirs.service.js";
   ],
   providers: [
     AdminGuard,
+    AdminStepUpGuard,
     AdminLogService,
     BusinessesService,
     NetworkImagesService,

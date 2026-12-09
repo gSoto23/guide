@@ -6,8 +6,9 @@ import type { Page } from "@playwright/test";
 /**
  * SQL on the e2e database (spec 027 research R7), the way `scripts/e2e-ci.sh` clears the rate
  * limits: node with the db package's `pg`, `DATABASE_URL` from the environment or the repo's
- * `.env`. End-to-end tests run against the local stack only. Plans and limits are set here since
- * the founder's plan command was replaced by the admin portal.
+ * `.env`. End-to-end tests run against the local stack only: a database on any other host is
+ * refused before connecting (review S-E2). Plans and limits are set here since the founder's plan
+ * command was replaced by the admin portal.
  */
 function dbPackage(): string {
   for (const candidate of [resolve(process.cwd(), ".."), process.cwd()]) {
@@ -20,7 +21,13 @@ function dbPackage(): string {
 const SCRIPT = `
 const { Client } = require("pg");
 const [statement, params] = process.argv.slice(1);
-const client = new Client({ connectionString: process.env.DATABASE_URL });
+const url = process.env.DATABASE_URL ?? "";
+const host = (() => { try { return new URL(url).hostname; } catch { return ""; } })();
+if (!["localhost", "127.0.0.1", "[::1]", "::1"].includes(host)) {
+  console.error("The e2e SQL helper runs on a local database only, not on " + (host || "no host"));
+  process.exit(1);
+}
+const client = new Client({ connectionString: url });
 client
   .connect()
   .then(() => client.query(statement, JSON.parse(params)))

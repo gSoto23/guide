@@ -1,12 +1,14 @@
 import { expect, test } from "@playwright/test";
+import { drawnPhoto } from "../helpers/photo";
 import { createBusiness, expectNoViolations, openAdmin, signInAsStaff } from "../helpers/staff";
 
 /**
- * Spec 027 US5 (T044, quickstart 6): add, pause and edit a souvenir; a table at 1280 px and stacked
- * rows at 375 px. Fictional shop and souvenir only.
+ * Spec 027 US5 (T044, quickstart 6): add a souvenir with its photo (the real upload pipeline),
+ * pause and edit it; a table at 1280 px and stacked rows at 375 px. Fictional shop and souvenir
+ * only.
  */
 test("staff add, pause and edit a souvenir", async ({ page }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(360_000);
   const tag = Date.now().toString(36);
   const shop = `Tienda Volcán ${tag}`;
   const souvenir = `Taza del volcán ${tag}`;
@@ -22,6 +24,11 @@ test("staff add, pause and edit a souvenir", async ({ page }) => {
   await form.getByLabel("Nombre").fill(souvenir);
   await form.getByLabel("Puntos").fill("120");
   await form.getByLabel("Costo acordado (colones)").fill("2 500");
+  await form
+    .locator("input[type=file]")
+    .setInputFiles({ name: "taza.jpg", mimeType: "image/jpeg", buffer: await drawnPhoto(page) });
+  await expect(form.locator("img.souvenir-thumb-large")).toBeVisible({ timeout: 240_000 });
+  await expect(form.getByText("Cambiar foto")).toBeVisible();
   await expectNoViolations(page, "new souvenir form");
   await form.getByRole("button", { name: "Crear souvenir" }).click();
   await expect(page.getByText(`${souvenir} agregado al catálogo.`)).toBeVisible();
@@ -31,6 +38,7 @@ test("staff add, pause and edit a souvenir", async ({ page }) => {
   await expect(row).toContainText("120 puntos");
   await expect(row).toContainText("₡2 500");
   await expect(row).toContainText("Activo");
+  await expect(row.locator("img.souvenir-thumb")).toBeVisible();
   await expectNoViolations(page, "souvenir table at 1280 px");
 
   await row.getByRole("button", { name: `Editar ${souvenir}` }).click();

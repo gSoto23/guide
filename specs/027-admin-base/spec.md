@@ -37,6 +37,12 @@ removal of the plan and demo commands (FR-038).
 - Q: Do the business accesses get an invitation email in this spec? → A: No. The provider panel
   opens in spec 029, so an email now would lead nowhere. Accesses are recorded as pending, and 029
   sends the invitations.
+- Q: Which admin writes ask for the passkey again within 10 minutes (standards A-03 asks it of
+  every admin write, SEC-27 only of money actions and taking a business out)? → A: The founder
+  chose «Dinero y accesos» on 2026-12-09 (auditor review, relayed by the coordinator): offers and
+  commissions, plans and limits, top-ups and corrections, business accesses, the AI-help cap, demo
+  accounts and «Sacar de la red». The business profile, photos and souvenirs keep the 12-hour
+  passkey sign-in only; that exception to A-03 is recorded in the plan's Complexity Tracking.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -326,8 +332,11 @@ each record and that the commands no longer exist.
 - **FR-004**: Admin access MUST require that the session signed in, or confirmed, with a passkey in
   the last 12 hours. Otherwise the portal asks for the passkey before any admin data loads; a staff
   account with no passkey is sent to «Mi cuenta» to add one.
-- **FR-005**: Taking a business out of the network MUST need a fresh passkey confirmation, using the
-  same step-up the host portal uses.
+- **FR-005**: Writes on money and access MUST need a passkey confirmation in the last 10 minutes,
+  using the same step-up dialog the host portal uses: saving or cancelling an offer version,
+  changing a plan or custom limits, granting or correcting a top-up, adding, changing or removing
+  a business access, changing the AI-help cap, creating a demo account, and taking a business out
+  of the network. The business profile, photos and souvenirs need only FR-004.
 - **FR-006**: The admin portal MUST live under `/{locale}/admin` with the admin frame: the host
   shell's sidebar, page header, bottom bar and skeletons; the logo with a neutral «Admin» pill
   (C15); «Equipo Guidesk · Admin Guidesk» at the foot of the sidebar; no workspace switcher; and a

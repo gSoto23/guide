@@ -17,7 +17,8 @@ const noCheck = async (): Promise<void> => {};
 
 /**
  * What every admin screen shares inside the gate (spec 027 review): one passkey dialog for writes
- * made after the 12-hour window lapsed, and the check that sends someone whose staff role was
+ * the API refuses with `step_up_required` (after the 12-hour window, and on money and access
+ * writes after 10 minutes, standards A-03), and the check that sends someone whose staff role was
  * removed back to the host portal (spec Edge Cases).
  */
 export function AdminActionsProvider({
