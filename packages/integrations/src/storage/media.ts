@@ -1,8 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
 import {
-  CopyObjectCommand,
   DeleteObjectCommand,
   DeleteObjectsCommand,
   GetObjectCommand,
@@ -26,7 +25,6 @@ export const MEDIA_URL_TTL_SECONDS = 900;
 export interface MediaStoragePort {
   put(key: string, bytes: Buffer, contentType: string): Promise<void>;
   get(key: string): Promise<Buffer | null>;
-  copy(fromKey: string, toKey: string): Promise<void>;
   /** Deletes every object under a media prefix; a missing prefix is not an error. */
   deletePrefix(prefix: string): Promise<void>;
   /** A signed URL that shows the object inline with its stored type. */
@@ -77,18 +75,6 @@ export class S3MediaStorage implements MediaStoragePort {
       if (error instanceof NoSuchKey) return null;
       throw new Error("Could not read the media object", { cause: error });
     }
-  }
-
-  async copy(fromKey: string, toKey: string): Promise<void> {
-    checkKey(fromKey);
-    checkKey(toKey);
-    await this.client.send(
-      new CopyObjectCommand({
-        Bucket: this.options.bucket,
-        Key: toKey,
-        CopySource: `${this.options.bucket}/${fromKey}`,
-      }),
-    );
   }
 
   async deletePrefix(prefix: string): Promise<void> {
@@ -176,12 +162,6 @@ export class LocalMediaStorage implements MediaStoragePort {
       if ((error as { code?: string }).code === "ENOENT") return null;
       throw error;
     }
-  }
-
-  async copy(fromKey: string, toKey: string): Promise<void> {
-    const target = this.pathFor(toKey);
-    await mkdir(dirname(target), { recursive: true });
-    await copyFile(this.pathFor(fromKey), target);
   }
 
   async deletePrefix(prefix: string): Promise<void> {

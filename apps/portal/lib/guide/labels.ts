@@ -21,8 +21,6 @@ export function sourceLabel(
   if (item.source === "host") return t("source.host");
   if (item.reviewed) return t("source.reviewed");
   switch (item.source) {
-    case "pms":
-      return t("source.pms", { provider: item.sourceDetail ?? "PMS" });
     case "document":
       return t("source.document", { file: item.sourceDetail ?? "" });
     case "copy":

@@ -42,9 +42,7 @@
     "refresh_too_soon": "You refreshed a few minutes ago. Try again shortly.",
     "confirmation_mismatch": "The name you typed doesn't match the property's name.",
     "feed_rejected": "We couldn't read that calendar link. Check that it's an iCal export link that starts with https.",
-    "invalid_credential": "Your PMS didn't accept that credential. Nothing was saved.",
     "extraction_limit_reached": "You've used today's listing imports. Try again tomorrow.",
-    "provider_unavailable": "Your PMS didn't answer. Try again in a few minutes.",
     "section_changed": "The section changed since you opened it. Compare and choose what to keep.",
     "not_ready_to_publish": "Confirm the property's details before publishing.",
     "locked_field_referenced": "A published version uses this locked field.",
@@ -151,10 +149,6 @@
     "managerSubtitle": "Bring all your properties at once.",
     "individualSubtitle": "Start from what you already wrote in your listing.",
     "options": {
-      "pms": {
-        "title": "Import from your PMS",
-        "body": "Beds24, Hostex, and more: we bring your properties and draft each guide."
-      },
       "csv": {
         "title": "Import a CSV file",
         "body": "Create many properties at once from a template."
@@ -167,10 +161,6 @@
       "manual": {
         "title": "Start from scratch",
         "body": "Enter the basics and complete the guide step by step."
-      },
-      "duplicate": {
-        "title": "Copy a property",
-        "body": "Start from one of your properties, without its address, calendars, or codes."
       }
     },
     "setupStatus": {
@@ -182,13 +172,7 @@
       "manual": "Created by hand",
       "listing_text": "From your listing",
       "screenshot": "From your listing",
-      "csv": "From a CSV file",
-      "pms": "From {provider}",
-      "duplicate": "Copied"
-    },
-    "providers": {
-      "beds24": "Beds24",
-      "hostex": "Hostex"
+      "csv": "From a CSV file"
     },
     "offline": {
       "notice": "You're offline. Creating properties, imports, uploads, and calendar changes are paused until you're back online.",
@@ -211,7 +195,6 @@
       "toConfirm": "{count, plural, one {# imported property is ready to confirm.} other {# imported properties are ready to confirm.}}",
       "confirmAll": "Confirm all",
       "confirmed": "{count, plural, one {# property confirmed.} other {# properties confirmed.}}",
-      "notFoundInPms": "Not in your PMS",
       "guide": {
         "draft": "Draft guide · {score}%",
         "published": "Published guide · {score}%",
@@ -288,12 +271,10 @@
       "timesValue": "Check-in {checkIn} · Checkout {checkout} ({zone})",
       "guests": "Maximum guests",
       "languages": "Guide languages",
-      "notFoundInPms": "This listing is no longer in {provider}, so its stays aren't updated.",
-      "toConfirm": "These details came from your PMS. Check them and confirm.",
+      "toConfirm": "These details came from your CSV file. Check them and confirm.",
       "confirm": "Confirm details",
       "confirmed": "Details confirmed.",
-      "stillMissing": "Some details are still missing.",
-      "duplicate": "Duplicate"
+      "stillMissing": "Some details are still missing."
     },
     "listing": {
       "title": "Paste your listing",
@@ -440,7 +421,6 @@
       "guests": "{count, plural, one {# guest} other {# guests}}",
       "source": {
         "ical": "Synced from {channel}",
-        "pms": "From your PMS",
         "manual": "Added by hand"
       },
       "direct": "Direct",
@@ -458,7 +438,7 @@
       "cancelled": "Stay cancelled.",
       "keep": "Keep",
       "removeName": "Remove guest name",
-      "removeNameConfirm": "Remove the guest's name from this stay? It can't be restored, and calendar or PMS refreshes won't bring it back.",
+      "removeNameConfirm": "Remove the guest's name from this stay? It can't be restored, and calendar refreshes won't bring it back.",
       "removeNameYes": "Remove name",
       "nameRemoved": "Guest name removed on request.",
       "nameRemovedDone": "Guest name removed.",
@@ -481,53 +461,6 @@
       "cancel": "Cancel",
       "added": "Stay added.",
       "saved": "Stay saved."
-    },
-    "pms": {
-      "title": "Import from your PMS",
-      "provider": "Your PMS",
-      "providers": {
-        "beds24": "Beds24",
-        "hostex": "Hostex"
-      },
-      "steps": {
-        "beds24": {
-          "title": "Get an invite code in Beds24",
-          "one": "In Beds24, open Settings → Marketplace → API.",
-          "two": "Create an invite code with read-only access to properties, bookings, and guest names (read:properties, read:bookings, read:bookings-personal).",
-          "three": "Copy the code and paste it below. It works once, within 24 hours.",
-          "link": "Open the Beds24 API page"
-        },
-        "hostex": {
-          "title": "Get an access token in Hostex",
-          "one": "In Hostex, open Settings → OpenAPI. It needs the Pro edition.",
-          "two": "Create an access token with the read-only scope.",
-          "three": "Copy the token and paste it below.",
-          "link": "Open Hostex OpenAPI settings"
-        }
-      },
-      "readOnly": "Guidesk only reads your properties and reservations. It never changes anything in your PMS and never asks for your password.",
-      "credential": {
-        "beds24": "Invite code",
-        "hostex": "Access token"
-      },
-      "connect": "Connect",
-      "connecting": "Connecting…",
-      "invalid": {
-        "beds24": "Beds24 didn't accept that invite code. Codes work once and expire after 24 hours: create a new one with the read scopes. Nothing was saved.",
-        "hostex": "Hostex didn't accept that token. Check that it's a read-only token from a Pro account. Nothing was saved."
-      },
-      "help": "How to get one",
-      "unavailable": "Your PMS didn't answer. Try again in a few minutes.",
-      "credentialFormat": "Paste the whole code or token.",
-      "noProviders": "PMS imports aren't available yet. You can paste your listing or start from scratch.",
-      "loadingListings": "Getting your listings…",
-      "noListings": "Your PMS has no listings to import.",
-      "chooseTitle": "Choose what to import",
-      "chooseIntro": "Your plan has room for {free} more of {limit} properties. Listings already imported are updated and don't use a slot.",
-      "alreadyImported": "Already imported",
-      "overLimit": "Only {free} new properties fit in your plan. The rest will be skipped.",
-      "import": "{count, plural, one {Import # listing} other {Import # listings}}",
-      "starting": "Starting the import…"
     },
     "csv": {
       "title": "Import a CSV file",
@@ -606,17 +539,6 @@
         "other": "check this value"
       }
     },
-    "duplicate": {
-      "title": "Copy a property",
-      "pickIntro": "Choose the property to copy. Its times, capacity, languages, and listing content are copied.",
-      "pickEmpty": "You don't have properties to copy yet.",
-      "excluded": "The address, calendars, stays, codes, and PMS connection are not copied.",
-      "from": "Copy of “{name}”",
-      "content": "Content that is copied: {kinds}.",
-      "noContent": "The original property has no listing content.",
-      "create": "Create the copy",
-      "other": "Copy another property"
-    },
     "remove": {
       "title": "Remove this property",
       "intro": "It stops counting toward your plan, and its calendars stop updating. You can restore it for 30 days; after that it is deleted with its stays, content, and codes.",
@@ -649,15 +571,10 @@
       "loading": "Loading the import…",
       "notAllowed": "Only owners and admins can see imports.",
       "back": "All properties",
-      "title": "Import from {source}",
-      "sources": {
-        "beds24": "Beds24",
-        "hostex": "Hostex",
-        "csv": "a CSV file"
-      },
+      "title": "Import from a CSV file",
       "progress": "Importing {processed} of {total}",
       "finished": "The import finished. Check the properties that need details.",
-      "finishedFailed": "The import stopped: reconnect your PMS and try again.",
+      "finishedFailed": "The import stopped. Check the file and try again.",
       "counts": {
         "created": "Ready to confirm",
         "needsDetails": "Need details",
@@ -674,31 +591,14 @@
       },
       "reasons": {
         "plan_limit": "Your plan's property limit was reached.",
-        "reconnect_pms": "Your PMS refused the connection. Reconnect it in Settings → Integrations.",
-        "provider_error": "Your PMS didn't answer for this listing.",
-        "not_found_in_pms": "This listing is no longer in your PMS.",
         "workspace_pending_deletion": "The workspace is being deleted.",
         "invalid_row": "The row has errors and wasn't created.",
         "not_selected": "You didn't choose it to be created.",
         "internal": "We couldn't create this row. Try again with the error file."
       },
-      "retry": "Try again",
       "toProperties": "Go to properties",
       "row": "Row {row}",
       "errorFile": "Download the error file"
-    },
-    "restricted": {
-      "title": "Codes found in your PMS",
-      "intro": "These codes were in your imported texts. Guidesk stores them encrypted and left them out of the listing content. You'll place them in the guide's locked fields.",
-      "kinds": {
-        "door_code": "Door code",
-        "gate_code": "Gate code",
-        "lockbox_code": "Lockbox code",
-        "alarm_code": "Alarm code",
-        "wifi_password": "Wi-Fi password",
-        "other": "Other code"
-      },
-      "masked": "Hidden"
     },
     "cover": {
       "title": "Cover photo",
@@ -873,7 +773,6 @@
       "account": "Your account",
       "security": "Security",
       "log": "Security log",
-      "integrations": "Integrations",
       "assistant": "Chat assistant",
       "explore": "Explore"
     },
@@ -890,7 +789,6 @@
       "team": "Invite your team and choose what each person can do.",
       "assistant": "What the assistant answers on its own, its tone, and its hours.",
       "explore": "The experiences your guests see nearby.",
-      "integrations": "Your PMS and other connections.",
       "account": "Your email, your data, and deleting your account.",
       "security": "Passkeys, authenticator app, and recovery codes.",
       "log": "Sign-ins, changes, and revealed codes."
@@ -949,36 +847,6 @@
       "noAccess": "Only the owner and admins see the workspace log.",
       "unknownActor": "System or deleted account",
       "guidesk": "Guidesk"
-    },
-    "integrations": {
-      "title": "Integrations",
-      "back": "Settings",
-      "loading": "Loading integrations…",
-      "notAllowed": "Only owners and admins can manage integrations.",
-      "intro": "Your PMS connections. Guidesk reads reservations every 3 hours and never writes to your PMS.",
-      "empty": "No PMS connected.",
-      "status": {
-        "active": "Connected",
-        "failing": "Not updating",
-        "disconnected": "Disconnected"
-      },
-      "lastRefresh": "Last refresh {time}",
-      "neverRefreshed": "Not refreshed yet",
-      "failingCredential": "Your PMS refused the connection. Reconnect it.",
-      "failingProvider": "Your PMS isn't answering. Guidesk keeps trying.",
-      "refresh": "Refresh now",
-      "refreshQueued": "Refreshing reservations. Changes appear in a minute.",
-      "refreshTooSoon": "You refreshed recently. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
-      "importMore": "Import more listings",
-      "reconnect": "Reconnect",
-      "disconnect": "Disconnect",
-      "disconnectConfirm": "Disconnect {provider}? Reservations stop updating. Imported properties stay.",
-      "disconnectYes": "Disconnect",
-      "cancel": "Cancel",
-      "disconnected": "Disconnected. The token was deleted in Guidesk and at your PMS.",
-      "disconnectedDeleteToken": "Disconnected. Guidesk deleted its copy of the token; delete it in {provider} too.",
-      "howToDelete": "How to delete it",
-      "connect": "Connect a PMS"
     }
   },
   "guide": {
@@ -1008,7 +876,6 @@
     "source": {
       "host": "Written by you",
       "listing": "From your listing",
-      "pms": "From {provider}",
       "document": "From {file}",
       "interview": "From your interview",
       "copy": "Copied from {name}",
@@ -1322,7 +1189,6 @@
       "historyEmpty": "Nobody has seen these fields yet.",
       "historyItem": "{name} saw “{label}” on {date}",
       "move": "Move to a locked field",
-      "fromPms": "From {provider}",
       "historyGuest": "A guest saw “{label}” with their stay link on {date}",
       "historyExport": "{name} copied a stay message with the codes on {date}",
       "show": "Show"
@@ -2176,7 +2042,7 @@
   },
   "calendar": {
     "title": "Calendar",
-    "intro": "The stays Guidesk knows: from your calendars, your PMS, and the ones you added by hand. To change dates or availability, use your platform.",
+    "intro": "The stays Guidesk knows: from your calendars and the ones you added by hand. To change dates or availability, use your platform.",
     "loading": "Loading stays…",
     "error": "We couldn't load the calendar. Try again.",
     "allProperties": "All properties",
@@ -2214,7 +2080,6 @@
     "source": "Source",
     "sources": {
       "ical": "{channel} calendar",
-      "pms": "PMS · {channel}",
       "manual": "Added by hand · {channel}"
     },
     "reference": "Reservation code",

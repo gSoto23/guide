@@ -6,10 +6,6 @@ export const JOB_QUEUES = {
   extractionRun: "extraction.run",
   csvValidate: "csv.validate",
   csvImport: "csv.import",
-  pmsImport: "pms.import",
-  pmsRefresh: "pms.refresh",
-  pmsListings: "pms.listings",
-  pmsRevoke: "pms.revoke",
   calendarRefresh: "calendar.refresh",
   retentionDaily: "retention.daily",
   propertiesPurge: "properties.purge",
@@ -20,7 +16,6 @@ export const JOB_QUEUES = {
   guideDocument: "guide.document",
   mediaProcess: "media.process",
   sharedBlockPublish: "shared-block.publish",
-  mediaCopy: "media.copy",
   // Feature 005 (research R2, R12).
   chatReply: "chat.reply",
   agentCostCheck: "agent.cost-check",
@@ -49,15 +44,13 @@ export const REFRESH_NOW_PRIORITY = 10;
 
 /**
  * pg-boss queue policies. `stately` keeps at most one queued and one active job per singleton
- * key, so one feed or connection never refreshes twice at the same time (research R8). The API
+ * key, so one feed never refreshes twice at the same time (research R8). The API
  * and the worker both create queues with these policies, whichever starts first.
  */
 export const QUEUE_POLICIES: Partial<
   Record<string, "standard" | "stately" | "singleton" | "short">
 > = {
   [JOB_QUEUES.calendarRefresh]: "stately",
-  [JOB_QUEUES.pmsRefresh]: "stately",
-  [JOB_QUEUES.pmsImport]: "singleton",
   // One queued and one active translation per section and language (feature 003 research R7).
   [JOB_QUEUES.guideTranslate]: "stately",
   [JOB_QUEUES.guideDraft]: "stately",
@@ -109,14 +102,6 @@ export interface GuideDocumentJob {
 export interface MediaProcessJob {
   workspaceId: string;
   mediaId: string;
-}
-
-/** A duplicated property's media, copied to the new object's own keys (feature 003 FR-067). */
-export interface MediaCopyJob {
-  workspaceId: string;
-  /** The new media object, in `processing` until its objects are copied. */
-  mediaId: string;
-  sourceMediaId: string;
 }
 
 export interface SharedBlockPublishJob {

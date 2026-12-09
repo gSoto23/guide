@@ -1,5 +1,5 @@
-import { Inject, Injectable } from "@nestjs/common";
-import { and, eq, gte, inArray, isNull, ne, sql, type SQL } from "drizzle-orm";
+import { Injectable } from "@nestjs/common";
+import { and, eq, gte, inArray, isNull, ne, type SQL } from "drizzle-orm";
 import type {
   CreateStayBody,
   ListStaysQuery,
@@ -8,10 +8,9 @@ import type {
   StayList,
   UpdateStayBody,
 } from "@guidesk/contracts";
-import { calendarFeedPublic, stay, type DbHandle } from "@guidesk/db";
+import { calendarFeedPublic, stay } from "@guidesk/db";
 import { flagOverlaps, todayIn, type Role } from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
-import { DB_HANDLE } from "../database/database.module.js";
 import { RequestDb } from "../database/request-db.js";
 import { PropertiesService } from "../properties/properties.service.js";
 import { toTimeOfDay } from "../properties/property-mapper.js";
@@ -48,8 +47,8 @@ function toStay(row: StayRow, overlaps: boolean, possiblyOutdated: boolean): Sta
 }
 
 /**
- * Stays (US3, T076): upcoming stays of a property from feeds, the PMS, and by hand. Feed and PMS
- * stays are read-only here except hiding a possible block and removing a guest name (FR-053).
+ * Stays (US3, T076): upcoming stays of a property from feeds and by hand. Feed stays are
+ * read-only here except hiding a possible block and removing a guest name (FR-053).
  */
 @Injectable()
 export class StaysService {
@@ -58,7 +57,6 @@ export class StaysService {
     private readonly properties: PropertiesService,
     private readonly crossTenant: CrossTenantService,
     private readonly securityLog: SecurityLogService,
-    @Inject(DB_HANDLE) private readonly handle: DbHandle,
   ) {}
 
   private async loadStay(caller: Caller, workspaceId: string, stayId: string): Promise<StayRow> {
@@ -88,15 +86,10 @@ export class StaysService {
       );
   }
 
-  /** Feeds and PMS connections that are failing, so their stays may be out of date (FR-024). */
-  private async outdatedSources(
-    rows: StayRow[],
-  ): Promise<{ feeds: Set<string>; connections: Set<string> }> {
+  /** Feeds that are failing, so their stays may be out of date (FR-024). */
+  private async outdatedFeeds(rows: StayRow[]): Promise<Set<string>> {
     const feedIds = [
       ...new Set(rows.map((row) => row.calendarFeedId).filter((id): id is string => !!id)),
-    ];
-    const connectionIds = [
-      ...new Set(rows.map((row) => row.pmsConnectionId).filter((id): id is string => !!id)),
     ];
     const feeds = new Set<string>();
     if (feedIds.length > 0) {
@@ -109,18 +102,7 @@ export class StaysService {
         );
       for (const feed of failing) feeds.add(feed.id);
     }
-    const connections = new Set<string>();
-    if (connectionIds.length > 0) {
-      // Agents cannot read PMS connections; only their failing state is used here (system context).
-      const failing = await this.handle.db.execute<{ id: string }>(
-        sql`SELECT id FROM pms_connection WHERE id IN (${sql.join(
-          connectionIds.map((id) => sql`${id}::uuid`),
-          sql`, `,
-        )}) AND status = 'failing'`,
-      );
-      for (const row of failing.rows) connections.add(row.id);
-    }
-    return { feeds, connections };
+    return feeds;
   }
 
   async list(
@@ -144,14 +126,13 @@ export class StaysService {
       .where(and(...conditions))
       .orderBy(stay.checkInDate, stay.checkoutDate);
     const overlapping = flagOverlaps(await this.visibleStays(propertyId, from));
-    const outdated = await this.outdatedSources(rows);
+    const outdated = await this.outdatedFeeds(rows);
     return {
       items: rows.map((row) =>
         toStay(
           row,
           overlapping.has(row.id),
-          (row.calendarFeedId !== null && outdated.feeds.has(row.calendarFeedId)) ||
-            (row.pmsConnectionId !== null && outdated.connections.has(row.pmsConnectionId)),
+          row.calendarFeedId !== null && outdated.has(row.calendarFeedId),
         ),
       ),
     };
@@ -222,13 +203,13 @@ export class StaysService {
     const current = await this.loadStay(caller, workspaceId, stayId);
     const tx = this.requestDb.current();
     if (current.source !== "manual") {
-      // Feed and PMS stays: only hiding an active stay that may be a block (FR-022, FR-053).
+      // Feed stays: only hiding an active stay that may be a block (FR-022, FR-053).
       const onlyHide = Object.keys(body).length === 1 && body.status === "hidden";
       if (!onlyHide || !current.mayBeBlock || current.status !== "active") {
         throw new ApiProblem(
           409,
           "conflict",
-          "Stays from a calendar or a PMS can only be hidden when they may be a block.",
+          "Stays from a calendar can only be hidden when they may be a block.",
         );
       }
       const [row] = await tx
@@ -283,7 +264,7 @@ export class StaysService {
   /** Removes a guest name on request; later refreshes never restore it (FR-053). */
   /**
    * The guest's name and number of guests typed by an owner or admin on any stay (feature 018
-   * FR-015, FR-016): marked as the host's, so feed and PMS refreshes keep them. A name removed on
+   * FR-015, FR-016): marked as the host's, so feed refreshes keep them. A name removed on
    * request (FR-053) cannot be set again. The log records which fields changed, never the name.
    */
   async setGuestDetails(

@@ -71,7 +71,7 @@ const schema = z
   });
 
 export type ApiConfig = z.infer<typeof schema> & {
-  /** Feature 002 adapters: keys, storage, sandbox, AI, PMS, and flags (T006). */
+  /** Feature 002 adapters: keys, storage, sandbox, AI, and flags (T006). */
   integrations: IntegrationSettings;
 };
 

@@ -51,7 +51,7 @@ const emailEnvironment = {
 
 /**
  * Feature 002 adapters (T006, T007): the restricted-data key, the uploads bucket, the sandbox
- * functions, the PMS providers, and the feature flags. Secrets arrive through `ssm`.
+ * functions, and the feature flags. Secrets arrive through `ssm`.
  */
 const integrationEnvironment = {
   KMS_MODE: "aws",
@@ -184,7 +184,7 @@ export const worker = new sst.aws.Service("Worker", {
       ],
       resources: ["*"],
     },
-    // Media copies on duplication, size checks, and the media sweep (data model §6).
+    // Processed media, size checks, and the media sweep (data model §6).
     {
       actions: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
       resources: [$interpolate`${media.arn}/media/*`],

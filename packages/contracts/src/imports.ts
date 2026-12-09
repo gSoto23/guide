@@ -1,7 +1,6 @@
 import { z } from "zod";
-import { pmsProviderSchema } from "./properties.js";
 
-/** Contracts for import runs, shared by PMS and CSV imports (feature 002 FR-028 to FR-042). */
+/** Contracts for CSV import runs (feature 002 FR-037 to FR-042). */
 export const importRunStatusSchema = z.enum([
   "validating",
   "awaiting_confirmation",
@@ -13,8 +12,7 @@ export const importRunStatusSchema = z.enum([
 
 export const importRunSchema = z.object({
   id: z.uuid(),
-  kind: z.enum(["pms", "csv"]),
-  provider: pmsProviderSchema.nullable(),
+  kind: z.enum(["csv"]),
   status: importRunStatusSchema,
   total: z.number().int(),
   processed: z.number().int(),
@@ -58,18 +56,17 @@ export type CsvIssueBody = z.infer<typeof csvIssueSchema>;
 
 export const importItemSchema = z.object({
   id: z.uuid(),
-  externalId: z.string().nullable(),
   rowNumber: z.number().int().nullable(),
   label: z.string(),
-  /** PMS: chosen to import. CSV: a row that can be created, or the row chosen within the limit. */
+  /** A row that can be created, or the row chosen within the limit. */
   selected: z.boolean(),
   outcome: importItemOutcomeSchema,
-  /** For example `plan_limit`, `provider_error`, `reconnect_pms`, `invalid_row`, `not_selected`. */
+  /** For example `plan_limit`, `invalid_row`, `not_selected`. */
   reasonCode: z.string().nullable(),
   propertyId: z.uuid().nullable(),
-  /** CSV: errors by column (FR-039), localized when shown. Empty for PMS listings. */
+  /** Errors by column (FR-039), localized when shown. */
   errors: z.array(csvIssueSchema),
-  /** CSV: missing facts, duplicate rows, and matches with existing properties (FR-040). */
+  /** Missing facts, duplicate rows, and matches with existing properties (FR-040). */
   warnings: z.array(csvIssueSchema),
 });
 export type ImportItem = z.infer<typeof importItemSchema>;

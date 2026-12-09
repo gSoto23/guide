@@ -1,19 +1,10 @@
-import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import type {
-  DuplicateDraft,
-  PropertyDetail,
-  PropertyList,
-  PropertyRemoval,
-} from "@guidesk/contracts";
+import type { PropertyList, PropertyRemoval } from "@guidesk/contracts";
 import { systemQuery } from "./helpers.js";
 import {
-  insertDataKey,
   insertFeed,
-  insertPmsConnection,
   insertProperty,
   insertStay,
-  READY_FACTS,
   seedTeam,
   wsApi,
   type TeamWorkspace,
@@ -21,8 +12,8 @@ import {
 import { createTestApp } from "./test-app.js";
 
 /**
- * US6: duplicate, remove, and restore (T113; FR-043 to FR-045, AC-SEC-001, AC-SEC-007,
- * AC-SEC-011). The purge after 30 days runs in the worker. All data is fictional.
+ * US6: remove and restore (T113; FR-044, FR-045, AC-SEC-001, AC-SEC-007, AC-SEC-011). The purge
+ * after 30 days runs in the worker. All data is fictional.
  */
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
@@ -56,21 +47,10 @@ async function countEvents(type: string, workspaceId = team.workspaceId) {
   return rows[0]!.count;
 }
 
-/** A property with everything a duplicate must leave out: feed, stays, a code, and a PMS link. */
-async function fullProperty(workspaceId = team.workspaceId) {
-  const connectionId = await insertPmsConnection(db, workspaceId);
-  const propertyId = await insertProperty(db, workspaceId, {
-    name: "Torre Mar 4B",
-    source: "pms",
-    sourceProvider: "beds24",
-    externalId: `listing-${randomBytes(4).toString("hex")}`,
-    pmsConnectionId: connectionId,
-  });
-  await db.query(
-    `UPDATE property SET address_unit = '4B', region = 'Guanacaste', postal_code = '50205',
-       max_guests = 6, guide_languages = '{en,es}' WHERE id = $1`,
-    [propertyId],
-  );
+/** A property with a feed and stays: upcoming, past, and cancelled. */
+async function propertyWithStays() {
+  const workspaceId = team.workspaceId;
+  const propertyId = await insertProperty(db, workspaceId, { name: "Torre Mar 4B" });
   const feedId = await insertFeed(db, workspaceId, propertyId);
   await insertStay(db, workspaceId, propertyId, {
     source: "ical",
@@ -91,206 +71,12 @@ async function fullProperty(workspaceId = team.workspaceId) {
     checkoutDate: day(22),
     status: "cancelled",
   });
-  const keyId = await insertDataKey(db, workspaceId);
-  await db.query(
-    `INSERT INTO restricted_value (workspace_id, property_id, kind, label, value_ciphertext,
-       data_key_id, source, source_field)
-     VALUES ($1, $2, 'door_code', 'Beds24 · house_rules', $3, $4, 'pms', 'beds24:texts.houseRules')`,
-    [workspaceId, propertyId, randomBytes(48), keyId],
-  );
-  await db.query(
-    `INSERT INTO listing_content (workspace_id, property_id, kind, body, language, source)
-     VALUES ($1, $2, 'description', 'Apartamento frente al mar con balcón.', 'es', 'pms'),
-            ($1, $2, 'house_rules', 'No fumar adentro.', 'es', 'pms')`,
-    [workspaceId, propertyId],
-  );
-  await db.query(
-    `INSERT INTO listing_content (workspace_id, property_id, kind, items, language, source)
-     VALUES ($1, $2, 'amenities', '{Wifi,Piscina}', 'es', 'pms')`,
-    [workspaceId, propertyId],
-  );
-  return { propertyId, connectionId };
+  return { propertyId };
 }
-
-/** The draft's facts with a new address, as the confirmation step sends them. */
-function confirmedCopy(draft: DuplicateDraft) {
-  return {
-    name: draft.name,
-    addressLine1: "Calle Ficticia 500",
-    city: "Sámara",
-    country: draft.country,
-    timeZone: draft.timeZone,
-    checkInTime: draft.checkInTime,
-    checkoutTime: draft.checkoutTime,
-    maxGuests: draft.maxGuests,
-    guideLanguages: draft.guideLanguages,
-    source: "duplicate",
-    duplicateOf: draft.duplicateOf,
-  };
-}
-
-describe("duplicating (FR-043, US6 scenarios 1 and 2)", () => {
-  it("drafts the facts without the address, with the content, named “Copia de …”", async () => {
-    const { propertyId } = await fullProperty();
-    const response = await wsApi(
-      ctx,
-      team.admin,
-      "GET",
-      team.workspaceId,
-      `/properties/${propertyId}/duplicate-draft?lang=es`,
-    );
-    expect(response.statusCode, response.body).toBe(200);
-    const draft = response.json() as DuplicateDraft;
-    expect(draft).toEqual({
-      duplicateOf: propertyId,
-      sourceName: "Torre Mar 4B",
-      name: "Copia de Torre Mar 4B",
-      country: READY_FACTS.country,
-      timeZone: READY_FACTS.timeZone,
-      checkInTime: READY_FACTS.checkInTime,
-      checkoutTime: READY_FACTS.checkoutTime,
-      maxGuests: 6,
-      guideLanguages: ["en", "es"],
-      content: [
-        {
-          kind: "description",
-          body: "Apartamento frente al mar con balcón.",
-          items: null,
-          language: "es",
-        },
-        { kind: "house_rules", body: "No fumar adentro.", items: null, language: "es" },
-        { kind: "amenities", body: null, items: ["Wifi", "Piscina"], language: "es" },
-      ],
-    });
-    // Nothing excluded is even in the response (FR-043).
-    expect(response.body).not.toMatch(
-      /Calle Ficticia 123|50205|Guanacaste|Ana Prueba|feed|beds24/i,
-    );
-
-    const english = await wsApi(
-      ctx,
-      team.owner,
-      "GET",
-      team.workspaceId,
-      `/properties/${propertyId}/duplicate-draft?lang=en`,
-    );
-    expect((english.json() as DuplicateDraft).name).toBe("Copy of Torre Mar 4B");
-  });
-
-  it("creates the copy with source duplicate, its content, and none of the excluded data", async () => {
-    const { propertyId } = await fullProperty();
-    const draft = (
-      await wsApi(
-        ctx,
-        team.admin,
-        "GET",
-        team.workspaceId,
-        `/properties/${propertyId}/duplicate-draft`,
-      )
-    ).json() as DuplicateDraft;
-    const response = await wsApi(
-      ctx,
-      team.admin,
-      "POST",
-      team.workspaceId,
-      "/properties",
-      confirmedCopy(draft),
-    );
-    expect(response.statusCode, response.body).toBe(201);
-    const copy = response.json() as PropertyDetail;
-    expect(copy).toMatchObject({
-      name: "Copia de Torre Mar 4B",
-      source: "duplicate",
-      sourceProvider: null,
-      pmsStatus: null,
-      setupStatus: "ready",
-      addressLine1: "Calle Ficticia 500",
-      addressUnit: null,
-      maxGuests: 6,
-      counts: { stays: 0, feeds: 0, restrictedValues: 0 },
-    });
-
-    const { rows: links } = await db.query(
-      `SELECT duplicated_from_id, pms_connection_id, external_id FROM property WHERE id = $1`,
-      [copy.id],
-    );
-    expect(links).toEqual([
-      { duplicated_from_id: propertyId, pms_connection_id: null, external_id: null },
-    ]);
-    const { rows: content } = await db.query(
-      `SELECT kind, body, items, source, review_state FROM listing_content
-        WHERE property_id = $1 ORDER BY kind`,
-      [copy.id],
-    );
-    expect(content).toEqual([
-      {
-        kind: "amenities",
-        body: null,
-        items: ["Wifi", "Piscina"],
-        source: "duplicate",
-        review_state: "unreviewed",
-      },
-      {
-        kind: "description",
-        body: "Apartamento frente al mar con balcón.",
-        items: null,
-        source: "duplicate",
-        review_state: "unreviewed",
-      },
-      {
-        kind: "house_rules",
-        body: "No fumar adentro.",
-        items: null,
-        source: "duplicate",
-        review_state: "unreviewed",
-      },
-    ]);
-    for (const table of ["calendar_feed", "stay", "restricted_value"]) {
-      const { rows } = await db.query(`SELECT 1 FROM ${table} WHERE property_id = $1`, [copy.id]);
-      expect(rows, table).toEqual([]);
-    }
-  });
-
-  it("refuses a duplicate of a property from another workspace, or a removed one", async () => {
-    const other = await seedTeam(ctx, db, "lifecycle-other");
-    const foreign = await insertProperty(db, other.workspaceId);
-    const removed = await insertProperty(db, team.workspaceId, { status: "removed" });
-    for (const id of [foreign, removed]) {
-      const draft = await wsApi(
-        ctx,
-        team.owner,
-        "GET",
-        team.workspaceId,
-        `/properties/${id}/duplicate-draft`,
-      );
-      expect(draft.statusCode).toBe(404);
-      const create = await wsApi(ctx, team.owner, "POST", team.workspaceId, "/properties", {
-        ...READY_FACTS,
-        source: "duplicate",
-        duplicateOf: id,
-      });
-      expect(create.statusCode).toBe(404);
-    }
-  });
-
-  it("counts the copy toward the limit", async () => {
-    const small = await seedTeam(ctx, db, "lifecycle-small");
-    await setLimit(small.workspaceId, 1);
-    const propertyId = await insertProperty(db, small.workspaceId);
-    const response = await wsApi(ctx, small.owner, "POST", small.workspaceId, "/properties", {
-      ...READY_FACTS,
-      name: "Copia",
-      source: "duplicate",
-      duplicateOf: propertyId,
-    });
-    expect(response.statusCode).toBe(409);
-    expect(response.json()).toMatchObject({ code: "plan_limit_reached" });
-  });
-});
 
 describe("removing (FR-044, US6 scenario 3)", () => {
   it("lists the upcoming stays on a dry run, without removing", async () => {
-    const { propertyId } = await fullProperty();
+    const { propertyId } = await propertyWithStays();
     const response = await wsApi(
       ctx,
       team.owner,
@@ -430,7 +216,7 @@ describe("removing (FR-044, US6 scenario 3)", () => {
   });
 
   it("stops the removed property's refreshes and edits (AC-SEC-011)", async () => {
-    const { propertyId } = await fullProperty();
+    const { propertyId } = await propertyWithStays();
     await wsApi(ctx, team.owner, "DELETE", team.workspaceId, `/properties/${propertyId}`, {
       typedName: "Torre Mar 4B",
     });
@@ -534,17 +320,11 @@ describe("restoring (FR-045, US6 scenario 4)", () => {
 });
 
 describe("roles (AC-SEC-001)", () => {
-  it("refuses agents duplicating, removing, and restoring, and logs each refusal", async () => {
+  it("refuses agents removing and restoring, and logs each refusal", async () => {
     const propertyId = await insertProperty(db, team.workspaceId, { name: "Casa Agente" });
     const removed = await insertProperty(db, team.workspaceId, { status: "removed" });
     const before = await countEvents("access.role_denied");
     const attempts = [
-      wsApi(ctx, team.agent, "GET", team.workspaceId, `/properties/${propertyId}/duplicate-draft`),
-      wsApi(ctx, team.agent, "POST", team.workspaceId, "/properties", {
-        ...READY_FACTS,
-        source: "duplicate",
-        duplicateOf: propertyId,
-      }),
       wsApi(ctx, team.agent, "DELETE", team.workspaceId, `/properties/${propertyId}`, {
         typedName: "Casa Agente",
       }),
@@ -557,142 +337,5 @@ describe("roles (AC-SEC-001)", () => {
     expect(await countEvents("access.role_denied")).toBe(before + attempts.length);
     const { rows } = await db.query(`SELECT status FROM property WHERE id = $1`, [propertyId]);
     expect(rows).toEqual([{ status: "active" }]);
-  });
-});
-
-describe("duplicating a property's guide (feature 003 FR-067, T119)", () => {
-  it("copies sections, items to review, and locked fields without values", async () => {
-    // Its own workspace: the fixtures above leave a data key the local KMS cannot unwrap.
-    const team = await seedTeam(ctx, db, "lifecycle-guide");
-    await setLimit(team.workspaceId, 5);
-    const created = await wsApi(ctx, team.owner, "POST", team.workspaceId, "/properties", {
-      name: "Casa Original",
-      addressLine1: "Calle Ficticia 77",
-      city: "Sámara",
-      country: "CR",
-      timeZone: "America/Costa_Rica",
-      checkInTime: "15:00",
-      checkoutTime: "11:00",
-      maxGuests: 4,
-      guideLanguages: ["es", "en"],
-      source: "manual",
-    });
-    expect(created.statusCode, created.body).toBe(201);
-    const originalId = (created.json() as { id: string }).id;
-    const guidePath = (id: string, suffix = "") => `/properties/${id}/guide${suffix}`;
-    const field = await wsApi(
-      ctx,
-      team.owner,
-      "POST",
-      team.workspaceId,
-      guidePath(originalId, "/locked-fields"),
-      { kind: "lockbox_code", label: "Caja de llaves", value: "5813" },
-    );
-    expect(field.statusCode, field.body).toBe(201);
-    const fieldId = (field.json() as { id: string }).id;
-    const view = (
-      await wsApi(ctx, team.owner, "GET", team.workspaceId, guidePath(originalId))
-    ).json() as { sections: { id: string; kind: string; revision: number }[] };
-    const arrival = view.sections.find((section) => section.kind === "arrival")!;
-    const parking = view.sections.find((section) => section.kind === "parking")!;
-    await wsApi(
-      ctx,
-      team.owner,
-      "POST",
-      team.workspaceId,
-      guidePath(originalId, `/sections/${arrival.id}/items`),
-      {
-        revision: arrival.revision,
-        kind: "text",
-        language: "es",
-        doc: {
-          type: "doc",
-          content: [
-            {
-              type: "paragraph",
-              content: [
-                { type: "text", text: "La llave está en la caja: " },
-                { type: "lockedField", attrs: { fieldId } },
-              ],
-            },
-          ],
-        },
-      },
-    );
-    await wsApi(
-      ctx,
-      team.owner,
-      "PATCH",
-      team.workspaceId,
-      guidePath(originalId, `/sections/${parking.id}`),
-      {
-        revision: parking.revision,
-        hidden: true,
-      },
-    );
-    await wsApi(ctx, team.owner, "POST", team.workspaceId, guidePath(originalId, "/sections"), {
-      title: { es: "Piscina" },
-    });
-
-    const draft = (
-      await wsApi(
-        ctx,
-        team.owner,
-        "GET",
-        team.workspaceId,
-        `/properties/${originalId}/duplicate-draft`,
-      )
-    ).json() as DuplicateDraft;
-    const copied = await wsApi(
-      ctx,
-      team.owner,
-      "POST",
-      team.workspaceId,
-      "/properties",
-      confirmedCopy(draft),
-    );
-    expect(copied.statusCode, copied.body).toBe(201);
-    const copyId = (copied.json() as { id: string }).id;
-    const copy = (
-      await wsApi(ctx, team.owner, "GET", team.workspaceId, guidePath(copyId))
-    ).json() as {
-      draftState: string;
-      status: string;
-      sections: {
-        kind: string;
-        hidden: boolean;
-        title: { es?: string } | null;
-        items: {
-          source: string;
-          sourceDetail: string | null;
-          reviewed: boolean;
-          texts: Record<string, { doc: unknown }>;
-        }[];
-      }[];
-      lockedFields: { id: string; label: string; isSet: boolean; source: string }[];
-    };
-    expect(copy).toMatchObject({ draftState: "ready", status: "draft" });
-    expect(copy.sections.find((section) => section.kind === "parking")?.hidden).toBe(true);
-    expect(copy.sections.find((section) => section.kind === "custom")?.title).toEqual({
-      es: "Piscina",
-    });
-    const copiedItem = copy.sections
-      .find((section) => section.kind === "arrival")!
-      .items.find((item) => item.source === "copy")!;
-    expect(copiedItem).toMatchObject({ sourceDetail: "Casa Original", reviewed: false });
-    expect(copy.lockedFields).toEqual([
-      expect.objectContaining({ label: "Caja de llaves", isSet: false, source: "copy" }),
-    ]);
-    const newFieldId = copy.lockedFields[0]!.id;
-    const text = JSON.stringify(copiedItem.texts.es?.doc);
-    expect(text).toContain(newFieldId);
-    expect(text).not.toContain(fieldId);
-    expect(JSON.stringify(copy)).not.toContain("5813");
-    const { rows } = await db.query<{ count: number }>(
-      `SELECT count(*)::int AS count FROM pgboss.job j JOIN guide g ON g.id::text = j.data->>'guideId'
-        WHERE j.name = 'guide.draft' AND g.property_id = $1`,
-      [copyId],
-    );
-    expect(rows[0]?.count).toBe(0);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { renderFeedFailing, renderImportFinished, renderPmsReconnect } from "../src/index.js";
+import { renderFeedFailing, renderImportFinished } from "../src/index.js";
 
 /** Feature 002 emails (T078, T097, contracts/emails.md). All values are fictional. */
 const PORTAL = "https://app.example.test/es/properties/5f0c";
@@ -27,28 +27,22 @@ describe("properties.feed_failing (FR-024)", () => {
 });
 
 describe("properties.import_finished (FR-029)", () => {
-  it("shows counts and at most five translated reasons", async () => {
+  it("shows counts and the translated reasons, leaving out codes without a text", async () => {
     const email = await renderImportFinished("en", {
-      source: "Beds24",
+      source: "CSV",
       created: 12,
       needsDetails: 3,
       failed: 2,
       skipped: 1,
-      reasonCodes: [
-        "plan_limit",
-        "reconnect_pms",
-        "plan_limit",
-        "provider_error",
-        "invalid_time_zone",
-        "missing_facts",
-        "invalid_row",
-      ],
+      reasonCodes: ["plan_limit", "internal", "plan_limit", "invalid_row"],
       link: PORTAL,
     });
-    expect(email.subject).toBe("Your Beds24 import finished");
+    expect(email.subject).toBe("Your CSV import finished");
     expect(email.text).toContain("Created: 12. Need details: 3. Failed: 2. Skipped: 1.");
-    expect(email.text).toContain("The property limit was reached");
-    expect(email.text).not.toContain("The row has errors");
+    expect(email.text).toContain(
+      "Main reasons: The property limit was reached; The row has errors.",
+    );
+    expect(email.text).not.toContain("internal");
     const spanish = await renderImportFinished("es", {
       source: "CSV",
       created: 23,
@@ -60,19 +54,5 @@ describe("properties.import_finished (FR-029)", () => {
     });
     expect(spanish.subject).toBe("Terminó tu importación desde CSV");
     expect(spanish.text).not.toContain("Motivos principales");
-  });
-});
-
-describe("properties.pms_reconnect (FR-035)", () => {
-  it("names the provider and account, never a credential", async () => {
-    const email = await renderPmsReconnect("es", {
-      providerName: "Hostex",
-      accountLabel: "Cuenta de prueba",
-      lastRefreshAt: new Date("2027-01-09T00:00:00Z"),
-      link: "https://app.example.test/es/settings/integrations",
-    });
-    expect(email.subject).toBe("Vuelve a conectar Hostex para mantener tus estancias al día");
-    expect(email.text).toContain("Cuenta: Cuenta de prueba.");
-    expect(email.text).toContain("9 de enero de 2027");
   });
 });

@@ -1,7 +1,7 @@
 // Load test for the feature 002 property endpoints (002 plan, Performance Budget; T124).
 //
 // Budget: p95 ≤ 300 ms for the property list and detail, stays, listing content, and import
-// status, excluding sandbox, PMS, and AI calls. Requests go through the portal's origin, as
+// status, excluding sandbox and AI calls. Requests go through the portal's origin, as
 // browsers do: the Next.js rewrite locally, CloudFront in AWS.
 //
 // Sessions and data come from one of two places:

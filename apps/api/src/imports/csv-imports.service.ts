@@ -236,7 +236,7 @@ export class CsvImportsService {
       targetId: importRunId,
       metadata: { kind: "csv", total: chosen.length },
     });
-    return toImportRun(started!, null, null);
+    return toImportRun(started!, null);
   }
 
   /** Cancels a file before any row is created, clearing every calendar link it held. */
@@ -255,7 +255,7 @@ export class CsvImportsService {
       .set({ status: "cancelled", finishedAt: new Date() })
       .where(eq(importRun.id, run.id))
       .returning();
-    return toImportRun(cancelled!, null, null);
+    return toImportRun(cancelled!, null);
   }
 
   /**

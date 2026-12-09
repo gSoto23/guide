@@ -307,7 +307,6 @@ describe("retention.daily for the guide builder (feature 003 T120)", () => {
   const media = {
     put: async () => undefined,
     get: async () => null,
-    copy: async () => undefined,
     deletePrefix: async (prefix: string) => void deletedPrefixes.push(prefix),
     signedUrl: async () => "",
   };

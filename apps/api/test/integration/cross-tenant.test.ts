@@ -4,7 +4,7 @@ import { withRlsContext, type DbHandle } from "@guidesk/db";
 import { REQUEST_DB_HANDLE } from "../../src/database/database.module.js";
 import { systemQuery, uniqueEmail } from "./helpers.js";
 import { api, invitationsUrl, newOwner } from "./invitation-helpers.js";
-import { insertFeed, insertPmsConnection, insertProperty, insertStay } from "./property-helpers.js";
+import { insertFeed, insertProperty, insertStay } from "./property-helpers.js";
 import { createTestApp } from "./test-app.js";
 
 /**
@@ -19,7 +19,7 @@ let brunoInvitationId: string;
 const MISSING = "00000000-0000-4000-8000-000000000000";
 
 beforeAll(async () => {
-  ctx = await createTestApp(inject("databaseUrl"), { PMS_BEDS24: "true", PMS_HOSTEX: "true" });
+  ctx = await createTestApp(inject("databaseUrl"));
   db = systemQuery(inject("databaseUrl"));
   alice = await newOwner(ctx, "tenant-a");
   bruno = await newOwner(ctx, "tenant-b");
@@ -141,16 +141,15 @@ describe("cross-workspace access (T080, AC-SEC-004)", () => {
 });
 
 /**
- * Feature 002 routes (T123, AC-SEC-009): a property, feed, stay, PMS connection, import run, or
- * extraction of another workspace gets the same `404` as one that does not exist, under either
- * workspace's path, and the attempt is logged.
+ * Feature 002 routes (T123, AC-SEC-009): a property, feed, stay, import run, or extraction of
+ * another workspace gets the same `404` as one that does not exist, under either workspace's
+ * path, and the attempt is logged.
  */
 describe("feature 002 resources across workspaces (T123, AC-SEC-009)", () => {
   let ids: {
     property: string;
     feed: string;
     stay: string;
-    connection: string;
     run: string;
     extraction: string;
   };
@@ -163,7 +162,6 @@ describe("feature 002 resources across workspaces (T123, AC-SEC-009)", () => {
       checkoutDate: "2026-12-12",
       guestName: "Huésped de Bruno",
     });
-    const connection = await insertPmsConnection(db, bruno.workspaceId);
     const { rows: runs } = await db.query<{ id: string }>(
       `INSERT INTO import_run (workspace_id, kind, status) VALUES ($1, 'csv', 'awaiting_confirmation')
        RETURNING id`,
@@ -174,20 +172,18 @@ describe("feature 002 resources across workspaces (T123, AC-SEC-009)", () => {
        RETURNING id`,
       [bruno.workspaceId],
     );
-    ids = { property, feed, stay, connection, run: runs[0]!.id, extraction: extractions[0]!.id };
+    ids = { property, feed, stay, run: runs[0]!.id, extraction: extractions[0]!.id };
   });
 
   /** Every new route that names a resource, as [method, path, body] under workspace `ws`. */
   const routes = (ws: string) => {
     const w = `/api/v1/workspaces/${ws}`;
-    const { property: p, feed: f, stay: s, connection: c, run: r, extraction: e } = ids;
+    const { property: p, feed: f, stay: s, run: r, extraction: e } = ids;
     return [
       ["GET", `${w}/properties/${p}`, undefined],
       ["PATCH", `${w}/properties/${p}`, { name: "Tomada" }],
-      ["GET", `${w}/properties/${p}/duplicate-draft`, undefined],
       ["DELETE", `${w}/properties/${p}?dryRun=true`, undefined],
       ["POST", `${w}/properties/${p}/restore`, undefined],
-      ["GET", `${w}/properties/${p}/restricted-values`, undefined],
       ["GET", `${w}/properties/${p}/listing-content`, undefined],
       ["GET", `${w}/properties/${p}/calendar-feeds`, undefined],
       ["POST", `${w}/properties/${p}/calendar-feeds/refresh`, undefined],
@@ -197,9 +193,6 @@ describe("feature 002 resources across workspaces (T123, AC-SEC-009)", () => {
       ["PATCH", `${w}/stays/${s}`, { status: "hidden" }],
       ["POST", `${w}/stays/${s}/cancel`, undefined],
       ["POST", `${w}/stays/${s}/remove-guest-name`, undefined],
-      ["GET", `${w}/pms-connections/${c}/listings`, undefined],
-      ["POST", `${w}/pms-connections/${c}/imports`, { externalIds: ["1"] }],
-      ["POST", `${w}/pms-connections/${c}/refresh`, undefined],
       ["GET", `${w}/imports/${r}`, undefined],
       ["GET", `${w}/imports/${r}/items`, undefined],
       ["POST", `${w}/imports/${r}/validate`, undefined],

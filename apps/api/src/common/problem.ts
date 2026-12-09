@@ -30,9 +30,7 @@ export type ProblemCode =
   | "refresh_too_soon"
   | "confirmation_mismatch"
   | "feed_rejected"
-  | "invalid_credential"
   | "extraction_limit_reached"
-  | "provider_unavailable"
   // Feature 003 (contracts/http-api.md).
   | "section_changed"
   | "not_ready_to_publish"

@@ -13,7 +13,6 @@ import {
   membership,
   interviewSession,
   mediaObject,
-  pmsConnection,
   property,
   restrictedValue,
   sharedBlock,
@@ -36,7 +35,6 @@ const TABLES = {
   property,
   calendar_feed: calendarFeed,
   stay,
-  pms_connection: pmsConnection,
   import_run: importRun,
   extraction_request: extractionRequest,
   // Feature 003 (AC-SEC-011).

@@ -115,7 +115,7 @@ export interface WorkspaceActionOptions {
   mfa?: boolean;
   /** The route also works while the workspace is pending deletion (owner only: read, restore). */
   allowPendingDeletion?: boolean;
-  /** Answer a role refusal with 404 instead of 403 (feed and PMS connection routes). */
+  /** Answer a role refusal with 404 instead of 403 (feed, CSV, and locked-field routes). */
   deniedAs?: "not_found";
 }
 

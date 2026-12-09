@@ -22,8 +22,8 @@ import { createTestApp } from "./test-app.js";
 
 /**
  * The feature 002 security sweep on the API (T122, quickstart 12, SC-003, AC-SEC-008): every
- * flow runs with known secrets, a feed link, a PMS token, codes, and a guest name, and none
- * appears in logs, responses, emails, readable columns, or Sentry events. Guest names are shown
+ * flow runs with known secrets, a feed link, codes, and a guest name, and none appears in logs,
+ * responses, emails, readable columns, or Sentry events. Guest names are shown
  * to members on the stays list by design (FR-030), and only there.
  *
  * The worker's side (its jobs, spans, and emails) is swept in
@@ -33,9 +33,9 @@ import { createTestApp } from "./test-app.js";
 const FEED_TOKEN = "s3cr3t-feed-7f3a9c1b2d";
 const SECOND_FEED_TOKEN = "s3cr3t-feed-other-55e1";
 const BLOCKED_TOKEN = "s3cr3t-feed-blocked-91aa";
-const BEDS24_INVITE = "FIXTURE-BEDS24-INVITE";
-const BEDS24_REFRESH = "fixture-beds24-refresh";
-const BEDS24_ACCESS = "fixture-beds24-access";
+/** A credential and a bearer token on a failing request, for the Sentry check. */
+const CREDENTIAL = "fixture-credential-5b7d";
+const ACCESS_TOKEN = "fixture-access-token-3e9a";
 const DOOR_CODE = "4821";
 const WIFI_PASSWORD = "sunshine99";
 const LOCKBOX_CODE = "7392";
@@ -71,8 +71,6 @@ beforeAll(async () => {
   ctx = await createTestApp(inject("databaseUrl"), {
     SANDBOX_TEST_ALLOW_HOST: ical.host,
     SANDBOX_TEST_CA_FILE: ical.caFile,
-    PMS_BEDS24: "true",
-    PMS_HOSTEX: "true",
   });
   db = systemQuery(inject("databaseUrl"));
   team = await seedTeam(ctx, db, "sweep");
@@ -120,7 +118,6 @@ beforeAll(async () => {
     await call(team.owner, "GET", `/properties/${propertyId}`);
     await call(team.owner, "GET", "/properties");
     await call(team.owner, "DELETE", `/properties/${propertyId}?dryRun=true`);
-    await call(team.owner, "GET", `/properties/${propertyId}/duplicate-draft`);
 
     // Codes typed in pasted text and in listing content.
     await call(team.owner, "POST", "/extractions", {
@@ -128,17 +125,6 @@ beforeAll(async () => {
     });
     await call(team.owner, "PUT", `/properties/${propertyId}/listing-content/house_rules`, {
       body: `No fumar. Door code ${DOOR_CODE}.`,
-    });
-
-    // A PMS token: connected, listed, and an invalid one refused.
-    await call(team.owner, "POST", "/pms-connections", {
-      provider: "beds24",
-      credential: BEDS24_INVITE,
-    });
-    await call(team.owner, "GET", "/pms-connections");
-    await call(team.owner, "POST", "/pms-connections", {
-      provider: "hostex",
-      credential: `${BEDS24_REFRESH}-not-hostex`,
     });
   } finally {
     logs.stop();
@@ -157,9 +143,8 @@ const SECRETS = [
   FEED_TOKEN,
   SECOND_FEED_TOKEN,
   BLOCKED_TOKEN,
-  BEDS24_INVITE,
-  BEDS24_REFRESH,
-  BEDS24_ACCESS,
+  CREDENTIAL,
+  ACCESS_TOKEN,
   WIFI_PASSWORD,
   `code ${DOOR_CODE}`,
   `Lockbox ${LOCKBOX_CODE}`,
@@ -167,10 +152,7 @@ const SECRETS = [
 
 describe("feature 002 security sweep: the API (T122, SC-003)", () => {
   it("ran every flow", () => {
-    expect(responses.length).toBeGreaterThan(15);
-    expect(responses.find((r) => r.route.startsWith("POST /pms-connections"))?.body).toMatch(
-      /"provider":"beds24"/,
-    );
+    expect(responses).toHaveLength(15);
   });
 
   it("keeps every secret out of the logs (AC-SEC-008)", () => {
@@ -197,7 +179,7 @@ describe("feature 002 security sweep: the API (T122, SC-003)", () => {
     }
   });
 
-  it("stores links, tokens, and codes only encrypted or redacted", async () => {
+  it("stores links and codes only encrypted or redacted", async () => {
     const { rows: feeds } = await db.query<{ url_ciphertext: Buffer; display_hint: string }>(
       `SELECT url_ciphertext, display_hint FROM calendar_feed WHERE workspace_id = $1`,
       [team.workspaceId],
@@ -207,12 +189,6 @@ describe("feature 002 security sweep: the API (T122, SC-003)", () => {
       expect(feed.url_ciphertext.toString("latin1")).not.toMatch(/s3cr3t-feed/);
       expect(feed.display_hint).not.toMatch(/s3cr3t-feed/);
     }
-    const { rows: connections } = await db.query<{ credential_ciphertext: Buffer }>(
-      `SELECT credential_ciphertext FROM pms_connection WHERE workspace_id = $1`,
-      [team.workspaceId],
-    );
-    expect(connections).toHaveLength(1);
-    expect(connections[0]!.credential_ciphertext.toString("latin1")).not.toMatch(/fixture-beds24/);
     const { rows: extractions } = await db.query<{ input_text: string }>(
       `SELECT input_text FROM extraction_request WHERE workspace_id = $1`,
       [team.workspaceId],
@@ -260,14 +236,14 @@ describe("feature 002 security sweep: the API (T122, SC-003)", () => {
     });
     Sentry.withScope((scope) => {
       scope.setUser({ email: "rosaura@example.com", username: GUEST_NAME });
-      scope.setExtra("credential", BEDS24_REFRESH);
+      scope.setExtra("credential", CREDENTIAL);
       scope.addEventProcessor((event) => ({
         ...event,
         request: {
           url: `https://app.example.test/api/v1/workspaces/w/properties/p/calendar-feeds?link=${encodeURIComponent(feedUrl)}`,
           method: "POST",
-          data: JSON.stringify({ url: feedUrl, credential: BEDS24_INVITE }),
-          headers: { cookie: "session=abc", authorization: `Bearer ${BEDS24_ACCESS}` },
+          data: JSON.stringify({ url: feedUrl, credential: CREDENTIAL }),
+          headers: { cookie: "session=abc", authorization: `Bearer ${ACCESS_TOKEN}` },
           cookies: { session: "abc" },
           query_string: `wifi=${WIFI_PASSWORD}`,
         },

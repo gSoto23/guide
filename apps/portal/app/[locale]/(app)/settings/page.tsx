@@ -8,7 +8,6 @@ import {
   gauge,
   Icon,
   type IconData,
-  link,
   people,
   person,
   shield,
@@ -23,7 +22,6 @@ type Section =
   | "team"
   | "assistant"
   | "explore"
-  | "integrations"
   | "account"
   | "security"
   | "log";
@@ -31,7 +29,7 @@ type Section =
 /** Settings in three groups (feature 017 FR-018): the workspace, what guests get, and you. */
 const GROUPS: readonly { id: "workspace" | "guests" | "you"; sections: readonly Section[] }[] = [
   { id: "workspace", sections: ["workspace", "plan", "payouts", "team"] },
-  { id: "guests", sections: ["assistant", "explore", "integrations"] },
+  { id: "guests", sections: ["assistant", "explore"] },
   { id: "you", sections: ["account", "security", "log"] },
 ];
 
@@ -42,7 +40,6 @@ const PATHS: Record<Section, string> = {
   team: "settings/members",
   assistant: "settings/assistant",
   explore: "settings/explore",
-  integrations: "settings/integrations",
   account: "settings/account",
   security: "settings/security",
   log: "settings/security-log",
@@ -55,7 +52,6 @@ const ICONS: Record<Section, IconData> = {
   team: people,
   assistant: chat,
   explore: compass,
-  integrations: link,
   account: person,
   security: shield,
   log: clock,

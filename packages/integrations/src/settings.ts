@@ -7,9 +7,9 @@ import { z } from "zod";
  * from the environment; secrets (`ANTHROPIC_API_KEY`, `FEED_URL_PEPPER`) are injected from
  * Secrets Manager in AWS, never stored in the repository.
  *
- * Development and test may use local stand-ins for AWS services, a fake model, and recorded PMS
- * responses. Production refuses every one of them, and the sandbox test allowances (research
- * R2), so a misconfigured deploy fails at start-up instead of running with test doubles.
+ * Development and test may use local stand-ins for AWS services and a fake model. Production
+ * refuses every one of them, and the sandbox test allowances (research R2), so a misconfigured
+ * deploy fails at start-up instead of running with test doubles.
  */
 export interface IntegrationSettings {
   kms: { mode: "aws"; keyId: string } | { mode: "local"; localKey: Buffer };
@@ -23,7 +23,6 @@ export interface IntegrationSettings {
     | { mode: "in-process"; testAllowHost?: string; testCaFile?: string };
   /** `none` for a service that never calls the model (the API: extraction runs in the worker). */
   llm: { mode: "anthropic"; apiKey: string } | { mode: "fake" } | { mode: "none" };
-  pms: { mode: "live" | "fixtures" };
   /** Speech to text for interview voice notes (feature 003 research R8). */
   speech: { mode: "transcribe" | "fake" };
   /**
@@ -51,8 +50,6 @@ export interface IntegrationSettings {
     catalogFile: string | null;
   };
   flags: {
-    pmsBeds24: boolean;
-    pmsHostex: boolean;
     extractionScreenshots: boolean;
     /** Feature 003: voice answers in the interview (research R22). */
     guideInterviewVoice: boolean;
@@ -85,12 +82,9 @@ const schema = z.object({
   SANDBOX_TEST_CA_FILE: optionalText,
   LLM_MODE: z.enum(["anthropic", "fake"]).default("fake"),
   ANTHROPIC_API_KEY: optionalText,
-  PMS_MODE: z.enum(["live", "fixtures"]).default("fixtures"),
   FEED_URL_PEPPER: z
     .string({ error: "FEED_URL_PEPPER is required" })
     .min(32, "FEED_URL_PEPPER must be at least 32 characters"),
-  PMS_BEDS24: flag,
-  PMS_HOSTEX: flag,
   EXTRACTION_SCREENSHOTS: flag,
   MEDIA_BUCKET: optionalText,
   SPEECH_MODE: z.enum(["transcribe", "fake"]).default("fake"),
@@ -176,7 +170,6 @@ function problems(env: Parsed, production: boolean, usesLlm: boolean): string[] 
     require(env.SANDBOX_MODE !==
       "in-process", "SANDBOX_MODE=in-process is not allowed in production (research R2)");
     if (usesLlm) require(env.LLM_MODE !== "fake", "LLM_MODE=fake is not allowed in production");
-    require(env.PMS_MODE !== "fixtures", "PMS_MODE=fixtures is not allowed in production");
     if (usesLlm) {
       require(env.SPEECH_MODE !== "fake", "SPEECH_MODE=fake is not allowed in production");
     }
@@ -235,7 +228,6 @@ export function loadIntegrationSettings(
       : parsed.LLM_MODE === "anthropic"
         ? { mode: "anthropic", apiKey: parsed.ANTHROPIC_API_KEY as string }
         : { mode: "fake" },
-    pms: { mode: parsed.PMS_MODE },
     speech: { mode: parsed.SPEECH_MODE },
     mediaRequireScan: parsed.MEDIA_REQUIRE_SCAN,
     feedUrlPepper: parsed.FEED_URL_PEPPER,
@@ -255,8 +247,6 @@ export function loadIntegrationSettings(
       catalogFile: parsed.EXPLORE_CATALOG_FILE ?? null,
     },
     flags: {
-      pmsBeds24: parsed.PMS_BEDS24,
-      pmsHostex: parsed.PMS_HOSTEX,
       extractionScreenshots: parsed.EXTRACTION_SCREENSHOTS,
       guideInterviewVoice: parsed.GUIDE_INTERVIEW_VOICE,
       guideScannedPdf: parsed.GUIDE_SCANNED_PDF,

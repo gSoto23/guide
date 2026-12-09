@@ -56,17 +56,15 @@ describe("required core facts (FR-001)", () => {
 
 describe("setup status (FR-004, data model §7)", () => {
   it("is ready for a confirmed creation with every fact, and needs_details when one is missing", () => {
-    for (const source of ["manual", "listing_text", "duplicate"] as const) {
+    for (const source of ["manual", "listing_text"] as const) {
       expect(initialSetupStatus(source, complete)).toBe("ready");
       expect(initialSetupStatus(source, { ...complete, maxGuests: null })).toBe("needs_details");
     }
   });
 
   it("is to_confirm for complete imports, and needs_details for incomplete ones", () => {
-    for (const source of ["csv", "pms"] as const) {
-      expect(initialSetupStatus(source, complete)).toBe("to_confirm");
-      expect(initialSetupStatus(source, { ...complete, timeZone: null })).toBe("needs_details");
-    }
+    expect(initialSetupStatus("csv", complete)).toBe("to_confirm");
+    expect(initialSetupStatus("csv", { ...complete, timeZone: null })).toBe("needs_details");
   });
 
   it("goes from ready to needs_details when a required fact is cleared", () => {
@@ -76,17 +74,15 @@ describe("setup status (FR-004, data model §7)", () => {
     expect(setupStatusAfterEdit("ready", "manual", complete)).toBe("ready");
   });
 
-  it("makes a manual, listing-text, or duplicate property ready when the last fact is filled", () => {
-    for (const source of ["manual", "listing_text", "duplicate"] as const) {
+  it("makes a manual or listing-text property ready when the last fact is filled", () => {
+    for (const source of ["manual", "listing_text"] as const) {
       expect(setupStatusAfterEdit("needs_details", source, complete)).toBe("ready");
     }
   });
 
-  it("makes a CSV or PMS property to_confirm when the last fact is filled", () => {
-    for (const source of ["csv", "pms"] as const) {
-      expect(setupStatusAfterEdit("needs_details", source, complete)).toBe("to_confirm");
-      expect(setupStatusAfterEdit("to_confirm", source, complete)).toBe("to_confirm");
-    }
+  it("makes a CSV property to_confirm when the last fact is filled", () => {
+    expect(setupStatusAfterEdit("needs_details", "csv", complete)).toBe("to_confirm");
+    expect(setupStatusAfterEdit("to_confirm", "csv", complete)).toBe("to_confirm");
   });
 
   it("confirms only properties with every fact", () => {

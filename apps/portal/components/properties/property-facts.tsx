@@ -25,10 +25,6 @@ const CalendarFeeds = dynamic(() => import("./calendar-feeds").then((m) => m.Cal
   ssr: false,
 });
 const StaysList = dynamic(() => import("./stays-list").then((m) => m.StaysList), { ssr: false });
-const RestrictedValues = dynamic(
-  () => import("./restricted-values").then((m) => m.RestrictedValues),
-  { ssr: false },
-);
 const RemovePropertyDialog = dynamic(
   () => import("./remove-property-dialog").then((m) => m.RemovePropertyDialog),
   { ssr: false },
@@ -186,11 +182,7 @@ export function PropertyFacts({
             >
               {t(`setupStatus.${property.setupStatus}`)}
             </span>
-            <span className="badge">
-              {t(`source.${property.source}`, {
-                provider: property.sourceProvider ? t(`providers.${property.sourceProvider}`) : "",
-              })}
-            </span>
+            <span className="badge">{t(`source.${property.source}`)}</span>
           </p>
           {!removed ? (
             <div className="actions action-row">
@@ -236,15 +228,6 @@ export function PropertyFacts({
           ) : null}
           {missing && !removed ? (
             <p className="alert alert-info">{t("detail.missing", { facts: missing })}</p>
-          ) : null}
-          {property.pmsStatus === "not_found" ? (
-            <p className="alert alert-info">
-              {t("detail.notFoundInPms", {
-                provider: property.sourceProvider
-                  ? t(`providers.${property.sourceProvider}`)
-                  : "PMS",
-              })}
-            </p>
           ) : null}
           {property.setupStatus === "to_confirm" && workspace.canManage && !removed ? (
             <div className="card">
@@ -334,22 +317,13 @@ export function PropertyFacts({
                   >
                     {t("detail.edit")}
                   </button>
-                  <Link
-                    className="button button-secondary"
-                    href={`/${locale}/properties/new/duplicate?from=${encodeURIComponent(propertyId)}`}
-                  >
-                    {t("detail.duplicate")}
-                  </Link>
                 </div>
               ) : !workspace.canManage ? (
                 <p className="muted">{t("detail.readOnly")}</p>
               ) : null}
             </>
           )}
-          <ListingContent propertyId={propertyId} sourceProvider={property.sourceProvider} />
-          {workspace.canManage && property.counts.restrictedValues ? (
-            <RestrictedValues propertyId={propertyId} />
-          ) : null}
+          <ListingContent propertyId={propertyId} />
           {workspace.canManage && !removed ? (
             <CalendarFeeds
               propertyId={propertyId}

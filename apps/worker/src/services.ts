@@ -2,7 +2,6 @@ import { createDb, type DbHandle } from "@guidesk/db";
 import {
   AnthropicLlmAdapter,
   createKeyManagement,
-  createPmsAdapters,
   FakeLlmAdapter,
   InProcessSandbox,
   LambdaSandbox,
@@ -18,8 +17,6 @@ import {
   type MediaStoragePort,
   type ObjectStoragePort,
   type SpeechToTextPort,
-  type PmsPort,
-  type PmsProvider,
   type SandboxPort,
   WebPushAdapter,
   type PushPort,
@@ -55,8 +52,6 @@ export interface WorkerServices {
   /** Media and documents wait for the malware scan (research R9). */
   mediaRequireScan: boolean;
   llm: LlmPort;
-  /** PMS adapters; recorded fixtures outside production (T092). */
-  pms: Record<PmsProvider, PmsPort>;
   /** HMAC of a normalized calendar link with the feed pepper, as the API computes it (FR-020). */
   feedFingerprint: (normalizedUrl: string) => string;
   portalUrl: string;
@@ -162,7 +157,6 @@ export function createWorkerServices(
     mediaRequireScan:
       config.integrations.mediaRequireScan && config.integrations.storage.mode === "s3",
     llm: createLlm(config),
-    pms: createPmsAdapters({ mode: config.integrations.pms.mode }),
     feedFingerprint: (normalizedUrl) =>
       createHmac("sha256", config.integrations.feedUrlPepper).update(normalizedUrl).digest("hex"),
     portalUrl: config.portalUrl,

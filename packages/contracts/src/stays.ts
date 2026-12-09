@@ -5,7 +5,7 @@ import { timeOfDaySchema } from "./properties.js";
 export const staySchema = z.object({
   id: z.uuid(),
   propertyId: z.uuid(),
-  source: z.enum(["ical", "pms", "manual"]),
+  source: z.enum(["ical", "manual"]),
   channel: z.string(),
   checkInDate: z.iso.date(),
   checkoutDate: z.iso.date(),
@@ -16,14 +16,14 @@ export const staySchema = z.object({
   mayBeBlock: z.boolean(),
   /** Overlaps another visible stay of the property (FR-054). */
   overlaps: z.boolean(),
-  /** The feed or PMS connection behind it is failing (FR-024). */
+  /** The feed behind it is failing (FR-024). */
   possiblyOutdated: z.boolean(),
   guestCount: z.number().int().nullable(),
   guestName: z.string().nullable(),
   guestNameRemoved: z.boolean(),
   bookingReference: z.string().nullable(),
   /** Feature 018: where the name and number of guests came from; `host` when typed in Guidesk. */
-  guestDetailsSource: z.enum(["feed", "pms", "host"]).nullable(),
+  guestDetailsSource: z.enum(["feed", "host"]).nullable(),
 });
 export type Stay = z.infer<typeof staySchema>;
 
@@ -74,7 +74,7 @@ export const createStaySchema = z
   });
 export type CreateStayBody = z.infer<typeof createStaySchema>;
 
-/** Manual stays: any field. Feed and PMS stays: only `{status: "hidden"}` (FR-053). */
+/** Manual stays: any field. Feed stays: only `{status: "hidden"}` (FR-053). */
 export const updateStaySchema = z
   .object({ ...manualStayFields, status: z.literal("hidden") })
   .partial()

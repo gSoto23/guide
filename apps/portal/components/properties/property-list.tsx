@@ -195,11 +195,7 @@ export function PropertyListView({ locale }: { locale: string }) {
                 >
                   {t(`setupStatus.${item.setupStatus}`)}
                 </span>
-                <span className="badge">
-                  {t(`source.${item.source}`, {
-                    provider: item.sourceProvider ? t(`providers.${item.sourceProvider}`) : "",
-                  })}
-                </span>
+                <span className="badge">{t(`source.${item.source}`)}</span>
                 <span className="badge">{t(`list.calendar.${item.calendarStatus}`)}</span>
                 {item.guide ? (
                   <span
@@ -210,9 +206,6 @@ export function PropertyListView({ locale }: { locale: string }) {
                       { score: item.guide.completeness },
                     )}
                   </span>
-                ) : null}
-                {item.pmsStatus === "not_found" ? (
-                  <span className="badge badge-warning">{t("list.notFoundInPms")}</span>
                 ) : null}
               </span>
               {item.setupStatus === "needs_details" && item.missingFacts.length > 0 ? (

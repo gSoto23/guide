@@ -36,8 +36,6 @@ export const SECURITY_EVENT_TYPES = [
   "access.role_denied",
   "restricted_value.reveal_denied",
   // Feature 002 (data model §5).
-  "integration.connected",
-  "integration.disconnected",
   "import.started",
   "import.finished",
   "calendar_feed.added",
@@ -130,12 +128,9 @@ const STAY_LINK = ["propertyId", "stayId"];
 /**
  * Metadata allowed per feature 002 event (data model §5, T015). Feed events carry the channel,
  * never the link; stay events carry the stay and its dates, never the guest name; import events
- * carry counts, never row values; disconnects record whether the provider revoked the credential.
- * Events not listed here keep the general rule only.
+ * carry counts, never row values. Events not listed here keep the general rule only.
  */
 const METADATA_ALLOWLIST: Partial<Record<SecurityEventType, readonly string[]>> = {
-  "integration.connected": ["provider"],
-  "integration.disconnected": ["provider", "providerRevoked"],
   "import.started": IMPORT_COUNTS,
   "import.finished": IMPORT_COUNTS,
   "calendar_feed.added": ["channel"],

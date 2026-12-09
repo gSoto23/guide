@@ -112,12 +112,11 @@ test("property screens have no WCAG A/AA violations", async ({ browser }) => {
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page).toHaveURL(/\/es\/onboarding/);
 
-  // The starting options, the listing flow, PMS import, CSV, and the confirmation step.
+  // The starting options, the listing flow, CSV, and the confirmation step.
   for (const path of [
     "/es/properties",
     "/es/properties/new",
     "/es/properties/new/listing",
-    "/es/properties/new/pms",
     "/es/properties/new/csv",
     "/es/properties/new/blank",
   ]) {
@@ -147,14 +146,10 @@ test("property screens have no WCAG A/AA violations", async ({ browser }) => {
   await expect(page.getByText("Estadía agregada.")).toBeVisible();
   await settled("stays");
 
-  // The list with a property, and the copy's confirmation step.
+  // The list with a property.
   await page.goto("/es/properties");
   await expect(page.getByRole("link", { name: /Casa Colibrí/ })).toBeVisible();
   await settled("list");
-  await page.goto(propertyUrl);
-  await page.getByRole("link", { name: "Duplicar" }).click();
-  await expect(page.getByText("Copia de «Casa Colibrí»")).toBeVisible();
-  await settled("duplicate");
 
   // The CSV review and the import run.
   await page.goto("/es/properties/new/csv");

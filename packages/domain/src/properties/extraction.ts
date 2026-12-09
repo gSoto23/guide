@@ -87,7 +87,7 @@ function hasMarker(line: string): boolean {
 
 /**
  * Drops every line that carries a redaction marker, so listing content never shows where a code
- * was (FR-013, FR-031). Used on the model's output and on imported PMS text after redaction.
+ * was (FR-013). Used on the model's output after redaction.
  */
 export function removeRedactedLines(value: string): string {
   return value

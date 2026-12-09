@@ -4,7 +4,6 @@ import { QUEUE_POLICIES } from "@guidesk/domain";
 import { systemQuery } from "./helpers.js";
 import {
   insertFeed,
-  insertPmsConnection,
   insertProperty,
   seedTeam,
   wsApi,
@@ -13,9 +12,9 @@ import {
 import { createTestApp } from "./test-app.js";
 
 /**
- * "Refresh now" is applied within 1 minute (SC-006, T124). The schedulers spread refreshes over
- * up to 10 minutes, and the queues keep one waiting job per feed or connection, so a scheduled
- * refresh already waiting must be moved forward rather than leave "Refresh now" behind it.
+ * "Refresh now" is applied within 1 minute (SC-006, T124). The scheduler spreads refreshes over
+ * up to 10 minutes, and the queue keeps one waiting job per feed, so a scheduled refresh already
+ * waiting must be moved forward rather than leave "Refresh now" behind it.
  */
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
@@ -23,7 +22,7 @@ let team: TeamWorkspace;
 let scheduler: PgBoss;
 
 beforeAll(async () => {
-  ctx = await createTestApp(inject("databaseUrl"), { PMS_BEDS24: "true" });
+  ctx = await createTestApp(inject("databaseUrl"));
   db = systemQuery(inject("databaseUrl"));
   team = await seedTeam(ctx, db, "refresh-now");
   scheduler = new PgBoss(inject("databaseUrl"));
@@ -93,25 +92,5 @@ describe("Refresh now within 1 minute (SC-006)", () => {
     const jobs = await waiting("calendar.refresh", `feed:${feedId}`);
     expect(jobs).toHaveLength(1);
     expect(jobs[0]!.starts_in).toBeLessThanOrEqual(5);
-  });
-
-  it("moves a waiting scheduled PMS refresh forward", async () => {
-    const connectionId = await insertPmsConnection(db, team.workspaceId);
-    await scheduleLater("pms.refresh", `pms:${connectionId}`, {
-      connectionId,
-      workspaceId: team.workspaceId,
-    });
-    const response = await wsApi(
-      ctx,
-      team.owner,
-      "POST",
-      team.workspaceId,
-      `/pms-connections/${connectionId}/refresh`,
-    );
-    expect(response.statusCode, response.body).toBe(202);
-    const jobs = await waiting("pms.refresh", `pms:${connectionId}`);
-    expect(jobs).toHaveLength(1);
-    expect(jobs[0]!.starts_in).toBeLessThanOrEqual(5);
-    expect(jobs[0]!.priority).toBe(10);
   });
 });

@@ -47,21 +47,17 @@ export interface GuideDraftDeps {
 /** The AI part has 60 seconds, as listing extraction does. */
 const DRAFT_TIMEOUT_MS = 60_000;
 
-const PROVIDER_NAMES: Record<string, string> = { beds24: "Beds24", hostex: "Hostex" };
-
 export type GuideDraftOutcome =
   "drafted" | "placed_only" | "skipped" | "waiting_limit" | "failed" | "timeout" | "ai_unavailable";
 
 interface ListingSource {
-  source: "listing" | "pms";
+  source: "listing";
   detail: string | null;
 }
 
-function sourceOf(row: { source: string }, provider: string | null): ListingSource | null {
+function sourceOf(row: { source: string }): ListingSource | null {
   if (row.source === "listing_text" || row.source === "screenshot")
     return { source: "listing", detail: null };
-  if (row.source === "pms")
-    return { source: "pms", detail: provider ? (PROVIDER_NAMES[provider] ?? provider) : null };
   return null;
 }
 
@@ -82,7 +78,6 @@ export async function runGuideDraft(
       propertyId: property.id,
       status: property.status,
       languages: property.guideLanguages,
-      provider: property.sourceProvider,
     })
     .from(guide)
     .innerJoin(property, eq(property.id, guide.propertyId))
@@ -174,12 +169,10 @@ export async function runGuideDraft(
       .select({ count: sql<number>`count(*)::int` })
       .from(guideItem)
       .innerJoin(guideSection, eq(guideSection.id, guideItem.sectionId))
-      .where(
-        and(eq(guideSection.guideId, row.guideId), sql`${guideItem.source} IN ('listing', 'pms')`),
-      );
+      .where(and(eq(guideSection.guideId, row.guideId), eq(guideItem.source, "listing")));
     if ((existing[0]?.count ?? 0) === 0) {
       const rules = byKind.get("house_rules");
-      const rulesSource = rules ? sourceOf(rules, row.provider) : null;
+      const rulesSource = rules ? sourceOf(rules) : null;
       if (rules?.body && rulesSource) {
         const clean = redactRestrictedValues(rules.body).text;
         await addItems(
@@ -195,7 +188,7 @@ export async function runGuideDraft(
         );
       }
       const amenities = byKind.get("amenities");
-      const amenitiesSource = amenities ? sourceOf(amenities, row.provider) : null;
+      const amenitiesSource = amenities ? sourceOf(amenities) : null;
       if (amenities?.items?.length && amenitiesSource) {
         await addItems(
           "amenities",
@@ -214,7 +207,7 @@ export async function runGuideDraft(
 
   // 2. The description, split across sections by the model (FR-004, FR-007).
   const description = byKind.get("description");
-  const descriptionSource = description ? sourceOf(description, row.provider) : null;
+  const descriptionSource = description ? sourceOf(description) : null;
   if (!description?.body || !descriptionSource) {
     await setState(db, row.guideId, "ready");
     return "placed_only";

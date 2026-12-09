@@ -1,9 +1,9 @@
 /**
- * Restricted-value detector (feature 002 FR-012, FR-013, FR-031, research R4).
+ * Restricted-value detector (feature 002 FR-012, FR-013, research R4).
  *
- * It runs on pasted listing text, text recognized from screenshots, imported PMS text, AI output,
- * and listing content the host edits, BEFORE any of it is stored or sent to the AI. It removes
- * likely door, gate, lockbox, and alarm codes and Wi-Fi passwords, and puts a marker such as
+ * It runs on pasted listing text, text recognized from screenshots, AI output, and listing
+ * content the host edits, BEFORE any of it is stored or sent to the AI. It removes likely door,
+ * gate, lockbox, and alarm codes and Wi-Fi passwords, and puts a marker such as
  * `[door code removed]` in their place.
  *
  * Recall matters far more than precision: a false positive removes a harmless token and the host
@@ -53,7 +53,7 @@ export interface RedactionResult {
   text: string;
   /** Removed values per kind; kinds with none are absent (US2 scenario 2). */
   counts: Partial<Record<RestrictedValueKind, number>>;
-  /** Removed values in text order, used to store PMS codes encrypted (FR-031). Never log these. */
+  /** Removed values in text order. Never log these. */
   matches: RestrictedMatch[];
 }
 

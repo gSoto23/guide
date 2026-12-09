@@ -57,7 +57,7 @@ describe("job spans (T030, constitution VIII)", () => {
     const { tracer, spans } = fakeTracer();
     const { counter } = fakeCounter();
     const result = await runInJobSpan(
-      { queue: "pms.import", workspaceId: "ws-1", attributes: { credential: "secret" } },
+      { queue: "csv.import", workspaceId: "ws-1", attributes: { credential: "secret" } },
       async (span) => {
         span.set({ "job.created": 12, "job.failed": 1, guestName: "Ana Ficticia" });
         return "done";
@@ -66,9 +66,9 @@ describe("job spans (T030, constitution VIII)", () => {
     );
     expect(result).toBe("done");
     expect(spans[0]).toMatchObject({
-      name: "job pms.import",
+      name: "job csv.import",
       attributes: {
-        "job.queue": "pms.import",
+        "job.queue": "csv.import",
         "workspace.id": "ws-1",
         "job.created": 12,
         "job.failed": 1,
@@ -78,17 +78,15 @@ describe("job spans (T030, constitution VIII)", () => {
     expect(JSON.stringify(spans)).not.toMatch(/secret|Ana/);
   });
 
-  it("counts failures per provider and error code", async () => {
+  it("counts failures per queue and error code", async () => {
     const { tracer } = fakeTracer();
     const { counter, added } = fakeCounter();
     await runInJobSpan(
-      { queue: "pms.refresh" },
-      async (span) => span.recordFailure("rate_limited", "beds24"),
+      { queue: "calendar.refresh" },
+      async (span) => span.recordFailure("feed_read_failed"),
       { tracer, failures: counter },
     );
-    expect(added).toEqual([
-      { "job.queue": "pms.refresh", "error.code": "rate_limited", "pms.provider": "beds24" },
-    ]);
+    expect(added).toEqual([{ "job.queue": "calendar.refresh", "error.code": "feed_read_failed" }]);
   });
 
   it("marks a thrown job as failed without recording the error's message", async () => {

@@ -34,10 +34,7 @@ afterAll(async () => {
   await handle.pool.end();
 });
 
-async function seedProperty(
-  source: "listing_text" | "pms" = "listing_text",
-  provider: "beds24" | null = null,
-) {
+async function seedProperty() {
   const ownerId = `owner-${randomUUID()}`;
   workspaceId = randomUUID();
   await handle.db
@@ -54,8 +51,7 @@ async function seedProperty(
       name: "Casa Colibrí",
       guideLanguages: ["es", "en"],
       setupStatus: "ready",
-      source: source === "pms" ? "pms" : "listing_text",
-      sourceProvider: provider,
+      source: "listing_text",
     })
     .returning({ id: property.id });
   propertyId = row!.id;
@@ -72,7 +68,7 @@ async function seedProperty(
       propertyId,
       kind: "house_rules",
       body: "No se permiten fiestas.\nSilencio después de las 22:00.",
-      source,
+      source: "listing_text",
       language: "es",
     },
     {
@@ -80,7 +76,7 @@ async function seedProperty(
       propertyId,
       kind: "amenities",
       items: ["Wi-Fi", "Piscina"],
-      source,
+      source: "listing_text",
       language: "es",
     },
     {
@@ -88,7 +84,7 @@ async function seedProperty(
       propertyId,
       kind: "description",
       body: "Casa luminosa frente al mar.\nParqueo para un carro frente a la casa.\nEl código de la puerta es 4821.\nSupermercado a 300 metros.",
-      source,
+      source: "listing_text",
       language: "es",
     },
   ]);
@@ -205,13 +201,6 @@ describe("guide.draft", () => {
     const after = await items();
     expect(after.length).toBe(before + 1);
     expect(after.filter((row) => row.section === "parking")).toHaveLength(2);
-  });
-
-  it("labels PMS content with the provider's name", async () => {
-    await seedProperty("pms", "beds24");
-    await runGuideDraft({ db: handle.db, llm: new FakeLlmAdapter() }, { guideId, workspaceId });
-    const rows = await items();
-    expect(rows.every((row) => row.source === "pms" && row.source_detail === "Beds24")).toBe(true);
   });
 
   it("retries while the guide is not visible yet", async () => {

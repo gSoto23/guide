@@ -89,7 +89,7 @@ function setup(options: { now?: () => number } = {}) {
 }
 
 function location(workspaceId = WORKSPACE_A, rowId = randomUUID()) {
-  return { workspaceId, table: "pms_connection", column: "credential_ciphertext", rowId };
+  return { workspaceId, table: "restricted_value", column: "value_ciphertext", rowId };
 }
 
 describe("Vault round trip (research R5)", () => {
@@ -97,14 +97,14 @@ describe("Vault round trip (research R5)", () => {
     const { store, vault, decrypter } = setup();
     const aad = location();
 
-    const { ciphertext, dataKeyId } = await vault.encrypt(store, aad, "beds24-refresh-token");
+    const { ciphertext, dataKeyId } = await vault.encrypt(store, aad, "lockbox-code-4821");
 
-    expect(ciphertext.includes(Buffer.from("beds24-refresh-token"))).toBe(false);
+    expect(ciphertext.includes(Buffer.from("lockbox-code-4821"))).toBe(false);
     expect(await decrypter.decryptText(store, { ...aad, dataKeyId }, ciphertext)).toBe(
-      "beds24-refresh-token",
+      "lockbox-code-4821",
     );
     const bytes = await decrypter.decrypt(store, { ...aad, dataKeyId }, ciphertext);
-    expect(bytes.toString("utf8")).toBe("beds24-refresh-token");
+    expect(bytes.toString("utf8")).toBe("lockbox-code-4821");
   });
 
   it("encrypts Buffers and empty values, and leaves the caller's Buffer intact", async () => {
@@ -243,7 +243,7 @@ describe("Vault binding to the location (AAD)", () => {
       VaultError,
     );
     await expect(
-      vault.encrypt(store, { ...location(), table: "pms_connection|x" }, "x"),
+      vault.encrypt(store, { ...location(), table: "restricted_value|x" }, "x"),
     ).rejects.toBeInstanceOf(VaultError);
     expect(kms.generated).toBe(0);
   });

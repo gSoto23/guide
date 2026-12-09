@@ -34,7 +34,7 @@ export function SetupSteps({ locale, property }: { locale: string; property: Pro
     },
     {
       key: "calendar",
-      done: property.calendarStatus !== "none" || property.source === "pms",
+      done: property.calendarStatus !== "none",
       optional: true,
       href: "#calendars-title",
       body: t("calendarBody"),

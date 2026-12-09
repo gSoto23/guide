@@ -814,7 +814,7 @@ input[type="radio"] {
   margin: 0;
 }
 
-/* PMS import (US4). */
+/* A running import (FR-029). */
 .import-banner {
   max-width: 480px;
   margin: 0 auto;

@@ -5,7 +5,7 @@ import { systemQuery } from "./helpers.js";
 import { insertProperty, seedTeam, wsApi, type TeamWorkspace } from "./property-helpers.js";
 import { createTestApp } from "./test-app.js";
 
-/** Listing content review and the re-import rule (T028, FR-013, FR-018, FR-033). */
+/** Listing content review and the overwrite rule (T028, FR-013, FR-018). */
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
 let system: DbHandle;
@@ -24,7 +24,7 @@ afterAll(async () => {
   await ctx.app.close();
 });
 
-/** A property with a title from the listing and a description and amenities from Beds24. */
+/** A property with a title from listing text and a description and amenities from screenshots. */
 async function propertyWithContent() {
   const propertyId = await insertProperty(db, team.workspaceId);
   const base = { workspaceId: team.workspaceId, propertyId };
@@ -38,13 +38,13 @@ async function propertyWithContent() {
     ...base,
     kind: "description",
     body: "Vista al mar.",
-    source: "pms",
+    source: "screenshot",
   });
   await upsertListingContent(system.db, {
     ...base,
     kind: "amenities",
     items: ["Wi-Fi", "Piscina"],
-    source: "pms",
+    source: "screenshot",
   });
   return propertyId;
 }
@@ -69,8 +69,8 @@ describe("listing content (T028)", () => {
       const list = response.json() as ListingContentList;
       expect(list.items.map((item) => [item.kind, item.source, item.reviewState])).toEqual([
         ["title", "listing_text", "unreviewed"],
-        ["description", "pms", "unreviewed"],
-        ["amenities", "pms", "unreviewed"],
+        ["description", "screenshot", "unreviewed"],
+        ["amenities", "screenshot", "unreviewed"],
       ]);
     }
   });
@@ -91,7 +91,7 @@ describe("listing content (T028)", () => {
     expect(edited.json()).toMatchObject({
       body: "Vista al mar y al atardecer.",
       reviewState: "edited",
-      source: "pms",
+      source: "screenshot",
     });
 
     const approved = await wsApi(
@@ -147,19 +147,19 @@ describe("listing content (T028)", () => {
     expect(await roleDenials()).toBe(before + 2);
   });
 
-  it("never lets a re-import overwrite edited or approved content (FR-033)", async () => {
+  it("never overwrites edited or approved content with new source content", async () => {
     const propertyId = await propertyWithContent();
     await wsApi(ctx, team.owner, "PUT", team.workspaceId, path(propertyId, "/description"), {
       body: "Texto del anfitrión.",
     });
     await wsApi(ctx, team.owner, "POST", team.workspaceId, path(propertyId, "/title/approve"));
 
-    const base = { workspaceId: team.workspaceId, propertyId, source: "pms" as const };
+    const base = { workspaceId: team.workspaceId, propertyId, source: "screenshot" as const };
     expect(
       await upsertListingContent(system.db, {
         ...base,
         kind: "description",
-        body: "Nuevo texto del PMS.",
+        body: "Nuevo texto del anuncio.",
       }),
     ).toBe(false);
     expect(

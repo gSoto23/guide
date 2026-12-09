@@ -7,10 +7,8 @@ import {
   calendarFeed,
   createDb,
   extractionRequest,
-  importItem,
   importRun,
   membership,
-  pmsConnection,
   property,
   upload,
   user,
@@ -24,9 +22,6 @@ import {
   type EmailMessage,
   type FeedReadResponse,
   type LlmPort,
-  type PmsListing,
-  type PmsPort,
-  type PmsReservation,
 } from "@guidesk/integrations";
 import { createFileProcessor, type ObjectSource } from "@guidesk/sandbox/in-process";
 import { createDataKeyStore, Vault } from "@guidesk/vault";
@@ -34,31 +29,20 @@ import { VaultDecrypter } from "@guidesk/vault/decrypt";
 import { createCalendarRefreshHandler } from "../../src/jobs/calendar-refresh.js";
 import { createCsvImportHandler, createCsvValidateHandler } from "../../src/jobs/csv.js";
 import { createExtractionHandler } from "../../src/jobs/extraction.js";
-import { createPmsImportHandler } from "../../src/jobs/pms-import.js";
 
 /**
  * The feature 002 security sweep on the worker (T122, quickstart 12, SC-003, AC-SEC-008,
- * AC-SEC-012): the feed refresh, CSV validation and import, extraction, and PMS import run with
- * known secrets, and none appears in spans, logs, emails, or the model's input. The API's side
+ * AC-SEC-012): the feed refresh, CSV validation and import, and extraction run with known
+ * secrets, and none appears in spans, logs, emails, or the model's input. The API's side
  * is swept in apps/api/test/integration/security-review-002.test.ts. All data is fictional.
  */
 const FEED_TOKEN = "s3cr3t-feed-7f3a9c1b2d";
 const FEED_LINK = `https://calendar.example.test/ical/${FEED_TOKEN}.ics`;
 const CSV_FEED_TOKEN = "s3cr3t-csv-feed-6d02";
 const CSV_LINK = `https://www.airbnb.com/calendar/ical/1.ics?s=${CSV_FEED_TOKEN}`;
-const PMS_TOKEN = "s3cr3t-pms-refresh-8c1e";
 const DOOR_CODE = "Door code 58431";
 const WIFI = "WiFi password: sunshine99";
-const GUEST_NAME = "Rosaura Prueba Secreta";
-const SECRETS = [
-  FEED_TOKEN,
-  CSV_FEED_TOKEN,
-  PMS_TOKEN,
-  "58431",
-  "sunshine99",
-  GUEST_NAME,
-  "calendar.example.test/ical",
-];
+const SECRETS = [FEED_TOKEN, CSV_FEED_TOKEN, "58431", "sunshine99", "calendar.example.test/ical"];
 
 // --- a tracer that records everything a span is given ---
 
@@ -198,61 +182,6 @@ const llm: LlmPort = {
   },
 };
 
-class FakePms implements PmsPort {
-  readonly provider = "beds24" as const;
-  async validateCredential(): Promise<never> {
-    throw new Error("not used");
-  }
-  async listListings(): Promise<PmsListing[]> {
-    return [
-      {
-        externalId: "101",
-        name: "Casa Colibrí",
-        facts: {
-          addressLine1: "Calle Ficticia 123",
-          city: "Sámara",
-          region: null,
-          postalCode: null,
-          country: "CR",
-          checkInTime: "15:00",
-          checkoutTime: "11:00",
-          maxGuests: 4,
-        },
-        texts: [
-          {
-            kind: "house_rules",
-            language: "es",
-            body: `No fumar.\n${DOOR_CODE}\n${WIFI}`,
-            sourceField: "beds24:texts.houseRules",
-          },
-        ],
-        amenities: ["wifi"],
-      },
-    ];
-  }
-  async getListing(): Promise<null> {
-    return null;
-  }
-  async listReservations(): Promise<PmsReservation[]> {
-    return [
-      {
-        externalUid: "bk-1",
-        listingExternalId: "101",
-        status: "active",
-        checkInDate: day(5),
-        checkoutDate: day(8),
-        guestCount: 2,
-        guestName: GUEST_NAME,
-        bookingReference: "bk-1",
-        channel: "Airbnb",
-      },
-    ];
-  }
-  async revoke() {
-    return { providerRevoked: true };
-  }
-}
-
 const job = (data: object) => [{ id: randomUUID(), data }];
 
 beforeAll(async () => {
@@ -351,37 +280,6 @@ beforeAll(async () => {
     extractionRequestId: extraction!.id,
   });
 
-  // A PMS connection, with its token encrypted.
-  const connectionId = randomUUID();
-  const credential = await vault.encrypt(
-    keys,
-    { workspaceId, table: "pms_connection", column: "credential_ciphertext", rowId: connectionId },
-    PMS_TOKEN,
-  );
-  await handle.db.insert(pmsConnection).values({
-    id: connectionId,
-    workspaceId,
-    provider: "beds24",
-    externalAccountId: "acct-sweep",
-    accountLabel: "Beds24 0001",
-    credentialCiphertext: credential.ciphertext,
-    dataKeyId: credential.dataKeyId,
-  });
-  const [pmsRun] = await handle.db
-    .insert(importRun)
-    .values({
-      workspaceId,
-      kind: "pms",
-      pmsConnectionId: connectionId,
-      status: "running",
-      total: 1,
-      startedBy: ownerId,
-    })
-    .returning({ id: importRun.id });
-  await handle.db
-    .insert(importItem)
-    .values({ workspaceId, importRunId: pmsRun!.id, externalId: "101", label: "101" });
-
   const queueEmail = async (message: EmailMessage) => void emails.push(message);
   const portalUrl = "https://app.example.test";
   const csvDeps = {
@@ -411,15 +309,6 @@ beforeAll(async () => {
     await createExtractionHandler({ db: handle.db, sandbox, llm, span })(
       job({ extractionId: extraction!.id, workspaceId }),
     );
-    await createPmsImportHandler({
-      db: handle.db,
-      decrypter,
-      vault,
-      adapters: { beds24: new FakePms(), hostex: new FakePms() as unknown as PmsPort },
-      queueEmail,
-      portalUrl,
-      span,
-    })(job({ importRunId: pmsRun!.id, workspaceId }));
   } finally {
     stopCapture();
   }
@@ -432,13 +321,7 @@ afterAll(async () => {
 describe("feature 002 security sweep: the worker (T122, SC-003)", () => {
   it("ran every job and recorded their spans", async () => {
     const names = spans.map((recorded) => recorded.name);
-    for (const queue of [
-      "calendar.refresh",
-      "csv.validate",
-      "csv.import",
-      "extraction.run",
-      "pms.import",
-    ]) {
+    for (const queue of ["calendar.refresh", "csv.validate", "csv.import", "extraction.run"]) {
       expect(names, queue).toContain(`job ${queue}`);
     }
     expect(names.some((name) => name.includes("feed-reader"))).toBe(true);

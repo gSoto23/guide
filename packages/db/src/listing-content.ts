@@ -17,10 +17,9 @@ export interface ListingContentSourceValues {
 }
 
 /**
- * Stores content from an extraction, an import, or a copy (FR-018, FR-033). A row is replaced
- * only while it is `unreviewed`: content the host edited or approved is never overwritten. Works
- * in the request context (owners and admins) and in the worker's system context. Returns true
- * when the row was written.
+ * Stores content from an extraction (FR-018). A row is replaced only while it is `unreviewed`:
+ * content the host edited or approved is never overwritten. Works in the request context (owners
+ * and admins) and in the worker's system context. Returns true when the row was written.
  */
 export async function upsertListingContent(
   db: Database | Transaction,

@@ -3,7 +3,6 @@ import type { Stay, StayList } from "@guidesk/contracts";
 import { systemQuery } from "./helpers.js";
 import {
   insertFeed,
-  insertPmsConnection,
   insertProperty,
   insertStay,
   seedTeam,
@@ -124,7 +123,7 @@ describe("stays added by hand (FR-052, FR-054)", () => {
   });
 });
 
-describe("feed and PMS stays are read-only, with two exceptions (FR-053)", () => {
+describe("feed stays are read-only, with two exceptions (FR-053)", () => {
   it("refuses edits and cancellation, but hides a stay that may be a block", async () => {
     const propertyId = await insertProperty(db, team.workspaceId);
     const feedId = await insertFeed(db, team.workspaceId, propertyId);
@@ -175,45 +174,30 @@ describe("feed and PMS stays are read-only, with two exceptions (FR-053)", () =>
     expect(visible.items.map((s) => s.id)).toEqual([reservation]);
   });
 
-  it("removes a guest name from a PMS stay and a manual stay, and logs it without the name", async () => {
+  it("removes a guest name from a manual stay, and logs it without the name", async () => {
     const propertyId = await insertProperty(db, team.workspaceId);
-    const connectionId = await insertPmsConnection(db, team.workspaceId);
-    const pmsStay = await insertStay(db, team.workspaceId, propertyId, {
-      source: "pms",
-      pmsConnectionId: connectionId,
-      checkInDate: day(30),
-      checkoutDate: day(33),
-      guestName: "Persona Ficticia",
-      guestCount: 3,
-    });
     const manualStay = await insertStay(db, team.workspaceId, propertyId, {
       checkInDate: day(40),
       checkoutDate: day(41),
       guestName: "Otra Persona",
     });
-    for (const stayId of [pmsStay, manualStay]) {
-      const response = await wsApi(
-        ctx,
-        team.admin,
-        "POST",
-        team.workspaceId,
-        `/stays/${stayId}/remove-guest-name`,
-      );
-      expect(response.statusCode, response.body).toBe(200);
-      expect(response.json()).toMatchObject({ guestName: null, guestNameRemoved: true });
-    }
+    const response = await wsApi(
+      ctx,
+      team.admin,
+      "POST",
+      team.workspaceId,
+      `/stays/${manualStay}/remove-guest-name`,
+    );
+    expect(response.statusCode, response.body).toBe(200);
+    expect(response.json()).toMatchObject({ guestName: null, guestNameRemoved: true });
     const { rows } = await db.query<{
       guest_name: string | null;
       guest_name_removed_at: Date | null;
-    }>(`SELECT guest_name, guest_name_removed_at FROM stay WHERE id = ANY($1::uuid[])`, [
-      [pmsStay, manualStay],
-    ]);
-    for (const row of rows) {
-      expect(row.guest_name).toBeNull();
-      expect(row.guest_name_removed_at).not.toBeNull();
-    }
+    }>(`SELECT guest_name, guest_name_removed_at FROM stay WHERE id = $1`, [manualStay]);
+    expect(rows[0]!.guest_name).toBeNull();
+    expect(rows[0]!.guest_name_removed_at).not.toBeNull();
     const logged = await events("stay.guest_name_removed");
-    expect(JSON.stringify(logged)).not.toMatch(/Persona Ficticia|Otra Persona/);
+    expect(JSON.stringify(logged)).not.toMatch(/Otra Persona/);
   });
 });
 

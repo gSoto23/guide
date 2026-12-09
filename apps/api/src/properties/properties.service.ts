@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import {
   and,
@@ -21,7 +20,6 @@ import type {
   AddressCheckQuery,
   ConfirmPropertiesResult,
   CreatePropertyBody,
-  DuplicateDraft,
   ListPropertiesQuery,
   PropertyCover,
   PropertyDetail,
@@ -29,14 +27,12 @@ import type {
   PropertyList,
   PropertyRemoval,
   PropertySummary,
-  RestrictedValueList,
   SetCoverBody,
   StartOptions,
   UpdatePropertyBody,
 } from "@guidesk/contracts";
 import {
   createGuideForProperty,
-  countActiveProperties,
   derivedBasis,
   workspaceLimitInputs,
   extractionRequest,
@@ -44,16 +40,10 @@ import {
   guideItem,
   guideItemText,
   guideSection,
-  guideSharedLink,
-  LISTING_CONTENT_KINDS,
-  mediaObject,
-  restrictedValuePublic,
-  listingContent,
   onboardingProfile,
   upsertListingContent,
   property,
   calendarFeed,
-  restrictedValue,
   stay,
   type DbHandle,
 } from "@guidesk/db";
@@ -75,11 +65,9 @@ import {
   type CoreFacts,
   type GuideDraftJob,
   type GuideTranslateJob,
-  type MediaCopyJob,
   type PmsOption,
   type Role,
   type StartOption,
-  type SupportedPms,
 } from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
 import { JobQueueService } from "../jobs/job-queue.service.js";
@@ -96,18 +84,10 @@ import { toDetail, toSummary, toTimeOfDay, type PropertyRow } from "./property-m
  * Creation paths built so far; `start-options` leaves out the others (T042). Each user story adds
  * its path here when it lands.
  */
-const AVAILABLE_START_OPTIONS: readonly StartOption[] = [
-  "listing",
-  "pms",
-  "csv",
-  "duplicate",
-  "blank",
-];
+const AVAILABLE_START_OPTIONS: readonly StartOption[] = ["listing", "csv", "blank"];
 
 /** A removed property can be restored for 30 days, then it is purged (FR-045). */
 const RESTORE_WINDOW_MS = 30 * 86_400_000;
-
-const COPY_OF = { es: "Copia de", en: "Copy of" } as const;
 
 /** The typed name matches the property's name, ignoring spaces around it (FR-044). */
 function sameName(typed: string | undefined, name: string): boolean {
@@ -242,8 +222,6 @@ export class PropertiesService {
         setupStatus: property.setupStatus,
         missingFacts: property.missingFacts,
         source: property.source,
-        sourceProvider: property.sourceProvider,
-        pmsStatus: property.pmsStatus,
         status: property.status,
         createdAt: property.createdAt,
         purgeAfter: property.purgeAfter,
@@ -301,39 +279,26 @@ export class PropertiesService {
     };
   }
 
-  async startOptions(caller: Caller, workspaceId: string): Promise<StartOptions> {
-    const tx = this.requestDb.current();
-    const [answers] = await tx
+  async startOptions(caller: Caller): Promise<StartOptions> {
+    const [answers] = await this.requestDb
+      .current()
       .select({ propertiesBucket: onboardingProfile.propertiesBucket, pms: onboardingProfile.pms })
       .from(onboardingProfile)
       .where(eq(onboardingProfile.userId, caller.userId))
       .limit(1);
-    const flags = this.config.integrations.flags;
-    const enabledProviders: SupportedPms[] = [
-      ...(flags.pmsBeds24 ? (["beds24"] as const) : []),
-      ...(flags.pmsHostex ? (["hostex"] as const) : []),
-    ];
     const options = orderStartOptions({
       path: derivePath({
         propertiesBucket: answers?.propertiesBucket ?? null,
         pms: (answers?.pms as PmsOption | null) ?? null,
       }),
-      pms: (answers?.pms as PmsOption | null) ?? null,
-      enabledProviders,
-      hasProperties: (await countActiveProperties(tx, workspaceId)) > 0,
       available: AVAILABLE_START_OPTIONS,
     });
-    return {
-      options,
-      screenshotsEnabled: flags.extractionScreenshots,
-      pmsProviders: AVAILABLE_START_OPTIONS.includes("pms") ? enabledProviders : [],
-    };
+    return { options, screenshotsEnabled: this.config.integrations.flags.extractionScreenshots };
   }
 
   /**
-   * Creation from the confirmation step (FR-004): blank (US1), listing text with the content
-   * items the host accepted from an extraction (US2, T060), or a duplicate (US6, T116), whose
-   * content is copied from the source property here, never taken from the request.
+   * Creation from the confirmation step (FR-004): blank (US1), or listing text with the content
+   * items the host accepted from an extraction (US2, T060).
    */
   async create(
     caller: Caller,
@@ -346,20 +311,6 @@ export class PropertiesService {
       body.source === "listing_text"
         ? await this.acceptedExtraction(caller, workspaceId, body)
         : null;
-    let original: PropertyRow | null = null;
-    if (body.source === "duplicate") {
-      if (body.contentItems?.length) {
-        throw new ApiProblem(
-          422,
-          "validation_failed",
-          "A copy takes its content from the original.",
-          {
-            fields: { contentItems: ["Not accepted for a duplicate"] },
-          },
-        );
-      }
-      original = await this.loadActive(caller, workspaceId, body.duplicateOf!);
-    }
     await this.limits.withCreationSlot(tx, workspaceId, 1);
     const facts = factsOf(body);
     const [row] = await tx
@@ -382,10 +333,6 @@ export class PropertiesService {
         setupStatus: initialSetupStatus(body.source, facts),
         missingFacts: missingFacts(facts),
         source: body.source,
-        duplicatedFromId: original?.id ?? null,
-        // Feature 016: a duplicate keeps the cover photo (same workspace, shared reference).
-        coverMediaId: original?.coverMediaId ?? null,
-        coverAlt: original?.coverAlt ?? null,
         createdBy: caller.userId,
       })
       .returning();
@@ -395,22 +342,6 @@ export class PropertiesService {
       propertyId: row!.id,
       guideLanguages: row!.guideLanguages,
     });
-    if (original) {
-      // Feature 003 FR-067: the guide's draft comes along, labeled as copied, to review.
-      await this.copyGuide(workspaceId, original, row!, newGuide.guideId, caller.userId);
-      // The listing content, labeled as copied until the host edits or approves it (FR-043).
-      for (const item of await this.contentOf(original.id)) {
-        await upsertListingContent(tx, {
-          workspaceId,
-          propertyId: row!.id,
-          kind: item.kind,
-          body: item.body,
-          items: item.items,
-          language: item.language,
-          source: "duplicate",
-        });
-      }
-    }
     if (extraction) {
       // Content keeps its source label until the host edits or approves it (FR-018).
       const source = extraction.inputText ? "listing_text" : "screenshot";
@@ -439,15 +370,12 @@ export class PropertiesService {
         .where(eq(extractionRequest.id, extraction.id));
     }
     // The AI part of the draft runs in the worker once this transaction has committed (research
-    // R16); `startAfter` leaves it time, and the job retries if the guide is not visible yet. A
-    // copy brings its guide with it instead (FR-067).
-    if (!original) {
-      await this.jobs.send(
-        JOB_QUEUES.guideDraft,
-        { guideId: newGuide.guideId, workspaceId } satisfies GuideDraftJob,
-        { startAfter: 2, retryLimit: 3, retryBackoff: true, singletonKey: newGuide.guideId },
-      );
-    }
+    // R16); `startAfter` leaves it time, and the job retries if the guide is not visible yet.
+    await this.jobs.send(
+      JOB_QUEUES.guideDraft,
+      { guideId: newGuide.guideId, workspaceId } satisfies GuideDraftJob,
+      { startAfter: 2, retryLimit: 3, retryBackoff: true, singletonKey: newGuide.guideId },
+    );
     return this.detail(caller, row!);
   }
 
@@ -508,7 +436,7 @@ export class PropertiesService {
     const changed = CORE_FACT_KEYS.filter(
       (key) => key in body && !sameFact(currentFact(current, key), body[key]),
     );
-    const imported = current.source === "csv" || current.source === "pms";
+    const imported = current.source === "csv";
     const editedFacts = imported
       ? [...new Set([...current.editedFacts, ...changed])].sort()
       : current.editedFacts;
@@ -535,222 +463,6 @@ export class PropertiesService {
       );
     }
     return this.detail(caller, row);
-  }
-
-  /**
-   * Copies a guide for a duplicated property (feature 003 FR-067, research R16): sections (custom
-   * ones too), items labeled "Copied from …" and left to review, media copied to new keys by the
-   * worker, shared-block overrides and exclusions, and locked fields with their labels and no
-   * value. Published versions, translations' review state, and reveal history stay behind.
-   */
-  private async copyGuide(
-    workspaceId: string,
-    original: PropertyRow,
-    copy: typeof property.$inferSelect,
-    guideId: string,
-    userId: string,
-  ): Promise<void> {
-    const tx = this.requestDb.current();
-    const [source] = await tx
-      .select({ id: guide.id })
-      .from(guide)
-      .where(eq(guide.propertyId, original.id))
-      .limit(1);
-    if (!source) return;
-    const label = original.name.slice(0, 120);
-    const targetSections = await tx
-      .select({ id: guideSection.id, kind: guideSection.kind })
-      .from(guideSection)
-      .where(eq(guideSection.guideId, guideId));
-    const sourceSections = await tx
-      .select()
-      .from(guideSection)
-      .where(eq(guideSection.guideId, source.id))
-      .orderBy(asc(guideSection.position));
-
-    // Locked fields: labels without values, and a map for the references in copied texts.
-    const fields = await tx
-      .select({
-        id: restrictedValuePublic.id,
-        kind: restrictedValuePublic.kind,
-        label: restrictedValuePublic.label,
-        sectionKind: restrictedValuePublic.sectionKind,
-      })
-      .from(restrictedValuePublic)
-      .where(eq(restrictedValuePublic.propertyId, original.id));
-    const fieldMap = new Map<string, string>();
-    for (const field of fields) {
-      const [created] = await tx
-        .insert(restrictedValue)
-        .values({
-          workspaceId,
-          propertyId: copy.id,
-          kind: field.kind,
-          label: field.label,
-          sectionKind: field.sectionKind,
-          source: "copy",
-          updatedBy: userId,
-        })
-        .returning({ id: restrictedValue.id });
-      fieldMap.set(field.id, created!.id);
-    }
-    const remap = (doc: unknown): unknown => {
-      if (Array.isArray(doc)) return doc.map(remap);
-      if (doc && typeof doc === "object") {
-        const node = doc as Record<string, unknown>;
-        if (node.type === "lockedField") {
-          const attrs = node.attrs as { fieldId?: string } | undefined;
-          const mapped = attrs?.fieldId ? fieldMap.get(attrs.fieldId) : undefined;
-          return mapped ? { ...node, attrs: { fieldId: mapped } } : null;
-        }
-        return Object.fromEntries(
-          Object.entries(node).map(([key, value]) => [
-            key,
-            key === "content" && Array.isArray(value)
-              ? (value.map(remap).filter((entry) => entry !== null) as unknown[])
-              : remap(value),
-          ]),
-        );
-      }
-      return doc;
-    };
-
-    const sectionMap = new Map<string, string>();
-    for (const section of sourceSections) {
-      if (section.kind === "custom") {
-        const [created] = await tx
-          .insert(guideSection)
-          .values({
-            workspaceId,
-            guideId,
-            kind: "custom",
-            title: section.title,
-            position: section.position,
-            updatedBy: userId,
-          })
-          .returning({ id: guideSection.id });
-        sectionMap.set(section.id, created!.id);
-        continue;
-      }
-      const target = targetSections.find((candidate) => candidate.kind === section.kind);
-      if (!target) continue;
-      sectionMap.set(section.id, target.id);
-      await tx
-        .update(guideSection)
-        .set({ hidden: section.hidden, position: section.position })
-        .where(eq(guideSection.id, target.id));
-    }
-
-    const items = sourceSections.length
-      ? await tx
-          .select()
-          .from(guideItem)
-          .where(
-            and(
-              inArray(
-                guideItem.sectionId,
-                sourceSections.map((section) => section.id),
-              ),
-              ne(guideItem.kind, "fact"),
-            ),
-          )
-          .orderBy(asc(guideItem.position))
-      : [];
-    const texts = items.length
-      ? await tx
-          .select()
-          .from(guideItemText)
-          .where(
-            inArray(
-              guideItemText.itemId,
-              items.map((item) => item.id),
-            ),
-          )
-      : [];
-    const mediaMap = new Map<string, string>();
-    for (const item of items) {
-      const sectionId = item.sectionId ? sectionMap.get(item.sectionId) : undefined;
-      if (!sectionId) continue;
-      let mediaId: string | null = null;
-      if (item.mediaId) {
-        mediaId = mediaMap.get(item.mediaId) ?? null;
-        if (!mediaId) {
-          const [media] = await tx
-            .select()
-            .from(mediaObject)
-            .where(eq(mediaObject.id, item.mediaId))
-            .limit(1);
-          if (!media || media.status !== "ready") continue;
-          const id = randomUUID();
-          await tx.insert(mediaObject).values({
-            id,
-            workspaceId,
-            kind: media.kind,
-            status: "processing",
-            objectPrefix: `media/${workspaceId}/${id}/`,
-            createdBy: userId,
-          });
-          await this.jobs.send(
-            JOB_QUEUES.mediaCopy,
-            { workspaceId, mediaId: id, sourceMediaId: media.id } satisfies MediaCopyJob,
-            { startAfter: 1, retryLimit: 3, retryBackoff: true },
-          );
-          mediaMap.set(item.mediaId, id);
-          mediaId = id;
-        }
-      }
-      const [created] = await tx
-        .insert(guideItem)
-        .values({
-          workspaceId,
-          sectionId,
-          kind: item.kind,
-          position: item.position,
-          source: "copy",
-          sourceDetail: label,
-          sourceLanguage: item.sourceLanguage,
-          topics: item.topics,
-          mediaId,
-          recommendation: item.recommendation,
-          copiedFromBlockId: item.copiedFromBlockId,
-          updatedBy: userId,
-        })
-        .returning({ id: guideItem.id });
-      for (const text of texts.filter((candidate) => candidate.itemId === item.id)) {
-        if (!text.doc) continue;
-        const isSource = text.language === item.sourceLanguage;
-        await tx.insert(guideItemText).values({
-          itemId: created!.id,
-          language: text.language,
-          workspaceId,
-          doc: remap(text.doc),
-          textLength: text.textLength,
-          // A translation's review state stays with the original (FR-067).
-          origin: isSource ? "source" : "machine",
-          state: "current",
-          sourceHash: isSource ? null : text.sourceHash,
-        });
-      }
-    }
-
-    const links = await tx
-      .select()
-      .from(guideSharedLink)
-      .where(eq(guideSharedLink.guideId, source.id));
-    for (const link of links) {
-      await tx
-        .insert(guideSharedLink)
-        .values({
-          guideId,
-          sharedBlockId: link.sharedBlockId,
-          workspaceId,
-          mode: link.mode,
-          basedOnRevision: link.basedOnRevision,
-          createdBy: userId,
-        })
-        .onConflictDoNothing();
-    }
-    await tx.update(guide).set({ draftState: "ready" }).where(eq(guide.id, guideId));
   }
 
   /**
@@ -902,81 +614,10 @@ export class PropertiesService {
     return result;
   }
 
-  /** Codes found in imported PMS text, masked: kind and label only (FR-031, T100). */
-  async restrictedValues(
-    caller: Caller,
-    workspaceId: string,
-    propertyId: string,
-  ): Promise<RestrictedValueList> {
-    await this.load(caller, workspaceId, propertyId);
-    const rows = await this.requestDb
-      .current()
-      .select({
-        id: restrictedValue.id,
-        kind: restrictedValue.kind,
-        label: restrictedValue.label,
-        createdAt: restrictedValue.createdAt,
-      })
-      .from(restrictedValue)
-      .where(eq(restrictedValue.propertyId, propertyId))
-      .orderBy(restrictedValue.createdAt);
-    return {
-      items: rows.map((row) => ({
-        id: row.id,
-        kind: row.kind,
-        label: row.label,
-        source: "pms" as const,
-        createdAt: row.createdAt.toISOString(),
-      })),
-    };
-  }
-
-  /**
-   * The confirmation step's prefill for a copy (FR-043, T116): facts without the address, and the
-   * listing content. Feeds, stays, codes, and the PMS link stay with the original.
-   */
-  async duplicateDraft(
-    caller: Caller,
-    workspaceId: string,
-    propertyId: string,
-    language: "es" | "en",
-  ): Promise<DuplicateDraft> {
-    const original = await this.loadActive(caller, workspaceId, propertyId);
-    return {
-      duplicateOf: original.id,
-      sourceName: original.name,
-      name: `${COPY_OF[language]} ${original.name}`.slice(0, 120),
-      country: original.country,
-      timeZone: original.timeZone,
-      checkInTime: toTimeOfDay(original.checkInTime),
-      checkoutTime: toTimeOfDay(original.checkoutTime),
-      maxGuests: original.maxGuests,
-      guideLanguages: original.guideLanguages,
-      content: await this.contentOf(original.id),
-    };
-  }
-
-  /** Listing content in the order the property page shows it. */
-  private async contentOf(propertyId: string) {
-    const rows = await this.requestDb
-      .current()
-      .select({
-        kind: listingContent.kind,
-        body: listingContent.body,
-        items: listingContent.items,
-        language: listingContent.language,
-      })
-      .from(listingContent)
-      .where(eq(listingContent.propertyId, propertyId));
-    return rows.sort(
-      (a, b) => LISTING_CONTENT_KINDS.indexOf(a.kind) - LISTING_CONTENT_KINDS.indexOf(b.kind),
-    );
-  }
-
   /**
    * Removes a property for 30 days (FR-044, FR-045, T117), after the typed name and a recent
    * sign-in. With `dryRun`, it only lists the upcoming stays to warn about. A removed property
-   * does not count toward the limit, and its feeds and PMS refreshes stop.
+   * does not count toward the limit, and its feed refreshes stop.
    */
   async remove(
     caller: Caller,
@@ -1086,18 +727,12 @@ export class PropertiesService {
       .from(property)
       .where(eq(property.id, row.id));
     let feeds: number | null = null;
-    let restrictedValues: number | null = null;
     if (manager) {
       const [feedCount] = await tx
         .select({ count: sql<number>`count(${calendarFeed.id})::int` })
         .from(calendarFeed)
         .where(eq(calendarFeed.propertyId, row.id));
-      const [valueCount] = await tx
-        .select({ count: sql<number>`count(${restrictedValue.id})::int` })
-        .from(restrictedValue)
-        .where(eq(restrictedValue.propertyId, row.id));
       feeds = feedCount?.count ?? 0;
-      restrictedValues = valueCount?.count ?? 0;
     }
     // Feature 022 FR-009: the guide's state, for the property's setup steps.
     const [guideRow] = await tx
@@ -1110,11 +745,7 @@ export class PropertiesService {
       .where(eq(guide.propertyId, row.id))
       .limit(1);
     return {
-      ...toDetail(row, status?.value ?? "none", {
-        stays: stays?.count ?? 0,
-        feeds,
-        restrictedValues,
-      }),
+      ...toDetail(row, status?.value ?? "none", { stays: stays?.count ?? 0, feeds }),
       guide: guideRow
         ? {
             status: guideRow.status,

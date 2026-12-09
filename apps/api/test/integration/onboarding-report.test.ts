@@ -22,11 +22,11 @@ describe("onboarding report (T046, FR-006)", () => {
       method: "PUT",
       url: "/api/v1/me/onboarding",
       headers: { origin: PORTAL_URL, cookie, "content-type": "application/json" },
-      payload: { propertiesBucket: "3_10", pms: "beds24" },
+      payload: { propertiesBucket: "3_10", pms: "hostaway" },
     });
     const after = await service.aggregate();
     expect(after.total).toBe(before.total + 1);
-    expect(after.byPms.beds24).toBe((before.byPms.beds24 ?? 0) + 1);
+    expect(after.byPms.hostaway).toBe((before.byPms.hostaway ?? 0) + 1);
     expect(after.byPath.manager).toBe((before.byPath.manager ?? 0) + 1);
     expect(JSON.stringify(after)).not.toMatch(/@/);
   });

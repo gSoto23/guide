@@ -257,8 +257,8 @@ export async function refreshFeed(
   return "refreshed";
 }
 
-/** Applies the duplicate marks for a property's feed and PMS stays (edge cases, R8). */
-export async function reconcileDuplicates(db: Database, propertyId: string): Promise<void> {
+/** Applies the duplicate marks for a property's feed stays (edge cases, R8). */
+async function reconcileDuplicates(db: Database, propertyId: string): Promise<void> {
   const stays = await db
     .select({
       id: stay.id,

@@ -10,8 +10,8 @@ import {
 
 /**
  * Spans and failure counts for worker jobs (constitution VIII, research R13). A job span carries
- * the queue, the workspace ID, and counts. Restricted values (feed links, PMS credentials, codes)
- * and guest names never become attributes: only the keys below are kept, with short plain values.
+ * the queue, the workspace ID, and counts. Restricted values (feed links, codes) and guest names
+ * never become attributes: only the keys below are kept, with short plain values.
  */
 const ALLOWED_ATTRIBUTES = new Set([
   "job.queue",
@@ -24,7 +24,6 @@ const ALLOWED_ATTRIBUTES = new Set([
   "job.skipped",
   "job.stays",
   "job.outcome",
-  "pms.provider",
   "feed.channel",
   "error.code",
 ]);
@@ -45,8 +44,8 @@ export function safeAttributes(input: Record<string, unknown>): Attributes {
 export interface JobSpan {
   /** Adds allowed attributes, such as counts, to the job's span. */
   set(attributes: Record<string, unknown>): void;
-  /** Counts one failure per provider and error code (for example a refresh that failed). */
-  recordFailure(errorCode: string, provider?: string): void;
+  /** Counts one failure per error code (for example a refresh that failed). */
+  recordFailure(errorCode: string): void;
 }
 
 export interface JobSpanDeps {
@@ -56,7 +55,7 @@ export interface JobSpanDeps {
 
 function defaultFailures(): Pick<Counter, "add"> {
   return metrics.getMeter("@guidesk/worker").createCounter("guidesk.job.failures", {
-    description: "Worker job failures per queue, provider, and error code",
+    description: "Worker job failures per queue and error code",
   });
 }
 
@@ -78,15 +77,8 @@ export async function runInJobSpan<T>(
     async (span: Span) => {
       const handle: JobSpan = {
         set: (attributes) => span.setAttributes(safeAttributes(attributes)),
-        recordFailure: (errorCode, provider) =>
-          failures.add(
-            1,
-            safeAttributes({
-              "job.queue": options.queue,
-              "error.code": errorCode,
-              "pms.provider": provider,
-            }),
-          ),
+        recordFailure: (errorCode) =>
+          failures.add(1, safeAttributes({ "job.queue": options.queue, "error.code": errorCode })),
       };
       try {
         const result = await fn(handle);

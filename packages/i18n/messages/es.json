@@ -42,9 +42,7 @@
     "refresh_too_soon": "Actualizaste hace unos minutos. Vuelve a intentarlo en un rato.",
     "confirmation_mismatch": "El nombre que escribiste no coincide con el de la propiedad.",
     "feed_rejected": "No pudimos leer ese enlace de calendario. Revisa que sea un enlace de exportación iCal que empiece con https.",
-    "invalid_credential": "Tu PMS no aceptó esa credencial. No guardamos nada.",
     "extraction_limit_reached": "Ya usaste las importaciones de anuncios de hoy. Vuelve a intentarlo mañana.",
-    "provider_unavailable": "Tu PMS no respondió. Inténtalo de nuevo en unos minutos.",
     "section_changed": "La sección cambió desde que la abriste. Compara y elige qué guardar.",
     "not_ready_to_publish": "Confirma los datos de la propiedad antes de publicar.",
     "locked_field_referenced": "Una versión publicada usa este campo protegido.",
@@ -151,10 +149,6 @@
     "managerSubtitle": "Trae todas tus propiedades de una vez.",
     "individualSubtitle": "Empieza con lo que ya escribiste en tu anuncio.",
     "options": {
-      "pms": {
-        "title": "Importar desde tu PMS",
-        "body": "Beds24, Hostex y más: traemos tus propiedades y armamos un borrador de cada guía."
-      },
       "csv": {
         "title": "Importar un archivo CSV",
         "body": "Crea muchas propiedades a la vez con una plantilla."
@@ -167,10 +161,6 @@
       "manual": {
         "title": "Empezar desde cero",
         "body": "Escribe los datos básicos y completa la guía paso a paso."
-      },
-      "duplicate": {
-        "title": "Copiar una propiedad",
-        "body": "Parte de una de tus propiedades, sin su dirección, calendarios ni códigos."
       }
     },
     "setupStatus": {
@@ -182,13 +172,7 @@
       "manual": "Creada a mano",
       "listing_text": "De tu anuncio",
       "screenshot": "De tu anuncio",
-      "csv": "De un archivo CSV",
-      "pms": "De {provider}",
-      "duplicate": "Copia"
-    },
-    "providers": {
-      "beds24": "Beds24",
-      "hostex": "Hostex"
+      "csv": "De un archivo CSV"
     },
     "offline": {
       "notice": "Sin conexión. Crear propiedades, importar, subir archivos y cambiar calendarios queda en pausa hasta que vuelvas a estar en línea.",
@@ -211,7 +195,6 @@
       "toConfirm": "{count, plural, one {# propiedad importada está lista para confirmar.} other {# propiedades importadas están listas para confirmar.}}",
       "confirmAll": "Confirmar todas",
       "confirmed": "{count, plural, one {# propiedad confirmada.} other {# propiedades confirmadas.}}",
-      "notFoundInPms": "No está en tu PMS",
       "guide": {
         "draft": "Guía en borrador · {score} %",
         "published": "Guía publicada · {score} %",
@@ -288,12 +271,10 @@
       "timesValue": "Entrada {checkIn} · Salida {checkout} ({zone})",
       "guests": "Máximo de huéspedes",
       "languages": "Idiomas de la guía",
-      "notFoundInPms": "Este anuncio ya no está en {provider}, así que sus estadías no se actualizan.",
-      "toConfirm": "Estos datos vienen de tu PMS. Revísalos y confírmalos.",
+      "toConfirm": "Estos datos vienen de tu archivo CSV. Revísalos y confírmalos.",
       "confirm": "Confirmar datos",
       "confirmed": "Datos confirmados.",
-      "stillMissing": "Todavía faltan algunos datos.",
-      "duplicate": "Duplicar"
+      "stillMissing": "Todavía faltan algunos datos."
     },
     "listing": {
       "title": "Pegar tu anuncio",
@@ -440,7 +421,6 @@
       "guests": "{count, plural, one {# huésped} other {# huéspedes}}",
       "source": {
         "ical": "Sincronizado desde {channel}",
-        "pms": "De tu PMS",
         "manual": "Agregada a mano"
       },
       "direct": "Directa",
@@ -458,7 +438,7 @@
       "cancelled": "Estadía cancelada.",
       "keep": "Conservar",
       "removeName": "Quitar nombre del huésped",
-      "removeNameConfirm": "¿Quitar el nombre del huésped de esta estadía? No se puede recuperar, y las actualizaciones del calendario o del PMS no lo traerán de vuelta.",
+      "removeNameConfirm": "¿Quitar el nombre del huésped de esta estadía? No se puede recuperar, y las actualizaciones del calendario no lo traerán de vuelta.",
       "removeNameYes": "Quitar nombre",
       "nameRemoved": "Nombre del huésped quitado a pedido.",
       "nameRemovedDone": "Nombre del huésped quitado.",
@@ -481,53 +461,6 @@
       "cancel": "Cancelar",
       "added": "Estadía agregada.",
       "saved": "Estadía guardada."
-    },
-    "pms": {
-      "title": "Importar desde tu PMS",
-      "provider": "Tu PMS",
-      "providers": {
-        "beds24": "Beds24",
-        "hostex": "Hostex"
-      },
-      "steps": {
-        "beds24": {
-          "title": "Consigue un código de invitación en Beds24",
-          "one": "En Beds24, abre Settings → Marketplace → API.",
-          "two": "Crea un código de invitación con acceso de solo lectura a propiedades, reservas y nombres de huéspedes (read:properties, read:bookings, read:bookings-personal).",
-          "three": "Copia el código y pégalo abajo. Sirve una sola vez, dentro de 24 horas.",
-          "link": "Abrir la página de API de Beds24"
-        },
-        "hostex": {
-          "title": "Consigue un token de acceso en Hostex",
-          "one": "En Hostex, abre Settings → OpenAPI. Necesita la edición Pro.",
-          "two": "Crea un token de acceso con el permiso de solo lectura.",
-          "three": "Copia el token y pégalo abajo.",
-          "link": "Abrir la configuración de OpenAPI de Hostex"
-        }
-      },
-      "readOnly": "Guidesk solo lee tus propiedades y reservas. Nunca cambia nada en tu PMS ni te pide tu contraseña.",
-      "credential": {
-        "beds24": "Código de invitación",
-        "hostex": "Token de acceso"
-      },
-      "connect": "Conectar",
-      "connecting": "Conectando…",
-      "invalid": {
-        "beds24": "Beds24 no aceptó ese código de invitación. Los códigos sirven una vez y vencen a las 24 horas: crea uno nuevo con los permisos de lectura. No guardamos nada.",
-        "hostex": "Hostex no aceptó ese token. Revisa que sea un token de solo lectura de una cuenta Pro. No guardamos nada."
-      },
-      "help": "Cómo conseguirlo",
-      "unavailable": "Tu PMS no respondió. Inténtalo de nuevo en unos minutos.",
-      "credentialFormat": "Pega el código o token completo.",
-      "noProviders": "La importación desde un PMS aún no está disponible. Puedes pegar tu anuncio o empezar desde cero.",
-      "loadingListings": "Trayendo tus anuncios…",
-      "noListings": "Tu PMS no tiene anuncios para importar.",
-      "chooseTitle": "Elige qué importar",
-      "chooseIntro": "A tu plan le caben {free} propiedades más de {limit}. Los anuncios ya importados se actualizan y no ocupan espacio.",
-      "alreadyImported": "Ya importado",
-      "overLimit": "Solo caben {free} propiedades nuevas en tu plan. El resto se omitirá.",
-      "import": "{count, plural, one {Importar # anuncio} other {Importar # anuncios}}",
-      "starting": "Iniciando la importación…"
     },
     "csv": {
       "title": "Importar un archivo CSV",
@@ -606,17 +539,6 @@
         "other": "revisa este dato"
       }
     },
-    "duplicate": {
-      "title": "Copiar una propiedad",
-      "pickIntro": "Elige la propiedad que quieres copiar. Se copian los horarios, la capacidad, los idiomas y el contenido del anuncio.",
-      "pickEmpty": "Todavía no tienes propiedades para copiar.",
-      "excluded": "No se copian la dirección, los calendarios, las estadías, los códigos ni la conexión con el PMS.",
-      "from": "Copia de «{name}»",
-      "content": "Contenido que se copia: {kinds}.",
-      "noContent": "La propiedad original no tiene contenido del anuncio.",
-      "create": "Crear la copia",
-      "other": "Copiar otra propiedad"
-    },
     "remove": {
       "title": "Eliminar esta propiedad",
       "intro": "Deja de contar para tu plan y sus calendarios dejan de actualizarse. Puedes restaurarla durante 30 días; después se borra con sus estadías, su contenido y sus códigos.",
@@ -649,15 +571,10 @@
       "loading": "Cargando la importación…",
       "notAllowed": "Solo dueños y administradores pueden ver las importaciones.",
       "back": "Todas las propiedades",
-      "title": "Importación desde {source}",
-      "sources": {
-        "beds24": "Beds24",
-        "hostex": "Hostex",
-        "csv": "un archivo CSV"
-      },
+      "title": "Importación desde un archivo CSV",
       "progress": "Importando {processed} de {total}",
       "finished": "La importación terminó. Revisa las propiedades que necesitan datos.",
-      "finishedFailed": "La importación se detuvo: vuelve a conectar tu PMS e inténtalo de nuevo.",
+      "finishedFailed": "La importación se detuvo. Revisa el archivo e inténtalo de nuevo.",
       "counts": {
         "created": "Listas para confirmar",
         "needsDetails": "Necesitan datos",
@@ -674,31 +591,14 @@
       },
       "reasons": {
         "plan_limit": "Se alcanzó el límite de propiedades de tu plan.",
-        "reconnect_pms": "Tu PMS rechazó la conexión. Vuelve a conectarlo en Ajustes → Integraciones.",
-        "provider_error": "Tu PMS no respondió para este anuncio.",
-        "not_found_in_pms": "Este anuncio ya no está en tu PMS.",
         "workspace_pending_deletion": "El espacio de trabajo se está eliminando.",
         "invalid_row": "La fila tiene errores y no se creó.",
         "not_selected": "No la elegiste para crear.",
         "internal": "No pudimos crear esta fila. Vuelve a intentarlo con el archivo de errores."
       },
-      "retry": "Intentar de nuevo",
       "toProperties": "Ir a las propiedades",
       "row": "Fila {row}",
       "errorFile": "Descargar el archivo de errores"
-    },
-    "restricted": {
-      "title": "Códigos encontrados en tu PMS",
-      "intro": "Estos códigos estaban en los textos importados. Guidesk los guarda cifrados y los dejó fuera del contenido del anuncio. Los pondrás en los campos protegidos de la guía.",
-      "kinds": {
-        "door_code": "Código de puerta",
-        "gate_code": "Código de portón",
-        "lockbox_code": "Código de caja de llaves",
-        "alarm_code": "Código de alarma",
-        "wifi_password": "Contraseña de Wi-Fi",
-        "other": "Otro código"
-      },
-      "masked": "Oculto"
     },
     "cover": {
       "title": "Foto de portada",
@@ -873,7 +773,6 @@
       "account": "Tu cuenta",
       "security": "Seguridad",
       "log": "Registro de seguridad",
-      "integrations": "Integraciones",
       "assistant": "Asistente del chat",
       "explore": "Explorar"
     },
@@ -890,7 +789,6 @@
       "team": "Invita a tu equipo y define qué puede hacer cada uno.",
       "assistant": "Qué responde solo el asistente, su tono y horario.",
       "explore": "Las experiencias que tus huéspedes ven cerca.",
-      "integrations": "Tu PMS y otras conexiones.",
       "account": "Tu email, tus datos y eliminar tu cuenta.",
       "security": "Passkeys, app de autenticación y códigos de recuperación.",
       "log": "Inicios de sesión, cambios y códigos revelados."
@@ -949,36 +847,6 @@
       "noAccess": "Solo el dueño y los administradores ven el registro del workspace.",
       "unknownActor": "Sistema o cuenta eliminada",
       "guidesk": "Guidesk"
-    },
-    "integrations": {
-      "title": "Integraciones",
-      "back": "Ajustes",
-      "loading": "Cargando integraciones…",
-      "notAllowed": "Solo dueños y administradores pueden gestionar las integraciones.",
-      "intro": "Tus conexiones con un PMS. Guidesk lee las reservas cada 3 horas y nunca escribe en tu PMS.",
-      "empty": "No hay ningún PMS conectado.",
-      "status": {
-        "active": "Conectado",
-        "failing": "Sin actualizar",
-        "disconnected": "Desconectado"
-      },
-      "lastRefresh": "Última actualización: {time}",
-      "neverRefreshed": "Aún sin actualizar",
-      "failingCredential": "Tu PMS rechazó la conexión. Vuelve a conectarlo.",
-      "failingProvider": "Tu PMS no responde. Guidesk sigue intentando.",
-      "refresh": "Actualizar ahora",
-      "refreshQueued": "Actualizando las reservas. Los cambios aparecen en un minuto.",
-      "refreshTooSoon": "Actualizaste hace poco. Inténtalo de nuevo en {minutes, plural, one {# minuto} other {# minutos}}.",
-      "importMore": "Importar más anuncios",
-      "reconnect": "Volver a conectar",
-      "disconnect": "Desconectar",
-      "disconnectConfirm": "¿Desconectar {provider}? Las reservas dejan de actualizarse. Las propiedades importadas se quedan.",
-      "disconnectYes": "Desconectar",
-      "cancel": "Cancelar",
-      "disconnected": "Desconectado. El token se borró en Guidesk y en tu PMS.",
-      "disconnectedDeleteToken": "Desconectado. Guidesk borró su copia del token; bórralo también en {provider}.",
-      "howToDelete": "Cómo borrarlo",
-      "connect": "Conectar un PMS"
     }
   },
   "guide": {
@@ -1008,7 +876,6 @@
     "source": {
       "host": "Escrito por ti",
       "listing": "De tu anuncio",
-      "pms": "De {provider}",
       "document": "De {file}",
       "interview": "De tu entrevista",
       "copy": "Copiado de {name}",
@@ -1322,7 +1189,6 @@
       "historyEmpty": "Nadie ha visto estos campos todavía.",
       "historyItem": "{name} vio «{label}» el {date}",
       "move": "Mover a un campo protegido",
-      "fromPms": "De {provider}",
       "historyGuest": "Un huésped vio «{label}» con su enlace de estadía el {date}",
       "historyExport": "{name} copió un mensaje de estadía con los códigos el {date}",
       "show": "Mostrar"
@@ -2176,7 +2042,7 @@
   },
   "calendar": {
     "title": "Calendario",
-    "intro": "Las estadías que Guidesk conoce, de tus calendarios, tu PMS y las que agregaste a mano. Para cambiar fechas o disponibilidad, usa tu plataforma.",
+    "intro": "Las estadías que Guidesk conoce, de tus calendarios y las que agregaste a mano. Para cambiar fechas o disponibilidad, usa tu plataforma.",
     "loading": "Cargando estadías…",
     "error": "No pudimos cargar el calendario. Inténtalo de nuevo.",
     "allProperties": "Todas las propiedades",
@@ -2214,7 +2080,6 @@
     "source": "Origen",
     "sources": {
       "ical": "Calendario {channel}",
-      "pms": "PMS · {channel}",
       "manual": "Agregada a mano · {channel}"
     },
     "reference": "Código de reserva",

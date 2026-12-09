@@ -6,7 +6,7 @@ import { PropertiesController } from "./properties.controller.js";
 import { PropertiesService } from "./properties.service.js";
 import { PropertyLimitService } from "./property-limit.service.js";
 
-/** Properties (feature 002): creation, confirmation, limits, duplicate, remove, and restore. */
+/** Properties (feature 002): creation, confirmation, limits, remove, and restore. */
 @Module({
   imports: [TenancyModule, PhotosModule],
   controllers: [PropertiesController, TimeZonesController],

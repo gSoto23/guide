@@ -31,7 +31,6 @@ const production = {
   SANDBOX_MODE: "lambda",
   SANDBOX_FEED_READER_FUNCTION: "feed-reader",
   SANDBOX_FILE_PROCESSOR_FUNCTION: "file-processor",
-  PMS_MODE: "live",
   EXPERIENCES_MODE: "live",
 };
 
@@ -89,7 +88,7 @@ describe("loadApiConfig", () => {
 });
 
 describe("integration settings (T006)", () => {
-  it("uses local stand-ins, the fake model, and PMS fixtures by default in development", () => {
+  it("uses local stand-ins and no model by default in development", () => {
     const { integrations } = loadApiConfig(base);
     expect(integrations).toMatchObject({
       kms: { mode: "local" },
@@ -97,12 +96,9 @@ describe("integration settings (T006)", () => {
       storage: { mode: "local", dir: resolve(import.meta.dirname, "../../../../.uploads") },
       sandbox: { mode: "in-process" },
       llm: { mode: "none" },
-      pms: { mode: "fixtures" },
       speech: { mode: "fake" },
       mediaRequireScan: true,
       flags: {
-        pmsBeds24: false,
-        pmsHostex: false,
         extractionScreenshots: false,
         guideInterviewVoice: false,
         guideScannedPdf: false,
@@ -144,15 +140,11 @@ describe("integration settings (T006)", () => {
   it("reads feature flags", () => {
     const { integrations } = loadApiConfig({
       ...base,
-      PMS_BEDS24: "true",
-      PMS_HOSTEX: "1",
       EXTRACTION_SCREENSHOTS: "false",
       GUIDE_INTERVIEW_VOICE: "true",
       GUIDE_SCANNED_PDF: "",
     });
     expect(integrations.flags).toEqual({
-      pmsBeds24: true,
-      pmsHostex: true,
       extractionScreenshots: false,
       guideInterviewVoice: true,
       guideScannedPdf: false,
@@ -166,7 +158,6 @@ describe("integration settings (T006)", () => {
       storage: { mode: "s3", bucket: "guidesk-uploads-test", mediaBucket: "guidesk-media-test" },
       sandbox: { mode: "lambda" },
       llm: { mode: "none" },
-      pms: { mode: "live" },
     });
   });
 
@@ -174,7 +165,6 @@ describe("integration settings (T006)", () => {
     ["KMS_MODE", { KMS_MODE: "local", LOCAL_KMS_KEY: integrationBase.LOCAL_KMS_KEY }],
     ["STORAGE_MODE", { STORAGE_MODE: "local" }],
     ["SANDBOX_MODE", { SANDBOX_MODE: "in-process" }],
-    ["PMS_MODE", { PMS_MODE: "fixtures" }],
     ["MEDIA_REQUIRE_SCAN", { MEDIA_REQUIRE_SCAN: "false" }],
     ["SANDBOX_TEST_ALLOW_HOST", { SANDBOX_TEST_ALLOW_HOST: "localhost" }],
     ["SANDBOX_TEST_CA_FILE", { SANDBOX_TEST_CA_FILE: "/tmp/ca.pem" }],

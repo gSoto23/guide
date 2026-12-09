@@ -35,7 +35,7 @@ export interface CalendarStay {
   /** The stay's own times when set, otherwise the property's. */
   checkInTime: string | null;
   checkoutTime: string | null;
-  source: "ical" | "pms" | "manual";
+  source: "ical" | "manual";
   channel: string;
   status: "active" | "cancelled";
   mayBeBlock: boolean;
@@ -69,7 +69,7 @@ export interface StayOverview {
   stay: CalendarStay & {
     guestNameRemoved: boolean;
     guestDetails: {
-      source: "feed" | "pms" | "host" | null;
+      source: "feed" | "host" | null;
       setAt: string | null;
       setBy: string | null;
     };

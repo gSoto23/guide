@@ -8,7 +8,7 @@ export type GuideLanguage = (typeof GUIDE_LANGUAGES)[number];
 export const SETUP_STATUSES = ["needs_details", "to_confirm", "ready"] as const;
 export type SetupStatus = (typeof SETUP_STATUSES)[number];
 
-export const PROPERTY_SOURCES = ["manual", "listing_text", "csv", "pms", "duplicate"] as const;
+export const PROPERTY_SOURCES = ["manual", "listing_text", "csv"] as const;
 export type PropertySource = (typeof PROPERTY_SOURCES)[number];
 
 /** Facts a property needs before it is set up (FR-001). */
@@ -57,12 +57,12 @@ export function missingFacts(facts: CoreFacts): RequiredFact[] {
 
 /** Imports keep their facts from the source, so the host still confirms them (FR-004). */
 function isImport(source: PropertySource): boolean {
-  return source === "csv" || source === "pms";
+  return source === "csv";
 }
 
 /**
- * The status a new property gets. Manual, listing-text, and duplicate properties come from the
- * confirmation step, so they are `ready` when complete. Imports are `to_confirm` until the host
+ * The status a new property gets. Manual and listing-text properties come from the confirmation
+ * step, so they are `ready` when complete. Imports are `to_confirm` until the host
  * confirms them. Anything incomplete `needs_details`.
  */
 export function initialSetupStatus(source: PropertySource, facts: CoreFacts): SetupStatus {
@@ -72,9 +72,8 @@ export function initialSetupStatus(source: PropertySource, facts: CoreFacts): Se
 
 /**
  * The status after the host edits facts (data model §7). Clearing a required fact always means
- * `needs_details`. Filling the last one makes a manual, listing-text, or duplicate property
- * `ready`, and a CSV or PMS property `to_confirm`, because its other facts still come from the
- * import.
+ * `needs_details`. Filling the last one makes a manual or listing-text property `ready`, and a
+ * CSV property `to_confirm`, because its other facts still come from the import.
  */
 export function setupStatusAfterEdit(
   current: SetupStatus,

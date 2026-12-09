@@ -23,17 +23,9 @@ import {
 } from "./jobs/calendar-refresh.js";
 import { createEmailHandler, EMAIL_QUEUE } from "./jobs/email.js";
 import { createExtractionHandler } from "./jobs/extraction.js";
-import { createPmsListingsHandler, createPmsRevokeHandler } from "./jobs/pms-calls.js";
 import { createCsvImportHandler, createCsvValidateHandler } from "./jobs/csv.js";
 import { createPropertiesPurgeHandler, PURGE_PROPERTIES_CRON } from "./jobs/purge-properties.js";
 import { createRetentionHandler, RETENTION_CRON } from "./jobs/retention.js";
-import { createPmsImportHandler } from "./jobs/pms-import.js";
-import {
-  createPmsRefreshHandler,
-  createPmsScheduler,
-  PMS_SCHEDULE_CRON,
-  PMS_SCHEDULE_QUEUE,
-} from "./jobs/pms-refresh.js";
 import {
   createExpireInvitationsHandler,
   EXPIRE_INVITATIONS_CRON,
@@ -59,7 +51,6 @@ import {
 import { createGuideDocumentHandler } from "./jobs/guide-document.js";
 import { createInterviewAnswerHandler } from "./jobs/interview-answer.js";
 import { createSharedBlockPublishHandler } from "./jobs/shared-block-publish.js";
-import { createMediaCopyHandler } from "./jobs/media-copy.js";
 import { createMediaProcessHandler } from "./jobs/media-process.js";
 import { AGENT_COST_CHECK_CRON, createAgentCostCheckHandler } from "./jobs/agent-cost-check.js";
 import { createAssistantTestHandler } from "./jobs/assistant-test.js";
@@ -191,12 +182,6 @@ async function main(): Promise<void> {
       llm: services.llm,
       requireScan: services.mediaRequireScan,
     }),
-  );
-  await createQueue(JOB_QUEUES.mediaCopy);
-  await boss.work(
-    JOB_QUEUES.mediaCopy,
-    { localConcurrency: 2 },
-    createMediaCopyHandler({ db: services.db.db, media: services.media }),
   );
   // Feature 005: the assistant's replies, polled often so guests wait little (research R2).
   // Feature 006: push jobs carry IDs only; the job renders the text (research R7).
@@ -330,45 +315,6 @@ async function main(): Promise<void> {
     await scheduleCalendars();
   });
   await boss.schedule(CALENDAR_SCHEDULE_QUEUE, CALENDAR_SCHEDULE_CRON, null, { tz: "UTC" });
-
-  // PMS imports, refreshes, and the API's calls (US4, research R7).
-  const pmsDeps = {
-    db: services.db.db,
-    decrypter: services.decrypter,
-    adapters: services.pms,
-  };
-  await createQueue(JOB_QUEUES.pmsImport);
-  await boss.work(
-    JOB_QUEUES.pmsImport,
-    createPmsImportHandler({
-      ...pmsDeps,
-      vault: services.vault,
-      queueEmail: services.queueEmail,
-      portalUrl: services.portalUrl,
-    }),
-  );
-  await createQueue(JOB_QUEUES.pmsRefresh);
-  await boss.work(
-    JOB_QUEUES.pmsRefresh,
-    createPmsRefreshHandler({
-      ...pmsDeps,
-      queueEmail: services.queueEmail,
-      portalUrl: services.portalUrl,
-    }),
-  );
-  await createQueue(JOB_QUEUES.pmsListings);
-  await boss.work(JOB_QUEUES.pmsListings, createPmsListingsHandler(pmsDeps));
-  await createQueue(JOB_QUEUES.pmsRevoke);
-  await boss.work(JOB_QUEUES.pmsRevoke, createPmsRevokeHandler(pmsDeps));
-  const schedulePms = createPmsScheduler({
-    db: services.db.db,
-    send: (queue, data, options) => boss.send(queue, data, options),
-  });
-  await createQueue(PMS_SCHEDULE_QUEUE);
-  await boss.work(PMS_SCHEDULE_QUEUE, async () => {
-    await schedulePms();
-  });
-  await boss.schedule(PMS_SCHEDULE_QUEUE, PMS_SCHEDULE_CRON, null, { tz: "UTC" });
 
   // CSV validation and import (US5, research R10).
   const csvDeps = {

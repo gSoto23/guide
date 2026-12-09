@@ -17,11 +17,7 @@
     "apps/api": {
       // Commission-network pivot (2026-12-08): areas the integration deletes. Remove each line
       // in the PR that deletes its area, so the gate checks that nothing is left behind.
-      "ignore": [
-        "src/guest/explore.service.ts",
-        "src/pms/**",
-        "test/integration/payments-helpers.ts",
-      ],
+      "ignore": ["src/guest/explore.service.ts", "test/integration/payments-helpers.ts"],
     },
     "apps/guide": {
       // The server, the browser scripts and the service worker that scripts/build-assets.ts bundles.
@@ -62,10 +58,6 @@
     },
     "packages/domain": {
       "entry": ["scripts/*.ts"],
-    },
-    "packages/integrations": {
-      // Commission-network pivot: deleted with the PMS integrations.
-      "ignore": ["src/pms/**"],
     },
   },
 }

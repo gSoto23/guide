@@ -1,8 +1,7 @@
 import { z } from "zod";
-import { contentItemInputSchema, listingContentKindSchema } from "./listing-content.js";
+import { contentItemInputSchema } from "./listing-content.js";
 import {
   GUIDE_LANGUAGE_VALUES,
-  PMS_PROVIDER_VALUES,
   PROPERTY_SOURCE_VALUES,
   REQUIRED_FACT_VALUES,
   SETUP_STATUS_VALUES,
@@ -13,7 +12,6 @@ import {
 export const guideLanguageSchema = z.enum(GUIDE_LANGUAGE_VALUES);
 export const setupStatusSchema = z.enum(SETUP_STATUS_VALUES);
 export const propertySourceSchema = z.enum(PROPERTY_SOURCE_VALUES);
-export const pmsProviderSchema = z.enum(PMS_PROVIDER_VALUES);
 export const requiredFactSchema = z.enum(REQUIRED_FACT_VALUES);
 
 /** `HH:MM`, 24-hour, read in the property's time zone (FR-005). */
@@ -79,21 +77,15 @@ export const createPropertySchema = z
     checkoutTime: timeOfDaySchema,
     maxGuests: z.number().int().min(1).max(50),
     guideLanguages: guideLanguagesSchema,
-    source: z.enum(["manual", "listing_text", "duplicate"]).default("manual"),
+    source: z.enum(["manual", "listing_text"]).default("manual"),
     /** Listing text: the extraction whose items were accepted (US2). */
     extractionRequestId: z.uuid().optional(),
-    /** Duplicate: the property it was copied from (US6). */
-    duplicateOf: z.uuid().optional(),
     contentItems: z.array(contentItemInputSchema).max(4).optional(),
   })
   .strict()
   .refine((body) => body.source !== "listing_text" || body.extractionRequestId, {
     message: "extractionRequestId is required for listing text",
     path: ["extractionRequestId"],
-  })
-  .refine((body) => body.source !== "duplicate" || body.duplicateOf, {
-    message: "duplicateOf is required for a duplicate",
-    path: ["duplicateOf"],
   });
 export type CreatePropertyBody = z.infer<typeof createPropertySchema>;
 
@@ -135,8 +127,6 @@ export const propertySummarySchema = z.object({
   setupStatus: setupStatusSchema,
   missingFacts: z.array(requiredFactSchema),
   source: propertySourceSchema,
-  sourceProvider: pmsProviderSchema.nullable(),
-  pmsStatus: z.enum(["linked", "not_found"]).nullable(),
   calendarStatus: calendarStatusSchema,
   status: z.enum(["active", "removed"]),
   createdAt: z.iso.datetime(),
@@ -178,9 +168,8 @@ export const propertyDetailSchema = propertySummarySchema.extend({
   updatedAt: z.iso.datetime(),
   counts: z.object({
     stays: z.number().int(),
-    /** Null for agents, who get no feed or restricted-value details. */
+    /** Null for agents, who get no feed details. */
     feeds: z.number().int().nullable(),
-    restrictedValues: z.number().int().nullable(),
   }),
 });
 export type PropertyDetail = z.infer<typeof propertyDetailSchema>;
@@ -197,7 +186,6 @@ export type PropertyLimits = z.infer<typeof propertyLimitsSchema>;
 export const startOptionsSchema = z.object({
   options: z.array(z.object({ option: z.enum(START_OPTION_VALUES), recommended: z.boolean() })),
   screenshotsEnabled: z.boolean(),
-  pmsProviders: z.array(pmsProviderSchema),
 });
 export type StartOptions = z.infer<typeof startOptionsSchema>;
 
@@ -229,54 +217,7 @@ export const confirmPropertiesResultSchema = z.object({
 });
 export type ConfirmPropertiesResult = z.infer<typeof confirmPropertiesResultSchema>;
 
-/**
- * A code found in imported PMS text (FR-031), as owners and admins see it: its kind and label,
- * never the value. Revealing it belongs to the guide builder (spec 003).
- */
-export const restrictedValueSchema = z.object({
-  id: z.uuid(),
-  kind: z.enum(["door_code", "gate_code", "lockbox_code", "alarm_code", "wifi_password", "other"]),
-  label: z.string().nullable(),
-  source: z.literal("pms"),
-  createdAt: z.iso.datetime(),
-});
-export type RestrictedValue = z.infer<typeof restrictedValueSchema>;
-
-export const restrictedValueListSchema = z.object({ items: z.array(restrictedValueSchema) });
-export type RestrictedValueList = z.infer<typeof restrictedValueListSchema>;
-
-// --- Duplicate, remove, and restore (US6, FR-043 to FR-045) ---
-
-/** `GET /properties/{id}/duplicate-draft?lang=`: the language of the "Copy of …" name. */
-export const duplicateDraftQuerySchema = z
-  .object({ lang: z.enum(["es", "en"]).default("es") })
-  .strict();
-
-/**
- * The confirmation step's prefill for a duplicate (FR-043): the facts without the address, and
- * the listing content. Feeds, stays, codes, and the PMS link are never part of it. Nothing is
- * created until `POST /properties` with `source: "duplicate"` and `duplicateOf`.
- */
-export const duplicateDraftSchema = z.object({
-  duplicateOf: z.uuid(),
-  sourceName: z.string(),
-  name: z.string(),
-  country: z.string().nullable(),
-  timeZone: z.string().nullable(),
-  checkInTime: timeOfDaySchema.nullable(),
-  checkoutTime: timeOfDaySchema.nullable(),
-  maxGuests: z.number().int().nullable(),
-  guideLanguages: z.array(guideLanguageSchema),
-  content: z.array(
-    z.object({
-      kind: listingContentKindSchema,
-      body: z.string().nullable(),
-      items: z.array(z.string()).nullable(),
-      language: z.string().nullable(),
-    }),
-  ),
-});
-export type DuplicateDraft = z.infer<typeof duplicateDraftSchema>;
+// --- Remove and restore (US6, FR-044, FR-045) ---
 
 /** `DELETE /properties/{id}?dryRun=true` lists the upcoming stays without removing anything. */
 export const removePropertyQuerySchema = z
