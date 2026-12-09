@@ -44,10 +44,11 @@ installed (`pnpm install`), never the PostgreSQL on 5432.
 | 2026-12-08 | agent | fake (`EVAL_LLM=fake`) | 50 | 0.00 | Runner checked: every case runs and is scored; fake scores are not gated (ci.yml) |
 | 2026-12-09 | agent | `claude-opus-5-5` (CI run 48214346109, 9f333ff) | 50 | 0.23 | Failed: clarifying 0%, answerable 90.9%, mandatory escalations 90%; fixed in T105 (research R17) |
 | 2026-12-09 | extraction | `claude-opus-5-5` (same run) | 30 | 0.35 | Passed |
-| 2026-12-09 | guide | `claude-opus-5-5` (same run) | 106 | about 1.5 (estimate from the extraction run's tokens; the suite printed no cost then) | Failed on its baseline, not on 025: fixed in `fix/guide-eval-baseline`, which merges first |
+| 2026-12-09 | guide | `claude-opus-5-5` (same run) | 106 | about 0.46 (the suite printed no cost then; the same cases cost 0.46 in the next run) | Failed on its baseline, not on 025: fixed by PR #65, merged first |
+| 2026-12-09 | guide | `claude-opus-5-5` (CI run 48218965151, PR #65) | 106 | 0.46 | Passed: drafting placement 95.7%, no invented facts, no translation issues |
 
 The integration's total budget is USD 20; the founder is notified before it passes USD 15.
-Integration total so far: about USD 2.08 (0.58 printed, 1.5 estimated).
+Integration total so far: about USD 1.50 (1.04 printed, 0.46 estimated).
 
 The founder added the `ANTHROPIC_API_KEY` repository secret on 2026-12-09, so the real-model run
 (T035) is the `evals-agent` CI job on this pull request; it prints the run's cost on its last
