@@ -43,7 +43,7 @@ import { createDataKeyStore, type Vault } from "@guidesk/vault";
 import type { VaultDecrypter } from "@guidesk/vault/decrypt";
 import { notifyManagers } from "../notify.js";
 import { recordEvent } from "./events.js";
-import { runInJobSpan, type JobSpanDeps } from "./span.js";
+import { runInJobSpan, type JobSpan, type JobSpanDeps } from "./span.js";
 
 /**
  * CSV import (feature 002 US5, FR-037 to FR-042, research R10, T110).
@@ -222,7 +222,12 @@ export async function runCsvValidate(deps: CsvJobDeps, job: CsvJob): Promise<Csv
 type ItemRow = typeof importItem.$inferSelect;
 
 type RowResult =
-  | { outcome: "created" | "needs_details"; propertyId: string; timeZone: string | null }
+  | {
+      outcome: "created" | "needs_details";
+      propertyId: string;
+      timeZone: string | null;
+      language: "es" | "en";
+    }
   | { outcome: "skipped" | "failed"; reasonCode: string };
 
 /** Creates one row's property inside one transaction holding the workspace's slots. */
@@ -285,17 +290,11 @@ async function createRow(
       propertyId: created!.id,
       guideLanguages: [...(facts.guideLanguages ?? ["es", "en"])],
     });
-    await saveCodes(deps, tx, {
-      workspaceId: input.workspaceId,
-      propertyId: created!.id,
-      language: mainLanguage(facts.guideLanguages ?? ["es", "en"]),
-      startedBy: input.startedBy,
-      item: input.item,
-    });
     return {
       outcome: setupStatus === "needs_details" ? "needs_details" : "created",
       propertyId: created!.id,
       timeZone: facts.timeZone ?? null,
+      language: mainLanguage(facts.guideLanguages ?? ["es", "en"]),
     };
   });
 }
@@ -303,7 +302,9 @@ async function createRow(
 /**
  * Spec 026 (R13): the row's codes become the house's locked values, listed in Llegada, and the
  * property designates them for the check-in card. A code is decrypted from the item and
- * encrypted again for its locked value; neither is ever logged.
+ * encrypted again for its locked value; neither is ever logged. It runs in its own transaction
+ * after the house is created (audit S4), so a code that fails to save leaves the house without
+ * it, as R13 says, instead of failing the row.
  */
 async function saveCodes(
   deps: CsvJobDeps,
@@ -523,7 +524,11 @@ async function finishItem(
 
 export type CsvImportOutcome = "skipped" | "completed";
 
-export async function runCsvImport(deps: CsvJobDeps, job: CsvJob): Promise<CsvImportOutcome> {
+export async function runCsvImport(
+  deps: CsvJobDeps,
+  job: CsvJob,
+  span?: JobSpan,
+): Promise<CsvImportOutcome> {
   const { db } = deps;
   const run = await loadRun(db, job);
   if (run.kind !== "csv" || run.status !== "running") return "skipped";
@@ -548,9 +553,33 @@ export async function runCsvImport(deps: CsvJobDeps, job: CsvJob): Promise<CsvIm
         item,
       });
     } catch {
+      // The error is dropped unread: it could quote a row value.
+      span?.recordFailure("row_internal");
       result = { outcome: "failed", reasonCode: "internal" };
     }
     const extraErrors: CsvIssue[] = [];
+    if ("propertyId" in result && item.dataKeyId) {
+      const created = result;
+      try {
+        await db.transaction((tx) =>
+          saveCodes(deps, tx, {
+            workspaceId: job.workspaceId,
+            propertyId: created.propertyId,
+            language: created.language,
+            startedBy: run.startedBy,
+            item,
+          }),
+        );
+      } catch {
+        // Unread for the same reason; the house stays, without the codes (R13).
+        span?.recordFailure("code_not_saved");
+        if (item.gateCodeCiphertext)
+          extraErrors.push({ column: "gateCode", code: "code_not_saved" });
+        if (item.lockboxCodeCiphertext) {
+          extraErrors.push({ column: "lockboxCode", code: "code_not_saved" });
+        }
+      }
+    }
     if ("propertyId" in result && item.calendarUrlCiphertext) {
       const saved = await saveFeed(deps, {
         workspaceId: job.workspaceId,
@@ -616,7 +645,7 @@ export async function runCsvImport(deps: CsvJobDeps, job: CsvJob): Promise<CsvIm
 /** The pg-boss handlers: one span per run (constitution VIII). */
 function createCsvHandler(
   queue: string,
-  run: (deps: CsvJobDeps, job: CsvJob) => Promise<string>,
+  run: (deps: CsvJobDeps, job: CsvJob, span: JobSpan) => Promise<string>,
   deps: CsvJobDeps,
 ) {
   return async (jobs: { id: string; data: unknown }[]): Promise<void> => {
@@ -627,7 +656,7 @@ function createCsvHandler(
       await runInJobSpan(
         { queue, workspaceId: payload.workspaceId },
         async (span) => {
-          const outcome = await run(deps, payload);
+          const outcome = await run(deps, payload, span);
           span.set({ "job.outcome": outcome });
           if (outcome === "failed") span.recordFailure("csv_unreadable");
         },

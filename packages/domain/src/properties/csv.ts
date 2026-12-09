@@ -654,7 +654,9 @@ export function csvCodeStatus(item: {
   const missing = [...item.errors, ...item.warnings].some(
     (issue) =>
       (issue.column === "gateCode" || issue.column === "lockboxCode") &&
-      (issue.code === "code_missing" || issue.code === "too_long"),
+      (issue.code === "code_missing" ||
+        issue.code === "too_long" ||
+        issue.code === "code_not_saved"),
   );
   return missing ? "created_without_code" : "ready";
 }
@@ -718,7 +720,7 @@ const TEMPLATE_INSTRUCTIONS: Record<CsvLanguage, readonly string[]> = {
     "# Las filas que empiezan con # se ignoran, como esta y el ejemplo de abajo.",
     "# Solo el nombre es obligatorio. Si falta otro dato, la propiedad queda con datos pendientes y lo completas después.",
     "# Dirección: provincia, cantón y distrito como en la lista oficial; el código postal sale del distrito si lo dejas vacío.",
-    "# Método de acceso: caja de llaves, portón, portón y caja, en persona o recepción. Los códigos se guardan cifrados y no se vuelven a mostrar.",
+    "# Método de acceso: caja de llaves, portón, portón y caja, en persona o recepción. Los códigos se guardan cifrados y solo se ven en la casa, tras confirmar que eres tú. En Excel, formatea las columnas de códigos como texto para no perder un cero inicial (0458).",
     "# Enlace del mapa: el enlace completo de Google Maps o Waze, o las coordenadas (9.87, -85.55).",
     "# País: código de 2 letras (CR) o nombre. Horas: 15:00. Idiomas: es, en o ambos. Zona horaria: por ejemplo America/Costa_Rica; si la dejas vacía, la sugerimos.",
     "# Enlace del calendario (opcional): el enlace https para exportar el calendario (iCal) de tu canal.",
@@ -729,7 +731,7 @@ const TEMPLATE_INSTRUCTIONS: Record<CsvLanguage, readonly string[]> = {
     "# Rows that start with # are ignored, like this one and the example below.",
     "# Only the name is required. If anything else is missing, the property is created needing details, which you fill in later.",
     "# Costa Rica address: province, canton and district as in the official list; a blank postal code comes from the district.",
-    "# Access method: keybox, gate, gate and keybox, in person, or reception. Codes are stored encrypted and never shown again.",
+    "# Access method: keybox, gate, gate and keybox, in person, or reception. Codes are stored encrypted and shown only on the house, after you confirm it's you. In Excel, format the code columns as text so a leading zero (0458) isn't lost.",
     "# Map link: the full Google Maps or Waze link, or the coordinates (9.87, -85.55).",
     "# Country: 2-letter code (US) or name. Times: 15:00. Languages: en, es, or both. Time zone: for example America/New_York; leave it blank and we suggest one.",
     "# Calendar link (optional): your channel's https calendar export (iCal) link.",
@@ -809,6 +811,7 @@ const REASONS: Record<CsvLanguage, Record<string, string>> = {
     time_zone_mismatch: "la zona horaria no es de ese país",
     invalid_access_method: "usa caja de llaves, portón, portón y caja, en persona o recepción",
     code_missing: "falta el código, la casa se crea sin él",
+    code_not_saved: "no pudimos guardar el código, la casa se crea sin él",
     code_not_used: "el método de acceso no usa este código, no se guarda",
     unknown_district: "no está en la lista oficial, la dirección se guarda sin distrito",
     link_not_understood: "pega el enlace completo de Google Maps o Waze, o las coordenadas",
@@ -830,6 +833,7 @@ const REASONS: Record<CsvLanguage, Record<string, string>> = {
     time_zone_mismatch: "the time zone isn't in that country",
     invalid_access_method: "use keybox, gate, gate and keybox, in person, or reception",
     code_missing: "the code is missing, so the house is created without it",
+    code_not_saved: "we couldn't save the code, so the house is created without it",
     code_not_used: "the access method doesn't use this code, so it isn't saved",
     unknown_district: "not in the official list, so the address is saved without a district",
     link_not_understood: "paste the full Google Maps or Waze link, or the coordinates",

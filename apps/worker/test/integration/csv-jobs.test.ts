@@ -649,4 +649,53 @@ describe("access codes, distrito and pin in the file (spec 026 T083, research R1
     ).toBe(true);
     expect(reception).toBeDefined();
   });
+
+  it("creates the house without its code when the code can't be saved (audit S4)", async () => {
+    const { runId } = await uploadedRun(
+      spanishFile([houseRow(2, ["Sámara", "Portón y caja", GATE, LOCKBOX, ""])], HOUSE_HEADER),
+    );
+    await runCsvValidate(deps(), { importRunId: runId, workspaceId });
+    await confirm(runId);
+    const failures: string[] = [];
+    const broken: CsvJobDeps = {
+      ...deps(),
+      decrypter: {
+        decryptText: async () => {
+          throw new Error("kms unavailable");
+        },
+      } as unknown as CsvJobDeps["decrypter"],
+    };
+    const span = {
+      set: () => undefined,
+      recordFailure: (code: string) => void failures.push(code),
+    };
+    expect(await runCsvImport(broken, { importRunId: runId, workspaceId }, span)).toBe("completed");
+
+    const [created] = await propertiesOf();
+    expect(created).toMatchObject({
+      name: "Casa Ficticia 2",
+      accessMethod: "gate_keybox",
+      gateCodeFieldId: null,
+      lockboxCodeFieldId: null,
+    });
+    const fields = await handle.db
+      .select()
+      .from(restrictedValue)
+      .where(eq(restrictedValue.propertyId, created!.id));
+    expect(fields).toEqual([]);
+    const [item] = await itemsOf(runId);
+    expect(item).toMatchObject({
+      outcome: "created",
+      gateCodeCiphertext: null,
+      lockboxCodeCiphertext: null,
+      dataKeyId: null,
+    });
+    expect(item!.errors).toEqual(
+      expect.arrayContaining([
+        { column: "gateCode", code: "code_not_saved" },
+        { column: "lockboxCode", code: "code_not_saved" },
+      ]),
+    );
+    expect(failures).toEqual(["code_not_saved"]);
+  });
 });
