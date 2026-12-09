@@ -48,7 +48,17 @@ export function ChannelSettingsCard({ workspace }: { workspace: CurrentWorkspace
       .catch(() => setMessage({ kind: "error", text: errors("internal_error") }));
   }, [workspace, errors]);
 
-  if (!contact || !form) return null;
+  if (!contact || !form) {
+    // A failed load still shows the card with its error, instead of nothing.
+    return message ? (
+      <section className="card channel-settings" aria-labelledby={`${id}-title`}>
+        <h2 id={`${id}-title`}>{t("title")}</h2>
+        <p className="alert alert-error" role="alert">
+          {message.text}
+        </p>
+      </section>
+    ) : null;
+  }
   const set = (change: Partial<ContactForm>) => setForm({ ...form, ...change });
 
   async function save(event: FormEvent) {
@@ -72,10 +82,12 @@ export function ChannelSettingsCard({ workspace }: { workspace: CurrentWorkspace
     } catch (cause) {
       const problem = problemOf(cause);
       if (problem?.code === "version_conflict") {
-        const fresh = await workspace.api.get<WorkspaceContact>("/contact");
-        setContact(fresh);
-        setForm(formOf(fresh));
-        setMessage({ kind: "error", text: t("conflict") });
+        const fresh = await workspace.api.get<WorkspaceContact>("/contact").catch(() => null);
+        if (fresh) {
+          setContact(fresh);
+          setForm(formOf(fresh));
+        }
+        setMessage({ kind: "error", text: fresh ? t("conflict") : errors("internal_error") });
       } else if (problem?.code === "validation_failed" && problem.fields) {
         setFieldErrors(problem.fields);
         setMessage({ kind: "error", text: t("invalid") });
