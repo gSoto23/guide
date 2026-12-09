@@ -3,8 +3,8 @@ import { agentTrace, assistantTest } from "@guidesk/db";
 import { JOB_QUEUES, type AssistantTestJob } from "@guidesk/domain";
 import {
   decideReply,
-  loadAppliedSettings,
   loadPropertyContext,
+  loadSettings,
   recordUsage,
   traceSettings,
   type Outcome,
@@ -15,16 +15,14 @@ import { runInJobSpan, type JobSpanDeps } from "./span.js";
 /**
  * "Test the assistant" (feature 007 research R12, FR-018, FR-019): runs one member question through
  * the reply pipeline with the saved settings, in dry-run mode. It writes the result, a trace marked
- * with the test, and the usage; never a conversation, message, draft, or email.
+ * with the test, and the usage; never a conversation, message, or email.
  */
 export interface AssistantTestDeps extends PipelineDeps {
   span?: JobSpanDeps;
-  now?: () => Date;
 }
 
 export type AssistantTestRunOutcome =
   | "sent"
-  | "draft"
   | "held"
   | "pointer"
   | "greeting"
@@ -37,8 +35,6 @@ function outcomeOf(outcome: Outcome): Exclude<AssistantTestRunOutcome, "skipped"
   switch (outcome.decision) {
     case "answered":
       return "sent";
-    case "drafted":
-      return "draft";
     case "pointer":
       return "pointer";
     case "greeting":
@@ -81,11 +77,11 @@ export async function runAssistantTest(
     await finish({ outcome: "unavailable" });
     return "unavailable";
   }
-  const applied = await loadAppliedSettings(db, context, deps.now?.() ?? new Date());
+  const settings = await loadSettings(db, context);
   const outcome = await decideReply(deps, {
     context,
     language: test.language,
-    applied,
+    settings,
     history: [],
     message: test.question,
     previousWasClarify: false,
@@ -98,7 +94,7 @@ export async function runAssistantTest(
       classification: outcome.classification as Record<string, unknown> | null,
       decision: outcome.decision,
       reason: outcome.reason,
-      ...traceSettings(outcome, applied),
+      ...traceSettings(outcome, settings),
       guideVersionId: context.publishedVersionId,
       sectionIds: outcome.sectionIds,
       checks: outcome.checks,
@@ -119,9 +115,9 @@ export async function runAssistantTest(
     reason: outcome.reason,
     topic: outcome.classification?.topic ?? null,
     answerKind: outcome.answerKind,
-    // What the guest would see: the answer, or the holding messages; the draft for the host.
-    reply: outcome.draft?.body ?? outcome.messages.map((message) => message.body).join("\n\n"),
-    sectionIds: outcome.draft?.sectionIds ?? outcome.sectionIds,
+    // What the guest would see: the answer, or the hand-off messages.
+    reply: outcome.messages.map((message) => message.body).join("\n\n"),
+    sectionIds: outcome.sectionIds,
   });
   return result;
 }

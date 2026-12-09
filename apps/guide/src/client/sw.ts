@@ -20,7 +20,9 @@ interface WorkerScope {
 }
 
 const scope = globalThis as unknown as WorkerScope;
-const VERSION = "v1";
+// Bump to drop every cache of the previous worker (activate); spec 025 bumped it so no cached
+// Explore page outlives the removal.
+const VERSION = "v2";
 const PAGES = `guidesk-pages-${VERSION}`;
 const STATIC = `guidesk-static-${VERSION}`;
 const MEDIA = `guidesk-media-${VERSION}`;

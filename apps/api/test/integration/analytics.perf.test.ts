@@ -5,8 +5,8 @@ import { createTestApp } from "./test-app.js";
 
 /**
  * Analytics timings (feature 010 T022, plan Performance Budget): a workspace with 50 properties and
- * 180 days of opens, questions (3 a day per property, 27,000 traces), stays, Explore counts, and request
- * counts. The 90-day summary for the workspace and a property answers within p95 ≤ 500 ms, and the
+ * 180 days of opens, questions (3 a day per property, 27,000 traces), stays, and request counts.
+ * The 90-day summary for the workspace and a property answers within p95 ≤ 500 ms, and the
  * unanswered list within p95 ≤ 300 ms, over 20 requests each. Synthetic data only.
  */
 const RUNS = 20;
@@ -52,12 +52,12 @@ beforeAll(async () => {
   );
   await db.query(
     `INSERT INTO agent_trace (workspace_id, conversation_id, guest_message_id, classification,
-       decision, reason, autonomy, created_at)
+       decision, reason, created_at)
      SELECT $1, m.conversation_id, m.id,
             jsonb_build_object('topic', (ARRAY['wifi', 'arrival', 'parking', 'checkout'])[1 + m.seq % 4]),
-            (ARRAY['answered', 'answered', 'drafted', 'held', 'pointer'])[1 + m.seq % 5],
-            CASE m.seq % 5 WHEN 2 THEN 'draft_ready' WHEN 3 THEN 'not_confident' ELSE NULL END,
-            'auto', m.created_at
+            (ARRAY['answered', 'answered', 'held', 'held', 'pointer'])[1 + m.seq % 5],
+            CASE m.seq % 5 WHEN 2 THEN 'check_failed' WHEN 3 THEN 'not_confident' ELSE NULL END,
+            m.created_at
        FROM chat_message m WHERE m.workspace_id = $1`,
     [ws],
   );
@@ -65,12 +65,6 @@ beforeAll(async () => {
     `INSERT INTO stay (workspace_id, property_id, source, check_in_date, checkout_date, channel, guide_opened_at)
      SELECT $1, p.id, 'manual', current_date - d, current_date - d + 3, 'Directo', now() - make_interval(days => d)
        FROM property p, generate_series(0, 179, 4) AS d
-      WHERE p.workspace_id = $1`,
-    [ws],
-  );
-  await db.query(
-    `INSERT INTO explore_open_daily (workspace_id, property_id, day, opens)
-     SELECT $1, p.id, current_date - d, 2 FROM property p, generate_series(0, 179) AS d
       WHERE p.workspace_id = $1`,
     [ws],
   );

@@ -53,12 +53,9 @@ describe("question outcomes (research R3)", () => {
   it("maps trace decisions to outcomes and leaves greetings out", () => {
     expect(questionOutcome("answered")).toBe("automatic");
     expect(questionOutcome("pointer")).toBe("automatic");
-    expect(questionOutcome("drafted")).toBe("with_host");
-    expect(questionOutcome("drafted", "draft_ready")).toBe("with_host");
-    expect(questionOutcome("drafted", "not_confident")).toBe("escalated");
-    expect(questionOutcome("drafted", "emergency")).toBe("escalated");
-    expect(questionOutcome("paused")).toBe("with_host");
     expect(questionOutcome("held")).toBe("escalated");
+    expect(questionOutcome("paused")).toBe("escalated");
+    expect(questionOutcome("drafted")).toBeNull();
     expect(questionOutcome("greeting")).toBeNull();
   });
 
@@ -66,7 +63,6 @@ describe("question outcomes (research R3)", () => {
     expect(countedReason("emergency")).toBe("emergency");
     expect(countedReason("not_confident")).toBe("not_confident");
     expect(countedReason("draft_ready")).toBeNull();
-    expect(countedReason("taken_over")).toBeNull();
     expect(countedReason(null)).toBeNull();
     expect(countedTopic("wifi")).toBe("wifi");
     expect(countedTopic("greeting")).toBeNull();

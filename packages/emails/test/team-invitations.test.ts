@@ -12,7 +12,7 @@ describe("team invitation emails (T076)", () => {
     });
     expect(email.subject).toBe("Te invitaron a Casa Marco en Guidesk");
     expect(email.text).toContain("Marco te invitó a Casa Marco");
-    expect(email.text).toContain("agente");
+    expect(email.text).toContain("invitado");
     expect(email.html).toContain("https://portal.example/es/invite/abc");
     expect(email.text).toContain("7 días");
   });

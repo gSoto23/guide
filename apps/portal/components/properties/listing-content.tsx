@@ -9,8 +9,6 @@ import { useWorkspace } from "@/lib/use-workspace";
 
 export interface ListingContentProps {
   propertyId: string;
-  /** For the "From Beds24" label of imported content. */
-  sourceProvider: string | null;
 }
 
 /**
@@ -19,7 +17,7 @@ export interface ListingContentProps {
  * refused, with a pointer to the guide's locked fields (FR-013). Loaded on demand by the property
  * page.
  */
-export function ListingContent({ propertyId, sourceProvider }: ListingContentProps) {
+export function ListingContent({ propertyId }: ListingContentProps) {
   const t = useTranslations("properties.listing");
   const errors = useTranslations("errors");
   const workspace = useWorkspace();
@@ -52,7 +50,6 @@ export function ListingContent({ propertyId, sourceProvider }: ListingContentPro
           key={item.kind}
           item={item}
           propertyId={propertyId}
-          sourceProvider={sourceProvider}
           canManage={workspace.canManage}
           onSaved={(saved) =>
             setItems((current) =>
@@ -68,13 +65,11 @@ export function ListingContent({ propertyId, sourceProvider }: ListingContentPro
 function ContentCard({
   item,
   propertyId,
-  sourceProvider,
   canManage,
   onSaved,
 }: {
   item: ListingContentItem;
   propertyId: string;
-  sourceProvider: string | null;
   canManage: boolean;
   onSaved: (item: ListingContentItem) => void;
 }) {
@@ -95,11 +90,7 @@ function ContentCard({
       ? t("editedByYou")
       : item.reviewState === "approved"
         ? t("approved")
-        : item.source === "pms"
-          ? properties("source.pms", {
-              provider: sourceProvider ? properties(`providers.${sourceProvider}`) : "",
-            })
-          : properties(`source.${item.source}`);
+        : properties(`source.${item.source}`);
 
   function failure(caught: unknown) {
     const problem = problemOf(caught);

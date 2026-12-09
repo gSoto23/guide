@@ -5,13 +5,9 @@ import {
   currentDestination,
 } from "../components/shell/destinations";
 
-/** Destination matching for the shell's current-page mark (feature 015 T007, spec FR-005). */
+/** Destination matching for the shell's current-page mark (feature 015 T007, spec 025 FR-006). */
 describe("currentDestination", () => {
   it.each([
-    ["/es/inbox", "inbox"],
-    ["/en/inbox/copilot", "inbox"],
-    ["/es/properties/abc/conversations", "inbox"],
-    ["/es/properties/abc/conversations/xyz", "inbox"],
     ["/es/requests", "requests"],
     ["/es/properties", "properties"],
     ["/es/properties/abc/guide/sections/1", "properties"],
@@ -19,7 +15,6 @@ describe("currentDestination", () => {
     ["/es/analytics", "analytics"],
     ["/es/calendar", "calendar"],
     ["/es/calendar/stays/abc", "calendar"],
-    ["/es/shared-content/block", "shared"],
     ["/es/settings/members", "team"],
     ["/es/settings", "settings"],
     ["/es/settings/plan", "settings"],
@@ -27,25 +22,41 @@ describe("currentDestination", () => {
     expect(currentDestination(path)).toBe(expected);
   });
 
-  it.each(["/es/start", "/es/onboarding", "/es", "/es/inboxes", "/es/settingsx"])(
-    "%s belongs to no destination",
-    (path) => {
-      expect(currentDestination(path)).toBeNull();
-    },
-  );
+  it.each([
+    "/es/start",
+    "/es/onboarding",
+    "/es",
+    "/es/inbox",
+    "/en/inbox/copilot",
+    "/es/shared-content",
+    "/es/shared-content/block",
+    "/es/settingsx",
+  ])("%s belongs to no destination", (path) => {
+    expect(currentDestination(path)).toBeNull();
+  });
 
-  it("puts three destinations and More in the bottom bar, the rest under More", () => {
+  it("puts requests, properties and the calendar in the bottom bar, the rest under More", () => {
     expect(DESTINATIONS.filter((item) => item.inBar).map((item) => item.id)).toEqual([
-      "inbox",
       "requests",
       "properties",
+      "calendar",
     ]);
-    expect(MORE_DESTINATIONS).toEqual(["calendar", "analytics", "shared", "team", "settings"]);
+    expect(MORE_DESTINATIONS).toEqual(["analytics", "team", "settings"]);
+  });
+
+  it("lists Solicitudes, Propiedades, Calendario, Analítica, Equipo, Ajustes in that order", () => {
+    expect(DESTINATIONS.map((item) => item.id)).toEqual([
+      "requests",
+      "properties",
+      "calendar",
+      "analytics",
+      "team",
+      "settings",
+    ]);
   });
 
   it("groups the sidebar into daily work and the workspace", () => {
     expect(DESTINATIONS.filter((item) => item.group === "work").map((item) => item.id)).toEqual([
-      "inbox",
       "requests",
       "properties",
       "calendar",

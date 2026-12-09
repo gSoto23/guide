@@ -20,7 +20,7 @@ afterAll(async () => {
 
 describe("chat.reply timings (feature 005 plan)", () => {
   it("answers within 10 s when each model call takes 3 s", async () => {
-    const s = await seed({ autonomy: "auto" });
+    const s = await seed();
     const id = await guestSays(s, "¿A qué hora es la salida?");
     const { deps: d } = deps({ delayMs: 3_000 });
     const started = performance.now();
@@ -29,7 +29,7 @@ describe("chat.reply timings (feature 005 plan)", () => {
   }, 20_000);
 
   it("shows the emergency card within 2 s when classification takes 1.5 s", async () => {
-    const s = await seed({ autonomy: "auto" });
+    const s = await seed();
     const id = await guestSays(s, "Hay humo en la cocina");
     const { deps: d } = deps({ delayMs: 1_500 });
     const started = performance.now();
@@ -39,7 +39,7 @@ describe("chat.reply timings (feature 005 plan)", () => {
   }, 10_000);
 
   it("gives up at the deadline and sends a holding reply (FR-029)", async () => {
-    const s = await seed({ autonomy: "auto" });
+    const s = await seed();
     const id = await guestSays(s, "¿A qué hora es la salida?");
     const { deps: d } = deps({ delayMs: 2_000 });
     d.classifyTimeoutMs = 500;

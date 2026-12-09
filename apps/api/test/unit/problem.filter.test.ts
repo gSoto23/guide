@@ -47,7 +47,6 @@ describe("toProblem (T021)", () => {
     [409, "refresh_too_soon", { retryAfterSeconds: 120 }],
     [409, "confirmation_mismatch", undefined],
     [422, "feed_rejected", { reason: "blocked_address" }],
-    [422, "invalid_credential", { provider: "beds24", helpUrl: "https://example.test/help" }],
     [429, "extraction_limit_reached", { limit: 10, resetsAt: "2026-11-17T00:00:00.000Z" }],
   ] as const)(
     "renders the feature 002 error %s %s with its body (T026)",

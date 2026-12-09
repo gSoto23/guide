@@ -15,7 +15,6 @@ export const ICONS = {
   gift: icons.gift,
   compass: icons.compass,
   bookmark: icons.bookmark,
-  inbox: icons.inbox,
   bag: icons.bag,
   house: icons.house,
   chart: icons.chart,
@@ -23,16 +22,10 @@ export const ICONS = {
   people: icons.people,
   sliders: icons.sliders,
   more: icons.more,
-  wrench: icons.wrench,
-  frown: icons.frown,
-  coin: icons.coin,
   calendar: icons.calendar,
-  scale: icons.scale,
-  question: icons.question,
   pencil: icons.pencil,
   shield: icons.shield,
   gauge: icons.gauge,
-  cloudOff: icons.cloudOff,
   person: icons.person,
   plus: icons.plus,
   message: icons.message,
@@ -53,7 +46,7 @@ export const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
-/** The icon of each guide section kind, plus the Extras and Explore entries (spec FR-014). */
+/** The icon of each guide section kind, plus the Extras entry (spec FR-014). */
 export const SECTION_ICONS = {
   arrival: "door",
   wifi: "wifi",
@@ -66,34 +59,10 @@ export const SECTION_ICONS = {
   checkout: "checkout",
   custom: "bookmark",
   extras: "gift",
-  explore: "compass",
-} as const satisfies Record<string, IconName>;
-
-/** The icon of each reason a conversation needs the host (spec FR-014). */
-export const REASON_ICONS = {
-  emergency: "emergency",
-  malfunction: "wrench",
-  complaint: "frown",
-  money: "coin",
-  reservation_change: "calendar",
-  legal: "scale",
-  not_confident: "question",
-  draft_ready: "pencil",
-  check_failed: "shield",
-  limit: "gauge",
-  monthly_limit: "gauge",
-  unavailable: "cloudOff",
-  taken_over: "person",
 } as const satisfies Record<string, IconName>;
 
 /** The icon for a section kind, with the custom icon for anything unknown. */
 export function sectionIcon(kind: string): IconData {
   const name = (SECTION_ICONS as Record<string, IconName>)[kind] ?? "bookmark";
-  return ICONS[name];
-}
-
-/** The icon for a needs-host reason, with the question icon for anything unknown. */
-export function reasonIcon(reason: string): IconData {
-  const name = (REASON_ICONS as Record<string, IconName>)[reason] ?? "question";
   return ICONS[name];
 }

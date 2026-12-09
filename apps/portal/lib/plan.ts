@@ -3,11 +3,6 @@
  * the 150 KB budget (research R9).
  */
 
-/** When this month's AI replies renew: 00:00 UTC on the 1st of next month. */
-export function nextRenewal(now: Date = new Date()): Date {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
-}
-
 /** A moment in the member's own time zone, for example "30 nov 2026, 18:00". */
 export function formatMoment(locale: string, moment: Date | string): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(

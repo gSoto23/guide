@@ -5,6 +5,13 @@ provider) is merged in `main`. What remains before the first pilot guest is list
 needs the founder (an account, a decision, a secret, a signature, or a check with real people and
 devices). Each item links to where it was recorded. Tick items as they close and note the date.
 
+> **Removed on 2026-12-08 ([spec 025](../specs/025-simplification/spec.md)):** the copilot for the
+> platforms' chats, the conversation inbox and host replies, autonomy per topic, quiet hours,
+> Explore (Viator, Civitatis), online payments and payouts, the PMS integrations (Beds24, Hostex),
+> property duplicate and «Contenido compartido». The sections that describe them are kept as
+> history; the commission-network design is in the
+> [implementation plan](../docs/plans/commission-network-implementation.md).
+
 Order of work: start the long-lead items in section 1 first (weeks of lead time), then the AWS stage
 (section 2), then the checks with real services (section 3), then the staging run (section 4).
 

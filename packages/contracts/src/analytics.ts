@@ -64,7 +64,6 @@ export interface AnalyticsPropertyRow {
   automatic: number;
   escalated: number;
   requests: number;
-  clicks: number;
 }
 
 export interface AnalyticsSummary {
@@ -84,13 +83,11 @@ export interface AnalyticsSummary {
   questions: {
     total: PeriodCount;
     automatic: PeriodCount;
-    withHost: PeriodCount;
     escalated: PeriodCount;
   };
   topics: { topic: AnalyticsTopicKey; count: number }[];
   escalations: { reason: AnalyticsReasonKey; count: number }[];
   unanswered: number;
-  explore: { opens: PeriodCount; clicks: { partner: string; count: number }[] };
   requests: {
     made: PeriodCount;
     byStatus: { status: AnalyticsRequestStatus; count: number }[];
@@ -102,7 +99,6 @@ export interface AnalyticsSummary {
 
 export interface UnansweredQuestion {
   traceId: string;
-  conversationId: string;
   propertyId: string;
   propertyName: string;
   at: string;

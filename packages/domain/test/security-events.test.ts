@@ -15,8 +15,6 @@ describe("security event catalog", () => {
   it("includes the feature 002 events (data model §5)", () => {
     expect(SECURITY_EVENT_TYPES).toEqual(
       expect.arrayContaining([
-        "integration.connected",
-        "integration.disconnected",
         "import.started",
         "import.finished",
         "calendar_feed.added",
@@ -62,15 +60,6 @@ describe("feature 002 event metadata (T015)", () => {
         'must not carry metadata "guestName"',
       );
     }
-  });
-
-  it("records whether the provider revoked the credential on disconnect", () => {
-    expect(() =>
-      assertSafeMetadata(
-        { provider: "hostex", providerRevoked: false },
-        "integration.disconnected",
-      ),
-    ).not.toThrow();
   });
 
   it("lets import events carry counts only", () => {

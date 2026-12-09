@@ -4,7 +4,6 @@ import {
   bookmark,
   car,
   checkout,
-  compass,
   door,
   emergency,
   gift,
@@ -15,8 +14,8 @@ import {
 } from "./data.js";
 
 /**
- * The icon of each guide section kind, plus Extras and Explore (feature 015 FR-014). Kept apart
- * from the full registry so client bundles carry only these icons (research R3).
+ * The icon of each guide section kind, plus Extras (feature 015 FR-014). Kept apart from the full
+ * registry so client bundles carry only these icons (research R3).
  */
 export const SECTION_ICON_DATA: Record<string, IconData> = {
   arrival: door,
@@ -30,7 +29,6 @@ export const SECTION_ICON_DATA: Record<string, IconData> = {
   checkout,
   custom: bookmark,
   extras: gift,
-  explore: compass,
 };
 
 /** The icon for a section kind, with the custom-section icon for anything unknown. */

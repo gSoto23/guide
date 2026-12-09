@@ -27,7 +27,7 @@ const stay = (id: string, checkInDate: string, checkoutDate: string): CalendarSt
   guestName: null,
   guestCount: null,
   bookingReference: null,
-  marks: { linkOpened: false, openEscalation: false, waitingRequests: 0, confirmedExtras: 0 },
+  marks: { linkOpened: false, waitingRequests: 0, confirmedExtras: 0 },
 });
 
 describe("months", () => {

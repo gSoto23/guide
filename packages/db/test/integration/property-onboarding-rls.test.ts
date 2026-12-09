@@ -10,7 +10,6 @@ import {
   importRun,
   listingContent,
   membership,
-  pmsConnection,
   property,
   restrictedValue,
   stay,
@@ -24,7 +23,7 @@ import {
 } from "../../src/index.js";
 
 /**
- * RLS on the 11 feature 002 tables (T009, SEC-14, AC-SEC-009). Every request query runs as
+ * RLS on the 10 feature 002 tables (T009, SEC-14, AC-SEC-009). Every request query runs as
  * guidesk_app through withRlsContext; setup runs in the system context (owner connection).
  */
 let handle: DbHandle;
@@ -45,9 +44,8 @@ interface Fixture {
   feedId: string;
   icalBlockStayId: string;
   icalReservationStayId: string;
-  pmsStayId: string;
+  hostDetailsStayId: string;
   manualStayId: string;
-  connectionId: string;
   runId: string;
   itemId: string;
   uploadId: string;
@@ -123,17 +121,6 @@ async function seed(workspaceId: string, createdBy: string): Promise<Fixture> {
       dataKeyId,
     })
     .returning({ id: calendarFeed.id });
-  const [connection] = await db
-    .insert(pmsConnection)
-    .values({
-      workspaceId,
-      provider: "beds24",
-      externalAccountId: `acct-${randomUUID()}`,
-      accountLabel: "Cuenta de prueba",
-      credentialCiphertext: randomBytes(64),
-      dataKeyId,
-    })
-    .returning({ id: pmsConnection.id });
   const stays = await db
     .insert(stay)
     .values([
@@ -161,15 +148,16 @@ async function seed(workspaceId: string, createdBy: string): Promise<Fixture> {
       {
         workspaceId,
         propertyId,
-        source: "pms",
-        pmsConnectionId: connection!.id,
-        externalUid: "booking-1",
+        source: "ical",
+        calendarFeedId: feed!.id,
+        externalUid: "uid-host-details",
         checkInDate: "2027-03-10",
         checkoutDate: "2027-03-12",
-        channel: "Booking.com",
+        channel: "Airbnb",
         guestName: "Huésped Ficticio",
         guestCount: 2,
         bookingReference: "REF-1",
+        guestDetailsSource: "host",
       },
       {
         workspaceId,
@@ -222,11 +210,10 @@ async function seed(workspaceId: string, createdBy: string): Promise<Fixture> {
       workspaceId,
       propertyId,
       kind: "door_code",
-      label: "Beds24 · house_rules",
+      label: "Caja de llaves",
       valueCiphertext: randomBytes(64),
       dataKeyId,
-      source: "pms",
-      sourceField: "beds24:houseRules",
+      source: "host",
     })
     .returning({ id: restrictedValue.id });
   return {
@@ -236,9 +223,8 @@ async function seed(workspaceId: string, createdBy: string): Promise<Fixture> {
     feedId: feed!.id,
     icalBlockStayId: stays[0]!.id,
     icalReservationStayId: stays[1]!.id,
-    pmsStayId: stays[2]!.id,
+    hostDetailsStayId: stays[2]!.id,
     manualStayId: stays[3]!.id,
-    connectionId: connection!.id,
     runId: run!.id,
     itemId: item!.id,
     uploadId,
@@ -260,7 +246,6 @@ async function visibleIds(tx: Transaction): Promise<Record<string, string[]>> {
     extraction_request: await ids(tx.select({ id: extractionRequest.id }).from(extractionRequest)),
     calendar_feed: await ids(tx.select({ id: calendarFeed.id }).from(calendarFeed)),
     stay: await ids(tx.select({ id: stay.id }).from(stay)),
-    pms_connection: await ids(tx.select({ id: pmsConnection.id }).from(pmsConnection)),
     import_run: await ids(tx.select({ id: importRun.id }).from(importRun)),
     import_item: await ids(tx.select({ id: importItem.id }).from(importItem)),
   };
@@ -342,7 +327,6 @@ describe("feature 002 RLS (T009, SEC-14)", () => {
       "upload",
       "extraction_request",
       "calendar_feed",
-      "pms_connection",
       "import_run",
       "import_item",
     ]) {
@@ -437,11 +421,6 @@ describe("feature 002 RLS (T009, SEC-14)", () => {
         .where(eq(calendarFeed.id, a.feedId))
         .returning({ id: calendarFeed.id }),
       await tx
-        .update(pmsConnection)
-        .set({ accountLabel: "x" })
-        .where(eq(pmsConnection.id, a.connectionId))
-        .returning({ id: pmsConnection.id }),
-      await tx
         .update(importRun)
         .set({ status: "cancelled" })
         .where(eq(importRun.id, a.runId))
@@ -504,10 +483,6 @@ describe("feature 002 RLS (T009, SEC-14)", () => {
       /permission denied/,
     );
     await expectDbError(
-      asOwner((tx) => tx.select({ value: pmsConnection.credentialCiphertext }).from(pmsConnection)),
-      /permission denied/,
-    );
-    await expectDbError(
       asOwner((tx) => tx.select({ value: restrictedValue.valueCiphertext }).from(restrictedValue)),
       /permission denied/,
     );
@@ -517,7 +492,7 @@ describe("feature 002 RLS (T009, SEC-14)", () => {
     );
   });
 
-  it("allows only hiding and guest name removal on feed and PMS stays in the request context (FR-053)", async () => {
+  it("allows only hiding and guest details on feed stays in the request context (FR-053)", async () => {
     const a = fixtures.A!;
     const asAdmin = <T>(fn: (tx: Transaction) => Promise<T>) =>
       withRlsContext(handle.db, { userId: alba, workspaceId: wsA }, fn);
@@ -544,10 +519,13 @@ describe("feature 002 RLS (T009, SEC-14)", () => {
       tx
         .update(stay)
         .set({ guestName: null, guestNameRemovedAt: new Date() })
-        .where(eq(stay.id, a.pmsStayId)),
+        .where(eq(stay.id, a.hostDetailsStayId)),
     );
+    // Guest details typed in Guidesk must be marked as the host's (feature 018).
     await expectDbError(
-      asAdmin((tx) => tx.update(stay).set({ guestCount: 9 }).where(eq(stay.id, a.pmsStayId))),
+      asAdmin((tx) =>
+        tx.update(stay).set({ guestCount: 9 }).where(eq(stay.id, a.icalReservationStayId)),
+      ),
       /stay_change_not_allowed/,
     );
     // Manual stays stay editable (FR-052).
@@ -561,7 +539,7 @@ describe("feature 002 RLS (T009, SEC-14)", () => {
     expect(edited).toHaveLength(1);
   });
 
-  it("lets the system context used by refreshes update and cancel feed and PMS stays", async () => {
+  it("lets the system context used by refreshes update and cancel feed stays", async () => {
     const a = fixtures.A!;
     const updated = await handle.db
       .update(stay)
@@ -571,7 +549,10 @@ describe("feature 002 RLS (T009, SEC-14)", () => {
     expect(updated).toHaveLength(1);
     // A removed guest name is never written again, not even by a refresh (FR-053).
     await expectDbError(
-      handle.db.update(stay).set({ guestName: "Restaurado" }).where(eq(stay.id, a.pmsStayId)),
+      handle.db
+        .update(stay)
+        .set({ guestName: "Restaurado" })
+        .where(eq(stay.id, a.hostDetailsStayId)),
       /stay_guest_name_removed/,
     );
   });

@@ -1,14 +1,13 @@
 import { randomInt } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import { copilotRun, createDb, extra, guideLink, type DbHandle } from "@guidesk/db";
+import { createDb, extra, guideLink, type DbHandle } from "@guidesk/db";
 import type { AnswerGuestInput } from "@guidesk/integrations";
-import { runCopilotDraft } from "../../src/jobs/copilot-draft.js";
 import { deps, guestSays, run, seed, useChatDb, type Seeded } from "./chat-helpers.js";
 
 /**
  * The guide chat's Extras block (feature 008 T021, research R8, FR-021, FR-022): the knowledge lists
- * the host's visible extras with their prices and the Extras link; hidden extras never show; copilot
- * drafts never get them (PC-10). Fictional data.
+ * the host's visible extras with their prices and the Extras link; hidden extras never show. Spec 025
+ * removed the copilot, so the PC-10 copilot case went with it. Fictional data.
  */
 let handle: DbHandle;
 
@@ -80,29 +79,10 @@ describe("Extras in the guide chat (feature 008 US5)", () => {
     expect(knowledge).not.toContain("OcultoSecreto");
   });
 
-  it("leaves the block out without visible extras, and never gives it to the copilot", async () => {
+  it("leaves the block out without visible extras", async () => {
     const plain = await seed();
     const first = deps();
     await run(plain, first.deps, await guestSays(plain, "¿Ofrecen transporte?"));
     expect(answerInput(first.llm)!.knowledge).not.toContain("## Extras");
-
-    const { s } = await withExtras();
-    const [row] = await handle.db
-      .insert(copilotRun)
-      .values({
-        workspaceId: s.workspaceId,
-        propertyId: s.propertyId,
-        createdBy: s.ownerId,
-        message: "Do you offer an airport pickup?",
-        bookingStatus: "confirmed",
-      })
-      .returning({ id: copilotRun.id });
-    const copilot = deps();
-    await runCopilotDraft(copilot.deps, { runId: row!.id, workspaceId: s.workspaceId });
-    const input = answerInput(copilot.llm)!;
-    expect(input.channel).toBe("platform");
-    expect(input.knowledge).not.toContain("## Extras");
-    expect(input.knowledge).not.toContain("/extras");
-    expect(input.knowledge).not.toContain("85 USD");
   });
 });

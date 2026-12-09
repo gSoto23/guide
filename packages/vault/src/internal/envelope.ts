@@ -18,9 +18,9 @@ const HEADER_BYTES = 1 + IV_BYTES;
  */
 export interface FieldAad {
   workspaceId: string;
-  /** Table name, for example `pms_connection`. */
+  /** Table name, for example `restricted_value`. */
   table: string;
-  /** Column name, for example `credential_ciphertext`. */
+  /** Column name, for example `value_ciphertext`. */
   column: string;
   /** ID of the row that holds the value; generate it before encrypting. */
   rowId: string;

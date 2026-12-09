@@ -76,12 +76,9 @@ export function AnalyticsView({ locale, propertyId }: { locale: string; property
   else {
     const q = data.questions;
     const views = sum(data.views.property, data.views.stay);
-    const empty =
-      views.current + q.total.current + data.explore.opens.current + data.requests.made.current ===
-      0;
+    const empty = views.current + q.total.current + data.requests.made.current === 0;
     const outcomes = [
       { key: "automatic", name: t("metrics.automatic"), value: q.automatic.current },
-      { key: "withHost", name: t("metrics.withHost"), value: q.withHost.current },
       { key: "escalated", name: t("metrics.escalated"), value: q.escalated.current },
     ].map((row) => ({
       ...row,
@@ -156,7 +153,8 @@ export function AnalyticsView({ locale, propertyId }: { locale: string; property
           empty={t("noneYet")}
         />
 
-        <h2>{t("sections.unanswered")}</h2>
+        {/* The "needs the host" alerts link here (apps/worker/src/notify.ts). */}
+        <h2 id="unanswered">{t("sections.unanswered")}</h2>
         <UnansweredList
           locale={locale}
           period={period}
@@ -164,24 +162,6 @@ export function AnalyticsView({ locale, propertyId }: { locale: string; property
           format={format}
           showProperty={!propertyId}
         />
-
-        <h2>{t("sections.explore")}</h2>
-        <div className="metric-grid">{metric(t("metrics.exploreOpens"), data.explore.opens)}</div>
-        <h3>{t("metrics.clicks")}</h3>
-        <BarList
-          label={t("metrics.clicks")}
-          rows={data.explore.clicks.map((row) => ({
-            key: row.partner,
-            name:
-              row.partner === "viator" || row.partner === "civitatis"
-                ? t(`partners.${row.partner}`)
-                : row.partner,
-            value: row.count,
-            display: format.number(row.count),
-          }))}
-          empty={t("noneYet")}
-        />
-        <p className="field-hint">{t("clicksNote")}</p>
 
         <h2>{t("sections.requests")}</h2>
         <div className="metric-grid">

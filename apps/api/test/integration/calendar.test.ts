@@ -104,6 +104,7 @@ beforeAll(async () => {
   ids.april = await insertStay(casa, { checkIn: "2031-04-10", checkout: "2031-04-12" });
   await insertRequest(ids.current!, casa, "waiting", 20);
   await insertRequest(ids.current!, casa, "confirmed", 15);
+  // An escalated chat adds no mark: spec 025 removed the open-escalation mark with the inbox.
   await db.query(
     `INSERT INTO conversation (workspace_id, property_id, stay_id, cookie_hash, language, status, needs_host_reason)
      VALUES ($1, $2, $3, md5(random()::text) || md5(random()::text), 'es', 'needs_host', 'malfunction')`,
@@ -130,7 +131,11 @@ describe("GET calendar (FR-001 to FR-007)", () => {
       guestName: "Ana",
       checkInTime: "15:00",
       checkoutTime: "11:00",
-      marks: { openEscalation: true, waitingRequests: 1, confirmedExtras: 1, linkOpened: false },
+    });
+    expect(byId.get(ids.current!)!.marks).toEqual({
+      waitingRequests: 1,
+      confirmedExtras: 1,
+      linkOpened: false,
     });
     expect(byId.get(ids.feed!)).toMatchObject({ bookingReference: "HMABC12345", guestName: null });
     // A stay that continues into April shows in March too.
@@ -171,18 +176,17 @@ describe("GET calendar (FR-001 to FR-007)", () => {
 });
 
 describe("GET stays/{id} (FR-008 to FR-014)", () => {
-  it("brings the stay, its link state, conversations, requests, and totals together", async () => {
+  it("brings the stay, its link state, requests, and totals together", async () => {
     const response = await wsApi(ctx, team.agent, "GET", team.workspaceId, `/stays/${ids.current}`);
     expect(response.statusCode, response.body).toBe(200);
     const view = response.json() as StayOverview;
     expect(view.property.name).toBe("Casa Brisa");
     expect(view.stay).toMatchObject({ guestName: "Ana", guestDetails: { source: "host" } });
     expect(view.link.status).toBe("not_created");
-    expect(view.conversations).toEqual([
-      expect.objectContaining({ status: "needs_host", reason: "malfunction" }),
-    ]);
+    // Spec 025: the inbox is gone, so the stay lists no conversations.
+    expect("conversations" in view).toBe(false);
     expect(view.requests.map((item) => item.status).sort()).toEqual(["confirmed", "waiting"]);
-    expect(view.totals).toEqual([{ currency: "USD", confirmed: 30, paid: 0 }]);
+    expect(view.totals).toEqual([{ currency: "USD", confirmed: 30 }]);
     expect(view.canManage).toBe(false);
     const owner = await wsApi(ctx, team.owner, "GET", team.workspaceId, `/stays/${ids.current}`);
     expect((owner.json() as StayOverview).canManage).toBe(true);

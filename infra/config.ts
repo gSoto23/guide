@@ -11,7 +11,7 @@ export const stageConfig = {
   /** Fargate tasks: small Graviton tasks; scale out under load. */
   apiScaling: { min: 1, max: isProduction ? 4 : 1 },
   /**
-   * Outbound internet for the private subnets (Claude API, Tilopay, PMS APIs). The pilot uses one
+   * Outbound internet for the private subnets (the Claude API, Google). The pilot uses one
    * fck-nat `t4g.nano` instance per AZ (about USD 3 a month each) instead of managed NAT gateways
    * (about USD 33 each); switch to "managed" before the public launch (ADR-0009, 2026-11-23).
    */
@@ -27,13 +27,6 @@ export const stageConfig = {
   /** Sentry DSN for the services and the sandbox functions (optional). Not a secret. */
   sentryDsn: process.env.GUIDESK_SENTRY_DSN,
   /**
-   * Feature 009 (research R12): Guidesk's Civitatis affiliate number (public in every link; empty
-   * until the founder joins the program), and the HTTPS origins of partner photos the guide may
-   * show, comma-separated (confirm them with the live Viator key; photos from other hosts fall back
-   * to the category illustration).
-   */
-  civitatisAffiliateId: process.env.GUIDESK_CIVITATIS_AFFILIATE_ID ?? "",
-  /**
    * Feature 014 (research R4): the public pages' contact address (required in production) and the
    * company named as responsible ("Guidesk" until the legal entity exists, OQ-01).
    */
@@ -43,15 +36,12 @@ export const stageConfig = {
   demoGuideUrl: process.env.GUIDESK_DEMO_GUIDE_URL?.trim() ?? "",
   /** Feature 011: where hosts ask for a plan change (shown on Plan and limits); optional. */
   planContactEmail: process.env.GUIDESK_PLAN_CONTACT_EMAIL ?? "",
-  experienceImageOrigins: process.env.GUIDESK_EXPERIENCE_IMAGE_ORIGINS ?? "",
   /**
    * Feature flags (feature 002 research R15, feature 003 research R22). Off unless set to "true"
-   * for the stage: the PMS flags wait for OQ-26 with each provider, screenshots for the R3
-   * accuracy gate, voice answers for the Transcribe and opt-out gates, and scanned PDFs for R22.
+   * for the stage: screenshots for the R3 accuracy gate, voice answers for the Transcribe and
+   * opt-out gates, and scanned PDFs for R22.
    */
   flags: {
-    PMS_BEDS24: process.env.GUIDESK_PMS_BEDS24 === "true" ? "true" : "false",
-    PMS_HOSTEX: process.env.GUIDESK_PMS_HOSTEX === "true" ? "true" : "false",
     EXTRACTION_SCREENSHOTS:
       process.env.GUIDESK_EXTRACTION_SCREENSHOTS === "true" ? "true" : "false",
     GUIDE_INTERVIEW_VOICE: process.env.GUIDESK_GUIDE_INTERVIEW_VOICE === "true" ? "true" : "false",

@@ -9,7 +9,6 @@ const NAMES = [
   "door",
   "welcome",
   "noProperties",
-  "inboxClear",
   "noRequests",
   "noData",
   "offline",

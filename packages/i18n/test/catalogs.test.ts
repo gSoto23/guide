@@ -84,7 +84,6 @@ describe("message catalogs (constitution, Principle IX)", () => {
       "refresh_too_soon",
       "confirmation_mismatch",
       "feed_rejected",
-      "invalid_credential",
       "extraction_limit_reached",
     ];
     const errorKeys = keys(load("es")).filter((k) => k.startsWith("errors."));

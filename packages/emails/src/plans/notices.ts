@@ -37,7 +37,7 @@ export function renderPlanAiUsage(
         details.threshold === 100
           ? topUpLeft > 0
             ? `Your workspace used its ${details.limit} AI replies for this month. The AI keeps answering with your top-up (${topUpLeft} replies left). The month's replies renew on ${details.resetsAt}.`
-            : `Your workspace used its ${details.limit} AI replies for this month. Until ${details.resetsAt}, guests get a holding reply and their conversations wait for you; copilot drafts and assistant tests pause too. Your guides keep working.`
+            : `Your workspace used its ${details.limit} AI replies for this month. Until ${details.resetsAt}, guests are asked to write to you on their booking platform, and assistant tests pause too. Your guides keep working.`
           : `Your workspace used ${details.used} of its ${details.limit} AI replies for this month (${left} left). They renew on ${details.resetsAt}.`,
         "When the month's replies are used up, a top-up keeps the AI answering. During the pilot, ask Guidesk for one from Plan and limits; it costs nothing.",
         `Plan and limits: ${details.planLink}`,
@@ -57,7 +57,7 @@ export function renderPlanAiUsage(
       details.threshold === 100
         ? topUpLeft > 0
           ? `Tu workspace usó sus ${details.limit} respuestas de IA de este mes. La IA sigue respondiendo con tu recarga (quedan ${topUpLeft} respuestas). Las del mes se renuevan el ${details.resetsAt}.`
-          : `Tu workspace usó sus ${details.limit} respuestas de IA de este mes. Hasta el ${details.resetsAt}, los huéspedes reciben una respuesta de espera y sus conversaciones te esperan; los borradores del copiloto y las pruebas del asistente también se pausan. Tus guías siguen funcionando.`
+          : `Tu workspace usó sus ${details.limit} respuestas de IA de este mes. Hasta el ${details.resetsAt}, se pide a los huéspedes que te escriban por su plataforma de reserva, y las pruebas del asistente también se pausan. Tus guías siguen funcionando.`
         : `Tu workspace usó ${details.used} de sus ${details.limit} respuestas de IA de este mes (quedan ${left}). Se renuevan el ${details.resetsAt}.`,
       "Cuando se acaban las respuestas del mes, una recarga mantiene la IA respondiendo. Durante el piloto, pídesela a Guidesk desde Plan y límites; no tiene costo.",
       `Plan y límites: ${details.planLink}`,
@@ -90,7 +90,7 @@ export function renderPlanTopUpUsedUp(
       paragraphs: [
         `Your top-up of ${details.granted} AI replies is used up.`,
         paused
-          ? `This month's replies are used up too, so until ${details.resetsAt} guests get a holding reply and their conversations wait for you. Your guides keep working.`
+          ? `This month's replies are used up too, so until ${details.resetsAt} guests are asked to write to you on their booking platform. Your guides keep working.`
           : details.otherTopUpsLeft > 0
             ? `The AI keeps answering with your other top-ups (${details.otherTopUpsLeft} replies left).`
             : `This month still has ${details.monthLeft} replies left.`,
@@ -105,7 +105,7 @@ export function renderPlanTopUpUsedUp(
     paragraphs: [
       `Se usaron las ${details.granted} respuestas de IA de tu recarga.`,
       paused
-        ? `Las respuestas de este mes también se acabaron: hasta el ${details.resetsAt}, los huéspedes reciben una respuesta de espera y sus conversaciones te esperan. Tus guías siguen funcionando.`
+        ? `Las respuestas de este mes también se acabaron: hasta el ${details.resetsAt}, se pide a los huéspedes que te escriban por su plataforma de reserva. Tus guías siguen funcionando.`
         : details.otherTopUpsLeft > 0
           ? `La IA sigue respondiendo con tus otras recargas (quedan ${details.otherTopUpsLeft} respuestas).`
           : `A este mes todavía le quedan ${details.monthLeft} respuestas.`,

@@ -6,7 +6,6 @@ import {
   check,
   chevronDown,
   chevronLeft,
-  compass,
   gift,
   globe,
   house,
@@ -49,7 +48,6 @@ export interface GuideChrome {
   languages: ChromeLanguage[];
   /** Feature 023 FR-005: tab bar destinations; null when the property has none to show. */
   extrasHref: string | null;
-  exploreHref: string | null;
   /** Feature 016 FR-006: the cover, as an absolute URL, replaces the branded preview image. */
   previewImage?: string | null;
 }
@@ -69,12 +67,11 @@ export function guideChrome(input: PageChrome & { guide: GuestGuide }, path: str
       current: code === locale,
     })),
     extrasHref: guide.extras.visible ? `${base}/${locale}/extras` : null,
-    exploreHref: guide.explore.visible ? `${base}/${locale}/explore` : null,
     previewImage: coverPreview(guide.cover, input.guideUrl),
   };
 }
 
-type Tab = "home" | "extras" | "explore";
+type Tab = "home" | "extras";
 
 interface LayoutProps extends PageChrome {
   title: string;
@@ -186,7 +183,7 @@ function Bar({
   );
 }
 
-/** Feature 023 FR-005: Home, Extras, Nearby, and Ask (the chat button the script reveals). */
+/** Feature 023 FR-005: Home, Extras, and Ask (the chat button the script reveals). */
 function TabBar({
   guide,
   tab,
@@ -209,12 +206,6 @@ function TabBar({
         <a className="tab" href={guide.extrasHref} aria-current={current("extras")}>
           <Icon data={gift} size={24} />
           <span>{t("tabs.extras")}</span>
-        </a>
-      ) : null}
-      {guide.exploreHref ? (
-        <a className="tab" href={guide.exploreHref} aria-current={current("explore")}>
-          <Icon data={compass} size={24} />
-          <span>{t("tabs.explore")}</span>
         </a>
       ) : null}
       {/* Hidden until the page script runs: without scripts there is no chat (edge cases). */}

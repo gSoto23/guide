@@ -457,17 +457,17 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
  */
 export interface DemoQuestion {
   topic: string;
-  decision: "answered" | "pointer" | "drafted" | "held";
+  decision: "answered" | "held";
   reason: string | null;
   weight: number;
   question: Record<DemoLanguage, string>;
-  /** The assistant's reply, or its holding message when the question went to the host. */
+  /** The assistant's reply, or its holding message when the guide can't answer (spec 025). */
   reply: Record<DemoLanguage, string>;
 }
 
-const HOLDING: Record<DemoLanguage, string> = {
-  es: "Le pasé tu mensaje a tu anfitrión, que te responderá pronto.",
-  en: "I passed your message to your host, who will reply soon.",
+export const DEMO_HOLDING: Record<DemoLanguage, string> = {
+  es: "Escríbele a tu anfitrión por los mensajes de la plataforma de tu reserva.",
+  en: "Please message your host through your booking platform.",
 };
 
 export const DEMO_QUESTIONS: readonly DemoQuestion[] = [
@@ -528,13 +528,13 @@ export const DEMO_QUESTIONS: readonly DemoQuestion[] = [
   },
   {
     topic: "local_recommendations",
-    decision: "pointer",
+    decision: "answered",
     reason: null,
     weight: 3,
     question: { es: "¿Qué tours recomiendan?", en: "Which tours do you recommend?" },
     reply: {
-      es: "En Explorar de la guía tienes recomendaciones y tours cerca de la casa.",
-      en: "Explore in the guide has recommendations and tours near the house.",
+      es: "La guía tiene una sección con los lugares que tu anfitrión recomienda cerca de la casa.",
+      en: "The guide has a section with the places your host recommends near the house.",
     },
   },
   {
@@ -553,11 +553,14 @@ export const DEMO_QUESTIONS: readonly DemoQuestion[] = [
   },
   {
     topic: "house_rules",
-    decision: "drafted",
-    reason: "draft_ready",
+    decision: "answered",
+    reason: null,
     weight: 2,
     question: { es: "¿Podemos traer a nuestro perro?", en: "Can we bring our dog?" },
-    reply: HOLDING,
+    reply: {
+      es: "Las reglas de la casa no permiten mascotas.",
+      en: "The house rules don't allow pets.",
+    },
   },
   {
     topic: "checkout",
@@ -565,7 +568,7 @@ export const DEMO_QUESTIONS: readonly DemoQuestion[] = [
     reason: "reservation_change",
     weight: 2,
     question: { es: "¿Podemos salir a las 2 de la tarde?", en: "Can we check out at 2 p.m.?" },
-    reply: HOLDING,
+    reply: DEMO_HOLDING,
   },
   {
     topic: "appliances",
@@ -576,7 +579,7 @@ export const DEMO_QUESTIONS: readonly DemoQuestion[] = [
       es: "La ducha del baño principal no tiene agua caliente.",
       en: "The main bathroom shower has no hot water.",
     },
-    reply: HOLDING,
+    reply: DEMO_HOLDING,
   },
   {
     topic: "other",
@@ -587,7 +590,7 @@ export const DEMO_QUESTIONS: readonly DemoQuestion[] = [
       es: "Hay mucho ruido de una construcción cerca.",
       en: "There's a lot of noise from construction nearby.",
     },
-    reply: HOLDING,
+    reply: DEMO_HOLDING,
   },
   {
     topic: "other",
@@ -598,7 +601,7 @@ export const DEMO_QUESTIONS: readonly DemoQuestion[] = [
       es: "¿Me pueden hacer una factura de la estadía?",
       en: "Can you send me an invoice for the stay?",
     },
-    reply: HOLDING,
+    reply: DEMO_HOLDING,
   },
   {
     topic: "emergency",
@@ -610,8 +613,8 @@ export const DEMO_QUESTIONS: readonly DemoQuestion[] = [
       en: "There's a water leak in the kitchen, what do I do?",
     },
     reply: {
-      es: "Si hay peligro, llama al 911. Ya avisé a tu anfitrión.",
-      en: "If there is danger, call 911. I've already told your host.",
+      es: "Si hay peligro, llama ya al número de emergencias. Escríbele también a tu anfitrión por los mensajes de la plataforma de tu reserva.",
+      en: "If anyone is in danger, call the emergency number now. Please also message your host through your booking platform.",
     },
   },
   {
@@ -623,28 +626,6 @@ export const DEMO_QUESTIONS: readonly DemoQuestion[] = [
       es: "¿Tienen un adaptador de enchufe para Europa?",
       en: "Do you have a plug adapter for Europe?",
     },
-    reply: HOLDING,
+    reply: DEMO_HOLDING,
   },
 ];
-
-/** The open escalation waiting in the inbox (FR-024). */
-export const DEMO_OPEN_ESCALATION = {
-  topic: "appliances",
-  reason: "malfunction",
-  question: {
-    es: "El aire acondicionado del cuarto principal no enfría.",
-    en: "The air conditioning in the main bedroom isn't cooling.",
-  },
-  reply: HOLDING,
-  draft: {
-    es: "Lamento la molestia. Voy a mandar al técnico hoy mismo; mientras tanto, el cuarto de visitas tiene el aire funcionando.",
-    en: "Sorry for the trouble. I'll send the technician today; meanwhile, the guest room's AC is working.",
-  },
-} as const;
-
-/** Partner refs for Explore click counts (the format the schema checks). */
-export const DEMO_EXPERIENCE_REFS = [
-  { partner: "viator", ref: "viator-demo-surf-lesson" },
-  { partner: "viator", ref: "viator-demo-waterfall-tour" },
-  { partner: "civitatis", ref: "civitatis-demo-sunset-cruise" },
-] as const;

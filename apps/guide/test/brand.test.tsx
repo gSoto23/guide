@@ -36,18 +36,14 @@ describe("guide rows (feature 015 FR-010, FR-014; feature 023 FR-002)", () => {
     const rows = html.match(/<a class="row"[^>]*>.*?<\/a>/g) ?? [];
     const listed = guide.sections.filter((section) => section.kind !== "emergency").length;
     const maps = guide.facts.address ? 3 : 0;
-    const expected =
-      listed + (guide.extras.visible ? 1 : 0) + (guide.explore.visible ? 1 : 0) + maps * 2;
-    expect(rows).toHaveLength(expected);
+    expect(rows).toHaveLength(listed + (guide.extras.visible ? 1 : 0) + maps * 2);
     for (const row of rows) {
       expect(row).toMatch(/<span class="row-title">[^<]+<\/span>/);
       expect(row).toContain("row-chevron");
       expect(row).toContain('aria-hidden="true"');
     }
     const sectionRows = rows.filter((row) => row.includes('class="icon row-icon"'));
-    expect(sectionRows).toHaveLength(
-      listed + (guide.extras.visible ? 1 : 0) + (guide.explore.visible ? 1 : 0),
-    );
+    expect(sectionRows).toHaveLength(listed + (guide.extras.visible ? 1 : 0));
   });
 
   it("ends the home with a red emergency row, without a chevron", () => {

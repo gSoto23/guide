@@ -112,12 +112,11 @@ test("property screens have no WCAG A/AA violations", async ({ browser }) => {
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page).toHaveURL(/\/es\/onboarding/);
 
-  // The starting options, the listing flow, PMS import, CSV, and the confirmation step.
+  // The starting options, the listing flow, CSV, and the confirmation step.
   for (const path of [
     "/es/properties",
     "/es/properties/new",
     "/es/properties/new/listing",
-    "/es/properties/new/pms",
     "/es/properties/new/csv",
     "/es/properties/new/blank",
   ]) {
@@ -147,14 +146,10 @@ test("property screens have no WCAG A/AA violations", async ({ browser }) => {
   await expect(page.getByText("Estadía agregada.")).toBeVisible();
   await settled("stays");
 
-  // The list with a property, and the copy's confirmation step.
+  // The list with a property.
   await page.goto("/es/properties");
   await expect(page.getByRole("link", { name: /Casa Colibrí/ })).toBeVisible();
   await settled("list");
-  await page.goto(propertyUrl);
-  await page.getByRole("link", { name: "Duplicar" }).click();
-  await expect(page.getByText("Copia de «Casa Colibrí»")).toBeVisible();
-  await settled("duplicate");
 
   // The CSV review and the import run.
   await page.goto("/es/properties/new/csv");
@@ -241,9 +236,9 @@ test("guide builder screens have no WCAG A/AA violations (feature 003 T123)", as
     await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
     await expectNoViolations(page, suffix);
   }
+  // Spec 025 removed this screen (FR-012): an old link opens the properties.
   await page.goto("/es/shared-content");
-  await expect(page.getByRole("heading", { name: "Contenido compartido" })).toBeVisible();
-  await expectNoViolations(page, "shared content");
+  await expect(page).toHaveURL(/\/es\/properties$/);
 });
 
 test("guest guide and Share screens have no WCAG A/AA violations (feature 004 T067)", async ({
@@ -292,7 +287,7 @@ test("guest guide and Share screens have no WCAG A/AA violations (feature 004 T0
   }
 });
 
-test("guide chat and conversation screens have no WCAG A/AA violations (feature 005 T046)", async ({
+test("guide chat and the property's assistant card have no WCAG A/AA violations (feature 005 T046)", async ({
   browser,
 }) => {
   test.setTimeout(180_000);
@@ -320,12 +315,6 @@ test("guide chat and conversation screens have no WCAG A/AA violations (feature 
     await context.close();
   }
 
-  await host.goto(`/es/properties/${guide.propertyId}/conversations`);
-  await expect(host.getByRole("link", { name: "Abrir conversación" }).first()).toBeVisible();
-  await expectNoViolations(host, "conversation list");
-  await host.getByRole("link", { name: "Abrir conversación" }).first().click();
-  await expect(host.getByRole("heading", { name: "Conversación" })).toBeVisible();
-  await expectNoViolations(host, "conversation page");
   await host.goto(`/es/properties/${guide.propertyId}`);
   await expect(host.getByRole("heading", { name: "Asistente del chat" })).toBeVisible();
   await expectNoViolations(host, "property page with the assistant card");
@@ -342,111 +331,41 @@ test("assistant settings screens have no WCAG A/AA violations (feature 007 T047)
 
   await host.goto("/es/settings/assistant");
   await expect(host.getByRole("heading", { name: "Asistente del chat", level: 1 })).toBeVisible();
-  await host.getByLabel("Activar horas de silencio").check();
   await host.getByRole("radio", { name: "Solo a estas personas" }).check();
   await expectNoViolations(host, "workspace assistant settings");
 
-  await host.goto(`/en/properties/${guide.propertyId}/assistant`);
-  await expect(host.getByRole("heading", { name: "This property's assistant" })).toBeVisible();
-  await host
-    .locator("section.card", { hasText: "When it answers on its own" })
-    .getByLabel("Use the workspace settings")
-    .uncheck();
+  // Spec 025 FR-009: the test panel lives on the settings screen, with the property chosen.
+  await host.goto(`/en/settings/assistant?property=${guide.propertyId}`);
+  await expect(host.getByRole("heading", { name: "Chat assistant", level: 1 })).toBeVisible();
   const panel = host.locator("section.card", { hasText: "Test the assistant" });
+  await expect(panel.getByLabel("Property")).toHaveValue(guide.propertyId);
   await panel.getByLabel("Question").fill("How do I open the lockbox?");
   await panel.getByRole("button", { name: "Test" }).click();
   await expect(panel.getByText(/^Result:/)).toBeVisible({ timeout: 20_000 });
-  await expectNoViolations(host, "property assistant settings with a test result");
+  await expectNoViolations(host, "assistant settings with a test result");
 });
 
-test("inbox, conversation actions, copilot, and alerts screens have no WCAG A/AA violations (feature 006 T039)", async ({
+test("the alerts card has no WCAG A/AA violations and removed screens redirect (feature 006 T039)", async ({
   browser,
 }) => {
-  test.setTimeout(180_000);
-  const { openChat, propertyLink, publishGuide, sendChatMessage, signIn } =
-    await import("../helpers/guest");
+  test.setTimeout(120_000);
+  const { signIn } = await import("../helpers/guest");
   const host = await newPage(browser);
-  await signIn(host, uniqueEmail("a11y-inbox"));
-  const guide = await publishGuide(host);
+  await signIn(host, uniqueEmail("a11y-alerts"));
 
-  await host.goto("/es/inbox");
-  await expect(host.getByRole("heading", { name: "Bandeja", level: 1 })).toBeVisible();
-  await expectNoViolations(host, "empty inbox");
-
-  const context = await browser.newContext({
-    locale: "es-CR",
-    viewport: { width: 390, height: 844 },
-  });
-  const guest = await context.newPage();
-  await guest.goto(await propertyLink(host, guide));
-  await openChat(guest);
-  await sendChatMessage(guest, "¿Cómo abro la caja de llaves?");
-  await expect(guest.getByRole("dialog").locator(".chat-msg-assistant").last()).toBeVisible({
-    timeout: 15_000,
-  });
-  await context.close();
-
-  await host.goto("/es/inbox");
-  await expect(host.locator(".inbox-item").first()).toBeVisible({ timeout: 20_000 });
-  await expectNoViolations(host, "inbox with a conversation");
-  await host.getByRole("tab", { name: "Todas" }).click();
-  await expectNoViolations(host, "inbox, all tab");
-
-  await host.locator(".inbox-item").first().getByRole("link").click();
-  await expect(host.getByRole("button", { name: "Descartar borrador" })).toBeVisible();
-  await expectNoViolations(host, "conversation with draft actions");
-  await host.getByLabel("Responderé yo").check();
-  await expect(host.getByText(/^La tomó /)).toBeVisible();
-  await expectNoViolations(host, "taken-over conversation");
-
-  await host.goto("/es/inbox/copilot");
-  await host.getByLabel("Mensaje del huésped").fill("¿A qué hora es la salida?");
-  await expectNoViolations(host, "copilot form");
-  await host.getByRole("button", { name: "Preparar respuesta" }).click();
-  await expect(host.locator(".copilot-result")).toBeVisible({ timeout: 20_000 });
-  await expectNoViolations(host, "copilot with a draft");
+  // Spec 025 removed these screens (FR-012): old links open the properties.
+  for (const [path, target] of [
+    ["/es/inbox", /\/es\/properties$/],
+    ["/es/inbox/copilot", /\/es\/properties$/],
+    ["/en/inbox", /\/en\/properties$/],
+  ] as const) {
+    await host.goto(path);
+    await expect(host).toHaveURL(target);
+  }
 
   await host.goto("/es/settings/account");
   await expect(host.getByRole("heading", { name: "Alertas en este dispositivo" })).toBeVisible();
   await expectNoViolations(host, "account settings with the alerts card");
-
-  await host.goto("/en/inbox");
-  await expect(host.getByRole("heading", { name: "Inbox", level: 1 })).toBeVisible();
-  await expectNoViolations(host, "inbox (en)");
-});
-
-test("Explore, experience detail, and Explore settings have no WCAG A/AA violations (feature 009 T031)", async ({
-  browser,
-}) => {
-  test.setTimeout(180_000);
-  const { propertyLink, publishGuide, signIn } = await import("../helpers/guest");
-  const host = await newPage(browser);
-  await signIn(host, uniqueEmail("a11y-explore"));
-  const guide = await publishGuide(host);
-  const link = await propertyLink(host, guide);
-
-  for (const locale of ["es-CR", "en-US"]) {
-    const context = await browser.newContext({ locale, viewport: { width: 390, height: 844 } });
-    const guest = await context.newPage();
-    await guest.goto(link);
-    await guest.locator('a.row[href$="/explore"]').click();
-    await expect(guest.locator(".experience").first()).toBeVisible({ timeout: 20_000 });
-    await expectNoViolations(guest, `Explore (${locale})`);
-    await guest.locator(".experience a").first().click();
-    await expect(guest.locator("[data-experience-ref]")).toBeVisible();
-    await expectNoViolations(guest, `experience detail (${locale})`);
-    await context.close();
-  }
-
-  await host.goto(`/es/properties/${guide.propertyId}/explore`);
-  await expect(host.locator(".explore-row").first()).toBeVisible({ timeout: 20_000 });
-  await host.getByLabel("Usar los valores del espacio de trabajo").uncheck();
-  await expectNoViolations(host, "property Explore settings");
-  await host.goto("/en/settings/explore");
-  await expect(
-    host.getByRole("heading", { name: "Explore: defaults for every property" }),
-  ).toBeVisible();
-  await expectNoViolations(host, "workspace Explore settings");
 });
 
 test("Extras, extra detail with requests, the catalog, and Requests have no WCAG A/AA violations (feature 008 T027)", async ({
@@ -511,12 +430,11 @@ test("Analytics for a property and the workspace have no WCAG A/AA violations (f
   browser,
 }) => {
   test.setTimeout(240_000);
-  const { openChat, propertyLink, publishGuide, sendChatMessage, setAutonomy, signIn } =
+  const { openChat, propertyLink, publishGuide, sendChatMessage, signIn } =
     await import("../helpers/guest");
   const host = await newPage(browser);
   await signIn(host, uniqueEmail("a11y-analytics"));
   const guide = await publishGuide(host);
-  await setAutonomy(host, guide, "auto");
   const context = await browser.newContext({
     locale: "es-CR",
     viewport: { width: 390, height: 844 },
@@ -543,13 +461,12 @@ test("Plan and limits and the AI usage banner have no WCAG A/AA violations (feat
   browser,
 }) => {
   test.setTimeout(240_000);
-  const { openChat, propertyLink, publishGuide, sendChatMessage, setAutonomy, signIn } =
+  const { openChat, propertyLink, publishGuide, sendChatMessage, signIn } =
     await import("../helpers/guest");
   const { setPlan, workspaceIdOf } = await import("../helpers/plan");
   const host = await newPage(browser);
   await signIn(host, uniqueEmail("a11y-plan"));
   const guide = await publishGuide(host);
-  await setAutonomy(host, guide, "auto");
   setPlan(await workspaceIdOf(host), "pro", { aiReplies: 1, note: "a11y" });
   const context = await browser.newContext({
     locale: "es-CR",
@@ -570,48 +487,4 @@ test("Plan and limits and the AI usage banner have no WCAG A/AA violations (feat
     await expect(host.locator(".plan-banner")).toBeVisible();
     await expectNoViolations(host, `Plan and limits with the banner (${locale})`);
   }
-});
-
-test("Payouts, Requests with a refund, and the guest's payment states have no WCAG A/AA violations (feature 013 T021)", async ({
-  browser,
-}) => {
-  test.setTimeout(240_000);
-  const { addStay, publishGuide, signIn } = await import("../helpers/guest");
-  const { addExtra, stayLinkFor } = await import("../helpers/extras");
-  const host = await newPage(browser);
-  await signIn(host, uniqueEmail("a11y-payments"));
-  const guide = await publishGuide(host);
-  const stay = await addStay(host, guide, 0, 4);
-  await addExtra(host, guide, { name: { es: "Cesta de frutas" }, price: 40, preApproved: true });
-  const stayLink = await stayLinkFor(host, guide, stay.id);
-  await host.goto("/es/settings/payouts");
-  await expect(host.getByRole("button", { name: "Configurar pagos" })).toBeVisible();
-  await expectNoViolations(host, "Payouts before setup");
-  const started = await host.request.post(
-    `/api/v1/workspaces/${guide.workspaceId}/payouts/onboarding?lang=es`,
-  );
-  await host.goto(`${((await started.json()) as { onboardingUrl: string }).onboardingUrl}&action=approve`);
-
-  const context = await browser.newContext({ locale: "es-CR", viewport: { width: 390, height: 844 } });
-  const guest = await context.newPage();
-  await guest.goto(stayLink);
-  await guest.getByRole("link", { name: "Servicios extra" }).click();
-  await guest.getByRole("link", { name: "Cesta de frutas" }).click();
-  await guest.getByRole("button", { name: "Pedir", exact: true }).click();
-  await expect(guest.getByRole("button", { name: /^Pagar / })).toBeVisible();
-  await expectNoViolations(guest, "guest extra with Pay");
-  await guest.getByRole("button", { name: /^Pagar / }).click();
-  await guest.getByRole("link", { name: /^Pay / }).click();
-  await expect(guest.getByText(/^Pagado /).first()).toBeVisible({ timeout: 15_000 });
-  await expectNoViolations(guest, "guest extra paid");
-  await context.close();
-
-  await host.goto("/en/requests");
-  const row = host.locator(".request-row").first();
-  await row.getByRole("button", { name: "Refund" }).click();
-  await expect(row.getByRole("button", { name: "Confirm the refund" })).toBeVisible();
-  await expectNoViolations(host, "Requests with the refund form");
-  await host.goto("/en/settings/payouts");
-  await expect(host.getByRole("table")).toBeVisible();
-  await expectNoViolations(host, "Payouts with totals");
 });

@@ -53,12 +53,8 @@ export SANDBOX_TEST_ALLOW_HOST=localhost SANDBOX_TEST_CA_FILE="$root/e2e/.certs/
 # NODE_ENV=test turns off Better Auth's per-address limits, which every spec shares here.
 (cd apps/api && NODE_ENV=test exec node --enable-source-maps dist/main.js) >"$logs/api.log" 2>&1 &
 pids+=($!)
-start_worker() {
-  (cd apps/worker && exec node --enable-source-maps dist/main.js) >>"$logs/worker.log" 2>&1 &
-  worker=$!
-  pids+=("$worker")
-}
-start_worker
+(cd apps/worker && exec node --enable-source-maps dist/main.js) >"$logs/worker.log" 2>&1 &
+pids+=($!)
 (cd apps/guide && exec node --enable-source-maps dist/server.js) >"$logs/guide.log" 2>&1 &
 pids+=($!)
 portal_port=$(node -e 'console.log(new URL(process.env.PORTAL_URL).port || 80)')
@@ -96,20 +92,9 @@ run_spec() {
   echo "::endgroup::"
 }
 
-# Explore (feature 009) shows the experiences that the worker's start-up refresh loads for the
-# towns of published guides. A fresh database has none when the worker starts, so the specs that
-# open Explore run last, after a worker restart, once earlier specs have published guides there.
-late='/(explore-[^/]*|a11y)\.spec\.ts$'
 specs=(${E2E_SPECS:-e2e/specs/*.spec.ts})
 for spec in "${specs[@]}"; do
-  if ! [[ "$spec" =~ $late ]]; then run_spec "$spec"; fi
-done
-kill "$worker"
-wait "$worker" 2>/dev/null || true
-start_worker
-sleep 10
-for spec in "${specs[@]}"; do
-  if [[ "$spec" =~ $late ]]; then run_spec "$spec"; fi
+  run_spec "$spec"
 done
 
 if [ "${#failed[@]}" -gt 0 ]; then

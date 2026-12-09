@@ -14,7 +14,6 @@ export function fixtureHandler(overrides: { secure?: boolean } = {}) {
       secure: overrides.secure ?? false,
       fixtures: true,
       edgeSecret: null,
-      experienceImageOrigins: ["https://media.example-cdn.test"],
       portalUrl: "http://localhost:3000",
       guideUrl: "http://127.0.0.1:3001",
     },

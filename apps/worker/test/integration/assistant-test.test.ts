@@ -15,7 +15,7 @@ import { deps, methods, seed, setSettings, useChatDb, type Seeded } from "./chat
 
 /**
  * "Test the assistant" (feature 007 US5, T037): every outcome under the saved settings, no
- * conversation, message, draft, or email, a trace marked with the test, the usage counted, and the
+ * conversation, message, or email, a trace marked with the test, the usage counted, and the
  * 15-second budget with simulated model latency. Fictional data only.
  */
 let handle: DbHandle;
@@ -50,7 +50,7 @@ async function result(id: string) {
 
 describe("assistant.test (feature 007 US5)", () => {
   it("predicts a sent answer and writes only the test, its trace, and the usage", async () => {
-    const s = await seed({ autonomy: "auto" });
+    const s = await seed();
     const id = await ask(s, "¿A qué hora es la salida?");
     const { deps: d, emails } = deps();
     expect(await runAssistantTest(d, { testId: id, workspaceId: s.workspaceId })).toBe("sent");
@@ -67,11 +67,7 @@ describe("assistant.test (feature 007 US5)", () => {
       .from(agentTrace)
       .where(eq(agentTrace.assistantTestId, id));
     expect(traces).toHaveLength(1);
-    expect(traces[0]).toMatchObject({
-      conversationId: null,
-      decision: "answered",
-      autonomy: "auto",
-    });
+    expect(traces[0]).toMatchObject({ conversationId: null, decision: "answered" });
     const messages = await handle.db
       .select()
       .from(chatMessage)
@@ -90,12 +86,13 @@ describe("assistant.test (feature 007 US5)", () => {
     expect(usage?.replies).toBe(1);
   });
 
-  it("predicts drafts, holds, pointers, and greetings", async () => {
+  // Spec 025: no drafts; a question the guide doesn't cover is held with a hand-off.
+  it("predicts holds, pointers, and greetings", async () => {
     const s = await seed();
-    await setSettings(s, "workspace", { tone: "formal" });
+    await setSettings(s, { tone: "formal" });
     const { deps: d, emails } = deps();
     const cases: [string, string, Record<string, unknown>][] = [
-      ["¿A qué hora es la salida?", "draft", { reason: "draft_ready" }],
+      ["¿Dónde alquilo tablas de surf?", "held", { reason: "not_confident" }],
       ["Hay humo en la cocina", "held", { reason: "emergency" }],
       ["¿Cuál es el código de la puerta?", "pointer", { reason: null }],
       ["hola", "greeting", { reason: null }],
@@ -110,11 +107,16 @@ describe("assistant.test (feature 007 US5)", () => {
       .from(assistantTest)
       .where(eq(assistantTest.question, "Hay humo en la cocina"));
     expect(emergency.at(-1)!.reply).toContain("llame ya");
+    const handOff = await handle.db
+      .select({ reply: assistantTest.reply })
+      .from(assistantTest)
+      .where(eq(assistantTest.question, "¿Dónde alquilo tablas de surf?"));
+    expect(handOff.at(-1)!.reply).toContain("plataforma de su reserva");
     expect(emails).toEqual([]);
   });
 
   it("makes no model call over the budget, and reports an unpublished guide", async () => {
-    const limited = await seed({ autonomy: "auto", propertyLimit: 0 });
+    const limited = await seed({ propertyLimit: 0 });
     const { deps: d, llm } = deps();
     const id = await ask(limited, "¿A qué hora es la salida?");
     expect(await runAssistantTest(d, { testId: id, workspaceId: limited.workspaceId })).toBe(
@@ -122,7 +124,7 @@ describe("assistant.test (feature 007 US5)", () => {
     );
     expect(methods(llm)).toEqual([]);
 
-    const closed = await seed({ autonomy: "auto" });
+    const closed = await seed();
     await handle.db
       .update(guide)
       .set({ status: "draft" })
@@ -139,7 +141,7 @@ describe("assistant.test (feature 007 US5)", () => {
   });
 
   it("returns within 15 s when each model call takes 3 s", async () => {
-    const s = await seed({ autonomy: "auto" });
+    const s = await seed();
     const id = await ask(s, "¿A qué hora es la salida?");
     const { deps: d } = deps({ delayMs: 3_000 });
     const started = performance.now();

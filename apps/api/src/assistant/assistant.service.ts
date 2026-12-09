@@ -8,8 +8,6 @@ import type {
   AssistantTest,
   AssistantTestBody,
   NeedsHostReasonValue,
-  PropertyAssistant,
-  PropertyAssistantInput,
   WorkspaceAssistant,
   WorkspaceAssistantInput,
 } from "@guidesk/contracts";
@@ -20,7 +18,7 @@ import {
   assistantTest,
   guide,
   guideVersion,
-  loadAssistantSettingsRows,
+  loadAssistantSettings,
   membership,
   property,
   user,
@@ -28,15 +26,11 @@ import {
 } from "@guidesk/db";
 import {
   can,
-  clockOf,
   instructionIssues,
   JOB_QUEUES,
-  normalizeAutonomy,
-  resolveAssistantSettings,
   type AssistantTestJob,
   type GuideSnapshot,
   type Role,
-  type SettingsGroup,
 } from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
 import { RateLimitService } from "../common/rate-limit.service.js";
@@ -61,23 +55,15 @@ const SECTION_TITLES: Record<"es" | "en", Record<string, string>> = {
 };
 
 const DEFAULT_GROUPS: AssistantGroups = {
-  autonomy: normalizeAutonomy(null),
   tone: "casual",
-  quietHours: { enabled: false, start: null, end: null },
   contacts: { mode: "all" },
 };
 
-/** A stored scope as the screen's groups; the defaults when there is no row. */
+/** The stored settings as the screen's groups; the defaults when there is no row. */
 function groupsOf(row: StoredAssistantSettings | null): AssistantGroups {
   if (!row) return DEFAULT_GROUPS;
   return {
-    autonomy: normalizeAutonomy(row.autonomy),
     tone: row.tone,
-    quietHours: {
-      enabled: row.quietEnabled,
-      start: clockOf(row.quietStart),
-      end: clockOf(row.quietEnd),
-    },
     contacts:
       row.contactsMode === "selected"
         ? { mode: "selected", memberIds: [...row.contactMembershipIds].sort() }
@@ -85,23 +71,18 @@ function groupsOf(row: StoredAssistantSettings | null): AssistantGroups {
   };
 }
 
-const GROUP_KEYS: Record<SettingsGroup, keyof AssistantGroups> = {
-  autonomy: "autonomy",
-  tone: "tone",
-  quiet_hours: "quietHours",
-  contacts: "contacts",
-};
+const GROUP_KEYS = ["tone", "contacts"] as const satisfies readonly (keyof AssistantGroups)[];
 
 function same(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
 /**
- * The assistant's settings and tests (feature 007 contracts/http-api.md, research R8 to R12): a
- * workspace's defaults, a property's own values per group, custom instructions as immutable
- * versions, escalation contacts, and "test the assistant". Everything runs in the request's RLS
- * context; owners and admins write (the routes' capabilities and the RLS policies), every change is
- * in the security log without the instruction text.
+ * The assistant's settings and tests (feature 007 contracts/http-api.md, research R8 to R12; spec
+ * 025): the workspace's tone, custom instructions as immutable versions, escalation contacts, and
+ * "test the assistant" on a property. Everything runs in the request's RLS context; owners and
+ * admins write (the routes' capabilities and the RLS policies), every change is in the security log
+ * without the instruction text.
  */
 @Injectable()
 export class AssistantService {
@@ -150,7 +131,6 @@ export class AssistantService {
     const [row] = await this.tx
       .select({
         id: property.id,
-        timeZone: property.timeZone,
         guideStatus: guide.status,
         publishedVersionId: guide.publishedVersionId,
       })
@@ -165,49 +145,13 @@ export class AssistantService {
   }
 
   async getWorkspace(caller: AssistantCaller, workspaceId: string): Promise<WorkspaceAssistant> {
-    const rows = await loadAssistantSettingsRows(this.tx, workspaceId, null);
+    const row = await loadAssistantSettings(this.tx, workspaceId);
     return {
-      version: rows.workspace?.version ?? 0,
-      ...groupsOf(rows.workspace),
-      instructions: await this.instructionsOf(rows.workspace),
+      version: row?.version ?? 0,
+      ...groupsOf(row),
+      instructions: await this.instructionsOf(row),
       members: await this.members(workspaceId),
       canEdit: can(caller.role, "workspace.settings"),
-    };
-  }
-
-  async getProperty(
-    caller: AssistantCaller,
-    workspaceId: string,
-    propertyId: string,
-  ): Promise<PropertyAssistant> {
-    const prop = await this.propertyOf(workspaceId, propertyId);
-    const rows = await loadAssistantSettingsRows(this.tx, workspaceId, propertyId);
-    const workspaceGroups = groupsOf(rows.workspace);
-    const own = new Set(rows.property?.ownGroups ?? []);
-    const effective = resolveAssistantSettings(rows.workspace, rows.property);
-    const pick = <K extends keyof AssistantGroups>(group: SettingsGroup, key: K) =>
-      effective.sources[group] === "property" ? groupsOf(rows.property)[key] : workspaceGroups[key];
-    return {
-      version: rows.property?.version ?? 0,
-      follows: {
-        autonomy: !own.has("autonomy"),
-        tone: !own.has("tone"),
-        quietHours: !own.has("quiet_hours"),
-        contacts: !own.has("contacts"),
-      },
-      own: rows.property ? groupsOf(rows.property) : workspaceGroups,
-      instructions: await this.instructionsOf(rows.property),
-      workspace: { ...workspaceGroups, instructions: await this.instructionsOf(rows.workspace) },
-      effective: {
-        autonomy: effective.autonomy,
-        tone: effective.tone,
-        quietHours: pick("quiet_hours", "quietHours"),
-        contacts: pick("contacts", "contacts"),
-      },
-      timeZone: prop.timeZone,
-      hasPublishedGuide: prop.guideStatus === "published" && prop.publishedVersionId !== null,
-      members: await this.members(workspaceId),
-      canEdit: can(caller.role, "properties.manage"),
     };
   }
 
@@ -216,53 +160,20 @@ export class AssistantService {
     workspaceId: string,
     input: WorkspaceAssistantInput,
   ): Promise<WorkspaceAssistant> {
-    const rows = await loadAssistantSettingsRows(this.tx, workspaceId, null);
-    if ((rows.workspace?.version ?? 0) !== input.version) {
+    const row = await loadAssistantSettings(this.tx, workspaceId);
+    if ((row?.version ?? 0) !== input.version) {
       throw new ApiProblem(409, "settings_changed");
     }
-    await this.save(caller, workspaceId, null, rows.workspace, {
-      groups: input,
-      ownGroups: [],
-      instructions: input.instructions,
-    });
+    await this.save(caller, workspaceId, row, { groups: input, instructions: input.instructions });
     return this.getWorkspace(caller, workspaceId);
   }
 
-  async setProperty(
-    caller: AssistantCaller,
-    workspaceId: string,
-    propertyId: string,
-    input: PropertyAssistantInput,
-  ): Promise<PropertyAssistant> {
-    const prop = await this.propertyOf(workspaceId, propertyId);
-    const rows = await loadAssistantSettingsRows(this.tx, workspaceId, propertyId);
-    if ((rows.property?.version ?? 0) !== input.version) {
-      throw new ApiProblem(409, "settings_changed");
-    }
-    const ownGroups: SettingsGroup[] = [];
-    if (!input.follows.autonomy) ownGroups.push("autonomy");
-    if (!input.follows.tone) ownGroups.push("tone");
-    if (!input.follows.quietHours) ownGroups.push("quiet_hours");
-    if (!input.follows.contacts) ownGroups.push("contacts");
-    const quietApplies = input.follows.quietHours
-      ? (rows.workspace?.quietEnabled ?? false)
-      : input.own.quietHours.enabled;
-    if (quietApplies && !prop.timeZone) throw new ApiProblem(409, "time_zone_required");
-    await this.save(caller, workspaceId, propertyId, rows.property, {
-      groups: input.own,
-      ownGroups,
-      instructions: input.instructions,
-    });
-    return this.getProperty(caller, workspaceId, propertyId);
-  }
-
-  /** Writes one scope (research R8, R10, R11): row, contacts, instruction version, security log. */
+  /** Writes the settings (research R8, R10, R11): row, contacts, instruction version, security log. */
   private async save(
     caller: AssistantCaller,
     workspaceId: string,
-    propertyId: string | null,
     current: StoredAssistantSettings | null,
-    next: { groups: AssistantGroups; ownGroups: SettingsGroup[]; instructions: string },
+    next: { groups: AssistantGroups; instructions: string },
   ): Promise<void> {
     const text = next.instructions.trim();
     if (text) {
@@ -286,14 +197,11 @@ export class AssistantService {
 
     const before = groupsOf(current);
     const changed: Record<string, true> = {};
-    for (const group of Object.keys(GROUP_KEYS) as SettingsGroup[]) {
-      const key = GROUP_KEYS[group];
+    for (const key of GROUP_KEYS) {
       if (!same(before[key], next.groups[key])) changed[key] = true;
     }
     const currentText = current?.instruction?.text ?? "";
     if (currentText !== text) changed.instructions = true;
-    const ownBefore = [...(current?.ownGroups ?? [])].sort();
-    if (propertyId && !same(ownBefore, [...next.ownGroups].sort())) changed.follows = true;
 
     let instructionVersionId = current?.instruction?.versionId ?? null;
     if (changed.instructions) {
@@ -301,21 +209,15 @@ export class AssistantService {
       if (text) {
         const [version] = await this.tx
           .insert(assistantInstructionVersion)
-          .values({ workspaceId, propertyId, text, createdBy: caller.userId })
+          .values({ workspaceId, text, createdBy: caller.userId })
           .returning({ id: assistantInstructionVersion.id });
         instructionVersionId = version!.id;
       }
     }
 
-    const quiet = next.groups.quietHours;
     const values = {
-      autonomy: next.groups.autonomy,
       tone: next.groups.tone,
-      quietEnabled: quiet.enabled,
-      quietStart: quiet.start,
-      quietEnd: quiet.end,
       contactsMode: next.groups.contacts.mode,
-      ownGroups: next.ownGroups,
       instructionVersionId,
       updatedBy: caller.userId,
       updatedAt: sql`now()`,
@@ -334,7 +236,7 @@ export class AssistantService {
     } else {
       const [inserted] = await this.tx
         .insert(assistantSettings)
-        .values({ workspaceId, propertyId, ...values })
+        .values({ workspaceId, ...values })
         .onConflictDoNothing()
         .returning({ id: assistantSettings.id });
       if (!inserted) throw new ApiProblem(409, "settings_changed");
@@ -356,13 +258,9 @@ export class AssistantService {
         outcome: "success",
         actorUserId: caller.userId,
         workspaceId,
-        targetType: propertyId ? "property" : "workspace",
-        targetId: propertyId ?? workspaceId,
-        metadata: {
-          scope: propertyId ? "property" : "workspace",
-          ...(propertyId ? { propertyId } : {}),
-          ...changed,
-        },
+        targetType: "workspace",
+        targetId: workspaceId,
+        metadata: { scope: "workspace", ...changed },
       });
     }
   }

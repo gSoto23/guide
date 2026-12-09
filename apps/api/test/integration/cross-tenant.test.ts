@@ -4,7 +4,7 @@ import { withRlsContext, type DbHandle } from "@guidesk/db";
 import { REQUEST_DB_HANDLE } from "../../src/database/database.module.js";
 import { systemQuery, uniqueEmail } from "./helpers.js";
 import { api, invitationsUrl, newOwner } from "./invitation-helpers.js";
-import { insertFeed, insertPmsConnection, insertProperty, insertStay } from "./property-helpers.js";
+import { insertFeed, insertProperty, insertStay } from "./property-helpers.js";
 import { createTestApp } from "./test-app.js";
 
 /**
@@ -19,7 +19,7 @@ let brunoInvitationId: string;
 const MISSING = "00000000-0000-4000-8000-000000000000";
 
 beforeAll(async () => {
-  ctx = await createTestApp(inject("databaseUrl"), { PMS_BEDS24: "true", PMS_HOSTEX: "true" });
+  ctx = await createTestApp(inject("databaseUrl"));
   db = systemQuery(inject("databaseUrl"));
   alice = await newOwner(ctx, "tenant-a");
   bruno = await newOwner(ctx, "tenant-b");
@@ -43,32 +43,6 @@ async function deniedCount(): Promise<number> {
   );
   return rows[0]?.n ?? 0;
 }
-
-/** A valid property settings body (feature 007 contracts/http-api.md). */
-const PROPERTY_SETTINGS = {
-  version: 0,
-  follows: { autonomy: false, tone: true, quietHours: true, contacts: true },
-  own: {
-    autonomy: Object.fromEntries(
-      [
-        "arrival",
-        "wifi",
-        "house_rules",
-        "appliances",
-        "amenities",
-        "parking",
-        "local_recommendations",
-        "emergency",
-        "checkout",
-        "other",
-      ].map((topic) => [topic, "auto"]),
-    ),
-    tone: "casual",
-    quietHours: { enabled: false, start: null, end: null },
-    contacts: { mode: "all" },
-  },
-  instructions: "",
-};
 
 describe("cross-workspace access (T080, AC-SEC-004)", () => {
   const foreignWorkspaceCalls = () =>
@@ -167,16 +141,15 @@ describe("cross-workspace access (T080, AC-SEC-004)", () => {
 });
 
 /**
- * Feature 002 routes (T123, AC-SEC-009): a property, feed, stay, PMS connection, import run, or
- * extraction of another workspace gets the same `404` as one that does not exist, under either
- * workspace's path, and the attempt is logged.
+ * Feature 002 routes (T123, AC-SEC-009): a property, feed, stay, import run, or extraction of
+ * another workspace gets the same `404` as one that does not exist, under either workspace's
+ * path, and the attempt is logged.
  */
 describe("feature 002 resources across workspaces (T123, AC-SEC-009)", () => {
   let ids: {
     property: string;
     feed: string;
     stay: string;
-    connection: string;
     run: string;
     extraction: string;
   };
@@ -189,7 +162,6 @@ describe("feature 002 resources across workspaces (T123, AC-SEC-009)", () => {
       checkoutDate: "2026-12-12",
       guestName: "Huésped de Bruno",
     });
-    const connection = await insertPmsConnection(db, bruno.workspaceId);
     const { rows: runs } = await db.query<{ id: string }>(
       `INSERT INTO import_run (workspace_id, kind, status) VALUES ($1, 'csv', 'awaiting_confirmation')
        RETURNING id`,
@@ -200,20 +172,18 @@ describe("feature 002 resources across workspaces (T123, AC-SEC-009)", () => {
        RETURNING id`,
       [bruno.workspaceId],
     );
-    ids = { property, feed, stay, connection, run: runs[0]!.id, extraction: extractions[0]!.id };
+    ids = { property, feed, stay, run: runs[0]!.id, extraction: extractions[0]!.id };
   });
 
   /** Every new route that names a resource, as [method, path, body] under workspace `ws`. */
   const routes = (ws: string) => {
     const w = `/api/v1/workspaces/${ws}`;
-    const { property: p, feed: f, stay: s, connection: c, run: r, extraction: e } = ids;
+    const { property: p, feed: f, stay: s, run: r, extraction: e } = ids;
     return [
       ["GET", `${w}/properties/${p}`, undefined],
       ["PATCH", `${w}/properties/${p}`, { name: "Tomada" }],
-      ["GET", `${w}/properties/${p}/duplicate-draft`, undefined],
       ["DELETE", `${w}/properties/${p}?dryRun=true`, undefined],
       ["POST", `${w}/properties/${p}/restore`, undefined],
-      ["GET", `${w}/properties/${p}/restricted-values`, undefined],
       ["GET", `${w}/properties/${p}/listing-content`, undefined],
       ["GET", `${w}/properties/${p}/calendar-feeds`, undefined],
       ["POST", `${w}/properties/${p}/calendar-feeds/refresh`, undefined],
@@ -223,9 +193,6 @@ describe("feature 002 resources across workspaces (T123, AC-SEC-009)", () => {
       ["PATCH", `${w}/stays/${s}`, { status: "hidden" }],
       ["POST", `${w}/stays/${s}/cancel`, undefined],
       ["POST", `${w}/stays/${s}/remove-guest-name`, undefined],
-      ["GET", `${w}/pms-connections/${c}/listings`, undefined],
-      ["POST", `${w}/pms-connections/${c}/imports`, { externalIds: ["1"] }],
-      ["POST", `${w}/pms-connections/${c}/refresh`, undefined],
       ["GET", `${w}/imports/${r}`, undefined],
       ["GET", `${w}/imports/${r}/items`, undefined],
       ["POST", `${w}/imports/${r}/validate`, undefined],
@@ -590,283 +557,40 @@ describe("feature 004 resources across workspaces (T064, AC-SEC-015)", () => {
 });
 
 /**
- * Feature 005 routes (T043, AC-SEC-006): another workspace's conversations, drafts, replies, and
- * assistant settings get the same `404` as a missing ID, under either workspace's path, and the
- * attempt is logged; nothing is written.
+ * Feature 005 and 007 routes (T043, AC-SEC-006, AC-SEC-003), as spec 025 left them: another
+ * workspace's property gets the same `404` as a missing ID for the assistant test, under either
+ * workspace's path, and the attempt is logged; nothing is written. The inbox, copilot, drafts,
+ * replies and property settings routes are gone.
  */
-describe("feature 005 resources across workspaces (T043, AC-SEC-006)", () => {
-  let foreign: { property: string; conversation: string; draft: string };
-  let ownProperty: string;
-
-  beforeAll(async () => {
-    const insertProp = async (workspaceId: string, name: string) =>
-      (
-        await db.query<{ id: string }>(
-          `INSERT INTO property (workspace_id, name, guide_languages, setup_status, source)
-           VALUES ($1, $2, ARRAY['es'], 'ready', 'manual') RETURNING id`,
-          [workspaceId, name],
-        )
-      ).rows[0]!.id;
-    const property = await insertProp(bruno.workspaceId, "Casa del Chat de Bruno");
-    ownProperty = await insertProp(alice.workspaceId, "Casa del Chat de Alicia");
-    const conversation = (
-      await db.query<{ id: string }>(
-        `INSERT INTO conversation (workspace_id, property_id, cookie_hash, language, status, needs_host_reason)
-         VALUES ($1, $2, repeat('b', 64), 'es', 'needs_host', 'draft_ready') RETURNING id`,
-        [bruno.workspaceId, property],
-      )
-    ).rows[0]!.id;
-    await db.query(
-      `INSERT INTO chat_message (workspace_id, conversation_id, seq, author, body) VALUES ($1, $2, 1, 'guest', 'Hola')`,
-      [bruno.workspaceId, conversation],
-    );
-    const draft = (
-      await db.query<{ id: string }>(
-        `INSERT INTO agent_draft (workspace_id, conversation_id, body) VALUES ($1, $2, 'Borrador') RETURNING id`,
-        [bruno.workspaceId, conversation],
-      )
-    ).rows[0]!.id;
-    foreign = { property, conversation, draft };
-  });
-
-  const routes = (ws: string, propertyId: string) => {
-    const base = `/api/v1/workspaces/${ws}/properties/${propertyId}`;
-    const conv = `${base}/conversations/${foreign.conversation}`;
-    return [
-      ["GET", `${base}/conversations`, undefined],
-      ["GET", conv, undefined],
-      ["POST", `${conv}/drafts/${foreign.draft}/send`, {}],
-      ["POST", `${conv}/replies`, { text: "Hola" }],
-      // Feature 007 (AC-SEC-003): the property's assistant settings and tests.
-      ["GET", `${base}/assistant`, undefined],
-      ["PUT", `${base}/assistant`, PROPERTY_SETTINGS],
-      ["POST", `${base}/assistant/tests`, { question: "¿A qué hora es la salida?" }],
-    ] as const;
-  };
-
-  function call(method: string, url: string, payload: object | undefined) {
-    return ctx.fastify.inject({
-      method: method as "GET",
-      url,
-      headers: {
-        origin: "http://localhost:3000",
-        cookie: alice.cookie,
-        ...(payload ? { "content-type": "application/json" } : {}),
-      },
-      ...(payload ? { payload } : {}),
-    });
-  }
-
-  it("answers 404 under either workspace's path, and logs each attempt", async () => {
-    for (const ws of [bruno.workspaceId, alice.workspaceId]) {
-      for (const [method, url, payload] of routes(ws, foreign.property)) {
-        const before = await deniedCount();
-        const response = await call(method, url, payload);
-        expect(response.statusCode, `${method} ${url}`).toBe(404);
-        expect(response.json(), `${method} ${url}`).toMatchObject({ code: "not_found" });
-        expect(await deniedCount(), `${method} ${url} logged`).toBe(before + 1);
-      }
-    }
-    // Under Alicia's own property, Bruno's conversation and draft are not found either.
-    for (const [method, url, payload] of routes(alice.workspaceId, ownProperty).slice(1, 4)) {
-      const before = await deniedCount();
-      const response = await call(method, url, payload);
-      expect(response.statusCode, `${method} ${url}`).toBe(404);
-      expect(await deniedCount(), `${method} ${url} logged`).toBe(before + 1);
-    }
-    const { rows } = await db.query<{ status: string; n: number; settings: number; tests: number }>(
-      `SELECT d.status, (SELECT count(*)::int FROM chat_message WHERE conversation_id = $1) AS n,
-              (SELECT count(*)::int FROM assistant_settings WHERE property_id = $3) AS settings,
-              (SELECT count(*)::int FROM assistant_test WHERE property_id = $3) AS tests
-         FROM agent_draft d WHERE d.id = $2`,
-      [foreign.conversation, foreign.draft, foreign.property],
-    );
-    expect(rows[0]).toEqual({ status: "open", n: 1, settings: 0, tests: 0 });
-  });
-
-  it("gives a missing conversation the same answer as a foreign one", async () => {
-    for (const [method, url, payload] of routes(alice.workspaceId, ownProperty).slice(1, 4)) {
-      const foreignAnswer = await call(method, url, payload);
-      const missing = await call(method, url.replace(foreign.conversation, MISSING), payload);
-      expect(missing.statusCode, `${method} ${url}`).toBe(foreignAnswer.statusCode);
-      expect(missing.json(), `${method} ${url}`).toEqual(foreignAnswer.json());
-    }
-  });
-});
-
-describe("feature 006 resources across workspaces (T036, AC-SEC-004)", () => {
-  let foreign: { property: string; conversation: string; draft: string; run: string };
-  let ownProperty: string;
-
-  beforeAll(async () => {
-    const insertProp = async (workspaceId: string, name: string) =>
-      (
-        await db.query<{ id: string }>(
-          `INSERT INTO property (workspace_id, name, guide_languages, setup_status, source)
-           VALUES ($1, $2, ARRAY['es'], 'ready', 'manual') RETURNING id`,
-          [workspaceId, name],
-        )
-      ).rows[0]!.id;
-    const property = await insertProp(bruno.workspaceId, "Casa del Buzón de Bruno");
-    ownProperty = await insertProp(alice.workspaceId, "Casa del Buzón de Alicia");
-    const conversation = (
-      await db.query<{ id: string }>(
-        `INSERT INTO conversation (workspace_id, property_id, cookie_hash, language, status, needs_host_reason)
-         VALUES ($1, $2, repeat('c', 64), 'es', 'needs_host', 'draft_ready') RETURNING id`,
-        [bruno.workspaceId, property],
-      )
-    ).rows[0]!.id;
-    await db.query(
-      `INSERT INTO chat_message (workspace_id, conversation_id, seq, author, body) VALUES ($1, $2, 1, 'guest', 'Hola')`,
-      [bruno.workspaceId, conversation],
-    );
-    const draft = (
-      await db.query<{ id: string }>(
-        `INSERT INTO agent_draft (workspace_id, conversation_id, body) VALUES ($1, $2, 'Borrador') RETURNING id`,
-        [bruno.workspaceId, conversation],
-      )
-    ).rows[0]!.id;
-    const run = (
-      await db.query<{ id: string }>(
-        `INSERT INTO copilot_run (workspace_id, property_id, created_by, message, booking_status)
-         SELECT $1, $2, m.user_id, '¿A qué hora es la salida?', 'confirmed'
-           FROM membership m WHERE m.workspace_id = $1 LIMIT 1 RETURNING id`,
-        [bruno.workspaceId, property],
-      )
-    ).rows[0]!.id;
-    foreign = { property, conversation, draft, run };
-  });
-
-  const routes = (ws: string, propertyId: string) => {
-    const base = `/api/v1/workspaces/${ws}/properties/${propertyId}`;
-    const conv = `${base}/conversations/${foreign.conversation}`;
-    return [
-      ["POST", `${base}/copilot`, { message: "Hola", bookingStatus: "confirmed", language: "es" }],
-      ["GET", `${base}/copilot/${foreign.run}`, undefined],
-      ["POST", `${conv}/done`, {}],
-      ["POST", `${conv}/reopen`, {}],
-      ["POST", `${conv}/drafts/${foreign.draft}/reject`, {}],
-      ["PUT", `${conv}/takeover`, { on: true }],
-      ["POST", `${conv}/presence`, {}],
-    ] as const;
-  };
-
-  function call(method: string, url: string, payload: object | undefined) {
-    return ctx.fastify.inject({
-      method: method as "GET",
-      url,
-      headers: {
-        origin: "http://localhost:3000",
-        cookie: alice.cookie,
-        ...(payload ? { "content-type": "application/json" } : {}),
-      },
-      ...(payload ? { payload } : {}),
-    });
-  }
-
-  async function untouched() {
-    const { rows } = await db.query(
-      `SELECT c.status, c.done_at IS NULL AS not_done, c.taken_over_by IS NULL AS not_taken,
-              d.status AS draft, r.status AS run,
-              (SELECT count(*)::int FROM conversation_presence WHERE conversation_id = c.id) AS presence,
-              (SELECT count(*)::int FROM copilot_run WHERE property_id = c.property_id) AS runs,
-              (SELECT count(*)::int FROM assistant_suggestion_dismissal WHERE property_id = c.property_id) AS dismissals
-         FROM conversation c JOIN agent_draft d ON d.conversation_id = c.id
-         JOIN copilot_run r ON r.id = $2
-        WHERE c.id = $1`,
-      [foreign.conversation, foreign.run],
-    );
-    return rows[0];
-  }
-
-  it("answers 404 under either workspace's path, and logs each attempt", async () => {
-    const dismiss = (ws: string) =>
-      [
-        "POST",
-        `/api/v1/workspaces/${ws}/inbox/suggestions/dismiss`,
-        { propertyId: foreign.property, topic: "arrival" },
-      ] as const;
-    for (const ws of [bruno.workspaceId, alice.workspaceId]) {
-      for (const [method, url, payload] of [...routes(ws, foreign.property), dismiss(ws)]) {
-        const before = await deniedCount();
-        const response = await call(method, url, payload);
-        expect(response.statusCode, `${method} ${url}`).toBe(404);
-        expect(response.json(), `${method} ${url}`).toMatchObject({ code: "not_found" });
-        expect(await deniedCount(), `${method} ${url} logged`).toBe(before + 1);
-      }
-    }
-    const inbox = await call("GET", `/api/v1/workspaces/${bruno.workspaceId}/inbox`, undefined);
-    expect(inbox.statusCode).toBe(404);
-    // Under Alicia's own property, Bruno's conversation, draft, and copilot run are not found either.
-    for (const [method, url, payload] of routes(alice.workspaceId, ownProperty).slice(1)) {
-      const before = await deniedCount();
-      const response = await call(method, url, payload);
-      expect(response.statusCode, `${method} ${url}`).toBe(404);
-      expect(await deniedCount(), `${method} ${url} logged`).toBe(before + 1);
-    }
-    expect(await untouched()).toEqual({
-      status: "needs_host",
-      not_done: true,
-      not_taken: true,
-      draft: "open",
-      run: "pending",
-      presence: 0,
-      runs: 1,
-      dismissals: 0,
-    });
-  });
-
-  it("filters Alicia's inbox by Bruno's property to nothing", async () => {
-    const response = await call(
-      "GET",
-      `/api/v1/workspaces/${alice.workspaceId}/inbox?tab=all&propertyId=${foreign.property}`,
-      undefined,
-    );
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({ items: [], suggestions: [] });
-  });
-
-  it("gives a missing conversation and copilot run the same answer as foreign ones", async () => {
-    for (const [method, url, payload] of routes(alice.workspaceId, ownProperty).slice(1)) {
-      const foreignAnswer = await call(method, url, payload);
-      const missing = await call(
-        method,
-        url.replace(foreign.conversation, MISSING).replace(foreign.run, MISSING),
-        payload,
-      );
-      expect(missing.statusCode, `${method} ${url}`).toBe(foreignAnswer.statusCode);
-      expect(missing.json(), `${method} ${url}`).toEqual(foreignAnswer.json());
-    }
-  });
-});
-
-describe("feature 009 resources across workspaces (T028, AC-SEC-004)", () => {
+describe("feature 005 and 007 resources across workspaces (T043, AC-SEC-006)", () => {
   let foreignProperty: string;
-  let ownProperty: string;
+  let foreignTest: string;
 
   beforeAll(async () => {
-    const insertProp = async (workspaceId: string, name: string) =>
-      (
-        await db.query<{ id: string }>(
-          `INSERT INTO property (workspace_id, name, guide_languages, setup_status, source, city, country)
-           VALUES ($1, $2, ARRAY['es'], 'ready', 'manual', 'Sámara', 'CR') RETURNING id`,
-          [workspaceId, name],
-        )
-      ).rows[0]!.id;
-    foreignProperty = await insertProp(bruno.workspaceId, "Casa Explorar de Bruno");
-    ownProperty = await insertProp(alice.workspaceId, "Casa Explorar de Alicia");
-    await db.query(
-      `INSERT INTO explore_settings (workspace_id, property_id, follows_default, hidden_categories, version)
-       VALUES ($1, $2, false, ARRAY['water'], 1)`,
-      [bruno.workspaceId, foreignProperty],
-    );
+    foreignProperty = (
+      await db.query<{ id: string }>(
+        `INSERT INTO property (workspace_id, name, guide_languages, setup_status, source)
+         VALUES ($1, 'Casa del Chat de Bruno', ARRAY['es'], 'ready', 'manual') RETURNING id`,
+        [bruno.workspaceId],
+      )
+    ).rows[0]!.id;
+    foreignTest = (
+      await db.query<{ id: string }>(
+        `INSERT INTO assistant_test (workspace_id, property_id, created_by, question)
+         SELECT $1, $2, m.user_id, '¿A qué hora es la salida?'
+           FROM membership m WHERE m.workspace_id = $1 AND m.role = 'owner' LIMIT 1
+         RETURNING id`,
+        [bruno.workspaceId, foreignProperty],
+      )
+    ).rows[0]!.id;
   });
 
-  const body = {
-    version: 1,
-    followsDefault: true,
-    own: { experiencesEnabled: false, hiddenCategories: [] },
-    hiddenExperiences: [],
+  const routes = (ws: string) => {
+    const base = `/api/v1/workspaces/${ws}/properties/${foreignProperty}/assistant/tests`;
+    return [
+      ["POST", base, { question: "¿A qué hora es la salida?" }],
+      ["GET", `${base}/${foreignTest}`, undefined],
+    ] as const;
   };
 
   function call(method: string, url: string, payload: object | undefined) {
@@ -882,61 +606,30 @@ describe("feature 009 resources across workspaces (T028, AC-SEC-004)", () => {
     });
   }
 
-  it("answers 404 for another workspace's Explore settings, logs each attempt, and changes nothing", async () => {
-    const routes = [
-      ["GET", `/api/v1/workspaces/${bruno.workspaceId}/explore`, undefined],
-      [
-        "PUT",
-        `/api/v1/workspaces/${bruno.workspaceId}/explore`,
-        { version: 0, experiencesEnabled: false, hiddenCategories: [] },
-      ],
-      [
-        "GET",
-        `/api/v1/workspaces/${bruno.workspaceId}/properties/${foreignProperty}/explore`,
-        undefined,
-      ],
-      [
-        "PUT",
-        `/api/v1/workspaces/${bruno.workspaceId}/properties/${foreignProperty}/explore`,
-        body,
-      ],
-      [
-        "GET",
-        `/api/v1/workspaces/${alice.workspaceId}/properties/${foreignProperty}/explore`,
-        undefined,
-      ],
-      [
-        "PUT",
-        `/api/v1/workspaces/${alice.workspaceId}/properties/${foreignProperty}/explore`,
-        body,
-      ],
-    ] as const;
-    for (const [method, url, payload] of routes) {
-      const before = await deniedCount();
-      const response = await call(method, url, payload);
-      expect(response.statusCode, `${method} ${url}`).toBe(404);
-      expect(await deniedCount(), `${method} ${url} logged`).toBe(before + 1);
+  it("answers 404 under either workspace's path, and logs each attempt", async () => {
+    for (const ws of [bruno.workspaceId, alice.workspaceId]) {
+      for (const [method, url, payload] of routes(ws)) {
+        const before = await deniedCount();
+        const response = await call(method, url, payload);
+        expect(response.statusCode, `${method} ${url}`).toBe(404);
+        expect(response.json(), `${method} ${url}`).toMatchObject({ code: "not_found" });
+        expect(await deniedCount(), `${method} ${url} logged`).toBe(before + 1);
+      }
     }
-    const { rows } = await db.query<{ hidden: string[]; follows: boolean }>(
-      `SELECT hidden_categories AS hidden, follows_default AS follows FROM explore_settings WHERE property_id = $1`,
+    const { rows } = await db.query<{ tests: number }>(
+      `SELECT count(*)::int AS tests FROM assistant_test WHERE property_id = $1`,
       [foreignProperty],
     );
-    expect(rows).toEqual([{ hidden: ["water"], follows: false }]);
-    const workspaceRows = await db.query(
-      `SELECT 1 FROM explore_settings WHERE workspace_id = $1 AND property_id IS NULL`,
-      [bruno.workspaceId],
-    );
-    expect(workspaceRows.rows).toEqual([]);
+    expect(rows[0]).toEqual({ tests: 1 });
   });
 
   it("gives a missing property the same answer as a foreign one", async () => {
-    const url = (id: string) => `/api/v1/workspaces/${alice.workspaceId}/properties/${id}/explore`;
-    const foreign = await call("GET", url(foreignProperty), undefined);
-    const missing = await call("GET", url(MISSING), undefined);
-    expect(missing.statusCode).toBe(foreign.statusCode);
-    expect(missing.json()).toEqual(foreign.json());
-    const own = await call("GET", url(ownProperty), undefined);
-    expect(own.statusCode).toBe(200);
+    for (const [method, url, payload] of routes(alice.workspaceId)) {
+      const foreignAnswer = await call(method, url, payload);
+      const missing = await call(method, url.replace(foreignProperty, MISSING), payload);
+      expect(missing.statusCode, `${method} ${url}`).toBe(foreignAnswer.statusCode);
+      expect(missing.json(), `${method} ${url}`).toEqual(foreignAnswer.json());
+    }
   });
 });
 
@@ -1147,50 +840,5 @@ describe("feature 011 plan across workspaces (T020, AC-SEC-001)", () => {
     expect(own.statusCode).toBe(200);
     expect(own.json()).toMatchObject({ workspaceId: alice.workspaceId });
     expect(own.body).not.toContain(bruno.workspaceId);
-  });
-});
-
-describe("feature 013 payments across workspaces (T018, AC-SEC-005)", () => {
-  it("answers 404 for another workspace's payouts and orders, and logs foreign refunds", async () => {
-    const { rows } = await db.query<{ id: string }>(
-      `INSERT INTO property (workspace_id, name, guide_languages, setup_status, source)
-       VALUES ($1, 'Casa Pagos de Bruno', ARRAY['es'], 'ready', 'manual') RETURNING id`,
-      [bruno.workspaceId],
-    );
-    const order = await db.query<{ id: string }>(
-      `INSERT INTO payment_order (workspace_id, property_id, provider, status, currency, amount_minor,
-         platform_fee_bps, platform_fee_minor, expires_at, paid_at)
-       VALUES ($1, $2, 'simulated', 'paid', 'USD', 5000, 1000, 500, now(), now()) RETURNING id`,
-      [bruno.workspaceId, rows[0]!.id],
-    );
-    const request = (method: "GET" | "POST", url: string, payload?: object) =>
-      ctx.fastify.inject({
-        method,
-        url,
-        headers: {
-          origin: "http://localhost:3000",
-          cookie: alice.cookie,
-          ...(payload ? { "content-type": "application/json" } : {}),
-        },
-        ...(payload ? { payload } : {}),
-      });
-    for (const url of [`/api/v1/workspaces/${bruno.workspaceId}/payouts`]) {
-      const before = await deniedCount();
-      expect((await request("GET", url)).statusCode, url).toBe(404);
-      expect(await deniedCount()).toBe(before + 1);
-    }
-    const before = await deniedCount();
-    const refund = await request(
-      "POST",
-      `/api/v1/workspaces/${alice.workspaceId}/payment-orders/${order.rows[0]!.id}/refunds`,
-      { amountMinor: 100 },
-    );
-    expect(refund.statusCode).toBe(404);
-    expect(await deniedCount()).toBe(before + 1);
-    const { rows: after } = await db.query<{ refunded_minor: string }>(
-      `SELECT refunded_minor FROM payment_order WHERE id = $1`,
-      [order.rows[0]!.id],
-    );
-    expect(after[0]!.refunded_minor).toBe("0");
   });
 });

@@ -36,8 +36,6 @@ export const SECURITY_EVENT_TYPES = [
   "access.role_denied",
   "restricted_value.reveal_denied",
   // Feature 002 (data model §5).
-  "integration.connected",
-  "integration.disconnected",
   "import.started",
   "import.finished",
   "calendar_feed.added",
@@ -74,21 +72,11 @@ export const SECURITY_EVENT_TYPES = [
   "guide.verification_locked",
   "restricted_value.guest_revealed",
   "restricted_value.exported",
-  // Feature 005 (data model §4).
-  "assistant.autonomy_changed",
-  "conversation.replied",
   // Feature 007 (research R10).
   "assistant.settings_changed",
-  // Feature 006 (data model, FR-006, FR-021).
-  "conversation.taken_over",
-  "conversation.handed_back",
-  "conversation.draft_rejected",
-  "conversation.marked_done",
-  "conversation.reopened",
+  // Feature 006 (web push, kept by spec 025).
   "push.subscribed",
   "push.unsubscribed",
-  // Feature 009 (data model).
-  "explore.settings_changed",
   // Feature 008 (data model).
   "extras.changed",
   "service_request.answered",
@@ -97,12 +85,6 @@ export const SECURITY_EVENT_TYPES = [
   // Feature 019 (data model): AI reply top-ups, also from the founder tool.
   "workspace.ai_top_up_added",
   "workspace.ai_top_up_corrected",
-  // Feature 013 (data model).
-  "payment.refunded",
-  "payment.disputed",
-  "payment.event_refused",
-  "payouts.onboarding_started",
-  "payouts.status_changed",
   // Feature 014: the founder's demo command made a demo workspace (actor: its owner).
   "workspace.demo_seeded",
 ] as const;
@@ -138,12 +120,9 @@ const STAY_LINK = ["propertyId", "stayId"];
 /**
  * Metadata allowed per feature 002 event (data model §5, T015). Feed events carry the channel,
  * never the link; stay events carry the stay and its dates, never the guest name; import events
- * carry counts, never row values; disconnects record whether the provider revoked the credential.
- * Events not listed here keep the general rule only.
+ * carry counts, never row values. Events not listed here keep the general rule only.
  */
 const METADATA_ALLOWLIST: Partial<Record<SecurityEventType, readonly string[]>> = {
-  "integration.connected": ["provider"],
-  "integration.disconnected": ["provider", "providerRevoked"],
   "import.started": IMPORT_COUNTS,
   "import.finished": IMPORT_COUNTS,
   "calendar_feed.added": ["channel"],
@@ -179,48 +158,17 @@ const METADATA_ALLOWLIST: Partial<Record<SecurityEventType, readonly string[]>> 
   // Guest reveals carry no actor, address, or device detail (feature 004 FR-032, SEC-20).
   "restricted_value.guest_revealed": [...LOCKED_FIELD, "stayId", "sessionId"],
   "restricted_value.exported": ["propertyId", "stayId", "fields", "language"],
-  "assistant.autonomy_changed": ["propertyId", "autonomy"],
-  "conversation.replied": ["propertyId", "conversationId", "fromDraft", "edited"],
   // One `true` flag per changed group, never the instruction text (feature 007 FR-015).
-  "assistant.settings_changed": [
-    "scope",
-    "propertyId",
-    "autonomy",
-    "tone",
-    "quietHours",
-    "contacts",
-    "instructions",
-    "follows",
-  ],
-  "conversation.taken_over": ["propertyId", "conversationId"],
-  "conversation.handed_back": ["propertyId", "conversationId"],
-  "conversation.draft_rejected": ["propertyId", "conversationId"],
-  "conversation.marked_done": ["propertyId", "conversationId"],
-  "conversation.reopened": ["propertyId", "conversationId"],
+  "assistant.settings_changed": ["scope", "tone", "contacts", "instructions"],
   "push.subscribed": ["device"],
   "push.unsubscribed": ["device"],
-  // One `true` flag per changed field, never the values (feature 009 data model).
-  "explore.settings_changed": [
-    "scope",
-    "propertyId",
-    "experiencesEnabled",
-    "hiddenCategories",
-    "hiddenExperiences",
-    "follows",
-  ],
   "extras.changed": ["propertyId", "action", "count"],
   "service_request.answered": ["propertyId", "requestId", "status"],
   // The plans and custom limits (a number or "plan"); the founder's note stays off the log.
-  "workspace.plan_changed": ["from", "to", "properties", "seats", "aiReplies", "feeBps"],
+  "workspace.plan_changed": ["from", "to", "properties", "seats", "aiReplies"],
   // Counts and a date only; the founder's note stays on the top-up row (feature 019).
   "workspace.ai_top_up_added": ["replies", "expiresOn"],
   "workspace.ai_top_up_corrected": ["from", "to"],
-  // Amounts and IDs only; never card data or the guest's details (feature 013 SEC-20).
-  "payment.refunded": ["orderId", "amountMinor", "currency", "full"],
-  "payment.disputed": ["orderId"],
-  "payment.event_refused": ["provider", "reason"],
-  "payouts.onboarding_started": ["provider"],
-  "payouts.status_changed": ["provider", "status"],
   // Counts only; never guest names, codes, or links (feature 014).
   "workspace.demo_seeded": ["properties", "stays"],
 };

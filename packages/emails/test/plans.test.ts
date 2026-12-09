@@ -14,7 +14,9 @@ describe("plan.ai_usage", () => {
   it("says the AI pauses at 100% without a top-up, and how to ask for one", async () => {
     const es = await renderPlanAiUsage("es", { ...usage, threshold: 100 });
     expect(es.subject).toBe("Hospedajes Colibrí: se acabaron las respuestas de IA de este mes");
-    expect(es.text).toContain("los huéspedes reciben una respuesta de espera");
+    expect(es.text).toContain(
+      "se pide a los huéspedes que te escriban por su plataforma de reserva",
+    );
     expect(es.text).toContain("una recarga mantiene la IA respondiendo");
     expect(es.text).toContain("Plan y límites: http://localhost:3000/es/settings/plan");
   });
@@ -22,7 +24,7 @@ describe("plan.ai_usage", () => {
   it("says the AI keeps answering at 100% when a top-up has replies left", async () => {
     const es = await renderPlanAiUsage("es", { ...usage, threshold: 100, topUpLeft: 238 });
     expect(es.text).toContain("La IA sigue respondiendo con tu recarga (quedan 238 respuestas)");
-    expect(es.text).not.toContain("respuesta de espera");
+    expect(es.text).not.toContain("plataforma de reserva");
     const en = await renderPlanAiUsage("en", { ...usage, threshold: 100, topUpLeft: 238 });
     expect(en.text).toContain("The AI keeps answering with your top-up (238 replies left)");
   });
@@ -49,7 +51,9 @@ describe("plan.top_up_used_up", () => {
     const en = await renderPlanTopUpUsedUp("en", details);
     expect(en.subject).toBe("Hospedajes Colibrí: an AI reply top-up is used up");
     expect(en.text).toContain("Your top-up of 250 AI replies is used up.");
-    expect(en.text).toContain("until 1 Dec 2026, 00:00 UTC guests get a holding reply");
+    expect(en.text).toContain(
+      "until 1 Dec 2026, 00:00 UTC guests are asked to write to you on their booking platform",
+    );
   });
 
   it("names what still answers otherwise", async () => {

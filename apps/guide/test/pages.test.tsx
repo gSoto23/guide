@@ -164,6 +164,36 @@ describe("guide pages", () => {
     expect(html).not.toContain("data-switch-locale");
   });
 
+  it("has no Nearby tab: the tab bar holds Home, Extras, and Ask (spec 025 FR-011)", async () => {
+    for (const locale of ["es", "en"] as const) {
+      const html = await (await fixtureHandler()(get(`/g/${FIXTURE_PUBLIC_ID}/${locale}`))).text();
+      const tabbar = /<nav class="tabbar"[^>]*>(.*?)<\/nav>/s.exec(html)?.[1] ?? "";
+      const tabs = tabbar.match(/<(?:a|button)[^>]*class="tab[^"]*"[^>]*>/g) ?? [];
+      expect(tabs).toHaveLength(3);
+      expect(tabs[0]).toContain(`href="/g/${FIXTURE_PUBLIC_ID}/${locale}"`);
+      expect(tabs[1]).toContain(`href="/g/${FIXTURE_PUBLIC_ID}/${locale}/extras"`);
+      expect(tabs[2]).toContain('id="ask"');
+      expect(tabbar).not.toMatch(/Cerca|Nearby|Explor/);
+      expect(html).not.toContain("/explore");
+    }
+  });
+
+  it("shows a host recommendation in its guide section (spec 025 FR-011)", async () => {
+    const section = base.sections.find((candidate) => candidate.kind === "local_recommendations");
+    expect(section).toBeDefined();
+    const handle = fixtureHandler();
+    const home = await (await handle(get(`/g/${FIXTURE_PUBLIC_ID}/es`))).text();
+    expect(home).toContain(`href="/g/${FIXTURE_PUBLIC_ID}/es/${section!.id}"`);
+    expect(home).toContain('<span class="row-title">Recomendaciones</span>');
+    const page = await (await handle(get(`/g/${FIXTURE_PUBLIC_ID}/es/${section!.id}`))).text();
+    expect(page).toContain(
+      '<div class="card recommendation"><h3 class="recommendation-name">Soda de ejemplo</h3>',
+    );
+    expect(page).toContain("Recomendación personal de tu anfitrión");
+    const english = await (await handle(get(`/g/${FIXTURE_PUBLIC_ID}/en/${section!.id}`))).text();
+    expect(english).toContain('<h3 class="recommendation-name">Sample diner</h3>');
+  });
+
   it("shows the emergency number with a call link", async () => {
     const html = await (await fixtureHandler()(get(`/g/${FIXTURE_PUBLIC_ID}/en/emergency`))).text();
     expect(html).toContain('href="tel:911"');

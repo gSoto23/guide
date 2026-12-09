@@ -1,11 +1,11 @@
-import { PLAN_LIMITS, PLAN_PLATFORM_FEE_BPS, PLANS, type Plan } from "@guidesk/domain";
+import { PLAN_LIMITS, PLANS, type Plan } from "@guidesk/domain";
 import type { PublicCatalog } from "./catalog";
 import { fill } from "./text";
 
 /**
  * The plans comparison on the home page (feature 014 FR-002, research R3; laid out as a compare
- * grid in feature 023): the numbers come from the limits and fees the product enforces, so a
- * plan change updates the page. Server-only.
+ * grid in feature 023): the numbers come from the limits the product enforces, so a plan change
+ * updates the page. Server-only.
  */
 interface PlanColumn {
   id: Plan;
@@ -21,7 +21,7 @@ interface PlanCell {
 }
 
 interface PlanRow {
-  id: "properties" | "replies" | "seats" | "fee";
+  id: "properties" | "replies" | "seats";
   cells: PlanCell[];
 }
 
@@ -32,12 +32,6 @@ export interface PlanGrid {
 
 function count(locale: string, value: number): string {
   return new Intl.NumberFormat(locale).format(value);
-}
-
-function percent(locale: string, bps: number): string {
-  return new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 }).format(
-    bps / 10_000,
-  );
 }
 
 function counted(
@@ -86,13 +80,6 @@ export function planGrid(locale: string, catalog: PublicCatalog): PlanGrid {
     {
       id: "seats",
       cells: PLANS.map((id) => counted(locale, PLAN_LIMITS[id].seats, text.seats, text.unlimited)),
-    },
-    {
-      id: "fee",
-      cells: PLANS.map((id) => ({
-        value: percent(locale, PLAN_PLATFORM_FEE_BPS[id]),
-        note: text.fee.note,
-      })),
     },
   ];
   return { columns, rows };

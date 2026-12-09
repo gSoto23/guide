@@ -1,7 +1,7 @@
 import { setRequestLocale } from "next-intl/server";
 import { StayView } from "@/components/calendar/stay-view";
 
-/** One stay with its guest, link, conversations, and add-ons (feature 018 US2). */
+/** One stay with its guest, link, and add-ons (feature 018 US2). */
 export default async function StayPage({
   params,
 }: {

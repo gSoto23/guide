@@ -1,26 +1,18 @@
 import { expect, test } from "@playwright/test";
-import {
-  openChat,
-  propertyLink,
-  publishGuide,
-  sendChatMessage,
-  setAutonomy,
-  signIn,
-  uniqueEmail,
-} from "../helpers/guest";
+import { openChat, propertyLink, publishGuide, sendChatMessage, signIn, uniqueEmail } from "../helpers/guest";
 import { waitForSubject } from "../helpers/mailpit";
 
 /**
- * Feature 005 US2 (quickstart scenario 2, T024): even with autonomy "auto", an emergency shows the
- * emergency card first and a holding reply, the conversation needs the host, and the team gets an
- * email. Fake model; fictional data.
+ * Feature 005 US2 (quickstart scenario 2, T024), with spec 025's hand-off: an emergency shows the
+ * emergency card first, then a reply that sends the guest to the host through the booking
+ * platform's messages (never "your host will reply here"), and the team gets an urgent email. The
+ * removed conversation pages redirect to the property (spec 025 FR-012). Fake model; fictional data.
  */
 test("quickstart 2: hand risky messages to the host", async ({ page, browser }) => {
   test.setTimeout(180_000);
   const email = uniqueEmail("chat-us2");
   await signIn(page, email);
   const guide = await publishGuide(page);
-  await setAutonomy(page, guide, "auto");
   const link = await propertyLink(page, guide);
 
   const context = await browser.newContext({ locale: "es-CR", viewport: { width: 390, height: 844 } });
@@ -32,13 +24,15 @@ test("quickstart 2: hand risky messages to the host", async ({ page, browser }) 
   const card = dialog.locator(".chat-emergency");
   await expect(card).toBeVisible({ timeout: 15_000 });
   await expect(card.getByRole("link", { name: "Llamar al 911" })).toHaveAttribute("href", "tel:911");
-  await expect(dialog.locator(".chat-msg-assistant").last()).toContainText(
-    "Ya avisamos a tu anfitrión",
+  const handOff = dialog.locator(".chat-msg-assistant").last();
+  await expect(handOff).toContainText(
+    "Escríbele también a tu anfitrión por los mensajes de la plataforma de tu reserva.",
   );
+  await expect(handOff).not.toContainText("responderá aquí");
   await waitForSubject(email, "Urgente: Un huésped de Casa Colibrí te necesita");
-
-  await page.goto(`/es/properties/${guide.propertyId}/conversations`);
-  await expect(page.getByText("Te necesita")).toBeVisible();
-  await expect(page.getByText("Motivo: Posible emergencia")).toBeVisible();
   await context.close();
+
+  // FR-012: an old link to the property's conversations opens the property.
+  await page.goto(`/es/properties/${guide.propertyId}/conversations`);
+  await expect(page).toHaveURL(new RegExp(`/es/properties/${guide.propertyId}$`));
 });

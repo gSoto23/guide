@@ -87,7 +87,7 @@ export function scrubBreadcrumb(breadcrumb: Sentry.Breadcrumb): Sentry.Breadcrum
 /**
  * Sentry 11 collects request headers, bodies, query parameters, local variables in stack frames,
  * AI inputs and outputs, and queue job arguments by default. Guidesk collects none of them: they
- * can hold session tokens, PMS credentials, calendar links, or listing text (SEC-06, research R13).
+ * can hold session tokens, calendar links, or listing text (SEC-06, research R13).
  */
 export const MINIMAL_DATA_COLLECTION = {
   userInfo: false,

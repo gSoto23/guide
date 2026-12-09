@@ -1,6 +1,7 @@
 import path from "node:path";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { removedRouteRedirects } from "./lib/redirects";
 
 // Locally, settings such as API_PROXY_URL live in the repository's .env (README). Variables already
 // in the environment win, and CI and AWS have no such file.
@@ -62,6 +63,10 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Permissions-Policy", value: permissionsPolicy("(self)") }],
       },
     ];
+  },
+  // Routes removed by spec 025 go to their nearest living page until each entry's end date.
+  async redirects() {
+    return removedRouteRedirects();
   },
   ...(apiProxy
     ? {

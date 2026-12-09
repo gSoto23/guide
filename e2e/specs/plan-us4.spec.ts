@@ -50,7 +50,7 @@ test("quickstart 3 and 4: the founder's plan and the Plan and limits screen", as
   const agentEmail = uniqueEmail("plan-us4-agent");
   await page.goto("/es/settings/members");
   await page.getByLabel("Email", { exact: true }).fill(agentEmail);
-  await page.getByRole("radio", { name: /Agente/ }).check();
+  await page.getByRole("radio", { name: /Invitado/ }).check();
   await page.getByRole("button", { name: "Enviar invitación" }).click();
   await expect(page.getByText(/Invitación enviada/)).toBeVisible();
   const { text } = await latestMessageTo(agentEmail);

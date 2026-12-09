@@ -1,11 +1,8 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, eq, ne, sql } from "drizzle-orm";
 import {
-  agentDraft,
   assistantTest,
-  copilotRun,
   calendarFeed,
-  conversation,
   extractionRequest,
   guideDocument,
   guideItem,
@@ -16,14 +13,12 @@ import {
   membership,
   interviewSession,
   mediaObject,
-  pmsConnection,
   property,
   restrictedValue,
   sharedBlock,
   stay,
   type DbHandle,
   extra,
-  paymentOrder,
   serviceRequest,
   type Transaction,
 } from "@guidesk/db";
@@ -39,7 +34,6 @@ const TABLES = {
   property,
   calendar_feed: calendarFeed,
   stay,
-  pms_connection: pmsConnection,
   import_run: importRun,
   extraction_request: extractionRequest,
   // Feature 003 (AC-SEC-011).
@@ -51,18 +45,11 @@ const TABLES = {
   locked_field: restrictedValue,
   guide_document: guideDocument,
   interview_session: interviewSession,
-  // Feature 005 (AC-SEC-006).
-  conversation,
-  agent_draft: agentDraft,
   // Feature 007 (AC-SEC-003).
   assistant_test: assistantTest,
-  // Feature 006 (AC-SEC-004).
-  copilot_run: copilotRun,
   // Feature 008 (AC-SEC-004).
   extra,
   service_request: serviceRequest,
-  // Feature 013 (AC-SEC-005).
-  payment_order: paymentOrder,
 } as const;
 export type TenantResource = keyof typeof TABLES;
 

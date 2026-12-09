@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, sql } from "drizzle-orm";
 import {
-  agentDraft,
   agentTrace,
   assistantContact,
   assistantInstructionVersion,
@@ -18,7 +17,7 @@ import {
   workspace,
   type DbHandle,
 } from "@guidesk/db";
-import { uniformAutonomy, type AutonomyLevel, type NotificationPushJob } from "@guidesk/domain";
+import type { NotificationPushJob } from "@guidesk/domain";
 import { FakeLlmAdapter, type EmailMessage, type FakeLlmOptions } from "@guidesk/integrations";
 import { runChatReply, type ChatReplyDeps } from "../../src/jobs/chat-reply.js";
 
@@ -60,7 +59,7 @@ export interface Seeded {
 }
 
 export async function seed(
-  options: { autonomy?: AutonomyLevel; propertyLimit?: number; timeZone?: string } = {},
+  options: { propertyLimit?: number; timeZone?: string } = {},
 ): Promise<Seeded> {
   const db = handle.db;
   const ownerId = `owner-${randomUUID()}`;
@@ -85,11 +84,6 @@ export async function seed(
       { workspaceId, userId: agentId, role: "agent" },
     ])
     .returning({ id: membership.id, userId: membership.userId });
-  if (options.autonomy && options.autonomy !== "draft") {
-    await db
-      .insert(assistantSettings)
-      .values({ workspaceId, autonomy: uniformAutonomy(options.autonomy) });
-  }
   const [prop] = await db
     .insert(property)
     .values({
@@ -214,54 +208,40 @@ export async function seed(
 }
 
 export interface SettingsPatch {
-  autonomy?: Record<string, AutonomyLevel>;
   tone?: "casual" | "formal";
-  quiet?: { start: string; end: string } | null;
   contacts?: string[] | null;
   instructions?: string | null;
-  ownGroups?: ("autonomy" | "tone" | "quiet_hours" | "contacts")[];
 }
 
 /**
- * Writes the workspace's (or the property's) assistant settings row directly, as the system, for
- * feature 007 tests. Contacts are membership IDs; `null` means all handlers.
+ * Writes the workspace's assistant settings row directly, as the system, for feature 007 tests
+ * (one row per workspace since spec 025). Contacts are membership IDs; `null` means all handlers.
  */
 export async function setSettings(
   s: Seeded,
-  scope: "workspace" | "property",
   patch: SettingsPatch,
 ): Promise<{ instructionVersionId: string | null }> {
   const db = handle.db;
-  const propertyId = scope === "property" ? s.propertyId : null;
   let instructionVersionId: string | null = null;
   if (patch.instructions) {
     const [version] = await db
       .insert(assistantInstructionVersion)
-      .values({ workspaceId: s.workspaceId, propertyId, text: patch.instructions })
+      .values({ workspaceId: s.workspaceId, text: patch.instructions })
       .returning({ id: assistantInstructionVersion.id });
     instructionVersionId = version!.id;
   }
   const values = {
-    ...(patch.autonomy ? { autonomy: patch.autonomy } : {}),
     ...(patch.tone ? { tone: patch.tone } : {}),
-    ...(patch.quiet !== undefined
-      ? {
-          quietEnabled: patch.quiet !== null,
-          quietStart: patch.quiet?.start ?? null,
-          quietEnd: patch.quiet?.end ?? null,
-        }
-      : {}),
     ...(patch.contacts !== undefined
       ? { contactsMode: patch.contacts ? ("selected" as const) : ("all" as const) }
       : {}),
     ...(patch.instructions !== undefined ? { instructionVersionId } : {}),
-    ...(patch.ownGroups ? { ownGroups: patch.ownGroups } : {}),
   };
   const [row] = await db
     .insert(assistantSettings)
-    .values({ workspaceId: s.workspaceId, propertyId, ...values })
+    .values({ workspaceId: s.workspaceId, ...values })
     .onConflictDoUpdate({
-      target: [assistantSettings.workspaceId, assistantSettings.propertyId],
+      target: assistantSettings.workspaceId,
       set: { ...values, version: sql`${assistantSettings.version} + 1` },
     })
     .returning({ id: assistantSettings.id });
@@ -275,8 +255,6 @@ export async function setSettings(
   }
   return { instructionVersionId };
 }
-
-export { uniformAutonomy };
 
 export async function guestSays(s: Seeded, text: string): Promise<string> {
   const [next] = await handle.db
@@ -350,12 +328,7 @@ export async function stateOf(s: Seeded) {
     .from(agentTrace)
     .where(eq(agentTrace.conversationId, s.conversationId))
     .orderBy(asc(agentTrace.createdAt));
-  const drafts = await handle.db
-    .select()
-    .from(agentDraft)
-    .where(eq(agentDraft.conversationId, s.conversationId))
-    .orderBy(asc(agentDraft.createdAt));
-  return { conv: conv!, traces, drafts };
+  return { conv: conv!, traces };
 }
 
 export const methods = (llm: FakeLlmAdapter) => llm.guideCalls.map((call) => call.method);

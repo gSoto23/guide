@@ -13,11 +13,10 @@ interface Section {
 
 interface Message {
   seq: number;
-  author: "guest" | "assistant" | "host";
+  author: "guest" | "assistant";
   kind: "text" | "holding" | "emergency" | "pointer" | "greeting" | "pause";
   body: string;
   sections: Section[];
-  authorName: string | null;
   emergency?: { number: string | null; text: string | null };
 }
 
@@ -200,22 +199,15 @@ function updateCounter(): void {
 }
 
 function who(message: Message): string {
-  if (message.author === "guest") return text("chat.you");
-  if (message.author === "host" && message.authorName) {
-    return text("chat.host", { name: message.authorName });
-  }
-  return text("chat.assistant");
+  return message.author === "guest" ? text("chat.you") : text("chat.assistant");
 }
 
 function render(message: Message): HTMLElement {
   const item = el("div", `chat-msg chat-msg-${message.author}`);
   item.setAttribute("role", "listitem");
   item.dataset.seq = String(message.seq);
-  // Bubbles say who wrote them by side and color; the name stays for screen readers, and a host's
-  // name shows, since the host can step into the conversation.
-  item.append(
-    el("p", message.author === "host" ? "chat-who" : "chat-who visually-hidden", who(message)),
-  );
+  // Bubbles say who wrote them by side and color; the name stays for screen readers.
+  item.append(el("p", "visually-hidden", who(message)));
   if (message.kind === "emergency") {
     const card = el("div", "chat-emergency");
     card.append(el("p", "chat-emergency-title", text("chat.emergencyTitle")));

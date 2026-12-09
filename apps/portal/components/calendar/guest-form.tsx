@@ -9,16 +9,14 @@ import { useWorkspace } from "@/lib/use-workspace";
 export interface GuestFormProps {
   stayId: string;
   name: string | null;
-  /** Omit to edit the name only (the conversation screen). */
-  count?: number | null;
-  label?: string;
+  count: number | null;
   submitLabel: string;
   onSaved: (stay: Stay) => void;
   onCancel?: () => void;
 }
 
 /**
- * The guest's name, and the number of guests when given, for one stay (feature 018 FR-015, FR-018).
+ * The guest's name and the number of guests for one stay (feature 018 FR-015, FR-018).
  * Owners and admins only; the API refuses others. The name stays on the host side.
  */
 export function GuestForm(props: GuestFormProps) {
@@ -29,7 +27,6 @@ export function GuestForm(props: GuestFormProps) {
   const [count, setCount] = useState(props.count == null ? "" : String(props.count));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const withCount = props.count !== undefined;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -38,11 +35,10 @@ export function GuestForm(props: GuestFormProps) {
     setError(null);
     try {
       const trimmed = name.trim();
-      const body: { guestName: string | null; guestCount?: number | null } = {
+      const stay = await workspace.api.put<Stay>(`/stays/${props.stayId}/guest`, {
         guestName: trimmed ? trimmed : null,
-      };
-      if (withCount) body.guestCount = count.trim() === "" ? null : Number(count);
-      const stay = await workspace.api.put<Stay>(`/stays/${props.stayId}/guest`, body);
+        guestCount: count.trim() === "" ? null : Number(count),
+      });
       props.onSaved(stay);
     } catch (caught) {
       const problem = problemOf(caught);
@@ -55,7 +51,7 @@ export function GuestForm(props: GuestFormProps) {
   return (
     <form className="guest-form" onSubmit={(event) => void submit(event)}>
       <label className="field">
-        <span>{props.label ?? t("guestName")}</span>
+        <span>{t("guestName")}</span>
         <input
           value={name}
           maxLength={120}
@@ -63,19 +59,17 @@ export function GuestForm(props: GuestFormProps) {
           onChange={(event) => setName(event.target.value)}
         />
       </label>
-      {withCount ? (
-        <label className="field">
-          <span>{t("guestCount")}</span>
-          <input
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={500}
-            value={count}
-            onChange={(event) => setCount(event.target.value)}
-          />
-        </label>
-      ) : null}
+      <label className="field">
+        <span>{t("guestCount")}</span>
+        <input
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={500}
+          value={count}
+          onChange={(event) => setCount(event.target.value)}
+        />
+      </label>
       <p className="muted">{t("nameHelp")}</p>
       {error ? (
         <p className="alert alert-error" role="alert">

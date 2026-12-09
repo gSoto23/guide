@@ -27,13 +27,8 @@ export interface KnowledgeInput {
   sectionTitle: (kind: string, customTitle: string | null) => string;
   emergencyNumber: string | null;
   /**
-   * Feature 009 (research R11): the guide's Explore page when it shows, for guests asking about
-   * tours or things to do. Never set for copilot drafts (PC-10). No partner content enters here.
-   */
-  exploreUrl?: string | null;
-  /**
    * Feature 008 (research R8): the host's visible extras and the guide's Extras page, for guests
-   * asking about a service. Host content only; never set for copilot drafts (FR-022, PC-10).
+   * asking about a service. Host content only (FR-022).
    */
   extras?: readonly KnowledgeExtra[] | null;
   extrasUrl?: string | null;
@@ -91,13 +86,6 @@ export function renderKnowledge(input: KnowledgeInput): Knowledge {
   if (facts.maxGuests !== null) lines.push(`Maximum guests: ${facts.maxGuests}`);
   if (facts.address) lines.push(`Address: ${facts.address}`);
   if (input.emergencyNumber) lines.push(`Local emergency number: ${input.emergencyNumber}`);
-  if (input.exploreUrl) {
-    lines.push(
-      "",
-      "## Explore",
-      `Tours and activities near the property are listed on the guide's Explore page: ${input.exploreUrl}`,
-    );
-  }
   if (input.extras && input.extras.length > 0 && input.extrasUrl) {
     lines.push(
       "",

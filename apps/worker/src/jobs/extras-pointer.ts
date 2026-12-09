@@ -8,7 +8,7 @@ const MAX_EXTRAS = 20;
 /**
  * The host's visible extras and the guide's Extras page for the guide chat's knowledge (feature 008
  * research R8, FR-021), or null when the property shows no extras or has no active guide link. Host
- * content only (names, prices, currencies); never used for copilot drafts (FR-022, PC-10).
+ * content only (names, prices, currencies).
  */
 export async function extrasFor(
   db: Database,

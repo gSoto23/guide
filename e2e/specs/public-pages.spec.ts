@@ -50,9 +50,9 @@ test("the home page explains Guidesk, shows the plans, and starts free (US1)", a
   await expect(grid.getByText("500 al mes")).toBeVisible();
   await expect(grid.getByText("300 por propiedad")).toHaveCount(2);
   await expect(grid.getByText("puesto del equipo", { exact: true })).toBeVisible();
-  for (const fee of [10, 7, 5]) {
-    await expect(grid.getByText(new RegExp(`^${fee}\\s?%$`))).toBeVisible();
-  }
+  // Spec 025: no platform fee on extras.
+  await expect(grid.getByRole("row")).toHaveCount(4);
+  await expect(grid.getByText(/comisión/)).toHaveCount(0);
 
   const footer = page.locator(".public-footer");
   await expect(footer.getByRole("link", { name: "Privacidad" })).toHaveAttribute(
@@ -84,11 +84,13 @@ test("the privacy policy and the terms say what Guidesk does (US2)", async ({ pa
     "Anthropic",
     "Amazon SES",
     "Google",
-    "Viator y Civitatis",
     "Sentry",
   ]) {
     await expect(page.locator("#providers")).toContainText(provider);
   }
+  // Spec 025: only these five providers, with no partner or payment provider.
+  await expect(page.locator("#providers li")).toHaveCount(5);
+  await expect(page.locator("#data-guests")).toContainText("preguntas que la guía no responde");
   await expect(page.locator("#retention")).toContainText("12 meses después de la salida");
   await expect(page.locator("#cookies")).toContainText("No usamos cookies de analítica");
   await expect(page.locator("#rights")).toContainText("30 días");
@@ -97,7 +99,8 @@ test("the privacy policy and the terms say what Guidesk does (US2)", async ({ pa
   await page.goto("/en/terms");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Terms of service");
   await expect(page.locator("#law")).toContainText("laws of Costa Rica");
-  await expect(page.locator("#payments")).toContainText("Free 10%, Pro 7%, and Business 5%");
+  await expect(page.locator("#payments")).toContainText("doesn't collect payments in the guide");
+  await expect(page.locator("#service")).not.toContainText("copilot");
   await expect(page.locator("#assistant")).toContainText("not an emergency service");
   await expect(page.locator("section[id]")).toHaveCount(
     await page.locator(".legal-toc li").count(),

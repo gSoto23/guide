@@ -58,11 +58,7 @@ export function UnansweredList({
               {format.dateTime(item.at)}
               {showProperty ? ` · ${item.propertyName}` : ""}
               {" · "}
-              <Link
-                href={`/${locale}/properties/${item.propertyId}/conversations/${item.conversationId}`}
-              >
-                {t("openConversation")}
-              </Link>
+              <Link href={`/${locale}/properties/${item.propertyId}/guide`}>{t("openGuide")}</Link>
             </p>
           </li>
         ))}

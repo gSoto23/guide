@@ -141,15 +141,14 @@ describe("media storage (feature 003 T034, research R9)", () => {
     await rm(dir, { recursive: true, force: true });
   });
 
-  it("puts, reads, copies, and deletes by prefix", async () => {
+  it("puts, reads, and deletes by prefix", async () => {
     await media.put(key, Buffer.from("image"), "image/webp");
     expect((await media.get(key))?.toString()).toBe("image");
-    const copyKey = `media/${ws}/${randomUUID()}/large.webp`;
-    await media.copy(key, copyKey);
-    expect((await media.get(copyKey))?.toString()).toBe("image");
+    const otherKey = `media/${ws}/${randomUUID()}/large.webp`;
+    await media.put(otherKey, Buffer.from("other"), "image/webp");
     await media.deletePrefix(`media/${ws}/${mediaId}/`);
     expect(await media.get(key)).toBeNull();
-    expect(await media.get(copyKey)).not.toBeNull();
+    expect(await media.get(otherKey)).not.toBeNull();
   });
 
   it("refuses keys outside the media layout", async () => {

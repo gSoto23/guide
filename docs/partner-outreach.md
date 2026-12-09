@@ -3,6 +3,13 @@
 > **Status:** Drafts for the founder, 2026-11-19 · **Owner:** Founder ·
 > **Related:** [Pilot readiness](pilot-readiness.md) · [Open questions](open-questions.md)
 
+> **Removed on 2026-12-08 ([spec 025](../specs/025-simplification/spec.md)):** the copilot for the
+> platforms' chats, the conversation inbox and host replies, autonomy per topic, quiet hours,
+> Explore (Viator, Civitatis), online payments and payouts, the PMS integrations (Beds24, Hostex),
+> property duplicate and «Contenido compartido». The sections that describe them are kept as
+> history; the commission-network design is in the
+> [implementation plan](../docs/plans/commission-network-implementation.md).
+
 Ready-to-send drafts for the written answers the pilot needs from partners, plus the text for the
 Amazon SES production access request. Each draft asks exactly what the specs left open, so the answers
 can close the matching gate.

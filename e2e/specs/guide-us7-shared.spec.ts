@@ -1,11 +1,13 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type APIResponse, type Page } from "@playwright/test";
 import { latestCodeFor, waitForSubject } from "../helpers/mailpit";
 
 /**
  * Feature 003 US7 (quickstart 8, T114): a Checkout shared block published to two published guides
  * gives each a new version and shows as "Shared"; an override keeps its own copy and learns that
  * the shared version changed after the next publish; excluding removes the block from a draft.
- * All data is fictional.
+ * Spec 025 removed the Shared content pages, so the block is written and published through the
+ * API (spec 032 brings its new UI); the section editor's shared-blocks panel still overrides and
+ * excludes it. All data is fictional.
  */
 function uniqueEmail(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
@@ -20,6 +22,36 @@ async function signIn(page: Page, email: string) {
   await page.getByLabel("Código").fill(await latestCodeFor(email));
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page).toHaveURL(/\/es\/onboarding/);
+}
+
+async function json<T>(response: APIResponse): Promise<T> {
+  expect(response.ok(), `${response.url()} → ${response.status()} ${await response.text()}`).toBe(
+    true,
+  );
+  return (await response.json()) as T;
+}
+
+const paragraph = (text: string) => ({
+  type: "doc",
+  content: [{ type: "paragraph", content: [{ type: "text", text }] }],
+});
+
+/** Adds a Spanish text item to a shared block and publishes it; returns the new revision. */
+async function publishText(
+  page: Page,
+  block: string,
+  revision: number,
+  text: string,
+): Promise<{ revision: number; guidesToUpdate: number }> {
+  const view = await json<{ revision: number }>(
+    await page.request.post(`${block}/items`, {
+      data: { revision, kind: "text", language: "es", doc: paragraph(text) },
+    }),
+  );
+  const published = await json<{ guidesToUpdate: number }>(
+    await page.request.post(`${block}/publish`, { data: {} }),
+  );
+  return { revision: view.revision, guidesToUpdate: published.guidesToUpdate };
 }
 
 /** Creates a blank property and publishes its guide; returns the guide's URL. */
@@ -66,24 +98,14 @@ test("quickstart 8: shared content, override, and exclude", async ({ page }) => 
   const south = await publishedProperty(page, "Casa Sur", "Golfito");
 
   // A Checkout block, published to both guides (FR-058, FR-060).
-  // Feature 015: on phones, Shared content lives under More in the bottom bar.
-  await page.getByRole("button", { name: "Más" }).click();
-  await page.getByRole("link", { name: "Contenido compartido" }).click();
-  await expect(page.getByRole("heading", { name: "Contenido compartido" })).toBeVisible();
-  await page.getByRole("button", { name: "Crear bloque" }).click();
-  await page.getByLabel("Sección").selectOption("checkout");
-  await page.getByLabel("Nombre del bloque").fill("Pasos de salida");
-  await page.getByRole("button", { name: "Crear bloque" }).click();
-  await expect(page.getByRole("heading", { name: "Pasos de salida" })).toBeVisible();
-  await page.getByRole("button", { name: "Agregar texto" }).click();
-  const editor = page.getByRole("textbox", { name: "Escribe el contenido compartido…" });
-  await editor.click();
-  await editor.pressSequentially("Dejen las llaves en la mesa.");
-  await page.getByRole("button", { name: "Guardar" }).click();
-  await expect(page.getByText("Dejen las llaves en la mesa.")).toBeVisible();
-  const blockUrl = page.url();
-  await page.getByRole("button", { name: "Publicar" }).click();
-  await expect(page.getByText(/Se actualizarán 2 guías publicadas/)).toBeVisible();
+  const me = await json<{ lastWorkspaceId: string }>(await page.request.get("/api/v1/me"));
+  const blocks = `/api/v1/workspaces/${me.lastWorkspaceId}/shared-blocks`;
+  const created = await json<{ id: string; revision: number }>(
+    await page.request.post(blocks, { data: { sectionKind: "checkout", name: "Pasos de salida" } }),
+  );
+  const block = `${blocks}/${created.id}`;
+  const first = await publishText(page, block, created.revision, "Dejen las llaves en la mesa.");
+  expect(first.guidesToUpdate).toBe(2);
 
   for (const guideUrl of [north, south]) {
     await expectVersion(page, guideUrl, 2);
@@ -97,15 +119,8 @@ test("quickstart 8: shared content, override, and exclude", async ({ page }) => 
   await expect(page.getByText("Usas una copia propia de «Pasos de salida».")).toBeVisible();
 
   // The block changes and is published again: only the inheriting guide changes (FR-061).
-  await page.goto(blockUrl);
-  await page.getByRole("button", { name: "Agregar texto" }).click();
-  const second = page.getByRole("textbox", { name: "Escribe el contenido compartido…" });
-  await second.click();
-  await second.pressSequentially("Apaguen el aire acondicionado.");
-  await page.getByRole("button", { name: "Guardar" }).click();
-  await expect(page.getByText("Apaguen el aire acondicionado.")).toBeVisible();
-  await page.getByRole("button", { name: "Publicar" }).click();
-  await expect(page.getByText(/Se actualizarán 1 guía publicada/)).toBeVisible();
+  const second = await publishText(page, block, first.revision, "Apaguen el aire acondicionado.");
+  expect(second.guidesToUpdate).toBe(1);
   await expectVersion(page, north, 3);
   await openCheckout(page, south);
   await expect(page.getByText("La versión compartida cambió desde que hiciste tu copia.")).toBeVisible();

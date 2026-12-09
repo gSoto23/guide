@@ -48,17 +48,16 @@ interface SeedRow {
 async function seedRun(
   workspaceId: string,
   rows: SeedRow[],
-  run: { status?: string; finishedDaysAgo?: number; kind?: "csv" | "pms" } = {},
+  run: { status?: string; finishedDaysAgo?: number } = {},
 ): Promise<string> {
   const invalid = rows.filter((row) => row.valid === false).length;
   const { rows: created } = await db.query<{ id: string }>(
     `INSERT INTO import_run (workspace_id, kind, status, total, processed, failed, started_by, finished_at)
-     VALUES ($1, $2, $3, $4, $5, $5, $6,
-       CASE WHEN $7::int IS NULL THEN NULL ELSE now() - make_interval(days => $7::int) END)
+     VALUES ($1, 'csv', $2, $3, $4, $4, $5,
+       CASE WHEN $6::int IS NULL THEN NULL ELSE now() - make_interval(days => $6::int) END)
      RETURNING id`,
     [
       workspaceId,
-      run.kind ?? "csv",
       run.status ?? "awaiting_confirmation",
       rows.length,
       invalid,
@@ -541,22 +540,6 @@ describe("the error file (FR-039, FR-041, FR-042, AC-SEC-006)", () => {
       `/imports/${runId}/error-file`,
     );
     expect(response.statusCode).toBe(410);
-  });
-
-  it("exists only for CSV runs", async () => {
-    const runId = await seedRun(team.workspaceId, [], {
-      kind: "pms",
-      status: "completed",
-      finishedDaysAgo: 0,
-    });
-    const response = await wsApi(
-      ctx,
-      team.owner,
-      "GET",
-      team.workspaceId,
-      `/imports/${runId}/error-file`,
-    );
-    expect(response.statusCode).toBe(404);
   });
 });
 

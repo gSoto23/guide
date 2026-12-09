@@ -17,7 +17,6 @@ import {
   addressCheckQuerySchema,
   confirmPropertiesSchema,
   createPropertySchema,
-  duplicateDraftQuerySchema,
   listPropertiesQuerySchema,
   removePropertyQuerySchema,
   removePropertySchema,
@@ -28,7 +27,6 @@ import {
   type ConfirmPropertiesBody,
   type ConfirmPropertiesResult,
   type CreatePropertyBody,
-  type DuplicateDraft,
   type ListPropertiesQuery,
   type PropertyCover,
   type PropertyDetail,
@@ -36,7 +34,6 @@ import {
   type PropertyList,
   type PropertyRemoval,
   type RemovePropertyBody,
-  type RestrictedValueList,
   type SetCoverBody,
   type StartOptions,
   type UpdatePropertyBody,
@@ -77,11 +74,8 @@ export class PropertiesController {
 
   @Get("start-options")
   @WorkspaceAction({ capability: "properties.manage" })
-  startOptions(
-    @Req() request: FastifyRequest,
-    @Param("workspaceId") workspaceId: string,
-  ): Promise<StartOptions> {
-    return this.properties.startOptions(callerOf(request), workspaceId);
+  startOptions(@Req() request: FastifyRequest): Promise<StartOptions> {
+    return this.properties.startOptions(callerOf(request));
   }
 
   @Get("address-check")
@@ -114,29 +108,6 @@ export class PropertiesController {
     @Body(new ZodValidationPipe(confirmPropertiesSchema)) body: ConfirmPropertiesBody,
   ): Promise<ConfirmPropertiesResult> {
     return this.properties.confirm(workspaceId, body.propertyIds);
-  }
-
-  /** Codes found in imported text, masked (FR-031, T100); agents get 404. */
-  @Get(":propertyId/restricted-values")
-  @WorkspaceAction({ capability: "properties.manage", deniedAs: "not_found" })
-  restrictedValues(
-    @Req() request: FastifyRequest,
-    @Param("workspaceId") workspaceId: string,
-    @Param("propertyId") propertyId: string,
-  ): Promise<RestrictedValueList> {
-    return this.properties.restrictedValues(callerOf(request), workspaceId, propertyId);
-  }
-
-  /** The confirmation step's prefill for a copy (FR-043, T116). */
-  @Get(":propertyId/duplicate-draft")
-  @WorkspaceAction({ capability: "properties.manage" })
-  duplicateDraft(
-    @Req() request: FastifyRequest,
-    @Param("workspaceId") workspaceId: string,
-    @Param("propertyId") propertyId: string,
-    @Query(new ZodValidationPipe(duplicateDraftQuerySchema)) query: { lang: "es" | "en" },
-  ): Promise<DuplicateDraft> {
-    return this.properties.duplicateDraft(callerOf(request), workspaceId, propertyId, query.lang);
   }
 
   /**

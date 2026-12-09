@@ -1,7 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, desc, eq, gt, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import {
-  conversation,
   guideSession,
   property,
   securityEvent,
@@ -103,7 +102,6 @@ export class CalendarService {
     },
   ): Promise<(CalendarStay & { raw: typeof stay.$inferSelect })[]> {
     const marks = {
-      openEscalation: sql<boolean>`EXISTS (SELECT 1 FROM conversation c WHERE c.stay_id = ${stay.id} AND c.status = 'needs_host')`,
       waitingRequests: sql<number>`(SELECT count(*)::int FROM service_request r WHERE r.stay_id = ${stay.id} AND r.status = 'waiting')`,
       confirmedExtras: sql<number>`(SELECT count(*)::int FROM service_request r WHERE r.stay_id = ${stay.id} AND r.status = 'confirmed')`,
     };
@@ -152,7 +150,6 @@ export class CalendarService {
       bookingReference: row.raw.bookingReference,
       marks: {
         linkOpened: row.raw.guideOpenedAt !== null,
-        openEscalation: Boolean(row.openEscalation),
         waitingRequests: Number(row.waitingRequests),
         confirmedExtras: Number(row.confirmedExtras),
       },
@@ -174,16 +171,6 @@ export class CalendarService {
           .from(user)
           .where(eq(user.id, raw.guestDetailsBy))
       : [];
-    const conversations = await this.tx
-      .select({
-        id: conversation.id,
-        status: conversation.status,
-        reason: conversation.needsHostReason,
-        lastMessageAt: conversation.lastMessageAt,
-      })
-      .from(conversation)
-      .where(and(eq(conversation.workspaceId, workspaceId), eq(conversation.stayId, stayId)))
-      .orderBy(desc(conversation.lastMessageAt));
     const page = await this.requests.list(
       { userId: caller.userId, language: caller.language },
       workspaceId,
@@ -201,12 +188,6 @@ export class CalendarService {
       },
       property: prop as CalendarProperty,
       link: await this.linkState(workspaceId, raw),
-      conversations: conversations.map((item) => ({
-        id: item.id,
-        status: item.status,
-        reason: item.reason ?? null,
-        lastMessageAt: item.lastMessageAt ? new Date(item.lastMessageAt).toISOString() : null,
-      })),
       requests: page.items,
       totals: totalsOf(page.items),
       canManage: caller.role === "owner" || caller.role === "admin",
@@ -269,34 +250,18 @@ export class CalendarService {
   }
 }
 
-/** Totals per currency (FR-012): confirmed add-ons, and what was paid through checkout. */
+/** Totals per currency (FR-012): confirmed add-ons. */
 function totalsOf(
-  items: {
-    status: string;
-    price: number;
-    quantity: number;
-    currency: string;
-    payment: { state: string; amountMinor: number; refundedMinor: number; currency: string } | null;
-  }[],
+  items: { status: string; price: number; quantity: number; currency: string }[],
 ): StayTotal[] {
-  const byCurrency = new Map<string, StayTotal>();
-  const entry = (currency: string) => {
-    const current = byCurrency.get(currency) ?? { currency, confirmed: 0, paid: 0 };
-    byCurrency.set(currency, current);
-    return current;
-  };
+  const byCurrency = new Map<string, number>();
   for (const item of items) {
-    if (item.status === "confirmed") {
-      entry(item.currency).confirmed += Math.round(item.price * item.quantity * 100) / 100;
-    }
-    const payment = item.payment;
-    if (payment && ["paid", "partially_refunded", "disputed"].includes(payment.state)) {
-      entry(payment.currency).paid += (payment.amountMinor - payment.refundedMinor) / 100;
-    }
+    if (item.status !== "confirmed") continue;
+    const line = Math.round(item.price * item.quantity * 100) / 100;
+    byCurrency.set(item.currency, (byCurrency.get(item.currency) ?? 0) + line);
   }
-  return [...byCurrency.values()].map((total) => ({
-    currency: total.currency,
-    confirmed: Math.round(total.confirmed * 100) / 100,
-    paid: Math.round(total.paid * 100) / 100,
+  return [...byCurrency].map(([currency, confirmed]) => ({
+    currency,
+    confirmed: Math.round(confirmed * 100) / 100,
   }));
 }

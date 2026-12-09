@@ -122,7 +122,7 @@ test("quickstart 3: locked fields, references, code warnings, and the agent view
   await owner.goto("/es/settings/members");
   const agentEmail = uniqueEmail("guide-us2-agent");
   await owner.getByLabel("Email", { exact: true }).fill(agentEmail);
-  await owner.getByRole("radio", { name: /Agente/ }).check();
+  await owner.getByRole("radio", { name: /Invitado/ }).check();
   await owner.getByRole("button", { name: "Enviar invitación" }).click();
   await expect(owner.getByText(`Invitación enviada a ${agentEmail}`)).toBeVisible();
   const invitePath = (await latestMessageTo(agentEmail)).text.match(

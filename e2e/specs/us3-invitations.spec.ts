@@ -23,7 +23,7 @@ async function signInWithEmail(page: Page, email: string) {
   await page.getByRole("button", { name: "Entrar" }).click();
 }
 
-async function inviteFromTeamPage(page: Page, email: string, role: "Agente" | "Administrador") {
+async function inviteFromTeamPage(page: Page, email: string, role: "Invitado" | "Administrador") {
   // Free has one seat (feature 011): team tests get 10 seats as a custom limit.
   await roomForTeam(page);
   await page.goto("/es/settings/members");
@@ -45,7 +45,7 @@ test("V10 + V12: an agent joins from the invitation and cannot invite", async ({
   await owner.goto("/es/sign-in");
   await signInWithEmail(owner, ownerEmail);
   await expect(owner).toHaveURL(/\/es\/onboarding/);
-  const invitePath = await inviteFromTeamPage(owner, agentEmail, "Agente");
+  const invitePath = await inviteFromTeamPage(owner, agentEmail, "Invitado");
 
   // The invitee opens the link, signs up with the invited email, and comes back to accept.
   const agent = await newPage(browser);

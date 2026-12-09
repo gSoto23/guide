@@ -195,7 +195,7 @@ export type LockedFieldView =
       sectionKind: (typeof DEFAULT_SECTION_KIND_VALUES)[number];
       isSet: boolean;
       isPublic: boolean;
-      source: "pms" | "host" | "copy";
+      source: "host" | "copy";
       valueSetAt: string | null;
       updatedBy: string | null;
     }

@@ -51,14 +51,14 @@ test("wide screens get label-sized buttons, toolbars, and icon cards (US1, US3)"
 
   // Requests: both filters on one row, each narrower than 21rem (FR-004).
   await page.goto("/es/requests");
-  const fields = page.locator(".inbox-controls .toolbar-field");
+  const fields = page.locator(".filter-controls .toolbar-field");
   await expect(fields).toHaveCount(2);
   const [property, status] = [await box(fields.nth(0)), await box(fields.nth(1))];
   expect(Math.abs(property.y - status.y)).toBeLessThan(2);
   expect(property.width).toBeLessThanOrEqual(336);
 
   // The workspace menu paints above the sidebar navigation (FR-008).
-  await page.goto("/es/inbox");
+  await page.goto("/es/properties");
   await page.locator(".app-header .switcher-current").click();
   const menu = page.locator(".switcher-menu");
   await expect(menu).toBeVisible();
@@ -71,7 +71,7 @@ test("wide screens get label-sized buttons, toolbars, and icon cards (US1, US3)"
 
   // Settings: grouped icon cards with descriptions (FR-018).
   await page.goto("/es/settings");
-  await expect(page.locator(".settings-card")).toHaveCount(10);
+  await expect(page.locator(".settings-card")).toHaveCount(7);
   await expect(page.getByRole("link", { name: /Plan y límites/ })).toContainText("límites");
   await expectNoViolations(page, "settings at 1280px");
 });

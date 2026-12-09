@@ -122,11 +122,10 @@ async function propertyWithData(removedDaysAgo: number | null): Promise<string> 
     workspaceId,
     propertyId: id,
     kind: "door_code",
-    label: "Beds24 · house_rules",
+    label: "Puerta principal",
     valueCiphertext: code.ciphertext,
     dataKeyId: code.dataKeyId,
-    source: "pms",
-    sourceField: "beds24:texts.houseRules",
+    source: "host",
   });
   return id;
 }

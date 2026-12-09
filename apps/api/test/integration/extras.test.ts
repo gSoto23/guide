@@ -414,3 +414,107 @@ describe("member answers (feature 008 US3)", () => {
     expect(events.rows.map((row) => row.status)).toEqual(["confirmed", "host_cancelled"]);
   });
 });
+
+describe("requests without payment (spec 025 T067, FR-007)", () => {
+  it("stores priced requests as waiting or confirmed with no payment field or order", async () => {
+    const create = async (extra: ExtraInput) => {
+      const response = await wsApi(
+        ctx,
+        team.owner,
+        "POST",
+        team.workspaceId,
+        path(other.propertyId),
+        extra,
+      );
+      expect(response.statusCode, response.body).toBe(201);
+      return (response.json() as MemberExtra).id;
+    };
+    const flexible = { ...bikes, maxPerStay: 1 };
+    const onRequest = await create({
+      ...flexible,
+      name: { es: "Cena" },
+      price: 40,
+      preApproved: false,
+    });
+    const preApproved = await create({ ...flexible, name: { es: "Desayuno" }, price: 25 });
+    const stayId = await addStay(ctx, team, other.propertyId, 2, 3);
+    const link = await copyStayLink(ctx, team, other.propertyId, stayId);
+    const guestCookie = (await exchange(ctx, link.token)).cookie!;
+    const ask = async (extraId: string) => {
+      const response = await guest(ctx, "POST", "/api/v1/guest/extras/requests?lang=es", {
+        payload: { publicId: other.publicId, extraId, quantity: 1 },
+        cookie: guestCookie,
+      });
+      expect(response.statusCode, response.body).toBe(201);
+      const body = response.json() as GuestServiceRequest;
+      expect("payment" in body).toBe(false);
+      return body;
+    };
+    const waiting = await ask(onRequest);
+    const confirmed = await ask(preApproved);
+    expect(waiting).toMatchObject({ status: "waiting", price: 40, currency: "USD" });
+    expect(confirmed).toMatchObject({ status: "confirmed", price: 25, currency: "USD" });
+
+    const stored = await db.query<{ id: string; status: string }>(
+      `SELECT id, status FROM service_request WHERE id = ANY($1::uuid[]) ORDER BY price DESC`,
+      [[waiting.id, confirmed.id]],
+    );
+    expect(stored.rows).toEqual([
+      { id: waiting.id, status: "waiting" },
+      { id: confirmed.id, status: "confirmed" },
+    ]);
+
+    const list = (
+      await guest(ctx, "GET", `/api/v1/guest/extras/requests?publicId=${other.publicId}`, {
+        cookie: guestCookie,
+      })
+    ).json() as GuestServiceRequests;
+    expect(list.requests).toHaveLength(2);
+    for (const item of list.requests) expect("payment" in item).toBe(false);
+
+    const page = (
+      await wsApi(
+        ctx,
+        team.agent,
+        "GET",
+        team.workspaceId,
+        `/service-requests?lang=es&propertyId=${other.propertyId}`,
+      )
+    ).json() as ServiceRequestPage;
+    expect(page.items.map((item) => item.id).sort()).toEqual([waiting.id, confirmed.id].sort());
+    for (const item of page.items) expect("payment" in item).toBe(false);
+    const answered = await wsApi(
+      ctx,
+      team.agent,
+      "POST",
+      team.workspaceId,
+      `/service-requests/${waiting.id}/confirm`,
+    );
+    expect(answered.statusCode, answered.body).toBe(200);
+    const member = answered.json() as MemberServiceRequest;
+    expect(member.status).toBe("confirmed");
+    expect("payment" in member).toBe(false);
+    // A confirmed priced request is cancelled directly: no refund comes first.
+    const cancelled = await wsApi(
+      ctx,
+      team.owner,
+      "POST",
+      team.workspaceId,
+      `/service-requests/${confirmed.id}/cancel`,
+      { reasonCode: "unavailable" },
+    );
+    expect(cancelled.statusCode, cancelled.body).toBe(200);
+
+    // The payment tables leave in migration 0041; until then, no order points at these requests.
+    const table = await db.query<{ name: string | null }>(
+      `SELECT to_regclass('public.payment_order')::text AS name`,
+    );
+    if (table.rows[0]!.name) {
+      const orders = await db.query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM payment_order WHERE service_request_id = ANY($1::uuid[])`,
+        [[waiting.id, confirmed.id]],
+      );
+      expect(orders.rows[0]!.n).toBe(0);
+    }
+  });
+});

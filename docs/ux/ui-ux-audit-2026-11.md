@@ -6,6 +6,13 @@
 > [Brand guide](../brand/README.md) · [Brand application audit](../brand/brand-application-audit.md) ·
 > [Spec 015](../../specs/015-brand-presence-shell/spec.md) · [Spec 016](../../specs/016-property-photos/spec.md)
 
+> **Removed on 2026-12-08 ([spec 025](../../specs/025-simplification/spec.md)):** the copilot for the
+> platforms' chats, the conversation inbox and host replies, autonomy per topic, quiet hours,
+> Explore (Viator, Civitatis), online payments and payouts, the PMS integrations (Beds24, Hostex),
+> property duplicate and «Contenido compartido». The sections that describe them are kept as
+> history; the commission-network design is in the
+> [implementation plan](../../docs/plans/commission-network-implementation.md).
+
 A screen-by-screen review of the whole product: the public pages, sign-in and onboarding, every
 portal screen, and the guest guide. The founder's verdict that started it: *the product is
 designed for phones, which is right, but on a desktop it shows the same thing stretched to the

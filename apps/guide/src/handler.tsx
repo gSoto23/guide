@@ -2,13 +2,12 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import type { ReactElement } from "react";
 import { renderToString } from "react-dom/server";
-import { fetchExplore, fetchExtras, fetchGuide } from "./api-client.js";
+import { fetchExtras, fetchGuide } from "./api-client.js";
 import type { Assets } from "./assets.js";
 import type { PageChrome } from "./components/layout.js";
 import type { GuideConfig } from "./config.js";
 import { CACHE, securityHeaders } from "./headers.js";
 import { isGuestLocale, preferredLocale, translator, type GuestLocale } from "./i18n.js";
-import { allowImages, ExperiencePage, ExplorePage, findCard } from "./pages/explore-pages.js";
 import { ExtraPage, ExtrasPage, findExtra } from "./pages/extras-pages.js";
 import { EmergencyPage, HomePage, SectionPage } from "./pages/guide-pages.js";
 import {
@@ -35,6 +34,19 @@ const CONTENT_TYPES: Record<string, string> = {
   ".ico": "image/x-icon",
   ".json": "application/json",
 };
+
+/**
+ * Spec 025 FR-012, FR-013: guide pages that were removed, with their own subpaths. Each answers
+ * with a temporary redirect to the guide's home until its end date; a test fails once the date
+ * has passed, so the entry is deleted.
+ */
+export const REMOVED_GUIDE_ROUTES = [
+  // Feature 009 Explore and one experience, until Benefits (spec 028).
+  { segment: "explore", until: "2027-03-08" },
+] as const;
+
+const removed = (segment: string): boolean =>
+  REMOVED_GUIDE_ROUTES.some((route) => route.segment === segment);
 
 export interface HandlerDeps {
   config: GuideConfig;
@@ -155,41 +167,6 @@ export function createHandler({ config, assets }: HandlerDeps) {
       });
     }
     const input = { ...chrome(lang), guide };
-    if (rest === "explore") {
-      // Feature 009: Explore and one experience (screens G-07, G-14).
-      if (!guide.explore.visible) {
-        return respond(null, 302, {
-          location: `/g/${publicId}/${lang}`,
-          "cache-control": CACHE.guide,
-        });
-      }
-      const explored = await fetchExplore(
-        config,
-        publicId,
-        lang,
-        request.headers.get("x-forwarded-for") ?? undefined,
-      );
-      if (explored.kind === "unavailable") return unavailable(lang);
-      if (explored.kind !== "ok") {
-        return html(
-          <RateLimitedPage {...chrome(lang)} />,
-          explored.kind === "rate_limited" ? 429 : 503,
-          CACHE.noStore,
-        );
-      }
-      const explore = allowImages(explored.explore, config.experienceImageOrigins);
-      if (!detail) {
-        return html(<ExplorePage {...input} explore={explore} />, 200, CACHE.guide);
-      }
-      const card = findCard(explore, detail);
-      if (!card) {
-        return respond(null, 302, {
-          location: `/g/${publicId}/${lang}/explore`,
-          "cache-control": CACHE.guide,
-        });
-      }
-      return html(<ExperiencePage {...input} explore={explore} card={card} />, 200, CACHE.guide);
-    }
     if (rest === "extras") {
       // Feature 008: the host's extras and one extra (screens G-08, G-09, research R6).
       if (!guide.extras.visible) {
@@ -259,15 +236,18 @@ export function createHandler({ config, assets }: HandlerDeps) {
         "cache-control": CACHE.private,
       });
     }
+    if (parts[0] === "g" && (parts.length === 4 || parts.length === 5) && removed(parts[3]!)) {
+      // Spec 025 FR-012: the guide's home, built from the path only (never the query).
+      return respond(null, 302, {
+        location: `/g/${parts[1]}/${parts[2]}`,
+        "cache-control": CACHE.guide,
+      });
+    }
     if (parts[0] === "g" && (parts.length === 3 || parts.length === 4)) {
       return guidePage(request, parts[1]!, parts[2]!, parts[3]);
     }
-    // Feature 009: one experience, `/g/{publicId}/{lang}/explore/{ref}`; feature 008: one extra.
-    if (
-      parts[0] === "g" &&
-      parts.length === 5 &&
-      (parts[3] === "explore" || parts[3] === "extras")
-    ) {
+    // Feature 008: one extra, `/g/{publicId}/{lang}/extras/{id}`.
+    if (parts[0] === "g" && parts.length === 5 && parts[3] === "extras") {
       return guidePage(request, parts[1]!, parts[2]!, parts[3], parts[4]);
     }
     return unavailable(requestLocale(request));

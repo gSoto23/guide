@@ -15,7 +15,6 @@ import { PageHeader } from "@/components/shell/page-header";
 import { useWorkspace } from "@/lib/use-workspace";
 import { formatDateTime, formatRange } from "@/lib/dates";
 import { formatPrice } from "@/lib/extras";
-import { RequestPayment } from "../payments/request-payment";
 
 type StatusFilter = "all" | "waiting" | "confirmed" | "closed";
 type Answering = { request: MemberServiceRequest; action: "decline" | "cancel" } | null;
@@ -138,7 +137,7 @@ export function RequestsScreen({ locale }: { locale: string }) {
     <section aria-labelledby={`${id}-title`} className="requests">
       <PageHeader title={t("title")} titleId={`${id}-title`} help={t("intro")} />
       <p>{t("waitingCount", { count: page.waiting })}</p>
-      <div className="inbox-controls">
+      <div className="filter-controls">
         <div className="toolbar-field">
           <label htmlFor={`${id}-property`}>{t("filterProperty")}</label>
           <select
@@ -176,7 +175,6 @@ export function RequestsScreen({ locale }: { locale: string }) {
           </p>
         )}
       </div>
-      <p className="muted">{t("payment")}</p>
 
       {page.items.length === 0 ? (
         <div className="empty-state">
@@ -233,25 +231,6 @@ export function RequestsScreen({ locale }: { locale: string }) {
                   </li>
                 )}
               </ul>
-              {request.payment && (
-                <RequestPayment
-                  locale={locale}
-                  payment={request.payment}
-                  canRefund={workspace?.canManage ?? false}
-                  onChange={(payment) =>
-                    setPage((current) =>
-                      current
-                        ? {
-                            ...current,
-                            items: current.items.map((item) =>
-                              item.id === request.id ? { ...item, payment } : item,
-                            ),
-                          }
-                        : current,
-                    )
-                  }
-                />
-              )}
               {request.note && (
                 <>
                   <h3>{t("note")}</h3>

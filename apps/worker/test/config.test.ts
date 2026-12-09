@@ -38,7 +38,6 @@ describe("integration settings (T006)", () => {
       kms: { mode: "local" },
       sandbox: { mode: "in-process" },
       llm: { mode: "fake" },
-      pms: { mode: "fixtures" },
       speech: { mode: "fake" },
       mediaRequireScan: true,
     });
@@ -64,7 +63,7 @@ describe("integration settings (T006)", () => {
     expect(() =>
       loadConfig({ ...env, NODE_ENV: "production", SANDBOX_TEST_ALLOW_HOST: "localhost" }),
     ).toThrow(
-      /KMS_MODE=local[\s\S]*STORAGE_MODE=local[\s\S]*SANDBOX_MODE=in-process[\s\S]*LLM_MODE=fake[\s\S]*PMS_MODE=fixtures[\s\S]*SANDBOX_TEST_ALLOW_HOST/,
+      /KMS_MODE=local[\s\S]*STORAGE_MODE=local[\s\S]*SANDBOX_MODE=in-process[\s\S]*LLM_MODE=fake[\s\S]*SANDBOX_TEST_ALLOW_HOST/,
     );
   });
 });

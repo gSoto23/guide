@@ -10,7 +10,8 @@ describe("guest app headers", () => {
     expect(csp).toContain("script-src 'self'");
     expect(csp).toContain("style-src 'self'");
     expect(csp).toContain("frame-ancestors 'none'");
-    expect(csp).toContain("img-src 'self' data: https://media.example.com");
+    // Only the guide and its media: no partner photo hosts (spec 025).
+    expect(csp).toContain("img-src 'self' data: https://media.example.com;");
     expect(csp).not.toContain("unsafe-inline");
     expect(csp).not.toContain("unsafe-eval");
     expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
@@ -38,7 +39,6 @@ describe("guest app headers", () => {
       secure: false,
       fixtures: false,
       edgeSecret: null,
-      experienceImageOrigins: [],
       portalUrl: "http://localhost:3000",
       guideUrl: null,
     });

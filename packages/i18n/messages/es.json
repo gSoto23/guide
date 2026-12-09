@@ -42,9 +42,7 @@
     "refresh_too_soon": "Actualizaste hace unos minutos. Vuelve a intentarlo en un rato.",
     "confirmation_mismatch": "El nombre que escribiste no coincide con el de la propiedad.",
     "feed_rejected": "No pudimos leer ese enlace de calendario. Revisa que sea un enlace de exportación iCal que empiece con https.",
-    "invalid_credential": "Tu PMS no aceptó esa credencial. No guardamos nada.",
     "extraction_limit_reached": "Ya usaste las importaciones de anuncios de hoy. Vuelve a intentarlo mañana.",
-    "provider_unavailable": "Tu PMS no respondió. Inténtalo de nuevo en unos minutos.",
     "section_changed": "La sección cambió desde que la abriste. Compara y elige qué guardar.",
     "not_ready_to_publish": "Confirma los datos de la propiedad antes de publicar.",
     "locked_field_referenced": "Una versión publicada usa este campo protegido.",
@@ -61,16 +59,11 @@
     "reveal_limit_reached": "Revelaste demasiados campos protegidos en una hora. Inténtalo más tarde.",
     "guide_not_published": "Primero publica la guía.",
     "stay_not_eligible": "Esa estadía ya no está activa.",
-    "draft_closed": "Otra persona ya respondió este borrador.",
-    "reply_warnings": "Revisa tu respuesta antes de enviarla.",
     "message_too_long": "El mensaje es demasiado largo.",
     "chat_paused": "El chat está en pausa.",
     "settings_changed": "Alguien cambió estos ajustes mientras los editabas.",
-    "time_zone_required": "La propiedad necesita una zona horaria para usar horas de silencio.",
     "instructions_invalid": "No se pudieron guardar las instrucciones.",
     "tests_paused": "Hiciste muchas pruebas. Inténtalo más tarde.",
-    "conversation_done": "La conversación ya estaba lista.",
-    "copilot_paused": "Preparaste muchas respuestas. Inténtalo más tarde.",
     "push_unavailable": "Las alertas push no están disponibles.",
     "extra_changed": "Este extra cambió desde que lo abriste.",
     "not_waiting": "Esta solicitud ya no está en espera.",
@@ -78,8 +71,7 @@
     "not_requestable": "Ahora no se pueden hacer solicitudes para esta estadía.",
     "rule_failed": "La solicitud no cumple las reglas del extra.",
     "duplicate": "Se acaba de hacer la misma solicitud.",
-    "too_many_requests": "Demasiadas solicitudes para esta estadía.",
-    "refund_first": "Primero reembolsa todo el pago de esta solicitud; luego podrás cancelarla."
+    "too_many_requests": "Demasiadas solicitudes para esta estadía."
   },
   "auth": {
     "signInCta": "Entrar o crear cuenta",
@@ -156,10 +148,6 @@
     "managerSubtitle": "Trae todas tus propiedades de una vez.",
     "individualSubtitle": "Empieza con lo que ya escribiste en tu anuncio.",
     "options": {
-      "pms": {
-        "title": "Importar desde tu PMS",
-        "body": "Beds24, Hostex y más: traemos tus propiedades y armamos un borrador de cada guía."
-      },
       "csv": {
         "title": "Importar un archivo CSV",
         "body": "Crea muchas propiedades a la vez con una plantilla."
@@ -172,10 +160,6 @@
       "manual": {
         "title": "Empezar desde cero",
         "body": "Escribe los datos básicos y completa la guía paso a paso."
-      },
-      "duplicate": {
-        "title": "Copiar una propiedad",
-        "body": "Parte de una de tus propiedades, sin su dirección, calendarios ni códigos."
       }
     },
     "setupStatus": {
@@ -187,13 +171,7 @@
       "manual": "Creada a mano",
       "listing_text": "De tu anuncio",
       "screenshot": "De tu anuncio",
-      "csv": "De un archivo CSV",
-      "pms": "De {provider}",
-      "duplicate": "Copia"
-    },
-    "providers": {
-      "beds24": "Beds24",
-      "hostex": "Hostex"
+      "csv": "De un archivo CSV"
     },
     "offline": {
       "notice": "Sin conexión. Crear propiedades, importar, subir archivos y cambiar calendarios queda en pausa hasta que vuelvas a estar en línea.",
@@ -216,7 +194,6 @@
       "toConfirm": "{count, plural, one {# propiedad importada está lista para confirmar.} other {# propiedades importadas están listas para confirmar.}}",
       "confirmAll": "Confirmar todas",
       "confirmed": "{count, plural, one {# propiedad confirmada.} other {# propiedades confirmadas.}}",
-      "notFoundInPms": "No está en tu PMS",
       "guide": {
         "draft": "Guía en borrador · {score} %",
         "published": "Guía publicada · {score} %",
@@ -293,12 +270,10 @@
       "timesValue": "Entrada {checkIn} · Salida {checkout} ({zone})",
       "guests": "Máximo de huéspedes",
       "languages": "Idiomas de la guía",
-      "notFoundInPms": "Este anuncio ya no está en {provider}, así que sus estadías no se actualizan.",
-      "toConfirm": "Estos datos vienen de tu PMS. Revísalos y confírmalos.",
+      "toConfirm": "Estos datos vienen de tu archivo CSV. Revísalos y confírmalos.",
       "confirm": "Confirmar datos",
       "confirmed": "Datos confirmados.",
-      "stillMissing": "Todavía faltan algunos datos.",
-      "duplicate": "Duplicar"
+      "stillMissing": "Todavía faltan algunos datos."
     },
     "listing": {
       "title": "Pegar tu anuncio",
@@ -445,7 +420,6 @@
       "guests": "{count, plural, one {# huésped} other {# huéspedes}}",
       "source": {
         "ical": "Sincronizado desde {channel}",
-        "pms": "De tu PMS",
         "manual": "Agregada a mano"
       },
       "direct": "Directa",
@@ -463,7 +437,7 @@
       "cancelled": "Estadía cancelada.",
       "keep": "Conservar",
       "removeName": "Quitar nombre del huésped",
-      "removeNameConfirm": "¿Quitar el nombre del huésped de esta estadía? No se puede recuperar, y las actualizaciones del calendario o del PMS no lo traerán de vuelta.",
+      "removeNameConfirm": "¿Quitar el nombre del huésped de esta estadía? No se puede recuperar, y las actualizaciones del calendario no lo traerán de vuelta.",
       "removeNameYes": "Quitar nombre",
       "nameRemoved": "Nombre del huésped quitado a pedido.",
       "nameRemovedDone": "Nombre del huésped quitado.",
@@ -486,53 +460,6 @@
       "cancel": "Cancelar",
       "added": "Estadía agregada.",
       "saved": "Estadía guardada."
-    },
-    "pms": {
-      "title": "Importar desde tu PMS",
-      "provider": "Tu PMS",
-      "providers": {
-        "beds24": "Beds24",
-        "hostex": "Hostex"
-      },
-      "steps": {
-        "beds24": {
-          "title": "Consigue un código de invitación en Beds24",
-          "one": "En Beds24, abre Settings → Marketplace → API.",
-          "two": "Crea un código de invitación con acceso de solo lectura a propiedades, reservas y nombres de huéspedes (read:properties, read:bookings, read:bookings-personal).",
-          "three": "Copia el código y pégalo abajo. Sirve una sola vez, dentro de 24 horas.",
-          "link": "Abrir la página de API de Beds24"
-        },
-        "hostex": {
-          "title": "Consigue un token de acceso en Hostex",
-          "one": "En Hostex, abre Settings → OpenAPI. Necesita la edición Pro.",
-          "two": "Crea un token de acceso con el permiso de solo lectura.",
-          "three": "Copia el token y pégalo abajo.",
-          "link": "Abrir la configuración de OpenAPI de Hostex"
-        }
-      },
-      "readOnly": "Guidesk solo lee tus propiedades y reservas. Nunca cambia nada en tu PMS ni te pide tu contraseña.",
-      "credential": {
-        "beds24": "Código de invitación",
-        "hostex": "Token de acceso"
-      },
-      "connect": "Conectar",
-      "connecting": "Conectando…",
-      "invalid": {
-        "beds24": "Beds24 no aceptó ese código de invitación. Los códigos sirven una vez y vencen a las 24 horas: crea uno nuevo con los permisos de lectura. No guardamos nada.",
-        "hostex": "Hostex no aceptó ese token. Revisa que sea un token de solo lectura de una cuenta Pro. No guardamos nada."
-      },
-      "help": "Cómo conseguirlo",
-      "unavailable": "Tu PMS no respondió. Inténtalo de nuevo en unos minutos.",
-      "credentialFormat": "Pega el código o token completo.",
-      "noProviders": "La importación desde un PMS aún no está disponible. Puedes pegar tu anuncio o empezar desde cero.",
-      "loadingListings": "Trayendo tus anuncios…",
-      "noListings": "Tu PMS no tiene anuncios para importar.",
-      "chooseTitle": "Elige qué importar",
-      "chooseIntro": "A tu plan le caben {free} propiedades más de {limit}. Los anuncios ya importados se actualizan y no ocupan espacio.",
-      "alreadyImported": "Ya importado",
-      "overLimit": "Solo caben {free} propiedades nuevas en tu plan. El resto se omitirá.",
-      "import": "{count, plural, one {Importar # anuncio} other {Importar # anuncios}}",
-      "starting": "Iniciando la importación…"
     },
     "csv": {
       "title": "Importar un archivo CSV",
@@ -611,17 +538,6 @@
         "other": "revisa este dato"
       }
     },
-    "duplicate": {
-      "title": "Copiar una propiedad",
-      "pickIntro": "Elige la propiedad que quieres copiar. Se copian los horarios, la capacidad, los idiomas y el contenido del anuncio.",
-      "pickEmpty": "Todavía no tienes propiedades para copiar.",
-      "excluded": "No se copian la dirección, los calendarios, las estadías, los códigos ni la conexión con el PMS.",
-      "from": "Copia de «{name}»",
-      "content": "Contenido que se copia: {kinds}.",
-      "noContent": "La propiedad original no tiene contenido del anuncio.",
-      "create": "Crear la copia",
-      "other": "Copiar otra propiedad"
-    },
     "remove": {
       "title": "Eliminar esta propiedad",
       "intro": "Deja de contar para tu plan y sus calendarios dejan de actualizarse. Puedes restaurarla durante 30 días; después se borra con sus estadías, su contenido y sus códigos.",
@@ -654,15 +570,10 @@
       "loading": "Cargando la importación…",
       "notAllowed": "Solo dueños y administradores pueden ver las importaciones.",
       "back": "Todas las propiedades",
-      "title": "Importación desde {source}",
-      "sources": {
-        "beds24": "Beds24",
-        "hostex": "Hostex",
-        "csv": "un archivo CSV"
-      },
+      "title": "Importación desde un archivo CSV",
       "progress": "Importando {processed} de {total}",
       "finished": "La importación terminó. Revisa las propiedades que necesitan datos.",
-      "finishedFailed": "La importación se detuvo: vuelve a conectar tu PMS e inténtalo de nuevo.",
+      "finishedFailed": "La importación se detuvo. Revisa el archivo e inténtalo de nuevo.",
       "counts": {
         "created": "Listas para confirmar",
         "needsDetails": "Necesitan datos",
@@ -679,31 +590,14 @@
       },
       "reasons": {
         "plan_limit": "Se alcanzó el límite de propiedades de tu plan.",
-        "reconnect_pms": "Tu PMS rechazó la conexión. Vuelve a conectarlo en Ajustes → Integraciones.",
-        "provider_error": "Tu PMS no respondió para este anuncio.",
-        "not_found_in_pms": "Este anuncio ya no está en tu PMS.",
         "workspace_pending_deletion": "El espacio de trabajo se está eliminando.",
         "invalid_row": "La fila tiene errores y no se creó.",
         "not_selected": "No la elegiste para crear.",
         "internal": "No pudimos crear esta fila. Vuelve a intentarlo con el archivo de errores."
       },
-      "retry": "Intentar de nuevo",
       "toProperties": "Ir a las propiedades",
       "row": "Fila {row}",
       "errorFile": "Descargar el archivo de errores"
-    },
-    "restricted": {
-      "title": "Códigos encontrados en tu PMS",
-      "intro": "Estos códigos estaban en los textos importados. Guidesk los guarda cifrados y los dejó fuera del contenido del anuncio. Los pondrás en los campos protegidos de la guía.",
-      "kinds": {
-        "door_code": "Código de puerta",
-        "gate_code": "Código de portón",
-        "lockbox_code": "Código de caja de llaves",
-        "alarm_code": "Código de alarma",
-        "wifi_password": "Contraseña de Wi-Fi",
-        "other": "Otro código"
-      },
-      "masked": "Oculto"
     },
     "cover": {
       "title": "Foto de portada",
@@ -782,11 +676,11 @@
     "roles": {
       "owner": "Dueño",
       "admin": "Administrador",
-      "agent": "Agente"
+      "agent": "Invitado"
     },
     "roleHelp": {
       "admin": "Gestiona propiedades, guías y el equipo.",
-      "agent": "Atiende las conversaciones con huéspedes. No ve códigos de acceso."
+      "agent": "Atiende las solicitudes de los huéspedes y ve la analítica. No ve códigos de acceso."
     },
     "inviteTitle": "Invitar a alguien",
     "emailLabel": "Email",
@@ -811,7 +705,7 @@
     "revoked": "Invitación revocada; el enlace dejó de funcionar.",
     "securityLink": "Seguridad de tu cuenta",
     "makeAdmin": "Hacer administrador",
-    "makeAgent": "Hacer agente",
+    "makeAgent": "Hacer invitado",
     "remove": "Quitar",
     "removeConfirm": "¿Quitar a {name} del workspace? Pierde el acceso de inmediato.",
     "removed": "{name} ya no forma parte del workspace.",
@@ -834,7 +728,7 @@
     "gone": "Esta invitación ya no es válida. Puede que haya vencido, que la hayan revocado o que ya se haya usado. Pide una nueva a quien te invitó.",
     "roles": {
       "admin": "administrador",
-      "agent": "agente"
+      "agent": "invitado"
     }
   },
   "workspace": {
@@ -844,7 +738,7 @@
     "roles": {
       "owner": "Dueño",
       "admin": "Administrador",
-      "agent": "Agente"
+      "agent": "Invitado"
     },
     "pendingDeletion": "por eliminarse",
     "create": "Crear workspace",
@@ -858,10 +752,8 @@
       "security": "Seguridad",
       "home": "Guidesk, inicio",
       "settings": "Ajustes",
-      "shared": "Contenido compartido",
-      "inbox": "Bandeja",
       "requests": "Solicitudes",
-      "analytics": "Estadísticas",
+      "analytics": "Analítica",
       "more": "Más",
       "account": "Mi cuenta",
       "calendar": "Calendario"
@@ -875,14 +767,11 @@
     "sections": {
       "workspace": "Workspace",
       "plan": "Plan y límites",
-      "payouts": "Pagos",
       "team": "Equipo",
       "account": "Tu cuenta",
       "security": "Seguridad",
       "log": "Registro de seguridad",
-      "integrations": "Integraciones",
-      "assistant": "Asistente del chat",
-      "explore": "Explorar"
+      "assistant": "Asistente del chat"
     },
     "help": "Todo lo que configura tu workspace, tus propiedades y tu cuenta.",
     "groups": {
@@ -893,11 +782,8 @@
     "descriptions": {
       "workspace": "Su nombre, quién es dueño y salir del workspace.",
       "plan": "Tu plan, el uso del mes y los límites.",
-      "payouts": "Cobros en línea a huéspedes y comisiones.",
       "team": "Invita a tu equipo y define qué puede hacer cada uno.",
-      "assistant": "Qué responde solo el asistente, su tono y horario.",
-      "explore": "Las experiencias que tus huéspedes ven cerca.",
-      "integrations": "Tu PMS y otras conexiones.",
+      "assistant": "El tono del asistente, a quién avisar y tus instrucciones.",
       "account": "Tu email, tus datos y eliminar tu cuenta.",
       "security": "Passkeys, app de autenticación y códigos de recuperación.",
       "log": "Inicios de sesión, cambios y códigos revelados."
@@ -956,36 +842,6 @@
       "noAccess": "Solo el dueño y los administradores ven el registro del workspace.",
       "unknownActor": "Sistema o cuenta eliminada",
       "guidesk": "Guidesk"
-    },
-    "integrations": {
-      "title": "Integraciones",
-      "back": "Ajustes",
-      "loading": "Cargando integraciones…",
-      "notAllowed": "Solo dueños y administradores pueden gestionar las integraciones.",
-      "intro": "Tus conexiones con un PMS. Guidesk lee las reservas cada 3 horas y nunca escribe en tu PMS.",
-      "empty": "No hay ningún PMS conectado.",
-      "status": {
-        "active": "Conectado",
-        "failing": "Sin actualizar",
-        "disconnected": "Desconectado"
-      },
-      "lastRefresh": "Última actualización: {time}",
-      "neverRefreshed": "Aún sin actualizar",
-      "failingCredential": "Tu PMS rechazó la conexión. Vuelve a conectarlo.",
-      "failingProvider": "Tu PMS no responde. Guidesk sigue intentando.",
-      "refresh": "Actualizar ahora",
-      "refreshQueued": "Actualizando las reservas. Los cambios aparecen en un minuto.",
-      "refreshTooSoon": "Actualizaste hace poco. Inténtalo de nuevo en {minutes, plural, one {# minuto} other {# minutos}}.",
-      "importMore": "Importar más anuncios",
-      "reconnect": "Volver a conectar",
-      "disconnect": "Desconectar",
-      "disconnectConfirm": "¿Desconectar {provider}? Las reservas dejan de actualizarse. Las propiedades importadas se quedan.",
-      "disconnectYes": "Desconectar",
-      "cancel": "Cancelar",
-      "disconnected": "Desconectado. El token se borró en Guidesk y en tu PMS.",
-      "disconnectedDeleteToken": "Desconectado. Guidesk borró su copia del token; bórralo también en {provider}.",
-      "howToDelete": "Cómo borrarlo",
-      "connect": "Conectar un PMS"
     }
   },
   "guide": {
@@ -1015,7 +871,6 @@
     "source": {
       "host": "Escrito por ti",
       "listing": "De tu anuncio",
-      "pms": "De {provider}",
       "document": "De {file}",
       "interview": "De tu entrevista",
       "copy": "Copiado de {name}",
@@ -1329,7 +1184,6 @@
       "historyEmpty": "Nadie ha visto estos campos todavía.",
       "historyItem": "{name} vio «{label}» el {date}",
       "move": "Mover a un campo protegido",
-      "fromPms": "De {provider}",
       "historyGuest": "Un huésped vio «{label}» con su enlace de estadía el {date}",
       "historyExport": "{name} copió un mensaje de estadía con los códigos el {date}",
       "show": "Mostrar"
@@ -1533,43 +1387,6 @@
       "checkout": "Una foto de cómo dejar las llaves o la basura hace más fácil la salida."
     }
   },
-  "sharedContent": {
-    "title": "Contenido compartido",
-    "intro": "Escribe una vez lo que se repite en tus propiedades (políticas, contactos de emergencia, pasos de salida, recomendaciones de la zona). Cada guía lo hereda; puedes sobrescribirlo o excluirlo por propiedad.",
-    "create": "Crear bloque",
-    "name": "Nombre del bloque",
-    "section": "Sección",
-    "cancel": "Cancelar",
-    "limit": "Puedes tener hasta {limit} bloques.",
-    "empty": "Todavía no tienes contenido compartido.",
-    "status_draft": "Borrador",
-    "status_published": "Publicado",
-    "changes": "Cambios sin publicar",
-    "counts": "Lo heredan {inherit} · Copia propia {override} · Excluido {exclude}",
-    "back": "Volver al contenido compartido",
-    "items": "Contenido",
-    "addText": "Agregar texto",
-    "save": "Guardar",
-    "delete": "Eliminar",
-    "noLocked": "Los campos protegidos son de cada propiedad: no se pueden usar en contenido compartido.",
-    "publish": "Publicar",
-    "publishing": "Publicando…",
-    "published": "Publicado. Se actualizarán {count, plural, =0 {las guías cuando se publiquen} one {# guía publicada} other {# guías publicadas}}.",
-    "deleteBlock": "Eliminar bloque",
-    "deleteConfirm": "Se quitará de todas las guías, también de las publicadas. ¿Eliminar?",
-    "properties": "Propiedades",
-    "inherit": "Lo heredan",
-    "override": "Con copia propia",
-    "exclude": "Lo excluyen",
-    "behind": "la versión compartida cambió",
-    "none": "Ninguna",
-    "changed": "El bloque cambió. Recarga para ver lo último.",
-    "reload": "Recargar",
-    "textPlaceholder": "Escribe el contenido compartido…",
-    "rename": "Cambiar nombre",
-    "nameLabel": "Nombre del contenido",
-    "renamed": "Nombre guardado."
-  },
   "share": {
     "link": "Compartir",
     "title": "Compartir la guía de {property}",
@@ -1662,223 +1479,34 @@
       "close": "Cerrar"
     }
   },
-  "conversations": {
-    "link": "Conversaciones",
-    "title": "Conversaciones de {property}",
-    "titleShort": "Conversaciones",
-    "back": "Volver a la propiedad",
-    "intro": "Lo que los huéspedes preguntan en el chat de la guía. Primero las que te necesitan.",
-    "empty": "Todavía no hay conversaciones. Aparecen cuando un huésped escribe en el chat de la guía.",
-    "needsHost": "Te necesita",
-    "open": "Abierta",
-    "noStay": "Sin estadía",
-    "stayDates": "Estadía {checkIn} → {checkout}",
-    "lastAt": "Último mensaje {when}",
-    "author": {
-      "guest": "Huésped",
-      "assistant": "Asistente",
-      "host": "Anfitrión"
-    },
-    "openConversation": "Abrir conversación",
-    "conversation": "Conversación",
-    "backToList": "Volver a las conversaciones",
-    "reason": "Motivo: {reason}",
-    "reasons": {
-      "emergency": "Posible emergencia",
-      "malfunction": "Daño o algo que no funciona",
-      "complaint": "Queja",
-      "money": "Reembolso, pago o compensación",
-      "reservation_change": "Cambio de reserva",
-      "legal": "Tema legal o de seguridad",
-      "not_confident": "El asistente no pudo responder con la guía",
-      "draft_ready": "Borrador listo para revisar",
-      "check_failed": "El borrador no pasó una revisión",
-      "limit": "Límite diario del asistente",
-      "monthly_limit": "Se acabaron las respuestas de IA del mes",
-      "unavailable": "Asistente no disponible",
-      "taken_over": "El huésped volvió a escribir (conversación tomada)"
-    },
-    "you": "Huésped",
-    "assistantName": "Asistente",
-    "hostName": "{name} (anfitrión)",
-    "sentBy": "Enviado por {name}",
-    "sources": "Fuentes:",
-    "emergencyCard": "Tarjeta de emergencia mostrada al huésped",
-    "draft": {
-      "title": "Borrador del asistente",
-      "body": "El huésped recibió una respuesta de espera. Revisa el borrador y envíalo, edítalo o escribe tu propia respuesta.",
-      "send": "Enviar",
-      "edit": "Editar",
-      "sendEdited": "Enviar editado",
-      "cancel": "Cancelar",
-      "closed": "Otra persona ya respondió este borrador.",
-      "sent": "Respuesta enviada."
-    },
-    "reply": {
-      "title": "Responder",
-      "label": "Tu respuesta",
-      "hint": "El huésped la verá en el chat de la guía con tu nombre.",
-      "send": "Enviar respuesta",
-      "sent": "Respuesta enviada."
-    },
-    "warnings": {
-      "title": "Revisa tu respuesta",
-      "intro": "Tu texto podría no cumplir estas reglas:",
-      "links": "Tiene enlaces que no están en la guía.",
-      "promises": "Promete un reembolso, descuento o cambio.",
-      "off_platform": "Pide reservar o pagar fuera de la plataforma.",
-      "confirm": "¿Enviar de todas formas?",
-      "lockedNote": "Si compartes un código, el enlace de estadía es la forma más segura."
-    },
-    "why": {
-      "title": "Por qué esta respuesta",
-      "decision": "Decisión: {decision}",
-      "topic": "Tema: {topic}",
-      "autonomy": "Autonomía: {autonomy}",
-      "version": "Versión publicada de la guía: {version}",
-      "checks": "Revisiones",
-      "passed": "Pasó",
-      "failed": "No pasó",
-      "edited": "Editado por un miembro",
-      "decisions": {
-        "answered": "Respondió solo",
-        "drafted": "Preparó un borrador",
-        "held": "Pasó la conversación al anfitrión",
-        "pointer": "Indicó la sección del dato protegido",
-        "greeting": "Saludó",
-        "paused": "Pausó el chat"
-      },
-      "checkNames": {
-        "citation": "Cita una sección publicada",
-        "codes": "Sin códigos que no estén en la guía",
-        "links": "Solo enlaces de la guía",
-        "promises": "Sin promesas de reembolsos, descuentos o cambios",
-        "off_platform": "Sin pedir reservar o pagar fuera de la plataforma",
-        "price": "Sin precios en información general",
-        "clarify": "Una sola pregunta corta para aclarar"
-      },
-      "level": "Autonomía del tema: {level} ({source})",
-      "sources": {
-        "workspace": "ajuste del espacio",
-        "property": "ajuste de la propiedad"
-      },
-      "levels": {
-        "draft": "reviso cada respuesta",
-        "auto": "responde si está en la guía",
-        "full_auto": "responde y pregunta solo"
-      },
-      "kind": "Tipo de respuesta: {kind}",
-      "tone": "Tono: {tone}",
-      "tones": {
-        "casual": "cercano",
-        "formal": "formal"
-      },
-      "quietHours": "Escrita durante horas de silencio",
-      "instructionsUsed": "Usó instrucciones: {which}",
-      "instructionScopes": {
-        "workspace": "del espacio",
-        "property": "de la propiedad",
-        "both": "del espacio y de la propiedad"
-      }
-    },
-    "refresh": "Actualizar",
-    "readOnly": "Tu rol puede ver esta conversación pero no responder.",
-    "actions": {
-      "reject": "Descartar borrador",
-      "rejected": "Borrador descartado. El huésped no recibió nada.",
-      "takeOver": "Responderé yo",
-      "takeOverHint": "Mientras esté activo, el asistente no responde en esta conversación. Las emergencias igual muestran la tarjeta de emergencia.",
-      "takenOverBy": "La tomó {name} el {when}.",
-      "takenOverAnon": "Tomada por el equipo el {when}.",
-      "handBack": "Devolver al asistente",
-      "done": "Marcar como lista",
-      "reopen": "Volver a abrir",
-      "doneAt": "Lista desde el {when}.",
-      "replying": "{names} está respondiendo",
-      "banner": "Necesita a tu equipo: {reason}"
-    }
-  },
   "assistant": {
     "title": "Asistente del chat",
-    "workspaceBody": "Estos ajustes se aplican a todas las propiedades del espacio, salvo a las que tengan los suyos.",
-    "propertyTitle": "Asistente de esta propiedad",
-    "propertyBody": "Esta propiedad usa los ajustes de todo el espacio. Para cambiar un grupo solo aquí, desmarca \"Usar los ajustes del espacio\" en ese grupo. Solo el dueño y los administradores pueden cambiarlos.",
-    "follow": "Usar los ajustes del espacio",
-    "autonomy": {
-      "title": "Cuándo responde solo",
-      "body": "Por tema, elige si el asistente prepara un borrador para tu equipo o responde solo.",
-      "topics": {
-        "arrival": "Llegada y acceso",
-        "wifi": "Wi-Fi",
-        "house_rules": "Normas de la casa",
-        "appliances": "Electrodomésticos",
-        "amenities": "Amenidades",
-        "parking": "Parqueo",
-        "local_recommendations": "Recomendaciones locales",
-        "emergency": "Información de seguridad",
-        "checkout": "Salida",
-        "other": "Otras preguntas"
-      },
-      "levels": {
-        "draft": "Te sugiere la respuesta",
-        "auto": "Responde si está en la guía",
-        "full_auto": "Responde y hace preguntas de seguimiento"
-      },
-      "help": {
-        "draft": "El asistente escribe la respuesta y tu equipo la aprueba antes de que llegue al huésped. Ejemplo: \"¿Hay secadora?\" llega a tu bandeja con un borrador listo.",
-        "auto": "Responde solo cuando la respuesta está en tu guía y pasa las revisiones; lo demás llega como borrador. Ejemplo: \"¿A qué hora es la salida?\" se responde sola con la hora de tu guía.",
-        "full_auto": "Además puede pedir un dato para aclarar o dar información general del destino, siempre con las revisiones. Ejemplo: ante \"¿dónde parqueo?\" puede preguntar \"¿llegas en carro o en moto?\"."
-      },
-      "locked": "Siempre pasan a tu equipo",
-      "lockedItems": {
-        "emergency": "Emergencias y seguridad",
-        "malfunction": "Daños o algo que no funciona",
-        "complaint": "Quejas",
-        "money": "Reembolsos, pagos y compensaciones",
-        "reservation_change": "Cambios de reserva",
-        "legal": "Temas legales, discriminación o acoso",
-        "codes": "Pedidos de códigos y contraseñas (se indica la sección de la guía)",
-        "not_confident": "Lo que el asistente no sabe con certeza"
-      }
-    },
+    "workspaceBody": "Estos ajustes se aplican a todas las propiedades del espacio.",
     "tone": {
       "title": "Tono",
       "body": "Cómo escribe el asistente a los huéspedes, incluidas las respuestas de espera.",
       "casual": "Cercano (tú)",
       "formal": "Formal (usted), sin exclamaciones ni emojis"
     },
-    "quiet": {
-      "title": "Horas de silencio",
-      "body": "Durante estas horas, los avisos que no son urgentes esperan y te llegan juntos al terminar. Las emergencias y las averías se avisan de inmediato. El huésped sabe a qué hora sueles responder.",
-      "enable": "Activar horas de silencio",
-      "start": "Desde",
-      "end": "Hasta",
-      "zone": "Zona horaria de la propiedad: {zone}.",
-      "zoneWorkspace": "Se aplican en la zona horaria de cada propiedad.",
-      "noZone": "Esta propiedad no tiene zona horaria. Agrégala en los datos de la propiedad para usar horas de silencio.",
-      "same": "El inicio y el fin deben ser distintos."
-    },
     "contacts": {
       "title": "A quién avisar",
-      "body": "Quién recibe el correo cuando una conversación necesita a tu equipo.",
-      "all": "A todo el equipo que atiende conversaciones",
+      "body": "Quién recibe el aviso cuando el asistente no puede responder a un huésped.",
+      "all": "A todo el equipo que atiende a los huéspedes",
       "selected": "Solo a estas personas",
       "emergencyNote": "Las emergencias también llegan siempre a propietarios y administradores.",
       "chosen": "{count, plural, one {# persona elegida} other {# personas elegidas}}",
       "roles": {
         "owner": "Propietario",
         "admin": "Administrador",
-        "agent": "Agente"
+        "agent": "Invitado"
       }
     },
     "instructions": {
       "title": "Instrucciones para el asistente",
-      "body": "Preferencias de estilo o qué destacar. No cambian las reglas: las emergencias, los pagos y los cambios de reserva siempre pasan a tu equipo, y los códigos solo se ven en la guía.",
+      "body": "Preferencias de estilo o qué destacar. No cambian las reglas: en emergencias, pagos y cambios de reserva el asistente siempre le pide al huésped que te escriba, y los códigos solo se ven en la guía.",
       "label": "Instrucciones",
       "placeholder": "Ej.: Sugiere caminar a la playa; el parqueo allá es difícil.",
       "counter": "{count}/1000",
-      "propertyNote": "Se suman a las instrucciones del espacio.",
-      "workspaceText": "Instrucciones del espacio: {text}",
       "updated": "Actualizadas el {date} por {name}.",
       "updatedNoName": "Actualizadas el {date}.",
       "issuesIntro": "No se pudieron guardar las instrucciones:",
@@ -1898,22 +1526,23 @@
     "readOnly": "Solo propietarios y administradores pueden cambiar estos ajustes.",
     "summary": {
       "configure": "Configurar el asistente",
-      "automatic": "{count, plural, =0 {Ningún tema responde solo} one {# tema responde solo} other {# temas responden solos}}",
       "tone": "Tono: {tone}",
-      "quiet": "Horas de silencio: {start} a {end}",
-      "own": "Esta propiedad tiene ajustes propios."
+      "contactsAll": "Avisa a todo el equipo",
+      "contactsSelected": "{count, plural, one {Avisa a # persona} other {Avisa a # personas}}",
+      "test": "Probar el asistente con esta propiedad"
     },
     "test": {
       "title": "Probar el asistente",
       "body": "Escribe una pregunta como la haría un huésped. Verás qué pasaría con los ajustes guardados; nadie recibe nada. Cada prueba cuenta para el límite diario.",
+      "property": "Propiedad",
+      "noProperties": "Agrega una propiedad y publica su guía para probar el asistente.",
       "label": "Pregunta",
       "submit": "Probar",
       "running": "Probando…",
       "outcome": "Resultado: {outcome}",
       "outcomes": {
         "sent": "Se enviaría al huésped",
-        "draft": "Borrador para tu equipo",
-        "held": "Pasa a tu equipo",
+        "held": "No responde: le pide al huésped escribirte por la plataforma de su reserva",
         "pointer": "Indica la sección del dato protegido",
         "greeting": "Saludo",
         "limited": "Límite diario alcanzado",
@@ -1933,92 +1562,11 @@
       "grounded": "De la guía",
       "general": "Información general",
       "clarify": "Pregunta para aclarar"
-    },
-    "backToProperty": "Volver a la propiedad"
-  },
-  "inbox": {
-    "title": "Bandeja",
-    "tabs": {
-      "needs": "Te necesitan",
-      "all": "Todas",
-      "done": "Listas"
-    },
-    "filter": "Propiedad",
-    "allProperties": "Todas las propiedades",
-    "channel": {
-      "guide_chat": "Chat de la guía"
-    },
-    "noStay": "Sin estadía",
-    "stay": "{range}",
-    "takenOver": "La tomó {name}",
-    "takenOverAnon": "Tomada por el equipo",
-    "replying": "{names} está respondiendo",
-    "caughtUp": "Estás al día.",
-    "emptyAll": "Todavía no hay conversaciones.",
-    "emptyDone": "Ninguna conversación marcada como lista.",
-    "noGuide": "Comparte tu guía para empezar a recibir preguntas.",
-    "offline": "Sin conexión. Ves la última bandeja cargada; las acciones están desactivadas.",
-    "more": "Ver más",
-    "open": "Abrir",
-    "copilot": "Pegar un mensaje de un huésped",
-    "refresh": "Actualizar",
-    "suggestion": "Ya enviaste {count} borradores sobre {topic} en {property} sin cambios. ¿Dejas que el asistente responda ese tema solo?",
-    "suggestionLink": "Revisar ajustes",
-    "suggestionDismiss": "Ahora no",
-    "author": {
-      "guest": "Huésped",
-      "assistant": "Asistente",
-      "host": "Equipo"
     }
-  },
-  "copilot": {
-    "title": "Responder un mensaje de la plataforma",
-    "body": "Pega el mensaje que te llegó en Airbnb, Booking.com o Vrbo. Preparamos una respuesta con tu guía para que la copies; nadie la recibe hasta que tú la envíes.",
-    "message": "Mensaje del huésped",
-    "property": "Propiedad",
-    "booking": "Estado de la reserva",
-    "inquiry": "Consulta (todavía sin reservar)",
-    "confirmed": "Reserva confirmada",
-    "submit": "Preparar respuesta",
-    "running": "Preparando…",
-    "again": "Preparar otra vez",
-    "counter": "{count}/4000",
-    "result": "Respuesta sugerida",
-    "passed": "Pasó las revisiones",
-    "failedChecks": "Revisa antes de enviar: {checks}",
-    "notCovered": "La guía no cubre esto del todo. Revisa la respuesta antes de enviarla.",
-    "removed": "Quitamos {items}: antes de reservar, las plataformas no permiten enlaces ni datos de contacto.",
-    "removedItems": {
-      "link": "un enlace",
-      "email": "un correo",
-      "phone": "un teléfono"
-    },
-    "copy": "Copiar respuesta",
-    "copied": "Copiada.",
-    "sources": "Fuentes:",
-    "cautions": {
-      "emergency": "Emergencia: asegúrate de que el huésped llame al número de emergencias y atiéndelo tú.",
-      "malfunction": "Algo no funciona: confirma con el huésped y coordina la solución tú.",
-      "complaint": "Queja: responde con cuidado y personalmente.",
-      "money": "Reembolsos y pagos se gestionan por la plataforma: no prometas nada en el chat.",
-      "reservation_change": "Los cambios de reserva se hacen por la plataforma: no confirmes fechas ni montos en el chat.",
-      "legal": "Tema legal o de seguridad: respóndelo tú con cuidado.",
-      "codes": "Los códigos nunca van en la respuesta: el huésped los ve en la guía o en el mensaje de la estadía."
-    },
-    "outcomes": {
-      "limited": "Se alcanzó el límite diario del asistente para esta propiedad.",
-      "monthly_limited": "Se acabaron las respuestas de IA de este mes; vuelven el {date}. Tu texto sigue aquí.",
-      "unavailable": "El asistente no está disponible ahora. Tu texto sigue aquí.",
-      "failed": "No pudimos preparar una respuesta. Tu texto sigue aquí."
-    },
-    "timeout": "Tarda más de lo normal. Inténtalo de nuevo.",
-    "paused": "Preparaste muchas respuestas. Inténtalo en {minutes} min.",
-    "notPublished": "Publica la guía de esta propiedad para usar el copiloto.",
-    "noProperties": "Agrega una propiedad con su guía publicada para usar el copiloto."
   },
   "alerts": {
     "title": "Alertas en este dispositivo",
-    "body": "Recibe un aviso cuando una conversación necesite a tu equipo. El correo siempre llega igual.",
+    "body": "Recibe un aviso cuando el asistente no pueda responder a un huésped. El correo siempre llega igual.",
     "enable": "Activar alertas",
     "disable": "Desactivar en este dispositivo",
     "test": "Enviar una prueba",
@@ -2028,54 +1576,7 @@
     "unsupported": "Este navegador no admite alertas push. Te avisamos por correo.",
     "blocked": "Bloqueaste las alertas para Guidesk. Actívalas en los ajustes del navegador para este sitio.",
     "ios": "En iPhone, primero agrega Guidesk a tu pantalla de inicio: toca Compartir y luego «Agregar a inicio». Ábrelo desde ahí y activa las alertas.",
-    "banner": "Las alertas están apagadas en este dispositivo.",
-    "bannerLink": "Activarlas",
     "devices": "{count, plural, =0 {Ningún dispositivo con alertas} one {# dispositivo con alertas} other {# dispositivos con alertas}}"
-  },
-  "explore": {
-    "title": "Explorar",
-    "cardTitle": "Explorar en la guía",
-    "cardBody": "Tus recomendaciones primero y luego experiencias cercanas de socios, con aviso de comisión.",
-    "cardShown": "{count, plural, =0 {Sin experiencias de socios visibles} one {# experiencia de socio visible} other {# experiencias de socios visibles}}",
-    "configure": "Elegir qué ven tus huéspedes",
-    "backToProperty": "Volver a la propiedad",
-    "intro": "Los huéspedes ven Explorar en la guía: tus recomendaciones primero y luego hasta 12 experiencias de socios cerca de la propiedad. Guidesk podría recibir una comisión si reservan; el aviso siempre se muestra.",
-    "workspaceTitle": "Explorar: valores para todas las propiedades",
-    "workspaceIntro": "Se aplican a cada propiedad que sigue los valores del espacio de trabajo.",
-    "enabled": "Mostrar experiencias de socios",
-    "categoriesLegend": "Categorías visibles",
-    "categories": {
-      "tours": "Tours",
-      "food_drink": "Comida y bebida",
-      "outdoor": "Naturaleza y aventura",
-      "water": "Actividades en el agua",
-      "culture": "Cultura",
-      "day_trips": "Excursiones de un día",
-      "other": "Otras experiencias"
-    },
-    "follow": "Usar los valores del espacio de trabajo",
-    "followHint": "Ahora: {state}.",
-    "stateOn": "experiencias visibles",
-    "stateOff": "experiencias ocultas",
-    "save": "Guardar",
-    "saving": "Guardando…",
-    "saved": "Cambios guardados. Los huéspedes los ven en un minuto, sin volver a publicar.",
-    "changed": "Alguien más cambió estos ajustes. Recargamos los valores actuales.",
-    "readOnly": "Solo los dueños y administradores pueden cambiar estos ajustes.",
-    "tipsTitle": "Tus recomendaciones (primero en Explorar)",
-    "tipsEmpty": "Agrega recomendaciones en la guía y publícala para que aparezcan aquí.",
-    "experiencesTitle": "Experiencias cerca de {city}",
-    "experiencesNoCity": "Experiencias cercanas",
-    "noDestination": "Agrega la ciudad de la propiedad para ver experiencias cercanas.",
-    "noExperiences": "Todavía no hay experiencias de socios para esta zona.",
-    "hide": "Ocultar",
-    "shown": "Visible",
-    "notShown": "No visible",
-    "hiddenCategory": "Categoría oculta",
-    "partner": "Con {partner}",
-    "previewTitle": "Vista previa: lo que ven los huéspedes",
-    "previewEmpty": "Explorar no se muestra: no hay recomendaciones ni experiencias visibles.",
-    "disclosure": "Guidesk podría recibir una comisión si reservas, sin costo extra para ti."
   },
   "extras": {
     "title": "Extras",
@@ -2256,19 +1757,18 @@
     "declined": "Rechazada. El huésped ve el motivo en la guía.",
     "cancelledDone": "Cancelada. El huésped ve el motivo en la guía.",
     "notWaiting": "Alguien ya respondió esta solicitud. Recargamos la lista.",
-    "notConfirmed": "Esta solicitud ya no está confirmada. Recargamos la lista.",
-    "payment": "Guidesk no cobra nada: acuerda el pago con el huésped."
+    "notConfirmed": "Esta solicitud ya no está confirmada. Recargamos la lista."
   },
   "analytics": {
-    "title": "Estadísticas",
-    "workspaceTitle": "Estadísticas: todas las propiedades",
-    "propertyTitle": "Estadísticas: {name}",
+    "title": "Analítica",
+    "workspaceTitle": "Analítica: todas las propiedades",
+    "propertyTitle": "Analítica: {name}",
     "intro": "Cómo usan tus huéspedes la guía, a partir de las visitas y preguntas que Guidesk ya cuenta. No se rastrea a ningún huésped.",
     "backToProperty": "Volver a la propiedad",
     "allProperties": "Ver todas las propiedades",
-    "cardTitle": "Estadísticas",
+    "cardTitle": "Analítica",
     "cardBody": "Visitas a la guía, preguntas que respondió el asistente y lo que preguntaron los huéspedes, en los últimos 7, 30 o 90 días.",
-    "open": "Ver estadísticas",
+    "open": "Ver analítica",
     "periodLegend": "Periodo",
     "periods": {
       "7": "7 días",
@@ -2296,7 +1796,6 @@
       "topics": "Sobre qué preguntaron",
       "escalations": "Enviadas a ti, por motivo",
       "unanswered": "Preguntas que el asistente no supo responder",
-      "explore": "Explorar",
       "requests": "Solicitudes de extras",
       "properties": "Por propiedad"
     },
@@ -2306,12 +1805,9 @@
       "staysOpened": "Estadías que abrieron la guía",
       "questions": "Preguntas de huéspedes",
       "automatic": "Respondidas automáticamente",
-      "withHost": "Respondidas contigo",
       "escalated": "Enviadas a ti",
       "resolution": "Tasa de resolución automática",
       "resolutionHint": "Respondidas automáticamente ÷ todas las preguntas",
-      "exploreOpens": "Aperturas de Explorar",
-      "clicks": "Clics a socios",
       "requestsMade": "Solicitudes hechas",
       "attach": "Tasa de solicitud",
       "attachHint": "Estadías con una solicitud ÷ estadías que abrieron la guía"
@@ -2352,14 +1848,9 @@
       "host_cancelled": "Canceladas por el anfitrión",
       "expired": "Vencidas"
     },
-    "partners": {
-      "viator": "Viator",
-      "civitatis": "Civitatis"
-    },
-    "clicksNote": "Solo conteos. Las comisiones no se muestran aquí.",
     "unansweredHint": "Agrega las respuestas a tu guía para que el asistente pueda responder la próxima vez.",
     "unansweredEmpty": "El asistente respondió todo lo que le preguntaron en este periodo.",
-    "openConversation": "Abrir la conversación",
+    "openGuide": "Abrir la guía",
     "removedText": "El mensaje ya no está disponible.",
     "more": "Ver más",
     "table": {
@@ -2371,7 +1862,6 @@
       "rate": "Tasa",
       "escalated": "Enviadas a ti",
       "requests": "Solicitudes",
-      "clicks": "Clics",
       "removed": "Retirada",
       "showAll": "Ver las {count} propiedades",
       "sorted": "Ordenado por {column}, {direction}",
@@ -2405,7 +1895,7 @@
     "resets": "Se renuevan el {date}.",
     "over": "Estás por encima de este límite. No se quitó nada; podrás agregar más cuando el uso baje del límite.",
     "whatCountsTitle": "¿Qué cuenta como respuesta de IA?",
-    "whatCounts": "Cada respuesta o borrador que el asistente escribe con IA: en el chat de la guía, en el copiloto y en las pruebas del asistente. Los mensajes fijos, como la respuesta de espera, no cuentan. Al llegar al límite del mes, la IA sigue con tus recargas; sin recarga, los huéspedes reciben una respuesta de espera y sus conversaciones te esperan. Tus guías siempre siguen funcionando.",
+    "whatCounts": "Cada respuesta que el asistente escribe con IA: en el chat de la guía y en las pruebas del asistente. Los mensajes fijos, como la respuesta que remite a los huéspedes contigo, no cuentan. Al llegar al límite del mes, la IA sigue con tus recargas; sin recarga, se pide a los huéspedes que te escriban por su plataforma de reserva. Tus guías siempre siguen funcionando.",
     "changeTitle": "Cambiar de plan",
     "changeBody": "Durante el piloto, Guidesk cambia los planes sin costo. Escríbenos e incluye el ID de tu workspace.",
     "contact": "Escribir a {email}",
@@ -2425,72 +1915,9 @@
     "askMoreSubject": "Más respuestas de IA para el workspace {workspaceId}",
     "bannerTopUp": "Se acabaron las respuestas de IA del mes; tu recarga sigue respondiendo (quedan {left})."
   },
-  "payments": {
-    "title": "Pagos",
-    "loading": "Cargando…",
-    "intro": "Los huéspedes pueden pagar en línea los extras confirmados. El pago lo procesa el proveedor de pagos y tu parte va a tu cuenta de pagos; Guidesk nunca ve los datos de la tarjeta.",
-    "off": "Los pagos en línea todavía no están disponibles. Mientras tanto, acuerda el pago directamente con el huésped.",
-    "simulated": "Entorno de prueba: el proveedor de pagos es simulado y no se mueve dinero real.",
-    "accountTitle": "Tu cuenta de pagos",
-    "account": {
-      "none": "Sin configurar",
-      "pending": "En revisión",
-      "active": "Activa",
-      "rejected": "No aprobada"
-    },
-    "accountHint": {
-      "none": "Configúrala para que los huéspedes puedan pagar en línea. El proveedor verifica tu identidad y tu cuenta bancaria.",
-      "pending": "El proveedor está revisando tus datos. Puedes retomar el proceso si no lo terminaste.",
-      "active": "Los huéspedes pueden pagar en línea los extras confirmados.",
-      "rejected": "El proveedor no aprobó la cuenta. Retoma el proceso para revisar lo que falta."
-    },
-    "setUp": "Configurar pagos",
-    "resume": "Retomar la configuración",
-    "ownerOnly": "Solo el dueño del workspace puede configurar la cuenta de pagos.",
-    "feesTitle": "Comisiones",
-    "fee": "Comisión de Guidesk: {percent} %.",
-    "feePlan": "Depende de tu plan.",
-    "feeCustom": "Acordada con Guidesk.",
-    "feesHow": "El huésped paga el precio del extra, sin cargos extra. De ese monto se descuentan la comisión de Guidesk y la de la tarjeta; el resto es tu parte.",
-    "monthTitle": "Este mes",
-    "monthEmpty": "Todavía no hay pagos este mes.",
-    "monthCaption": "Pagos de este mes por moneda",
-    "columns": {
-      "currency": "Moneda",
-      "orders": "Pagos",
-      "paid": "Cobrado",
-      "refunded": "Reembolsado",
-      "platformFee": "Comisión de Guidesk",
-      "providerFee": "Comisión de la tarjeta",
-      "hostShare": "Tu parte"
-    },
-    "states": {
-      "open": "Pago en proceso",
-      "paid": "Pagado",
-      "partially_refunded": "Reembolsado en parte",
-      "refunded": "Reembolsado",
-      "disputed": "En disputa",
-      "failed": "Pago rechazado",
-      "expired": "Pago sin completar",
-      "cancelled": "Pago cancelado"
-    },
-    "refunded": "reembolsado {amount}",
-    "split": "Comisión de Guidesk {fee} · tarjeta {card} · tu parte {share}",
-    "refundDue": "Este pago llegó después de que la solicitud dejó de estar confirmada. Reembólsalo al huésped.",
-    "refund": "Reembolsar",
-    "refundAmount": "Monto a reembolsar ({currency})",
-    "refundHint": "Hasta {max}.",
-    "refundAmountInvalid": "Escribe un monto mayor que cero y de hasta {max}.",
-    "refundConfirm": "Confirmar el reembolso",
-    "back": "Volver",
-    "errors": {
-      "amount_too_large": "El monto es mayor que lo que queda por reembolsar.",
-      "not_refundable": "Este pago ya no se puede reembolsar desde Guidesk."
-    }
-  },
   "calendar": {
     "title": "Calendario",
-    "intro": "Las estadías que Guidesk conoce, de tus calendarios, tu PMS y las que agregaste a mano. Para cambiar fechas o disponibilidad, usa tu plataforma.",
+    "intro": "Las estadías que Guidesk conoce, de tus calendarios y las que agregaste a mano. Para cambiar fechas o disponibilidad, usa tu plataforma.",
     "loading": "Cargando estadías…",
     "error": "No pudimos cargar el calendario. Inténtalo de nuevo.",
     "allProperties": "Todas las propiedades",
@@ -2509,7 +1936,6 @@
     "cancelled": "Cancelada",
     "continues": "Continúa",
     "markLink": "Abrió el enlace",
-    "markEscalation": "Escalamiento abierto",
     "markWaiting": "{count, plural, one {# solicitud por responder} other {# solicitudes por responder}}",
     "markExtras": "{count, plural, one {# extra confirmado} other {# extras confirmados}}",
     "arrives": "Llega",
@@ -2528,7 +1954,6 @@
     "source": "Origen",
     "sources": {
       "ical": "Calendario {channel}",
-      "pms": "PMS · {channel}",
       "manual": "Agregada a mano · {channel}"
     },
     "reference": "Código de reserva",
@@ -2556,12 +1981,9 @@
     "devices": "{count, plural, =0 {Sin abrir} one {Abierto en # dispositivo} other {Abierto en # dispositivos}}",
     "valuesShown": "{count, plural, =0 {Códigos no vistos} one {Códigos vistos # vez} other {Códigos vistos # veces}}",
     "share": "Copiar enlace o mensaje en Compartir",
-    "conversations": "Conversaciones",
-    "noConversations": "Sin conversaciones todavía.",
-    "openConversation": "Abrir conversación",
     "services": "Servicios",
     "noServices": "Sin solicitudes de extras. Comparte el enlace de estadía para que el huésped vea tus extras.",
-    "totals": "Total confirmado: {confirmed} · Pagado en Guidesk: {paid}",
+    "totals": "Total confirmado: {confirmed}",
     "requestStatus": {
       "waiting": "Por responder",
       "confirmed": "Confirmada",
@@ -2570,14 +1992,8 @@
       "host_cancelled": "Cancelada por ti",
       "expired": "Vencida"
     },
-    "paymentState": "Pago: {state}",
     "confirm": "Confirmar",
     "decline": "Rechazar",
     "openRequests": "Abrir en Solicitudes"
-  },
-  "conversationGuest": {
-    "save": "Guardar nombre del huésped",
-    "label": "Nombre que escribió el huésped",
-    "saved": "Nombre guardado en la estadía."
   }
 }

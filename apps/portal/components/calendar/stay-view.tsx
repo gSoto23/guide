@@ -28,9 +28,9 @@ function day(locale: string, date: string): string {
 }
 
 /**
- * One stay (feature 018 US2, US3): dates and source, the guest, the stay link's state, the stay's
- * conversations, and its add-on requests with their payments and totals. Owners and admins edit the
- * guest and reach the Share screen; members who answer requests may confirm a waiting one here.
+ * One stay (feature 018 US2, US3): dates and source, the guest, the stay link's state, and its
+ * add-on requests with their confirmed totals. Owners and admins edit the guest and reach the
+ * Share screen; members who answer requests may confirm a waiting one here.
  */
 export function StayView({ locale, stayId }: { locale: string; stayId: string }) {
   const t = useTranslations("stayView");
@@ -210,36 +210,6 @@ export function StayView({ locale, stayId }: { locale: string; stayId: string })
           ) : null}
         </section>
 
-        <section className="card" aria-labelledby="stay-conversations">
-          <h2 id="stay-conversations">{t("conversations")}</h2>
-          {view.conversations.length === 0 ? (
-            <p className="muted">{t("noConversations")}</p>
-          ) : (
-            <ul className="stay-list">
-              {view.conversations.map((item) => (
-                <li key={item.id}>
-                  <Link href={`/${locale}/properties/${property.id}/conversations/${item.id}`}>
-                    {t("openConversation")}
-                  </Link>
-                  {item.status === "needs_host" ? (
-                    <span className="badge badge-warning"> ! {item.reason ?? ""}</span>
-                  ) : null}
-                  {item.lastMessageAt ? (
-                    <span className="muted">
-                      {" "}
-                      ·{" "}
-                      {new Intl.DateTimeFormat(locale, {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      }).format(new Date(item.lastMessageAt))}
-                    </span>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
         <section className="card stay-services" aria-labelledby="stay-services">
           <h2 id="stay-services">{t("services")}</h2>
           {view.requests.length === 0 ? (
@@ -256,12 +226,6 @@ export function StayView({ locale, stayId }: { locale: string; stayId: string })
                     {request.requestedDate ? ` · ${day(locale, request.requestedDate)}` : ""}
                     {request.requestedTime ? ` ${request.requestedTime.slice(0, 5)}` : ""}{" "}
                     <span className="badge">{t(`requestStatus.${request.status}`)}</span>
-                    {request.payment ? (
-                      <span className="muted">
-                        {" "}
-                        · {t("paymentState", { state: request.payment.state })}
-                      </span>
-                    ) : null}
                     {request.status === "waiting" ? (
                       <span className="actions">
                         <button
@@ -281,7 +245,6 @@ export function StayView({ locale, stayId }: { locale: string; stayId: string })
                 <p key={total.currency}>
                   {t("totals", {
                     confirmed: money(locale, total.confirmed, total.currency),
-                    paid: money(locale, total.paid, total.currency),
                   })}
                 </p>
               ))}

@@ -2,12 +2,9 @@ import { Body, Controller, Get, HttpCode, Param, Post, Put, Req } from "@nestjs/
 import type { FastifyRequest } from "fastify";
 import {
   assistantTestSchema,
-  propertyAssistantInputSchema,
   workspaceAssistantInputSchema,
   type AssistantTest,
   type AssistantTestBody,
-  type PropertyAssistant,
-  type PropertyAssistantInput,
   type WorkspaceAssistant,
   type WorkspaceAssistantInput,
 } from "@guidesk/contracts";
@@ -17,7 +14,7 @@ import { callerOf } from "../properties/properties.controller.js";
 import { WorkspaceAction } from "../tenancy/workspace-access.guard.js";
 import { AssistantService } from "./assistant.service.js";
 
-/** /api/v1/workspaces/{ws}/assistant: the workspace's defaults (feature 007 contracts). */
+/** /api/v1/workspaces/{ws}/assistant: the workspace's settings (feature 007 contracts, spec 025). */
 @Controller("v1/workspaces/:workspaceId/assistant")
 export class WorkspaceAssistantController {
   constructor(private readonly assistant: AssistantService) {}
@@ -42,33 +39,10 @@ export class WorkspaceAssistantController {
   }
 }
 
-/** /api/v1/workspaces/{ws}/properties/{pid}/assistant: a property's own values and tests. */
+/** /api/v1/workspaces/{ws}/properties/{pid}/assistant/tests: "test the assistant" on a property. */
 @Controller("v1/workspaces/:workspaceId/properties/:propertyId/assistant")
 export class PropertyAssistantController {
   constructor(private readonly assistant: AssistantService) {}
-
-  @Get()
-  @WorkspaceAction()
-  get(
-    @Req() request: FastifyRequest,
-    @Param("workspaceId") workspaceId: string,
-    @Param("propertyId") propertyId: string,
-  ): Promise<PropertyAssistant> {
-    assertUuid(propertyId);
-    return this.assistant.getProperty(callerOf(request), workspaceId, propertyId);
-  }
-
-  @Put()
-  @WorkspaceAction({ capability: "properties.manage" })
-  set(
-    @Req() request: FastifyRequest,
-    @Param("workspaceId") workspaceId: string,
-    @Param("propertyId") propertyId: string,
-    @Body(new ZodValidationPipe(propertyAssistantInputSchema)) body: PropertyAssistantInput,
-  ): Promise<PropertyAssistant> {
-    assertUuid(propertyId);
-    return this.assistant.setProperty(callerOf(request), workspaceId, propertyId, body);
-  }
 
   @Post("tests")
   @HttpCode(202)

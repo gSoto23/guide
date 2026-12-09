@@ -16,7 +16,7 @@ export function extractionLimitResetsAt(now: Date): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
 }
 
-/** "Refresh now" runs at most once every 5 minutes per property feed set or PMS connection. */
+/** "Refresh now" runs at most once every 5 minutes per property feed set. */
 export const REFRESH_NOW_INTERVAL_MS = 5 * 60 * 1000;
 
 export function refreshAllowed(lastManualRefreshAt: Date | null | undefined, now: Date): boolean {

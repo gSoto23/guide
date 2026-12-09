@@ -1,6 +1,6 @@
 /**
- * Properties, their listing content, and restricted values imported from a PMS (feature 002
- * data model §1). RLS policies, grants, and triggers live in migration 0017.
+ * Properties, their listing content, and restricted values (feature 002 data model §1). RLS
+ * policies, grants, and triggers live in migration 0017.
  */
 import { sql } from "drizzle-orm";
 import {
@@ -18,17 +18,14 @@ import {
 } from "drizzle-orm/pg-core";
 import { user } from "./auth.js";
 import { bytea, createdAt, inList, updatedAt } from "./columns.js";
-import { GUIDE_LANGUAGES, PMS_PROVIDERS } from "./enums.js";
+import { GUIDE_LANGUAGES } from "./enums.js";
 import { extractionRequest } from "./extractions.js";
 import { mediaObject } from "./guides.js";
 import { workspaceDataKey } from "./keys.js";
-import { pmsConnection } from "./pms.js";
 import { workspace } from "./tenancy.js";
 
 export const PROPERTY_SETUP_STATUSES = ["needs_details", "to_confirm", "ready"] as const;
-export const PROPERTY_SOURCES = ["manual", "listing_text", "csv", "pms", "duplicate"] as const;
-export { PMS_PROVIDERS };
-export const PROPERTY_PMS_STATUSES = ["linked", "not_found"] as const;
+export const PROPERTY_SOURCES = ["manual", "listing_text", "csv"] as const;
 export const PROPERTY_STATUSES = ["active", "removed"] as const;
 export { GUIDE_LANGUAGES };
 
@@ -60,21 +57,12 @@ export const property = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
-    /** Facts the host changed after an import; a re-import never overwrites them (FR-033). */
+    /** Facts the host changed after a CSV import (FR-033). */
     editedFacts: text("edited_facts")
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
     source: text("source", { enum: PROPERTY_SOURCES }).notNull(),
-    sourceProvider: text("source_provider", { enum: PMS_PROVIDERS }),
-    pmsConnectionId: uuid("pms_connection_id").references((): AnyPgColumn => pmsConnection.id, {
-      onDelete: "set null",
-    }),
-    externalId: text("external_id"),
-    pmsStatus: text("pms_status", { enum: PROPERTY_PMS_STATUSES }),
-    duplicatedFromId: uuid("duplicated_from_id").references((): AnyPgColumn => property.id, {
-      onDelete: "set null",
-    }),
     /** Feature 016: the cover photo (a ready image of this workspace) and its description. */
     coverMediaId: uuid("cover_media_id").references((): AnyPgColumn => mediaObject.id, {
       onDelete: "set null",
@@ -91,11 +79,6 @@ export const property = pgTable(
   (t) => [
     index("property_workspace_status_idx").on(t.workspaceId, t.status, t.createdAt),
     index("property_address_key_idx").on(t.workspaceId, t.addressKey),
-    // Re-imports match by the PMS listing ID (FR-033).
-    uniqueIndex("property_external_uq")
-      .on(t.workspaceId, t.sourceProvider, t.externalId)
-      .where(sql`${t.externalId} IS NOT NULL`),
-    index("property_pms_connection_idx").on(t.pmsConnectionId),
     index("property_purge_idx")
       .on(t.purgeAfter)
       .where(sql`${t.status} = 'removed'`),
@@ -129,15 +112,6 @@ export const property = pgTable(
     ),
     check("property_setup_status_valid", inList(t.setupStatus, PROPERTY_SETUP_STATUSES)),
     check("property_source_valid", inList(t.source, PROPERTY_SOURCES)),
-    check(
-      "property_source_provider_valid",
-      sql`(${t.sourceProvider} IS NULL AND ${t.source} <> 'pms')
-        OR (${t.sourceProvider} IN ('beds24', 'hostex') AND ${t.source} = 'pms')`,
-    ),
-    check(
-      "property_pms_status_valid",
-      sql`${t.pmsStatus} IS NULL OR ${t.pmsStatus} IN ('linked', 'not_found')`,
-    ),
     check("property_status_valid", inList(t.status, PROPERTY_STATUSES)),
     check(
       "property_removed_fields",
@@ -148,7 +122,7 @@ export const property = pgTable(
 );
 
 export const LISTING_CONTENT_KINDS = ["title", "description", "house_rules", "amenities"] as const;
-export const LISTING_CONTENT_SOURCES = ["listing_text", "screenshot", "pms", "duplicate"] as const;
+export const LISTING_CONTENT_SOURCES = ["listing_text", "screenshot"] as const;
 export const REVIEW_STATES = ["unreviewed", "edited", "approved"] as const;
 
 export const listingContent = pgTable(
@@ -202,11 +176,8 @@ export const RESTRICTED_VALUE_KINDS = [
   "other",
 ] as const;
 
-/**
- * Codes found in imported PMS text (FR-031). Shown masked; this feature never decrypts them
- * (revealing them is spec 003).
- */
-export const RESTRICTED_VALUE_SOURCES = ["pms", "host", "copy"] as const;
+/** Where a locked field came from: the host, or a copy (its label, without the value). */
+export const RESTRICTED_VALUE_SOURCES = ["host", "copy"] as const;
 /** Section kinds a locked field can be listed in (feature 003 data model §2). */
 export const LOCKED_FIELD_SECTION_KINDS = [
   "arrival",
@@ -221,8 +192,7 @@ export const LOCKED_FIELD_SECTION_KINDS = [
 ] as const;
 
 /**
- * Restricted values: codes imported from a PMS (feature 002) and the guide's locked fields
- * (feature 003 data model §2). The value columns are never selectable from a request; reveals go
+ * Restricted values: the guide's locked fields (feature 003 data model §2). The value columns are never selectable from a request; reveals go
  * through the API's reveal service (feature 003 research R4).
  */
 export const restrictedValue = pgTable(
@@ -237,14 +207,12 @@ export const restrictedValue = pgTable(
       .references(() => property.id, { onDelete: "cascade" }),
     kind: text("kind", { enum: RESTRICTED_VALUE_KINDS }).notNull(),
     label: text("label").notNull(),
-    /** Null means "not set" (a duplicated property's fields, feature 003 FR-067). */
+    /** Null means "not set". */
     valueCiphertext: bytea("value_ciphertext"),
     dataKeyId: uuid("data_key_id").references(() => workspaceDataKey.id),
     /** A Wi-Fi password the host made public (feature 003 FR-021); then the ciphertext is null. */
     publicValue: text("public_value"),
     source: text("source", { enum: RESTRICTED_VALUE_SOURCES }).notNull(),
-    /** Where it was found, for example `beds24:houseRules`, for re-import matching. */
-    sourceField: text("source_field"),
     sectionKind: text("section_kind", { enum: LOCKED_FIELD_SECTION_KINDS })
       .notNull()
       .default("arrival"),
@@ -254,19 +222,11 @@ export const restrictedValue = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
-    index("restricted_value_property_idx").on(t.propertyId, t.sourceField),
+    index("restricted_value_property_idx").on(t.propertyId),
     index("restricted_value_workspace_idx").on(t.workspaceId),
     check("restricted_value_kind_valid", inList(t.kind, RESTRICTED_VALUE_KINDS)),
     check("restricted_value_label_length", sql`char_length(${t.label}) BETWEEN 1 AND 80`),
     check("restricted_value_source_valid", inList(t.source, RESTRICTED_VALUE_SOURCES)),
-    check(
-      "restricted_value_source_field_length",
-      sql`${t.sourceField} IS NULL OR char_length(${t.sourceField}) BETWEEN 1 AND 80`,
-    ),
-    check(
-      "restricted_value_pms_source_field",
-      sql`${t.source} <> 'pms' OR ${t.sourceField} IS NOT NULL`,
-    ),
     check("restricted_value_section_kind_valid", inList(t.sectionKind, LOCKED_FIELD_SECTION_KINDS)),
     check(
       "restricted_value_key_with_value",

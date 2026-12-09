@@ -54,13 +54,10 @@ interface Totals {
   staysWithRequest: number;
   questions: PeriodCount;
   automatic: PeriodCount;
-  withHost: PeriodCount;
   escalated: PeriodCount;
   topics: Map<AnalyticsTopicKey, number>;
   reasons: Map<AnalyticsReasonKey, number>;
   unanswered: number;
-  exploreOpens: PeriodCount;
-  clicks: Map<string, number>;
   requestsMade: PeriodCount;
   requestsByStatus: Map<AnalyticsRequestStatus, number>;
 }
@@ -73,13 +70,10 @@ const emptyTotals = (): Totals => ({
   staysWithRequest: 0,
   questions: zero(),
   automatic: zero(),
-  withHost: zero(),
   escalated: zero(),
   topics: new Map(),
   reasons: new Map(),
   unanswered: 0,
-  exploreOpens: zero(),
-  clicks: new Map(),
   requestsMade: zero(),
   requestsByStatus: new Map(),
 });
@@ -92,8 +86,8 @@ const bump = <K>(map: Map<K, number>, key: K, n: number) => map.set(key, (map.ge
 
 /**
  * Basic analytics (feature 010, research R1 to R9): read on request from the records and daily
- * counts that already exist, by day in each property's time zone, under the workspace's RLS. Copilot
- * runs and assistant tests are never guest questions (their traces have no conversation).
+ * counts that already exist, by day in each property's time zone, under the workspace's RLS.
+ * Assistant tests are never guest questions (their traces have no conversation).
  */
 @Injectable()
 export class AnalyticsService {
@@ -246,15 +240,11 @@ export class AnalyticsService {
          AND (t.created_at AT TIME ZONE p.tz)::date BETWEEN p.prev_from AND p.today
        GROUP BY 1, 2, 3, 4, 5`);
     for (const row of traces.rows) {
-      const outcome = questionOutcome(row.decision, row.reason);
+      const outcome = questionOutcome(row.decision);
       if (!outcome) continue;
       const t = of(row.property_id);
       add(t.questions, row.is_current, row.n);
-      add(
-        outcome === "automatic" ? t.automatic : outcome === "with_host" ? t.withHost : t.escalated,
-        row.is_current,
-        row.n,
-      );
+      add(outcome === "automatic" ? t.automatic : t.escalated, row.is_current, row.n);
       if (!row.is_current) continue;
       const topic = countedTopic(row.topic ?? undefined);
       if (topic) bump(t.topics, topic, row.n);
@@ -262,28 +252,6 @@ export class AnalyticsService {
       if (reason) bump(t.reasons, reason, row.n);
       if (row.reason === UNANSWERED_REASON) t.unanswered += row.n;
     }
-
-    const explore = await this.tx.execute<{ property_id: string; cur: number; prev: number }>(sql`
-      SELECT e.property_id,
-             coalesce(sum(e.opens) FILTER (WHERE e.day >= p.cur_from), 0)::int AS cur,
-             coalesce(sum(e.opens) FILTER (WHERE e.day < p.cur_from), 0)::int AS prev
-        FROM explore_open_daily e
-        JOIN ${p} p ON p.id = e.property_id
-       WHERE e.workspace_id = ${workspaceId} AND e.day BETWEEN p.prev_from AND p.today
-       GROUP BY 1`);
-    for (const row of explore.rows) {
-      const t = of(row.property_id);
-      t.exploreOpens.current += row.cur;
-      t.exploreOpens.previous += row.prev;
-    }
-
-    const clicks = await this.tx.execute<{ property_id: string; partner: string; n: number }>(sql`
-      SELECT k.property_id, k.partner, coalesce(sum(k.clicks), 0)::int AS n
-        FROM experience_click_daily k
-        JOIN ${p} p ON p.id = k.property_id
-       WHERE k.workspace_id = ${workspaceId} AND k.day BETWEEN p.cur_from AND p.today
-       GROUP BY 1, 2`);
-    for (const row of clicks.rows) bump(of(row.property_id).clicks, row.partner, row.n);
 
     const requests = await this.tx.execute<{
       property_id: string;
@@ -311,10 +279,8 @@ export class AnalyticsService {
 
   private static hasActivity(t: Totals): boolean {
     return (
-      t.viewsProperty.current + t.viewsStay.current + t.questions.current + t.exploreOpens.current >
-        0 ||
-      t.requestsMade.current > 0 ||
-      [...t.clicks.values()].some((n) => n > 0)
+      t.viewsProperty.current + t.viewsStay.current + t.questions.current > 0 ||
+      t.requestsMade.current > 0
     );
   }
 
@@ -338,9 +304,7 @@ export class AnalyticsService {
         "staysOpened",
         "questions",
         "automatic",
-        "withHost",
         "escalated",
-        "exploreOpens",
         "requestsMade",
       ] as const) {
         sum[key].current += t[key].current;
@@ -350,7 +314,6 @@ export class AnalyticsService {
       sum.unanswered += t.unanswered;
       for (const [k, n] of t.topics) bump(sum.topics, k, n);
       for (const [k, n] of t.reasons) bump(sum.reasons, k, n);
-      for (const [k, n] of t.clicks) bump(sum.clicks, k, n);
       for (const [k, n] of t.requestsByStatus) bump(sum.requestsByStatus, k, n);
     }
 
@@ -394,7 +357,6 @@ export class AnalyticsService {
             automatic: t.automatic.current,
             escalated: t.escalated.current,
             requests: t.requestsMade.current,
-            clicks: [...t.clicks.values()].reduce((a, b) => a + b, 0),
           };
         });
 
@@ -411,7 +373,6 @@ export class AnalyticsService {
       questions: {
         total: sum.questions,
         automatic: sum.automatic,
-        withHost: sum.withHost,
         escalated: sum.escalated,
       },
       topics: ranked(sum.topics, ANALYTICS_TOPICS).map(([topic, count]) => ({ topic, count })),
@@ -420,13 +381,6 @@ export class AnalyticsService {
         count,
       })),
       unanswered: sum.unanswered,
-      explore: {
-        opens: sum.exploreOpens,
-        clicks: [...sum.clicks.entries()]
-          .filter(([, n]) => n > 0)
-          .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-          .map(([partner, count]) => ({ partner, count })),
-      },
       requests: {
         made: sum.requestsMade,
         byStatus: REQUEST_STATUSES.filter(
@@ -452,13 +406,12 @@ export class AnalyticsService {
     const since = this.earliest(scoped);
     const rows = await this.tx.execute<{
       trace_id: string;
-      conversation_id: string;
       property_id: string;
       property_name: string;
       created_at: Date | string;
       body: string | null;
     }>(sql`
-      SELECT t.id AS trace_id, t.conversation_id, c.property_id, pr.name AS property_name,
+      SELECT t.id AS trace_id, c.property_id, pr.name AS property_name,
              t.created_at, m.body
         FROM agent_trace t
         JOIN conversation c ON c.id = t.conversation_id
@@ -476,7 +429,6 @@ export class AnalyticsService {
     const page = rows.rows.slice(0, UNANSWERED_PAGE);
     const items = page.map((row) => ({
       traceId: row.trace_id,
-      conversationId: row.conversation_id,
       propertyId: row.property_id,
       propertyName: row.property_name,
       at: new Date(row.created_at).toISOString(),

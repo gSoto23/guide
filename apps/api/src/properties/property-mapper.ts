@@ -16,8 +16,6 @@ export function toSummary(
     | "setupStatus"
     | "missingFacts"
     | "source"
-    | "sourceProvider"
-    | "pmsStatus"
     | "status"
     | "createdAt"
     | "purgeAfter"
@@ -30,8 +28,6 @@ export function toSummary(
     setupStatus: row.setupStatus,
     missingFacts: row.missingFacts as PropertySummary["missingFacts"],
     source: row.source,
-    sourceProvider: row.sourceProvider,
-    pmsStatus: row.pmsStatus,
     calendarStatus,
     status: row.status,
     createdAt: row.createdAt.toISOString(),

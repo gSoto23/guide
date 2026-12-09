@@ -1,20 +1,15 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import {
-  ASSISTANT_TOPICS,
-  type AssistantGroups,
-  type PropertyAssistant,
-  type WorkspaceAssistant,
-} from "@guidesk/contracts";
+import type { AssistantGroups, WorkspaceAssistant } from "@guidesk/contracts";
 import { systemQuery } from "./helpers.js";
 import { publishedGuide, type PublishedGuide } from "./guest-helpers.js";
 import { seedTeam, wsApi, type Member, type TeamWorkspace } from "./property-helpers.js";
 import { createTestApp } from "./test-app.js";
 
 /**
- * Assistant settings for members (feature 007 US1, US3, US4, T013, T025, T030): defaults, the
- * workspace's levels, a property's own groups kept while it follows, roles, concurrent saves,
- * quiet hours and contacts validation, custom instructions as versions, and the security log
- * without instruction text. Fictional data only.
+ * Assistant settings for members (feature 007 US1, US3, US4, T013, T025, T030; spec 025): one row
+ * per workspace with tone, contacts and instructions; roles, concurrent saves, contacts validation,
+ * custom instructions as versions, the security log without instruction text, and no property
+ * settings route. Fictional data only.
  */
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
@@ -38,15 +33,8 @@ afterAll(async () => {
 const call = (member: Member, method: "GET" | "PUT", suffix: string, payload?: object) =>
   wsApi(ctx, member, method, team.workspaceId, suffix, payload);
 
-const levels = (level: "draft" | "auto" | "full_auto") =>
-  Object.fromEntries(
-    ASSISTANT_TOPICS.map((topic) => [topic, level]),
-  ) as AssistantGroups["autonomy"];
-
 const groups = (patch: Partial<AssistantGroups> = {}): AssistantGroups => ({
-  autonomy: levels("draft"),
   tone: "casual",
-  quietHours: { enabled: false, start: null, end: null },
   contacts: { mode: "all" },
   ...patch,
 });
@@ -60,10 +48,8 @@ async function events(targetId: string) {
   return rows;
 }
 
-const propertyUrl = () => `/properties/${published.propertyId}/assistant`;
-
 describe("workspace defaults (feature 007 US1)", () => {
-  it("starts at draft everywhere and lists members for contacts", async () => {
+  it("starts casual, alerting everyone, and lists members for contacts", async () => {
     const read = await call(team.agent, "GET", "/assistant");
     expect(read.statusCode, read.body).toBe(200);
     const body = read.json() as WorkspaceAssistant;
@@ -82,19 +68,16 @@ describe("workspace defaults (feature 007 US1)", () => {
   it("lets owners and admins save, logs the changed groups, and refuses agents", async () => {
     const input = {
       version: 0,
-      ...groups({ autonomy: { ...levels("draft"), wifi: "auto", parking: "full_auto" } }),
+      ...groups({ tone: "formal" }),
       instructions: "",
     };
     const denied = await call(team.agent, "PUT", "/assistant", input);
     expect(denied.statusCode).toBe(403);
     const saved = await call(team.admin, "PUT", "/assistant", input);
     expect(saved.statusCode, saved.body).toBe(200);
-    expect(saved.json()).toMatchObject({
-      version: 1,
-      autonomy: { wifi: "auto", parking: "full_auto" },
-    });
+    expect(saved.json()).toMatchObject({ version: 1, tone: "formal" });
     expect(await events(team.workspaceId)).toEqual([
-      { metadata: { scope: "workspace", autonomy: true }, actor: team.admin.userId },
+      { metadata: { scope: "workspace", tone: true }, actor: team.admin.userId },
     ]);
     // Saving the same values again changes nothing and logs nothing.
     const same = await call(team.owner, "PUT", "/assistant", { ...input, version: 1 });
@@ -106,22 +89,21 @@ describe("workspace defaults (feature 007 US1)", () => {
     const current = (await call(team.owner, "GET", "/assistant")).json() as WorkspaceAssistant;
     const stale = await call(team.owner, "PUT", "/assistant", {
       version: current.version - 1,
-      ...groups({ tone: "formal" }),
+      ...groups({ tone: "casual" }),
       instructions: "",
     });
     expect(stale.statusCode).toBe(409);
     expect(stale.json()).toMatchObject({ code: "settings_changed" });
     expect(((await call(team.owner, "GET", "/assistant")).json() as WorkspaceAssistant).tone).toBe(
-      "casual",
+      "formal",
     );
   });
 
-  it("rejects unknown levels, missing topics, and equal quiet hours", async () => {
+  it("rejects unknown tones and the removed autonomy and quiet hours fields", async () => {
     for (const bad of [
-      { ...groups(), autonomy: { ...levels("draft"), wifi: "always" } },
+      { ...groups(), tone: "loud" },
       { ...groups(), autonomy: { wifi: "auto" } },
-      { ...groups(), quietHours: { enabled: true, start: "22:00", end: "22:00" } },
-      { ...groups(), quietHours: { enabled: true, start: "25:00", end: "07:00" } },
+      { ...groups(), quietHours: { enabled: true, start: "22:00", end: "07:00" } },
     ]) {
       const response = await call(team.owner, "PUT", "/assistant", {
         version: 0,
@@ -134,79 +116,28 @@ describe("workspace defaults (feature 007 US1)", () => {
   });
 });
 
-describe("property values (feature 007 US1, FR-014)", () => {
-  it("follows the workspace, sets its own groups, and keeps them while following again", async () => {
-    const before = (await call(team.agent, "GET", propertyUrl())).json() as PropertyAssistant;
-    expect(before).toMatchObject({
-      version: 0,
-      follows: { autonomy: true, tone: true, quietHours: true, contacts: true },
-      timeZone: "America/Costa_Rica",
-      hasPublishedGuide: true,
-      canEdit: false,
-    });
-    expect(before.effective.autonomy.wifi).toBe("auto");
-    expect(before.own.autonomy.wifi).toBe("auto");
-
-    const own = {
-      version: 0,
-      follows: { autonomy: false, tone: true, quietHours: true, contacts: true },
-      own: groups({ autonomy: levels("draft") }),
-      instructions: "",
-    };
-    expect((await call(team.agent, "PUT", propertyUrl(), own)).statusCode).toBe(403);
-    const saved = await call(team.owner, "PUT", propertyUrl(), own);
-    expect(saved.statusCode, saved.body).toBe(200);
-    expect((saved.json() as PropertyAssistant).effective.autonomy.wifi).toBe("draft");
-
-    const follow = await call(team.owner, "PUT", propertyUrl(), {
-      ...own,
-      version: 1,
-      follows: { autonomy: true, tone: true, quietHours: true, contacts: true },
-    });
-    const followed = follow.json() as PropertyAssistant;
-    expect(followed.effective.autonomy.wifi).toBe("auto");
-    expect(followed.own.autonomy.wifi).toBe("draft");
-    expect((await events(published.propertyId)).map((row) => row.metadata)).toEqual([
-      { scope: "property", propertyId: published.propertyId, follows: true },
-      { scope: "property", propertyId: published.propertyId, follows: true },
-    ]);
+describe("no property settings (spec 025)", () => {
+  it("has no property settings route", async () => {
+    const url = `/properties/${published.propertyId}/assistant`;
+    expect((await call(team.owner, "GET", url)).statusCode).toBe(404);
+    expect(
+      (await call(team.owner, "PUT", url, { version: 0, ...groups(), instructions: "" }))
+        .statusCode,
+    ).toBe(404);
   });
 });
 
-describe("quiet hours and contacts (feature 007 US3)", () => {
-  it("needs the property's time zone for quiet hours", async () => {
-    await db.query(`UPDATE property SET time_zone = NULL WHERE id = $1`, [published.propertyId]);
-    const current = (await call(team.owner, "GET", propertyUrl())).json() as PropertyAssistant;
-    const response = await call(team.owner, "PUT", propertyUrl(), {
-      version: current.version,
-      follows: { autonomy: true, tone: true, quietHours: false, contacts: true },
-      own: groups({ quietHours: { enabled: true, start: "22:00", end: "07:00" } }),
-      instructions: "",
-    });
-    expect(response.statusCode).toBe(409);
-    expect(response.json()).toMatchObject({ code: "time_zone_required" });
-    await db.query(`UPDATE property SET time_zone = 'America/Costa_Rica' WHERE id = $1`, [
-      published.propertyId,
-    ]);
-  });
-
+describe("contacts (feature 007 US3)", () => {
   it("saves chosen contacts and refuses another workspace's member", async () => {
     const current = (await call(team.owner, "GET", "/assistant")).json() as WorkspaceAssistant;
     const agent = current.members.find((member) => member.role === "agent")!;
     const saved = await call(team.owner, "PUT", "/assistant", {
       version: current.version,
-      ...groups({
-        autonomy: current.autonomy,
-        contacts: { mode: "selected", memberIds: [agent.id] },
-        quietHours: { enabled: true, start: "22:00", end: "07:00" },
-      }),
+      ...groups({ tone: current.tone, contacts: { mode: "selected", memberIds: [agent.id] } }),
       instructions: "",
     });
     expect(saved.statusCode, saved.body).toBe(200);
-    expect(saved.json()).toMatchObject({
-      contacts: { mode: "selected", memberIds: [agent.id] },
-      quietHours: { enabled: true, start: "22:00", end: "07:00" },
-    });
+    expect(saved.json()).toMatchObject({ contacts: { mode: "selected", memberIds: [agent.id] } });
     const foreign = (
       (
         await wsApi(ctx, other.owner, "GET", other.workspaceId, "/assistant")
@@ -224,7 +155,7 @@ describe("quiet hours and contacts (feature 007 US3)", () => {
 describe("tone and instructions (feature 007 US4)", () => {
   it("refuses instructions with codes, links, contact data, or off-platform requests", async () => {
     const current = (await call(team.owner, "GET", "/assistant")).json() as WorkspaceAssistant;
-    const base = { version: current.version, ...groups({ autonomy: current.autonomy }) };
+    const base = { version: current.version, ...groups({ tone: current.tone }) };
     for (const [text, issue] of [
       ["El código de la puerta es 4821", "restricted_value"],
       ["Mándalos a https://example.com", "link"],
@@ -246,7 +177,7 @@ describe("tone and instructions (feature 007 US4)", () => {
 
   it("stores each text as a new version, clears it, and never logs the text", async () => {
     const current = (await call(team.owner, "GET", "/assistant")).json() as WorkspaceAssistant;
-    const base = { ...groups({ autonomy: current.autonomy, tone: "formal" }) };
+    const base = { ...groups({ tone: "casual" }) };
     const first = await call(team.owner, "PUT", "/assistant", {
       version: current.version,
       ...base,
@@ -269,7 +200,7 @@ describe("tone and instructions (feature 007 US4)", () => {
     });
     expect((cleared.json() as WorkspaceAssistant).instructions).toBeNull();
     const { rows } = await db.query<{ text: string }>(
-      `SELECT text FROM assistant_instruction_version WHERE workspace_id = $1 AND property_id IS NULL ORDER BY created_at`,
+      `SELECT text FROM assistant_instruction_version WHERE workspace_id = $1 ORDER BY created_at`,
       [team.workspaceId],
     );
     expect(rows.map((row) => row.text)).toEqual([
@@ -280,19 +211,5 @@ describe("tone and instructions (feature 007 US4)", () => {
     expect(logged).not.toMatch(/Firma|playa/);
     expect(logged).toContain('"instructions":true');
     expect(logged).toContain('"tone":true');
-  });
-
-  it("keeps workspace and property instructions apart", async () => {
-    const current = (await call(team.owner, "GET", propertyUrl())).json() as PropertyAssistant;
-    const saved = await call(team.owner, "PUT", propertyUrl(), {
-      version: current.version,
-      follows: current.follows,
-      own: current.own,
-      instructions: "En esta casa, recomienda la soda de la esquina.",
-    });
-    expect(saved.statusCode, saved.body).toBe(200);
-    const body = saved.json() as PropertyAssistant;
-    expect(body.instructions?.text).toBe("En esta casa, recomienda la soda de la esquina.");
-    expect(body.workspace.instructions).toBeNull();
   });
 });

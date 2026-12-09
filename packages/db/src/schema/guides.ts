@@ -54,14 +54,7 @@ export const DEFAULT_SECTION_KINDS = [
 export const SECTION_KINDS = [...DEFAULT_SECTION_KINDS, "custom"] as const;
 export const SECTION_STATUSES = ["missing", "needs_review", "ready"] as const;
 export const GUIDE_ITEM_KINDS = ["text", "image", "video", "recommendation", "fact"] as const;
-export const GUIDE_ITEM_SOURCES = [
-  "host",
-  "listing",
-  "pms",
-  "document",
-  "interview",
-  "copy",
-] as const;
+export const GUIDE_ITEM_SOURCES = ["host", "listing", "document", "interview", "copy"] as const;
 export const FACT_KEYS = ["check_in_time", "checkout_time", "max_guests", "address"] as const;
 export const TEXT_ORIGINS = ["source", "machine", "reviewed"] as const;
 export const TEXT_STATES = ["current", "stale", "out_of_date", "pending", "failed"] as const;
@@ -188,7 +181,7 @@ export const guideItem = pgTable(
     kind: text("kind", { enum: GUIDE_ITEM_KINDS }).notNull(),
     position: smallint("position").notNull(),
     source: text("source", { enum: GUIDE_ITEM_SOURCES }).notNull(),
-    /** PMS name, file name, or copied property or block name. */
+    /** File name, or copied block name. */
     sourceDetail: text("source_detail"),
     /** Null means "Needs review" (FR-005). */
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),

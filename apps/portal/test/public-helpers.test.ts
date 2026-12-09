@@ -85,7 +85,7 @@ describe("plans on the home page (feature 014 FR-002, feature 023 compare grid)"
   const values = (grid: ReturnType<typeof planGrid>, id: string) =>
     grid.rows.find((row) => row.id === id)!.cells.map((cell) => `${cell.value} ${cell.note}`);
 
-  it("come from the product's limits and fees", () => {
+  it("come from the product's limits", () => {
     const grid = planGrid("es", publicCatalog("es"));
     expect(grid.columns.map((column) => column.id)).toEqual(["free", "pro", "business"]);
     expect(grid.columns.map((column) => column.price)).toEqual([
@@ -109,10 +109,8 @@ describe("plans on the home page (feature 014 FR-002, feature 023 compare grid)"
       "3 puestos del equipo",
       "Sin límite puestos del equipo",
     ]);
-    const fees = values(grid, "fee");
-    expect(fees[0]).toMatch(/^10\s?%/);
-    expect(fees[1]).toMatch(/^7\s?%/);
-    expect(fees[2]).toMatch(/^5\s?%/);
+    // Spec 025: no platform fee on extras.
+    expect(grid.rows.map((row) => row.id)).toEqual(["properties", "replies", "seats"]);
   });
 
   it("read in English", () => {

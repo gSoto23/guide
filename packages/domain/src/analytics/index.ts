@@ -7,7 +7,7 @@ import { todayIn } from "../properties/stays.js";
 export const ANALYTICS_PERIODS = [7, 30, 90] as const;
 export type AnalyticsPeriod = (typeof ANALYTICS_PERIODS)[number];
 
-export const QUESTION_OUTCOMES = ["automatic", "with_host", "escalated"] as const;
+export const QUESTION_OUTCOMES = ["automatic", "escalated"] as const;
 export type QuestionOutcome = (typeof QUESTION_OUTCOMES)[number];
 
 /** Topics a question can have (the assistant's topics without greetings, spec 007). */
@@ -25,7 +25,7 @@ export const ANALYTICS_TOPICS = [
 ] as const;
 export type AnalyticsTopic = (typeof ANALYTICS_TOPICS)[number];
 
-/** Escalation reasons shown to hosts; `draft_ready` and `taken_over` are bookkeeping, not reasons. */
+/** Escalation reasons shown to hosts. */
 export const ANALYTICS_REASONS = [
   "emergency",
   "malfunction",
@@ -112,30 +112,23 @@ export function rateOf(numerator: number, denominator: number): number | null {
 }
 
 /**
- * The outcome of a guest question from its trace, or null when it isn't a question. A draft made
- * because of a real escalation reason (the assistant didn't know, an emergency, a complaint) went to
- * the host without an answer, so it counts as escalated; a draft for review is "with the host".
+ * The outcome of a guest question from its trace, or null when it isn't a question. Since spec 025
+ * the assistant either answers or hands the guest off to the booking platform (escalated).
  */
-export function questionOutcome(
-  decision: string,
-  reason: string | null = null,
-): QuestionOutcome | null {
+export function questionOutcome(decision: string): QuestionOutcome | null {
   switch (decision) {
     case "answered":
     case "pointer":
       return "automatic";
-    case "drafted":
-      return countedReason(reason) ? "escalated" : "with_host";
-    case "paused":
-      return "with_host";
     case "held":
+    case "paused":
       return "escalated";
     default:
       return null;
   }
 }
 
-/** The reason to count for a trace, or null for bookkeeping reasons and answers. */
+/** The reason to count for a trace, or null for answers and unknown reasons. */
 export function countedReason(reason: string | null): AnalyticsReason | null {
   return reason && (ANALYTICS_REASONS as readonly string[]).includes(reason)
     ? (reason as AnalyticsReason)

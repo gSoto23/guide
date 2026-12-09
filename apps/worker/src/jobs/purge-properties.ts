@@ -1,7 +1,7 @@
 import { and, eq, lte } from "drizzle-orm";
 import { property, type Database } from "@guidesk/db";
 import { JOB_QUEUES } from "@guidesk/domain";
-import { recordEvent } from "./pms-common.js";
+import { recordEvent } from "./events.js";
 import { runInJobSpan, type JobSpanDeps } from "./span.js";
 
 /**

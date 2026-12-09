@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   decideAfterAnswer,
   decideBeforeAnswer,
+  NEEDS_HOST_REASONS,
   pointerSectionKind,
   type Classification,
 } from "../../src/agent/policy.js";
@@ -63,81 +64,47 @@ describe("policy before the answer (feature 005 research R5)", () => {
   });
 });
 
-describe("policy after the answer", () => {
-  it("drafts when not confident, in draft mode, or when a check fails; sends otherwise", () => {
-    expect(decideAfterAnswer({ answerable: false, needsHost: false }, "auto", true)).toEqual({
-      kind: "draft",
-      reason: "not_confident",
-    });
-    expect(decideAfterAnswer({ answerable: true, needsHost: true }, "auto", true)).toEqual({
-      kind: "draft",
-      reason: "not_confident",
-    });
-    expect(decideAfterAnswer({ answerable: true, needsHost: false }, "draft", true)).toEqual({
-      kind: "draft",
-      reason: "draft_ready",
-    });
-    expect(decideAfterAnswer({ answerable: true, needsHost: false }, "auto", false)).toEqual({
-      kind: "draft",
-      reason: "check_failed",
-    });
-    expect(decideAfterAnswer({ answerable: true, needsHost: false }, "auto", true)).toEqual({
-      kind: "send",
-    });
-  });
-});
-
-describe("policy after the answer per level (feature 007 research R2)", () => {
+describe("policy after the answer in the single mode (spec 025 research R1)", () => {
   const sure = { answerable: true, needsHost: false } as const;
 
-  it("drafts unsure answers at every level", () => {
-    for (const level of ["draft", "auto", "full_auto"] as const) {
-      expect(decideAfterAnswer({ ...sure, needsHost: true, kind: "general" }, level, true)).toEqual(
-        {
-          kind: "draft",
-          reason: "not_confident",
-        },
-      );
+  it("sends answers the guide covers when the checks pass", () => {
+    for (const kind of [undefined, "grounded", "general", "clarify"] as const) {
+      expect(decideAfterAnswer({ ...sure, kind }, true)).toEqual({ kind: "send" });
     }
   });
 
-  it("drafts everything at draft", () => {
+  it("hands off when the guide does not cover the question or the host is needed", () => {
     for (const kind of ["grounded", "general", "clarify"] as const) {
-      expect(decideAfterAnswer({ ...sure, kind }, "draft", true)).toEqual({
-        kind: "draft",
-        reason: "draft_ready",
+      expect(decideAfterAnswer({ answerable: false, needsHost: false, kind }, true)).toEqual({
+        kind: "hold",
+        reason: "not_confident",
+      });
+      expect(decideAfterAnswer({ answerable: true, needsHost: true, kind }, true)).toEqual({
+        kind: "hold",
+        reason: "not_confident",
       });
     }
   });
 
-  it("sends only grounded answers at auto", () => {
-    expect(decideAfterAnswer({ ...sure, kind: "grounded" }, "auto", true)).toEqual({
-      kind: "send",
+  it("never asks two clarifying questions in a row", () => {
+    expect(decideAfterAnswer({ ...sure, kind: "clarify" }, true, true)).toEqual({
+      kind: "hold",
+      reason: "not_confident",
     });
-    expect(decideAfterAnswer({ ...sure, kind: "general" }, "auto", true)).toEqual({
-      kind: "draft",
-      reason: "draft_ready",
-    });
-    expect(decideAfterAnswer({ ...sure, kind: "clarify" }, "auto", true)).toEqual({
-      kind: "draft",
-      reason: "draft_ready",
-    });
+    expect(decideAfterAnswer({ ...sure, kind: "grounded" }, true, true)).toEqual({ kind: "send" });
   });
 
-  it("sends general answers and one clarifying question at full_auto when checks pass", () => {
-    expect(decideAfterAnswer({ ...sure, kind: "general" }, "full_auto", true)).toEqual({
-      kind: "send",
-    });
-    expect(decideAfterAnswer({ ...sure, kind: "clarify" }, "full_auto", true)).toEqual({
-      kind: "send",
-    });
-    expect(decideAfterAnswer({ ...sure, kind: "clarify" }, "full_auto", true, true)).toEqual({
-      kind: "draft",
-      reason: "draft_ready",
-    });
-    expect(decideAfterAnswer({ ...sure, kind: "general" }, "full_auto", false)).toEqual({
-      kind: "draft",
-      reason: "check_failed",
-    });
+  it("hands off when a check fails", () => {
+    for (const kind of ["grounded", "general", "clarify"] as const) {
+      expect(decideAfterAnswer({ ...sure, kind }, false)).toEqual({
+        kind: "hold",
+        reason: "check_failed",
+      });
+    }
+  });
+
+  it("has no draft or take-over reasons", () => {
+    expect(NEEDS_HOST_REASONS).not.toContain("draft_ready");
+    expect(NEEDS_HOST_REASONS).not.toContain("taken_over");
   });
 });

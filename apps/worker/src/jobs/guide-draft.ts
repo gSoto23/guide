@@ -47,23 +47,8 @@ export interface GuideDraftDeps {
 /** The AI part has 60 seconds, as listing extraction does. */
 const DRAFT_TIMEOUT_MS = 60_000;
 
-const PROVIDER_NAMES: Record<string, string> = { beds24: "Beds24", hostex: "Hostex" };
-
 export type GuideDraftOutcome =
   "drafted" | "placed_only" | "skipped" | "waiting_limit" | "failed" | "timeout" | "ai_unavailable";
-
-interface ListingSource {
-  source: "listing" | "pms";
-  detail: string | null;
-}
-
-function sourceOf(row: { source: string }, provider: string | null): ListingSource | null {
-  if (row.source === "listing_text" || row.source === "screenshot")
-    return { source: "listing", detail: null };
-  if (row.source === "pms")
-    return { source: "pms", detail: provider ? (PROVIDER_NAMES[provider] ?? provider) : null };
-  return null;
-}
 
 const TOPIC_HINTS = GUIDE_TOPICS.map((topic) => ({
   id: topic.id,
@@ -82,7 +67,6 @@ export async function runGuideDraft(
       propertyId: property.id,
       status: property.status,
       languages: property.guideLanguages,
-      provider: property.sourceProvider,
     })
     .from(guide)
     .innerJoin(property, eq(property.id, guide.propertyId))
@@ -119,7 +103,6 @@ export async function runGuideDraft(
   const addItems = async (
     kind: DefaultSectionKind,
     docs: { doc: SegDocument; topics: string[]; itemLanguage: "es" | "en" }[],
-    source: ListingSource,
   ): Promise<void> => {
     const id = sectionId.get(kind);
     if (!id || docs.length === 0) return;
@@ -136,8 +119,8 @@ export async function runGuideDraft(
             sectionId: id,
             kind: "text",
             position: next + index,
-            source: source.source,
-            sourceDetail: source.detail,
+            // Every listing content row comes from the listing (text or screenshot) since spec 025.
+            source: "listing",
             sourceLanguage: entry.itemLanguage,
             topics: validTopicIds(entry.topics),
           })
@@ -174,48 +157,35 @@ export async function runGuideDraft(
       .select({ count: sql<number>`count(*)::int` })
       .from(guideItem)
       .innerJoin(guideSection, eq(guideSection.id, guideItem.sectionId))
-      .where(
-        and(eq(guideSection.guideId, row.guideId), sql`${guideItem.source} IN ('listing', 'pms')`),
-      );
+      .where(and(eq(guideSection.guideId, row.guideId), eq(guideItem.source, "listing")));
     if ((existing[0]?.count ?? 0) === 0) {
       const rules = byKind.get("house_rules");
-      const rulesSource = rules ? sourceOf(rules, row.provider) : null;
-      if (rules?.body && rulesSource) {
+      if (rules?.body) {
         const clean = redactRestrictedValues(rules.body).text;
-        await addItems(
-          "house_rules",
-          [
-            {
-              doc: docFromPlainText(clean),
-              topics: [],
-              itemLanguage: itemLanguage(rules.language),
-            },
-          ],
-          rulesSource,
-        );
+        await addItems("house_rules", [
+          {
+            doc: docFromPlainText(clean),
+            topics: [],
+            itemLanguage: itemLanguage(rules.language),
+          },
+        ]);
       }
       const amenities = byKind.get("amenities");
-      const amenitiesSource = amenities ? sourceOf(amenities, row.provider) : null;
-      if (amenities?.items?.length && amenitiesSource) {
-        await addItems(
-          "amenities",
-          [
-            {
-              doc: docFromList(amenities.items),
-              topics: ["amenities.list"],
-              itemLanguage: itemLanguage(amenities.language),
-            },
-          ],
-          amenitiesSource,
-        );
+      if (amenities?.items?.length) {
+        await addItems("amenities", [
+          {
+            doc: docFromList(amenities.items),
+            topics: ["amenities.list"],
+            itemLanguage: itemLanguage(amenities.language),
+          },
+        ]);
       }
     }
   }
 
   // 2. The description, split across sections by the model (FR-004, FR-007).
   const description = byKind.get("description");
-  const descriptionSource = description ? sourceOf(description, row.provider) : null;
-  if (!description?.body || !descriptionSource) {
+  if (!description?.body) {
     await setState(db, row.guideId, "ready");
     return "placed_only";
   }
@@ -274,7 +244,7 @@ export async function runGuideDraft(
     list.push({ doc: docFromPlainText(item.text), topics: item.topics, itemLanguage: language });
     grouped.set(item.sectionKind, list);
   }
-  for (const [kind, docs] of grouped) await addItems(kind, docs, descriptionSource);
+  for (const [kind, docs] of grouped) await addItems(kind, docs);
   await setState(db, row.guideId, "ready");
   return "drafted";
 }

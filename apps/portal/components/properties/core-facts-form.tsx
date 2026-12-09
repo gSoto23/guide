@@ -84,7 +84,7 @@ function toBody(value: CoreFactsValue): CoreFactsBody {
 export interface CoreFactsFormProps {
   api: WorkspaceApi;
   locale: string;
-  /** Prefilled values: an extraction's proposed facts, a duplicate draft, or an existing property. */
+  /** Prefilled values: an extraction's proposed facts or an existing property. */
   initial?: Partial<CoreFactsValue>;
   /** sessionStorage key for the offline draft (edge case "offline"). */
   draftKey: string;

@@ -5,7 +5,6 @@ import {
   propertyLink,
   publishGuide,
   sendChatMessage,
-  setAutonomy,
   signIn,
   uniqueEmail,
 } from "../helpers/guest";
@@ -15,13 +14,12 @@ import { stayLinkFor } from "../helpers/extras";
  * Feature 010 US1 and US2 (quickstart 1 and 2, T015): guests open the guide from the property link
  * and a stay link and ask two questions; the property's Analytics shows the views, the stay that
  * opened the guide, the questions by outcome with the rate, and the unanswered question with a link to
- * its conversation. Fake model; fictional data.
+ * its property's guide, where the host adds the answer (spec 025 FR-008). Fake model; fictional data.
  */
 test("quickstart 1 and 2: a property's analytics", async ({ page, browser }) => {
   test.setTimeout(240_000);
   await signIn(page, uniqueEmail("analytics-us1"));
   const guide = await publishGuide(page);
-  await setAutonomy(page, guide, "auto");
   const stay = await addStay(page, guide, 0, 3);
   const stayLink = await stayLinkFor(page, guide, stay.id);
 
@@ -52,8 +50,8 @@ test("quickstart 1 and 2: a property's analytics", async ({ page, browser }) => 
   await staying.close();
 
   await page.goto(`/es/properties/${guide.propertyId}`);
-  await page.getByRole("link", { name: "Ver estadísticas" }).click();
-  await expect(page.getByRole("heading", { name: "Estadísticas: Casa Colibrí", level: 1 })).toBeVisible();
+  await page.getByRole("link", { name: "Ver analítica" }).click();
+  await expect(page.getByRole("heading", { name: "Analítica: Casa Colibrí", level: 1 })).toBeVisible();
   const card = (label: string) =>
     page.locator(".metric").filter({ has: page.locator(".metric-label").getByText(label, { exact: true }) });
   await expect(card("Visitas a la guía").locator(".metric-value")).toHaveText("2");
@@ -74,7 +72,14 @@ test("quickstart 1 and 2: a property's analytics", async ({ page, browser }) => 
   await expect(unanswered).toBeVisible();
   await page.getByLabel("7 días").check();
   await expect(card("Preguntas de huéspedes").locator(".metric-value")).toHaveText("2");
-  await unanswered.getByRole("link", { name: "Abrir la conversación" }).click();
-  await expect(page).toHaveURL(/\/conversations\/[0-9a-f-]{36}$/);
-  await expect(page.getByText("¿Venden helados de mango?")).toBeVisible();
+  // The "needs the host" alerts link to the unanswered questions (spec 025 research R3).
+  await page.goto("/es/analytics#unanswered");
+  await expect(page.locator("#unanswered")).toHaveText(
+    "Preguntas que el asistente no supo responder",
+  );
+  await expect(page.locator(".unanswered-item").filter({ hasText: "¿Venden helados de mango?" })).toBeVisible();
+  await page.goto(`/es/properties/${guide.propertyId}/analytics`);
+  await unanswered.getByRole("link", { name: "Abrir la guía" }).click();
+  await expect(page).toHaveURL(new RegExp(`/es/properties/${guide.propertyId}/guide$`));
+  await expect(page.getByRole("heading", { name: "Guía de Casa Colibrí" })).toBeVisible();
 });

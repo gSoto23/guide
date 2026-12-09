@@ -20,7 +20,6 @@ import {
 import { user } from "./auth.js";
 import { bytea, createdAt, inList, updatedAt } from "./columns.js";
 import { workspaceDataKey } from "./keys.js";
-import { pmsConnection } from "./pms.js";
 import { property } from "./properties.js";
 import { workspace } from "./tenancy.js";
 
@@ -86,10 +85,10 @@ export const calendarFeed = pgTable(
   ],
 );
 
-export const STAY_SOURCES = ["ical", "pms", "manual"] as const;
+export const STAY_SOURCES = ["ical", "manual"] as const;
 export const STAY_STATUSES = ["active", "cancelled", "hidden"] as const;
 /** Where a stay's guest name and number of guests came from (feature 018). */
-export const GUEST_DETAILS_SOURCES = ["feed", "pms", "host"] as const;
+export const GUEST_DETAILS_SOURCES = ["feed", "host"] as const;
 
 export const stay = pgTable(
   "stay",
@@ -105,10 +104,7 @@ export const stay = pgTable(
     calendarFeedId: uuid("calendar_feed_id").references(() => calendarFeed.id, {
       onDelete: "cascade",
     }),
-    pmsConnectionId: uuid("pms_connection_id").references((): AnyPgColumn => pmsConnection.id, {
-      onDelete: "set null",
-    }),
-    /** iCal UID or PMS booking ID. */
+    /** iCal UID. */
     externalUid: text("external_uid"),
     checkInDate: date("check_in_date").notNull(),
     checkoutDate: date("checkout_date").notNull(),
@@ -120,14 +116,14 @@ export const stay = pgTable(
     /** Unlabeled feed entry (FR-022). */
     mayBeBlock: boolean("may_be_block").notNull().default(false),
     guestCount: smallint("guest_count"),
-    /** Confidential. PMS or manual only (FR-030, FR-052). */
+    /** Confidential. Manual, or typed by the host (FR-052, feature 018). */
     guestName: text("guest_name"),
     /** Refreshes never write `guest_name` again while this is set (FR-053). */
     guestNameRemovedAt: timestamp("guest_name_removed_at", { withTimezone: true }),
     bookingReference: text("booking_reference"),
     /**
      * Feature 018: who set the guest name and number of guests. `host` values are never
-     * overwritten by feed or PMS refreshes (FR-016).
+     * overwritten by feed refreshes (FR-016).
      */
     guestDetailsSource: text("guest_details_source", { enum: GUEST_DETAILS_SOURCES }),
     guestDetailsBy: text("guest_details_by").references(() => user.id, { onDelete: "set null" }),
@@ -150,9 +146,6 @@ export const stay = pgTable(
   },
   (t) => [
     uniqueIndex("stay_feed_uid_uq").on(t.calendarFeedId, t.externalUid),
-    uniqueIndex("stay_pms_uid_uq")
-      .on(t.pmsConnectionId, t.externalUid)
-      .where(sql`${t.pmsConnectionId} IS NOT NULL`),
     index("stay_property_dates_idx").on(t.propertyId, t.checkoutDate),
     index("stay_workspace_idx").on(t.workspaceId),
     index("stay_property_opened_idx")
@@ -167,8 +160,7 @@ export const stay = pgTable(
     check(
       "stay_source_links",
       sql`(${t.source} = 'ical' AND ${t.calendarFeedId} IS NOT NULL AND ${t.externalUid} IS NOT NULL)
-        OR (${t.source} = 'pms' AND ${t.calendarFeedId} IS NULL AND ${t.externalUid} IS NOT NULL)
-        OR (${t.source} = 'manual' AND ${t.calendarFeedId} IS NULL AND ${t.pmsConnectionId} IS NULL)`,
+        OR (${t.source} = 'manual' AND ${t.calendarFeedId} IS NULL)`,
     ),
     check("stay_channel_length", sql`char_length(${t.channel}) BETWEEN 1 AND 40`),
     check(

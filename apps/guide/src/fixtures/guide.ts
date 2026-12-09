@@ -1,4 +1,4 @@
-import type { GuestExplore, GuestExtras, GuestGuide } from "@guidesk/contracts";
+import type { GuestExtras, GuestGuide } from "@guidesk/contracts";
 
 /**
  * A fictional guide for Lighthouse CI and local design work (feature 004 research R19). Served
@@ -110,6 +110,30 @@ export function fixtureGuide(publicId: string, language: "es" | "en"): GuestGuid
         items: [text("00000000-0000-4000-8000-000000000401", copy.appliances)],
       },
       {
+        // Spec 025 FR-011: the host's tips stay in their guide section.
+        id: "00000000-0000-4000-8000-000000000007",
+        kind: "local_recommendations",
+        title: null,
+        items: [
+          {
+            id: "00000000-0000-4000-8000-000000000701",
+            kind: "recommendation",
+            language,
+            translated: true,
+            doc: null,
+            recommendation: {
+              name: language === "es" ? "Soda de ejemplo" : "Sample diner",
+              category: "restaurant",
+              url: null,
+              address: null,
+              benefit: false,
+              benefitKind: null,
+              personalTip: true,
+            },
+          },
+        ],
+      },
+      {
         id: "00000000-0000-4000-8000-000000000005",
         kind: "emergency",
         title: null,
@@ -131,54 +155,9 @@ export function fixtureGuide(publicId: string, language: "es" | "en"): GuestGuid
       },
     ],
     wifi: { fieldId: null, password: null },
-    explore: { visible: true },
     extras: { visible: true },
     credit: true,
     cover: null,
-  };
-}
-
-/** Feature 009: a fixture Explore page for Lighthouse CI only (synthetic, no partner images). */
-export function fixtureExplore(publicId: string, language: "es" | "en"): GuestExplore | null {
-  if (publicId !== FIXTURE_PUBLIC_ID) return null;
-  const card = (index: number, category: GuestExplore["categories"][number]["category"]) => ({
-    ref: `viator-FIXTURE${index}`,
-    partner: "viator" as const,
-    partnerName: "Viator",
-    category,
-    title: language === "es" ? `Experiencia de ejemplo ${index}` : `Sample experience ${index}`,
-    description:
-      language === "es"
-        ? "Una experiencia ficticia para pruebas."
-        : "A fictional experience for tests.",
-    includes: null,
-    durationMinutes: 120,
-    priceFrom: 45 + index,
-    currency: "USD",
-    rating: 4.8,
-    reviewCount: 120,
-    image: null,
-    language,
-    machineTranslated: false,
-  });
-  return {
-    city: "Sámara",
-    disclosure: "guidesk",
-    tips: [
-      {
-        name: language === "es" ? "Soda de ejemplo" : "Sample diner",
-        category: "restaurant",
-        url: null,
-        address: null,
-        benefit: false,
-        benefitKind: null,
-        personalTip: true,
-      },
-    ],
-    categories: [
-      { category: "tours", experiences: [card(1, "tours"), card(2, "tours")] },
-      { category: "water", experiences: [card(3, "water")] },
-    ],
   };
 }
 

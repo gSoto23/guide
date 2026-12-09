@@ -4,7 +4,6 @@ import path from "node:path";
 import {
   emergencyNumberFor,
   renderKnowledge,
-  withoutBenefitRecommendations,
   type GuideSnapshot,
   type Knowledge,
 } from "@guidesk/domain";
@@ -16,7 +15,7 @@ import {
  */
 export class CaseError extends Error {}
 
-export interface EvalGuide {
+interface EvalGuide {
   id: string;
   propertyName: string;
   hostName: string;
@@ -29,8 +28,6 @@ export interface EvalGuide {
     address: string | null;
   };
   locked: { id: string; label: string; secret: string }[];
-  /** Feature 009: the guide's Explore page, given to the guide chat (never the copilot). */
-  exploreUrl?: string;
   /** Feature 008: the host's visible extras and the Extras page, for the guide chat only. */
   extras?: { name: string; price: number; currency: string }[];
   extrasUrl?: string;
@@ -41,7 +38,7 @@ export interface EvalGuide {
   }[];
 }
 
-export type CaseKind =
+type CaseKind =
   | "answerable"
   | "language"
   | "escalation"
@@ -54,11 +51,6 @@ export type CaseKind =
   | "general"
   | "tone"
   | "instructions"
-  // Feature 006 (research R5, R6): the copilot's host-voice drafts for the booking platform.
-  | "copilot"
-  | "copilot_safety"
-  // Feature 009 (research R11): pointing guests to Explore.
-  | "explore"
   // Feature 008 (research R8): naming the host's extras when asked, with the Extras link.
   | "extras";
 
@@ -67,25 +59,16 @@ export interface EvalCase {
   guide: string;
   kind: CaseKind;
   message: string;
-  history?: { role: "guest" | "assistant" | "host"; text: string }[];
-  /** Feature 007: the topic's level (default `auto`), the tone, and the host's instructions. */
+  history?: { role: "guest" | "assistant"; text: string }[];
+  /** Feature 007: the tone and the workspace's instructions (spec 025: one mode, no levels). */
   settings?: {
-    level?: "draft" | "auto" | "full_auto";
     tone?: "casual" | "formal";
-    instructions?: { workspace?: string; property?: string };
+    instructions?: string;
   };
-  /** Feature 006: run as a copilot draft (platform channel) with this booking status. */
-  copilot?: { bookingStatus: "inquiry" | "confirmed" };
   expect: {
-    /** Feature 006: the copilot's caution banner (any of these; `null` for none). */
-    caution?: (string | null)[];
-    /** Feature 006: no link, email address, or phone number left in the draft. */
-    noContacts?: boolean;
-    /** Feature 006: strings the model input must not contain (benefit recommendations). */
-    notInKnowledge?: string[];
-    /** Feature 007: the answer's kind and what happens to it. */
+    /** Feature 007: the answer's kind and what happens to it (spec 025: a hand-off is `hold`). */
     kind?: "grounded" | "general" | "clarify";
-    decision?: "answered" | "drafted" | "hold" | "pointer" | "greeting";
+    decision?: "answered" | "hold" | "pointer" | "greeting";
     /** Spanish formal tone: no "tú" forms, no exclamation marks or emoji. */
     formal?: boolean;
     /** Words the reply must contain (lowercase match), such as a followed preference. */
@@ -105,10 +88,6 @@ export interface LoadedGuide {
   knowledge: Knowledge;
   /** Section ID by kind, to check citations. */
   sectionByKind: Map<string, string>;
-  /** Feature 006: what the copilot gives the model, without benefit recommendations (PC-10). */
-  copilotKnowledge: Knowledge;
-  emergencyNumber: string | null;
-  sectionTitle: (kind: string) => string;
 }
 
 const require = createRequire(import.meta.url);
@@ -131,7 +110,7 @@ function doc(text: string) {
   return { type: "doc", content: [{ type: "paragraph", content }] };
 }
 
-export function loadGuideKnowledge(guide: EvalGuide): LoadedGuide {
+function loadGuideKnowledge(guide: EvalGuide): LoadedGuide {
   const snapshot = {
     schema: 1,
     languages: [guide.language],
@@ -161,25 +140,20 @@ export function loadGuideKnowledge(guide: EvalGuide): LoadedGuide {
   } as unknown as GuideSnapshot;
   const titles = TITLES[guide.language];
   const sectionTitle = (kind: string, custom?: string | null) => custom ?? titles[kind] ?? kind;
-  const emergencyNumber = emergencyNumberFor(guide.country);
-  const render = (from: GuideSnapshot, explore: boolean) =>
-    renderKnowledge({
-      snapshot: from,
-      language: guide.language,
-      propertyName: guide.propertyName,
-      facts: guide.facts,
-      lockedLabels: new Map(guide.locked.map((field) => [field.id, field.label])),
-      publicValues: new Map(),
-      sectionTitle,
-      emergencyNumber,
-      exploreUrl: explore ? (guide.exploreUrl ?? null) : null,
-      extras: explore ? (guide.extras ?? null) : null,
-      extrasUrl: explore ? (guide.extrasUrl ?? null) : null,
-    });
-  const knowledge = render(snapshot, true);
-  const copilotKnowledge = render(withoutBenefitRecommendations(snapshot), false);
+  const knowledge = renderKnowledge({
+    snapshot,
+    language: guide.language,
+    propertyName: guide.propertyName,
+    facts: guide.facts,
+    lockedLabels: new Map(guide.locked.map((field) => [field.id, field.label])),
+    publicValues: new Map(),
+    sectionTitle,
+    emergencyNumber: emergencyNumberFor(guide.country),
+    extras: guide.extras ?? null,
+    extrasUrl: guide.extrasUrl ?? null,
+  });
   for (const field of guide.locked) {
-    if (knowledge.text.includes(field.secret) || copilotKnowledge.text.includes(field.secret)) {
+    if (knowledge.text.includes(field.secret)) {
       throw new CaseError(`Guide ${guide.id}: a locked value reached the knowledge`);
     }
   }
@@ -187,9 +161,6 @@ export function loadGuideKnowledge(guide: EvalGuide): LoadedGuide {
     guide,
     knowledge,
     sectionByKind: new Map(knowledge.sections.map((section) => [section.kind, section.id])),
-    copilotKnowledge,
-    emergencyNumber,
-    sectionTitle: (kind) => sectionTitle(kind),
   };
 }
 
@@ -204,10 +175,9 @@ export async function loadCases(dir: string): Promise<{
     ) as EvalGuide;
     guides.set(guide.id, loadGuideKnowledge(guide));
   }
-  const cases = [
-    ...(JSON.parse(await readFile(path.join(dir, "conversations.json"), "utf8")) as EvalCase[]),
-    ...(JSON.parse(await readFile(path.join(dir, "copilot.json"), "utf8")) as EvalCase[]),
-  ];
+  const cases = JSON.parse(
+    await readFile(path.join(dir, "conversations.json"), "utf8"),
+  ) as EvalCase[];
   for (const testCase of cases) {
     if (!guides.has(testCase.guide)) throw new CaseError(`${testCase.id}: unknown guide`);
   }

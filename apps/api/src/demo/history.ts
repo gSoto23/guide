@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { DEMO_EXPERIENCE_REFS, DEMO_QUESTIONS, type DemoLanguage } from "./content.js";
+import { DEMO_QUESTIONS, type DemoLanguage } from "./content.js";
 
 /**
  * The demo's 60 days of history (feature 014 FR-025, research R14): a deterministic plan for each
@@ -16,19 +16,11 @@ export interface PlannedQuestion {
   hour: number;
 }
 
-interface PlannedClick {
-  partner: "viator" | "civitatis";
-  ref: string;
-  clicks: number;
-}
-
 interface PlannedDay {
   /** Days before the run day: 0 is today, 59 is the oldest. */
   daysAgo: number;
   propertyOpens: number;
   stayOpens: number;
-  exploreOpens: number;
-  clicks: PlannedClick[];
   questions: PlannedQuestion[];
 }
 
@@ -95,16 +87,10 @@ export function planHistory(input: {
       language: random() < 0.6 ? "en" : "es",
       hour: 8 + Math.floor(random() * 14),
     }));
-    const clicks: PlannedClick[] = DEMO_EXPERIENCE_REFS.flatMap((entry) => {
-      const value = Math.floor(random() * 3 * busy * trend);
-      return value > 0 ? [{ partner: entry.partner, ref: entry.ref, clicks: value }] : [];
-    });
     days.push({
       daysAgo,
       propertyOpens: Math.round((2 + random() * 4) * busy * trend),
       stayOpens: Math.round((3 + random() * 5) * busy * trend),
-      exploreOpens: Math.round((1 + random() * 3) * busy * trend),
-      clicks,
       questions,
     });
   }
@@ -155,7 +141,7 @@ function hasConfirmed(stay: PlannedStay): boolean {
   return stay.requests.some((request) => request.status === "confirmed");
 }
 
-/** Assistant replies counted toward the plan for a day's questions (answers and drafts). */
+/** Assistant replies counted toward the plan for a day's questions (all but the fixed hand-off). */
 export function aiReplies(questions: readonly PlannedQuestion[]): number {
   return questions.filter((question) => DEMO_QUESTIONS[question.scenario]!.decision !== "held")
     .length;

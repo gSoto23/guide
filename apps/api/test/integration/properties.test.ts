@@ -130,7 +130,7 @@ describe("blank property (US1, FR-001 to FR-006)", () => {
 
   it("records edited facts on imported properties (FR-033)", async () => {
     const id = await insertProperty(db, team.workspaceId, {
-      sourceProvider: "beds24",
+      source: "csv",
       setupStatus: "to_confirm",
     });
     const patched = await wsApi(ctx, team.owner, "PATCH", team.workspaceId, `/properties/${id}`, {
@@ -170,12 +170,12 @@ describe("roles and isolation (AC-SEC-001, AC-SEC-009)", () => {
     expect(await roleDenials(team.workspaceId)).toBe(before + 2);
   });
 
-  it("gives the agent no feed or restricted-value details", async () => {
+  it("gives the agent no feed details", async () => {
     const id = await insertProperty(db, team.workspaceId);
     const detail = (
       await wsApi(ctx, team.agent, "GET", team.workspaceId, `/properties/${id}`)
     ).json() as PropertyDetail;
-    expect(detail.counts).toEqual({ stays: 0, feeds: null, restrictedValues: null });
+    expect(detail.counts).toEqual({ stays: 0, feeds: null });
   });
 
   it("answers 404 for another workspace's property", async () => {

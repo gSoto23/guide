@@ -1,6 +1,6 @@
 /**
- * Import runs and their items, shared by PMS and CSV imports (feature 002 data model §4). CSV
- * row values never include the calendar link, which is kept encrypted until the feed is saved.
+ * CSV import runs and their items (feature 002 data model §4). Row values never include the
+ * calendar link, which is kept encrypted until the feed is saved.
  */
 import { sql } from "drizzle-orm";
 import {
@@ -19,11 +19,10 @@ import { user } from "./auth.js";
 import { bytea, createdAt, inList } from "./columns.js";
 import { upload } from "./extractions.js";
 import { workspaceDataKey } from "./keys.js";
-import { pmsConnection } from "./pms.js";
 import { property } from "./properties.js";
 import { workspace } from "./tenancy.js";
 
-export const IMPORT_KINDS = ["pms", "csv"] as const;
+export const IMPORT_KINDS = ["csv"] as const;
 export const IMPORT_RUN_STATUSES = [
   "validating",
   "awaiting_confirmation",
@@ -41,9 +40,6 @@ export const importRun = pgTable(
       .notNull()
       .references(() => workspace.id, { onDelete: "cascade" }),
     kind: text("kind", { enum: IMPORT_KINDS }).notNull(),
-    pmsConnectionId: uuid("pms_connection_id").references((): AnyPgColumn => pmsConnection.id, {
-      onDelete: "set null",
-    }),
     uploadId: uuid("upload_id").references((): AnyPgColumn => upload.id, { onDelete: "set null" }),
     status: text("status", { enum: IMPORT_RUN_STATUSES }).notNull(),
     total: integer("total").notNull().default(0),
@@ -91,8 +87,6 @@ export const importItem = pgTable(
       .references(() => importRun.id, { onDelete: "cascade" }),
     /** CSV row (header = row 1). */
     rowNumber: integer("row_number"),
-    /** PMS listing ID. */
-    externalId: text("external_id"),
     label: text("label").notNull(),
     selected: boolean("selected").notNull().default(true),
     outcome: text("outcome", { enum: IMPORT_ITEM_OUTCOMES }).notNull().default("pending"),

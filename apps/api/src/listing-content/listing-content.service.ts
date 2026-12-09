@@ -6,12 +6,7 @@ import type {
   ListingContentList,
   UpdateListingContentBody,
 } from "@guidesk/contracts";
-import {
-  listingContent,
-  upsertListingContent,
-  type ListingContentSourceValues,
-  type Transaction,
-} from "@guidesk/db";
+import { listingContent } from "@guidesk/db";
 import { containsRestrictedValue, type Role } from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
 import { RequestDb } from "../database/request-db.js";
@@ -45,8 +40,7 @@ const ORDER: Record<ListingContentKind, number> = {
 
 /**
  * Listing content: the structured text each creation path brings in, labeled with its source
- * until the host edits or approves it (FR-018, FR-033, T028). Shared by listing text (US2), PMS
- * imports (US4), and duplicates (US6).
+ * until the host edits or approves it (FR-018, T028).
  */
 @Injectable()
 export class ListingContentService {
@@ -54,11 +48,6 @@ export class ListingContentService {
     private readonly requestDb: RequestDb,
     private readonly properties: PropertiesService,
   ) {}
-
-  /** Stores content from a source; reviewed rows are never replaced (FR-033). */
-  upsertFromSource(tx: Transaction, values: ListingContentSourceValues): Promise<boolean> {
-    return upsertListingContent(tx, values);
-  }
 
   async list(caller: Caller, workspaceId: string, propertyId: string): Promise<ListingContentList> {
     await this.properties.load(caller, workspaceId, propertyId);

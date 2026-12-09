@@ -133,7 +133,7 @@ describe("guest chat (feature 005 US1)", () => {
     expect(chat.messages.map((message) => message.body)).toEqual(["Hola", "¿Hay parqueo?"]);
   });
 
-  it("returns only messages after the cursor, including assistant and host replies", async () => {
+  it("returns only messages after the cursor, including assistant replies", async () => {
     const first = await send(published.publicId, "Primera");
     const cookie = cookieFrom(first)!;
     const { rows } = await db.query<{ id: string; workspace_id: string }>(
@@ -143,24 +143,23 @@ describe("guest chat (feature 005 US1)", () => {
     );
     const conv = rows[0]!;
     await db.query(
-      `INSERT INTO chat_message (workspace_id, conversation_id, seq, author, kind, body, payload, author_user_id)
-       VALUES ($1, $2, 2, 'assistant', 'text', 'La salida es a las 11:00.', $3, NULL),
-              ($1, $2, 3, 'host', 'text', 'Con gusto.', NULL, $4)`,
+      `INSERT INTO chat_message (workspace_id, conversation_id, seq, author, kind, body, payload)
+       VALUES ($1, $2, 2, 'assistant', 'text', 'La salida es a las 11:00.', $3),
+              ($1, $2, 3, 'assistant', 'text', 'Con gusto.', NULL)`,
       [
         conv.workspace_id,
         conv.id,
         JSON.stringify({ sections: [{ id: randomUUID(), title: "Salida" }] }),
-        team.owner.userId,
       ],
     );
     const after = (await chatOf(published.publicId, cookie, 1)).json() as GuestChat;
     expect(after.messages.map((message) => [message.seq, message.author])).toEqual([
       [2, "assistant"],
-      [3, "host"],
+      [3, "assistant"],
     ]);
     expect(after.messages[0]!.sections[0]!.title).toBe("Salida");
-    expect(after.messages[0]!.authorName).toBeNull();
-    expect(after.messages[1]!.authorName).toBeTruthy();
+    // Spec 025: guests see the assistant only; no member name ever reaches them.
+    expect(after.messages.every((message) => !("authorName" in message))).toBe(true);
     expect(after.conversation?.pending).toBe(false);
   });
 

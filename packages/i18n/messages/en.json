@@ -42,9 +42,7 @@
     "refresh_too_soon": "You refreshed a few minutes ago. Try again shortly.",
     "confirmation_mismatch": "The name you typed doesn't match the property's name.",
     "feed_rejected": "We couldn't read that calendar link. Check that it's an iCal export link that starts with https.",
-    "invalid_credential": "Your PMS didn't accept that credential. Nothing was saved.",
     "extraction_limit_reached": "You've used today's listing imports. Try again tomorrow.",
-    "provider_unavailable": "Your PMS didn't answer. Try again in a few minutes.",
     "section_changed": "The section changed since you opened it. Compare and choose what to keep.",
     "not_ready_to_publish": "Confirm the property's details before publishing.",
     "locked_field_referenced": "A published version uses this locked field.",
@@ -61,16 +59,11 @@
     "reveal_limit_reached": "You revealed too many locked fields in an hour. Try again later.",
     "guide_not_published": "Publish the guide first.",
     "stay_not_eligible": "That stay is no longer active.",
-    "draft_closed": "Someone already answered this draft.",
-    "reply_warnings": "Check your reply before sending it.",
     "message_too_long": "The message is too long.",
     "chat_paused": "The chat is paused.",
     "settings_changed": "Someone changed these settings while you were editing.",
-    "time_zone_required": "The property needs a time zone to use quiet hours.",
     "instructions_invalid": "The instructions couldn't be saved.",
     "tests_paused": "You ran many tests. Try again later.",
-    "conversation_done": "The conversation was already done.",
-    "copilot_paused": "You drafted many replies. Try again later.",
     "push_unavailable": "Push alerts aren't available.",
     "extra_changed": "This extra changed since you opened it.",
     "not_waiting": "This request isn't waiting any more.",
@@ -78,8 +71,7 @@
     "not_requestable": "Requests aren't available for this stay now.",
     "rule_failed": "The request doesn't meet the extra's rules.",
     "duplicate": "The same request was just made.",
-    "too_many_requests": "Too many requests for this stay.",
-    "refund_first": "Refund this request's payment in full first; then you can cancel it."
+    "too_many_requests": "Too many requests for this stay."
   },
   "auth": {
     "signInCta": "Sign in or create an account",
@@ -156,10 +148,6 @@
     "managerSubtitle": "Bring all your properties at once.",
     "individualSubtitle": "Start from what you already wrote in your listing.",
     "options": {
-      "pms": {
-        "title": "Import from your PMS",
-        "body": "Beds24, Hostex, and more: we bring your properties and draft each guide."
-      },
       "csv": {
         "title": "Import a CSV file",
         "body": "Create many properties at once from a template."
@@ -172,10 +160,6 @@
       "manual": {
         "title": "Start from scratch",
         "body": "Enter the basics and complete the guide step by step."
-      },
-      "duplicate": {
-        "title": "Copy a property",
-        "body": "Start from one of your properties, without its address, calendars, or codes."
       }
     },
     "setupStatus": {
@@ -187,13 +171,7 @@
       "manual": "Created by hand",
       "listing_text": "From your listing",
       "screenshot": "From your listing",
-      "csv": "From a CSV file",
-      "pms": "From {provider}",
-      "duplicate": "Copied"
-    },
-    "providers": {
-      "beds24": "Beds24",
-      "hostex": "Hostex"
+      "csv": "From a CSV file"
     },
     "offline": {
       "notice": "You're offline. Creating properties, imports, uploads, and calendar changes are paused until you're back online.",
@@ -216,7 +194,6 @@
       "toConfirm": "{count, plural, one {# imported property is ready to confirm.} other {# imported properties are ready to confirm.}}",
       "confirmAll": "Confirm all",
       "confirmed": "{count, plural, one {# property confirmed.} other {# properties confirmed.}}",
-      "notFoundInPms": "Not in your PMS",
       "guide": {
         "draft": "Draft guide · {score}%",
         "published": "Published guide · {score}%",
@@ -293,12 +270,10 @@
       "timesValue": "Check-in {checkIn} · Checkout {checkout} ({zone})",
       "guests": "Maximum guests",
       "languages": "Guide languages",
-      "notFoundInPms": "This listing is no longer in {provider}, so its stays aren't updated.",
-      "toConfirm": "These details came from your PMS. Check them and confirm.",
+      "toConfirm": "These details came from your CSV file. Check them and confirm.",
       "confirm": "Confirm details",
       "confirmed": "Details confirmed.",
-      "stillMissing": "Some details are still missing.",
-      "duplicate": "Duplicate"
+      "stillMissing": "Some details are still missing."
     },
     "listing": {
       "title": "Paste your listing",
@@ -445,7 +420,6 @@
       "guests": "{count, plural, one {# guest} other {# guests}}",
       "source": {
         "ical": "Synced from {channel}",
-        "pms": "From your PMS",
         "manual": "Added by hand"
       },
       "direct": "Direct",
@@ -463,7 +437,7 @@
       "cancelled": "Stay cancelled.",
       "keep": "Keep",
       "removeName": "Remove guest name",
-      "removeNameConfirm": "Remove the guest's name from this stay? It can't be restored, and calendar or PMS refreshes won't bring it back.",
+      "removeNameConfirm": "Remove the guest's name from this stay? It can't be restored, and calendar refreshes won't bring it back.",
       "removeNameYes": "Remove name",
       "nameRemoved": "Guest name removed on request.",
       "nameRemovedDone": "Guest name removed.",
@@ -486,53 +460,6 @@
       "cancel": "Cancel",
       "added": "Stay added.",
       "saved": "Stay saved."
-    },
-    "pms": {
-      "title": "Import from your PMS",
-      "provider": "Your PMS",
-      "providers": {
-        "beds24": "Beds24",
-        "hostex": "Hostex"
-      },
-      "steps": {
-        "beds24": {
-          "title": "Get an invite code in Beds24",
-          "one": "In Beds24, open Settings → Marketplace → API.",
-          "two": "Create an invite code with read-only access to properties, bookings, and guest names (read:properties, read:bookings, read:bookings-personal).",
-          "three": "Copy the code and paste it below. It works once, within 24 hours.",
-          "link": "Open the Beds24 API page"
-        },
-        "hostex": {
-          "title": "Get an access token in Hostex",
-          "one": "In Hostex, open Settings → OpenAPI. It needs the Pro edition.",
-          "two": "Create an access token with the read-only scope.",
-          "three": "Copy the token and paste it below.",
-          "link": "Open Hostex OpenAPI settings"
-        }
-      },
-      "readOnly": "Guidesk only reads your properties and reservations. It never changes anything in your PMS and never asks for your password.",
-      "credential": {
-        "beds24": "Invite code",
-        "hostex": "Access token"
-      },
-      "connect": "Connect",
-      "connecting": "Connecting…",
-      "invalid": {
-        "beds24": "Beds24 didn't accept that invite code. Codes work once and expire after 24 hours: create a new one with the read scopes. Nothing was saved.",
-        "hostex": "Hostex didn't accept that token. Check that it's a read-only token from a Pro account. Nothing was saved."
-      },
-      "help": "How to get one",
-      "unavailable": "Your PMS didn't answer. Try again in a few minutes.",
-      "credentialFormat": "Paste the whole code or token.",
-      "noProviders": "PMS imports aren't available yet. You can paste your listing or start from scratch.",
-      "loadingListings": "Getting your listings…",
-      "noListings": "Your PMS has no listings to import.",
-      "chooseTitle": "Choose what to import",
-      "chooseIntro": "Your plan has room for {free} more of {limit} properties. Listings already imported are updated and don't use a slot.",
-      "alreadyImported": "Already imported",
-      "overLimit": "Only {free} new properties fit in your plan. The rest will be skipped.",
-      "import": "{count, plural, one {Import # listing} other {Import # listings}}",
-      "starting": "Starting the import…"
     },
     "csv": {
       "title": "Import a CSV file",
@@ -611,17 +538,6 @@
         "other": "check this value"
       }
     },
-    "duplicate": {
-      "title": "Copy a property",
-      "pickIntro": "Choose the property to copy. Its times, capacity, languages, and listing content are copied.",
-      "pickEmpty": "You don't have properties to copy yet.",
-      "excluded": "The address, calendars, stays, codes, and PMS connection are not copied.",
-      "from": "Copy of “{name}”",
-      "content": "Content that is copied: {kinds}.",
-      "noContent": "The original property has no listing content.",
-      "create": "Create the copy",
-      "other": "Copy another property"
-    },
     "remove": {
       "title": "Remove this property",
       "intro": "It stops counting toward your plan, and its calendars stop updating. You can restore it for 30 days; after that it is deleted with its stays, content, and codes.",
@@ -654,15 +570,10 @@
       "loading": "Loading the import…",
       "notAllowed": "Only owners and admins can see imports.",
       "back": "All properties",
-      "title": "Import from {source}",
-      "sources": {
-        "beds24": "Beds24",
-        "hostex": "Hostex",
-        "csv": "a CSV file"
-      },
+      "title": "Import from a CSV file",
       "progress": "Importing {processed} of {total}",
       "finished": "The import finished. Check the properties that need details.",
-      "finishedFailed": "The import stopped: reconnect your PMS and try again.",
+      "finishedFailed": "The import stopped. Check the file and try again.",
       "counts": {
         "created": "Ready to confirm",
         "needsDetails": "Need details",
@@ -679,31 +590,14 @@
       },
       "reasons": {
         "plan_limit": "Your plan's property limit was reached.",
-        "reconnect_pms": "Your PMS refused the connection. Reconnect it in Settings → Integrations.",
-        "provider_error": "Your PMS didn't answer for this listing.",
-        "not_found_in_pms": "This listing is no longer in your PMS.",
         "workspace_pending_deletion": "The workspace is being deleted.",
         "invalid_row": "The row has errors and wasn't created.",
         "not_selected": "You didn't choose it to be created.",
         "internal": "We couldn't create this row. Try again with the error file."
       },
-      "retry": "Try again",
       "toProperties": "Go to properties",
       "row": "Row {row}",
       "errorFile": "Download the error file"
-    },
-    "restricted": {
-      "title": "Codes found in your PMS",
-      "intro": "These codes were in your imported texts. Guidesk stores them encrypted and left them out of the listing content. You'll place them in the guide's locked fields.",
-      "kinds": {
-        "door_code": "Door code",
-        "gate_code": "Gate code",
-        "lockbox_code": "Lockbox code",
-        "alarm_code": "Alarm code",
-        "wifi_password": "Wi-Fi password",
-        "other": "Other code"
-      },
-      "masked": "Hidden"
     },
     "cover": {
       "title": "Cover photo",
@@ -782,11 +676,11 @@
     "roles": {
       "owner": "Owner",
       "admin": "Admin",
-      "agent": "Agent"
+      "agent": "Guest"
     },
     "roleHelp": {
       "admin": "Manages properties, guides, and the team.",
-      "agent": "Handles guest conversations. Never sees access codes."
+      "agent": "Handles guest requests and sees analytics. Never sees access codes."
     },
     "inviteTitle": "Invite someone",
     "emailLabel": "Email",
@@ -811,7 +705,7 @@
     "revoked": "Invitation revoked; the link no longer works.",
     "securityLink": "Account security",
     "makeAdmin": "Make admin",
-    "makeAgent": "Make agent",
+    "makeAgent": "Make guest",
     "remove": "Remove",
     "removeConfirm": "Remove {name} from the workspace? They lose access right away.",
     "removed": "{name} is no longer in the workspace.",
@@ -834,7 +728,7 @@
     "gone": "This invitation is no longer valid. It may have expired, been revoked, or already been used. Ask the person who invited you for a new one.",
     "roles": {
       "admin": "an admin",
-      "agent": "an agent"
+      "agent": "a guest"
     }
   },
   "workspace": {
@@ -844,7 +738,7 @@
     "roles": {
       "owner": "Owner",
       "admin": "Admin",
-      "agent": "Agent"
+      "agent": "Guest"
     },
     "pendingDeletion": "pending deletion",
     "create": "Create workspace",
@@ -858,8 +752,6 @@
       "security": "Security",
       "home": "Guidesk, home",
       "settings": "Settings",
-      "shared": "Shared content",
-      "inbox": "Inbox",
       "requests": "Requests",
       "analytics": "Analytics",
       "more": "More",
@@ -875,14 +767,11 @@
     "sections": {
       "workspace": "Workspace",
       "plan": "Plan and limits",
-      "payouts": "Payouts",
       "team": "Team",
       "account": "Your account",
       "security": "Security",
       "log": "Security log",
-      "integrations": "Integrations",
-      "assistant": "Chat assistant",
-      "explore": "Explore"
+      "assistant": "Chat assistant"
     },
     "help": "Everything that sets up your workspace, your properties, and your account.",
     "groups": {
@@ -893,11 +782,8 @@
     "descriptions": {
       "workspace": "Its name, who owns it, and leaving it.",
       "plan": "Your plan, this month’s usage, and the limits.",
-      "payouts": "Online guest payments and fees.",
       "team": "Invite your team and choose what each person can do.",
-      "assistant": "What the assistant answers on its own, its tone, and its hours.",
-      "explore": "The experiences your guests see nearby.",
-      "integrations": "Your PMS and other connections.",
+      "assistant": "The assistant's tone, who gets notified, and your instructions.",
       "account": "Your email, your data, and deleting your account.",
       "security": "Passkeys, authenticator app, and recovery codes.",
       "log": "Sign-ins, changes, and revealed codes."
@@ -956,36 +842,6 @@
       "noAccess": "Only the owner and admins see the workspace log.",
       "unknownActor": "System or deleted account",
       "guidesk": "Guidesk"
-    },
-    "integrations": {
-      "title": "Integrations",
-      "back": "Settings",
-      "loading": "Loading integrations…",
-      "notAllowed": "Only owners and admins can manage integrations.",
-      "intro": "Your PMS connections. Guidesk reads reservations every 3 hours and never writes to your PMS.",
-      "empty": "No PMS connected.",
-      "status": {
-        "active": "Connected",
-        "failing": "Not updating",
-        "disconnected": "Disconnected"
-      },
-      "lastRefresh": "Last refresh {time}",
-      "neverRefreshed": "Not refreshed yet",
-      "failingCredential": "Your PMS refused the connection. Reconnect it.",
-      "failingProvider": "Your PMS isn't answering. Guidesk keeps trying.",
-      "refresh": "Refresh now",
-      "refreshQueued": "Refreshing reservations. Changes appear in a minute.",
-      "refreshTooSoon": "You refreshed recently. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
-      "importMore": "Import more listings",
-      "reconnect": "Reconnect",
-      "disconnect": "Disconnect",
-      "disconnectConfirm": "Disconnect {provider}? Reservations stop updating. Imported properties stay.",
-      "disconnectYes": "Disconnect",
-      "cancel": "Cancel",
-      "disconnected": "Disconnected. The token was deleted in Guidesk and at your PMS.",
-      "disconnectedDeleteToken": "Disconnected. Guidesk deleted its copy of the token; delete it in {provider} too.",
-      "howToDelete": "How to delete it",
-      "connect": "Connect a PMS"
     }
   },
   "guide": {
@@ -1015,7 +871,6 @@
     "source": {
       "host": "Written by you",
       "listing": "From your listing",
-      "pms": "From {provider}",
       "document": "From {file}",
       "interview": "From your interview",
       "copy": "Copied from {name}",
@@ -1329,7 +1184,6 @@
       "historyEmpty": "Nobody has seen these fields yet.",
       "historyItem": "{name} saw “{label}” on {date}",
       "move": "Move to a locked field",
-      "fromPms": "From {provider}",
       "historyGuest": "A guest saw “{label}” with their stay link on {date}",
       "historyExport": "{name} copied a stay message with the codes on {date}",
       "show": "Show"
@@ -1533,43 +1387,6 @@
       "checkout": "A photo of where to leave the keys or the trash makes checkout easier."
     }
   },
-  "sharedContent": {
-    "title": "Shared content",
-    "intro": "Write once what repeats across your properties (policies, emergency contacts, checkout steps, area recommendations). Every guide inherits it; you can override or exclude it per property.",
-    "create": "Create block",
-    "name": "Block name",
-    "section": "Section",
-    "cancel": "Cancel",
-    "limit": "You can have up to {limit} blocks.",
-    "empty": "You don't have shared content yet.",
-    "status_draft": "Draft",
-    "status_published": "Published",
-    "changes": "Unpublished changes",
-    "counts": "Inherited by {inherit} · Own copy {override} · Excluded {exclude}",
-    "back": "Back to shared content",
-    "items": "Content",
-    "addText": "Add text",
-    "save": "Save",
-    "delete": "Delete",
-    "noLocked": "Locked fields belong to each property: they can't be used in shared content.",
-    "publish": "Publish",
-    "publishing": "Publishing…",
-    "published": "Published. {count, plural, =0 {Guides update when they are published} one {# published guide will update} other {# published guides will update}}.",
-    "deleteBlock": "Delete block",
-    "deleteConfirm": "It will be removed from every guide, published ones too. Delete?",
-    "properties": "Properties",
-    "inherit": "Inherit it",
-    "override": "Have their own copy",
-    "exclude": "Exclude it",
-    "behind": "the shared version changed",
-    "none": "None",
-    "changed": "The block changed. Reload to see the latest.",
-    "reload": "Reload",
-    "textPlaceholder": "Write the shared content…",
-    "rename": "Rename",
-    "nameLabel": "Content name",
-    "renamed": "Name saved."
-  },
   "share": {
     "link": "Share",
     "title": "Share the {property} guide",
@@ -1662,223 +1479,34 @@
       "close": "Close"
     }
   },
-  "conversations": {
-    "link": "Conversations",
-    "title": "Conversations at {property}",
-    "titleShort": "Conversations",
-    "back": "Back to the property",
-    "intro": "What guests ask in the guide's chat. The ones that need you come first.",
-    "empty": "No conversations yet. They appear when a guest writes in the guide's chat.",
-    "needsHost": "Needs you",
-    "open": "Open",
-    "noStay": "No stay",
-    "stayDates": "Stay {checkIn} → {checkout}",
-    "lastAt": "Last message {when}",
-    "author": {
-      "guest": "Guest",
-      "assistant": "Assistant",
-      "host": "Host"
-    },
-    "openConversation": "Open conversation",
-    "conversation": "Conversation",
-    "backToList": "Back to conversations",
-    "reason": "Reason: {reason}",
-    "reasons": {
-      "emergency": "Possible emergency",
-      "malfunction": "Damage or something not working",
-      "complaint": "Complaint",
-      "money": "Refund, payment, or compensation",
-      "reservation_change": "Reservation change",
-      "legal": "Legal or safety matter",
-      "not_confident": "The assistant couldn't answer from the guide",
-      "draft_ready": "Draft ready to review",
-      "check_failed": "The draft failed a check",
-      "limit": "Daily assistant limit",
-      "monthly_limit": "AI replies for this month are used up",
-      "unavailable": "Assistant unavailable",
-      "taken_over": "The guest wrote again (taken over)"
-    },
-    "you": "Guest",
-    "assistantName": "Assistant",
-    "hostName": "{name} (host)",
-    "sentBy": "Sent by {name}",
-    "sources": "Sources:",
-    "emergencyCard": "Emergency card shown to the guest",
-    "draft": {
-      "title": "Assistant's draft",
-      "body": "The guest got a holding reply. Review the draft and send it, edit it, or write your own reply.",
-      "send": "Send",
-      "edit": "Edit",
-      "sendEdited": "Send edited",
-      "cancel": "Cancel",
-      "closed": "Someone already answered this draft.",
-      "sent": "Reply sent."
-    },
-    "reply": {
-      "title": "Reply",
-      "label": "Your reply",
-      "hint": "The guest sees it in the guide's chat with your name.",
-      "send": "Send reply",
-      "sent": "Reply sent."
-    },
-    "warnings": {
-      "title": "Check your reply",
-      "intro": "Your text may break these rules:",
-      "links": "It has links that aren't in the guide.",
-      "promises": "It promises a refund, discount, or change.",
-      "off_platform": "It asks to book or pay off the platform.",
-      "confirm": "Send anyway?",
-      "lockedNote": "If you share a code, the stay link is the safer way."
-    },
-    "why": {
-      "title": "Why this reply",
-      "decision": "Decision: {decision}",
-      "topic": "Topic: {topic}",
-      "autonomy": "Autonomy: {autonomy}",
-      "version": "Published guide version: {version}",
-      "checks": "Checks",
-      "passed": "Passed",
-      "failed": "Failed",
-      "edited": "Edited by a member",
-      "decisions": {
-        "answered": "Answered on its own",
-        "drafted": "Prepared a draft",
-        "held": "Handed the conversation to the host",
-        "pointer": "Pointed to the locked value's section",
-        "greeting": "Greeted",
-        "paused": "Paused the chat"
-      },
-      "checkNames": {
-        "citation": "Cites a published section",
-        "codes": "No codes that aren't in the guide",
-        "links": "Only links from the guide",
-        "promises": "No promises of refunds, discounts, or changes",
-        "off_platform": "Doesn't ask to book or pay off the platform",
-        "price": "No prices in general information",
-        "clarify": "One short clarifying question"
-      },
-      "level": "Topic autonomy: {level} ({source})",
-      "sources": {
-        "workspace": "workspace setting",
-        "property": "property setting"
-      },
-      "levels": {
-        "draft": "I review each reply",
-        "auto": "answer when it's in the guide",
-        "full_auto": "answer and ask on its own"
-      },
-      "kind": "Kind of reply: {kind}",
-      "tone": "Tone: {tone}",
-      "tones": {
-        "casual": "friendly",
-        "formal": "formal"
-      },
-      "quietHours": "Written during quiet hours",
-      "instructionsUsed": "Used instructions: {which}",
-      "instructionScopes": {
-        "workspace": "the workspace's",
-        "property": "the property's",
-        "both": "the workspace's and the property's"
-      }
-    },
-    "refresh": "Refresh",
-    "readOnly": "Your role can see this conversation but not reply.",
-    "actions": {
-      "reject": "Discard draft",
-      "rejected": "Draft discarded. The guest received nothing.",
-      "takeOver": "I'll reply myself",
-      "takeOverHint": "While this is on, the assistant doesn't answer in this conversation. Emergencies still show the emergency card.",
-      "takenOverBy": "Taken over by {name} on {when}.",
-      "takenOverAnon": "Taken over by the team on {when}.",
-      "handBack": "Hand back to the assistant",
-      "done": "Mark done",
-      "reopen": "Reopen",
-      "doneAt": "Done since {when}.",
-      "replying": "{names} is replying",
-      "banner": "Needs your team: {reason}"
-    }
-  },
   "assistant": {
     "title": "Chat assistant",
-    "workspaceBody": "These settings apply to every property in the workspace, except those with their own.",
-    "propertyTitle": "This property's assistant",
-    "propertyBody": "This property uses the whole workspace's settings. To change a group here only, untick \"Use the workspace settings\" in that group. Only the owner and admins can change them.",
-    "follow": "Use the workspace settings",
-    "autonomy": {
-      "title": "When it answers on its own",
-      "body": "For each topic, choose whether the assistant prepares a draft for your team or answers on its own.",
-      "topics": {
-        "arrival": "Arrival and access",
-        "wifi": "Wi-Fi",
-        "house_rules": "House rules",
-        "appliances": "Appliances",
-        "amenities": "Amenities",
-        "parking": "Parking",
-        "local_recommendations": "Local recommendations",
-        "emergency": "Safety information",
-        "checkout": "Checkout",
-        "other": "Other questions"
-      },
-      "levels": {
-        "draft": "Suggests the reply",
-        "auto": "Answers if it's in the guide",
-        "full_auto": "Answers and asks follow-up questions"
-      },
-      "help": {
-        "draft": "The assistant writes the reply and your team approves it before it reaches the guest. Example: \"Is there a dryer?\" lands in your inbox with a draft ready.",
-        "auto": "Answers on its own only when the answer is in your guide and passes the checks; anything else arrives as a draft. Example: \"What time is checkout?\" gets your guide's time automatically.",
-        "full_auto": "It can also ask for a detail to clarify or share general information about the area, always with the checks. Example: for \"where do I park?\" it may ask \"are you arriving by car or motorbike?\"."
-      },
-      "locked": "Always go to your team",
-      "lockedItems": {
-        "emergency": "Emergencies and safety",
-        "malfunction": "Damage or something not working",
-        "complaint": "Complaints",
-        "money": "Refunds, payments, and compensation",
-        "reservation_change": "Reservation changes",
-        "legal": "Legal topics, discrimination, or harassment",
-        "codes": "Requests for codes and passwords (it points to the guide section)",
-        "not_confident": "Anything the assistant isn't sure about"
-      }
-    },
+    "workspaceBody": "These settings apply to every property in the workspace.",
     "tone": {
       "title": "Tone",
       "body": "How the assistant writes to guests, including holding replies.",
       "casual": "Friendly",
       "formal": "Formal, without exclamation marks or emoji"
     },
-    "quiet": {
-      "title": "Quiet hours",
-      "body": "During these hours, alerts that aren't urgent wait and reach you together when they end. Emergencies and malfunctions are sent at once. Guests are told when you usually reply.",
-      "enable": "Turn on quiet hours",
-      "start": "From",
-      "end": "To",
-      "zone": "Property time zone: {zone}.",
-      "zoneWorkspace": "They apply in each property's time zone.",
-      "noZone": "This property has no time zone. Add it in the property details to use quiet hours.",
-      "same": "Start and end must be different."
-    },
     "contacts": {
       "title": "Who to alert",
-      "body": "Who gets the email when a conversation needs your team.",
-      "all": "Everyone on the team who handles conversations",
+      "body": "Who gets the alert when the assistant can't answer a guest.",
+      "all": "Everyone on the team who looks after guests",
       "selected": "Only these people",
       "emergencyNote": "Emergencies always reach owners and admins too.",
       "chosen": "{count, plural, one {# person chosen} other {# people chosen}}",
       "roles": {
         "owner": "Owner",
         "admin": "Admin",
-        "agent": "Agent"
+        "agent": "Guest"
       }
     },
     "instructions": {
       "title": "Instructions for the assistant",
-      "body": "Style preferences or what to highlight. They don't change the rules: emergencies, payments, and reservation changes always go to your team, and codes are only shown in the guide.",
+      "body": "Style preferences or what to highlight. They don't change the rules: for emergencies, payments, and reservation changes the assistant always asks the guest to message you, and codes are only shown in the guide.",
       "label": "Instructions",
       "placeholder": "For example: Suggest walking to the beach; parking there is hard.",
       "counter": "{count}/1000",
-      "propertyNote": "They add to the workspace's instructions.",
-      "workspaceText": "Workspace instructions: {text}",
       "updated": "Updated {date} by {name}.",
       "updatedNoName": "Updated {date}.",
       "issuesIntro": "The instructions couldn't be saved:",
@@ -1898,22 +1526,23 @@
     "readOnly": "Only owners and admins can change these settings.",
     "summary": {
       "configure": "Set up the assistant",
-      "automatic": "{count, plural, =0 {No topic is answered on its own} one {# topic is answered on its own} other {# topics are answered on their own}}",
       "tone": "Tone: {tone}",
-      "quiet": "Quiet hours: {start} to {end}",
-      "own": "This property has its own settings."
+      "contactsAll": "Alerts the whole team",
+      "contactsSelected": "{count, plural, one {Alerts # person} other {Alerts # people}}",
+      "test": "Test the assistant on this property"
     },
     "test": {
       "title": "Test the assistant",
       "body": "Write a question the way a guest would. You'll see what would happen with the saved settings; nobody receives anything. Each test counts toward the daily limit.",
+      "property": "Property",
+      "noProperties": "Add a property and publish its guide to test the assistant.",
       "label": "Question",
       "submit": "Test",
       "running": "Testing…",
       "outcome": "Result: {outcome}",
       "outcomes": {
         "sent": "Would be sent to the guest",
-        "draft": "Draft for your team",
-        "held": "Goes to your team",
+        "held": "Doesn't answer: asks the guest to message you through their booking platform",
         "pointer": "Points to the protected section",
         "greeting": "Greeting",
         "limited": "Daily limit reached",
@@ -1933,92 +1562,11 @@
       "grounded": "From the guide",
       "general": "General information",
       "clarify": "Clarifying question"
-    },
-    "backToProperty": "Back to the property"
-  },
-  "inbox": {
-    "title": "Inbox",
-    "tabs": {
-      "needs": "Needs you",
-      "all": "All",
-      "done": "Done"
-    },
-    "filter": "Property",
-    "allProperties": "All properties",
-    "channel": {
-      "guide_chat": "Guide chat"
-    },
-    "noStay": "No stay",
-    "stay": "{range}",
-    "takenOver": "Taken over by {name}",
-    "takenOverAnon": "Taken over by the team",
-    "replying": "{names} is replying",
-    "caughtUp": "You're all caught up.",
-    "emptyAll": "No conversations yet.",
-    "emptyDone": "No conversations marked done.",
-    "noGuide": "Share your guide to start receiving questions.",
-    "offline": "You're offline. This is the last inbox loaded; actions are disabled.",
-    "more": "Show more",
-    "open": "Open",
-    "copilot": "Paste a guest message",
-    "refresh": "Refresh",
-    "suggestion": "You've sent {count} drafts about {topic} at {property} without changes. Let the assistant answer that topic on its own?",
-    "suggestionLink": "Review settings",
-    "suggestionDismiss": "Not now",
-    "author": {
-      "guest": "Guest",
-      "assistant": "Assistant",
-      "host": "Team"
     }
-  },
-  "copilot": {
-    "title": "Reply to a platform message",
-    "body": "Paste the message you got on Airbnb, Booking.com, or Vrbo. We draft a reply from your guide for you to copy; nobody receives it until you send it.",
-    "message": "Guest message",
-    "property": "Property",
-    "booking": "Booking status",
-    "inquiry": "Inquiry (not booked yet)",
-    "confirmed": "Confirmed booking",
-    "submit": "Draft a reply",
-    "running": "Drafting…",
-    "again": "Draft again",
-    "counter": "{count}/4000",
-    "result": "Suggested reply",
-    "passed": "Passed checks",
-    "failedChecks": "Review before sending: {checks}",
-    "notCovered": "The guide doesn't fully cover this. Review the reply before sending it.",
-    "removed": "We removed {items}: before booking, platforms don't allow links or contact details.",
-    "removedItems": {
-      "link": "a link",
-      "email": "an email address",
-      "phone": "a phone number"
-    },
-    "copy": "Copy reply",
-    "copied": "Copied.",
-    "sources": "Sources:",
-    "cautions": {
-      "emergency": "Emergency: make sure the guest calls the emergency number, and handle it yourself.",
-      "malfunction": "Something isn't working: confirm with the guest and arrange the fix yourself.",
-      "complaint": "Complaint: reply carefully and personally.",
-      "money": "Refunds and payments go through the platform: don't promise anything in the chat.",
-      "reservation_change": "Reservation changes go through the platform: don't confirm dates or amounts in the chat.",
-      "legal": "Legal or safety matter: answer it yourself, carefully.",
-      "codes": "Codes never go in the reply: the guest sees them in the guide or the stay message."
-    },
-    "outcomes": {
-      "limited": "The assistant's daily limit for this property is reached.",
-      "monthly_limited": "AI replies for this month are used up; they renew on {date}. Your text is still here.",
-      "unavailable": "The assistant isn't available right now. Your text is still here.",
-      "failed": "We couldn't draft a reply. Your text is still here."
-    },
-    "timeout": "This is taking longer than usual. Try again.",
-    "paused": "You drafted many replies. Try again in {minutes} min.",
-    "notPublished": "Publish this property's guide to use the copilot.",
-    "noProperties": "Add a property with a published guide to use the copilot."
   },
   "alerts": {
     "title": "Alerts on this device",
-    "body": "Get an alert when a conversation needs your team. Email always arrives too.",
+    "body": "Get an alert when the assistant can't answer a guest. Email always arrives too.",
     "enable": "Turn on alerts",
     "disable": "Turn off on this device",
     "test": "Send a test",
@@ -2028,54 +1576,7 @@
     "unsupported": "This browser doesn't support push alerts. We'll alert you by email.",
     "blocked": "You blocked alerts for Guidesk. Allow them in your browser's settings for this site.",
     "ios": "On iPhone, first add Guidesk to your home screen: tap Share, then \"Add to Home Screen\". Open it from there and turn on alerts.",
-    "banner": "Alerts are off on this device.",
-    "bannerLink": "Turn them on",
     "devices": "{count, plural, =0 {No devices with alerts} one {# device with alerts} other {# devices with alerts}}"
-  },
-  "explore": {
-    "title": "Explore",
-    "cardTitle": "Explore in the guide",
-    "cardBody": "Your recommendations first, then partner experiences nearby, with a commission notice.",
-    "cardShown": "{count, plural, =0 {No partner experiences shown} one {# partner experience shown} other {# partner experiences shown}}",
-    "configure": "Choose what your guests see",
-    "backToProperty": "Back to the property",
-    "intro": "Guests see Explore in the guide: your recommendations first, then up to 12 partner experiences near the property. Guidesk may earn a commission if they book; the notice always shows.",
-    "workspaceTitle": "Explore: defaults for every property",
-    "workspaceIntro": "They apply to every property that follows the workspace settings.",
-    "enabled": "Show partner experiences",
-    "categoriesLegend": "Categories shown",
-    "categories": {
-      "tours": "Tours",
-      "food_drink": "Food and drink",
-      "outdoor": "Nature and adventure",
-      "water": "On the water",
-      "culture": "Culture",
-      "day_trips": "Day trips",
-      "other": "More experiences"
-    },
-    "follow": "Use the workspace settings",
-    "followHint": "Now: {state}.",
-    "stateOn": "experiences shown",
-    "stateOff": "experiences hidden",
-    "save": "Save",
-    "saving": "Saving…",
-    "saved": "Changes saved. Guests see them within a minute, without republishing.",
-    "changed": "Someone else changed these settings. We reloaded the current values.",
-    "readOnly": "Only owners and admins can change these settings.",
-    "tipsTitle": "Your recommendations (first in Explore)",
-    "tipsEmpty": "Add recommendations to the guide and publish it to see them here.",
-    "experiencesTitle": "Experiences near {city}",
-    "experiencesNoCity": "Experiences nearby",
-    "noDestination": "Add the property's city to see experiences nearby.",
-    "noExperiences": "No partner experiences for this area yet.",
-    "hide": "Hide",
-    "shown": "Shown",
-    "notShown": "Not shown",
-    "hiddenCategory": "Category hidden",
-    "partner": "By {partner}",
-    "previewTitle": "Preview: what guests see",
-    "previewEmpty": "Explore doesn't show: there are no recommendations or visible experiences.",
-    "disclosure": "Guidesk may earn a commission if you book, at no extra cost to you."
   },
   "extras": {
     "title": "Extras",
@@ -2256,8 +1757,7 @@
     "declined": "Declined. The guest sees the reason in the guide.",
     "cancelledDone": "Cancelled. The guest sees the reason in the guide.",
     "notWaiting": "Someone already answered this request. We reloaded the list.",
-    "notConfirmed": "This request isn't confirmed any more. We reloaded the list.",
-    "payment": "Nothing is charged in Guidesk: arrange payment with the guest."
+    "notConfirmed": "This request isn't confirmed any more. We reloaded the list."
   },
   "analytics": {
     "title": "Analytics",
@@ -2296,7 +1796,6 @@
       "topics": "What guests asked about",
       "escalations": "Sent to you, by reason",
       "unanswered": "Questions the assistant couldn't answer",
-      "explore": "Explore",
       "requests": "Add-on requests",
       "properties": "By property"
     },
@@ -2306,12 +1805,9 @@
       "staysOpened": "Stays that opened the guide",
       "questions": "Guest questions",
       "automatic": "Answered automatically",
-      "withHost": "Answered with you",
       "escalated": "Sent to you",
       "resolution": "Automated resolution rate",
       "resolutionHint": "Answered automatically ÷ all guest questions",
-      "exploreOpens": "Explore opens",
-      "clicks": "Partner clicks",
       "requestsMade": "Requests made",
       "attach": "Attach rate",
       "attachHint": "Stays with a request ÷ stays that opened the guide"
@@ -2352,14 +1848,9 @@
       "host_cancelled": "Cancelled by the host",
       "expired": "Expired"
     },
-    "partners": {
-      "viator": "Viator",
-      "civitatis": "Civitatis"
-    },
-    "clicksNote": "Counts only. Commissions aren't shown here.",
     "unansweredHint": "Add the answers to your guide so the assistant can answer next time.",
     "unansweredEmpty": "The assistant answered everything it was asked in this period.",
-    "openConversation": "Open the conversation",
+    "openGuide": "Open the guide",
     "removedText": "The message is no longer available.",
     "more": "Show more",
     "table": {
@@ -2371,7 +1862,6 @@
       "rate": "Rate",
       "escalated": "Sent to you",
       "requests": "Requests",
-      "clicks": "Clicks",
       "removed": "Removed",
       "showAll": "Show all {count} properties",
       "sorted": "Sorted by {column}, {direction}",
@@ -2405,7 +1895,7 @@
     "resets": "They renew on {date}.",
     "over": "You're above this limit. Nothing was removed; you can add more once usage is below the limit.",
     "whatCountsTitle": "What counts as an AI reply?",
-    "whatCounts": "Every reply or draft the assistant writes with AI: in the guide chat, in the copilot, and in assistant tests. Fixed messages, like the holding reply, don't count. When the month's replies are used up, the AI keeps going with your top-ups; without one, guests get a holding reply and their conversations wait for you. Your guides always keep working.",
+    "whatCounts": "Every reply the assistant writes with AI: in the guide chat and in assistant tests. Fixed messages, like the reply that sends guests to you, don't count. When the month's replies are used up, the AI keeps going with your top-ups; without one, guests are asked to write to you on their booking platform. Your guides always keep working.",
     "changeTitle": "Change your plan",
     "changeBody": "During the pilot, Guidesk changes plans at no cost. Write to us and include your workspace ID.",
     "contact": "Write to {email}",
@@ -2425,72 +1915,9 @@
     "askMoreSubject": "More AI replies for workspace {workspaceId}",
     "bannerTopUp": "This month's AI replies are used up; your top-up keeps answering ({left} left)."
   },
-  "payments": {
-    "title": "Payouts",
-    "loading": "Loading…",
-    "intro": "Guests can pay online for confirmed extras. The payment provider processes the payment and your share goes to your payout account; Guidesk never sees card details.",
-    "off": "Online payments aren't available yet. Meanwhile, arrange payment directly with the guest.",
-    "simulated": "Test environment: the payment provider is simulated and no real money moves.",
-    "accountTitle": "Your payout account",
-    "account": {
-      "none": "Not set up",
-      "pending": "Under review",
-      "active": "Active",
-      "rejected": "Not approved"
-    },
-    "accountHint": {
-      "none": "Set it up so guests can pay online. The provider checks your identity and your bank account.",
-      "pending": "The provider is reviewing your details. You can resume if you didn't finish.",
-      "active": "Guests can pay online for confirmed extras.",
-      "rejected": "The provider didn't approve the account. Resume to see what's missing."
-    },
-    "setUp": "Set up payouts",
-    "resume": "Resume setup",
-    "ownerOnly": "Only the workspace owner can set up the payout account.",
-    "feesTitle": "Fees",
-    "fee": "Guidesk's fee: {percent}%.",
-    "feePlan": "It depends on your plan.",
-    "feeCustom": "Agreed with Guidesk.",
-    "feesHow": "The guest pays the extra's price with no added charges. Guidesk's fee and the card fee come out of that amount; the rest is your share.",
-    "monthTitle": "This month",
-    "monthEmpty": "No payments this month yet.",
-    "monthCaption": "This month's payments by currency",
-    "columns": {
-      "currency": "Currency",
-      "orders": "Payments",
-      "paid": "Collected",
-      "refunded": "Refunded",
-      "platformFee": "Guidesk's fee",
-      "providerFee": "Card fee",
-      "hostShare": "Your share"
-    },
-    "states": {
-      "open": "Payment in progress",
-      "paid": "Paid",
-      "partially_refunded": "Partly refunded",
-      "refunded": "Refunded",
-      "disputed": "Disputed",
-      "failed": "Payment declined",
-      "expired": "Payment not completed",
-      "cancelled": "Payment cancelled"
-    },
-    "refunded": "refunded {amount}",
-    "split": "Guidesk's fee {fee} · card {card} · your share {share}",
-    "refundDue": "This payment arrived after the request stopped being confirmed. Refund it to the guest.",
-    "refund": "Refund",
-    "refundAmount": "Amount to refund ({currency})",
-    "refundHint": "Up to {max}.",
-    "refundAmountInvalid": "Enter an amount above zero and up to {max}.",
-    "refundConfirm": "Confirm the refund",
-    "back": "Back",
-    "errors": {
-      "amount_too_large": "The amount is more than what is left to refund.",
-      "not_refundable": "This payment can't be refunded from Guidesk any more."
-    }
-  },
   "calendar": {
     "title": "Calendar",
-    "intro": "The stays Guidesk knows: from your calendars, your PMS, and the ones you added by hand. To change dates or availability, use your platform.",
+    "intro": "The stays Guidesk knows: from your calendars and the ones you added by hand. To change dates or availability, use your platform.",
     "loading": "Loading stays…",
     "error": "We couldn't load the calendar. Try again.",
     "allProperties": "All properties",
@@ -2509,7 +1936,6 @@
     "cancelled": "Cancelled",
     "continues": "Continues",
     "markLink": "Opened the link",
-    "markEscalation": "Open escalation",
     "markWaiting": "{count, plural, one {# request to answer} other {# requests to answer}}",
     "markExtras": "{count, plural, one {# confirmed extra} other {# confirmed extras}}",
     "arrives": "Arrives",
@@ -2528,7 +1954,6 @@
     "source": "Source",
     "sources": {
       "ical": "{channel} calendar",
-      "pms": "PMS · {channel}",
       "manual": "Added by hand · {channel}"
     },
     "reference": "Reservation code",
@@ -2556,12 +1981,9 @@
     "devices": "{count, plural, =0 {Not opened} one {Opened on # device} other {Opened on # devices}}",
     "valuesShown": "{count, plural, =0 {Codes not viewed} one {Codes viewed # time} other {Codes viewed # times}}",
     "share": "Copy the link or message on Share",
-    "conversations": "Conversations",
-    "noConversations": "No conversations yet.",
-    "openConversation": "Open conversation",
     "services": "Services",
     "noServices": "No add-on requests. Share the stay link so the guest sees your extras.",
-    "totals": "Confirmed total: {confirmed} · Paid through Guidesk: {paid}",
+    "totals": "Confirmed total: {confirmed}",
     "requestStatus": {
       "waiting": "To answer",
       "confirmed": "Confirmed",
@@ -2570,14 +1992,8 @@
       "host_cancelled": "Cancelled by you",
       "expired": "Expired"
     },
-    "paymentState": "Payment: {state}",
     "confirm": "Confirm",
     "decline": "Decline",
     "openRequests": "Open in Requests"
-  },
-  "conversationGuest": {
-    "save": "Save the guest's name",
-    "label": "Name the guest wrote",
-    "saved": "Name saved on the stay."
   }
 }

@@ -22,27 +22,15 @@ export const PMS_VALUES = [
 /** Feature 002 value lists (data model §1). */
 export const GUIDE_LANGUAGE_VALUES = ["es", "en"] as const;
 export const SETUP_STATUS_VALUES = ["needs_details", "to_confirm", "ready"] as const;
-export const PROPERTY_SOURCE_VALUES = [
-  "manual",
-  "listing_text",
-  "csv",
-  "pms",
-  "duplicate",
-] as const;
-export const PMS_PROVIDER_VALUES = ["beds24", "hostex"] as const;
-export const START_OPTION_VALUES = ["listing", "pms", "csv", "duplicate", "blank"] as const;
+export const PROPERTY_SOURCE_VALUES = ["manual", "listing_text", "csv"] as const;
+export const START_OPTION_VALUES = ["listing", "csv", "blank"] as const;
 export const LISTING_CONTENT_KIND_VALUES = [
   "title",
   "description",
   "house_rules",
   "amenities",
 ] as const;
-export const LISTING_CONTENT_SOURCE_VALUES = [
-  "listing_text",
-  "screenshot",
-  "pms",
-  "duplicate",
-] as const;
+export const LISTING_CONTENT_SOURCE_VALUES = ["listing_text", "screenshot"] as const;
 export const REVIEW_STATE_VALUES = ["unreviewed", "edited", "approved"] as const;
 /** Required core facts (FR-001), in the order the confirmation step shows them. */
 export const REQUIRED_FACT_VALUES = [
@@ -86,7 +74,6 @@ export const GUIDE_ITEM_KIND_VALUES = ["text", "image", "video", "recommendation
 export const GUIDE_ITEM_SOURCE_VALUES = [
   "host",
   "listing",
-  "pms",
   "document",
   "interview",
   "copy",
@@ -121,14 +108,3 @@ export const LOCKED_FIELD_KIND_VALUES = [
   "other",
 ] as const;
 export const TOPIC_MARK_VALUES = ["covered", "not_applicable"] as const;
-
-/** Feature 009: Explore categories, in display order (research R6). Zod-free for portal clients. */
-export const EXPLORE_CATEGORY_VALUES = [
-  "tours",
-  "food_drink",
-  "outdoor",
-  "water",
-  "culture",
-  "day_trips",
-  "other",
-] as const;

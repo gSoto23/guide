@@ -3,8 +3,8 @@ import { formatDate, renderNotice, type Rendered } from "../notice.js";
 
 /**
  * Property onboarding emails (feature 002 contracts/emails.md). None of them ever carries a
- * calendar link, a PMS credential, an imported code, or a guest name; links point only to the
- * portal. Counts and reasons come from the import run, never from provider responses.
+ * calendar link, an imported code, or a guest name; links point only to the portal. Counts and
+ * reasons come from the import run.
  */
 
 /** `properties.feed_failing`: a calendar feed has failed for 24 hours (FR-024). */
@@ -41,8 +41,6 @@ export function renderFeedFailing(
 const REASONS: Record<EmailLocale, Record<string, string>> = {
   es: {
     plan_limit: "Se alcanzó el límite de propiedades",
-    reconnect_pms: "Hay que volver a conectar el PMS",
-    provider_error: "El PMS respondió con un error",
     invalid_time_zone: "La zona horaria no es válida",
     missing_facts: "Faltan datos obligatorios",
     feed_rejected: "No pudimos leer el enlace del calendario",
@@ -50,8 +48,6 @@ const REASONS: Record<EmailLocale, Record<string, string>> = {
   },
   en: {
     plan_limit: "The property limit was reached",
-    reconnect_pms: "The PMS needs to be reconnected",
-    provider_error: "The PMS answered with an error",
     invalid_time_zone: "The time zone isn't valid",
     missing_facts: "Required details are missing",
     feed_rejected: "We couldn't read the calendar link",
@@ -60,7 +56,7 @@ const REASONS: Record<EmailLocale, Record<string, string>> = {
 };
 
 export interface ImportFinishedDetails {
-  /** "Beds24", "Hostex", or "CSV". */
+  /** "CSV". */
   source: string;
   created: number;
   needsDetails: number;
@@ -71,14 +67,15 @@ export interface ImportFinishedDetails {
   link: string;
 }
 
-/** `properties.import_finished`: a PMS or CSV import run finished (FR-029). */
+/** `properties.import_finished`: a CSV import run finished (FR-029). */
 export function renderImportFinished(
   locale: EmailLocale,
   details: ImportFinishedDetails,
 ): Promise<Rendered> {
+  // Codes without a text (for example `internal`) are left out; the counts still show them.
   const reasons = [...new Set(details.reasonCodes)]
-    .slice(0, 5)
-    .map((code) => REASONS[locale][code] ?? REASONS[locale].provider_error!);
+    .flatMap((code) => REASONS[locale][code] ?? [])
+    .slice(0, 5);
   return locale === "en"
     ? renderNotice(locale, {
         subject: `Your ${details.source} import finished`,
@@ -98,33 +95,6 @@ export function renderImportFinished(
           ...(reasons.length > 0 ? [`Motivos principales: ${reasons.join("; ")}.`] : []),
           "Las propiedades importadas esperan a que confirmes sus datos antes de quedar listas.",
           `Mira los resultados: ${details.link}`,
-        ],
-      });
-}
-
-/** `properties.pms_reconnect`: PMS refreshes have failed for 24 hours (FR-035). */
-export function renderPmsReconnect(
-  locale: EmailLocale,
-  details: { providerName: string; accountLabel: string; lastRefreshAt: Date | null; link: string },
-): Promise<Rendered> {
-  const last = details.lastRefreshAt ? formatDate(locale, details.lastRefreshAt) : null;
-  return locale === "en"
-    ? renderNotice(locale, {
-        subject: `Reconnect ${details.providerName} to keep your stays up to date`,
-        heading: `We can't refresh your stays from ${details.providerName}`,
-        paragraphs: [
-          `Account: ${details.accountLabel}.${last ? ` Last successful refresh: ${last}.` : ""}`,
-          "Stays shown from this account may be out of date. If you revoked or changed the access, connect it again.",
-          `Open your integrations: ${details.link}`,
-        ],
-      })
-    : renderNotice(locale, {
-        subject: `Vuelve a conectar ${details.providerName} para mantener tus estancias al día`,
-        heading: `No podemos actualizar tus estancias desde ${details.providerName}`,
-        paragraphs: [
-          `Cuenta: ${details.accountLabel}.${last ? ` Última actualización correcta: ${last}.` : ""}`,
-          "Las estancias de esta cuenta podrían estar desactualizadas. Si revocaste o cambiaste el acceso, vuelve a conectarla.",
-          `Abre tus integraciones: ${details.link}`,
         ],
       });
 }

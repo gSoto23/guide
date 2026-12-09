@@ -80,12 +80,9 @@ export const READY_FACTS = {
 
 export interface PropertyRow {
   setupStatus?: "needs_details" | "to_confirm" | "ready";
-  source?: "manual" | "listing_text" | "csv" | "pms" | "duplicate";
-  sourceProvider?: "beds24" | "hostex";
+  source?: "manual" | "listing_text" | "csv";
   status?: "active" | "removed";
   name?: string;
-  externalId?: string;
-  pmsConnectionId?: string;
 }
 
 /** Inserts a property in the system context, with the facts its setup status needs. */
@@ -100,10 +97,10 @@ export async function insertProperty(
   const { rows } = await db.query<{ id: string }>(
     `INSERT INTO property (
        workspace_id, name, address_line1, city, country, time_zone, check_in_time, checkout_time,
-       max_guests, guide_languages, setup_status, missing_facts, source, source_provider,
-       external_id, pms_connection_id, status, removed_at, purge_after)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, '{es,en}', $10, $11, $12, $13, $14, $15, $16,
-       CASE WHEN $17 THEN now() END, CASE WHEN $17 THEN now() + interval '30 days' END)
+       max_guests, guide_languages, setup_status, missing_facts, source, status, removed_at,
+       purge_after)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, '{es,en}', $10, $11, $12, $13,
+       CASE WHEN $14 THEN now() END, CASE WHEN $14 THEN now() + interval '30 days' END)
      RETURNING id`,
     [
       workspaceId,
@@ -117,10 +114,7 @@ export async function insertProperty(
       READY_FACTS.maxGuests,
       setupStatus,
       complete ? [] : ["timeZone"],
-      row.source ?? (row.sourceProvider ? "pms" : "manual"),
-      row.sourceProvider ?? null,
-      row.externalId ?? null,
-      row.pmsConnectionId ?? null,
+      row.source ?? "manual",
       removed ? "removed" : "active",
       removed,
     ],
@@ -174,9 +168,8 @@ export async function insertFeed(
 }
 
 export interface StayRow {
-  source?: "ical" | "pms" | "manual";
+  source?: "ical" | "manual";
   calendarFeedId?: string;
-  pmsConnectionId?: string;
   externalUid?: string;
   checkInDate: string;
   checkoutDate: string;
@@ -195,15 +188,14 @@ export async function insertStay(
 ): Promise<string> {
   const source = stay.source ?? "manual";
   const { rows } = await db.query<{ id: string }>(
-    `INSERT INTO stay (workspace_id, property_id, source, calendar_feed_id, pms_connection_id,
-       external_uid, check_in_date, checkout_date, channel, may_be_block, guest_name, guest_count, status)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
+    `INSERT INTO stay (workspace_id, property_id, source, calendar_feed_id, external_uid,
+       check_in_date, checkout_date, channel, may_be_block, guest_name, guest_count, status)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id`,
     [
       workspaceId,
       propertyId,
       source,
       stay.calendarFeedId ?? null,
-      stay.pmsConnectionId ?? null,
       stay.externalUid ?? (source === "manual" ? null : `uid-${randomUUID()}`),
       stay.checkInDate,
       stay.checkoutDate,
@@ -213,22 +205,6 @@ export async function insertStay(
       source === "ical" ? null : (stay.guestCount ?? null),
       stay.status ?? "active",
     ],
-  );
-  return rows[0]!.id;
-}
-
-/** A PMS connection with placeholder ciphertext (not decryptable; for listing and RLS tests). */
-export async function insertPmsConnection(
-  db: Db,
-  workspaceId: string,
-  provider: "beds24" | "hostex" = "beds24",
-): Promise<string> {
-  const dataKeyId = await insertDataKey(db, workspaceId);
-  const { rows } = await db.query<{ id: string }>(
-    `INSERT INTO pms_connection (workspace_id, provider, external_account_id, account_label,
-       credential_ciphertext, data_key_id)
-     VALUES ($1, $2, $3, 'Cuenta de prueba', $4, $5) RETURNING id`,
-    [workspaceId, provider, `acct-${randomUUID()}`, randomBytes(64), dataKeyId],
   );
   return rows[0]!.id;
 }

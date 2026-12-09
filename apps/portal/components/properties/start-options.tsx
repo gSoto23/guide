@@ -11,18 +11,14 @@ import { LoadingSkeleton } from "../loading-skeleton";
 /** Message keys of each starting option (properties.options.*). */
 const OPTION_KEYS = {
   listing: "paste",
-  pms: "pms",
   csv: "csv",
-  duplicate: "duplicate",
   blank: "manual",
 } as const;
 
-/** Where each option starts. Paths that are not built yet are never returned by the API. */
+/** Where each option starts. */
 const OPTION_PATHS = {
   listing: "/properties/new/listing",
-  pms: "/properties/new/pms",
   csv: "/properties/new/csv",
-  duplicate: "/properties/new/duplicate",
   blank: "/properties/new/blank",
 } as const;
 

@@ -36,8 +36,8 @@ async function unansweredIn(
   );
   const trace = await db.query<{ id: string }>(
     `INSERT INTO agent_trace (workspace_id, conversation_id, guest_message_id, decision, reason,
-       autonomy, created_at)
-     VALUES ($1, $2, $3, 'held', 'not_confident', 'auto', $4) RETURNING id`,
+       created_at)
+     VALUES ($1, $2, $3, 'held', 'not_confident', $4) RETURNING id`,
     [
       workspace.workspaceId,
       conversation.rows[0]!.id,

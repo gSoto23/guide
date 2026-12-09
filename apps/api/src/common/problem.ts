@@ -30,9 +30,7 @@ export type ProblemCode =
   | "refresh_too_soon"
   | "confirmation_mismatch"
   | "feed_rejected"
-  | "invalid_credential"
   | "extraction_limit_reached"
-  | "provider_unavailable"
   // Feature 003 (contracts/http-api.md).
   | "section_changed"
   | "not_ready_to_publish"
@@ -63,16 +61,11 @@ export type ProblemCode =
   // Feature 005 (contracts/http-api.md).
   | "message_too_long"
   | "chat_paused"
-  | "draft_closed"
-  | "reply_warnings"
   // Feature 007 (contracts/http-api.md).
   | "settings_changed"
-  | "time_zone_required"
   | "instructions_invalid"
   | "tests_paused"
   // Feature 006 (contracts/http-api.md).
-  | "conversation_done"
-  | "copilot_paused"
   | "push_unavailable"
   // Feature 008 (contracts/http-api.md).
   | "extra_changed"
@@ -81,16 +74,7 @@ export type ProblemCode =
   | "not_requestable"
   | "rule_failed"
   | "duplicate"
-  | "too_many_requests"
-  // Feature 013 (contracts/http-api.md).
-  | "not_payable"
-  | "already_paid"
-  | "invalid_event"
-  | "not_refundable"
-  | "amount_too_large"
-  | "refund_first"
-  | "payments_off"
-  | "expired";
+  | "too_many_requests";
 
 /**
  * Extra members of a problem body, such as `{limit, used}` or `{reason}`. Plain values only, and

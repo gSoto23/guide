@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import { ASSISTANT_TOPICS, type WorkspaceAssistant } from "@guidesk/contracts";
+import type { WorkspaceAssistant } from "@guidesk/contracts";
 import { systemQuery } from "./helpers.js";
 import { guest, publishedGuide, type PublishedGuide } from "./guest-helpers.js";
 import { seedTeam, wsApi, type TeamWorkspace } from "./property-helpers.js";
@@ -33,9 +33,7 @@ afterAll(async () => {
 
 const body = (instructions: string, version = 0) => ({
   version,
-  autonomy: Object.fromEntries(ASSISTANT_TOPICS.map((topic) => [topic, "full_auto"])),
-  tone: "casual",
-  quietHours: { enabled: false, start: null, end: null },
+  tone: "formal",
   contacts: { mode: "all" },
   instructions,
 });
@@ -67,27 +65,13 @@ describe("feature 007 security review (API)", () => {
     expect(rows).toEqual([]);
   });
 
-  it("AC-SEC-003: an agent can't raise autonomy, and the denial is logged", async () => {
+  it("AC-SEC-003: an agent can't change the settings, and the denial is logged", async () => {
     const before = await db.query<{ n: number }>(
       `SELECT count(*)::int AS n FROM security_event WHERE workspace_id = $1 AND outcome = 'denied'`,
       [team.workspaceId],
     );
     const denied = await wsApi(ctx, team.agent, "PUT", team.workspaceId, "/assistant", body(""));
     expect(denied.statusCode).toBe(403);
-    const deniedProperty = await wsApi(
-      ctx,
-      team.agent,
-      "PUT",
-      team.workspaceId,
-      `/properties/${published.propertyId}/assistant`,
-      {
-        version: 0,
-        follows: { autonomy: false, tone: true, quietHours: true, contacts: true },
-        own: { ...body(""), version: undefined, instructions: undefined },
-        instructions: "",
-      },
-    );
-    expect([403, 422]).toContain(deniedProperty.statusCode);
     const after = await db.query<{ n: number }>(
       `SELECT count(*)::int AS n FROM security_event WHERE workspace_id = $1 AND outcome = 'denied'`,
       [team.workspaceId],
@@ -96,7 +80,7 @@ describe("feature 007 security review (API)", () => {
     const settings = (
       await wsApi(ctx, team.owner, "GET", team.workspaceId, "/assistant")
     ).json() as WorkspaceAssistant;
-    expect(Object.values(settings.autonomy).every((level) => level === "draft")).toBe(true);
+    expect(settings).toMatchObject({ version: 0, tone: "casual" });
   });
 
   it("AC-SEC-006: the 31st test in an hour is refused before anything is stored or queued", async () => {
@@ -135,10 +119,6 @@ describe("feature 007 security review (API)", () => {
     for (const [method, url] of [
       ["GET", `/api/v1/workspaces/${team.workspaceId}/assistant`],
       ["PUT", `/api/v1/workspaces/${team.workspaceId}/assistant`],
-      [
-        "GET",
-        `/api/v1/workspaces/${team.workspaceId}/properties/${published.propertyId}/assistant`,
-      ],
       [
         "POST",
         `/api/v1/workspaces/${team.workspaceId}/properties/${published.propertyId}/assistant/tests`,

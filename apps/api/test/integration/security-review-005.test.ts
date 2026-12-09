@@ -55,7 +55,7 @@ describe("feature 005 security review (API)", () => {
   it("AC-SEC-007: a chat cookie grants nothing on member routes", async () => {
     const { cookie } = await firstMessage("¿Hay toallas?");
     for (const url of [
-      `/api/v1/workspaces/${team.workspaceId}/properties/${published.propertyId}/conversations`,
+      `/api/v1/workspaces/${team.workspaceId}/analytics/unanswered?period=7`,
       `/api/v1/workspaces/${team.workspaceId}/assistant`,
       "/api/v1/me",
     ]) {
@@ -147,11 +147,6 @@ describe("feature 005 security review (API)", () => {
         "status",
         "stay_id",
         "workspace_id",
-        // Feature 006: who on the team marked it done or took it over, and when (member IDs only).
-        "done_at",
-        "done_by",
-        "taken_over_at",
-        "taken_over_by",
       ].sort(),
     );
   });

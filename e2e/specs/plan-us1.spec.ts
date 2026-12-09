@@ -4,7 +4,6 @@ import {
   propertyLink,
   publishGuide,
   sendChatMessage,
-  setAutonomy,
   signIn,
   uniqueEmail,
 } from "../helpers/guest";
@@ -12,9 +11,9 @@ import { setPlan, workspaceIdOf } from "../helpers/plan";
 
 /**
  * Feature 011 US1 and US2 (quickstart 1 and 2, T019): with the month's AI replies used up, the guest
- * gets the holding reply, the inbox names the monthly limit, the copilot explains it, and owners see
- * the banner; on Free, a third property and any invitation are refused with a link to Plan and
- * limits. The threshold emails are covered by the worker tests. Fake model; fictional data.
+ * is sent to the host through the booking platform (spec 025 FR-002) and owners see the banner; on
+ * Free, a third property and any invitation are refused with a link to Plan and limits. The
+ * threshold emails are covered by the worker tests. Fake model; fictional data.
  */
 test("quickstart 1 and 2: AI replies, properties, and seats follow the plan", async ({
   page,
@@ -23,7 +22,6 @@ test("quickstart 1 and 2: AI replies, properties, and seats follow the plan", as
   test.setTimeout(240_000);
   await signIn(page, uniqueEmail("plan-us1"));
   const casa = await publishGuide(page);
-  await setAutonomy(page, casa, "auto");
   setPlan(await workspaceIdOf(page), "free", { aiReplies: 1, note: "e2e monthly limit" });
 
   const context = await browser.newContext({
@@ -37,26 +35,16 @@ test("quickstart 1 and 2: AI replies, properties, and seats follow the plan", as
   await sendChatMessage(guest, "¿Cómo abro la caja de llaves?");
   await expect(replies.last()).toContainText("Abre la caja de llaves", { timeout: 15_000 });
   await sendChatMessage(guest, "¿Hay parqueo?");
-  await expect(replies.last()).toContainText("Tu anfitrión te responderá aquí pronto", {
-    timeout: 15_000,
-  });
+  await expect(replies.last()).toContainText(
+    "Por ahora no puedo atender más preguntas. Escríbele a tu anfitrión por los mensajes de la plataforma de tu reserva.",
+    { timeout: 15_000 },
+  );
   await context.close();
 
-  await page.goto("/es/inbox");
-  await expect(page.getByText("Se acabaron las respuestas de IA del mes").first()).toBeVisible();
+  await page.goto("/es/properties");
   const banner = page.locator(".plan-banner");
   // Since feature 019 the banner goes on to mention top-ups and the return date.
   await expect(banner).toContainText(/Se acabaron las respuestas de IA de este mes/);
-
-  await page.getByRole("link", { name: "Pegar un mensaje de un huésped" }).click();
-  await page.getByLabel("Mensaje del huésped").fill("¿Cómo abro la caja de llaves?");
-  await page.getByRole("radio", { name: "Reserva confirmada" }).check();
-  await page.getByRole("button", { name: "Preparar respuesta" }).click();
-  await expect(
-    page.getByText(/Se acabaron las respuestas de IA de este mes; vuelven el/),
-  ).toBeVisible({
-    timeout: 20_000,
-  });
 
   // Free: 2 properties and 1 seat (the owner).
   await publishGuide(page, { name: "Villa Mar" });

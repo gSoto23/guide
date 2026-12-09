@@ -10,8 +10,8 @@ import {
 
 /**
  * Feature 007 US4 (quickstart scenario 5, T032): the owner chooses the formal tone and the guest's
- * holding reply uses "usted"; instructions with a code are refused with the reason, and valid
- * instructions are saved. Fake model; fictional data.
+ * hand-off reply to the booking platform (spec 025) uses "usted"; instructions with a code are
+ * refused with the reason, and valid instructions are saved. Fake model; fictional data.
  */
 test("quickstart 5: tone and instructions", async ({ page, browser }) => {
   test.setTimeout(180_000);
@@ -34,9 +34,9 @@ test("quickstart 5: tone and instructions", async ({ page, browser }) => {
   const guest = await context.newPage();
   await guest.goto(link);
   await openChat(guest);
-  await sendChatMessage(guest, "¿Cuál es la red del wifi?");
+  await sendChatMessage(guest, "¿Venden helados de mango?");
   await expect(guest.getByRole("dialog").locator(".chat-msg-assistant").last()).toContainText(
-    "Su anfitrión lo revisará y le responderá",
+    "Escríbale a su anfitrión por los mensajes de la plataforma de su reserva.",
     { timeout: 15_000 },
   );
   await context.close();

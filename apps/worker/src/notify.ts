@@ -37,3 +37,20 @@ export async function notifyManagers(
   }
   return managers.length;
 }
+
+/**
+ * Where a "needs the host" alert links (spec 025 research R3): the unanswered questions when the
+ * guide didn't cover the question, the property page for every other reason. `#unanswered` is the
+ * id of that section's heading in the portal's Analytics view.
+ */
+export function needsHostLink(
+  portalUrl: string,
+  locale: "es" | "en",
+  propertyId: string,
+  reason: string,
+): string {
+  const base = portalUrl.replace(/\/$/, "");
+  return reason === "not_confident"
+    ? `${base}/${locale}/analytics#unanswered`
+    : `${base}/${locale}/properties/${propertyId}`;
+}

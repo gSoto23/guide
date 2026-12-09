@@ -72,8 +72,8 @@ async function questions(h: Host, decisions: string[], costMicros = 0): Promise<
     RETURNING id`);
   for (const decision of decisions) {
     await handle.db.execute(sql`
-      INSERT INTO agent_trace (workspace_id, conversation_id, decision, autonomy, cost_usd_micros)
-      VALUES (${h.workspaceId}, ${conversation.rows[0]!.id}, ${decision}, 'auto', ${costMicros})`);
+      INSERT INTO agent_trace (workspace_id, conversation_id, decision, cost_usd_micros)
+      VALUES (${h.workspaceId}, ${conversation.rows[0]!.id}, ${decision}, ${costMicros})`);
   }
 }
 
@@ -109,8 +109,8 @@ beforeAll(async () => {
     INSERT INTO "session" (id, token, user_id, expires_at, created_at, updated_at)
     VALUES (${randomUUID()}, ${randomUUID()}, ${carla.userId}, '2025-06-01T00:00:00Z',
       '2025-04-30T10:00:00Z', '2025-05-01T10:00:00Z')`);
-  // 3 answered, 1 pointer, 1 drafted, 1 held, 1 greeting (not a question): 4 of 6 automatic.
-  await questions(ana, ["answered", "answered", "pointer", "drafted", "held", "greeting"], 2_000);
+  // 3 answered, 1 pointer, 2 held, 1 greeting (not a question): 4 of 6 automatic.
+  await questions(ana, ["answered", "answered", "pointer", "held", "held", "greeting"], 2_000);
   await questions(beto, ["answered"], 1_000);
   await questions(outside, ["held", "held"], 50_000);
   await handle.db.execute(sql`

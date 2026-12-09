@@ -2,129 +2,75 @@ import type { NeedsHostReason } from "./policy.js";
 import type { Tone } from "./settings.js";
 
 /**
- * The assistant's fixed texts (feature 005 FR-019, research R5): holding replies per reason, the
+ * The assistant's fixed texts (feature 005 FR-019, research R5): hand-off replies per reason, the
  * pointer to a locked field's section, the greeting, and the emergency card's first line. Reviewed
- * texts in the guide's shown language (Spanish or English), never written by the model. Every
- * holding reply reminds the guest that the booking platform's messages also reach the host (PC-01,
- * PC-02). Pending legal review (OQ-35).
+ * texts in the guide's shown language (Spanish or English), never written by the model. Pending
+ * legal review (OQ-35).
  *
- * Feature 007 (research R5, FR-007, FR-009): every text has a formal variant ("usted" in Spanish, no
- * exclamation marks or emoji in either language), and holding replies during quiet hours say when the
- * host usually answers. Casual texts are spec 005's, unchanged.
+ * Feature 007 (research R5): every text has a formal variant ("usted" in Spanish, no exclamation
+ * marks or emoji in either language). Spec 025 (research R2): the chat no longer relays messages to
+ * the host, so every hand-off keeps its reason-specific opening and sends the guest to the booking
+ * platform's messages; nothing promises a reply in the chat.
  */
 export type ReplyLanguage = "es" | "en";
 
-const FORMAL_PLATFORM_ES =
-  "También puede escribirle por los mensajes de la plataforma de su reserva.";
+const TO_PLATFORM_ES = "Escríbele a tu anfitrión por los mensajes de la plataforma de tu reserva.";
+const TO_PLATFORM_FORMAL_ES =
+  "Escríbale a su anfitrión por los mensajes de la plataforma de su reserva.";
+const TO_PLATFORM_EN = "Please message your host through your booking platform.";
 
-const FORMAL_HOLDING_ES: Record<NeedsHostReason, string> = {
-  emergency:
-    "Si hay peligro, llame ya al número de emergencias. Ya avisamos a su anfitrión, que le responderá aquí.",
-  malfunction: "Gracias por avisar. Ya avisamos a su anfitrión, que le responderá aquí pronto.",
-  complaint:
-    "Lamentamos la molestia. Ya avisamos a su anfitrión, que le responderá aquí personalmente.",
-  money: "Esto lo responde su anfitrión personalmente. Ya le avisamos y le responderá aquí.",
-  reservation_change:
-    "Los cambios de reserva los gestiona su anfitrión. Ya le avisamos y le responderá aquí.",
-  legal: "Esto lo responde su anfitrión personalmente. Ya le avisamos y le responderá aquí.",
-  not_confident:
-    "No encuentro esto en la guía. Le pasé su pregunta a su anfitrión, que le responderá aquí.",
-  draft_ready: "Gracias por su mensaje. Su anfitrión lo revisará y le responderá aquí pronto.",
-  check_failed: "Gracias por su mensaje. Su anfitrión lo revisará y le responderá aquí pronto.",
-  limit: "Gracias por su mensaje. Su anfitrión le responderá aquí pronto.",
-  monthly_limit: "Gracias por su mensaje. Su anfitrión le responderá aquí pronto.",
-  unavailable:
-    "El asistente no está disponible en este momento. Su anfitrión ya tiene su mensaje y le responderá aquí.",
-  taken_over: "Su anfitrión le responderá aquí personalmente.",
+const HANDOFF_FORMAL_ES: Record<NeedsHostReason, string> = {
+  emergency: `Si hay peligro, llame ya al número de emergencias. Escríbale también a su anfitrión por los mensajes de la plataforma de su reserva.`,
+  malfunction: `Gracias por avisar. ${TO_PLATFORM_FORMAL_ES}`,
+  complaint: `Lamentamos la molestia. ${TO_PLATFORM_FORMAL_ES}`,
+  money: `Esto lo atiende su anfitrión personalmente. ${TO_PLATFORM_FORMAL_ES}`,
+  reservation_change: `Los cambios de reserva los gestiona su anfitrión. ${TO_PLATFORM_FORMAL_ES}`,
+  legal: `Esto lo atiende su anfitrión personalmente. ${TO_PLATFORM_FORMAL_ES}`,
+  not_confident: `No encuentro esto en la guía. ${TO_PLATFORM_FORMAL_ES}`,
+  check_failed: `No puedo confirmar esto con la guía. ${TO_PLATFORM_FORMAL_ES}`,
+  limit: `Por ahora no puedo atender más preguntas. ${TO_PLATFORM_FORMAL_ES}`,
+  monthly_limit: `Por ahora no puedo atender más preguntas. ${TO_PLATFORM_FORMAL_ES}`,
+  unavailable: `El asistente no está disponible en este momento. ${TO_PLATFORM_FORMAL_ES}`,
 };
 
-const PLATFORM: Record<ReplyLanguage, string> = {
-  es: "También puedes escribirle por los mensajes de la plataforma de tu reserva.",
-  en: "You can also reach your host through your booking platform's messages.",
-};
-
-const HOLDING: Record<ReplyLanguage, Record<NeedsHostReason, string>> = {
+const HANDOFF: Record<ReplyLanguage, Record<NeedsHostReason, string>> = {
   es: {
-    emergency:
-      "Si hay peligro, llama ya al número de emergencias. Ya avisamos a tu anfitrión, que te responderá aquí.",
-    malfunction: "Gracias por avisar. Ya avisamos a tu anfitrión, que te responderá aquí pronto.",
-    complaint:
-      "Lamentamos la molestia. Ya avisamos a tu anfitrión, que te responderá aquí personalmente.",
-    money: "Esto lo responde tu anfitrión personalmente. Ya le avisamos y te responderá aquí.",
-    reservation_change:
-      "Los cambios de reserva los gestiona tu anfitrión. Ya le avisamos y te responderá aquí.",
-    legal: "Esto lo responde tu anfitrión personalmente. Ya le avisamos y te responderá aquí.",
-    not_confident:
-      "No encuentro esto en la guía. Le pasé tu pregunta a tu anfitrión, que te responderá aquí.",
-    draft_ready: "Gracias por tu mensaje. Tu anfitrión lo revisará y te responderá aquí pronto.",
-    check_failed: "Gracias por tu mensaje. Tu anfitrión lo revisará y te responderá aquí pronto.",
-    limit: "Gracias por tu mensaje. Tu anfitrión te responderá aquí pronto.",
-    monthly_limit: "Gracias por tu mensaje. Tu anfitrión te responderá aquí pronto.",
-    unavailable:
-      "El asistente no está disponible en este momento. Tu anfitrión ya tiene tu mensaje y te responderá aquí.",
-    taken_over: "Tu anfitrión te responderá aquí personalmente.",
+    emergency: `Si hay peligro, llama ya al número de emergencias. Escríbele también a tu anfitrión por los mensajes de la plataforma de tu reserva.`,
+    malfunction: `Gracias por avisar. ${TO_PLATFORM_ES}`,
+    complaint: `Lamentamos la molestia. ${TO_PLATFORM_ES}`,
+    money: `Esto lo atiende tu anfitrión personalmente. ${TO_PLATFORM_ES}`,
+    reservation_change: `Los cambios de reserva los gestiona tu anfitrión. ${TO_PLATFORM_ES}`,
+    legal: `Esto lo atiende tu anfitrión personalmente. ${TO_PLATFORM_ES}`,
+    not_confident: `No encuentro esto en la guía. ${TO_PLATFORM_ES}`,
+    check_failed: `No puedo confirmar esto con la guía. ${TO_PLATFORM_ES}`,
+    limit: `Por ahora no puedo atender más preguntas. ${TO_PLATFORM_ES}`,
+    monthly_limit: `Por ahora no puedo atender más preguntas. ${TO_PLATFORM_ES}`,
+    unavailable: `El asistente no está disponible en este momento. ${TO_PLATFORM_ES}`,
   },
   en: {
-    emergency:
-      "If anyone is in danger, call the emergency number now. We've told your host, who will reply here.",
-    malfunction: "Thanks for letting us know. We've told your host, who will reply here soon.",
-    complaint:
-      "We're sorry about this. We've told your host, who will reply to you here personally.",
-    money: "Your host answers this personally. We've told them, and they will reply here.",
-    reservation_change:
-      "Your host handles reservation changes. We've told them, and they will reply here.",
-    legal: "Your host answers this personally. We've told them, and they will reply here.",
-    not_confident:
-      "I can't find this in the guide. I've passed your question to your host, who will reply here.",
-    draft_ready: "Thanks for your message. Your host will review it and reply here soon.",
-    check_failed: "Thanks for your message. Your host will review it and reply here soon.",
-    limit: "Thanks for your message. Your host will reply here soon.",
-    monthly_limit: "Thanks for your message. Your host will reply here soon.",
-    unavailable:
-      "The assistant isn't available right now. Your host has your message and will reply here.",
-    taken_over: "Your host will reply to you here personally.",
+    emergency: `If anyone is in danger, call the emergency number now. Please also message your host through your booking platform.`,
+    malfunction: `Thanks for letting us know. ${TO_PLATFORM_EN}`,
+    complaint: `We're sorry about this. ${TO_PLATFORM_EN}`,
+    money: `Your host handles this personally. ${TO_PLATFORM_EN}`,
+    reservation_change: `Your host handles reservation changes. ${TO_PLATFORM_EN}`,
+    legal: `Your host handles this personally. ${TO_PLATFORM_EN}`,
+    not_confident: `I can't find this in the guide. ${TO_PLATFORM_EN}`,
+    check_failed: `I can't confirm this from the guide. ${TO_PLATFORM_EN}`,
+    limit: `I can't take more questions right now. ${TO_PLATFORM_EN}`,
+    monthly_limit: `I can't take more questions right now. ${TO_PLATFORM_EN}`,
+    unavailable: `The assistant isn't available right now. ${TO_PLATFORM_EN}`,
   },
 };
 
-export interface ReplyOptions {
-  tone?: Tone;
-  /** During quiet hours, the window's end as `HH:MM` local time (feature 007 FR-009). */
-  quietUntil?: string | null;
-}
-
-/** "07:00" in Spanish, "7:00 AM" in English. */
-function clockText(language: ReplyLanguage, clock: string): string {
-  if (language === "es") return clock;
-  const hours = Number(clock.slice(0, 2));
-  const suffix = hours < 12 ? "AM" : "PM";
-  return `${hours % 12 === 0 ? 12 : hours % 12}:${clock.slice(3, 5)} ${suffix}`;
-}
-
-/** The quiet hours line of a holding reply (feature 007 FR-009). */
-export function quietHoursLine(
-  language: ReplyLanguage,
-  clock: string,
-  tone: Tone = "casual",
-): string {
-  const time = clockText(language, clock);
-  if (language === "en") return `Your host usually replies after ${time}.`;
-  return tone === "formal"
-    ? `Su anfitrión suele responder después de las ${time}.`
-    : `Tu anfitrión suele responder después de las ${time}.`;
-}
-
+/** The hand-off reply for a reason (spec 025 research R2). */
 export function holdingReply(
   language: ReplyLanguage,
   reason: NeedsHostReason,
-  options: ReplyOptions = {},
+  tone: Tone = "casual",
 ): string {
-  const formal = options.tone === "formal" && language === "es";
-  const parts = [formal ? FORMAL_HOLDING_ES[reason] : HOLDING[language][reason]];
-  if (options.quietUntil && reason !== "emergency") {
-    parts.push(quietHoursLine(language, options.quietUntil, options.tone));
-  }
-  parts.push(formal ? FORMAL_PLATFORM_ES : PLATFORM[language]);
-  return parts.join(" ");
+  return tone === "formal" && language === "es"
+    ? HANDOFF_FORMAL_ES[reason]
+    : HANDOFF[language][reason];
 }
 
 /** FR-010: codes and non-public Wi-Fi passwords are shown only in their section. */

@@ -6,7 +6,6 @@ export const ILLUSTRATIONS = {
   door: scenes.doorScene,
   welcome: scenes.welcomeScene,
   noProperties: scenes.noPropertiesScene,
-  inboxClear: scenes.inboxClearScene,
   noRequests: scenes.noRequestsScene,
   noData: scenes.noDataScene,
   offline: scenes.offlineScene,
