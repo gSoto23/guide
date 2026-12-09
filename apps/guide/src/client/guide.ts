@@ -94,14 +94,19 @@ function wireCopy(button: HTMLButtonElement): void {
   const label = button.querySelector("span") ?? button;
   const idle = label.textContent ?? "";
   const done = button.dataset.copied ?? text("copy.copied");
+  // A button named by its field («Copiar dirección») takes «Copiado» as its name while it shows
+  // it, so the visible text stays part of the name (WCAG 2.5.3).
+  const name = button.getAttribute("aria-label");
   button.addEventListener("click", () => {
     void navigator.clipboard.writeText(button.dataset.copy ?? "").then(() => {
       label.textContent = done || idle;
+      if (name) button.setAttribute("aria-label", done || idle);
       // Spec 026 SC-006: screen readers hear it once, from the page's live region.
       const status = document.getElementById("copy-status");
       if (status) status.textContent = done || text("copy.copied");
       setTimeout(() => {
         label.textContent = idle;
+        if (name) button.setAttribute("aria-label", name);
         if (status) status.textContent = "";
       }, 2000);
     });

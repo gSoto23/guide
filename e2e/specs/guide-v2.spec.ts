@@ -90,6 +90,8 @@ test("guide v2: check-in card, Wi-Fi and «Cómo llegar»", async ({ page, brows
   // Each Copiar is named by its field (WCAG 2.4.6).
   await address.getByRole("button", { name: "Copiar dirección" }).click();
   await expect(guest.locator("#copy-status")).toHaveText("Copiado");
+  // While it shows «Copiado», that is also its name (WCAG 2.5.3); then «Copiar dirección» again.
+  await expect(address.getByRole("button", { name: "Copiado" })).toBeVisible();
   expect(await guest.evaluate(() => navigator.clipboard.readText())).toBe(
     "Calle Ficticia 123; Sámara, Nicoya, Guanacaste, 50205",
   );
