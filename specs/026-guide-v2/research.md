@@ -134,8 +134,12 @@ The guide gets:
   `allowfullscreen`.
 - **Layout:** a placeholder box of the final size holds the address, and the frame sits inside it.
 - **Headers:** `frame-src https://www.google.com` is added only to responses whose page draws the
-  frame, the home and the emergency page when a pin and a key exist. The guide keeps
+  frame: the home, when a pin and a key exist. The emergency page links to the map instead
+  (FR-015). The guide keeps
   `geolocation=()`.
+- **Who builds it:** the API returns the plus code; the guide builds the URL with its own key
+  (`GOOGLE_MAPS_API_KEY`, plain env), so the API holds no Maps key and the guide alone decides
+  whether to draw the frame and send `frame-src`.
 - **No key:** an empty or `unset` key means none, and no frame is drawn (FR-027).
 
 **Rationale:** No script on the guide; the documented `q` form; the key restriction works with

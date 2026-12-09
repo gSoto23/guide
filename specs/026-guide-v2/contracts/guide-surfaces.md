@@ -12,14 +12,15 @@ Order, top to bottom:
 2. **Check-in card** (G1):
    - «Entrada desde las 15:00 · Salida hasta las 11:00» in the property's zone;
    - one row per access method (`checkIn.rows`): icon, label, and for a row with `fieldId` a
-     `.locked[data-field-id]` placeholder («Visible durante tu estadía»);
+     `.locked[data-field-id]` placeholder. On the property link the row reads «El código se ve con tu
+     enlace de estadía» (FR-003);
    - the host's note in quotes, when set;
    - «Ver los pasos con fotos ›» when `stepsHref` is set.
 3. **Wi-Fi cell:** network with Copiar; the password shows when public, otherwise as a locked
    placeholder; nothing when no Wi-Fi is set.
 4. **«Cómo llegar»** (`address` and `map`):
    - the printed address with Copiar (copies `copyLine`);
-   - the map box: a fixed 16:9 box; with `embedUrl`, an `<iframe loading="lazy"
+   - the map box: a fixed 16:9 box; with `map.plusCode` and the guide's key, an `<iframe loading="lazy"
      referrerpolicy="strict-origin-when-cross-origin" title="Mapa de {casa}" allowfullscreen>`
      inside it; without it, the box is not drawn (FR-027);
    - pills: «Google Maps», «Waze», and «Pedir Uber» when `uberUrl` is set. Each opens in a new tab
@@ -37,12 +38,13 @@ Order, top to bottom:
 - **Steps:** a numbered list; each step has an optional photo, a title and a line.
 - **Documents:** a row per PDF with its title, «PDF · 1,2 MB» and «Abrir», which links to the guest
   media route (`target="_blank"`, `rel="noopener"`).
-- **Footer:** «¿No encuentras algo? Pregúntale al chat», which opens the chat sheet.
+- **Footer:** «¿Te queda una duda? Pregúntale al asistente ›», which opens the chat sheet.
 
 ## Emergency (`/g/{publicId}/{lang}/emergency`)
 
 1. **Call button:** the country's emergency number (unchanged).
-2. **Address card:** printed address with Copiar, and the map box when there is a pin and a key.
+2. **Address card:** printed address with Copiar and «Abrir en el mapa» (the Google Maps link). No
+   map frame on this page.
 3. **Health center card:** name, hours, «a 4,2 km en línea recta», and «Cómo llegar» (Google Maps
    link to the center's pin). With `phone`, a «Llamar» button. Not drawn when the host set none.
 4. **Host's urgent contact:** «Llamar a tu anfitrión» (`tel:`) and, when WhatsApp is enabled, the
@@ -53,7 +55,12 @@ Order, top to bottom:
 
 - **Outside a stay** (no session, `public` or `ended`): the catalog with «Podrás pedirlos durante
   tu estadía» and no «Pedir».
-- **In a stay**, the request sheet: date, time, quantity, note, then the channel choice (WhatsApp
+- **Catalog:** photo, name, line, price and «Pedir», plus the line «El pago se coordina directo con
+  tu host. Guidesk no cobra los extras».
+- **«Pedir»** is a link to `/extras/{extraId}` (C19). With script it opens as a bottom sheet on
+  phones and a dialog on desktop; without script it is that page, which says a request needs the
+  stay link.
+- **In a stay**, the request form: date, time, quantity, note, then the channel choice (WhatsApp
   first when enabled; email when enabled). With one channel, the sheet shows a single button.
 - **Sending:** the client POSTs, and only after the request is saved navigates to `channelUrl`. The
   guide only serves GET, so asking needs script, as it does today; without script the page stays
@@ -81,7 +88,7 @@ Under the reply that hands off:
 
 | Response | CSP addition | Permissions-Policy |
 |---|---|---|
-| Home or emergency, with a pin and a key | `frame-src https://www.google.com` | unchanged (`geolocation=()`) |
+| Home, with a pin and a key | `frame-src https://www.google.com` | unchanged (`geolocation=()`) |
 | Every other guide response | none (no `frame-src`) | unchanged |
 
 `Referrer-Policy: no-referrer` stays on the document; the iframe's own `referrerpolicy` sends the

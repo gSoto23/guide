@@ -121,13 +121,14 @@ checkIn: {
 };
 wifi: { network: string | null; password: string | null /* public value only */; passwordFieldId: string | null };
 address: { printed: string; copyLine: string } | null;
-map: { embedUrl: string | null; googleUrl: string; wazeUrl: string; uberUrl: string | null } | null;
+map: { plusCode: string | null; googleUrl: string; wazeUrl: string; uberUrl: string | null } | null;
 healthCenter: { name; hours: string | null; phone: string | null; distanceKm: number | null; directionsUrl: string | null } | null;
 contact: { whatsapp: string | null; email: string | null; urgentPhone: string | null };
 blocks: { id; kind; title; href; photo: { src; srcset; alt } | null }[];
 ```
 
-- `embedUrl` is set only when a pin and a stage key exist.
+- `plusCode` is set when the house has a pin. The guide builds the Embed URL from it and its own
+  stage key (research R6), so the API holds no Maps key.
 - No code value appears anywhere in this response (AC-SEC-001).
 - `guide.lockedFields` keeps today's shape.
 

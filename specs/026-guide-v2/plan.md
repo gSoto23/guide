@@ -43,7 +43,7 @@ verification, rate limit, log), which now also accepts the codes the house data 
   line) and the host's urgent contact.
 - **Google Maps** is the recorded exception of ADR-0011:
   - one key per stage, passed as plain env to the guide and the portal;
-  - `frame-src https://www.google.com` only on guide pages with a map;
+  - `frame-src https://www.google.com` only on the guide home when it draws the map;
   - a CSP variant and `geolocation=(self)` only on the two picker routes;
   - a no-key path everywhere.
 - **Also folded in** (auditor condition): 'pms' leaves the domain's `GUIDE_ITEM_SOURCES`, PMS
@@ -148,7 +148,7 @@ apps/
 ├── api/src/
 │   ├── properties/       # house data read/write, CR address, card code designation
 │   ├── maps/             # POST /maps/link («Pegar enlace»), link reading with SSRF guard
-│   ├── workspaces/       # GET/PUT /workspaces/:ws/contact (request channels, urgent phone)
+│   ├── workspace-contact/ # GET/PUT /workspaces/:ws/contact (request channels, urgent phone)
 │   ├── guest/            # GuestGuide v2 fields, session channel, reveal gate, request channel
 │   ├── extras/           # approve/reject wording, reason required, channel in lists
 │   ├── imports/          # CSV columns, encrypted codes, error file
@@ -216,7 +216,7 @@ See the spec's Security Considerations. In the plan:
   - tests use a fake resolver and private-address URLs.
 - **CSP** (AC-SEC-003, AC-SEC-004):
   - `apps/portal/test/csp.test.ts` asserts the variant only on the two picker routes;
-  - a guide headers test asserts `frame-src` only on responses with a map, and the iframe's
+  - a guide headers test asserts `frame-src` only on the home with a pin and a key, and the iframe's
     `referrerpolicy="strict-origin-when-cross-origin"` (research R6).
 - **Import** (AC-SEC-005): codes are encrypted per row (as `calendar_url_ciphertext` is), blanked
   in `row_values`, and never in logs or the error file. A worker integration test reads the import

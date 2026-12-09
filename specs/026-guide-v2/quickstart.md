@@ -50,7 +50,7 @@ pnpm --filter @guidesk/portal build && pnpm --filter @guidesk/portal bundle:chec
 | 9 | Chat question the guide can't answer, on an Airbnb stay | Reply «Escríbele a tu anfitrión por Airbnb» with «Abrir Airbnb»; the question appears in the unanswered view |
 | 10 | Emergency page with a health center | Address, center with «a 4,2 km en línea recta», «Llamar a tu anfitrión» |
 | 11 | CSV import with codes and address columns | Rows show «Código: Lista»; `import_item.row_values` and the error file hold no code |
-| 12 | Response headers | `frame-src https://www.google.com` only on home and emergency with a pin and key; portal picker CSP only on the two picker routes |
+| 12 | Response headers | `frame-src https://www.google.com` only on the home with a pin and a key; portal picker CSP only on the two picker routes |
 
 The e2e specs `e2e/specs/guide-v2.spec.ts`, `house-data.spec.ts` and `requests-whatsapp.spec.ts`
 cover scenarios 1, 5–8 and 10 with axe checks. Run them locally with the e2e stack:
