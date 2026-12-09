@@ -50,6 +50,7 @@ import { createGuideDocumentHandler } from "./jobs/guide-document.js";
 import { createInterviewAnswerHandler } from "./jobs/interview-answer.js";
 import { createSharedBlockPublishHandler } from "./jobs/shared-block-publish.js";
 import { createMediaProcessHandler } from "./jobs/media-process.js";
+import { createNetworkImageProcessHandler } from "./jobs/network-image-process.js";
 import { AGENT_COST_CHECK_CRON, createAgentCostCheckHandler } from "./jobs/agent-cost-check.js";
 import { createAssistantTestHandler } from "./jobs/assistant-test.js";
 import { createNotificationPushHandler } from "./jobs/notification-push.js";
@@ -151,6 +152,18 @@ async function main(): Promise<void> {
       sandbox: services.sandbox,
       storage: services.storage,
       media: services.media,
+      requireScan: services.mediaRequireScan,
+    }),
+  );
+  // Spec 027 (research R11): staff photos of businesses and souvenirs.
+  await createQueue(JOB_QUEUES.networkImageProcess);
+  await boss.work(
+    JOB_QUEUES.networkImageProcess,
+    { localConcurrency: 2 },
+    createNetworkImageProcessHandler({
+      db: services.db.db,
+      sandbox: services.sandbox,
+      storage: services.storage,
       requireScan: services.mediaRequireScan,
     }),
   );

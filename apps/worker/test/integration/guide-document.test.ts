@@ -23,7 +23,7 @@ import {
 } from "@guidesk/integrations";
 import { createFileProcessor } from "@guidesk/sandbox/in-process";
 import { runGuideDocument } from "../../src/jobs/guide-document.js";
-import { ScanPendingError } from "../../src/jobs/media-process.js";
+import { ScanPendingError } from "../../src/jobs/scan.js";
 
 /**
  * The document job (feature 003 T105, research R9, FR-039 to FR-043, AC-SEC-005, AC-SEC-007):

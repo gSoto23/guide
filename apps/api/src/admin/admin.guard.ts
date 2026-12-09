@@ -4,30 +4,25 @@ import {
   type ExecutionContext,
   Inject,
   Injectable,
-  SetMetadata,
   UseGuards,
 } from "@nestjs/common";
-import { Reflector } from "@nestjs/core";
 import type { FastifyRequest } from "fastify";
 import { eq } from "drizzle-orm";
-import { isStaffPasskeyRecent, isStepUpFresh } from "@guidesk/domain";
+import { isStaffPasskeyRecent } from "@guidesk/domain";
 import { user, type DbHandle } from "@guidesk/db";
 import { AssuranceService } from "../auth/assurance.service.js";
 import { ApiProblem } from "../common/problem.js";
 import { DB_HANDLE } from "../database/database.module.js";
 
-const ADMIN_FRESH = "guidesk:admin-fresh";
-
 /**
  * Admin requests (spec 027 research R2, SEC-27): the staff flag is read from the database on each
  * request, so a revoked role ends access at once; everyone else gets not found. Staff need a
- * passkey sign-in or confirmation within 12 hours, and `@AdminFresh()` routes one within 10
- * minutes.
+ * passkey sign-in or confirmation within 12 hours. «Sacar de la red» also needs one within 10
+ * minutes, which its service checks (the guard does not read the request body).
  */
 @Injectable()
 export class AdminGuard implements CanActivate {
   constructor(
-    private readonly reflector: Reflector,
     private readonly assurance: AssuranceService,
     @Inject(DB_HANDLE) private readonly handle: DbHandle,
   ) {}
@@ -43,14 +38,8 @@ export class AdminGuard implements CanActivate {
       .limit(1);
     if (row?.isStaff !== true) throw new ApiProblem(404, "not_found");
 
-    const fresh = this.reflector.getAllAndOverride<boolean>(ADMIN_FRESH, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
     const { strongAuthAt, method } = await this.assurance.get(auth.session.id);
-    if (isStaffPasskeyRecent(method, strongAuthAt) && (!fresh || isStepUpFresh(strongAuthAt))) {
-      return true;
-    }
+    if (isStaffPasskeyRecent(method, strongAuthAt)) return true;
     const { hasPasskey } = await this.assurance.factors(auth.user.id);
     if (!hasPasskey) {
       throw new ApiProblem(403, "passkey_required", "Add a passkey to use the admin portal.");
@@ -63,6 +52,3 @@ export class AdminGuard implements CanActivate {
 
 /** Every admin controller: staff only, with a recent passkey. */
 export const AdminRoute = () => applyDecorators(UseGuards(AdminGuard));
-
-/** An admin action that also needs a passkey confirmation in the last 10 minutes. */
-export const AdminFresh = () => SetMetadata(ADMIN_FRESH, true);

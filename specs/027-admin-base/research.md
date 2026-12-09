@@ -28,8 +28,8 @@ Each decision lists what was chosen, why, and what else was considered. File ref
      `strongAuthAt` within `STAFF_PASSKEY_WINDOW_MS` (12 hours, new constant in
      `packages/domain/src/security-policy.ts`) → otherwise `403 step_up_required` with
      `methods: ["passkey"]` (and `passkey_required` when the account has no passkey).
-  `@AdminFresh()` on a route adds the 10-minute step-up window (`isStepUpFresh`) for «Sacar de
-  la red». Because `markStepUp` overwrites `method`, a staff session that steps up with an emailed
+  «Sacar de la red» also needs the 10-minute step-up window (`isStepUpFresh`); its service checks
+  it, because the guard does not read the request body (`to: "out"`). Because `markStepUp` overwrites `method`, a staff session that steps up with an emailed
   code loses admin access until it confirms a passkey again, which is the intent.
 - **Why:** SEC-27 (passkey, short sessions); 404 hides the admin surface from hosts; the step-up
   dialog already handles `step_up_required` with a method list.
@@ -150,12 +150,17 @@ Each decision lists what was chosen, why, and what else was considered. File ref
 
 - **Decision:** The workspace media pipeline is tied to `workspace_id` (NOT NULL on `upload` and
   `media_object`, keys under the workspace, storage limits per workspace). A separate
-  `network_image` table holds staff uploads: presigned POST to `network-uploads/{image_id}` in the
+  `network_image` table holds staff uploads: presigned POST to `uploads/{NETWORK_SCOPE_ID}/{image_id}` in the
   uploads bucket (type and size limited by the presign), a `network-image.process` job that waits for
   the malware scan and calls the same `SandboxPort.processFile` image path (magic bytes, rotate,
-  resize, WebP re-encode, metadata stripped) into `network/{image_id}/` in the media bucket, and
+  resize, WebP re-encode, metadata stripped) into `media/{NETWORK_SCOPE_ID}/{image_id}/` in the media bucket, and
   signed reads through `MediaStoragePort.signedUrl`. The scan wait and the outcome mapping shared
   with `media-process.ts` move to one helper in `apps/worker/src/jobs/scan.ts`, so nothing is copied.
+  `NETWORK_SCOPE_ID` is the all-zeros UUID, which no workspace has (workspace IDs are random v4),
+  so the keys fit the existing `uploads/{uuid}/{uuid}` and `media/{uuid}/{uuid}/` patterns: the
+  uploads bucket's scan and lifecycle, the file processor's key checks and every role's S3
+  permissions apply with no infrastructure change. Staff uploads have no `upload` row (that table
+  needs a workspace); `network_image` holds the key and the presigned form limits type and size.
 - **Why:** SEC-10 for a network-level owner without making tenant tables nullable.
 - **Alternatives:** nullable `workspace_id` on `upload` and `media_object` (changes RLS on two
   tenant tables and every query that assumes a workspace).
@@ -197,10 +202,10 @@ Each decision lists what was chosen, why, and what else was considered. File ref
 ## R15. Stale saves are refused with a revision
 
 - **Decision:** `business.revision` and `souvenir.revision` (integer); every update sends the
-  revision it read and runs `UPDATE … WHERE id = ? AND revision = ?`, else `409 resource_changed`
-  with the current values (the guides pattern, `guides.service.ts:843-864`). Offer saves lock the
+  revision it read; the service locks the row (`SELECT … FOR UPDATE`), compares, and answers `409
+  version_conflict` when it differs (the 026 house-data pattern); the portal reloads. Offer saves lock the
   business row and send the current offer's ID; a different current offer is `409 offer_changed`.
-  Plan changes send the plan they read; a different plan is `409 resource_changed`.
+  Plan changes send the plan they read; a different plan is `409 version_conflict`.
 
 ## R16. Tests
 

@@ -16,7 +16,23 @@ export type BusinessAccessRole = (typeof BUSINESS_ACCESS_ROLES)[number];
 export const MAX_BUSINESS_PHOTOS = 6;
 /** Bytes per uploaded photo before cleaning. */
 export const MAX_NETWORK_IMAGE_BYTES = 10 * 1024 * 1024;
-export const NETWORK_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic"] as const;
+/** HEIC photos are converted to JPEG in the portal first (feature 003 R9). */
+export const NETWORK_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+
+/**
+ * Staff uploads belong to no workspace, so their keys use a reserved scope (research R11): the
+ * uploads bucket's lifecycle and scan, the file processor's key checks and every role's
+ * permissions apply as they are. Workspace IDs are random (v4), so none is all zeros.
+ */
+export const NETWORK_SCOPE_ID = "00000000-0000-0000-0000-000000000000";
+
+export function networkUploadKey(imageId: string): string {
+  return `uploads/${NETWORK_SCOPE_ID}/${imageId}`;
+}
+
+export function networkMediaPrefix(imageId: string): string {
+  return `media/${NETWORK_SCOPE_ID}/${imageId}/`;
+}
 
 /** The monthly AI-help actions per property until staff change it (OQ-44, FR-036). */
 export const AI_HELP_CAP_DEFAULT = 30;

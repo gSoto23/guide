@@ -74,6 +74,22 @@ export class UploadsService {
     return rules.types.includes(file.contentType) && file.size > 0 && file.size <= max;
   }
 
+  /**
+   * A presigned form for a staff photo (spec 027 research R11). Staff uploads belong to no
+   * workspace, so there is no `upload` row: `network_image` holds the key, and the form limits the
+   * type and the size.
+   */
+  async createNetworkUpload(
+    key: string,
+    file: UploadRequest,
+  ): Promise<{ url: string; fields: Record<string, string> }> {
+    return this.storage.createPresignedPost({
+      key,
+      contentType: file.contentType,
+      maxBytes: Math.min(UPLOAD_RULES.photo.maxBytes, file.maxBytes ?? Infinity),
+    });
+  }
+
   async createUploads(tx: Transaction, input: CreateUploadsInput): Promise<UploadForm[]> {
     const forms: UploadForm[] = [];
     for (const file of input.files) {

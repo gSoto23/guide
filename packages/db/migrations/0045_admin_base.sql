@@ -114,7 +114,7 @@ CREATE TABLE "network_image" (
 	"created_by" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "network_image_status_valid" CHECK ("network_image"."status" IN ('uploading', 'processing', 'ready', 'rejected')),
-	CONSTRAINT "network_image_type_valid" CHECK ("network_image"."declared_type" IN ('image/jpeg', 'image/png', 'image/webp', 'image/heic')),
+	CONSTRAINT "network_image_type_valid" CHECK ("network_image"."declared_type" IN ('image/jpeg', 'image/png', 'image/webp')),
 	CONSTRAINT "network_image_size_valid" CHECK ("network_image"."declared_size" BETWEEN 1 AND 10485760),
 	CONSTRAINT "network_image_position_valid" CHECK (("network_image"."business_id" IS NULL AND "network_image"."position" IS NULL) OR ("network_image"."business_id" IS NOT NULL AND "network_image"."position" BETWEEN 0 AND 5))
 );

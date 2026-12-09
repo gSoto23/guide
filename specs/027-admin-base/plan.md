@@ -42,7 +42,7 @@ pipeline that reuses the sandbox's image cleaning.
 - Vitest and Playwright (virtual authenticator for passkeys).
 
 **Storage**: PostgreSQL 16 with forced row-level security: 8 new network tables and 1 new tenant
-table; S3 uploads and media buckets (new `network-uploads/` and `network/` prefixes).
+table; S3 uploads and media buckets (staff photos under a reserved all-zeros scope, research R11).
 
 **Testing**: Vitest unit and integration tests (Testcontainers PostgreSQL), Playwright e2e with axe,
 the RLS lint, knip, the portal bundle check, header tests. Eval jobs run on the fake model (no eval
@@ -121,11 +121,9 @@ specs/027-admin-base/
 ```text
 apps/
 ├── api/src/
-│   ├── admin/            # AdminGuard, @AdminRoute, AdminLogService, admin me/config
-│   ├── admin-businesses/ # businesses, status, offers, accesses, photos order
-│   ├── admin-images/     # presign, complete, read, delete (network_image)
-│   ├── admin-souvenirs/  # souvenirs and shops
-│   ├── admin-accounts/   # list/search, plan, top-ups, demo, settings (owner handle)
+│   ├── admin/            # one AdminModule: AdminGuard, @AdminRoute, AdminLogService, me and
+│   │                     # zones; businesses (status, offers, accesses, photo order); images;
+│   │                     # souvenirs; accounts (plan, top-ups, demo, settings)
 │   ├── interviews/       # AI-help cap at start
 │   ├── guides/           # AI-help cap at redraft
 │   ├── account/          # /v1/me isStaff

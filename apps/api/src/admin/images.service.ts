@@ -1,0 +1,208 @@
+import { randomUUID } from "node:crypto";
+import { Inject, Injectable } from "@nestjs/common";
+import { and, asc, eq, inArray } from "drizzle-orm";
+import type { BusinessPhoto, NetworkImageUpload, NetworkImageView } from "@guidesk/contracts";
+import { business, networkImage } from "@guidesk/db";
+import {
+  JOB_QUEUES,
+  MAX_BUSINESS_PHOTOS,
+  networkMediaPrefix,
+  networkUploadKey,
+  type NetworkImageProcessJob,
+} from "@guidesk/domain";
+import type { MediaStoragePort } from "@guidesk/integrations";
+import { ApiProblem } from "../common/problem.js";
+import { RequestDb } from "../database/request-db.js";
+import { JobQueueService } from "../jobs/job-queue.service.js";
+import { MEDIA_STORAGE } from "../uploads/media.provider.js";
+import { UploadsService } from "../uploads/uploads.service.js";
+import { AdminLogService } from "./admin-log.service.js";
+
+type ImageRow = typeof networkImage.$inferSelect;
+
+/**
+ * Staff photos of businesses and souvenirs (spec 027 research R11): a presigned form to the
+ * uploads bucket, then `network-image.process` checks and cleans the file into the media bucket.
+ * No file bytes pass through the API; reads are signed URLs of the cleaned file.
+ */
+@Injectable()
+export class NetworkImagesService {
+  constructor(
+    private readonly requestDb: RequestDb,
+    private readonly uploads: UploadsService,
+    private readonly jobs: JobQueueService,
+    private readonly log: AdminLogService,
+    @Inject(MEDIA_STORAGE) private readonly media: MediaStoragePort,
+  ) {}
+
+  private get tx() {
+    return this.requestDb.current();
+  }
+
+  async create(
+    staffUserId: string,
+    body: { businessId?: string; contentType: string; size: number },
+  ): Promise<NetworkImageUpload> {
+    const id = randomUUID();
+    let position: number | null = null;
+    if (body.businessId) {
+      const [owner] = await this.tx
+        .select({ id: business.id })
+        .from(business)
+        .where(eq(business.id, body.businessId))
+        .for("update");
+      if (!owner) throw new ApiProblem(404, "not_found");
+      const taken = new Set(
+        (
+          await this.tx
+            .select({ position: networkImage.position })
+            .from(networkImage)
+            .where(eq(networkImage.businessId, body.businessId))
+        ).map((row) => row.position),
+      );
+      if (taken.size >= MAX_BUSINESS_PHOTOS) {
+        throw new ApiProblem(409, "too_many_images", "A business has at most 6 photos.", {
+          details: { limit: MAX_BUSINESS_PHOTOS },
+        });
+      }
+      position = [...Array(MAX_BUSINESS_PHOTOS).keys()].find((slot) => !taken.has(slot)) ?? null;
+    }
+    const uploadKey = networkUploadKey(id);
+    await this.tx.insert(networkImage).values({
+      id,
+      businessId: body.businessId ?? null,
+      position,
+      uploadKey,
+      objectPrefix: networkMediaPrefix(id),
+      declaredType: body.contentType as ImageRow["declaredType"],
+      declaredSize: body.size,
+      createdBy: staffUserId,
+    });
+    await this.log.record({
+      staffUserId,
+      action: "image.added",
+      targetKind: "image",
+      targetId: id,
+      businessId: body.businessId ?? null,
+      after: { businessId: body.businessId ?? null, position, contentType: body.contentType },
+    });
+    const form = await this.uploads.createNetworkUpload(uploadKey, {
+      contentType: body.contentType,
+      size: body.size,
+    });
+    return { imageId: id, upload: form };
+  }
+
+  async complete(imageId: string): Promise<NetworkImageView> {
+    const row = await this.load(imageId);
+    if (row.status !== "uploading") {
+      throw new ApiProblem(409, "conflict", "This photo was already sent.");
+    }
+    await this.tx
+      .update(networkImage)
+      .set({ status: "processing" })
+      .where(eq(networkImage.id, imageId));
+    await this.jobs.send(
+      JOB_QUEUES.networkImageProcess,
+      { imageId } satisfies NetworkImageProcessJob,
+      // The malware scan can take up to 2 minutes (feature 003 research R9): retries wait for it.
+      { startAfter: 1, retryLimit: 12, retryDelay: 10 },
+    );
+    return this.viewOf({ ...row, status: "processing" });
+  }
+
+  async view(imageId: string): Promise<NetworkImageView> {
+    return this.viewOf(await this.load(imageId));
+  }
+
+  async remove(staffUserId: string, imageId: string): Promise<void> {
+    const row = await this.load(imageId);
+    await this.tx.delete(networkImage).where(eq(networkImage.id, imageId));
+    await this.log.record({
+      staffUserId,
+      action: "image.removed",
+      targetKind: "image",
+      targetId: imageId,
+      businessId: row.businessId,
+      before: { businessId: row.businessId, position: row.position, status: row.status },
+    });
+    // Also while processing: a job that finishes after the row is gone leaves nothing behind.
+    if (row.status !== "uploading") await this.media.deletePrefix(row.objectPrefix);
+  }
+
+  /** A business's photos in order, with signed URLs for the ready ones. */
+  async photosOf(businessId: string): Promise<BusinessPhoto[]> {
+    const rows = await this.tx
+      .select()
+      .from(networkImage)
+      .where(eq(networkImage.businessId, businessId))
+      .orderBy(asc(networkImage.position));
+    return Promise.all(
+      rows.map(async (row) => ({
+        id: row.id,
+        position: row.position ?? 0,
+        status: row.status,
+        url: await this.urlOf(row),
+      })),
+    );
+  }
+
+  /**
+   * Gives the business's photos positions 0, 1, 2… in this order. Positions are cleared first,
+   * because the unique index on (business, position) is checked row by row.
+   */
+  async reorder(businessId: string, order: readonly string[]): Promise<void> {
+    await this.tx
+      .update(networkImage)
+      .set({ position: null })
+      .where(eq(networkImage.businessId, businessId));
+    for (const [position, id] of order.entries()) {
+      await this.tx
+        .update(networkImage)
+        .set({ position })
+        .where(and(eq(networkImage.id, id), eq(networkImage.businessId, businessId)));
+    }
+  }
+
+  /** How many ready photos each business has (for «Faltan datos»). */
+  async readyCounts(businessIds: readonly string[]): Promise<Map<string, number>> {
+    const counts = new Map<string, number>();
+    if (businessIds.length === 0) return counts;
+    const rows = await this.tx
+      .select({ businessId: networkImage.businessId })
+      .from(networkImage)
+      .where(
+        and(inArray(networkImage.businessId, [...businessIds]), eq(networkImage.status, "ready")),
+      );
+    for (const row of rows) {
+      if (row.businessId) counts.set(row.businessId, (counts.get(row.businessId) ?? 0) + 1);
+    }
+    return counts;
+  }
+
+  /** A signed URL for a ready image, or null. */
+  async urlOf(row: Pick<ImageRow, "status" | "variants">, size: "large" | "small" = "large") {
+    if (row.status !== "ready") return null;
+    const variant = row.variants[size] ?? row.variants.large;
+    return variant ? this.media.signedUrl(variant.key, variant.contentType ?? "image/webp") : null;
+  }
+
+  async load(imageId: string): Promise<ImageRow> {
+    const [row] = await this.tx
+      .select()
+      .from(networkImage)
+      .where(eq(networkImage.id, imageId))
+      .limit(1);
+    if (!row) throw new ApiProblem(404, "not_found");
+    return row;
+  }
+
+  private async viewOf(row: ImageRow): Promise<NetworkImageView> {
+    return {
+      id: row.id,
+      status: row.status,
+      url: await this.urlOf(row),
+      rejectReason: row.status === "rejected" ? row.rejectReason : null,
+    };
+  }
+}

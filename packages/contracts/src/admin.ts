@@ -9,7 +9,8 @@ const BUSINESS_CATEGORY_VALUES = ["food", "tours", "souvenirs"] as const;
 const BUSINESS_STATUS_VALUES = ["active", "warned", "out"] as const;
 const ACCESS_ROLE_VALUES = ["owner", "cashier"] as const;
 const PLAN_VALUES = ["free", "pro", "business"] as const;
-const IMAGE_TYPE_VALUES = ["image/jpeg", "image/png", "image/webp", "image/heic"] as const;
+/** HEIC photos are converted to JPEG in the portal first (feature 003 R9). */
+const IMAGE_TYPE_VALUES = ["image/jpeg", "image/png", "image/webp"] as const;
 const WEEKDAY_VALUES = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
 export const businessCategorySchema = z.enum(BUSINESS_CATEGORY_VALUES);

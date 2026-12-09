@@ -141,9 +141,9 @@ the API). No insert/update grant to `guidesk_app` in this spec.
 | `business_id` | uuid null FK `business.id` ON DELETE CASCADE | Business photos |
 | `position` | integer null | 0–5 for business photos; unique `(business_id, position)` |
 | `status` | text default `uploading` | `uploading`, `processing`, `ready`, `rejected` |
-| `upload_key` | text | `network-uploads/{id}` |
-| `object_prefix` | text unique | `network/{id}/` |
-| `declared_type` | text | `image/jpeg`, `image/png`, `image/webp`, `image/heic` |
+| `upload_key` | text | `uploads/{NETWORK_SCOPE_ID}/{id}` (research R11) |
+| `object_prefix` | text unique | `media/{NETWORK_SCOPE_ID}/{id}/` |
+| `declared_type` | text | `image/jpeg`, `image/png`, `image/webp` (HEIC is converted in the portal first) |
 | `declared_size` | integer | ≤ 10 MB |
 | `variants` | jsonb default `{}` | As `media_object.variants` |
 | `width` / `height` | integer null | |

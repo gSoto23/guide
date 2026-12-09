@@ -29,6 +29,8 @@ export const JOB_QUEUES = {
   planUsageTick: "plan-usage.tick",
   // Audit finding SCL-B-20: monthly, keeps `security_event` partitioned two to three months ahead.
   securityEventPartitions: "security-event.partitions",
+  // Spec 027 (research R11): staff photos of businesses and souvenirs.
+  networkImageProcess: "network-image.process",
 } as const;
 
 export interface CalendarRefreshJob {
@@ -97,6 +99,11 @@ export interface GuideDocumentJob {
 export interface MediaProcessJob {
   workspaceId: string;
   mediaId: string;
+}
+
+/** Spec 027: one staff upload to check and clean. */
+export interface NetworkImageProcessJob {
+  imageId: string;
 }
 
 export interface SharedBlockPublishJob {

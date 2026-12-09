@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { ModulesContainer } from "@nestjs/core";
 import { METHOD_METADATA, PATH_METADATA } from "@nestjs/common/constants";
 import { RequestMethod } from "@nestjs/common";
+import { setAssurance, staffAccount } from "./admin-helpers.js";
 import { signIn, systemQuery, uniqueEmail } from "./helpers.js";
 import { createTestApp, PORTAL_URL } from "./test-app.js";
 
@@ -48,40 +49,17 @@ function adminRoutes(): Route[] {
 }
 
 function call(route: Route, cookie?: string) {
+  const withBody = route.method !== "GET" && route.method !== "DELETE";
   return ctx.fastify.inject({
     method: route.method,
     url: route.url,
     headers: {
       origin: PORTAL_URL,
-      "content-type": "application/json",
+      ...(withBody ? { "content-type": "application/json" } : {}),
       ...(cookie ? { cookie } : {}),
     },
-    payload: route.method === "GET" || route.method === "DELETE" ? undefined : {},
+    payload: withBody ? {} : undefined,
   });
-}
-
-async function staffAccount(options: {
-  passkey: boolean;
-}): Promise<{ email: string; cookie: string }> {
-  const email = uniqueEmail("staff");
-  const cookie = await signIn(ctx, email);
-  await db.query(`UPDATE "user" SET is_staff = true WHERE email = $1`, [email]);
-  if (options.passkey) {
-    await db.query(
-      `INSERT INTO passkey (id, public_key, user_id, credential_id, counter, device_type, backed_up)
-       SELECT $1, 'test-key', id, $1, 0, 'singleDevice', false FROM "user" WHERE email = $2`,
-      [randomUUID(), email],
-    );
-  }
-  return { email, cookie };
-}
-
-async function setAssurance(email: string, method: string, age: string): Promise<void> {
-  await db.query(
-    `UPDATE session_assurance SET method = $1, strong_auth_at = now() - $2::interval
-      WHERE user_id = (SELECT id FROM "user" WHERE email = $3)`,
-    [method, age, email],
-  );
 }
 
 let routes: Route[] = [];
@@ -96,14 +74,12 @@ beforeAll(async () => {
   db = systemQuery(inject("databaseUrl"));
   routes = adminRoutes();
   host = await signIn(ctx, uniqueEmail("host"));
-  noPasskey = (await staffAccount({ passkey: false })).cookie;
-  const staleAccount = await staffAccount({ passkey: true });
-  await setAssurance(staleAccount.email, "passkey", "12 hours 1 minute");
-  stale = staleAccount.cookie;
-  emailed = (await staffAccount({ passkey: true })).cookie;
-  const freshAccount = await staffAccount({ passkey: true });
-  await setAssurance(freshAccount.email, "passkey", "1 minute");
-  fresh = freshAccount.cookie;
+  noPasskey = (await staffAccount(ctx, db, { passkey: false })).cookie;
+  stale = (await staffAccount(ctx, db, { passkey: true, age: "12 hours 1 minute" })).cookie;
+  const emailedAccount = await staffAccount(ctx, db, { passkey: true });
+  await setAssurance(db, emailedAccount.email, "email_otp", "1 minute");
+  emailed = emailedAccount.cookie;
+  fresh = (await staffAccount(ctx, db, { passkey: true })).cookie;
 });
 
 afterAll(async () => {

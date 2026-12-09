@@ -33,7 +33,7 @@ export const BUSINESS_STATUSES = ["active", "warned", "out"] as const;
 export const BUSINESS_ACCESS_ROLES = ["owner", "cashier"] as const;
 export const BUSINESS_ACCESS_STATUSES = ["pending"] as const;
 export const NETWORK_IMAGE_STATUSES = ["uploading", "processing", "ready", "rejected"] as const;
-export const NETWORK_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic"] as const;
+export const NETWORK_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 
 /** One weekday's opening ranges; `close < open` ends after midnight (research R9). */
 export type HoursRange = { open: string; close: string };
@@ -204,14 +204,19 @@ export const networkImage = pgTable(
     businessId: uuid("business_id").references(() => business.id, { onDelete: "cascade" }),
     position: integer("position"),
     status: text("status", { enum: NETWORK_IMAGE_STATUSES }).notNull().default("uploading"),
-    /** `network-uploads/{id}` in the uploads bucket. */
+    /** `uploads/{NETWORK_SCOPE_ID}/{id}` in the uploads bucket (research R11). */
     uploadKey: text("upload_key").notNull(),
-    /** `network/{id}/` in the media bucket. */
+    /** `media/{NETWORK_SCOPE_ID}/{id}/` in the media bucket. */
     objectPrefix: text("object_prefix").notNull(),
     declaredType: text("declared_type", { enum: NETWORK_IMAGE_TYPES }).notNull(),
     declaredSize: integer("declared_size").notNull(),
     variants: jsonb("variants")
-      .$type<Record<string, { key: string; bytes: number; width?: number; height?: number }>>()
+      .$type<
+        Record<
+          string,
+          { key: string; bytes: number; contentType?: string; width?: number; height?: number }
+        >
+      >()
       .notNull()
       .default(sql`'{}'::jsonb`),
     width: integer("width"),

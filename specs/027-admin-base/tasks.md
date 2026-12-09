@@ -50,9 +50,9 @@ domain helpers, the admin guard and the admin record, which every story needs. E
 - [X] T009 Write `packages/db/migrations/0046_admin_base_rls.sql`: `app_is_staff()` (SECURITY DEFINER, STABLE, pinned `search_path`); ENABLE + FORCE RLS, `_system` policies and `guidesk_app` policies and grants per data-model.md; the `admin_action_append_only` and `business_offer_immutable` triggers; `REVOKE UPDATE, DELETE, TRUNCATE ON admin_action FROM guidesk_app`; seed `zone` (`la-fortuna`, «La Fortuna») and `network_setting` (id 1, cap 30); register it in the journal
 - [X] T010 [P] Domain: `STAFF_PASSKEY_WINDOW_MS` (12 h) and `isStaffPasskeyRecent` in `packages/domain/src/security-policy.ts`; `packages/domain/src/network/index.ts` (categories, statuses, `canChangeBusinessStatus`, `missingBusinessData`, offers, hours, links, `AI_HELP_CAP_DEFAULT`); `packages/domain/src/admin/` (`ADMIN_ACTIONS`, `adminSnapshot`); `staff.granted` and `staff.revoked` with their metadata allowlist in `packages/domain/src/security-events.ts`; exports in `packages/domain/src/index.ts`
 - [X] T011 [P] Contracts in `packages/contracts/src/admin.ts` (businesses, offers, accesses, images, souvenirs, accounts, settings) per contracts/api.md, exported from `packages/contracts/src/index.ts`
-- [X] T012 `apps/api/src/admin/`: `AdminGuard`, `@AdminRoute()` and `@AdminFresh()` (research R2: 404 for non-staff, `step_up_required` with `methods: ["passkey"]` unless the assurance method is `passkey` within 12 h, `passkey_required` without a passkey, the 10-minute window when `fresh`), `AdminLogService.record(tx, entry)` writing `admin_action` through `adminSnapshot`, the new problem codes in `apps/api/src/common/problem.ts` and their titles in `problem.filter.ts`, and `AdminModule` in `app.module.ts`
-- [ ] T013 [P] Staff commands: `packages/db/src/cli/staff.ts` with `packages/db/src/staff-admin.ts` (`staff:grant`, `staff:revoke`, by email, security event with no metadata in the same transaction, exit 4 for an unknown email), the two scripts in `packages/db/package.json`, a `staff` branch in `scripts/aws-task.sh`, and `packages/db/test/integration/staff-cli.test.ts`
-- [ ] T014 Run `pnpm --filter @guidesk/db lint:rls` and the T002–T006 tests until green
+- [X] T012 `apps/api/src/admin/`: `AdminGuard` and `@AdminRoute()` (research R2: 404 for non-staff, `step_up_required` with `methods: ["passkey"]` unless the assurance method is `passkey` within 12 h, `passkey_required` without a passkey; the 10-minute window for «Sacar de la red» is checked by its service), `AdminLogService.record(tx, entry)` writing `admin_action` through `adminSnapshot`, the new problem codes in `apps/api/src/common/problem.ts` and their titles in `problem.filter.ts`, and `AdminModule` in `app.module.ts`
+- [X] T013 [P] Staff commands: `packages/db/src/cli/staff.ts` with `packages/db/src/staff-admin.ts` (`staff:grant`, `staff:revoke`, by email, security event with no metadata in the same transaction, exit 4 for an unknown email), the two scripts in `packages/db/package.json`, a `staff` branch in `scripts/aws-task.sh`, and `packages/db/test/integration/staff-cli.test.ts`
+- [X] T014 Run `pnpm --filter @guidesk/db lint:rls` and the T002–T006 tests until green
 
 **Checkpoint**: the schema, guard and admin record exist; stories can start.
 
@@ -66,17 +66,17 @@ domain helpers, the admin guard and the admin record, which every story needs. E
 
 ### Tests first
 
-- [ ] T015 [P] [US1] API integration test `apps/api/test/integration/admin-access.test.ts`: an `it.each` over every route registered under `/v1/admin` (read from the Nest router, so a new route without the guard fails) for anonymous, host owner, staff without a passkey, staff with a passkey assurance 12 h 1 min old, staff signed in with an emailed code, and staff with a fresh passkey; expected 404 / 404 / `passkey_required` / `step_up_required` / `step_up_required` / allowed; plus `GET /v1/me` `isStaff`
-- [ ] T016 [P] [US1] Portal unit test `apps/portal/test/admin-frame.test.tsx`: the menu shows Comercios, Souvenirs, Cuentas in that order, the «Admin» pill, «Equipo Guidesk · Admin Guidesk», no workspace switcher, and the link back to the host portal
+- [X] T015 [P] [US1] API integration test `apps/api/test/integration/admin-access.test.ts`: an `it.each` over every route registered under `/v1/admin` (read from the Nest router, so a new route without the guard fails) for anonymous, host owner, staff without a passkey, staff with a passkey assurance 12 h 1 min old, staff signed in with an emailed code, and staff with a fresh passkey; expected 404 / 404 / `passkey_required` / `step_up_required` / `step_up_required` / allowed; plus `GET /v1/me` `isStaff`
+- [X] T016 [P] [US1] Portal unit test `apps/portal/test/admin-frame.test.ts`: the menu shows Comercios, Souvenirs, Cuentas in that order, the «Admin» pill, «Equipo Guidesk · Admin Guidesk», no workspace switcher, and the link back to the host portal
 - [ ] T017 [P] [US1] e2e `e2e/specs/admin-access.spec.ts`: a host sees not-found at `/es/admin`; a staff account with a virtual authenticator signs in with the passkey and lands on «Comercios y ofertas»; signed in with an emailed code it gets the passkey dialog first; axe at 375 and 1280 px
 
 ### Implementation
 
-- [ ] T018 [US1] `GET /v1/admin/me` and `GET /v1/admin/zones` in `apps/api/src/admin/admin.controller.ts`; `isStaff` in `GET /v1/me` (`apps/api/src/account/me.service.ts` and the contract)
-- [ ] T019 [US1] Portal frame: `apps/portal/components/admin/destinations.ts` (`ADMIN_DESTINATIONS`), `admin-frame.tsx` reusing `NavLink`, `PageHeader`, the bottom bar and skeletons, the logo with a neutral «Admin» pill (C15); `(admin)/layout.tsx` loading `/v1/admin/me` (404 → `notFound()`, `step_up_required` → `StepUpDialog` limited to passkeys, `passkey_required` → a notice linking to «Mi cuenta»); `(admin)/page.tsx` redirecting to `businesses`; `apps/portal/lib/admin-api.ts`
-- [ ] T020 [US1] `StepUpDialog` accepts a `methods` restriction (`apps/portal/components/step-up-dialog.tsx`, `apps/portal/lib/step-up.ts`)
-- [ ] T021 [US1] «Admin Guidesk» link in «Mi cuenta» for staff (`apps/portal/components/account-settings.tsx` or `shell-account.tsx`)
-- [ ] T022 [US1] Admin strings in i18n (`admin.frame`, `admin.access`)
+- [X] T018 [US1] `GET /v1/admin/me` and `GET /v1/admin/zones` in `apps/api/src/admin/admin.controller.ts`; `isStaff` in `GET /v1/me` (`apps/api/src/account/me.service.ts` and the contract)
+- [X] T019 [US1] Portal frame: `apps/portal/components/admin/destinations.ts` (`ADMIN_DESTINATIONS`), `admin-frame.tsx` reusing `NavLink`, `PageHeader`, the bottom bar and skeletons, the logo with a neutral «Admin» pill (C15); `(admin)/layout.tsx` loading `/v1/admin/me` (404 → `notFound()`, `step_up_required` → `StepUpDialog` limited to passkeys, `passkey_required` → a notice linking to «Mi cuenta»); `(admin)/page.tsx` redirecting to `businesses`; `apps/portal/lib/admin-api.ts`
+- [X] T020 [US1] `StepUpDialog` accepts a `methods` restriction (`apps/portal/components/step-up-dialog.tsx`, `apps/portal/lib/step-up.ts`)
+- [X] T021 [US1] «Admin Guidesk» link in «Mi cuenta» for staff (`apps/portal/components/account-settings.tsx` or `shell-account.tsx`)
+- [X] T022 [US1] Admin strings in i18n (`admin.frame`, `admin.access`)
 
 **Checkpoint**: US1 works on its own (an empty Comercios page).
 
@@ -90,17 +90,17 @@ domain helpers, the admin guard and the admin record, which every story needs. E
 
 ### Tests first
 
-- [ ] T023 [P] [US2] API integration test `apps/api/test/integration/admin-businesses.test.ts`: create, read, update with revision (stale → `409 resource_changed`), list with chip counts, every status transition (allowed, `invalid_transition`, reason required), «Sacar de la red» without a fresh step-up refused, one `admin_action` per write with before/after, invalid links, phone, address and pin refused
-- [ ] T024 [P] [US2] API integration test `apps/api/test/integration/admin-images.test.ts`: presign bounds (type, 10 MB, 6 per business → `too_many_images`), complete enqueues `network-image.process`, signed read only when ready, delete
-- [ ] T025 [P] [US2] Worker test `apps/worker/test/network-image-process.test.ts`: waits for the scan, cleans through the sandbox image path, marks ready or rejected (HTML posing as JPEG → rejected, nothing stored)
+- [X] T023 [P] [US2] API integration test `apps/api/test/integration/admin-businesses.test.ts`: create, read, update with revision (stale → `409 version_conflict`), list with chip counts, every status transition (allowed, `invalid_transition`, reason required), «Sacar de la red» without a fresh step-up refused, one `admin_action` per write with before/after, invalid links, phone, address and pin refused
+- [X] T024 [P] [US2] API integration test `apps/api/test/integration/admin-images.test.ts`: presign bounds (type, 10 MB, 6 per business → `too_many_images`), complete enqueues `network-image.process`, signed read only when ready, delete
+- [X] T025 [P] [US2] Worker test `apps/worker/test/integration/network-image-process.test.ts`: waits for the scan, cleans through the sandbox image path, marks ready or rejected (HTML posing as JPEG → rejected, nothing stored)
 - [ ] T026 [P] [US2] Portal unit tests `apps/portal/test/hours-editor.test.tsx` and `business-form.test.tsx`: closed days, two ranges, past midnight, overlap message; the address and picker fields render and validate
 - [ ] T027 [P] [US2] e2e `e2e/specs/admin-businesses.spec.ts`: create a business with every field (pin by «Pegar enlace»), chips, master-detail at 1280 px and the detail page at 375 px, «Mandar aviso», «Sacar de la red» with the passkey, «Volver a activar»; axe
 
 ### Implementation
 
-- [ ] T028 [US2] `apps/api/src/admin-businesses/` module: service and controller for `GET/POST /v1/admin/businesses`, `GET/PUT /v1/admin/businesses/:id`, `POST …/status`, `PUT …/photos`, on the request handle, with revisions, `nextBusinessStatus`, `missingBusinessData`, the 026 address and pin validators, and `AdminLogService` (`business.created`, `business.updated`, `business.status_changed`); the detail's `history` from `admin_action` by `business_id`
-- [ ] T029 [US2] `apps/api/src/admin-images/` module (`POST /v1/admin/images`, `…/complete`, `GET`, `DELETE`) presigning `network-uploads/{id}` with the uploads storage port and signing reads with `MediaStoragePort`; `image.added` / `image.removed` records
-- [ ] T030 [US2] Worker: move the scan wait and outcome mapping from `apps/worker/src/jobs/media-process.ts` into `apps/worker/src/jobs/scan.ts`; add `apps/worker/src/jobs/network-image-process.ts` and its queue in `packages/domain` `JOB_QUEUES`, registered in the worker
+- [X] T028 [US2] `apps/api/src/admin/businesses.service.ts` and `businesses.controller.ts`: service and controller for `GET/POST /v1/admin/businesses`, `GET/PUT /v1/admin/businesses/:id`, `POST …/status`, `PUT …/photos`, on the request handle, with revisions, `canChangeBusinessStatus`, `missingBusinessData`, the 026 address and pin validators, and `AdminLogService` (`business.created`, `business.updated`, `business.status_changed`); the detail's `history` from `admin_action` by `business_id`
+- [X] T029 [US2] `apps/api/src/admin/images.service.ts` and `images.controller.ts` (`POST /v1/admin/images`, `…/complete`, `GET`, `DELETE`) presigning `uploads/{NETWORK_SCOPE_ID}/{id}` with the uploads storage port and signing reads with `MediaStoragePort`; `image.added` / `image.removed` records
+- [X] T030 [US2] Worker: move the scan wait and outcome mapping from `apps/worker/src/jobs/media-process.ts` into `apps/worker/src/jobs/scan.ts`; add `apps/worker/src/jobs/network-image-process.ts` and its queue in `packages/domain` `JOB_QUEUES`, registered in the worker
 - [ ] T031 [US2] Move the `AddressFields` and `MapPicker` strings to shared `address` and `map` i18n namespaces and update `apps/portal/components/properties/address-fields.tsx`, `map-picker.tsx` and their tests
 - [ ] T032 [US2] Portal: `(admin)/businesses/layout.tsx` (master-detail grid from 1024 px), `businesses/page.tsx` (`BusinessList` with the segmented chips, C11), `businesses/new/page.tsx` and `businesses/[businessId]/page.tsx` (`BusinessForm` with `AddressFields`, `MapPicker`, `HoursEditor`, links, booking fields, `PhotoManager`; the detail with status actions and `StatusDialog`), status pills by meaning (C3), «Faltan datos»
 - [ ] T033 [US2] Picker routes: add `/admin/businesses/new` and `/admin/businesses/{id}` to `isPickerPath` in `apps/portal/lib/csp.ts` and `PICKER_ROUTES` in `apps/portal/lib/permissions.ts`; header tests prove the other admin routes keep the default policies
@@ -123,7 +123,7 @@ domain helpers, the admin guard and the admin record, which every story needs. E
 
 ### Implementation
 
-- [ ] T037 [US3] Offers in `apps/api/src/admin-businesses/offers.service.ts` and the controller (`POST …/offers`, `DELETE …/offers/:offerId`), under `SELECT … FOR UPDATE` on the business (research R8)
+- [ ] T037 [US3] Offers in `apps/api/src/admin/offers.service.ts` and the controller (`POST …/offers`, `DELETE …/offers/:offerId`), under `SELECT … FOR UPDATE` on the business (research R8)
 - [ ] T038 [US3] Portal `OfferEditor` and the offer card in the business detail (`apps/portal/components/admin/offer-editor.tsx`)
 - [ ] T039 [US3] Offer strings in i18n (`admin.offers`)
 
@@ -137,7 +137,7 @@ domain helpers, the admin guard and the admin record, which every story needs. E
 
 ### Implementation
 
-- [ ] T041 [US4] Accesses in `apps/api/src/admin-businesses/accesses.service.ts` and the controller
+- [ ] T041 [US4] Accesses in `apps/api/src/admin/accesses.service.ts` and the controller
 - [ ] T042 [US4] Portal `AccessList` with «+ Agregar», role select and remove dialog; strings in i18n (`admin.accesses`)
 
 ---

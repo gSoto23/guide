@@ -9,6 +9,7 @@ import {
 } from "@guidesk/db";
 import { JOB_QUEUES, mediaStorageLimitBytes, type MediaProcessJob } from "@guidesk/domain";
 import type { MediaStoragePort, ObjectStoragePort, SandboxPort } from "@guidesk/integrations";
+import { awaitScan, fileRejectReason } from "./scan.js";
 import { runInJobSpan, type JobSpanDeps } from "./span.js";
 
 /**
@@ -28,23 +29,6 @@ export interface MediaProcessDeps {
 }
 
 export type MediaProcessOutcome = "ready" | "rejected" | "skipped";
-
-/** Thrown while the scan result is not in yet, so pg-boss retries the job. */
-export class ScanPendingError extends Error {
-  constructor() {
-    super("malware scan pending");
-  }
-}
-
-const REASONS = new Set([
-  "unsupported_type",
-  "too_large",
-  "too_long",
-  "unsupported_codec",
-  "unreadable",
-  "password_protected",
-  "active_content",
-]);
 
 const PURPOSES = {
   image: "media_image",
@@ -86,26 +70,15 @@ export async function runMediaProcess(
     return "rejected";
   };
 
-  if (deps.requireScan) {
-    const scan = await deps.storage.scanStatus(row.objectKey);
-    if (scan === "pending") throw new ScanPendingError();
-    if (scan === "threats") {
-      await deps.storage.delete(row.objectKey);
-      return reject("malware");
-    }
-    if (scan === "failed") {
-      await deps.storage.delete(row.objectKey);
-      return reject("unreadable");
-    }
-  }
+  const scan = await awaitScan(deps.storage, row.objectKey, deps.requireScan);
+  if (scan !== "clean") return reject(scan);
 
   const response = await deps.sandbox.processFile({
     objectKey: row.objectKey,
     purpose: PURPOSES[row.kind],
     mediaPrefix: row.prefix,
   });
-  if ("error" in response)
-    return reject(REASONS.has(response.error) ? response.error : "unreadable");
+  if ("error" in response) return reject(fileRejectReason(response.error));
   if (!("media" in response)) return reject("unreadable");
 
   const inputs = await workspaceLimitInputs(db, job.workspaceId);

@@ -11,7 +11,7 @@ with schemas in `packages/contracts/src/admin.ts`. Errors use the existing probl
 | Signed in without the staff flag | `404 not_found` |
 | Staff whose session's last strong sign-in or step-up was not a passkey, or is older than 12 hours | `403 step_up_required`, `methods: ["passkey"]` |
 | Staff with no passkey | `403 passkey_required` |
-| Stale revision | `409 resource_changed`, `details.current` = the current resource |
+| Stale revision | `409 version_conflict` (the portal reloads the resource) |
 | Invalid input | `422 validation_failed`, `fields` |
 
 Every successful write records one `admin_action` in the same transaction.
@@ -35,8 +35,8 @@ Every successful write records one `admin_action` in the same transaction.
 - `GET /v1/admin/businesses/:businessId` → `BusinessDetail`.
 - `PUT /v1/admin/businesses/:businessId` body `BusinessInput & { revision }` → `BusinessDetail`.
 - `POST /v1/admin/businesses/:businessId/status` body `{ to: "active"|"warned"|"out", reason?,
-  revision }` → `BusinessDetail`. `to: "out"` uses `@AdminFresh()`: without a step-up
-  in the last 10 minutes → `403 step_up_required`. A transition not allowed → `409
+  revision }` → `BusinessDetail`. `to: "out"` also needs a passkey confirmation in the
+  last 10 minutes, else `403 step_up_required`. A transition not allowed → `409
   invalid_transition`. `reason` is required for `warned` and `out` (1–300).
 
 `BusinessInput`:
@@ -53,10 +53,16 @@ links           { instagram, tiktok, website }      (https, hosts per data model
 booking         { enabled, whatsapp (phone) | null, asksTime, asksParty }
 ```
 
-`BusinessDetail` = the input fields plus `id`, `status`, `statusReason`, `statusChangedAt`,
-`revision`, `missing`, `photos: [{ id, position, status, url? }]`, `offer: { current, scheduled,
-previous[] }`, `accesses: [{ id, email, role, status, blocked }]`, and `history: [{ action, at,
-staffName, summary }]` (the last 20 admin records for the business).
+`BusinessDetail` = the input fields plus `id`, `zone: { id, name }`, `status`, `statusReason`,
+`statusChangedAt`, `revision`, `missing`, `photos: [{ id, position, status, url }]` (in order;
+`url` only when ready), `offers: OfferVersion[]` (every version newest first, each with `validTo`
+and `state`: `current`, `scheduled` or `previous`), `accesses: [{ id, email, role, status,
+blocked }]` (`blocked` while the business is out), and `history: [{ action, at, staffName,
+status?, reason? }]` (the last 20 admin records for the business; status changes carry the new
+status and reason).
+- `PUT /v1/admin/businesses/:businessId/photos` body `{ order: imageId[], revision }` (every photo
+  of the business once) → `BusinessDetail`, positions 0…n-1 in that order.
+- Path IDs that are not UUIDs answer the same `404 not_found` as unknown ones.
 
 ## Offers
 
