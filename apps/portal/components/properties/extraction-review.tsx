@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { Extraction } from "@guidesk/contracts";
@@ -168,9 +167,10 @@ export function ExtractionReview(props: ExtractionReviewProps) {
         <button type="button" className="button button-secondary" onClick={props.onPasteInstead}>
           {t("editInput")}
         </button>
-        <Link className="button button-secondary" href={`/${props.locale}/properties/new/blank`}>
+        {/* A full load: the pin picker page needs its own headers (spec 026, research R10). */}
+        <a className="button button-secondary" href={`/${props.locale}/properties/new/blank`}>
           {t("startBlank")}
-        </Link>
+        </a>
       </>
     );
   }
