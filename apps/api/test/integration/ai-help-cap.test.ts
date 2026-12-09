@@ -158,6 +158,17 @@ describe("the AI-help cap (FR-037)", () => {
     expect(await draftJobs(wifi)).toBe(1);
   });
 
+  it("refuses a block already waiting for its redraft and gives both counts back", async () => {
+    const wifi = await sectionOf(propertyId, "wifi");
+    expect(await draftJobs(wifi)).toBe(1);
+    const before = { month: await used(), today: await usedToday() };
+    const again = await redraft(propertyId, wifi);
+    expect(again.statusCode, again.body).toBe(409);
+    expect(again.json()).toMatchObject({ code: "already_queued" });
+    expect({ month: await used(), today: await usedToday() }).toEqual(before);
+    expect(await draftJobs(wifi)).toBe(1);
+  });
+
   it("refuses at the cap with the renewal, queuing nothing and keeping the daily limit", async () => {
     await setUsed(propertyId, cap);
     const wifi = await sectionOf(propertyId, "wifi");
@@ -184,23 +195,28 @@ describe("the AI-help cap (FR-037)", () => {
 
   it("applies a raised cap at once", async () => {
     await db.query(`UPDATE network_setting SET ai_help_monthly_cap = $1 WHERE id = 1`, [cap + 1]);
-    const wifi = await sectionOf(propertyId, "wifi");
-    expect((await redraft(propertyId, wifi)).statusCode).toBe(202);
-    expect(await used()).toBe(cap + 1);
-    const refused = await redraft(propertyId, wifi);
-    expect(refused.statusCode).toBe(429);
-    expect(refused.json()).toMatchObject({ cap: cap + 1 });
-    await db.query(`UPDATE network_setting SET ai_help_monthly_cap = $1 WHERE id = 1`, [cap]);
+    try {
+      const wifi = await sectionOf(propertyId, "wifi");
+      expect((await redraft(propertyId, wifi)).statusCode).toBe(202);
+      expect(await used()).toBe(cap + 1);
+      const refused = await redraft(propertyId, await sectionOf(propertyId, "parking"));
+      expect(refused.statusCode).toBe(429);
+      expect(refused.json()).toMatchObject({ cap: cap + 1 });
+    } finally {
+      await db.query(`UPDATE network_setting SET ai_help_monthly_cap = $1 WHERE id = 1`, [cap]);
+    }
   });
 
-  it("never passes the cap with 20 redrafts at once", async () => {
+  it("never passes the cap with a redraft of every block at once", async () => {
     const other = await createProperty("Casa Paralela");
-    const parking = await sectionOf(other, "parking");
+    const view = (await call("GET", `/properties/${other}/guide`)).json() as GuideView;
+    const sections = view.sections.filter((section) => section.kind !== "custom");
+    expect(sections.length).toBeGreaterThanOrEqual(8);
     await setUsed(other, cap - 5);
-    const responses = await Promise.all(Array.from({ length: 20 }, () => redraft(other, parking)));
+    const responses = await Promise.all(sections.map((section) => redraft(other, section.id)));
     const codes = responses.map((response) => response.statusCode);
     expect(codes.filter((code) => code === 202)).toHaveLength(5);
-    expect(codes.filter((code) => code === 429)).toHaveLength(15);
+    expect(codes.filter((code) => code === 429)).toHaveLength(sections.length - 5);
     expect(await used(other)).toBe(cap);
   });
 });

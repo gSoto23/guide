@@ -12,6 +12,7 @@ import { AdminRoute } from "./admin.guard.js";
 import { staffCaller } from "./businesses.controller.js";
 import { IdParam } from "./params.js";
 import { SouvenirsService, type SouvenirInput } from "./souvenirs.service.js";
+import { Idempotent } from "../common/idempotency.interceptor.js";
 
 /** The souvenir catalog (spec 027 US5, contracts/api.md «Souvenirs»): /api/v1/admin/souvenirs. */
 @Controller("v1/admin/souvenirs")
@@ -30,6 +31,7 @@ export class SouvenirsController {
   }
 
   @Post()
+  @Idempotent()
   create(
     @Req() request: FastifyRequest,
     @Body(new ZodValidationPipe(souvenirInputSchema)) body: SouvenirInput,

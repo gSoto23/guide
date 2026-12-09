@@ -92,6 +92,7 @@ export type ProblemCode =
   | "unknown_account"
   | "unverified_account"
   | "plan_changed"
+  | "already_queued"
   | "ai_help_limit_reached";
 
 /**

@@ -20,6 +20,7 @@ import { AdminRoute } from "./admin.guard.js";
 import { staffCaller } from "./businesses.controller.js";
 import { IdParam } from "./params.js";
 import { SettingsService } from "./settings.service.js";
+import { Idempotent } from "../common/idempotency.interceptor.js";
 
 /**
  * Host accounts and the network's settings (spec 027 US6, contracts/api.md «Accounts», «Settings»):
@@ -41,6 +42,7 @@ export class AccountsController {
   }
 
   @Post("accounts/demo")
+  @Idempotent()
   createDemo(
     @Req() request: FastifyRequest,
     @Body(new ZodValidationPipe(demoAccountSchema)) body: { email: string },
@@ -58,12 +60,18 @@ export class AccountsController {
     @Req() request: FastifyRequest,
     @IdParam("workspaceId") workspaceId: string,
     @Body(new ZodValidationPipe(planChangeSchema))
-    body: { plan: Plan; custom: CustomLimits; note: string; expectedPlan: Plan },
+    body: {
+      plan: Plan;
+      custom: CustomLimits;
+      note: string;
+      expected: { plan: Plan; custom: CustomLimits };
+    },
   ): Promise<AccountDetail> {
     return this.accounts.setPlan(staffCaller(request), workspaceId, body);
   }
 
   @Post("accounts/:workspaceId/top-ups")
+  @Idempotent()
   addTopUp(
     @Req() request: FastifyRequest,
     @IdParam("workspaceId") workspaceId: string,

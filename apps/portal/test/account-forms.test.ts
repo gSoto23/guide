@@ -56,11 +56,11 @@ describe("account forms", () => {
       custom: { ...form.custom, aiReplies: "2000" },
     };
     expect(planFormErrors(ready)).toEqual({});
-    expect(planBody(ready, ACCOUNT.plan)).toEqual({
+    expect(planBody(ready, ACCOUNT)).toEqual({
       plan: "pro",
       custom: { properties: null, seats: 10, aiReplies: 2000 },
       note: "Socio piloto",
-      expectedPlan: "free",
+      expected: { plan: "free", custom: ACCOUNT.custom },
     });
     expect(planFormErrors({ ...ready, custom: { ...ready.custom, seats: "0" } })).toEqual({
       seats: "limit",

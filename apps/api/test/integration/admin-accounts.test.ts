@@ -20,6 +20,7 @@ let staffUserId = "";
 let workspaceId = "";
 let ownerEmail = "";
 const tag = `acc${Date.now().toString(36)}`;
+const NO_CUSTOM = { properties: null, seats: null, aiReplies: null };
 
 async function account(id = workspaceId): Promise<AccountDetail> {
   const response = await adminCall(ctx, staff, "GET", `/accounts/${id}`);
@@ -129,7 +130,7 @@ describe("admin accounts (T047)", () => {
       plan: "pro",
       custom: { properties: null, seats: 10, aiReplies: 2000 },
       note: "Socio piloto",
-      expectedPlan: "free",
+      expected: { plan: "free", custom: NO_CUSTOM },
     });
     expect(changed.statusCode, changed.body).toBe(200);
     expect(changed.json<AccountDetail>()).toMatchObject({
@@ -142,10 +143,19 @@ describe("admin accounts (T047)", () => {
       plan: "business",
       custom: { properties: null, seats: null, aiReplies: null },
       note: "Otro cambio",
-      expectedPlan: "free",
+      expected: { plan: "free", custom: NO_CUSTOM },
     });
     expect(stale.statusCode).toBe(409);
     expect(stale.json()).toMatchObject({ code: "plan_changed" });
+    // Same plan, but the limits changed since the page was opened: refused too (FR-040).
+    const staleLimits = await adminCall(ctx, staff, "PUT", `/accounts/${workspaceId}/plan`, {
+      plan: "pro",
+      custom: { properties: 3, seats: 10, aiReplies: 2000 },
+      note: "Otro cambio",
+      expected: { plan: "pro", custom: NO_CUSTOM },
+    });
+    expect(staleLimits.statusCode).toBe(409);
+    expect(staleLimits.json()).toMatchObject({ code: "plan_changed" });
     for (const bad of [
       { note: "" },
       { note: "x".repeat(201) },
@@ -156,7 +166,7 @@ describe("admin accounts (T047)", () => {
         plan: "pro",
         custom: { properties: null, seats: null, aiReplies: null },
         note: "ok",
-        expectedPlan: "pro",
+        expected: { plan: "pro", custom: { properties: null, seats: 10, aiReplies: 2000 } },
         ...bad,
       });
       expect(refused.statusCode, JSON.stringify(bad)).toBe(422);
@@ -180,7 +190,7 @@ describe("admin accounts (T047)", () => {
         plan: "pro",
         custom: { properties: null, seats: null, aiReplies: null },
         note: "x",
-        expectedPlan: "free",
+        expected: { plan: "free", custom: NO_CUSTOM },
       },
     );
     expect(missing.statusCode).toBe(404);
@@ -234,6 +244,17 @@ describe("admin accounts (T047)", () => {
       { remaining: 1, note: "x" },
     );
     expect(otherWorkspace.statusCode).toBe(404);
+  });
+
+  it("grants a top-up once when the portal retries it with the same key", async () => {
+    const before = (await account(workspaceId)).topUps.length;
+    const key = { "idempotency-key": `top-up-${tag}` };
+    const body = { replies: 100, note: "Recarga reintentada" };
+    const first = await adminCall(ctx, staff, "POST", `/accounts/${workspaceId}/top-ups`, body, key);
+    const retry = await adminCall(ctx, staff, "POST", `/accounts/${workspaceId}/top-ups`, body, key);
+    expect([first.statusCode, retry.statusCode]).toEqual([201, 201]);
+    expect(retry.json()).toEqual(first.json());
+    expect((await account(workspaceId)).topUps).toHaveLength(before + 1);
   });
 
   it("reads and sets the AI-help cap, with a record", async () => {

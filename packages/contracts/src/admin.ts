@@ -158,14 +158,16 @@ export const accountsQuerySchema = z
   .strict();
 
 const customLimit = z.number().int().min(1).max(1_000_000).nullable();
+const customLimitsSchema = z
+  .object({ properties: customLimit, seats: customLimit, aiReplies: customLimit })
+  .strict();
 export const planChangeSchema = z
   .object({
     plan: z.enum(PLAN_VALUES),
-    custom: z
-      .object({ properties: customLimit, seats: customLimit, aiReplies: customLimit })
-      .strict(),
+    custom: customLimitsSchema,
     note,
-    expectedPlan: z.enum(PLAN_VALUES),
+    /** The plan and custom limits the staff member saw; any change meanwhile refuses (FR-040). */
+    expected: z.object({ plan: z.enum(PLAN_VALUES), custom: customLimitsSchema }).strict(),
   })
   .strict();
 

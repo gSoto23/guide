@@ -57,7 +57,7 @@ import { aiReplies, planHistory, type PlannedQuestion } from "./history.js";
  * logs a code or a stay link.
  */
 export type DemoSeedErrorCode =
-  "usage" | "production_refused" | "unknown_account" | "unverified_account";
+  "production_refused" | "unknown_account" | "unverified_account";
 
 export class DemoSeedError extends Error {
   constructor(
@@ -178,7 +178,6 @@ function plainLength(blocks: readonly DemoBlock[]): number {
 
 export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promise<DemoSeedResult> {
   const email = input.email.trim().toLowerCase();
-  if (!email.includes("@")) throw new DemoSeedError("usage", "Pass the account's email.");
   const [owner] = await deps.db
     .select({ id: user.id, emailVerified: user.emailVerified })
     .from(user)

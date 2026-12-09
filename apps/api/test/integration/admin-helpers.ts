@@ -52,6 +52,7 @@ export function adminCall(
   method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
   url: string,
   payload?: unknown,
+  headers: Record<string, string> = {},
 ) {
   return ctx.fastify.inject({
     method,
@@ -61,6 +62,7 @@ export function adminCall(
       origin: PORTAL_URL,
       cookie,
       ...(payload === undefined ? {} : { "content-type": "application/json" }),
+      ...headers,
     },
     payload: payload === undefined ? undefined : JSON.stringify(payload),
   });

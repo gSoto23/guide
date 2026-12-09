@@ -47,8 +47,11 @@ export interface SetPlanInput {
   plan: Plan;
   custom: CustomLimits;
   note: string;
-  /** The plan the staff member saw; a different one means someone changed it meanwhile. */
-  expectedPlan: Plan;
+  /**
+   * The plan and custom limits the staff member saw; any difference means someone changed the
+   * account meanwhile (spec 027 FR-040).
+   */
+  expected: { plan: Plan; custom: CustomLimits };
 }
 
 const MAX_LIMIT = 1_000_000;
@@ -119,8 +122,17 @@ export async function setPlan(db: Database, actor: StaffActor, input: SetPlanInp
   await db.transaction(async (tx) => {
     const row = await lockWorkspace(tx, input.workspaceId);
     const from: Plan = isPlan(row.plan) ? row.plan : "free";
-    if (from !== input.expectedPlan) {
-      throw new PlanAdminError("plan_changed", "The plan changed since the page was opened.");
+    const seen = input.expected;
+    if (
+      from !== seen.plan ||
+      row.property_limit !== seen.custom.properties ||
+      row.seat_limit !== seen.custom.seats ||
+      row.ai_reply_monthly_limit !== seen.custom.aiReplies
+    ) {
+      throw new PlanAdminError(
+        "plan_changed",
+        "The plan or its limits changed since the page was opened.",
+      );
     }
     await tx.execute(sql`
       UPDATE workspace

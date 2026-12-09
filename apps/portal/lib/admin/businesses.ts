@@ -148,7 +148,6 @@ export function withRange(ranges: readonly HoursRange[]): HoursRange[] {
  */
 export function businessFieldErrors(problem: Problem | null): Record<string, string[]> | null {
   if (!problem) return null;
-  if (problem.code === "unknown_district") return { "address.districtCode": ["unknown_district"] };
   if (problem.code === "validation_failed" && problem.fields) return problem.fields;
   return null;
 }

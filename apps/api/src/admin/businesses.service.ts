@@ -412,12 +412,12 @@ export class BusinessesService {
     const whatsapp = body.booking.whatsapp ? normalizePhone(body.booking.whatsapp) : null;
     if (body.booking.whatsapp && !whatsapp) fields["booking.whatsapp"] = ["invalid_phone"];
     else if (body.booking.enabled && !whatsapp) fields["booking.whatsapp"] = ["required"];
-    if (Object.keys(fields).length > 0) {
-      throw new ApiProblem(422, "validation_failed", "Some fields are invalid.", { fields });
-    }
     const address = body.address;
     if (address && !findCrDistrict(address.districtCode)) {
-      throw new ApiProblem(422, "unknown_district");
+      fields["address.districtCode"] = ["unknown_district"];
+    }
+    if (Object.keys(fields).length > 0) {
+      throw new ApiProblem(422, "validation_failed", "Some fields are invalid.", { fields });
     }
     return {
       zoneId: body.zoneId,

@@ -92,6 +92,7 @@ const TITLES: Record<ProblemCode, string> = {
   unknown_account: "No account with that email",
   unverified_account: "The account's email is not verified",
   plan_changed: "The plan changed meanwhile",
+  already_queued: "Already waiting to run",
   ai_help_limit_reached: "Monthly AI help for this property used up",
 };
 

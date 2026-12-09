@@ -269,9 +269,15 @@ describe("admin businesses (T023)", () => {
     expect((await refused({ contractSignedOn: "2999-01-01" })).fields).toEqual({
       contractSignedOn: ["in_future"],
     });
+    // A bad distrito is reported with the other fields, under its own name.
     expect(
-      (await refused({ address: { districtCode: "99999", line1: null, postalCode: null } })).code,
-    ).toBe("unknown_district");
+      (
+        await refused({
+          address: { districtCode: "99999", line1: null, postalCode: null },
+          links: { instagram: "http://example.com", tiktok: null, website: null },
+        })
+      ).fields,
+    ).toEqual({ "address.districtCode": ["unknown_district"], "links.instagram": ["invalid_link"] });
     expect((await refused({ pin: { latitude: 100, longitude: -84 } })).code).toBe(
       "validation_failed",
     );

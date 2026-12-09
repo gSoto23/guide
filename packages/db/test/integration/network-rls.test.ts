@@ -155,6 +155,39 @@ describe("spec 027 RLS (T004)", () => {
       .insert(business)
       .values(aBusiness())
       .returning({ id: business.id });
+    const businessId = seed!.id;
+    const [offer] = await handle.db
+      .insert(businessOffer)
+      .values({
+        businessId,
+        guestDiscountBp: 1000,
+        guideskCommissionBp: 300,
+        hostCommissionBp: 200,
+        conditionEs: "En consumo mayor a ₡5 000",
+        validFrom: new Date(Date.now() + 86_400_000),
+      })
+      .returning({ id: businessOffer.id });
+    const [access] = await handle.db
+      .insert(businessAccess)
+      .values({ businessId, email: "caja@example.com", role: "cashier" })
+      .returning({ id: businessAccess.id });
+    const anImage = () => ({
+      uploadKey: `network-uploads/${randomUUID()}`,
+      objectPrefix: `network/${randomUUID()}/`,
+      declaredType: "image/jpeg" as const,
+      declaredSize: 1000,
+    });
+    const [image] = await handle.db
+      .insert(networkImage)
+      .values(anImage())
+      .returning({ id: networkImage.id });
+    const aSouvenir = () => ({ shopId: businessId, name: "Taza", points: 100, costCrc: 2000 });
+    const [item] = await handle.db
+      .insert(souvenir)
+      .values(aSouvenir())
+      .returning({ id: souvenir.id });
+    const refused = /row-level security|permission denied/;
+
     for (const run of [
       <T>(fn: (tx: Transaction) => Promise<T>) =>
         withRlsContext(handle.db, { userId: host, workspaceId: wsA }, fn),
@@ -166,19 +199,138 @@ describe("spec 027 RLS (T004)", () => {
       expect(await run((tx) => tx.select().from(businessAccess))).toEqual([]);
       expect(await run((tx) => tx.select().from(networkImage))).toEqual([]);
       expect(await run((tx) => tx.select().from(souvenir))).toEqual([]);
+
+      // Inserts are refused outright (research R16, SEC-28).
       await expectDbError(
         run((tx) => tx.insert(business).values(aBusiness())),
-        /row-level security|permission denied/,
+        refused,
       );
-      const changed = await run((tx) =>
-        tx
-          .update(business)
-          .set({ name: "Otro" })
-          .where(eq(business.id, seed!.id))
-          .returning({ id: business.id }),
+      await expectDbError(
+        run((tx) =>
+          tx.insert(businessOffer).values({
+            businessId,
+            guestDiscountBp: 1000,
+            guideskCommissionBp: 300,
+            hostCommissionBp: 200,
+            conditionEs: "Otra",
+            validFrom: new Date(),
+          }),
+        ),
+        refused,
       );
-      expect(changed).toEqual([]);
+      await expectDbError(
+        run((tx) =>
+          tx.insert(businessAccess).values({ businessId, email: "x@example.com", role: "owner" }),
+        ),
+        refused,
+      );
+      await expectDbError(
+        run((tx) => tx.insert(networkImage).values(anImage())),
+        refused,
+      );
+      await expectDbError(
+        run((tx) => tx.insert(souvenir).values(aSouvenir())),
+        refused,
+      );
+
+      // Updates and deletes find nothing, or are not granted at all.
+      const none = async (query: Promise<unknown[]>) => {
+        const outcome = await query.then(
+          (rows) => rows,
+          (error: unknown) => error as { message?: string; cause?: { message?: string } },
+        );
+        if (Array.isArray(outcome)) expect(outcome).toEqual([]);
+        else expect(`${outcome.message ?? ""} ${outcome.cause?.message ?? ""}`).toMatch(refused);
+      };
+      await none(
+        run((tx) =>
+          tx
+            .update(business)
+            .set({ name: "Otro" })
+            .where(eq(business.id, businessId))
+            .returning({ id: business.id }),
+        ),
+      );
+      await none(
+        run((tx) =>
+          tx.delete(business).where(eq(business.id, businessId)).returning({ id: business.id }),
+        ),
+      );
+      await none(
+        run((tx) =>
+          tx
+            .delete(businessOffer)
+            .where(eq(businessOffer.id, offer!.id))
+            .returning({ id: businessOffer.id }),
+        ),
+      );
+      await none(
+        run((tx) =>
+          tx
+            .update(businessAccess)
+            .set({ role: "owner" })
+            .where(eq(businessAccess.id, access!.id))
+            .returning({ id: businessAccess.id }),
+        ),
+      );
+      await none(
+        run((tx) =>
+          tx
+            .delete(businessAccess)
+            .where(eq(businessAccess.id, access!.id))
+            .returning({ id: businessAccess.id }),
+        ),
+      );
+      await none(
+        run((tx) =>
+          tx
+            .update(networkImage)
+            .set({ status: "ready" })
+            .where(eq(networkImage.id, image!.id))
+            .returning({ id: networkImage.id }),
+        ),
+      );
+      await none(
+        run((tx) =>
+          tx
+            .delete(networkImage)
+            .where(eq(networkImage.id, image!.id))
+            .returning({ id: networkImage.id }),
+        ),
+      );
+      await none(
+        run((tx) =>
+          tx
+            .update(souvenir)
+            .set({ points: 1 })
+            .where(eq(souvenir.id, item!.id))
+            .returning({ id: souvenir.id }),
+        ),
+      );
+      await none(
+        run((tx) =>
+          tx.delete(souvenir).where(eq(souvenir.id, item!.id)).returning({ id: souvenir.id }),
+        ),
+      );
     }
+    // Every seeded row is still there and unchanged.
+    const [kept] = await handle.db
+      .select({ name: business.name })
+      .from(business)
+      .where(eq(business.id, businessId));
+    expect(kept?.name).toBe("Soda La Fortuna");
+    expect(
+      await handle.db.select().from(businessOffer).where(eq(businessOffer.id, offer!.id)),
+    ).toHaveLength(1);
+    expect(
+      await handle.db.select().from(businessAccess).where(eq(businessAccess.id, access!.id)),
+    ).toMatchObject([{ role: "cashier" }]);
+    expect(
+      await handle.db.select().from(networkImage).where(eq(networkImage.id, image!.id)),
+    ).toMatchObject([{ status: "uploading" }]);
+    expect(await handle.db.select().from(souvenir).where(eq(souvenir.id, item!.id))).toMatchObject([
+      { points: 100 },
+    ]);
   });
 
   it("lets every session read the settings and only staff change them", async () => {

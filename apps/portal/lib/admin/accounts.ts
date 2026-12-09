@@ -54,7 +54,7 @@ export function planFormErrors(form: PlanFormState): PlanFormErrors {
 }
 
 /** The body of `PUT …/plan`; only when the form has no errors. */
-export function planBody(form: PlanFormState, expectedPlan: PlanId) {
+export function planBody(form: PlanFormState, seen: Pick<AccountDetail, "plan" | "custom">) {
   const limit = (key: LimitKey) => parseLimit(form.custom[key]) as number | null;
   return {
     plan: form.plan,
@@ -64,7 +64,7 @@ export function planBody(form: PlanFormState, expectedPlan: PlanId) {
       aiReplies: limit("aiReplies"),
     },
     note: form.note.trim(),
-    expectedPlan,
+    expected: { plan: seen.plan, custom: seen.custom },
   };
 }
 

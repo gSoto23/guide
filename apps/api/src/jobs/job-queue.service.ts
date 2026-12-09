@@ -79,6 +79,18 @@ export class JobQueueService implements OnModuleInit, OnModuleDestroy {
     return this.started().send(queue, data, options);
   }
 
+  /** Whether a job with this singleton key is waiting to run: queued, or due for a retry. */
+  async isQueued(queue: string, singletonKey: string): Promise<boolean> {
+    if (!this.boss) throw new Error("job queue not started");
+    const result = await this.boss.getDb().executeSql(
+      `SELECT 1 FROM pgboss.job
+        WHERE name = $1 AND singleton_key = $2 AND state IN ('created', 'retry')
+        LIMIT 1`,
+      [queue, singletonKey],
+    );
+    return result.rows.length > 0;
+  }
+
   /**
    * Queues a job that must start now, such as "Refresh now" (SC-006). On a `stately` queue, a
    * job already waiting under the same singleton key refuses the new one: a scheduled refresh,

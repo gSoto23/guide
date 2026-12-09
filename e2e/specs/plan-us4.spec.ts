@@ -37,7 +37,7 @@ test("quickstart 3 and 4: the plan set by staff and the Plan and limits screen",
       plan: "business",
       custom: { properties: null, seats: null, aiReplies: null },
       note: "e2e pilot partner",
-      expectedPlan: "free",
+      expected: { plan: "free", custom: { properties: null, seats: null, aiReplies: null } },
     },
   });
   expect(changed.status(), await changed.text()).toBe(200);

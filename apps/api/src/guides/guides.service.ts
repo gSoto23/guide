@@ -232,22 +232,31 @@ export class GuidesService {
   /**
    * Drafts a section again from the listing content (FR-007); results arrive unreviewed. Each
    * request is one AI-help action of the property's month (spec 027 FR-037), taken before the
-   * daily limit, so a refused one uses neither.
+   * daily limit, so a refused one uses neither. A section already waiting for its redraft is
+   * refused with `already_queued` before either is taken. Two requests at the same instant can
+   * both pass that check; the second one's send then finds the job and is refused too, which
+   * gives its AI-help action back with the transaction (the daily count, on its own handle, stays).
    */
   async redraftSection(workspaceId: string, propertyId: string, sectionId: string): Promise<void> {
     const { ctx, section } = await this.sectionOf(workspaceId, propertyId, sectionId);
     if (section.kind === "custom") {
       throw new ApiProblem(422, "validation_failed", "Custom sections have no listing content.");
     }
+    if (await this.jobs.isQueued(JOB_QUEUES.guideDraft, sectionId)) {
+      throw new ApiProblem(409, "already_queued", "This block is already being drafted again.");
+    }
     await this.limits.consumeAiHelp(workspaceId, propertyId);
     await this.limits.consumeAi(workspaceId);
-    await this.jobs.send(
+    const queued = await this.jobs.send(
       JOB_QUEUES.guideDraft,
       { guideId: ctx.guide.id, workspaceId, sectionId, limitTaken: true } satisfies GuideDraftJob,
       // Keyed by section: on the `stately` queue, unkeyed redrafts shared one slot, so a redraft
       // sent while another account's waited was dropped yet still counted (spec 027 FR-037).
       { startAfter: 1, retryLimit: 3, retryBackoff: true, singletonKey: sectionId },
     );
+    if (queued === null) {
+      throw new ApiProblem(409, "already_queued", "This block is already being drafted again.");
+    }
   }
 
   // Items --------------------------------------------------------------------------------------

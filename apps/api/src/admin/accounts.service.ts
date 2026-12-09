@@ -71,7 +71,12 @@ export class AccountsService {
   async setPlan(
     caller: StaffCaller,
     workspaceId: string,
-    body: { plan: Plan; custom: CustomLimits; note: string; expectedPlan: Plan },
+    body: {
+      plan: Plan;
+      custom: CustomLimits;
+      note: string;
+      expected: { plan: Plan; custom: CustomLimits };
+    },
   ): Promise<AccountDetail> {
     await setPlan(this.handle.db, caller, { workspaceId, ...body }).catch(problemOf);
     return this.detail(workspaceId);
@@ -122,8 +127,7 @@ export class AccountsService {
         if (error.code === "unverified_account") {
           throw new ApiProblem(422, "unverified_account", "That account's email is not verified.");
         }
-        if (error.code === "production_refused") throw new ApiProblem(403, "demo_not_allowed");
-        throw new ApiProblem(422, "validation_failed", error.message);
+        throw new ApiProblem(403, "demo_not_allowed");
       }
       throw error;
     }

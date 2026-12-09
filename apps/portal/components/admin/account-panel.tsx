@@ -52,7 +52,7 @@ function PlanCard({
     try {
       const saved = await apiFetch<AccountDetail>(
         `/api/v1/admin/accounts/${account.workspaceId}/plan`,
-        { method: "PUT", body: planBody(form, account.plan) },
+        { method: "PUT", body: planBody(form, account) },
       );
       setForm(planForm(saved));
       onSaved(saved, t("plan.saved", { plan: t(`plans.${saved.plan}`) }));

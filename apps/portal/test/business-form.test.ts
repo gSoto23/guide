@@ -67,10 +67,15 @@ describe("business form", () => {
     expect(businessBody({ ...form, postalCode: " " }).address?.postalCode).toBeNull();
   });
 
-  it("shows an unknown distrito by the distrito and keeps the API's field paths", () => {
-    expect(businessFieldErrors({ status: 422, code: "unknown_district" })).toEqual({
-      "address.districtCode": ["unknown_district"],
-    });
+  it("keeps the API's field paths, the distrito's included", () => {
+    expect(businessFieldErrors({ status: 422, code: "unknown_district" })).toBeNull();
+    expect(
+      businessFieldErrors({
+        status: 422,
+        code: "validation_failed",
+        fields: { "address.districtCode": ["unknown_district"] },
+      }),
+    ).toEqual({ "address.districtCode": ["unknown_district"] });
     expect(
       businessFieldErrors({
         status: 422,
