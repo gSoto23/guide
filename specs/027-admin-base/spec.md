@@ -28,9 +28,11 @@ founder can change it.
   and removal goes to the security log.
 - Q: Is the AI-help cap only a setting in this spec, or is it enforced here? → A: Enforced here.
   A setting nothing reads would be unused code (plan §2.2). One AI-help action is starting an
-  interview, or one request to read a document, photos or the listing; each counts once against the
-  property's cap for the calendar month. Spec 032 shows the counter in the block editor («18 de 30
-  este mes»).
+  interview or asking to draft a block again («Redactar de nuevo»); each counts once against the
+  property's cap for the month. The first draft a new property gets is not counted. Reading a
+  document, photos or a listing happens before a property exists today, so it keeps its daily limit
+  only; spec 032 moves «Leer el anuncio» into the block editor's AI help, under the cap, and shows
+  the counter there («18 de 30 este mes»).
 - Q: Do the business accesses get an invitation email in this spec? → A: No. The provider panel
   opens in spec 029, so an email now would lead nowhere. Accesses are recorded as pending, and 029
   sends the invitations.
@@ -269,10 +271,10 @@ each record and that the commands no longer exist.
    workspace and its guide links, with no code and no stay link; on production the action is not
    offered.
 8. **Given** «Ayuda con IA por propiedad», **When** the staff member changes it from 30 to 40 a month,
-   **Then** every property can run 40 AI-help actions in the current calendar month, counting the
-   ones already used.
+   **Then** every property can run 40 AI-help actions this month, counting the ones already
+   used.
 9. **Given** a property that used all its AI help this month, **When** its host starts an interview or
-   asks to read a document or the listing, **Then** the portal says the monthly AI help for this
+   asks to draft a block again, **Then** the portal says the monthly AI help for this
    property is used up and when it renews, and nothing is sent to the model; the guide editor and
    chat replies are not affected.
 
@@ -302,8 +304,8 @@ each record and that the commands no longer exist.
   nothing is created.
 - **The AI-help cap lowered below what a property already used**: that property has none left this
   month; nothing it already made is removed.
-- **The month changes**: AI-help and reply counts start again on the first day of the month in Costa
-  Rica time, as reply caps do today.
+- **The month changes**: AI-help counts start again on the same monthly boundary the reply caps
+  use today.
 - **The admin record and restricted values**: an action that touches a field that is restricted or
   secret records only that it changed, never the value.
 
@@ -439,11 +441,12 @@ each record and that the commands no longer exist.
   production the action MUST not be offered and the endpoint MUST refuse.
 - **FR-036**: Staff MUST be able to set the monthly AI-help cap per property for the whole network
   (starting at 30, a whole number from 1 to 1 000).
-- **FR-037**: Every AI-help action MUST count once against its property's cap for the calendar month
-  in Costa Rica time: starting an interview, and each request to read a document, photos or the
-  listing. At the cap the portal MUST refuse the action before anything is sent to the model, say
-  when the cap renews, and leave the rest of the portal and the guest chat untouched. The daily
-  limits of spec 019 stay.
+- **FR-037**: Every AI-help action MUST count once against its property's cap for the month, on the
+  same monthly boundary the reply caps use: starting an interview, and each request to draft a block
+  again. The first draft of a new property is not counted, and reading a document, photos or a
+  listing keeps only its daily limit until spec 032. At the cap the portal MUST refuse the action
+  before anything is sent to the model, say when the cap renews, and leave the rest of the portal
+  and the guest chat untouched. The daily limits of spec 019 stay.
 - **FR-038**: The founder's terminal commands for plans (set, show), top-ups (grant, list, correct)
   and demo accounts MUST be removed in this spec, with their scripts and documentation.
 
@@ -547,8 +550,8 @@ each record and that the commands no longer exist.
   grants it.
 - **AC-SEC-007**: Given an upload that claims to be a JPEG but holds HTML, when it is sent as a
   business photo, then it is refused and nothing is stored.
-- **AC-SEC-008**: Given a property at its AI-help cap, when its host retries an interview or an
-  extraction many times, then each is refused without a model call.
+- **AC-SEC-008**: Given a property at its AI-help cap, when its host retries an interview or a
+  block redraft many times, then each is refused without a model call.
 
 ### Official Channels and Optional Guide
 

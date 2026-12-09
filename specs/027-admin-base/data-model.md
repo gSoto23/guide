@@ -1,0 +1,190 @@
+# Data model: Admin base (027)
+
+Migrations `0045_admin_base.sql` (generated from `packages/db/src/schema/network.ts` and
+`schema/admin.ts`) and `0046_admin_base_rls.sql` (hand-written: function, triggers, policies,
+grants, seed of La Fortuna and the settings row). Applied migrations are never edited. All IDs are
+random UUIDs. Times are `timestamptz`.
+
+## 0. Existing columns used
+
+- `user.is_staff boolean default false` (spec 001): the staff role (research R1). Set only by the
+  `staff:grant` / `staff:revoke` commands.
+- `workspace.plan`, `property_limit`, `seat_limit`, `ai_reply_monthly_limit`, `plan_note`, `demo`;
+  `ai_top_up`; `chat_usage_daily`: read and changed through the reused plan tool (research R5).
+
+## 1. `admin_action` (append-only)
+
+| Column | Type | Rules |
+|---|---|---|
+| `id` | uuid PK | |
+| `staff_user_id` | text, FK `user.id` ON DELETE SET NULL | Required at insert; equals `app_current_user_id()` under `guidesk_app` |
+| `action` | text | One of `ADMIN_ACTIONS` (domain): `business.created`, `business.updated`, `business.status_changed`, `offer.version_created`, `offer.version_cancelled`, `access.added`, `access.role_changed`, `access.removed`, `souvenir.created`, `souvenir.updated`, `image.added`, `image.removed`, `account.plan_changed`, `account.top_up_added`, `account.top_up_corrected`, `account.demo_created`, `setting.ai_help_cap_changed` |
+| `target_kind` | text | `business`, `offer`, `access`, `souvenir`, `image`, `workspace`, `top_up`, `setting` |
+| `target_id` | text | The target's ID (`network_setting` uses `"ai_help"`) |
+| `business_id` | uuid null | Set for business, offer, access and image actions, so a business's history is one indexed read |
+| `before` | jsonb null | `adminSnapshot()` output; null on create |
+| `after` | jsonb null | `adminSnapshot()` output; null on delete |
+| `created_at` | timestamptz default now() | |
+
+- Indexes: `(business_id, created_at desc)`, `(target_kind, target_id, created_at desc)`,
+  `(created_at desc)`.
+- Check: serialized `before` and `after` each ≤ 16 KB.
+- Trigger `admin_action_append_only` BEFORE UPDATE OR DELETE raises. `REVOKE UPDATE, DELETE,
+  TRUNCATE ON admin_action FROM guidesk_app`.
+- RLS: `INSERT` WITH CHECK (`app_is_staff()` AND `staff_user_id = app_current_user_id()`);
+  `SELECT` USING (`app_is_staff()`).
+- Retention: as `security_event` (SEC-16); added to `docs/architecture/security.md` data classes
+  (already listed as "Admin audit log").
+
+## 2. `zone`
+
+| Column | Type | Rules |
+|---|---|---|
+| `id` | uuid PK | |
+| `slug` | text unique | `^[a-z0-9-]{2,40}$` |
+| `name` | text | 1–60 characters |
+| `created_at` | timestamptz | |
+
+Seeded in `0046`: `la-fortuna`, «La Fortuna». RLS: SELECT for staff (028 adds guest reads through
+the API). No insert/update grant to `guidesk_app` in this spec.
+
+## 3. `business`
+
+| Column | Type | Rules |
+|---|---|---|
+| `id` | uuid PK | |
+| `zone_id` | uuid FK `zone.id` | Required |
+| `name` | text | 1–80 characters, trimmed |
+| `category` | text | `food`, `tours`, `souvenirs` (shown Comida, Tours, Souvenirs) |
+| `contract_signed_on` | date null | Not in the future |
+| `district_code` | text null | A code in the static distrito list (026) |
+| `address_line1` | text null | Otras señas, ≤ 200 |
+| `postal_code` | text null | 5 digits; defaults from the distrito |
+| `latitude` / `longitude` | numeric(9,6) null | Both or neither; inside the 026 Costa Rica bounds |
+| `hours` | jsonb | Research R9; default every day closed |
+| `instagram_url` / `tiktok_url` / `website_url` | text null | `https`; host `instagram.com`/`www.instagram.com`, `tiktok.com`/`www.tiktok.com`; website any host; ≤ 300 |
+| `booking_enabled` | boolean default false | |
+| `booking_whatsapp` | text null | E.164 digits without `+` (the 026 phone helper); required when bookings are on |
+| `booking_asks_time` / `booking_asks_party` | boolean default true | |
+| `status` | text default `active` | `active`, `warned`, `out` |
+| `status_reason` | text null | 1–300; required for `warned` and `out`, cleared on `active` |
+| `status_changed_at` | timestamptz | |
+| `revision` | integer default 0 | Research R15 |
+| `created_by` | text FK `user.id` ON DELETE SET NULL | |
+| `created_at` / `updated_at` | timestamptz | |
+
+- Indexes: `(zone_id, status)`, `(status, name)`.
+- Status transitions (domain `nextBusinessStatus`): active→warned, warned→active, out→active,
+  active→out, warned→out. Others refused (`409 invalid_transition`).
+- «Faltan datos» is computed (`missingBusinessData`): no pin, no current offer, or no ready photo.
+- RLS: ALL for staff.
+
+## 4. `business_offer` (versions)
+
+| Column | Type | Rules |
+|---|---|---|
+| `id` | uuid PK | What 028 purchases will snapshot |
+| `business_id` | uuid FK `business.id` ON DELETE RESTRICT | |
+| `guest_discount_bp` | integer | 1–10 000 |
+| `guidesk_commission_bp` | integer | ≥ 0 |
+| `host_commission_bp` | integer | ≥ 0; with Guidesk's, sum 1–5 000 |
+| `condition_es` | text | 1–300 |
+| `condition_en` | text null | ≤ 300 |
+| `valid_from` | timestamptz | ≥ the save time (minus a 1-minute clock allowance) |
+| `valid_to` | timestamptz null | Set once, when the next version starts |
+| `created_by` | text FK `user.id` ON DELETE SET NULL | |
+| `created_at` | timestamptz | |
+
+- Unique `(business_id, valid_from)`; index `(business_id, valid_to)`.
+- Check `valid_to IS NULL OR valid_to > valid_from`; check the bp bounds above.
+- Trigger `business_offer_immutable`: refuses UPDATE of any column but `valid_to`, refuses changing a
+  non-null `valid_to`, refuses DELETE when `valid_from <= now()`.
+- RLS: SELECT, INSERT for staff; UPDATE (`valid_to`) for staff; DELETE for staff (the trigger limits
+  it to unstarted versions).
+
+## 5. `business_access`
+
+| Column | Type | Rules |
+|---|---|---|
+| `id` | uuid PK | |
+| `business_id` | uuid FK `business.id` ON DELETE CASCADE | |
+| `email` | text | Lowercased, trimmed, ≤ 254, valid address |
+| `role` | text | `owner`, `cashier` (Dueño, Caja) |
+| `status` | text default `pending` | `pending` (029 adds `active`) |
+| `created_by` | text FK `user.id` ON DELETE SET NULL | |
+| `created_at` / `updated_at` | timestamptz | |
+
+- Unique `(business_id, email)`; index `(email)`.
+- RLS: ALL for staff (029 adds the business-scoped policies).
+
+## 6. `souvenir`
+
+| Column | Type | Rules |
+|---|---|---|
+| `id` | uuid PK | |
+| `shop_id` | uuid FK `business.id` ON DELETE RESTRICT | The business is in `souvenirs` and not `out` when saved |
+| `name` | text | 1–80 |
+| `points` | integer | 1–100 000 |
+| `cost_crc` | integer | 1–1 000 000 (whole colones) |
+| `active` | boolean default true | Activo / Pausado; cannot be true while the shop is out |
+| `image_id` | uuid null FK `network_image.id` ON DELETE SET NULL | |
+| `revision` | integer default 0 | |
+| `created_by` | text FK `user.id` ON DELETE SET NULL | |
+| `created_at` / `updated_at` | timestamptz | |
+
+- Index `(shop_id, active)`. RLS: ALL for staff.
+
+## 7. `network_image`
+
+| Column | Type | Rules |
+|---|---|---|
+| `id` | uuid PK | |
+| `business_id` | uuid null FK `business.id` ON DELETE CASCADE | Business photos |
+| `position` | integer null | 0–5 for business photos; unique `(business_id, position)` |
+| `status` | text default `uploading` | `uploading`, `processing`, `ready`, `rejected` |
+| `upload_key` | text | `network-uploads/{id}` |
+| `object_prefix` | text unique | `network/{id}/` |
+| `declared_type` | text | `image/jpeg`, `image/png`, `image/webp`, `image/heic` |
+| `declared_size` | integer | ≤ 10 MB |
+| `variants` | jsonb default `{}` | As `media_object.variants` |
+| `width` / `height` | integer null | |
+| `reject_reason` | text null | |
+| `created_by` | text FK `user.id` ON DELETE SET NULL | |
+| `created_at` | timestamptz | |
+
+- A business has at most 6 images; souvenirs point to theirs with `souvenir.image_id`.
+- RLS: ALL for staff. The worker writes with the owner role.
+
+## 8. `network_setting`
+
+| Column | Type | Rules |
+|---|---|---|
+| `id` | smallint PK | Check `id = 1` (one row, seeded) |
+| `ai_help_monthly_cap` | integer default 30 | 1–1 000 |
+| `updated_by` | text null FK `user.id` ON DELETE SET NULL | |
+| `updated_at` | timestamptz | |
+
+- RLS: SELECT for every `guidesk_app` session; UPDATE for staff. No INSERT/DELETE grant.
+
+## 9. `ai_help_usage` (tenant table)
+
+| Column | Type | Rules |
+|---|---|---|
+| `workspace_id` | uuid FK `workspace.id` ON DELETE CASCADE | RLS by workspace |
+| `property_id` | uuid FK `property.id` ON DELETE CASCADE | |
+| `month` | date | First day of the month (UTC, `monthBounds`) |
+| `used` | integer default 0 | ≥ 0 |
+
+- Primary key `(property_id, month)`; index `(workspace_id, month)`.
+- RLS: the standard workspace policies (`app_current_workspace_id()`), SELECT/INSERT/UPDATE (`used`)
+  for `guidesk_app`.
+
+## 10. Domain constants and helpers
+
+- `packages/domain/src/security-policy.ts`: `STAFF_PASSKEY_WINDOW_MS = 12 h`.
+- `packages/domain/src/network/`: `BUSINESS_CATEGORIES`, `BUSINESS_STATUSES`, `nextBusinessStatus`,
+  `missingBusinessData`, `offers.ts` (bounds, `commissionTotalBp`, `formatPercentBp(bp, locale)`,
+  `currentAndScheduled`), `hours.ts` (validation, display), `AI_HELP_CAP_DEFAULT = 30`.
+- `packages/domain/src/admin/`: `ADMIN_ACTIONS`, `adminSnapshot`.
+- `packages/domain/src/security-events.ts`: `staff.granted`, `staff.revoked`; the plan and top-up
+  events gain `actor` (the staff user) instead of the command's null actor.
