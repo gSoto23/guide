@@ -119,6 +119,9 @@ describe("the chat's hand-off card (spec 026 T074, research R3)", () => {
     expect(en["chat.handoff.email"]).toBe("Send an email");
     expect(es["chat.call"]).toBe("Llamar al {number}");
     expect(es["emergency.callHost"]).toBe("Llamar a tu anfitrión");
+    // A revealed code's Copiar names its field: «Copiar Código de la caja» (WCAG 2.4.6).
+    expect(es["copy.field"]).toBe("Copiar {field}");
+    expect(en["copy.field"]).toBe("Copy {field}");
     expect(en["emergency.callHost"]).toBe("Call your host");
   });
 });

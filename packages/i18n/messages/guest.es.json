@@ -32,7 +32,8 @@
     "address": "Dirección"
   },
   "home": {
-    "sections": "Tu guía"
+    "sections": "Tu guía",
+    "outOfStay": "Los bloques y el chat se ven igual que durante la estadía."
   },
   "item": {
     "notTranslated": "Todavía no está traducido.",
@@ -49,7 +50,11 @@
   },
   "copy": {
     "copy": "Copiar",
-    "copied": "Copiado"
+    "copied": "Copiado",
+    "address": "Copiar dirección",
+    "wifiNetwork": "Copiar red del Wi-Fi",
+    "wifiPassword": "Copiar contraseña del Wi-Fi",
+    "field": "Copiar {field}"
   },
   "locked": {
     "public": "El código se ve con tu enlace de estadía.",
@@ -213,7 +218,7 @@
     "sent": "Listo: tu pedido quedó Pendiente. Envía el mensaje para que tu anfitrión lo reciba.",
     "sentConfirmed": "Listo: tu pedido quedó Aprobado. Envía el mensaje para coordinar con tu anfitrión.",
     "offline": "Necesitas conexión para pedir o cancelar.",
-    "yourRequests": "Tus solicitudes",
+    "yourRequests": "Mis pedidos",
     "cancel": "Cancelar solicitud",
     "cancelled": "Cancelaste la solicitud.",
     "status": {

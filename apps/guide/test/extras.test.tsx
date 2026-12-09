@@ -78,6 +78,10 @@ describe("Extras list (feature 008 US2, FR-007)", () => {
     );
     // The stay's requests are filled by the script, never rendered in cached HTML.
     expect(html).toMatch(/<section[^>]*data-extra-requests="true"[^>]*hidden=""/);
+    // UI plan G7: the guest's list is «Mis pedidos».
+    expect(html).toContain('<h2 id="extra-requests-title" class="subtitle">Mis pedidos</h2>');
+    const english = renderToString(<ExtrasPage {...input("en", extras)} />);
+    expect(english).toContain('<h2 id="extra-requests-title" class="subtitle">My requests</h2>');
   });
 
   it("shortens long descriptions and says when there are none", () => {

@@ -159,6 +159,12 @@ function applyState(): void {
   }
 }
 
+/** UI plan G8: outside a stay, the home says blocks and the chat work the same. */
+function outOfStay(): void {
+  const note = document.getElementById("out-of-stay");
+  if (note) note.hidden = session?.state !== "public" && session?.state !== "ended";
+}
+
 function stayCard(): void {
   const card = document.getElementById("stay-card");
   if (!card) return;
@@ -194,6 +200,9 @@ async function reveal(field: HTMLElement, button: HTMLButtonElement): Promise<vo
       const copy = el("button", "copy", text("copy.copy"));
       copy.type = "button";
       copy.dataset.copy = value;
+      // «Copiar Código de la caja»: each copy button names its field (WCAG 2.4.6).
+      const name = field.querySelector(".locked-label")?.textContent?.trim();
+      if (name) copy.setAttribute("aria-label", text("copy.field", { field: name }));
       box.append(shown, copy, el("span", "locked-note", text("locked.viewed")));
       field.querySelector(".locked-status")?.after(box);
       wireCopy(copy);
@@ -302,6 +311,7 @@ async function loadSession(): Promise<void> {
   }
   applyState();
   stayCard();
+  outOfStay();
 }
 
 function countOpen(): void {

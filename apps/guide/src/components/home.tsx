@@ -33,12 +33,15 @@ export function drawsMap(guide: GuestGuide, mapsKey: string | null): boolean {
   return Boolean(guide.map?.plusCode && mapsKey);
 }
 
-/** A copy button the page script shows when the clipboard is available. */
-export function CopyButton({ value, label, t }: { value: string; label?: string; t: Translate }) {
+/**
+ * A copy button the page script shows when the clipboard is available. It reads «Copiar»; its
+ * name says what it copies, «Copiar dirección» (WCAG 2.4.6).
+ */
+export function CopyButton({ value, name, t }: { value: string; name: string; t: Translate }) {
   return (
-    <button type="button" className="copy copy-inline" data-copy={value} hidden>
+    <button type="button" className="copy copy-inline" data-copy={value} aria-label={name} hidden>
       <Icon data={copy} size={16} />
-      <span>{label ?? t("copy.copy")}</span>
+      <span>{t("copy.copy")}</span>
     </button>
   );
 }
@@ -136,7 +139,7 @@ export function WifiCell({ guide, t }: { guide: GuestGuide; t: Translate }) {
               <span className="value-label">{t("wifi.network")}</span>
               <span className="value">{network}</span>
             </span>
-            <CopyButton value={network} t={t} />
+            <CopyButton value={network} name={t("copy.wifiNetwork")} t={t} />
           </li>
         ) : null}
         {password ? (
@@ -146,7 +149,7 @@ export function WifiCell({ guide, t }: { guide: GuestGuide; t: Translate }) {
               <span className="value-label">{t("wifi.password")}</span>
               <span className="value">{password}</span>
             </span>
-            <CopyButton value={password} t={t} />
+            <CopyButton value={password} name={t("copy.wifiPassword")} t={t} />
           </li>
         ) : fieldId ? (
           <li className="cell">
@@ -192,7 +195,7 @@ export function AddressCard({
               ))}
               <span className="muted address-hint">{t("address.hint")}</span>
             </p>
-            <CopyButton value={address.copyLine} t={t} />
+            <CopyButton value={address.copyLine} name={t("copy.address")} t={t} />
           </div>
         ) : null}
         {map && map.plusCode && mapsKey ? (

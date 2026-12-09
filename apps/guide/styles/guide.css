@@ -795,6 +795,10 @@ a.menu-item:hover {
   outline-offset: 2px;
 }
 
+.out-of-stay {
+  margin: 1.25rem 0.25rem 0;
+}
+
 .install-card .button-secondary {
   margin-top: 0.25rem;
 }
@@ -1563,7 +1567,8 @@ dialog.sheet::backdrop {
   gap: 0.625rem;
 }
 
-/* Spec 026 Q19: the one WhatsApp button, white on WhatsApp's dark green (AA), darker pressed. */
+/* Spec 026 Q19: the one WhatsApp button, white on WhatsApp's dark green (AA), darker when pressed
+   or hovered. */
 .button-whatsapp {
   display: inline-flex;
   align-items: center;
@@ -1583,6 +1588,12 @@ dialog.sheet::backdrop {
 
 .button-whatsapp:active {
   background: #075e54;
+}
+
+@media (hover: hover) {
+  .button-whatsapp:hover:not(:disabled) {
+    background: #075e54;
+  }
 }
 
 .button-whatsapp:disabled {

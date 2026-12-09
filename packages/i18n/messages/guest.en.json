@@ -32,7 +32,8 @@
     "address": "Address"
   },
   "home": {
-    "sections": "Your guide"
+    "sections": "Your guide",
+    "outOfStay": "Blocks and the chat look the same as during the stay."
   },
   "item": {
     "notTranslated": "Not translated yet.",
@@ -49,7 +50,11 @@
   },
   "copy": {
     "copy": "Copy",
-    "copied": "Copied"
+    "copied": "Copied",
+    "address": "Copy address",
+    "wifiNetwork": "Copy Wi-Fi network",
+    "wifiPassword": "Copy Wi-Fi password",
+    "field": "Copy {field}"
   },
   "locked": {
     "public": "The code shows with your stay link.",
@@ -213,7 +218,7 @@
     "sent": "Done: your request is Pending. Send the message so your host gets it.",
     "sentConfirmed": "Done: your request is Approved. Send the message to arrange it with your host.",
     "offline": "You need a connection to request or cancel.",
-    "yourRequests": "Your requests",
+    "yourRequests": "My requests",
     "cancel": "Cancel request",
     "cancelled": "You cancelled the request.",
     "status": {

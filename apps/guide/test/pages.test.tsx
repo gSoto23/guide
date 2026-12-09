@@ -60,6 +60,17 @@ describe("guide pages", () => {
     expect(bare).toContain('<div class="arrival-side"></div>');
   });
 
+  it("has the out-of-stay note above the tiles, for the script to show (UI plan G8)", () => {
+    const html = render(base);
+    expect(html).toContain(
+      '<p id="out-of-stay" class="muted out-of-stay" hidden="">Los bloques y el chat se ven igual que durante la estadía.</p>',
+    );
+    expect(html.indexOf('id="out-of-stay"')).toBeLessThan(html.indexOf('id="blocks-title"'));
+    expect(render(fixtureGuide(FIXTURE_PUBLIC_ID, "en")!)).toContain(
+      "Blocks and the chat look the same as during the stay.",
+    );
+  });
+
   it("puts the zone under the house's name, and leaves it out when unknown (FR-001)", () => {
     expect(render(base)).toContain(
       '<hgroup class="page-head"><h1 class="title" id="page-title">Casa Demo</h1><p class="zone">Sámara, Nicoya</p></hgroup>',
@@ -105,6 +116,10 @@ describe("guide pages", () => {
     const html = render(base);
     expect(html).toContain('<span class="value">CasaDemo</span>');
     expect(html).toContain('data-copy="CasaDemo"');
+    // Each Copiar names its field (WCAG 2.4.6); the label still reads «Copiar».
+    expect(html).toMatch(
+      /data-copy="CasaDemo" aria-label="Copiar red del Wi-Fi" hidden="">.*?<span>Copiar<\/span><\/button>/,
+    );
     const open = render({
       ...base,
       wifi: {
@@ -113,7 +128,7 @@ describe("guide pages", () => {
         password: "Palmera77",
       },
     });
-    expect(open).toContain('data-copy="Palmera77"');
+    expect(open).toContain('data-copy="Palmera77" aria-label="Copiar contraseña del Wi-Fi"');
     const locked = render({
       ...base,
       wifi: { network: null, fieldId: "00000000-0000-4000-8000-0000000000f3", password: null },
@@ -127,7 +142,9 @@ describe("guide pages", () => {
     const html = render(base);
     expect(html).toContain('<span class="address-part">Calle Ficticia 1</span>');
     expect(html).toContain('<span class="address-part">Sámara, Nicoya, Guanacaste, 50205</span>');
-    expect(html).toContain('data-copy="Calle Ficticia 1; Sámara, Nicoya, Guanacaste, 50205"');
+    expect(html).toContain(
+      'data-copy="Calle Ficticia 1; Sámara, Nicoya, Guanacaste, 50205" aria-label="Copiar dirección"',
+    );
     expect(html).toContain("Para el formulario de migración");
     expect(html).toContain(
       'href="https://www.google.com/maps/search/?api=1&amp;query=9.87%2C-85.55"',
@@ -244,7 +261,7 @@ describe("guide pages", () => {
       },
     };
     expect(render(guide, "00000000-0000-4000-8000-000000000001")).toContain(
-      'data-copy="PalmeraAzul77"',
+      'data-copy="PalmeraAzul77" aria-label="Copiar contraseña del Wi-Fi"',
     );
     const unset: GuestGuide = {
       ...base,
@@ -520,7 +537,9 @@ describe("guide pages", () => {
     expect(order.every((position) => position > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     // The address to read out, with Copiar and «Abrir en el mapa»; never a map frame here.
-    expect(html).toContain('data-copy="Calle Ficticia 1; Sámara, Nicoya, Guanacaste, 50205"');
+    expect(html).toContain(
+      'data-copy="Calle Ficticia 1; Sámara, Nicoya, Guanacaste, 50205" aria-label="Copiar dirección"',
+    );
     expect(html).toMatch(
       /<a class="button-secondary" href="https:\/\/www.google.com\/maps\/search\/\?api=1&amp;query=9.87%2C-85.55" target="_blank" rel="noopener noreferrer">Abrir en el mapa<\/a>/,
     );

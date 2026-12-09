@@ -47,6 +47,7 @@ export function clientTexts(t: Translate): Record<string, string> {
     "offline.banner",
     "copy.copy",
     "copy.copied",
+    "copy.field",
     // Feature 005: the chat's texts (research R10); the chat script ships no catalog either.
     "chat.title",
     "chat.close",
@@ -95,6 +96,7 @@ export function clientTexts(t: Translate): Record<string, string> {
     "stay.dates": { checkIn: "{checkIn}", checkout: "{checkout}" },
     "stay.deviceTime": { time: "{time}" },
     "offline.banner": { time: "{time}" },
+    "copy.field": { field: "{field}" },
     "chat.title": { property: "{property}" },
     "chat.intro": { property: "{property}", host: "{host}" },
     "chat.introNoHost": { property: "{property}" },
@@ -209,6 +211,10 @@ export function HomePage(input: GuidePageInput) {
           <AddressCard guide={guide} mapsKey={input.mapsKey ?? null} t={t} />
         </div>
       </div>
+      {/* UI plan G8: the page script shows this outside a stay (property link, or after it). */}
+      <p id="out-of-stay" className="muted out-of-stay" hidden>
+        {t("home.outOfStay")}
+      </p>
       <BlockTiles guide={guide} hrefOf={href} t={t} />
       {guide.extras.visible ? (
         <ul className="group">

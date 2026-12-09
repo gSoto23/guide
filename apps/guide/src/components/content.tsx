@@ -102,7 +102,13 @@ function CopyValue({ value, t }: { value: string; t: Translate }) {
   return (
     <span className="copy-value">
       <span className="value">{value}</span>
-      <button type="button" className="copy" data-copy={value} hidden>
+      <button
+        type="button"
+        className="copy"
+        data-copy={value}
+        aria-label={t("copy.wifiPassword")}
+        hidden
+      >
         {t("copy.copy")}
       </button>
     </span>

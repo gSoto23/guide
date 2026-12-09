@@ -41,7 +41,7 @@ export function EmergencyAddress({ guide, t }: { guide: GuestGuide; t: Translate
         </p>
       ) : null}
       <p className="emergency-actions">
-        {address ? <CopyButton value={address.copyLine} t={t} /> : null}
+        {address ? <CopyButton value={address.copyLine} name={t("copy.address")} t={t} /> : null}
         {map ? (
           <a className="button-secondary" href={map.googleUrl} {...external}>
             {t("emergency.openMap")}
