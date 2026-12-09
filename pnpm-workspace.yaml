@@ -25,6 +25,11 @@ overrides:
   # glob > foreground-child (observability's OpenTelemetry GCP detector, testing's testcontainers).
   # 7.1.x keeps the 7.x API. Remove once those packages depend on >=7.1.0 themselves.
   cross-spawn: ^7.1.1
+  # GHSA-c475-qrg2-pj4r (high), GHSA-r4jh-29pc-gfqr and GHSA-5pm8-86m8-9m6r: basic-ftp <=6.2.3,
+  # reached only through @lhci/cli > lighthouse > puppeteer-core > @puppeteer/browsers > proxy-agent >
+  # pac-proxy-agent > get-uri (dev). get-uri asks for ^5.3.1 and uses only Client's access, lastMod,
+  # list, downloadTo and close, which 6.x keeps. Remove once get-uri depends on >=6.2.4 itself.
+  basic-ftp: ^6.2.4
 
 # Advisories that `pnpm audit` (CI, SEC-12) skips. Each entry needs a reason and an exit condition.
 auditConfig:
