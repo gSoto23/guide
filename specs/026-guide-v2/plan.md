@@ -192,7 +192,7 @@ guide renderer keeps getting display-ready data from the API.
 |-----------|------------|-------------------------------------|
 | Third-party frame and script (Google Maps) | Founder decision C16/Q18: a drawn map | Recorded in ADR-0011; the no-key path is the fallback, not a substitute |
 | Per-route CSP variant in the portal | The Maps JavaScript API needs Google hosts | A global widening would expose every route; the variant applies to two routes |
-| Block PDFs keep their metadata (audit S7, F-01) | Stripping Info/XMP and the EXIF of embedded images means rewriting the PDF, which needs a PDF writer library this plan does not list | Active content is refused instead (scripts, launch actions, attached files); hosts upload house manuals they wrote, and only guests with the guide link can open them. Revisit if a PDF writer enters a later plan. The founder approved this exception on 2026-12-09 («Aceptar la excepción») |
+| Block PDFs keep their metadata (audit S7, F-01) | Stripping Info/XMP and the EXIF of embedded images means rewriting the PDF, which needs a PDF writer library this plan does not list | Active content is refused instead (scripts, launch actions, attached files); hosts upload house manuals they wrote, and only guests with the guide link can open them. Revisit if a PDF writer enters a later plan. The founder signed this exception in writing on 2026-12-09: «Aceptar la excepción (Recomendado)» |
 
 ## Security considerations
 

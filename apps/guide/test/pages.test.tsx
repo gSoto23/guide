@@ -257,11 +257,11 @@ describe("guide pages", () => {
       wifi: {
         network: null,
         fieldId: "00000000-0000-4000-8000-0000000000f1",
-        password: "PalmeraAzul77",
+        password: "TEST-0000",
       },
     };
     expect(render(guide, "00000000-0000-4000-8000-000000000001")).toContain(
-      'data-copy="PalmeraAzul77" aria-label="Copiar contraseña del Wi-Fi"',
+      'data-copy="TEST-0000" aria-label="Copiar contraseña del Wi-Fi"',
     );
     const unset: GuestGuide = {
       ...base,

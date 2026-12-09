@@ -22,7 +22,7 @@ function pinOf(latitude: number | null, longitude: number | null): Pin | null {
   return latitude !== null && longitude !== null ? { latitude, longitude } : null;
 }
 
-/** True when the body writes a code or the Wi-Fi password: step-up and MFA apply (contracts/api.md). */
+/** True when the body writes a gate or lockbox code or the Wi-Fi key; step-up and MFA apply (contracts/api.md). */
 export function touchesCodes(body: unknown): boolean {
   if (!body || typeof body !== "object") return false;
   const value = body as {
