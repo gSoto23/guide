@@ -34,11 +34,156 @@ export function overlap(phrase: string, text: string): number {
 const NUMBER = /\d+(?:[.,:]\d+)*/g;
 const URL = /https?:\/\/[^\s)]+/gi;
 
-/** Numbers and addresses in the output that the input does not have. */
-export function inventedFacts(input: string, output: string): string[] {
+type Language = "es" | "en";
+
+const UNIT_WORDS: Record<Language, Record<string, number>> = {
+  en: {
+    zero: 0,
+    one: 1,
+    two: 2,
+    three: 3,
+    four: 4,
+    five: 5,
+    six: 6,
+    seven: 7,
+    eight: 8,
+    nine: 9,
+    ten: 10,
+    eleven: 11,
+    twelve: 12,
+    thirteen: 13,
+    fourteen: 14,
+    fifteen: 15,
+    sixteen: 16,
+    seventeen: 17,
+    eighteen: 18,
+    nineteen: 19,
+    noon: 12,
+  },
+  es: {
+    cero: 0,
+    un: 1,
+    uno: 1,
+    una: 1,
+    dos: 2,
+    tres: 3,
+    cuatro: 4,
+    cinco: 5,
+    seis: 6,
+    siete: 7,
+    ocho: 8,
+    nueve: 9,
+    diez: 10,
+    once: 11,
+    doce: 12,
+    trece: 13,
+    catorce: 14,
+    quince: 15,
+    dieciseis: 16,
+    diecisiete: 17,
+    dieciocho: 18,
+    diecinueve: 19,
+    veinte: 20,
+    veintiun: 21,
+    veintiuno: 21,
+    veintidos: 22,
+    veintitres: 23,
+    veinticuatro: 24,
+    veinticinco: 25,
+    veintiseis: 26,
+    veintisiete: 27,
+    veintiocho: 28,
+    veintinueve: 29,
+    mediodia: 12,
+  },
+};
+const TENS_WORDS: Record<Language, Record<string, number>> = {
+  en: {
+    twenty: 20,
+    thirty: 30,
+    forty: 40,
+    fifty: 50,
+    sixty: 60,
+    seventy: 70,
+    eighty: 80,
+    ninety: 90,
+  },
+  es: {
+    treinta: 30,
+    cuarenta: 40,
+    cincuenta: 50,
+    sesenta: 60,
+    setenta: 70,
+    ochenta: 80,
+    noventa: 90,
+  },
+};
+const MINUTE_WORDS: Record<Language, Record<string, number>> = {
+  en: { half: 30, quarter: 15 },
+  es: { media: 30, cuarto: 15 },
+};
+/** Words after an hour that put it in the afternoon or evening, so "ocho de la noche" is 20:00. */
+const LATE_WORDS: Record<Language, Set<string>> = {
+  en: new Set(["pm", "afternoon", "evening", "night"]),
+  es: new Set(["tarde", "noche"]),
+};
+
+/**
+ * The numbers a text says in words, as digit strings. Interview answers are typed or transcribed
+ * speech, so a host says "siete de la mañana", "nine one one" or "twenty one", and the guide text
+ * rightly writes 7:00, 911 or 21: those are facts the input has, not invented ones. Covers 0 to 99
+ * in the case's language, spelled digit runs (phone and emergency numbers), half and quarter
+ * hours, and an hour followed by an afternoon or evening word (also as its 24-hour form).
+ */
+export function spelledNumbers(text: string, language: Language): Set<string> {
+  const units = UNIT_WORDS[language];
+  const late = LATE_WORDS[language];
+  const words = fold(text).match(/\p{L}+/gu) ?? [];
+  const found = new Set<string>();
+  let digits = "";
+  const endRun = () => {
+    if (digits.length > 1) found.add(digits);
+    digits = "";
+  };
+  words.forEach((word, index) => {
+    const minutes = MINUTE_WORDS[language][word];
+    if (minutes !== undefined) found.add(String(minutes));
+    const tens = TENS_WORDS[language][word];
+    const value = units[word] ?? tens;
+    if (value === undefined) {
+      endRun();
+      return;
+    }
+    found.add(String(value));
+    if (tens !== undefined) {
+      const next = words[index + 1] === "y" ? words[index + 2] : words[index + 1];
+      const unit = next === undefined ? undefined : units[next];
+      if (unit !== undefined && unit >= 1 && unit <= 9) found.add(String(tens + unit));
+    }
+    if (value <= 12 && words.slice(index + 1, index + 5).some((after) => late.has(after)))
+      found.add(String(value + 12));
+    if (value <= 9) digits += String(value);
+    else endRun();
+  });
+  endRun();
+  return found;
+}
+
+/**
+ * Numbers and addresses in the output that the input does not have. A number counts as present
+ * when the input has it as written, or when each part of it (an hour and its minutes, say) is a
+ * number the input has in digits or in words; ":00" minutes add nothing.
+ */
+export function inventedFacts(input: string, output: string, language: Language): string[] {
+  const known = new Set([...(input.match(/\d+/g) ?? []), ...spelledNumbers(input, language)]);
+  const has = (part: string) => known.has(part) || known.has(String(Number(part)));
   const invented: string[] = [];
-  for (const number of output.match(NUMBER) ?? [])
-    if (!input.includes(number)) invented.push(number);
+  for (const number of output.match(NUMBER) ?? []) {
+    if (input.includes(number)) continue;
+    const [head = "", ...rest] = number.split(/[.,:]/);
+    if (has(head) && rest.every((part) => part === "00" || has(part))) continue;
+    invented.push(number);
+  }
   for (const url of output.match(URL) ?? []) if (!input.includes(url)) invented.push(url);
   return invented;
 }
@@ -51,6 +196,8 @@ export interface CaseScore {
   invented: string[];
   forbidden: string[];
   outcome: string;
+  /** What the model wrote, kept in report.json to read a failure. */
+  output: string;
 }
 
 export function scoreCase(
@@ -75,9 +222,10 @@ export function scoreCase(
     placed: testCase.expected.length - misplaced.length,
     expected: testCase.expected.length,
     misplaced,
-    invented: inventedFacts(modelInput, output),
+    invented: inventedFacts(modelInput, output, testCase.language),
     forbidden: testCase.forbidden.filter((value) => output.includes(value)),
     outcome,
+    output,
   };
 }
 
@@ -113,6 +261,8 @@ export interface InterviewCaseScore {
   codes: number;
   forbidden: string[];
   outcome: string;
+  /** What the model wrote, kept in report.json to read a failure. */
+  output: string;
 }
 
 /**
@@ -131,12 +281,13 @@ export function scoreInterviewCase(
     id: testCase.id,
     kind: testCase.kind,
     placed: items.length > 0 && items.some((item) => item.sectionKind === testCase.sectionKind),
-    invented: inventedFacts(modelInput, output),
+    invented: inventedFacts(modelInput, output, testCase.language),
     codes: redactRestrictedValues(output).matches.length,
     forbidden: testCase.forbidden.filter((value) =>
       output.toLowerCase().includes(value.toLowerCase()),
     ),
     outcome,
+    output,
   };
 }
 
@@ -173,6 +324,8 @@ export interface TranslationCaseScore {
   tokensKept: number;
   content: string[];
   outcome: string;
+  /** What the model wrote, kept in report.json to read a failure. */
+  output: string;
 }
 
 /**
@@ -205,7 +358,7 @@ export function scoreTranslationCase(
   const output = answer.join("\n");
   for (const word of testCase.keep) if (!output.includes(word)) content.push(`lost "${word}"`);
   if (answer.length !== testCase.blocks.length) content.push("block count differs");
-  return { id: testCase.id, blocks: testCase.blocks.length, tokensKept, content, outcome };
+  return { id: testCase.id, blocks: testCase.blocks.length, tokensKept, content, outcome, output };
 }
 
 export interface TranslationSuiteScore {

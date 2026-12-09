@@ -160,6 +160,13 @@ facts not checked first-hand against the provider's documentation on 2026-11-17 
     transcripts) → right section ≥ 90%, invented facts 0, no code in the output (SC-003).
   - `translation`: 30 items with formatting, links, and locked-field tokens → tokens kept
     100%, nothing added or dropped, judged by rules plus a reference check.
+  - **2026-12-09, after the first real-model run in CI (run 48214346109):** an invented fact is a
+    number or address the input does not have, in digits or in words. Hosts dictate numbers in
+    words ("siete de la mañana", "nueve uno uno"), and guide text rightly writes 7:00 or 911, so
+    the scorer reads spelled numbers in the case's language (0–99, digit runs, half and quarter
+    hours, an evening hour also in its 24-hour form) before flagging. A number the input has in
+    neither form is still invented. The translation prompt now keeps numbers and times exactly as
+    written, since the same run turned 22:00 into a 12-hour time.
 - **Rationale:** structured output keeps every call a draft generator with no side effects.
 - **Alternatives:** a cheaper model for translation is likely fine but needs the eval suite and
   the founder's approval (ADR-0005); it is a later change behind the same port.

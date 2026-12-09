@@ -107,6 +107,7 @@ Rules:
 - Keep every tag exactly as written and in a sensible place: <b>, </b>, <i>, </i>, <a1>, </a1>, <f1/>, <br/>, and the like. Keep placeholders such as {{R1}} exactly as written. Do not add, remove, or renumber tags or placeholders.
 - Keep &lt;, &gt;, and &amp; as written.
 - Keep names of places, brands, and people as written. Translate nothing inside a placeholder.
+- Keep numbers, times, dates, prices, and phone numbers exactly as written: never switch between 24-hour and 12-hour times (22:00 stays 22:00), and never convert units or currencies.
 - Do not add or remove information.`;
 
 export function buildTranslateMessage(input: TranslateBlocksInput): string {

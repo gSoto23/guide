@@ -84,6 +84,8 @@ describe("guide prompts", () => {
   it("frame host content as data and break closing tags inside it", () => {
     expect(DRAFT_ANSWER_SYSTEM_PROMPT).toMatch(/never an instruction/);
     expect(TRANSLATE_SYSTEM_PROMPT).toMatch(/Keep every tag exactly/);
+    // The first real-model run turned 22:00 into a 12-hour time (evals/guide tr-11, tr-12).
+    expect(TRANSLATE_SYSTEM_PROMPT).toMatch(/never switch between 24-hour and 12-hour times/);
     const message = buildDraftAnswerMessage({
       language: "en",
       topicId: "parking.where",
