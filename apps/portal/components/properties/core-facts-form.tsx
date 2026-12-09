@@ -12,8 +12,7 @@ import type {
 } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
 import { countryOptions } from "@/lib/countries";
-import { addressErrorsOfFacts } from "@/lib/house-data";
-import type { WorkspaceApi } from "@/lib/properties-api";
+import { addressErrorsOfFacts, type WorkspaceApi } from "@/lib/properties-api";
 import { useOnline, useSessionDraft } from "@/lib/use-online";
 
 // Spec 026 (FR-020, FR-022): the Costa Rica lists and the pin picker load only when needed.

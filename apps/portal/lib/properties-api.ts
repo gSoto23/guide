@@ -65,3 +65,25 @@ export function factsFieldErrors(problem: Problem | null): Record<string, string
   if (problem?.code === "unknown_district") return { districtCode: ["unknown_district"] };
   return null;
 }
+
+/**
+ * The create and edit endpoints name the core facts (`addressLine1`, `city`…), while
+ * `AddressFields` reads the house data names (`address.line1`, `address.city`…): the facts form
+ * renames them so the errors show by the fields (FR-017).
+ */
+export function addressErrorsOfFacts(
+  fields: Record<string, readonly string[]> | undefined,
+): Record<string, readonly string[]> | undefined {
+  if (!fields) return undefined;
+  const names: Record<string, string> = {
+    districtCode: "address.districtCode",
+    addressLine1: "address.line1",
+    addressUnit: "address.unit",
+    city: "address.city",
+    region: "address.region",
+    postalCode: "address.postalCode",
+  };
+  return Object.fromEntries(
+    Object.entries(fields).map(([name, codes]) => [names[name] ?? name, codes]),
+  );
+}

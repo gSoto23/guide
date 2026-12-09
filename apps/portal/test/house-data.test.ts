@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { HouseData } from "@guidesk/contracts";
 import { CR_PROVINCES } from "@guidesk/domain/cr-divisions";
 import {
-  addressErrorsOfFacts,
   cantonsOf,
   crAddressErrors,
   districtsOf,
@@ -17,6 +16,7 @@ import {
   previewLine,
   selectionOf,
 } from "../lib/house-data";
+import { addressErrorsOfFacts } from "../lib/properties-api";
 
 /** «Editar datos de la casa» form helpers (spec 026 US2, T040). Fictional data only. */
 const SAVED: HouseData = {
