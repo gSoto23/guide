@@ -266,7 +266,7 @@ export function addressErrorsOfFacts(
 }
 
 /** The message a Costa Rica address field shows (keys of `properties.house.address.errors`). */
-export type AddressError = "unknownDistrict" | "chooseDistrict" | "invalid";
+type AddressError = "unknownDistrict" | "chooseDistrict" | "invalid";
 
 /**
  * The message by each Costa Rica address field (FR-017). The cantón and provincia come from the

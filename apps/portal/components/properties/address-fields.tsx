@@ -64,13 +64,16 @@ export function AddressFields({
   }, []);
 
   const messages = crAddressErrors(errors, value.districtCode);
-  // Inside each field's label, so the message is part of the field's name.
+  const errorId = (name: keyof typeof messages) => `house-address-${name}-error`;
+  // Shown inside the label but read as the field's description, not as part of its name.
   const error = (name: keyof typeof messages) =>
     messages[name] ? (
-      <span className="field-error" id={`house-address-${name}-error`}>
+      <span className="field-error" id={errorId(name)} aria-hidden="true">
         {t(`errors.${messages[name]}`)}
       </span>
     ) : null;
+  const describedBy = (name: keyof typeof messages, help?: string) =>
+    [help, messages[name] ? errorId(name) : undefined].filter(Boolean).join(" ") || undefined;
 
   if (failed) return <p className="alert alert-error">{t("listFailed")}</p>;
   if (!provinces) return <p className="muted">{t("loading")}</p>;
@@ -130,6 +133,7 @@ export function AddressFields({
             disabled={disabled || !canton}
             autoComplete="address-level3"
             aria-invalid={Boolean(messages.districtCode)}
+            aria-describedby={describedBy("districtCode")}
             onBlur={onBlur}
             onChange={(event) => {
               const provinceRow = provinces.find((row) => row.code === province);
@@ -165,7 +169,7 @@ export function AddressFields({
           maxLength={200}
           disabled={disabled}
           autoComplete="address-line1"
-          aria-describedby="house-address-signs-help"
+          aria-describedby={describedBy("line1", "house-address-signs-help")}
           aria-invalid={Boolean(messages.line1)}
           value={value.line1}
           onChange={(event) => onChange({ ...value, line1: event.target.value })}
@@ -185,6 +189,7 @@ export function AddressFields({
             disabled={disabled}
             autoComplete="address-line2"
             aria-invalid={Boolean(messages.unit)}
+            aria-describedby={describedBy("unit")}
             value={value.unit}
             onChange={(event) => onChange({ ...value, unit: event.target.value })}
             onBlur={onBlur}
@@ -200,6 +205,7 @@ export function AddressFields({
             disabled={disabled}
             autoComplete="postal-code"
             aria-invalid={Boolean(messages.postalCode)}
+            aria-describedby={describedBy("postalCode")}
             value={value.postalCode}
             onChange={(event) => onChange({ ...value, postalCode: event.target.value })}
           />
