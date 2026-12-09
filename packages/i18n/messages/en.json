@@ -1897,7 +1897,7 @@
     "resets": "They renew on {date}.",
     "over": "You're above this limit. Nothing was removed; you can add more once usage is below the limit.",
     "whatCountsTitle": "What counts as an AI reply?",
-    "whatCounts": "Every reply or draft the assistant writes with AI: in the guide chat, in the copilot, and in assistant tests. Fixed messages, like the holding reply, don't count. When the month's replies are used up, the AI keeps going with your top-ups; without one, guests get a holding reply and their conversations wait for you. Your guides always keep working.",
+    "whatCounts": "Every reply the assistant writes with AI: in the guide chat and in assistant tests. Fixed messages, like the reply that sends guests to you, don't count. When the month's replies are used up, the AI keeps going with your top-ups; without one, guests are asked to write to you on their booking platform. Your guides always keep working.",
     "changeTitle": "Change your plan",
     "changeBody": "During the pilot, Guidesk changes plans at no cost. Write to us and include your workspace ID.",
     "contact": "Write to {email}",

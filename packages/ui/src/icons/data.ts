@@ -81,7 +81,6 @@ export const bookmark: IconData = [{ d: "M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1
 
 // Navigation ---------------------------------------------------------------------------------
 
-export const inbox: IconData = [{ d: BUBBLE }, { d: "M8.5 10h7" }, { d: "M8.5 14h4" }];
 export const bag: IconData = [
   { d: "M5 8h14l-1 12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1Z" },
   { d: "M9 8V7a3 3 0 0 1 6 0v1" },
@@ -126,36 +125,13 @@ export const more: IconData = [
   { x: 14, y: 14, width: 6, height: 6, rx: 1.5 },
 ];
 
-// Inbox reasons ------------------------------------------------------------------------------
+// Calendar, editing, safety and plan ------------------------------------------------------------
 
-export const wrench: IconData = [
-  {
-    d: "M15 4a5 5 0 0 0-4.6 6.9L4 17.3V20h2.7l6.4-6.4A5 5 0 0 0 20 9l-3 3-3-1-1-3 3-3a5 5 0 0 0-1-1Z",
-  },
-];
-export const frown: IconData = [
-  { d: BUBBLE },
-  { d: "M9.5 15a3.5 3.5 0 0 1 5 0" },
-  { d: "M9.5 10h.01" },
-  { d: "M14.5 10h.01" },
-];
 export const calendar: IconData = [
   { x: 3.5, y: 5, width: 17, height: 15.5, rx: 3 },
   { d: "M3.5 10h17" },
   { d: "M8 3v4" },
   { d: "M16 3v4" },
-];
-export const scale: IconData = [
-  { d: "M12 4v16" },
-  { d: "M8 20h8" },
-  { d: "M5 7h14" },
-  { d: "M5 7l-3 6a3 3 0 0 0 6 0Z" },
-  { d: "M19 7l-3 6a3 3 0 0 0 6 0Z" },
-];
-export const question: IconData = [
-  { d: BUBBLE },
-  { d: "M9.8 9.6a2.3 2.3 0 0 1 4.4.9c0 1.5-2.2 1.8-2.2 3" },
-  { d: "M12 16.3h.01" },
 ];
 export const pencil: IconData = [
   { d: "M4 20l1-4L16 5a2.1 2.1 0 0 1 3 3L8 19Z" },
@@ -167,10 +143,6 @@ export const shield: IconData = [
   { d: "M12 15.5h.01" },
 ];
 export const gauge: IconData = [{ d: "M4 18a8 8 0 0 1 16 0" }, { d: "M12 18l4-4.5" }];
-export const cloudOff: IconData = [
-  { d: "M7.5 18.5h9a4 4 0 0 0 .6-8A5.5 5.5 0 0 0 6.6 11a3.75 3.75 0 0 0 .9 7.5Z" },
-  { d: "M3 3l18 18" },
-];
 export const person: IconData = [{ cx: 12, cy: 8, r: 4 }, { d: "M4 21a8 8 0 0 1 16 0" }];
 
 // Actions and status -------------------------------------------------------------------------

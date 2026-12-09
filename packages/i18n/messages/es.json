@@ -1897,7 +1897,7 @@
     "resets": "Se renuevan el {date}.",
     "over": "Estás por encima de este límite. No se quitó nada; podrás agregar más cuando el uso baje del límite.",
     "whatCountsTitle": "¿Qué cuenta como respuesta de IA?",
-    "whatCounts": "Cada respuesta o borrador que el asistente escribe con IA: en el chat de la guía, en el copiloto y en las pruebas del asistente. Los mensajes fijos, como la respuesta de espera, no cuentan. Al llegar al límite del mes, la IA sigue con tus recargas; sin recarga, los huéspedes reciben una respuesta de espera y sus conversaciones te esperan. Tus guías siempre siguen funcionando.",
+    "whatCounts": "Cada respuesta que el asistente escribe con IA: en el chat de la guía y en las pruebas del asistente. Los mensajes fijos, como la respuesta que remite a los huéspedes contigo, no cuentan. Al llegar al límite del mes, la IA sigue con tus recargas; sin recarga, se pide a los huéspedes que te escriban por su plataforma de reserva. Tus guías siempre siguen funcionando.",
     "changeTitle": "Cambiar de plan",
     "changeBody": "Durante el piloto, Guidesk cambia los planes sin costo. Escríbenos e incluye el ID de tu workspace.",
     "contact": "Escribir a {email}",

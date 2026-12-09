@@ -82,16 +82,6 @@ export const noPropertiesScene: IllustrationData = [
   HORIZON,
 ];
 
-/** Inbox clear: a large bubble with a check. */
-export const inboxClearScene: IllustrationData = [
-  GROUND,
-  { cls: "il-sol", cx: 170, cy: 50, r: 20 },
-  { cls: "il-terra", d: bubble(70, 38, 98, 86, 20) },
-  { cls: "il-cut", d: "M99 82l12 12 25-25" },
-  { cls: "il-terra-soft", d: bubble(178, 96, 30, 24, 8) },
-  HORIZON,
-];
-
 /** No requests: a bag under an arch. */
 export const noRequestsScene: IllustrationData = [
   GROUND,
