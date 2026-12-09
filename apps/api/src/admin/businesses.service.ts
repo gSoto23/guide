@@ -287,25 +287,30 @@ export class BusinessesService {
     };
   }
 
-  /** The row, locked, when the caller's revision is current (audit S2: lock, then compare). */
-  async lock(businessId: string, revision: number): Promise<BusinessRow> {
+  /**
+   * The row, locked; with a revision, only when it is current (audit S2: lock, then compare).
+   * Offers and accesses lock without one: they check their own state.
+   */
+  async lock(businessId: string, revision?: number): Promise<BusinessRow> {
     const [row] = await this.tx
       .select()
       .from(business)
       .where(eq(business.id, businessId))
       .for("update");
     if (!row) throw new ApiProblem(404, "not_found");
-    if (row.revision !== revision) throw new ApiProblem(409, "version_conflict");
+    if (revision !== undefined && row.revision !== revision) {
+      throw new ApiProblem(409, "version_conflict");
+    }
     return row;
   }
 
-  /** Every version of the business's offer, newest first, with its state. */
-  async offersOf(businessId: string): Promise<OfferVersion[]> {
+  /** Every version of the business's offer, newest first, with its state at `now`. */
+  async offersOf(businessId: string, now: Date = new Date()): Promise<OfferVersion[]> {
     const rows = await this.tx
       .select()
       .from(businessOffer)
       .where(eq(businessOffer.businessId, businessId));
-    return offerTimeline(rows).map((offer) => ({
+    return offerTimeline(rows, now).map((offer) => ({
       id: offer.id,
       guestDiscountBp: offer.guestDiscountBp,
       guideskCommissionBp: offer.guideskCommissionBp,

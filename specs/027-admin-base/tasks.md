@@ -118,14 +118,14 @@ domain helpers, the admin guard and the admin record, which every story needs. E
 
 ### Tests first
 
-- [ ] T035 [P] [US3] API integration test `apps/api/test/integration/admin-offers.test.ts`: first offer; a change ends the previous version at the new start; a scheduled version replaces an earlier scheduled one and becomes current when its time comes; `offer_changed` on a stale `currentOfferId`; every bound refused with its rule; deleting a started version → `409 offer_started`; records `offer.version_created` / `offer.version_cancelled`
-- [ ] T036 [P] [US3] Portal unit test `apps/portal/test/offer-editor.test.tsx`: «El comercio paga» is the sum, decimal comma in es, refusals named, «Versiones anteriores» and «Programada»
+- [X] T035 [P] [US3] API integration test `apps/api/test/integration/admin-offers.test.ts`: first offer; a change ends the previous version at the new start; a scheduled version replaces an earlier scheduled one and becomes current when its time comes; `offer_changed` on a stale `currentOfferId`; every bound refused with its rule; deleting a started version → `409 offer_started`; records `offer.version_created` / `offer.version_cancelled` (written with the clock time, so one write's records keep their order)
+- [X] T036 [P] [US3] Portal unit test `apps/portal/test/offer-editor.test.ts`: «El comercio paga» is the sum, decimal comma in es, refusals named, «Versiones anteriores» and «Programada»
 
 ### Implementation
 
-- [ ] T037 [US3] Offers in `apps/api/src/admin/offers.service.ts` and the controller (`POST …/offers`, `DELETE …/offers/:offerId`), under `SELECT … FOR UPDATE` on the business (research R8)
-- [ ] T038 [US3] Portal `OfferEditor` and the offer card in the business detail (`apps/portal/components/admin/offer-editor.tsx`)
-- [ ] T039 [US3] Offer strings in i18n (`admin.offers`)
+- [X] T037 [US3] Offers in `apps/api/src/admin/offers.service.ts` and `business-parts.controller.ts` (`POST …/offers`, `DELETE …/offers/:offerId`), under `SELECT … FOR UPDATE` on the business (research R8)
+- [X] T038 [US3] Portal `OfferCard` with its editor in the business detail (`apps/portal/components/admin/offer-editor.tsx`, helpers in `apps/portal/lib/admin/offers.ts`)
+- [X] T039 [US3] Offer strings in i18n (`admin.offers`)
 
 ---
 
@@ -133,12 +133,12 @@ domain helpers, the admin guard and the admin record, which every story needs. E
 
 ### Tests first
 
-- [ ] T040 [P] [US4] API integration test `apps/api/test/integration/admin-accesses.test.ts`: add (lowercased email, pending), duplicate → `409 access_exists`, the same email on another business accepted, change role, remove, `blocked` while the business is out, records
+- [X] T040 [P] [US4] API integration test `apps/api/test/integration/admin-accesses.test.ts`: add (lowercased email, pending), duplicate → `409 access_exists`, the same email on another business accepted, change role, remove, `blocked` while the business is out, records
 
 ### Implementation
 
-- [ ] T041 [US4] Accesses in `apps/api/src/admin/accesses.service.ts` and the controller
-- [ ] T042 [US4] Portal `AccessList` with «+ Agregar», role select and remove dialog; strings in i18n (`admin.accesses`)
+- [X] T041 [US4] Accesses in `apps/api/src/admin/accesses.service.ts` and `business-parts.controller.ts`
+- [X] T042 [US4] Portal `AccessList` (`apps/portal/components/admin/access-list.tsx`) with «+ Agregar», role select and remove dialog; strings in i18n (`admin.accesses`)
 
 ---
 

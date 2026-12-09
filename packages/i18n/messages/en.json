@@ -2263,7 +2263,7 @@
           },
           "offer": {
             "version_created": "Saved an offer",
-            "cancelled": "Cancelled a scheduled offer"
+            "version_cancelled": "Cancelled a scheduled offer"
           },
           "access": {
             "added": "Added an access",
@@ -2401,6 +2401,88 @@
           "confirm": "Make active again"
         }
       }
+    },
+    "offers": {
+      "title": "Offer",
+      "none": "No offer yet. Without an offer, the business doesn't show in guides.",
+      "discount": "Offer: {value} guest discount",
+      "guidesk": "Guidesk commission {value}",
+      "host": "Host's share {value}",
+      "pays": "The business pays {value}",
+      "paysPending": "The business pays: enter both commissions",
+      "inEnglish": "In English:",
+      "since": "In force since {date}",
+      "scheduled": "Scheduled",
+      "startsOn": "starts on {date}",
+      "cancelScheduled": "Cancel the scheduled offer",
+      "scheduledCancelled": "Scheduled offer cancelled.",
+      "alreadyStarted": "That offer has started and can't be cancelled.",
+      "previous": "{count, plural, one {Earlier versions (#)} other {Earlier versions (#)}}",
+      "range": "From {from} to {to}",
+      "help": "Percentages of the purchase total before the discount, with up to two decimals. Saving creates a new version; earlier ones don't change.",
+      "fields": {
+        "guestDiscount": "Guest discount",
+        "guideskCommission": "Guidesk commission",
+        "hostCommission": "Host's share",
+        "conditionEs": "Condition in Spanish",
+        "conditionEn": "Condition in English (optional)",
+        "start": "Starts"
+      },
+      "conditionEnHelp": "When it's missing, guests reading in English see the Spanish condition.",
+      "startNow": "Now, when saved",
+      "startLater": "On another date",
+      "startAt": "Start date and time",
+      "replacesScheduled": "It replaces the scheduled offer.",
+      "rules": {
+        "format": "Enter a number with up to two decimals, for example 5 or 5.5.",
+        "discount_min": "The guest discount must be above 0%.",
+        "discount_max": "The guest discount can't pass 100%.",
+        "commission_min": "A commission can't be negative.",
+        "commissions_sum_min": "The two commissions together must add up to more than 0%.",
+        "commissions_sum_max": "The two commissions together can't pass 50%.",
+        "whole_bp": "Enter a number with up to two decimals.",
+        "required": "Enter the condition.",
+        "in_past": "The start date must be in the future.",
+        "invalid": "Check this field."
+      },
+      "fixErrors": "Check the marked fields.",
+      "save": "Save the offer",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "change": "Change the offer",
+      "add": "Add an offer",
+      "saved": "Offer saved. The new version is in force.",
+      "savedLater": "Offer scheduled."
+    },
+    "accesses": {
+      "title": "Panel accesses",
+      "pendingHelp": "Accesses are recorded. Nobody can sign in yet and no email is sent.",
+      "none": "No accesses yet.",
+      "pending": "Pending: the panel opens with spec 029",
+      "blocked": "Blocked while the business is out of the network",
+      "roleOf": "Role of {email}",
+      "roles": {
+        "owner": "Owner",
+        "cashier": "Cashier"
+      },
+      "roleHelp": {
+        "owner": "sees the whole panel",
+        "cashier": "registers purchases"
+      },
+      "remove": "Remove",
+      "removeTitle": "Remove {email}'s access?",
+      "removeBody": "They lose access to this business's panel. You can add them again later.",
+      "removeConfirm": "Remove access",
+      "cancel": "Cancel",
+      "add": "+ Add",
+      "addConfirm": "Add access",
+      "email": "Email",
+      "role": "Role",
+      "invalidEmail": "Enter a valid email.",
+      "exists": "That email already has access to this business.",
+      "added": "Access added.",
+      "roleChanged": "{email}'s role changed.",
+      "removed": "{email}'s access removed."
     }
   },
   "address": {

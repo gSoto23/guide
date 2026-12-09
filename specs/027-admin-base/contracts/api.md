@@ -70,8 +70,10 @@ status and reason).
 - `POST /v1/admin/businesses/:businessId/offers` body `{ guestDiscountBp, guideskCommissionBp,
   hostCommissionBp, conditionEs, conditionEn?, validFrom?: ISO time (≥ now), currentOfferId: uuid |
   null }` → `201 OfferVersion`. A different current offer → `409 offer_changed`. Bounds per data
-  model §4; each refusal names the rule (`fields.guestDiscountBp: "min"`, `fields.commissions:
-  "sum_max"`, …).
+  model §4; each refusal names the rule under its field (`fields.guestDiscountBp:
+  ["discount_min"]`, `fields.commissions: ["commissions_sum_max"]`, `validFrom: ["in_past"]`…).
+  Saving first deletes a scheduled version that has not started (recorded as
+  `offer.version_cancelled`), then inserts the new one (`offer.version_created`).
 - `DELETE /v1/admin/businesses/:businessId/offers/:offerId` → `204`; only a scheduled version that has
   not started (`409 offer_started` otherwise).
 
@@ -85,6 +87,7 @@ businessPaysBp, conditionEs, conditionEn, validFrom, validTo, state: "current"|"
   `201 { id, email, role, status: "pending" }`; the email already has access here → `409
   access_exists`.
 - `PATCH /v1/admin/businesses/:businessId/accesses/:accessId` body `{ role }` → the access.
+  Accesses answer `{ id, email, role, status, blocked }`.
 - `DELETE /v1/admin/businesses/:businessId/accesses/:accessId` → `204`.
 
 ## Images

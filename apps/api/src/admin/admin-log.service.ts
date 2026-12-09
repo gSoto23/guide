@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { sql } from "drizzle-orm";
 import { adminSnapshot, type AdminActionType, type AdminTargetKind } from "@guidesk/domain";
 import { adminAction, type Transaction } from "@guidesk/db";
 import { RequestDb } from "../database/request-db.js";
@@ -16,7 +17,8 @@ export interface AdminLogEntry {
 
 /**
  * The admin record (research R4, SEC-27): one row per staff write, in the write's own
- * transaction, with the values before and after as `adminSnapshot` cleans them.
+ * transaction, with the values before and after as `adminSnapshot` cleans them. The clock time,
+ * not the transaction's, so records of one write (a cancelled and a new offer) keep their order.
  */
 @Injectable()
 export class AdminLogService {
@@ -32,6 +34,7 @@ export class AdminLogService {
       businessId: entry.businessId ?? null,
       before,
       after,
+      createdAt: sql`clock_timestamp()`,
     });
   }
 }

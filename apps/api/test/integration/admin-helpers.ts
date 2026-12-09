@@ -49,7 +49,7 @@ export async function staffAccount(
 export function adminCall(
   ctx: TestApp,
   cookie: string,
-  method: "GET" | "POST" | "PUT" | "DELETE",
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
   url: string,
   payload?: unknown,
 ) {
@@ -64,4 +64,27 @@ export function adminCall(
     },
     payload: payload === undefined ? undefined : JSON.stringify(payload),
   });
+}
+
+/** A minimal fictional business in La Fortuna, for tests about its offers, accesses or photos. */
+export async function minimalBusiness(
+  ctx: TestApp,
+  db: SystemDb,
+  cookie: string,
+  name: string,
+): Promise<string> {
+  const { rows } = await db.query<{ id: string }>(`SELECT id FROM zone WHERE slug = 'la-fortuna'`);
+  const response = await adminCall(ctx, cookie, "POST", "/businesses", {
+    name,
+    category: "food",
+    zoneId: rows[0]!.id,
+    contractSignedOn: null,
+    address: null,
+    pin: null,
+    hours: { mon: [], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] },
+    links: { instagram: null, tiktok: null, website: null },
+    booking: { enabled: false, whatsapp: null, asksTime: false, asksParty: false },
+  });
+  if (response.statusCode !== 201) throw new Error(response.body);
+  return response.json<{ id: string }>().id;
 }

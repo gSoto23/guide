@@ -16,7 +16,8 @@ import { AdminRoute } from "./admin.guard.js";
 import { IdParam } from "./params.js";
 import { BusinessesService, type StaffCaller } from "./businesses.service.js";
 
-function caller(request: FastifyRequest): StaffCaller {
+/** The signed-in staff member and their session (the guard already checked both). */
+export function staffCaller(request: FastifyRequest): StaffCaller {
   return { userId: request.auth!.user.id, sessionId: request.auth!.session.id };
 }
 
@@ -41,7 +42,7 @@ export class BusinessesController {
     @Req() request: FastifyRequest,
     @Body(new ZodValidationPipe(businessInputSchema)) body: BusinessInput,
   ): Promise<BusinessDetail> {
-    return this.businesses.create(caller(request), body);
+    return this.businesses.create(staffCaller(request), body);
   }
 
   @Get(":businessId")
@@ -55,7 +56,7 @@ export class BusinessesController {
     @IdParam("businessId") businessId: string,
     @Body(new ZodValidationPipe(businessUpdateSchema)) body: BusinessInput & { revision: number },
   ): Promise<BusinessDetail> {
-    return this.businesses.update(caller(request), businessId, body);
+    return this.businesses.update(staffCaller(request), businessId, body);
   }
 
   @Post(":businessId/status")
@@ -66,7 +67,7 @@ export class BusinessesController {
     @Body(new ZodValidationPipe(businessStatusChangeSchema))
     body: { to: BusinessStatus; reason?: string | null; revision: number },
   ): Promise<BusinessDetail> {
-    return this.businesses.changeStatus(caller(request), businessId, body);
+    return this.businesses.changeStatus(staffCaller(request), businessId, body);
   }
 
   @Put(":businessId/photos")
@@ -75,6 +76,6 @@ export class BusinessesController {
     @IdParam("businessId") businessId: string,
     @Body(new ZodValidationPipe(photoOrderSchema)) body: { order: string[]; revision: number },
   ): Promise<BusinessDetail> {
-    return this.businesses.orderPhotos(caller(request), businessId, body);
+    return this.businesses.orderPhotos(staffCaller(request), businessId, body);
   }
 }

@@ -2263,7 +2263,7 @@
           },
           "offer": {
             "version_created": "Guardó una oferta",
-            "cancelled": "Canceló una oferta programada"
+            "version_cancelled": "Canceló una oferta programada"
           },
           "access": {
             "added": "Agregó un acceso",
@@ -2401,6 +2401,88 @@
           "confirm": "Volver a activar"
         }
       }
+    },
+    "offers": {
+      "title": "Oferta",
+      "none": "Sin oferta todavía. Sin oferta, el comercio no aparece en las guías.",
+      "discount": "Oferta: {value} de descuento al huésped",
+      "guidesk": "Comisión de Guidesk {value}",
+      "host": "Parte del host {value}",
+      "pays": "El comercio paga {value}",
+      "paysPending": "El comercio paga: escribe las dos comisiones",
+      "inEnglish": "En inglés:",
+      "since": "Vigente desde el {date}",
+      "scheduled": "Programada",
+      "startsOn": "empieza el {date}",
+      "cancelScheduled": "Cancelar la programada",
+      "scheduledCancelled": "Oferta programada cancelada.",
+      "alreadyStarted": "Esa oferta ya empezó y no se puede cancelar.",
+      "previous": "{count, plural, one {Versiones anteriores (#)} other {Versiones anteriores (#)}}",
+      "range": "Del {from} al {to}",
+      "help": "Porcentajes del total de la compra antes del descuento, con hasta dos decimales. Guardar crea una versión nueva; las anteriores no cambian.",
+      "fields": {
+        "guestDiscount": "Descuento al huésped",
+        "guideskCommission": "Comisión de Guidesk",
+        "hostCommission": "Parte del host",
+        "conditionEs": "Condición en español",
+        "conditionEn": "Condición en inglés (opcional)",
+        "start": "Empieza"
+      },
+      "conditionEnHelp": "Si falta, los huéspedes que leen en inglés ven la condición en español.",
+      "startNow": "Ahora, al guardar",
+      "startLater": "En otra fecha",
+      "startAt": "Fecha y hora de inicio",
+      "replacesScheduled": "Reemplaza la oferta programada.",
+      "rules": {
+        "format": "Escribe un número con hasta dos decimales, por ejemplo 5 o 5,5.",
+        "discount_min": "El descuento al huésped tiene que ser mayor a 0 %.",
+        "discount_max": "El descuento al huésped no puede pasar de 100 %.",
+        "commission_min": "Una comisión no puede ser negativa.",
+        "commissions_sum_min": "Las dos comisiones juntas tienen que sumar más de 0 %.",
+        "commissions_sum_max": "Las dos comisiones juntas no pueden pasar de 50 %.",
+        "whole_bp": "Escribe un número con hasta dos decimales.",
+        "required": "Escribe la condición.",
+        "in_past": "La fecha de inicio tiene que ser futura.",
+        "invalid": "Revisa este campo."
+      },
+      "fixErrors": "Revisa los campos marcados.",
+      "save": "Guardar oferta",
+      "saving": "Guardando…",
+      "cancel": "Cancelar",
+      "change": "Cambiar oferta",
+      "add": "Agregar oferta",
+      "saved": "Oferta guardada. La versión nueva ya está vigente.",
+      "savedLater": "Oferta programada."
+    },
+    "accesses": {
+      "title": "Accesos al panel",
+      "pendingHelp": "Los accesos quedan registrados. Nadie puede entrar todavía y no se manda ningún correo.",
+      "none": "Sin accesos todavía.",
+      "pending": "Pendiente: el panel abre con la especificación 029",
+      "blocked": "Bloqueado mientras el comercio está fuera de la red",
+      "roleOf": "Rol de {email}",
+      "roles": {
+        "owner": "Dueño",
+        "cashier": "Caja"
+      },
+      "roleHelp": {
+        "owner": "ve todo el panel",
+        "cashier": "registra compras"
+      },
+      "remove": "Quitar",
+      "removeTitle": "¿Quitar el acceso de {email}?",
+      "removeBody": "Deja de tener acceso al panel de este comercio. Puedes agregarlo de nuevo después.",
+      "removeConfirm": "Quitar acceso",
+      "cancel": "Cancelar",
+      "add": "+ Agregar",
+      "addConfirm": "Agregar acceso",
+      "email": "Correo",
+      "role": "Rol",
+      "invalidEmail": "Escribe un correo válido.",
+      "exists": "Ese correo ya tiene acceso a este comercio.",
+      "added": "Acceso agregado.",
+      "roleChanged": "Rol de {email} cambiado.",
+      "removed": "Acceso de {email} quitado."
     }
   },
   "address": {

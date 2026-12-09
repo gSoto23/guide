@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import type { BusinessDetail, NetworkImageUpload, NetworkImageView } from "@guidesk/contracts";
 import { networkMediaPrefix, networkUploadKey } from "@guidesk/domain";
-import { adminCall, staffAccount } from "./admin-helpers.js";
+import { adminCall, minimalBusiness, staffAccount } from "./admin-helpers.js";
 import { systemQuery } from "./helpers.js";
 import { createTestApp } from "./test-app.js";
 
@@ -39,19 +39,7 @@ beforeAll(async () => {
   ctx = await createTestApp(inject("databaseUrl"));
   db = systemQuery(inject("databaseUrl"));
   staff = (await staffAccount(ctx, db, { passkey: true })).cookie;
-  const { rows } = await db.query<{ id: string }>(`SELECT id FROM zone WHERE slug = 'la-fortuna'`);
-  const created = await adminCall(ctx, staff, "POST", "/businesses", {
-    name: "Café Catarata",
-    category: "food",
-    zoneId: rows[0]!.id,
-    contractSignedOn: null,
-    address: null,
-    pin: null,
-    hours: { mon: [], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] },
-    links: { instagram: null, tiktok: null, website: null },
-    booking: { enabled: false, whatsapp: null, asksTime: true, asksParty: true },
-  });
-  businessId = created.json<BusinessDetail>().id;
+  businessId = await minimalBusiness(ctx, db, staff, "Café Catarata");
 });
 
 afterAll(async () => {

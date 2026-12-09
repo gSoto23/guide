@@ -4371,3 +4371,73 @@ div.segmented > .button[aria-pressed="true"]:hover {
     grid-column: 2;
   }
 }
+
+/* Offer card and panel accesses (spec 027 US3, US4) ------------------------------------------ */
+
+.offer-values,
+.access-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.offer-pays {
+  font-weight: 600;
+}
+
+.offer-scheduled,
+.offer-previous {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.offer-previous ol {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.offer-form,
+.access-form {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.offer-form .field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.input-suffix {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.input-suffix input {
+  width: 7rem;
+}
+
+.access-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.access-email {
+  flex: 1 1 14rem;
+  overflow-wrap: anywhere;
+}
+
+.access-row select {
+  width: auto;
+}

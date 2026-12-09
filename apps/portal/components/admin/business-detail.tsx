@@ -16,6 +16,8 @@ import {
 import { problemOf } from "@/lib/properties-api";
 import { BusinessForm } from "./business-form";
 import { useBusinesses } from "./businesses-shell";
+import { AccessList } from "./access-list";
+import { OfferCard } from "./offer-editor";
 import { PhotoManager } from "./photo-manager";
 import { StatusDialog } from "./status-dialog";
 
@@ -62,6 +64,13 @@ export function BusinessDetailView({
   function changed(next: BusinessDetail, message?: string) {
     setDetail(next);
     setNotice(message ?? null);
+    list?.reload();
+  }
+
+  /** After an offer or access change, whose answer is not the business: read it again. */
+  async function reloaded(message: string) {
+    await load();
+    setNotice(message);
     list?.reload();
   }
 
@@ -255,6 +264,15 @@ export function BusinessDetailView({
                 : t("bookingOff")}
             </p>
           </section>
+
+          <OfferCard
+            locale={locale}
+            detail={detail}
+            onSaved={(message) => void reloaded(message)}
+            onConflict={() => void conflict()}
+          />
+
+          <AccessList detail={detail} onChanged={(message) => void reloaded(message)} />
 
           <section className="card" aria-labelledby="business-history-title">
             <h3 id="business-history-title">{t("sections.history")}</h3>

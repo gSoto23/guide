@@ -116,10 +116,7 @@ export type OfferInput = z.infer<typeof offerInputSchema>;
 
 export const accessInputSchema = z
   .object({
-    email: z
-      .email()
-      .max(254)
-      .transform((v) => v.trim().toLowerCase()),
+    email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
     role: accessRoleSchema,
   })
   .strict();
