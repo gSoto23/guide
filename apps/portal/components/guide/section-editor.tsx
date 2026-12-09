@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type {
+  CodeWarning,
   GuideDocument,
   GuideView,
   ItemView,
@@ -79,6 +80,8 @@ export function SectionEditor({
   const [notice, setNotice] = useState<string | null>(null);
   const [addingRecommendation, setAddingRecommendation] = useState(false);
   const [addingStep, setAddingStep] = useState(false);
+  /** The code warning of the item just created, shown on its card at once (FR-019). */
+  const [created, setCreated] = useState<{ itemId: string; warnings: CodeWarning[] } | null>(null);
   /** The latest revision the editor knows, read by queued writes (FR-012). */
   const revisionRef = useRef(0);
   const language: "es" | "en" = view?.mainLanguage ?? (locale === "en" ? "en" : "es");
@@ -247,14 +250,20 @@ export function SectionEditor({
     ).catch(() => undefined);
   }
 
+  // write() shows a failure; the form then stays open with the host's text.
   async function addStep(title: string, line: string) {
-    await write((revision) =>
+    const result = await write((revision) =>
       workspace!.api.post<SectionWriteResult>(
         `${base}/sections/${sectionId}/items`,
         { revision, kind: "step", language, doc: paragraphs(title, line) },
         { idempotent: true },
       ),
-    );
+    ).catch(() => null);
+    if (!result) return;
+    // A step that holds a code warns on its first save, as an edit does (US4 scenario 4).
+    if (result.item && result.warnings.length > 0) {
+      setCreated({ itemId: result.item.id, warnings: result.warnings });
+    }
     setAddingStep(false);
   }
 
@@ -262,14 +271,14 @@ export function SectionEditor({
     const doc: GuideDocument = tip
       ? { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: tip }] }] }
       : { type: "doc", content: [] };
-    await write((revision) =>
+    const result = await write((revision) =>
       workspace!.api.post<SectionWriteResult>(
         `${base}/sections/${sectionId}/items`,
         { revision, kind: "recommendation", language, recommendation, doc },
         { idempotent: true },
       ),
-    );
-    setAddingRecommendation(false);
+    ).catch(() => null);
+    if (result) setAddingRecommendation(false);
   }
 
   return (
@@ -339,6 +348,7 @@ export function SectionEditor({
                   locale={locale}
                   propertyId={propertyId}
                   actions={actions}
+                  {...(created?.itemId === item.id ? { initialWarnings: created.warnings } : {})}
                   {...(own.length > 1 && item.sharedBlockId === null
                     ? {
                         handle: sortable.handleProps(item.id),

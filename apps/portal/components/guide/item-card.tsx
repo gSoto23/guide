@@ -90,6 +90,7 @@ export function ItemCard({
   handle,
   itemRef,
   dragging = false,
+  initialWarnings,
 }: {
   item: ItemView;
   view: GuideView;
@@ -102,6 +103,8 @@ export function ItemCard({
   handle?: SortableHandleProps;
   itemRef?: (element: HTMLLIElement | null) => void;
   dragging?: boolean;
+  /** The code warnings the item's creation returned (spec 026, FR-019). */
+  initialWarnings?: CodeWarning[];
 }) {
   const t = useTranslations("guide");
   const online = useOnline();
@@ -110,7 +113,7 @@ export function ItemCard({
   const text = item.texts[language] ?? item.texts[item.sourceLanguage];
   const key = draftKey(item.id, language);
   const [state, setState] = useState<"saved" | "saving" | "unsaved">("saved");
-  const [warnings, setWarnings] = useState<CodeWarning[]>([]);
+  const [warnings, setWarnings] = useState<CodeWarning[]>(initialWarnings ?? []);
   const [editingRecommendation, setEditingRecommendation] = useState(false);
   const [editingStep, setEditingStep] = useState(false);
   /** Remounts the editor when the server changed the text, such as after a move (FR-019). */
@@ -146,6 +149,11 @@ export function ItemCard({
   }, [online]);
 
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  // The card can render before its creation's warnings reach it.
+  useEffect(() => {
+    if (initialWarnings?.length) setWarnings(initialWarnings);
+  }, [initialWarnings]);
 
   function changed(doc: GuideDocument) {
     pending.current = doc;
@@ -285,7 +293,13 @@ export function ItemCard({
             }}
             onCancel={() => setEditingStep(false)}
             onSave={async (title, line) => {
-              setWarnings(await actions.save(item, { doc: paragraphs(title, line) }));
+              // The editor shows a failed save; the form then stays open with the text.
+              const saved = await actions.save(item, { doc: paragraphs(title, line) }).then(
+                (found) => found,
+                () => null,
+              );
+              if (!saved) return;
+              setWarnings(saved);
               setEditingStep(false);
             }}
           />
@@ -370,8 +384,11 @@ export function ItemCard({
             initialTip={plainOf(text?.doc)}
             onCancel={() => setEditingRecommendation(false)}
             onSave={async (recommendation, tip) => {
-              await actions.save(item, { recommendation, doc: paragraphs(tip) });
-              setEditingRecommendation(false);
+              const saved = await actions.save(item, { recommendation, doc: paragraphs(tip) }).then(
+                () => true,
+                () => false,
+              );
+              if (saved) setEditingRecommendation(false);
             }}
           />
         ) : (
