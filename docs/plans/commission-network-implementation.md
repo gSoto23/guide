@@ -475,6 +475,7 @@ These go into `docs/architecture/security.md` with their retention:
 - **Staging:** deploys automatically from `main`. After each merge the implementer runs a staging smoke test with synthetic data.
 - **Migrations:** forward-only. The founder allowed destructive ones in staging for removed features; anything else that drops data still asks first.
 - **Demo workspace:** the command from spec 014 grows with each phase (businesses, offers, codes, purchases, points, bookings and statements), so the product can be demoed end to end.
+  - **Follow-up (found in the 026 staging check, 2026-12-09):** the seed stores each demo guide as 100 % complete (`completeness: 100` in `apps/api/src/demo/seed.ts`, since spec 014), but the score computed from the seeded content is lower: the Casa Brisa editor shows 64 %. The property list shows the stored value until the next draft change recomputes it. 026 did not cause it: the score (`packages/domain/src/guides/completeness.ts`) has not changed since spec 003, it does not read the access method, and its one house-data input, whether the property has an address, is set for Casa Brisa. The seed should store the computed score, and seed enough content to reach a realistic one; 032 may also want the seed to fill the new house fields.
 - **Production:** stays off until the founder says so.
 - **The presentation:** gets a new version at the end of each phase.
 
@@ -556,3 +557,4 @@ While one spec waits, work continues on any spec whose dependencies are met.
 - 2026-12-08: first version, written once every C and Q question was decided.
 - 2026-12-08, later: §5.1 filled from an inventory of `main`; §8 notes that CI runs no e2e today and that the eval jobs call the paid API on every pull request.
 - 2026-12-08, later: the founder said to start now, allowed merges to `main` (staging) including the drops of removed features' data, removed the commission disclosure rule, and set a USD 20 budget for paid eval runs.
+- 2026-12-09: §9 notes a demo seed follow-up: the stored guide completeness does not match the computed one.
