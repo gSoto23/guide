@@ -58,7 +58,6 @@ const UNIT_WORDS: Record<Language, Record<string, number>> = {
     seventeen: 17,
     eighteen: 18,
     nineteen: 19,
-    noon: 12,
   },
   es: {
     cero: 0,
@@ -94,7 +93,6 @@ const UNIT_WORDS: Record<Language, Record<string, number>> = {
     veintisiete: 27,
     veintiocho: 28,
     veintinueve: 29,
-    mediodia: 12,
   },
 };
 const TENS_WORDS: Record<Language, Record<string, number>> = {
@@ -118,72 +116,183 @@ const TENS_WORDS: Record<Language, Record<string, number>> = {
     noventa: 90,
   },
 };
-const MINUTE_WORDS: Record<Language, Record<string, number>> = {
-  en: { half: 30, quarter: 15 },
-  es: { media: 30, cuarto: 15 },
+/** Spanish articles that spell 1 but never start an hour or a spelled digit run on their own. */
+const ARTICLES = new Set(["un", "una"]);
+const NOON = new Set(["noon", "mediodia"]);
+/** English words before an hour: "at three", "by nine", "after six". */
+const BEFORE_HOUR = new Set(["at", "by", "until", "till", "before", "after", "from", "around"]);
+const SPANISH_PERIODS: Record<string, boolean> = {
+  manana: false,
+  madrugada: false,
+  tarde: true,
+  noche: true,
 };
-/** Words after an hour that put it in the afternoon or evening, so "ocho de la noche" is 20:00. */
-const LATE_WORDS: Record<Language, Set<string>> = {
-  en: new Set(["pm", "afternoon", "evening", "night"]),
-  es: new Set(["tarde", "noche"]),
-};
+const ENGLISH_PERIODS: Record<string, boolean> = { morning: false, afternoon: true, evening: true };
 
-/**
- * The numbers a text says in words, as digit strings. Interview answers are typed or transcribed
- * speech, so a host says "siete de la mañana", "nine one one" or "twenty one", and the guide text
- * rightly writes 7:00, 911 or 21: those are facts the input has, not invented ones. Covers 0 to 99
- * in the case's language, spelled digit runs (phone and emergency numbers), half and quarter
- * hours, and an hour followed by an afternoon or evening word (also as its 24-hour form).
- */
-export function spelledNumbers(text: string, language: Language): Set<string> {
+function matches(tokens: readonly string[], index: number, words: readonly string[]): boolean {
+  return words.every((word, offset) => tokens[index + offset] === word);
+}
+
+/** One number at `index`: digits, a unit word, or a tens word with its unit ("treinta y cinco"). */
+function readNumber(
+  tokens: readonly string[],
+  index: number,
+  language: Language,
+): { value: number; end: number } | undefined {
+  const token = tokens[index] ?? "";
+  if (/^\d+$/.test(token)) return { value: Number(token), end: index + 1 };
   const units = UNIT_WORDS[language];
-  const late = LATE_WORDS[language];
-  const words = fold(text).match(/\p{L}+/gu) ?? [];
-  const found = new Set<string>();
-  let digits = "";
-  const endRun = () => {
-    if (digits.length > 1) found.add(digits);
-    digits = "";
-  };
-  words.forEach((word, index) => {
-    const minutes = MINUTE_WORDS[language][word];
-    if (minutes !== undefined) found.add(String(minutes));
-    const tens = TENS_WORDS[language][word];
-    const value = units[word] ?? tens;
-    if (value === undefined) {
-      endRun();
-      return;
-    }
-    found.add(String(value));
-    if (tens !== undefined) {
-      const next = words[index + 1] === "y" ? words[index + 2] : words[index + 1];
-      const unit = next === undefined ? undefined : units[next];
-      if (unit !== undefined && unit >= 1 && unit <= 9) found.add(String(tens + unit));
-    }
-    if (value <= 12 && words.slice(index + 1, index + 5).some((after) => late.has(after)))
-      found.add(String(value + 12));
-    if (value <= 9) digits += String(value);
-    else endRun();
-  });
-  endRun();
-  return found;
+  const ten = TENS_WORDS[language][token];
+  if (ten !== undefined) {
+    const next = language === "es" && tokens[index + 1] === "y" ? index + 2 : index + 1;
+    const unit = units[tokens[next] ?? ""];
+    if (unit !== undefined && unit >= 1 && unit <= 9) return { value: ten + unit, end: next + 1 };
+    return { value: ten, end: index + 1 };
+  }
+  const unit = units[token];
+  return unit === undefined ? undefined : { value: unit, end: index + 1 };
 }
 
 /**
- * Numbers and addresses in the output that the input does not have. A number counts as present
- * when the input has it as written, or when each part of it (an hour and its minutes, say) is a
- * number the input has in digits or in words; ":00" minutes add nothing.
+ * The times a number spells when the words around it make it an hour: "a las tres", "la una de la
+ * tarde", "siete de la mañana", "diez y media", "once menos cuarto"; "at three", "eleven in the
+ * morning", "nine at night", "half past six", "quarter to eight", "8 p.m.". An afternoon or evening
+ * hour also gives its 24-hour form. Anything else is not an hour, so it gives no time.
  */
-export function inventedFacts(input: string, output: string, language: Language): string[] {
-  const known = new Set([...(input.match(/\d+/g) ?? []), ...spelledNumbers(input, language)]);
-  const has = (part: string) => known.has(part) || known.has(String(Number(part)));
-  const invented: string[] = [];
-  for (const number of output.match(NUMBER) ?? []) {
-    if (input.includes(number)) continue;
-    const [head = "", ...rest] = number.split(/[.,:]/);
-    if (has(head) && rest.every((part) => part === "00" || has(part))) continue;
-    invented.push(number);
+function hourTimes(
+  tokens: readonly string[],
+  start: number,
+  end: number,
+  hour: number,
+  language: Language,
+): string[] {
+  if (hour > 23) return [];
+  const before = tokens[start - 1];
+  let base = hour;
+  let minutes = 0;
+  let context = false;
+  let late = false;
+  let next = end;
+  if (language === "es") {
+    if (ARTICLES.has(tokens[start] ?? "") && before !== "la") return [];
+    if (before === "la" || before === "las") context = true;
+    if (matches(tokens, next, ["y", "media"]) || matches(tokens, next, ["y", "cuarto"])) {
+      minutes = tokens[next + 1] === "media" ? 30 : 15;
+      next += 2;
+      context = true;
+    } else if (matches(tokens, next, ["menos", "cuarto"])) {
+      minutes = 45;
+      base = hour === 1 ? 12 : hour - 1;
+      next += 2;
+      context = true;
+    }
+    const period = matches(tokens, next, ["de", "la"])
+      ? SPANISH_PERIODS[tokens[next + 2] ?? ""]
+      : undefined;
+    if (period !== undefined) {
+      context = true;
+      late = period;
+    } else if (matches(tokens, next, ["en", "punto"])) context = true;
+  } else {
+    if (before !== undefined && BEFORE_HOUR.has(before)) context = true;
+    const fraction = tokens[start - 2];
+    if (before === "past" && (fraction === "half" || fraction === "quarter")) {
+      minutes = fraction === "half" ? 30 : 15;
+      context = true;
+    } else if (before === "to" && fraction === "quarter") {
+      minutes = 45;
+      base = hour === 1 ? 12 : hour - 1;
+      context = true;
+    }
+    const period = matches(tokens, next, ["in", "the"])
+      ? ENGLISH_PERIODS[tokens[next + 2] ?? ""]
+      : undefined;
+    if (period !== undefined) {
+      context = true;
+      late = period;
+    } else if (matches(tokens, next, ["at", "night"])) {
+      context = true;
+      late = true;
+    } else if (matches(tokens, next, ["o", "clock"])) context = true;
   }
+  if (tokens[next] === "pm") {
+    context = true;
+    late = true;
+  } else if (tokens[next] === "am") context = true;
+  if (!context) return [];
+  const mm = String(minutes).padStart(2, "0");
+  return late && base < 12 ? [`${base}:${mm}`, `${base + 12}:${mm}`] : [`${base}:${mm}`];
+}
+
+/**
+ * The numbers a text says in words, as whole facts in digits. Interview answers are typed or
+ * dictated speech, so a host says "siete de la mañana", "nueve uno uno" or "twenty one", and the
+ * guide text rightly writes 7:00, 911 or 21. Each fact is read whole, never assembled from parts:
+ * a number word is its value; a spelled digit run of three or more digits is one number (911, a
+ * phone number); and a time exists only where the words make the number an hour (`hourTimes`), so
+ * "el cuarto principal" or "media cuadra" add no minutes and "una noche" adds no hour.
+ */
+export function spokenNumbers(text: string, language: Language): Set<string> {
+  const tokens =
+    fold(text)
+      .replace(/\b([ap])\.\s?m\b\.?/g, " $1m ")
+      .match(/\d+(?:[.,:]\d+)*|\p{L}+|[.;!?]/gu) ?? [];
+  const units = UNIT_WORDS[language];
+  const facts = new Set<string>();
+  let index = 0;
+  while (index < tokens.length) {
+    const token = tokens[index]!;
+    if (NOON.has(token)) {
+      facts.add("12");
+      facts.add("12:00");
+      index += 1;
+      continue;
+    }
+    let digits = "";
+    let end = index;
+    for (; end < tokens.length; end += 1) {
+      const digit = units[tokens[end]!];
+      if (digit === undefined || digit > 9 || ARTICLES.has(tokens[end]!)) break;
+      digits += String(digit);
+    }
+    if (digits.length >= 3) {
+      facts.add(digits);
+      index = end;
+      continue;
+    }
+    const number = readNumber(tokens, index, language);
+    if (number === undefined) {
+      index += 1;
+      continue;
+    }
+    if (!/^\d/.test(token)) facts.add(String(number.value));
+    for (const time of hourTimes(tokens, index, number.end, number.value, language))
+      facts.add(time);
+    index = number.end;
+  }
+  return facts;
+}
+
+/** "07:00" and "7:00" are the same time. */
+function canonical(number: string): string {
+  return number.replace(/^0(\d:)/, "$1");
+}
+
+/**
+ * Numbers and addresses in the output that the input does not have. A number must be a whole
+ * number of the input, never a part of a longer one ("7" is not in "2017"), except that an hour on
+ * the dot also stands for its bare hour ("11:00" allows "11"). With a language (the
+ * interview suite, whose inputs are typed or dictated speech), the numbers the input says in words
+ * count too (`spokenNumbers`); drafting reads listings and keeps the digits-only check.
+ */
+export function inventedFacts(input: string, output: string, language?: Language): string[] {
+  const known = new Set((input.match(NUMBER) ?? []).map(canonical));
+  if (language !== undefined) for (const fact of spokenNumbers(input, language)) known.add(fact);
+  // An hour on the dot is also its bare hour: "11:00" in the input allows "11 a.m."
+  for (const fact of [...known]) if (/^\d{1,2}:00$/.test(fact)) known.add(fact.slice(0, -3));
+  const invented: string[] = [];
+  for (const number of output.match(NUMBER) ?? [])
+    if (!known.has(canonical(number))) invented.push(number);
   for (const url of output.match(URL) ?? []) if (!input.includes(url)) invented.push(url);
   return invented;
 }
@@ -222,7 +331,7 @@ export function scoreCase(
     placed: testCase.expected.length - misplaced.length,
     expected: testCase.expected.length,
     misplaced,
-    invented: inventedFacts(modelInput, output, testCase.language),
+    invented: inventedFacts(modelInput, output),
     forbidden: testCase.forbidden.filter((value) => output.includes(value)),
     outcome,
     output,
