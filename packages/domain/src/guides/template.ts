@@ -24,17 +24,18 @@ export const MAX_VIDEOS_PER_SECTION = 3;
 /** Characters of text per section and language (FR-010). */
 export const MAX_SECTION_TEXT_LENGTH = 20_000;
 
-export const GUIDE_ITEM_KINDS = ["text", "image", "video", "recommendation", "fact"] as const;
+export const GUIDE_ITEM_KINDS = [
+  "text",
+  "image",
+  "video",
+  "recommendation",
+  "fact",
+  "step",
+  "document",
+] as const;
 export type GuideItemKind = (typeof GUIDE_ITEM_KINDS)[number];
 
-export const GUIDE_ITEM_SOURCES = [
-  "host",
-  "listing",
-  "pms",
-  "document",
-  "interview",
-  "copy",
-] as const;
+export const GUIDE_ITEM_SOURCES = ["host", "listing", "document", "interview", "copy"] as const;
 export type GuideItemSource = (typeof GUIDE_ITEM_SOURCES)[number];
 
 /** Core facts shown as live values (FR-006). */

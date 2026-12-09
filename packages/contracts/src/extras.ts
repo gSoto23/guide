@@ -23,6 +23,9 @@ export const SERVICE_REQUEST_REASON_VALUES = [
   "too_late",
   "other",
 ] as const;
+/** Spec 026: how the guest sends the request to the host. */
+export const SERVICE_REQUEST_CHANNEL_VALUES = ["whatsapp", "email"] as const;
+export type ServiceRequestChannel = (typeof SERVICE_REQUEST_CHANNEL_VALUES)[number];
 export const EXTRA_SUGGESTION_VALUES = [
   "airport_pickup",
   "extra_cleaning",
@@ -163,6 +166,8 @@ export const guestServiceRequestSchema = z
       .optional(),
     quantity: z.int().min(1).max(10),
     note: z.string().trim().min(1).max(300).optional(),
+    /** Spec 026: one of the channels the host enabled. */
+    channel: z.enum(SERVICE_REQUEST_CHANNEL_VALUES),
   })
   .strict();
 export type GuestServiceRequestBody = z.infer<typeof guestServiceRequestSchema>;
@@ -181,14 +186,21 @@ export interface GuestServiceRequest {
   status: ServiceRequestStatus;
   reasonCode: ServiceRequestReason | null;
   reasonText: string | null;
+  /** Spec 026: the channel the guest chose; null for older requests. */
+  channel: ServiceRequestChannel | null;
   createdAt: string;
+}
+
+/** Spec 026: a guest's request with the link that opens (or reopens) the prefilled message. */
+export interface GuestOwnServiceRequest extends GuestServiceRequest {
+  channelUrl: string | null;
 }
 
 /** `GET /api/v1/guest/extras/requests`: whether this device may request, and its stay's requests. */
 export interface GuestServiceRequests {
   canRequest: boolean;
   reason: null | "no_session" | "ended" | "verify";
-  requests: GuestServiceRequest[];
+  requests: GuestOwnServiceRequest[];
 }
 
 export const serviceRequestsQuerySchema = z
@@ -211,7 +223,11 @@ export const serviceRequestAnswerSchema = z
     reasonCode: z.enum(SERVICE_REQUEST_REASON_VALUES),
     reasonText: z.string().trim().min(1).max(200).optional(),
   })
-  .strict();
+  .strict()
+  .refine((body) => body.reasonCode !== "other" || body.reasonText, {
+    message: "Write the reason",
+    path: ["reasonText"],
+  });
 export type ServiceRequestAnswerBody = z.infer<typeof serviceRequestAnswerSchema>;
 
 export interface MemberServiceRequest extends GuestServiceRequest {

@@ -90,7 +90,7 @@ packages)
 
 **Scale/Scope**:
 - 7 user stories;
-- 3 migrations (0043–0045; 0042 is the SCL-B-20 fix);
+- 2 migrations (0043 generated, 0044 RLS and trigger; 0042 is the SCL-B-20 fix);
 - 1 new table (`workspace_contact`);
 - 2 new item kinds (`step`, `document`);
 - 1 static data file (494 distritos);
@@ -170,7 +170,7 @@ apps/
 └── worker/src/jobs/            # csv import codes; service-request tick wording
 packages/
 ├── contracts/   # guest.ts, properties.ts, extras.ts, workspaces.ts, maps.ts, guides.ts
-├── db/          # schema + migrations 0043–0045
+├── db/          # schema + migrations 0043 and 0044
 ├── domain/      # properties/cr-divisions.ts (+ subpath export), properties/address.ts,
 │                # maps/links.ts (Google, Waze, Uber, plus codes), maps/read-link.ts,
 │                # extras/messages.ts, guides template kinds, agent/replies.ts channel hand-off

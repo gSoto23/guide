@@ -6,6 +6,7 @@ import { sql } from "drizzle-orm";
 import {
   char,
   check,
+  doublePrecision,
   index,
   pgTable,
   smallint,
@@ -27,6 +28,14 @@ import { workspace } from "./tenancy.js";
 export const PROPERTY_SETUP_STATUSES = ["needs_details", "to_confirm", "ready"] as const;
 export const PROPERTY_SOURCES = ["manual", "listing_text", "csv"] as const;
 export const PROPERTY_STATUSES = ["active", "removed"] as const;
+/** Spec 026: how guests get in (FR-017). */
+export const PROPERTY_ACCESS_METHODS = [
+  "keybox",
+  "gate",
+  "gate_keybox",
+  "in_person",
+  "reception",
+] as const;
 export { GUIDE_LANGUAGES };
 
 export const property = pgTable(
@@ -68,6 +77,34 @@ export const property = pgTable(
       onDelete: "set null",
     }),
     coverAlt: text("cover_alt"),
+    /**
+     * Spec 026 house data (data model, migration 0043). For a Costa Rica house `district_code` is
+     * the 5-digit territorial code; `city` and `region` then hold the cantón and provincia names
+     * and `address_line1` holds otras señas.
+     */
+    accessMethod: text("access_method", { enum: PROPERTY_ACCESS_METHODS }),
+    checkInNote: text("check_in_note"),
+    wifiNetwork: text("wifi_network"),
+    districtCode: char("district_code", { length: 5 }),
+    latitude: doublePrecision("latitude"),
+    longitude: doublePrecision("longitude"),
+    healthCenterName: text("health_center_name"),
+    healthCenterPhone: text("health_center_phone"),
+    healthCenterHours: text("health_center_hours"),
+    healthCenterLatitude: doublePrecision("health_center_latitude"),
+    healthCenterLongitude: doublePrecision("health_center_longitude"),
+    /** The locked values the check-in card shows (research R1, R2); same property, matching kind. */
+    gateCodeFieldId: uuid("gate_code_field_id").references((): AnyPgColumn => restrictedValue.id, {
+      onDelete: "set null",
+    }),
+    lockboxCodeFieldId: uuid("lockbox_code_field_id").references(
+      (): AnyPgColumn => restrictedValue.id,
+      { onDelete: "set null" },
+    ),
+    wifiPasswordFieldId: uuid("wifi_password_field_id").references(
+      (): AnyPgColumn => restrictedValue.id,
+      { onDelete: "set null" },
+    ),
     status: text("status", { enum: PROPERTY_STATUSES }).notNull().default("active"),
     removedAt: timestamp("removed_at", { withTimezone: true }),
     removedBy: text("removed_by").references(() => user.id, { onDelete: "set null" }),
@@ -102,6 +139,39 @@ export const property = pgTable(
       sql`${t.city} IS NULL OR char_length(${t.city}) BETWEEN 1 AND 120`,
     ),
     check("property_country_valid", sql`${t.country} IS NULL OR ${t.country} ~ '^[A-Z]{2}$'`),
+    check("property_access_method_valid", inList(t.accessMethod, PROPERTY_ACCESS_METHODS)),
+    check(
+      "property_check_in_note_length",
+      sql`${t.checkInNote} IS NULL OR char_length(${t.checkInNote}) BETWEEN 1 AND 200`,
+    ),
+    check(
+      "property_wifi_network_length",
+      sql`${t.wifiNetwork} IS NULL OR char_length(${t.wifiNetwork}) BETWEEN 1 AND 64`,
+    ),
+    check(
+      "property_district_code_valid",
+      sql`${t.districtCode} IS NULL
+        OR (${t.districtCode} ~ '^[0-9]{5}$' AND coalesce(${t.country}, '') = 'CR')`,
+    ),
+    check(
+      "property_pin_valid",
+      sql`(${t.latitude} IS NULL) = (${t.longitude} IS NULL)
+        AND coalesce(${t.latitude} BETWEEN -90 AND 90 AND ${t.longitude} BETWEEN -180 AND 180, true)`,
+    ),
+    check(
+      "property_health_center_valid",
+      sql`(${t.healthCenterName} IS NULL OR char_length(${t.healthCenterName}) BETWEEN 1 AND 80)
+        AND (${t.healthCenterPhone} IS NULL OR ${t.healthCenterPhone} ~ '^[0-9]{8,15}$')
+        AND (${t.healthCenterHours} IS NULL OR char_length(${t.healthCenterHours}) BETWEEN 1 AND 80)
+        AND (${t.healthCenterName} IS NOT NULL OR (${t.healthCenterPhone} IS NULL
+          AND ${t.healthCenterHours} IS NULL AND ${t.healthCenterLatitude} IS NULL))`,
+    ),
+    check(
+      "property_health_center_pin_valid",
+      sql`(${t.healthCenterLatitude} IS NULL) = (${t.healthCenterLongitude} IS NULL)
+        AND coalesce(${t.healthCenterLatitude} BETWEEN -90 AND 90
+          AND ${t.healthCenterLongitude} BETWEEN -180 AND 180, true)`,
+    ),
     check(
       "property_max_guests_range",
       sql`${t.maxGuests} IS NULL OR ${t.maxGuests} BETWEEN 1 AND 50`,

@@ -61,7 +61,7 @@ scripts/e2e-ci.sh
 
 ## Staging
 
-1. After the merge, the deploy workflow runs `sst deploy` and the migrations (0043–0045).
+1. After the merge, the deploy workflow runs `sst deploy` and the migrations (0043 and 0044).
 2. Check `https://api.staging.guidesk.io/api/health`, then a demo guide: home without a frame (no
    key yet), address, pills, Wi-Fi.
 3. When the founder sets the `GoogleMapsApiKey` secret (restricted by referrer to the staging

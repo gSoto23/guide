@@ -53,7 +53,15 @@ export const DEFAULT_SECTION_KINDS = [
 ] as const;
 export const SECTION_KINDS = [...DEFAULT_SECTION_KINDS, "custom"] as const;
 export const SECTION_STATUSES = ["missing", "needs_review", "ready"] as const;
-export const GUIDE_ITEM_KINDS = ["text", "image", "video", "recommendation", "fact"] as const;
+export const GUIDE_ITEM_KINDS = [
+  "text",
+  "image",
+  "video",
+  "recommendation",
+  "fact",
+  "step",
+  "document",
+] as const;
 export const GUIDE_ITEM_SOURCES = ["host", "listing", "document", "interview", "copy"] as const;
 export const FACT_KEYS = ["check_in_time", "checkout_time", "max_guests", "address"] as const;
 export const TEXT_ORIGINS = ["source", "machine", "reviewed"] as const;
@@ -63,7 +71,7 @@ export const TOPIC_MARKS = ["covered", "not_applicable"] as const;
 export const GUIDE_VERSION_CAUSES = ["publish", "shared_block", "shared_block_removed"] as const;
 export const SHARED_BLOCK_STATUSES = ["draft", "published"] as const;
 export const SHARED_LINK_MODES = ["override", "exclude"] as const;
-export const MEDIA_KINDS = ["image", "video"] as const;
+export const MEDIA_KINDS = ["image", "video", "document"] as const;
 export const MEDIA_STATUSES = ["uploading", "processing", "ready", "rejected"] as const;
 export const VIDEO_CODECS = ["h264", "hevc"] as const;
 export const GUIDE_DOCUMENT_KINDS = ["pdf", "photo"] as const;
@@ -240,7 +248,13 @@ export const guideItem = pgTable(
       "guide_item_fact_key",
       sql`(${t.kind} = 'fact') = (${t.factKey} IS NOT NULL) AND (${t.factKey} IS NULL OR ${inList(t.factKey, FACT_KEYS)})`,
     ),
-    check("guide_item_media", sql`(${t.kind} IN ('image', 'video')) = (${t.mediaId} IS NOT NULL)`),
+    // Spec 026: a step's photo is optional; image, video and document items need their media.
+    check(
+      "guide_item_media",
+      sql`(${t.kind} IN ('image', 'video', 'document') AND ${t.mediaId} IS NOT NULL)
+        OR ${t.kind} = 'step'
+        OR (${t.kind} NOT IN ('image', 'video', 'document', 'step') AND ${t.mediaId} IS NULL)`,
+    ),
     check(
       "guide_item_recommendation",
       sql`(${t.kind} = 'recommendation') = (${t.recommendation} IS NOT NULL)`,

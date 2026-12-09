@@ -7,7 +7,7 @@ import { GUIDE_SECTION_KINDS, type GuideSectionKindValue } from "@guidesk/integr
  * case. Every text is written for the suite (the repository is public): fictional places, names,
  * numbers, and codes.
  */
-export interface Placement {
+interface Placement {
   /** A sentence of the input; the drafted text must keep its key words. */
   phrase: string;
   section: GuideSectionKindValue;

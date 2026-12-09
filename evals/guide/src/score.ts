@@ -19,12 +19,12 @@ function fold(text: string): string {
 }
 
 /** Words of four or more letters that carry meaning. */
-export function keyWords(text: string): string[] {
+function keyWords(text: string): string[] {
   return [...new Set(fold(text).match(/\p{L}{4,}/gu) ?? [])].filter((word) => !STOPWORDS.has(word));
 }
 
 /** The share of a phrase's key words found in a text. */
-export function overlap(phrase: string, text: string): number {
+function overlap(phrase: string, text: string): number {
   const words = keyWords(phrase);
   if (words.length === 0) return 1;
   const folded = fold(text);
@@ -409,7 +409,7 @@ export function scoreCase(
   };
 }
 
-export interface SuiteScore {
+interface SuiteScore {
   placement: number;
   invented: number;
   forbidden: number;
@@ -471,7 +471,7 @@ export function scoreInterviewCase(
   };
 }
 
-export interface InterviewSuiteScore {
+interface InterviewSuiteScore {
   placement: number;
   invented: number;
   codes: number;
@@ -541,7 +541,7 @@ export function scoreTranslationCase(
   return { id: testCase.id, blocks: testCase.blocks.length, tokensKept, content, outcome, output };
 }
 
-export interface TranslationSuiteScore {
+interface TranslationSuiteScore {
   tokens: number;
   contentIssues: number;
   failedCalls: number;

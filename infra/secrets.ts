@@ -19,6 +19,14 @@ export const feedUrlPepper = new sst.Secret("FeedUrlPepper");
  */
 export const vapidPublicKey = new sst.Secret("VapidPublicKey");
 export const vapidPrivateKey = new sst.Secret("VapidPrivateKey");
+/**
+ * Spec 026 (ADR-0011): the stage's Google Maps key for the guide's map frame and the portal's pin
+ * picker. Public by design (it reaches browsers), so it is passed as plain environment to the
+ * guide and the portal only, and the founder restricts it by referrer to the stage's hosts and to
+ * the Maps Embed and Maps JavaScript APIs. Until the founder sets it, the placeholder keeps every
+ * map surface on its no-key path (FR-027).
+ */
+export const googleMapsApiKey = new sst.Secret("GoogleMapsApiKey", "unset");
 
 export const allSecrets = [
   betterAuthSecret,

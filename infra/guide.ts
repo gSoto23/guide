@@ -6,6 +6,7 @@
  */
 import { stageConfig } from "./config";
 import { guideRouter, guideUrl, portalUrl } from "./router";
+import { googleMapsApiKey } from "./secrets";
 import { api } from "./services";
 import { media } from "./storage";
 
@@ -29,6 +30,8 @@ export const guideApp = new sst.aws.Function("GuideApp", {
     // Feature 014: the guide links to the privacy policy on the portal.
     PORTAL_URL: portalUrl,
     GUIDE_MEDIA_URL: $interpolate`https://${media.domain}`,
+    // Spec 026: the map frame; "unset" means no key (research R6).
+    GOOGLE_MAPS_API_KEY: googleMapsApiKey.value,
     ...(stageConfig.sentryDsn ? { SENTRY_DSN: stageConfig.sentryDsn } : {}),
   },
   permissions: [],

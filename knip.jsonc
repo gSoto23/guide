@@ -41,7 +41,6 @@
     },
     "evals/guide": {
       "entry": ["src/run.ts"],
-      "ignoreIssues": { "src/{cases,score}.ts": ["exports", "types"] },
     },
     "packages/db": {
       // Founder and CI command-line tools (package.json scripts).

@@ -70,7 +70,15 @@ export const GUIDE_DRAFT_STATE_VALUES = [
   "waiting_limit",
   "failed",
 ] as const;
-export const GUIDE_ITEM_KIND_VALUES = ["text", "image", "video", "recommendation", "fact"] as const;
+export const GUIDE_ITEM_KIND_VALUES = [
+  "text",
+  "image",
+  "video",
+  "recommendation",
+  "fact",
+  "step",
+  "document",
+] as const;
 export const GUIDE_ITEM_SOURCE_VALUES = [
   "host",
   "listing",
@@ -97,7 +105,7 @@ export const RECOMMENDATION_CATEGORY_VALUES = [
   "other",
 ] as const;
 export const BENEFIT_VALUES = ["none", "commission", "discount", "other"] as const;
-export const MEDIA_KIND_VALUES = ["image", "video"] as const;
+export const MEDIA_KIND_VALUES = ["image", "video", "document"] as const;
 export const MEDIA_STATUS_VALUES = ["uploading", "processing", "ready", "rejected"] as const;
 export const LOCKED_FIELD_KIND_VALUES = [
   "door_code",
