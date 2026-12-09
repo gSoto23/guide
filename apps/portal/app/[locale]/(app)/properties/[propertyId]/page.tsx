@@ -1,7 +1,6 @@
 import { setRequestLocale } from "next-intl/server";
 import { AnalyticsCard } from "@/components/analytics/analytics-card";
 import { AssistantCard } from "@/components/assistant/assistant-card";
-import { ExploreCard } from "@/components/explore/explore-card";
 import { ExtrasCard } from "@/components/extras/extras-card";
 import { PropertyFacts } from "@/components/properties/property-facts";
 
@@ -25,7 +24,6 @@ export default async function PropertyPage({
           <>
             <AnalyticsCard locale={locale} propertyId={propertyId} />
             <AssistantCard locale={locale} propertyId={propertyId} />
-            <ExploreCard locale={locale} propertyId={propertyId} />
             <ExtrasCard locale={locale} propertyId={propertyId} />
           </>
         }

@@ -88,8 +88,8 @@ test("the privacy policy and the terms say what Guidesk does (US2)", async ({ pa
   ]) {
     await expect(page.locator("#providers")).toContainText(provider);
   }
-  // Spec 025: no partner experiences and no payment provider any more.
-  await expect(page.locator("#providers")).not.toContainText("Viator");
+  // Spec 025: only these five providers, with no partner or payment provider.
+  await expect(page.locator("#providers li")).toHaveCount(5);
   await expect(page.locator("#data-guests")).toContainText("preguntas que la guía no responde");
   await expect(page.locator("#retention")).toContainText("12 meses después de la salida");
   await expect(page.locator("#cookies")).toContainText("No usamos cookies de analítica");

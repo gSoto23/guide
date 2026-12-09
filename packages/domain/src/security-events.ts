@@ -77,8 +77,6 @@ export const SECURITY_EVENT_TYPES = [
   // Feature 006 (web push, kept by spec 025).
   "push.subscribed",
   "push.unsubscribed",
-  // Feature 009 (data model).
-  "explore.settings_changed",
   // Feature 008 (data model).
   "extras.changed",
   "service_request.answered",
@@ -177,15 +175,6 @@ const METADATA_ALLOWLIST: Partial<Record<SecurityEventType, readonly string[]>> 
   ],
   "push.subscribed": ["device"],
   "push.unsubscribed": ["device"],
-  // One `true` flag per changed field, never the values (feature 009 data model).
-  "explore.settings_changed": [
-    "scope",
-    "propertyId",
-    "experiencesEnabled",
-    "hiddenCategories",
-    "hiddenExperiences",
-    "follows",
-  ],
   "extras.changed": ["propertyId", "action", "count"],
   "service_request.answered": ["propertyId", "requestId", "status"],
   // The plans and custom limits (a number or "plan"); the founder's note stays off the log.

@@ -773,8 +773,7 @@
       "account": "Your account",
       "security": "Security",
       "log": "Security log",
-      "assistant": "Chat assistant",
-      "explore": "Explore"
+      "assistant": "Chat assistant"
     },
     "help": "Everything that sets up your workspace, your properties, and your account.",
     "groups": {
@@ -788,7 +787,6 @@
       "payouts": "Online guest payments and fees.",
       "team": "Invite your team and choose what each person can do.",
       "assistant": "What the assistant answers on its own, its tone, and its hours.",
-      "explore": "The experiences your guests see nearby.",
       "account": "Your email, your data, and deleting your account.",
       "security": "Passkeys, authenticator app, and recovery codes.",
       "log": "Sign-ins, changes, and revealed codes."
@@ -1585,51 +1583,6 @@
     "bannerLink": "Turn them on",
     "devices": "{count, plural, =0 {No devices with alerts} one {# device with alerts} other {# devices with alerts}}"
   },
-  "explore": {
-    "title": "Explore",
-    "cardTitle": "Explore in the guide",
-    "cardBody": "Your recommendations first, then partner experiences nearby, with a commission notice.",
-    "cardShown": "{count, plural, =0 {No partner experiences shown} one {# partner experience shown} other {# partner experiences shown}}",
-    "configure": "Choose what your guests see",
-    "backToProperty": "Back to the property",
-    "intro": "Guests see Explore in the guide: your recommendations first, then up to 12 partner experiences near the property. Guidesk may earn a commission if they book; the notice always shows.",
-    "workspaceTitle": "Explore: defaults for every property",
-    "workspaceIntro": "They apply to every property that follows the workspace settings.",
-    "enabled": "Show partner experiences",
-    "categoriesLegend": "Categories shown",
-    "categories": {
-      "tours": "Tours",
-      "food_drink": "Food and drink",
-      "outdoor": "Nature and adventure",
-      "water": "On the water",
-      "culture": "Culture",
-      "day_trips": "Day trips",
-      "other": "More experiences"
-    },
-    "follow": "Use the workspace settings",
-    "followHint": "Now: {state}.",
-    "stateOn": "experiences shown",
-    "stateOff": "experiences hidden",
-    "save": "Save",
-    "saving": "Saving…",
-    "saved": "Changes saved. Guests see them within a minute, without republishing.",
-    "changed": "Someone else changed these settings. We reloaded the current values.",
-    "readOnly": "Only owners and admins can change these settings.",
-    "tipsTitle": "Your recommendations (first in Explore)",
-    "tipsEmpty": "Add recommendations to the guide and publish it to see them here.",
-    "experiencesTitle": "Experiences near {city}",
-    "experiencesNoCity": "Experiences nearby",
-    "noDestination": "Add the property's city to see experiences nearby.",
-    "noExperiences": "No partner experiences for this area yet.",
-    "hide": "Hide",
-    "shown": "Shown",
-    "notShown": "Not shown",
-    "hiddenCategory": "Category hidden",
-    "partner": "By {partner}",
-    "previewTitle": "Preview: what guests see",
-    "previewEmpty": "Explore doesn't show: there are no recommendations or visible experiences.",
-    "disclosure": "Guidesk may earn a commission if you book, at no extra cost to you."
-  },
   "extras": {
     "title": "Extras",
     "intro": "Optional services your guests can request from the guide, such as an airport pickup. You confirm each request and arrange payment with the guest; nothing is charged in the guide.",
@@ -1849,7 +1802,6 @@
       "topics": "What guests asked about",
       "escalations": "Sent to you, by reason",
       "unanswered": "Questions the assistant couldn't answer",
-      "explore": "Explore",
       "requests": "Add-on requests",
       "properties": "By property"
     },
@@ -1862,8 +1814,6 @@
       "escalated": "Sent to you",
       "resolution": "Automated resolution rate",
       "resolutionHint": "Answered automatically ÷ all guest questions",
-      "exploreOpens": "Explore opens",
-      "clicks": "Partner clicks",
       "requestsMade": "Requests made",
       "attach": "Attach rate",
       "attachHint": "Stays with a request ÷ stays that opened the guide"
@@ -1904,11 +1854,6 @@
       "host_cancelled": "Cancelled by the host",
       "expired": "Expired"
     },
-    "partners": {
-      "viator": "Viator",
-      "civitatis": "Civitatis"
-    },
-    "clicksNote": "Counts only. Commissions aren't shown here.",
     "unansweredHint": "Add the answers to your guide so the assistant can answer next time.",
     "unansweredEmpty": "The assistant answered everything it was asked in this period.",
     "openGuide": "Open the guide",
@@ -1923,7 +1868,6 @@
       "rate": "Rate",
       "escalated": "Sent to you",
       "requests": "Requests",
-      "clicks": "Clicks",
       "removed": "Removed",
       "showAll": "Show all {count} properties",
       "sorted": "Sorted by {column}, {direction}",

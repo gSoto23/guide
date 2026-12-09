@@ -18,7 +18,6 @@ import { InterviewsModule } from "./interviews/interviews.module.js";
 import { SharedBlocksModule } from "./shared-blocks/shared-blocks.module.js";
 import { ChatModule } from "./chat/chat.module.js";
 import { AssistantModule } from "./assistant/assistant.module.js";
-import { ExploreModule } from "./explore/explore.module.js";
 import { CalendarModule } from "./calendar/calendar.module.js";
 import { ExtrasModule } from "./extras/extras.module.js";
 import { AnalyticsModule } from "./analytics/analytics.module.js";
@@ -59,7 +58,6 @@ import { TenancyModule } from "./tenancy/tenancy.module.js";
     GuestModule,
     ChatModule,
     AssistantModule,
-    ExploreModule,
     ExtrasModule,
     CalendarModule,
     AnalyticsModule,

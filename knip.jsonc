@@ -17,7 +17,7 @@
     "apps/api": {
       // Commission-network pivot (2026-12-08): areas the integration deletes. Remove each line
       // in the PR that deletes its area, so the gate checks that nothing is left behind.
-      "ignore": ["src/guest/explore.service.ts", "test/integration/payments-helpers.ts"],
+      "ignore": ["test/integration/payments-helpers.ts"],
     },
     "apps/guide": {
       // The server, the browser scripts and the service worker that scripts/build-assets.ts bundles.
@@ -33,10 +33,6 @@
       "entry": ["scripts/*.ts"],
       // Tesseract models, resolved by path in src/file-processor/ocr.ts.
       "ignoreDependencies": ["@tesseract.js-data/eng", "@tesseract.js-data/spa"],
-    },
-    "apps/worker": {
-      // Commission-network pivot: deleted with Explore.
-      "ignore": ["src/jobs/explore-refresh.ts"],
     },
     "evals/agent": {
       "entry": ["src/run.ts"],

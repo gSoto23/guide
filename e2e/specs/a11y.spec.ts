@@ -368,40 +368,6 @@ test("the alerts card has no WCAG A/AA violations and removed screens redirect (
   await expectNoViolations(host, "account settings with the alerts card");
 });
 
-test("Explore, experience detail, and Explore settings have no WCAG A/AA violations (feature 009 T031)", async ({
-  browser,
-}) => {
-  test.setTimeout(180_000);
-  const { propertyLink, publishGuide, signIn } = await import("../helpers/guest");
-  const host = await newPage(browser);
-  await signIn(host, uniqueEmail("a11y-explore"));
-  const guide = await publishGuide(host);
-  const link = await propertyLink(host, guide);
-
-  for (const locale of ["es-CR", "en-US"]) {
-    const context = await browser.newContext({ locale, viewport: { width: 390, height: 844 } });
-    const guest = await context.newPage();
-    await guest.goto(link);
-    await guest.locator('a.row[href$="/explore"]').click();
-    await expect(guest.locator(".experience").first()).toBeVisible({ timeout: 20_000 });
-    await expectNoViolations(guest, `Explore (${locale})`);
-    await guest.locator(".experience a").first().click();
-    await expect(guest.locator("[data-experience-ref]")).toBeVisible();
-    await expectNoViolations(guest, `experience detail (${locale})`);
-    await context.close();
-  }
-
-  await host.goto(`/es/properties/${guide.propertyId}/explore`);
-  await expect(host.locator(".explore-row").first()).toBeVisible({ timeout: 20_000 });
-  await host.getByLabel("Usar los valores del espacio de trabajo").uncheck();
-  await expectNoViolations(host, "property Explore settings");
-  await host.goto("/en/settings/explore");
-  await expect(
-    host.getByRole("heading", { name: "Explore: defaults for every property" }),
-  ).toBeVisible();
-  await expectNoViolations(host, "workspace Explore settings");
-});
-
 test("Extras, extra detail with requests, the catalog, and Requests have no WCAG A/AA violations (feature 008 T027)", async ({
   browser,
 }) => {

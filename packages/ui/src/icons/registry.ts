@@ -53,7 +53,7 @@ export const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
-/** The icon of each guide section kind, plus the Extras and Explore entries (spec FR-014). */
+/** The icon of each guide section kind, plus the Extras entry (spec FR-014). */
 export const SECTION_ICONS = {
   arrival: "door",
   wifi: "wifi",
@@ -66,7 +66,6 @@ export const SECTION_ICONS = {
   checkout: "checkout",
   custom: "bookmark",
   extras: "gift",
-  explore: "compass",
 } as const satisfies Record<string, IconName>;
 
 /** The icon for a section kind, with the custom icon for anything unknown. */

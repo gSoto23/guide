@@ -7,9 +7,8 @@ import { createTestApp } from "./test-app.js";
 
 /**
  * Basic analytics (feature 010 T006, T009, T012, T016): views, stays that opened the guide, questions
- * by outcome, topics, escalation reasons, unanswered questions, Explore, and add-on requests, for a
- * property and the workspace, by the property's local day, against the previous period. Synthetic
- * data only.
+ * by outcome, topics, escalation reasons, unanswered questions, and add-on requests, for a property
+ * and the workspace, by the property's local day, against the previous period. Synthetic data only.
  */
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
@@ -164,25 +163,7 @@ beforeAll(async () => {
   await question(casa, `${crDate(-6)}T05:30:00Z`, "answered", { topic: "checkout" });
   await question(utcHouse, noonAgo(1), "answered", { topic: "wifi" });
 
-  // Explore and requests.
-  await daily("explore_open_daily", "day, opens", [ws, casa, crDate(-1), 6]);
-  await daily("explore_open_daily", "day, opens", [ws, casa, crDate(-9), 2]);
-  await daily("experience_click_daily", "day, partner, ref, clicks", [
-    ws,
-    casa,
-    crDate(-1),
-    "viator",
-    "viator-P1",
-    3,
-  ]);
-  await daily("experience_click_daily", "day, partner, ref, clicks", [
-    ws,
-    casa,
-    crDate(-1),
-    "civitatis",
-    "civitatis-C1",
-    1,
-  ]);
+  // Requests.
   await daily("service_request_daily", "day, status, count", [ws, casa, crDate(-1), "waiting", 2]);
   await daily("service_request_daily", "day, status, count", [
     ws,
@@ -373,30 +354,21 @@ describe("workspace comparison (feature 010 US3)", () => {
       automatic: 4,
       escalated: 2,
       requests: 2,
-      clicks: 4,
     });
     expect(byName.get("Casa retirada")).toMatchObject({ removed: true, views: 1 });
     expect(byName.has("Casa vacía")).toBe(false);
-    const sum = (key: "views" | "questions" | "automatic" | "requests" | "clicks") =>
+    const sum = (key: "views" | "questions" | "automatic" | "requests") =>
       rows.reduce((total, row) => total + row[key], 0);
     expect(s.views.property.current + s.views.stay.current).toBe(sum("views"));
     expect(s.questions.total.current).toBe(sum("questions"));
     expect(s.questions.automatic.current).toBe(sum("automatic"));
     expect(s.requests.made.current).toBe(sum("requests"));
-    expect(s.explore.clicks.reduce((total, row) => total + row.count, 0)).toBe(sum("clicks"));
   });
 });
 
-describe("Explore and add-ons (feature 010 US4)", () => {
-  it("counts Explore opens, clicks per partner, requests by status, and stays with a request", async () => {
+describe("add-ons (feature 010 US4)", () => {
+  it("counts requests by status and stays with a request", async () => {
     const s = await summaryOf(`period=7&propertyId=${casa}`);
-    expect(s.explore).toEqual({
-      opens: { current: 6, previous: 2 },
-      clicks: [
-        { partner: "viator", count: 3 },
-        { partner: "civitatis", count: 1 },
-      ],
-    });
     expect(s.requests).toEqual({
       made: { current: 2, previous: 1 },
       byStatus: [

@@ -6,8 +6,7 @@ import { useTranslations } from "next-intl";
 import type { AnalyticsPropertyRow } from "@guidesk/contracts";
 import { rate, type Formatters } from "@/lib/analytics";
 
-type Column =
-  "name" | "views" | "questions" | "automatic" | "rate" | "escalated" | "requests" | "clicks";
+type Column = "name" | "views" | "questions" | "automatic" | "rate" | "escalated" | "requests";
 const COLUMNS: Column[] = [
   "name",
   "views",
@@ -16,7 +15,6 @@ const COLUMNS: Column[] = [
   "rate",
   "escalated",
   "requests",
-  "clicks",
 ];
 const FIRST_ROWS = 50;
 
@@ -99,7 +97,6 @@ export function PropertyTable({
                 <td>{share === null ? "—" : format.percent(share)}</td>
                 <td>{format.number(row.escalated)}</td>
                 <td>{format.number(row.requests)}</td>
-                <td>{format.number(row.clicks)}</td>
               </tr>
             );
           })}

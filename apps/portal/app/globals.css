@@ -1140,29 +1140,6 @@ input[type="radio"] {
   color: var(--color-warning);
 }
 
-/* Feature 009: Explore settings (screen H-28). */
-.explore-list {
-  display: grid;
-  gap: 0.5rem;
-  margin: 0.5rem 0 1rem;
-}
-
-.explore-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.25rem 1rem;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.explore-row-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
 /* Feature 010: analytics (screen H-34). Bars are decoration next to text numbers (FR-014). */
 .analytics fieldset.segmented {
   border: 0;

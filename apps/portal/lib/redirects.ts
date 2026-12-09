@@ -33,6 +33,27 @@ export const REMOVED_ROUTE_REDIRECTS: readonly RemovedRouteRedirect[] = [
     destination: "/:locale/properties/:propertyId",
     until: UNTIL,
   },
+  {
+    source: `/:locale(es|en)/properties/:propertyId${ID}/explore`,
+    destination: "/:locale/properties/:propertyId",
+    until: UNTIL,
+  },
+  { source: "/:locale(es|en)/settings/explore", destination: "/:locale/settings", until: UNTIL },
+  {
+    source: "/:locale(es|en)/settings/integrations",
+    destination: "/:locale/settings",
+    until: UNTIL,
+  },
+  {
+    source: "/:locale(es|en)/properties/new/duplicate",
+    destination: "/:locale/properties/new",
+    until: UNTIL,
+  },
+  {
+    source: "/:locale(es|en)/properties/new/pms",
+    destination: "/:locale/properties/new",
+    until: UNTIL,
+  },
   { source: "/:locale(es|en)/shared-content", destination: "/:locale/properties", until: UNTIL },
   {
     source: `/:locale(es|en)/shared-content/:blockId${ID}`,

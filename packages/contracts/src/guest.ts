@@ -7,7 +7,7 @@ import {
   SECTION_KIND_VALUES,
 } from "./values.js";
 
-/** The optional `lang` query of the public guest routes (moved from explore.ts by spec 025). */
+/** The optional `lang` query of the public guest routes. */
 export const guestLanguageQuerySchema = z
   .object({ lang: z.enum(["es", "en"]).optional() })
   .strict();
@@ -95,8 +95,6 @@ export interface GuestGuide {
   lockedFields: GuestLockedField[];
   /** The Wi-Fi password only when the host made it public (FR-018). */
   wifi: { fieldId: string | null; password: string | null };
-  /** Feature 009: whether the Explore tab shows (host tips or selected experiences). */
-  explore: { visible: boolean };
   /** Feature 008: whether the property has visible extras. */
   extras: { visible: boolean };
   /** Feature 015: show the "Made with Guidesk" credit (Free-plan workspaces only). */
@@ -149,8 +147,7 @@ export interface RevealResponse {
   value: string;
 }
 
-/** Feature 009 adds `explore`: one Explore open per property and day (FR-011). */
 export const guestOpenSchema = z
-  .object({ publicId: publicIdSchema, kind: z.enum(["property", "stay", "explore"]) })
+  .object({ publicId: publicIdSchema, kind: z.enum(["property", "stay"]) })
   .strict();
 export type GuestOpenBody = z.infer<typeof guestOpenSchema>;

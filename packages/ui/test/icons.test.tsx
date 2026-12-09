@@ -84,10 +84,9 @@ describe("icon set", () => {
     expect(data.length).toBeGreaterThan(0);
   });
 
-  it("maps every guide section kind, Extras, and Explore", () => {
+  it("maps every guide section kind and Extras", () => {
     for (const kind of SECTION_KINDS) expect(SECTION_ICONS).toHaveProperty(kind);
     expect(SECTION_ICONS.extras).toBe("gift");
-    expect(SECTION_ICONS.explore).toBe("compass");
     expect(sectionIcon("not-a-kind")).toBe(ICONS.bookmark);
   });
 

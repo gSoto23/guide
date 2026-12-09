@@ -13,7 +13,6 @@ import { emergencyNumberFor, mainLanguage, type GuideLanguage } from "@guidesk/d
 import type { MediaStoragePort } from "@guidesk/integrations";
 import { PublishService } from "../guides/publish.service.js";
 import { MEDIA_STORAGE } from "../uploads/media.provider.js";
-import { ExploreSelection } from "../explore/explore-selection.js";
 import { GuestExtrasService } from "./extras.service.js";
 import { GuestContext, unavailable, type GuestTarget } from "./guest-context.js";
 
@@ -38,7 +37,6 @@ export class GuestGuideService {
     private readonly context: GuestContext,
     private readonly publish: PublishService,
     @Inject(MEDIA_STORAGE) private readonly media: MediaStoragePort,
-    private readonly explore: ExploreSelection,
     private readonly extras: GuestExtrasService,
   ) {}
 
@@ -198,21 +196,6 @@ export class GuestGuideService {
           .filter((item): item is GuestItem => item !== null),
       }))
       .filter((section) => section.items.length > 0);
-    // Feature 009: the Explore tab shows with host tips or selected experiences (FR-001).
-    const tips = sections.some((section) => section.items.some((item) => item.recommendation));
-    const explore = tips
-      ? { visible: true }
-      : {
-          visible:
-            (
-              await this.explore.forProperty(
-                db,
-                target.workspaceId,
-                target.propertyId,
-                preview.language as GuideLanguage,
-              )
-            ).selected.length > 0,
-        };
     return {
       publicId: target.publicId,
       language: preview.language as GuideLanguage,
@@ -235,7 +218,6 @@ export class GuestGuideService {
         fieldId: publicWifi?.id ?? null,
         password: publicWifi?.publicValue ?? null,
       },
-      explore,
       // Feature 008: the Extras entry shows when the property has visible extras (FR-007).
       extras: { visible: (await this.extras.visible(db, target)).length > 0 },
       // Feature 015 FR-022: only Free-plan guides carry the Guidesk credit.

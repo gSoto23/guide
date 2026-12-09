@@ -42,8 +42,8 @@ export function PropertyFacts({
   locale: string;
   propertyId: string;
   /**
-   * The summary cards (analytics, assistant, Explore, extras). From 1024 px they sit in a side
-   * column under the cover photo (feature 017 FR-016); on phones they follow the facts.
+   * The summary cards (analytics, assistant, extras). From 1024 px they sit in a side column
+   * under the cover photo (feature 017 FR-016); on phones they follow the facts.
    */
   aside?: ReactNode;
 }) {

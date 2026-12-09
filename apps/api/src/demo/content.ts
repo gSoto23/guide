@@ -629,10 +629,3 @@ export const DEMO_QUESTIONS: readonly DemoQuestion[] = [
     reply: DEMO_HOLDING,
   },
 ];
-
-/** Partner refs for Explore click counts (the format the schema checks). */
-export const DEMO_EXPERIENCE_REFS = [
-  { partner: "viator", ref: "viator-demo-surf-lesson" },
-  { partner: "viator", ref: "viator-demo-waterfall-tour" },
-  { partner: "civitatis", ref: "civitatis-demo-sunset-cruise" },
-] as const;

@@ -4,7 +4,6 @@ import {
   chat,
   clock,
   coin,
-  compass,
   gauge,
   Icon,
   type IconData,
@@ -16,20 +15,12 @@ import {
 import { PageHeader } from "@/components/shell/page-header";
 
 type Section =
-  | "workspace"
-  | "plan"
-  | "payouts"
-  | "team"
-  | "assistant"
-  | "explore"
-  | "account"
-  | "security"
-  | "log";
+  "workspace" | "plan" | "payouts" | "team" | "assistant" | "account" | "security" | "log";
 
 /** Settings in three groups (feature 017 FR-018): the workspace, what guests get, and you. */
 const GROUPS: readonly { id: "workspace" | "guests" | "you"; sections: readonly Section[] }[] = [
   { id: "workspace", sections: ["workspace", "plan", "payouts", "team"] },
-  { id: "guests", sections: ["assistant", "explore"] },
+  { id: "guests", sections: ["assistant"] },
   { id: "you", sections: ["account", "security", "log"] },
 ];
 
@@ -39,7 +30,6 @@ const PATHS: Record<Section, string> = {
   payouts: "settings/payouts",
   team: "settings/members",
   assistant: "settings/assistant",
-  explore: "settings/explore",
   account: "settings/account",
   security: "settings/security",
   log: "settings/security-log",
@@ -51,7 +41,6 @@ const ICONS: Record<Section, IconData> = {
   payouts: coin,
   team: people,
   assistant: chat,
-  explore: compass,
   account: person,
   security: shield,
   log: clock,

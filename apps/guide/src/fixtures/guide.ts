@@ -155,8 +155,6 @@ export function fixtureGuide(publicId: string, language: "es" | "en"): GuestGuid
       },
     ],
     wifi: { fieldId: null, password: null },
-    // Required by `GuestGuide` until spec 025 T071 drops it; the guide no longer reads it.
-    explore: { visible: true },
     extras: { visible: true },
     credit: true,
     cover: null,

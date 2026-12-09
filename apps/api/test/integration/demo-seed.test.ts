@@ -188,7 +188,6 @@ describe("demo workspace (feature 014 US3)", () => {
       s.questions.total,
       s.questions.automatic,
       s.questions.escalated,
-      s.explore.opens,
     ]) {
       expect(count.current).toBeGreaterThan(0);
       expect(count.previous).toBeGreaterThan(0);
@@ -197,9 +196,6 @@ describe("demo workspace (feature 014 US3)", () => {
     expect(s.topics.length).toBeGreaterThanOrEqual(5);
     expect(s.escalations.length).toBeGreaterThanOrEqual(4);
     expect(s.unanswered).toBeGreaterThan(0);
-    expect(new Set(s.explore.clicks.map((entry) => entry.partner))).toEqual(
-      new Set(["viator", "civitatis"]),
-    );
     expect(s.requests.byStatus.map((entry) => entry.status)).toEqual(
       expect.arrayContaining(["waiting", "confirmed"]),
     );

@@ -64,7 +64,6 @@ export interface AnalyticsPropertyRow {
   automatic: number;
   escalated: number;
   requests: number;
-  clicks: number;
 }
 
 export interface AnalyticsSummary {
@@ -89,7 +88,6 @@ export interface AnalyticsSummary {
   topics: { topic: AnalyticsTopicKey; count: number }[];
   escalations: { reason: AnalyticsReasonKey; count: number }[];
   unanswered: number;
-  explore: { opens: PeriodCount; clicks: { partner: string; count: number }[] };
   requests: {
     made: PeriodCount;
     byStatus: { status: AnalyticsRequestStatus; count: number }[];

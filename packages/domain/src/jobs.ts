@@ -23,9 +23,6 @@ export const JOB_QUEUES = {
   assistantTest: "assistant.test",
   // Feature 006 (research R7).
   notificationPush: "notification.push",
-  // Feature 009 (research R4).
-  exploreRefresh: "explore.refresh",
-  exploreReferences: "explore.references",
   // Feature 008 (research R5): alerts for new requests and expiry, every minute.
   serviceRequestTick: "service-request.tick",
   // Feature 011 (research R5): 80% and 100% AI usage emails, every 5 minutes.
@@ -56,9 +53,6 @@ export const QUEUE_POLICIES: Partial<
   [JOB_QUEUES.guideDraft]: "stately",
   // One queued and one active reply per conversation (feature 005 research R2).
   [JOB_QUEUES.chatReply]: "stately",
-  // One refresh at a time; a slow partner never stacks runs (feature 009 research R4).
-  [JOB_QUEUES.exploreRefresh]: "singleton",
-  [JOB_QUEUES.exploreReferences]: "singleton",
   [JOB_QUEUES.serviceRequestTick]: "singleton",
   [JOB_QUEUES.planUsageTick]: "singleton",
 };

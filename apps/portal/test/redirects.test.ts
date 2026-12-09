@@ -19,6 +19,11 @@ const FR_012: readonly [string, string][] = [
   [`/properties/${PROPERTY}/conversations`, `/properties/${PROPERTY}`],
   [`/properties/${PROPERTY}/conversations/${OTHER}`, `/properties/${PROPERTY}`],
   [`/properties/${PROPERTY}/assistant`, `/properties/${PROPERTY}`],
+  [`/properties/${PROPERTY}/explore`, `/properties/${PROPERTY}`],
+  ["/settings/explore", "/settings"],
+  ["/settings/integrations", "/settings"],
+  ["/properties/new/duplicate", "/properties/new"],
+  ["/properties/new/pms", "/properties/new"],
   ["/shared-content", "/properties"],
   [`/shared-content/${OTHER}`, "/properties"],
 ];

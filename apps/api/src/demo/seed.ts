@@ -7,9 +7,6 @@ import {
   chatUsageDaily,
   conversation,
   createGuideForProperty,
-  experienceClickDaily,
-  exploreOpenDaily,
-  exploreSettings,
   extra,
   guide,
   guideItem,
@@ -54,8 +51,8 @@ import { aiReplies, planHistory, type PlannedQuestion } from "./history.js";
 /**
  * The demo workspace (feature 014 US3, research R9 to R17): one transaction that builds a lived-in
  * workspace from synthetic content, encrypting the door codes and stay links with the vault like the
- * product does. It never calls the AI model, a partner, or a notification channel, and it never
- * returns or logs a code or a stay link.
+ * product does. It never calls the AI model or a notification channel, and it never returns or
+ * logs a code or a stay link.
  */
 export type DemoSeedErrorCode =
   "usage" | "production_refused" | "unknown_account" | "unverified_account";
@@ -217,7 +214,6 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
 
     // The workspace's assistant settings: the defaults (casual tone, every member notified).
     await tx.insert(assistantSettings).values({ workspaceId, updatedBy: owner.id });
-    await tx.insert(exploreSettings).values({ workspaceId, updatedBy: owner.id });
 
     const results: DemoSeedResult["properties"] = [];
     let stayCount = 0;
@@ -630,7 +626,7 @@ async function buildProperty(
     );
   }
 
-  // Daily counters: guide opens, Explore opens, and partner clicks.
+  // Daily counters: guide opens.
   await tx.insert(guideOpenDaily).values(
     plan.days.flatMap((entry) => [
       {
@@ -649,25 +645,6 @@ async function buildProperty(
       },
     ]),
   );
-  await tx.insert(exploreOpenDaily).values(
-    plan.days.map((entry) => ({
-      workspaceId,
-      propertyId,
-      day: day(-entry.daysAgo),
-      opens: entry.exploreOpens,
-    })),
-  );
-  const clicks = plan.days.flatMap((entry) =>
-    entry.clicks.map((click) => ({
-      workspaceId,
-      propertyId,
-      day: day(-entry.daysAgo),
-      partner: click.partner,
-      ref: click.ref,
-      clicks: click.clicks,
-    })),
-  );
-  if (clicks.length > 0) await tx.insert(experienceClickDaily).values(clicks);
 
   // Guest questions: one conversation each, with the question, the assistant's reply or holding
   // message, and the trace (topic, decision, reason).

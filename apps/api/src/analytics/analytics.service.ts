@@ -58,8 +58,6 @@ interface Totals {
   topics: Map<AnalyticsTopicKey, number>;
   reasons: Map<AnalyticsReasonKey, number>;
   unanswered: number;
-  exploreOpens: PeriodCount;
-  clicks: Map<string, number>;
   requestsMade: PeriodCount;
   requestsByStatus: Map<AnalyticsRequestStatus, number>;
 }
@@ -76,8 +74,6 @@ const emptyTotals = (): Totals => ({
   topics: new Map(),
   reasons: new Map(),
   unanswered: 0,
-  exploreOpens: zero(),
-  clicks: new Map(),
   requestsMade: zero(),
   requestsByStatus: new Map(),
 });
@@ -257,28 +253,6 @@ export class AnalyticsService {
       if (row.reason === UNANSWERED_REASON) t.unanswered += row.n;
     }
 
-    const explore = await this.tx.execute<{ property_id: string; cur: number; prev: number }>(sql`
-      SELECT e.property_id,
-             coalesce(sum(e.opens) FILTER (WHERE e.day >= p.cur_from), 0)::int AS cur,
-             coalesce(sum(e.opens) FILTER (WHERE e.day < p.cur_from), 0)::int AS prev
-        FROM explore_open_daily e
-        JOIN ${p} p ON p.id = e.property_id
-       WHERE e.workspace_id = ${workspaceId} AND e.day BETWEEN p.prev_from AND p.today
-       GROUP BY 1`);
-    for (const row of explore.rows) {
-      const t = of(row.property_id);
-      t.exploreOpens.current += row.cur;
-      t.exploreOpens.previous += row.prev;
-    }
-
-    const clicks = await this.tx.execute<{ property_id: string; partner: string; n: number }>(sql`
-      SELECT k.property_id, k.partner, coalesce(sum(k.clicks), 0)::int AS n
-        FROM experience_click_daily k
-        JOIN ${p} p ON p.id = k.property_id
-       WHERE k.workspace_id = ${workspaceId} AND k.day BETWEEN p.cur_from AND p.today
-       GROUP BY 1, 2`);
-    for (const row of clicks.rows) bump(of(row.property_id).clicks, row.partner, row.n);
-
     const requests = await this.tx.execute<{
       property_id: string;
       status: AnalyticsRequestStatus;
@@ -305,10 +279,8 @@ export class AnalyticsService {
 
   private static hasActivity(t: Totals): boolean {
     return (
-      t.viewsProperty.current + t.viewsStay.current + t.questions.current + t.exploreOpens.current >
-        0 ||
-      t.requestsMade.current > 0 ||
-      [...t.clicks.values()].some((n) => n > 0)
+      t.viewsProperty.current + t.viewsStay.current + t.questions.current > 0 ||
+      t.requestsMade.current > 0
     );
   }
 
@@ -333,7 +305,6 @@ export class AnalyticsService {
         "questions",
         "automatic",
         "escalated",
-        "exploreOpens",
         "requestsMade",
       ] as const) {
         sum[key].current += t[key].current;
@@ -343,7 +314,6 @@ export class AnalyticsService {
       sum.unanswered += t.unanswered;
       for (const [k, n] of t.topics) bump(sum.topics, k, n);
       for (const [k, n] of t.reasons) bump(sum.reasons, k, n);
-      for (const [k, n] of t.clicks) bump(sum.clicks, k, n);
       for (const [k, n] of t.requestsByStatus) bump(sum.requestsByStatus, k, n);
     }
 
@@ -387,7 +357,6 @@ export class AnalyticsService {
             automatic: t.automatic.current,
             escalated: t.escalated.current,
             requests: t.requestsMade.current,
-            clicks: [...t.clicks.values()].reduce((a, b) => a + b, 0),
           };
         });
 
@@ -412,13 +381,6 @@ export class AnalyticsService {
         count,
       })),
       unanswered: sum.unanswered,
-      explore: {
-        opens: sum.exploreOpens,
-        clicks: [...sum.clicks.entries()]
-          .filter(([, n]) => n > 0)
-          .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-          .map(([partner, count]) => ({ partner, count })),
-      },
       requests: {
         made: sum.requestsMade,
         byStatus: REQUEST_STATUSES.filter(

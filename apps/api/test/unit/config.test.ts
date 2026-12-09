@@ -31,7 +31,6 @@ const production = {
   SANDBOX_MODE: "lambda",
   SANDBOX_FEED_READER_FUNCTION: "feed-reader",
   SANDBOX_FILE_PROCESSOR_FUNCTION: "file-processor",
-  EXPERIENCES_MODE: "live",
 };
 
 describe("loadApiConfig", () => {

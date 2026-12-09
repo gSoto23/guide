@@ -19,16 +19,18 @@ functions and revoke member writes. Staging data is synthetic; the founder allow
 | `assistant_settings` | property rows (`property_id IS NOT NULL`) | deleted |
 | `assistant_instruction_version` | property rows (`property_id IS NOT NULL`) | deleted, after the `agent_trace.property_instruction_version_id` FK is dropped |
 | `assistant_test.outcome` | `draft` | `held` |
-| `property.source`, `listing_content.source` | `pms`, `duplicate` | `manual` |
+| `property.source` | `pms`, `duplicate` | `manual` |
+| `listing_content.source` | `pms`, `duplicate` | `listing_text` |
 | `stay.source` | `pms` | `manual` |
 | `stay.guest_details_source` | `pms` | `host` |
 | `import_run` | `kind = 'pms'` (and their `import_item` rows) | deleted |
-| `restricted_value.source`, `guide_item.source` | `pms` | `manual` |
+| `restricted_value.source` | `pms` | `host` |
+| `guide_item.source` | `pms` | `listing` |
 | `vault` ciphertext referenced by `pms_connection.credential_ciphertext` | — | deleted with the table (no separate vault table holds it; confirmed when writing the SQL) |
 
 The targets are values the current CHECKs already allow (`chat.ts`, `assistant.ts`,
-`properties.ts`, `stays.ts`). `listing_content.source` and `guide_item.source` are confirmed against
-their own lists when the SQL is written.
+`properties.ts`, `stays.ts`, `guides.ts`); `manual` is not in the `listing_content`,
+`restricted_value` or `guide_item` lists, so those map to the closest source each list has.
 
 ## 2. Tables dropped
 
@@ -55,8 +57,10 @@ Policies and grants go with their tables.
 | `chat_message` | `author_user_id` (+ FK) |
 | `workspace` | `platform_fee_bps` (+ CHECK `workspace_platform_fee_bps_range`) |
 | `property` | `source_provider`, `pms_connection_id`, `external_id`, `pms_status`, `duplicated_from_id` (+ FKs, `property_pms_connection_idx`, `property_external_uq`, CHECKs `property_source_provider_valid`, `property_pms_status_valid`) |
-| `stay` | `pms_connection_id` (+ `stay_pms_uid_uq`) |
+| `stay` | `pms_connection_id` (+ `stay_pms_uid_uq`); CHECK `stay_source_links` recreated without the PMS branch |
 | `import_run` | `pms_connection_id` |
+| `import_item` | `external_id` (PMS listing IDs only) |
+| `restricted_value` | `source_field` (+ CHECK `restricted_value_pms_source_field`); `restricted_value_property_idx` recreated on `property_id` alone. The `restricted_value_public` view does not read the column |
 
 ## 4. Constraints and policies recreated
 

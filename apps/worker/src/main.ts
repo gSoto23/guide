@@ -1,12 +1,6 @@
 import "./instrument.js";
 import { PgBoss } from "pg-boss";
-import {
-  createExperiencePartner,
-  loadCuratedCatalog,
-  SesEmailAdapter,
-  SmtpEmailAdapter,
-  type EmailAdapter,
-} from "@guidesk/integrations";
+import { SesEmailAdapter, SmtpEmailAdapter, type EmailAdapter } from "@guidesk/integrations";
 import { describeError, shutdownObservability } from "@guidesk/observability";
 import {
   CHAT_REPLY_POLL_SECONDS,
@@ -55,12 +49,6 @@ import { createMediaProcessHandler } from "./jobs/media-process.js";
 import { AGENT_COST_CHECK_CRON, createAgentCostCheckHandler } from "./jobs/agent-cost-check.js";
 import { createAssistantTestHandler } from "./jobs/assistant-test.js";
 import { createNotificationPushHandler } from "./jobs/notification-push.js";
-import {
-  createExploreReferencesHandler,
-  createExploreRefreshHandler,
-  EXPLORE_REFERENCES_CRON,
-  EXPLORE_REFRESH_CRON,
-} from "./jobs/explore-refresh.js";
 import { createChatReplyHandler } from "./jobs/chat-reply.js";
 import {
   createServiceRequestTickHandler,
@@ -68,6 +56,7 @@ import {
 } from "./jobs/service-request-tick.js";
 import { createPaymentNotifyHandler } from "./jobs/payment-notify.js";
 import { createPlanUsageTickHandler, PLAN_USAGE_TICK_CRON } from "./jobs/plan-usage-tick.js";
+import { removeRetiredQueues } from "./jobs/retired-queues.js";
 import { createWorkerServices } from "./services.js";
 
 function emailAdapter(config: WorkerConfig): EmailAdapter {
@@ -96,6 +85,9 @@ async function main(): Promise<void> {
   });
 
   await boss.start();
+  // Spec 025 (research R5): the queues and schedules of removed features go before any is set up.
+  const retired = await removeRetiredQueues(boss);
+  if (retired.length > 0) console.warn(`Removed retired queues: ${retired.join(", ")}`);
   await boss.createQueue(EMAIL_QUEUE);
   await boss.work(EMAIL_QUEUE, createEmailHandler(emailAdapter(config)));
   await boss.createQueue(EXPIRE_INVITATIONS_QUEUE);
@@ -188,11 +180,6 @@ async function main(): Promise<void> {
   const queuePush = async (job: NotificationPushJob): Promise<void> => {
     await boss.send(JOB_QUEUES.notificationPush, job, { retryLimit: 2, expireInSeconds: 300 });
   };
-  // Feature 009: the curated catalog for the Explore refresh.
-  const exploreKnowledge = {
-    curated: loadCuratedCatalog(config.integrations.experiences.catalogFile ?? undefined),
-    civitatisAffiliateId: config.integrations.experiences.civitatisAffiliateId,
-  };
   await createQueue(JOB_QUEUES.chatReply);
   await boss.work(
     JOB_QUEUES.chatReply,
@@ -231,20 +218,6 @@ async function main(): Promise<void> {
       portalUrl: services.portalUrl,
     }),
   );
-  // Feature 009: partner experiences (research R2, R4), refreshed in the background only.
-  const exploreDeps = {
-    db: services.db.db,
-    partner: createExperiencePartner(config.integrations.experiences),
-    curated: exploreKnowledge.curated,
-  };
-  await createQueue(JOB_QUEUES.exploreRefresh);
-  await boss.work(JOB_QUEUES.exploreRefresh, createExploreRefreshHandler(exploreDeps));
-  await boss.schedule(JOB_QUEUES.exploreRefresh, EXPLORE_REFRESH_CRON, null, { tz: "UTC" });
-  // One run at start, so a deploy or a fresh local stack has current experiences right away.
-  await boss.send(JOB_QUEUES.exploreRefresh, {});
-  await createQueue(JOB_QUEUES.exploreReferences);
-  await boss.work(JOB_QUEUES.exploreReferences, createExploreReferencesHandler(exploreDeps));
-  await boss.schedule(JOB_QUEUES.exploreReferences, EXPLORE_REFERENCES_CRON, null, { tz: "UTC" });
   // Feature 008 (research R5): add-on request alerts, expiry, and stays that ended, every minute.
   await createQueue(JOB_QUEUES.serviceRequestTick);
   await boss.work(

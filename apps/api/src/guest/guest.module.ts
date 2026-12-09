@@ -1,9 +1,7 @@
 import { Module } from "@nestjs/common";
-import { ExploreCoreModule } from "../explore/explore-core.module.js";
 import { GuidesModule } from "../guides/guides.module.js";
 import { LockedFieldsModule } from "../locked-fields/locked-fields.module.js";
 import { TenancyModule } from "../tenancy/tenancy.module.js";
-import { GuestExploreService } from "./explore.service.js";
 import { GuestExtrasService } from "./extras.service.js";
 import { GuestContext } from "./guest-context.js";
 import { GuestGuideService } from "./guest-guide.service.js";
@@ -18,7 +16,7 @@ import { PaymentsModule } from "../payments/payments.module.js";
 
 /** The guest guide's public routes (feature 004 research R1, R12). */
 @Module({
-  imports: [TenancyModule, GuidesModule, LockedFieldsModule, ExploreCoreModule, PaymentsModule],
+  imports: [TenancyModule, GuidesModule, LockedFieldsModule, PaymentsModule],
   controllers: [GuestController],
   providers: [
     GuestContext,
@@ -29,7 +27,6 @@ import { PaymentsModule } from "../payments/payments.module.js";
     StayLinkSecrets,
     GuestVerification,
     GuestOpens,
-    GuestExploreService,
     GuestExtrasService,
   ],
   exports: [GuestContext, GuestSessions, StayLinkSecrets],
