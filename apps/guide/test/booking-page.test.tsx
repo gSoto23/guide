@@ -134,6 +134,8 @@ describe("G9 the booking page without script (FR-003 to FR-005, FR-009)", () => 
       "Se abre un mensaje ya escrito al comercio. Queda pendiente hasta que lo confirme.",
     );
     expect(booking).toContain("El comercio verá tu número de WhatsApp.");
+    // FR-009's third line (R5): the fixture house has extras.
+    expect(booking).toContain("Tus reservas: Extras › Mis pedidos y reservas");
     expect(booking).toContain('<button type="submit" class="button-whatsapp button-block"');
     // The script's booking strings ride along.
     expect(decode(html)).toContain(

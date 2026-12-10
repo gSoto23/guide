@@ -47,6 +47,7 @@ export function BookingForm({
   locale,
   t,
   idPrefix,
+  listedInExtras,
   error,
 }: {
   business: GuestBenefitsBusiness;
@@ -55,6 +56,8 @@ export function BookingForm({
   locale: GuestLocale;
   t: Translate;
   idPrefix: string;
+  /** Where the guest finds the booking afterwards: Extras, or Benefits without extras (R5). */
+  listedInExtras: boolean;
   /** A refusal's text after a form post, from the page address. */
   error?: string | null;
 }) {
@@ -157,6 +160,9 @@ export function BookingForm({
       </p>
       <p className="field-hint">{t("benefits.booking.opensMessage")}</p>
       <p className="field-hint">{t("benefits.booking.seesNumber")}</p>
+      <p className="field-hint">
+        {t(listedInExtras ? "benefits.booking.whereExtras" : "benefits.booking.whereBenefits")}
+      </p>
       <WhatsAppButton type="submit" block label={t("benefits.booking.open")} />
     </form>
   );

@@ -276,27 +276,30 @@ declines; unanswered bookings become «Sin confirmar».
 
 ### Tests first
 
-- [ ] T042 [P] [US3] API tests in `apps/api/test/integration/bookings-guest.test.ts`:
+- [X] T042 [P] [US3] API tests in `apps/api/test/integration/bookings-guest.test.ts`:
   - `GET v1/guest/bookings` lists only the stay's bookings, newest first;
   - the property link gets 403;
   - every guest-facing status of data-model.md, including «Pasada» for a confirmed booking past its time.
-- [ ] T043 [P] [US3] Guide tests in `apps/guide/test/bookings-list.test.tsx` for the bookings list component:
+  - As built: «Fuiste» needs a purchase tied to the booking, so it is checked with US4 (T049, T050).
+- [X] T043 [P] [US3] Guide tests in `apps/guide/test/bookings-list.test.tsx` for the bookings list component:
   - each status with its text and tone, a decline neutral with its reason;
   - nothing listed with the property link.
 
 ### Code
 
-- [ ] T044 [US3] `GET v1/guest/bookings` in `apps/api/src/bookings/guest-bookings.{service,controller}.ts`
-- [ ] T045 [US3] The bookings list component in `apps/guide/src/components/bookings-list.tsx` and its client rendering in `apps/guide/src/client/bookings.ts` (statuses, tones, reasons), not yet placed on a page
+- [X] T044 [US3] `GET v1/guest/bookings` in `apps/api/src/bookings/guest-bookings.{service,controller}.ts`
+- [X] T045 [US3] The bookings list component in `apps/guide/src/components/bookings-list.tsx` and its client rendering in `apps/guide/src/client/bookings.ts` (statuses, tones, reasons), not yet placed on a page
+  - As built: the cards and their answers are in `apps/guide/src/client/my-bookings.ts` (the form stays in `bookings.ts`); the server component is the empty «Mis reservas» section and the cards' strings.
 
 ### From the founder's answers
 
-- [ ] T046 [US3] [R5] Placement of the list (founder, «En Beneficios si no hay Extras»):
+- [X] T046 [US3] [R5] Placement of the list (founder, «En Beneficios si no hay Extras»):
   - merge the T045 list with host requests by time under «Mis pedidos y reservas» / «My requests and bookings» in `apps/guide/src/pages/extras-pages.tsx` and `apps/guide/src/client/guide.ts`, replacing the «Mis pedidos» strings in guest i18n (FR-035);
   - in a house without extras, render the bookings in Benefits as «Mis reservas» / «My bookings» (`apps/guide/src/pages/benefits-pages.tsx`); the Extras route keeps redirecting home there;
   - FR-009's third line on the booking form: «Tus reservas: Extras › Mis pedidos y reservas», or «Tus reservas: Beneficios › Mis reservas» without extras;
   - tests: the titles, the merge order and both placements in `apps/guide/test/extras.test.tsx` and `apps/guide/test/benefits-pages.test.tsx`, and the e2e of T022.
-- [ ] T047 [US3] [R1] Guest actions (founder, «Aceptar, rechazar, cancelar»):
+  - As built: an extra's own page keeps «Mis pedidos» (only that extra's requests). The placement and form-line tests are in `apps/guide/test/bookings-list.test.tsx`; the merge order, both placements and the answers run in a new e2e, `e2e/specs/bookings-guest-status.spec.ts`, so T022's spec stays on creating.
+- [X] T047 [US3] [R1] Guest actions (founder, «Aceptar, rechazar, cancelar»):
   - `POST v1/guest/bookings/:bookingId/{accept,decline,cancel}` with tests (own stay only, 409 races, `too_late`);
   - the «Aceptar {hora}», «No me sirve» and «Cancelar reserva» buttons in the guide, with a confirmation step for cancelling;
   - in `transitions.ts`, the guest rows allowed with no `r1` flag, and the R1 (b) access rows, `BookingR1Option` and `BOOKING_R1` removed; the guest moves added to `booking_guard` (in `0055_bookings_rls.sql` while it is unapplied anywhere, otherwise a new migration), with the db test of NIT 6 comparing them;
@@ -304,6 +307,9 @@ declines; unanswered bookings become «Sin confirmar».
     `local_time` (the guard clears the proposal on leaving `proposed`, and an access can't update
     the local fields), and test that the confirmed booking keeps the proposed date with the
     proposal's deadlines (auditor, NIT 4 at `2f9a5ea`).
+  - As built: one route `POST v1/guest/bookings/:bookingId/:action` for the three answers. A
+    guest's cancel always gets the reason `guest` from `booking_guard`, whatever the request
+    carried. `actions` in the view says what applies now (contracts/bookings-api.md).
 
 **Checkpoint**: the guest sees every answer.
 

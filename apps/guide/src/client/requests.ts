@@ -19,6 +19,7 @@ export interface ExtraRequest {
   channel: "whatsapp" | "email" | null;
   /** The prefilled message's link, built by the API; only for a waiting request. */
   channelUrl: string | null;
+  createdAt: string;
 }
 
 export interface RequestCard {

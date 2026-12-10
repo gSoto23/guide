@@ -80,7 +80,7 @@ Written only by the `booking_log` trigger. Index `(booking_id, at)`.
 | `pending`, `proposed` | `unconfirmed` | system | `answer_by` passed (worker tick, research D7) |
 | `proposed` | `confirmed` | guest (R1) | «Aceptar {hora}» before the proposed time; `local_date`, `local_time`, `answer_by` and `over_at` take the proposal |
 | `proposed` | `cancelled` | guest (R1) | «No me sirve»; reason `guest` |
-| `pending`, `proposed`, `confirmed` | `cancelled` | guest (R1) | «Cancelar reserva» before `over_at`; reason `guest` |
+| `pending`, `proposed`, `confirmed` | `cancelled` | guest (R1) | «Cancelar reserva»: a pending or proposed booking before `answer_by` (after it, it reads «Sin confirmar»), a confirmed one before `over_at`; reason `guest`, stamped by `booking_guard` |
 | `pending`, `proposed`, `confirmed` (not over) | `cancelled` | system | code revoked (`stay_changed`) or business removed (`business_out`), research D9 |
 | `confirmed` | `no_show` | access | after `over_at`, «No llegaron» |
 | `confirmed`, `no_show` | `came` | system | a purchase whose validation points to the booking (research D8) |

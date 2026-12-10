@@ -1,6 +1,11 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, desc, eq, exists, gt, inArray, lte, sql } from "drizzle-orm";
-import type { GuestBookingBody, GuestBookingCreated } from "@guidesk/contracts";
+import type {
+  GuestBookingAction,
+  GuestBookingBody,
+  GuestBookingCreated,
+  GuestBookingView,
+} from "@guidesk/contracts";
 import { benefitCode, booking, business, businessOffer, type DbHandle } from "@guidesk/db";
 import {
   benefitCodeValidity,
@@ -18,7 +23,7 @@ import type { GuestTarget } from "../guest/guest-context.js";
 import type { GuestStayRow } from "../guest/stays.service.js";
 import { BookingLinkService } from "./link.service.js";
 import { bookingSlot, checkAskedFields, consumeBookingLimit } from "./slot.js";
-import { guestBookingView } from "./views.js";
+import { guestActionsOf, guestBookingView } from "./views.js";
 
 export interface GuestBookingRequest {
   target: GuestTarget;
@@ -150,6 +155,69 @@ export class GuestBookingsService {
     };
   }
 
+  /** The stay's bookings, newest first, with each business's name (FR-016, FR-017). */
+  async list(stayRow: GuestStayRow, now = new Date()): Promise<GuestBookingView[]> {
+    const rows = await this.handle.db
+      .select({ row: booking, businessName: business.name })
+      .from(booking)
+      .innerJoin(benefitCode, eq(benefitCode.id, booking.codeId))
+      .innerJoin(business, eq(business.id, booking.businessId))
+      .where(eq(benefitCode.stayId, stayRow.id))
+      .orderBy(desc(booking.createdAt), desc(booking.id))
+      .limit(GUEST_LIST_MAX);
+    return rows.map(({ row, businessName }) => guestBookingView(row, businessName, now));
+  }
+
+  /**
+   * The guest accepts or declines a proposal, or cancels (R1, FR-018, FR-019), as one conditional
+   * update on the booking's status and deadline, so a business answer or the tick that lands first
+   * wins. Accepting moves the booking to the proposed date and time; the proposal already set the
+   * deadlines. `booking_guard` logs the move as the guest's and stamps a cancel's reason `guest`.
+   */
+  async act(
+    stayRow: GuestStayRow,
+    bookingId: string,
+    action: GuestBookingAction,
+    now = new Date(),
+  ): Promise<GuestBookingView> {
+    const own = await this.ownBooking(stayRow.id, bookingId);
+    if (!guestActionsOf(own.row, now).includes(action)) throw guestRefusal(own.row, now);
+    const deadline = own.row.status === "confirmed" ? booking.overAt : booking.answerBy;
+    const changes =
+      action === "accept"
+        ? {
+            status: "confirmed" as const,
+            localDate: sql`${booking.proposedDate}`,
+            localTime: sql`${booking.proposedTime}`,
+          }
+        : { status: "cancelled" as const, reason: "guest" as const };
+    const updated = await this.handle.db.transaction(async (tx) => {
+      await tx.execute(sql`SELECT set_config('app.booking_actor', 'guest', true)`);
+      const [row] = await tx
+        .update(booking)
+        .set(changes)
+        .where(
+          and(eq(booking.id, own.row.id), eq(booking.status, own.row.status), gt(deadline, now)),
+        )
+        .returning();
+      return row;
+    });
+    if (!updated) throw guestRefusal((await this.ownBooking(stayRow.id, bookingId)).row, now);
+    return guestBookingView(updated, own.businessName, now);
+  }
+
+  /** One of this stay's bookings; 404 for another stay's, like a missing one. */
+  private async ownBooking(stayId: string, bookingId: string) {
+    const [found] = await this.handle.db
+      .select({ row: booking, businessName: business.name })
+      .from(booking)
+      .innerJoin(benefitCode, eq(benefitCode.id, booking.codeId))
+      .innerJoin(business, eq(business.id, booking.businessId))
+      .where(and(eq(booking.id, bookingId), eq(benefitCode.stayId, stayId)));
+    if (!found) throw new ApiProblem(404, "not_found");
+    return found;
+  }
+
   /**
    * A business the guest can book from this house: in the network of its country with a current
    * offer (what the guide shows), not `out`, with bookings on.
@@ -189,4 +257,17 @@ export class GuestBookingsService {
       ? { ...row, bookingWhatsapp: row.bookingWhatsapp }
       : undefined;
   }
+}
+
+/** Far more than a stay makes at the creation limit; keeps the read bounded. */
+const GUEST_LIST_MAX = 200;
+
+/**
+ * The 409 for a guest action that can't apply: past the booking's time (`too_late`), or the
+ * booking moved first (`already_answered`, naming what the guest now sees).
+ */
+function guestRefusal(row: typeof booking.$inferSelect, now: Date): ApiProblem {
+  const current = guestBookingView(row, "", now).status;
+  if (current === "unconfirmed" || current === "past") return new ApiProblem(409, "too_late");
+  return new ApiProblem(409, "already_answered", undefined, { details: { current } });
 }

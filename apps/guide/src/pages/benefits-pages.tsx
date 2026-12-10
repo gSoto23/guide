@@ -22,6 +22,7 @@ import {
   type BenefitsView,
 } from "../components/benefits.js";
 import { BookingForm } from "../components/booking.js";
+import { bookingListTexts, MyBookings } from "../components/bookings-list.js";
 import { WhatsAppLink } from "../components/content.js";
 import { mapEmbedUrl } from "../components/home.js";
 import { guideChrome, Layout } from "../components/layout.js";
@@ -66,7 +67,8 @@ export function chrome(
     title: `${title} · ${guide.propertyName}`,
     guide: guideChrome(input, `/benefits${path}`),
     tab: "benefits" as const,
-    clientTexts: clientTexts(t, true),
+    // Spec 030 R5: a house without extras lists the stay's bookings in Benefits.
+    clientTexts: { ...clientTexts(t, true), ...(guide.extras.visible ? {} : bookingListTexts(t)) },
     credit: guide.credit,
     ...(back
       ? {
@@ -120,6 +122,8 @@ export function BenefitsPage(input: GuidePageInput & { benefits: GuestBenefits }
       </section>
       <HowItWorksSteps t={t} />
       <PointsRow t={t} pointsHref={`${base}/points`} />
+      {/* Spec 030 R5: houses with extras list bookings there, in «Mis pedidos y reservas». */}
+      {guide.extras.visible ? null : <MyBookings t={t} />}
       <section aria-labelledby="benefits-list" data-benefits-list={guide.publicId}>
         <h2 className="group-title" id="benefits-list">
           {t("benefits.seeBusinesses")}
@@ -459,6 +463,7 @@ function BookingSection({
           locale={locale}
           t={t}
           idPrefix="booking-sheet"
+          listedInExtras={guide.extras.visible}
         />
       </Sheet>
     </section>

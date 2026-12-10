@@ -3,8 +3,10 @@
  * work without it except Show code and the confirmation form. It reads its strings from the
  * page's JSON data block, never from a bundled catalog, and never stores a locked value.
  */
+import type { GuestBookingView } from "@guidesk/contracts";
 import { createBenefits, rememberedRadius } from "./benefits.js";
 import { createBookings } from "./bookings.js";
+import { createMyBookings } from "./my-bookings.js";
 import { channelTarget, requestCard, type ExtraRequest } from "./requests.js";
 
 type Texts = Record<string, string>;
@@ -403,9 +405,49 @@ function requestSheet(card: HTMLElement, form: HTMLFormElement): HTMLDialogEleme
   return sheet;
 }
 
+/** What the bookings list takes from this script (spec 030 US3). */
+function bookingsDeps() {
+  return {
+    publicId,
+    lang,
+    text,
+    api,
+    el,
+    offline: () => !navigator.onLine || Boolean(root.dataset.offlineAt),
+  };
+}
+
+/** Spec 030 R5: in a house without extras, Benefits lists the stay's bookings as «Mis reservas». */
+function wireMyBookings(stayLink: boolean): void {
+  const box = document.querySelector<HTMLElement>("[data-my-bookings]");
+  if (!box || !stayLink || !publicId) return;
+  const list = createMyBookings(bookingsDeps());
+  let bookings: GuestBookingView[] = [];
+  const render = () => {
+    box.querySelector("ul")?.replaceChildren(...bookings.map((row) => list.item(row, changed)));
+    box.hidden = bookings.length === 0;
+  };
+  const load = async () => {
+    bookings = await list.load();
+    render();
+  };
+  const changed = (updated: GuestBookingView | null) => {
+    if (!updated) {
+      void load();
+      return;
+    }
+    bookings = bookings.map((row) => (row.id === updated.id ? updated : row));
+    render();
+  };
+  void load();
+}
+
 function wireExtras(): void {
   if (!document.querySelector("[data-extras-page]") || !publicId) return;
   const box = document.querySelector<HTMLElement>("[data-extra-requests]");
+  // Spec 030 FR-016: the list page merges the stay's bookings with its requests, newest first.
+  const myBookings = box && !box.dataset.extraFilter ? createMyBookings(bookingsDeps()) : null;
+  let bookings: GuestBookingView[] = [];
   const card = document.querySelector<HTMLElement>("[data-extra-request]");
   const form = card?.querySelector<HTMLFormElement>("form");
   const note = card?.querySelector<HTMLElement>("[data-request-note]");
@@ -485,11 +527,28 @@ function wireExtras(): void {
     return li;
   };
 
+  const bookingChanged = (updated: GuestBookingView | null) => {
+    if (!updated) {
+      void load();
+      return;
+    }
+    bookings = bookings.map((booking) => (booking.id === updated.id ? updated : booking));
+    render();
+  };
+
   const render = () => {
     if (!box) return;
     const only = box.dataset.extraFilter;
-    const shown = (state?.requests ?? []).filter((request) => !only || request.extraId === only);
-    box.querySelector("ul")?.replaceChildren(...shown.map(item));
+    const shown = [
+      ...(state?.requests ?? [])
+        .filter((request) => !only || request.extraId === only)
+        .map((request) => ({ at: request.createdAt, node: () => item(request) })),
+      ...bookings.map((booking) => ({
+        at: booking.createdAt,
+        node: () => myBookings!.item(booking, bookingChanged),
+      })),
+    ].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+    box.querySelector("ul")?.replaceChildren(...shown.map((entry) => entry.node()));
     box.hidden = shown.length === 0;
   };
 
@@ -529,12 +588,14 @@ function wireExtras(): void {
   };
 
   async function load(): Promise<void> {
-    try {
-      const response = await api(`extras/requests?publicId=${publicId}&lang=${lang}`);
-      state = response.ok ? ((await response.json()) as ExtraRequests) : null;
-    } catch {
-      state = null;
-    }
+    const [requests, stayBookings] = await Promise.all([
+      api(`extras/requests?publicId=${publicId}&lang=${lang}`)
+        .then(async (response) => (response.ok ? ((await response.json()) as ExtraRequests) : null))
+        .catch(() => null),
+      myBookings?.load() ?? Promise.resolve([]),
+    ]);
+    state = requests;
+    bookings = stayBookings;
     render();
     applyList();
     applyForm();
@@ -875,6 +936,7 @@ function start(): void {
     const me = await benefits(stayLink, session?.stay?.checkInDate, session?.timeZone);
     // Spec 030: the booking button and form follow the same code; no session answer, no change.
     bookings(session ? stayLink : null, me, session?.stay?.checkInDate);
+    wireMyBookings(stayLink);
   });
   let hiddenAt = 0;
   document.addEventListener("visibilitychange", () => {

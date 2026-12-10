@@ -218,7 +218,8 @@
     "sent": "Listo: tu pedido quedó Pendiente. Envía el mensaje para que tu anfitrión lo reciba.",
     "sentConfirmed": "Listo: tu pedido quedó Aprobado. Envía el mensaje para coordinar con tu anfitrión.",
     "offline": "Necesitas conexión para pedir o cancelar.",
-    "yourRequests": "Mis pedidos",
+    "yourRequests": "Mis pedidos y reservas",
+    "yourOrders": "Mis pedidos",
     "cancel": "Cancelar solicitud",
     "cancelled": "Cancelaste la solicitud.",
     "status": {
@@ -441,6 +442,23 @@
       "seesNumber": "El comercio verá tu número de WhatsApp.",
       "noDays": "No hay fechas para reservar mientras tu código vale.",
       "noTimes": "Ese día ya no quedan horas. Elige otra fecha.",
+      "mine": "Mis reservas",
+      "whereExtras": "Tus reservas: Extras › Mis pedidos y reservas",
+      "whereBenefits": "Tus reservas: Beneficios › Mis reservas",
+      "partyOne": "1 persona",
+      "partyOther": "{count} personas",
+      "accept": "Aceptar {time}",
+      "notForMe": "No me sirve",
+      "cancel": "Cancelar reserva",
+      "cancelAsk": "¿Cancelar esta reserva? El comercio la verá cancelada.",
+      "cancelYes": "Sí, cancelar",
+      "cancelNo": "No, mantenerla",
+      "answerErrors": {
+        "too_late": "Ya pasó la hora de esta reserva.",
+        "already_answered": "La reserva cambió. Mira su estado ahora.",
+        "offline": "Necesitas conexión para responder.",
+        "generic": "No pudimos guardar tu respuesta. Inténtalo de nuevo."
+      },
       "status": {
         "pending": "Pendiente",
         "proposed": "Propuesta: {time}",

@@ -14,8 +14,8 @@
 -- it once, with invoker rights, and stamps it in booking.moved_by; booking_log copies it. So a
 -- SECURITY DEFINER function that moves a booking inside an app transaction is 'system' in both.
 --
--- The guest moves of R1 (a) and the business moves of R1 (b) are not allowed yet: tasks T047 adds
--- the rows the founder chooses (packages/domain/src/bookings/transitions.ts).
+-- The guest's moves are the founder's R1 answer (2026-12-10): accept or reject a proposal, and
+-- cancel before the time (packages/domain/src/bookings/transitions.ts).
 --
 -- Every function sets search_path = pg_catalog, public and qualifies its names (see 0042).
 --> statement-breakpoint
@@ -97,6 +97,10 @@ CREATE OR REPLACE FUNCTION booking_guard() RETURNS trigger
         'pending>declined:access',
         'pending>unconfirmed:system',
         'proposed>unconfirmed:system',
+        'proposed>confirmed:guest',
+        'pending>cancelled:guest',
+        'proposed>cancelled:guest',
+        'confirmed>cancelled:guest',
         'pending>cancelled:system',
         'proposed>cancelled:system',
         'confirmed>cancelled:system',
@@ -107,6 +111,10 @@ CREATE OR REPLACE FUNCTION booking_guard() RETURNS trigger
         'came>no_show:system'
       ) THEN
       RAISE EXCEPTION 'booking_move_refused' USING ERRCODE = 'check_violation';
+    END IF;
+    -- A guest's cancel always reads as the guest's (R1); the guest API sets no other reason.
+    IF v_actor = 'guest' AND NEW.status = 'cancelled' THEN
+      NEW.reason := 'guest';
     END IF;
     IF v_actor = 'access' THEN
       -- The answer and its reason are stamped here, never taken from the request.

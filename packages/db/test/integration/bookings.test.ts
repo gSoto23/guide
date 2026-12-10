@@ -68,6 +68,14 @@ async function aBooking(
   });
 }
 
+/** A guest move, as the guest API makes it on the system handle after the stay-link check. */
+function guestSet(id: string, values: Partial<typeof booking.$inferInsert>) {
+  return handle.db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT set_config('app.booking_actor', 'guest', true)`);
+    await tx.update(booking).set(values).where(eq(booking.id, id));
+  });
+}
+
 /** A system move (the worker, the tie and cancel triggers' callers). */
 function systemSet(id: string, values: Partial<typeof booking.$inferInsert>) {
   return handle.db.update(booking).set(values).where(eq(booking.id, id));
@@ -310,6 +318,34 @@ describe("booking_guard (research D6)", () => {
     );
   });
 
+  it("lets the guest accept a proposal and cancel (R1), logged as the guest", async () => {
+    const proposed = await aBooking({}, { asGuest: true });
+    await asAccess(world, world.cashier, world.bizA, (tx) =>
+      tx
+        .update(booking)
+        .set({ status: "proposed", proposedDate: DAY, proposedTime: "20:30" })
+        .where(eq(booking.id, proposed)),
+    );
+    // Accepting copies the proposal into the booking; the guard clears the proposal itself.
+    await guestSet(proposed, { status: "confirmed", localDate: DAY, localTime: "20:30" });
+    expect(await statusOf(proposed)).toMatchObject({
+      status: "confirmed",
+      localTime: "20:30:00",
+      proposedDate: null,
+      proposedTime: null,
+    });
+    // A guest's cancel is the guest's, whatever reason the request carried.
+    await guestSet(proposed, { status: "cancelled", reason: "business_out" });
+    expect(await statusOf(proposed)).toMatchObject({ status: "cancelled", reason: "guest" });
+    const events = await eventsOf(proposed);
+    expect(events.map(({ toStatus, actor }) => [toStatus, actor])).toEqual([
+      ["pending", "guest"],
+      ["proposed", "access"],
+      ["confirmed", "guest"],
+      ["cancelled", "guest"],
+    ]);
+  });
+
   it("refuses moves outside the table, by any actor", async () => {
     const id = await aBooking();
     const asCashier = (values: Partial<typeof booking.$inferInsert>) =>
@@ -321,20 +357,18 @@ describe("booking_guard (research D6)", () => {
     await expectDbError(asCashier({ status: "cancelled" }), /booking_move_refused/);
     // A business write must be a move.
     await expectDbError(asCashier({ answerBy: inHours(5) }), /booking_no_move/);
-    // The guest's moves wait on R1 (tasks T047).
+    // Nobody moves a closed booking back.
     await systemSet(id, { status: "unconfirmed" });
     await expectDbError(systemSet(id, { status: "pending" }), /booking_move_refused/);
     const confirmed = await aBooking();
     await asAccess(world, world.cashier, world.bizA, (tx) =>
       tx.update(booking).set({ status: "confirmed" }).where(eq(booking.id, confirmed)),
     );
+    // The guest may cancel (R1), but never mark a booking as came or as a no-show.
     await expectDbError(
       handle.db.transaction(async (tx) => {
         await tx.execute(sql`SELECT set_config('app.booking_actor', 'guest', true)`);
-        await tx
-          .update(booking)
-          .set({ status: "cancelled", reason: "guest" })
-          .where(eq(booking.id, confirmed));
+        await tx.update(booking).set({ status: "no_show" }).where(eq(booking.id, confirmed));
       }),
       /booking_move_refused/,
     );
@@ -346,7 +380,7 @@ describe("booking_guard (research D6)", () => {
     );
   });
 
-  it("allows exactly the domain's moves, without R1's rows until the founder answers", async () => {
+  it("allows exactly the domain's moves", async () => {
     const result = await handle.db.execute<{ def: string }>(
       sql`SELECT pg_get_functiondef('booking_guard'::regproc) AS def`,
     );

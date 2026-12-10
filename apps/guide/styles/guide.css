@@ -2016,3 +2016,30 @@ dialog.sheet::backdrop {
 .health-center-name {
   font-weight: 600;
 }
+
+/* Spec 030 C3: a booking's status by meaning (waiting, done, closed); a decline is never red. */
+.booking[data-tone="waiting"] .request-status {
+  background: var(--notice);
+  color: var(--label);
+}
+
+.booking[data-tone="done"] .request-status {
+  background: var(--primary-tint);
+  color: var(--primary-strong);
+}
+
+.booking[data-tone="closed"] .request-status {
+  color: var(--label-2);
+}
+
+.booking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.booking-ask {
+  flex-basis: 100%;
+}

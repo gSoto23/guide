@@ -112,9 +112,15 @@ gets 403 `not_stay_link`, and the guide shows no bookings.
 ### `POST bookings/:bookingId/accept`, `…/decline`, `…/cancel` (R1)
 
 - `{ publicId }` in the body. Each answers the updated `GuestBookingView`.
-- 404 for a booking of another stay.
-- 409 `already_answered` with `current` (the booking's status) when the booking moved first, or
-  `too_late` after the time.
+- `actions` in the view lists what applies now: `accept`, `decline` and `cancel` on a proposal
+  before its `answer_by`; `cancel` on a pending booking before `answer_by` and on a confirmed one
+  before `over_at`; nothing otherwise. The guide offers «Aceptar {hora}» and «No me sirve» on a
+  proposal, and «Cancelar reserva» on the others.
+- Accepting moves `local_date` and `local_time` to the proposal; `answer_by` and `over_at` are
+  already the proposal's.
+- 404 for a booking of another stay, an id that isn't a UUID, or another action name.
+- 409 `already_answered` with `current` (what the guest now sees) when the booking moved first, or
+  `too_late` when the guest now sees «Sin confirmar» or «Pasada».
 
 ## Provider routes (`v1/provider`, a signed-in business access)
 

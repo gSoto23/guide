@@ -1,10 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import type { GuestBenefitsBusiness, GuestBookingCreated } from "@guidesk/contracts";
+import type {
+  GuestBenefitsBusiness,
+  GuestBookingCreated,
+  GuestBookingView,
+} from "@guidesk/contracts";
 import { addDays } from "@guidesk/domain";
 import { BookingLinkService } from "../../src/bookings/link.service.js";
 import { insertBusiness, liveCode } from "./benefits-helpers.js";
-import { systemQuery } from "./helpers.js";
+import { signIn, systemQuery, uniqueEmail } from "./helpers.js";
 import {
   addStay,
   copyStayLink,
@@ -15,13 +19,13 @@ import {
   type PublishedGuide,
 } from "./guest-helpers.js";
 import { captureLogs, seedTeam, type TeamWorkspace } from "./property-helpers.js";
-import { queryCounter } from "./provider-helpers.js";
+import { addAccess, providerCall, queryCounter } from "./provider-helpers.js";
 import { GUIDE_URL, createTestApp } from "./test-app.js";
 
 /**
  * A guest books through WhatsApp (spec 030 US1, T019, contracts/bookings-api.md): the create rows
  * of the role matrix, the contract's check order and codes, repeats, the form post's redirects,
- * and what never leaves the API. Fictional data in Jamaica, a country no other test file uses
+ * and what never leaves the API. Then the stay's list and the guest's answers (US3, T042, T047). Fictional data in Jamaica, a country no other test file uses
  * (the files share one database). Jamaica is UTC−5 all year.
  */
 const TZ = "America/Jamaica";
@@ -199,7 +203,7 @@ describe("POST /api/v1/guest/bookings (FR-004 to FR-010)", () => {
       status: "pending",
       reason: null,
       proposal: null,
-      actions: [],
+      actions: ["cancel"],
     });
 
     const url = new globalThis.URL(whatsappUrl);
@@ -461,5 +465,262 @@ describe("the page without script (research D3)", () => {
     );
     expect(response.statusCode).toBe(415);
     expect(codeOf(response)).toBe("unsupported_media_type");
+  });
+});
+
+describe("the stay's bookings and the guest's answers (US3, T042, T047)", () => {
+  let owner = "";
+
+  beforeAll(async () => {
+    const email = uniqueEmail("bkguestowner");
+    await addAccess(db, withTime, email, "owner");
+    owner = await signIn(ctx, email);
+  });
+
+  const listOf = (cookie?: string, publicId = house.publicId) =>
+    guest(ctx, "GET", `${URL}?publicId=${publicId}`, cookie ? { cookie } : {});
+  const act = (cookie: string | undefined, bookingId: string, action: string) =>
+    guest(ctx, "POST", `${URL}/${bookingId}/${action}`, {
+      ...(cookie ? { cookie } : {}),
+      payload: { publicId: house.publicId },
+    });
+  /** The business's answer, through the panel's API. */
+  const answer = (bookingId: string, action: string, payload?: Record<string, unknown>) =>
+    providerCall(
+      ctx,
+      owner,
+      "POST",
+      `/businesses/${withTime}/bookings/${bookingId}/${action}`,
+      payload,
+    );
+  /** A pending booking tomorrow at `time`, through the guest API. */
+  const made = async (cookie: string, time: string) => {
+    const response = await book(cookie, { time });
+    expect(response.statusCode, response.body).toBe(201);
+    return (response.json() as GuestBookingCreated).booking.id;
+  };
+  const pastItsTime = (bookingId: string) =>
+    db.query(
+      `UPDATE booking SET answer_by = now() - interval '2 hours', over_at = now() - interval '1 hour'
+       WHERE id = $1`,
+      [bookingId],
+    );
+  const deadlinesOf = async (bookingId: string) =>
+    (
+      await db.query<{ answer_by: Date; over_at: Date }>(
+        `SELECT answer_by, over_at FROM booking WHERE id = $1`,
+        [bookingId],
+      )
+    ).rows[0]!;
+
+  it("lists only the stay's bookings, newest first (FR-016)", async () => {
+    const { cookie } = await stayCookie();
+    const first = await made(cookie, "13:00");
+    const second = await made(cookie, "13:15");
+    const { cookie: otherStay } = await stayCookie();
+    await made(otherStay, "13:30");
+    const response = await listOf(cookie);
+    expect(response.statusCode, response.body).toBe(200);
+    expect(response.headers["cache-control"]).toBe("no-store");
+    const items = response.json() as GuestBookingView[];
+    expect(items.map((row) => row.id)).toEqual([second, first]);
+    expect(items[0]).toMatchObject({
+      businessId: withTime,
+      businessName: "Jerk Hut",
+      date: jmDate(1),
+      time: "13:15",
+      party: 2,
+      status: "pending",
+      actions: ["cancel"],
+    });
+    expect(response.body).not.toContain(NUMBER);
+  });
+
+  it("follows the role matrix for the list and the answers (AC-SEC-003)", async () => {
+    const { cookie } = await stayCookie();
+    const id = await made(cookie, "14:00");
+    // The property link carries no stay session, nor do a host's or a business's portal cookies.
+    for (const caller of [undefined, team.owner.cookie, owner]) {
+      for (const response of [await listOf(caller), await act(caller, id, "cancel")]) {
+        expect(response.statusCode).toBe(401);
+        expect(codeOf(response)).toBe("no_session");
+      }
+    }
+    // A stay link of another house is not this guide's.
+    const { cookie: otherHouseCookie } = await stayCookie(otherHouse);
+    for (const response of [
+      await listOf(otherHouseCookie),
+      await act(otherHouseCookie, id, "cancel"),
+    ]) {
+      expect(response.statusCode).toBe(403);
+      expect(codeOf(response)).toBe("not_stay_link");
+    }
+    // Another stay of the same house sees nothing of it.
+    const { cookie: sameHouse } = await stayCookie();
+    expect((await listOf(sameHouse)).json()).toEqual([]);
+    expect((await act(sameHouse, id, "cancel")).statusCode).toBe(404);
+    // Only the three answers exist, on a booking id.
+    expect((await act(cookie, id, "confirm")).statusCode).toBe(404);
+    expect((await act(cookie, "not-a-booking", "cancel")).statusCode).toBe(404);
+    expect((await act(cookie, randomUUID(), "cancel")).statusCode).toBe(404);
+    const [mine] = (await listOf(cookie)).json() as GuestBookingView[];
+    expect(mine).toMatchObject({ id, status: "pending" });
+  });
+
+  it("shows every guest-facing status, a decline with its reason (FR-017)", async () => {
+    const { cookie } = await stayCookie();
+    const pending = await made(cookie, "15:00");
+    const confirmed = await made(cookie, "15:15");
+    const proposed = await made(cookie, "15:30");
+    const declined = await made(cookie, "15:45");
+    const lapsed = await made(cookie, "16:00");
+    const unconfirmed = await made(cookie, "16:15");
+    const past = await made(cookie, "16:30");
+    const cancelled = await made(cookie, "16:45");
+    expect((await answer(confirmed, "confirm")).statusCode).toBe(200);
+    expect((await answer(past, "confirm")).statusCode).toBe(200);
+    const proposal = await answer(proposed, "propose", { date: jmDate(2), time: "19:00" });
+    expect(proposal.statusCode, proposal.body).toBe(200);
+    expect((await answer(declined, "decline")).statusCode).toBe(200);
+    await pastItsTime(lapsed);
+    await pastItsTime(past);
+    // The tick's move, and the cancel of a code revoked, as the system makes them.
+    await db.query(`UPDATE booking SET status = 'unconfirmed' WHERE id = $1`, [unconfirmed]);
+    await db.query(
+      `UPDATE booking SET status = 'cancelled', reason = 'stay_changed' WHERE id = $1`,
+      [cancelled],
+    );
+    const items = new Map(
+      ((await listOf(cookie)).json() as GuestBookingView[]).map((row) => [row.id, row]),
+    );
+    expect(items.get(pending)).toMatchObject({
+      status: "pending",
+      reason: null,
+      actions: ["cancel"],
+    });
+    expect(items.get(confirmed)).toMatchObject({ status: "confirmed", actions: ["cancel"] });
+    expect(items.get(proposed)).toMatchObject({
+      status: "proposed",
+      date: jmDate(1),
+      time: "15:30",
+      proposal: { date: jmDate(2), time: "19:00" },
+      actions: ["accept", "decline", "cancel"],
+    });
+    expect(items.get(declined)).toMatchObject({
+      status: "declined",
+      reason: "no_space",
+      actions: [],
+    });
+    // Past its time before an answer, whether or not the tick has moved it yet.
+    expect(items.get(lapsed)).toMatchObject({ status: "unconfirmed", actions: [] });
+    expect(items.get(unconfirmed)).toMatchObject({ status: "unconfirmed", actions: [] });
+    expect(items.get(past)).toMatchObject({ status: "past", actions: [] });
+    expect(items.get(cancelled)).toMatchObject({
+      status: "cancelled",
+      reason: "stay_changed",
+      actions: [],
+    });
+    // «Fuiste» needs a purchase tied to the booking: bookings-after.test.ts (US4).
+  });
+
+  it("accepts a proposal at its date and time, keeping the proposal's deadlines (FR-018)", async () => {
+    const { cookie } = await stayCookie();
+    const id = await made(cookie, "17:00");
+    expect((await answer(id, "propose", { date: jmDate(2), time: "20:30" })).statusCode).toBe(200);
+    const deadlines = await deadlinesOf(id);
+    const accepted = await act(cookie, id, "accept");
+    expect(accepted.statusCode, accepted.body).toBe(200);
+    expect(accepted.headers["cache-control"]).toBe("no-store");
+    expect(accepted.json()).toMatchObject({
+      status: "confirmed",
+      date: jmDate(2),
+      time: "20:30",
+      proposal: null,
+      actions: ["cancel"],
+    });
+    expect(await deadlinesOf(id)).toEqual(deadlines);
+    // The business sees it confirmed at that time, and the log names the guest.
+    const panel = await providerCall(ctx, owner, "GET", `/businesses/${withTime}/bookings/${id}`);
+    expect(panel.json()).toMatchObject({ status: "confirmed", date: jmDate(2), time: "20:30" });
+    const { rows } = await db.query<{ to_status: string; actor: string }>(
+      `SELECT to_status, actor FROM booking_event WHERE booking_id = $1 ORDER BY at, id`,
+      [id],
+    );
+    expect(rows.map((row) => [row.to_status, row.actor])).toEqual([
+      ["pending", "guest"],
+      ["proposed", "access"],
+      ["confirmed", "guest"],
+    ]);
+    // A second tap says what the guest now sees.
+    const again = await act(cookie, id, "accept");
+    expect(again.statusCode).toBe(409);
+    expect(again.json()).toMatchObject({ code: "already_answered", current: "confirmed" });
+  });
+
+  it("declines a proposal as cancelled by the guest (FR-018)", async () => {
+    const { cookie } = await stayCookie();
+    const id = await made(cookie, "17:15");
+    expect((await answer(id, "propose", { date: jmDate(2), time: "21:00" })).statusCode).toBe(200);
+    const declined = await act(cookie, id, "decline");
+    expect(declined.statusCode, declined.body).toBe(200);
+    expect(declined.json()).toMatchObject({
+      status: "cancelled",
+      reason: "guest",
+      date: jmDate(1),
+      proposal: null,
+      actions: [],
+    });
+    const panel = await providerCall(ctx, owner, "GET", `/businesses/${withTime}/bookings/${id}`);
+    expect(panel.json()).toMatchObject({ status: "cancelled", reason: "guest" });
+  });
+
+  it("cancels a pending or confirmed booking before its time, not after (FR-019)", async () => {
+    const { cookie } = await stayCookie();
+    const pending = await made(cookie, "18:00");
+    const confirmed = await made(cookie, "18:15");
+    const late = await made(cookie, "18:30");
+    expect((await answer(confirmed, "confirm")).statusCode).toBe(200);
+    expect((await answer(late, "confirm")).statusCode).toBe(200);
+    await pastItsTime(late);
+    for (const id of [pending, confirmed]) {
+      const cancelled = await act(cookie, id, "cancel");
+      expect(cancelled.statusCode, cancelled.body).toBe(200);
+      expect(cancelled.json()).toMatchObject({ status: "cancelled", reason: "guest", actions: [] });
+    }
+    const tooLate = await act(cookie, late, "cancel");
+    expect(tooLate.statusCode).toBe(409);
+    expect(codeOf(tooLate)).toBe("too_late");
+    // The business can't confirm what the guest cancelled.
+    const confirm = await answer(pending, "confirm");
+    expect(confirm.json()).toMatchObject({ code: "already_answered", current: "cancelled" });
+  });
+
+  it("lets the first move win: the business's, the tick's, or one of two taps (409)", async () => {
+    const { cookie } = await stayCookie();
+    const answered = await made(cookie, "19:00");
+    expect((await answer(answered, "decline")).statusCode).toBe(200);
+    const afterDecline = await act(cookie, answered, "cancel");
+    expect(afterDecline.json()).toMatchObject({ code: "already_answered", current: "declined" });
+    // A proposal past its time is too late to accept, before and after the tick moves it.
+    const lapsed = await made(cookie, "19:15");
+    expect((await answer(lapsed, "propose", { date: jmDate(2), time: "18:00" })).statusCode).toBe(
+      200,
+    );
+    await pastItsTime(lapsed);
+    expect(codeOf(await act(cookie, lapsed, "accept"))).toBe("too_late");
+    await db.query(`UPDATE booking SET status = 'unconfirmed' WHERE id = $1`, [lapsed]);
+    expect(codeOf(await act(cookie, lapsed, "accept"))).toBe("too_late");
+    // Two taps at once: one moves the booking, the other is told what happened.
+    const raced = await made(cookie, "19:30");
+    expect((await answer(raced, "propose", { date: jmDate(2), time: "18:30" })).statusCode).toBe(
+      200,
+    );
+    const taps = await Promise.all([act(cookie, raced, "accept"), act(cookie, raced, "decline")]);
+    expect(taps.map((response) => response.statusCode).sort()).toEqual([200, 409]);
+    const { rows } = await db.query<{ n: string }>(
+      `SELECT count(*) AS n FROM booking_event WHERE booking_id = $1 AND actor = 'guest'`,
+      [raced],
+    );
+    expect(Number(rows[0]!.n)).toBe(2);
   });
 });

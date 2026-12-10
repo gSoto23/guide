@@ -57,6 +57,7 @@ export function BookingPage(
           locale={locale}
           t={t}
           idPrefix="booking"
+          listedInExtras={guide.extras.visible}
           error={error}
         />
       </div>

@@ -42,7 +42,12 @@ export const guestBookingSchema = z
   .strict();
 export type GuestBookingBody = z.infer<typeof guestBookingSchema>;
 
-export const guestBookingsQuerySchema = z.object({ publicId: publicIdSchema }).strict();
+/** The stay's guide: the query of `GET v1/guest/bookings` and the body of a guest action. */
+export const guestBookingStaySchema = z.object({ publicId: publicIdSchema }).strict();
+
+/** `POST v1/guest/bookings/:bookingId/{accept,decline,cancel}` (R1, FR-018, FR-019). */
+export const GUEST_BOOKING_ACTIONS = ["accept", "decline", "cancel"] as const;
+export type GuestBookingAction = (typeof GUEST_BOOKING_ACTIONS)[number];
 
 /** `POST v1/provider/businesses/:businessId/bookings/:bookingId/propose`. */
 export const providerBookingProposeSchema = z
@@ -78,8 +83,8 @@ export interface GuestBookingView {
   reason: BookingReason | null;
   proposal: BookingProposal | null;
   createdAt: string;
-  /** Empty unless the founder chooses R1 (a). */
-  actions: ("accept" | "decline" | "cancel")[];
+  /** What the guest may do now (R1): a proposal accepts, declines or cancels; else cancel. */
+  actions: GuestBookingAction[];
 }
 
 /** `POST v1/guest/bookings`: 201, or 200 for a repeat within 60 seconds. */

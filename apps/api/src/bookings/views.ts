@@ -1,6 +1,7 @@
 import type {
   BookingGuestStatus,
   BookingReason,
+  GuestBookingAction,
   GuestBookingView,
   ProviderBookingRow,
   ProviderBookingStatus,
@@ -29,6 +30,20 @@ function guestStatusOf(row: BookingRow, now: Date): BookingGuestStatus {
   }
 }
 
+/**
+ * What the guest may do now (R1, FR-018, FR-019): answer a proposal before its time, and cancel a
+ * pending or proposed booking before `answer_by` or a confirmed one before `over_at`.
+ */
+export function guestActionsOf(row: BookingRow, now: Date): GuestBookingAction[] {
+  const time = now.getTime();
+  if (row.status === "proposed" && row.answerBy.getTime() > time) {
+    return ["accept", "decline", "cancel"];
+  }
+  if (row.status === "pending" && row.answerBy.getTime() > time) return ["cancel"];
+  if (row.status === "confirmed" && row.overAt.getTime() > time) return ["cancel"];
+  return [];
+}
+
 /** What the stay link sees of one of its bookings: no field for the guest, the stay or the house. */
 export function guestBookingView(
   row: BookingRow,
@@ -46,8 +61,7 @@ export function guestBookingView(
     reason: row.reason as BookingReason | null,
     proposal: row.proposedDate ? { date: row.proposedDate, time: clockOf(row.proposedTime) } : null,
     createdAt: row.createdAt.toISOString(),
-    // R1 is open: no guest actions until the founder chooses (T047).
-    actions: [],
+    actions: guestActionsOf(row, now),
   };
 }
 

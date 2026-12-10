@@ -78,10 +78,15 @@ describe("Extras list (feature 008 US2, FR-007)", () => {
     );
     // The stay's requests are filled by the script, never rendered in cached HTML.
     expect(html).toMatch(/<section[^>]*data-extra-requests="true"[^>]*hidden=""/);
-    // UI plan G7: the guest's list is «Mis pedidos».
-    expect(html).toContain('<h2 id="extra-requests-title" class="subtitle">Mis pedidos</h2>');
+    // Spec 030 FR-016: the list merges the stay's requests and bookings (UI plan G7).
+    expect(html).toContain(
+      '<h2 id="extra-requests-title" class="subtitle">Mis pedidos y reservas</h2>',
+    );
+    expect(html).toContain('"benefits.booking.status.proposed":"Propuesta: {time}"');
     const english = renderToString(<ExtrasPage {...input("en", extras)} />);
-    expect(english).toContain('<h2 id="extra-requests-title" class="subtitle">My requests</h2>');
+    expect(english).toContain(
+      '<h2 id="extra-requests-title" class="subtitle">My requests and bookings</h2>',
+    );
   });
 
   it("shortens long descriptions and says when there are none", () => {
@@ -108,6 +113,8 @@ describe("One extra (feature 008 US2, FR-008, FR-010, FR-014)", () => {
     expect(html).toMatch(/<h1[^>]*lang="es"/);
     expect(html).toContain("For a day of your stay.");
     expect(html).toContain("Only on Monday, Wednesday, and Friday.");
+    // The extra's own requests only: no bookings here (spec 030 FR-016).
+    expect(html).toContain('<h2 id="extra-requests-title" class="subtitle">My requests</h2>');
     expect(html).toContain("Request it at least 1 hour ahead.");
     expect(html).toContain("Up to 3 per stay.");
     expect(html).toContain("$12.50");
@@ -199,6 +206,7 @@ describe("A request's card (spec 025 FR-011)", () => {
     reasonText: null,
     channel: "whatsapp",
     channelUrl: null,
+    createdAt: "2026-12-10T15:00:00.000Z",
   };
   const payment = {
     es: ["Pagar", "Pagado", "Reembolsado", "Referencia del pago", "página de pago"],
