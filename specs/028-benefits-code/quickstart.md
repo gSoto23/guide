@@ -105,3 +105,28 @@ integration total stays at about USD 6.63 of 20.
    houses and businesses with pins in La Fortuna show that zone.
 2. With «Prueba» businesses only, open a test property's guide on the property link and check the
    Benefits tab, a business page and the code; record the result here, with what was created.
+
+## Staging result (2026-12-09, T069)
+
+Times are UTC (the merge landed at 00:36 on 2026-12-10 UTC, 18:36 on 2026-12-09 in Costa Rica).
+Nothing was created or changed on staging: every check below only reads.
+
+- `deploy.yml` run 48441166628 for the merge commit 23d3975: SST deploy green, and the migrate task
+  printed «Migrations applied» with exit 0 at 00:41, so `0049` and `0050` are applied (the `LF`
+  zone row, 10.47089 / −84.64535, 10 km, comes from `0049`). `/api/health` answers 200.
+- Headers: `/es/properties/new/listing` is served with `geolocation=(self)` and the Maps hosts in
+  `script-src`; `/es/calendar` keeps `geolocation=()` (Q20).
+- The demo workspace's four houses (one imported from CSV, one from a listing, two made by hand)
+  have no map pin, so each property page's «Guidesk Benefits» card shows «Marca la ubicación de la
+  casa» with the link to «Editar datos de la casa» (FR-008b).
+- Loft Escazú's guide on the property link has only «Home» and «Extras» in its tab bar, and
+  `/benefits` answers 302 back to the guide's home: no pin, no Benefits (Q12).
+- Not checked on staging:
+  - The zone list itself (`GET /v1/admin/zones`, staff only) and step 2 with «Prueba»
+    businesses, which needs the admin portal. The founder's staff grant on staging is done
+    (2026-12-09); the admin sign-in still needs a passkey on the founder's account in the
+    implementer's browser, as for 027's staff steps.
+  - A house with a pin in La Fortuna: that means editing the demo workspace's house data, which
+    this check does not do.
+
+  The local run above covers these (integration and the three Benefits e2e specs).

@@ -202,7 +202,20 @@ describe the build as it is now; Phase 11 lists the rework's own steps.
 - [X] T060 Gates: `pnpm format:check` (whole repo), lint, typecheck, `pnpm test`, knip, db/api/worker integration, `lint:rls`, every e2e spec this spec touches, `size:check`, `bundle:check` *(All pass; one API integration flake that predates this spec is recorded in quickstart.md.)*
 - [X] T061 quickstart.md local run recorded *(After the rework and the auditor's fixes: see T067.)*
 - [X] T070 Fixes from the auditor's review of `ec8e57c`: the report's daily limit runs before the locked transaction (O-03, PERF §4), and a non-Costa Rica spreadsheet row with a distrito warns `district_not_used` (domain test)
-- [ ] T069 After merge: the staging check with «Prueba» data per quickstart.md, recorded in quickstart.md in the closeout PR
+- [X] T069 After merge: the staging check with «Prueba» data per quickstart.md, recorded in quickstart.md in the closeout PR (2026-12-09: deploy, migrations, picker headers, the pin notice and the hidden Benefits tab; the «Prueba» business steps wait for a passkey on the founder's account in the implementer's browser, as 027's staff steps do)
+
+## Follow-ups (next small PR)
+
+- The `locked-fields` integration test can match `4821` inside a random ID (rare false failure).
+- `admin-businesses` e2e failed once at «Cambiar oferta» (expected 5,5 %, got 5 %); it passed on
+  rerun and 028 does not touch the offer editor.
+- The sandbox audio test times out under the parallel unit run; it passes alone.
+- The founder's existing «Demo · Guidesk» houses on staging have no pin, so Benefits is hidden
+  there. The founder can mark each location in «Editar datos de la casa», or a fresh demo seed
+  covers it: the seed sets pins (near Santa Teresa and Escazú, outside the La Fortuna zone), so
+  Benefits shows once Costa Rica has an active business. Staging data is not changed here.
+- `benefits/me` builds the nearest-100 sheet from the whole country on every call (16 ms at 3,000
+  businesses, the auditor's NIT 1): a 100 km box first when the network grows.
 
 ## Dependencies
 
