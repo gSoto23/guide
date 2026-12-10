@@ -4,6 +4,7 @@
  * every message as plain text, and polls for replies: every 1.5 seconds while one is pending,
  * every 5 seconds otherwise, only while the chat is open (research R2, FR-007).
  */
+import { WHATSAPP_GLYPH } from "@guidesk/ui/whatsapp-glyph";
 import {
   emergencyCalls,
   handoffAction,
@@ -100,6 +101,28 @@ function icon(paths: string[], size = 20): SVGSVGElement {
   }
   for (const d of paths) {
     const path = document.createElementNS(SVG, "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+  }
+  return svg;
+}
+
+/** Meta's WhatsApp glyph, unchanged, as `WhatsAppGlyph` draws it on the server (spec 026). */
+function whatsappGlyph(): SVGSVGElement {
+  const svg = document.createElementNS(SVG, "svg");
+  for (const [name, value] of Object.entries({
+    class: "whatsapp-glyph",
+    viewBox: WHATSAPP_GLYPH.viewBox,
+    width: "20",
+    height: "20",
+    "aria-hidden": "true",
+    focusable: "false",
+  })) {
+    svg.setAttribute(name, value);
+  }
+  for (const d of WHATSAPP_GLYPH.paths) {
+    const path = document.createElementNS(SVG, "path");
+    path.setAttribute("fill", WHATSAPP_GLYPH.fill);
     path.setAttribute("d", d);
     svg.append(path);
   }
@@ -234,7 +257,9 @@ function handoffCard(channel: HandoffChannel | null): HTMLElement | null {
       outLink("button-secondary", text("chat.handoff.open", { channel: action.name }), action.url),
     );
   } else if (action.kind === "whatsapp") {
-    card.append(outLink("button-whatsapp", text("chat.handoff.whatsapp"), action.url));
+    const link = outLink("button-whatsapp", text("chat.handoff.whatsapp"), action.url);
+    link.prepend(whatsappGlyph());
+    card.append(link);
   } else if (action.kind === "email") {
     card.append(outLink("button-secondary", text("chat.handoff.email"), action.url));
   }

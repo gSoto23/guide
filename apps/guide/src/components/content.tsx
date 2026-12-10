@@ -5,7 +5,14 @@ import type {
   GuestRecommendation,
 } from "@guidesk/contracts";
 import { documentPlainText, type GuideDocument } from "@guidesk/contracts";
-import { external, GuideDocumentView, Icon, lock, type RenderableDocument } from "@guidesk/ui";
+import {
+  external,
+  GuideDocumentView,
+  Icon,
+  lock,
+  type RenderableDocument,
+  WhatsAppGlyph,
+} from "@guidesk/ui";
 import type { Translate } from "../i18n.js";
 
 /**
@@ -16,7 +23,7 @@ import type { Translate } from "../i18n.js";
 
 /**
  * The one WhatsApp button style (spec 026 Q19, research R7): white on #008069, #075E54 pressed, at
- * least 44 px tall. Label only; the official glyph is a follow-up (026 plan.md, Follow-ups).
+ * least 44 px tall, with Meta's official white glyph beside the label (026 plan.md, Follow-ups).
  */
 export function WhatsAppButton({
   label,
@@ -31,6 +38,7 @@ export function WhatsAppButton({
 }) {
   return (
     <button type={type} className="button-whatsapp" name={name} value={value}>
+      <WhatsAppGlyph />
       {label}
     </button>
   );

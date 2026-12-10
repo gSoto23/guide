@@ -1,5 +1,5 @@
 import type { GuestGuide } from "@guidesk/contracts";
-import { Icon, phone } from "@guidesk/ui";
+import { Icon, phone, WhatsAppGlyph } from "@guidesk/ui";
 import type { Translate } from "../i18n.js";
 import { CopyButton } from "./home.js";
 
@@ -101,6 +101,7 @@ export function UrgentContact({ guide, t }: { guide: GuestGuide; t: Translate })
         ) : null}
         {whatsapp ? (
           <a className="button-whatsapp" href={`https://wa.me/${whatsapp}`} {...external}>
+            <WhatsAppGlyph />
             {t("emergency.whatsapp")}
           </a>
         ) : null}

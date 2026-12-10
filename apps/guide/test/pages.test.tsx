@@ -552,6 +552,10 @@ describe("guide pages", () => {
     expect(html).toContain('href="tel:+50622220000"');
     expect(html).toMatch(/href="tel:\+50688887777"><svg[^>]*>.*?<\/svg>Llamar a tu anfitrión<\/a>/);
     expect(html).toContain('class="button-whatsapp" href="https://wa.me/50688887777"');
+    // Meta's glyph beside the label (spec 026 follow-up); the label still names WhatsApp.
+    expect(html).toMatch(
+      /href="https:\/\/wa\.me\/50688887777"[^>]*><svg [^>]*class="whatsapp-glyph">/,
+    );
     const english = emergency(fixtureGuide(FIXTURE_PUBLIC_ID, "en")!);
     expect(english).toContain("4.2 km in a straight line");
     expect(english).toContain("Call your host");
