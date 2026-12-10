@@ -216,8 +216,8 @@ helpers every story needs. US1 (sign-in), US2 (validation) and US3 (purchase) ar
 - [X] T059 [P] Docs: `docs/architecture/security.md` (SEC-22 and SEC-24 notes: the access email match, the business settings, the starting limits as built), `docs/runbooks/` lifting a business pause by SQL until spec 033. As built: the runbook is `docs/operations/provider-panel.md`, next to the AWS runbook; security.md also records the removed accesses' rows and the retention job's rules
 - [X] T060 [P] Lighthouse CI: add `/es/provider/sign-in` to the portal's Lighthouse targets
 - [X] T061 Remove what this spec replaces and run knip: `points_entry.source_id`, 027's hard delete of accesses and its test expectations, any unused helper. As built: `source_id` went in migration 0051 and the hard delete with the soft removal in Phase 2 (T017); knip reports only the Finder copies
-- [ ] T062 Gates: `pnpm format:check` (whole repo), lint, typecheck, `pnpm test`, knip, db/api/worker integration, `lint:rls`, every e2e spec this spec adds or touches (provider specs, admin accesses, benefits guide points), `bundle:check` *(FR-044, SC-008)*
-- [ ] T063 quickstart.md local run recorded
+- [X] T062 Gates: `pnpm format:check` (whole repo), lint, typecheck, `pnpm test`, knip, db/api/worker integration, `lint:rls`, every e2e spec this spec adds or touches (provider specs, admin accesses, benefits guide points), `bundle:check` *(FR-044, SC-008)*
+- [X] T063 quickstart.md local run recorded
 - [ ] T064 After merge: the staging check per quickstart.md, recorded in quickstart.md in the closeout PR
 
 ## Dependencies

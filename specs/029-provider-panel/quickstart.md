@@ -67,6 +67,32 @@ E2E_SPECS="e2e/specs/provider-validate.spec.ts e2e/specs/provider-purchase.spec.
 Gates: `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm exec turbo run test`, `pnpm knip`,
 `pnpm --filter @guidesk/db lint:rls`, `pnpm --filter @guidesk/portal bundle:check`.
 
+## Local run (2026-12-10, T062, T063)
+
+On the branch at `f4125e6` (on top of `main` at `5e6803b`), against the repo's docker-compose
+databases and Mailpit:
+
+| Check | Result |
+|---|---|
+| `pnpm format:check`, `pnpm lint`, `pnpm typecheck` | Pass (format reports only untracked Finder copies) |
+| `pnpm knip` | Pass (only untracked Finder copies are reported locally) |
+| `pnpm test` | Pass: domain 550, portal 239, guide 108, api 68, worker 23 and the other packages. Under the parallel run three tests hit the 5-second timeout: the portal photo test, whose fake encoder allocated about 80 MB a call (now size-only, 206 ms), and the API vault-lint and sandbox audio tests, which pass alone (68 of 68, 4 of 4) and which this branch does not touch |
+| DB integration | Pass: 160 tests |
+| API integration | Pass: 685 of 685, including the role matrix over every provider route, the statement's rounding, months and query count, and the removed access |
+| Worker integration | Pass: 204 tests, including the invoice photo job and the three retention rules |
+| `lint:rls` | Pass: every tenant or request-reachable table has forced row-level security |
+| `size:check` (guide) | Pass: a rendered Benefits page with script and styles 18.6 KB (budget 150 KB gzip) |
+| `bundle:check` (portal) | Pass: every route within budget; the provider routes, Estado included, 151.7 KB gzip |
+| e2e | Pass: 14 specs, 31 tests, on the final build with a fresh database: `provider-validate`, `provider-purchase`, `provider-offline`, `provider-redeem`, `provider-statement`, `admin-businesses`, `admin-access`, `benefits-guide`, `benefits-host`, `benefits-points`, `picker-routes`, `a11y`, `desktop-layout` and `us1-signup` |
+
+The local checks above run as e2e specs on the built app rather than by hand: 1 in
+`provider-validate` (T025), 2 in `provider-validate` (T031), 3 in `provider-purchase`, 4 in
+`provider-offline`, 5 in `provider-redeem` and 6 in `provider-statement`. Step 7's headers are
+covered by the portal's `csp.test.ts`, `picker-routes` and the `no-store` assertions of the API
+tests.
+
+**Paid evals.** None (research R15). Cost USD 0; the integration total stays at about USD 6.63 of 20.
+
 ## Staging check (after merge)
 
 1. The deploy runs `0051`, `0052` and `0053` («Migrations applied»).
