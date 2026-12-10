@@ -36,6 +36,7 @@ const VALID: ProviderValidationView = {
   purchase: null,
   redemption: null,
   registrableUntil: "2026-12-15T17:00:00Z",
+  booking: null,
 };
 
 const invalid = (patch: Partial<ProviderValidationView>): ProviderValidationView => ({
@@ -58,8 +59,10 @@ function render(node: ReturnType<typeof createElement>): string {
   );
 }
 
+const TZ = "America/Costa_Rica";
+
 const result = (view: ProviderValidationView, out = false) =>
-  render(createElement(ValidationResult, { view, locale: "es", out, now: NOW }));
+  render(createElement(ValidationResult, { view, locale: "es", timeZone: TZ, out, now: NOW }));
 
 describe("the validation result (spec 029 FR-011, FR-012)", () => {
   it("shows a valid code's last day, place and discount, and the way to register", () => {
@@ -112,8 +115,52 @@ describe("the validation result (spec 029 FR-011, FR-012)", () => {
       redeem: false,
     });
     expect(
-      render(createElement(ValidationResult, { view: VALID, locale: "es", out: false, now: late })),
+      render(
+        createElement(ValidationResult, {
+          view: VALID,
+          locale: "es",
+          timeZone: TZ,
+          out: false,
+          now: late,
+        }),
+      ),
     ).toContain("Pasaron más de 24 horas");
+  });
+
+  it("shows the booking it is tied to (spec 030 FR-024)", () => {
+    const bookingId = "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
+    const today = { ...VALID, booking: { bookingId, date: "2026-12-14", time: "19:00" } };
+    expect(result(today)).toContain("Reserva aquí: hoy 7:00");
+    const anyTime = { ...VALID, booking: { bookingId, date: "2026-12-14", time: null } };
+    expect(result(anyTime)).toContain("Reserva aquí: hoy<");
+    const yesterday = { ...VALID, booking: { bookingId, date: "2026-12-13", time: "19:00" } };
+    expect(result(yesterday)).toContain("Reserva aquí: 13 dic · 7:00");
+    expect(result(VALID)).not.toContain("Reserva aquí");
+  });
+
+  it("registers a booking validation after the code ended, without redeeming (R2)", () => {
+    const booking: ProviderValidationView = {
+      ...VALID,
+      result: "booking",
+      validUntil: null,
+      lastDay: "2026-12-13",
+      balance: 120,
+      booking: {
+        bookingId: "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+        date: "2026-12-13",
+        time: null,
+      },
+    };
+    const html = result(booking);
+    expect(html).toContain("Válido por la reserva");
+    expect(html).toContain("venció el 13 dic: vale solo para registrar esta reserva");
+    expect(html).toContain("Sin el nombre del huésped");
+    expect(html).toContain(`/es/provider/validate/LF-7K3Q-M9P2/purchase?v=${VALID.validationId}`);
+    expect(resultActions(booking, false, NOW)).toEqual({
+      windowClosed: false,
+      register: true,
+      redeem: false,
+    });
   });
 
   it("says why there is no answer: no signal, a limit, a lock or a pause", () => {

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, desc, eq, gte, isNull, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import type {
   ProviderCorrectionBody,
   ProviderPurchaseBody,
@@ -13,6 +13,8 @@ import {
   clampDeviceTime,
   isCorrectable,
   isRegistrable,
+  isRegistrableResult,
+  REGISTRABLE_RESULTS,
   REGISTRATION_WINDOW_MS,
   registrableUntil,
   todayIn,
@@ -85,7 +87,10 @@ export class ProviderPurchasesService {
     if (live) return this.replay(live, body.sendId, caller);
     await this.limits.consumeWrite(caller);
     const validation = await this.validations.load(caller.businessId, body.validationId);
-    if (validation.result !== "valid") throw new ApiProblem(409, "validation_not_valid");
+    // A `booking` validation is spec 030's R2 exception (SEC-23).
+    if (!isRegistrableResult(validation.result)) {
+      throw new ApiProblem(409, "validation_not_valid");
+    }
     if (!validation.offerId) throw new ApiProblem(409, "no_offer");
     // The database clamps the device time against its own clock (migration 0052); this check
     // only answers the contract's error first.
@@ -209,7 +214,7 @@ export class ProviderPurchasesService {
         .where(
           and(
             eq(codeValidation.businessId, caller.businessId),
-            eq(codeValidation.result, "valid"),
+            inArray(codeValidation.result, [...REGISTRABLE_RESULTS]),
             gte(codeValidation.createdAt, new Date(now.getTime() - REGISTRATION_WINDOW_MS)),
             sql`NOT EXISTS (SELECT 1 FROM purchase p WHERE p.validation_id = ${codeValidation.id}
               AND p.cancelled_at IS NULL)`,

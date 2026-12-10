@@ -6,8 +6,22 @@ export const VALIDATION_RESULTS = [
   "other_country",
   "revoked",
   "unknown",
+  "booking",
 ] as const;
 export type ValidationResult = (typeof VALIDATION_RESULTS)[number];
+
+/**
+ * The results a purchase may follow. `booking` is spec 030's R2: «Vinieron: registrar» within 24
+ * hours of a confirmed booking's time after its code ended, the one named exception to SEC-23.
+ */
+export const REGISTRABLE_RESULTS = [
+  "valid",
+  "booking",
+] as const satisfies readonly ValidationResult[];
+
+export function isRegistrableResult(result: ValidationResult): boolean {
+  return (REGISTRABLE_RESULTS as readonly ValidationResult[]).includes(result);
+}
 
 /** `purged`: the retention job deleted the files 24 months after the purchase; the row stays. */
 export const INVOICE_PHOTO_STATUSES = [

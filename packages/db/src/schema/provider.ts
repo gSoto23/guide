@@ -59,7 +59,7 @@ export const codeValidation = pgTable(
     /** What was typed, only for an unknown code. */
     typedCode: text("typed_code"),
     result: text("result", { enum: VALIDATION_RESULTS }).notNull(),
-    /** The offer that was current, on a valid result: the purchase copies its rates. */
+    /** The offer that was current, on a valid or booking result: the purchase copies its rates. */
     offerId: uuid("offer_id").references(() => businessOffer.id, { onDelete: "restrict" }),
     /** Spec 030: the booking this validation came from («Vinieron: registrar», research D8). */
     bookingId: uuid("booking_id").references((): AnyPgColumn => booking.id, {
@@ -94,7 +94,10 @@ export const codeValidation = pgTable(
       "code_validation_typed_length",
       sql`${t.typedCode} IS NULL OR char_length(${t.typedCode}) <= ${sql.raw(String(MAX_TYPED_CODE_LENGTH))}`,
     ),
-    check("code_validation_offer_when_valid", sql`${t.offerId} IS NULL OR ${t.result} = 'valid'`),
+    check(
+      "code_validation_offer_when_valid",
+      sql`${t.offerId} IS NULL OR ${t.result} IN ('valid', 'booking')`,
+    ),
   ],
 );
 

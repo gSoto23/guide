@@ -1,7 +1,4 @@
-/**
- * Booking value lists (spec 030 FR-012 to FR-017, data model). The guest moves wait on the
- * founder's R1 (tasks T047); the statuses and reasons below cover every R1 option.
- */
+/** Booking value lists (spec 030 FR-012 to FR-017, data model). */
 export const BOOKING_STATUSES = [
   "pending",
   "confirmed",
@@ -28,3 +25,11 @@ export type BookingCancelReason = (typeof BOOKING_REASONS.cancelled)[number];
 
 /** Statuses no move leaves. */
 export const BOOKING_FINAL_STATUSES = ["declined", "unconfirmed", "cancelled"] as const;
+
+/** «Vinieron: registrar» closes this long after a confirmed booking's time (R2, FR-022). */
+export const BOOKING_VISIT_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/** Whether «Vinieron: registrar» is open for a confirmed booking: after its time, for 24 hours. */
+export function visitOpen(overAt: Date, now: Date): boolean {
+  return overAt <= now && now.getTime() < overAt.getTime() + BOOKING_VISIT_WINDOW_MS;
+}

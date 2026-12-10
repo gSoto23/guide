@@ -33,7 +33,7 @@ interface LookupRow extends Record<string, unknown> {
 }
 
 export interface CodeOutcome {
-  result: Exclude<ValidationResult, "unknown">;
+  result: Exclude<ValidationResult, "unknown" | "booking">;
   /** The last valid day (valid and expired) and the first (not yet valid). */
   lastDay: string;
   firstDay: string;

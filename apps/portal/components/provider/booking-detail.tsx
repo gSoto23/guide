@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState, type Ref } from "react";
 import { useTranslations } from "next-intl";
-import type { ProviderBookingView } from "@guidesk/contracts";
+import type { ProviderBookingView, ProviderBookingVisit } from "@guidesk/contracts";
 import { todayIn } from "@guidesk/domain";
 import { chevronLeft, Icon } from "@guidesk/ui";
 import { ApiError, apiFetch } from "@/lib/api";
@@ -12,6 +12,7 @@ import { formatLongDay, formatShortDay, formatTime } from "@/lib/provider/format
 import { bookingRefusal, bookingStatusClass, bookingStatusText, bookingWhen } from "./booking-text";
 import { ProposeSheet } from "./propose-sheet";
 import { useProvider } from "./provider-context";
+import { purchaseHref } from "./validation-result";
 
 type State =
   | { kind: "loading" }
@@ -21,8 +22,10 @@ type State =
 /**
  * A booking in the panel (spec 030 P6, FR-012 to FR-015): the date, time, people, note, the code
  * and until when it is valid, and never the guest's name, stay or guide. «Confirmar» is the main
- * action, «Proponer otra hora» opens the sheet and «No hay espacio» is the quiet danger. When
- * another access answered first, the page says so and shows how the booking stands.
+ * action, «Proponer otra hora» opens the sheet and «No hay espacio» is the quiet danger. After a
+ * confirmed booking's time (US4), «Vinieron: registrar» opens 029's purchase form and «No
+ * llegaron» asks first. When another access answered first, the page says so and shows how the
+ * booking stands.
  */
 export function BookingDetail({
   bookingId,
@@ -63,8 +66,18 @@ export function BookingDetail({
     void refresh();
   }
 
-  async function answer(action: "confirm" | "decline") {
+  async function refused(error: unknown) {
+    setNotice({ tone: "refused", text: bookingRefusal(t, locale, error) });
+    // Another access answered, or the time passed: show how the booking stands now.
+    if (error instanceof ApiError && error.problem.status === 409) {
+      await load();
+      onAnswered();
+    }
+  }
+
+  async function answer(action: "confirm" | "decline" | "no-show") {
     if (busy) return;
+    if (action === "no-show" && !window.confirm(t("noShowConfirm"))) return;
     setBusy(true);
     setNotice(null);
     try {
@@ -74,13 +87,27 @@ export function BookingDetail({
         }),
       );
     } catch (error) {
-      setNotice({ tone: "refused", text: bookingRefusal(t, locale, error) });
-      // Another access answered, or the time passed: show how the booking stands now.
-      if (error instanceof ApiError && error.problem.status === 409) {
-        await load();
-        onAnswered();
-      }
+      await refused(error);
     } finally {
+      setBusy(false);
+    }
+  }
+
+  /** «Vinieron: registrar»: the validation, then the purchase form (FR-021). */
+  async function visit() {
+    if (busy) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const { validationId, code } = await apiFetch<ProviderBookingVisit>(
+        bookingPath(business.businessId, bookingId, "visit"),
+        { method: "POST" },
+      );
+      // A full page load: the purchase page's geolocation policy applies only to its own document
+      // (spec 029 C18), as from the validation result.
+      window.location.assign(purchaseHref(locale, code, validationId));
+    } catch (error) {
+      await refused(error);
       setBusy(false);
     }
   }
@@ -153,6 +180,26 @@ export function BookingDetail({
               onClick={() => void answer("decline")}
             >
               {t("actions.decline")}
+            </button>
+          ) : null}
+          {view.actions.includes("visit") ? (
+            <button
+              type="button"
+              className="button button-primary"
+              disabled={busy}
+              onClick={() => void visit()}
+            >
+              {t("actions.visit")}
+            </button>
+          ) : null}
+          {view.actions.includes("no_show") ? (
+            <button
+              type="button"
+              className="button button-danger-quiet"
+              disabled={busy}
+              onClick={() => void answer("no-show")}
+            >
+              {t("actions.noShow")}
             </button>
           ) : null}
         </div>

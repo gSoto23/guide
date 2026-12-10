@@ -6,6 +6,9 @@
 -- * booking_event: written only by booking_log (SECURITY DEFINER); read like booking.
 -- * code_validation.booking_id: a validation may point only to a booking of its own business
 --   and code.
+-- * After the time (US4, research D8, D9): a purchase from a booking's validation ties it, and a
+--   revoked code or a business out of the network cancels the open bookings. These triggers are
+--   SECURITY DEFINER, so their moves are Guidesk's ('system').
 -- * Hosts, other businesses and anonymous callers have no policy, so they see no rows.
 --
 -- The actor of a move is never taken from the application for business moves: a statement run as
@@ -111,6 +114,10 @@ CREATE OR REPLACE FUNCTION booking_guard() RETURNS trigger
         'came>no_show:system'
       ) THEN
       RAISE EXCEPTION 'booking_move_refused' USING ERRCODE = 'check_violation';
+    END IF;
+    -- «No llegaron» only once the booking's time has passed.
+    IF v_actor = 'access' AND NEW.status = 'no_show' AND now() < OLD.over_at THEN
+      RAISE EXCEPTION 'booking_not_over' USING ERRCODE = 'check_violation';
     END IF;
     -- A guest's cancel always reads as the guest's (R1); the guest API sets no other reason.
     IF v_actor = 'guest' AND NEW.status = 'cancelled' THEN
@@ -238,3 +245,96 @@ REVOKE ALL ON FUNCTION code_validation_booking_check() FROM PUBLIC;
 CREATE TRIGGER code_validation_booking_check
   BEFORE INSERT ON code_validation
   FOR EACH ROW EXECUTE FUNCTION code_validation_booking_check();
+--> statement-breakpoint
+-- A purchase from a booking's validation ties the booking (research D8): it reads `came` with the
+-- purchase. Cancelling that purchase unties it, back to the status it had before `came` (the
+-- `from_status` of its last `came` event). A booking that moved on meanwhile is left alone.
+CREATE OR REPLACE FUNCTION booking_purchase_tie() RETURNS trigger
+  LANGUAGE plpgsql SECURITY DEFINER
+  SET search_path = pg_catalog, public
+  AS $$
+  DECLARE
+    v_booking_id uuid;
+    v_before text;
+  BEGIN
+    IF TG_OP = 'INSERT' THEN
+      SELECT v.booking_id INTO v_booking_id FROM public.code_validation v WHERE v.id = NEW.validation_id;
+      IF v_booking_id IS NOT NULL THEN
+        UPDATE public.booking SET status = 'came', purchase_id = NEW.id
+          WHERE id = v_booking_id AND status IN ('confirmed', 'no_show');
+      END IF;
+    ELSIF OLD.cancelled_at IS NULL AND NEW.cancelled_at IS NOT NULL THEN
+      SELECT e.from_status INTO v_before
+        FROM public.booking b
+        JOIN public.booking_event e ON e.booking_id = b.id AND e.to_status = 'came'
+        WHERE b.purchase_id = NEW.id
+        ORDER BY e.at DESC
+        LIMIT 1;
+      UPDATE public.booking SET status = coalesce(v_before, 'confirmed'), purchase_id = NULL
+        WHERE purchase_id = NEW.id AND status = 'came';
+    END IF;
+    RETURN NULL;
+  END;
+  $$;
+--> statement-breakpoint
+REVOKE ALL ON FUNCTION booking_purchase_tie() FROM PUBLIC;
+--> statement-breakpoint
+CREATE TRIGGER booking_purchase_tie
+  AFTER INSERT OR UPDATE OF cancelled_at ON purchase
+  FOR EACH ROW EXECUTE FUNCTION booking_purchase_tie();
+--> statement-breakpoint
+-- Cancels the open bookings of a code or of a business (research D9): pending or proposed before
+-- `answer_by`, confirmed before `over_at`. Past ones keep their status for the audit (FR-025).
+CREATE OR REPLACE FUNCTION booking_cancel_open(p_code_id uuid, p_business_id uuid, p_reason text)
+  RETURNS void
+  LANGUAGE sql SECURITY DEFINER
+  SET search_path = pg_catalog, public
+  AS $$
+    UPDATE public.booking SET status = 'cancelled', reason = p_reason
+    WHERE (code_id = p_code_id OR business_id = p_business_id)
+      AND (
+        (status IN ('pending', 'proposed') AND answer_by > now())
+        OR (status = 'confirmed' AND over_at > now())
+      )
+  $$;
+--> statement-breakpoint
+REVOKE ALL ON FUNCTION booking_cancel_open(uuid, uuid, text) FROM PUBLIC;
+--> statement-breakpoint
+-- A revoked code (its stay changed or went away) cancels its open bookings: `stay_changed`.
+CREATE OR REPLACE FUNCTION booking_code_revoked() RETURNS trigger
+  LANGUAGE plpgsql SECURITY DEFINER
+  SET search_path = pg_catalog, public
+  AS $$
+  BEGIN
+    IF OLD.revoked_at IS NULL AND NEW.revoked_at IS NOT NULL THEN
+      PERFORM public.booking_cancel_open(NEW.id, NULL, 'stay_changed');
+    END IF;
+    RETURN NULL;
+  END;
+  $$;
+--> statement-breakpoint
+REVOKE ALL ON FUNCTION booking_code_revoked() FROM PUBLIC;
+--> statement-breakpoint
+CREATE TRIGGER booking_code_revoked
+  AFTER UPDATE OF revoked_at ON benefit_code
+  FOR EACH ROW EXECUTE FUNCTION booking_code_revoked();
+--> statement-breakpoint
+-- A business out of the network cancels its open bookings: `business_out`. Turning bookings off
+-- changes nothing that exists.
+CREATE OR REPLACE FUNCTION booking_business_out() RETURNS trigger
+  LANGUAGE plpgsql SECURITY DEFINER
+  SET search_path = pg_catalog, public
+  AS $$
+  BEGIN
+    IF NEW.status = 'out' AND OLD.status IS DISTINCT FROM 'out' THEN
+      PERFORM public.booking_cancel_open(NULL, NEW.id, 'business_out');
+    END IF;
+    RETURN NULL;
+  END;
+  $$;
+--> statement-breakpoint
+REVOKE ALL ON FUNCTION booking_business_out() FROM PUBLIC;
+--> statement-breakpoint
+CREATE TRIGGER booking_business_out
+  AFTER UPDATE OF status ON business
+  FOR EACH ROW EXECUTE FUNCTION booking_business_out();

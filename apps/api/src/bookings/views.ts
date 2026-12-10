@@ -8,6 +8,7 @@ import type {
   ProviderBookingView,
 } from "@guidesk/contracts";
 import type { booking } from "@guidesk/db";
+import { visitOpen } from "@guidesk/domain";
 
 type BookingRow = typeof booking.$inferSelect;
 
@@ -96,6 +97,20 @@ export interface BookingCodeFacts {
   validUntil: string;
 }
 
+/**
+ * What an access may do now: answer a pending booking before its time; after a confirmed one's
+ * time with no purchase, «No llegaron», and «Vinieron: registrar» for 24 hours (R2).
+ */
+function providerActionsOf(
+  row: BookingRow,
+  listed: ProviderBookingRow,
+  now: Date,
+): ProviderBookingView["actions"] {
+  if (listed.status === "pending") return ["confirm", "propose", "decline"];
+  if (!listed.past) return [];
+  return visitOpen(row.overAt, now) ? ["visit", "no_show"] : ["no_show"];
+}
+
 /** The panel's booking page (P6): the row, the note, the code and what the access may do. */
 export function providerBookingView(
   row: BookingRow,
@@ -111,8 +126,7 @@ export function providerBookingView(
     codeValidUntil: code.validUntil,
     reason: row.reason as BookingReason | null,
     answeredAt: row.answeredAt?.toISOString() ?? null,
-    // «Vinieron: registrar» and «No llegaron» come with US4 (tasks T052 and T054).
-    actions: listed.status === "pending" ? ["confirm", "propose", "decline"] : [],
+    actions: providerActionsOf(row, listed, now),
     asks,
   };
 }

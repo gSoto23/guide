@@ -1191,3 +1191,75 @@ describe("retention.daily for the provider panel (spec 029 T058)", () => {
     });
   });
 });
+
+describe("retention.daily for bookings (spec 030 T057)", () => {
+  let businessId = "";
+  let code = { id: "", code: "" };
+
+  beforeEach(async () => {
+    // A pin and a country give the property's stays a code (spec 028).
+    await handle.db.execute(sql`
+      UPDATE property SET country = 'BO', time_zone = 'America/La_Paz', latitude = -19.03,
+        longitude = -65.26
+      WHERE id = ${propertyId}`);
+    const business = await handle.db.execute<{ id: string }>(
+      sql`INSERT INTO business (name, category) VALUES ('Anticuchos Retención', 'food') RETURNING id`,
+    );
+    businessId = business.rows[0]!.id;
+    const [created] = await handle.db
+      .insert(stay)
+      .values({
+        workspaceId,
+        propertyId,
+        source: "manual",
+        checkInDate: dateDaysAgo(1),
+        checkoutDate: dateDaysAgo(-3),
+        channel: "Direct",
+      })
+      .returning({ id: stay.id });
+    const codes = await handle.db.execute<{ id: string; code: string }>(
+      sql`SELECT id, code FROM benefit_code WHERE stay_id = ${created!.id}`,
+    );
+    code = codes.rows[0]!;
+  });
+
+  /** A pending booking on the date `daysAgo` days ago, as the guest API saves it. */
+  async function bookingOn(daysAgo: number) {
+    const result = await handle.db.execute<{ id: string }>(sql`
+      INSERT INTO booking (business_id, code_id, local_date, local_time, party_size, language,
+        answer_by, over_at)
+      VALUES (${businessId}, ${code.id}, ${dateDaysAgo(daysAgo)}::date, '19:00', 2, 'es',
+        now() - make_interval(days => ${daysAgo}), now() - make_interval(days => ${daysAgo}))
+      RETURNING id`);
+    return result.rows[0]!.id;
+  }
+
+  it("deletes bookings 12 months after their date with their events, and keeps the validation", async () => {
+    const old = await bookingOn(380);
+    const recent = await bookingOn(350);
+    const access = await handle.db.execute<{ id: string }>(sql`
+      INSERT INTO business_access (business_id, email, role)
+      VALUES (${businessId}, ${`caja-${randomUUID()}@example.com`}, 'cashier') RETURNING id`);
+    const validation = await handle.db.execute<{ id: string }>(sql`
+      INSERT INTO code_validation (business_id, business_access_id, benefit_code_id, workspace_id,
+        code, result, booking_id)
+      VALUES (${businessId}, ${access.rows[0]!.id}, ${code.id}, ${workspaceId}, ${code.code},
+        'expired', ${old})
+      RETURNING id`);
+
+    const counts = await run();
+    expect(counts.bookings).toBeGreaterThanOrEqual(1);
+    const left = await handle.db.execute<{ id: string }>(
+      sql`SELECT id FROM booking WHERE id IN (${old}, ${recent})`,
+    );
+    expect(left.rows.map((row) => row.id)).toEqual([recent]);
+    const events = await handle.db.execute<{ booking_id: string }>(
+      sql`SELECT booking_id FROM booking_event WHERE booking_id IN (${old}, ${recent})`,
+    );
+    expect(events.rows.map((row) => row.booking_id)).toEqual([recent]);
+    const kept = await handle.db.execute<{ booking_id: string | null }>(
+      sql`SELECT booking_id FROM code_validation WHERE id = ${validation.rows[0]!.id}`,
+    );
+    expect(kept.rows).toEqual([{ booking_id: null }]);
+  });
+});

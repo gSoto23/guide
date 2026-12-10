@@ -265,7 +265,14 @@ export interface BusinessHistoryEntry {
   reason?: string | null;
 }
 
-export interface BusinessDetail extends BusinessInput {
+export interface BusinessDetail extends Omit<BusinessInput, "booking"> {
+  booking: BusinessInput["booking"] & {
+    /**
+     * Spec 030 R4 (FR-025): confirmed bookings whose time passed this month, in the business's
+     * time zone, with no purchase (`confirmed` or `no_show`). The list comes with spec 033.
+     */
+    confirmedWithoutPurchaseThisMonth: number;
+  };
   id: string;
   /** Spec 028 FR-008: the zone the pin gives, or null («Sin zona»). */
   zone: { id: string; name: string } | null;

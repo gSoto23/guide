@@ -287,6 +287,11 @@ export function BusinessDetailView({
                   })
                 : t("bookingOff")}
             </p>
+            <p data-bookings-without-purchase>
+              {t("bookingsWithoutPurchase", {
+                count: detail.booking.confirmedWithoutPurchaseThisMonth,
+              })}
+            </p>
           </section>
 
           <OfferCard

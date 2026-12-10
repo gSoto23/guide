@@ -323,34 +323,40 @@ declines; unanswered bookings become «Sin confirmar».
 
 ### Tests first
 
-- [ ] T048 [P] [US4] Database tests in `packages/db/test/integration/bookings.test.ts`:
+- [X] T048 [P] [US4] Database tests in `packages/db/test/integration/bookings.test.ts`:
   - `booking_purchase_tie` sets `came` and `purchase_id` for a purchase whose validation has `booking_id`;
   - cancelling that purchase puts back the previous status;
   - `booking_code_revoked` and `booking_business_out` cancel open bookings with their reasons and leave closed ones alone.
-- [ ] T049 [P] [US4] API tests in `apps/api/test/integration/bookings-after.test.ts`:
+  - As built: also «No llegaron» refused before `over_at`, a purchase after «No llegaron» (came, and back to `no_show` on its cancel), and a booking that moved on left alone. The purchases are registered as the Caja, so the triggers run inside an app transaction.
+- [X] T049 [P] [US4] API tests in `apps/api/test/integration/bookings-after.test.ts`:
   - `visit` records a validation with `booking_id` and answers its id;
   - `visit` before `over_at` → 409 `not_over`, and after the code ended → 409 `code_ended`;
   - `no-show`;
   - a till validation on the booking's day shows `booking` and ties the purchase;
   - after «No llegaron», a purchase the same day turns it into `came`.
-- [ ] T050 [US4] e2e `e2e/specs/bookings-after.spec.ts` with `locatedPhone`:
+  - As built: also the role matrix's «Vinieron: registrar» row, a second tap answering the same validation, `already_registered`, `already_answered` for a booking that isn't confirmed, a revoked code, and the R2 cases of T055.
+- [X] T050 [US4] e2e `e2e/specs/bookings-after.spec.ts` with `locatedPhone`:
   - «Vinieron: registrar» opens the purchase form, registers with photo and location, and the guest sees «Fuiste»;
   - «No llegaron» makes the guest see «Pasada»;
   - the validation result shows «Reserva aquí: hoy {hora}».
 
 ### Code
 
-- [ ] T051 [US4] `booking_code_revoked`, `booking_business_out` and `booking_purchase_tie` in `packages/db/migrations/0055_bookings_rls.sql` (before 0055 is first applied anywhere; otherwise in a new migration)
+- [X] T051 [US4] `booking_code_revoked`, `booking_business_out` and `booking_purchase_tie` in `packages/db/migrations/0055_bookings_rls.sql` (before 0055 is first applied anywhere; otherwise in a new migration)
   - Their moves log as `system` through `booking.moved_by` (research D17); the db test «takes the actor from the guard» already moves a booking from a definer function inside a host's and a business's transaction.
-- [ ] T052 [US4] `visit` and `no-show` in `apps/api/src/bookings/provider-bookings.{service,controller}.ts`
-- [ ] T053 [US4] Booking facts on the validation:
+  - As built: both cancel triggers share `booking_cancel_open` (pending or proposed before `answer_by`, confirmed before `over_at`), and `booking_guard` refuses «No llegaron» before `over_at`.
+- [X] T052 [US4] `visit` and `no-show` in `apps/api/src/bookings/provider-bookings.{service,controller}.ts`
+- [X] T053 [US4] Booking facts on the validation:
   - in `apps/api/src/provider/validations.service.ts`: the booking at this business today and `booking_id` on the row, with the view field in `packages/contracts/src/provider.ts`;
   - the «Reserva aquí: hoy {hora}» row in `apps/portal/components/provider/validation-result.tsx`.
-- [ ] T054 [US4] «Pasadas sin compra» actions in `apps/portal/components/provider/bookings-list.tsx`: «Vinieron: registrar» calls `visit`, then a full page load to `…/validate/{code}/purchase?v=` (as in 029); «No llegaron» asks for confirmation
+  - As built: the view field is `booking: { bookingId, date, time }`, so a booking of another day reads «Reserva aquí: {día} · {hora}». `ProviderValidationsService.forBooking` records the visit's validation; `ProviderModule` exports the service to `BookingsModule`.
+- [X] T054 [US4] «Pasadas sin compra» actions in `apps/portal/components/provider/bookings-list.tsx`: «Vinieron: registrar» calls `visit`, then a full page load to `…/validate/{code}/purchase?v=` (as in 029); «No llegaron» asks for confirmation
+  - As built: the rows of «Pasadas sin compra» open the booking, and the two actions are on the booking page, `apps/portal/components/provider/booking-detail.tsx` (there is no `bookings-list.tsx`). «No llegaron» asks with the browser's confirmation, as the portal's other confirmations do.
 
 ### From the founder's answers
 
-- [ ] T055 [US4] [R2] Registering after the code ends (founder, «Hasta 24 h después»): the `booking` validation result in `packages/domain/src/provider/model.ts`, the check change in a migration, `PurchasesService.register` accepting `booking`, `visit` allowed up to 24 hours after `over_at` for confirmed bookings only, and SEC-23's named exception in `docs/architecture/security.md` (a distinct «booking validation» in the audit), with tests: within the window, after it, and a booking that was not confirmed.
+- [X] T055 [US4] [R2] Registering after the code ends (founder, «Hasta 24 h después»): the `booking` validation result in `packages/domain/src/provider/model.ts`, the check change in a migration, `PurchasesService.register` accepting `booking`, `visit` allowed up to 24 hours after `over_at` for confirmed bookings only, and SEC-23's named exception in `docs/architecture/security.md` (a distinct «booking validation» in the audit), with tests: within the window, after it, and a booking that was not confirmed.
+  - As built: migration `0056_booking_validation` (generated for the checks, plus `purchase_guard` with the one changed line); `REGISTRABLE_RESULTS` and `isRegistrableResult` in the domain, used by purchases, invoice photos, Compras and the portal's result. A `booking` validation never redeems. Tests in `bookings-after.test.ts` and `provider-validation.test.ts`.
 
 **Checkpoint**: bookings end in a purchase, a no-show or a closed status.
 
@@ -367,18 +373,21 @@ T007) keep it for spec 033.
 
 ### From the founder's answers
 
-- [ ] T056 [US5] [R4] The month's count (founder, «Conteo del mes»): `confirmedWithoutPurchaseThisMonth` on `BusinessDetail` in `packages/contracts/src/admin.ts` and `apps/api/src/admin/businesses.service.ts`, the line «N reservas confirmadas sin compra este mes» in `apps/portal/components/admin/business-detail.tsx`, and tests (API: counted vs not; e2e in `admin-businesses.spec.ts`).
+- [X] T056 [US5] [R4] The month's count (founder, «Conteo del mes»): `confirmedWithoutPurchaseThisMonth` on `BusinessDetail` in `packages/contracts/src/admin.ts` and `apps/api/src/admin/businesses.service.ts`, the line «N reservas confirmadas sin compra este mes» in `apps/portal/components/admin/business-detail.tsx`, and tests (API: counted vs not; e2e in `admin-businesses.spec.ts`).
+  - As built: the month is the business's time zone's; the API test is in `bookings-after.test.ts` (confirmed past its time and «No llegaron» count; before its time, with a purchase, last month and never confirmed don't). The e2e checks the line with no bookings, since a booking can't be confirmed from SQL.
 
 ---
 
 ## Phase 8: Polish & cross-cutting
 
-- [ ] T057 [P] Retention: bookings 12 months after `local_date` in `apps/worker/src/jobs/retention.ts`, with a test in the worker's retention test
-- [ ] T058 [P] `docs/architecture/security.md`:
+- [X] T057 [P] Retention: bookings 12 months after `local_date` in `apps/worker/src/jobs/retention.ts`, with a test in the worker's retention test
+  - As built: up to 1,000 a run, counted as `retention.bookings`; the test also checks that the events go and that a validation naming the booking keeps its row with `booking_id` null.
+- [X] T058 [P] `docs/architecture/security.md`:
   - SEC-30 note (HMAC token, research D1);
   - SEC-31 starting values for bookings;
   - the booking link and booking rows of the data map.
-- [ ] T059 [P] Rate-limit keys and the tick in the runbook `docs/operations/provider-panel.md`
+  - As built: also SEC-23's named exception for R2 (with T055).
+- [X] T059 [P] Rate-limit keys and the tick in the runbook `docs/operations/provider-panel.md`
 - [ ] T060 The WhatsApp glyph (founder, «Lo descargo yo», 2026-12-10), waiting for the file: when the coordinator passes the path of the official SVG the founder downloaded, copy only that SVG into the repository (download nothing), check it against Meta's usage rules (clear space, color, no modification), show it next to the label in `WhatsAppButton`, and note it in ADR-0011; until then the button stays label-only
 - [ ] T061 Full gates: `pnpm lint`, `pnpm typecheck`, `pnpm test`, the integration suites, `pnpm lint:rls`, `pnpm knip`, `bundle:check`, `size:check`, the bookings e2e and the a11y spec
 - [ ] T062 quickstart.md manual checks 1–14 locally (10–14 follow the founder's answers); record the results

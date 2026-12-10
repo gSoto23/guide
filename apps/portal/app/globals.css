@@ -4822,6 +4822,16 @@ div.segmented > .button[aria-pressed="true"]:hover {
   font-weight: 700;
 }
 
+/* Spec 030: «Reserva aquí: hoy 7:00 p. m.» on a code with a booking at this business. */
+.provider-result-booking {
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: var(--color-primary-tint);
+  color: var(--color-primary-strong);
+  font-weight: 600;
+}
+
 .provider-facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

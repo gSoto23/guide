@@ -1,11 +1,12 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, desc, eq, gt, inArray, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, lte, sql, type SQL } from "drizzle-orm";
 import type {
   ProviderBookingLink,
   ProviderBookingList,
   ProviderBookingListView,
   ProviderBookingProposeBody,
   ProviderBookingView,
+  ProviderBookingVisit,
 } from "@guidesk/contracts";
 import {
   booking,
@@ -19,12 +20,14 @@ import {
   BOOKING_RATE_LIMITS,
   businessTimeZone,
   movableFrom,
+  visitOpen,
 } from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
 import { RateLimitService } from "../common/rate-limit.service.js";
 import { DB_HANDLE, REQUEST_DB_HANDLE } from "../database/database.module.js";
 import { RequestDb } from "../database/request-db.js";
 import type { ProviderCaller } from "../provider/caller.js";
+import { ProviderValidationsService } from "../provider/validations.service.js";
 import { SecurityLogService } from "../security-log/security-log.service.js";
 import { BookingLinkService } from "./link.service.js";
 import { bookingListConditions } from "./lists.js";
@@ -67,6 +70,7 @@ export class ProviderBookingsService {
     private readonly rateLimit: RateLimitService,
     private readonly links: BookingLinkService,
     private readonly securityLog: SecurityLogService,
+    private readonly validations: ProviderValidationsService,
     @Inject(DB_HANDLE) private readonly handle: DbHandle,
     @Inject(REQUEST_DB_HANDLE) private readonly requestHandle: DbHandle,
   ) {}
@@ -220,6 +224,52 @@ export class ProviderBookingsService {
     return this.view(caller, updated, now);
   }
 
+  /**
+   * «No llegaron» (FR-023): a confirmed booking past its time, with no purchase, closes as a
+   * no-show. A purchase for the code there later that day still ties to it.
+   */
+  async noShow(
+    caller: ProviderCaller,
+    bookingId: string,
+    now = new Date(),
+  ): Promise<ProviderBookingView> {
+    await this.beforeAnswer(caller);
+    const [updated] = await this.tx
+      .update(booking)
+      .set({ status: "no_show" })
+      .where(
+        and(
+          eq(booking.id, bookingId),
+          eq(booking.businessId, caller.businessId),
+          eq(booking.status, "confirmed"),
+          isNull(booking.purchaseId),
+          lte(booking.overAt, now),
+        ),
+      )
+      .returning();
+    if (!updated) throw afterRefusalOf(await this.rowOf(caller, bookingId), now);
+    return this.view(caller, updated, now);
+  }
+
+  /**
+   * «Vinieron: registrar» (FR-021, FR-022): a validation of the booking's code tied to it, for
+   * 029's purchase form. Only for a confirmed booking, from its time for 24 hours; within that
+   * window an ended code is a `booking` validation (R2), and after it the answer is `code_ended`.
+   */
+  async visit(
+    caller: ProviderCaller,
+    bookingId: string,
+    now = new Date(),
+  ): Promise<ProviderBookingVisit> {
+    await this.beforeAnswer(caller);
+    const row = await this.rowOf(caller, bookingId);
+    if (row.status !== "confirmed" || row.overAt > now) throw afterRefusalOf(row, now);
+    if (!visitOpen(row.overAt, now)) throw new ApiProblem(409, "code_ended");
+    const { code } = await this.codeOf(row, now);
+    const validationId = await this.validations.forBooking(caller, { bookingId, code }, now);
+    return { validationId, code };
+  }
+
   /** The answer limit (D10), then a business in the network (as 029's writes). */
   private async beforeAnswer(caller: ProviderCaller): Promise<void> {
     await consumeBookingLimit(
@@ -314,6 +364,18 @@ export class ProviderBookingsService {
       now,
     );
   }
+}
+
+/**
+ * The 409 for «No llegaron» or «Vinieron: registrar» that can't land (contracts/bookings-api.md):
+ * before the booking's time, a purchase already tied, or another status.
+ */
+function afterRefusalOf(row: BookingRow, now: Date): ApiProblem {
+  if (row.status === "came") return new ApiProblem(409, "already_registered");
+  if (row.status === "confirmed" && row.overAt > now) return new ApiProblem(409, "not_over");
+  return new ApiProblem(409, "already_answered", undefined, {
+    details: { current: providerBookingRow(row, now).status },
+  });
 }
 
 /**

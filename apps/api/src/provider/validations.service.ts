@@ -1,8 +1,24 @@
 import { Injectable } from "@nestjs/common";
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import type { ProviderOffer, ProviderValidationView } from "@guidesk/contracts";
-import { businessOffer, codeValidation, invoicePhoto, purchase, redemption } from "@guidesk/db";
-import { normaliseCodeInput, registrableUntil, typedCodeForAudit } from "@guidesk/domain";
+import {
+  booking,
+  businessOffer,
+  codeValidation,
+  invoicePhoto,
+  purchase,
+  redemption,
+} from "@guidesk/db";
+import {
+  businessTimeZone,
+  isRegistrableResult,
+  normaliseCodeInput,
+  REGISTRABLE_RESULTS,
+  REGISTRATION_WINDOW_MS,
+  registrableUntil,
+  todayIn,
+  typedCodeForAudit,
+} from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
 import { RequestDb } from "../database/request-db.js";
 import type { ProviderCaller } from "./caller.js";
@@ -12,6 +28,9 @@ import { offerView } from "./provider.service.js";
 import { purchaseView } from "./views.js";
 
 type ValidationRow = typeof codeValidation.$inferSelect;
+type TiedBooking = NonNullable<ProviderValidationView["booking"]>;
+
+const clockOf = (value: string | null): string | null => (value ? value.slice(0, 5) : null);
 
 /** What a validation needs about the business, read in one query under RLS. */
 export interface BusinessContext {
@@ -104,6 +123,8 @@ export class ProviderValidationsService {
       return this.viewOf(row!, caller, context, null, null, null, true);
     }
     const outcome = this.codes.outcome(facts, context.country, now);
+    const tied =
+      outcome.result === "valid" ? await this.bookingToday(caller, context, facts, now) : null;
     const [row] = await this.tx
       .insert(codeValidation)
       .values({
@@ -114,9 +135,94 @@ export class ProviderValidationsService {
         code: facts.code,
         result: outcome.result,
         offerId: outcome.result === "valid" ? (context.offer?.id ?? null) : null,
+        bookingId: tied?.bookingId ?? null,
       })
       .returning();
     return this.viewOf(row!, caller, context, facts, outcome, context.offer, true);
+  }
+
+  /**
+   * «Vinieron: registrar» (spec 030 US4, research D8): a validation of a past booking's code at its
+   * business, tied to the booking, for the purchase form. An ended code records the `booking`
+   * result (R2; the caller keeps to the 24-hour window); any other code that isn't valid answers
+   * 409 `code_ended`. A validation already made for the booking that can still be registered is
+   * answered again, so a second tap makes no second row.
+   */
+  async forBooking(
+    caller: ProviderCaller,
+    tied: { bookingId: string; code: string },
+    now: Date,
+  ): Promise<string> {
+    const [open] = await this.tx
+      .select({ id: codeValidation.id })
+      .from(codeValidation)
+      .where(
+        and(
+          eq(codeValidation.businessId, caller.businessId),
+          eq(codeValidation.bookingId, tied.bookingId),
+          inArray(codeValidation.result, [...REGISTRABLE_RESULTS]),
+          gt(codeValidation.createdAt, new Date(now.getTime() - REGISTRATION_WINDOW_MS)),
+          sql`NOT EXISTS (SELECT 1 FROM purchase p WHERE p.validation_id = ${codeValidation.id}
+            AND p.cancelled_at IS NULL)`,
+        ),
+      )
+      .orderBy(desc(codeValidation.createdAt))
+      .limit(1);
+    if (open) return open.id;
+    const context = await this.context(caller.businessId);
+    const facts = await this.codes.lookup(tied.code);
+    const outcome = facts ? this.codes.outcome(facts, context.country, now) : null;
+    const result =
+      outcome?.result === "valid" ? "valid" : outcome?.result === "expired" ? "booking" : null;
+    if (!facts || !result) throw new ApiProblem(409, "code_ended");
+    const [row] = await this.tx
+      .insert(codeValidation)
+      .values({
+        businessId: caller.businessId,
+        businessAccessId: caller.accessId,
+        benefitCodeId: facts.benefitCodeId,
+        workspaceId: facts.workspaceId,
+        code: facts.code,
+        result,
+        offerId: context.offer?.id ?? null,
+        bookingId: tied.bookingId,
+      })
+      .returning({ id: codeValidation.id });
+    return row!.id;
+  }
+
+  /** The code's confirmed or no-show booking at this business today (FR-023, FR-024), if any. */
+  private async bookingToday(
+    caller: ProviderCaller,
+    context: BusinessContext,
+    facts: CodeFacts,
+    now: Date,
+  ): Promise<TiedBooking | null> {
+    const [row] = await this.tx
+      .select({ id: booking.id, date: booking.localDate, time: booking.localTime })
+      .from(booking)
+      .where(
+        and(
+          eq(booking.businessId, caller.businessId),
+          eq(booking.codeId, facts.benefitCodeId),
+          inArray(booking.status, ["confirmed", "no_show"]),
+          eq(booking.localDate, todayIn(businessTimeZone(context.country), now)),
+        ),
+      )
+      .orderBy(sql`${booking.localTime} NULLS LAST`, asc(booking.createdAt))
+      .limit(1);
+    return row ? { bookingId: row.id, date: row.date, time: clockOf(row.time) } : null;
+  }
+
+  /** The booking a validation is tied to, as the result shows it. */
+  private async tiedBooking(bookingId: string | null): Promise<TiedBooking | null> {
+    if (!bookingId) return null;
+    const [row] = await this.tx
+      .select({ date: booking.localDate, time: booking.localTime })
+      .from(booking)
+      .where(eq(booking.id, bookingId))
+      .limit(1);
+    return row ? { bookingId, date: row.date, time: clockOf(row.time) } : null;
   }
 
   /** `GET …/validations/:id`: the business's own validation, as it stands now. */
@@ -158,8 +264,9 @@ export class ProviderValidationsService {
     fresh = false,
   ): Promise<ProviderValidationView> {
     const valid = row.result === "valid";
+    const registrable = isRegistrableResult(row.result);
     const [live] =
-      valid && !fresh
+      registrable && !fresh
         ? await this.tx
             .select({ purchase, photoStatus: invoicePhoto.status })
             .from(purchase)
@@ -188,14 +295,15 @@ export class ProviderValidationsService {
       result: row.result,
       code: row.code,
       validUntil: day("valid")?.lastDay ?? null,
-      lastDay: day("expired")?.lastDay ?? null,
+      lastDay: (day("expired") ?? day("booking"))?.lastDay ?? null,
       firstDay: day("not_yet_valid")?.firstDay ?? null,
-      place: valid && facts ? { zoneName: facts.zoneName, country: facts.country } : null,
-      offer: valid ? plainOffer : null,
+      place: registrable && facts ? { zoneName: facts.zoneName, country: facts.country } : null,
+      offer: registrable ? plainOffer : null,
       balance: valid && context.isShop && facts ? facts.balance : null,
       purchase: live ? purchaseView(live.purchase, live.photoStatus, caller) : null,
       redemption: redeemed ? { redemptionId: redeemed.id, points: redeemed.points } : null,
-      registrableUntil: valid ? registrableUntil(row.createdAt).toISOString() : null,
+      registrableUntil: registrable ? registrableUntil(row.createdAt).toISOString() : null,
+      booking: await this.tiedBooking(row.bookingId),
     };
   }
 }

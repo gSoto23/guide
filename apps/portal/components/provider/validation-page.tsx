@@ -77,5 +77,12 @@ export function ValidationPage({ code, validationId }: { code: string; validatio
       />
     );
   }
-  return <ValidationResult view={state.view} locale={locale} out={business.status === "out"} />;
+  return (
+    <ValidationResult
+      view={state.view}
+      locale={locale}
+      timeZone={business.timeZone}
+      out={business.status === "out"}
+    />
+  );
 }

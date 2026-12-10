@@ -34,5 +34,7 @@ import { ProviderValidationsService } from "./validations.service.js";
     ProviderStatementService,
     ProviderValidationsService,
   ],
+  // Spec 030: «Vinieron: registrar» records its validation here (BookingsModule).
+  exports: [ProviderValidationsService],
 })
 export class ProviderModule {}

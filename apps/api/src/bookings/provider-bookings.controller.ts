@@ -8,6 +8,7 @@ import {
   type ProviderBookingList,
   type ProviderBookingProposeBody,
   type ProviderBookingView,
+  type ProviderBookingVisit,
 } from "@guidesk/contracts";
 import { IdParam } from "../admin/params.js";
 import { ZodValidationPipe } from "../common/zod.pipe.js";
@@ -83,5 +84,26 @@ export class ProviderBookingsController {
     @IdParam("bookingId") bookingId: string,
   ): Promise<ProviderBookingView> {
     return this.bookings.answer(providerCaller(request), bookingId, "declined");
+  }
+
+  @Post("businesses/:businessId/bookings/:bookingId/no-show")
+  @ProviderAction()
+  @HttpCode(200)
+  noShow(
+    @Req() request: FastifyRequest,
+    @IdParam("bookingId") bookingId: string,
+  ): Promise<ProviderBookingView> {
+    return this.bookings.noShow(providerCaller(request), bookingId);
+  }
+
+  /** «Vinieron: registrar»: the client then opens `…/validate/{code}/purchase?v={validationId}`. */
+  @Post("businesses/:businessId/bookings/:bookingId/visit")
+  @ProviderAction()
+  @HttpCode(201)
+  visit(
+    @Req() request: FastifyRequest,
+    @IdParam("bookingId") bookingId: string,
+  ): Promise<ProviderBookingVisit> {
+    return this.bookings.visit(providerCaller(request), bookingId);
   }
 }

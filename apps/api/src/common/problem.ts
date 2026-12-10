@@ -117,7 +117,9 @@ export type ProblemCode =
   | "closed_then"
   | "too_soon"
   | "already_answered"
-  | "too_late";
+  | "too_late"
+  | "not_over"
+  | "code_ended";
 
 /**
  * Extra members of a problem body, such as `{limit, used}` or `{reason}`. Plain values only, and

@@ -3,20 +3,24 @@ import { BOOKING_TRANSITIONS, canMove } from "@guidesk/domain";
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import {
+  benefitCode,
   booking,
   bookingEvent,
   business,
   codeValidation,
   createDb,
+  purchase,
   withRlsContext,
   type DbHandle,
 } from "../../src/index.js";
 import {
   aCode,
+  aPhoto,
   aPurchase,
   asAccess,
   expectDbError,
   providerWorld,
+  purchaseValues,
   type ProviderWorld,
 } from "./provider-fixtures.js";
 
@@ -423,12 +427,8 @@ describe("booking_guard (research D6)", () => {
       ),
       /business_not_writable|row-level security/,
     );
-    // The system can still close it (research D9).
-    await handle.db
-      .update(booking)
-      .set({ status: "cancelled", reason: "business_out" })
-      .where(eq(booking.id, row!.id));
-    expect((await statusOf(row!.id)).status).toBe("cancelled");
+    // booking_business_out closed it when the business left (research D9).
+    expect(await statusOf(row!.id)).toMatchObject({ status: "cancelled", reason: "business_out" });
   });
 });
 
@@ -661,5 +661,155 @@ describe("code_validation.booking_id (research D8)", () => {
     const otherCodesBooking = await aBooking({ codeId: otherCode.id });
     await expectDbError(validate(otherCodesBooking), /booking_not_found/);
     expect(await validate(mine)).toHaveLength(1);
+  });
+});
+
+describe("after the time (US4, research D8, D9)", () => {
+  /** A booking the cashier confirmed; past its time when `past`. */
+  async function confirmed(
+    options: { past?: boolean; businessId?: string; codeId?: string; in?: ProviderWorld } = {},
+  ): Promise<string> {
+    const at = options.in ?? world;
+    const id = await aBooking({
+      businessId: options.businessId ?? at.bizA,
+      codeId: options.codeId ?? code.id,
+      ...(options.past ? { answerBy: inHours(-3), overAt: inHours(-2) } : {}),
+    });
+    await asAccess(at, at.cashier, at.bizA, (tx) =>
+      tx.update(booking).set({ status: "confirmed" }).where(eq(booking.id, id)),
+    );
+    return id;
+  }
+
+  /** The cashier's purchase from a validation that names the booking, as the panel registers it. */
+  async function purchaseFrom(bookingId: string | null): Promise<string> {
+    const [validation] = await asAccess(world, world.cashier, world.bizA, (tx) =>
+      tx
+        .insert(codeValidation)
+        .values({
+          businessId: world.bizA,
+          businessAccessId: world.accessCashier,
+          benefitCodeId: code.id,
+          workspaceId: world.ws,
+          code: code.code,
+          result: "valid",
+          offerId: world.offerA,
+          bookingId,
+        })
+        .returning({ id: codeValidation.id }),
+    );
+    const photoId = await aPhoto(world, validation!.id);
+    const [row] = await asAccess(world, world.cashier, world.bizA, (tx) =>
+      tx
+        .insert(purchase)
+        .values(purchaseValues(world, validation!.id, photoId, 12_000))
+        .returning({ id: purchase.id }),
+    );
+    return row!.id;
+  }
+
+  const cancelPurchase = (purchaseId: string) =>
+    asAccess(world, world.cashier, world.bizA, (tx) =>
+      tx.update(purchase).set({ cancelledAt: new Date() }).where(eq(purchase.id, purchaseId)),
+    );
+
+  it("ties the purchase of a booking's validation, and unties it when the purchase is cancelled", async () => {
+    const id = await confirmed({ past: true });
+    const purchaseId = await purchaseFrom(id);
+    expect(await statusOf(id)).toMatchObject({ status: "came", purchaseId, movedBy: "system" });
+    await cancelPurchase(purchaseId);
+    expect(await statusOf(id)).toMatchObject({ status: "confirmed", purchaseId: null });
+    expect((await eventsOf(id)).slice(-2)).toMatchObject([
+      { fromStatus: "confirmed", toStatus: "came", actor: "system", accessId: null },
+      { fromStatus: "came", toStatus: "confirmed", actor: "system", accessId: null },
+    ]);
+    // Registered again from a new validation, it ties again.
+    const again = await purchaseFrom(id);
+    expect(await statusOf(id)).toMatchObject({ status: "came", purchaseId: again });
+  });
+
+  it("turns «No llegaron» into came on a later purchase, and back on its cancel", async () => {
+    const id = await confirmed({ past: true });
+    await asAccess(world, world.cashier, world.bizA, (tx) =>
+      tx.update(booking).set({ status: "no_show" }).where(eq(booking.id, id)),
+    );
+    const purchaseId = await purchaseFrom(id);
+    expect(await statusOf(id)).toMatchObject({ status: "came", purchaseId });
+    await cancelPurchase(purchaseId);
+    expect(await statusOf(id)).toMatchObject({ status: "no_show", purchaseId: null });
+  });
+
+  it("leaves a purchase without a booking, and a booking that moved on, alone", async () => {
+    const untouched = await confirmed({ past: true });
+    await purchaseFrom(null);
+    expect(await statusOf(untouched)).toMatchObject({ status: "confirmed", purchaseId: null });
+    const cancelled = await aBooking();
+    await guestSet(cancelled, { status: "cancelled" });
+    await purchaseFrom(cancelled);
+    expect(await statusOf(cancelled)).toMatchObject({ status: "cancelled", purchaseId: null });
+  });
+
+  it("refuses «No llegaron» before the booking's time", async () => {
+    const id = await confirmed();
+    await expectDbError(
+      asAccess(world, world.cashier, world.bizA, (tx) =>
+        tx.update(booking).set({ status: "no_show" }).where(eq(booking.id, id)),
+      ),
+      /booking_not_over/,
+    );
+  });
+
+  it("cancels a revoked code's open bookings with stay_changed, and leaves the rest", async () => {
+    const revoked = await aCode(world);
+    const on = { codeId: revoked.id };
+    const pending = await aBooking(on);
+    const proposed = await aBooking(on);
+    await asAccess(world, world.cashier, world.bizA, (tx) =>
+      tx
+        .update(booking)
+        .set({ status: "proposed", proposedDate: DAY, proposedTime: "20:00" })
+        .where(eq(booking.id, proposed)),
+    );
+    const upcoming = await confirmed(on);
+    const past = await confirmed({ ...on, past: true });
+    const late = await aBooking({ ...on, answerBy: inHours(-1), overAt: inHours(1) });
+    const declined = await aBooking(on);
+    await asAccess(world, world.cashier, world.bizA, (tx) =>
+      tx.update(booking).set({ status: "declined" }).where(eq(booking.id, declined)),
+    );
+    const otherCode = await confirmed();
+    await handle.db
+      .update(benefitCode)
+      .set({ revokedAt: new Date() })
+      .where(eq(benefitCode.id, revoked.id));
+    for (const id of [pending, proposed, upcoming]) {
+      expect(await statusOf(id)).toMatchObject({ status: "cancelled", reason: "stay_changed" });
+      expect((await eventsOf(id)).at(-1)).toMatchObject({
+        actor: "system",
+        reason: "stay_changed",
+      });
+    }
+    expect((await statusOf(past)).status).toBe("confirmed");
+    expect((await statusOf(late)).status).toBe("pending");
+    expect((await statusOf(declined)).status).toBe("declined");
+    expect((await statusOf(otherCode)).status).toBe("confirmed");
+  });
+
+  it("cancels a business's open bookings with business_out when staff take it out", async () => {
+    const other = await providerWorld(handle);
+    const otherCode = await aCode(other);
+    const at = { in: other, businessId: other.bizA, codeId: otherCode.id };
+    const upcoming = await confirmed(at);
+    const past = await confirmed({ ...at, past: true });
+    const pending = await aBooking({ businessId: other.bizA, codeId: otherCode.id });
+    const elsewhere = await confirmed();
+    await withRlsContext(handle.db, { userId: other.staff }, (tx) =>
+      tx.update(business).set({ status: "out" }).where(eq(business.id, other.bizA)),
+    );
+    for (const id of [upcoming, pending]) {
+      expect(await statusOf(id)).toMatchObject({ status: "cancelled", reason: "business_out" });
+    }
+    expect((await statusOf(past)).status).toBe("confirmed");
+    expect((await statusOf(elsewhere)).status).toBe("confirmed");
   });
 });

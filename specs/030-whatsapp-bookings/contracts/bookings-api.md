@@ -136,7 +136,7 @@ business answers 404, like a missing one. Answers are limited to 60 per access p
 | `POST …/:bookingId/propose` `{ date, time? }` | `pending` → `proposed`; the date while the code is valid and the business is open, with the guest's checks | 200 view; 422 when the time is missing or not asked; 409 as above, or `date_outside_code` (with `lastDay`), `closed_then` or `too_soon` |
 | `POST …/:bookingId/decline` | `pending` → `declined` (`no_space`) | 200 view; 409 as above |
 | `POST …/:bookingId/no-show` | `confirmed`, past → `no_show` | 200 view; 409 `not_over` or `already_answered` |
-| `POST …/:bookingId/visit` | «Vinieron: registrar»: records a validation of the booking's code with `booking_id`; the client opens `…/validate/{code}/purchase?v={validationId}` | 201 `{ validationId, code }`; 409 `code_ended` (only after the 24-hour window, R2), `not_over`, `already_registered` |
+| `POST …/:bookingId/visit` | «Vinieron: registrar»: records a validation of the booking's code with `booking_id` (`valid`, or `booking` when the code ended, R2), or answers the one already made for it that can still be registered; the client opens `…/validate/{code}/purchase?v={validationId}` | 201 `{ validationId, code }`; 409 `not_over`, `already_registered` (the booking came), `already_answered` with `current` (not confirmed), `code_ended` (24 hours after the booking's time, or a code that is neither valid nor ended, such as a revoked one) |
 
 An answer is a conditional update: it lands only on a booking the access may move and only while
 `now() < answer_by`. When nothing changed, the booking past its time answers `too_late`, whether
@@ -149,13 +149,21 @@ or not the tick has made it `unconfirmed` yet; otherwise
 - `GET businesses/:businessId` (`ProviderBusiness`) gains `bookingsToAnswer: number` for the tab
   count, and `takesBookings: boolean`.
 - `POST businesses/:businessId/validations`: the validation view gains
-  `booking: { bookingId: string; time: string | null } | null` when the code has a `confirmed` or
-  `no_show` booking at this business today. The validation row gets its `booking_id`.
+  `booking: { bookingId: string; date: string; time: string | null } | null` when the code has a
+  `confirmed` or `no_show` booking at this business today («Reserva aquí: hoy {hora}»). The
+  validation row gets its `booking_id`. `GET …/validations/:id` shows the tied booking too,
+  including the one «Vinieron: registrar» came from.
+- The validation `result` gains `booking` (R2). A `booking` validation shows its `lastDay`, place
+  and offer, registers like a valid one (`POST …/invoice-photos`, `POST …/purchases`, and Compras
+  lists it as waiting), and never redeems.
+- `ProviderBookingView.actions`: `visit` and `no_show` on a confirmed booking past its time with
+  no purchase; `visit` only for 24 hours after the time.
 
 ## Admin (`v1/admin`, R4)
 
 `GET businesses/:id` (`BusinessDetail`): `booking` gains `confirmedWithoutPurchaseThisMonth:
-number`.
+number`, the audit signal's count for this month (data model, FR-025). The portal shows it in the
+booking card: «N reservas confirmadas sin compra este mes.»
 
 ## Role matrix
 

@@ -2255,6 +2255,7 @@
         "nothing": "solo el mensaje"
       },
       "bookingOff": "No recibe reservas.",
+      "bookingsWithoutPurchase": "{count, plural, =0 {Ninguna reserva confirmada sin compra este mes.} one {# reserva confirmada sin compra este mes.} other {# reservas confirmadas sin compra este mes.}}",
       "history": {
         "someone": "Alguien del equipo",
         "status": {
@@ -2844,7 +2845,12 @@
       "businessPaused": "El comercio quedó en pausa por muchos códigos que no existen. Vuelve a intentarlo a las {time}.",
       "businessPausedStaff": "El comercio quedó en pausa por muchos códigos que no existen. Guidesk lo revisará contigo.",
       "businessOut": "Tu comercio está fuera de la red: no puedes validar.",
-      "notFound": "No encontramos esa validación."
+      "notFound": "No encontramos esa validación.",
+      "booking": "Válido por la reserva",
+      "bookingEnded": "El código venció el {date}: vale solo para registrar esta reserva.",
+      "bookingHere": "Reserva aquí: {when}",
+      "bookingToday": "hoy",
+      "bookingTodayAt": "hoy {time}"
     },
     "purchase": {
       "title": "Registrar compra",
@@ -3052,7 +3058,7 @@
         "date_outside_code": "El código del huésped vale hasta el {date}.",
         "closed_then": "El comercio está cerrado en ese momento.",
         "not_over": "Todavía no pasó la hora de la reserva.",
-        "code_ended": "El código del huésped ya no vale.",
+        "code_ended": "Ya no se puede registrar desde la reserva: pasaron más de 24 horas o el código ya no vale.",
         "already_registered": "Esta visita ya está registrada.",
         "not_found": "No encontramos esta reserva.",
         "rate_limited": "Demasiadas acciones seguidas. Espera unos minutos.",
@@ -3066,7 +3072,8 @@
       "auditNote": "Guidesk ve las reservas confirmadas que no terminaron en compra.",
       "loadFailed": "No pudimos cargar las reservas. Revisa la conexión.",
       "opening": "Abriendo la reserva…",
-      "pick": "Elige una reserva de la lista."
+      "pick": "Elige una reserva de la lista.",
+      "noShowConfirm": "¿Marcar que no llegaron? El huésped verá la reserva como pasada."
     }
   }
 }

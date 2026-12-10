@@ -89,6 +89,10 @@ test("staff create a business, add its photo, offer and accesses, and change its
   await expect(detail.getByRole("heading", { name })).toBeVisible();
   await expect(detail.locator(".business-detail-header")).toContainText("Activo");
   await expect(detail).toContainText("Faltan datos");
+  // Spec 030 R4: this month's confirmed bookings with no purchase (counted in the API tests).
+  await expect(detail.locator("[data-bookings-without-purchase]")).toHaveText(
+    "Ninguna reserva confirmada sin compra este mes.",
+  );
   // Master-detail from 1024 px: the list stays beside the business.
   await expect(page.getByRole("heading", { name: "Comercios y ofertas" })).toBeVisible();
   const list = page.locator(".business-list");

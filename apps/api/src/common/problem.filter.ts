@@ -115,6 +115,8 @@ const TITLES: Record<ProblemCode, string> = {
   too_soon: "The time is less than 30 minutes away",
   already_answered: "The booking was already answered",
   too_late: "The booking's time has passed",
+  not_over: "The booking's time has not passed yet",
+  code_ended: "The booking can no longer be registered",
 };
 
 const CODE_BY_STATUS: Record<number, ProblemCode> = {

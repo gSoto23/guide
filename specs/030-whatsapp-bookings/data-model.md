@@ -81,8 +81,8 @@ Written only by the `booking_log` trigger. Index `(booking_id, at)`.
 | `proposed` | `confirmed` | guest (R1) | «Aceptar {hora}» before the proposed time; `local_date`, `local_time`, `answer_by` and `over_at` take the proposal |
 | `proposed` | `cancelled` | guest (R1) | «No me sirve»; reason `guest` |
 | `pending`, `proposed`, `confirmed` | `cancelled` | guest (R1) | «Cancelar reserva»: a pending or proposed booking before `answer_by` (after it, it reads «Sin confirmar»), a confirmed one before `over_at`; reason `guest`, stamped by `booking_guard` |
-| `pending`, `proposed`, `confirmed` (not over) | `cancelled` | system | code revoked (`stay_changed`) or business removed (`business_out`), research D9 |
-| `confirmed` | `no_show` | access | after `over_at`, «No llegaron» |
+| `pending`, `proposed`, `confirmed` (not over) | `cancelled` | system | code revoked (`stay_changed`) or business removed (`business_out`), research D9: a pending or proposed booking before `answer_by`, a confirmed one before `over_at` |
+| `confirmed` | `no_show` | access | after `over_at`, «No llegaron» (`booking_guard` refuses it before) |
 | `confirmed`, `no_show` | `came` | system | a purchase whose validation points to the booking (research D8) |
 | `came` | `confirmed` or `no_show` | system | that purchase is cancelled; back to the status before `came` |
 
@@ -111,7 +111,8 @@ refuses access moves when the business status is `out`.
   first.
 
 **Audit signal (FR-025):** `confirmed` or `no_show`, past `over_at`, `purchase_id` null. A2
-shows (R4) the count whose `over_at` falls in the current month in Costa Rica time.
+shows (R4) the count whose `over_at` falls in the current month, in the business's time zone
+(Costa Rica time for a Costa Rican business), and has passed.
 
 ## Triggers (0055)
 
@@ -120,9 +121,13 @@ shows (R4) the count whose `over_at` falls in the current month in Costa Rica ti
 | `booking_guard` | `booking` before insert and update | refuses moves outside the table above and a new booking that isn't plain `pending`. For a business move it requires a status change and a business in the network. It stamps `answered_at`, `answered_by_access_id` and the decline reason `no_space`, lets only a proposal change the proposed date and the deadlines, and clears the proposed date and time on any move out of `proposed` (the proposal's event keeps them) |
 | `booking_log` | `booking` after insert, and after update of `status` | writes `booking_event` with the actor `booking_guard` stamped in `moved_by` (research D17): a statement run as `guidesk_app` is the access in `app.business_access_id`; on the system handle, or in a `SECURITY DEFINER` function, the guest when `app.booking_actor` is `guest`, and `system` otherwise |
 | `code_validation_booking_check` | `code_validation` before insert | a `booking_id` must name a booking of the same business and code |
-| `booking_code_revoked` | `benefit_code` after update of `revoked_at` | cancels open bookings of that code, reason `stay_changed` |
-| `booking_business_out` | `business` after update of `status` | when the status becomes `out`, cancels its open bookings, reason `business_out` |
-| `booking_purchase_tie` | `purchase` after insert, and after update of `cancelled_at` | ties the booking of the purchase's validation (`came`), or unties it when the purchase is cancelled |
+| `booking_code_revoked` | `benefit_code` after update of `revoked_at` | cancels open bookings of that code, reason `stay_changed`, through `booking_cancel_open` |
+| `booking_business_out` | `business` after update of `status` | when the status becomes `out`, cancels its open bookings, reason `business_out`, through `booking_cancel_open` |
+| `booking_purchase_tie` | `purchase` after insert, and after update of `cancelled_at` | ties the `confirmed` or `no_show` booking of the purchase's validation (`came`, with `purchase_id`), or unties it when the purchase is cancelled, back to the `from_status` of its last `came` event |
+
+The three are `SECURITY DEFINER`, so their moves log as `system` (research D17). Migration
+`0056_booking_validation` adds the `booking` result to the result check and to
+`code_validation_offer_when_valid`, and lets `purchase_guard` accept it (R2).
 
 `booking_log` and the three triggers of tasks T051 are `SECURITY DEFINER`. `booking_guard` and
 `code_validation_booking_check` use invoker rights, so `current_user` and the business's row-level
