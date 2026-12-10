@@ -33,6 +33,8 @@ export const JOB_QUEUES = {
   networkImageProcess: "network-image.process",
   // Spec 029 (research R8): invoice photos of purchases.
   invoicePhotoProcess: "invoice-photo.process",
+  // Spec 030 (research D7): unanswered bookings become «Sin confirmar», every minute.
+  bookingTick: "booking.tick",
 } as const;
 
 export interface CalendarRefreshJob {
@@ -60,6 +62,7 @@ export const QUEUE_POLICIES: Partial<
   [JOB_QUEUES.serviceRequestTick]: "singleton",
   [JOB_QUEUES.planUsageTick]: "singleton",
   [JOB_QUEUES.securityEventPartitions]: "singleton",
+  [JOB_QUEUES.bookingTick]: "singleton",
 };
 
 export interface ExtractionRunJob {

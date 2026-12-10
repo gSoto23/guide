@@ -51,19 +51,20 @@ The untagged tasks don't depend on any answer.
 
 ### Tests first
 
-- [ ] T003 [P] Unit tests for days and times in `packages/domain/test/bookings/slots.test.ts`:
+- [X] T003 [P] Unit tests for days and times in `packages/domain/test/bookings/slots.test.ts`:
   - dates from today to the code's last day, only open days;
   - 15-minute steps within each range;
   - today's times at least 30 minutes ahead;
   - a range past midnight belongs to its opening day;
   - `answer_by` and `over_at` with and without a time (research D4, D5).
-- [ ] T004 [P] Unit tests for the transition table in `packages/domain/test/bookings/transitions.test.ts`: every allowed move from the data model, and every other move refused. The guest moves and the R1 (b) access moves are behind a flag that the R1 task removes.
-- [ ] T005 [P] Unit tests for the message in `packages/domain/test/bookings/message.test.ts`:
+- [X] T004 [P] Unit tests for the transition table in `packages/domain/test/bookings/transitions.test.ts`: every allowed move from the data model, and every other move refused. The guest moves and the R1 (b) access moves are behind a flag that the R1 task removes.
+- [X] T005 [P] Unit tests for the message in `packages/domain/test/bookings/message.test.ts`:
   - Spanish and English texts carry the business, date, time and people when asked, the note, the code and the `/r/` link;
   - no guest name field exists on the facts type;
   - the text never contains the guide's host or `/g/`;
   - the `wa.me` URL encodes the text (research D13).
-- [ ] T006 [P] Unit tests for the link token in `packages/domain/test/bookings/link-token.test.ts`:
+  - Domain tests aren't type-checked in CI, so a proxy also asserts that the message reads no other field.
+- [X] T006 [P] Unit tests for the link token in `packages/domain/test/bookings/link-token.test.ts`:
   - round trip to the id;
   - a changed MAC, a changed id, a short or non-base64url token and an empty one all fail;
   - the token is 43 characters (research D1).
@@ -78,14 +79,14 @@ The untagged tasks don't depend on any answer.
 
 ### Code
 
-- [ ] T008 [P] Value lists and limits in `packages/domain/src/bookings/model.ts` and `limits.ts`, exported from the domain index:
+- [X] T008 [P] Value lists and limits in `packages/domain/src/bookings/model.ts` and `limits.ts`, exported from the domain index:
   - `BOOKING_STATUSES` = pending, confirmed, proposed, declined, unconfirmed, cancelled, came, no_show;
   - `BOOKING_REASONS`, `BOOKING_ACTORS`, `BOOKING_NOTE_MAX = 300`, party 1–20;
   - rate limits: create 10 per stay per hour and 30 per address per hour; link opens 30 per access and 60 per address per 10 minutes; answers 60 per access per 10 minutes.
-- [ ] T009 [P] `bookingDays`, `bookingTimes` and `bookingDeadlines` in `packages/domain/src/bookings/slots.ts`, using the existing `BusinessHours` type
-- [ ] T010 [P] `BOOKING_TRANSITIONS` and `canMove(from, to, actor)` in `packages/domain/src/bookings/transitions.ts`
-- [ ] T011 [P] `bookingMessage(lang, facts)` and `bookingWhatsAppUrl(digits, text)` in `packages/domain/src/bookings/message.ts`, reusing `whatsAppUrl` from `packages/domain/src/maps/links.ts`
-- [ ] T012 [P] `bookingLinkToken(id, key)` and `bookingIdFromToken(token, key)` in `packages/domain/src/bookings/link-token.ts`, using `node:crypto` HMAC-SHA256 and `timingSafeEqual`
+- [X] T009 [P] `bookingDays`, `bookingTimes` and `bookingDeadlines` in `packages/domain/src/bookings/slots.ts`, using the existing `BusinessHours` type
+- [X] T010 [P] `BOOKING_TRANSITIONS` and `canMove(from, to, actor)` in `packages/domain/src/bookings/transitions.ts`
+- [X] T011 [P] `bookingMessage(lang, facts)` and `bookingWhatsAppUrl(digits, text)` in `packages/domain/src/bookings/message.ts`, reusing `whatsAppUrl` from `packages/domain/src/maps/links.ts`
+- [X] T012 [P] `bookingLinkToken(id, key)` and `bookingIdFromToken(token, key)` in `packages/domain/src/bookings/link-token.ts`, using `node:crypto` HMAC-SHA256 and `timingSafeEqual`; served as the subpath `@guidesk/domain/booking-link`, not from the index, so no browser bundle pulls `node:crypto`
 - [ ] T013 Schema `packages/db/src/schema/bookings.ts` (`booking`, `booking_event`, with the columns, checks and indexes of data-model.md), plus `booking_id` on `code_validation` in `packages/db/src/schema/provider.ts`; export from the schema index; generate `packages/db/migrations/0054_*.sql`
 - [ ] T014 `packages/db/migrations/0055_bookings_rls.sql`: ENABLE and FORCE, the `_system`, `_business_read`, `_business_update` and `_staff_read` policies, the column grants, and the `booking_guard` and `booking_log` triggers (`SECURITY DEFINER`, fixed `search_path`), as in data-model.md; journal entry
 - [ ] T015 [P] Contracts in `packages/contracts/src/bookings.ts`: the input schemas (create, propose) and the views `GuestBookingView`, `ProviderBookingRow` and `ProviderBookingView` from contracts/bookings-api.md, exported from the index
@@ -93,7 +94,7 @@ The untagged tasks don't depend on any answer.
   - the `provider.bookings` namespace (tab, lists, page, actions, sheet, messages) in portal i18n;
   - the guide's booking strings (button, note, form, errors, statuses) in guest i18n, Spanish and English.
 - [ ] T017 The `bookings` API module in `apps/api/src/bookings/bookings.module.ts`, registered in the app module, with `link.service.ts` deriving the HKDF key from `BETTER_AUTH_SECRET` (info `guidesk booking link v1`)
-- [ ] T018 [P] Queue `booking-tick` in `JOB_QUEUES` (`packages/domain/src/jobs.ts`), singleton like `service-request-tick`
+- [X] T018 [P] Queue `booking-tick` in `JOB_QUEUES` (`packages/domain/src/jobs.ts`), singleton like `service-request-tick`
 
 **Checkpoint**: domain and db tests pass; `lint:rls` passes on a fresh database.
 

@@ -66,12 +66,20 @@ here that depends on one says so.
 ## D4. Days and times
 
 - **Decision**: pure functions in `packages/domain/src/bookings/slots.ts`.
-  - `bookingDays(hours, window, now, timeZone)`: business-local dates from today to the code's last
-    valid day on which the business has a range.
-  - `bookingTimes(hours, date, now, timeZone)`: 15-minute steps within that date's ranges, starting
-    at least 30 minutes from now when the date is today.
+  - `bookingDays(hours, window, asksTime, now, timeZone)`: business-local dates from today (or the
+    code's first day, if later) to the code's last valid day that still have something to book:
+    - with a time, a day that still has a time;
+    - without one, a day whose first opening is at least 30 minutes away. D5 makes that opening the
+      answer deadline, so every booking leaves the business 30 minutes to answer (added at
+      implementation, 2026-12-10).
+  - `bookingTimes(hours, date, window, now, timeZone)`: 15-minute steps on the quarter hour within
+    that date's ranges, closing time excluded, at least 30 minutes from now, and before the code
+    ends.
   - A range that closes after midnight belongs to the day it opens (spec edge case). Its times past
-    midnight carry that date and the next day's clock time.
+    midnight carry that date and the next day's clock time. On the code's last day those late
+    times fall after the code ends, so they are left out.
+  - `bookingDeadlines(hours, date, time, timeZone)` gives D5's two instants, or null when the date
+    has no hours or the time isn't one of its steps, so it doubles as the API's check.
   - The API validates every submit with them.
   - **With script**, the client filters the options with the same functions. It gets the code's
     window from `benefits/me` and the hours from the cached business payload.
