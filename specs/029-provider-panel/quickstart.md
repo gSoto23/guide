@@ -19,7 +19,9 @@ Data: [data-model.md](data-model.md).
    Sign in at `/es/provider/sign-in` with each email (code from Mailpit). Expect the welcome with the
    business, its zone, the offer and the three steps; A2 shows both accesses as «Activa». Sign in
    with an email that has no access: «Tu correo no tiene acceso a un comercio», and no workspace was
-   created for it.
+   created for it (the provider page's `guidesk.provider` mark, tasks F3). Then add an access for
+   that email in A2: the same session sees the business on its next panel visit. In the same tab,
+   sign in at `/es/sign-in` with a host account: it lands on the host portal, not on `/provider`.
 2. **Validation (US2):** open `/v/{code}` signed out → provider sign-in → back on the result. Expect
    «Código válido», «Vale hasta …», «Casa en …» and the offer, and no guest name. Type the 8 symbols
    only: same result. Type an expired code, a code before its stay and five unknown codes: the sixth

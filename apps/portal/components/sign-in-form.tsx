@@ -5,10 +5,10 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { loadAuthClient, usePreloadAuthClient } from "@/lib/auth-client";
 import {
+  forgetProviderReturnTo,
   readReturnTo,
   rememberReturnTo,
   rememberSignInEmail,
-  rememberSignInEntry,
 } from "@/lib/sign-in-email";
 import { Icon, key } from "@guidesk/ui";
 
@@ -39,15 +39,16 @@ export function SignInForm({
   const next = () => readReturnTo() ?? home;
 
   // The email code finishes on the shared verify page, which reads the stored return path.
+  // The host page drops a panel page remembered earlier in this tab (spec 029 FR-003).
   useEffect(() => {
-    if (isProvider && !readReturnTo()) rememberReturnTo(`/${locale}/provider`);
+    if (!isProvider) forgetProviderReturnTo();
+    else if (!readReturnTo()) rememberReturnTo(`/${locale}/provider`);
   }, [isProvider, locale]);
 
   async function sendCode(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     setError(null);
-    rememberSignInEntry(variant);
     const authClient = await loadAuthClient();
     const { error: failure } = await authClient.emailOtp.sendVerificationOtp({
       email,
@@ -64,7 +65,6 @@ export function SignInForm({
 
   async function google() {
     setError(null);
-    rememberSignInEntry(variant);
     await (await loadAuthClient()).signIn.social({ provider: "google", callbackURL: next() });
   }
 

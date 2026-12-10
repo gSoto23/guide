@@ -1,7 +1,5 @@
 "use client";
 
-import type { ProviderSignInCookie } from "@guidesk/contracts";
-
 /**
  * The email being verified lives in this tab's sessionStorage, never in the URL, so it doesn't
  * end up in browser history or edge and server logs (SEC-20, security review T103).
@@ -67,26 +65,16 @@ export function forgetReturnTo(): void {
   }
 }
 
-/** Typed against the contracts value instead of importing it, so zod stays out of this bundle. */
-const PROVIDER_SIGN_IN_COOKIE: ProviderSignInCookie = "guidesk.provider";
-/** Longer than the emailed code lasts (10 minutes), so the mark outlives the verify page. */
-const PROVIDER_MARK_SECONDS = 15 * 60;
-
-/**
- * The cookie that tells the sign-up hook where a sign-in started: set on the provider page so an
- * account created from it gets no host workspace (spec 029 FR-003), cleared on the host page.
- * Only /api/auth receives it, and it carries nothing about the person.
- */
-export function signInEntryCookie(variant: "host" | "provider", secure: boolean): string {
-  return [
-    variant === "provider" ? `${PROVIDER_SIGN_IN_COOKIE}=1` : `${PROVIDER_SIGN_IN_COOKIE}=`,
-    "Path=/api/auth",
-    `Max-Age=${variant === "provider" ? PROVIDER_MARK_SECONDS : 0}`,
-    "SameSite=Lax",
-    ...(secure ? ["Secure"] : []),
-  ].join("; ");
+/** A provider panel page, which only a sign-in from the provider page should return to. */
+export function isProviderReturnPath(path: string): boolean {
+  return RETURN_PATH.test(path) && /^\/(es|en)\/provider(\/|$)/.test(path);
 }
 
-export function rememberSignInEntry(variant: "host" | "provider"): void {
-  document.cookie = signInEntryCookie(variant, location.protocol === "https:");
+/**
+ * The host sign-in keeps an invitation link but drops a panel page that this tab visited before
+ * (the panel's gate remembers it), so a host or staff member lands on their own portal.
+ */
+export function forgetProviderReturnTo(): void {
+  const path = readReturnTo();
+  if (path && isProviderReturnPath(path)) forgetReturnTo();
 }

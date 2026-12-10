@@ -239,19 +239,34 @@ helpers every story needs. US1 (sign-in), US2 (validation) and US3 (purchase) ar
   then.
 - [X] F3 No host workspace for a first sign-in from the provider page: a fix from staging step 3
   (2026-12-10), made outside this spec's tasks.
-  - The problem: an email with no business access signed in for the first time on
+  - The problem, part 1: an email with no business access signed in for the first time on
     `/es/provider/sign-in`, correctly saw «Tu correo no tiene acceso a un comercio», and also got an
     empty host workspace. The sign-up hook only skipped emails that already had an access. Both
     sign-in pages create the account through the same `/api/auth` call, so the hook couldn't tell
     them apart.
-  - The fix: the provider sign-in page sets a `guidesk.provider` cookie (Path `/api/auth`, 15
-    minutes, no personal data) before the email code or Google. The host sign-in page clears it.
-    The hook gives no workspace to a sign-up carrying it. A forged mark only costs its sender their
-    own workspace, which the host portal still offers to create.
-  - Tests: API `provider-me.test.ts` (no access, with and without the mark), portal
-    `sign-in-entry.test.ts`, and e2e `provider-validate` (the no-access sign-in leaves no
-    membership).
+  - The problem, part 2: the founder's own account, signing in at `/es/sign-in` in the same tab,
+    landed on `/es/provider`. The panel's gate had stored «/es/provider» as the tab's return path,
+    and the host sign-in and the verify page read it.
+  - The fix:
+    - The portal's proxy sets a `guidesk.provider` mark when it serves the provider sign-in page
+      (not a prefetch of it) and clears it on the host sign-in page: HttpOnly, SameSite Lax, Secure
+      on https, Path `/api/auth`, 15 minutes, no personal data.
+    - The sign-up hook gives no workspace to a sign-up carrying it. The auth route clears the mark
+      on the response that completes the sign-in.
+    - A forged mark only costs its sender their own workspace, which the host portal still offers
+      to create.
+    - The host sign-in page drops a stored panel return path and keeps invitation links.
+  - Checked: an access added after the account exists reaches it on its next request. Accesses
+    are matched by verified email on every request (`app_business_access`), not at sign-up.
+  - Tests:
+    - API `provider-me.test.ts`: no access, with and without the mark; a marked sign-up with a
+      pending access still links; the mark is consumed; an account created before its access.
+    - Portal `sign-in-entry.test.ts`.
+    - e2e `provider-validate`: the no-access sign-in leaves no membership.
   - Staging: the account from step 3 keeps its stray workspace until the founder decides.
+- [ ] F4 NIT: a signed-in host or staff member with no business access lands on a dead end at
+  `/provider` («Tu correo no tiene acceso a un comercio» with only «Entrar con otro correo»). Offer a
+  link back to their portal, or to the admin for staff (coordinator, 2026-12-10).
 - CI flake seen on #81: the API test `mfa-threshold.test.ts` («requires enrolling a second
   factor…») got `INVALID_CODE` 401 once and passed on rerun. It looks like a TOTP time-window flake,
   noted for the phase-3 audit.
