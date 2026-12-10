@@ -161,7 +161,20 @@ can't.
   - the stay-link or property-link reveal from the session state.
   - As built: Benefits' start now resolves to its `benefits/me`, which the booking script reuses, so the page makes one request. The slot functions come through a new `@guidesk/domain/booking-slots` subpath, so the script carries no other domain code. The business detail's `booking` gains the business's `timeZone` for them. With no session answer (offline) the page stays as drawn and the API decides on submit.
 - [X] T029 [US1] Size rows for the booking page and the script in `apps/guide/scripts/check-size.ts`; `pnpm --filter @guidesk/guide size:check` passes
-  - As built: `guide.js` went from 8.4 to 10.3 KB gzip (budget 15). The business page with its sheet totals 22.0 KB and the booking page 21.5 KB (budget 150).
+  - As built: `guide.js` went from 8.4 to 10.4 KB gzip (budget 15). The business page with its sheet totals 22.0 KB and the booking page 21.5 KB (budget 150).
+
+### Review follow-ups (auditor, at `8670172`)
+
+- B1: the drizzle meta files are formatted with Prettier.
+- S1: the refusal test in `apps/guide/test/booking-page.test.tsx` checks each code through `bookingErrorText` and renders the page twice instead of about 14 times. The file runs in 1.6 s.
+- S2: the note refuses control and bidi characters (research D18): tests in `packages/contracts/test/bookings.test.ts` and in the API's 422 cases.
+- S3: the actor is decided once in `booking_guard` and kept in `booking.moved_by` (research D17), folded into `0054` and `0055`, which haven't been applied anywhere yet. The db tests cover a definer function in a host's and a business's transaction, and a forged `moved_by`.
+- NIT 1: `BookingFormFilter` (controller-scoped) turns every refusal of the form post into the 303 back to the page, including the guest interceptor's per-address 429 and a bad `lang`.
+- NIT 2: repeated clock times on one date keep the day's own time (research D4); `hoursProblems` is unchanged, since 027 accepts those hours.
+- NIT 3: `booking.purchase_id` is `ON DELETE RESTRICT`.
+- NIT 4: FR-031 says the stay-link guest's limit is at the API (D14).
+- NIT 5: in T035.
+- NIT 6: a db test compares the moves in `booking_guard` with `BOOKING_TRANSITIONS` (without R1's rows).
 
 ### Waiting on the founder
 
@@ -207,7 +220,7 @@ declines; unanswered bookings become «Sin confirmar».
 - [ ] T035 [US2] `ProviderBookingsService` and its controller in `apps/api/src/bookings/provider-bookings.{service,controller}.ts`:
   - lists, detail, confirm, propose and decline under `ProviderAccessGuard` and the RLS business context;
   - `app.booking_actor = 'access'`;
-  - conditional updates and 409s (research D6);
+  - conditional updates and 409s (research D6), which carry the time conditions as well: an answer only while `now() < answer_by`, a no-show only once `now() >= over_at`. `booking_guard` checks who may move a booking, not when (US1 review, NIT 5);
   - answer limits.
 - [ ] T036 [US2] `GET v1/provider/booking-links/:token` in the same controller, with `link.service.ts` and its rate limits (research D1, D2)
 - [ ] T037 [US2] `bookingsToAnswer` and `takesBookings` on `ProviderBusiness` in `packages/contracts/src/provider.ts` and its service in `apps/api/src/provider/`
@@ -285,6 +298,7 @@ declines; unanswered bookings become «Sin confirmar».
 ### Code
 
 - [ ] T051 [US4] `booking_code_revoked`, `booking_business_out` and `booking_purchase_tie` in `packages/db/migrations/0055_bookings_rls.sql` (before 0055 is first applied anywhere; otherwise in a new migration)
+  - Their moves log as `system` through `booking.moved_by` (research D17); the db test «takes the actor from the guard» already moves a booking from a definer function inside a host's and a business's transaction.
 - [ ] T052 [US4] `visit` and `no-show` in `apps/api/src/bookings/provider-bookings.{service,controller}.ts`
 - [ ] T053 [US4] Booking facts on the validation:
   - in `apps/api/src/provider/validations.service.ts`: the booking at this business today and `booking_id` on the row, with the view field in `packages/contracts/src/provider.ts`;

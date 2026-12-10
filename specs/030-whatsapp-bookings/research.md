@@ -80,6 +80,10 @@ here that depends on one says so.
     times fall after the code ends, so they are left out.
   - `bookingDeadlines(hours, date, time, timeZone)` gives D5's two instants, or null when the date
     has no hours or the time isn't one of its steps, so it doubles as the API's check.
+  - When a range past midnight repeats one of the day's own early times (00:00–03:00 with
+    21:00–01:00, valid hours under 027 R9 since they don't overlap in time), the day's own time is
+    kept. So each `HH:MM` names one instant, and the deadline matches what the guest picked (US1
+    review, NIT 2).
   - The API validates every submit with them.
   - **With script**, the client filters the options with the same functions. It gets the code's
     window from `benefits/me` and the hours from the cached business payload.
@@ -247,3 +251,27 @@ here that depends on one says so.
   - The origin check stays the one global hook.
 - **Alternatives**: accepting `Origin: null` with `Sec-Fetch-Site: same-origin` on the booking
   route. It was rejected because it adds a second origin rule to the API for one page.
+
+## D17. The actor of a move (US1 review, S3)
+
+- **Decision**: `booking_guard` decides the actor once, with invoker rights, and stamps it in
+  `booking.moved_by` on the creation and on every status move. A same-status write keeps the last
+  value, and no request can set it. `booking_log` copies `moved_by` into the event.
+- **Rationale**:
+  - The log is `SECURITY DEFINER`, so inside it `current_user` is always the owner. It used to read
+    `current_setting('role')`, while the guard reads `current_user`.
+  - They disagree when a `SECURITY DEFINER` function moves a booking inside an app transaction, as
+    T051's triggers will. The guard said `system`. The log said `access`, with no access id for a
+    host, so `booking_event_access_matches` rolled back the host's change.
+  - A column is per row, so neither a multi-row update nor a nested statement can mix actors up.
+- **Alternatives**: a transaction-local setting written by the guard. It was rejected because a
+  later trigger on `booking` could run a nested move between a row's guard and its log.
+
+## D18. Free text sent to WhatsApp (US1 review, S2)
+
+- **Decision**: the note refuses control characters (C0 except the line break, DEL, C1) and the
+  bidi controls U+202A–U+202E and U+2066–U+2069 with 422 `validation_failed`, field `note`, message
+  `unsafe_characters`. A form post's `\r\n` reads as `\n`.
+- **Rationale**: V-05. Nobody can hide or reorder what the business reads, and PostgreSQL never
+  gets a NUL, which it refuses with a 500. The extras note has the same gap from 026; it is on the
+  phase-3 list.

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { BOOKING_TRANSITIONS, canMove } from "@guidesk/domain";
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import {
@@ -287,6 +288,20 @@ describe("booking_guard (research D6)", () => {
     );
   });
 
+  it("allows exactly the domain's moves, without R1's rows until the founder answers", async () => {
+    const result = await handle.db.execute<{ def: string }>(
+      sql`SELECT pg_get_functiondef('booking_guard'::regproc) AS def`,
+    );
+    const inSql = [...result.rows[0]!.def.matchAll(/'([a-z_]+>[a-z_]+:[a-z]+)'/g)].map(
+      (match) => match[1],
+    );
+    const inDomain = BOOKING_TRANSITIONS.filter(
+      (row) => row.from !== null && canMove(row.from, row.to, row.actor),
+    ).map((row) => `${row.from}>${row.to}:${row.actor}`);
+    expect(inSql.length).toBeGreaterThan(0);
+    expect([...inSql].sort()).toEqual([...inDomain].sort());
+  });
+
   it("creates bookings only as new and pending", async () => {
     await expectDbError(aBooking({ status: "confirmed" }), /booking_not_new/);
     await expectDbError(
@@ -359,6 +374,57 @@ describe("booking_log (research D6)", () => {
         reason: "stay_changed",
       },
     ]);
+  });
+
+  it("takes the actor from the guard, so a definer function in an app transaction is the system", async () => {
+    // As spec 030 T051's triggers will: a SECURITY DEFINER function moves a booking while the
+    // transaction runs as guidesk_app, for a host (no access) or a business (an access).
+    const fn = `test_booking_cancel_${randomUUID().replaceAll("-", "")}`;
+    await handle.db.execute(
+      sql.raw(`CREATE FUNCTION public.${fn}(p_id uuid) RETURNS void
+        LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, public
+        AS $$ UPDATE public.booking SET status = 'cancelled', reason = 'stay_changed' WHERE id = p_id $$`),
+    );
+    await handle.db.execute(sql.raw(`GRANT EXECUTE ON FUNCTION public.${fn}(uuid) TO guidesk_app`));
+    const confirmed = async () => {
+      const id = await aBooking();
+      await asAccess(world, world.cashier, world.bizA, (tx) =>
+        tx.update(booking).set({ status: "confirmed" }).where(eq(booking.id, id)),
+      );
+      return id;
+    };
+    const cancel = (id: string) => sql`SELECT ${sql.raw(`public.${fn}`)}(${id}::uuid)`;
+    const byHost = await confirmed();
+    const byBusiness = await confirmed();
+    try {
+      await withRlsContext(handle.db, { userId: world.host, workspaceId: world.ws }, (tx) =>
+        tx.execute(cancel(byHost)),
+      );
+      await asAccess(world, world.owner, world.bizA, (tx) => tx.execute(cancel(byBusiness)));
+    } finally {
+      await handle.db.execute(sql.raw(`DROP FUNCTION public.${fn}(uuid)`));
+    }
+    for (const id of [byHost, byBusiness]) {
+      const last = (await eventsOf(id)).at(-1);
+      expect(last).toMatchObject({
+        fromStatus: "confirmed",
+        toStatus: "cancelled",
+        actor: "system",
+        accessId: null,
+        reason: "stay_changed",
+      });
+      expect((await statusOf(id)).movedBy).toBe("system");
+    }
+  });
+
+  it("never takes the actor from the request", async () => {
+    const id = await aBooking({ movedBy: "access" }, { asGuest: true });
+    expect((await statusOf(id)).movedBy).toBe("guest");
+    await systemSet(id, { movedBy: "guest", note: "Otra mesa" });
+    expect((await statusOf(id)).movedBy).toBe("guest");
+    await systemSet(id, { movedBy: "access", status: "unconfirmed" });
+    expect((await statusOf(id)).movedBy).toBe("system");
+    expect((await eventsOf(id)).map((event) => event.actor)).toEqual(["guest", "system"]);
   });
 
   it("copies a proposal into its event", async () => {

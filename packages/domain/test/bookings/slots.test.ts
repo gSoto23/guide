@@ -119,6 +119,26 @@ describe("bookingDeadlines (spec 030 research D5)", () => {
     });
   });
 
+  it("keeps the day's own time when a range past midnight repeats it", () => {
+    // Valid hours (research R9): 00:00–03:00 and 21:00–01:00 don't overlap in time, but both give
+    // the date 00:00–00:45. The date's own early times win, once each, and the deadline agrees.
+    const twice: BusinessHours = {
+      ...HOURS,
+      fri: [
+        { open: "00:00", close: "03:00" },
+        { open: "21:00", close: "01:00" },
+      ],
+    };
+    const times = bookingTimes(twice, "2026-12-11", WEEK, thursdayAt("12:00"), ZONE);
+    expect(times.filter((time) => time === "00:30")).toEqual(["00:30"]);
+    expect(new Set(times).size).toBe(times.length);
+    expect(times.at(0)).toBe("00:00");
+    expect(times.at(-1)).toBe("23:45");
+    expect(bookingDeadlines(twice, "2026-12-11", "00:30", ZONE)?.answerBy).toEqual(
+      new Date("2026-12-11T06:30:00Z"),
+    );
+  });
+
   it("refuses a closed day and a time that is not one of the day's steps", () => {
     expect(bookingDeadlines(HOURS, "2026-12-14", null, ZONE)).toBeNull();
     expect(bookingDeadlines(HOURS, "2026-12-11", "19:10", ZONE)).toBeNull();

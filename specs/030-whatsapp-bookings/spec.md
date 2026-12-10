@@ -402,7 +402,9 @@ that business's detail in A2.
 - **FR-031**: Every booking read and write MUST be checked by role and tenant at the API and by
   row-level security in the database: guest with the stay link (own bookings only), guest with the
   property link (none), owner and cashier (their business only), another business (none), host
-  (none), staff (read for the audit).
+  (none), staff (read for the audit). The stay-link guest's limit is checked at the API only: guest
+  routes use the system handle after the stay-link check (research D14), as missing-purchase reports
+  do, so the database limits every other role.
 - **FR-032**: Booking notes MUST stay out of logs, analytics and the assistant's context. A booking
   and its events MUST be deleted 12 months after the booking date (the retention set for bookings
   in `docs/architecture/security.md`); a purchase that came from it keeps its own data and loses

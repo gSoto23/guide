@@ -50,6 +50,11 @@ export const booking = pgTable(
     note: text("note"),
     language: text("language", { enum: ["es", "en"] }).notNull(),
     status: text("status", { enum: BOOKING_STATUSES }).notNull().default("pending"),
+    /**
+     * Who made the creation or last status move: stamped by `booking_guard`, which decides it once
+     * with invoker rights, and copied into the event by `booking_log` (never taken from a request).
+     */
+    movedBy: text("moved_by", { enum: BOOKING_ACTORS }).notNull().default("system"),
     reason: text("reason"),
     proposedDate: date("proposed_date"),
     proposedTime: time("proposed_time"),
@@ -59,7 +64,8 @@ export const booking = pgTable(
     answeredByAccessId: uuid("answered_by_access_id").references(() => businessAccess.id, {
       onDelete: "restrict",
     }),
-    purchaseId: uuid("purchase_id").references(() => purchase.id, { onDelete: "set null" }),
+    /** Purchases are never deleted; a `came` booking must keep its purchase. */
+    purchaseId: uuid("purchase_id").references(() => purchase.id, { onDelete: "restrict" }),
     createdAt: createdAt(),
   },
   (t) => [
@@ -76,6 +82,7 @@ export const booking = pgTable(
       .on(t.purchaseId)
       .where(sql`${t.purchaseId} IS NOT NULL`),
     check("booking_status_valid", inList(t.status, BOOKING_STATUSES)),
+    check("booking_moved_by_valid", inList(t.movedBy, BOOKING_ACTORS)),
     check("booking_language_valid", inList(t.language, ["es", "en"])),
     check(
       "booking_party_range",

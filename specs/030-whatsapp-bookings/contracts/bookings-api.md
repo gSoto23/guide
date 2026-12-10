@@ -66,7 +66,8 @@ guide. The response stays cacheable: it holds nothing per stay.
   `{ publicId, businessId, date, time?, party?, note? }`.
   - `time` is required exactly when the business asks the time; `party` (1–20) exactly when it asks
     the number of people.
-  - `note` is trimmed, up to 300 characters.
+  - `note` is trimmed, up to 300 characters, with a form post's `\r\n` read as `\n`. Control and
+    bidi characters get 422 with the field message `unsafe_characters` (research D18).
 - **Checks, in order**:
   1. the stay-link session for `publicId`;
   2. rate limits (research D10);

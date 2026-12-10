@@ -8,6 +8,7 @@ CREATE TABLE "booking" (
 	"note" text,
 	"language" text NOT NULL,
 	"status" text DEFAULT 'pending' NOT NULL,
+	"moved_by" text DEFAULT 'system' NOT NULL,
 	"reason" text,
 	"proposed_date" date,
 	"proposed_time" time,
@@ -18,6 +19,7 @@ CREATE TABLE "booking" (
 	"purchase_id" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "booking_status_valid" CHECK ("booking"."status" IN ('pending', 'confirmed', 'proposed', 'declined', 'unconfirmed', 'cancelled', 'came', 'no_show')),
+	CONSTRAINT "booking_moved_by_valid" CHECK ("booking"."moved_by" IN ('guest', 'access', 'system')),
 	CONSTRAINT "booking_language_valid" CHECK ("booking"."language" IN ('es', 'en')),
 	CONSTRAINT "booking_party_range" CHECK ("booking"."party_size" IS NULL OR "booking"."party_size" BETWEEN 1 AND 20),
 	CONSTRAINT "booking_note_length" CHECK ("booking"."note" IS NULL OR char_length("booking"."note") BETWEEN 1 AND 300),
@@ -51,7 +53,7 @@ ALTER TABLE "code_validation" ADD COLUMN "booking_id" uuid;--> statement-breakpo
 ALTER TABLE "booking" ADD CONSTRAINT "booking_business_id_business_id_fk" FOREIGN KEY ("business_id") REFERENCES "public"."business"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "booking" ADD CONSTRAINT "booking_code_id_benefit_code_id_fk" FOREIGN KEY ("code_id") REFERENCES "public"."benefit_code"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "booking" ADD CONSTRAINT "booking_answered_by_access_id_business_access_id_fk" FOREIGN KEY ("answered_by_access_id") REFERENCES "public"."business_access"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "booking" ADD CONSTRAINT "booking_purchase_id_purchase_id_fk" FOREIGN KEY ("purchase_id") REFERENCES "public"."purchase"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "booking" ADD CONSTRAINT "booking_purchase_id_purchase_id_fk" FOREIGN KEY ("purchase_id") REFERENCES "public"."purchase"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "booking_event" ADD CONSTRAINT "booking_event_booking_id_booking_id_fk" FOREIGN KEY ("booking_id") REFERENCES "public"."booking"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "booking_event" ADD CONSTRAINT "booking_event_access_id_business_access_id_fk" FOREIGN KEY ("access_id") REFERENCES "public"."business_access"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "booking_business_status_idx" ON "booking" USING btree ("business_id","status","answer_by");--> statement-breakpoint

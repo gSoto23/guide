@@ -10,7 +10,9 @@
 --
 -- The actor of a move is never taken from the application for business moves: a statement run as
 -- guidesk_app is the access in app.business_access_id. Statements on the system handle are the
--- guest when app.booking_actor is 'guest', and Guidesk ('system') otherwise.
+-- guest when app.booking_actor is 'guest', and Guidesk ('system') otherwise. booking_guard decides
+-- it once, with invoker rights, and stamps it in booking.moved_by; booking_log copies it. So a
+-- SECURITY DEFINER function that moves a booking inside an app transaction is 'system' in both.
 --
 -- The guest moves of R1 (a) and the business moves of R1 (b) are not allowed yet: tasks T047 adds
 -- the rows the founder chooses (packages/domain/src/bookings/transitions.ts).
@@ -77,6 +79,7 @@ CREATE OR REPLACE FUNCTION booking_guard() RETURNS trigger
         OR NEW.answered_at IS NOT NULL OR NEW.purchase_id IS NOT NULL THEN
         RAISE EXCEPTION 'booking_not_new' USING ERRCODE = 'check_violation';
       END IF;
+      NEW.moved_by := v_actor;
       RETURN NEW;
     END IF;
     IF v_actor = 'access' THEN
@@ -123,6 +126,8 @@ CREATE OR REPLACE FUNCTION booking_guard() RETURNS trigger
         NEW.over_at := OLD.over_at;
       END IF;
     END IF;
+    -- booking_log's actor: this move's, or the last one's when the status stays.
+    NEW.moved_by := CASE WHEN NEW.status IS DISTINCT FROM OLD.status THEN v_actor ELSE OLD.moved_by END;
     RETURN NEW;
   END;
   $$;
@@ -134,18 +139,14 @@ CREATE TRIGGER booking_guard
   FOR EACH ROW EXECUTE FUNCTION booking_guard();
 --> statement-breakpoint
 -- One event per creation and status move. SECURITY DEFINER, since nobody may insert events
--- directly; inside it current_user is the owner, so the business is told apart by the role the
--- transaction switched to (SET LOCAL ROLE guidesk_app, packages/db/src/rls.ts).
+-- directly; inside it current_user is always the owner, so the actor is the one booking_guard
+-- stamped in moved_by.
 CREATE OR REPLACE FUNCTION booking_log() RETURNS trigger
   LANGUAGE plpgsql SECURITY DEFINER
   SET search_path = pg_catalog, public
   AS $$
   DECLARE
-    v_actor text := CASE
-      WHEN current_setting('role', true) = 'guidesk_app' THEN 'access'
-      WHEN current_setting('app.booking_actor', true) = 'guest' THEN 'guest'
-      ELSE 'system'
-    END;
+    v_actor text := NEW.moved_by;
   BEGIN
     IF TG_OP = 'UPDATE' AND NEW.status IS NOT DISTINCT FROM OLD.status THEN
       RETURN NULL;

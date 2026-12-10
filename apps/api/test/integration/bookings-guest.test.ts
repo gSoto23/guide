@@ -351,6 +351,9 @@ describe("POST /api/v1/guest/bookings (FR-004 to FR-010)", () => {
       [{ businessId: dateOnly, date: jmDate(2), time: undefined }, "party", "not_asked"],
       [{ party: 21 }, "party", null],
       [{ note: "x".repeat(301) }, "note", null],
+      // V-05: no NUL for PostgreSQL to refuse with a 500, no bidi override in the WhatsApp text.
+      [{ note: "a\u0000b" }, "note", "unsafe_characters"],
+      [{ note: "Mesa \u202eafuera" }, "note", "unsafe_characters"],
       [{ date: "2026-02-30" }, "date", null],
       [{ stayId: randomUUID() }, "_", null],
     ];
@@ -428,6 +431,16 @@ describe("the page without script (research D3)", () => {
     expect(english.headers.location).toBe(
       `/g/${house.publicId}/en/benefits/${withTime}/book?error=closed_then`,
     );
+    // Refused before the route runs (a bad language here, the address limit likewise): the page,
+    // in Spanish.
+    const badLanguage = await formPost(cookie, fields, `${URL}?lang=fr`);
+    expect(badLanguage.statusCode).toBe(303);
+    expect(badLanguage.headers.location).toBe(
+      `/g/${house.publicId}/es/benefits/${withTime}/book?error=validation_failed`,
+    );
+    // A line break from the form's textarea reaches WhatsApp as one.
+    const twoLines = await formPost(cookie, { ...fields, time: "14:00", note: "Mesa\r\nafuera" });
+    expect(decodeURIComponent(String(twoLines.headers.location))).toContain("Mesa\nafuera");
     // Without the page's ids there is no page to go back to.
     const tampered = await formPost(cookie, { ...fields, publicId: "../../x" });
     expect(tampered.statusCode).toBe(422);

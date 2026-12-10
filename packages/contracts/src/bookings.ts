@@ -8,6 +8,27 @@ import { z } from "zod";
 const publicIdSchema = z.string().regex(/^[a-z2-7]{26}$/);
 const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 
+/**
+ * Control characters (C0 but the line break, DEL, C1) and the bidi controls U+202A–U+202E and
+ * U+2066–U+2069: refused in free text sent to WhatsApp (V-05), so nobody can hide or reorder what
+ * the business reads, and PostgreSQL never sees a NUL.
+ */
+// eslint-disable-next-line no-control-regex -- matching control characters is the point
+const UNSAFE_TEXT = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/;
+
+/** The guest's note: a form post's line breaks (`\r\n`) read as `\n`. */
+const noteSchema = z
+  .string()
+  .transform((value) => value.replace(/\r\n?/g, "\n"))
+  .pipe(
+    z
+      .string()
+      .trim()
+      .min(1)
+      .max(300)
+      .refine((value) => !UNSAFE_TEXT.test(value), { message: "unsafe_characters" }),
+  );
+
 /** `POST v1/guest/bookings`, as JSON or urlencoded from the page without script. */
 export const guestBookingSchema = z
   .object({
@@ -16,7 +37,7 @@ export const guestBookingSchema = z
     date: z.iso.date(),
     time: timeSchema.optional(),
     party: z.coerce.number().int().min(1).max(20).optional(),
-    note: z.string().trim().min(1).max(300).optional(),
+    note: noteSchema.optional(),
   })
   .strict();
 export type GuestBookingBody = z.infer<typeof guestBookingSchema>;

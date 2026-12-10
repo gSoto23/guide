@@ -59,14 +59,22 @@ function instantOf(date: string, minutes: number, timeZone: string): Date {
   return zonedTimeToInstant(day, clock(minutes), timeZone);
 }
 
-/** Every 15-minute step within the day's ranges, as minutes from its 00:00, in order. */
+/**
+ * Every 15-minute step within the day's ranges, as minutes from its 00:00, in order. A range past
+ * midnight may repeat the day's own early times (00:00–03:00 with 21:00–01:00, valid hours since
+ * they don't overlap in time); the day's own time is kept, so each `HH:MM` names one instant and
+ * `bookingDeadlines` agrees with the list the guest picked from.
+ */
 function slotMinutes(hours: BusinessHours, date: string): number[] {
-  const slots = new Set<number>();
+  const byClock = new Map<number, number>();
   for (const { open, close } of rangesOf(hours, date)) {
     const first = Math.ceil(open / BOOKING_STEP_MINUTES) * BOOKING_STEP_MINUTES;
-    for (let minute = first; minute < close; minute += BOOKING_STEP_MINUTES) slots.add(minute);
+    for (let minute = first; minute < close; minute += BOOKING_STEP_MINUTES) {
+      const known = byClock.get(minute % DAY_MINUTES);
+      if (known === undefined || minute < known) byClock.set(minute % DAY_MINUTES, minute);
+    }
   }
-  return [...slots].sort((a, b) => a - b);
+  return [...byClock.values()].sort((a, b) => a - b);
 }
 
 function windowEnd(window: BookingWindow, timeZone: string): Date {

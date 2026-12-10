@@ -14,9 +14,10 @@ in `packages/domain/src/bookings/` and are checked with `inList` like every othe
 | `local_date` | date | not null; the business-local day (the day an after-midnight opening starts) |
 | `local_time` | time | null when the business doesn't ask the time; a 15-minute step |
 | `party_size` | smallint | null when the business doesn't ask; 1 to 20 |
-| `note` | text | null; trimmed, 1 to 300 characters; restricted (never logged) |
+| `note` | text | null; trimmed, 1 to 300 characters, no control or bidi characters (research D18); restricted (never logged) |
 | `language` | text | not null; `es` or `en`, the guide's language when booked |
 | `status` | text | not null, default `pending`; one of `BOOKING_STATUSES` |
+| `moved_by` | text | not null, default `system`; `guest`, `access` or `system`: who made the creation or last status move, stamped by `booking_guard` (research D17) |
 | `reason` | text | `no_space` when declined; `guest`, `stay_changed` or `business_out` when cancelled; null otherwise |
 | `proposed_date` | date | not null exactly when the status is `proposed` |
 | `proposed_time` | time | the proposed time when the business asks the time |
@@ -24,7 +25,7 @@ in `packages/domain/src/bookings/` and are checked with `inList` like every othe
 | `over_at` | timestamptz | not null; research D5; `over_at >= answer_by` |
 | `answered_at` | timestamptz | when an access confirmed, proposed or declined |
 | `answered_by_access_id` | uuid | references `business_access`; set with `answered_at` |
-| `purchase_id` | uuid | references `purchase` on delete set null; unique when not null |
+| `purchase_id` | uuid | references `purchase` on delete restrict (purchases are never deleted); unique when not null |
 | `created_at` | timestamptz | not null, `now()` |
 
 Checks:
@@ -118,7 +119,7 @@ R4 (a), A2 shows the count whose `over_at` falls in the current month in Costa R
 | Trigger | On | Does |
 |---|---|---|
 | `booking_guard` | `booking` before insert and update | refuses moves outside the table above and a new booking that isn't plain `pending`. For a business move it requires a status change and a business in the network. It stamps `answered_at`, `answered_by_access_id` and the decline reason `no_space`, and lets only a proposal change the proposed date and the deadlines |
-| `booking_log` | `booking` after insert, and after update of `status` | writes `booking_event`. A statement run as `guidesk_app` is the access in `app.business_access_id`. On the system handle, the actor is the guest when `app.booking_actor` is `guest`, and `system` otherwise |
+| `booking_log` | `booking` after insert, and after update of `status` | writes `booking_event` with the actor `booking_guard` stamped in `moved_by` (research D17): a statement run as `guidesk_app` is the access in `app.business_access_id`; on the system handle, or in a `SECURITY DEFINER` function, the guest when `app.booking_actor` is `guest`, and `system` otherwise |
 | `code_validation_booking_check` | `code_validation` before insert | a `booking_id` must name a booking of the same business and code |
 | `booking_code_revoked` | `benefit_code` after update of `revoked_at` | cancels open bookings of that code, reason `stay_changed` |
 | `booking_business_out` | `business` after update of `status` | when the status becomes `out`, cancels its open bookings, reason `business_out` |
@@ -144,4 +145,4 @@ Both tables: ENABLE and FORCE row-level security. `lint:rls` covers them.
 ## Retention
 
 The daily `retention` job deletes bookings with `local_date` more than 12 months ago; events go by
-cascade, and a purchase loses only its link (`purchase_id` lives on the booking).
+cascade, and the purchase stays (`purchase_id` lives on the booking).

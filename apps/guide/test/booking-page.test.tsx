@@ -1,7 +1,7 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GuestBenefitsBusiness } from "@guidesk/contracts";
-import { BOOKING_ERRORS } from "../src/client/bookings.js";
+import { BOOKING_ERRORS, bookingErrorText } from "../src/client/bookings.js";
 import { BOOKING_PAGE_DAYS } from "../src/components/booking.js";
 import { fixtureBenefitsBusiness, fixtureGuide } from "../src/fixtures/guide.js";
 import { BookingPage } from "../src/pages/booking-page.js";
@@ -162,28 +162,31 @@ describe("G9 the booking page without script (FR-003 to FR-005, FR-009)", () => 
   });
 
   it("shows each refusal after a form post as text", () => {
-    const booking: Booking = { asksTime: true, asksParty: true, timeZone: "America/Costa_Rica" };
+    // The page reads the code through bookingErrorText: every code there, the page itself twice
+    // (a whole page takes about 200 ms to render).
     for (const code of BOOKING_ERRORS) {
       if (code === "date_outside_code") continue;
-      const html = bookingPage(booking, code);
-      const alert = /<p class="error" data-booking-error="true" role="alert">([^<]*)<\/p>/.exec(
-        html,
-      )?.[1];
-      expect(decode(alert ?? ""), code).toBe(t(`benefits.booking.errors.${code}`));
+      expect(bookingErrorText(code, null, "es", t), code).toBe(
+        t(`benefits.booking.errors.${code}`),
+      );
     }
-    expect(bookingPage(booking, "date_outside_code", "2026-12-14")).toContain(
-      "Elige una fecha hasta el lunes, 14 de diciembre, mientras tu código vale.",
-    );
     // An unknown code, or a date outside the code without a valid day, reads as the generic text.
     for (const [code, until] of [
       ["validation_failed", null],
       ["<script>", null],
       ["date_outside_code", "<b>"],
     ] as const) {
-      expect(bookingPage(booking, code, until)).toContain(
+      expect(bookingErrorText(code, until, "es", t)).toBe(
         "No pudimos guardar la reserva. Inténtalo de nuevo.",
       );
     }
+    const booking: Booking = { asksTime: true, asksParty: true, timeZone: "America/Costa_Rica" };
+    const alert = /<p class="error" data-booking-error="true" role="alert">([^<]*)<\/p>/.exec(
+      bookingPage(booking, "date_outside_code", "2026-12-14"),
+    )?.[1];
+    expect(decode(alert ?? "")).toBe(
+      "Elige una fecha hasta el lunes, 14 de diciembre, mientras tu código vale.",
+    );
     // No refusal, no alert text.
     expect(bookingPage(booking)).toContain(
       '<p class="error" data-booking-error="true" role="alert" hidden=""></p>',
