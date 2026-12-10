@@ -420,6 +420,7 @@
     "pointsOne": "1 point",
     "pointsOther": "{count} points",
     "youHaveOne": "You have 1 point",
-    "youHaveOther": "You have {count} points"
+    "youHaveOther": "You have {count} points",
+    "correction": "Correction"
   }
 }

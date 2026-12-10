@@ -13,7 +13,8 @@ import { RequestDb, runAfterCommit, type AfterCommitTask } from "../database/req
 
 /**
  * Wraps each signed-in request in an RLS transaction (research R4, T020): the handler runs as
- * guidesk_app with app.user_id and, on workspace routes, app.workspace_id. Work queued with
+ * guidesk_app with app.user_id and, on workspace routes, app.workspace_id; on provider routes, the
+ * business settings (spec 029). Work queued with
  * `RequestDb.afterCommit` runs once the transaction has committed, before the response is sent.
  */
 @Injectable()
@@ -34,7 +35,12 @@ export class RlsInterceptor implements NestInterceptor {
     return from(
       withRlsContext(
         this.handle.db,
-        { userId: auth.user.id, workspaceId: params.workspaceId },
+        {
+          userId: auth.user.id,
+          workspaceId: params.workspaceId,
+          // Only routes behind ProviderAccessGuard (spec 029): admin routes share the name.
+          businessId: request.providerAccess?.businessId,
+        },
         (tx) =>
           this.requestDb.run(
             tx,

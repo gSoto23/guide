@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { BusinessAccess, BusinessDetail } from "@guidesk/contracts";
 import { BUSINESS_ACCESS_ROLES, type BusinessAccessRole } from "@guidesk/domain";
 import { apiFetch } from "@/lib/api";
 import { focusSoon } from "@/lib/admin/focus";
+import { formatDay } from "@/lib/plan";
 import { problemOf } from "@/lib/properties-api";
 import { useAdminWrite } from "./admin-actions";
 
@@ -52,8 +53,8 @@ function RemoveDialog({
 
 /**
  * «Accesos al panel» (spec 027 US4, FR-026, FR-027): one access per email per business, as Dueño
- * or Caja. Accesses wait for the provider panel (spec 029) and show as blocked while the business
- * is out of the network.
+ * or Caja. Pending until the first panel visit, then active with the last visit (spec 029); blocked
+ * while the business is out of the network.
  */
 export function AccessList({
   detail,
@@ -63,6 +64,7 @@ export function AccessList({
   onChanged: (message: string) => void;
 }) {
   const t = useTranslations("admin.accesses");
+  const locale = useLocale();
   const errorsT = useTranslations("errors");
   const write = useAdminWrite();
   const id = useId();
@@ -171,8 +173,22 @@ export function AccessList({
                 ))}
               </select>
             </label>
-            <span className={access.blocked ? "badge" : "badge badge-warning-status"}>
-              {access.blocked ? t("blocked") : t("pending")}
+            <span
+              className={
+                access.blocked
+                  ? "badge"
+                  : access.status === "active"
+                    ? "badge badge-success"
+                    : "badge badge-warning-status"
+              }
+            >
+              {access.blocked
+                ? t("blocked")
+                : access.status === "active"
+                  ? access.lastSeenAt
+                    ? t("lastSeen", { date: formatDay(locale, access.lastSeenAt) })
+                    : t("active")
+                  : t("pending")}
             </span>
             <button
               type="button"

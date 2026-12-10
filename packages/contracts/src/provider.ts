@@ -1,0 +1,266 @@
+import { z } from "zod";
+import type { businessCategorySchema } from "./admin.js";
+
+type BusinessCategory = z.infer<typeof businessCategorySchema>;
+
+/**
+ * Spec 029: the provider panel's API (`/v1/provider`, contracts/provider-api.md). Money is whole
+ * colones; rates are basis points; dates are `YYYY-MM-DD` and months `YYYY-MM` in the business's
+ * time zone; times are ISO 8601.
+ */
+export type ProviderRole = "owner" | "cashier";
+export type ProviderBusinessStatus = "active" | "warned" | "out";
+
+export interface ProviderAccess {
+  accessId: string;
+  businessId: string;
+  businessName: string;
+  category: BusinessCategory;
+  zoneName: string | null;
+  country: string;
+  role: ProviderRole;
+  businessStatus: ProviderBusinessStatus;
+  welcomed: boolean;
+}
+
+export interface ProviderMe {
+  accesses: ProviderAccess[];
+}
+
+export interface ProviderOffer {
+  guestDiscountBp: number;
+  guideskCommissionBp: number;
+  hostCommissionBp: number;
+  conditionEs: string;
+  conditionEn: string | null;
+}
+
+export interface ProviderLock {
+  /** Null: until staff lift it. */
+  until: string | null;
+  scope: "access" | "business";
+  staff: boolean;
+}
+
+export interface ProviderBusiness {
+  businessId: string;
+  name: string;
+  category: BusinessCategory;
+  zoneName: string | null;
+  country: string;
+  status: ProviderBusinessStatus;
+  role: ProviderRole;
+  offer: ProviderOffer | null;
+  /** Has at least one active souvenir, so it can redeem points (FR-030). */
+  isShop: boolean;
+  lock: ProviderLock | null;
+  timeZone: string;
+}
+
+export const PROVIDER_VALIDATION_RESULTS = [
+  "valid",
+  "expired",
+  "not_yet_valid",
+  "other_country",
+  "revoked",
+  "unknown",
+] as const;
+export type ProviderValidationResult = (typeof PROVIDER_VALIDATION_RESULTS)[number];
+
+export const providerValidateSchema = z.object({
+  code: z.string().trim().min(1).max(40),
+});
+export type ProviderValidateBody = z.infer<typeof providerValidateSchema>;
+
+export interface ProviderPurchaseView {
+  purchaseId: string;
+  validationId: string;
+  code: string;
+  totalCrc: number;
+  guestPaysCrc: number;
+  points: number;
+  /** Guidesk's and the host's commission, each rounded half up. */
+  commissionCrc: number;
+  deviceTime: string;
+  receivedAt: string;
+  /** The end of the correction window while the caller may still correct it; else null. */
+  correctableUntil: string | null;
+  cancelled: boolean;
+  hasInvoice: boolean;
+  registeredByMe: boolean;
+}
+
+export interface ProviderValidationView {
+  validationId: string;
+  createdAt: string;
+  result: ProviderValidationResult;
+  /** The normalized code; null for an unknown one. */
+  code: string | null;
+  /** Valid: the last valid day. */
+  validUntil: string | null;
+  /** Expired: the last valid day. */
+  lastDay: string | null;
+  /** Not yet valid: the first valid day. */
+  firstDay: string | null;
+  /** Valid: where the house is (its zone, or its country outside zones). */
+  place: { zoneName: string | null; country: string } | null;
+  offer: ProviderOffer | null;
+  /** Valid, at a shop: the code's points. */
+  balance: number | null;
+  purchase: ProviderPurchaseView | null;
+  redemption: { redemptionId: string; points: number } | null;
+  /** Valid: the validation's time + 24 hours. */
+  registrableUntil: string | null;
+}
+
+export const providerInvoicePhotoSchema = z.object({
+  validationId: z.uuid(),
+  contentType: z.enum(["image/jpeg", "image/webp"]),
+  size: z
+    .number()
+    .int()
+    .min(1)
+    .max(1024 * 1024),
+});
+export type ProviderInvoicePhotoBody = z.infer<typeof providerInvoicePhotoSchema>;
+
+export interface ProviderInvoiceUpload {
+  photoId: string;
+  upload: { url: string; fields: Record<string, string>; expiresAt: string };
+}
+
+const totalCrc = z.number().int().min(1).max(5_000_000);
+
+export const providerPurchaseSchema = z.object({
+  validationId: z.uuid(),
+  sendId: z.uuid(),
+  photoId: z.uuid(),
+  totalCrc,
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  accuracyM: z.number().min(0).max(100_000),
+  deviceTime: z.iso.datetime({ offset: true }),
+});
+export type ProviderPurchaseBody = z.infer<typeof providerPurchaseSchema>;
+
+export const providerCorrectionSchema = z
+  .object({ totalCrc: totalCrc.optional(), photoId: z.uuid().optional() })
+  .refine((body) => body.totalCrc !== undefined || body.photoId !== undefined, {
+    message: "Change the total, the photo or both.",
+  });
+export type ProviderCorrectionBody = z.infer<typeof providerCorrectionSchema>;
+
+export const providerDaySchema = z.object({
+  day: z.iso.date().optional(),
+});
+
+export interface ProviderPendingValidation {
+  validationId: string;
+  code: string;
+  createdAt: string;
+  registrableUntil: string;
+}
+
+export interface ProviderPurchases {
+  day: string;
+  purchases: ProviderPurchaseView[];
+  pendingValidations: ProviderPendingValidation[];
+  totals: { count: number; salesCrc: number; commissionCrc: number };
+}
+
+export const providerSouvenirsQuerySchema = z.object({ validationId: z.uuid() });
+
+export interface ProviderSouvenir {
+  souvenirId: string;
+  name: string;
+  points: number;
+  imageUrl: string | null;
+}
+
+export interface ProviderSouvenirs {
+  balance: number;
+  validUntil: string;
+  souvenirs: ProviderSouvenir[];
+}
+
+export const providerRedemptionSchema = z.object({
+  validationId: z.uuid(),
+  souvenirIds: z
+    .array(z.uuid())
+    .min(1)
+    .max(20)
+    .refine((ids) => new Set(ids).size === ids.length, { message: "Each souvenir once." }),
+});
+export type ProviderRedemptionBody = z.infer<typeof providerRedemptionSchema>;
+
+export interface ProviderRedemptionResult {
+  redemptionId: string;
+  points: number;
+  costCrc: number;
+  balance: number;
+  items: Array<{ name: string; points: number }>;
+}
+
+export const providerStatementQuerySchema = z.object({
+  month: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+    .optional(),
+});
+
+export interface ProviderStatement {
+  month: string;
+  current: boolean;
+  /** Figures computed from the rows until spec 031 issues statements. */
+  computed: true;
+  purchases: Array<{
+    purchaseId: string;
+    deviceTime: string;
+    code: string;
+    totalCrc: number;
+    commissionCrc: number;
+    hasInvoice: boolean;
+  }>;
+  redemptions: Array<{ redemptionId: string; createdAt: string; points: number; costCrc: number }>;
+  totals: {
+    count: number;
+    salesCrc: number;
+    commissionCrc: number;
+    creditsCrc: number;
+    /** Commission minus credits; negative when Guidesk pays the shop. */
+    totalCrc: number;
+  };
+  contactEmail: string | null;
+}
+
+export interface ProviderStatementMonth {
+  month: string;
+  count: number;
+  commissionCrc: number;
+  creditsCrc: number;
+  totalCrc: number;
+}
+
+export interface ProviderStatementMonths {
+  months: ProviderStatementMonth[];
+}
+
+/** Problem codes the panel shows its own text for. */
+export const PROVIDER_PROBLEM_CODES = [
+  "rate_limited",
+  "access_locked",
+  "business_paused",
+  "business_out",
+  "already_registered",
+  "validation_not_valid",
+  "validation_expired",
+  "no_offer",
+  "photo_not_ready",
+  "correction_closed",
+  "purchase_cancelled",
+  "not_a_shop",
+  "not_enough_points",
+  "already_redeemed",
+  "souvenir_unavailable",
+] as const;
+export type ProviderProblemCode = (typeof PROVIDER_PROBLEM_CODES)[number];

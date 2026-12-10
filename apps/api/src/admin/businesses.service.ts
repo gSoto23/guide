@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { and, asc, count, desc, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, lte, ne, sql } from "drizzle-orm";
 import {
   ADMIN_LIST_MAX,
   type BusinessDetail,
@@ -9,6 +9,7 @@ import {
   type OfferVersion,
 } from "@guidesk/contracts";
 import { adminAction, business, businessAccess, businessOffer, user, zone } from "@guidesk/db";
+import { accessView } from "./access-view.js";
 import {
   businessPaysBp,
   canChangeBusinessStatus,
@@ -240,7 +241,8 @@ export class BusinessesService {
       this.tx
         .select()
         .from(businessAccess)
-        .where(eq(businessAccess.businessId, businessId))
+        // Removed accesses stay for the purchases that name them (spec 029), unlisted.
+        .where(and(eq(businessAccess.businessId, businessId), ne(businessAccess.status, "removed")))
         .orderBy(asc(businessAccess.createdAt), asc(businessAccess.email)),
       this.historyOf(businessId),
     ]);
@@ -277,13 +279,7 @@ export class BusinessesService {
       }),
       photos,
       offers,
-      accesses: accesses.map((access) => ({
-        id: access.id,
-        email: access.email,
-        role: access.role,
-        status: access.status,
-        blocked: row.status === "out",
-      })),
+      accesses: accesses.map((access) => accessView(access, row.status === "out")),
       history,
     };
   }

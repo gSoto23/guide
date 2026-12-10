@@ -1,18 +1,20 @@
 import { Injectable } from "@nestjs/common";
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import type { BusinessAccess } from "@guidesk/contracts";
 import { businessAccess } from "@guidesk/db";
 import type { BusinessAccessRole } from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
 import { RequestDb } from "../database/request-db.js";
+import { accessView } from "./access-view.js";
 import { AdminLogService } from "./admin-log.service.js";
 import { BusinessesService, type StaffCaller } from "./businesses.service.js";
 import { onlyRow } from "./rows.js";
 
 /**
  * Provider panel accesses (spec 027 US4, research R12): one per email per business, as Dueño or
- * Caja. They stay pending until spec 029 opens the panel, and show as blocked while the business
- * is out of the network.
+ * Caja. Pending until the first panel visit (spec 029), blocked while the business is out of the
+ * network. «Quitar» marks an access removed, because validations and purchases name it; adding
+ * the same email again reopens it as pending.
  */
 @Injectable()
 export class AccessesService {
@@ -32,11 +34,16 @@ export class AccessesService {
     body: { email: string; role: BusinessAccessRole },
   ): Promise<BusinessAccess> {
     const owner = await this.businesses.lock(businessId);
-    // No exception inside the request's transaction: a taken email inserts nothing.
+    // No exception inside the request's transaction: a taken email changes nothing, and a removed
+    // one is reopened with the new role.
     const [row] = await this.tx
       .insert(businessAccess)
       .values({ businessId, email: body.email, role: body.role, createdBy: caller.userId })
-      .onConflictDoNothing({ target: [businessAccess.businessId, businessAccess.email] })
+      .onConflictDoUpdate({
+        target: [businessAccess.businessId, businessAccess.email],
+        set: { status: "pending", removedAt: null, role: body.role, updatedAt: new Date() },
+        setWhere: eq(businessAccess.status, "removed"),
+      })
       .returning();
     if (!row) {
       throw new ApiProblem(409, "access_exists", "This email already has access to the business.");
@@ -49,7 +56,7 @@ export class AccessesService {
       businessId,
       after: { email: row.email, role: row.role },
     });
-    return this.viewOf(row, owner.status === "out");
+    return accessView(row, owner.status === "out");
   }
 
   async changeRole(
@@ -76,13 +83,17 @@ export class AccessesService {
       before: { email: current.email, role: current.role },
       after: { email: row.email, role: row.role },
     });
-    return this.viewOf(row, owner.status === "out");
+    return accessView(row, owner.status === "out");
   }
 
   async remove(caller: StaffCaller, businessId: string, accessId: string): Promise<void> {
     await this.businesses.lock(businessId);
     const current = await this.load(businessId, accessId);
-    await this.tx.delete(businessAccess).where(eq(businessAccess.id, accessId));
+    const now = new Date();
+    await this.tx
+      .update(businessAccess)
+      .set({ status: "removed", removedAt: now, updatedAt: now })
+      .where(eq(businessAccess.id, accessId));
     await this.log.record({
       staffUserId: caller.userId,
       action: "access.removed",
@@ -97,13 +108,15 @@ export class AccessesService {
     const [row] = await this.tx
       .select()
       .from(businessAccess)
-      .where(and(eq(businessAccess.id, accessId), eq(businessAccess.businessId, businessId)))
+      .where(
+        and(
+          eq(businessAccess.id, accessId),
+          eq(businessAccess.businessId, businessId),
+          ne(businessAccess.status, "removed"),
+        ),
+      )
       .limit(1);
     if (!row) throw new ApiProblem(404, "not_found");
     return row;
-  }
-
-  private viewOf(row: typeof businessAccess.$inferSelect, blocked: boolean): BusinessAccess {
-    return { id: row.id, email: row.email, role: row.role, status: row.status, blocked };
   }
 }

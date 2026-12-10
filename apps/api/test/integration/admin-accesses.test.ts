@@ -5,9 +5,10 @@ import { systemQuery } from "./helpers.js";
 import { createTestApp } from "./test-app.js";
 
 /**
- * Provider panel accesses (spec 027 T040, FR-026 to FR-028): one per email per business, as
- * Dueño or Caja, pending until spec 029, blocked while the business is out, and one admin record
- * per change. Fictional businesses and emails.
+ * Provider panel accesses (spec 027 T040, FR-026 to FR-028; spec 029 T017): one per email per
+ * business, as Dueño or Caja, pending until the first panel visit, blocked while the business is
+ * out, removed rather than deleted, and one admin record per change. Fictional businesses and
+ * emails.
  */
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
@@ -50,6 +51,8 @@ describe("admin accesses (T040)", () => {
       email: "duena.mirador@example.com",
       role: "owner",
       status: "pending",
+      activatedAt: null,
+      lastSeenAt: null,
       blocked: false,
     });
     const again = await add(businessId, "duena.mirador@example.com", "cashier");
@@ -93,6 +96,11 @@ describe("admin accesses (T040)", () => {
       await adminCall(ctx, staff, "GET", `/businesses/${businessId}`)
     ).json<BusinessDetail>();
     expect(detail.accesses).toEqual([]);
+    const { rows: kept } = await db.query<{ status: string; removed: boolean }>(
+      `SELECT status, removed_at IS NOT NULL AS removed FROM business_access WHERE id = $1`,
+      [access.id],
+    );
+    expect(kept).toEqual([{ status: "removed", removed: true }]);
     expect(await records(businessId)).toEqual([
       {
         action: "access.added",
@@ -110,6 +118,38 @@ describe("admin accesses (T040)", () => {
         after: null,
       },
     ]);
+  });
+
+  it("reopens a removed email as pending with the new role", async () => {
+    const businessId = await minimalBusiness(ctx, staff, "Cafetería Tenorio");
+    const first = (
+      await add(businessId, "caja.tenorio@example.com", "owner")
+    ).json<BusinessAccess>();
+    await db.query(
+      `UPDATE business_access SET status = 'active', activated_at = now(), last_seen_at = now()
+        WHERE id = $1`,
+      [first.id],
+    );
+    const listed = (
+      await adminCall(ctx, staff, "GET", `/businesses/${businessId}`)
+    ).json<BusinessDetail>();
+    expect(listed.accesses).toEqual([
+      expect.objectContaining({ id: first.id, status: "active", activatedAt: expect.any(String) }),
+    ]);
+    const removed = await adminCall(
+      ctx,
+      staff,
+      "DELETE",
+      `/businesses/${businessId}/accesses/${first.id}`,
+    );
+    expect(removed.statusCode, removed.body).toBe(204);
+    const reopened = await add(businessId, "caja.tenorio@example.com", "cashier");
+    expect(reopened.statusCode, reopened.body).toBe(201);
+    expect(reopened.json<BusinessAccess>()).toMatchObject({
+      id: first.id,
+      role: "cashier",
+      status: "pending",
+    });
   });
 
   it("shows accesses as blocked while the business is out of the network", async () => {
