@@ -434,16 +434,18 @@ its purchases still name it.
   to the colón (Guidesk commission and host commission, each rounded on its own) and the total is
   the sum of the lines.
 - **FR-034**: Estado MUST show the payment instructions: the month is paid before the 10th of the next
-  month by bank transfer or SINPE Móvil, with the account details staff configure; a negative total
-  MUST say Guidesk pays the shop.
+  month by bank transfer or SINPE Móvil, and Guidesk sends the account details with the month's
+  statement (spec 031); a negative total MUST say Guidesk pays the shop.
 - **FR-035**: «Meses anteriores» MUST be for the Dueño only (Q7): each past month with its purchases,
   commission, credits and total, labelled as computed until spec 031 issues statements. A Caja MUST
   NOT reach it.
 - **FR-036**: «Factura ›» MUST open the invoice photo through a private link that expires within
   minutes, only for a purchase of the chosen business.
-- **FR-037**: «¿Una compra mal registrada? Avísale a Guidesk» MUST open a message to Guidesk support
-  from the business's own email or WhatsApp app with the purchase's code and date filled in;
-  Guidesk stores nothing from it.
+- **FR-037**: «¿Una compra mal registrada? Avísale a Guidesk» (Estado, and the purchase and
+  redemption pages once their correction window is closed) MUST open an email to Guidesk's contact
+  address from the business's own mail app with the purchase's code and date filled in; Guidesk
+  stores nothing from it. Without a configured contact address the panel MUST say to write to the
+  business's Guidesk contact.
 
 **Guest and staff sides**
 
@@ -460,8 +462,8 @@ its purchases still name it.
 
 - **FR-041**: A business MUST NOT see the guest's name, the house, the guide or stay link, or any
   guest contact data; the validation result is its only view of a code.
-- **FR-042**: Location access MUST be allowed only on the purchase registration and correction
-  pages; every other portal page MUST keep location turned off.
+- **FR-042**: Location access MUST be allowed only on the purchase registration page (a correction
+  keeps the location taken at registration); every other portal page MUST keep location turned off.
 - **FR-043**: Panel responses with purchase, statement or photo data MUST NOT be cached by the browser
   or shared caches, and logs MUST NOT contain the invoice photo, the precise location or the typed
   code of an unknown attempt beyond what the validation record keeps.
@@ -607,8 +609,9 @@ its purchases still name it.
   in the month it was made.
 - The A4 audit screens, staff corrections of purchases and staff reversals of redemptions are spec
   033; this spec stores the records and warnings they need.
-- The Guidesk payment details shown in Estado (bank account and SINPE Móvil number) are configured
-  by staff as deployment settings until spec 031 adds them to the admin portal.
+- Guidesk's bank account and SINPE Móvil number reach the business with spec 031's statements;
+  Estado shows only how and when the month is paid. «Avísale a Guidesk» uses the contact address
+  the deployment already has for plan questions.
 - The guest's points are spent only at souvenir shops, and points last as long as the code is
   valid.
 - Bookings (P6, spec 030) and the WhatsApp booking link `/r/{token}` are out of scope.
