@@ -45,6 +45,7 @@
     "undici": "8.12.4"
   },
   "devDependencies": {
-    "@guidesk/config": "workspace:*"
+    "@guidesk/config": "workspace:*",
+    "@guidesk/testing": "workspace:*"
   }
 }

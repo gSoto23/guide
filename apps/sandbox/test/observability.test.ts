@@ -6,6 +6,7 @@ import {
   logInvocation,
   sandboxBeforeSend,
 } from "../src/observability.js";
+import { withoutGeneratedIds } from "@guidesk/testing/text";
 
 const FEED_LINK = "https://calendar.example.test/ical/a1b2c3-secret-token.ics";
 const RECOGNIZED_TEXT = "Door code 4821 — Wi-Fi password: Colibri2026";
@@ -75,7 +76,8 @@ describe("sandbox observability (T002, constitution VIII)", () => {
     for (const text of [...lines, ...sent]) {
       expect(text).not.toContain("secret-token");
       expect(text).not.toContain("calendar.example.test");
-      expect(text).not.toContain("4821");
+      // Sentry envelopes carry random hex event, trace and span IDs that can hold the digits.
+      expect(withoutGeneratedIds(text)).not.toContain("4821");
       expect(text).not.toContain("Colibri2026");
     }
   });
