@@ -110,8 +110,8 @@ here that depends on one says so.
 - **Decision**:
   - `BOOKING_TRANSITIONS` in the domain lists the allowed moves (data model). Every write is a
     conditional `UPDATE … WHERE id = $1 AND status = ANY($allowed) RETURNING`.
-  - Zero rows answers 409 `already_answered` with the current view, so the first answer wins
-    (FR-015).
+  - Zero rows answers 409 `already_answered` with `current`, the booking's status, so the first
+    answer wins (FR-015). ProblemDetails are flat, so the panel reloads the booking for the rest.
   - The trigger `booking_guard` refuses any other move.
   - The trigger `booking_log` writes a `booking_event` row with the actor (`guest`, `access`,
     `system`) taken from the transaction settings `app.booking_actor` and
@@ -139,8 +139,8 @@ here that depends on one says so.
     `purchase_id` and the status `came`.
   - Cancelling that purchase (029's `cancelled_at`) puts the booking back to the status it had
     before `came`, using the last event, and clears `purchase_id`.
-  - `booking.purchase_id` is `ON DELETE SET NULL`. When a booking is deleted after 12 months, the
-    purchase is untouched and only the link goes (FR-032).
+  - `booking.purchase_id` is `ON DELETE RESTRICT`: purchases are never deleted (US1 review). When a
+    booking is deleted after 12 months, the purchase is untouched and only the link goes (FR-032).
 - **Rationale**: one path for every way a booking turns into a purchase. The purchase form of 029
   is unchanged.
 - **With R2 (a)**:

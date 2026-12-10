@@ -159,6 +159,42 @@ describe("row-level security (research D14)", () => {
     expect((await statusOf(mine)).status).toBe("pending");
   });
 
+  it("gives a business its booking's code and dates through provider_booking_codes, and no one else", async () => {
+    const mine = await aBooking();
+    const theirs = await aBooking({ businessId: world.bizB });
+    const codes = (tx: Parameters<Parameters<typeof asAccess>[3]>[0]) =>
+      tx.execute<Record<string, unknown>>(
+        sql`SELECT * FROM provider_booking_codes(ARRAY[${mine}, ${theirs}]::uuid[])`,
+      );
+    const { rows } = await asAccess(world, world.cashier, world.bizA, codes);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ booking_id: mine, code: code.code, revoked_at: null });
+    // Only the code and the dates «Válido hasta» needs: nothing else of the stay or the house.
+    expect(Object.keys(rows[0]!).sort()).toEqual(
+      [
+        "booking_id",
+        "check_in_date",
+        "checkout_date",
+        "code",
+        "extended_until",
+        "revoked_at",
+        "time_zone",
+      ].sort(),
+    );
+    expect((await asAccess(world, world.otherCashier, world.bizB, codes)).rows).toEqual([
+      expect.objectContaining({ booking_id: theirs }),
+    ]);
+    expect((await asAccess(world, world.otherCashier, world.bizA, codes)).rows).toEqual([]);
+    const host = await withRlsContext(
+      handle.db,
+      { userId: world.host, workspaceId: world.ws },
+      codes,
+    );
+    expect(host.rows).toEqual([]);
+    const staff = await withRlsContext(handle.db, { userId: world.staff }, codes);
+    expect(staff.rows).toEqual([]);
+  });
+
   it("lets a business change only the granted columns, and never another business's rows", async () => {
     const mine = await aBooking();
     const theirs = await aBooking({ businessId: world.bizB });
@@ -250,6 +286,28 @@ describe("booking_guard (research D6)", () => {
       answeredByAccessId: world.accessOwner,
     });
     expect(Math.abs(row.answerBy.getTime() - inHours(3).getTime())).toBeLessThan(60_000);
+  });
+
+  it("clears the proposal when the booking leaves proposed, and its event keeps it", async () => {
+    const id = await aBooking();
+    await asAccess(world, world.cashier, world.bizA, (tx) =>
+      tx
+        .update(booking)
+        .set({ status: "proposed", proposedDate: DAY, proposedTime: "20:30" })
+        .where(eq(booking.id, id)),
+    );
+    // The booking tick's move, on the system handle.
+    await systemSet(id, { status: "unconfirmed" });
+    const row = await statusOf(id);
+    expect(row).toMatchObject({ status: "unconfirmed", proposedDate: null, proposedTime: null });
+    const events = await eventsOf(id);
+    expect(events.map((event) => [event.toStatus, event.proposedDate, event.proposedTime])).toEqual(
+      [
+        ["pending", null, null],
+        ["proposed", DAY, "20:30:00"],
+        ["unconfirmed", null, null],
+      ],
+    );
   });
 
   it("refuses moves outside the table, by any actor", async () => {
@@ -499,10 +557,10 @@ describe("checks (data model)", () => {
     await asAccess(world, world.cashier, world.bizA, (tx) =>
       tx.update(booking).set({ status: "proposed", proposedDate: DAY }).where(eq(booking.id, id)),
     );
-    // Leaving the proposal (the tick) must clear it.
-    await expectDbError(systemSet(id, { status: "unconfirmed" }), /booking_proposal_matches/);
-    await systemSet(id, { status: "unconfirmed", proposedDate: null, proposedTime: null });
-    expect((await statusOf(id)).status).toBe("unconfirmed");
+    // Leaving the proposal clears it (booking_guard); a date outside a proposal still fails.
+    await systemSet(id, { status: "unconfirmed" });
+    expect(await statusOf(id)).toMatchObject({ status: "unconfirmed", proposedDate: null });
+    await expectDbError(systemSet(id, { proposedDate: DAY }), /booking_proposal_matches/);
   });
 
   it("keeps the answer's time and access together", async () => {

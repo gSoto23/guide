@@ -126,6 +126,12 @@ CREATE OR REPLACE FUNCTION booking_guard() RETURNS trigger
         NEW.over_at := OLD.over_at;
       END IF;
     END IF;
+    -- A proposal lives only while the booking is proposed (booking_proposal_matches): any move out
+    -- of it, by any actor, clears the date and time. The proposal's own event keeps them.
+    IF OLD.status = 'proposed' AND NEW.status IS DISTINCT FROM 'proposed' THEN
+      NEW.proposed_date := NULL;
+      NEW.proposed_time := NULL;
+    END IF;
     -- booking_log's actor: this move's, or the last one's when the status stays.
     NEW.moved_by := CASE WHEN NEW.status IS DISTINCT FROM OLD.status THEN v_actor ELSE OLD.moved_by END;
     RETURN NEW;
@@ -172,6 +178,32 @@ REVOKE ALL ON FUNCTION booking_log() FROM PUBLIC;
 CREATE TRIGGER booking_log
   AFTER INSERT OR UPDATE OF status ON booking
   FOR EACH ROW EXECUTE FUNCTION booking_log();
+--> statement-breakpoint
+-- The code of a business's bookings, for the panel's booking page (P6): only the fields the
+-- validation shows (029 research R3), only for bookings of app_current_business_id(), and nothing
+-- about the guest, the stay or the house beyond the code's dates and time zone.
+CREATE OR REPLACE FUNCTION provider_booking_codes(p_booking_ids uuid[])
+  RETURNS TABLE (
+    booking_id uuid, code text, revoked_at timestamptz, check_in_date date, checkout_date date,
+    extended_until date, time_zone text
+  )
+  LANGUAGE sql STABLE SECURITY DEFINER
+  SET search_path = pg_catalog, public
+  AS $$
+    SELECT b.id, c.code, c.revoked_at, s.check_in_date, s.checkout_date, c.extended_until,
+      p.time_zone
+    FROM public.booking b
+    JOIN public.benefit_code c ON c.id = b.code_id
+    JOIN public.stay s ON s.id = c.stay_id
+    JOIN public.property p ON p.id = s.property_id
+    WHERE b.id = ANY(p_booking_ids)
+      AND b.business_id = public.app_current_business_id()
+      AND public.app_business_role() IS NOT NULL
+  $$;
+--> statement-breakpoint
+REVOKE ALL ON FUNCTION provider_booking_codes(uuid[]) FROM PUBLIC;
+--> statement-breakpoint
+GRANT EXECUTE ON FUNCTION provider_booking_codes(uuid[]) TO guidesk_app;
 --> statement-breakpoint
 -- A validation from a booking («Vinieron: registrar», research D8) names a booking of the same
 -- business and code. Invoker rights: under the business's RLS another business's booking is not

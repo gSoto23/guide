@@ -115,7 +115,9 @@ export type ProblemCode =
   // Spec 030 (contracts/bookings-api.md).
   | "date_outside_code"
   | "closed_then"
-  | "too_soon";
+  | "too_soon"
+  | "already_answered"
+  | "too_late";
 
 /**
  * Extra members of a problem body, such as `{limit, used}` or `{reason}`. Plain values only, and

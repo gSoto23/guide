@@ -115,8 +115,8 @@ gets 403 `not_stay_link`, and the guide shows no bookings.
 
 - `{ publicId }` in the body. Each answers the updated `GuestBookingView`.
 - 404 for a booking of another stay.
-- 409 `already_answered` with the current view when the booking moved first, or `too_late` after
-  the time.
+- 409 `already_answered` with `current` (the booking's status) when the booking moved first, or
+  `too_late` after the time.
 
 ## Provider routes (`v1/provider`, a signed-in business access)
 
@@ -128,12 +128,18 @@ business answers 404, like a missing one. Answers are limited to 60 per access p
 | `GET booking-links/:token` | Resolves the link (research D1, D2); limited per access and per address | 200 `{ businessId, bookingId }`; 404 for a bad token or another business; 429 |
 | `GET businesses/:businessId/bookings?view=answer\|upcoming\|past` | One panel list (data model) | 200 `{ items: ProviderBookingRow[], counts: { answer, upcoming, past } }` |
 | `GET businesses/:businessId/bookings/:bookingId` | The booking page | 200 `ProviderBookingView` |
-| `POST …/:bookingId/confirm` | `pending` → `confirmed` | 200 view; 409 `already_answered` (with the view) or `too_late` |
-| `POST …/:bookingId/propose` `{ date, time? }` | `pending` → `proposed`; the date while the code is valid and the business is open | 200 view; 409 as above, or `date_outside_code` or `closed_then` |
+| `POST …/:bookingId/confirm` | `pending` → `confirmed` | 200 view; 409 `already_answered` (with `current`) or `too_late` |
+| `POST …/:bookingId/propose` `{ date, time? }` | `pending` → `proposed`; the date while the code is valid and the business is open, with the guest's checks | 200 view; 422 when the time is missing or not asked; 409 as above, or `date_outside_code` (with `lastDay`), `closed_then` or `too_soon` |
 | `POST …/:bookingId/decline` | `pending` → `declined` (`no_space`) | 200 view; 409 as above |
 | `POST …/:bookingId/no-show` | `confirmed`, past → `no_show` | 200 view; 409 `not_over` or `already_answered` |
 | `POST …/:bookingId/visit` | «Vinieron: registrar»: records a validation of the booking's code with `booking_id`; the client opens `…/validate/{code}/purchase?v={validationId}` | 201 `{ validationId, code }`; 409 `code_ended` (with R2 (a): only after the 24-hour window), `not_over`, `already_registered` |
 | R1 (b) only: `POST …/:bookingId/guest-answer` `{ accepted: boolean }` | `proposed` → `confirmed` or `cancelled`, recorded by the business | 200 view |
+
+An answer is a conditional update: it lands only on a booking the access may move and only while
+`now() < answer_by`. When nothing changed, the booking past its time answers `too_late`; otherwise
+`already_answered` carries `current`, the booking's panel status (ProblemDetails are flat, so the
+409 carries no view), and the panel reloads the booking. A business `out` of the network gets 409
+`business_out` before any answer.
 
 **Changed routes**:
 - `GET businesses/:businessId` (`ProviderBusiness`) gains `bookingsToAnswer: number` for the tab

@@ -60,6 +60,10 @@ export interface ProviderBusiness {
   isShop: boolean;
   lock: ProviderLock | null;
   timeZone: string;
+  /** Spec 030: bookings are on, so the panel shows «Reservas». */
+  takesBookings: boolean;
+  /** Spec 030: pending bookings before their time, the count on the «Reservas» tab. */
+  bookingsToAnswer: number;
 }
 
 /**

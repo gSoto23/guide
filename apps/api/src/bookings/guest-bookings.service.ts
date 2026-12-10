@@ -4,16 +4,11 @@ import type { GuestBookingBody, GuestBookingCreated } from "@guidesk/contracts";
 import { benefitCode, booking, business, businessOffer, type DbHandle } from "@guidesk/db";
 import {
   benefitCodeValidity,
-  BOOKING_LEAD_MINUTES,
   BOOKING_RATE_LIMITS,
   BOOKING_REPEAT_SECONDS,
-  bookingDeadlines,
   bookingMessage,
-  bookingTimes,
   bookingWhatsAppUrl,
   businessTimeZone,
-  todayIn,
-  type BookingWindow,
 } from "@guidesk/domain";
 import { BenefitsReadService } from "../benefits/benefits-read.service.js";
 import { ApiProblem } from "../common/problem.js";
@@ -22,6 +17,7 @@ import { DB_HANDLE } from "../database/database.module.js";
 import type { GuestTarget } from "../guest/guest-context.js";
 import type { GuestStayRow } from "../guest/stays.service.js";
 import { BookingLinkService } from "./link.service.js";
+import { bookingSlot, consumeBookingLimit } from "./slot.js";
 import { guestBookingView } from "./views.js";
 
 export interface GuestBookingRequest {
@@ -53,8 +49,16 @@ export class GuestBookingsService {
     now = new Date(),
   ): Promise<{ created: boolean; result: GuestBookingCreated }> {
     const { target, stayRow, body } = request;
-    await this.limit(`booking-create:stay:${stayRow.id}`, BOOKING_RATE_LIMITS.createPerStay);
-    await this.limit(`booking-create:ip:${request.ipKey}`, BOOKING_RATE_LIMITS.createPerAddress);
+    await consumeBookingLimit(
+      this.rateLimit,
+      `booking-create:stay:${stayRow.id}`,
+      BOOKING_RATE_LIMITS.createPerStay,
+    );
+    await consumeBookingLimit(
+      this.rateLimit,
+      `booking-create:ip:${request.ipKey}`,
+      BOOKING_RATE_LIMITS.createPerAddress,
+    );
 
     const place = await this.reads.placeOf(target.workspaceId, target.propertyId);
     const shop = place.country ? await this.bookable(body.businessId, place.country) : undefined;
@@ -68,40 +72,21 @@ export class GuestBookingsService {
     );
     if (validity.state !== "active") throw new ApiProblem(409, "code_not_valid");
 
-    const fields: Record<string, string[]> = {};
-    if (shop.bookingAsksTime !== (body.time !== undefined)) {
-      fields.time = [shop.bookingAsksTime ? "required" : "not_asked"];
-    }
     if (shop.bookingAsksParty !== (body.party !== undefined)) {
-      fields.party = [shop.bookingAsksParty ? "required" : "not_asked"];
-    }
-    if (Object.keys(fields).length > 0) {
-      throw new ApiProblem(422, "validation_failed", "Some fields are invalid.", { fields });
-    }
-
-    const timeZone = businessTimeZone(shop.country);
-    const window: BookingWindow = { firstDay: stayRow.checkInDate, lastDay: validity.lastDay };
-    const outside = () =>
-      new ApiProblem(409, "date_outside_code", undefined, { details: { lastDay: window.lastDay } });
-    if (
-      body.date < todayIn(timeZone, now) ||
-      body.date < window.firstDay ||
-      body.date > window.lastDay
-    ) {
-      throw outside();
+      throw new ApiProblem(422, "validation_failed", "Some fields are invalid.", {
+        fields: { party: [shop.bookingAsksParty ? "required" : "not_asked"] },
+      });
     }
     const time = body.time ?? null;
-    const deadlines = bookingDeadlines(shop.hours, body.date, time, timeZone);
-    if (!deadlines) throw new ApiProblem(409, "closed_then");
-    const tooSoon = deadlines.answerBy.getTime() < now.getTime() + BOOKING_LEAD_MINUTES * 60_000;
-    if (
-      time !== null &&
-      !bookingTimes(shop.hours, body.date, window, now, timeZone).includes(time)
-    ) {
-      // A step of that day's hours that isn't offered: too close to now, or past the code's end.
-      throw tooSoon ? new ApiProblem(409, "too_soon") : outside();
-    }
-    if (tooSoon) throw new ApiProblem(409, "too_soon");
+    const deadlines = bookingSlot({
+      hours: shop.hours,
+      timeZone: businessTimeZone(shop.country),
+      window: { firstDay: stayRow.checkInDate, lastDay: validity.lastDay },
+      date: body.date,
+      time,
+      asksTime: shop.bookingAsksTime,
+      now,
+    });
 
     const party = body.party ?? null;
     const note = body.note ?? null;
@@ -165,15 +150,6 @@ export class GuestBookingsService {
         whatsappUrl: bookingWhatsAppUrl(shop.bookingWhatsapp, message),
       },
     };
-  }
-
-  private async limit(key: string, rule: { max: number; windowSeconds: number }): Promise<void> {
-    const limit = await this.rateLimit.consume(key, rule.max, rule.windowSeconds);
-    if (!limit.allowed) {
-      throw new ApiProblem(429, "rate_limited", undefined, {
-        retryAfterSeconds: limit.retryAfterSeconds,
-      });
-    }
   }
 
   /**

@@ -113,6 +113,8 @@ const TITLES: Record<ProblemCode, string> = {
   date_outside_code: "The date is outside the code's days",
   closed_then: "The business is closed then",
   too_soon: "The time is less than 30 minutes away",
+  already_answered: "The booking was already answered",
+  too_late: "The booking's time has passed",
 };
 
 const CODE_BY_STATUS: Record<number, ProblemCode> = {

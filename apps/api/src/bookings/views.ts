@@ -1,4 +1,11 @@
-import type { BookingGuestStatus, BookingReason, GuestBookingView } from "@guidesk/contracts";
+import type {
+  BookingGuestStatus,
+  BookingReason,
+  GuestBookingView,
+  ProviderBookingRow,
+  ProviderBookingStatus,
+  ProviderBookingView,
+} from "@guidesk/contracts";
 import type { booking } from "@guidesk/db";
 
 type BookingRow = typeof booking.$inferSelect;
@@ -41,5 +48,57 @@ export function guestBookingView(
     createdAt: row.createdAt.toISOString(),
     // R1 is open: no guest actions until the founder chooses (T047).
     actions: [],
+  };
+}
+
+/**
+ * The panel's status (data model, D7): a pending or proposed booking past `answer_by` reads as
+ * unconfirmed before the tick moves it, so nobody answers it in that minute.
+ */
+function providerStatusOf(row: BookingRow, now: Date): ProviderBookingStatus {
+  if ((row.status === "pending" || row.status === "proposed") && row.answerBy <= now) {
+    return "unconfirmed";
+  }
+  return row.status;
+}
+
+/** A row of the panel's lists: no field for the guest, the stay or the house (FR-012). */
+export function providerBookingRow(row: BookingRow, now: Date): ProviderBookingRow {
+  return {
+    id: row.id,
+    date: row.localDate,
+    time: clockOf(row.localTime),
+    party: row.partySize,
+    status: providerStatusOf(row, now),
+    past: row.status === "confirmed" && row.purchaseId === null && row.overAt <= now,
+    arrivedAt: row.createdAt.toISOString(),
+  };
+}
+
+export interface BookingCodeFacts {
+  code: string;
+  /** The code's last valid day, `YYYY-MM-DD`. */
+  validUntil: string;
+}
+
+/** The panel's booking page (P6): the row, the note, the code and what the access may do. */
+export function providerBookingView(
+  row: BookingRow,
+  code: BookingCodeFacts,
+  asks: { time: boolean; party: boolean },
+  now: Date,
+): ProviderBookingView {
+  const listed = providerBookingRow(row, now);
+  return {
+    ...listed,
+    note: row.note,
+    code: code.code,
+    codeValidUntil: code.validUntil,
+    proposal: row.proposedDate ? { date: row.proposedDate, time: clockOf(row.proposedTime) } : null,
+    reason: row.reason as BookingReason | null,
+    answeredAt: row.answeredAt?.toISOString() ?? null,
+    // «Vinieron: registrar» and «No llegaron» come with US4 (tasks T052 and T054).
+    actions: listed.status === "pending" ? ["confirm", "propose", "decline"] : [],
+    asks,
   };
 }

@@ -6,8 +6,9 @@ import type {
   ProviderMe,
   ProviderOffer,
 } from "@guidesk/contracts";
-import { business, businessOffer, souvenir, zone } from "@guidesk/db";
+import { booking, business, businessOffer, souvenir, zone } from "@guidesk/db";
 import { businessTimeZone } from "@guidesk/domain";
+import { bookingListConditions } from "../bookings/lists.js";
 import { ApiProblem } from "../common/problem.js";
 import { API_CONFIG, type ApiConfig } from "../config/config.js";
 import { RequestDb } from "../database/request-db.js";
@@ -122,16 +123,18 @@ export class ProviderService {
         country: business.country,
         status: business.status,
         zoneName: zone.name,
+        takesBookings: business.bookingEnabled,
       })
       .from(business)
       .leftJoin(zone, eq(zone.id, business.zoneId))
       .where(eq(business.id, caller.businessId))
       .limit(1);
     if (!row) throw new ApiProblem(404, "not_found");
-    const [offer, isShop, lock] = await Promise.all([
+    const [offer, isShop, lock, bookingsToAnswer] = await Promise.all([
       this.currentOffer(caller.businessId),
       this.isShop(caller.businessId),
       this.limits.lockOf(caller),
+      this.bookingsToAnswer(caller.businessId),
     ]);
     return {
       businessId: caller.businessId,
@@ -145,7 +148,18 @@ export class ProviderService {
       isShop,
       lock,
       timeZone: businessTimeZone(row.country),
+      takesBookings: row.takesBookings,
+      bookingsToAnswer,
     };
+  }
+
+  /** Spec 030: the «Reservas» tab's count, pending bookings before their time. */
+  async bookingsToAnswer(businessId: string): Promise<number> {
+    const [row] = await this.tx
+      .select({ count: sql<number>`count(*)::int` })
+      .from(booking)
+      .where(and(eq(booking.businessId, businessId), bookingListConditions(new Date()).answer));
+    return row?.count ?? 0;
   }
 
   /** «Empezar a validar»: the welcome shows once per access (FR-004). */

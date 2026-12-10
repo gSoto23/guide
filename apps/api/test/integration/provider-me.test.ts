@@ -290,6 +290,8 @@ describe("GET /v1/provider/businesses/:businessId", () => {
       isShop: false,
       lock: null,
       timeZone: "America/Guayaquil",
+      takesBookings: false,
+      bookingsToAnswer: 0,
     });
     const other = await providerCall(ctx, cookie, "GET", `/businesses/${tienda}`);
     expect(other.statusCode).toBe(404);

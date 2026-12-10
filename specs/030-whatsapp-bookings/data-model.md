@@ -118,7 +118,7 @@ R4 (a), A2 shows the count whose `over_at` falls in the current month in Costa R
 
 | Trigger | On | Does |
 |---|---|---|
-| `booking_guard` | `booking` before insert and update | refuses moves outside the table above and a new booking that isn't plain `pending`. For a business move it requires a status change and a business in the network. It stamps `answered_at`, `answered_by_access_id` and the decline reason `no_space`, and lets only a proposal change the proposed date and the deadlines |
+| `booking_guard` | `booking` before insert and update | refuses moves outside the table above and a new booking that isn't plain `pending`. For a business move it requires a status change and a business in the network. It stamps `answered_at`, `answered_by_access_id` and the decline reason `no_space`, lets only a proposal change the proposed date and the deadlines, and clears the proposed date and time on any move out of `proposed` (the proposal's event keeps them) |
 | `booking_log` | `booking` after insert, and after update of `status` | writes `booking_event` with the actor `booking_guard` stamped in `moved_by` (research D17): a statement run as `guidesk_app` is the access in `app.business_access_id`; on the system handle, or in a `SECURITY DEFINER` function, the guest when `app.booking_actor` is `guest`, and `system` otherwise |
 | `code_validation_booking_check` | `code_validation` before insert | a `booking_id` must name a booking of the same business and code |
 | `booking_code_revoked` | `benefit_code` after update of `revoked_at` | cancels open bookings of that code, reason `stay_changed` |
@@ -141,6 +141,12 @@ request.
 | Host workspace members, other businesses, anonymous | nothing | nothing |
 
 Both tables: ENABLE and FORCE row-level security. `lint:rls` covers them.
+
+A business cannot read `benefit_code`, `stay` or `property`, so the booking page reads its code
+through `provider_booking_codes(booking_ids uuid[])` (`SECURITY DEFINER`, granted to the
+application role): for bookings of `app_current_business_id()`, with a business role set, it returns
+the code, its revocation, the stay's dates, the extension and the house's time zone, which the API
+turns into «Válido hasta». Nothing else of the stay or the house leaves it (FR-012).
 
 ## Retention
 

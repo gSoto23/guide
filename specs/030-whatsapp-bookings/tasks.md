@@ -195,16 +195,17 @@ declines; unanswered bookings become «Sin confirmar».
 
 ### Tests first
 
-- [ ] T031 [P] [US2] API tests in `apps/api/test/integration/bookings-provider.test.ts`:
+- [X] T031 [P] [US2] API tests in `apps/api/test/integration/bookings-provider.test.ts`:
   - every provider row of the role matrix (owner, cashier, access of B, host, staff, signed out, a guest cookie);
   - `booking-links/:token`: 404 for a bad token and for another business, the same body for both, then 429;
   - the three lists and their counts, with at most 3 queries for 2 and for 200 bookings;
   - confirm, propose (inside and outside the code window, a closed day) and decline;
-  - two concurrent confirms: one 200 and one 409 `already_answered` with the view;
+  - two concurrent confirms: one 200 and one 409 `already_answered` with `current` (as built:
+    ProblemDetails are flat, so the 409 names the booking's status and the panel reloads it);
   - `too_late` after `answer_by`;
   - answers refused when the business is `out`;
   - `ProviderBusiness.bookingsToAnswer`.
-- [ ] T032 [P] [US2] Worker test in `apps/worker/test/integration/booking-tick.test.ts`: pending and proposed bookings past `answer_by` become `unconfirmed` as the system in one run; others don't move; 1 000 open bookings take under 1 second
+- [X] T032 [P] [US2] Worker test in `apps/worker/test/integration/booking-tick.test.ts`: pending and proposed bookings past `answer_by` become `unconfirmed` as the system in one run; others don't move; 1 000 open bookings take under 1 second
 - [ ] T033 [P] [US2] Portal unit tests:
   - in `apps/portal/test/provider-bookings.test.ts`: the «Reservas» destination and its badge; `RETURN_PATH` accepts the three booking paths and refuses others; the booking page renders «Sin el nombre del huésped» and never a name field;
   - in `apps/portal/test/proxy-provider.test.ts`: `/r/{token}` → 307 to `/{locale}/provider/bookings/link/{token}` with `no-referrer`.
@@ -217,14 +218,20 @@ declines; unanswered bookings become «Sin confirmar».
 
 ### Code
 
-- [ ] T035 [US2] `ProviderBookingsService` and its controller in `apps/api/src/bookings/provider-bookings.{service,controller}.ts`:
+- [X] T035 [US2] `ProviderBookingsService` and its controller in `apps/api/src/bookings/provider-bookings.{service,controller}.ts`:
   - lists, detail, confirm, propose and decline under `ProviderAccessGuard` and the RLS business context;
   - `app.booking_actor = 'access'`;
   - conditional updates and 409s (research D6), which carry the time conditions as well: an answer only while `now() < answer_by`, a no-show only once `now() >= over_at`. `booking_guard` checks who may move a booking, not when (US1 review, NIT 5);
   - answer limits.
-- [ ] T036 [US2] `GET v1/provider/booking-links/:token` in the same controller, with `link.service.ts` and its rate limits (research D1, D2)
-- [ ] T037 [US2] `bookingsToAnswer` and `takesBookings` on `ProviderBusiness` in `packages/contracts/src/provider.ts` and its service in `apps/api/src/provider/`
-- [ ] T038 [US2] The `booking-tick` job in `apps/worker/src/jobs/booking-tick.ts`, registered and scheduled every minute in `apps/worker/src/main.ts`
+  - As built: the guest's date and time checks moved to `apps/api/src/bookings/slot.ts`, shared by
+    the create and «Proponer otra hora»; the lists' conditions live in `lists.ts`, shared with the
+    tab's count; the booking page reads its code through `provider_booking_codes` (0055).
+- [X] T036 [US2] `GET v1/provider/booking-links/:token` in the same controller, with `link.service.ts` and its rate limits (research D1, D2)
+- [X] T037 [US2] `bookingsToAnswer` and `takesBookings` on `ProviderBusiness` in `packages/contracts/src/provider.ts` and its service in `apps/api/src/provider/`
+- [X] T038 [US2] The `booking-tick` job in `apps/worker/src/jobs/booking-tick.ts`, registered and scheduled every minute in `apps/worker/src/main.ts`
+  - As built: `booking_guard` clears the proposed date and time on any move out of `proposed`
+    (`booking_proposal_matches`), so the tick, T051's cancels and R1 need no column of their own;
+    the proposal's event keeps them.
 - [ ] T039 [US2] `/r/{token}` in `apps/portal/proxy.ts` (and `apps/portal/lib/provider/validate-link.ts` for the locale); the booking paths in `RETURN_PATH` in `apps/portal/lib/sign-in-email.ts`
 - [ ] T040 [US2] Portal pages and components:
   - pages: `apps/portal/app/[locale]/(provider)/provider/bookings/page.tsx`, `[bookingId]/page.tsx` and `link/[token]/page.tsx`;
