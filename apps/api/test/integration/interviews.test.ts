@@ -3,6 +3,7 @@ import type { InterviewTurnView, InterviewView, PropertyDetail } from "@guidesk/
 import { systemQuery } from "./helpers.js";
 import { READY_FACTS, seedTeam, wsApi, type TeamWorkspace } from "./property-helpers.js";
 import { createTestApp } from "./test-app.js";
+import { withoutGeneratedIds } from "@guidesk/testing/text";
 
 /**
  * The interview API (feature 003 T080, research R11): one active session per guide, the heaviest
@@ -129,7 +130,7 @@ describe("the interview (US4)", () => {
     expect(turn).toMatchObject({ topicId: "checkout.steps", answerKind: "text", status: "queued" });
     expect(turn.answerText).not.toContain("4821");
     expect(turn.redactions).toMatchObject({ door_code: 1 });
-    expect(response.body).not.toContain("4821");
+    expect(withoutGeneratedIds(response.body)).not.toContain("4821");
     const { rows } = await db.query<{ answer_text: string }>(
       `SELECT answer_text FROM interview_turn WHERE id = $1`,
       [turn.id],

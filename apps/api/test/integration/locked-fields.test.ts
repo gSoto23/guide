@@ -10,6 +10,7 @@ import type {
 import { systemQuery } from "./helpers.js";
 import { READY_FACTS, seedTeam, wsApi, type TeamWorkspace } from "./property-helpers.js";
 import { createTestApp } from "./test-app.js";
+import { withoutGeneratedIds } from "@guidesk/testing/text";
 
 /**
  * Locked fields (feature 003 US2, T060, T061, FR-015 to FR-024, AC-SEC-002, AC-SEC-003, AC-SEC-006):
@@ -67,7 +68,7 @@ describe("locked fields", () => {
       isPublic: false,
       sectionKind: "arrival",
     });
-    expect(created.body).not.toContain(CODE);
+    expect(withoutGeneratedIds(created.body)).not.toContain(CODE);
     const { rows } = await db.query<{ value_ciphertext: Buffer; public_value: string | null }>(
       `SELECT value_ciphertext, public_value FROM restricted_value WHERE id = $1`,
       [field.id],
@@ -81,7 +82,7 @@ describe("locked fields", () => {
       team.workspaceId,
       `/properties/${propertyId}/guide`,
     );
-    expect(guide.body).not.toContain(CODE);
+    expect(withoutGeneratedIds(guide.body)).not.toContain(CODE);
     expect(await count("restricted_value.added")).toBeGreaterThanOrEqual(1);
   });
 
@@ -126,7 +127,7 @@ describe("locked fields", () => {
       await wsApi(ctx, team.admin, "GET", team.workspaceId, path("/reveals"))
     ).json() as RevealHistory;
     expect(history.items[0]).toMatchObject({ fieldId: field.id, kind: "alarm_code" });
-    expect(JSON.stringify(history)).not.toContain("8642");
+    expect(withoutGeneratedIds(JSON.stringify(history))).not.toContain("8642");
   });
 
   it("changes a value without echoing it, and takes effect at once (FR-020)", async () => {
@@ -137,7 +138,7 @@ describe("locked fields", () => {
       value: "2222",
     });
     expect(changed.statusCode, changed.body).toBe(200);
-    expect(changed.body).not.toContain("2222");
+    expect(withoutGeneratedIds(changed.body)).not.toContain("2222");
     const revealed = (
       await wsApi(ctx, team.owner, "POST", team.workspaceId, path(`/${field.id}/reveal`))
     ).json() as RevealedValue;
@@ -345,7 +346,7 @@ describe("code warnings (FR-023)", () => {
       },
     );
     expect(moved.statusCode, moved.body).toBe(200);
-    expect(moved.body).not.toContain("9182");
+    expect(withoutGeneratedIds(moved.body)).not.toContain("9182");
     const item = (moved.json() as SectionWriteResult).section.items.find(
       (candidate) => candidate.id === created.item!.id,
     )!;

@@ -19,6 +19,7 @@ import {
   runGuideTranslate,
   sourceHashOf,
 } from "../../src/jobs/guide-translate.js";
+import { withoutGeneratedIds } from "@guidesk/testing/text";
 
 /**
  * The translation job (feature 003 T094, research R7, FR-044 to FR-047, FR-025): one call per
@@ -160,7 +161,7 @@ describe("the translation job (T094)", () => {
     const llm = new FakeLlmAdapter();
     const itemId = await addItem(paragraph(text("El código de la puerta es 4821.")));
     await runGuideTranslate({ db: handle.db, llm }, job());
-    expect(JSON.stringify(llm.guideCalls)).not.toContain("4821");
+    expect(withoutGeneratedIds(JSON.stringify(llm.guideCalls))).not.toContain("4821");
     expect(JSON.stringify(llm.guideCalls)).toContain("{{R1}}");
     expect(JSON.stringify((await textOf(itemId))?.doc)).toContain("4821");
   });

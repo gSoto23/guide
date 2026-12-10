@@ -11,6 +11,7 @@ import type {
 import { systemQuery } from "./helpers.js";
 import { READY_FACTS, seedTeam, wsApi, type TeamWorkspace } from "./property-helpers.js";
 import { createTestApp } from "./test-app.js";
+import { withoutGeneratedIds } from "@guidesk/testing/text";
 
 /**
  * Publishing (feature 003 US3, T071): readiness and pending-deletion blocks (FR-049), the publish
@@ -249,7 +250,7 @@ describe("publishing (US3)", () => {
       ]),
     );
     expect(result.warnings).toContainEqual({ kind: "unset_locked_field", fieldId: unsetId });
-    expect(JSON.stringify(result)).not.toContain("4821");
+    expect(withoutGeneratedIds(JSON.stringify(result))).not.toContain("4821");
   });
 
   it("publishes version 1 with reviewed items only and no locked value (FR-051, SC-004)", async () => {

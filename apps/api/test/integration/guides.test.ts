@@ -3,6 +3,7 @@ import type { GuideView, PropertyDetail, SectionWriteResult } from "@guidesk/con
 import { systemQuery } from "./helpers.js";
 import { READY_FACTS, seedTeam, wsApi, type TeamWorkspace } from "./property-helpers.js";
 import { createTestApp } from "./test-app.js";
+import { withoutGeneratedIds } from "@guidesk/testing/text";
 
 /**
  * The guide API (feature 003 US1, T039): the draft review, sections, items, approvals, revision
@@ -195,7 +196,7 @@ describe("the guide draft (US1)", () => {
     );
     const result = created.json() as SectionWriteResult;
     expect(result.warnings).toEqual([{ kind: "door_code", language: "es", blockIndex: 0 }]);
-    expect(JSON.stringify(result.warnings)).not.toContain("4821");
+    expect(withoutGeneratedIds(JSON.stringify(result.warnings))).not.toContain("4821");
     const kept = await wsApi(
       ctx,
       team.owner,

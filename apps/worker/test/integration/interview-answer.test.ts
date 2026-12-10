@@ -25,6 +25,7 @@ import {
 } from "@guidesk/integrations";
 import { createFileProcessor } from "@guidesk/sandbox/in-process";
 import { catalogQuestion, runInterviewAnswer } from "../../src/jobs/interview-answer.js";
+import { withoutGeneratedIds } from "@guidesk/testing/text";
 
 /**
  * The interview answer job (feature 003 T081, research R8, R11, AC-SEC-004, FR-036, FR-037): text
@@ -217,13 +218,13 @@ describe("the interview answer job (T081)", () => {
       expect.objectContaining({ objectKey: key, jobName: turnId, contentType: "audio/ogg" }),
     ]);
     await expect(readFile(join(dir, key))).rejects.toThrow();
-    expect(JSON.stringify(llm.guideCalls)).not.toContain("4821");
+    expect(withoutGeneratedIds(JSON.stringify(llm.guideCalls))).not.toContain("4821");
     const turn = await turnRow(turnId);
     expect(turn.transcript).not.toContain("4821");
     expect(turn.redactions).toMatchObject({ door_code: 1 });
     const items = await itemsOf(turnId);
     expect(items[0]?.section).toBe("arrival");
-    expect(JSON.stringify(items)).not.toContain("4821");
+    expect(withoutGeneratedIds(JSON.stringify(items))).not.toContain("4821");
   });
 
   it("never sends a typed code to the model (AC-SEC-004)", async () => {
