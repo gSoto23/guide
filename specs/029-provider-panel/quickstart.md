@@ -102,6 +102,18 @@ tests.
 3. With «Prueba» businesses and synthetic stays only, and only once the admin sign-in works in the
    implementer's browser: steps 1–6 above, recording what was created.
 
+### Result (2026-12-10, T064)
+
+On staging after the merge of PR #79 (`29a7f27`), deploy run 48471643514:
+
+| Step | Result |
+|---|---|
+| 1. Migrations | Pass: the deploy's migrate task printed «Migrations applied» with exit code 0; `0051`, `0052` and `0053` are the migrations this merge added |
+| 2. `/v/{code}` signed out | Pass: `GET /v/ZZZZ9999` answers 307 to `/es/provider/validate/ZZZZ9999` with `Referrer-Policy: no-referrer`. The validate page is the client shell (200, `no-referrer`, `geolocation=()`) with no result in it, and the API it calls answers 401 `unauthenticated` signed out (`GET /api/v1/provider/me` and a validation by id), so it can only show the sign-in. The redirect to the sign-in itself runs in the browser and is covered by `provider-validate` |
+| 2. Sign-in page | Pass: `/es/provider/sign-in` answers 200 with the title «Guidesk para comercios» |
+| 2. Geolocation | Pass: `/es/provider/validate/{code}/purchase` sends `geolocation=(self)`; the validate page and the sign-in send `geolocation=()` |
+| 3. Steps 1–6 | Not run. A business access signs in with an email code, and the «Prueba» accesses use synthetic addresses with no inbox on staging. Running them needs an address whose mail someone can read, which is the founder's call. The same steps pass locally as e2e specs (above) |
+
 ## Paid evals
 
 None: no prompt, agent, model or eval input changes (research R15). Cost USD 0.

@@ -218,7 +218,7 @@ helpers every story needs. US1 (sign-in), US2 (validation) and US3 (purchase) ar
 - [X] T061 Remove what this spec replaces and run knip: `points_entry.source_id`, 027's hard delete of accesses and its test expectations, any unused helper. As built: `source_id` went in migration 0051 and the hard delete with the soft removal in Phase 2 (T017); knip reports only the Finder copies
 - [X] T062 Gates: `pnpm format:check` (whole repo), lint, typecheck, `pnpm test`, knip, db/api/worker integration, `lint:rls`, every e2e spec this spec adds or touches (provider specs, admin accesses, benefits guide points), `bundle:check` *(FR-044, SC-008)*
 - [X] T063 quickstart.md local run recorded
-- [ ] T064 After merge: the staging check per quickstart.md, recorded in quickstart.md in the closeout PR
+- [X] T064 After merge: the staging check per quickstart.md, recorded in quickstart.md in the closeout PR (steps 1 and 2 pass; step 3 not run, no inbox for the access email on staging)
 
 ## Dependencies
 
