@@ -97,6 +97,8 @@ interface LayoutProps extends PageChrome {
   mark?: boolean;
   /** Feature 023 FR-002: the home ends with privacy and the credit on one line. */
   footer?: boolean;
+  /** Spec 030 (research D16): pages with the booking form send the referrer to their own origin. */
+  referrer?: "same-origin";
   children: ReactNode;
 }
 
@@ -254,6 +256,7 @@ export function Layout({
   previewTitle,
   mark,
   footer,
+  referrer,
   children,
 }: LayoutProps) {
   // Link previews never carry stay data: only the property name and fixed texts (FR-023).
@@ -269,7 +272,7 @@ export function Layout({
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="robots" content="noindex, nofollow" />
-        <meta name="referrer" content="no-referrer" />
+        <meta name="referrer" content={referrer ?? "no-referrer"} />
         {/* Light theme only (feature 024): one theme color, and forced dark themes stay off. */}
         <meta name="color-scheme" content="only light" />
         <meta name="theme-color" content="#F5F4F2" />

@@ -6,6 +6,7 @@ import { invoicePhoto } from "@guidesk/db";
 import {
   INVOICE_UPLOAD_MAX_BYTES,
   invoiceUploadKey,
+  isRegistrableResult,
   JOB_QUEUES,
   type InvoicePhotoProcessJob,
 } from "@guidesk/domain";
@@ -55,7 +56,9 @@ export class ProviderInvoicePhotosService {
   ): Promise<ProviderInvoiceUpload> {
     await this.limits.consumeWrite(caller, "photo");
     const validation = await this.validations.load(caller.businessId, body.validationId);
-    if (validation.result !== "valid") throw new ApiProblem(409, "validation_not_valid");
+    if (!isRegistrableResult(validation.result)) {
+      throw new ApiProblem(409, "validation_not_valid");
+    }
     const id = randomUUID();
     const uploadKey = invoiceUploadKey(caller.businessId, id);
     await this.tx.insert(invoicePhoto).values({

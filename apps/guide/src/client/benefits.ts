@@ -434,20 +434,21 @@ export function createBenefits({ publicId, lang, text, api, storage, wireSheet }
 
   /**
    * After the session check: on the stay link, the stay's own code and points; offline, the kept
-   * code. The property link keeps the server's view.
+   * code. The property link keeps the server's view. Resolves to the stay's `benefits/me`, which
+   * the booking form uses too (spec 030), or null without it.
    */
   return async function start(
     stayLink: boolean,
     checkInDate: string | undefined,
     houseTimeZone?: string,
-  ): Promise<void> {
+  ): Promise<GuestBenefitsMe | null> {
     timeZone = houseTimeZone;
     if (
       !document.querySelector(
-        "[data-benefits-code], [data-benefits-points], [data-benefits-balance]",
+        "[data-benefits-code], [data-benefits-points], [data-benefits-balance], [data-booking-form]",
       )
     ) {
-      return;
+      return null;
     }
     const showKept = () => {
       const kept = readCopy(storage.getItem(storageKey(publicId)), todayIn(timeZone));
@@ -455,14 +456,14 @@ export function createBenefits({ publicId, lang, text, api, storage, wireSheet }
     };
     if (!stayLink) {
       if (!navigator.onLine) showKept();
-      return;
+      return null;
     }
     let response: Response;
     try {
       response = await api(`benefits/me?publicId=${publicId}`);
     } catch {
       showKept();
-      return;
+      return null;
     }
     // No session or not this guide's stay link any more: forget the kept code.
     if (response.status === 401 || response.status === 403) {
@@ -471,9 +472,9 @@ export function createBenefits({ publicId, lang, text, api, storage, wireSheet }
       } catch {
         // Blocked storage: nothing was kept.
       }
-      return;
+      return null;
     }
-    if (!response.ok) return;
+    if (!response.ok) return null;
     const me = (await response.json()) as GuestBenefitsMe;
     try {
       storage.setItem(storageKey(publicId), offlineCopy(me.code));
@@ -483,5 +484,6 @@ export function createBenefits({ publicId, lang, text, api, storage, wireSheet }
     showCode(me.code);
     showPoints(me);
     wireReport(me, checkInDate);
+    return me;
   };
 }

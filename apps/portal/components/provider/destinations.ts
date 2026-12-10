@@ -1,9 +1,9 @@
 /**
  * The provider panel's places (spec 029 FR-001, UI plan §4.1): Validar is the default; Estado,
- * with the amount owed, is the Dueño's only (founder decision, 2026-12-10); Reservas joins with
- * spec 030.
+ * with the amount owed, is the Dueño's only (founder decision, 2026-12-10); Reservas shows for a
+ * business that takes bookings (spec 030 FR-010).
  */
-export type ProviderDestinationId = "validate" | "purchases" | "statement";
+export type ProviderDestinationId = "validate" | "purchases" | "bookings" | "statement";
 
 export interface ProviderDestination {
   id: ProviderDestinationId;
@@ -14,14 +14,20 @@ export interface ProviderDestination {
 const DESTINATIONS: readonly ProviderDestination[] = [
   { id: "validate", path: "/provider" },
   { id: "purchases", path: "/provider/purchases" },
+  { id: "bookings", path: "/provider/bookings" },
   { id: "statement", path: "/provider/statement" },
 ];
 
-/** The places an access of this role sees in the panel. */
-export function providerDestinations(role: "owner" | "cashier"): readonly ProviderDestination[] {
-  return role === "owner"
-    ? DESTINATIONS
-    : DESTINATIONS.filter((destination) => destination.id !== "statement");
+/** The panel's tabs: «Estado» for a Dueño only, «Reservas» only when the business takes bookings. */
+export function providerDestinations(access: {
+  role: "owner" | "cashier";
+  takesBookings: boolean;
+}): readonly ProviderDestination[] {
+  return DESTINATIONS.filter((destination) => {
+    if (destination.id === "statement") return access.role === "owner";
+    if (destination.id === "bookings") return access.takesBookings;
+    return true;
+  });
 }
 
 /** The place a portal path belongs to; the result pages and their forms belong to Validar. */
@@ -29,6 +35,7 @@ export function currentProviderDestination(pathname: string): ProviderDestinatio
   const path = pathname.replace(/^\/[a-z]{2}(?=\/|$)/, "") || "/";
   if (path === "/provider" || path.startsWith("/provider/validate")) return "validate";
   if (path === "/provider/purchases" || path.startsWith("/provider/purchases/")) return "purchases";
+  if (path === "/provider/bookings" || path.startsWith("/provider/bookings/")) return "bookings";
   if (path === "/provider/statement" || path.startsWith("/provider/statement/")) return "statement";
   return null;
 }

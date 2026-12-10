@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { contentSecurityPolicy, isPickerPath, mediaOriginOf, uploadOriginsOf } from "../lib/csp";
-import { CODE_ROUTES, permissionsPolicy, PICKER_ROUTES, PURCHASE_ROUTE } from "../lib/permissions";
+import {
+  BOOKING_LINK_ROUTE,
+  CODE_ROUTES,
+  permissionsPolicy,
+  PICKER_ROUTES,
+  PURCHASE_ROUTE,
+} from "../lib/permissions";
 
 /** Feature 016 (research R5): the portal allows photos from the stage's media origin. */
 describe("portal content security policy", () => {
@@ -107,5 +113,6 @@ describe("Permissions-Policy (spec 026)", () => {
   it("covers the result, purchase and redeem pages with the no-referrer rule (spec 029 B-06)", () => {
     // `:step*` is zero or more segments: the result page itself and the pages under it.
     expect(CODE_ROUTES).toBe("/:locale/provider/validate/:code/:step*");
+    expect(BOOKING_LINK_ROUTE).toBe("/:locale/provider/bookings/link/:token");
   });
 });

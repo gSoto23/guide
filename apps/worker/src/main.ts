@@ -60,6 +60,7 @@ import {
   createServiceRequestTickHandler,
   SERVICE_REQUEST_TICK_CRON,
 } from "./jobs/service-request-tick.js";
+import { BOOKING_TICK_CRON, createBookingTickHandler } from "./jobs/booking-tick.js";
 import { createPlanUsageTickHandler, PLAN_USAGE_TICK_CRON } from "./jobs/plan-usage-tick.js";
 import { removeRetiredQueues } from "./jobs/retired-queues.js";
 import { createWorkerServices } from "./services.js";
@@ -262,6 +263,16 @@ async function main(): Promise<void> {
   );
   await boss.schedule(JOB_QUEUES.serviceRequestTick, SERVICE_REQUEST_TICK_CRON, null, {
     tz: "UTC",
+  });
+  // Spec 030 (research D7): bookings nobody answered in time become unconfirmed, every minute.
+  await createQueue(JOB_QUEUES.bookingTick);
+  await boss.work(JOB_QUEUES.bookingTick, createBookingTickHandler({ db: services.db.db }));
+  // A hung run must not hold the singleton slot for pg-boss's 15-minute default (D-07): it
+  // expires before the next minute, whose run is the retry (the tick is idempotent).
+  await boss.schedule(JOB_QUEUES.bookingTick, BOOKING_TICK_CRON, null, {
+    tz: "UTC",
+    retryLimit: 0,
+    expireInSeconds: 55,
   });
   // Feature 011 (research R5): AI usage emails at 80% and 100% of the month, every 5 minutes.
   await createQueue(JOB_QUEUES.planUsageTick);

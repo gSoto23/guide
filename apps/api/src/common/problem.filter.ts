@@ -110,6 +110,13 @@ const TITLES: Record<ProblemCode, string> = {
   not_enough_points: "Not enough points",
   already_redeemed: "This validation was already redeemed",
   souvenir_unavailable: "A souvenir is not available",
+  date_outside_code: "The date is outside the code's days",
+  closed_then: "The business is closed then",
+  too_soon: "The time is less than 30 minutes away",
+  already_answered: "The booking was already answered",
+  too_late: "The booking's time has passed",
+  not_over: "The booking's time has not passed yet",
+  code_ended: "The booking can no longer be registered",
 };
 
 const CODE_BY_STATUS: Record<number, ProblemCode> = {

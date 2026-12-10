@@ -111,7 +111,15 @@ export type ProblemCode =
   | "not_a_shop"
   | "not_enough_points"
   | "already_redeemed"
-  | "souvenir_unavailable";
+  | "souvenir_unavailable"
+  // Spec 030 (contracts/bookings-api.md).
+  | "date_outside_code"
+  | "closed_then"
+  | "too_soon"
+  | "already_answered"
+  | "too_late"
+  | "not_over"
+  | "code_ended";
 
 /**
  * Extra members of a problem body, such as `{limit, used}` or `{reason}`. Plain values only, and

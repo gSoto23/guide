@@ -2,6 +2,7 @@ import type { INestApplication } from "@nestjs/common";
 import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { AUTH_INSTANCE, type GuideskAuth } from "./auth/auth.js";
+import { registerBookingFormBody } from "./bookings/form-body.js";
 import { registerAuthRoutes } from "./auth/auth.route.js";
 import { createEdgeHook } from "./common/edge-headers.js";
 import { API_CONFIG, type ApiConfig } from "./config/config.js";
@@ -110,6 +111,7 @@ export function configureApp(app: NestFastifyApplication | INestApplication): vo
   );
   fastify.addHook("onRequest", createOriginHook(config.PORTAL_URL, config.GUIDE_URL));
   fastify.addHook("onSend", createSecurityHeadersHook(config.PORTAL_URL.startsWith("https://")));
+  registerBookingFormBody(fastify);
   registerAuthRoutes(fastify, auth, config.PORTAL_URL);
   registerLocalUploadRoute(fastify, fastifyApp.get<ObjectStoragePort>(OBJECT_STORAGE));
   registerLocalMediaRoute(fastify, fastifyApp.get<MediaStoragePort>(MEDIA_STORAGE));

@@ -171,7 +171,8 @@ brand assets, scripts or embeds:
   `packages/ui/assets/whatsapp/`.
   - `WhatsAppGlyph` (and the chat's hand-off button) draws its two paths with its white fill and
     viewBox; a unit test compares them with the file and checks the file holds only shapes.
-  - It sits beside the label on every `WhatsAppButton`, at 20 px with more than a quarter of that
+  - It sits beside the label on every `WhatsAppButton`, and on «Reservar por WhatsApp» (spec 030),
+    at 20 px with more than a quarter of that
     clear on every side, hidden from assistive technology; «WhatsApp» stays in the label, in the
     button's font. Meta's guidelines page sets no clear space or minimum size, so these are ours.
   - Meta's page allows no change to the glyph or its colors: the white variant is official and

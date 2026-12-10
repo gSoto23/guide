@@ -71,7 +71,9 @@ export function PurchasePage({ validationId }: { validationId?: string }) {
   }
   const out = business.status === "out";
   if (!resultActions(state.view, out).register) {
-    return <ValidationResult view={state.view} locale={locale} out={out} />;
+    return (
+      <ValidationResult view={state.view} locale={locale} timeZone={business.timeZone} out={out} />
+    );
   }
   return <PurchaseForm view={state.view} />;
 }

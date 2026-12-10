@@ -12,6 +12,14 @@
     "./cr-divisions": {
       "types": "./dist/properties/cr-divisions.d.ts",
       "default": "./dist/properties/cr-divisions.js"
+    },
+    "./booking-link": {
+      "types": "./dist/bookings/link-token.d.ts",
+      "default": "./dist/bookings/link-token.js"
+    },
+    "./booking-slots": {
+      "types": "./dist/bookings/slots.d.ts",
+      "default": "./dist/bookings/slots.js"
     }
   },
   "files": [

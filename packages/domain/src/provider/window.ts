@@ -7,14 +7,20 @@ export const REGISTRATION_WINDOW_MS = 24 * 60 * 60 * 1000;
 export const CORRECTION_WINDOW_MS = 30 * 60 * 1000;
 export const DEVICE_TIME_AHEAD_MS = 5 * 60 * 1000;
 
-/** The last moment a purchase or a redemption can follow this validation. */
-export function registrableUntil(validatedAt: Date): Date {
-  return new Date(validatedAt.getTime() + REGISTRATION_WINDOW_MS);
+/**
+ * The last moment a purchase or a redemption can follow this validation. A `booking` validation
+ * (spec 030 R2, SEC-23's exception) also ends 24 hours after its booking's time, whenever it was
+ * recorded: pass that time as `bookingOverAt` (migration 0056 holds the same cap).
+ */
+export function registrableUntil(validatedAt: Date, bookingOverAt?: Date | null): Date {
+  const until = validatedAt.getTime() + REGISTRATION_WINDOW_MS;
+  if (!bookingOverAt) return new Date(until);
+  return new Date(Math.min(until, bookingOverAt.getTime() + REGISTRATION_WINDOW_MS));
 }
 
-/** True while `at` (the purchase's device time) is less than 24 hours after the validation. */
-export function isRegistrable(validatedAt: Date, at: Date): boolean {
-  return at.getTime() < registrableUntil(validatedAt).getTime();
+/** True while `at` (the purchase's device time) is before `registrableUntil`. */
+export function isRegistrable(validatedAt: Date, at: Date, bookingOverAt?: Date | null): boolean {
+  return at.getTime() < registrableUntil(validatedAt, bookingOverAt).getTime();
 }
 
 /** The end of a purchase's correction window, counted from its arrival. */

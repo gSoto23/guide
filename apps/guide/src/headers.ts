@@ -23,7 +23,7 @@ export const CACHE = {
  */
 export function contentSecurityPolicy(
   config: GuideConfig,
-  options: { mapFrame?: boolean } = {},
+  options: { mapFrame?: boolean; whatsAppForm?: boolean } = {},
 ): string {
   const media = config.mediaOrigin ? ` ${config.mediaOrigin}` : "";
   return [
@@ -37,10 +37,30 @@ export function contentSecurityPolicy(
     "worker-src 'self'",
     "font-src 'self'",
     "base-uri 'none'",
-    "form-action 'self'",
+    // Spec 030 (research D3): the booking form's post answers with a redirect to `wa.me`, which
+    // goes on to api.whatsapp.com; only pages with that form allow them.
+    options.whatsAppForm
+      ? "form-action 'self' https://wa.me https://api.whatsapp.com"
+      : "form-action 'self'",
     "frame-ancestors 'none'",
     ...(options.mapFrame ? ["frame-src https://www.google.com"] : []),
   ].join("; ");
+}
+
+/**
+ * Spec 030 (research D16): a page with the booking form. Its post must carry the page's origin for
+ * the API's origin check, and a navigation from a `no-referrer` page sends `Origin: null`; so these
+ * pages send the referrer to their own origin only. WhatsApp, Google and the media origin still get
+ * none, and the form's redirect may go to WhatsApp.
+ */
+export function bookingFormHeaders(
+  config: GuideConfig,
+  options: { mapFrame?: boolean } = {},
+): Record<string, string> {
+  return {
+    "content-security-policy": contentSecurityPolicy(config, { ...options, whatsAppForm: true }),
+    "referrer-policy": "same-origin",
+  };
 }
 
 export function securityHeaders(config: GuideConfig): Record<string, string> {

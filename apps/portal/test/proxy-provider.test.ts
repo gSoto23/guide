@@ -1,5 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { pickLocale, validateLinkTarget } from "../lib/provider/validate-link";
+import { NextRequest, NextResponse } from "next/server";
+import { describe, expect, it, vi } from "vitest";
+import { bookingLinkTarget, pickLocale, validateLinkTarget } from "../lib/provider/validate-link";
+
+// next-intl's ESM build doesn't load under Vitest; the links are answered before its routing.
+vi.mock("next-intl/middleware", () => ({ default: () => () => NextResponse.next() }));
+
+const { default: proxy } = await import("../proxy");
 
 /** The guest's QR opens `/v/{code}`, with no locale (spec 029 research R12). */
 describe("the QR link redirect", () => {
@@ -25,6 +31,40 @@ describe("the QR link redirect", () => {
   it("leaves every other path alone", () => {
     for (const path of ["/v", "/v/", "/v/a/b", "/es/v/LF-1", "/v/<x>", `/v/${"A".repeat(41)}`]) {
       expect(validateLinkTarget(path, undefined, null)).toBeNull();
+    }
+  });
+});
+
+/** The WhatsApp message's booking link opens `/r/{token}`, with no locale (spec 030 D2). */
+describe("the booking link redirect", () => {
+  const token = "Ab3_-".repeat(8) + "xyz";
+
+  it("goes to the panel's link page in the person's language, with no Referer", async () => {
+    expect(bookingLinkTarget(`/r/${token}`, "en", null)).toBe(
+      `/en/provider/bookings/link/${token}`,
+    );
+    const response = await proxy(
+      new NextRequest(`https://portal.example/r/${token}`, {
+        headers: { "accept-language": "es-CR,es;q=0.9" },
+      }),
+    );
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(
+      `https://portal.example/es/provider/bookings/link/${token}`,
+    );
+    expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+  });
+
+  it("leaves every other path alone", () => {
+    for (const path of [
+      "/r",
+      "/r/",
+      `/r/${token}A`,
+      "/r/short",
+      `/es/r/${token}`,
+      `/r/${token}/x`,
+    ]) {
+      expect(bookingLinkTarget(path, undefined, null), path).toBeNull();
     }
   });
 });

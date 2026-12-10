@@ -86,10 +86,11 @@ export function ProviderGate({ locale, children }: { locale: string; children: R
         access: ready.access,
         business: ready.business,
         contactEmail: ready.contactEmail,
-        switchBusiness: (businessId: string) => {
+        switchBusiness: (businessId, { path = "/provider", replace = false } = {}) => {
           rememberChosenBusiness(businessId);
           setChosen(businessId);
-          router.push(`/${locale}/provider`);
+          if (replace) router.replace(`/${locale}${path}`);
+          else router.push(`/${locale}${path}`);
         },
         refresh: load,
       },

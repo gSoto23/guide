@@ -2255,6 +2255,7 @@
         "nothing": "solo el mensaje"
       },
       "bookingOff": "No recibe reservas.",
+      "bookingsWithoutPurchase": "{count, plural, =0 {Ninguna reserva confirmada sin compra este mes.} one {# reserva confirmada sin compra este mes.} other {# reservas confirmadas sin compra este mes.}}",
       "history": {
         "someone": "Alguien del equipo",
         "status": {
@@ -2760,7 +2761,8 @@
       "tabs": {
         "validate": "Validar",
         "purchases": "Compras",
-        "statement": "Estado"
+        "statement": "Estado",
+        "bookings": "Reservas"
       },
       "categories": {
         "food": "Comida",
@@ -2770,7 +2772,8 @@
       "place": "{category} · {zone}",
       "switchBusiness": "Cambiar de comercio",
       "signOut": "Salir",
-      "back": "Atrás"
+      "back": "Atrás",
+      "toAnswer": "{count, plural, one {# reserva por responder} other {# reservas por responder}}"
     },
     "gate": {
       "loading": "Cargando el panel…",
@@ -2842,7 +2845,12 @@
       "businessPaused": "El comercio quedó en pausa por muchos códigos que no existen. Vuelve a intentarlo a las {time}.",
       "businessPausedStaff": "El comercio quedó en pausa por muchos códigos que no existen. Guidesk lo revisará contigo.",
       "businessOut": "Tu comercio está fuera de la red: no puedes validar.",
-      "notFound": "No encontramos esa validación."
+      "notFound": "No encontramos esa validación.",
+      "booking": "Válido por la reserva",
+      "bookingEnded": "El código venció el {date}: vale solo para registrar esta reserva.",
+      "bookingHere": "Reserva aquí: {when}",
+      "bookingToday": "hoy",
+      "bookingTodayAt": "hoy {time}"
     },
     "purchase": {
       "title": "Registrar compra",
@@ -2986,6 +2994,86 @@
       "title": "Panel de comercio",
       "body": "Tu correo también tiene acceso al panel de un comercio de la red Guidesk Benefits.",
       "open": "Abrir el panel de comercio"
+    },
+    "bookings": {
+      "title": "Reservas",
+      "lists": {
+        "answer": "Por responder",
+        "upcoming": "Próximas",
+        "past": "Pasadas sin compra"
+      },
+      "answerCount": "Por responder ({count})",
+      "respond": "Responder",
+      "empty": {
+        "answer": "No hay reservas por responder.",
+        "upcoming": "No hay reservas próximas.",
+        "past": "No hay reservas pasadas sin compra en los últimos 30 días."
+      },
+      "arrived": "Reserva nueva · Llegó por WhatsApp hoy a las {time}",
+      "arrivedOn": "Llegó por WhatsApp el {date} a las {time}",
+      "noName": "Sin el nombre del huésped",
+      "date": "Fecha",
+      "time": "Hora",
+      "party": "{count, plural, one {# persona} other {# personas}}",
+      "note": "Nota",
+      "code": "Código",
+      "validUntil": "Vale hasta {date}",
+      "anyTime": "Sin hora",
+      "status": {
+        "pending": "Por responder",
+        "confirmed": "Confirmada",
+        "proposed": "Propuesta: {time}",
+        "unconfirmed": "Sin confirmar",
+        "declined": "No hay espacio",
+        "cancelled": "Cancelada",
+        "came": "Vinieron",
+        "no_show": "No llegaron",
+        "past": "Confirmada, sin compra registrada"
+      },
+      "reasons": {
+        "no_space": "No había espacio.",
+        "guest": "La canceló el huésped.",
+        "stay_changed": "La estadía del huésped cambió.",
+        "business_out": "El comercio salió de la red."
+      },
+      "unansweredHint": "Si no respondes antes de la hora, queda como sin confirmar.",
+      "actions": {
+        "confirm": "Confirmar",
+        "propose": "Proponer otra hora",
+        "decline": "No hay espacio",
+        "noShow": "No llegaron",
+        "visit": "Vinieron: registrar"
+      },
+      "proposeSheet": {
+        "title": "Proponer otra hora",
+        "date": "Fecha",
+        "time": "Hora",
+        "send": "Proponer",
+        "cancel": "Cancelar"
+      },
+      "answered": "El huésped ve tu respuesta en su guía.",
+      "errors": {
+        "already_answered": "Esta reserva ya cambió. Te mostramos cómo quedó.",
+        "too_late": "Ya pasó la hora de esta reserva.",
+        "date_outside_code": "El código del huésped vale hasta el {date}.",
+        "closed_then": "El comercio está cerrado en ese momento.",
+        "not_over": "Todavía no pasó la hora de la reserva.",
+        "code_ended": "Ya no se puede registrar desde la reserva: pasaron más de 24 horas o el código ya no vale.",
+        "already_registered": "Esta visita ya está registrada.",
+        "not_found": "No encontramos esta reserva.",
+        "rate_limited": "Demasiadas acciones seguidas. Espera unos minutos.",
+        "offline": "Necesitas conexión para responder.",
+        "generic": "No pudimos completar la acción. Inténtalo de nuevo.",
+        "too_soon": "Esa hora está muy cerca. Elige una más tarde.",
+        "business_out": "Tu comercio está fuera de la red: ya no puedes responder reservas.",
+        "time_required": "Elige una hora."
+      },
+      "subtitle": "{business} · {date}",
+      "auditNote": "Guidesk ve las reservas confirmadas que no terminaron en compra.",
+      "loadFailed": "No pudimos cargar las reservas. Revisa la conexión.",
+      "opening": "Abriendo la reserva…",
+      "pick": "Elige una reserva de la lista.",
+      "noShowConfirm": "¿Marcar que no llegaron? El huésped verá la reserva como pasada."
     }
   }
 }

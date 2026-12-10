@@ -112,7 +112,14 @@ export function RedeemPage({ validationId }: { validationId?: string }) {
     );
   }
   if (state.kind === "result") {
-    return <ValidationResult view={state.view} locale={locale} out={business.status === "out"} />;
+    return (
+      <ValidationResult
+        view={state.view}
+        locale={locale}
+        timeZone={business.timeZone}
+        out={business.status === "out"}
+      />
+    );
   }
 
   const purchaseHref = `/${locale}/provider/validate/${encodeURIComponent(state.view.code ?? "")}/purchase?v=${state.view.validationId}`;

@@ -58,10 +58,14 @@ export interface ProviderBusiness {
   status: ProviderBusinessStatus;
   role: ProviderRole;
   offer: ProviderOffer | null;
-  /** Has at least one active souvenir, so it can redeem points (FR-030). */
+  /** A redemption point: Souvenirs category with an active souvenir (FR-030, 2026-12-10). */
   isShop: boolean;
   lock: ProviderLock | null;
   timeZone: string;
+  /** Spec 030: bookings are on, so the panel shows «Reservas». */
+  takesBookings: boolean;
+  /** Spec 030: pending bookings before their time, the count on the «Reservas» tab. */
+  bookingsToAnswer: number;
 }
 
 /**
@@ -84,6 +88,8 @@ export const PROVIDER_VALIDATION_RESULTS = [
   "other_country",
   "revoked",
   "unknown",
+  /** Spec 030 R2: a booking validation after the code ended (`POST …/bookings/:id/visit`). */
+  "booking",
 ] as const;
 export type ProviderValidationResult = (typeof PROVIDER_VALIDATION_RESULTS)[number];
 
@@ -116,19 +122,25 @@ export interface ProviderValidationView {
   code: string | null;
   /** Valid: the last valid day. */
   validUntil: string | null;
-  /** Expired: the last valid day. */
+  /** Expired or booking: the last valid day. */
   lastDay: string | null;
   /** Not yet valid: the first valid day. */
   firstDay: string | null;
-  /** Valid: where the house is (its zone, or its country outside zones). */
+  /** Valid or booking: where the house is (its zone, or its country outside zones). */
   place: { zoneName: string | null; country: string } | null;
   offer: ProviderOffer | null;
   /** Valid, at a shop: the code's points. */
   balance: number | null;
   purchase: ProviderPurchaseView | null;
   redemption: { redemptionId: string; points: number } | null;
-  /** Valid: the validation's time + 24 hours. */
+  /** Valid or booking: the validation's time + 24 hours. */
   registrableUntil: string | null;
+  /**
+   * Spec 030: the booking the validation is tied to: the code's confirmed or no-show booking at
+   * this business today at the till («Reserva aquí: hoy {hora}»), or the one «Vinieron:
+   * registrar» came from. Its purchase ties to it.
+   */
+  booking: { bookingId: string; date: string; time: string | null } | null;
 }
 
 export const providerInvoicePhotoSchema = z.object({

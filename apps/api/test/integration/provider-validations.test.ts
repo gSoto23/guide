@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import type { ProviderBusiness, ProviderValidationView } from "@guidesk/contracts";
+import { businessTimeZone, todayIn } from "@guidesk/domain";
 import { insertBusiness, insertZone, liveCode } from "./benefits-helpers.js";
 import { signIn, systemQuery, uniqueEmail } from "./helpers.js";
 import { insertStay, seedTeam, type TeamWorkspace } from "./property-helpers.js";
@@ -179,6 +180,7 @@ describe("POST …/validations", () => {
       purchase: null,
       redemption: null,
       registrableUntil: expect.any(String),
+      booking: null,
     });
     expect(Date.parse(body.registrableUntil!) - Date.parse(body.createdAt)).toBe(
       24 * 60 * 60 * 1000,
@@ -337,6 +339,42 @@ describe("POST …/validations", () => {
     })();
     expect(first - (baseline - 1)).toBeLessThanOrEqual(5);
     expect(tenth).toBe(first);
+  });
+
+  it("keeps the 5 queries when the code has a confirmed booking today (spec 030 FR-023)", async () => {
+    const count = queryCounter(ctx);
+    const { cookie } = await accessCookie(taqueria, "cashier", "caja-reserva");
+    const code = await stayCode(houseTulum, dayIn(CANCUN, 0), dayIn(CANCUN, 2));
+    const { rows } = await db.query<{ id: string }>(
+      `INSERT INTO booking (business_id, code_id, local_date, local_time, party_size, language,
+         answer_by, over_at)
+       SELECT $1, id, $3, '19:00', 2, 'es', now() + interval '2 hours', now() + interval '2 hours'
+         FROM benefit_code WHERE code = $2
+       RETURNING id`,
+      [taqueria, code, todayIn(businessTimeZone("MX"), new Date())],
+    );
+    const bookingId = rows[0]!.id;
+    const confirm = await providerCall(
+      ctx,
+      cookie,
+      "POST",
+      `/businesses/${taqueria}/bookings/${bookingId}/confirm`,
+    );
+    expect(confirm.statusCode, confirm.body).toBe(200);
+    const baseline = await count(() =>
+      providerCall(
+        ctx,
+        cookie,
+        "GET",
+        `/businesses/${taqueria}/validations/00000000-0000-4000-8000-000000000000`,
+      ),
+    );
+    let view: ProviderValidationView | undefined;
+    const queries = await count(async () => {
+      view = (await validate(cookie, taqueria, code)).json<ProviderValidationView>();
+    });
+    expect(view?.booking).toEqual({ bookingId, date: expect.any(String), time: "19:00" });
+    expect(queries - (baseline - 1)).toBeLessThanOrEqual(5);
   });
 });
 

@@ -47,7 +47,7 @@ const TEXT = {
 } as const;
 
 /** «sábado, 12 de diciembre de 2026» / "Saturday, December 12, 2026" (a calendar date, no zone). */
-function longDate(date: string, language: "es" | "en"): string {
+export function longDate(date: string, language: "es" | "en"): string {
   const [year, month, day] = date.split("-").map(Number);
   return new Intl.DateTimeFormat(language === "es" ? "es-CR" : "en-US", {
     dateStyle: "full",

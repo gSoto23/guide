@@ -43,6 +43,8 @@ import { runInJobSpan, type JobSpanDeps } from "./span.js";
  *   replaced by a correction) 24 hours after they were made, with their upload and media; a
  *   purchase's photo files 24 months after it arrived, unless an open audit warning names it (the
  *   row stays, `purged`); a purchase's location 12 months after it arrived.
+ * - spec 030 (research D15): bookings 12 months after their date, with their events; the
+ *   purchase and the validation stay.
  *
  * It logs counts only, never values.
  */
@@ -76,6 +78,9 @@ const INVOICE_PHOTO_MONTHS = 24;
 const PURCHASE_LOCATION_MONTHS = 12;
 const PHOTO_BATCH = 200;
 const LOCATION_BATCH = 1000;
+/** Spec 030 research D15: bookings are kept 12 months after their date. */
+const BOOKING_MONTHS = 12;
+const BOOKING_BATCH = 1000;
 
 /**
  * Spec 027 (auditor follow-up): a staff photo still `processing` an hour after it was added never
@@ -119,6 +124,7 @@ export interface RetentionCounts {
   orphanInvoicePhotos: number;
   purgedInvoicePhotos: number;
   purchaseLocations: number;
+  bookings: number;
 }
 
 function daysBefore(now: Date, days: number): Date {
@@ -524,7 +530,20 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
     RETURNING id
   `);
 
+  // Spec 030 (research D15): events go by cascade, a validation that named the booking keeps its
+  // row (`booking_id` set to null), and the purchase stays.
+  const bookings = await db.execute<{ id: string }>(sql`
+    DELETE FROM booking
+    WHERE id IN (
+      SELECT id FROM booking
+       WHERE local_date < ${monthsBefore(now, BOOKING_MONTHS)}::date
+       LIMIT ${BOOKING_BATCH}
+    )
+    RETURNING id
+  `);
+
   return {
+    bookings: bookings.rows.length,
     orphanInvoicePhotos,
     purgedInvoicePhotos,
     purchaseLocations: purchaseLocations.rows.length,
@@ -587,6 +606,7 @@ export function createRetentionHandler(deps: RetentionDeps) {
           "retention.orphan_invoice_photos": counts.orphanInvoicePhotos,
           "retention.purged_invoice_photos": counts.purgedInvoicePhotos,
           "retention.purchase_locations": counts.purchaseLocations,
+          "retention.bookings": counts.bookings,
         });
       },
       deps.span,

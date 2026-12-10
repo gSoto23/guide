@@ -1797,6 +1797,37 @@ dialog.sheet::backdrop {
   margin-top: 0.75rem;
 }
 
+/* Spec 030 G5 and G9: «Reservar por WhatsApp» under the offer, and the booking form's − / +
+   stepper (the buttons show with the script; the number field works without it). */
+.booking-callout {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.stepper .field-input {
+  width: 5rem;
+  text-align: center;
+}
+
+.stepper-button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--separator);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--label);
+  font: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
 .hours {
   display: grid;
   gap: 0.25rem;
@@ -1990,4 +2021,31 @@ dialog.sheet::backdrop {
 
 .health-center-name {
   font-weight: 600;
+}
+
+/* Spec 030 C3: a booking's status by meaning (waiting, done, closed); a decline is never red. */
+.booking[data-tone="waiting"] .request-status {
+  background: var(--notice);
+  color: var(--label);
+}
+
+.booking[data-tone="done"] .request-status {
+  background: var(--primary-tint);
+  color: var(--primary-strong);
+}
+
+.booking[data-tone="closed"] .request-status {
+  color: var(--label-2);
+}
+
+.booking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.booking-ask {
+  flex-basis: 100%;
 }

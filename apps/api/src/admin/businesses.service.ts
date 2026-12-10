@@ -10,6 +10,7 @@ import {
 } from "@guidesk/contracts";
 import {
   adminAction,
+  booking,
   business,
   businessAccess,
   businessOffer,
@@ -20,6 +21,7 @@ import {
 import { accessView } from "./access-view.js";
 import {
   businessPaysBp,
+  businessTimeZone,
   canChangeBusinessStatus,
   hoursProblems,
   missingBusinessData,
@@ -263,7 +265,7 @@ export class BusinessesService {
       .limit(1);
     if (!found) throw new ApiProblem(404, "not_found");
     const { row, zoneId, zoneName } = found;
-    const [photos, offers, accesses, history] = await Promise.all([
+    const [photos, offers, accesses, history, withoutPurchase] = await Promise.all([
       this.images.photosOf(businessId),
       this.offersOf(businessId),
       this.tx
@@ -273,6 +275,7 @@ export class BusinessesService {
         .where(and(eq(businessAccess.businessId, businessId), ne(businessAccess.status, "removed")))
         .orderBy(asc(businessAccess.createdAt), asc(businessAccess.email)),
       this.historyOf(businessId),
+      this.confirmedWithoutPurchaseThisMonth(businessId, businessTimeZone(row.country)),
     ]);
     return {
       id: row.id,
@@ -295,6 +298,7 @@ export class BusinessesService {
         whatsapp: row.bookingWhatsapp,
         asksTime: row.bookingAsksTime,
         asksParty: row.bookingAsksParty,
+        confirmedWithoutPurchaseThisMonth: withoutPurchase,
       },
       status: row.status,
       statusReason: row.statusReason,
@@ -310,6 +314,29 @@ export class BusinessesService {
       accesses: accesses.map((access) => accessView(access, row.status === "out")),
       history,
     };
+  }
+
+  /**
+   * Spec 030 R4 (data model, audit signal): confirmed or no-show bookings with no purchase whose
+   * time passed since the start of this month in the business's zone.
+   */
+  private async confirmedWithoutPurchaseThisMonth(
+    businessId: string,
+    timeZone: string,
+  ): Promise<number> {
+    const [row] = await this.tx
+      .select({ total: count() })
+      .from(booking)
+      .where(
+        and(
+          eq(booking.businessId, businessId),
+          inArray(booking.status, ["confirmed", "no_show"]),
+          sql`${booking.purchaseId} IS NULL`,
+          lte(booking.overAt, sql`now()`),
+          sql`${booking.overAt} >= date_trunc('month', now() AT TIME ZONE ${timeZone}) AT TIME ZONE ${timeZone}`,
+        ),
+      );
+    return row?.total ?? 0;
   }
 
   /**

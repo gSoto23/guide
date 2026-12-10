@@ -1,8 +1,24 @@
 import { Injectable } from "@nestjs/common";
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, gt, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import type { ProviderOffer, ProviderValidationView } from "@guidesk/contracts";
-import { businessOffer, codeValidation, invoicePhoto, purchase, redemption } from "@guidesk/db";
-import { normaliseCodeInput, registrableUntil, typedCodeForAudit } from "@guidesk/domain";
+import {
+  booking,
+  businessOffer,
+  codeValidation,
+  invoicePhoto,
+  purchase,
+  redemption,
+} from "@guidesk/db";
+import {
+  businessTimeZone,
+  isRegistrableResult,
+  normaliseCodeInput,
+  REGISTRABLE_RESULTS,
+  REGISTRATION_WINDOW_MS,
+  registrableUntil,
+  todayIn,
+  typedCodeForAudit,
+} from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
 import { RequestDb } from "../database/request-db.js";
 import type { ProviderCaller } from "./caller.js";
@@ -12,6 +28,25 @@ import { offerView } from "./provider.service.js";
 import { purchaseView } from "./views.js";
 
 type ValidationRow = typeof codeValidation.$inferSelect;
+
+/** The booking a validation is tied to: what the result shows, and its end for R2's cap. */
+interface TiedBooking {
+  bookingId: string;
+  date: string;
+  time: string | null;
+  overAt: Date;
+}
+
+const clockOf = (value: string | null): string | null => (value ? value.slice(0, 5) : null);
+
+/**
+ * The inserted validation's tied booking, read in the insert's RETURNING: the till's «Reserva
+ * aquí» costs no query of its own, so the route keeps 029's budget (spec 030 FR-023).
+ */
+const tiedReturning = sql<{ date: string; time: string | null; over_at: string } | null>`(
+  SELECT json_build_object('date', b.local_date, 'time', b.local_time, 'over_at', b.over_at)
+    FROM booking b
+   WHERE b.id = ${codeValidation.bookingId})`;
 
 /** What a validation needs about the business, read in one query under RLS. */
 export interface BusinessContext {
@@ -114,9 +149,114 @@ export class ProviderValidationsService {
         code: facts.code,
         result: outcome.result,
         offerId: outcome.result === "valid" ? (context.offer?.id ?? null) : null,
+        bookingId:
+          outcome.result === "valid" ? this.bookingToday(caller, context, facts, now) : null,
       })
-      .returning();
-    return this.viewOf(row!, caller, context, facts, outcome, context.offer, true);
+      .returning({ ...getTableColumns(codeValidation), tied: tiedReturning });
+    const { tied, ...inserted } = row!;
+    const tiedBooking =
+      tied && inserted.bookingId
+        ? {
+            bookingId: inserted.bookingId,
+            date: tied.date,
+            time: tied.time,
+            overAt: new Date(tied.over_at),
+          }
+        : null;
+    return this.viewOf(inserted, caller, context, facts, outcome, context.offer, true, tiedBooking);
+  }
+
+  /**
+   * «Vinieron: registrar» (spec 030 US4, research D8): a validation of a past booking's code at its
+   * business, tied to the booking, for the purchase form. An ended code records the `booking`
+   * result (R2: the caller keeps to the 24-hour window, and migration 0055 refuses one outside
+   * it); any other code that isn't valid answers 409 `code_ended`. A validation already made for
+   * the booking that can still be registered is answered again, so a second tap makes no second
+   * row (the caller holds the booking's row lock).
+   */
+  async forBooking(
+    caller: ProviderCaller,
+    tied: { bookingId: string; code: string },
+    now: Date,
+  ): Promise<string> {
+    // A validation through a booking counts as one: an access under a validation lock records none.
+    await this.limits.beforeValidation(caller);
+    const [open] = await this.tx
+      .select({ id: codeValidation.id })
+      .from(codeValidation)
+      .where(
+        and(
+          eq(codeValidation.businessId, caller.businessId),
+          eq(codeValidation.bookingId, tied.bookingId),
+          inArray(codeValidation.result, [...REGISTRABLE_RESULTS]),
+          gt(codeValidation.createdAt, new Date(now.getTime() - REGISTRATION_WINDOW_MS)),
+          sql`NOT EXISTS (SELECT 1 FROM purchase p WHERE p.validation_id = ${codeValidation.id}
+            AND p.cancelled_at IS NULL)`,
+        ),
+      )
+      .orderBy(desc(codeValidation.createdAt))
+      .limit(1);
+    if (open) return open.id;
+    const context = await this.context(caller.businessId);
+    const facts = await this.codes.lookup(tied.code);
+    const outcome = facts ? this.codes.outcome(facts, context.country, now) : null;
+    const result =
+      outcome?.result === "valid" ? "valid" : outcome?.result === "expired" ? "booking" : null;
+    if (!facts || !result) throw new ApiProblem(409, "code_ended");
+    const [row] = await this.tx
+      .insert(codeValidation)
+      .values({
+        businessId: caller.businessId,
+        businessAccessId: caller.accessId,
+        benefitCodeId: facts.benefitCodeId,
+        workspaceId: facts.workspaceId,
+        code: facts.code,
+        result,
+        offerId: context.offer?.id ?? null,
+        bookingId: tied.bookingId,
+      })
+      .returning({ id: codeValidation.id })
+      .catch((error: unknown) => {
+        // The database's clock closed R2's window between the caller's check and this insert.
+        const cause = (error as { cause?: { code?: string; message?: string } }).cause;
+        if (cause?.code === "23514" && cause.message === "booking_not_open") {
+          throw new ApiProblem(409, "code_ended");
+        }
+        throw error;
+      });
+    return row!.id;
+  }
+
+  /**
+   * The code's confirmed or no-show booking at this business today (FR-023, FR-024), if any, as a
+   * subquery of the validation's insert: a validation with no booking costs no extra query.
+   */
+  private bookingToday(
+    caller: ProviderCaller,
+    context: BusinessContext,
+    facts: CodeFacts,
+    now: Date,
+  ): SQL<string | null> {
+    const today = todayIn(businessTimeZone(context.country), now);
+    return sql<string | null>`(
+      SELECT ${booking.id} FROM ${booking}
+       WHERE ${booking.businessId} = ${caller.businessId}
+         AND ${booking.codeId} = ${facts.benefitCodeId}
+         AND ${booking.status} IN ('confirmed', 'no_show')
+         AND ${booking.localDate} = ${today}::date
+       ORDER BY ${booking.localTime} NULLS LAST, ${booking.createdAt}
+       LIMIT 1)`;
+  }
+
+  /** The booking a validation is tied to, for a validation read back. */
+  private async tiedBooking(bookingId: string | null): Promise<TiedBooking | null> {
+    if (!bookingId) return null;
+    const [row] = await this.tx
+      .select({ date: booking.localDate, time: booking.localTime, overAt: booking.overAt })
+      .from(booking)
+      .where(eq(booking.id, bookingId))
+      .limit(1);
+    return row ? { bookingId, ...row } : null;
   }
 
   /** `GET …/validations/:id`: the business's own validation, as it stands now. */
@@ -156,10 +296,14 @@ export class ProviderValidationsService {
     offer: ProviderOffer | null = null,
     /** A validation made in this request has no purchase or redemption yet. */
     fresh = false,
+    /** The tied booking when the caller already has it; looked up when undefined. */
+    given?: TiedBooking | null,
   ): Promise<ProviderValidationView> {
+    const tied = given === undefined ? await this.tiedBooking(row.bookingId) : given;
     const valid = row.result === "valid";
+    const registrable = isRegistrableResult(row.result);
     const [live] =
-      valid && !fresh
+      registrable && !fresh
         ? await this.tx
             .select({ purchase, photoStatus: invoicePhoto.status })
             .from(purchase)
@@ -188,14 +332,23 @@ export class ProviderValidationsService {
       result: row.result,
       code: row.code,
       validUntil: day("valid")?.lastDay ?? null,
-      lastDay: day("expired")?.lastDay ?? null,
+      lastDay: (day("expired") ?? day("booking"))?.lastDay ?? null,
       firstDay: day("not_yet_valid")?.firstDay ?? null,
-      place: valid && facts ? { zoneName: facts.zoneName, country: facts.country } : null,
-      offer: valid ? plainOffer : null,
+      place: registrable && facts ? { zoneName: facts.zoneName, country: facts.country } : null,
+      offer: registrable ? plainOffer : null,
       balance: valid && context.isShop && facts ? facts.balance : null,
       purchase: live ? purchaseView(live.purchase, live.photoStatus, caller) : null,
       redemption: redeemed ? { redemptionId: redeemed.id, points: redeemed.points } : null,
-      registrableUntil: valid ? registrableUntil(row.createdAt).toISOString() : null,
+      // A `booking` validation also ends 24 hours after its booking's time (R2, SEC-23).
+      registrableUntil: registrable
+        ? registrableUntil(
+            row.createdAt,
+            row.result === "booking" ? (tied?.overAt ?? null) : null,
+          ).toISOString()
+        : null,
+      booking: tied
+        ? { bookingId: tied.bookingId, date: tied.date, time: clockOf(tied.time) }
+        : null,
     };
   }
 }

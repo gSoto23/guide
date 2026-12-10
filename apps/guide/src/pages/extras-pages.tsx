@@ -1,4 +1,5 @@
 import type { GuestExtra, GuestExtras, GuestGuide } from "@guidesk/contracts";
+import { bookingListTexts } from "../components/bookings-list.js";
 import { WhatsAppButton } from "../components/content.js";
 import { guideChrome, Layout, type PageChrome } from "../components/layout.js";
 import type { GuestLocale, Translate } from "../i18n.js";
@@ -39,9 +40,12 @@ const ERRORS = [
   "generic",
 ];
 
-/** Strings the page script shows for requests, with `{hours}` left for it to fill. */
+/**
+ * Strings the page script shows for requests, with `{hours}` left for it to fill, and for the
+ * stay's bookings merged into the list (spec 030 FR-016).
+ */
 export function extrasTexts(t: Translate): Record<string, string> {
-  const texts = clientTexts(t);
+  const texts = { ...clientTexts(t), ...bookingListTexts(t) };
   const keys = [
     ...STATUSES.map((status) => `extras.status.${status}`),
     ...NOTED.map((status) => `extras.statusNote.${status}`),
@@ -126,7 +130,11 @@ function Rules({ extra, t, locale }: { extra: GuestExtra; t: Translate; locale: 
   );
 }
 
-/** The stay's requests, filled by the page script (hidden until there are some). */
+/**
+ * The stay's requests, filled by the page script (hidden until there are some). On the list page
+ * the script adds the stay's bookings: «Mis pedidos y reservas» (spec 030 FR-016); an extra's page
+ * keeps that extra's requests, «Mis pedidos».
+ */
 function Requests({ t, extraId }: { t: Translate; extraId?: string }) {
   return (
     <section
@@ -137,7 +145,7 @@ function Requests({ t, extraId }: { t: Translate; extraId?: string }) {
       hidden
     >
       <h2 id="extra-requests-title" className="subtitle">
-        {t("extras.yourRequests")}
+        {t(extraId ? "extras.yourOrders" : "extras.yourRequests")}
       </h2>
       <ul className="requests" />
     </section>

@@ -35,3 +35,6 @@ export const PURCHASE_ROUTE = "/:locale/provider/validate/:code/purchase";
  * link gets the same header on the proxy's redirect.
  */
 export const CODE_ROUTES = "/:locale/provider/validate/:code/:step*";
+
+/** Spec 030 (research D2): the panel page of the WhatsApp booking link, with its token in the URL. */
+export const BOOKING_LINK_ROUTE = "/:locale/provider/bookings/link/:token";

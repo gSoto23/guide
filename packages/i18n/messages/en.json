@@ -2255,6 +2255,7 @@
         "nothing": "just the message"
       },
       "bookingOff": "Takes no bookings.",
+      "bookingsWithoutPurchase": "{count, plural, =0 {No confirmed bookings without a purchase this month.} one {# confirmed booking without a purchase this month.} other {# confirmed bookings without a purchase this month.}}",
       "history": {
         "someone": "Someone on the team",
         "status": {
@@ -2760,7 +2761,8 @@
       "tabs": {
         "validate": "Validate",
         "purchases": "Purchases",
-        "statement": "Statement"
+        "statement": "Statement",
+        "bookings": "Bookings"
       },
       "categories": {
         "food": "Food",
@@ -2770,7 +2772,8 @@
       "place": "{category} · {zone}",
       "switchBusiness": "Switch business",
       "signOut": "Sign out",
-      "back": "Back"
+      "back": "Back",
+      "toAnswer": "{count, plural, one {# booking to answer} other {# bookings to answer}}"
     },
     "gate": {
       "loading": "Loading the panel…",
@@ -2842,7 +2845,12 @@
       "businessPaused": "The business is paused after many codes that don't exist. Try again at {time}.",
       "businessPausedStaff": "The business is paused after many codes that don't exist. Guidesk will review it with you.",
       "businessOut": "Your business is out of the network: you can't validate.",
-      "notFound": "We couldn't find that validation."
+      "notFound": "We couldn't find that validation.",
+      "booking": "Valid for the booking",
+      "bookingEnded": "The code expired on {date}: it is valid only to record this booking.",
+      "bookingHere": "Booking here: {when}",
+      "bookingToday": "today",
+      "bookingTodayAt": "today at {time}"
     },
     "purchase": {
       "title": "Register purchase",
@@ -2986,6 +2994,86 @@
       "title": "Business panel",
       "body": "Your email also has access to the panel of a business in the Guidesk Benefits network.",
       "open": "Open the business panel"
+    },
+    "bookings": {
+      "title": "Bookings",
+      "lists": {
+        "answer": "To answer",
+        "upcoming": "Upcoming",
+        "past": "Past without a purchase"
+      },
+      "answerCount": "To answer ({count})",
+      "respond": "Answer",
+      "empty": {
+        "answer": "No bookings to answer.",
+        "upcoming": "No upcoming bookings.",
+        "past": "No past bookings without a purchase in the last 30 days."
+      },
+      "arrived": "New booking · Came by WhatsApp today at {time}",
+      "arrivedOn": "Came by WhatsApp on {date} at {time}",
+      "noName": "Without the guest's name",
+      "date": "Date",
+      "time": "Time",
+      "party": "{count, plural, one {# person} other {# people}}",
+      "note": "Note",
+      "code": "Code",
+      "validUntil": "Valid until {date}",
+      "anyTime": "No time",
+      "status": {
+        "pending": "To answer",
+        "confirmed": "Confirmed",
+        "proposed": "Proposed: {time}",
+        "unconfirmed": "Not confirmed",
+        "declined": "No space",
+        "cancelled": "Cancelled",
+        "came": "They came",
+        "no_show": "They didn't come",
+        "past": "Confirmed, no purchase recorded"
+      },
+      "reasons": {
+        "no_space": "There wasn't space.",
+        "guest": "The guest cancelled it.",
+        "stay_changed": "The guest's stay changed.",
+        "business_out": "The business left the network."
+      },
+      "unansweredHint": "If you don't answer before the time, it stays as not confirmed.",
+      "actions": {
+        "confirm": "Confirm",
+        "propose": "Propose another time",
+        "decline": "No space",
+        "noShow": "They didn't come",
+        "visit": "They came: record it"
+      },
+      "proposeSheet": {
+        "title": "Propose another time",
+        "date": "Date",
+        "time": "Time",
+        "send": "Propose",
+        "cancel": "Cancel"
+      },
+      "answered": "The guest sees your answer in their guide.",
+      "errors": {
+        "already_answered": "This booking already changed. Here is how it stands.",
+        "too_late": "The time of this booking has passed.",
+        "date_outside_code": "The guest's code is valid until {date}.",
+        "closed_then": "The business is closed then.",
+        "not_over": "The booking's time hasn't passed yet.",
+        "code_ended": "This booking can't be recorded anymore: more than 24 hours have passed or the code is no longer valid.",
+        "already_registered": "This visit is already recorded.",
+        "not_found": "We couldn't find this booking.",
+        "rate_limited": "Too many actions in a row. Wait a few minutes.",
+        "offline": "You need a connection to answer.",
+        "generic": "We couldn't complete the action. Try again.",
+        "too_soon": "That time is too close. Choose a later one.",
+        "business_out": "Your business is out of the network: you can't answer bookings anymore.",
+        "time_required": "Choose a time."
+      },
+      "subtitle": "{business} · {date}",
+      "auditNote": "Guidesk sees the confirmed bookings that didn't end in a purchase.",
+      "loadFailed": "We couldn't load the bookings. Check the connection.",
+      "opening": "Opening the booking…",
+      "pick": "Choose a booking from the list.",
+      "noShowConfirm": "Mark that they didn't come? The guest will see the booking as past."
     }
   }
 }

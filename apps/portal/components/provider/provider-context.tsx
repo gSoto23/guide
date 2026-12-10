@@ -10,7 +10,11 @@ export interface ProviderContextValue {
   business: ProviderBusiness;
   /** Guidesk's contact address (FR-037), or null. */
   contactEmail: string | null;
-  switchBusiness: (businessId: string) => void;
+  /**
+   * Opens another of the person's businesses, at `path` after the locale (the panel's home);
+   * `replace` drops the current page from the history (the booking link's token).
+   */
+  switchBusiness: (businessId: string, target?: { path?: string; replace?: boolean }) => void;
   /** Reads the accesses and the business again (after a lock ends, for example). */
   refresh: () => Promise<void>;
 }
