@@ -24,11 +24,10 @@ the owner (`TO CURRENT_USER`), as in 0046 and 0050.
 | `removed_at` | timestamptz null | Set with `status = 'removed'`; cleared when staff add the email again |
 
 - Check: `(status = 'removed') = (removed_at IS NOT NULL)`; `activated_at IS NOT NULL` when `active`.
-- Grants to `guidesk_app` gain `UPDATE (status, activated_at, last_seen_at, welcomed_at, removed_at)`;
-  `DELETE` is revoked (rows are referenced by validations, purchases and redemptions).
-- New policies: `business_access_self_read` (`USING email = app_current_user_email()`), and
-  `business_access_self_update` (same, `WITH CHECK` only for `activated_at`, `last_seen_at`,
-  `welcomed_at` and `pending → active`, enforced by a `BEFORE UPDATE` trigger for non-staff callers).
+- Grants to `guidesk_app` gain `UPDATE (status, removed_at)` for staff; `DELETE` is revoked (rows are
+  referenced by validations, purchases and redemptions).
+- The access itself never writes the row: `app_provider_touch()` (activation, `last_seen_at`) and
+  `app_provider_welcome()` are `SECURITY DEFINER` functions keyed by the caller's verified email.
 
 ## New: `code_validation`
 
@@ -65,8 +64,8 @@ the owner (`TO CURRENT_USER`), as in 0046 and 0050.
 | `status` | text | `uploading`, `processing`, `ready`, `rejected` |
 | `declared_type` | text | `image/jpeg`, `image/webp` |
 | `declared_size` | integer | 1 – 1 048 576 |
-| `upload_key` | text | `invoices/{business_id}/{id}` (uploads bucket) |
-| `object_key` | text null | `invoices/{business_id}/{id}/invoice.webp` (media bucket) once ready |
+| `upload_key` | text | `uploads/{business_id}/{id}` (uploads bucket; the business is the key's scope) |
+| `object_key` | text null | under `media/{business_id}/{id}/` (media bucket) once ready |
 | `reject_reason` | text null | e.g. `not_an_image`, `scan_failed`, `scan_timeout` |
 | `created_at` | timestamptz | now |
 
@@ -91,7 +90,7 @@ the owner (`TO CURRENT_USER`), as in 0046 and 0050.
 | `guidesk_commission_crc` | integer generated | `(total_crc * guidesk_commission_bp + 5000) / 10000` |
 | `host_commission_crc` | integer generated | `(total_crc * host_commission_bp + 5000) / 10000` |
 | `invoice_photo_id` | uuid → `invoice_photo` (restrict) | same validation |
-| `latitude`, `longitude` | numeric(9,6) null | required at insert; nulled after 12 months |
+| `latitude`, `longitude` | double precision null | required at insert; nulled after 12 months |
 | `accuracy_m` | integer null | 0 – 100 000; nulled with the coordinates |
 | `device_time` | timestamptz | when it was made on the phone (clamped to arrival + 5 min) |
 | `received_at` | timestamptz | when it arrived |
@@ -135,9 +134,10 @@ unique `(redemption_id, souvenir_id)`.
 
 - `source` gains `correction`; `source_id` is dropped (never written) and replaced by
   `purchase_id` (→ `purchase`, restrict) and `redemption_id` (→ `redemption`, restrict).
-- Check: `(source = 'purchase' AND points > 0 AND purchase_id IS NOT NULL AND redemption_id IS NULL)
-  OR (source = 'correction' AND points <> 0 AND purchase_id IS NOT NULL AND redemption_id IS NULL)
-  OR (source = 'redemption' AND points < 0 AND redemption_id IS NOT NULL AND purchase_id IS NULL)`.
+- Check: `(source = 'purchase' AND points > 0 AND redemption_id IS NULL)
+  OR (source = 'correction' AND purchase_id IS NOT NULL AND redemption_id IS NULL)
+  OR (source = 'redemption' AND points < 0 AND purchase_id IS NULL)`. The triggers always set the
+  link; 028's test fixtures credit points without a purchase.
 - Indexes on both new columns. Rows are still written only by `SECURITY DEFINER` triggers.
 
 ## New: `audit_warning`
@@ -173,7 +173,15 @@ All `SET search_path = pg_catalog, public`, schema-qualified.
 | `app_current_business_id()`, `app_current_business_access_id()` | invoker | read the request settings |
 | `app_business_role()` | `SECURITY DEFINER` | the role when the settings match a not-removed access, else null |
 | `app_business_writable(p_business_id uuid)` | `SECURITY DEFINER` | the business is `active` or `warned` |
-| `purchase_guard()`, `purchase_points()`, `redemption_guard()`, `redemption_points()`, `business_access_self_guard()` | trigger functions | above |
+| `app_provider_touch()` | `SECURITY DEFINER` | the caller's accesses for `/me`; activates pending ones, stamps `last_seen_at` hourly |
+| `app_provider_welcome()` | `SECURITY DEFINER` | sets `welcomed_at` of the current access |
+| `provider_code_lookup(p_code text)` | `SECURITY DEFINER` | the one cross-tenant read (research R3); only with a business role |
+| `purchase_guard()`, `redemption_guard()`, `redemption_item_guard()` | invoker triggers | snapshot from the validation and checks; owner-role updates pass |
+| `purchase_points()`, `redemption_points()`, `redemption_totals()` (deferred) | `SECURITY DEFINER` triggers | the ledger and the redemption sums |
+| `provider_rows_immutable()` | invoker trigger | no application-role update or delete of validations and redemptions |
+
+Business accesses also read their own `business`, `business_offer`, `souvenir` and `network_image`
+rows and every `zone` (policies `*_provider_read`).
 
 ## State transitions
 
