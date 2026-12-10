@@ -12,10 +12,13 @@ import type {
 } from "@guidesk/contracts";
 import {
   benefitCode,
+  business,
   missingPurchaseReport,
   networkImage,
   pointsEntry,
   property,
+  purchase,
+  redemption,
   souvenir,
   stay,
   zone,
@@ -380,7 +383,7 @@ export class BenefitsReadService {
     }
   }
 
-  /** What the QR opens: the business panel's check page (FR-005; the portal until spec 029). */
+  /** What the QR opens: the provider panel turns `/v/{code}` into its validation (spec 029). */
   verifyUrl(code: string): string {
     return new URL(`/v/${code}`, this.config.PORTAL_URL).toString();
   }
@@ -589,14 +592,23 @@ export class BenefitsReadService {
       return { code, points: { balance: 0, entries: [] }, canReport: false, businesses: [] };
     }
     const [entries, totals, reports, businesses] = await Promise.all([
+      // Spec 029 (FR-038): the business and the purchase's total; a correction names the business.
       this.db
         .select({
           id: pointsEntry.id,
           source: pointsEntry.source,
           points: pointsEntry.points,
           createdAt: pointsEntry.createdAt,
+          businessName: business.name,
+          totalCrc: purchase.totalCrc,
         })
         .from(pointsEntry)
+        .leftJoin(purchase, eq(purchase.id, pointsEntry.purchaseId))
+        .leftJoin(redemption, eq(redemption.id, pointsEntry.redemptionId))
+        .leftJoin(
+          business,
+          eq(business.id, sql`coalesce(${purchase.businessId}, ${redemption.businessId})`),
+        )
         .where(eq(pointsEntry.benefitCodeId, latest.id))
         .orderBy(desc(pointsEntry.createdAt), desc(pointsEntry.id))
         .limit(MAX_POINTS_ENTRIES),
@@ -616,8 +628,8 @@ export class BenefitsReadService {
           kind: entry.source,
           points: entry.points,
           createdAt: entry.createdAt.toISOString(),
-          businessName: null,
-          amountCrc: null,
+          businessName: entry.businessName,
+          amountCrc: entry.source === "purchase" ? entry.totalCrc : null,
         })),
       },
       canReport: code.state === "active" && reports < MISSING_REPORTS_PER_CODE,

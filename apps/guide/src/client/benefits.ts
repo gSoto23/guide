@@ -286,7 +286,7 @@ export function createBenefits({ publicId, lang, text, api, storage, wireSheet }
       list.replaceChildren(
         ...me.points.entries.map((entry) => {
           const row = node("li", "row points-entry");
-          const label = entry.kind === "purchase" ? "benefits.purchase" : "benefits.redemption";
+          const label = `benefits.${entry.kind}`;
           const amount = points(
             Math.abs(entry.points),
             "benefits.pointsOne",
@@ -294,11 +294,17 @@ export function createBenefits({ publicId, lang, text, api, storage, wireSheet }
           );
           // The day in the house's time zone, not UTC: an evening purchase stays on its day.
           const when = day(todayIn(timeZone, new Date(entry.createdAt)));
-          const spent = entry.amountCrc === null ? "" : ` · ${colones(entry.amountCrc, lang)}`;
+          // A purchase shows its total; a correction says so, since it follows its purchase.
+          const detail =
+            entry.amountCrc !== null
+              ? ` · ${colones(entry.amountCrc, lang)}`
+              : entry.kind === "correction" && entry.businessName
+                ? ` · ${text(label)}`
+                : "";
           row.append(
             node("span", "row-title", entry.businessName ?? text(label)),
-            node("span", "muted", `${when}${spent}`),
-            node("span", "points-amount", `${entry.kind === "purchase" ? "+" : "−"}${amount}`),
+            node("span", "muted", `${when}${detail}`),
+            node("span", "points-amount", `${entry.points > 0 ? "+" : "−"}${amount}`),
           );
           return row;
         }),
