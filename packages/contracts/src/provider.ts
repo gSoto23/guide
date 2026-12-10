@@ -63,11 +63,17 @@ export interface ProviderBusiness {
 }
 
 /**
- * Set by the portal's provider sign-in page and read only by the sign-up hook under /api/auth: an
- * account created from that page gets no host workspace (spec 029 FR-003).
+ * Set when the provider sign-in form is submitted and read only by the sign-up hook under
+ * /api/auth: an account created from that form gets no host workspace (spec 029 FR-003).
  */
 export const PROVIDER_SIGN_IN_COOKIE = "guidesk.provider";
-export type ProviderSignInCookie = typeof PROVIDER_SIGN_IN_COOKIE;
+
+/**
+ * `POST v1/sign-in-entry` (spec 029 FR-003, tasks F5): the sign-in form says which page it is on
+ * when it is submitted, and the API sets or clears the HttpOnly mark for /api/auth.
+ */
+export const signInEntrySchema = z.object({ entry: z.enum(["host", "provider"]) }).strict();
+export type SignInEntryBody = z.infer<typeof signInEntrySchema>;
 
 export const PROVIDER_VALIDATION_RESULTS = [
   "valid",

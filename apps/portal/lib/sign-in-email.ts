@@ -78,3 +78,21 @@ export function forgetProviderReturnTo(): void {
   const path = readReturnTo();
   if (path && isProviderReturnPath(path)) forgetReturnTo();
 }
+
+/**
+ * Tells the sign-up hook which sign-in page this is (spec 029 FR-003, tasks F5): on submit, the API
+ * sets the HttpOnly mark for the provider page and clears it for the host page. Best effort: if the
+ * call fails, a new account gets a host workspace, which the person can ignore.
+ */
+export async function markSignInEntry(entry: "host" | "provider"): Promise<void> {
+  try {
+    await fetch("/api/v1/sign-in-entry", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ entry }),
+    });
+  } catch {
+    // Offline: the code request that follows fails and says so.
+  }
+}

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { loadAuthClient, usePreloadAuthClient } from "@/lib/auth-client";
 import {
   forgetProviderReturnTo,
+  markSignInEntry,
   readReturnTo,
   rememberReturnTo,
   rememberSignInEmail,
@@ -49,7 +50,7 @@ export function SignInForm({
     event.preventDefault();
     setBusy(true);
     setError(null);
-    const authClient = await loadAuthClient();
+    const [authClient] = await Promise.all([loadAuthClient(), markSignInEntry(variant)]);
     const { error: failure } = await authClient.emailOtp.sendVerificationOtp({
       email,
       type: "sign-in",
@@ -65,7 +66,8 @@ export function SignInForm({
 
   async function google() {
     setError(null);
-    await (await loadAuthClient()).signIn.social({ provider: "google", callbackURL: next() });
+    const [authClient] = await Promise.all([loadAuthClient(), markSignInEntry(variant)]);
+    await authClient.signIn.social({ provider: "google", callbackURL: next() });
   }
 
   async function passkey() {

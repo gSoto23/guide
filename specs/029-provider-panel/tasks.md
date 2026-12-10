@@ -252,14 +252,14 @@ helpers every story needs. US1 (sign-in), US2 (validation) and US3 (purchase) ar
     landed on `/es/provider`. The panel's gate had stored «/es/provider» as the tab's return path,
     and the host sign-in and the verify page read it.
   - The fix:
-    - The portal's proxy sets a `guidesk.provider` mark when it serves the provider sign-in page
-      (not a prefetch of it) and clears it on the host sign-in page: HttpOnly, SameSite Lax, Secure
-      on https, Path `/api/auth`, 15 minutes, no personal data.
+    - A `guidesk.provider` mark: HttpOnly, SameSite Lax, Secure on https, Path `/api/auth`, 15
+      minutes, no personal data. At first the portal's proxy set it when it served the provider
+      sign-in page and cleared it on the host sign-in page; F5 moved it to the form's submit.
     - The sign-up hook gives no workspace to a sign-up carrying it. The auth route clears the mark
       on the response that completes the sign-in.
     - A forged mark only costs its sender their own workspace, which the host portal still offers
       to create.
-    - The mark lasts 15 minutes from opening the provider sign-in page. A sign-up that completes
+    - The mark lasts 15 minutes from the provider form's submit (since F5). A sign-up that completes
       later (for example after «Reenviar código» on the verify page) carries no mark and gets a
       workspace. That is harmless, the same as a host sign-up, so it is left as is (auditor NIT,
       2026-12-10).
@@ -269,9 +269,30 @@ helpers every story needs. US1 (sign-in), US2 (validation) and US3 (purchase) ar
   - Tests:
     - API `provider-me.test.ts`: no access, with and without the mark; a marked sign-up with a
       pending access still links; the mark is consumed; an account created before its access.
-    - Portal `sign-in-entry.test.ts`.
+    - Portal `sign-in-entry.test.ts` (replaced in F5).
     - e2e `provider-validate`: the no-access sign-in leaves no membership.
   - Staging: the account from step 3 keeps its stray workspace until the founder decides.
+- [X] F5 Set the provider mark on the form's submit, not on the page view: an auditor SHOULD on #84
+  (2026-12-10).
+  - The problem: Next.js 16 removes `rsc` and `next-router-prefetch` from the request before the
+    proxy runs, so the proxy's prefetch check never fired. A `<Link>` prefetch of `/es/sign-in` (the
+    public pages' links, for example the logo back to home) cleared the mark of a provider who had
+    not entered the code yet, and their first sign-in got a host workspace again.
+  - The fix:
+    - `POST /api/v1/sign-in-entry` with `{entry: "provider" | "host"}` sets or clears the mark.
+      It is signed out by design, and the origin hook keeps it same-site. It only changes the
+      caller's own cookie.
+    - The sign-in form calls it before it asks for the code, and before Google. The provider form
+      sets the mark; the host form clears it. Page views and prefetches no longer touch it.
+    - The proxy's cookie code and `apps/portal/lib/sign-in-entry.ts` are deleted.
+    - If the call fails, the sign-up gets a host workspace, the same as before F3.
+  - Tests:
+    - API `provider-me.test.ts`: the endpoint sets and clears the mark, refuses another entry and a
+      cross-site origin, and its cookie carries a first sign-in with no workspace.
+    - Portal `proxy-sign-in.test.ts`: page views and prefetches of both sign-in pages set no mark.
+      `sign-in-return.test.ts` keeps the return path test.
+    - e2e `provider-validate`: a prefetch of `/es/sign-in` between the code request and the code
+      leaves the mark, and the sign-in gets no membership.
 - [ ] F4 NIT: a signed-in host or staff member with no business access lands on a dead end at
   `/provider` («Tu correo no tiene acceso a un comercio» with only «Entrar con otro correo»). Offer a
   link back to their portal, or to the admin for staff (coordinator, 2026-12-10).
