@@ -122,9 +122,10 @@ Nothing was created or changed on staging: every check below only reads.
 - Loft Escazú's guide on the property link has only «Home» and «Extras» in its tab bar, and
   `/benefits` answers 302 back to the guide's home: no pin, no Benefits (Q12).
 - Not checked on staging:
-  - The zone list itself (`GET /v1/admin/zones` is staff only).
-  - Step 2 with «Prueba» businesses: creating a business needs the admin portal, and the staff
-    steps still wait for the founder's grant (as in 027).
+  - The zone list itself (`GET /v1/admin/zones`, staff only) and step 2 with «Prueba»
+    businesses, which needs the admin portal. The founder's staff grant on staging is done
+    (2026-12-09); the admin sign-in still needs a passkey on the founder's account in the
+    implementer's browser, as for 027's staff steps.
   - A house with a pin in La Fortuna: that means editing the demo workspace's house data, which
     this check does not do.
 
