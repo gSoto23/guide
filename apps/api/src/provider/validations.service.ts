@@ -56,7 +56,8 @@ export class ProviderValidationsService {
       SELECT b.status, b.country::text AS country, z.code_prefix, o.id AS offer_id,
         o.guest_discount_bp, o.guidesk_commission_bp, o.host_commission_bp, o.condition_es,
         o.condition_en,
-        EXISTS (SELECT 1 FROM souvenir s WHERE s.shop_id = b.id AND s.active) AS is_shop
+        (b.category = 'souvenirs'
+          AND EXISTS (SELECT 1 FROM souvenir s WHERE s.shop_id = b.id AND s.active)) AS is_shop
       FROM business b
       LEFT JOIN zone z ON z.id = b.zone_id
       LEFT JOIN LATERAL (

@@ -2331,7 +2331,8 @@
           "in_future": "The contract date can't be in the future.",
           "invalid_link": "Use an https link to the right site.",
           "invalid_phone": "That number doesn't look valid.",
-          "required": "Enter the number to take bookings."
+          "required": "Enter the number to take bookings.",
+          "has_active_souvenirs": "This shop has active souvenirs. Pause them in Souvenirs before changing the category."
         }
       },
       "hours": {

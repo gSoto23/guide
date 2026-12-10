@@ -2331,7 +2331,8 @@
           "in_future": "La fecha del contrato no puede ser futura.",
           "invalid_link": "Usa un enlace https del sitio correcto.",
           "invalid_phone": "Ese número no parece válido.",
-          "required": "Escribe el número para recibir reservas."
+          "required": "Escribe el número para recibir reservas.",
+          "has_active_souvenirs": "Esta tienda tiene souvenirs activos. Pausa sus souvenirs en Souvenirs antes de cambiar la categoría."
         }
       },
       "hours": {

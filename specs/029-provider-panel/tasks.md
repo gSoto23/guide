@@ -293,6 +293,20 @@ helpers every story needs. US1 (sign-in), US2 (validation) and US3 (purchase) ar
       `sign-in-return.test.ts` keeps the return path test.
     - e2e `provider-validate`: a prefetch of `/es/sign-in` between the code request and the code
       leaves the mark, and the sign-in gets no membership.
+- [X] F9 Redemption points follow the founder's model (2026-12-10): points come from every
+  purchase; souvenirs are redeemed only at the businesses staff make redemption points, as many as
+  staff decide («El admin decide cuántos»). A code check found one gap: a shop moved to another
+  category kept its active souvenirs and kept redeeming.
+  - The fix:
+    - A business is a redemption point only in the Souvenirs category with an active souvenir:
+      `ProviderService.isShop`, the validation context's `is_shop` and the souvenir catalog
+      check it, so the panel shows no balance or «Canjear puntos» elsewhere.
+    - Staff cannot move a business with active souvenirs out of the Souvenirs category (422
+      `validation_failed`, `category: has_active_souvenirs`, shown by the category field).
+  - Tests: API `provider-redemptions.test.ts` (a food business with an active souvenir gets no
+    balance, `isShop` false and `not_a_shop` on the catalog and on a redemption) and
+    `admin-businesses.test.ts` (moving a shop with an active souvenir to food is refused; other
+    edits save; with its souvenirs paused it moves).
 - [X] F6 A purchase registered online on staging ended on «Guardada en el teléfono» (founder's test,
   step 3, 2026-12-10).
   - The cause: the API's task role could write to `uploads/*` but not read it. The purchase checks
