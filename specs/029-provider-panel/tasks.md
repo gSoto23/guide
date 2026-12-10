@@ -326,6 +326,8 @@ helpers every story needs. US1 (sign-in), US2 (validation) and US3 (purchase) ar
     - e2e `provider-statement` (Caja has no Estado; the Dueño's total and past months),
       `provider-purchase`, `provider-redeem` and `provider-validate` check that no commission shows.
   - Spec 030's booking screens and API carry no commission (checked on `030-whatsapp-bookings`).
+  - Open: the credit display (credits folded into the total, redemptions by points, «Guidesk te
+    paga» when negative) is the default until the founder confirms it.
 
 ## Dependencies
 

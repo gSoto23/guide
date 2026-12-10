@@ -49,7 +49,8 @@ carry. The staff audit screens (A4) come in spec 033; this spec stores everythin
   never reaches the provider API. Purchase amounts, the day's sales and the guest's discount stay.
   As built, the souvenir credits are not shown as their own figure either: they are taken off the
   month's total, the redemptions list shows points only, and a negative total says Guidesk pays
-  the shop. This replaces the earlier wording of US1, US2 scenario 8, US5, US6, FR-004, FR-022,
+  the shop. The founder did not pick a credit display, so this is the default until the founder
+  confirms it (coordinator, 2026-12-10). This replaces the earlier wording of US1, US2 scenario 8, US5, US6, FR-004, FR-022,
   FR-031, FR-033 to FR-035 and AC-SEC-002.
 
 ## User Scenarios & Testing *(mandatory)*
