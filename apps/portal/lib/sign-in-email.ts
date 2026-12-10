@@ -36,9 +36,12 @@ const RETURN_KEY = "guidesk.returnTo";
  * the result page): never an arbitrary URL, so no open redirect.
  */
 const RETURN_PATH =
-  /^\/(es|en)\/(invite\/[A-Za-z0-9_-]{43}|provider(\/(welcome|purchases|statement(\/history)?|validate\/[A-Za-z0-9-]{1,40}(\/(purchase|redeem))?))?)$/;
+  /^\/(es|en)\/(invite\/[A-Za-z0-9_-]{43}|provider(\/(welcome|purchases|statement(\/history)?|validate\/[A-Za-z0-9-]{1,40}(\/(purchase|redeem))?|bookings(\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|link\/[A-Za-z0-9_-]{43}))?))?)$/;
 
-/** Where to go after signing in: an invitation link (FR-020) or a provider panel page (029). */
+/**
+ * Where to go after signing in: an invitation link (FR-020), a provider panel page (029) or a
+ * booking and its WhatsApp link (030).
+ */
 export function rememberReturnTo(path: string): void {
   if (!RETURN_PATH.test(path)) return;
   try {

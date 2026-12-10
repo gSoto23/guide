@@ -88,3 +88,29 @@ export async function postBookingForm(guest: Page, submit: () => Promise<void>):
   if (!target) throw new Error("The booking form's post did not answer 303");
   return new URL(target);
 }
+
+/**
+ * A booking made through the guest API with the stay cookie of `guest` (on its guide page), as the
+ * sheet makes it; returns its id and the `/r/{token}` path of the WhatsApp message.
+ */
+export async function bookThroughApi(
+  guest: Page,
+  businessId: string,
+  date: string,
+  time: string,
+): Promise<{ id: string; linkPath: string }> {
+  const origin = new URL(guest.url()).origin;
+  const publicId = new URL(guest.url()).pathname.split("/")[2];
+  const response = await guest.request.post(`${origin}/api/v1/guest/bookings?lang=es`, {
+    headers: { origin },
+    data: { publicId, businessId, date, time, party: 2 },
+  });
+  if (response.status() !== 201) {
+    throw new Error(`The booking was not created: ${response.status()} ${await response.text()}`);
+  }
+  const body = (await response.json()) as { booking: { id: string }; whatsappUrl: string };
+  const text = new URL(body.whatsappUrl).searchParams.get("text") ?? "";
+  const link = /https?:\/\/\S+\/r\/[A-Za-z0-9_-]{43}/.exec(text)?.[0];
+  if (!link) throw new Error("The WhatsApp message has no booking link");
+  return { id: body.booking.id, linkPath: new URL(link).pathname };
+}

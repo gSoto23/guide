@@ -2770,7 +2770,8 @@
       "place": "{category} · {zone}",
       "switchBusiness": "Cambiar de comercio",
       "signOut": "Salir",
-      "back": "Atrás"
+      "back": "Atrás",
+      "toAnswer": "{count, plural, one {# reserva por responder} other {# reservas por responder}}"
     },
     "gate": {
       "loading": "Cargando el panel…",
@@ -3057,8 +3058,16 @@
         "not_found": "No encontramos esta reserva.",
         "rate_limited": "Demasiadas acciones seguidas. Espera unos minutos.",
         "offline": "Necesitas conexión para responder.",
-        "generic": "No pudimos completar la acción. Inténtalo de nuevo."
-      }
+        "generic": "No pudimos completar la acción. Inténtalo de nuevo.",
+        "too_soon": "Esa hora está muy cerca. Elige una más tarde.",
+        "business_out": "Tu comercio está fuera de la red: ya no puedes responder reservas.",
+        "time_required": "Elige una hora."
+      },
+      "subtitle": "{business} · {date}",
+      "auditNote": "Guidesk ve las reservas confirmadas que no terminaron en compra.",
+      "loadFailed": "No pudimos cargar las reservas. Revisa la conexión.",
+      "opening": "Abriendo la reserva…",
+      "pick": "Elige una reserva de la lista."
     }
   }
 }

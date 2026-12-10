@@ -1,7 +1,13 @@
 import path from "node:path";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
-import { CODE_ROUTES, permissionsPolicy, PICKER_ROUTES, PURCHASE_ROUTE } from "./lib/permissions";
+import {
+  BOOKING_LINK_ROUTE,
+  CODE_ROUTES,
+  permissionsPolicy,
+  PICKER_ROUTES,
+  PURCHASE_ROUTE,
+} from "./lib/permissions";
 import { removedRouteRedirects } from "./lib/redirects";
 
 // Locally, settings such as API_PROXY_URL live in the repository's .env (README). Variables already
@@ -68,6 +74,8 @@ const nextConfig: NextConfig = {
       },
       // Spec 029 (B-06): a benefit code in the URL never leaves in a Referer.
       { source: CODE_ROUTES, headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
+      // Spec 030 (research D2): nor does a booking link's token.
+      { source: BOOKING_LINK_ROUTE, headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
     ];
   },
   // Routes removed by spec 025 go to their nearest living page until each entry's end date.

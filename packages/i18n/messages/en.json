@@ -2770,7 +2770,8 @@
       "place": "{category} · {zone}",
       "switchBusiness": "Switch business",
       "signOut": "Sign out",
-      "back": "Back"
+      "back": "Back",
+      "toAnswer": "{count, plural, one {# booking to answer} other {# bookings to answer}}"
     },
     "gate": {
       "loading": "Loading the panel…",
@@ -3057,8 +3058,16 @@
         "not_found": "We couldn't find this booking.",
         "rate_limited": "Too many actions in a row. Wait a few minutes.",
         "offline": "You need a connection to answer.",
-        "generic": "We couldn't complete the action. Try again."
-      }
+        "generic": "We couldn't complete the action. Try again.",
+        "too_soon": "That time is too close. Choose a later one.",
+        "business_out": "Your business is out of the network: you can't answer bookings anymore.",
+        "time_required": "Choose a time."
+      },
+      "subtitle": "{business} · {date}",
+      "auditNote": "Guidesk sees the confirmed bookings that didn't end in a purchase.",
+      "loadFailed": "We couldn't load the bookings. Check the connection.",
+      "opening": "Opening the booking…",
+      "pick": "Choose a booking from the list."
     }
   }
 }

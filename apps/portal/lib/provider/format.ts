@@ -56,3 +56,13 @@ export function formatMonth(locale: string, month: string): string {
     timeZone: "UTC",
   }).format(new Date(Date.UTC(year ?? 1970, (number ?? 1) - 1, 1)));
 }
+
+/** A clock time `HH:MM` as "7:00 p. m." (es), "7:00 PM" (en). */
+export function formatClock(locale: string, clock: string): string {
+  const [hour, minute] = clock.split(":").map(Number);
+  return new Intl.DateTimeFormat(tag(locale), {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(1970, 0, 1, hour ?? 0, minute ?? 0)));
+}

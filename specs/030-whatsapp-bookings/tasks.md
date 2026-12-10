@@ -206,15 +206,19 @@ declines; unanswered bookings become «Sin confirmar».
   - answers refused when the business is `out`;
   - `ProviderBusiness.bookingsToAnswer`.
 - [X] T032 [P] [US2] Worker test in `apps/worker/test/integration/booking-tick.test.ts`: pending and proposed bookings past `answer_by` become `unconfirmed` as the system in one run; others don't move; 1 000 open bookings take under 1 second
-- [ ] T033 [P] [US2] Portal unit tests:
+- [X] T033 [P] [US2] Portal unit tests:
   - in `apps/portal/test/provider-bookings.test.ts`: the «Reservas» destination and its badge; `RETURN_PATH` accepts the three booking paths and refuses others; the booking page renders «Sin el nombre del huésped» and never a name field;
   - in `apps/portal/test/proxy-provider.test.ts`: `/r/{token}` → 307 to `/{locale}/provider/bookings/link/{token}` with `no-referrer`.
-- [ ] T034 [US2] e2e `e2e/specs/bookings-panel.spec.ts`, at 375 and 1280 px with axe:
+  - As built: the booking page's facts are `BookingFacts` and the tab's count `ToAnswerCount`, so
+    both render without the gate; the refusal texts and the status pills are tested too.
+- [X] T034 [US2] e2e `e2e/specs/bookings-panel.spec.ts`, at 375 and 1280 px with axe:
   - a signed-out phone opens `/r/{token}`, signs in as a Caja of the business, lands on the booking and confirms («El huésped ve tu respuesta en su guía»);
   - propose through the sheet;
   - decline;
   - an access of another business gets «not found»;
   - moving `answer_by` back with SQL shows «Sin confirmar» after the tick.
+  - As built: the bookings come from the guest API with a real stay cookie
+    (`bookThroughApi` in `e2e/helpers/bookings.ts`), so each `/r/` link is the message's own.
 
 ### Code
 
@@ -224,7 +228,8 @@ declines; unanswered bookings become «Sin confirmar».
   - conditional updates and 409s (research D6), which carry the time conditions as well: an answer only while `now() < answer_by`, a no-show only once `now() >= over_at`. `booking_guard` checks who may move a booking, not when (US1 review, NIT 5);
   - answer limits.
   - As built: the guest's date and time checks moved to `apps/api/src/bookings/slot.ts`, shared by
-    the create and «Proponer otra hora»; the lists' conditions live in `lists.ts`, shared with the
+    the create and «Proponer otra hora» (`checkAskedFields` still names every wrong field in one
+    422); a proposal on an answered or late booking answers its 409 before checking the date; the lists' conditions live in `lists.ts`, shared with the
     tab's count; the booking page reads its code through `provider_booking_codes` (0055).
 - [X] T036 [US2] `GET v1/provider/booking-links/:token` in the same controller, with `link.service.ts` and its rate limits (research D1, D2)
 - [X] T037 [US2] `bookingsToAnswer` and `takesBookings` on `ProviderBusiness` in `packages/contracts/src/provider.ts` and its service in `apps/api/src/provider/`
@@ -232,12 +237,18 @@ declines; unanswered bookings become «Sin confirmar».
   - As built: `booking_guard` clears the proposed date and time on any move out of `proposed`
     (`booking_proposal_matches`), so the tick, T051's cancels and R1 need no column of their own;
     the proposal's event keeps them.
-- [ ] T039 [US2] `/r/{token}` in `apps/portal/proxy.ts` (and `apps/portal/lib/provider/validate-link.ts` for the locale); the booking paths in `RETURN_PATH` in `apps/portal/lib/sign-in-email.ts`
-- [ ] T040 [US2] Portal pages and components:
+- [X] T039 [US2] `/r/{token}` in `apps/portal/proxy.ts` (and `apps/portal/lib/provider/validate-link.ts` for the locale); the booking paths in `RETURN_PATH` in `apps/portal/lib/sign-in-email.ts`
+- [X] T040 [US2] Portal pages and components:
   - pages: `apps/portal/app/[locale]/(provider)/provider/bookings/page.tsx`, `[bookingId]/page.tsx` and `link/[token]/page.tsx`;
   - components: `apps/portal/components/provider/{bookings-list,booking-detail,propose-sheet}.tsx` (the sheet on the shared `Modal`);
   - the «Reservas» tab and badge in `destinations.ts` and `provider-shell.tsx`.
-- [ ] T041 [US2] The three routes in `apps/portal/bundle-budget.json`; `pnpm --filter @guidesk/portal bundle:check` passes
+  - As built: one `bookings-panel.tsx` serves the list and the booking page (two pages on a phone,
+    master-detail from 1024 px); `booking-link-page.tsx` resolves the token and switches business
+    when needed; `booking-text.ts` holds the pill texts and refusals. The link page sends no
+    referrer from next.config.ts (`BOOKING_LINK_ROUTE`). The sheet offers a free time in 15-minute
+    steps, since the panel has no hours; the API refuses a closed or too-close time. `proposal` moved
+    to `ProviderBookingRow` for «Propuesta: 1:00 p. m.» in «Próximas».
+- [X] T041 [US2] The three routes in `apps/portal/bundle-budget.json`; `pnpm --filter @guidesk/portal bundle:check` passes
 
 **Checkpoint**: US1 and US2 make the whole P1 loop.
 

@@ -1,6 +1,7 @@
 import { DEFAULT_LOCALE, LOCALES } from "@guidesk/i18n";
 
 const VALIDATE_LINK = /^\/v\/([A-Za-z0-9-]{1,40})\/?$/;
+const BOOKING_LINK = /^\/r\/([A-Za-z0-9_-]{43})\/?$/;
 
 function knownLocale(tag: string | undefined): string | undefined {
   return LOCALES.find((locale) => locale === tag);
@@ -41,4 +42,18 @@ export function validateLinkTarget(
   const match = VALIDATE_LINK.exec(pathname);
   if (!match) return null;
   return `/${pickLocale(cookie, acceptLanguage)}/provider/validate/${match[1]}`;
+}
+
+/**
+ * The booking link of the WhatsApp message opens `/r/{token}` with no locale (spec 030 research
+ * D2); the panel's link page resolves it under the locale. Null for any other path.
+ */
+export function bookingLinkTarget(
+  pathname: string,
+  cookie: string | undefined,
+  acceptLanguage: string | null,
+): string | null {
+  const match = BOOKING_LINK.exec(pathname);
+  if (!match) return null;
+  return `/${pickLocale(cookie, acceptLanguage)}/provider/bookings/link/${match[1]}`;
 }

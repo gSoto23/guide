@@ -35,13 +35,13 @@ interface ProviderBookingRow {
         | "cancelled" | "came" | "no_show";
   past: boolean;                       // confirmed and past over_at with no purchase
   arrivedAt: string;                   // created_at
+  proposal: { date: string; time: string | null } | null;  // «Propuesta: 1:00 p. m.» in the list
 }
 
 interface ProviderBookingView extends ProviderBookingRow {
   note: string | null;
   code: string;                        // the 8 symbols, as on the validation result
   codeValidUntil: string;
-  proposal: { date: string; time: string | null } | null;
   reason: string | null;
   answeredAt: string | null;
   actions: ("confirm" | "propose" | "decline" | "no_show" | "visit")[];
