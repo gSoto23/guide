@@ -106,7 +106,6 @@ export type ProblemCode =
   | "validation_not_valid"
   | "validation_expired"
   | "no_offer"
-  | "photo_not_ready"
   | "correction_closed"
   | "purchase_cancelled"
   | "not_a_shop"

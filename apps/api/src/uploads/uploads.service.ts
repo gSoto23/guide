@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import { upload, type Transaction } from "@guidesk/db";
-import type { ObjectStoragePort } from "@guidesk/integrations";
+import type { ObjectStoragePort, PresignedPost } from "@guidesk/integrations";
 import { OBJECT_STORAGE } from "./storage.provider.js";
 
 export type UploadPurpose = "screenshot" | "csv" | "document" | "photo" | "media" | "voice";
@@ -75,14 +75,11 @@ export class UploadsService {
   }
 
   /**
-   * A presigned form for a staff photo (spec 027 research R11). Staff uploads belong to no
-   * workspace, so there is no `upload` row: `network_image` holds the key, and the form limits the
-   * type and the size.
+   * A presigned form for a photo whose row holds the key instead of an `upload` row: a staff photo
+   * (spec 027 research R11, in `network_image`) or an invoice photo (spec 029 research R8, in
+   * `invoice_photo`). The form limits the type and the size.
    */
-  async createNetworkUpload(
-    key: string,
-    file: UploadRequest,
-  ): Promise<{ url: string; fields: Record<string, string> }> {
+  async createKeyedUpload(key: string, file: UploadRequest): Promise<PresignedPost> {
     return this.storage.createPresignedPost({
       key,
       contentType: file.contentType,

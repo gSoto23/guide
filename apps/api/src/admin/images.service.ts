@@ -86,11 +86,11 @@ export class NetworkImagesService {
       businessId: body.businessId ?? null,
       after: { businessId: body.businessId ?? null, position, contentType: body.contentType },
     });
-    const form = await this.uploads.createNetworkUpload(uploadKey, {
+    const { url, fields } = await this.uploads.createKeyedUpload(uploadKey, {
       contentType: body.contentType,
       size: body.size,
     });
-    return { imageId: id, upload: form };
+    return { imageId: id, upload: { url, fields } };
   }
 
   /**
@@ -113,7 +113,7 @@ export class NetworkImagesService {
         JOB_QUEUES.networkImageProcess,
         { imageId } satisfies NetworkImageProcessJob,
         // The malware scan can take up to 2 minutes (feature 003 research R9): retries wait for
-        // it, then the job rejects the photo (worker NETWORK_IMAGE_SCAN_TIMEOUT_MS).
+        // it, then the job rejects the photo (worker IMAGE_SCAN_TIMEOUT_MS).
         {
           singletonKey: imageId,
           retryLimit: 8,

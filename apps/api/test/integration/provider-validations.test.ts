@@ -1,12 +1,9 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import type { Pool, PoolClient } from "pg";
 import type { ProviderBusiness, ProviderValidationView } from "@guidesk/contracts";
-import type { DbHandle } from "@guidesk/db";
-import { DB_HANDLE, REQUEST_DB_HANDLE } from "../../src/database/database.module.js";
 import { insertBusiness, insertZone, liveCode } from "./benefits-helpers.js";
 import { signIn, systemQuery, uniqueEmail } from "./helpers.js";
 import { insertStay, seedTeam, type TeamWorkspace } from "./property-helpers.js";
-import { addAccess, providerCall } from "./provider-helpers.js";
+import { addAccess, providerCall, queryCounter } from "./provider-helpers.js";
 import { createTestApp } from "./test-app.js";
 
 /**
@@ -104,45 +101,6 @@ async function accessCookie(businessId: string, role: "owner" | "cashier", prefi
 
 const validate = (cookie: string, businessId: string, code: string) =>
   providerCall(ctx, cookie, "POST", `/businesses/${businessId}/validations`, { code });
-
-/**
- * Counts the statements both pools run while `run` is pending, leaving out transaction control
- * and the RLS settings every request transaction starts with.
- */
-function queryCounter(pools: Pool[]) {
-  const texts: string[] = [];
-  let counting = false;
-  const wrapped = new WeakSet<PoolClient>();
-  for (const pool of pools) {
-    pool.on("acquire", (client) => {
-      if (wrapped.has(client)) return;
-      wrapped.add(client);
-      const original = client.query.bind(client) as (...args: unknown[]) => unknown;
-      (client as unknown as { query: (...args: unknown[]) => unknown }).query = (
-        ...args: unknown[]
-      ) => {
-        if (counting) {
-          const first = args[0];
-          texts.push(typeof first === "string" ? first : ((first as { text?: string }).text ?? ""));
-        }
-        return original(...args);
-      };
-    });
-  }
-  return async (run: () => Promise<unknown>): Promise<number> => {
-    texts.length = 0;
-    counting = true;
-    try {
-      await run();
-    } finally {
-      counting = false;
-    }
-    return texts.filter(
-      (text) =>
-        !/^\s*(BEGIN|COMMIT|ROLLBACK|SET LOCAL)\b/i.test(text) && !text.includes("set_config("),
-    ).length;
-  };
-}
 
 beforeAll(async () => {
   ctx = await createTestApp(inject("databaseUrl"));
@@ -362,10 +320,7 @@ describe("POST …/validations", () => {
   });
 
   it("runs at most 5 queries beyond what every provider route runs", async () => {
-    const count = queryCounter([
-      ctx.app.get<DbHandle>(DB_HANDLE).pool,
-      ctx.app.get<DbHandle>(REQUEST_DB_HANDLE).pool,
-    ]);
+    const count = queryCounter(ctx);
     const { cookie } = await accessCookie(taqueria, "cashier", "caja-consultas");
     const code = await stayCode(houseTulum, dayIn(CANCUN, 0), dayIn(CANCUN, 2));
     // A read of a validation that does not exist: the session, the access, then one lookup.

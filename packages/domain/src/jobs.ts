@@ -31,6 +31,8 @@ export const JOB_QUEUES = {
   securityEventPartitions: "security-event.partitions",
   // Spec 027 (research R11): staff photos of businesses and souvenirs.
   networkImageProcess: "network-image.process",
+  // Spec 029 (research R8): invoice photos of purchases.
+  invoicePhotoProcess: "invoice-photo.process",
 } as const;
 
 export interface CalendarRefreshJob {
@@ -104,6 +106,11 @@ export interface MediaProcessJob {
 /** Spec 027: one staff upload to check and clean. */
 export interface NetworkImageProcessJob {
   imageId: string;
+}
+
+/** Spec 029: one invoice photo to check and clean. */
+export interface InvoicePhotoProcessJob {
+  photoId: string;
 }
 
 export interface SharedBlockPublishJob {

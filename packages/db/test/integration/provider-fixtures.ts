@@ -50,7 +50,7 @@ export async function expectDbError(promise: Promise<unknown>, pattern: RegExp):
   expect(`${error?.message ?? ""} ${error?.cause?.message ?? ""}`).toMatch(pattern);
 }
 
-export const today = () =>
+const today = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/Costa_Rica" }).format(new Date());
 
 const PIN = { latitude: 10.4755, longitude: -84.6185 };

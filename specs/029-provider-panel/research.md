@@ -130,12 +130,16 @@ Decisions for spec 029, with what was considered. File and function names refer 
 
 - **Decision:** a new table `invoice_photo` bound to one validation. `POST …/invoice-photos`
   `{validationId, contentType: image/jpeg|image/webp, size ≤ 1 MB}` creates the row (`uploading`)
-  and a presigned POST to the uploads bucket at `invoices/{businessId}/{photoId}` with a 10-minute
+  and a presigned POST to the uploads bucket at `uploads/{businessId}/{photoId}` with a 10-minute
   expiry, the exact type and `content-length-range` (the 027 network-image path,
-  `UploadsService.createNetworkUpload`, generalised with the key and limits). The purchase insert
-  marks the photo `processing` and, after commit, sends `invoice-photo.process`:
-  `awaitScan`, then the sandbox's new `invoice_image` purpose (magic bytes, rotate, one WebP of at
-  most 1 600 px, metadata stripped) into the media bucket under `invoices/{businessId}/{photoId}/`.
+  `UploadsService.createNetworkUpload`, generalised as `createKeyedUpload(key, file)`). The
+  purchase checks that the file arrived, and after commit marks the photo `processing` and sends
+  `invoice-photo.process`: `awaitScan`, then the file processor's existing `media_image` purpose
+  (real type checked, rotated, re-encoded to WebP, metadata stripped; shared with 027 through
+  `apps/worker/src/jobs/clean-image.ts`) into the media bucket under `media/{businessId}/{photoId}/`.
+  The 1 600 px variant is the invoice (`object_key`); the 640 px one stays under the same prefix
+  and goes with it when the photo is purged.
+  *As built: no new sandbox purpose; `media_image` already does what the invoice needs.*
   Reads: `GET …/purchases/:id/invoice` answers 302 to `MediaStoragePort.signedUrl` (15 minutes) with
   `Cache-Control: no-store`, for the business's accesses; staff get the same through RLS in 033.
 - **Orphans:** photos never attached to a purchase are deleted by the retention job after 24 hours,

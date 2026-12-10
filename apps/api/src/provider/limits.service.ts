@@ -16,8 +16,8 @@ import { RateLimitService } from "../common/rate-limit.service.js";
 import { DB_HANDLE } from "../database/database.module.js";
 
 /** Lockout keys: no email or code in them (SEC-20). */
-export const accessLockKey = (accessId: string) => `provider:access:${accessId}`;
-export const businessPauseKey = (businessId: string) => `provider:business:${businessId}`;
+const accessLockKey = (accessId: string) => `provider:access:${accessId}`;
+const businessPauseKey = (businessId: string) => `provider:business:${businessId}`;
 
 interface Access {
   businessId: string;

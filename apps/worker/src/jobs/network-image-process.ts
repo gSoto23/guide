@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { networkImage, type Database } from "@guidesk/db";
 import { JOB_QUEUES, type NetworkImageProcessJob } from "@guidesk/domain";
 import type { MediaStoragePort, ObjectStoragePort, SandboxPort } from "@guidesk/integrations";
-import { awaitScan, fileRejectReason, ScanPendingError } from "./scan.js";
+import { cleanUploadedImage } from "./clean-image.js";
 import { runInJobSpan, type JobSpanDeps } from "./span.js";
 
 /**
@@ -22,12 +22,6 @@ export interface NetworkImageProcessDeps {
 }
 
 export type NetworkImageOutcome = "ready" | "rejected" | "skipped";
-
-/**
- * How long a photo may wait for its malware scan (spec 027 review D-07). The scan takes up to 2
- * minutes; past this the photo is rejected instead of staying in «Revisando» for ever.
- */
-export const NETWORK_IMAGE_SCAN_TIMEOUT_MS = 10 * 60_000;
 
 export async function runNetworkImageProcess(
   deps: NetworkImageProcessDeps,
@@ -58,33 +52,19 @@ export async function runNetworkImageProcess(
     return changed.length > 0 ? "rejected" : "skipped";
   };
 
-  let scan: Awaited<ReturnType<typeof awaitScan>>;
-  try {
-    scan = await awaitScan(deps.storage, row.uploadKey, deps.requireScan);
-  } catch (error) {
-    if (!(error instanceof ScanPendingError)) throw error;
-    if ((now ?? new Date()).getTime() - row.createdAt.getTime() < NETWORK_IMAGE_SCAN_TIMEOUT_MS) {
-      throw error;
-    }
-    await deps.storage.delete(row.uploadKey);
-    return reject("scan_timeout");
-  }
-  if (scan !== "clean") return reject(scan);
-
-  const response = await deps.sandbox.processFile({
-    objectKey: row.uploadKey,
-    purpose: "media_image",
-    mediaPrefix: row.prefix,
-  });
-  if ("error" in response) return reject(fileRejectReason(response.error));
-  if (!("media" in response) || response.media.kind !== "image") return reject("unreadable");
+  const cleaned = await cleanUploadedImage(
+    deps,
+    { uploadKey: row.uploadKey, prefix: row.prefix, createdAt: row.createdAt },
+    now,
+  );
+  if ("rejected" in cleaned) return reject(cleaned.rejected);
   const saved = await db
     .update(networkImage)
     .set({
       status: "ready",
-      variants: response.media.variants,
-      width: response.media.width ?? null,
-      height: response.media.height ?? null,
+      variants: cleaned.ready.variants,
+      width: cleaned.ready.width,
+      height: cleaned.ready.height,
       rejectReason: null,
     })
     .where(stillProcessing)

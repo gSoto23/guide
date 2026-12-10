@@ -17,7 +17,7 @@ export interface LockoutPolicy {
 }
 
 /** Sign-in and verification codes (AC-SEC-001). */
-export const AUTH_LOCKOUT_POLICY: LockoutPolicy = {
+const AUTH_LOCKOUT_POLICY: LockoutPolicy = {
   maxFailures: MAX_FAILURES,
   windowMinutes: LOCK_MINUTES,
   lockMinutes: LOCK_MINUTES,

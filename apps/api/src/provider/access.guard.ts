@@ -17,7 +17,7 @@ import { SecurityLogService } from "../security-log/security-log.service.js";
 const OWNER_ONLY = "guidesk:providerOwnerOnly";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export type ProviderRole = "owner" | "cashier";
+type ProviderRole = "owner" | "cashier";
 
 export interface ProviderAccess {
   businessId: string;

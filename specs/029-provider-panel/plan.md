@@ -140,11 +140,11 @@ apps/api/src/
 ├── auth/lockout.service.ts         # policy argument
 ├── admin/accesses.service.ts       # status, soft remove, reopen
 ├── benefits/benefits-read.service.ts  # Mis puntos names and amounts
-└── uploads/uploads.service.ts      # invoice upload rule and key
+└── uploads/uploads.service.ts      # keyed upload form (027 photos and invoices)
 apps/worker/src/jobs/
+├── clean-image.ts                  # scan and media_image cleaning, shared with 027
 ├── invoice-photo-process.ts        # scan, sandbox, ready/rejected
 └── retention.ts                    # orphan photos (24 h), photos (24 months), locations (12 months)
-apps/sandbox/src/file-processor/invoice-image.ts
 apps/portal/
 ├── app/[locale]/(auth)/provider/sign-in/page.tsx
 ├── app/[locale]/(provider)/provider/{layout,page}.tsx, welcome/, validate/[code]/{page,purchase/page,redeem/page}.tsx,

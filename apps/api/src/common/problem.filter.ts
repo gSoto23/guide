@@ -104,7 +104,6 @@ const TITLES: Record<ProblemCode, string> = {
   validation_not_valid: "The validation is not valid",
   validation_expired: "The validation is more than 24 hours old",
   no_offer: "This business has no offer yet",
-  photo_not_ready: "The invoice photo is not uploaded",
   correction_closed: "The correction window is closed",
   purchase_cancelled: "The purchase was cancelled",
   not_a_shop: "This business does not redeem points",

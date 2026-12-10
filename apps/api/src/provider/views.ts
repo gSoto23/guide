@@ -6,7 +6,7 @@ type PurchaseRow = typeof purchase.$inferSelect;
 type PhotoStatus = (typeof invoicePhoto.$inferSelect)["status"];
 
 /** Points a purchase gives: 1 per ₡1 000 (FR-019); none once cancelled. */
-export function purchasePoints(row: Pick<PurchaseRow, "totalCrc" | "cancelledAt">): number {
+function purchasePoints(row: Pick<PurchaseRow, "totalCrc" | "cancelledAt">): number {
   return row.cancelledAt ? 0 : Math.floor(row.totalCrc / 1000);
 }
 
