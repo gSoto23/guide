@@ -237,6 +237,21 @@ helpers every story needs. US1 (sign-in), US2 (validation) and US3 (purchase) ar
 - [ ] F2 Staging step 3 of quickstart.md (a business access signs in on staging). It needs a
   business access email with an inbox, and which address to use is the founder's call. Not run until
   then.
+- [X] F3 No host workspace for a first sign-in from the provider page: a fix from staging step 3
+  (2026-12-10), made outside this spec's tasks.
+  - The problem: an email with no business access signed in for the first time on
+    `/es/provider/sign-in`, correctly saw «Tu correo no tiene acceso a un comercio», and also got an
+    empty host workspace. The sign-up hook only skipped emails that already had an access. Both
+    sign-in pages create the account through the same `/api/auth` call, so the hook couldn't tell
+    them apart.
+  - The fix: the provider sign-in page sets a `guidesk.provider` cookie (Path `/api/auth`, 15
+    minutes, no personal data) before the email code or Google. The host sign-in page clears it.
+    The hook gives no workspace to a sign-up carrying it. A forged mark only costs its sender their
+    own workspace, which the host portal still offers to create.
+  - Tests: API `provider-me.test.ts` (no access, with and without the mark), portal
+    `sign-in-entry.test.ts`, and e2e `provider-validate` (the no-access sign-in leaves no
+    membership).
+  - Staging: the account from step 3 keeps its stray workspace until the founder decides.
 - CI flake seen on #81: the API test `mfa-threshold.test.ts` («requires enrolling a second
   factor…») got `INVALID_CODE` 401 once and passed on rerun. It looks like a TOTP time-window flake,
   noted for the phase-3 audit.

@@ -28,7 +28,7 @@ import type {
 } from "./auth-events.js";
 import { DeviceService } from "./device.service.js";
 import { hashInvitationToken } from "../tenancy/invitation-token.js";
-import { invitationTokenFrom } from "./invitation-signup.js";
+import { invitationTokenFrom, startedAtProviderSignIn } from "./sign-up-cookies.js";
 import { LockoutNoticeService } from "./lockout-notice.service.js";
 import { emailKey, LockoutService, userKey } from "./lockout.service.js";
 
@@ -85,10 +85,11 @@ export class AuthEventsService implements AuthEventHandlers {
     headers: Headers | undefined,
   ) {
     // A sign-up from a valid invitation for this very email joins that workspace instead of
-    // getting one of its own (FR-020). A business access's email opens the provider panel and
-    // never gets an empty host workspace (spec 029 FR-003). Anything else, including a forged
-    // cookie, gets one.
+    // getting one of its own (FR-020). A business access's email, and any sign-up that started on
+    // the provider sign-in page, opens the provider panel and never gets an empty host workspace
+    // (spec 029 FR-003). Anything else, including a forged invitation cookie, gets one.
     if (await this.isInvitedSignUp(created.email, headers)) return;
+    if (startedAtProviderSignIn(headers)) return;
     if (await this.isBusinessAccess(created.email)) return;
     await this.tenancy.createWorkspaceForNewUser(created);
   }

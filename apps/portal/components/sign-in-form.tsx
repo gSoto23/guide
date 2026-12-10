@@ -4,7 +4,12 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { loadAuthClient, usePreloadAuthClient } from "@/lib/auth-client";
-import { readReturnTo, rememberReturnTo, rememberSignInEmail } from "@/lib/sign-in-email";
+import {
+  readReturnTo,
+  rememberReturnTo,
+  rememberSignInEmail,
+  rememberSignInEntry,
+} from "@/lib/sign-in-email";
 import { Icon, key } from "@guidesk/ui";
 
 /**
@@ -42,6 +47,7 @@ export function SignInForm({
     event.preventDefault();
     setBusy(true);
     setError(null);
+    rememberSignInEntry(variant);
     const authClient = await loadAuthClient();
     const { error: failure } = await authClient.emailOtp.sendVerificationOtp({
       email,
@@ -58,6 +64,7 @@ export function SignInForm({
 
   async function google() {
     setError(null);
+    rememberSignInEntry(variant);
     await (await loadAuthClient()).signIn.social({ provider: "google", callbackURL: next() });
   }
 

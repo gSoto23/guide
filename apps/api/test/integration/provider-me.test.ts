@@ -119,6 +119,25 @@ describe("GET /v1/provider/me", () => {
     expect(rows).toEqual([{ metadata: { businessId: soda, role: "cashier" } }]);
   });
 
+  it("gives a first sign-in from the provider page no host workspace, even without an access", async () => {
+    // The founder's staging check (029 step 3): an email with no access signed in on the provider
+    // page and got an empty host workspace. The page's mark now spares it (FR-003).
+    const stranger = uniqueEmail("sin-acceso-cuenca");
+    const cookie = await signIn(ctx, stranger, { cookie: "guidesk.provider=1" });
+    expect(await workspacesOf(stranger)).toBe(0);
+    const me = await providerCall(ctx, cookie, "GET", "/me");
+    expect(me.statusCode, me.body).toBe(200);
+    expect(me.json<ProviderMe>().accesses).toEqual([]);
+
+    // Only that mark counts; the host sign-in (no mark, or a cleared one) still gets a workspace.
+    const cleared = uniqueEmail("anfitrion-cuenca");
+    await signIn(ctx, cleared, { cookie: "guidesk.provider=" });
+    expect(await workspacesOf(cleared)).toBe(1);
+    const host = uniqueEmail("anfitrion-sin-marca");
+    await signIn(ctx, host);
+    expect(await workspacesOf(host)).toBe(1);
+  });
+
   it("lists two businesses for two accesses and leaves removed ones out", async () => {
     const email = uniqueEmail("duena-dos");
     await addAccess(db, soda, email, "owner");
