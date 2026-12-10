@@ -293,6 +293,25 @@ helpers every story needs. US1 (sign-in), US2 (validation) and US3 (purchase) ar
       `sign-in-return.test.ts` keeps the return path test.
     - e2e `provider-validate`: a prefetch of `/es/sign-in` between the code request and the code
       leaves the mark, and the sign-in gets no membership.
+- [X] F6 A purchase registered online on staging ended on «Guardada en el teléfono» (founder's test,
+  step 3, 2026-12-10).
+  - The cause: the API's task role could write to `uploads/*` but not read it. The purchase checks
+    that its invoice photo arrived with HeadObject (research R8), which needs `s3:GetObject`. S3
+    answered 403, `exists()` threw, and the API answered 500. The form kept anything but a 4xx
+    refusal on the phone, so a server error read as a lost signal.
+  - The fix:
+    - `infra/services.ts` gives the API `s3:GetObject` on `uploads/*`, and `s3:ListBucket` on the
+      bucket so a missing photo answers 404 (the 422 `photoId` refusal) and not 403.
+    - The form keeps a purchase only when nothing answered (`isUnreachable`, FR-024). Any answer,
+      a 5xx, 429 or 401 included, shows «No se pudo registrar. Inténtalo de nuevo.» and leaves the
+      form as it was, with the same send id.
+    - A photo the storage refuses is a server error (502 `upload_failed`), not a lost signal. The
+      queue's own retries are unchanged: a purchase already kept is tried again on a server error.
+  - Tests:
+    - portal `provider-purchase-send.test.ts`: no answer is unreachable; an API 500 and a storage
+      403 are not.
+    - e2e `provider-offline`: a 500 while online shows the error, keeps nothing and shows no banner,
+      and the next tap registers the purchase once.
 - [ ] F4 NIT: a signed-in host or staff member with no business access lands on a dead end at
   `/provider` («Tu correo no tiene acceso a un comercio» with only «Entrar con otro correo»). Offer a
   link back to their portal, or to the admin for staff (coordinator, 2026-12-10).

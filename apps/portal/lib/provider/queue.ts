@@ -61,6 +61,14 @@ export function indexedDbStore(factory: IDBFactory = indexedDB): QueueStore {
 
 export type SendOutcome = "sent" | "refused" | "kept";
 
+/**
+ * No answer from the server (FR-024): the only failure that keeps a purchase from the form on the
+ * phone. Any answer, an error included, is shown to the cashier instead.
+ */
+export function isUnreachable(error: unknown): boolean {
+  return error instanceof ApiError && error.problem.status === 0;
+}
+
 /** A refusal the server will repeat: anything 4xx but a lost session (FR-027, FR-028). */
 export function isRefusal(error: unknown): error is ApiError {
   return (
