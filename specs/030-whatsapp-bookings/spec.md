@@ -39,16 +39,22 @@ the links are plain `wa.me` links, as for extras requests (spec 026).
 
 ### Session 2026-12-10
 
-- Founder questions R1–R4 were sent through the coordinator on 2026-12-10, each with a recommended
-  option. Until the answers arrive, this spec follows the recommended options, marked "(R1)" to
-  "(R4)" where they apply:
-  - R1: on a proposed time the guest can accept it or decline it, and can cancel their own booking
-    before its time, all with the stay link.
-  - R2: a confirmed booking can lead to a purchase up to 24 hours after its time, even if the code
-    ended in between.
-  - R3: at most 3 open bookings per code, and at most 1 per business per day.
-  - R4: confirmed bookings without a purchase are stored, and the business detail in the admin
-    portal shows this month's count; the full list comes with A4 in spec 033.
+- **Open, waiting for the founder.** Questions R1–R4 were sent through the coordinator on
+  2026-12-10. They are not decided, and the requirements they touch carry a `[NEEDS
+  CLARIFICATION]` marker naming them. Nothing that depends on them is planned as settled.
+  - **R1**, guest actions on a proposed time. (a, recommended) In «Mis pedidos y reservas» the guest
+    accepts the proposed time (the booking becomes confirmed) or declines it, and can cancel their
+    own booking before its time, all with the stay link. (b) The guest only sees the status; the
+    rest is settled on WhatsApp and the business records the outcome.
+  - **R2**, registering a past booking from the code's last day after the code ended. (a,
+    recommended) Allowed up to 24 hours after the booking time, only for confirmed bookings; an
+    exception to SEC-23, recorded as a booking validation. (b) Only while the code is valid.
+  - **R3**, limits against abuse. (a, recommended) At most 3 open bookings per code (pending,
+    proposed, or confirmed and still ahead) and 1 per business per day. (b) No per-code limits;
+    only the rate limits of SEC-31.
+  - **R4**, confirmed bookings without a purchase before A4 exists (spec 033). (a, recommended)
+    This spec stores them and the business detail in the admin portal shows this month's count;
+    the full list comes with A4. (b) Only stored, with no screen until spec 033.
 - Decided by the security model (plan §7.1), not asked: owners and cashiers both answer bookings; a
   guest with only the property link cannot book.
 
@@ -143,7 +149,7 @@ espacio»; let one pass its time unanswered and see «Sin confirmar».
 
 The guest opens their stay link later and finds, in Extras under «Mis pedidos y reservas», each of
 their bookings next to their host requests, with its status. A proposed time can be accepted or
-declined, and a booking can be cancelled before its time (R1).
+declined, and a booking can be cancelled before its time, if the founder chooses R1 (a).
 
 **Why this priority**: Without it the guest only learns the answer if the business also writes
 back on WhatsApp. It is P2 because the WhatsApp conversation already exists as a fallback.
@@ -160,10 +166,10 @@ check each status text and tone, accept a proposal, decline another, and cancel 
    neutral with its reason.
 2. **Given** a proposal, **When** the guest taps «Aceptar {hora}» before that time, **Then** the
    booking is confirmed at the proposed time; **When** they tap «No me sirve», **Then** it is closed
-   as cancelled by the guest. (R1)
+   as cancelled by the guest. [NEEDS CLARIFICATION: R1, applies only with option (a)]
 3. **Given** a pending, proposed or confirmed booking whose time has not passed, **When** the guest
    taps «Cancelar reserva» and confirms, **Then** it is cancelled and the business sees it as
-   cancelled. (R1)
+   cancelled. [NEEDS CLARIFICATION: R1, applies only with option (a)]
 4. **Given** the property link, **When** someone opens Extras, **Then** no bookings are listed, as
    for host requests.
 5. **Given** the old title «Mis pedidos», **When** the guide shows the list, **Then** it reads «Mis
@@ -198,7 +204,7 @@ the same day and see it leave «Pasadas sin compra».
 3. **Given** a confirmed booking on the code's last day, **When** the business registers it the next
    morning, within 24 hours of the booking time, **Then** it is accepted even though the code has
    ended, and the validation is recorded as a booking validation; after 24 hours it is refused.
-   (R2)
+   [NEEDS CLARIFICATION: R2, this scenario applies only with option (a); with (b) it is refused]
 4. **Given** that booking, **When** the access taps «No llegaron», **Then** it is closed as a no-show
    and the guest sees «Pasada».
 5. **Given** a confirmed booking, **When** the business validates the same code at the till on the
@@ -214,7 +220,7 @@ the same day and see it leave «Pasadas sin compra».
 
 Staff need to know when a business confirms bookings that never turn into purchases: it may mean
 purchases are not being registered. Each confirmed booking whose time passed with no purchase is
-stored as such, and the business's detail in the admin portal shows this month's count (R4). The
+stored as such; with R4 (a), the business's detail in the admin portal shows this month's count. The
 full list belongs to A4 in spec 033.
 
 **Why this priority**: It feeds the audit, which comes in spec 033; this spec only has to keep the
@@ -256,7 +262,7 @@ that business's detail in A2.
 - The guest never sends the message: the booking stays pending and becomes «Sin confirmar» at its
   time; it counts toward the limits until then, and the guest can cancel it.
 - A limit is reached (3 open bookings for the code, or 1 already for that business that day): the
-  form says which limit and points to «Mis pedidos y reservas». (R3)
+  form says which limit and points to «Mis pedidos y reservas». [NEEDS CLARIFICATION: R3]
 - The business proposes a time and the guest does nothing: at the proposed time the booking becomes
   «Sin confirmar».
 - Two accesses of the same business answer at the same moment: one answer wins; the other sees the
@@ -302,7 +308,8 @@ that business's detail in A2.
   guest's name, the guide link or the stay link.
 - **FR-008**: A code MUST have at most 3 open bookings (pending, proposed, or confirmed and not yet
   past), and at most 1 booking per business per day that is not closed. A refused booking MUST say
-  which limit applies and point to «Mis pedidos y reservas». (R3)
+  which limit applies and point to «Mis pedidos y reservas». [NEEDS CLARIFICATION: R3, the limits
+  hold only with option (a); with (b) only the SEC-31 rate limits apply]
 - **FR-009**: The form MUST say «Se abre un mensaje ya escrito al comercio. Queda pendiente hasta
   que lo confirme», «El comercio verá tu número de WhatsApp» and «Tus reservas: Extras › Mis
   pedidos y reservas».
@@ -337,9 +344,11 @@ that business's detail in A2.
   «Fuiste» or «Pasada», with the tone by meaning (C3) and text always; a decline MUST be neutral
   with its reason, never red.
 - **FR-018**: On a proposal whose time has not passed, the guest MUST be able to «Aceptar {hora}»
-  (the booking becomes confirmed at that time) or «No me sirve» (it is closed as cancelled). (R1)
+  (the booking becomes confirmed at that time) or «No me sirve» (it is closed as cancelled).
+  [NEEDS CLARIFICATION: R1, with option (b) the guest only sees the status]
 - **FR-019**: Before a booking's time, the guest MUST be able to cancel a pending, proposed or
-  confirmed booking, after a confirmation step. (R1)
+  confirmed booking, after a confirmation step. [NEEDS CLARIFICATION: R1, with option (b) there is
+  no cancel in the guide]
 
 **After the time (P6, P2)**
 
@@ -350,7 +359,8 @@ that business's detail in A2.
   per validation, correction window). The purchase MUST be tied to the booking.
 - **FR-022**: A confirmed booking MUST be registrable up to 24 hours after its time even if the code
   ended in between; that validation MUST be recorded with its own result so the audit can tell it
-  apart. After 24 hours, registering from the booking MUST be refused. (R2)
+  apart. After 24 hours, registering from the booking MUST be refused. [NEEDS CLARIFICATION: R2,
+  with option (b) a booking can be registered only while the code is valid]
 - **FR-023**: «No llegaron» MUST close the booking as a no-show. A purchase registered for that code
   at that business later on the booking's day MUST still tie to it and change it to came.
 - **FR-024**: When a code with a confirmed booking at this business today is validated at the till,
@@ -361,7 +371,8 @@ that business's detail in A2.
 
 - **FR-025**: A confirmed booking whose time has passed with no purchase tied to it MUST be counted
   as "confirmed without a purchase", whether it was marked «No llegaron» or left alone. The business
-  detail in the admin portal MUST show the current month's count. (R4)
+  detail in the admin portal MUST show the current month's count. [NEEDS CLARIFICATION: R4, with
+  option (b) nothing is shown before spec 033]
 - **FR-026**: Staff MUST be able to read bookings for the audit; the A4 list itself is spec 033.
 
 **Life cycle and links to other specs**
@@ -409,7 +420,7 @@ that business's detail in A2.
 - **Business booking settings** (existing, spec 027): bookings on or off, the WhatsApp number, and
   whether the time and the number of people are asked.
 - **Code validation** (existing, spec 029): gains a "booking" result for a validation made from a
-  past confirmed booking (R2).
+  past confirmed booking, only with R2 (a).
 - **Purchase** (existing, spec 029): can point to the booking it came from.
 
 ## Success Criteria *(mandatory)*
@@ -458,12 +469,12 @@ that business's detail in A2.
   bookings only on dates while the code is valid.
 - **SEC-31** (limits on guest writes): rate limits per guide session, per code and per hashed
   address; length limits on the note; text rendered as text. This spec sets the starting values,
-  with the per-code limits of R3.
+  with the per-code limits of R3 if the founder chooses (a).
 - **SEC-01** (two link types): only the stay link books; the property link cannot.
 - **SEC-23** (purchase integrity): a purchase from a booking follows a recorded validation, with the
-  photo and location. R2's 24-hour window after the code ends is the one exception, recorded as a
-  booking validation, and SEC-23 is updated to name it if the founder keeps R2's recommended
-  option.
+  photo and location. With R2 (a), the 24-hour window after the code ends is the one exception,
+  recorded as a booking validation, and SEC-23 is updated to name it; with (b) SEC-23 is
+  unchanged.
 - **Audit trail**: every status change recorded with the actor and time (FR-028).
 
 ### Abuse Cases (Acceptance Criteria)
@@ -490,8 +501,9 @@ affected otherwise.
 
 ## Assumptions
 
-- The founder's answers to R1–R4 may change FR-008, FR-018, FR-019, FR-022 and FR-025; the spec is
-  updated before planning ends if they differ from the recommended options.
+- R1–R4 are open (see Clarifications). FR-008, FR-018, FR-019, FR-022 and FR-025 are written for
+  option (a) with the alternative in their marker; each is rewritten to the founder's answer
+  before the plan or the tasks treat it as settled.
 - A business's booking number and settings come from spec 027 and are already validated there (8 to
   15 digits; bookings cannot be on without a number).
 - Times are in the business's time zone; all network businesses are in Costa Rica for now.
@@ -500,7 +512,7 @@ affected otherwise.
 - Guidesk sends no notification about bookings: the WhatsApp message tells the business, the tab
   count shows what is waiting, and the guest sees answers when they open the guide.
 - A business cannot change a confirmed booking itself; if plans change, the two talk on WhatsApp and
-  the guest can cancel (R1).
+  the guest can cancel if R1 (a) is chosen.
 - The guest-facing word for a no-show is the neutral «Pasada», not «No llegaste».
 
 ## Out of scope
