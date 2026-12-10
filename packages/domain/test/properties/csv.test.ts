@@ -30,6 +30,8 @@ const complete: CsvCells = {
   checkoutTime: "11:00",
   maxGuests: "4",
   guideLanguages: "es, en",
+  /** Spec 028 FR-008a: every row needs the house's location. */
+  mapLink: "9.8800, -85.5300",
 };
 
 /** The columns of a file written before spec 026, in its order. */
@@ -179,7 +181,11 @@ describe("row validation (FR-039)", () => {
   });
 
   it("creates a row with missing facts, which will need details, and says so", () => {
-    const row = validateCsvRow(4, { name: "Cabina Norte", country: "CR" }, "es");
+    const row = validateCsvRow(
+      4,
+      { name: "Cabina Norte", country: "CR", mapLink: "9.88,-85.53" },
+      "es",
+    );
     expect(row.errors).toEqual([]);
     expect(row.creatable).toBe(true);
     expect(codes(row.warnings)).toEqual([
@@ -305,8 +311,8 @@ describe("duplicate warnings (FR-040)", () => {
         { ...complete, name: "Torre Mar 4B", addressLine1: "Avenida Ficticia 9" },
         "es",
       ),
-      validateCsvRow(5, { name: "Cabina sin dirección" }, "es"),
-      validateCsvRow(6, { name: "cabina SIN direccion" }, "es"),
+      validateCsvRow(5, { name: "Cabina sin dirección", mapLink: "9.88,-85.53" }, "es"),
+      validateCsvRow(6, { name: "cabina SIN direccion", mapLink: "9.88,-85.53" }, "es"),
       validateCsvRow(
         7,
         { ...complete, name: "Villa Nueva", addressLine1: "Camino Ficticio 1" },
@@ -385,7 +391,7 @@ describe("access, address and map columns (spec 026 T082, research R13)", () => 
     const code = matchCrDistrict(province, canton, district);
     return code ? findCrDistrict(code) : undefined;
   };
-  const house: CsvCells = { name: "Casa Colibrí", country: "CR" };
+  const house: CsvCells = { name: "Casa Colibrí", country: "CR", mapLink: "9.88,-85.53" };
 
   it("reads the new headers in Spanish and English", () => {
     for (const language of ["es", "en"] as const) {
@@ -475,7 +481,19 @@ describe("access, address and map columns (spec 026 T082, research R13)", () => 
     expect(typed.facts.postalCode).toBe("10101");
   });
 
-  it("keeps an unknown distrito and an unreadable map link as warnings that don't block", () => {
+  it("says a distrito is only for Costa Rica on a row from another country", () => {
+    const row = validateCsvRow(
+      2,
+      { ...house, country: "PA", city: "Bocas del Toro", region: "", district: "Zapote" },
+      "es",
+      matchDistrict,
+    );
+    expect(row.house.districtCode).toBeNull();
+    expect(codes(row.warnings)).toContain("district:district_not_used");
+    expect(codes(row.warnings)).not.toContain("district:unknown_district");
+  });
+
+  it("keeps an unknown distrito as a warning; a missing or unreadable map link blocks the row", () => {
     const row = validateCsvRow(
       2,
       {
@@ -488,20 +506,25 @@ describe("access, address and map columns (spec 026 T082, research R13)", () => 
       "es",
       matchDistrict,
     );
-    expect(row.creatable).toBe(true);
+    // Spec 028 FR-008a: the location is required, so an unreadable link is an error on the row.
+    expect(row.creatable).toBe(false);
     expect(row.house).toEqual({ accessMethod: null, districtCode: null, pin: null });
-    expect(codes(row.warnings)).toEqual(
-      expect.arrayContaining(["district:unknown_district", "mapLink:link_not_understood"]),
-    );
+    expect(codes(row.warnings)).toContain("district:unknown_district");
+    expect(codes(row.errors)).toEqual(["mapLink:link_not_understood"]);
     expect(row.values.mapLink).toBeUndefined();
-    // Audit S1: a malformed escape in one cell is a warning on that row, not a thrown error.
+    const { mapLink: _unused, ...withoutLink } = house;
+    const missing = validateCsvRow(2, withoutLink, "es");
+    expect(missing.creatable).toBe(false);
+    expect(codes(missing.errors)).toEqual(["mapLink:pin_required"]);
+    expect(csvIssueText(missing.errors[0]!, "es")).toContain("falta la ubicación");
+    // Audit S1: a malformed escape in one cell is an issue on that row, not a thrown error.
     const broken = validateCsvRow(
       2,
       { ...house, mapLink: "https://www.google.com/maps/place/%E0%A4%A/@9.9,-84.1,14z" },
       "es",
     );
-    expect(broken.creatable).toBe(true);
-    expect(codes(broken.warnings)).toContain("mapLink:link_not_understood");
+    expect(broken.creatable).toBe(false);
+    expect(codes(broken.errors)).toContain("mapLink:link_not_understood");
     const pinned = validateCsvRow(2, { ...house, mapLink: "9.8800, -85.5300" }, "es");
     expect(pinned.house.pin).toEqual({ latitude: 9.88, longitude: -85.53 });
     expect(pinned.values.mapLink).toBe("9.8800, -85.5300");

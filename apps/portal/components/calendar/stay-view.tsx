@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import type { StayOverview } from "@guidesk/contracts";
 import { problemOf } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
+import { BenefitCodeBlock } from "./benefit-code-block";
 import { GuestForm } from "./guest-form";
 import { LoadingSkeleton } from "../loading-skeleton";
 
@@ -209,6 +210,16 @@ export function StayView({ locale, stayId }: { locale: string; stayId: string })
             </p>
           ) : null}
         </section>
+
+        <BenefitCodeBlock
+          locale={locale}
+          stayId={stay.id}
+          propertyId={property.id}
+          checkoutDate={stay.checkoutDate}
+          code={view.benefitCode}
+          formatDay={(date) => day(locale, date)}
+          onChange={(benefitCode) => setView({ ...view, benefitCode })}
+        />
 
         <section className="card stay-services" aria-labelledby="stay-services">
           <h2 id="stay-services">{t("services")}</h2>

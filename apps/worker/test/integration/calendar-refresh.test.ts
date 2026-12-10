@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from "vitest";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import {
+  benefitCode,
   calendarFeed,
   createDb,
   membership,
@@ -73,7 +74,12 @@ beforeEach(async () => {
 
 /** A property with one Airbnb feed whose link is encrypted like the API stores it. */
 async function feedFixture(
-  options: { lastSuccessAt?: Date | null; propertyStatus?: "active" | "removed" } = {},
+  options: {
+    lastSuccessAt?: Date | null;
+    propertyStatus?: "active" | "removed";
+    /** Spec 028: a pin in Costa Rica, so stays get Benefits codes. */
+    pin?: { latitude: number; longitude: number };
+  } = {},
 ) {
   const removed = options.propertyStatus === "removed";
   const [prop] = await handle.db
@@ -88,6 +94,7 @@ async function feedFixture(
       status: removed ? "removed" : "active",
       removedAt: removed ? new Date() : null,
       purgeAfter: removed ? new Date(Date.now() + 30 * 86_400_000) : null,
+      ...(options.pin ? { country: "CR", ...options.pin } : {}),
     })
     .returning({ id: property.id });
   const feedId = randomUUID();
@@ -242,6 +249,70 @@ describe("applying a read (FR-022, FR-023)", () => {
       .from(stay)
       .where(eq(stay.id, manual!.id));
     expect(row).toEqual({ status: "active", guestName: "Persona Ficticia" });
+  });
+});
+
+describe("Benefits codes follow the refresh (spec 028 T015, FR-001)", () => {
+  /** Each stay's live code, by booking. */
+  async function liveCodes(feedId: string): Promise<Record<string, string | null>> {
+    const rows = await handle.db
+      .select({ uid: stay.externalUid, code: benefitCode.code })
+      .from(stay)
+      .leftJoin(benefitCode, and(eq(benefitCode.stayId, stay.id), isNull(benefitCode.revokedAt)))
+      .where(eq(stay.calendarFeedId, feedId));
+    return Object.fromEntries(rows.map((row) => [row.uid ?? "", row.code]));
+  }
+
+  const oneBooking = () =>
+    fakeSandbox([
+      {
+        entries: [{ uid: "a", start: day(3), end: day(5), kind: "reservation" as const }],
+        etag: '"v1"',
+        lastModified: null,
+      },
+    ]).sandbox;
+
+  it("adds, keeps through a move, revokes on cancel and draws again on reactivation", async () => {
+    // 3 km from La Fortuna's central park, inside its zone.
+    const { feedId } = await feedFixture({ pin: { latitude: 10.4755, longitude: -84.6185 } });
+    const a = { uid: "a", start: day(3), end: day(5), kind: "reservation" as const };
+    const b = { uid: "b", start: day(10), end: day(12), kind: "reservation" as const };
+    const c = { uid: "c", start: day(20), end: day(22), kind: "unlabeled" as const };
+    const read = (entries: (typeof a | typeof c)[], etag: string) => ({
+      entries,
+      etag,
+      lastModified: null,
+    });
+    const { sandbox } = fakeSandbox([
+      read([a, b, c], '"v1"'),
+      read([{ ...a, start: day(4), end: day(6) }, c], '"v2"'),
+      read([{ ...a, start: day(4), end: day(6) }, b, c], '"v3"'),
+    ]);
+
+    await refreshFeed(deps(sandbox, []), { feedId, workspaceId });
+    const first = await liveCodes(feedId);
+    expect(first.a).toMatch(/^LF-/);
+    expect(first.b).toMatch(/^LF-/);
+    expect(first.c).toBeNull();
+
+    await refreshFeed(deps(sandbox, []), { feedId, workspaceId });
+    const moved = await liveCodes(feedId);
+    expect(moved).toEqual({ a: first.a, b: null, c: null });
+
+    await refreshFeed(deps(sandbox, []), { feedId, workspaceId });
+    const back = await liveCodes(feedId);
+    expect(back.a).toBe(first.a);
+    expect(back.b).toMatch(/^LF-/);
+    expect(back.b).not.toBe(first.b);
+  });
+
+  it("uses the country code outside every zone, and gives no code without a pin", async () => {
+    const outside = await feedFixture({ pin: { latitude: 9.88, longitude: -85.53 } });
+    await refreshFeed(deps(oneBooking(), []), { feedId: outside.feedId, workspaceId });
+    expect((await liveCodes(outside.feedId)).a).toMatch(/^CR-/);
+    const pinless = await feedFixture();
+    await refreshFeed(deps(oneBooking(), []), { feedId: pinless.feedId, workspaceId });
+    expect(await liveCodes(pinless.feedId)).toEqual({ a: null });
   });
 });
 

@@ -52,7 +52,8 @@ function anonymous<T>(fn: (tx: Transaction) => Promise<T>): Promise<T> {
 }
 
 const aBusiness = () => ({
-  zoneId,
+  latitude: 10.4755,
+  longitude: -84.6185,
   name: "Soda La Fortuna",
   category: "food" as const,
   createdBy: staff,
@@ -188,12 +189,18 @@ describe("spec 027 RLS (T004)", () => {
       .returning({ id: souvenir.id });
     const refused = /row-level security|permission denied/;
 
-    for (const run of [
-      <T>(fn: (tx: Transaction) => Promise<T>) =>
-        withRlsContext(handle.db, { userId: host, workspaceId: wsA }, fn),
-      anonymous,
-    ]) {
-      expect(await run((tx) => tx.select().from(zone))).toEqual([]);
+    for (const [run, member] of [
+      [
+        <T>(fn: (tx: Transaction) => Promise<T>) =>
+          withRlsContext(handle.db, { userId: host, workspaceId: wsA }, fn),
+        true,
+      ],
+      [anonymous, false],
+    ] as const) {
+      // Spec 028: workspace members read zones (a zone's name is not private).
+      const zones = await run((tx) => tx.select({ slug: zone.slug }).from(zone));
+      if (member) expect(zones.map((row) => row.slug)).toContain("la-fortuna");
+      else expect(zones).toEqual([]);
       expect(await run((tx) => tx.select().from(business))).toEqual([]);
       expect(await run((tx) => tx.select().from(businessOffer))).toEqual([]);
       expect(await run((tx) => tx.select().from(businessAccess))).toEqual([]);

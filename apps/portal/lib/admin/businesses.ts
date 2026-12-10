@@ -1,4 +1,5 @@
 import type {
+  AdminZone,
   BusinessDetail,
   BusinessInput,
   BusinessListItem,
@@ -7,6 +8,7 @@ import type {
 } from "@guidesk/contracts";
 import {
   closedAllWeek,
+  distanceMeters,
   endsAfterMidnight,
   type BusinessHours,
   type HoursRange,
@@ -37,7 +39,6 @@ export function statusActions(status: BusinessStatus): BusinessStatus[] {
 export interface BusinessFormState {
   name: string;
   category: BusinessCategory;
-  zoneId: string;
   contractSignedOn: string;
   districtCode: string;
   line1: string;
@@ -54,11 +55,10 @@ export interface BusinessFormState {
   asksParty: boolean;
 }
 
-export function emptyBusinessForm(zoneId: string): BusinessFormState {
+export function emptyBusinessForm(): BusinessFormState {
   return {
     name: "",
     category: "food",
-    zoneId,
     contractSignedOn: "",
     districtCode: "",
     line1: "",
@@ -80,7 +80,6 @@ export function formFromDetail(detail: BusinessDetail): BusinessFormState {
   return {
     name: detail.name,
     category: detail.category,
-    zoneId: detail.zoneId,
     contractSignedOn: detail.contractSignedOn ?? "",
     districtCode: detail.address?.districtCode ?? "",
     line1: detail.address?.line1 ?? "",
@@ -105,7 +104,6 @@ export function businessBody(form: BusinessFormState): BusinessInput {
   return {
     name: form.name.trim(),
     category: form.category,
-    zoneId: form.zoneId,
     contractSignedOn: orNull(form.contractSignedOn),
     address: form.districtCode
       ? {
@@ -156,4 +154,17 @@ export function businessFieldErrors(problem: Problem | null): Record<string, str
 /** «Faltan datos» items in a fixed order. */
 export function missingLabels(missing: readonly MissingBusinessItem[]): MissingBusinessItem[] {
   return (["pin", "offer", "photo"] as const).filter((item) => missing.includes(item));
+}
+
+/**
+ * Spec 028 FR-007: the zone a pin gives, as the database stores it on save (`zone_for_point`): the
+ * nearest center among the circles that contain the pin, then the code prefix; null is «Sin zona».
+ */
+export function zoneOfPin(zones: readonly AdminZone[], pin: Pin | null): AdminZone | null {
+  if (!pin) return null;
+  const containing = zones
+    .map((zone) => ({ zone, meters: distanceMeters(zone.center, pin) }))
+    .filter(({ zone, meters }) => meters <= zone.radiusKm * 1000)
+    .sort((a, b) => a.meters - b.meters || a.zone.codePrefix.localeCompare(b.zone.codePrefix));
+  return containing[0]?.zone ?? null;
 }

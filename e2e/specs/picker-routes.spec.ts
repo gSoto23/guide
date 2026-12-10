@@ -21,6 +21,7 @@ async function createProperty(page: Page): Promise<string> {
       addressLine1: "Calle Ficticia 77",
       city: "San José",
       country: "CR",
+      pin: { latitude: 9.92, longitude: -84.05 },
       timeZone: "America/Costa_Rica",
       checkInTime: "15:00",
       checkoutTime: "11:00",
@@ -91,7 +92,12 @@ test("only the picker routes allow location and the Maps hosts (AC-SEC-003)", as
   await signIn(page, uniqueEmail("picker-headers"));
   const id = await createProperty(page);
 
-  for (const path of ["/es/properties/new/blank", `/es/properties/${id}/details`]) {
+  for (const path of [
+    "/es/properties/new/blank",
+    // Spec 028 FR-008a: from a listing, the last step has the picker too.
+    "/es/properties/new/listing",
+    `/es/properties/${id}/details`,
+  ]) {
     const response = await page.request.get(path);
     expect(response.status(), path).toBe(200);
     const policy = response.headers()["permissions-policy"] ?? "";

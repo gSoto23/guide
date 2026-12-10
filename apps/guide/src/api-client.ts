@@ -1,6 +1,17 @@
-import type { GuestExtras, GuestGuide } from "@guidesk/contracts";
+import type {
+  BenefitsScope,
+  GuestBenefits,
+  GuestBenefitsBusiness,
+  GuestExtras,
+  GuestGuide,
+} from "@guidesk/contracts";
 import type { GuideConfig } from "./config.js";
-import { fixtureExtras, fixtureGuide } from "./fixtures/guide.js";
+import {
+  fixtureBenefits,
+  fixtureBenefitsBusiness,
+  fixtureExtras,
+  fixtureGuide,
+} from "./fixtures/guide.js";
 
 export type GuideResult =
   | { kind: "ok"; guide: GuestGuide }
@@ -87,4 +98,41 @@ export async function fetchExtras(
     forwardedFor,
   );
   return result.kind === "ok" ? { kind: "ok", extras: result.data } : result;
+}
+
+/** Spec 028: the zone's businesses and the property link's code (contracts/api.md). */
+export async function fetchBenefits(
+  config: GuideConfig,
+  publicId: string,
+  lang: "es" | "en",
+  view: { scope: BenefitsScope; category: "food" | "tours" | "souvenirs" | null; page: number },
+  forwardedFor?: string,
+): Promise<Fetched<GuestBenefits>> {
+  if (config.fixtures) {
+    const data = fixtureBenefits(publicId, lang, view);
+    return data ? { kind: "ok", data } : { kind: "unavailable" };
+  }
+  const query = new URLSearchParams({ lang, scope: String(view.scope) });
+  if (view.category) query.set("category", view.category);
+  if (view.page > 1) query.set("page", String(view.page));
+  return getPublic<GuestBenefits>(config, `guides/${publicId}/benefits?${query}`, forwardedFor);
+}
+
+/** Spec 028: one business of the zone, with its photos, hours and souvenirs. */
+export async function fetchBenefitsBusiness(
+  config: GuideConfig,
+  publicId: string,
+  businessId: string,
+  lang: "es" | "en",
+  forwardedFor?: string,
+): Promise<Fetched<GuestBenefitsBusiness>> {
+  if (config.fixtures) {
+    const data = fixtureBenefitsBusiness(publicId, businessId, lang);
+    return data ? { kind: "ok", data } : { kind: "unavailable" };
+  }
+  return getPublic<GuestBenefitsBusiness>(
+    config,
+    `guides/${publicId}/benefits/businesses/${businessId}?lang=${lang}`,
+    forwardedFor,
+  );
 }

@@ -15,6 +15,8 @@ const round = (value: number) => Math.round(value * 1e6) / 1e6;
 export interface MapPickerProps {
   id: string;
   legend: string;
+  /** Marks the legend as required (spec 028 FR-008a: the house's pin). */
+  required?: boolean;
   value: Pin | null;
   onChange: (pin: Pin | null) => void;
   /** The stage's Maps key; null shows only the shortcuts and the coordinates. */
@@ -137,8 +139,16 @@ export function MapPicker(props: MapPickerProps) {
 
   const showMap = withMap && mapsKey !== null;
   return (
-    <fieldset className="map-picker" id={props.id} disabled={disabled}>
-      <legend>{props.legend}</legend>
+    <fieldset
+      className="map-picker"
+      id={props.id}
+      disabled={disabled}
+      aria-describedby={props.error ? `${props.id}-error` : undefined}
+    >
+      <legend>
+        {props.legend}
+        {props.required ? <span aria-hidden="true"> *</span> : null}
+      </legend>
       <p className="map-picker-coordinates" aria-live="polite">
         {value
           ? t("pinAt", {

@@ -1,7 +1,10 @@
 # 0014. Benefits code: format, entropy and rate limits
 
-- **Status:** Accepted
+- **Status:** Accepted, amended 2026-12-09
 - **Date:** 2026-12-08
+- **Amended:** 2026-12-09. Zones are circles around a center, and a house outside every zone uses
+  its country code as the prefix. The format does not change. See
+  [Amendment (2026-12-09)](#amendment-2026-12-09) at the end.
 - **Deciders:** Founder
 - **Related:** [Security SEC-01, SEC-22, SEC-23](../security.md#4-controls) ·
   [ADR-0012](0012-commission-ledger-and-statements.md) · [ADR-0013](0013-provider-panel-browser-page-with-offline-queue.md) ·
@@ -47,7 +50,9 @@ Chosen option: **(3)**. The mockups' `LF-7K3Q` is only an example.
 `{ZONE}-{XXXX}-{XXXX}`, for example `LF-7K3Q-M9XA`.
 
 - **Zone prefix:** 2 or 3 letters, set by staff for each zone (`LF` for La Fortuna). It tells the
-  merchant where the house is. It is not secret and adds no entropy.
+  merchant where the house is. It is not secret and adds no entropy. Outside every zone the prefix
+  is the property's ISO 3166-1 alpha-2 country code (`CR`); a zone prefix is never a country code,
+  so the two cannot clash (amendment 2026-12-09).
 - **Random part:** 8 symbols from a 30-symbol alphabet, `23456789ABCDEFGHJKMNPQRSTVWXYZ`. That is
   Crockford base32 without `I`, `L`, `O` and `U`, and also without `0` and `1`, so no symbol looks
   like another.
@@ -55,8 +60,8 @@ Chosen option: **(3)**. The mockups' `LF-7K3Q` is only an example.
   (unique index); a collision is simply generated again. Codes are never derived from the stay
   link, the property link, a stay id or an access code.
 - **Input:** the field accepts lowercase, spaces and dashes and normalizes them. Input that cannot
-  be a code (wrong length, a symbol outside the alphabet, an unknown zone prefix) is refused before
-  any lookup.
+  be a code (wrong length, a symbol outside the alphabet, a prefix that is neither a zone's nor a
+  country code) is refused before any lookup.
 - **Storage:** as is, with a unique index on the normalized form. It is Confidential data, not
   Restricted: it is a bearer token for discounts and points only.
 
@@ -148,7 +153,28 @@ A check character (Luhn mod 30) was also considered to catch typos before the lo
 out for now: it adds a symbol to type and gives no protection against an attacker, because the
 algorithm is public. Revisit it if typos cause lockouts.
 
+## Amendment (2026-12-09)
+
+The founder replaced zones drawn from Costa Rica distritos with circles, so the network can grow
+into countries without distritos: a zone is a name, a prefix, a center and a radius in km (La
+Fortuna: 10 km around the central park). The pin of a house gives its zone, the nearest center
+winning where circles overlap. Guests see businesses by distance from the house, not by zone.
+
+What changes for the code:
+
+- A house outside every zone still gets a code. Its prefix is the house's country code, for example
+  `CR-7K3Q-M9XA`. The code is valid at every network business, as before.
+- Zone prefixes are 2 or 3 capital letters that are not an ISO 3166-1 code, assigned, reserved or
+  retired (a database check), so a prefix always says which kind it is.
+- A code keeps its prefix when the house's pin or a zone's circle moves.
+
+What does not change: the format, the alphabet, the 8 random symbols, generation, the limits and
+the math. The space per prefix is the same, and country prefixes hold codes from fewer houses than
+the 50,000 a zone is designed for until the network is far larger; revisit then, as the
+Confirmation section says.
+
 ---
 
 *Change log:*
 - 2026-12-08: first version, for the commission network.
+- 2026-12-09: country-code prefix outside every zone; zone prefixes never country codes (spec 028).

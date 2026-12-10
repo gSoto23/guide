@@ -109,7 +109,8 @@ export const createPropertySchema = z
     contentItems: z.array(contentItemInputSchema).max(4).optional(),
     /** Spec 026: a Costa Rica distrito (the API writes the official cantón and provincia). */
     districtCode: districtCodeSchema.optional(),
-    pin: pinSchema.optional(),
+    /** Spec 028 FR-008a: every new house has its pin, in every country. */
+    pin: pinSchema,
   })
   .strict()
   .refine((body) => !body.districtCode || body.country === "CR", {
@@ -327,7 +328,8 @@ export const houseDataPutSchema = z
         message: "A distrito needs country CR",
         path: ["districtCode"],
       }),
-    pin: pinSchema.nullable(),
+    /** Spec 028 FR-008a: saving the house data needs its pin. */
+    pin: pinSchema,
     healthCenter: z
       .object({
         name: z.string().trim().min(1).max(80),

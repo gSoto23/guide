@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PORTAL_URL } from "../helpers/urls";
 import { CERTIFICATE_DIR, startIcalServer, type IcalServer } from "../helpers/ical-server";
 import { latestCodeFor, waitForSubject } from "../helpers/mailpit";
-import { fillCostaRicaAddress } from "../helpers/address";
+import { fillCostaRicaAddress, placePin } from "../helpers/address";
 
 /**
  * Feature 002 US3 on a phone viewport (quickstart 7 and 8, T072): a feed read through the
@@ -62,6 +62,7 @@ test("quickstart 7 and 8: a calendar feed, a hidden block, and a direct stay", a
   await page.getByLabel(/^Nombre de la propiedad/).fill("Casa Colibrí");
   await page.getByLabel(/^País/).selectOption("CR");
   await fillCostaRicaAddress(page, "Calle Ficticia 123", "Sámara");
+  await placePin(page, "Sámara");
   await page.getByLabel(/^Máximo de huéspedes/).fill("4");
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();

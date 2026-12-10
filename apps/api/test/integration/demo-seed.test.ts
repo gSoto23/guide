@@ -123,6 +123,21 @@ describe("demo workspace (feature 014 US3)", () => {
     expect(links.rows[0]!.n).toBe(4);
   });
 
+  it("gives demo houses their pins, and their current stays codes with the country prefix (spec 028 T018)", async () => {
+    const { rows } = await db.query<{ latitude: number | null; zone_id: string | null }>(
+      `SELECT latitude, zone_id FROM property WHERE workspace_id = $1`,
+      [result.workspaceId],
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows.every((row) => row.latitude !== null && row.zone_id === null)).toBe(true);
+    const codes = await db.query<{ code: string }>(
+      `SELECT code FROM benefit_code WHERE workspace_id = $1 AND revoked_at IS NULL`,
+      [result.workspaceId],
+    );
+    expect(codes.rows.length).toBeGreaterThan(0);
+    expect(codes.rows.every((row) => row.code.startsWith("CR-"))).toBe(true);
+  });
+
   it("lets a guest with the current stay link see the door code (copied from the portal)", async () => {
     const brisa = (await properties()).find((row) => row.name === "Casa Brisa")!;
     const { rows } = await db.query<{ stay_id: string; door: string; public_id: string }>(

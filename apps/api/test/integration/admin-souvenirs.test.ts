@@ -16,7 +16,7 @@ let shopId = "";
 let soda = "";
 
 async function shop(name: string): Promise<string> {
-  const id = await minimalBusiness(ctx, db, staff, name);
+  const id = await minimalBusiness(ctx, staff, name);
   await db.query(`UPDATE business SET category = 'souvenirs' WHERE id = $1`, [id]);
   return id;
 }
@@ -57,7 +57,7 @@ beforeAll(async () => {
   db = systemQuery(inject("databaseUrl"));
   staff = (await staffAccount(ctx, db, { passkey: true })).cookie;
   shopId = await shop("Artesanías La Fortuna");
-  soda = await minimalBusiness(ctx, db, staff, "Soda Típica");
+  soda = await minimalBusiness(ctx, staff, "Soda Típica");
 });
 
 afterAll(async () => {

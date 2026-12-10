@@ -10,7 +10,9 @@
         "http://127.0.0.1:3001/g/demoguidedemoguidedemoguid/es/00000000-0000-4000-8000-000000000001",
         "http://127.0.0.1:3001/g/demoguidedemoguidedemoguid/en/emergency",
         "http://127.0.0.1:3001/g/demoguidedemoguidedemoguid/es/extras",
-        "http://127.0.0.1:3001/g/demoguidedemoguidedemoguid/es/extras/00000000-0000-4000-8000-0000000000e1"
+        "http://127.0.0.1:3001/g/demoguidedemoguidedemoguid/es/extras/00000000-0000-4000-8000-0000000000e1",
+        "http://127.0.0.1:3001/g/demoguidedemoguidedemoguid/es/benefits",
+        "http://127.0.0.1:3001/g/demoguidedemoguidedemoguid/es/benefits/00000000-0000-4000-8000-0000000000b1"
       ],
       "numberOfRuns": 3,
       "settings": {

@@ -290,6 +290,8 @@ async function buildProperty(
       city: content.city,
       region: content.region,
       postalCode: content.postalCode,
+      latitude: content.pin.latitude,
+      longitude: content.pin.longitude,
       country: "CR",
       timeZone: content.timeZone,
       checkInTime: content.checkInTime,

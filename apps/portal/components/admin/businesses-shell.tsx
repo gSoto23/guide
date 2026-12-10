@@ -119,7 +119,8 @@ export function BusinessesShell({ locale, children }: { locale: string; children
                   >
                     <span className="business-row-name">{item.name}</span>
                     <span className="muted">
-                      {t(`form.categories.${item.category}`)} · {item.zone.name}
+                      {t(`form.categories.${item.category}`)} ·{" "}
+                      {item.zone?.name ?? t("form.noZone")}
                     </span>
                     <span className="business-row-pills">
                       <span className={statusBadgeClass(item.status)}>

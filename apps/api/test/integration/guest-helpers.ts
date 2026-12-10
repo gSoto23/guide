@@ -92,10 +92,20 @@ export async function publish(ctx: Ctx, team: TeamWorkspace, propertyId: string)
 export async function publishedGuide(
   ctx: Ctx,
   team: TeamWorkspace,
-  options: { name?: string; publicWifi?: boolean; skipShare?: boolean } = {},
+  options: {
+    name?: string;
+    publicWifi?: boolean;
+    skipShare?: boolean;
+    /**
+     * Spec 028: where the house is. Benefits tests use a country of their own, since the test
+     * files share one database and guests see every network business of the house's country.
+     */
+    place?: { country: string; timeZone: string; pin: { latitude: number; longitude: number } };
+  } = {},
 ): Promise<PublishedGuide> {
   const created = await wsApi(ctx, team.owner, "POST", team.workspaceId, "/properties", {
     ...READY_FACTS,
+    ...options.place,
     name: options.name ?? "Casa Colibrí",
   });
   expect(created.statusCode, created.body).toBe(201);

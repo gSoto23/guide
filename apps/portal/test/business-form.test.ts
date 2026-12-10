@@ -7,6 +7,7 @@ import {
   emptyBusinessForm,
   formFromDetail,
   missingLabels,
+  zoneOfPin,
   statusActions,
   statusBadgeClass,
 } from "../lib/admin/businesses";
@@ -18,7 +19,6 @@ function detail(overrides: Partial<BusinessDetail> = {}): BusinessDetail {
     id: "b1",
     name: "Soda La Ceiba",
     category: "food",
-    zoneId: ZONE,
     zone: { id: ZONE, name: "La Fortuna" },
     addressText: "200 m norte de la iglesia; La Fortuna, San Carlos, Alajuela 21007",
     contractSignedOn: "2026-12-02",
@@ -42,11 +42,42 @@ function detail(overrides: Partial<BusinessDetail> = {}): BusinessDetail {
 
 /** The business form's data rules (spec 027 T026, FR-014, FR-015, Q16). */
 describe("business form", () => {
+  it("shows the zone the pin gives: the nearest center that contains it, or none (spec 028 FR-007)", () => {
+    const fortuna = {
+      id: ZONE,
+      slug: "la-fortuna",
+      name: "La Fortuna",
+      codePrefix: "LF",
+      center: { latitude: 10.47089, longitude: -84.64535 },
+      radiusKm: 10,
+    };
+    const near = {
+      ...fortuna,
+      id: "z2",
+      slug: "el-castillo",
+      name: "El Castillo",
+      codePrefix: "ECA",
+      center: { latitude: 10.43, longitude: -84.72 },
+      radiusKm: 15,
+    };
+    expect(zoneOfPin([fortuna], { latitude: 10.4755, longitude: -84.6185 })?.name).toBe(
+      "La Fortuna",
+    );
+    // Inside both circles: the nearer center wins.
+    expect(zoneOfPin([fortuna, near], { latitude: 10.44, longitude: -84.7 })?.name).toBe(
+      "El Castillo",
+    );
+    expect(zoneOfPin([fortuna, near], { latitude: 10.4755, longitude: -84.6185 })?.name).toBe(
+      "La Fortuna",
+    );
+    expect(zoneOfPin([fortuna], { latitude: 9.93, longitude: -84.08 })).toBeNull();
+    expect(zoneOfPin([fortuna], null)).toBeNull();
+  });
+
   it("sends no address without a distrito, and blanks as null", () => {
-    const body = businessBody({ ...emptyBusinessForm(ZONE), name: "  Tours Arenal  ", line1: "x" });
+    const body = businessBody({ ...emptyBusinessForm(), name: "  Tours Arenal  ", line1: "x" });
     expect(body).toMatchObject({
       name: "Tours Arenal",
-      zoneId: ZONE,
       contractSignedOn: null,
       address: null,
       pin: null,

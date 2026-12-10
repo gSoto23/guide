@@ -48,12 +48,17 @@ export function mailtoUrl(email: string, subject: string, body: string): string 
  * line (FR-015).
  */
 export function straightLineKm(from: Pin, to: Pin): number {
+  const km = distanceMeters(from, to) / 1000;
+  return km < 10 ? Math.round(km * 10) / 10 : Math.round(km);
+}
+
+/** The straight-line (haversine) distance in metres, on a sphere of radius 6,371 km. */
+export function distanceMeters(from: Pin, to: Pin): number {
   const rad = (degrees: number) => (degrees * Math.PI) / 180;
   const dLat = rad(to.latitude - from.latitude);
   const dLng = rad(to.longitude - from.longitude);
   const a =
     Math.sin(dLat / 2) ** 2 +
     Math.cos(rad(from.latitude)) * Math.cos(rad(to.latitude)) * Math.sin(dLng / 2) ** 2;
-  const km = 2 * 6371 * Math.asin(Math.sqrt(a));
-  return km < 10 ? Math.round(km * 10) / 10 : Math.round(km);
+  return 2 * 6_371_000 * Math.asin(Math.min(1, Math.sqrt(a)));
 }

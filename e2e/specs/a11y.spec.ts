@@ -3,7 +3,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PORTAL_URL } from "../helpers/urls";
 import { latestCodeFor, latestMessageTo, waitForSubject } from "../helpers/mailpit";
 import { roomForTeam } from "../helpers/db";
-import { fillCostaRicaAddress } from "../helpers/address";
+import { fillCostaRicaAddress, placePin } from "../helpers/address";
 
 /**
  * Accessibility checks with axe (spec 001 T104, NFR-12): WCAG 2.2 A and AA rules on the auth,
@@ -129,6 +129,7 @@ test("property screens have no WCAG A/AA violations", async ({ browser }) => {
   await page.getByLabel(/^Nombre de la propiedad/).fill("Casa Colibrí");
   await page.getByLabel(/^País/).selectOption("CR");
   await fillCostaRicaAddress(page, "Calle Ficticia 123", "Sámara");
+  await placePin(page, "Sámara");
   await page.getByLabel(/^Máximo de huéspedes/).fill("4");
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
@@ -158,9 +159,10 @@ test("property screens have no WCAG A/AA violations", async ({ browser }) => {
     mimeType: "text/csv",
     buffer: Buffer.from(
       // Headers from before spec 026 still read; the access columns show «Códigos de acceso».
-      "﻿Nombre;País;Ciudad;Calle y número;Zona horaria;Método de acceso;Código de caja\r\n" +
-        "Cabina Norte;CR;Sámara;Calle Ficticia 9;America/Costa_Rica;Caja de llaves;2580\r\n" +
-        "Cabina Sur;CR;Sámara;Calle Ficticia 11;Marte/Olimpo;;\r\n",
+      // Every row has its location (spec 028 FR-008a).
+      "﻿Nombre;País;Ciudad;Calle y número;Zona horaria;Método de acceso;Código de caja;Enlace del mapa o coordenadas\r\n" +
+        "Cabina Norte;CR;Sámara;Calle Ficticia 9;America/Costa_Rica;Caja de llaves;2580;9.8800, -85.5300\r\n" +
+        "Cabina Sur;CR;Sámara;Calle Ficticia 11;Marte/Olimpo;;;9.8810, -85.5310\r\n",
       "utf8",
     ),
   });
@@ -206,6 +208,7 @@ test("guide builder screens have no WCAG A/AA violations (feature 003 T123)", as
   await page.getByLabel(/^Nombre de la propiedad/).fill("Casa Accesible");
   await page.getByLabel(/^País/).selectOption("CR");
   await fillCostaRicaAddress(page, "Calle Ficticia 222", "Sámara");
+  await placePin(page, "Sámara");
   await page.getByLabel(/^Máximo de huéspedes/).fill("4");
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();

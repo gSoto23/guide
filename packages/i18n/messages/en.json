@@ -244,7 +244,9 @@
       "saving": "Saving…",
       "duplicateAddress": "You already have a property at this address: {names}.",
       "duplicateAddressDismiss": "It's a different property",
-      "pin": "Map pin (optional)"
+      "pin": "The house's location on the map",
+      "pinRequired": "Mark the house's location: open the map, paste a link or use your location.",
+      "pinInvalid": "Check the house's location."
     },
     "factNames": {
       "name": "name",
@@ -468,7 +470,7 @@
       "title": "Import a CSV file",
       "intro": "Download the template, fill it in your spreadsheet with one row per property, and upload it. We check every row before creating anything.",
       "template": "Download the template",
-      "templateHint": "Only the name is required. You can fill in the rest later.",
+      "templateHint": "Only the name and the house's location are required. You can fill in the rest later.",
       "addressHint": "In Costa Rica, type the province, canton, and district: the postal code comes from the district.",
       "noCodes": "You can type the gate and lockbox codes: they're stored encrypted, and on the property you see them only after confirming your identity. In Excel, format the code columns as text before typing them, so a code like 0458 keeps its leading zero. Don't type passwords.",
       "file": "CSV file",
@@ -553,7 +555,9 @@
         "code_not_saved": "we couldn't save the code, so the house is created without it",
         "code_not_used": "the access method doesn't use this code, so it isn't saved",
         "unknown_district": "not in the official list, so the address is saved without a district",
+        "district_not_used": "a district is only used in Costa Rica, so it isn't saved",
         "link_not_understood": "paste the full Google Maps or Waze link, or the coordinates",
+        "pin_required": "the location is missing: paste the house's map link or coordinates",
         "other": "check this value"
       }
     },
@@ -676,6 +680,7 @@
       "region": "State or province",
       "postalCode": "Postal code",
       "pin": "Map pin",
+      "pinRequired": "Mark the house's location: open the map, paste a link or use your location.",
       "save": "Save",
       "saving": "Saving…",
       "saved": "Details saved.",
@@ -2291,7 +2296,8 @@
           "tours": "Tours",
           "souvenirs": "Souvenirs"
         },
-        "zone": "Zone",
+        "zone": "Zone: {name}",
+        "noZone": "No zone",
         "contract": "Contract date (optional)",
         "address": "Address",
         "pin": "Location on the map",
@@ -2322,7 +2328,6 @@
         "conflict": "Someone changed this business while you were editing. Reload to see the current details.",
         "errors": {
           "invalid": "Check this field.",
-          "unknown_zone": "That zone doesn't exist.",
           "in_future": "The contract date can't be in the future.",
           "invalid_link": "Use an https link to the right site.",
           "invalid_phone": "That number doesn't look valid.",
@@ -2694,5 +2699,49 @@
     "tooMany": "Too many tries. Wait a minute.",
     "locationDenied": "The browser didn't allow your location. You can paste a link or use the map.",
     "locationUnavailable": "We couldn't read your location. You can paste a link or use the map."
+  },
+  "benefits": {
+    "title": "Guidesk Benefits",
+    "codeTitle": "Guidesk Benefits code",
+    "codeSpelled": "Code: {characters}",
+    "validUntil": "Valid until {date}",
+    "extendedUntil": "Extended until {date}",
+    "state": {
+      "upcoming": "Not started",
+      "active": "Valid",
+      "expired": "Expired",
+      "revoked": "Cancelled"
+    },
+    "missing": {
+      "no_pin": "The house has no location on the map, so this stay has no code.",
+      "no_country": "The house has no country, so this stay has no code.",
+      "not_a_stay": "This is a block or a repeated stay: it has no code.",
+      "past_stay": "This stay ended before Guidesk Benefits and has no code."
+    },
+    "editHouse": "Edit house details",
+    "extend": "Extend",
+    "extendLabel": "Valid until",
+    "extendHelp": "Choose a day from {min} to {max}.",
+    "save": "Save",
+    "saving": "Saving…",
+    "removeExtension": "Remove the extension",
+    "cancel": "Cancel",
+    "saved": "Done: the code is valid until {date}.",
+    "outOfRange": "Choose a day between {min} and {max}.",
+    "saveFailed": "We couldn't save. Try again.",
+    "card": {
+      "zone": "Zone: {name}",
+      "noZone": "No zone: this house's codes start with the country code.",
+      "needsPin": "Mark the house's location",
+      "needsPinBody": "Without its location on the map, the guide shows no Guidesk Benefits and stays have no code.",
+      "needsCountry": "Add the house's country",
+      "needsCountryBody": "Without a country, this house's stays have no Benefits code.",
+      "today": "Today's stay",
+      "dates": "{checkIn} – {checkout}",
+      "noCode": "No code",
+      "openStay": "Open the stay",
+      "noStay": "No stay today.",
+      "loadFailed": "We couldn't load Guidesk Benefits. Reload the page."
+    }
   }
 }

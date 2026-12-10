@@ -1,5 +1,6 @@
 import type { GuestGuide } from "@guidesk/contracts";
 import { chevron, copy, gift, Icon, phone, type IconData } from "@guidesk/ui";
+import { BenefitsHomeCard } from "../components/benefits.js";
 import { ItemList, sectionTitle } from "../components/content.js";
 import { EmergencyAddress, HealthCenterCard, UrgentContact } from "../components/emergency.js";
 import { AddressCard, BlockTiles, CheckInCard, InstallCard, WifiCell } from "../components/home.js";
@@ -18,9 +19,44 @@ const CHAT_SUGGESTIONS = [
   "amenities",
 ];
 
-/** Strings the browser script shows (contracts/guide-web.md); it ships no catalog of its own. */
-export function clientTexts(t: Translate): Record<string, string> {
+/** Spec 028: the Benefits strings the page script fills on the stay link. */
+const BENEFITS_KEYS = [
+  "benefits.validUntil",
+  "benefits.expired",
+  "benefits.duringStay",
+  "benefits.codeSpelled",
+  "benefits.qrLabel",
+  "benefits.oneCode",
+  "benefits.showAtTill",
+  "benefits.redeemBefore",
+  "benefits.pointsOne",
+  "benefits.pointsOther",
+  "benefits.youHaveOne",
+  "benefits.youHaveOther",
+  "benefits.missingPoints",
+  "benefits.purchase",
+  "benefits.redemption",
+  "benefits.missingSent",
+  "benefits.missingTooMany",
+  "benefits.missingLimit",
+  "benefits.missingExpired",
+  "benefits.missingError",
+  "benefits.errors.business_required",
+  "benefits.errors.date_required",
+  "benefits.errors.business_not_in_network",
+  "benefits.errors.date_outside_code",
+  "benefits.errors.date_in_future",
+  "benefits.errors.amount_out_of_range",
+  "benefits.errors.note_too_long",
+];
+
+/**
+ * Strings the browser script shows (contracts/guide-web.md); it ships no catalog of its own.
+ * Pages that show Benefits also carry its strings (spec 028).
+ */
+export function clientTexts(t: Translate, benefits = false): Record<string, string> {
   const keys = [
+    ...(benefits ? BENEFITS_KEYS : []),
     "locked.public",
     "locked.fallback",
     "locked.before",
@@ -105,6 +141,13 @@ export function clientTexts(t: Translate): Record<string, string> {
     "chat.call": { number: "{number}" },
     "chat.handoff.open": { channel: "{channel}" },
     "chat.paused": { minutes: "{minutes}" },
+    "benefits.validUntil": { date: "{date}" },
+    "benefits.expired": { date: "{date}" },
+    "benefits.redeemBefore": { date: "{date}" },
+    "benefits.codeSpelled": { characters: "{characters}" },
+    "benefits.pointsOther": { count: "{count}" },
+    "benefits.youHaveOther": { count: "{count}" },
+    "benefits.missingPoints": { count: "{count}" },
   };
   for (const key of keys) texts[key] = t(key, raw[key]);
   return texts;
@@ -160,7 +203,7 @@ export function HomePage(input: GuidePageInput) {
       guide={guideChrome(input, "")}
       hero={Boolean(guide.cover)}
       tab="home"
-      clientTexts={clientTexts(t)}
+      clientTexts={clientTexts(t, Boolean(guide.benefits))}
       credit={guide.credit}
       footer
     >
@@ -215,6 +258,7 @@ export function HomePage(input: GuidePageInput) {
       <p id="out-of-stay" className="muted out-of-stay" hidden>
         {t("home.outOfStay")}
       </p>
+      <BenefitsHomeCard guide={guide} t={t} locale={input.locale} />
       <BlockTiles guide={guide} hrefOf={href} t={t} />
       {guide.extras.visible ? (
         <ul className="group">

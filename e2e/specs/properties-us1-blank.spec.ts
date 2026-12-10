@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PORTAL_URL } from "../helpers/urls";
 import { latestCodeFor, latestMessageTo, waitForSubject } from "../helpers/mailpit";
 import { roomForTeam } from "../helpers/db";
-import { fillCostaRicaAddress } from "../helpers/address";
+import { fillCostaRicaAddress, placePin } from "../helpers/address";
 
 /**
  * Feature 002 US1 on a phone viewport (quickstart scenarios 1 and 2, T037): a blank property with
@@ -32,6 +32,7 @@ async function fillCostaRica(page: Page, name: string) {
   await page.getByLabel(/^Nombre de la propiedad/).fill(name);
   await page.getByLabel(/^País/).selectOption("CR");
   await fillCostaRicaAddress(page, "Calle Ficticia 123", "Sámara");
+  await placePin(page, "Sámara");
   await page.getByLabel(/^Máximo de huéspedes/).fill("4");
   // Costa Rica has one zone: it is suggested without any outside request (FR-002).
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");

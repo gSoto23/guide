@@ -86,14 +86,15 @@ export function HouseDataForm({
     setMessage(null);
     const local = formErrors(form);
     setFieldErrors(local);
-    if (local) {
+    const pin = form.pin;
+    if (local || !pin) {
       requestAnimationFrame(() => summary.current?.focus());
       return;
     }
     setSaving(true);
     try {
       const result = await run(() =>
-        workspace.api.put<HouseDataSaved>(path, houseBody(form, saved)),
+        workspace.api.put<HouseDataSaved>(path, houseBody({ ...form, pin }, saved)),
       );
       if (!result) return;
       const { warnings, ...data } = result;
@@ -376,13 +377,20 @@ export function HouseDataForm({
       <MapPicker
         id="house-pin"
         legend={t("pin")}
+        required
         value={form.pin}
         onChange={(pin) => set({ pin })}
         mapsKey={mapsKey}
         nonce={nonce}
         locale={locale}
         disabled={readOnly}
-        error={hasError("pin") ? t("invalid") : undefined}
+        error={
+          errorsOf(fieldErrors, "pin").includes("pin_required")
+            ? t("pinRequired")
+            : hasError("pin")
+              ? t("invalid")
+              : undefined
+        }
       />
 
       <fieldset disabled={readOnly}>
