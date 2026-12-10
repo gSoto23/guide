@@ -66,7 +66,7 @@ Written only by the `booking_log` trigger. Index `(booking_id, at)`.
 ## code_validation (spec 029), changed
 
 - New column `booking_id` uuid, references `booking` on delete set null.
-- **With R2 (a)**: `VALIDATION_RESULTS` gains `booking`. `code_validation_offer_when_valid` allows
+- **The `booking` result (R2)**: `VALIDATION_RESULTS` gains `booking`. `code_validation_offer_when_valid` allows
   the offer when the result is `valid` or `booking`.
 
 ## Statuses and transitions
@@ -78,10 +78,9 @@ Written only by the `booking_log` trigger. Index `(booking_id, at)`.
 | `pending` | `proposed` | access | before `answer_by`; the proposal is a date (and time) while the code is valid and the business is open then |
 | `pending` | `declined` | access | before `answer_by`; reason `no_space` |
 | `pending`, `proposed` | `unconfirmed` | system | `answer_by` passed (worker tick, research D7) |
-| `proposed` | `confirmed` | guest **[R1 (a)]** | «Aceptar {hora}» before the proposed time; `local_date`, `local_time`, `answer_by` and `over_at` take the proposal |
-| `proposed` | `cancelled` | guest **[R1 (a)]** | «No me sirve»; reason `guest` |
-| `pending`, `proposed`, `confirmed` | `cancelled` | guest **[R1 (a)]** | «Cancelar reserva» before `over_at`; reason `guest` |
-| `proposed` | `confirmed` or `cancelled` | access **[R1 (b)]** | the business records what the guest said on WhatsApp |
+| `proposed` | `confirmed` | guest (R1) | «Aceptar {hora}» before the proposed time; `local_date`, `local_time`, `answer_by` and `over_at` take the proposal |
+| `proposed` | `cancelled` | guest (R1) | «No me sirve»; reason `guest` |
+| `pending`, `proposed`, `confirmed` | `cancelled` | guest (R1) | «Cancelar reserva» before `over_at`; reason `guest` |
 | `pending`, `proposed`, `confirmed` (not over) | `cancelled` | system | code revoked (`stay_changed`) or business removed (`business_out`), research D9 |
 | `confirmed` | `no_show` | access | after `over_at`, «No llegaron» |
 | `confirmed`, `no_show` | `came` | system | a purchase whose validation points to the booking (research D8) |
@@ -111,8 +110,8 @@ refuses access moves when the business status is `out`.
 - «Pasadas sin compra»: `confirmed` past `over_at` with no purchase, from the last 30 days, newest
   first.
 
-**Audit signal (FR-025):** `confirmed` or `no_show`, past `over_at`, `purchase_id` null. With
-R4 (a), A2 shows the count whose `over_at` falls in the current month in Costa Rica time.
+**Audit signal (FR-025):** `confirmed` or `no_show`, past `over_at`, `purchase_id` null. A2
+shows (R4) the count whose `over_at` falls in the current month in Costa Rica time.
 
 ## Triggers (0055)
 
@@ -135,7 +134,7 @@ request.
 
 | Role or context | booking | booking_event |
 |---|---|---|
-| Guest API system handle (after the stay-link check) | insert, select, update status (cancel and accept with R1 (a)) | select (through the trigger only for writes) |
+| Guest API system handle (after the stay-link check) | insert, select, update status (accept, decline and cancel, R1) | select (through the trigger only for writes) |
 | Business access (`app.business_id`) | select and update of `status`, `proposed_date`, `proposed_time`, `answer_by`, `over_at`, `answered_at`, `answered_by_access_id`, own business only | select, own business only |
 | Staff (`app_is_staff()`) | select | select |
 | Host workspace members, other businesses, anonymous | nothing | nothing |

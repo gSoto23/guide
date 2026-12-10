@@ -22,14 +22,16 @@ fake model.
   the time) are P2; US5 (staff count) is P3.
 - Each story leaves `pnpm lint`, `pnpm typecheck` and `pnpm test` green and is committed on its own.
 
-**Open founder questions**: tasks tagged `[R1]`…`[R5]` wait for that answer (spec Clarifications)
-and are **not started before it**. Each names what it builds for each option. When an answer
-arrives:
-1. rewrite the affected requirement in spec.md;
-2. delete the tasks for the options not chosen;
-3. then build.
+**Founder answers** (2026-12-10, spec Clarifications):
+- R1 (a): accept, reject, cancel;
+- R2 (a): registering up to 24 hours after, confirmed bookings only;
+- R3 (b): no per-code cap;
+- R4 (a): the month's count;
+- R5 (a): in Benefits when there are no Extras.
 
-The untagged tasks don't depend on any answer.
+The tasks tagged `[R1]`…`[R5]` (T030, T046, T047, T055, T056) are rewritten to those answers, with
+the other options removed. The WhatsApp glyph waits only for the founder's file (T060).
+
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -43,7 +45,7 @@ The untagged tasks don't depend on any answer.
 ## Phase 1: Setup
 
 - [X] T001 Rebase `030-whatsapp-bookings` on the latest `main` (after #84) before the first code commit, and confirm the newest migration is `0053`, so this spec's are `0054` and `0055`. Done as a merge of `main` after #84 (`a26212e`), since the branch was already pushed; the newest migration on `main` is `0053`
-- [ ] T002 Record the founder's answers to R1–R5 in spec.md Clarifications as they arrive (rewrite FR-008, FR-016, FR-018, FR-019, FR-022, FR-025 and the matching scenarios; delete the tasks for the options not chosen; re-check `checklists/requirements.md`)
+- [X] T002 Record the founder's answers to R1–R5 in spec.md Clarifications (rewrite FR-008, FR-016, FR-018, FR-019, FR-022, FR-025 and the matching scenarios; delete the tasks for the options not chosen; re-check `checklists/requirements.md`). Done 2026-12-10, with the glyph decision; plan, research, data model, contract and quickstart follow the answers
 
 ---
 
@@ -93,7 +95,7 @@ The untagged tasks don't depend on any answer.
 - [X] T016 [P] Strings:
   - the `provider.bookings` namespace (tab, lists, page, actions, sheet, messages) in portal i18n;
   - the guide's booking strings (button, note, form, errors, statuses) in guest i18n, Spanish and English.
-  - Strings that depend on an open question come with its task: the guest actions (R1, T047), the limit errors (R3, T030), the list title and placement (R5, T046) and the A2 count (R4, T056).
+  - Strings that follow a founder answer come with its task: the guest actions (R1, T047), the list titles and placement (R5, T046) and the A2 count (R4, T056). R3 adds none.
 - [X] T017 The `bookings` API module in `apps/api/src/bookings/bookings.module.ts`, registered in the app module, with `link.service.ts` deriving the HKDF key from `BETTER_AUTH_SECRET` (info `guidesk booking link v1`)
 - [X] T018 [P] Queue `booking-tick` in `JOB_QUEUES` (`packages/domain/src/jobs.ts`), singleton like `service-request-tick`
 
@@ -114,7 +116,7 @@ can't.
   - the create rows of the role matrix;
   - the check order of the contract;
   - 201, then 200 for a repeat within 60 seconds with the same link;
-  - every 409 code except the R3 limits (T030), the 422s and the 429s;
+  - every 409 code, the 422s and the 429s;
   - urlencoded → 303 to `wa.me`, a refusal → 303 to the booking page with `?error=`;
   - a 415 for urlencoded on another guest route;
   - 403 `forbidden` from the API's global origin hook (no second origin check);
@@ -127,7 +129,7 @@ can't.
   - the booking page renders a `method="post"` form to `/api/v1/guest/bookings` with hidden `publicId` and `businessId`, Hora only when asked, Personas only when asked, the note with its hint, and the three lines of FR-009;
   - each `?error=` code shows its text;
   - the page's CSP has `form-action 'self' https://wa.me https://api.whatsapp.com`.
-  - As built: 6 tests. FR-009's third line («Tus reservas: Extras › Mis pedidos y reservas») waits on R5 and comes with T046.
+  - As built: 6 tests. FR-009's third line (where the bookings show, R5) comes with T046.
 - [X] T021 [P] [US1] Guide client tests in `apps/guide/test/client-bookings.test.ts`:
   - the sheet opens over the business page and focus moves in and back;
   - dates and times are filtered by the code's window from `benefits/me`;
@@ -176,11 +178,9 @@ can't.
 - NIT 5: in T035.
 - NIT 6: a db test compares the moves in `booking_guard` with `BOOKING_TRANSITIONS` (without R1's rows).
 
-### Waiting on the founder
+### From the founder's answers
 
-- [ ] T030 [US1] [R3] Per-code limits, after the answer:
-  - (a) inside the create transaction after the code-row lock, at most 3 open bookings per code and 1 not-closed booking per business per business-local day, refused with 409 `limit_code` or `limit_business_day` and the form's message pointing to «Mis pedidos y reservas»; `perCodeOpen` and `perBusinessDay` in `packages/domain/src/bookings/limits.ts`; tests in `apps/api/test/integration/bookings-guest.test.ts` (including two concurrent creates at the limit) and the error texts in `apps/guide/test/booking-page.test.tsx`;
-  - (b) nothing beyond the rate limits of T008.
+- [X] T030 [US1] [R3] No per-code limits (founder, «Sin límite», 2026-12-10): nothing to build beyond the rate limits of T008, which stay. No limit codes, messages or strings were made.
 
 **Checkpoint**: US1 tests pass; the MVP books.
 
@@ -289,20 +289,21 @@ declines; unanswered bookings become «Sin confirmar».
 - [ ] T044 [US3] `GET v1/guest/bookings` in `apps/api/src/bookings/guest-bookings.{service,controller}.ts`
 - [ ] T045 [US3] The bookings list component in `apps/guide/src/components/bookings-list.tsx` and its client rendering in `apps/guide/src/client/bookings.ts` (statuses, tones, reasons), not yet placed on a page
 
-### Waiting on the founder
+### From the founder's answers
 
-- [ ] T046 [US3] [R5] Placement of the list, after the answer:
-  - (a) merge the T045 list with host requests by time under «Mis pedidos y reservas» / «My requests and bookings» in `apps/guide/src/pages/extras-pages.tsx` and `apps/guide/src/client/guide.ts`, replacing the «Mis pedidos» strings in guest i18n (FR-035); in a house without extras, render it in Benefits as «Mis reservas» (`apps/guide/src/pages/benefits-pages.tsx`);
-  - (b) render it only in Benefits as «Mis reservas»; Extras and «Mis pedidos» stay as they are;
-  - (c) as (a) for the merge and rename, and the Extras route and tab show for stay-link guests with a booking (`apps/guide/src/handler.tsx`).
-  - Tests: the title, the merge order and the placement in `apps/guide/test/extras.test.tsx` and `apps/guide/test/benefits-pages.test.tsx`, and the e2e of T022.
-- [ ] T047 [US3] [R1] Guest actions, after the answer:
-  - (a) `POST v1/guest/bookings/:bookingId/{accept,decline,cancel}` with tests (own stay only, 409 races, `too_late`), the «Aceptar {hora}», «No me sirve» and «Cancelar reserva» buttons with a confirmation step in the guide, and the guest moves in `transitions.ts`;
-  - (b) `POST …/guest-answer` in the panel with its button and tests, and the R1 (b) access moves.
-  - Either way, on `proposed → confirmed` copy `proposed_date` and `proposed_time` into
-    `local_date` and `local_time` (the guard clears the proposal on leaving `proposed`, and an
-    access can't update the local fields), and test that the confirmed booking keeps the proposed
-    date with the proposal's deadlines (auditor, NIT 4 at `2f9a5ea`).
+- [ ] T046 [US3] [R5] Placement of the list (founder, «En Beneficios si no hay Extras»):
+  - merge the T045 list with host requests by time under «Mis pedidos y reservas» / «My requests and bookings» in `apps/guide/src/pages/extras-pages.tsx` and `apps/guide/src/client/guide.ts`, replacing the «Mis pedidos» strings in guest i18n (FR-035);
+  - in a house without extras, render the bookings in Benefits as «Mis reservas» / «My bookings» (`apps/guide/src/pages/benefits-pages.tsx`); the Extras route keeps redirecting home there;
+  - FR-009's third line on the booking form: «Tus reservas: Extras › Mis pedidos y reservas», or «Tus reservas: Beneficios › Mis reservas» without extras;
+  - tests: the titles, the merge order and both placements in `apps/guide/test/extras.test.tsx` and `apps/guide/test/benefits-pages.test.tsx`, and the e2e of T022.
+- [ ] T047 [US3] [R1] Guest actions (founder, «Aceptar, rechazar, cancelar»):
+  - `POST v1/guest/bookings/:bookingId/{accept,decline,cancel}` with tests (own stay only, 409 races, `too_late`);
+  - the «Aceptar {hora}», «No me sirve» and «Cancelar reserva» buttons in the guide, with a confirmation step for cancelling;
+  - in `transitions.ts`, the guest rows allowed with no `r1` flag, and the R1 (b) access rows, `BookingR1Option` and `BOOKING_R1` removed; the guest moves added to `booking_guard` (in `0055_bookings_rls.sql` while it is unapplied anywhere, otherwise a new migration), with the db test of NIT 6 comparing them;
+  - on `proposed → confirmed`, copy `proposed_date` and `proposed_time` into `local_date` and
+    `local_time` (the guard clears the proposal on leaving `proposed`, and an access can't update
+    the local fields), and test that the confirmed booking keeps the proposed date with the
+    proposal's deadlines (auditor, NIT 4 at `2f9a5ea`).
 
 **Checkpoint**: the guest sees every answer.
 
@@ -341,11 +342,9 @@ declines; unanswered bookings become «Sin confirmar».
   - the «Reserva aquí: hoy {hora}» row in `apps/portal/components/provider/validation-result.tsx`.
 - [ ] T054 [US4] «Pasadas sin compra» actions in `apps/portal/components/provider/bookings-list.tsx`: «Vinieron: registrar» calls `visit`, then a full page load to `…/validate/{code}/purchase?v=` (as in 029); «No llegaron» asks for confirmation
 
-### Waiting on the founder
+### From the founder's answers
 
-- [ ] T055 [US4] [R2] After the answer:
-  - (a) the `booking` validation result in `packages/domain/src/provider/model.ts`, the check change in a migration, `PurchasesService.register` accepting `booking`, `visit` allowed up to 24 hours after `over_at` for confirmed bookings, and the SEC-23 exception in `docs/architecture/security.md`, with tests;
-  - (b) nothing to add (T049 already expects `code_ended`).
+- [ ] T055 [US4] [R2] Registering after the code ends (founder, «Hasta 24 h después»): the `booking` validation result in `packages/domain/src/provider/model.ts`, the check change in a migration, `PurchasesService.register` accepting `booking`, `visit` allowed up to 24 hours after `over_at` for confirmed bookings only, and SEC-23's named exception in `docs/architecture/security.md` (a distinct «booking validation» in the audit), with tests: within the window, after it, and a booking that was not confirmed.
 
 **Checkpoint**: bookings end in a purchase, a no-show or a closed status.
 
@@ -353,18 +352,16 @@ declines; unanswered bookings become «Sin confirmar».
 
 ## Phase 7: User Story 5 - Staff see confirmed bookings without a purchase (Priority: P3)
 
-**Goal**: the audit signal is kept; its size shows in A2 if the founder chooses R4 (a).
+**Goal**: the audit signal is kept; its size shows in A2 (R4).
 
 **Independent Test**: spec US5's test.
 
 The signal itself needs no task. Statuses (US2, US4) and the staff read policy (T014, tested in
 T007) keep it for spec 033.
 
-### Waiting on the founder
+### From the founder's answers
 
-- [ ] T056 [US5] [R4] After the answer:
-  - (a) `confirmedWithoutPurchaseThisMonth` on `BusinessDetail` in `packages/contracts/src/admin.ts` and `apps/api/src/admin/businesses.service.ts`, the line «N reservas confirmadas sin compra este mes» in `apps/portal/components/admin/business-detail.tsx`, and tests (API: counted vs not; e2e in `admin-businesses.spec.ts`);
-  - (b) nothing.
+- [ ] T056 [US5] [R4] The month's count (founder, «Conteo del mes»): `confirmedWithoutPurchaseThisMonth` on `BusinessDetail` in `packages/contracts/src/admin.ts` and `apps/api/src/admin/businesses.service.ts`, the line «N reservas confirmadas sin compra este mes» in `apps/portal/components/admin/business-detail.tsx`, and tests (API: counted vs not; e2e in `admin-businesses.spec.ts`).
 
 ---
 
@@ -376,9 +373,9 @@ T007) keep it for spec 033.
   - SEC-31 starting values for bookings;
   - the booking link and booking rows of the data map.
 - [ ] T059 [P] Rate-limit keys and the tick in the runbook `docs/operations/provider-panel.md`
-- [ ] T060 Closeout note: the WhatsApp button stays label-only, and the glyph remains spec 026's follow-up, waiting for the founder to accept Meta's brand terms (plan Deviations); no glyph work in 030
+- [ ] T060 The WhatsApp glyph (founder, «Lo descargo yo», 2026-12-10), waiting for the file: when the coordinator passes the path of the official SVG the founder downloaded, copy only that SVG into the repository (download nothing), check it against Meta's usage rules (clear space, color, no modification), show it next to the label in `WhatsAppButton`, and note it in ADR-0011; until then the button stays label-only
 - [ ] T061 Full gates: `pnpm lint`, `pnpm typecheck`, `pnpm test`, the integration suites, `pnpm lint:rls`, `pnpm knip`, `bundle:check`, `size:check`, the bookings e2e and the a11y spec
-- [ ] T062 quickstart.md manual checks 1–9 locally, plus the [R] checks that apply; record the results
+- [ ] T062 quickstart.md manual checks 1–14 locally (10–14 follow the founder's answers); record the results
 - [ ] T063 Staging checks with the founder after merge (quickstart «Staging»); record the results in quickstart.md
 
 ---

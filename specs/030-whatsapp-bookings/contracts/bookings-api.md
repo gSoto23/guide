@@ -23,7 +23,7 @@ interface GuestBookingView {
   reason: "no_space" | "guest" | "stay_changed" | "business_out" | null;
   proposal: { date: string; time: string | null } | null;
   createdAt: string;
-  actions: ("accept" | "decline" | "cancel")[];   // empty unless R1 (a)
+  actions: ("accept" | "decline" | "cancel")[];   // what the guest may do now (R1)
 }
 
 interface ProviderBookingRow {
@@ -74,8 +74,7 @@ guide. The response stays cacheable: it holds nothing per stay.
   3. the business takes bookings and is not `out`;
   4. the stay's code is valid and in its country;
   5. the date and time (research D4);
-  6. with R3 (a), the per-code limits;
-  7. a repeat within 60 seconds (research D11).
+  6. a repeat within 60 seconds (research D11).
 - **201** (200 for a repeat): `{ booking: GuestBookingView, whatsappUrl: string }`. Urlencoded
   answers 303 to `whatsappUrl`.
 - **Errors**:
@@ -83,7 +82,6 @@ guide. The response stays cacheable: it holds nothing per stay.
   - 403 `not_stay_link`;
   - 404 `not_found` (no such business, or bookings off);
   - 409 `code_not_valid`, `date_outside_code`, `closed_then`, `too_soon`;
-  - with R3 (a), 409 `limit_code` or `limit_business_day`;
   - 422 for the body;
   - 429 `rate_limited`;
   - 415 `unsupported_media_type` for a form post to any other route.
@@ -111,7 +109,7 @@ guide. The response stays cacheable: it holds nothing per stay.
 The stay's bookings, newest first: `GuestBookingView[]`. 401 and 403 as above. The property link
 gets 403 `not_stay_link`, and the guide shows no bookings.
 
-### R1 (a) only: `POST bookings/:bookingId/accept`, `…/decline`, `…/cancel`
+### `POST bookings/:bookingId/accept`, `…/decline`, `…/cancel` (R1)
 
 - `{ publicId }` in the body. Each answers the updated `GuestBookingView`.
 - 404 for a booking of another stay.
@@ -132,8 +130,7 @@ business answers 404, like a missing one. Answers are limited to 60 per access p
 | `POST …/:bookingId/propose` `{ date, time? }` | `pending` → `proposed`; the date while the code is valid and the business is open, with the guest's checks | 200 view; 422 when the time is missing or not asked; 409 as above, or `date_outside_code` (with `lastDay`), `closed_then` or `too_soon` |
 | `POST …/:bookingId/decline` | `pending` → `declined` (`no_space`) | 200 view; 409 as above |
 | `POST …/:bookingId/no-show` | `confirmed`, past → `no_show` | 200 view; 409 `not_over` or `already_answered` |
-| `POST …/:bookingId/visit` | «Vinieron: registrar»: records a validation of the booking's code with `booking_id`; the client opens `…/validate/{code}/purchase?v={validationId}` | 201 `{ validationId, code }`; 409 `code_ended` (with R2 (a): only after the 24-hour window), `not_over`, `already_registered` |
-| R1 (b) only: `POST …/:bookingId/guest-answer` `{ accepted: boolean }` | `proposed` → `confirmed` or `cancelled`, recorded by the business | 200 view |
+| `POST …/:bookingId/visit` | «Vinieron: registrar»: records a validation of the booking's code with `booking_id`; the client opens `…/validate/{code}/purchase?v={validationId}` | 201 `{ validationId, code }`; 409 `code_ended` (only after the 24-hour window, R2), `not_over`, `already_registered` |
 
 An answer is a conditional update: it lands only on a booking the access may move and only while
 `now() < answer_by`. When nothing changed, the booking past its time answers `too_late`, whether
@@ -149,7 +146,7 @@ or not the tick has made it `unconfirmed` yet; otherwise
   `booking: { bookingId: string; time: string | null } | null` when the code has a `confirmed` or
   `no_show` booking at this business today. The validation row gets its `booking_id`.
 
-## Admin (`v1/admin`), R4 (a) only
+## Admin (`v1/admin`, R4)
 
 `GET businesses/:id` (`BusinessDetail`): `booking` gains `confirmedWithoutPurchaseThisMonth:
 number`.
@@ -162,12 +159,12 @@ Each cell is tested at the API (SC-004). "404" means the same answer as a missin
 |---|---|---|---|---|---|---|---|---|
 | Create a booking at A | ✓ (own stay) | 403 `not_stay_link` | 401 | 401 | 401 | 401 | 401 | 401 |
 | List bookings (guest) | ✓ own stay only | 403 | 401 | 401 | 401 | 401 | 401 | 401 |
-| Accept, decline or cancel (guest) [R1 (a)] | ✓ own stay only | 403 | 401 | 401 | 401 | 401 | 401 | 401 |
+| Accept, decline or cancel (guest) (R1) | ✓ own stay only | 403 | 401 | 401 | 401 | 401 | 401 | 401 |
 | Resolve `/r/{token}` of A | 401 | 401 | ✓ | ✓ | 404 | 404 | 404 | 401 |
 | Read A's lists and bookings | 401 | 401 | ✓ | ✓ | 404 | 404 | 404 | 401 |
 | Confirm, propose, decline, no-show at A | 401 | 401 | ✓ | ✓ | 404 | 404 | 404 | 401 |
 | «Vinieron: registrar» at A | 401 | 401 | ✓ | ✓ | 404 | 404 | 404 | 401 |
-| A's count in A2 [R4 (a)] | 401 | 401 | 404 | 404 | 404 | 404 | ✓ | 401 |
+| A's count in A2 (R4) | 401 | 401 | 404 | 404 | 404 | 404 | ✓ | 401 |
 | Read bookings in the database | own stay, through the API only | none | own business | own business | none | none | read all | none |
 
 Guest routes answer 401 `no_session` without a guest cookie; panel and admin routes answer 401

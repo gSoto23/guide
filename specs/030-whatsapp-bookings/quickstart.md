@@ -1,8 +1,8 @@
 # Quickstart: WhatsApp bookings
 
 How to check spec 030. Shapes are in [contracts/bookings-api.md](contracts/bookings-api.md), and
-tables and statuses in [data-model.md](data-model.md). Checks marked [R1]…[R5] apply only once the
-founder has answered that question, with the option noted.
+tables and statuses in [data-model.md](data-model.md). Checks 10–14 follow the founder's answers to
+R1–R5 (2026-12-10).
 
 ## Prerequisites
 
@@ -89,14 +89,15 @@ Expected: all pass. The new panel routes are listed in `bundle-budget.json`.
    within a minute.
 9. **After the time.** Move a confirmed booking past its time. «Vinieron: registrar» opens the
    purchase form (location required); after registering, the guest sees «Fuiste».
-10. [R1 (a)] As the guest, accept a proposal, decline another, and cancel a confirmed booking.
-11. [R2 (a)] Register a booking from the code's last day the next morning, within 24 hours; after 24
+10. [R1] As the guest, accept a proposal, decline another, and cancel a confirmed booking.
+11. [R2] Register a booking from the code's last day the next morning, within 24 hours; after 24
     hours it is refused.
-12. [R3 (a)] A fourth open booking for the code, or a second at the same business that day, is
-    refused with its message.
-13. [R4 (a)] A2 shows «N reservas confirmadas sin compra este mes».
-14. [R5] Check the guest list's placement for the chosen option, in a house with extras and in one
-    without.
+12. [R3] Several open bookings for one code, and two at the same business on one day, are all
+    accepted; only the rate limit refuses a flood.
+13. [R4] A2 shows «N reservas confirmadas sin compra este mes».
+14. [R5] In a house with extras, the guest's bookings show in Extras under «Mis pedidos y
+    reservas» with host requests; in a house without extras, they show in Benefits as «Mis
+    reservas».
 
 ## Staging
 

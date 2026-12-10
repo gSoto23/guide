@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -36,10 +36,6 @@
   restricted data and links; the rest of the spec stays at the level of what users see. `wa.me`
   and the WhatsApp colors are product decisions already recorded (C4, Q19, ADR-0011), not
   implementation choices.
-- Open: the founder's questions R1–R5 (sent 2026-12-10; R5 found while planning). The coordinator
-  asked to keep them open, so the requirements and scenarios they touch carry `[NEEDS
-  CLARIFICATION]` markers naming the question and the other option (ten markers for five
-  questions, over Spec Kit's usual limit of three, since all five are independent and the
-  founder's call). This item stays
-  unchecked until the answers are written in.
+- The founder's questions R1–R5 (sent 2026-12-10; R5 found while planning) were answered on
+  2026-12-10 and written into the spec; no `[NEEDS CLARIFICATION]` marker remains.
 - Every other item passed on the first iteration.

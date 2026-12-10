@@ -1,7 +1,7 @@
 # Research: WhatsApp bookings
 
-Decisions for spec 030. The founder questions R1–R5 are open (spec Clarifications); a decision
-here that depends on one says so.
+Decisions for spec 030. The founder answered R1–R5 on 2026-12-10 (spec Clarifications); a
+decision here that follows one says so.
 
 ## D1. The booking link token
 
@@ -143,14 +143,13 @@ here that depends on one says so.
     booking is deleted after 12 months, the purchase is untouched and only the link goes (FR-032).
 - **Rationale**: one path for every way a booking turns into a purchase. The purchase form of 029
   is unchanged.
-- **With R2 (a)**:
+- **After the code ends (R2)**:
   - «Vinieron: registrar» after the code's end, within 24 hours of `over_at` and only for a
     confirmed booking, records the validation with the new result `booking`.
   - `PurchasesService.register` accepts `valid` or `booking`.
   - The check `code_validation_offer_when_valid` allows the offer on both.
-  - SEC-23 gets the exception in `docs/architecture/security.md`.
-- **With R2 (b)**: none of that. After the code ends, «Vinieron: registrar» answers 409
-  `code_ended`.
+  - SEC-23 names the exception in `docs/architecture/security.md`.
+  - After the 24 hours, «Vinieron: registrar» answers 409 `code_ended`.
 
 ## D9. When the code or the business ends
 
@@ -170,14 +169,11 @@ here that depends on one says so.
     - creating: 10 per stay per hour and 30 per hashed address per hour;
     - opening booking links: 30 per access per 10 minutes and 60 per hashed address per 10 minutes;
     - panel answers: 60 per access per 10 minutes.
-  - **With R3 (a)**, inside the create transaction after locking the code row (`FOR UPDATE`, as
-    missing-purchase reports do):
-    - at most 3 open bookings per code;
-    - at most 1 booking per business per business-local day that is not closed.
-    - Refusals: 409 `limit_code` or `limit_business_day`.
-  - **With R3 (b)**: only the rate limits.
+  - **No per-code cap (R3, «Sin límite»)**: no count of open bookings per code or per business
+    per day. The rate limits above are the only limits.
   - Note length: up to 300 characters, trimmed. Party size: 1 to 20.
-- **Rationale**: the code-row lock makes the counts race-free without a new constraint.
+- **Rationale**: the rate limits stop a flood from one stay or one address; the founder chose no
+  business-rule cap.
 
 ## D11. Repeat submits
 
@@ -193,11 +189,11 @@ here that depends on one says so.
   - `GET /api/v1/guest/bookings?publicId=` (stay link only, `no-store`) returns the stay's
     bookings with the business name, the guest-facing status and its reason.
   - One guide component renders the bookings and their statuses.
-  - The merge with host requests, the «Mis pedidos y reservas» title and the placement wait on R5.
-    With (a), the merged list renders in Extras where that tab exists and the bookings in Benefits
-    as «Mis reservas» where it doesn't. With (b), bookings only in Benefits.
-  - The Extras route keeps redirecting home when the house has no extras, unless R5 (c) is chosen.
-- **Rationale**: the endpoint and the component are the same for every R5 option.
+  - Placement (R5): where the Extras tab exists, the bookings merge with host requests by time
+    under «Mis pedidos y reservas»; in a house without extras, the bookings alone render in
+    Benefits as «Mis reservas».
+  - The Extras route keeps redirecting home when the house has no extras.
+- **Rationale**: one endpoint and one component serve both places.
 
 ## D13. The message
 
