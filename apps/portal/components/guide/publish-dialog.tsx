@@ -13,6 +13,7 @@ import {
 import { sectionTitle } from "@/lib/guide/labels";
 import { problemOf } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
+import { Modal } from "../modal";
 
 /** The first words of an item, so the host knows which one is left out. */
 function preview(view: GuideView, itemId: string): string {
@@ -119,8 +120,10 @@ export default function PublishDialog({
   }
 
   return (
-    <div className="card" role="dialog" aria-modal="false" aria-labelledby="publish-title">
-      <h2 id="publish-title">{t("publish.title")}</h2>
+    <Modal titleId="publish-title" onClose={onClose}>
+      <h2 id="publish-title" tabIndex={-1}>
+        {t("publish.title")}
+      </h2>
       {error && (
         <p className="alert alert-error" role="alert">
           {error}
@@ -215,6 +218,6 @@ export default function PublishDialog({
           </div>
         </>
       )}
-    </div>
+    </Modal>
   );
 }

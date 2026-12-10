@@ -7,6 +7,7 @@ import { formatColones } from "@guidesk/domain";
 import { apiFetch } from "@/lib/api";
 import { focusSoon } from "@/lib/admin/focus";
 import { uploadNetworkImage } from "@/lib/admin/network-image";
+import { Modal } from "../modal";
 import {
   souvenirBody,
   souvenirForm,
@@ -42,7 +43,6 @@ function SouvenirForm({
   const write = useAdminWrite();
   const submission = useSubmissionKey();
   const id = useId();
-  const heading = useRef<HTMLHeadingElement>(null);
   const current = editing.kind === "edit" ? editing.souvenir : null;
   const [form, setForm] = useState<SouvenirFormState>(() =>
     souvenirForm(current, shops[0]?.id ?? ""),
@@ -59,9 +59,11 @@ function SouvenirForm({
     void apiFetch(`/api/v1/admin/images/${imageId}`, { method: "DELETE" }).catch(() => undefined);
   }
 
-  useEffect(() => {
-    heading.current?.focus();
-  }, []);
+  /** «Cancelar» and Escape: a photo uploaded in this form and not saved is removed. */
+  function cancel() {
+    discard(form.imageId);
+    onCancel();
+  }
 
   // A souvenir keeps its shop after the shop leaves the list; it shows with the shop's status.
   const options =
@@ -177,8 +179,8 @@ function SouvenirForm({
       : {};
 
   return (
-    <div className="card status-dialog" role="dialog" aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} ref={heading} tabIndex={-1}>
+    <Modal titleId={`${id}-title`} onClose={cancel}>
+      <h2 id={`${id}-title`} tabIndex={-1}>
         {current ? t("editTitle", { name: current.name }) : t("newTitle")}
       </h2>
       {shops.length === 0 && !current ? <p className="alert alert-info">{t("noShops")}</p> : null}
@@ -287,19 +289,12 @@ function SouvenirForm({
           <button type="submit" className="button" disabled={busy || uploading}>
             {busy ? t("saving") : current ? t("save") : t("create")}
           </button>
-          <button
-            type="button"
-            className="button button-secondary"
-            onClick={() => {
-              discard(form.imageId);
-              onCancel();
-            }}
-          >
+          <button type="button" className="button button-secondary" onClick={cancel}>
             {t("cancel")}
           </button>
         </div>
       </form>
-    </div>
+    </Modal>
   );
 }
 

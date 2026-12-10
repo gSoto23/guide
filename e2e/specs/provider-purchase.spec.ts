@@ -106,9 +106,18 @@ test("a purchase with photo and location, Mis puntos, correction and cancellatio
   await expect(entries.first()).toContainText(/₡18\s000/);
   await expect(entries.first()).toContainText("+18 puntos");
 
-  // A correction within 30 minutes, then the cancellation.
-  await row.getByRole("button", { name: "Corregir" }).click();
+  // A correction within 30 minutes, then the cancellation. The sheet is a modal: on a 393 × 852
+  // phone it opens in view with focus on its title, and Escape closes it back to «Corregir».
+  await caja.setViewportSize({ width: 393, height: 852 });
+  const correct = row.getByRole("button", { name: "Corregir" });
   const sheet = caja.getByRole("dialog", { name: "Corregir la compra" });
+  await correct.click();
+  await expect(sheet).toBeInViewport({ ratio: 1 });
+  await expect(sheet.getByRole("heading", { name: "Corregir la compra" })).toBeFocused();
+  await caja.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(correct).toBeFocused();
+  await correct.click();
   await expect(sheet).toBeVisible();
   await expectNoViolationsAtBothSizes(caja, "provider correction");
   await sheet.getByLabel("Monto total, antes del descuento").fill("21000");

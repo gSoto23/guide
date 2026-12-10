@@ -208,7 +208,8 @@ export function BusinessDetailView({
               onDone={(next) => {
                 setChanging(null);
                 changed(next, t(`changed.${next.status}`));
-                heading.current?.focus();
+                // After the modal closes: the page behind it is inert while it is open.
+                requestAnimationFrame(() => heading.current?.focus());
               }}
               onCancel={() => {
                 focusSoon(`business-status-${changing}`);

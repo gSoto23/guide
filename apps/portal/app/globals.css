@@ -4336,8 +4336,35 @@ div.segmented > .button[aria-pressed="true"]:hover {
   list-style: none;
 }
 
-.status-dialog {
-  margin-top: var(--space-4);
+/* Modal dialogs: the browser's <dialog> with showModal() (components/modal.tsx). */
+.modal {
+  width: min(32rem, calc(100vw - 2 * var(--space-4)));
+  max-width: none;
+  max-height: calc(100dvh - 2 * var(--space-4));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-5);
+  border: none;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  color: var(--color-text);
+  box-shadow: var(--shadow-sheet);
+}
+
+.modal::backdrop {
+  background: rgb(43 33 28 / 0.4);
+}
+
+.modal.danger-zone {
+  border: 1px solid var(--color-danger);
+}
+
+.modal [tabindex="-1"]:focus {
+  outline: none;
+}
+
+.modal > :first-child {
+  margin-top: 0;
 }
 
 @media (min-width: 1024px) {
@@ -4937,7 +4964,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
   text-decoration: line-through;
 }
 
-.provider-rows .provider-sheet,
 .provider-rows .provider-report {
   flex-basis: 100%;
 }
@@ -4957,14 +4983,9 @@ div.segmented > .button[aria-pressed="true"]:hover {
   font-weight: 700;
 }
 
-.provider-sheet {
+.provider-sheet[open] {
   display: grid;
   gap: var(--space-2);
-  margin-top: var(--space-2);
-}
-
-.provider-sheet h2:focus {
-  outline: none;
 }
 
 .provider-cancel {

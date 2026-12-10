@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
+import { Modal } from "@/components/modal";
 import { usePreloadAuthClient } from "@/lib/auth-client";
 import {
   currentUserId,
@@ -12,7 +13,10 @@ import {
   type StepUpMethod,
 } from "@/lib/step-up";
 
-/** Re-authentication for sensitive actions (FR-011, T063). */
+/**
+ * Re-authentication for sensitive actions (FR-011, T063), as a modal: it opens over the page at
+ * any scroll position, and Escape or «Cancelar» cancel the action.
+ */
 export function StepUpDialog({
   methods,
   onDone,
@@ -59,8 +63,10 @@ export function StepUpDialog({
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="step-up-title" className="card">
-      <h2 id="step-up-title">{t("stepUpTitle")}</h2>
+    <Modal titleId="step-up-title" onClose={onCancel}>
+      <h2 id="step-up-title" tabIndex={-1}>
+        {t("stepUpTitle")}
+      </h2>
       <p className="muted">{t("stepUpBody")}</p>
       {methods.map((m) => (
         <button
@@ -96,6 +102,6 @@ export function StepUpDialog({
           {error}
         </p>
       ) : null}
-    </div>
+    </Modal>
   );
 }

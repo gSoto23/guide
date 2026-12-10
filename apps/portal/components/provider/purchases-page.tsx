@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import type { ProviderPurchases, ProviderPurchaseView } from "@guidesk/contracts";
 import { ApiError, apiFetch } from "@/lib/api";
@@ -8,6 +8,7 @@ import { businessPath } from "@/lib/provider/api";
 import { correctableUntil } from "@guidesk/domain";
 import { formatColones, formatLongDay, formatTime } from "@/lib/provider/format";
 import { cancelPurchase, correctPurchase, parseColones } from "@/lib/provider/purchase";
+import { Modal } from "../modal";
 import { InvoicePhotoInput, type InvoicePhoto } from "./invoice-photo-input";
 import { useProvider } from "./provider-context";
 import { refusalMessage } from "./purchase-form";
@@ -141,10 +142,8 @@ export function PurchasesPage() {
                     <button
                       type="button"
                       className="button button-secondary"
-                      aria-expanded={editing === item.purchaseId}
-                      onClick={() =>
-                        setEditing(editing === item.purchaseId ? null : item.purchaseId)
-                      }
+                      aria-haspopup="dialog"
+                      onClick={() => setEditing(item.purchaseId)}
                     >
                       {t("correct")}
                     </button>
@@ -260,14 +259,11 @@ function CorrectionSheet({
   const form = useTranslations("provider.purchase");
   const { locale, business } = useProvider();
   const id = useId();
-  const heading = useRef<HTMLHeadingElement>(null);
   const [total, setTotal] = useState(String(purchase.totalCrc));
   const [photo, setPhoto] = useState<InvoicePhoto | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-
-  useEffect(() => heading.current?.focus(), []);
 
   function failure(error: unknown) {
     const code = error instanceof ApiError ? error.problem.code : "network";
@@ -312,13 +308,8 @@ function CorrectionSheet({
   }
 
   return (
-    <div
-      className="card provider-sheet"
-      role="dialog"
-      aria-modal="false"
-      aria-labelledby={`${id}-title`}
-    >
-      <h2 id={`${id}-title`} ref={heading} tabIndex={-1}>
+    <Modal titleId={`${id}-title`} onClose={onClose} className="provider-sheet">
+      <h2 id={`${id}-title`} tabIndex={-1}>
         {t("correctTitle")}
       </h2>
       {purchase.correctableUntil ? (
@@ -393,6 +384,6 @@ function CorrectionSheet({
           {t("cancelPurchase")}
         </button>
       )}
-    </div>
+    </Modal>
   );
 }
