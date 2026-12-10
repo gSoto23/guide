@@ -234,9 +234,13 @@ helpers every story needs. US1 (sign-in), US2 (validation) and US3 (purchase) ar
     souvenir form.
   - Tests: e2e `modal-dialogs` at 393×852 after a real STEP_UP_REQUIRED, and the correction sheet at
     393×852 in `provider-purchase`.
-- [ ] F2 Staging step 3 of quickstart.md (a business access signs in on staging). It needs a
-  business access email with an inbox, and which address to use is the founder's call. Not run until
-  then.
+- [ ] F2 Staging step 3 of quickstart.md (a business access signs in on staging), partly run.
+  - Ran on 2026-12-10: a sign-in on the provider page with an email that had no access yet. It
+    showed «Tu correo no tiene acceso a un comercio» as expected, and found the stray host
+    workspace fixed in F3.
+  - Still open: the access steps (staff add the founder alias as an access, then it signs in on a
+    phone and sees the welcome and the panel). They need an access email with an inbox, which is
+    the founder alias, and are with the founder.
 - [X] F3 No host workspace for a first sign-in from the provider page: a fix from staging step 3
   (2026-12-10), made outside this spec's tasks.
   - The problem, part 1: an email with no business access signed in for the first time on
@@ -255,6 +259,10 @@ helpers every story needs. US1 (sign-in), US2 (validation) and US3 (purchase) ar
       on the response that completes the sign-in.
     - A forged mark only costs its sender their own workspace, which the host portal still offers
       to create.
+    - The mark lasts 15 minutes from opening the provider sign-in page. A sign-up that completes
+      later (for example after «Reenviar código» on the verify page) carries no mark and gets a
+      workspace. That is harmless, the same as a host sign-up, so it is left as is (auditor NIT,
+      2026-12-10).
     - The host sign-in page drops a stored panel return path and keeps invitation links.
   - Checked: an access added after the account exists reaches it on its next request. Accesses
     are matched by verified email on every request (`app_business_access`), not at sign-up.
