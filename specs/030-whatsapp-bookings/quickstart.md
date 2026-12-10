@@ -99,6 +99,53 @@ Expected: all pass. The new panel routes are listed in `bundle-budget.json`.
     reservas» with host requests; in a house without extras, they show in Benefits as «Mis
     reservas».
 
+## Local run (2026-12-10, T061, T062)
+
+On the branch at `e16812d` (main at `0c7982f` merged in) with the two fixes below, against the
+repo's docker-compose database and Mailpit, with a fresh database for each integration suite and
+the e2e:
+
+| Check | Result |
+|---|---|
+| `prettier --check` on the branch's changed files, `pnpm lint`, `pnpm typecheck`, `pnpm build` | Pass |
+| `pnpm knip` | Pass (only the 82 untracked Finder copies are reported locally) |
+| `pnpm test` | Pass: 25 of 25 tasks; domain 577, portal 261, guide 134, sandbox 122, integrations 98, api 70, ui 58 and the other packages |
+| DB integration | Pass: 191 tests |
+| Worker integration | Pass: 208 tests, including the booking tick and the new booking retention rule |
+| API integration | Pass: 739 tests, including `bookings-after.test.ts` (the visit, R2, «No llegaron», the till's booking and the R4 count) and the provider suites with the new `booking` field |
+| `lint:rls` | Pass |
+| `size:check` (guide) | Pass: `guide.js` 11.4 of 15 KB gzip; the business page 23.7 and the booking page 23.2 of 150 KB |
+| `bundle:check` (portal) | Pass: «Reservas» 154.6 KB gzip, «Registrar compra» 155.1 KB, the admin business detail 160.9 KB |
+| e2e | Pass: 11 specs, 22 tests, on the built app with a fresh database: `bookings-after`, `bookings-guest-status`, `bookings-guest`, `bookings-panel`, `admin-businesses`, `provider-validate`, `provider-purchase`, `provider-redeem`, `extras-us1`, `guest-handoff` and `a11y` |
+
+Found on the way: the booking page took about 245 ms to render, because every 15-minute step of
+the 60-day look-ahead built two `Intl.DateTimeFormat`s. CI's `verify` timed out on its render test
+on `93d7798`. `offsetAt` in `packages/domain/src/guest/window.ts` now keeps one formatter per zone,
+and the render takes about 25 ms. The validation route's booking lookup also moved into the
+validation's insert as a subquery, so a validation with no booking stays within its 5-query budget.
+
+The manual checks run as e2e specs and integration tests on the built app rather than by hand:
+
+| Check | Where |
+|---|---|
+| 1 Business setup | `admin-businesses` (the booking fields in A2) |
+| 2 Guest books | `bookings-guest` («Reservar por WhatsApp», «Se reserva mientras tu código vale», axe contrast at 375 and 1280 px); `booking-page.test.tsx` (the button and Meta's glyph) |
+| 3 Form | `booking-page.test.tsx` and the domain's slot tests (open days inside the code, 15-minute steps, the 30-minute lead, 1–20 people) |
+| 4 WhatsApp link | `bookings-guest` (number, date, time, people, note, code and `/r/`; no house name, no `/g/`) |
+| 5 Without script | `bookings-guest` (the form post ends at the same kind of address; a date outside the code is refused) |
+| 6 Property link | `bookings-guest` (the stay-link note; a direct post saves nothing) and the API role matrix |
+| 7 Booking link | `bookings-panel` (signed out, sign in, land on the booking, confirm; another business reads «not found») |
+| 8 Unanswered | `bookings-panel` («Sin confirmar» at once, and the tick records it) and the worker's `booking-tick` tests |
+| 9 After the time | `bookings-after` («Vinieron: registrar» opens the purchase form on a located phone; the guest sees «Fuiste») |
+| 10 R1 | `bookings-guest-status` (accept a proposal, cancel) and `bookings-guest.test.ts` (decline a proposal, cancel a confirmed booking, too late after the time) |
+| 11 R2 | `bookings-after.test.ts` (a `booking` validation within 24 hours of the time after the code ended; `code_ended` after) |
+| 12 R3 | `bookings-guest.test.ts` (ten bookings for one stay in an hour, then only the rate limit's 429) |
+| 13 R4 | `bookings-after.test.ts` (what counts and what doesn't) and `admin-businesses` (the line in A2) |
+| 14 R5 | `bookings-guest-status` (Extras «Mis pedidos y reservas» with a host request; Benefits «Mis reservas» without extras) |
+
+**Paid evals.** None: no eval path changes. Cost USD 0; the integration total stays at about
+USD 6.63 of 20.
+
 ## Staging
 
 Run after the merge, on staging only (production stays off), with the founder:

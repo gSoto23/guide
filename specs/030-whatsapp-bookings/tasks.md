@@ -390,8 +390,10 @@ T007) keep it for spec 033.
 - [X] T059 [P] Rate-limit keys and the tick in the runbook `docs/operations/provider-panel.md`
 - [X] T060 The WhatsApp glyph (founder, «Lo descargo yo», 2026-12-10), waiting for the file: when the coordinator passes the path of the official SVG the founder downloaded, copy only that SVG into the repository (download nothing), check it against Meta's usage rules (clear space, color, no modification), show it next to the label in `WhatsAppButton`, and note it in ADR-0011; until then the button stays label-only
   - As built: the file, its check and the ADR-0011 note came with the 026 follow-up (#91), which put `WhatsAppGlyph` in `WhatsAppButton`; merging main gives it to the booking form's «Abrir WhatsApp». `WhatsAppLink` («Reservar por WhatsApp» on G5) gets the same glyph, and `booking-page.test.tsx` checks both.
-- [ ] T061 Full gates: `pnpm lint`, `pnpm typecheck`, `pnpm test`, the integration suites, `pnpm lint:rls`, `pnpm knip`, `bundle:check`, `size:check`, the bookings e2e and the a11y spec
-- [ ] T062 quickstart.md manual checks 1–14 locally (10–14 follow the founder's answers); record the results
+- [X] T061 Full gates: `pnpm lint`, `pnpm typecheck`, `pnpm test`, the integration suites, `pnpm lint:rls`, `pnpm knip`, `bundle:check`, `size:check`, the bookings e2e and the a11y spec
+  - As built: results in quickstart.md «Local run». Two fixes came out of it: one `Intl.DateTimeFormat` per zone in the domain's `offsetAt` (the booking page rendered in about 245 ms and timed out CI's `verify`), and the till validation's booking lookup as a subquery of its insert (the route's 5-query budget).
+- [X] T062 quickstart.md manual checks 1–14 locally (10–14 follow the founder's answers); record the results
+  - As built: each check runs as an e2e spec or an integration test on the built app; quickstart.md maps them.
 - [ ] T063 Staging checks with the founder after merge (quickstart «Staging»); record the results in quickstart.md
 
 ---

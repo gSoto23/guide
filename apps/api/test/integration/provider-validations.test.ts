@@ -179,6 +179,7 @@ describe("POST …/validations", () => {
       purchase: null,
       redemption: null,
       registrableUntil: expect.any(String),
+      booking: null,
     });
     expect(Date.parse(body.registrableUntil!) - Date.parse(body.createdAt)).toBe(
       24 * 60 * 60 * 1000,

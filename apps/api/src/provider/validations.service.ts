@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { and, asc, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import type { ProviderOffer, ProviderValidationView } from "@guidesk/contracts";
 import {
   booking,
@@ -123,8 +123,6 @@ export class ProviderValidationsService {
       return this.viewOf(row!, caller, context, null, null, null, true);
     }
     const outcome = this.codes.outcome(facts, context.country, now);
-    const tied =
-      outcome.result === "valid" ? await this.bookingToday(caller, context, facts, now) : null;
     const [row] = await this.tx
       .insert(codeValidation)
       .values({
@@ -135,7 +133,8 @@ export class ProviderValidationsService {
         code: facts.code,
         result: outcome.result,
         offerId: outcome.result === "valid" ? (context.offer?.id ?? null) : null,
-        bookingId: tied?.bookingId ?? null,
+        bookingId:
+          outcome.result === "valid" ? this.bookingToday(caller, context, facts, now) : null,
       })
       .returning();
     return this.viewOf(row!, caller, context, facts, outcome, context.offer, true);
@@ -191,27 +190,25 @@ export class ProviderValidationsService {
     return row!.id;
   }
 
-  /** The code's confirmed or no-show booking at this business today (FR-023, FR-024), if any. */
-  private async bookingToday(
+  /**
+   * The code's confirmed or no-show booking at this business today (FR-023, FR-024), if any, as a
+   * subquery of the validation's insert: a validation with no booking costs no extra query.
+   */
+  private bookingToday(
     caller: ProviderCaller,
     context: BusinessContext,
     facts: CodeFacts,
     now: Date,
-  ): Promise<TiedBooking | null> {
-    const [row] = await this.tx
-      .select({ id: booking.id, date: booking.localDate, time: booking.localTime })
-      .from(booking)
-      .where(
-        and(
-          eq(booking.businessId, caller.businessId),
-          eq(booking.codeId, facts.benefitCodeId),
-          inArray(booking.status, ["confirmed", "no_show"]),
-          eq(booking.localDate, todayIn(businessTimeZone(context.country), now)),
-        ),
-      )
-      .orderBy(sql`${booking.localTime} NULLS LAST`, asc(booking.createdAt))
-      .limit(1);
-    return row ? { bookingId: row.id, date: row.date, time: clockOf(row.time) } : null;
+  ): SQL<string | null> {
+    const today = todayIn(businessTimeZone(context.country), now);
+    return sql<string | null>`(
+      SELECT ${booking.id} FROM ${booking}
+       WHERE ${booking.businessId} = ${caller.businessId}
+         AND ${booking.codeId} = ${facts.benefitCodeId}
+         AND ${booking.status} IN ('confirmed', 'no_show')
+         AND ${booking.localDate} = ${today}::date
+       ORDER BY ${booking.localTime} NULLS LAST, ${booking.createdAt}
+       LIMIT 1)`;
   }
 
   /** The booking a validation is tied to, as the result shows it. */
