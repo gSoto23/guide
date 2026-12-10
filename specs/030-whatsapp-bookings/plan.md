@@ -173,7 +173,6 @@ apps/guide/
 ├── src/pages/booking-page.tsx      # G9, with the no-script form
 ├── src/pages/extras-pages.tsx      # «Mis pedidos y reservas» (placement waits on R5)
 ├── src/components/bookings-list.tsx   # the guest's bookings and their statuses
-├── src/components/content.tsx      # WhatsAppButton gains the glyph (if the asset is approved)
 ├── src/client/bookings.ts          # the sheet, date and time filtering, submit, the guest list
 ├── src/handler.tsx                 # the book route
 └── src/headers.ts                  # form-action adds wa.me on the booking page
@@ -193,9 +192,10 @@ pages join the Benefits pages. No new app or package.
 
 ## Deviations from the plans
 
-- **The WhatsApp glyph** needs the official asset from WhatsApp's brand resources, which is a file
-  download and needs the founder's OK. Until then the button keeps the label only, as in spec 026,
-  and the glyph stays that spec's follow-up.
+- **The WhatsApp glyph** stays out of 030 (coordinator, 2026-12-10). In spec 026 the founder chose a
+  label-only button; the glyph is that spec's logged follow-up and waits for the founder to accept
+  Meta's brand terms. The 030 button is the label-only `WhatsAppButton`, so FR-001's "logo" is
+  covered by that follow-up, not by this spec.
 - **The booking link token** is an HMAC of the booking id instead of a stored random token: it is
   as unguessable (128 bits), stores nothing secret, and lets a repeat submit return the same link
   (research D1). SEC-30's wording ("a random token of at least 128 bits") is met in strength; the

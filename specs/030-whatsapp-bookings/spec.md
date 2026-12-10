@@ -84,7 +84,7 @@ business's number with the date, time, people, note, code and booking link, and 
 
 1. **Given** a business with bookings on, **When** a guest with the stay link opens its page during
    the stay, **Then** they see «Reservar por WhatsApp» in WhatsApp's dark green with a white label
-   and logo, and the line «Se reserva mientras tu código vale».
+   (the logo waits on spec 026's follow-up), and the line «Se reserva mientras tu código vale».
 2. **Given** the booking form, **When** the guest picks the date, **Then** only dates from today to
    the code's last valid day on which the business is open are offered, with «Hasta el {fecha},
    mientras tu código vale».
@@ -288,8 +288,9 @@ that business's detail in A2.
 
 - **FR-001**: A business page in the guide MUST show «Reservar por WhatsApp» only when the business
   has bookings on, the page is opened with the stay link, and the stay's code is valid today. It
-  MUST be the WhatsApp button of C4 and Q19: WhatsApp's dark green `#008069`, white label and
-  logo, `#075E54` when pressed. The page MUST also show «Se reserva mientras tu código vale».
+  MUST be the WhatsApp button of C4 and Q19: WhatsApp's dark green `#008069`, a white label,
+  `#075E54` when pressed. The logo is spec 026's follow-up, waiting for the founder to accept
+  Meta's brand terms; until then the button is label-only. The page MUST also show «Se reserva mientras tu código vale».
 - **FR-002**: With the property link, a business that takes bookings MUST show that bookings are
   made with the stay link, and no booking button.
 - **FR-003**: The booking form MUST live at its own address under the business page and work
@@ -393,8 +394,8 @@ that business's detail in A2.
 **Privacy, security and quality**
 
 - **FR-029**: Guidesk MUST NOT store or receive the guest's WhatsApp number, and MUST NOT send any
-  WhatsApp message itself. Only `wa.me` links are used, and the WhatsApp logo is a self-hosted
-  image (ADR-0011).
+  WhatsApp message itself. Only `wa.me` links are used; when the logo comes (spec 026's
+  follow-up), it is a self-hosted image (ADR-0011).
 - **FR-030**: Booking creation MUST be rate-limited per stay link and per code, and the booking link
   per address and per access; limits MUST answer with a clear message and no detail of the
   booking.
@@ -501,7 +502,7 @@ that business's detail in A2.
 ### Official Channels and Optional Guide
 
 WhatsApp is reached only through `wa.me` links that open the guest's own app; the WhatsApp button
-and logo are the recorded exception C4 (ADR-0011). There is no WhatsApp Business API, no scraping
+is the recorded exception C4 (ADR-0011), label-only until spec 026's logo follow-up. There is no WhatsApp Business API, no scraping
 and no automation. Booking is optional and has nothing to do with access to the property. Not
 affected otherwise.
 

@@ -314,7 +314,7 @@ T007) keep it for spec 033.
   - SEC-31 starting values for bookings;
   - the booking link and booking rows of the data map.
 - [ ] T059 [P] Rate-limit keys and the tick in the runbook `docs/operations/provider-panel.md`
-- [ ] T060 The WhatsApp glyph in `apps/guide/src/components/content.tsx`, **only after the founder approves downloading the official asset** (plan Deviations); otherwise leave the 026 follow-up open and say so in the closeout
+- [ ] T060 Closeout note: the WhatsApp button stays label-only, and the glyph remains spec 026's follow-up, waiting for the founder to accept Meta's brand terms (plan Deviations); no glyph work in 030
 - [ ] T061 Full gates: `pnpm lint`, `pnpm typecheck`, `pnpm test`, the integration suites, `pnpm lint:rls`, `pnpm knip`, `bundle:check`, `size:check`, the bookings e2e and the a11y spec
 - [ ] T062 quickstart.md manual checks 1–9 locally, plus the [R] checks that apply; record the results
 - [ ] T063 Staging checks with the founder after merge (quickstart «Staging»); record the results in quickstart.md
@@ -329,7 +329,7 @@ T007) keep it for spec 033.
 - US4 needs US2's confirmations.
 - US5's task needs US4's statuses.
 - Tagged tasks wait on their founder answer; nothing untagged depends on them.
-- Polish last; T060 waits on the founder's OK.
+- Polish last.
 
 ## Parallel examples
 
