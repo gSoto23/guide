@@ -110,16 +110,18 @@ can't.
 
 ### Tests first
 
-- [ ] T019 [P] [US1] API tests in `apps/api/test/integration/bookings-guest.test.ts`:
+- [X] T019 [P] [US1] API tests in `apps/api/test/integration/bookings-guest.test.ts`:
   - the create rows of the role matrix;
   - the check order of the contract;
   - 201, then 200 for a repeat within 60 seconds with the same link;
   - every 409 code except the R3 limits (T030), the 422s and the 429s;
   - urlencoded → 303 to `wa.me`, a refusal → 303 to the booking page with `?error=`;
   - a 415 for urlencoded on another guest route;
-  - 403 `bad_origin`;
-  - at most 7 queries;
+  - 403 `forbidden` from the API's global origin hook (no second origin check);
+  - query count: the booking itself costs at most 4 queries beyond the checks up to the business
+    lookup, and the whole create at most 14 with the guest session and the limits;
   - the note and the code absent from captured logs.
+  - As built: 17 tests, in Jamaica (a country no other test file uses).
 - [ ] T020 [P] [US1] Guide page tests in `apps/guide/test/booking-page.test.tsx`:
   - the business page renders the booking section (button markup and «Se reserva mientras tu código vale») only when `booking` is set;
   - the booking page renders a `method="post"` form to `/api/v1/guest/bookings` with hidden `publicId` and `businessId`, Hora only when asked, Personas only when asked, the note with its hint, and the three lines of FR-009;
@@ -137,13 +139,14 @@ can't.
 
 ### Code
 
-- [ ] T023 [US1] Urlencoded body on the booking route only, in `apps/api/src/bookings/form-body.ts`: a Fastify content-type parser on `URLSearchParams`, and a global hook answering 415 to urlencoded elsewhere; registered in `apps/api/src/main.ts`
-- [ ] T024 [US1] `GuestBookingsService.create` and `POST v1/guest/bookings` in `apps/api/src/bookings/guest-bookings.{service,controller}.ts`:
+- [X] T023 [US1] Urlencoded body on the booking route only, in `apps/api/src/bookings/form-body.ts`: a Fastify content-type parser on `URLSearchParams`, and a global hook answering 415 to urlencoded elsewhere; registered in `apps/api/src/main.ts`. As built: registered in `configureApp` (`bootstrap.ts`), which main.ts and the integration tests share; the parser drops empty fields (a blank note), and the 415 body has the code `unsupported_media_type`
+- [X] T024 [US1] `GuestBookingsService.create` and `POST v1/guest/bookings` in `apps/api/src/bookings/guest-bookings.{service,controller}.ts`:
   - reuse the stay-link check of `apps/api/src/guest/benefits.controller.ts` (`stayOf`), `RateLimitService` and the `Origin` check;
   - lock the code row;
   - insert with `app.booking_actor = 'guest'` through the system handle;
   - answer JSON or a 303 (research D3, D11).
-- [ ] T025 [US1] The business detail gains `booking` in `packages/contracts/src/benefits.ts` (`GuestBenefitsBusiness`) and in the read service in `apps/api/src/benefits/benefits-read.service.ts` (null when off or `out`; never the number)
+  - As built: the stay-link check moved to `GuestStays` (`apps/api/src/guest/stays.service.ts`), used by the Benefits routes and bookings. A form refusal goes back to the page only when the posted `publicId` and `businessId` check out; otherwise it answers as JSON. `date_outside_code` carries `lastDay` for «Hasta el {fecha}».
+- [X] T025 [US1] The business detail gains `booking` in `packages/contracts/src/benefits.ts` (`GuestBenefitsBusiness`) and in the read service in `apps/api/src/benefits/benefits-read.service.ts` (null when off or `out`; never the number)
 - [ ] T026 [US1] The guide route `/g/{id}/{lang}/benefits/{businessId}/book` in `apps/guide/src/handler.tsx` and the page `apps/guide/src/pages/booking-page.tsx` (the no-script form, next 14 open days); `form-action` for that page in `apps/guide/src/headers.ts`
 - [ ] T027 [US1] The booking section on `BusinessPage` in `apps/guide/src/pages/benefits-pages.tsx`: `WhatsAppButton` to the booking page, «Se reserva mientras tu código vale», and the hidden stay-link note
 - [ ] T028 [US1] `apps/guide/src/client/bookings.ts`, wired in `apps/guide/src/client/guide.ts`:

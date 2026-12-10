@@ -84,9 +84,12 @@ guide. The response stays cacheable: it holds nothing per stay.
   - with R3 (a), 409 `limit_code` or `limit_business_day`;
   - 422 for the body;
   - 429 `rate_limited`;
-  - 415 for another body type.
-  - Urlencoded refusals answer 303 to the booking page with `?error={code}`.
-- `Origin` must be the guide's origin, or the answer is 403 `bad_origin`.
+  - 415 `unsupported_media_type` for a form post to any other route.
+  - Urlencoded refusals answer 303 to the booking page with `?error={code}`, when the posted
+    `publicId` and `businessId` are well formed; otherwise the refusal answers as JSON.
+  - `date_outside_code` carries `lastDay`, for «Hasta el {fecha}».
+- `Origin` must be the guide's origin: the API's global origin hook answers 403 `forbidden`
+  otherwise, as on every guest route.
 
 ### `GET bookings?publicId=`
 

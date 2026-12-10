@@ -12,6 +12,7 @@ import { GuestInterceptor } from "./guest.interceptor.js";
 import { GuestOpens } from "./opens.service.js";
 import { GuestReveals } from "./reveals.service.js";
 import { GuestSessions } from "./sessions.service.js";
+import { GuestStays } from "./stays.service.js";
 import { StayLinkSecrets } from "./stay-link-secrets.js";
 import { GuestVerification } from "./verification.service.js";
 
@@ -25,11 +26,12 @@ import { GuestVerification } from "./verification.service.js";
     GuestInterceptor,
     GuestReveals,
     GuestSessions,
+    GuestStays,
     StayLinkSecrets,
     GuestVerification,
     GuestOpens,
     GuestExtrasService,
   ],
-  exports: [GuestContext, GuestSessions, StayLinkSecrets],
+  exports: [GuestContext, GuestInterceptor, GuestSessions, GuestStays, StayLinkSecrets],
 })
 export class GuestModule {}

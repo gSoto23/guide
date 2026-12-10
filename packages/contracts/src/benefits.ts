@@ -100,6 +100,11 @@ export interface GuestBenefitsBusiness extends Omit<BenefitsBusinessCard, "photo
   /** Souvenir shops only: their active souvenirs. */
   souvenirs: { id: string; name: string; points: number; photo: GuestPhoto | null }[] | null;
   propertyLinkCode: CodeState;
+  /**
+   * Spec 030: what the booking form asks, or null when the business takes no bookings. Never the
+   * WhatsApp number, which only the booking route uses.
+   */
+  booking: { asksTime: boolean; asksParty: boolean } | null;
 }
 
 export interface PointsEntryView {

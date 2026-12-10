@@ -96,6 +96,9 @@ type NetworkBusinessRow = {
   guest_discount_bp: number;
   condition_es: string;
   condition_en: string | null;
+  booking_enabled: boolean;
+  booking_asks_time: boolean;
+  booking_asks_party: boolean;
 };
 
 export interface StayCodeRow {
@@ -284,6 +287,10 @@ export class BenefitsReadService {
       },
       souvenirs: row.category === "souvenirs" ? await this.souvenirsOf(row.id) : null,
       propertyLinkCode: await this.propertyLinkCode(place, now),
+      // The query already leaves out businesses that are `out` (spec 030 FR-001).
+      booking: row.booking_enabled
+        ? { asksTime: row.booking_asks_time, asksParty: row.booking_asks_party }
+        : null,
     };
   }
 
@@ -414,6 +421,7 @@ export class BenefitsReadService {
       WITH candidates AS (
         SELECT b.id, b.name, b.category, b.latitude, b.longitude, b.district_code, b.address_line1,
                b.postal_code, b.hours, b.instagram_url, b.tiktok_url,
+               b.booking_enabled, b.booking_asks_time, b.booking_asks_party,
                o.guest_discount_bp, o.condition_es, o.condition_en,
                CASE WHEN b.latitude IS NOT NULL AND b.longitude IS NOT NULL
                  THEN round(geo_distance_m(${latitude}, ${longitude}, b.latitude, b.longitude))

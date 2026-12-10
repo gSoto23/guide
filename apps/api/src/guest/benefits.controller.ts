@@ -28,9 +28,9 @@ import { MissingReportsService } from "../benefits/missing-reports.service.js";
 import { assertUuid } from "../common/ids.js";
 import { ApiProblem } from "../common/problem.js";
 import { ZodValidationPipe } from "../common/zod.pipe.js";
-import { GuestContext, type GuestTarget } from "./guest-context.js";
+import { GuestContext } from "./guest-context.js";
 import { GuestInterceptor } from "./guest.interceptor.js";
-import { GuestSessions } from "./sessions.service.js";
+import { GuestStays } from "./stays.service.js";
 
 /** The same cache as the public guide: the property link's code follows the stay within a minute. */
 const PUBLIC_BENEFITS_CACHE = "public, max-age=0, s-maxage=60, stale-if-error=86400";
@@ -50,7 +50,7 @@ const guestBenefitsListQuerySchema = guestBenefitsQuerySchema.extend(
 export class GuestBenefitsController {
   constructor(
     private readonly context: GuestContext,
-    private readonly sessions: GuestSessions,
+    private readonly stays: GuestStays,
     private readonly reads: BenefitsReadService,
     private readonly reports: MissingReportsService,
   ) {}
@@ -122,7 +122,7 @@ export class GuestBenefitsController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<GuestBenefitsMe> {
     void reply.header("cache-control", "no-store");
-    const { target, stayRow } = await this.stayOf(query.publicId, request.headers.cookie);
+    const { target, stayRow } = await this.stays.stayOf(query.publicId, request.headers.cookie);
     const place = await this.reads.placeOf(target.workspaceId, target.propertyId);
     return this.reads.me(place, stayRow);
   }
@@ -135,36 +135,8 @@ export class GuestBenefitsController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<{ id: string }> {
     void reply.header("cache-control", "no-store");
-    const { target, stayRow } = await this.stayOf(body.publicId, request.headers.cookie);
+    const { target, stayRow } = await this.stays.stayOf(body.publicId, request.headers.cookie);
     const place = await this.reads.placeOf(target.workspaceId, target.propertyId);
     return this.reports.create(place, stayRow, body);
-  }
-
-  /**
-   * The stay of this device's stay-link session for the guide (AC-SEC-003): 401 without a guest
-   * cookie, 403 when the cookie is not a working stay link of this guide.
-   */
-  private async stayOf(
-    publicId: string,
-    cookieHeader: string | undefined,
-  ): Promise<{
-    target: GuestTarget;
-    stayRow: { id: string; checkInDate: string; checkoutDate: string };
-  }> {
-    const target = await this.context.byPublicId(publicId);
-    if (!this.sessions.cookieValue(cookieHeader)) throw new ApiProblem(401, "no_session");
-    const device = await this.sessions.device(target, cookieHeader);
-    if (!device || device.context.link.status !== "active") {
-      throw new ApiProblem(403, "not_stay_link");
-    }
-    const { stay } = device.context;
-    return {
-      target,
-      stayRow: {
-        id: device.stayId,
-        checkInDate: stay.checkInDate,
-        checkoutDate: stay.checkoutDate,
-      },
-    };
   }
 }
