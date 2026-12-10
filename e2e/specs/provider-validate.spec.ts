@@ -1,5 +1,6 @@
 import { expect, test, type Browser } from "@playwright/test";
 import { readyPlace, seedBusiness } from "../helpers/benefits";
+import { querySql } from "../helpers/db";
 import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 import {
   businessIdOf,
@@ -63,13 +64,20 @@ test("a business access signs in, sees the welcome once and is active in A2 (T02
   const access = page.locator(".access-list li", { hasText: email.toLowerCase() });
   await expect(access).toContainText("Activa");
 
-  // An email with no access.
+  // An email with no access, which gets no host workspace either (FR-003).
   const stranger = await phone(browser);
+  const strangerEmail = uniqueEmail("sin-acceso");
   await stranger.goto("/es/provider");
-  await signInAsAccess(stranger, uniqueEmail("sin-acceso"));
+  await signInAsAccess(stranger, strangerEmail);
   await expect(
     stranger.getByRole("heading", { name: "Tu correo no tiene acceso a un comercio" }),
   ).toBeVisible();
+  expect(
+    querySql(
+      `SELECT 1 FROM membership m JOIN "user" u ON u.id = m.user_id WHERE u.email = $1`,
+      [strangerEmail.toLowerCase()],
+    ),
+  ).toEqual([]);
 });
 
 test("the QR link, a typed short code, expired and unknown codes, and the lock (T031)", async ({

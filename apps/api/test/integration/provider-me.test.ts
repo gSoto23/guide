@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import type { ProviderBusiness, ProviderMe } from "@guidesk/contracts";
 import { insertBusiness, insertZone } from "./benefits-helpers.js";
-import { signIn, systemQuery, uniqueEmail } from "./helpers.js";
+import { jsonHeaders, requestCode, signIn, systemQuery, uniqueEmail } from "./helpers.js";
 import { addAccess, providerCall } from "./provider-helpers.js";
 import { PORTAL_URL, createTestApp } from "./test-app.js";
 
@@ -117,6 +117,70 @@ describe("GET /v1/provider/me", () => {
       [accessId],
     );
     expect(rows).toEqual([{ metadata: { businessId: soda, role: "cashier" } }]);
+  });
+
+  it("gives a first sign-in from the provider page no host workspace, even without an access", async () => {
+    // The founder's staging check (029 step 3): an email with no access signed in on the provider
+    // page and got an empty host workspace. The page's mark now spares it (FR-003).
+    const stranger = uniqueEmail("sin-acceso-cuenca");
+    const cookie = await signIn(ctx, stranger, { cookie: "guidesk.provider=1" });
+    expect(await workspacesOf(stranger)).toBe(0);
+    const me = await providerCall(ctx, cookie, "GET", "/me");
+    expect(me.statusCode, me.body).toBe(200);
+    expect(me.json<ProviderMe>().accesses).toEqual([]);
+
+    // Only that mark counts; the host sign-in (no mark, or a cleared one) still gets a workspace.
+    const cleared = uniqueEmail("anfitrion-cuenca");
+    await signIn(ctx, cleared, { cookie: "guidesk.provider=" });
+    expect(await workspacesOf(cleared)).toBe(1);
+    const host = uniqueEmail("anfitrion-sin-marca");
+    await signIn(ctx, host);
+    expect(await workspacesOf(host)).toBe(1);
+  });
+
+  it("still links a pending access when the sign-up carries the provider mark", async () => {
+    const email = uniqueEmail("caja-marca");
+    const accessId = await addAccess(db, soda, email, "cashier");
+    const cookie = await signIn(ctx, email, { cookie: "guidesk.provider=1" });
+    expect(await workspacesOf(email)).toBe(0);
+    const me = (await providerCall(ctx, cookie, "GET", "/me")).json<ProviderMe>();
+    expect(me.accesses.map((access) => access.accessId)).toEqual([accessId]);
+    expect((await accessRow(accessId)).status).toBe("active");
+  });
+
+  it("consumes the mark on the sign-in it rode on, and only once that sign-in completes", async () => {
+    const email = uniqueEmail("marca-usada");
+    const sent = await requestCode(ctx, email, { cookie: "guidesk.provider=1" });
+    expect(String(sent.headers["set-cookie"] ?? "")).not.toContain("guidesk.provider=");
+    const signedIn = await ctx.fastify.inject({
+      method: "POST",
+      url: "/api/auth/sign-in/email-otp",
+      headers: { ...jsonHeaders, cookie: "guidesk.provider=1" },
+      payload: { email, otp: ctx.email.lastCodeFor(email) },
+    });
+    expect(signedIn.statusCode, signedIn.body).toBe(200);
+    const cleared = ([] as string[])
+      .concat(signedIn.headers["set-cookie"] ?? [])
+      .find((cookie) => cookie.startsWith("guidesk.provider="));
+    expect(cleared).toMatch(
+      /^guidesk\.provider=; Path=\/api\/auth; Max-Age=0; HttpOnly; SameSite=Lax/,
+    );
+    expect(await workspacesOf(email)).toBe(0);
+  });
+
+  it("reaches an account that existed before its access was added (029 staging step 3)", async () => {
+    const email = uniqueEmail("cuenta-antes");
+    const cookie = await signIn(ctx, email, { cookie: "guidesk.provider=1" });
+    expect((await providerCall(ctx, cookie, "GET", "/me")).json<ProviderMe>().accesses).toEqual([]);
+
+    // Staff add the access afterwards; the same session sees it on its next request.
+    const accessId = await addAccess(db, soda, email, "owner");
+    const later = (await providerCall(ctx, cookie, "GET", "/me")).json<ProviderMe>();
+    expect(later.accesses.map((access) => [access.accessId, access.role])).toEqual([
+      [accessId, "owner"],
+    ]);
+    expect((await accessRow(accessId)).status).toBe("active");
+    expect(await workspacesOf(email)).toBe(0);
   });
 
   it("lists two businesses for two accesses and leaves removed ones out", async () => {

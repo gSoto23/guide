@@ -62,6 +62,13 @@ export interface ProviderBusiness {
   timeZone: string;
 }
 
+/**
+ * Set by the portal's provider sign-in page and read only by the sign-up hook under /api/auth: an
+ * account created from that page gets no host workspace (spec 029 FR-003).
+ */
+export const PROVIDER_SIGN_IN_COOKIE = "guidesk.provider";
+export type ProviderSignInCookie = typeof PROVIDER_SIGN_IN_COOKIE;
+
 export const PROVIDER_VALIDATION_RESULTS = [
   "valid",
   "expired",
