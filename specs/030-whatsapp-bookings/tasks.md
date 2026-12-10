@@ -42,7 +42,7 @@ The untagged tasks don't depend on any answer.
 
 ## Phase 1: Setup
 
-- [ ] T001 Rebase `030-whatsapp-bookings` on the latest `main` (after #84) before the first code commit, and confirm the newest migration is `0053`, so this spec's are `0054` and `0055`
+- [X] T001 Rebase `030-whatsapp-bookings` on the latest `main` (after #84) before the first code commit, and confirm the newest migration is `0053`, so this spec's are `0054` and `0055`. Done as a merge of `main` after #84 (`a26212e`), since the branch was already pushed; the newest migration on `main` is `0053`
 - [ ] T002 Record the founder's answers to R1–R5 in spec.md Clarifications as they arrive (rewrite FR-008, FR-016, FR-018, FR-019, FR-022, FR-025 and the matching scenarios; delete the tasks for the options not chosen; re-check `checklists/requirements.md`)
 
 ---
