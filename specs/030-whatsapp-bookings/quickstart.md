@@ -162,3 +162,31 @@ Run after the merge, on staging only (production stays off), with the founder:
 
 Checks 2–9 are done by hand. Opening the `wa.me` link and sending the message are the founder's own
 actions. Results are recorded here with the date, as for specs 027–029.
+
+### Day 1 (2026-12-10)
+
+Setup:
+- «Prueba · Soda El Volcán» had hours only on Monday and Tuesday; Thursday to Saturday 09:00–22:00
+  were added in A2. Bookings on, asking the time and people, to the founder's own number.
+- The guest used the 9–12 Dec stay link of «Casa Prueba La Fortuna», created with «Copiar enlace
+  de estadía» (no step-up prompt appeared). The guest was the app's browser pane; the Dueño was the
+  founder's desktop Chrome with the soda's owner access from spec 029.
+
+| # | Result |
+|---|---|
+| 1 | Pass: bookings set in A2 |
+| 2 | Pass: «Reservar por WhatsApp» on `#008069` with a white label and the glyph; «Se reserva mientras tu código vale» |
+| 3 | Pass: dates 10–12 Dec only (the code's days with opening hours), 15-minute steps, at 16:58 the first time offered was 17:30, people 1–20 |
+| 4 | Pass: the `wa.me` message carries the date, time, people, note, code and the `/r/` link; no guest name, no `/g/` link. Nothing was sent |
+| 5 | Not done by hand. The server's refusal of a date outside the code without script is covered by `bookings-guest.test.ts`; see the follow-ups for the form before its script loads |
+| 6 | Pass: the property link's booking page says bookings are made from the stay link and shows no form. A direct POST wasn't tried (covered by `bookings-guest.test.ts`) |
+| 7 | Partly: signed out, `/r/` goes to the provider sign-in; the owner access opened the links and answered them. Another business's access wasn't tried (covered by `bookings-provider.test.ts`) |
+| 8 | Pass: a pending booking at 17:30 showed «Sin confirmar» on the guest's side at 17:31 |
+| 9 | Pass: after 17:30, «Vinieron: registrar» on a confirmed booking opened the purchase form (photo and location); the guest saw «Fuiste», and the code's points went from 12 to 59 |
+| 10 | Pass (R1, by the founder as the guest): a proposal of 18:00 accepted and then cancelled; a proposal of 19:00 declined; a proposal accepted that moved a booking to Saturday 12 Dec 20:00, confirmed |
+| 11 | Waiting (R2): on Sunday 13 Dec, between 13:00 and 20:00 Costa Rica time, register the Saturday 20:00 booking after the code has ended |
+| 12 | Pass (R3): six bookings on one code, three at the same business on one day, all accepted. A flood wasn't tried (covered by the API's rate-limit tests) |
+| 13 | Pass (R4): A2 counts 1 confirmed booking without a purchase this month |
+| 14 | Pass (R5) for a house without extras: «Mis reservas» in Benefits. A house with extras wasn't checked (covered by `bookings-guest-status.spec.ts`) |
+
+No paid calls. The test bookings stay on staging with the «Prueba» business.
