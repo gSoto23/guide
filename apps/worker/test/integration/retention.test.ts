@@ -1244,7 +1244,7 @@ describe("retention.daily for bookings (spec 030 T057)", () => {
       INSERT INTO code_validation (business_id, business_access_id, benefit_code_id, workspace_id,
         code, result, booking_id)
       VALUES (${businessId}, ${access.rows[0]!.id}, ${code.id}, ${workspaceId}, ${code.code},
-        'expired', ${old})
+        'valid', ${old})
       RETURNING id`);
 
     const counts = await run();

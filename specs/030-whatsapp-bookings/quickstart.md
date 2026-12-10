@@ -122,7 +122,14 @@ Found on the way: the booking page took about 245 ms to render, because every 15
 the 60-day look-ahead built two `Intl.DateTimeFormat`s. CI's `verify` timed out on its render test
 on `93d7798`. `offsetAt` in `packages/domain/src/guest/window.ts` now keeps one formatter per zone,
 and the render takes about 25 ms. The validation route's booking lookup also moved into the
-validation's insert as a subquery, so a validation with no booking stays within its 5-query budget.
+validation's insert as a subquery, and the insert returns the tied booking's date and time (the
+auditor's S4 at `cd14a5f`), so the route stays within its 5-query budget with or without a booking.
+
+The auditor's review of `cd14a5f` added tests for R2's cap and its database checks, two taps on
+«Vinieron» at once, the budget with a booking, and a `booking` validation refused for a redemption
+(tasks.md «Review follow-ups (auditor, at `cd14a5f`)»). After those fixes the gates, the three
+integration suites and nine of the e2e specs (all but `extras-us1` and `guest-handoff`, which
+don't touch them) ran again.
 
 The manual checks run as e2e specs and integration tests on the built app rather than by hand:
 

@@ -150,6 +150,12 @@ decision here that follows one says so.
   - The check `code_validation_offer_when_valid` allows the offer on both.
   - SEC-23 names the exception in `docs/architecture/security.md`.
   - After the 24 hours, «Vinieron: registrar» answers 409 `code_ended`.
+  - The window is a cap (auditor, S1 at `cd14a5f`): the purchase of a `booking` validation must
+    also land before `over_at` + 24 hours, however late the validation was recorded.
+  - The database holds the exception (S2): `code_validation_booking_check` takes a `booking` result
+    only for a confirmed booking of the same business and code whose `over_at` passed less than 24
+    hours ago, and a `booking_id` only on a `valid` or `booking` result. One visit records one
+    validation: `visit` locks the booking's row before it looks for one to answer again (S3).
 
 ## D9. When the code or the business ends
 

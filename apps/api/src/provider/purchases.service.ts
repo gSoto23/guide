@@ -1,12 +1,12 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, desc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import type {
   ProviderCorrectionBody,
   ProviderPurchaseBody,
   ProviderPurchases,
   ProviderPurchaseView,
 } from "@guidesk/contracts";
-import { businessOffer, codeValidation, invoicePhoto, purchase } from "@guidesk/db";
+import { booking, businessOffer, codeValidation, invoicePhoto, purchase } from "@guidesk/db";
 import {
   addDays,
   businessTimeZone,
@@ -93,7 +93,8 @@ export class ProviderPurchasesService {
     }
     if (!validation.offerId) throw new ApiProblem(409, "no_offer");
     // The database clamps the device time against its own clock (migration 0052); this check
-    // only answers the contract's error first.
+    // only answers the contract's error first. A `booking` validation's cap at its booking's time
+    // + 24 h (migration 0056) is the database's alone, answered as the same 409.
     const deviceTime = new Date(body.deviceTime);
     const clamp = clampDeviceTime(deviceTime, new Date(), validation.createdAt);
     if (!isRegistrable(validation.createdAt, clamp.deviceTime)) {
@@ -209,13 +210,21 @@ export class ProviderPurchasesService {
           validationId: codeValidation.id,
           code: codeValidation.code,
           createdAt: codeValidation.createdAt,
+          result: codeValidation.result,
+          bookingOverAt: booking.overAt,
         })
         .from(codeValidation)
+        .leftJoin(booking, eq(booking.id, codeValidation.bookingId))
         .where(
           and(
             eq(codeValidation.businessId, caller.businessId),
             inArray(codeValidation.result, [...REGISTRABLE_RESULTS]),
             gte(codeValidation.createdAt, new Date(now.getTime() - REGISTRATION_WINDOW_MS)),
+            // A `booking` validation also ends 24 hours after its booking's time (R2, SEC-23).
+            or(
+              ne(codeValidation.result, "booking"),
+              gt(booking.overAt, new Date(now.getTime() - REGISTRATION_WINDOW_MS)),
+            ),
             sql`NOT EXISTS (SELECT 1 FROM purchase p WHERE p.validation_id = ${codeValidation.id}
               AND p.cancelled_at IS NULL)`,
             sql`NOT EXISTS (SELECT 1 FROM redemption r WHERE r.validation_id = ${codeValidation.id})`,
@@ -234,7 +243,10 @@ export class ProviderPurchasesService {
         validationId: item.validationId,
         code: item.code ?? "",
         createdAt: item.createdAt.toISOString(),
-        registrableUntil: registrableUntil(item.createdAt).toISOString(),
+        registrableUntil: registrableUntil(
+          item.createdAt,
+          item.result === "booking" ? item.bookingOverAt : null,
+        ).toISOString(),
       })),
       totals: {
         count: live.length,

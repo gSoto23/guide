@@ -10,6 +10,7 @@ import {
   codeValidation,
   createDb,
   purchase,
+  redemption,
   withRlsContext,
   type DbHandle,
 } from "../../src/index.js";
@@ -35,7 +36,8 @@ let handle: DbHandle;
 let world: ProviderWorld;
 let code: { id: string; code: string };
 
-const inHours = (hours: number) => new Date(Date.now() + hours * 60 * 60 * 1000);
+const HOUR = 60 * 60 * 1000;
+const inHours = (hours: number) => new Date(Date.now() + hours * HOUR);
 const DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Costa_Rica" }).format(new Date());
 
 beforeAll(async () => {
@@ -662,6 +664,45 @@ describe("code_validation.booking_id (research D8)", () => {
     await expectDbError(validate(otherCodesBooking), /booking_not_found/);
     expect(await validate(mine)).toHaveLength(1);
   });
+
+  it("takes a booking only on a valid or booking result, and a booking result only within R2's window (SEC-23)", async () => {
+    const record = (result: "valid" | "booking" | "expired", bookingId: string | null) =>
+      asAccess(world, world.cashier, world.bizA, (tx) =>
+        tx
+          .insert(codeValidation)
+          .values({
+            businessId: world.bizA,
+            businessAccessId: world.accessCashier,
+            benefitCodeId: code.id,
+            workspaceId: world.ws,
+            code: code.code,
+            result,
+            offerId: result === "expired" ? null : world.offerA,
+            bookingId,
+          })
+          .returning({ id: codeValidation.id }),
+      );
+    const confirmedAt = async (answerBy: number, overAt: number) => {
+      const id = await aBooking({ answerBy: inHours(answerBy), overAt: inHours(overAt) });
+      await asAccess(world, world.cashier, world.bizA, (tx) =>
+        tx.update(booking).set({ status: "confirmed" }).where(eq(booking.id, id)),
+      );
+      return id;
+    };
+    const open = await confirmedAt(-3, -2);
+    await expectDbError(record("booking", null), /booking_not_found/);
+    await expectDbError(record("expired", open), /booking_not_allowed/);
+    // Before its time, 24 hours or more after it, not confirmed, or cancelled.
+    await expectDbError(record("booking", await confirmedAt(1, 2)), /booking_not_open/);
+    await expectDbError(record("booking", await confirmedAt(-26, -25)), /booking_not_open/);
+    const pending = await aBooking({ answerBy: inHours(-3), overAt: inHours(-2) });
+    await expectDbError(record("booking", pending), /booking_not_open/);
+    const cancelled = await aBooking();
+    await guestSet(cancelled, { status: "cancelled" });
+    await expectDbError(record("booking", cancelled), /booking_not_open/);
+    expect(await record("booking", open)).toHaveLength(1);
+    expect(await record("expired", null)).toHaveLength(1);
+  });
 });
 
 describe("after the time (US4, research D8, D9)", () => {
@@ -681,8 +722,11 @@ describe("after the time (US4, research D8, D9)", () => {
     return id;
   }
 
-  /** The cashier's purchase from a validation that names the booking, as the panel registers it. */
-  async function purchaseFrom(bookingId: string | null): Promise<string> {
+  /** The cashier's validation that names the booking, as the till or «Vinieron» records it. */
+  async function validationFor(
+    bookingId: string | null,
+    result: "valid" | "booking" = "valid",
+  ): Promise<string> {
     const [validation] = await asAccess(world, world.cashier, world.bizA, (tx) =>
       tx
         .insert(codeValidation)
@@ -692,17 +736,28 @@ describe("after the time (US4, research D8, D9)", () => {
           benefitCodeId: code.id,
           workspaceId: world.ws,
           code: code.code,
-          result: "valid",
+          result,
           offerId: world.offerA,
           bookingId,
         })
         .returning({ id: codeValidation.id }),
     );
-    const photoId = await aPhoto(world, validation!.id);
+    return validation!.id;
+  }
+
+  /** The cashier's purchase from a validation (a new one naming the booking by default). */
+  async function purchaseFrom(
+    bookingId: string | null,
+    options: { validationId?: string; deviceTime?: Date } = {},
+  ): Promise<string> {
+    const validationId = options.validationId ?? (await validationFor(bookingId));
+    const photoId = await aPhoto(world, validationId);
     const [row] = await asAccess(world, world.cashier, world.bizA, (tx) =>
       tx
         .insert(purchase)
-        .values(purchaseValues(world, validation!.id, photoId, 12_000))
+        .values(
+          purchaseValues(world, validationId, photoId, 12_000, { deviceTime: options.deviceTime }),
+        )
         .returning({ id: purchase.id }),
     );
     return row!.id;
@@ -737,6 +792,52 @@ describe("after the time (US4, research D8, D9)", () => {
     expect(await statusOf(id)).toMatchObject({ status: "came", purchaseId });
     await cancelPurchase(purchaseId);
     expect(await statusOf(id)).toMatchObject({ status: "no_show", purchaseId: null });
+  });
+
+  it("keeps a booking came while another live purchase of its validations is tied", async () => {
+    const id = await confirmed({ past: true });
+    const first = await purchaseFrom(id);
+    const second = await purchaseFrom(id);
+    expect(await statusOf(id)).toMatchObject({ status: "came", purchaseId: first });
+    await cancelPurchase(first);
+    expect(await statusOf(id)).toMatchObject({ status: "came", purchaseId: second });
+    await cancelPurchase(second);
+    expect(await statusOf(id)).toMatchObject({ status: "confirmed", purchaseId: null });
+  });
+
+  it("ends a booking validation's purchase 24 hours after the booking's time (R2, SEC-23)", async () => {
+    // The booking's time passed 23 h 59 min ago, and its `booking` validation is recorded now: a
+    // purchase still has to land before the booking's time + 24 h, not the validation's.
+    const overAt = new Date(Date.now() - 24 * HOUR + 60_000);
+    const id = await aBooking({ answerBy: new Date(overAt.getTime() - 60_000), overAt });
+    await asAccess(world, world.cashier, world.bizA, (tx) =>
+      tx.update(booking).set({ status: "confirmed" }).where(eq(booking.id, id)),
+    );
+    const validationId = await validationFor(id, "booking");
+    await expectDbError(
+      purchaseFrom(id, { validationId, deviceTime: new Date(Date.now() + 3 * 60_000) }),
+      /validation_expired/,
+    );
+    const purchaseId = await purchaseFrom(id, { validationId });
+    expect(await statusOf(id)).toMatchObject({ status: "came", purchaseId });
+  });
+
+  it("never redeems points from a booking validation (SEC-23)", async () => {
+    const id = await confirmed({ past: true });
+    const validationId = await validationFor(id, "booking");
+    await expectDbError(
+      asAccess(world, world.cashier, world.bizA, (tx) =>
+        tx.insert(redemption).values({
+          businessId: world.bizA,
+          validationId,
+          code: code.code,
+          businessAccessId: world.accessCashier,
+          points: 10,
+          costCrc: 500,
+        }),
+      ),
+      /validation_not_valid/,
+    );
   });
 
   it("leaves a purchase without a booking, and a booking that moved on, alone", async () => {
@@ -778,10 +879,16 @@ describe("after the time (US4, research D8, D9)", () => {
       tx.update(booking).set({ status: "declined" }).where(eq(booking.id, declined)),
     );
     const otherCode = await confirmed();
-    await handle.db
-      .update(benefitCode)
-      .set({ revokedAt: new Date() })
+    // The stay's revoke, in a transaction that even claims to be the guest: the definer trigger
+    // clears app.booking_actor, so the move is Guidesk's.
+    const [stay] = await handle.db
+      .select({ stayId: benefitCode.stayId })
+      .from(benefitCode)
       .where(eq(benefitCode.id, revoked.id));
+    await handle.db.transaction(async (tx) => {
+      await tx.execute(sql`SELECT set_config('app.booking_actor', 'guest', true)`);
+      await tx.execute(sql`SELECT benefit_code_revoke(${stay!.stayId}::uuid)`);
+    });
     for (const id of [pending, proposed, upcoming]) {
       expect(await statusOf(id)).toMatchObject({ status: "cancelled", reason: "stay_changed" });
       expect((await eventsOf(id)).at(-1)).toMatchObject({
@@ -808,6 +915,11 @@ describe("after the time (US4, research D8, D9)", () => {
     );
     for (const id of [upcoming, pending]) {
       expect(await statusOf(id)).toMatchObject({ status: "cancelled", reason: "business_out" });
+      expect((await eventsOf(id)).at(-1)).toMatchObject({
+        actor: "system",
+        accessId: null,
+        reason: "business_out",
+      });
     }
     expect((await statusOf(past)).status).toBe("confirmed");
     expect((await statusOf(elsewhere)).status).toBe("confirmed");

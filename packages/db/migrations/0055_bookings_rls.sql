@@ -220,21 +220,41 @@ REVOKE ALL ON FUNCTION provider_booking_codes(uuid[]) FROM PUBLIC;
 --> statement-breakpoint
 GRANT EXECUTE ON FUNCTION provider_booking_codes(uuid[]) TO guidesk_app;
 --> statement-breakpoint
--- A validation from a booking («Vinieron: registrar», research D8) names a booking of the same
--- business and code. Invoker rights: under the business's RLS another business's booking is not
--- found.
+-- A validation tied to a booking (the till's, or «Vinieron: registrar», research D8) names a
+-- booking of the same business and code, and only a `valid` or `booking` result names one. A
+-- `booking` result is SEC-23's named exception (R2): it needs a confirmed booking whose time passed
+-- less than 24 hours ago, so the app can't record one for any other booking or none. A table check
+-- can't hold this, since retention sets `booking_id` to null. Invoker rights: under the business's
+-- RLS another business's booking is not found.
 CREATE OR REPLACE FUNCTION code_validation_booking_check() RETURNS trigger
   LANGUAGE plpgsql
   SET search_path = pg_catalog, public
   AS $$
+  DECLARE
+    v_booking public.booking%ROWTYPE;
   BEGIN
-    IF NEW.booking_id IS NOT NULL AND NOT EXISTS (
-      SELECT 1 FROM public.booking b
+    IF NEW.booking_id IS NULL THEN
+      IF NEW.result = 'booking' THEN
+        RAISE EXCEPTION 'booking_not_found' USING ERRCODE = 'check_violation';
+      END IF;
+      RETURN NEW;
+    END IF;
+    IF NEW.result NOT IN ('valid', 'booking') THEN
+      RAISE EXCEPTION 'booking_not_allowed' USING ERRCODE = 'check_violation';
+    END IF;
+    SELECT * INTO v_booking FROM public.booking b
       WHERE b.id = NEW.booking_id
         AND b.business_id = NEW.business_id
-        AND b.code_id = NEW.benefit_code_id
-    ) THEN
+        AND b.code_id = NEW.benefit_code_id;
+    IF NOT FOUND THEN
       RAISE EXCEPTION 'booking_not_found' USING ERRCODE = 'check_violation';
+    END IF;
+    IF NEW.result = 'booking' AND (
+      v_booking.status <> 'confirmed'
+      OR now() < v_booking.over_at
+      OR now() >= v_booking.over_at + interval '24 hours'
+    ) THEN
+      RAISE EXCEPTION 'booking_not_open' USING ERRCODE = 'check_violation';
     END IF;
     RETURN NEW;
   END;
@@ -247,8 +267,12 @@ CREATE TRIGGER code_validation_booking_check
   FOR EACH ROW EXECUTE FUNCTION code_validation_booking_check();
 --> statement-breakpoint
 -- A purchase from a booking's validation ties the booking (research D8): it reads `came` with the
--- purchase. Cancelling that purchase unties it, back to the status it had before `came` (the
--- `from_status` of its last `came` event). A booking that moved on meanwhile is left alone.
+-- purchase. Cancelling that purchase ties the booking to another live purchase of a validation
+-- tied to it, if there is one; otherwise it unties it, back to the status it had before `came`
+-- (the `from_status` of its last `came` event). A booking that moved on meanwhile is left alone.
+-- This function and the two cancel triggers below clear `app.booking_actor` while they move
+-- bookings and put it back after, so their moves are always the system's. (A function's SET clause
+-- can't name a custom setting without a superuser.)
 CREATE OR REPLACE FUNCTION booking_purchase_tie() RETURNS trigger
   LANGUAGE plpgsql SECURITY DEFINER
   SET search_path = pg_catalog, public
@@ -256,7 +280,10 @@ CREATE OR REPLACE FUNCTION booking_purchase_tie() RETURNS trigger
   DECLARE
     v_booking_id uuid;
     v_before text;
+    v_other uuid;
+    v_actor text := current_setting('app.booking_actor', true);
   BEGIN
+    PERFORM set_config('app.booking_actor', '', true);
     IF TG_OP = 'INSERT' THEN
       SELECT v.booking_id INTO v_booking_id FROM public.code_validation v WHERE v.id = NEW.validation_id;
       IF v_booking_id IS NOT NULL THEN
@@ -264,6 +291,18 @@ CREATE OR REPLACE FUNCTION booking_purchase_tie() RETURNS trigger
           WHERE id = v_booking_id AND status IN ('confirmed', 'no_show');
       END IF;
     ELSIF OLD.cancelled_at IS NULL AND NEW.cancelled_at IS NOT NULL THEN
+      SELECT p.id INTO v_other
+        FROM public.booking b
+        JOIN public.code_validation v ON v.booking_id = b.id
+        JOIN public.purchase p ON p.validation_id = v.id
+        WHERE b.purchase_id = NEW.id AND p.id <> NEW.id AND p.cancelled_at IS NULL
+        ORDER BY p.received_at
+        LIMIT 1;
+      IF v_other IS NOT NULL THEN
+        UPDATE public.booking SET purchase_id = v_other WHERE purchase_id = NEW.id;
+        PERFORM set_config('app.booking_actor', coalesce(v_actor, ''), true);
+        RETURN NULL;
+      END IF;
       SELECT e.from_status INTO v_before
         FROM public.booking b
         JOIN public.booking_event e ON e.booking_id = b.id AND e.to_status = 'came'
@@ -273,6 +312,7 @@ CREATE OR REPLACE FUNCTION booking_purchase_tie() RETURNS trigger
       UPDATE public.booking SET status = coalesce(v_before, 'confirmed'), purchase_id = NULL
         WHERE purchase_id = NEW.id AND status = 'came';
     END IF;
+    PERFORM set_config('app.booking_actor', coalesce(v_actor, ''), true);
     RETURN NULL;
   END;
   $$;
@@ -305,9 +345,13 @@ CREATE OR REPLACE FUNCTION booking_code_revoked() RETURNS trigger
   LANGUAGE plpgsql SECURITY DEFINER
   SET search_path = pg_catalog, public
   AS $$
+  DECLARE
+    v_actor text := current_setting('app.booking_actor', true);
   BEGIN
     IF OLD.revoked_at IS NULL AND NEW.revoked_at IS NOT NULL THEN
+      PERFORM set_config('app.booking_actor', '', true);
       PERFORM public.booking_cancel_open(NEW.id, NULL, 'stay_changed');
+      PERFORM set_config('app.booking_actor', coalesce(v_actor, ''), true);
     END IF;
     RETURN NULL;
   END;
@@ -325,9 +369,13 @@ CREATE OR REPLACE FUNCTION booking_business_out() RETURNS trigger
   LANGUAGE plpgsql SECURITY DEFINER
   SET search_path = pg_catalog, public
   AS $$
+  DECLARE
+    v_actor text := current_setting('app.booking_actor', true);
   BEGIN
     IF NEW.status = 'out' AND OLD.status IS DISTINCT FROM 'out' THEN
+      PERFORM set_config('app.booking_actor', '', true);
       PERFORM public.booking_cancel_open(NULL, NEW.id, 'business_out');
+      PERFORM set_config('app.booking_actor', coalesce(v_actor, ''), true);
     END IF;
     RETURN NULL;
   END;

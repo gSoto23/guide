@@ -396,6 +396,35 @@ T007) keep it for spec 033.
   - As built: each check runs as an e2e spec or an integration test on the built app; quickstart.md maps them.
 - [ ] T063 Staging checks with the founder after merge (quickstart «Staging»); record the results in quickstart.md
 
+### Review follow-ups (auditor, at `cd14a5f`)
+
+- S1: R2's window is a cap. `purchase_guard` (0056) and `registrableUntil` (domain) end a `booking`
+  validation's purchase at the booking's time + 24 hours as well as the validation's own 24
+  hours; Compras drops it then. Tests: the db `bookings.test.ts`, `bookings-after.test.ts`,
+  `window.test.ts`.
+- S2: `code_validation_booking_check` (0055) holds SEC-23's exception: a `booking` result needs a
+  confirmed booking of the same business and code whose time passed less than 24 hours ago, and
+  only `valid` or `booking` may name a booking. A late insert answers 409 `code_ended`.
+- S3: `visit` locks the booking's row (`FOR UPDATE`) before `forBooking` looks for a validation to
+  answer again, so two taps at once make one validation; tested with `Promise.all`.
+- S4: the till validation's insert returns the tied booking's date, time and end, so «Reserva aquí»
+  costs no query; `provider-validations.test.ts` has a budget case with a confirmed booking today.
+- S5: the till's "another business" case uses a booking confirmed there; a `booking` validation is
+  refused for a redemption (API and database); visit and «No llegaron» on another business's own
+  URL answer 404.
+- NIT 1: «No llegaron» filters with the database's `now()`, and a confirmed booking it can't move
+  answers `not_over`, never the guard's `booking_not_over` as a 500.
+- NIT 2: a visit goes through `beforeValidation` (an access under a validation lock gets 429).
+- NIT 3: the tie and cancel triggers clear `app.booking_actor` while they move bookings and put it
+  back after (a function's `SET` clause can't name a custom setting without a superuser); the
+  revoke test runs with the actor set to `guest` and still logs `system`.
+- NIT 4: cancelling a tied purchase ties the booking to another live purchase of its validations
+  when there is one, so R4 doesn't count it.
+- NIT 5: the `business_out` test checks the event's actor; the db accept test keeps supplying the
+  date, since the API copies the proposal (`bookings-guest.test.ts`).
+- NIT 6 not done: the guest's moves run on the system handle, where the guard can't tell the guest
+  API from Guidesk's own code, so the guest's time rules stay in the API, with its tests.
+
 ---
 
 ## Dependencies

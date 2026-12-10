@@ -4,8 +4,10 @@ ALTER TABLE "code_validation" ADD CONSTRAINT "code_validation_result_valid" CHEC
 ALTER TABLE "code_validation" ADD CONSTRAINT "code_validation_offer_when_valid" CHECK ("code_validation"."offer_id" IS NULL OR "code_validation"."result" IN ('valid', 'booking'));--> statement-breakpoint
 -- Spec 030 R2 (research D8): a purchase may also follow a `booking` validation, which
 -- «Vinieron: registrar» records within 24 hours of a confirmed booking's time after its code
--- ended, the one named exception to SEC-23. Only that line of 0052's purchase_guard changes; a
--- redemption still needs a `valid` validation.
+-- ended, the one named exception to SEC-23. Two changes to 0052's purchase_guard: the result line,
+-- and such a purchase's device time must also be less than 24 hours after the booking's time, so
+-- the exception ends there whenever the validation was recorded. A redemption still needs a
+-- `valid` validation.
 CREATE OR REPLACE FUNCTION purchase_guard() RETURNS trigger
   LANGUAGE plpgsql
   SET search_path = pg_catalog, public
@@ -31,6 +33,13 @@ CREATE OR REPLACE FUNCTION purchase_guard() RETURNS trigger
         NEW.device_time := NEW.received_at + interval '5 minutes';
       END IF;
       IF NEW.device_time >= v_validation.created_at + interval '24 hours' THEN
+        RAISE EXCEPTION 'validation_expired' USING ERRCODE = 'check_violation';
+      END IF;
+      IF v_validation.result = 'booking' AND NOT EXISTS (
+        SELECT 1 FROM public.booking b
+        WHERE b.id = v_validation.booking_id
+          AND NEW.device_time < b.over_at + interval '24 hours'
+      ) THEN
         RAISE EXCEPTION 'validation_expired' USING ERRCODE = 'check_violation';
       END IF;
       SELECT * INTO v_offer FROM public.business_offer o WHERE o.id = v_validation.offer_id;

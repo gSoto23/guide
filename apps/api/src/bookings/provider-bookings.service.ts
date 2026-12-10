@@ -243,7 +243,9 @@ export class ProviderBookingsService {
           eq(booking.businessId, caller.businessId),
           eq(booking.status, "confirmed"),
           isNull(booking.purchaseId),
-          lte(booking.overAt, now),
+          // The guard's clock, so «No llegaron» right at the booking's time is a 409, never its
+          // `booking_not_over`.
+          lte(booking.overAt, sql`now()`),
         ),
       )
       .returning();
@@ -262,7 +264,9 @@ export class ProviderBookingsService {
     now = new Date(),
   ): Promise<ProviderBookingVisit> {
     await this.beforeAnswer(caller);
-    const row = await this.rowOf(caller, bookingId);
+    // The booking's row stays locked to the end of the request, so a second tap at the same time
+    // waits here and then answers the first tap's validation: one validation per visit.
+    const row = await this.rowOf(caller, bookingId, true);
     if (row.status !== "confirmed" || row.overAt > now) throw afterRefusalOf(row, now);
     if (!visitOpen(row.overAt, now)) throw new ApiProblem(409, "code_ended");
     const { code } = await this.codeOf(row, now);
@@ -301,11 +305,16 @@ export class ProviderBookingsService {
     return refusalOf(await this.rowOf(caller, bookingId), now);
   }
 
-  private async rowOf(caller: ProviderCaller, bookingId: string): Promise<BookingRow> {
-    const [row] = await this.tx
+  private async rowOf(
+    caller: ProviderCaller,
+    bookingId: string,
+    lock = false,
+  ): Promise<BookingRow> {
+    const query = this.tx
       .select()
       .from(booking)
       .where(and(eq(booking.id, bookingId), eq(booking.businessId, caller.businessId)));
+    const [row] = lock ? await query.for("update") : await query;
     if (!row) throw new ApiProblem(404, "not_found");
     return row;
   }
@@ -368,11 +377,12 @@ export class ProviderBookingsService {
 
 /**
  * The 409 for «No llegaron» or «Vinieron: registrar» that can't land (contracts/bookings-api.md):
- * before the booking's time, a purchase already tied, or another status.
+ * before the booking's time, a purchase already tied, or another status. A confirmed booking is
+ * refused only before its time, by the server's clock or the database's.
  */
 function afterRefusalOf(row: BookingRow, now: Date): ApiProblem {
   if (row.status === "came") return new ApiProblem(409, "already_registered");
-  if (row.status === "confirmed" && row.overAt > now) return new ApiProblem(409, "not_over");
+  if (row.status === "confirmed") return new ApiProblem(409, "not_over");
   return new ApiProblem(409, "already_answered", undefined, {
     details: { current: providerBookingRow(row, now).status },
   });

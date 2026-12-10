@@ -28,6 +28,7 @@ const TZ = "America/Port_of_Spain";
 const PORT_OF_SPAIN = { latitude: 10.66, longitude: -61.51 };
 const ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00]);
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
@@ -143,8 +144,8 @@ const noShow = (who: Access, id: string) => call(who, "POST", `/bookings/${id}/n
 const viewOf = async (id: string) =>
   (await call(caja, "GET", `/bookings/${id}`)).json<ProviderBookingView>();
 
-/** A photo and a purchase for the validation, as the panel registers them. */
-async function register(validationId: string, who: Access = caja) {
+/** A photo and a purchase for the validation, as the panel registers them: the purchase's answer. */
+async function purchaseResponse(validationId: string, who: Access = caja) {
   const link = await call(who, "POST", "/invoice-photos", {
     validationId,
     contentType: "image/jpeg",
@@ -166,6 +167,12 @@ async function register(validationId: string, who: Access = caja) {
     accuracyM: 10,
     deviceTime: new Date().toISOString(),
   });
+  return response;
+}
+
+/** A photo and a purchase for the validation, registered. */
+async function register(validationId: string, who: Access = caja) {
+  const response = await purchaseResponse(validationId, who);
   expect(response.statusCode, response.body).toBe(201);
   return response.json<{ purchaseId: string }>().purchaseId;
 }
@@ -232,6 +239,11 @@ describe("the role matrix's after-the-time rows (SC-004)", () => {
       });
       expect(signedOut.statusCode).toBe(401);
     }
+    // Another business's own URL with this booking's id finds nothing either.
+    for (const action of ["visit", "no-show"]) {
+      const response = await call(otherCaja, "POST", `/bookings/${visited}/${action}`);
+      expect(response.statusCode, `own URL ${action}`).toBe(404);
+    }
     expect((await visit(owner, visited)).statusCode).toBe(201);
     expect((await noShow(owner, missed)).statusCode).toBe(200);
     expect(await bookingRow(visited)).toMatchObject({ status: "confirmed" });
@@ -265,6 +277,35 @@ describe("«Vinieron: registrar» (FR-021, FR-022)", () => {
     const again = await visit(caja, id);
     expect(again.statusCode).toBe(409);
     expect(again.json()).toMatchObject({ code: "already_registered" });
+  });
+
+  it("makes one validation for two taps at the same time", async () => {
+    const { id: codeId } = await liveCodeRow();
+    const id = await confirmed(codeId, 1);
+    const [first, second] = await Promise.all([visit(caja, id), visit(owner, id)]);
+    expect([first.statusCode, second.statusCode], `${first.body} ${second.body}`).toEqual([
+      201, 201,
+    ]);
+    expect(first.json<ProviderBookingVisit>().validationId).toBe(
+      second.json<ProviderBookingVisit>().validationId,
+    );
+    const { rows } = await db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM code_validation WHERE booking_id = $1`,
+      [id],
+    );
+    expect(rows[0]!.n).toBe(1);
+  });
+
+  it("refuses a visit from an access under a validation lock", async () => {
+    const { id: codeId } = await liveCodeRow();
+    const id = await confirmed(codeId, 1);
+    const locked = await access(roti, "cashier", "after-locked");
+    // Five unknown codes in 15 minutes lock the access (spec 029 FR-014).
+    for (const tail of ["ZZZ2", "ZZZ3", "ZZZ4", "ZZZ5", "ZZZ6"]) {
+      await call(locked, "POST", "/validations", { code: `POS-ZZZZ-${tail}` });
+    }
+    expect((await visit(locked, id)).json()).toMatchObject({ status: 429, code: "access_locked" });
+    expect(await bookingRow(id)).toMatchObject({ status: "confirmed" });
   });
 
   it("refuses before the time, after the 24 hours, and on a booking that isn't confirmed", async () => {
@@ -317,6 +358,67 @@ describe("«Vinieron: registrar» (FR-021, FR-022)", () => {
     expect(compras.pendingValidations.map((item) => item.validationId)).toContain(validationId);
     const purchaseId = await register(validationId);
     expect(await bookingRow(id)).toEqual({ status: "came", purchase_id: purchaseId });
+  });
+
+  it("ends a booking validation 24 hours after the booking's time, whenever it was recorded", async () => {
+    const ended = await endedCodeRow();
+    const id = await confirmed(ended.id, 23);
+    const response = await visit(caja, id);
+    expect(response.statusCode, response.body).toBe(201);
+    const { validationId } = response.json<ProviderBookingVisit>();
+    const { rows } = await db.query<{ over_at: Date }>(
+      `SELECT over_at FROM booking WHERE id = $1`,
+      [id],
+    );
+    const until = new Date(rows[0]!.over_at.getTime() + DAY_MS).toISOString();
+    const view = (
+      await call(caja, "GET", `/validations/${validationId}`)
+    ).json<ProviderValidationView>();
+    expect(view.registrableUntil).toBe(until);
+    const waiting = async () =>
+      (await call(caja, "GET", "/purchases"))
+        .json<ProviderPurchases>()
+        .pendingValidations.find((item) => item.validationId === validationId);
+    expect((await waiting())?.registrableUntil).toBe(until);
+    // Once the booking's 24 hours are over (its time moved back here), Compras drops the
+    // validation and its purchase is refused, though the validation itself is an hour old.
+    await pastItsTime(id, 25);
+    expect(await waiting()).toBeUndefined();
+    expect((await purchaseResponse(validationId)).json()).toMatchObject({
+      status: 409,
+      code: "validation_expired",
+    });
+    expect(await bookingRow(id)).toEqual({ status: "confirmed", purchase_id: null });
+  });
+
+  it("never redeems points from a booking validation (SEC-23)", async () => {
+    const shop = await insertBusiness(db, {
+      name: "Souvenirs Woodbrook",
+      category: "souvenirs",
+      country: "TT",
+      latitude: 10.661,
+      longitude: -61.511,
+    });
+    const { rows } = await db.query<{ id: string }>(
+      `INSERT INTO souvenir (shop_id, name, points, cost_crc, active)
+       VALUES ($1, 'Mug', 10, 500, true) RETURNING id`,
+      [shop],
+    );
+    const shopCaja = await access(shop, "cashier", "after-shop");
+    const ended = await endedCodeRow();
+    const id = await aBooking(ended.id, dayIn(0), shop);
+    const confirm = await call(shopCaja, "POST", `/bookings/${id}/confirm`);
+    expect(confirm.statusCode, confirm.body).toBe(200);
+    await pastItsTime(id);
+    const visited = await visit(shopCaja, id);
+    expect(visited.statusCode, visited.body).toBe(201);
+    const { validationId } = visited.json<ProviderBookingVisit>();
+    expect(await validationRow(validationId)).toMatchObject({ result: "booking" });
+    const redeemed = await call(shopCaja, "POST", "/redemptions", {
+      validationId,
+      souvenirIds: [rows[0]!.id],
+    });
+    expect(redeemed.json()).toMatchObject({ status: 409, code: "validation_not_valid" });
   });
 
   it("refuses an ended code after the 24 hours, and a revoked code", async () => {
@@ -387,10 +489,10 @@ describe("a till validation on the booking's day (FR-023, FR-024)", () => {
     const { id: codeId, code } = await liveCodeRow();
     await confirmed(codeId, undefined, dayIn(1));
     await aBooking(codeId);
+    // Confirmed today at another business: only the business filter leaves it out.
     const elsewhere = await aBooking(codeId, dayIn(0), other);
-    await db.query(`UPDATE booking SET status = 'cancelled', reason = 'guest' WHERE id = $1`, [
-      elsewhere,
-    ]);
+    const confirm = await call(otherCaja, "POST", `/bookings/${elsewhere}/confirm`);
+    expect(confirm.statusCode, confirm.body).toBe(200);
     const view = await validate(code);
     expect(view.booking).toBeNull();
     expect(await validationRow(view.validationId)).toMatchObject({ booking_id: null });
