@@ -89,8 +89,14 @@ type ValidationView = {
 ```ts
 body { validationId: string; contentType: "image/jpeg" | "image/webp"; size: number /* 1..1048576 */ }
 201 { photoId: string; upload: { url: string; fields: Record<string, string>; expiresAt: string } }
-409 { code: "validation_not_valid" | "validation_expired" }
+409 { code: "validation_not_valid" }
+429 { code: "rate_limited", retryAfterSeconds: number }
 ```
+
+The link needs a valid validation of the business; its age is the purchase's to judge, by the
+device time of a kept purchase (FR-015): a queue sent more than 24 hours after the validation asks
+for a new link on each send, and a correction may bring a new photo. At most 60 links per access in
+10 minutes, counted apart from the purchase and redemption writes (SEC-24).
 
 ## Purchases
 
@@ -136,7 +142,8 @@ body { totalCrc?: number; photoId?: string }   // at least one
 
 ### `GET /v1/provider/businesses/:businessId/purchases?day=YYYY-MM-DD`
 
-Defaults to today in the business's time zone.
+Defaults to today in the business's time zone. Another day is the Dueño's: a Caja asking for one
+gets `404` (FR-035, AC-SEC-002).
 
 ```ts
 200 {
@@ -151,7 +158,8 @@ Defaults to today in the business's time zone.
 ### `GET /v1/provider/businesses/:businessId/purchases/:purchaseId/invoice`
 
 `302` to a signed media URL (15 minutes), `Cache-Control: no-store`; `404` when the photo is not
-ready or the purchase is another business's.
+ready or the purchase is another business's, and for a Caja when the purchase's device time is
+before the running month (its Estado shows the running month only, FR-035).
 
 ## Redemptions
 
@@ -203,7 +211,7 @@ Defaults to the current month. A Caja asking for another month gets `404`.
 - `DELETE /v1/admin/businesses/:id/accesses/:accessId` (027): sets the access removed instead of
   deleting it (still `204`, still step-up, still `admin_action`).
 - `POST /v1/admin/businesses/:id/accesses` (027): an email that was removed is reopened as pending
-  (`201`).
+  (`201`), with no activation, visit or welcome dates.
 - `GET /v1/guest/benefits/me` (028): `entries[].businessName` and `entries[].amountCrc` are filled for
   purchases and redemptions; `kind` gains `correction`.
 
@@ -215,7 +223,9 @@ Defaults to the current month. A Caja asking for another month gets `404`.
 | business, validate, photos, register, Compras, souvenirs, redeem | ✓ | ✓ | 404 | 404 | 404 | 401 | 404 |
 | correct / cancel own purchase | ✓ | ✓ | 404 | 404 | 404 | 401 | 404 |
 | correct / cancel another access's purchase | ✓ | 404 | 404 | 404 | 404 | 401 | 404 |
-| invoice photo | ✓ | ✓ | 404 | 404 | 404 | 401 | 404 |
+| Compras of another day | ✓ | 404 | 404 | 404 | 404 | 401 | 404 |
+| invoice photo, running month | ✓ | ✓ | 404 | 404 | 404 | 401 | 404 |
+| invoice photo, before the running month | ✓ | 404 | 404 | 404 | 404 | 401 | 404 |
 | statement, current month | ✓ | ✓ | 404 | 404 | 404 | 401 | 404 |
 | statement, past months and months list | ✓ | 404 | 404 | 404 | 404 | 401 | 404 |
 

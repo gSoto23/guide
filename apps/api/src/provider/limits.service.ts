@@ -125,10 +125,17 @@ export class ProviderLimitsService {
     });
   }
 
-  /** 60 purchase and redemption writes per access in 10 minutes (SEC-24). */
-  async consumeWrite(access: Pick<Access, "accessId">): Promise<void> {
+  /**
+   * 60 purchase and redemption writes per access in 10 minutes (SEC-24), and as many invoice photo
+   * links in a count of their own: a kept purchase asks for a new link on each retry, so the links
+   * never use up the writes.
+   */
+  async consumeWrite(
+    access: Pick<Access, "accessId">,
+    kind: "write" | "photo" = "write",
+  ): Promise<void> {
     const rate = await this.rateLimit.consume(
-      `provider:write:${access.accessId}`,
+      `provider:${kind}:${access.accessId}`,
       PROVIDER_WRITES_PER_ACCESS,
       PROVIDER_WRITES_WINDOW_SECONDS,
     );

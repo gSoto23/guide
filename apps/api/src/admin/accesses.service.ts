@@ -35,7 +35,8 @@ export class AccessesService {
   ): Promise<BusinessAccess> {
     const owner = await this.businesses.lock(businessId);
     // No exception inside the request's transaction: a taken email changes nothing, and a removed
-    // one is reopened with the new role.
+    // one is reopened with the new role. The `business_access_reopen` trigger (migration 0052)
+    // clears its old dates, so the next sign-in activates it and shows the welcome again.
     const [row] = await this.tx
       .insert(businessAccess)
       .values({ businessId, email: body.email, role: body.role, createdBy: caller.userId })

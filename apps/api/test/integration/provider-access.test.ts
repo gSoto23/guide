@@ -235,7 +235,7 @@ describe("provider role matrix (SC-004, AC-SEC-001, AC-SEC-003, AC-SEC-010)", ()
     expect((await providerCall(ctx, outsiders.guest, "GET", "/me")).statusCode).toBe(401);
   });
 
-  it("business, welcome, validation, photos, purchases, Compras and the invoice", async () => {
+  it("business, welcome, validation, photos, purchases, Compras, past days and the invoice", async () => {
     const dueno = await insider(soda, "owner", "dueno-matriz");
     const caja = await insider(soda, "cashier", "caja-matriz");
 
@@ -270,6 +270,14 @@ describe("provider role matrix (SC-004, AC-SEC-001, AC-SEC-003, AC-SEC-010)", ()
     await refusedToOutsiders(soda, "GET", "/purchases");
     await allowed(caja, "GET", "/purchases", 200);
     await allowed(dueno, "GET", "/purchases", 200);
+    // Another day is the Dueño's: a Caja reads the business's today only (FR-035, AC-SEC-002).
+    const today = `/purchases?day=${dayIn(CARACAS, 0)}`;
+    const yesterday = `/purchases?day=${dayIn(CARACAS, -1)}`;
+    await refusedToOutsiders(soda, "GET", yesterday);
+    await allowed(caja, "GET", today, 200);
+    await allowed(caja, "GET", yesterday, 404);
+    await allowed(caja, "GET", `/purchases?day=${dayIn(CARACAS, -40)}`, 404);
+    await allowed(dueno, "GET", yesterday, 200);
 
     await db.query(`UPDATE invoice_photo SET status = 'ready', object_key = $2 WHERE id = $1`, [
       cajaPhoto,
@@ -279,6 +287,15 @@ describe("provider role matrix (SC-004, AC-SEC-001, AC-SEC-003, AC-SEC-010)", ()
     await refusedToOutsiders(soda, "GET", invoice);
     await allowed(caja, "GET", invoice, 302);
     await allowed(dueno, "GET", invoice, 302);
+    // An invoice from before the running month is the Dueño's too.
+    await db.query(
+      `UPDATE purchase SET device_time = date_trunc('month', now()) - interval '2 days'
+       WHERE id = $1`,
+      [cajas],
+    );
+    await allowed(caja, "GET", invoice, 404);
+    await allowed(dueno, "GET", invoice, 302);
+    await db.query(`UPDATE purchase SET device_time = now() WHERE id = $1`, [cajas]);
 
     // Corrections: one's own as Caja, anyone's as Dueño; never another's as Caja.
     await refusedToOutsiders(soda, "PATCH", `/purchases/${cajas}`, { totalCrc: 11_000 });

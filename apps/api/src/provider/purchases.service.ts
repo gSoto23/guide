@@ -178,11 +178,11 @@ export class ProviderPurchasesService {
    * validations still waiting for a purchase, and the day's totals (FR-022), in 3 queries.
    */
   async list(caller: ProviderCaller, day?: string): Promise<ProviderPurchases> {
-    const { rows: business } = await this.tx.execute<{ country: string }>(
-      sql`SELECT country::text AS country FROM business WHERE id = ${caller.businessId}`,
-    );
-    const timeZone = businessTimeZone(business[0]?.country ?? "CR");
-    const theDay = day ?? todayIn(timeZone);
+    const timeZone = await this.timeZoneOf(caller);
+    const today = todayIn(timeZone);
+    const theDay = day ?? today;
+    // A Caja sees the business's today only; another day is the Dueño's (FR-035, AC-SEC-002).
+    if (theDay !== today && caller.role !== "owner") throw new ApiProblem(404, "not_found");
     const from = zonedTimeToInstant(theDay, "00:00", timeZone);
     const to = zonedTimeToInstant(addDays(theDay, 1), "00:00", timeZone);
     const now = new Date();
@@ -241,14 +241,29 @@ export class ProviderPurchasesService {
 
   /** `GET …/purchases/:id/invoice`: a short-lived link to the cleaned photo (FR-043). */
   async invoiceUrl(caller: ProviderCaller, purchaseId: string): Promise<string> {
+    const conditions = [eq(purchase.id, purchaseId), eq(purchase.businessId, caller.businessId)];
+    if (caller.role !== "owner") {
+      // A Caja reaches the running month's invoices, as its Estado shows; older ones are the
+      // Dueño's (FR-035, AC-SEC-002).
+      const timeZone = await this.timeZoneOf(caller);
+      const monthStart = `${todayIn(timeZone).slice(0, 7)}-01`;
+      conditions.push(gte(purchase.deviceTime, zonedTimeToInstant(monthStart, "00:00", timeZone)));
+    }
     const [row] = await this.tx
       .select({ status: invoicePhoto.status, objectKey: invoicePhoto.objectKey })
       .from(purchase)
       .innerJoin(invoicePhoto, eq(invoicePhoto.id, purchase.invoicePhotoId))
-      .where(and(eq(purchase.id, purchaseId), eq(purchase.businessId, caller.businessId)))
+      .where(and(...conditions))
       .limit(1);
     if (!row || row.status !== "ready" || !row.objectKey) throw new ApiProblem(404, "not_found");
     return this.media.signedUrl(row.objectKey, "image/webp");
+  }
+
+  private async timeZoneOf(caller: ProviderCaller): Promise<string> {
+    const { rows } = await this.tx.execute<{ country: string }>(
+      sql`SELECT country::text AS country FROM business WHERE id = ${caller.businessId}`,
+    );
+    return businessTimeZone(rows[0]?.country ?? "CR");
   }
 
   private async liveFor(businessId: string, validationId: string): Promise<PurchaseRow | null> {

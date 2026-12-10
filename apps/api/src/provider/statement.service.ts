@@ -113,10 +113,14 @@ export class ProviderStatementService {
     };
   }
 
-  /** `GET …/statement/months` (Dueño only): every month with activity, newest first. */
+  /**
+   * `GET …/statement/months` (Dueño only): «Meses anteriores», the past months with activity,
+   * newest first, at most 24. The running month is the Estado itself.
+   */
   async months(caller: ProviderCaller): Promise<ProviderStatementMonths> {
     if (caller.role !== "owner") throw new ApiProblem(404, "not_found");
     const timeZone = await this.timeZoneOf(caller.businessId);
+    const current = todayIn(timeZone).slice(0, 7);
     const { rows } = await this.tx.execute<{
       month: string;
       count: string;
@@ -139,7 +143,9 @@ export class ProviderStatementService {
         GROUP BY 1
       ) activity
       GROUP BY month
+      HAVING month < ${current}
       ORDER BY month DESC
+      LIMIT 24
     `);
     return {
       months: rows.map((row) => {

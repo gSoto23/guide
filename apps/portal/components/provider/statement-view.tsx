@@ -265,10 +265,8 @@ export function StatementHistory({ month }: { month?: string }) {
       </div>
     );
   }
-  const current = new Intl.DateTimeFormat("en-CA", { timeZone: business.timeZone })
-    .format(new Date())
-    .slice(0, 7);
-  const past = state.data.months.filter((item) => item.month < current);
+  // The API lists past months only, newest first (contracts/provider-api.md).
+  const past = state.data.months;
   return (
     <div className="provider-statement">
       <header className="provider-purchases-header">

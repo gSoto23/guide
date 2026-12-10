@@ -102,7 +102,8 @@ Decisions for spec 029, with what was considered. File and function names refer 
 - **Snapshot:** the validation stores the offer that was current when it was made; the purchase
   copies its three rates. `guidesk_commission_crc` and `host_commission_crc` are generated columns:
   `(total_crc * rate_bp + 5000) / 10000` (integer division, totals are positive), so a line can
-  never disagree with its snapshot (ADR-0012).
+  never disagree with its snapshot (ADR-0012). *As built: multiplied in bigint and cast back, since
+  ₡5 000 000 at 5 000 bp is 2.5 × 10¹⁰, past `integer`; the result always fits (review B1).*
 
 ## R6. Points move only through triggers
 

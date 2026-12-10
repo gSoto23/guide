@@ -70,19 +70,20 @@ Gates: `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm exec turbo run 
 ## Local run (2026-12-10, T062, T063)
 
 On the branch at `f4125e6` (on top of `main` at `5e6803b`), against the repo's docker-compose
-databases and Mailpit:
+databases and Mailpit, and again with the review fixes for PR #79 (the figures below are from that
+second run):
 
 | Check | Result |
 |---|---|
 | `pnpm format:check`, `pnpm lint`, `pnpm typecheck` | Pass (format reports only untracked Finder copies) |
 | `pnpm knip` | Pass (only untracked Finder copies are reported locally) |
-| `pnpm test` | Pass: domain 550, portal 239, guide 108, api 68, worker 23 and the other packages. Under the parallel run three tests hit the 5-second timeout: the portal photo test, whose fake encoder allocated about 80 MB a call (now size-only, 206 ms), and the API vault-lint and sandbox audio tests, which pass alone (68 of 68, 4 of 4) and which this branch does not touch |
-| DB integration | Pass: 160 tests |
-| API integration | Pass: 685 of 685, including the role matrix over every provider route, the statement's rounding, months and query count, and the removed access |
+| `pnpm test` | Pass: domain 550, portal 240, guide 108, api 68, integrations 98, worker 23 and the other packages. Under the parallel run three tests hit the 5-second timeout: the portal photo test, whose fake encoder allocated about 80 MB a call (now size-only, 206 ms), and the API vault-lint and sandbox audio tests, which pass alone (68 of 68, 4 of 4) and which this branch does not touch |
+| DB integration | Pass: 161 tests |
+| API integration | Pass: 687 of 687, including the role matrix over every provider route (past days and older invoices included), ₡5 000 000 at the largest rates, a kept purchase sent after 24 hours, the photo-link limit, the statement's rounding, months and query count, and the removed access |
 | Worker integration | Pass: 204 tests, including the invoice photo job and the three retention rules |
 | `lint:rls` | Pass: every tenant or request-reachable table has forced row-level security |
 | `size:check` (guide) | Pass: a rendered Benefits page with script and styles 18.6 KB (budget 150 KB gzip) |
-| `bundle:check` (portal) | Pass: every route within budget; the provider routes, Estado included, 151.7 KB gzip |
+| `bundle:check` (portal) | Pass: every route within budget; the provider routes at most 154.3 KB gzip («Registrar compra») |
 | e2e | Pass: 14 specs, 31 tests, on the final build with a fresh database: `provider-validate`, `provider-purchase`, `provider-offline`, `provider-redeem`, `provider-statement`, `admin-businesses`, `admin-access`, `benefits-guide`, `benefits-host`, `benefits-points`, `picker-routes`, `a11y`, `desktop-layout` and `us1-signup` |
 
 The local checks above run as e2e specs on the built app rather than by hand: 1 in

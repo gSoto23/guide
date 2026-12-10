@@ -112,6 +112,25 @@ REVOKE DELETE ON business_access FROM guidesk_app;
 --> statement-breakpoint
 GRANT UPDATE (status, removed_at) ON business_access TO guidesk_app;
 --> statement-breakpoint
+-- Staff reopening a removed access make it new (FR-003): no old activation, visit or welcome, so
+-- the next sign-in activates it and shows the welcome again. Only these functions set the dates.
+CREATE OR REPLACE FUNCTION business_access_reopen() RETURNS trigger
+  LANGUAGE plpgsql
+  SET search_path = pg_catalog, public
+  AS $$
+BEGIN
+  IF OLD.status = 'removed' AND NEW.status = 'pending' THEN
+    NEW.activated_at := NULL;
+    NEW.last_seen_at := NULL;
+    NEW.welcomed_at := NULL;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+--> statement-breakpoint
+CREATE TRIGGER business_access_reopen BEFORE UPDATE OF status ON business_access
+  FOR EACH ROW EXECUTE FUNCTION business_access_reopen();
+--> statement-breakpoint
 -- The caller's accesses for /v1/provider/me (FR-003, FR-004): turns pending ones active, stamps
 -- last_seen_at at most hourly, and says which were activated now (an auth event, SEC-16).
 CREATE OR REPLACE FUNCTION app_provider_touch()
@@ -268,11 +287,13 @@ CREATE POLICY purchase_business_insert ON purchase FOR INSERT TO guidesk_app
 -- Corrections (FR-020): the access that registered it or a Dueño; the window is in the trigger.
 CREATE POLICY purchase_business_update ON purchase FOR UPDATE TO guidesk_app
   USING (
-    business_id = app_current_business_id()
+    (SELECT app_business_role()) IS NOT NULL
+    AND business_id = app_current_business_id()
     AND ((SELECT app_business_role()) = 'owner' OR registered_by = app_current_business_access_id())
   )
   WITH CHECK (
-    business_id = app_current_business_id()
+    (SELECT app_business_role()) IS NOT NULL
+    AND business_id = app_current_business_id()
     AND ((SELECT app_business_role()) = 'owner' OR registered_by = app_current_business_access_id())
     AND app_business_writable(business_id)
   );

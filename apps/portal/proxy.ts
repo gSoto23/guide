@@ -15,7 +15,12 @@ export default async function proxy(request: NextRequest) {
     request.cookies.get("NEXT_LOCALE")?.value,
     request.headers.get("accept-language"),
   );
-  if (validate) return NextResponse.redirect(new URL(validate, request.url));
+  if (validate) {
+    const redirect = NextResponse.redirect(new URL(validate, request.url));
+    // The code is in the URL (B-06): no Referer from here.
+    redirect.headers.set("Referrer-Policy", "no-referrer");
+    return redirect;
+  }
   const nonce = btoa(crypto.randomUUID());
   const https =
     request.nextUrl.protocol === "https:" || request.headers.get("x-forwarded-proto") === "https";

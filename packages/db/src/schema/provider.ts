@@ -161,16 +161,21 @@ export const purchase = pgTable(
     guideskCommissionBp: integer("guidesk_commission_bp").notNull(),
     hostCommissionBp: integer("host_commission_bp").notNull(),
     totalCrc: integer("total_crc").notNull(),
-    /** ADR-0012: rounded half up, each on its own; the same formula as `commissionCrc`. */
+    /**
+     * ADR-0012: rounded half up, each on its own; the same formula as `commissionCrc`. Multiplied in
+     * bigint: ₡5 000 000 at 5 000 bp is 2.5 × 10¹⁰, past `integer`; the result always fits.
+     */
     guideskCommissionCrc: integer("guidesk_commission_crc")
       .notNull()
       .generatedAlwaysAs(
-        (): SQL => sql`(${purchase.totalCrc} * ${purchase.guideskCommissionBp} + 5000) / 10000`,
+        (): SQL =>
+          sql`((${purchase.totalCrc}::bigint * ${purchase.guideskCommissionBp} + 5000) / 10000)::integer`,
       ),
     hostCommissionCrc: integer("host_commission_crc")
       .notNull()
       .generatedAlwaysAs(
-        (): SQL => sql`(${purchase.totalCrc} * ${purchase.hostCommissionBp} + 5000) / 10000`,
+        (): SQL =>
+          sql`((${purchase.totalCrc}::bigint * ${purchase.hostCommissionBp} + 5000) / 10000)::integer`,
       ),
     invoicePhotoId: uuid("invoice_photo_id")
       .notNull()

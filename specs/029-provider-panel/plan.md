@@ -188,6 +188,21 @@ custom migration. No new app or package.
 - **Business accesses keep their row when removed**, so security.md's "deleted after 30 days" for
   removed accesses now defers deleting the email to OQ-35.
 
+### Changed in review (PR #79)
+
+- **Commissions in bigint** (B1): the generated columns multiply `total_crc::bigint` and cast back;
+  edited in `0051` itself, which no environment had applied.
+- **Photo links need only a valid validation** (B2): the purchase judges the 24 hours by the device
+  time, so a kept purchase sent after 24 hours, or a correction's new photo, gets its link.
+- **A Caja reads today only** (B3): `GET …/purchases?day=` answers 404 for another day, and the
+  invoice for a purchase before the running month, for a Caja (FR-035, AC-SEC-002).
+- **Photo links have their own limit** (S1), 60 per access per 10 minutes; **the purchase checks the
+  upload with a HEAD request** (S2, `ObjectStoragePort.exists`); **code pages send no referrer**
+  (S3, B-06).
+- **«Meses anteriores»** lists past months only, at most 24 (N1); **a reopened access starts as new**
+  through the `business_access_reopen` trigger (N2); **`purchase_business_update`** checks the role
+  like every other policy (N3).
+
 ## Complexity Tracking
 
 No constitution violations to justify.

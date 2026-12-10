@@ -104,6 +104,9 @@ function purchaseBody(validationId: string, photoId: string, patch: object = {})
   };
 }
 
+/** A commission rounded half up to the colón, as the generated columns compute it. */
+const half = (total: number, bp: number) => Math.floor((total * bp + 5_000) / 10_000);
+
 async function pointsOf(code: string): Promise<number[]> {
   const { rows } = await db.query<{ points: number }>(
     `SELECT e.points FROM points_entry e JOIN benefit_code c ON c.id = e.benefit_code_id
@@ -184,7 +187,7 @@ describe("POST …/invoice-photos (FR-023, AC-SEC-009)", () => {
     expect(foreign.statusCode).toBe(404);
   });
 
-  it("refuses a validation that is not valid or more than 24 hours old", async () => {
+  it("refuses a validation that is not valid, and leaves its age to the purchase", async () => {
     const caja = await access(picanteria, "cashier", "caja-foto-vieja");
     const unknown = await validated(caja, "CUZ-2222-3333");
     const notValid = await call(caja, "POST", "/invoice-photos", {
@@ -192,19 +195,63 @@ describe("POST …/invoice-photos (FR-023, AC-SEC-009)", () => {
       contentType: "image/jpeg",
       size: 1000,
     });
+    expect(notValid.statusCode).toBe(409);
     expect(notValid.json<{ code: string }>().code).toBe("validation_not_valid");
-    const old = await validated(caja);
+
+    // Kept on the phone (US4 scenario 7): bought 23 hours after the validation, sent 25 hours
+    // after it. The new photo link and the purchase both go through; the device time decides.
+    const kept = await validated(caja);
+    const validatedAt = Date.now() - 25 * 60 * 60_000;
+    await db.query(`UPDATE code_validation SET created_at = $2 WHERE id = $1`, [
+      kept,
+      new Date(validatedAt),
+    ]);
+    const photoId = await photo(caja, kept);
+    const deviceTime = new Date(validatedAt + 23 * 60 * 60_000).toISOString();
+    const registered = await call(
+      caja,
+      "POST",
+      "/purchases",
+      purchaseBody(kept, photoId, { deviceTime }),
+    );
+    expect(registered.statusCode, registered.body).toBe(201);
+    expect(registered.json<ProviderPurchaseView>().deviceTime).toBe(deviceTime);
+
+    // Bought after the 24 hours: the purchase refuses it, whatever the photo link said.
+    const late = await validated(caja);
     await db.query(
       `UPDATE code_validation SET created_at = now() - interval '25 hours' WHERE id = $1`,
-      [old],
+      [late],
     );
-    const expired = await call(caja, "POST", "/invoice-photos", {
-      validationId: old,
-      contentType: "image/jpeg",
-      size: 1000,
-    });
+    const expired = await call(
+      caja,
+      "POST",
+      "/purchases",
+      purchaseBody(late, await photo(caja, late)),
+    );
     expect(expired.statusCode).toBe(409);
     expect(expired.json<{ code: string }>().code).toBe("validation_expired");
+  });
+
+  it("gives at most 60 links per access in 10 minutes, counted apart from purchases (SEC-24)", async () => {
+    const caja = await access(picanteria, "cashier", "caja-fotos-muchas");
+    const validationId = await validated(caja);
+    const link = () =>
+      call(caja, "POST", "/invoice-photos", {
+        validationId,
+        contentType: "image/jpeg",
+        size: JPEG.length,
+      });
+    for (let index = 0; index < 59; index += 1) {
+      expect((await link()).statusCode).toBe(201);
+    }
+    const photoId = await photo(caja, validationId);
+    const refused = await link();
+    expect(refused.statusCode).toBe(429);
+    expect(refused.json<{ code: string }>().code).toBe("rate_limited");
+    // The purchase writes keep their own count.
+    const registered = await call(caja, "POST", "/purchases", purchaseBody(validationId, photoId));
+    expect(registered.statusCode, registered.body).toBe(201);
   });
 });
 
@@ -245,6 +292,62 @@ describe("POST …/purchases (FR-015 to FR-019, FR-029, AC-SEC-005, AC-SEC-006)"
     expect(second.statusCode).toBe(409);
     expect(second.json<{ code: string }>().code).toBe("already_registered");
     expect(await pointsOf(code)).toEqual([18]);
+  });
+
+  it("registers and corrects ₡5,000,000 at the largest rates an offer allows (B1)", async () => {
+    // 5 000 000 × 5 000 bp is past `integer`: the commissions are computed in bigint.
+    for (const rate of [
+      { guidesk: 5000, host: 0 },
+      { guidesk: 4999, host: 1 },
+    ]) {
+      const business = await insertBusiness(db, {
+        name: `Restaurante Cusco ${rate.guidesk}`,
+        country: "PE",
+        latitude: -13.53,
+        longitude: -71.96,
+        discountBp: null,
+      });
+      // Offer versions are immutable: this business gets one with the rates under test.
+      await db.query(
+        `INSERT INTO business_offer (business_id, guest_discount_bp, guidesk_commission_bp,
+           host_commission_bp, condition_es, valid_from)
+         VALUES ($1, 1000, $2, $3, 'En toda la cuenta', now() - interval '1 day')`,
+        [business, rate.guidesk, rate.host],
+      );
+      const dueno = await access(business, "owner", `dueno-tope-${rate.guidesk}`);
+      const validationId = await validated(dueno);
+      const created = await call(
+        dueno,
+        "POST",
+        "/purchases",
+        purchaseBody(validationId, await photo(dueno, validationId), { totalCrc: 5_000_000 }),
+      );
+      expect(created.statusCode, created.body).toBe(201);
+      // The business owes both commissions, each rounded half up on its own (ADR-0012).
+      const owed = (total: number) => half(total, rate.guidesk) + half(total, rate.host);
+      expect(created.json<ProviderPurchaseView>()).toMatchObject({
+        totalCrc: 5_000_000,
+        commissionCrc: owed(5_000_000),
+        points: 5_000,
+      });
+      const corrected = await call(
+        dueno,
+        "PATCH",
+        `/purchases/${created.json<ProviderPurchaseView>().purchaseId}`,
+        { totalCrc: 4_999_999 },
+      );
+      expect(corrected.statusCode, corrected.body).toBe(200);
+      expect(corrected.json<ProviderPurchaseView>().commissionCrc).toBe(owed(4_999_999));
+      const { rows } = await db.query<{ guidesk: number; host: number }>(
+        `SELECT guidesk_commission_crc AS guidesk, host_commission_crc AS host FROM purchase
+         WHERE id = $1`,
+        [created.json<ProviderPurchaseView>().purchaseId],
+      );
+      expect(rows[0]).toEqual({
+        guidesk: half(4_999_999, rate.guidesk),
+        host: half(4_999_999, rate.host),
+      });
+    }
   });
 
   it("keeps one purchase and one credit when five sends arrive at once", async () => {
@@ -373,9 +476,6 @@ describe("POST …/purchases (FR-015 to FR-019, FR-029, AC-SEC-005, AC-SEC-006)"
     // Kept overnight: Compras files it under the day of the device time (Lima is UTC-5 all year).
     const lastNight = new Date(Date.parse(`${dayIn(LIMA, 0)}T00:00:00-05:00`) - 60 * 60_000);
     const overnight = await validated(caja);
-    // The photo link first: it checks the validation's age against now, the purchase against
-    // the device time.
-    const overnightPhoto = await photo(caja, overnight);
     await db.query(`UPDATE code_validation SET created_at = $2 WHERE id = $1`, [
       overnight,
       new Date(lastNight.getTime() - 60 * 60_000),
@@ -385,15 +485,21 @@ describe("POST …/purchases (FR-015 to FR-019, FR-029, AC-SEC-005, AC-SEC-006)"
         caja,
         "POST",
         "/purchases",
-        purchaseBody(overnight, overnightPhoto, { deviceTime: lastNight.toISOString() }),
+        purchaseBody(overnight, await photo(caja, overnight), {
+          deviceTime: lastNight.toISOString(),
+        }),
       )
     ).json<ProviderPurchaseView>();
-    const listed = async (day: string) =>
-      (await call(caja, "GET", `/purchases?day=${day}`))
+    // Yesterday is the Dueño's to read; the Caja sees today (FR-035).
+    const dueno = await access(picanteria, "owner", "dueno-hora");
+    const listed = async (who: Access, day: string) =>
+      (await call(who, "GET", `/purchases?day=${day}`))
         .json<ProviderPurchases>()
         .purchases.map((item) => item.purchaseId);
-    expect(await listed(dayIn(LIMA, -1))).toContain(filed.purchaseId);
-    expect(await listed(dayIn(LIMA, 0))).not.toContain(filed.purchaseId);
+    expect(await listed(dueno, dayIn(LIMA, -1))).toContain(filed.purchaseId);
+    expect(await listed(dueno, dayIn(LIMA, 0))).not.toContain(filed.purchaseId);
+    expect(await listed(caja, dayIn(LIMA, 0))).not.toContain(filed.purchaseId);
+    expect((await call(caja, "GET", `/purchases?day=${dayIn(LIMA, -1)}`)).statusCode).toBe(404);
   });
 });
 

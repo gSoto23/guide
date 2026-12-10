@@ -267,8 +267,8 @@ describe("GET …/statement (FR-033, FR-035, SC-006)", () => {
     const months = await call(dueno, "GET", "/statement/months");
     expect(months.statusCode, months.body).toBe(200);
     expect(months.headers["cache-control"]).toBe("no-store");
+    // «Meses anteriores»: past months only; the running month is the Estado itself.
     expect(months.json<ProviderStatementMonths>().months).toEqual([
-      { month: thisMonth(), count: 1, commissionCrc: 800, creditsCrc: 0, totalCrc: 800 },
       { month: past, count: 1, commissionCrc: 1_600, creditsCrc: 0, totalCrc: 1_600 },
     ]);
 
@@ -306,5 +306,19 @@ describe("GET …/statement (FR-033, FR-035, SC-006)", () => {
     expect(forFive - (baseline - 1)).toBeLessThanOrEqual(4);
     expect(forFiveHundred - (baseline - 1)).toBeLessThanOrEqual(4);
     expect(forFiveHundred).toBe(forFive);
+
+    // Spread over 30 past months, «Meses anteriores» lists the newest 24 (contract).
+    await db.query(
+      `UPDATE purchase SET device_time = date_trunc('month', now())
+         - make_interval(months => spread.k::int) + interval '10 days'
+       FROM (SELECT id, row_number() OVER (ORDER BY id) AS k FROM purchase
+             WHERE business_id = $1 LIMIT 30) spread
+       WHERE purchase.id = spread.id`,
+      [grande],
+    );
+    const months = (await call(big, "GET", "/statement/months")).json<ProviderStatementMonths>();
+    expect(months.months).toHaveLength(24);
+    expect(months.months[0]!.month).toBe(previousMonth(thisMonth()));
+    expect(months.months.map((item) => item.month)).not.toContain(thisMonth());
   });
 });

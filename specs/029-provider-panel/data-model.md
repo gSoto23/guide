@@ -87,8 +87,8 @@ the owner (`TO CURRENT_USER`), as in 0046 and 0050.
 | `offer_id` | uuid → `business_offer` (restrict) | from the validation |
 | `guest_discount_bp`, `guidesk_commission_bp`, `host_commission_bp` | integer | copied from the offer |
 | `total_crc` | integer | 1 – 5 000 000 |
-| `guidesk_commission_crc` | integer generated | `(total_crc * guidesk_commission_bp + 5000) / 10000` |
-| `host_commission_crc` | integer generated | `(total_crc * host_commission_bp + 5000) / 10000` |
+| `guidesk_commission_crc` | integer generated | `((total_crc::bigint * guidesk_commission_bp + 5000) / 10000)::integer` |
+| `host_commission_crc` | integer generated | `((total_crc::bigint * host_commission_bp + 5000) / 10000)::integer` |
 | `invoice_photo_id` | uuid → `invoice_photo` (restrict) | same validation |
 | `latitude`, `longitude` | double precision null | required at insert; nulled after 12 months |
 | `accuracy_m` | integer null | 0 – 100 000; nulled with the coordinates |

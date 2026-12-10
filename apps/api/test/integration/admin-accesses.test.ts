@@ -120,13 +120,14 @@ describe("admin accesses (T040)", () => {
     ]);
   });
 
-  it("reopens a removed email as pending with the new role", async () => {
+  it("reopens a removed email as a new pending access with the new role", async () => {
     const businessId = await minimalBusiness(ctx, staff, "Cafetería Tenorio");
     const first = (
       await add(businessId, "caja.tenorio@example.com", "owner")
     ).json<BusinessAccess>();
     await db.query(
-      `UPDATE business_access SET status = 'active', activated_at = now(), last_seen_at = now()
+      `UPDATE business_access SET status = 'active', activated_at = now(), last_seen_at = now(),
+         welcomed_at = now()
         WHERE id = $1`,
       [first.id],
     );
@@ -150,11 +151,19 @@ describe("admin accesses (T040)", () => {
     expect(removed.statusCode, removed.body).toBe(204);
     const reopened = await add(businessId, "caja.tenorio@example.com", "cashier");
     expect(reopened.statusCode, reopened.body).toBe(201);
+    // As new: no old activation or visit, and the welcome shows again at the next sign-in.
     expect(reopened.json<BusinessAccess>()).toMatchObject({
       id: first.id,
       role: "cashier",
       status: "pending",
+      activatedAt: null,
+      lastSeenAt: null,
     });
+    const { rows } = await db.query<{ welcomed_at: Date | null }>(
+      `SELECT welcomed_at FROM business_access WHERE id = $1`,
+      [first.id],
+    );
+    expect(rows[0]!.welcomed_at).toBeNull();
   });
 
   it("shows accesses as blocked while the business is out of the network", async () => {

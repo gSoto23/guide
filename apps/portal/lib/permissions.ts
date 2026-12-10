@@ -28,3 +28,10 @@ export const PICKER_ROUTES = [
 
 /** next.config.ts source of «Registrar compra», where a purchase needs the phone's location. */
 export const PURCHASE_ROUTE = "/:locale/provider/validate/:code/purchase";
+
+/**
+ * next.config.ts source of the provider pages with a benefit code in the URL: the result,
+ * «Registrar compra» and «Canjear puntos». They send no referrer (B-06); the guest's `/v/{code}`
+ * link gets the same header on the proxy's redirect.
+ */
+export const CODE_ROUTES = "/:locale/provider/validate/:code/:step*";

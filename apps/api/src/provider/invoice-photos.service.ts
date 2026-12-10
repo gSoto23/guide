@@ -2,11 +2,10 @@ import { randomUUID } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import { and, eq } from "drizzle-orm";
 import type { ProviderInvoicePhotoBody, ProviderInvoiceUpload } from "@guidesk/contracts";
-import { invoicePhoto, type codeValidation } from "@guidesk/db";
+import { invoicePhoto } from "@guidesk/db";
 import {
   INVOICE_UPLOAD_MAX_BYTES,
   invoiceUploadKey,
-  isRegistrable,
   JOB_QUEUES,
   type InvoicePhotoProcessJob,
 } from "@guidesk/domain";
@@ -19,16 +18,10 @@ import { JobQueueService } from "../jobs/job-queue.service.js";
 import { OBJECT_STORAGE } from "../uploads/storage.provider.js";
 import { UploadsService } from "../uploads/uploads.service.js";
 import type { ProviderCaller } from "./caller.js";
+import { ProviderLimitsService } from "./limits.service.js";
 import { ProviderValidationsService } from "./validations.service.js";
 
-type ValidationRow = typeof codeValidation.$inferSelect;
 type PhotoRow = typeof invoicePhoto.$inferSelect;
-
-/** A validation a purchase may still use: valid and less than 24 hours old (FR-015). */
-function assertRegistrable(row: ValidationRow, at: Date = new Date()): void {
-  if (row.result !== "valid") throw new ApiProblem(409, "validation_not_valid");
-  if (!isRegistrable(row.createdAt, at)) throw new ApiProblem(409, "validation_expired");
-}
 
 /**
  * Invoice photos (spec 029 research R8, FR-023): a row bound to one validation and a presigned
@@ -40,6 +33,7 @@ export class ProviderInvoicePhotosService {
   constructor(
     private readonly requestDb: RequestDb,
     private readonly validations: ProviderValidationsService,
+    private readonly limits: ProviderLimitsService,
     private readonly uploads: UploadsService,
     private readonly jobs: JobQueueService,
     @Inject(OBJECT_STORAGE) private readonly storage: ObjectStoragePort,
@@ -50,11 +44,18 @@ export class ProviderInvoicePhotosService {
     return this.requestDb.current();
   }
 
+  /**
+   * A link for a valid validation of this business. Its age is left to the purchase, which judges
+   * a kept purchase by its device time (FR-015): a queue sent 25 hours after the validation asks
+   * for a new link on each send, and a correction within 30 minutes may bring a new photo.
+   */
   async create(
     caller: ProviderCaller,
     body: ProviderInvoicePhotoBody,
   ): Promise<ProviderInvoiceUpload> {
-    assertRegistrable(await this.validations.load(caller.businessId, body.validationId));
+    await this.limits.consumeWrite(caller, "photo");
+    const validation = await this.validations.load(caller.businessId, body.validationId);
+    if (validation.result !== "valid") throw new ApiProblem(409, "validation_not_valid");
     const id = randomUUID();
     const uploadKey = invoiceUploadKey(caller.businessId, id);
     await this.tx.insert(invoicePhoto).values({
@@ -91,7 +92,7 @@ export class ProviderInvoicePhotosService {
       new ApiProblem(422, "validation_failed", undefined, { fields: { photoId: [reason] } });
     if (!row || row.validationId !== validationId) throw refuse("not_this_validation");
     if (row.status === "rejected") throw refuse("rejected");
-    if (row.status === "uploading" && !(await this.storage.get(row.uploadKey))) {
+    if (row.status === "uploading" && !(await this.storage.exists(row.uploadKey))) {
       throw refuse("not_uploaded");
     }
     return row;

@@ -91,8 +91,12 @@ test("the QR link, a typed short code, expired and unknown codes, and the lock (
   const other = liveCodeOf((await addStay(page, guide, 4)).id);
   const expired = endedCodeOf((await addStay(page, guide, -5, 3)).id, PROVIDER_PLACE);
 
-  // The guest's QR opens /v/{code} on the cashier's phone camera, signed out.
+  // The guest's QR opens /v/{code} on the cashier's phone camera, signed out. Pages with a code
+  // in the URL send no referrer (B-06).
   const caja = await phone(browser);
+  const qr = await caja.request.get(`/v/${code}`, { maxRedirects: 0 });
+  expect(qr.status()).toBe(307);
+  expect(qr.headers()["referrer-policy"]).toBe("no-referrer");
   await caja.goto(`/v/${code}`);
   await signInAsAccess(caja, email);
   await expect(caja).toHaveURL(new RegExp(`/es/provider/validate/${code}\\?v=[0-9a-f-]{36}$`));
@@ -101,6 +105,12 @@ test("the QR link, a typed short code, expired and unknown codes, and the lock (
   await expect(caja.getByText(/15\s?% de descuento/)).toBeVisible();
   await expect(caja.getByRole("link", { name: "Registrar la compra" })).toBeVisible();
   await expectNoViolationsAtBothSizes(caja, "provider result");
+  for (const path of ["", "/purchase", "/redeem"]) {
+    const response = await caja.request.get(`/es/provider/validate/${code}${path}`, {
+      maxRedirects: 0,
+    });
+    expect(response.headers()["referrer-policy"], path || "result").toBe("no-referrer");
+  }
   // A reload reads the same validation.
   const url = caja.url();
   await caja.reload();

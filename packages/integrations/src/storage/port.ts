@@ -23,6 +23,8 @@ export interface ObjectStoragePort {
   createPresignedPost(input: PresignedPostInput): Promise<PresignedPost>;
   /** The object's bytes, or null when it does not exist. */
   get(key: string): Promise<Buffer | null>;
+  /** Whether the object exists, without reading it (a HEAD request on S3). */
+  exists(key: string): Promise<boolean>;
   /** Deletes the object; deleting a missing object is not an error. */
   delete(key: string): Promise<void>;
   /**

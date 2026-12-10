@@ -12564,7 +12564,7 @@
           "primaryKey": false,
           "notNull": true,
           "generated": {
-            "as": "(\"purchase\".\"total_crc\" * \"purchase\".\"guidesk_commission_bp\" + 5000) / 10000",
+            "as": "((\"purchase\".\"total_crc\"::bigint * \"purchase\".\"guidesk_commission_bp\" + 5000) / 10000)::integer",
             "type": "stored"
           }
         },
@@ -12574,7 +12574,7 @@
           "primaryKey": false,
           "notNull": true,
           "generated": {
-            "as": "(\"purchase\".\"total_crc\" * \"purchase\".\"host_commission_bp\" + 5000) / 10000",
+            "as": "((\"purchase\".\"total_crc\"::bigint * \"purchase\".\"host_commission_bp\" + 5000) / 10000)::integer",
             "type": "stored"
           }
         },

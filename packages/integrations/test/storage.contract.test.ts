@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { S3Client } from "@aws-sdk/client-s3";
+import { HeadObjectCommand, NotFound, S3Client } from "@aws-sdk/client-s3";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { LocalObjectStorage } from "../src/storage/local.adapter.js";
 import { LocalMediaStorage, S3MediaStorage } from "../src/storage/media.js";
@@ -50,6 +50,35 @@ describe("S3 presigned POST forms (T021, research R9)", () => {
   });
 });
 
+describe("S3 existence check (spec 029, O-03)", () => {
+  // A stand-in client: the check sends one HEAD request and never reads the object.
+  const answering = (answer: () => unknown) => {
+    const sent: unknown[] = [];
+    const client = {
+      send: async (command: unknown) => {
+        sent.push(command);
+        return answer();
+      },
+    } as unknown as S3Client;
+    return { storage: new S3ObjectStorage({ bucket: "guidesk-uploads-test", client }), sent };
+  };
+
+  it("answers with a HEAD request: true when found, false on NotFound", async () => {
+    const found = answering(() => ({ ContentLength: 10 }));
+    expect(await found.storage.exists(key)).toBe(true);
+    expect(found.sent).toHaveLength(1);
+    expect(found.sent[0]).toBeInstanceOf(HeadObjectCommand);
+    const missing = answering(() => {
+      throw new NotFound({ $metadata: {}, message: "NotFound" });
+    });
+    expect(await missing.storage.exists(key)).toBe(false);
+    const broken = answering(() => {
+      throw new Error("timeout");
+    });
+    await expect(broken.storage.exists(key)).rejects.toThrow("Could not check the uploaded object");
+  });
+});
+
 describe("local storage stand-in (T021, development and test only)", () => {
   let dir: string;
   let clock = now;
@@ -82,8 +111,10 @@ describe("local storage stand-in (T021, development and test only)", () => {
     });
     expect(accepted).toEqual({ ok: true, key });
     expect((await storage.get(key))?.toString()).toBe("png-bytes");
+    expect(await storage.exists(key)).toBe(true);
     await storage.delete(key);
     expect(await storage.get(key)).toBeNull();
+    expect(await storage.exists(key)).toBe(false);
     await storage.delete(key);
   });
 

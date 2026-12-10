@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import {
   auditWarning,
   benefitCode,
+  businessOffer,
   codeValidation,
   createDb,
   pointsEntry,
@@ -90,6 +91,49 @@ describe("registering a purchase (FR-015, FR-018, FR-019)", () => {
       const [row] = await handle.db.select().from(purchase).where(eq(purchase.id, id));
       expect(row!.guideskCommissionCrc).toBe(commissionCrc(total, 300));
       expect(row!.hostCommissionCrc).toBe(commissionCrc(total, 200));
+    }
+  });
+
+  it("computes commissions at ₡5,000,000 with the largest rates an offer allows (bigint)", async () => {
+    // 5 000 000 × 5 000 bp is 2.5 × 10¹⁰, past `integer`: the multiplication runs in bigint.
+    const rates = [
+      { guidesk: 5000, host: 0 },
+      { guidesk: 4999, host: 1 },
+      { guidesk: 0, host: 5000 },
+    ];
+    for (const [index, rate] of rates.entries()) {
+      const [offer] = await handle.db
+        .insert(businessOffer)
+        .values({
+          businessId: world.bizA,
+          guestDiscountBp: 1000,
+          guideskCommissionBp: rate.guidesk,
+          hostCommissionBp: rate.host,
+          conditionEs: "En toda la cuenta",
+          // Older than offer A, so A stays the business's current offer for the other tests.
+          validFrom: new Date(Date.now() - (index + 2) * 24 * HOUR),
+        })
+        .returning({ id: businessOffer.id });
+      const code = await aCode(world);
+      const validationId = await aValidation(world, code, { offerId: offer!.id });
+      const [row] = await handle.db
+        .insert(purchase)
+        .values(purchaseValues(world, validationId, await aPhoto(world, validationId), 5_000_000))
+        .returning();
+      expect(row).toMatchObject({
+        guideskCommissionBp: rate.guidesk,
+        hostCommissionBp: rate.host,
+        guideskCommissionCrc: commissionCrc(5_000_000, rate.guidesk),
+        hostCommissionCrc: commissionCrc(5_000_000, rate.host),
+      });
+      // A correction recomputes the generated columns with the same arithmetic.
+      const [corrected] = await handle.db
+        .update(purchase)
+        .set({ totalCrc: 4_999_999 })
+        .where(eq(purchase.id, row!.id))
+        .returning();
+      expect(corrected!.guideskCommissionCrc).toBe(commissionCrc(4_999_999, rate.guidesk));
+      expect(corrected!.hostCommissionCrc).toBe(commissionCrc(4_999_999, rate.host));
     }
   });
 

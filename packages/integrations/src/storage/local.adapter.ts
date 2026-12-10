@@ -1,5 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
 import {
   PRESIGNED_POST_TTL_SECONDS,
@@ -108,6 +108,15 @@ export class LocalObjectStorage implements ObjectStoragePort {
       return await readFile(this.pathFor(key));
     } catch (error: unknown) {
       if ((error as { code?: string }).code === "ENOENT") return null;
+      throw error;
+    }
+  }
+
+  async exists(key: string): Promise<boolean> {
+    try {
+      return (await stat(this.pathFor(key))).isFile();
+    } catch (error: unknown) {
+      if ((error as { code?: string }).code === "ENOENT") return false;
       throw error;
     }
   }

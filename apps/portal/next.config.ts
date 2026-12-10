@@ -1,7 +1,7 @@
 import path from "node:path";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
-import { permissionsPolicy, PICKER_ROUTES, PURCHASE_ROUTE } from "./lib/permissions";
+import { CODE_ROUTES, permissionsPolicy, PICKER_ROUTES, PURCHASE_ROUTE } from "./lib/permissions";
 import { removedRouteRedirects } from "./lib/redirects";
 
 // Locally, settings such as API_PROXY_URL live in the repository's .env (README). Variables already
@@ -66,6 +66,8 @@ const nextConfig: NextConfig = {
         source: PURCHASE_ROUTE,
         headers: [{ key: "Permissions-Policy", value: permissionsPolicy({ geolocation: true }) }],
       },
+      // Spec 029 (B-06): a benefit code in the URL never leaves in a Referer.
+      { source: CODE_ROUTES, headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
     ];
   },
   // Routes removed by spec 025 go to their nearest living page until each entry's end date.
