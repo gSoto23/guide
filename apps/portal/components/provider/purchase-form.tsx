@@ -10,7 +10,8 @@ import { ApiError } from "@/lib/api";
 import { formatColones, formatPercent, formatShortDay, formatTime } from "@/lib/provider/format";
 import { locationPermission, readLocation } from "@/lib/provider/location";
 import { parseColones, sendPurchase, type PurchaseDraft } from "@/lib/provider/purchase";
-import { isUnreachable } from "@/lib/provider/queue";
+import { keptReason } from "@/lib/provider/queue";
+import { rememberReturnTo } from "@/lib/sign-in-email";
 import { InvoicePhotoInput, type InvoicePhoto } from "./invoice-photo-input";
 import { LocationGate, type LocationState } from "./location-gate";
 import { useProvider } from "./provider-context";
@@ -27,8 +28,8 @@ export function refusalMessage(code: string, t: ReturnType<typeof useTranslation
  * «Registrar compra» (spec 029 P3, FR-015 to FR-018, FR-023): the total before the discount, the
  * invoice photo and the phone's location, then one purchase for this validation. The send id is
  * made once, so tapping again after a lost answer gets the same purchase back (FR-028). Only
- * without an answer is the purchase kept on the phone and sent from there (US4, FR-024); a server
- * error says so and leaves the form as it was.
+ * without an answer, or when the session ended, is the purchase kept on the phone and sent from
+ * there (US4, FR-024); a server error says so and leaves the form as it was.
  */
 export function PurchaseForm({ view }: { view: ProviderValidationView }) {
   const t = useTranslations("provider.purchase");
@@ -43,7 +44,10 @@ export function PurchaseForm({ view }: { view: ProviderValidationView }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [done, setDone] = useState<ProviderPurchaseView | null>(null);
-  const [queued, setQueued] = useState<PurchaseDraft | null>(null);
+  const [queued, setQueued] = useState<{
+    draft: PurchaseDraft;
+    reason: "offline" | "signed_out";
+  } | null>(null);
   const sendId = useRef<string | null>(null);
   const doneHeading = useRef<HTMLHeadingElement>(null);
 
@@ -112,11 +116,12 @@ export function PurchaseForm({ view }: { view: ProviderValidationView }) {
       setDone(await sendPurchase(draft));
     } catch (error) {
       const problem = error instanceof ApiError ? error.problem : { status: 500, code: "internal" };
-      if (isUnreachable(error)) {
+      const reason = keptReason(error);
+      if (reason) {
         const kept = await queue
           .add({ ...draft, code: view.code ?? "" })
           .catch(() => "full" as const);
-        if (kept === "queued") setQueued(draft);
+        if (kept === "queued") setQueued({ draft, reason });
         else setMessage(t("queueFull", { count: queue.records.length }));
       } else if (problem.code === "validation_failed" && problem.fields?.photoId) {
         setPhoto(null);
@@ -138,15 +143,27 @@ export function PurchaseForm({ view }: { view: ProviderValidationView }) {
           </h1>
           <p className="provider-result-code">{view.code}</p>
           <p>
-            {formatColones(locale, queued.totalCrc)} ·{" "}
-            {formatTime(locale, queued.deviceTime, business.timeZone)}
+            {formatColones(locale, queued.draft.totalCrc)} ·{" "}
+            {formatTime(locale, queued.draft.deviceTime, business.timeZone)}
           </p>
-          <p className="muted">{t("queuedBody")}</p>
+          <p className="muted">
+            {queued.reason === "signed_out" ? t("queuedSignedOut") : t("queuedBody")}
+          </p>
         </section>
         <div className="provider-actions">
-          <Link className="button button-primary" href={`/${locale}/provider/purchases`}>
-            {t("toPurchases")}
-          </Link>
+          {queued.reason === "signed_out" ? (
+            <Link
+              className="button button-primary"
+              href={`/${locale}/provider/sign-in`}
+              onClick={() => rememberReturnTo(`/${locale}/provider/purchases`)}
+            >
+              {t("signInAgain")}
+            </Link>
+          ) : (
+            <Link className="button button-primary" href={`/${locale}/provider/purchases`}>
+              {t("toPurchases")}
+            </Link>
+          )}
           <Link className="button button-secondary" href={`/${locale}/provider`}>
             {provider("result.another")}
           </Link>

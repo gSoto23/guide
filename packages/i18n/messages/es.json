@@ -2876,6 +2876,8 @@
       "correctUntil": "Corregir · Hasta las {time}",
       "queued": "Guardada en el teléfono",
       "queuedBody": "Se envía sola al volver la conexión con el panel abierto.",
+      "queuedSignedOut": "Tu sesión se cerró. Entra de nuevo y se envía sola.",
+      "signInAgain": "Entrar de nuevo",
       "queueFull": "Hay {count} compras por enviar: conéctate para enviarlas.",
       "totalRequired": "Escribe el monto.",
       "totalRange": "Entre ₡1 y ₡5 000 000, sin decimales.",

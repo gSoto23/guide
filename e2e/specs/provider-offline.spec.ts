@@ -16,7 +16,8 @@ import { expectNoViolationsAtBothSizes } from "../helpers/staff";
  * every tab, and it is sent by itself when the connection comes back. A purchase another phone
  * registered first is refused with «Ya se registró desde otro teléfono» and can be discarded. A
  * server error while online is shown as an error and keeps nothing on the phone (found on
- * staging). All data is fictional.
+ * staging); a session that ended keeps the purchase on the phone until the person signs in again.
+ * All data is fictional.
  */
 
 async function phone(browser: Browser) {
@@ -165,5 +166,56 @@ test("a server error while online shows an error and keeps nothing on the phone"
   await caja.getByRole("button", { name: "Registrar compra" }).click();
   await expect(caja.getByRole("heading", { name: "Compra registrada", level: 1 })).toBeVisible();
   await expect(caja.getByText(/compras? por enviar$/)).toHaveCount(0);
+  await caja.context().close();
+});
+
+test("a session that ended keeps the purchase on the phone until it can be sent", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const tag = `${Date.now() % 1_000_000}`;
+  const name = `Soda Sesion ${tag}`;
+  readyPlace(PROVIDER_PLACE);
+  seedBusiness(PROVIDER_PLACE, { name, category: "food", discount: 10, conditionEs: "En el local" });
+  const email = uniqueEmail("caja-sesion");
+  createAccess(businessIdOf(name), email, "cashier");
+  await signIn(page, uniqueEmail("anfitrion-sesion"));
+  const guide = await publishGuide(page, { name: "Casa Sesion", place: PROVIDER_PLACE });
+  const code = liveCodeOf((await addStay(page, guide, 0)).id);
+
+  const caja = await phone(browser);
+  await caja.goto(`/v/${code}`);
+  await signInAsAccess(caja, email);
+  await caja.getByRole("link", { name: "Registrar la compra" }).click();
+  await fillPurchase(caja, "9000");
+  // The API answers 401 to the purchase, as when the session ends while the form is open.
+  const isPurchase = (url: URL) => /\/businesses\/[^/]+\/purchases$/.test(url.pathname);
+  await caja.route(isPurchase, (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({
+          status: 401,
+          contentType: "application/problem+json",
+          body: JSON.stringify({ code: "unauthenticated" }),
+        })
+      : route.continue(),
+  );
+  await caja.getByRole("button", { name: "Registrar compra" }).click();
+  await expect(caja.getByRole("heading", { name: "Guardada en el teléfono", level: 1 })).toBeVisible();
+  await expect(caja.getByText("Tu sesión se cerró. Entra de nuevo y se envía sola.")).toBeVisible();
+  await expect(caja.getByRole("link", { name: "Entrar de nuevo" })).toHaveAttribute(
+    "href",
+    "/es/provider/sign-in",
+  );
+  await expect(caja.getByText("1 compra por enviar")).toBeVisible();
+  await expectNoViolationsAtBothSizes(caja, "provider purchase kept signed out");
+
+  // Once the session answers again, the kept purchase goes through, once.
+  await caja.unroute(isPurchase);
+  await caja.getByRole("button", { name: "Enviar ahora" }).click();
+  await expect(caja.getByText("1 compra por enviar")).toBeHidden({ timeout: 35_000 });
+  await caja.goto("/es/provider/purchases");
+  const registered = caja.locator("section", { hasText: "Registradas hoy" });
+  await expect(registered.locator(".provider-rows li").filter({ hasText: code })).toHaveCount(1);
   await caja.context().close();
 });

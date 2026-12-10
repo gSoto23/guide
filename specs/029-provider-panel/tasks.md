@@ -312,6 +312,20 @@ helpers every story needs. US1 (sign-in), US2 (validation) and US3 (purchase) ar
       403 are not.
     - e2e `provider-offline`: a 500 while online shows the error, keeps nothing and shows no banner,
       and the next tap registers the purchase once.
+- [X] F8 A session that ended while the purchase form was open lost the purchase: an auditor SHOULD
+  on #87 (2026-12-10). After F6, a 401 showed «No se pudo registrar. Inténtalo de nuevo.», every
+  retry failed until the person signed in again, and the amount and photo were lost; before F6 a
+  401 kept the purchase on the phone, and the queue sends it after sign-in (`isRefusal` leaves 401
+  out).
+  - The fix: `keptReason` replaces `isUnreachable` and keeps a purchase on the phone when nothing
+    answered (`offline`) or the session ended (`signed_out`). The kept screen says «Tu sesión se
+    cerró. Entra de nuevo y se envía sola.» with «Entrar de nuevo», which returns to Compras after
+    sign-in. Any other answer is still shown and keeps nothing. FR-024 says so.
+  - Tests:
+    - portal `provider-purchase-send.test.ts`: a 401 is kept as signed out and is not a refusal;
+      a 403 or 429 is never kept.
+    - e2e `provider-offline`: a 401 keeps the purchase with the sign-in note and the banner, and
+      «Enviar ahora» registers it once when the session answers again.
 - [ ] F4 NIT: a signed-in host or staff member with no business access lands on a dead end at
   `/provider` («Tu correo no tiene acceso a un comercio» with only «Entrar con otro correo»). Offer a
   link back to their portal, or to the admin for staff (coordinator, 2026-12-10).
