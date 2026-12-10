@@ -255,6 +255,9 @@ See the spec's Security Considerations. In the plan:
     in ADR-0011.
   - The SVG holds only two paths and a fill (a test checks it and compares the drawn paths with
     the file); white on `#008069` is about 4.9:1, AA.
+  - Publishing it in the public repository: the founder chose to keep the file unchanged
+    («Dejar el archivo tal cual», 2026-12-10), after the auditor's licensing question on #91.
+    ADR-0011 records it.
 - **Checks with the staging Maps key** (from T093): when the founder sets the `GoogleMapsApiKey`
   secret on staging, redeploy and check the map frame on the guide home, whether the picker on
   «Editar datos de la casa» works without `'unsafe-eval'` (amend ADR-0011 if not), and run

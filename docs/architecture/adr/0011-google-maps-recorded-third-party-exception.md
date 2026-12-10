@@ -182,6 +182,10 @@ brand assets, scripts or embeds:
     merged mark; the glyph stays a separate element with its own clear space. This reading is
     recorded as a risk; if Meta objects, the button goes back to its label.
   - Meta's guidelines require no attribution, ™ or ® notice, or credit line, so none is added.
+  - The repository is public, so committing the file publishes Meta's SVG byte for byte. The
+    auditor asked the founder to confirm that the brand terms allow this, and the founder chose to
+    keep the file as it is («Dejar el archivo tal cual», 2026-12-10). If Meta's terms or Meta itself
+    say otherwise, the file goes and its sha256 and path data stay, with the test on the path data.
 
 Instagram, TikTok, Google Maps and Waze links stay text links without logos (C23). Block videos
 are host uploads only, with no YouTube or Vimeo player (Q9).
