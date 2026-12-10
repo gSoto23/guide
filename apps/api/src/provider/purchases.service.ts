@@ -234,7 +234,6 @@ export class ProviderPurchasesService {
       totals: {
         count: live.length,
         salesCrc: live.reduce((sum, item) => sum + item.totalCrc, 0),
-        commissionCrc: live.reduce((sum, item) => sum + item.commissionCrc, 0),
       },
     };
   }

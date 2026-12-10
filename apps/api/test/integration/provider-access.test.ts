@@ -327,13 +327,13 @@ describe("provider role matrix (SC-004, AC-SEC-001, AC-SEC-003, AC-SEC-010)", ()
     await allowed(dueno, "POST", "/redemptions", 201, redeem(forDueno));
   });
 
-  it("statement: the running month for both roles, past months for the Dueño only", async () => {
+  it("statement: the Dueño's only, every month (founder decision, 2026-12-10)", async () => {
     const dueno = await insider(soda, "owner", "dueno-estado-matriz");
     const caja = await insider(soda, "cashier", "caja-estado-matriz");
     const past = `/statement?month=${previousMonth()}`;
 
     await refusedToOutsiders(soda, "GET", "/statement");
-    await allowed(caja, "GET", "/statement", 200);
+    await allowed(caja, "GET", "/statement", 404);
     await allowed(dueno, "GET", "/statement", 200);
 
     await refusedToOutsiders(soda, "GET", past);

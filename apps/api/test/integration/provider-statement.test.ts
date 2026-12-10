@@ -16,10 +16,12 @@ import { addAccess, providerCall, queryCounter } from "./provider-helpers.js";
 import { createTestApp } from "./test-app.js";
 
 /**
- * Spec 029 US6 (T051; FR-033 to FR-036, FR-043, SC-006, AC-SEC-002): the month's purchases with
- * each stored commission, rounded half up, the shop's credits, months by the phone's time in the
- * business's time zone, past months for the Dueño only, and a fixed number of queries. Fictional
- * houses and businesses in Bolivia, where no other test file puts any.
+ * Spec 029 US6 (T051; FR-033 to FR-036, FR-043, SC-006, AC-SEC-002): Estado for the Dueño only,
+ * with the month's total to pay (each stored commission rounded half up, minus the shop's credits)
+ * and no commission, credit or rate on any line; months by the phone's time in the business's time
+ * zone, and a fixed number of queries. No provider answer carries a commission, a credit or a rate
+ * for either role (founder decision, 2026-12-10). Fictional houses and businesses in Bolivia, where
+ * no other test file puts any.
  */
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
@@ -85,8 +87,29 @@ async function access(businessId: string, role: "owner" | "cashier", prefix: str
   return { accessId, cookie: await signIn(ctx, email), businessId } satisfies Access;
 }
 
-const call = (who: Access, method: "GET" | "POST", path: string, payload?: unknown) =>
+const call = (who: Access, method: "GET" | "POST" | "PATCH", path: string, payload?: unknown) =>
   providerCall(ctx, who.cookie, method, `/businesses/${who.businessId}${path}`, payload);
+
+const AMOUNT_WORDS = ["commission", "credit", "cost", "share"];
+
+/** A key that names a commission, a credit, a cost, a share or a rate (`…Bp`). */
+function isAmountKey(key: string): boolean {
+  const lower = key.toLowerCase();
+  if (AMOUNT_WORDS.some((word) => lower.includes(word))) return true;
+  // The guest's discount is the one rate the panel shows.
+  return lower.endsWith("bp") && key !== "guestDiscountBp";
+}
+
+/** Every key in an answer that names a commission, a credit, a cost, a share or a rate. */
+function amountKeys(value: unknown, path = ""): string[] {
+  if (Array.isArray(value))
+    return value.flatMap((item, index) => amountKeys(item, `${path}[${index}]`));
+  if (value === null || typeof value !== "object") return [];
+  return Object.entries(value).flatMap(([key, item]) => [
+    ...(isAmountKey(key) ? [`${path}.${key}`] : []),
+    ...amountKeys(item, `${path}.${key}`),
+  ]);
+}
 
 async function validated(who: Access, code?: string): Promise<string> {
   const response = await call(who, "POST", "/validations", { code: code ?? (await newCode()) });
@@ -188,7 +211,7 @@ afterAll(async () => {
 });
 
 describe("GET …/statement (FR-033, FR-035, SC-006)", () => {
-  it("adds each purchase's stored commission, rounded half up, and leaves out cancellations", async () => {
+  it("gives the Dueño the month's total to pay, with each commission rounded half up, and no cancellations", async () => {
     const dueno = await access(cafeteria, "owner", "dueno-estado");
     const caja = await access(cafeteria, "cashier", "caja-estado");
     // 5 % and 3 % of ₡18 750 are ₡937.5 and ₡562.5: ₡938 + ₡563.
@@ -198,32 +221,32 @@ describe("GET …/statement (FR-033, FR-035, SC-006)", () => {
     const cancel = await call(caja, "POST", `/purchases/${cancelled.purchaseId}/cancel`);
     expect(cancel.statusCode, cancel.body).toBe(200);
 
-    const response = await call(caja, "GET", "/statement");
+    const response = await call(dueno, "GET", "/statement");
     expect(response.statusCode, response.body).toBe(200);
     expect(response.headers["cache-control"]).toBe("no-store");
     const body = response.json<ProviderStatement>();
     expect(body).toMatchObject({ month: thisMonth(), current: true, computed: true });
-    expect(
-      body.purchases.map((line) => [line.purchaseId, line.totalCrc, line.commissionCrc]),
-    ).toEqual([
-      [halves.purchaseId, 18_750, 1_501],
-      [plain.purchaseId, 10_000, 800],
+    expect(body.purchases.map((line) => [line.purchaseId, line.totalCrc])).toEqual([
+      [halves.purchaseId, 18_750],
+      [plain.purchaseId, 10_000],
     ]);
     expect(body.purchases.every((line) => line.code.length > 0)).toBe(true);
     expect(body.redemptions).toEqual([]);
-    expect(body.totals).toEqual({
-      count: 2,
-      salesCrc: 28_750,
-      commissionCrc: 2_301,
-      creditsCrc: 0,
-      totalCrc: 2_301,
-    });
+    // ₡1 501 + ₡800: only the total, no commission or credit on any line.
+    expect(body.totals).toEqual({ count: 2, salesCrc: 28_750, totalCrc: 2_301 });
+    expect(amountKeys(body)).toEqual([]);
     expect(body.contactEmail).toBe(CONTACT);
+    // A Caja never reaches an amount owed.
+    expect((await call(caja, "GET", "/statement")).statusCode).toBe(404);
   });
 
-  it("credits the shop's redemptions, which can make the total negative", async () => {
+  it("takes the shop's redemptions off the total, which can make it negative", async () => {
+    const dueno = await access(tienda, "owner", "dueno-tienda-estado");
     const caja = await access(tienda, "cashier", "caja-tienda-estado");
     const validationId = await validated(caja, await newCode(100));
+    const catalog = await call(caja, "GET", `/souvenirs?validationId=${validationId}`);
+    expect(catalog.statusCode, catalog.body).toBe(200);
+    expect(amountKeys(catalog.json())).toEqual([]);
     const { rows } = await db.query<{ id: string }>(`SELECT id FROM souvenir WHERE shop_id = $1`, [
       tienda,
     ]);
@@ -232,15 +255,12 @@ describe("GET …/statement (FR-033, FR-035, SC-006)", () => {
       souvenirIds: [rows[0]!.id],
     });
     expect(redeemed.statusCode, redeemed.body).toBe(201);
-    const body = (await call(caja, "GET", "/statement")).json<ProviderStatement>();
-    expect(body.redemptions).toEqual([expect.objectContaining({ points: 40, costCrc: 5_000 })]);
-    expect(body.totals).toEqual({
-      count: 0,
-      salesCrc: 0,
-      commissionCrc: 0,
-      creditsCrc: 5_000,
-      totalCrc: -5_000,
-    });
+    // The Caja who redeemed reads no amount Guidesk pays for it.
+    expect(amountKeys(redeemed.json())).toEqual([]);
+    const body = (await call(dueno, "GET", "/statement")).json<ProviderStatement>();
+    expect(body.redemptions).toEqual([expect.objectContaining({ points: 40 })]);
+    expect(body.totals).toEqual({ count: 0, salesCrc: 0, totalCrc: -5_000 });
+    expect(amountKeys(body)).toEqual([]);
   });
 
   it("keeps a purchase in the month of its phone time in the business's zone; past months are the Dueño's", async () => {
@@ -262,20 +282,21 @@ describe("GET …/statement (FR-033, FR-035, SC-006)", () => {
     expect(before.json<ProviderStatement>()).toMatchObject({
       month: past,
       current: false,
-      purchases: [expect.objectContaining({ purchaseId: late.purchaseId, commissionCrc: 1_600 })],
+      purchases: [expect.objectContaining({ purchaseId: late.purchaseId, totalCrc: 20_000 })],
+      totals: { count: 1, salesCrc: 20_000, totalCrc: 1_600 },
     });
     const months = await call(dueno, "GET", "/statement/months");
     expect(months.statusCode, months.body).toBe(200);
     expect(months.headers["cache-control"]).toBe("no-store");
     // «Meses anteriores»: past months only; the running month is the Estado itself.
     expect(months.json<ProviderStatementMonths>().months).toEqual([
-      { month: past, count: 1, commissionCrc: 1_600, creditsCrc: 0, totalCrc: 1_600 },
+      { month: past, count: 1, totalCrc: 1_600 },
     ]);
 
-    // AC-SEC-002: a Caja gets the running month only.
+    // AC-SEC-002 and the founder's decision of 2026-12-10: a Caja reaches no Estado at all.
     expect((await call(caja, "GET", `/statement?month=${past}`)).statusCode).toBe(404);
     expect((await call(caja, "GET", "/statement/months")).statusCode).toBe(404);
-    expect((await call(caja, "GET", `/statement?month=${thisMonth()}`)).statusCode).toBe(200);
+    expect((await call(caja, "GET", `/statement?month=${thisMonth()}`)).statusCode).toBe(404);
     // Nobody reads a month that has not started.
     const future = await call(dueno, "GET", "/statement?month=2999-01");
     expect(future.statusCode).toBe(404);
@@ -320,5 +341,38 @@ describe("GET …/statement (FR-033, FR-035, SC-006)", () => {
     expect(months.months).toHaveLength(24);
     expect(months.months[0]!.month).toBe(previousMonth(thisMonth()));
     expect(months.months.map((item) => item.month)).not.toContain(thisMonth());
+  });
+});
+
+describe("commission visibility (founder decision, 2026-12-10)", () => {
+  it("sends no commission, credit or rate to the panel, for the Dueño or the Caja", async () => {
+    const dueno = await access(cafeteria, "owner", "dueno-sin-comision");
+    const caja = await access(cafeteria, "cashier", "caja-sin-comision");
+    for (const who of [dueno, caja]) {
+      const bought = await purchased(who, 12_000);
+      const answers = {
+        me: await providerCall(ctx, who.cookie, "GET", "/me"),
+        business: await call(who, "GET", ""),
+        validation: await call(who, "GET", `/validations/${bought.validationId}`),
+        purchases: await call(who, "GET", "/purchases"),
+        corrected: await call(who, "PATCH", `/purchases/${bought.purchaseId}`, {
+          totalCrc: 12_500,
+        }),
+      };
+      for (const [name, response] of Object.entries(answers)) {
+        expect(response.statusCode, `${name}: ${response.body}`).toBe(200);
+        expect(amountKeys(response.json()), name).toEqual([]);
+      }
+      expect(amountKeys(bought)).toEqual([]);
+      // The guest's discount stays: it is what the cashier applies.
+      const offer = answers.validation.json<ProviderValidationView>().offer;
+      expect(Object.keys(offer ?? {}).sort()).toEqual([
+        "conditionEn",
+        "conditionEs",
+        "guestDiscountBp",
+      ]);
+    }
+    expect((await call(dueno, "GET", "/statement")).statusCode).toBe(200);
+    expect((await call(caja, "GET", "/statement")).statusCode).toBe(404);
   });
 });

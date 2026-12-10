@@ -50,6 +50,8 @@ test("a business access signs in, sees the welcome once and is active in A2 (T02
   await expect(caja).toHaveURL(/\/es\/provider\/welcome$/);
   await expect(caja.getByRole("heading", { name, level: 1 })).toBeVisible();
   await expect(caja.getByText(/10\s?% de descuento al huésped/)).toBeVisible();
+  // The guest's offer only: no commission (founder decision, 2026-12-10).
+  await expect(caja.getByText(/Comisión/)).toHaveCount(0);
   await expect(caja.getByText("Registra cada compra")).toBeVisible();
   await expectNoViolationsAtBothSizes(caja, "provider welcome");
   await caja.getByRole("button", { name: "Empezar a validar" }).click();

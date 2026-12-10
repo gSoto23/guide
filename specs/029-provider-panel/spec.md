@@ -37,6 +37,22 @@ carry. The staff audit screens (A4) come in spec 033; this spec stores everythin
   and statement actions may still ask for a recent sign-in. In this spec the statement is read-only
   and has no money actions, so no step is guarded by a recent sign-in.
 
+### Session 2026-12-10
+
+- Founder decision (2026-12-10, through the coordinator), commission visibility: «Solo el total a
+  pagar del mes». The panel shows no commission rate and no commission amount on the welcome, in
+  Compras or on any purchase. Estado is for the Dueño only and shows the month's total to pay,
+  with no rate, no commission per purchase and no split between Guidesk and the host. A Caja sees
+  no commission or amount owed anywhere, and the API does not send those fields to a Caja: it
+  refuses Estado and «Meses anteriores» to a Caja, and no provider answer carries a commission, a
+  credit, a cost or a commission rate for either role. Guidesk's internal split (Guidesk vs host)
+  never reaches the provider API. Purchase amounts, the day's sales and the guest's discount stay.
+  As built, the souvenir credits are not shown as their own figure either: they are taken off the
+  month's total, the redemptions list shows points only, and a negative total says Guidesk pays
+  the shop. The founder did not pick a credit display, so this is the default until the founder
+  confirms it (coordinator, 2026-12-10). This replaces the earlier wording of US1, US2 scenario 8, US5, US6, FR-004, FR-022,
+  FR-031, FR-033 to FR-035 and AC-SEC-002.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A business access signs in and sees its welcome (Priority: P1)
@@ -44,7 +60,7 @@ carry. The staff audit screens (A4) come in spec 033; this spec stores everythin
 Staff added «cajera@sodalachoza.cr» as Caja for Soda La Choza (spec 027). The cashier opens
 Guidesk para comercios on her phone, enters her email, types the code she receives (or uses
 Google), and lands on a first-time welcome: the business, its zone and status, the offer
-(«10 % de descuento al huésped», «Comisión a Guidesk: 5 %»), how it works at the till in three
+(«10 % de descuento al huésped» and its condition, with no commission), how it works at the till in three
 steps, the notice that every purchase must be registered, and how to put a shortcut on the home
 screen. «Empezar a validar» opens Validar.
 
@@ -154,8 +170,7 @@ see it in Compras with today's totals; the guest's «Mis puntos» shows the poin
    business has no current offer and registration is not offered.
 8. **Given** the Compras tab, **When** it opens, **Then** it shows today's registered purchases
    (code, amount, time, with an invoice), the valid validations without a purchase with
-   «Registrar ›», today's total sales and today's commission, and any purchases waiting on this
-   phone.
+   «Registrar ›», today's total sales (no commission), and any purchases waiting on this phone.
 
 ---
 
@@ -201,8 +216,8 @@ banner, switch back online and see the purchase move to «Registradas hoy».
 At Tienda Colibrí, after a valid result, the cashier taps «Canjear puntos». The guest has 120
 points. The catalog agreed with Guidesk lists each souvenir with its photo and points; items the
 balance cannot cover say «No alcanza». The cashier picks two souvenirs (80 points), sees «Quedan
-40», confirms, and hands them over. The panel shows «Canje registrado» and that Guidesk pays the
-shop the agreed cost.
+40», confirms, and hands them over. The panel shows «Canje registrado» and that Guidesk credits
+it on the business's statement, with no amount (founder decision, 2026-12-10).
 
 **Why this priority**: Points need somewhere to be spent, but the network can launch with purchases
 first.
@@ -214,7 +229,8 @@ balance drop and the redemption counted in the shop's statement.
 
 1. **Given** a valid code with 120 points at a shop with active souvenirs, **When** the cashier picks
    items worth 80 points and confirms, **Then** one redemption is saved with the items, the points
-   and the agreed cost, the guest's balance becomes 40, and the shop's statement credits the cost.
+   and the agreed cost, the guest's balance becomes 40, the done page shows no amount, and the
+   cost is taken off the shop's month total in the Dueño's Estado.
 2. **Given** a selection worth more than the balance, **When** the cashier tries to confirm, **Then**
    the confirm button stays disabled and nothing is saved.
 3. **Given** two cashiers redeem the same code at the same moment, **When** both confirm, **Then** the
@@ -229,33 +245,34 @@ balance drop and the redemption counted in the shop's statement.
 
 ### User Story 6 - The business reads its statement (Priority: P2)
 
-The Dueño of Soda La Choza opens Estado: «Comisión del mes, hasta hoy ₡14 300 · Se cobra al cerrar
-el mes», the number of purchases, sales with Guidesk, each purchase with its commission and
-invoice, any souvenir credits, and the total. The payment instructions say the month is paid
+The Dueño of Soda La Choza opens Estado: «Total a pagar del mes, hasta hoy ₡14 300 · Se cobra al
+cerrar el mes», the number of purchases, sales with Guidesk, and each purchase with its amount
+and invoice, with no commission on any line. The payment instructions say the month is paid
 before the 10th of the next month by transfer or SINPE Móvil. «Meses anteriores» lists past
-months with their figures. The Caja sees the current month only.
+months with their count and total to pay. The Caja has no Estado (founder decision, 2026-12-10).
 
 **Why this priority**: Businesses need to trust the figures before the first statement arrives
 (spec 031).
 
 **Independent Test**: Register purchases and a redemption, open Estado as Dueño and as Caja, and
-check the figures add up to the lines and that only the Dueño sees past months.
+check the Dueño's total is the month's commissions minus the credits, with no commission or rate
+shown, and that a Caja has no Estado.
 
 **Acceptance Scenarios**:
 
-1. **Given** purchases this month, **When** Estado opens, **Then** it shows the count, the sales
-   total, each purchase's commission (the Guidesk and host commissions from its offer snapshot,
-   each rounded half up to the colón), the souvenir credits, and a total equal to the sum of the
-   lines.
-2. **Given** a Caja access, **When** it opens Estado, **Then** it sees the current month and no past
-   months, and the past-months address refuses it.
-3. **Given** a Dueño, **When** it opens «Meses anteriores», **Then** it sees each past month with
-   purchases, commission, credits and total, marked as computed figures until spec 031's statements
-   exist.
-4. **Given** a purchase line, **When** the Dueño or Caja taps «Factura ›», **Then** the invoice photo
-   opens through a short-lived private link, only for purchases of their business.
-5. **Given** a shop whose credits exceed its commission, **When** Estado shows the total, **Then** the
-   total says Guidesk owes the shop that amount.
+1. **Given** purchases this month, **When** the Dueño opens Estado, **Then** it shows the count, the
+   sales total, each purchase's date, code, amount and invoice, and the month's total to pay, equal
+   to the sum of each purchase's commission (the Guidesk and host commissions from its offer
+   snapshot, each rounded half up to the colón) minus the souvenir credits; no rate, commission per
+   purchase, credit or split shows anywhere.
+2. **Given** a Caja access, **When** it looks for Estado, **Then** the panel has no Estado tab, the
+   Estado and past-months addresses send it back to Validar, and the API refuses both.
+3. **Given** a Dueño, **When** it opens «Meses anteriores», **Then** it sees each past month with its
+   purchase count and total to pay, marked as computed figures until spec 031's statements exist.
+4. **Given** a purchase line, **When** the Dueño taps «Factura ›», **Then** the invoice photo opens
+   through a short-lived private link, only for purchases of their business.
+5. **Given** a shop whose credits exceed its commission, **When** Estado shows the total, **Then** it
+   says Guidesk pays the shop that amount.
 
 ---
 
@@ -319,8 +336,8 @@ its purchases still name it.
 
 - **FR-001**: The panel MUST be a browser page in the portal at `/{locale}/provider`, phone first,
   with a top bar showing the business name and its category · zone, and a bottom tab bar with
-  Validar (the default), Compras and Estado; from 1024 px the same places MUST appear in a left
-  rail. Reservas MUST NOT appear until spec 030.
+  Validar (the default), Compras and Estado (Estado for a Dueño only, founder decision 2026-12-10);
+  from 1024 px the same places MUST appear in a left rail. Reservas MUST NOT appear until spec 030.
 - **FR-002**: Business accesses MUST sign in with an email code or Google on the provider sign-in
   page («Guidesk para comercios»), with no passkey required and no recent-sign-in prompt for
   validating, registering, correcting or redeeming. The page MUST answer an unknown email exactly
@@ -331,7 +348,8 @@ its purchases still name it.
   on the provider sign-in page MUST get no host workspace, with or without an access (added
   2026-12-10, tasks F3).
 - **FR-004**: The first sign-in of a pending access MUST turn it active and record when. The welcome
-  page (business, category · zone, status, the offer's discount and commissions, three steps for
+  page (business, category · zone, status, the offer's guest discount and condition with no
+  commission rate, three steps for
   the till, the registration notice, the home-screen shortcut, «Empezar a validar») MUST show on
   that first sign-in and stay reachable later.
 - **FR-005**: A person with accesses to more than one business MUST be able to switch between them
@@ -392,7 +410,7 @@ its purchases still name it.
   say so.
 - **FR-022**: The Compras tab MUST show, for the business's local day: registered purchases (code,
   amount, time, invoice mark, who can still correct and until when), valid validations without a
-  purchase that can still be registered, the day's sales total and commission, and purchases
+  purchase that can still be registered, the day's sales total (no commission), and purchases
   waiting on this phone.
 - **FR-023**: The invoice photo MUST be taken through the phone's own camera or gallery picker, with
   no camera permission requested by the page, downscaled on the phone to a long edge of 1 600 px and
@@ -403,7 +421,10 @@ its purchases still name it.
 - **FR-024**: When a registration cannot reach the server after a valid validation, the panel MUST
   keep the purchase on the phone (validation, code, amount, downscaled photo, device time,
   location), keyed by its validation so one validation holds at most one waiting purchase, and say
-  «Guardada en el teléfono · Se envía sola al volver la conexión con el panel abierto».
+  «Guardada en el teléfono · Se envía sola al volver la conexión con el panel abierto». A session
+  that ended (the server answers 401) MUST also keep it, saying «Tu sesión se cerró. Entra de nuevo
+  y se envía sola.» with «Entrar de nuevo»; any other answer, a server error included, MUST be
+  shown and keep nothing (tasks F6, F8).
 - **FR-025**: The panel MUST send waiting purchases on page load, when the browser comes back online,
   and every 30 seconds while any wait, one at a time, oldest first, and MUST offer «Enviar ahora».
 - **FR-026**: The queue MUST hold at most 20 purchases or 10 MB per phone and refuse more with «Hay
@@ -428,24 +449,28 @@ its purchases still name it.
 - **FR-031**: A redemption MUST debit the code's points ledger by the items' points and record the
   items, the points and the agreed cost of each item at that moment, the access and the time. The
   balance MUST never go below zero, also when two redemptions or a redemption and a correction
-  happen at once.
+  happen at once. The cost is stored, not shown: the done page says Guidesk credits it on the
+  business's statement, with no amount (founder decision, 2026-12-10).
 - **FR-032**: Redemption MUST need a connection, and a redemption MUST NOT be undone by the business;
   the done page MUST say how to tell Guidesk about a mistake.
 
 **Statement (P5)**
 
-- **FR-033**: Estado MUST show the current month (in the business's time zone: Costa Rica time for a
-  business in Costa Rica) for the chosen business: purchase
-  count, sales total, each purchase (date, code, amount, commission, «Factura ›»), the souvenir
-  credits, and the total, where every line comes from the purchase's offer snapshot rounded half up
-  to the colón (Guidesk commission and host commission, each rounded on its own) and the total is
-  the sum of the lines.
+- **FR-033**: Estado MUST be for the Dueño only and show the current month (in the business's time
+  zone: Costa Rica time for a business in Costa Rica) for the chosen business: purchase count,
+  sales total, each purchase (date, code, amount, «Factura ›»), and the month's total to pay, the
+  sum of each purchase's commission from its offer snapshot rounded half up to the colón (Guidesk
+  commission and host commission, each rounded on its own) minus the souvenir credits. It MUST NOT
+  show a commission rate, a commission per purchase, the credits as their own figure, or the split
+  between Guidesk and the host (founder decision, 2026-12-10). A Caja MUST NOT reach Estado: no
+  tab, the address sends it back to Validar, and the API refuses it. No provider API answer MUST
+  carry a commission, a credit, a cost or a commission rate, for either role.
 - **FR-034**: Estado MUST show the payment instructions: the month is paid before the 10th of the next
   month by bank transfer or SINPE Móvil, and Guidesk sends the account details with the month's
   statement (spec 031); a negative total MUST say Guidesk pays the shop.
-- **FR-035**: «Meses anteriores» MUST be for the Dueño only (Q7): each past month with its purchases,
-  commission, credits and total, labelled as computed until spec 031 issues statements. A Caja MUST
-  NOT reach it.
+- **FR-035**: «Meses anteriores» MUST be for the Dueño only (Q7): each past month with its purchase
+  count and total to pay, labelled as computed until spec 031 issues statements. A Caja MUST NOT
+  reach it.
 - **FR-036**: «Factura ›» MUST open the invoice photo through a private link that expires within
   minutes, only for a purchase of the chosen business.
 - **FR-037**: «¿Una compra mal registrada? Avísale a Guidesk» (in Estado, and on a purchase in
@@ -516,8 +541,8 @@ its purchases still name it.
   reads or writes across businesses.
 - **SC-005**: A purchase kept offline reaches the server within 30 seconds of the connection coming
   back while the panel is open, in tests with the network switched off and on.
-- **SC-006**: The statement's total equals the sum of its lines for every month and business in the
-  tests, including halves that round up.
+- **SC-006**: The statement's total equals the sum of each purchase's stored commission minus the
+  credits for every month and business in the tests, including halves that round up.
 - **SC-007**: A points balance never goes below zero under concurrent redemptions and corrections in
   the tests.
 - **SC-008**: Every panel page passes automated accessibility checks at 375 px and 1280 px and stays
@@ -572,7 +597,9 @@ its purchases still name it.
 - **AC-SEC-001**: Given an access of business A, when it requests business B's purchases, statement,
   photos, validations or redemptions, or registers against B's validation, then it is refused and
   nothing of B is returned.
-- **AC-SEC-002**: Given a Caja access, when it requests past months, then it is refused.
+- **AC-SEC-002**: Given a Caja access, when it requests Estado for any month or the past months,
+  then it is refused; and no provider answer to a Dueño or a Caja carries a commission, a credit, a
+  cost or a commission rate (founder decision, 2026-12-10).
 - **AC-SEC-003**: Given a host, a guest session or staff without an access, when it calls a panel
   write, then it is refused.
 - **AC-SEC-004**: Given an access that sends 5 unknown codes in 15 minutes, when it sends a sixth,
