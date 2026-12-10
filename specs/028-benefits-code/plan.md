@@ -220,8 +220,14 @@ Recorded at implementation time; the contract and data model above already refle
   (WCAG 3.3.1).
 - **Offline copy**: a kept code whose last day has passed reads as expired, and a `401` or `403`
   from `benefits/me` forgets it.
-- **Report limit**: the twenty reports per code are counted with the code row locked
-  (`SELECT … FOR UPDATE`), so reports sent at the same moment never pass twenty (AC-SEC-005).
+- **Report limit**: the twenty reports per code are counted again with the code row locked
+  (`SELECT … FOR UPDATE`), so reports sent at the same moment never pass twenty (AC-SEC-005). The
+  daily limit runs before that transaction, on its own connection, so a burst never holds the lock
+  while waiting for a pooled connection; a code already at twenty is refused before it spends a
+  daily slot.
+- **Import distrito**: a spreadsheet row from another country with a distrito warns
+  `district_not_used` («el distrito solo se usa en Costa Rica, no se guarda»), not
+  `unknown_district`.
 - **Host reads**: the property card's read of the property, today's stay and its code runs in the
   member's RLS transaction (`RequestDb`), like the other host routes.
 - **Explore**: the guide's removed-route entry gains a `to` field and sends `/explore` to

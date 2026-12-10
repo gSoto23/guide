@@ -481,6 +481,18 @@ describe("access, address and map columns (spec 026 T082, research R13)", () => 
     expect(typed.facts.postalCode).toBe("10101");
   });
 
+  it("says a distrito is only for Costa Rica on a row from another country", () => {
+    const row = validateCsvRow(
+      2,
+      { ...house, country: "PA", city: "Bocas del Toro", region: "", district: "Zapote" },
+      "es",
+      matchDistrict,
+    );
+    expect(row.house.districtCode).toBeNull();
+    expect(codes(row.warnings)).toContain("district:district_not_used");
+    expect(codes(row.warnings)).not.toContain("district:unknown_district");
+  });
+
   it("keeps an unknown distrito as a warning; a missing or unreadable map link blocks the row", () => {
     const row = validateCsvRow(
       2,

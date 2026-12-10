@@ -57,8 +57,24 @@ export class MissingReportsService {
       throw new ApiProblem(422, "validation_failed", "Some fields are invalid.", { fields });
     }
 
-    // The code row is locked while counting and inserting, so parallel reports are checked one
-    // after the other and never pass twenty (AC-SEC-005), as the points ledger does.
+    // A code at twenty is refused before it spends one of the day's five.
+    if ((await this.reads.reportCount(code.id)) >= MISSING_REPORTS_PER_CODE) {
+      throw new ApiProblem(429, "report_limit");
+    }
+    // The daily limit runs on its own connection before the transaction, never while the code's
+    // row is locked: a burst would otherwise hold the lock waiting for a pooled connection.
+    const limit = await this.rateLimit.consume(
+      `missing-report:code:${code.id}`,
+      MISSING_REPORTS_PER_DAY,
+      24 * 60 * 60,
+    );
+    if (!limit.allowed) {
+      throw new ApiProblem(429, "rate_limited", undefined, {
+        retryAfterSeconds: limit.retryAfterSeconds,
+      });
+    }
+    // The code row is locked while counting again and inserting, so parallel reports are checked
+    // one after the other and never pass twenty (AC-SEC-005), as the points ledger does.
     return this.handle.db.transaction(async (tx) => {
       await tx
         .select({ id: benefitCode.id })
@@ -67,16 +83,6 @@ export class MissingReportsService {
         .for("update");
       if ((await this.reads.reportCount(code.id, tx)) >= MISSING_REPORTS_PER_CODE) {
         throw new ApiProblem(429, "report_limit");
-      }
-      const limit = await this.rateLimit.consume(
-        `missing-report:code:${code.id}`,
-        MISSING_REPORTS_PER_DAY,
-        24 * 60 * 60,
-      );
-      if (!limit.allowed) {
-        throw new ApiProblem(429, "rate_limited", undefined, {
-          retryAfterSeconds: limit.retryAfterSeconds,
-        });
       }
       const [row] = await tx
         .insert(missingPurchaseReport)

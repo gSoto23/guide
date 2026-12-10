@@ -555,6 +555,7 @@
         "code_not_saved": "no pudimos guardar el código, la casa se crea sin él",
         "code_not_used": "el método de acceso no usa este código, no se guarda",
         "unknown_district": "no está en la lista oficial, la dirección se guarda sin distrito",
+        "district_not_used": "el distrito solo se usa en Costa Rica, no se guarda",
         "link_not_understood": "pega el enlace completo de Google Maps o Waze, o las coordenadas",
         "pin_required": "falta la ubicación: pega el enlace del mapa o las coordenadas de la casa",
         "other": "revisa este dato"

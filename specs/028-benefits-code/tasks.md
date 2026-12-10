@@ -201,6 +201,7 @@ describe the build as it is now; Phase 11 lists the rework's own steps.
 - [X] T059 Remove what this spec replaces and run knip: `zoneId` in the business contract, the zone select, `unknown_zone`, `business_zone_status_idx`, the Explore removed-route entry, the guide's zone line, the import's map-link warning *(knip clean; the Explore entry now redirects with `to`.)*
 - [X] T060 Gates: `pnpm format:check` (whole repo), lint, typecheck, `pnpm test`, knip, db/api/worker integration, `lint:rls`, every e2e spec this spec touches, `size:check`, `bundle:check` *(All pass; one API integration flake that predates this spec is recorded in quickstart.md.)*
 - [X] T061 quickstart.md local run recorded *(After the rework and the auditor's fixes: see T067.)*
+- [X] T070 Fixes from the auditor's review of `ec8e57c`: the report's daily limit runs before the locked transaction (O-03, PERF §4), and a non-Costa Rica spreadsheet row with a distrito warns `district_not_used` (domain test)
 - [ ] T069 After merge: the staging check with «Prueba» data per quickstart.md, recorded in quickstart.md in the closeout PR
 
 ## Dependencies

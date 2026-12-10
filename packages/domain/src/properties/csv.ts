@@ -530,6 +530,9 @@ export function validateCsvRow(
         facts.postalCode = values.postalCode = match.district.code;
       }
       if (!facts.country) facts.country = values.country = "CR";
+    } else if (failed.has("country") || (facts.country && facts.country !== "CR")) {
+      // Distritos are a Costa Rica address detail: elsewhere the cell is not saved.
+      warnings.push({ column: "district", code: "district_not_used" });
     } else {
       warnings.push({ column: "district", code: "unknown_district" });
     }
@@ -818,6 +821,7 @@ const REASONS: Record<CsvLanguage, Record<string, string>> = {
     code_not_saved: "no pudimos guardar el código, la casa se crea sin él",
     code_not_used: "el método de acceso no usa este código, no se guarda",
     unknown_district: "no está en la lista oficial, la dirección se guarda sin distrito",
+    district_not_used: "el distrito solo se usa en Costa Rica, no se guarda",
     link_not_understood: "pega el enlace completo de Google Maps o Waze, o las coordenadas",
     pin_required: "falta la ubicación: pega el enlace del mapa o las coordenadas de la casa",
     other: "revisa este dato",
@@ -841,6 +845,7 @@ const REASONS: Record<CsvLanguage, Record<string, string>> = {
     code_not_saved: "we couldn't save the code, so the house is created without it",
     code_not_used: "the access method doesn't use this code, so it isn't saved",
     unknown_district: "not in the official list, so the address is saved without a district",
+    district_not_used: "a district is only used in Costa Rica, so it isn't saved",
     link_not_understood: "paste the full Google Maps or Waze link, or the coordinates",
     pin_required: "the location is missing: paste the house's map link or coordinates",
     other: "check this value",

@@ -555,6 +555,7 @@
         "code_not_saved": "we couldn't save the code, so the house is created without it",
         "code_not_used": "the access method doesn't use this code, so it isn't saved",
         "unknown_district": "not in the official list, so the address is saved without a district",
+        "district_not_used": "a district is only used in Costa Rica, so it isn't saved",
         "link_not_understood": "paste the full Google Maps or Waze link, or the coordinates",
         "pin_required": "the location is missing: paste the house's map link or coordinates",
         "other": "check this value"
