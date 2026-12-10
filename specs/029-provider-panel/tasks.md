@@ -234,13 +234,20 @@ helpers every story needs. US1 (sign-in), US2 (validation) and US3 (purchase) ar
     souvenir form.
   - Tests: e2e `modal-dialogs` at 393×852 after a real STEP_UP_REQUIRED, and the correction sheet at
     393×852 in `provider-purchase`.
-- [ ] F2 Staging step 3 of quickstart.md (a business access signs in on staging), partly run.
-  - Ran on 2026-12-10: a sign-in on the provider page with an email that had no access yet. It
-    showed «Tu correo no tiene acceso a un comercio» as expected, and found the stray host
-    workspace fixed in F3.
-  - Still open: the access steps (staff add the founder alias as an access, then it signs in on a
-    phone and sees the welcome and the panel). They need an access email with an inbox, which is
-    the founder alias, and are with the founder.
+- [X] F2 Staging step 3 of quickstart.md (a business access signs in on staging): passed after the
+  #87 fix (2026-12-10), run by the founder on desktop Chrome, not a phone.
+  - First run: a sign-in on the provider page with an email that had no access yet showed «Tu
+    correo no tiene acceso a un comercio» as expected.
+  - With a fresh founder alias added as an access by staff: the sign-in, the welcome and a
+    validation work. The first purchase ended on «Guardada en el teléfono» (a server error, F6).
+    After #87 deployed, «Enviar ahora» sent it: «Se envió», ₡12 000.
+  - Issues found and their PRs:
+    - a stray host workspace on a first provider sign-in: #84 and #85 (F3, F5);
+    - the stored return redirect after sign-in: #84;
+    - the purchase 500 from S3 HeadObject, and the form keeping it on the phone: #87 (F6);
+    - commission visibility: #88 (F7).
+  - Not run on staging: a redemption (step 5) and Estado (step 6). After #88 deploys, the founder
+    can recheck Compras and Estado; the role rules are covered by the API and e2e tests.
 - [X] F3 No host workspace for a first sign-in from the provider page: a fix from staging step 3
   (2026-12-10), made outside this spec's tasks.
   - The problem, part 1: an email with no business access signed in for the first time on
@@ -293,12 +300,88 @@ helpers every story needs. US1 (sign-in), US2 (validation) and US3 (purchase) ar
       `sign-in-return.test.ts` keeps the return path test.
     - e2e `provider-validate`: a prefetch of `/es/sign-in` between the code request and the code
       leaves the mark, and the sign-in gets no membership.
+- [X] F9 Redemption points follow the founder's model (2026-12-10): points come from every
+  purchase; souvenirs are redeemed only at the businesses staff make redemption points, as many as
+  staff decide («El admin decide cuántos»). A code check found one gap: a shop moved to another
+  category kept its active souvenirs and kept redeeming.
+  - The fix:
+    - A business is a redemption point only in the Souvenirs category with an active souvenir:
+      `ProviderService.isShop`, the validation context's `is_shop` and the souvenir catalog
+      check it, so the panel shows no balance or «Canjear puntos» elsewhere.
+    - Staff cannot move a business with active souvenirs out of the Souvenirs category (422
+      `validation_failed`, `category: has_active_souvenirs`, shown by the category field).
+  - Tests: API `provider-redemptions.test.ts` (a food business with an active souvenir gets no
+    balance, `isShop` false and `not_a_shop` on the catalog and on a redemption) and
+    `admin-businesses.test.ts` (moving a shop with an active souvenir to food is refused; other
+    edits save; with its souvenirs paused it moves).
+- [X] F6 A purchase registered online on staging ended on «Guardada en el teléfono» (founder's test,
+  step 3, 2026-12-10).
+  - The cause: the API's task role could write to `uploads/*` but not read it. The purchase checks
+    that its invoice photo arrived with HeadObject (research R8), which needs `s3:GetObject`. S3
+    answered 403, `exists()` threw, and the API answered 500. The form kept anything but a 4xx
+    refusal on the phone, so a server error read as a lost signal.
+  - The fix:
+    - `infra/services.ts` gives the API `s3:GetObject` on `uploads/*`, and `s3:ListBucket` on the
+      bucket so a missing photo answers 404 (the 422 `photoId` refusal) and not 403.
+    - The form keeps a purchase only when nothing answered (`isUnreachable`, FR-024). Any answer,
+      a 5xx, 429 or 401 included, shows «No se pudo registrar. Inténtalo de nuevo.» and leaves the
+      form as it was, with the same send id.
+    - A photo the storage refuses is a server error (502 `upload_failed`), not a lost signal. The
+      queue's own retries are unchanged: a purchase already kept is tried again on a server error.
+  - Tests:
+    - portal `provider-purchase-send.test.ts`: no answer is unreachable; an API 500 and a storage
+      403 are not.
+    - e2e `provider-offline`: a 500 while online shows the error, keeps nothing and shows no banner,
+      and the next tap registers the purchase once.
+- [X] F8 A session that ended while the purchase form was open lost the purchase: an auditor SHOULD
+  on #87 (2026-12-10). After F6, a 401 showed «No se pudo registrar. Inténtalo de nuevo.», every
+  retry failed until the person signed in again, and the amount and photo were lost; before F6 a
+  401 kept the purchase on the phone, and the queue sends it after sign-in (`isRefusal` leaves 401
+  out).
+  - The fix: `keptReason` replaces `isUnreachable` and keeps a purchase on the phone when nothing
+    answered (`offline`) or the session ended (`signed_out`). The kept screen says «Tu sesión se
+    cerró. Entra de nuevo y se envía sola.» with «Entrar de nuevo», which returns to Compras after
+    sign-in. Any other answer is still shown and keeps nothing. FR-024 says so.
+  - Tests:
+    - portal `provider-purchase-send.test.ts`: a 401 is kept as signed out and is not a refusal;
+      a 403 or 429 is never kept.
+    - e2e `provider-offline`: a 401 keeps the purchase with the sign-in note and the banner, and
+      «Enviar ahora» registers it once when the session answers again.
 - [ ] F4 NIT: a signed-in host or staff member with no business access lands on a dead end at
   `/provider` («Tu correo no tiene acceso a un comercio» with only «Entrar con otro correo»). Offer a
   link back to their portal, or to the admin for staff (coordinator, 2026-12-10).
 - CI flake seen on #81: the API test `mfa-threshold.test.ts` («requires enrolling a second
   factor…») got `INVALID_CODE` 401 once and passed on rerun. It looks like a TOTP time-window flake,
   noted for the phase-3 audit.
+- [X] F7 Commission visibility, a founder decision (2026-12-10, «Solo el total a pagar del mes»),
+  recorded in spec.md's Clarifications. It changes US1, US2 scenario 8, US5, US6, FR-001, FR-004,
+  FR-022, FR-031, FR-033, FR-035, AC-SEC-002 and SC-006, and T051 and T054 as built.
+  - API: no provider answer carries a commission, a credit, a cost or a commission rate, for the
+    Dueño or the Caja. The offer is the guest's discount and its conditions; a purchase, the day's
+    totals and a redemption have no commission or cost. `GET …/statement` and `…/statement/months`
+    answer 404 to a Caja, and give the Dueño `totals {count, salesCrc, totalCrc}` and months
+    `{month, count, totalCrc}`, where the total is the stored commissions minus the souvenir
+    credits. The purchase still stores both commissions; Guidesk's split never leaves the server.
+  - Portal: the welcome shows the guest's offer only; Compras shows the day's sales only; the
+    redemption done page shows no amount. Estado is the Dueño's: «Total a pagar del mes» (or
+    «Guidesk te paga»), the purchases with their amount and invoice, redemptions by points, and
+    «Meses anteriores» with count and total. A Caja has no Estado tab (two tabs in the bottom bar),
+    and both Estado addresses send it to Validar.
+  - Tests:
+    - API `provider-statement.test.ts`: the Dueño's total, a negative total for a shop, past months,
+      a Caja refused on every Estado address, and a walk over `/me`, the business, a validation,
+      Compras, a registered purchase and a redemption that finds no commission, credit, cost or
+      rate key for either role. The role matrix in `provider-access.test.ts` refuses Estado to a
+      Caja for every month. The other provider suites drop the removed fields and check the stored
+      commission in the database.
+    - Portal `provider-commission.test.ts`: tabs by role, a Caja's Estado renders nothing, the
+      welcome's offer snapshot is the same for both roles, the Dueño's Estado snapshot, and no
+      provider message names a commission in Spanish or English.
+    - e2e `provider-statement` (Caja has no Estado; the Dueño's total and past months),
+      `provider-purchase`, `provider-redeem` and `provider-validate` check that no commission shows.
+  - Spec 030's booking screens and API carry no commission (checked on `030-whatsapp-bookings`).
+  - Open: the credit display (credits folded into the total, redemptions by points, «Guidesk te
+    paga» when negative) is the default until the founder confirms it.
 
 ## Dependencies
 

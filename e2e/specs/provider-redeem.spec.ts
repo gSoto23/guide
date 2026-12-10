@@ -85,7 +85,9 @@ test("a shop redeems 80 of 120 points, and «No alcanza» blocks the rest (T050)
   await shop.getByRole("button", { name: "Canjear 80 puntos" }).click();
   await expect(shop.getByRole("heading", { name: "Canje registrado", level: 1 })).toBeVisible();
   await expect(shop.getByText("Le quedan 40 puntos")).toBeVisible();
-  await expect(shop.getByText(/Guidesk te paga ₡2\s000 por el canje/)).toBeVisible();
+  // What Guidesk pays for it is the Dueño's, on Estado (founder decision, 2026-12-10).
+  await expect(shop.getByText("Guidesk lo reconoce en el estado de cuenta del comercio.")).toBeVisible();
+  await expect(shop.getByRole("main").getByText(/₡/)).toHaveCount(0);
   await expectNoViolationsAtBothSizes(shop, "provider redeem done");
   await shop.context().close();
 });

@@ -82,17 +82,12 @@ const t = (messages: typeof es) => (key: string, values?: Record<string, string 
 
 describe("the «Reservas» tab (spec 030 FR-010)", () => {
   it("shows only for a business that takes bookings, between Compras and Estado", () => {
-    expect(providerDestinations(true).map((item) => item.id)).toEqual([
-      "validate",
-      "purchases",
-      "bookings",
-      "statement",
-    ]);
-    expect(providerDestinations(false).map((item) => item.id)).toEqual([
-      "validate",
-      "purchases",
-      "statement",
-    ]);
+    const tabs = (role: "owner" | "cashier", takesBookings: boolean) =>
+      providerDestinations({ role, takesBookings }).map((item) => item.id);
+    expect(tabs("owner", true)).toEqual(["validate", "purchases", "bookings", "statement"]);
+    expect(tabs("owner", false)).toEqual(["validate", "purchases", "statement"]);
+    // A Caja answers bookings too (§7.1), but never sees Estado.
+    expect(tabs("cashier", true)).toEqual(["validate", "purchases", "bookings"]);
     expect(currentProviderDestination("/es/provider/bookings")).toBe("bookings");
     expect(currentProviderDestination(`/en/provider/bookings/${ID}`)).toBe("bookings");
     expect(currentProviderDestination(`/es/provider/bookings/link/${TOKEN}`)).toBe("bookings");

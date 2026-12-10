@@ -32,10 +32,12 @@ export interface ProviderMe {
   contactEmail: string | null;
 }
 
+/**
+ * The offer as a business sees it: the guest's discount and its conditions. No commission rate or
+ * the Guidesk and host split reaches the provider API (founder decision, 2026-12-10).
+ */
 export interface ProviderOffer {
   guestDiscountBp: number;
-  guideskCommissionBp: number;
-  hostCommissionBp: number;
   conditionEs: string;
   conditionEn: string | null;
 }
@@ -101,8 +103,6 @@ export interface ProviderPurchaseView {
   totalCrc: number;
   guestPaysCrc: number;
   points: number;
-  /** Guidesk's and the host's commission, each rounded half up. */
-  commissionCrc: number;
   deviceTime: string;
   receivedAt: string;
   /** The end of the correction window while the caller may still correct it; else null. */
@@ -187,7 +187,7 @@ export interface ProviderPurchases {
   day: string;
   purchases: ProviderPurchaseView[];
   pendingValidations: ProviderPendingValidation[];
-  totals: { count: number; salesCrc: number; commissionCrc: number };
+  totals: { count: number; salesCrc: number };
 }
 
 export const providerSouvenirsQuerySchema = z.object({ validationId: z.uuid() });
@@ -218,7 +218,6 @@ export type ProviderRedemptionBody = z.infer<typeof providerRedemptionSchema>;
 export interface ProviderRedemptionResult {
   redemptionId: string;
   points: number;
-  costCrc: number;
   balance: number;
   items: Array<{ name: string; points: number }>;
 }
@@ -230,6 +229,10 @@ export const providerStatementQuerySchema = z.object({
     .optional(),
 });
 
+/**
+ * Estado, for the Dueño only (founder decision, 2026-12-10): the month's total to pay and its
+ * purchases, with no commission, credit or rate on any line.
+ */
 export interface ProviderStatement {
   month: string;
   current: boolean;
@@ -240,16 +243,13 @@ export interface ProviderStatement {
     deviceTime: string;
     code: string;
     totalCrc: number;
-    commissionCrc: number;
     hasInvoice: boolean;
   }>;
-  redemptions: Array<{ redemptionId: string; createdAt: string; points: number; costCrc: number }>;
+  redemptions: Array<{ redemptionId: string; createdAt: string; points: number }>;
   totals: {
     count: number;
     salesCrc: number;
-    commissionCrc: number;
-    creditsCrc: number;
-    /** Commission minus credits; negative when Guidesk pays the shop. */
+    /** The month's total to pay; negative when Guidesk pays the shop. */
     totalCrc: number;
   };
   contactEmail: string | null;
@@ -258,8 +258,7 @@ export interface ProviderStatement {
 export interface ProviderStatementMonth {
   month: string;
   count: number;
-  commissionCrc: number;
-  creditsCrc: number;
+  /** The month's total to pay; negative when Guidesk paid the shop. */
   totalCrc: number;
 }
 

@@ -120,6 +120,11 @@ export const api = new sst.aws.Service("Api", {
     dataKeyPermission,
     // The API signs presigned POST forms for uploads (research R9).
     { actions: ["s3:PutObject"], resources: [$interpolate`${uploads.arn}/uploads/*`] },
+    // Spec 029 (research R8): a purchase checks that its invoice photo arrived. HeadObject needs
+    // s3:GetObject, and only s3:ListBucket makes a missing photo answer 404 instead of 403
+    // (a 403 made every purchase fail with 500 on staging).
+    { actions: ["s3:GetObject"], resources: [$interpolate`${uploads.arn}/uploads/*`] },
+    { actions: ["s3:ListBucket"], resources: [uploads.arn] },
     // Saving a calendar link reads it through the feed reader first (FR-021).
     { actions: ["lambda:InvokeFunction"], resources: [feedReader.arn] },
     // Presigned GET URLs for guide media shown in the portal (feature 003 research R9).

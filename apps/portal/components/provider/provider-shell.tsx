@@ -20,8 +20,9 @@ const ICONS: Record<ProviderDestinationId, ReactNode> = {
 /**
  * The provider panel's frame (spec 029 FR-001, FR-007, FR-045; UI plan §4.1): the business in the
  * top bar and Validar · Compras · Reservas · Estado in a bottom tab bar under 1024 px, in a 15rem
- * rail from there. «Reservas» shows only when the business takes bookings, with the count still to
- * answer (spec 030 FR-010). A business out of the network or warned says so above every page, and so do the purchases
+ * rail from there. «Estado» is the Dueño's only; «Reservas» shows only when the business takes
+ * bookings, with the count still to answer (spec 030 FR-010). A business out of the network or
+ * warned says so above every page, and so do the purchases
  * waiting on the phone (US4).
  */
 export function ProviderShell({ children }: { children: ReactNode }) {
@@ -29,7 +30,7 @@ export function ProviderShell({ children }: { children: ReactNode }) {
   const { locale, business } = useProvider();
   const href = (path: string) => `/${locale}${path}`;
   const links = (className: string) =>
-    providerDestinations(business.takesBookings).map((destination) => (
+    providerDestinations(business).map((destination) => (
       <li key={destination.id}>
         <NavLink
           area="provider"

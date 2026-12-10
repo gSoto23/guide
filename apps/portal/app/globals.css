@@ -4615,7 +4615,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   background: var(--color-surface);
 }
 
-/* Three tabs, or four with Reservas (spec 030). */
+/* Two to four tabs: Estado for a Dueño, Reservas for a business that takes bookings. */
 .provider-bottom-bar > ul {
   grid-template-columns: none;
   grid-auto-columns: minmax(0, 1fr);

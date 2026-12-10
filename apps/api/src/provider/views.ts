@@ -29,7 +29,6 @@ export function purchaseView(
     totalCrc: row.totalCrc,
     guestPaysCrc: guestPaysCrc(row.totalCrc, row.guestDiscountBp),
     points: purchasePoints(row),
-    commissionCrc: row.guideskCommissionCrc + row.hostCommissionCrc,
     deviceTime: row.deviceTime.toISOString(),
     receivedAt: row.receivedAt.toISOString(),
     correctableUntil:

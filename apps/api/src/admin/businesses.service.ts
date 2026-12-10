@@ -8,7 +8,15 @@ import {
   type BusinessList,
   type OfferVersion,
 } from "@guidesk/contracts";
-import { adminAction, business, businessAccess, businessOffer, user, zone } from "@guidesk/db";
+import {
+  adminAction,
+  business,
+  businessAccess,
+  businessOffer,
+  souvenir,
+  user,
+  zone,
+} from "@guidesk/db";
 import { accessView } from "./access-view.js";
 import {
   businessPaysBp,
@@ -135,6 +143,9 @@ export class BusinessesService {
   ): Promise<BusinessDetail> {
     const current = await this.lock(businessId, body.revision);
     const values = await this.valuesOf(body);
+    if (current.category === "souvenirs" && values.category !== "souvenirs") {
+      await this.refuseWithActiveSouvenirs(businessId);
+    }
     await this.tx
       .update(business)
       .set({ ...values, revision: current.revision + 1 })
@@ -149,6 +160,23 @@ export class BusinessesService {
       after: values,
     });
     return this.detail(businessId);
+  }
+
+  /**
+   * A redemption point stays a «souvenirs» business while it has an active souvenir (FR-030 of
+   * spec 029): staff pause its souvenirs first, so a food or tours business never redeems.
+   */
+  private async refuseWithActiveSouvenirs(businessId: string): Promise<void> {
+    const [active] = await this.tx
+      .select({ id: souvenir.id })
+      .from(souvenir)
+      .where(and(eq(souvenir.shopId, businessId), eq(souvenir.active, true)))
+      .limit(1);
+    if (active) {
+      throw new ApiProblem(422, "validation_failed", "Some fields are invalid.", {
+        fields: { category: ["has_active_souvenirs"] },
+      });
+    }
   }
 
   async changeStatus(

@@ -56,11 +56,6 @@ export function ProviderWelcome() {
             <p className="provider-offer-discount">
               {t("welcome.discount", { percent: formatPercent(locale, offer.guestDiscountBp) })}
             </p>
-            <p>
-              {t("welcome.commission", {
-                percent: formatPercent(locale, offer.guideskCommissionBp + offer.hostCommissionBp),
-              })}
-            </p>
             <p className="muted">
               {locale === "en" && offer.conditionEn ? offer.conditionEn : offer.conditionEs}
             </p>

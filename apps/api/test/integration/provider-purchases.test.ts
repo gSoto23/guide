@@ -272,11 +272,17 @@ describe("POST …/purchases (FR-015 to FR-019, FR-029, AC-SEC-005, AC-SEC-006)"
       totalCrc: 18_000,
       guestPaysCrc: 16_200,
       points: 18,
-      commissionCrc: 1_440,
       cancelled: false,
       hasInvoice: false,
       registeredByMe: true,
     });
+    // The commission is stored, never shown to the business (founder decision, 2026-12-10).
+    expect(view).not.toHaveProperty("commissionCrc");
+    const stored = await db.query<{ owed: number }>(
+      `SELECT guidesk_commission_crc + host_commission_crc AS owed FROM purchase WHERE id = $1`,
+      [view.purchaseId],
+    );
+    expect(stored.rows[0]!.owed).toBe(1_440);
     expect(Date.parse(view.correctableUntil!) - Date.parse(view.receivedAt)).toBe(30 * 60_000);
     expect(await pointsOf(code)).toEqual([18]);
     const { rows } = await db.query<{ status: string }>(
@@ -324,11 +330,21 @@ describe("POST …/purchases (FR-015 to FR-019, FR-029, AC-SEC-005, AC-SEC-006)"
       );
       expect(created.statusCode, created.body).toBe(201);
       // The business owes both commissions, each rounded half up on its own (ADR-0012).
-      const owed = (total: number) => half(total, rate.guidesk) + half(total, rate.host);
       expect(created.json<ProviderPurchaseView>()).toMatchObject({
         totalCrc: 5_000_000,
-        commissionCrc: owed(5_000_000),
         points: 5_000,
+      });
+      const storedOf = async (id: string) =>
+        (
+          await db.query<{ guidesk: number; host: number }>(
+            `SELECT guidesk_commission_crc AS guidesk, host_commission_crc AS host FROM purchase
+             WHERE id = $1`,
+            [id],
+          )
+        ).rows[0];
+      expect(await storedOf(created.json<ProviderPurchaseView>().purchaseId)).toEqual({
+        guidesk: half(5_000_000, rate.guidesk),
+        host: half(5_000_000, rate.host),
       });
       const corrected = await call(
         dueno,
@@ -337,13 +353,7 @@ describe("POST …/purchases (FR-015 to FR-019, FR-029, AC-SEC-005, AC-SEC-006)"
         { totalCrc: 4_999_999 },
       );
       expect(corrected.statusCode, corrected.body).toBe(200);
-      expect(corrected.json<ProviderPurchaseView>().commissionCrc).toBe(owed(4_999_999));
-      const { rows } = await db.query<{ guidesk: number; host: number }>(
-        `SELECT guidesk_commission_crc AS guidesk, host_commission_crc AS host FROM purchase
-         WHERE id = $1`,
-        [created.json<ProviderPurchaseView>().purchaseId],
-      );
-      expect(rows[0]).toEqual({
+      expect(await storedOf(created.json<ProviderPurchaseView>().purchaseId)).toEqual({
         guidesk: half(4_999_999, rate.guidesk),
         host: half(4_999_999, rate.host),
       });
@@ -588,7 +598,6 @@ describe("GET …/purchases and the invoice (FR-022, FR-043)", () => {
     expect(list!.totals).toEqual({
       count: list!.purchases.filter((item) => !item.cancelled).length,
       salesCrc: 10_000,
-      commissionCrc: 800,
     });
     const baseline = await count(() =>
       call(dueno, "GET", `/validations/00000000-0000-4000-8000-000000000000`),

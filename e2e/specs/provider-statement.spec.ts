@@ -14,12 +14,13 @@ import {
 import { expectNoViolationsAtBothSizes } from "../helpers/staff";
 
 /**
- * Spec 029 US6 (T054): Estado de cuenta for the Caja (the running month only) and the Dueño (and
- * «Meses anteriores»), the commission of each purchase rounded half up, and the invoice. All data
- * is fictional.
+ * Spec 029 US6 (T054): Estado de cuenta is the Dueño's only (founder decision, 2026-12-10): the
+ * month's total to pay (each commission rounded half up), the purchases with no commission, the
+ * invoice and «Meses anteriores». A Caja has no Estado tab and is sent back to Validar. All data is
+ * fictional.
  */
 
-test("Estado for the Caja and the Dueño, the invoice and past months (T054)", async ({
+test("Estado for the Dueño only, the total to pay, the invoice and past months (T054)", async ({
   page,
   browser,
 }) => {
@@ -55,51 +56,59 @@ test("Estado for the Caja and the Dueño, the invoice and past months (T054)", a
     [before, businessId],
   );
 
-  // The Caja: the running month, no past months.
-  await cajaPhone.locator(".provider-bottom-bar").getByRole("link", { name: "Estado" }).click();
-  await expect(cajaPhone.getByRole("heading", { name: "Estado de cuenta", level: 1 })).toBeVisible();
-  await expect(cajaPhone.getByText("Comisión del mes, hasta hoy")).toBeVisible();
-  await expect(cajaPhone.locator(".metric-value").first()).toHaveText(/₡1\s501/);
-  const rows = cajaPhone.locator(".ledger-rows li");
-  await expect(rows).toHaveCount(1);
-  await expect(rows.first()).toContainText(now);
-  await expect(cajaPhone.getByRole("link", { name: "Meses anteriores" })).toHaveCount(0);
-  await expect(cajaPhone.getByText(/antes del día 10 del mes siguiente/)).toBeVisible();
-  // No Guidesk contact address is configured in e2e: the panel says whom to write to (FR-037).
+  // The Caja: no Estado tab, and the addresses lead back to Validar.
+  await expect(cajaPhone.locator(".provider-bottom-bar").getByRole("link")).toHaveCount(2);
   await expect(
-    cajaPhone.getByText("Escríbele a tu contacto de Guidesk con el código y la fecha."),
-  ).toBeVisible();
-
-  // The invoice opens once the worker has cleaned the photo.
-  await expect(async () => {
-    await cajaPhone.reload();
-    await expect(rows.first().getByRole("link", { name: "Factura ›" })).toBeVisible({
-      timeout: 2_000,
-    });
-  }).toPass({ timeout: 60_000 });
-  await expectNoViolationsAtBothSizes(cajaPhone, "provider statement");
-  const href = await rows.first().getByRole("link", { name: "Factura ›" }).getAttribute("href");
-  const invoice = await cajaPhone.request.get(href!);
-  expect(invoice.status()).toBe(200);
-  expect(invoice.headers()["content-type"]).toContain("image/webp");
-
-  await cajaPhone.goto("/es/provider/statement/history");
-  await expect(cajaPhone).toHaveURL(/\/es\/provider\/statement$/);
+    cajaPhone.locator(".provider-bottom-bar").getByRole("link", { name: "Estado" }),
+  ).toHaveCount(0);
+  for (const path of ["/es/provider/statement", "/es/provider/statement/history"]) {
+    await cajaPhone.goto(path);
+    await expect(cajaPhone).toHaveURL(/\/es\/provider(\/welcome)?$/);
+    await expect(cajaPhone.getByRole("heading", { name: "Estado de cuenta" })).toHaveCount(0);
+  }
   await cajaPhone.context().close();
 
-  // The Dueño: «Meses anteriores» and last month's purchase.
+  // The Dueño: the month's total to pay, with no commission on any line.
   const duenoPhone = await locatedPhone(browser);
   await duenoPhone.goto("/es/provider/statement");
   await signInAsAccess(duenoPhone, dueno);
   await expect(duenoPhone).toHaveURL(/\/es\/provider\/(statement|welcome)$/);
   await duenoPhone.goto("/es/provider/statement");
+  await expect(duenoPhone.getByRole("heading", { name: "Estado de cuenta", level: 1 })).toBeVisible();
+  await expect(duenoPhone.getByText("Total a pagar del mes, hasta hoy")).toBeVisible();
+  // ₡938 + ₡563.
+  await expect(duenoPhone.locator(".metric-value").first()).toHaveText(/₡1\s501/);
+  await expect(duenoPhone.getByRole("main").getByText(/Comisión/)).toHaveCount(0);
+  const rows = duenoPhone.locator(".ledger-rows li");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText(now);
+  await expect(duenoPhone.getByText(/antes del día 10 del mes siguiente/)).toBeVisible();
+  // No Guidesk contact address is configured in e2e: the panel says whom to write to (FR-037).
+  await expect(
+    duenoPhone.getByText("Escríbele a tu contacto de Guidesk con el código y la fecha."),
+  ).toBeVisible();
+
+  // The invoice opens once the worker has cleaned the photo.
+  await expect(async () => {
+    await duenoPhone.reload();
+    await expect(rows.first().getByRole("link", { name: "Factura ›" })).toBeVisible({
+      timeout: 2_000,
+    });
+  }).toPass({ timeout: 60_000 });
+  await expectNoViolationsAtBothSizes(duenoPhone, "provider statement");
+  const href = await rows.first().getByRole("link", { name: "Factura ›" }).getAttribute("href");
+  const invoice = await duenoPhone.request.get(href!);
+  expect(invoice.status()).toBe(200);
+  expect(invoice.headers()["content-type"]).toContain("image/webp");
+
+  // «Meses anteriores» and last month's purchase.
   await duenoPhone.getByRole("link", { name: "Meses anteriores" }).click();
   await expect(duenoPhone.getByRole("heading", { name: "Meses anteriores", level: 1 })).toBeVisible();
   const month = duenoPhone.locator(".provider-rows li").first();
-  await expect(month).toContainText(/1 compra · Comisión ₡800/);
+  await expect(month).toContainText(/1 compra · A pagar ₡800/);
   await expectNoViolationsAtBothSizes(duenoPhone, "provider statement history");
   await month.getByRole("link").click();
-  await expect(duenoPhone.getByText("Comisión", { exact: true }).first()).toBeVisible();
+  await expect(duenoPhone.getByText("Total a pagar del mes", { exact: true })).toBeVisible();
   await expect(duenoPhone.locator(".ledger-rows li")).toHaveCount(1);
   await expect(duenoPhone.locator(".ledger-rows li").first()).toContainText(before);
   await expect(duenoPhone.getByText("Se cobra al cerrar el mes.")).toHaveCount(0);

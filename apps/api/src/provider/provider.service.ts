@@ -31,12 +31,13 @@ interface TouchRow extends Record<string, unknown> {
 
 type OfferRow = typeof businessOffer.$inferSelect;
 
-/** The offer as a business sees it (contracts/provider-api.md). */
+/**
+ * The offer as a business sees it (contracts/provider-api.md): no commission rate (founder
+ * decision, 2026-12-10).
+ */
 export function offerView(row: OfferRow): ProviderOffer {
   return {
     guestDiscountBp: row.guestDiscountBp,
-    guideskCommissionBp: row.guideskCommissionBp,
-    hostCommissionBp: row.hostCommissionBp,
     conditionEs: row.conditionEs,
     conditionEn: row.conditionEn,
   };
@@ -105,11 +106,22 @@ export class ProviderService {
     return row ?? null;
   }
 
+  /**
+   * A redemption point (FR-030): a business in the «souvenirs» category with at least one active
+   * souvenir. Admins decide which ones by giving them souvenirs (founder decision, 2026-12-10).
+   */
   async isShop(businessId: string): Promise<boolean> {
     const [row] = await this.tx
       .select({ id: souvenir.id })
       .from(souvenir)
-      .where(and(eq(souvenir.shopId, businessId), eq(souvenir.active, true)))
+      .innerJoin(business, eq(business.id, souvenir.shopId))
+      .where(
+        and(
+          eq(souvenir.shopId, businessId),
+          eq(souvenir.active, true),
+          eq(business.category, "souvenirs"),
+        ),
+      )
       .limit(1);
     return Boolean(row);
   }

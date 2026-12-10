@@ -28,8 +28,6 @@ interface ContextRow extends Record<string, unknown> {
   code_prefix: string | null;
   offer_id: string | null;
   guest_discount_bp: number | null;
-  guidesk_commission_bp: number | null;
-  host_commission_bp: number | null;
   condition_es: string | null;
   condition_en: string | null;
   is_shop: boolean;
@@ -54,9 +52,9 @@ export class ProviderValidationsService {
   async context(businessId: string): Promise<BusinessContext> {
     const { rows } = await this.tx.execute<ContextRow>(sql`
       SELECT b.status, b.country::text AS country, z.code_prefix, o.id AS offer_id,
-        o.guest_discount_bp, o.guidesk_commission_bp, o.host_commission_bp, o.condition_es,
-        o.condition_en,
-        EXISTS (SELECT 1 FROM souvenir s WHERE s.shop_id = b.id AND s.active) AS is_shop
+        o.guest_discount_bp, o.condition_es, o.condition_en,
+        (b.category = 'souvenirs'
+          AND EXISTS (SELECT 1 FROM souvenir s WHERE s.shop_id = b.id AND s.active)) AS is_shop
       FROM business b
       LEFT JOIN zone z ON z.id = b.zone_id
       LEFT JOIN LATERAL (
@@ -76,8 +74,6 @@ export class ProviderValidationsService {
         ? {
             id: row.offer_id,
             guestDiscountBp: Number(row.guest_discount_bp),
-            guideskCommissionBp: Number(row.guidesk_commission_bp),
-            hostCommissionBp: Number(row.host_commission_bp),
             conditionEs: row.condition_es ?? "",
             conditionEn: row.condition_en,
           }
@@ -183,8 +179,6 @@ export class ProviderValidationsService {
     const day = (result: string) => (row.result === result && outcome ? outcome : null);
     const plainOffer = offer && {
       guestDiscountBp: offer.guestDiscountBp,
-      guideskCommissionBp: offer.guideskCommissionBp,
-      hostCommissionBp: offer.hostCommissionBp,
       conditionEs: offer.conditionEs,
       conditionEn: offer.conditionEn,
     };

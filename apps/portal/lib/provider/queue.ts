@@ -61,6 +61,19 @@ export function indexedDbStore(factory: IDBFactory = indexedDB): QueueStore {
 
 export type SendOutcome = "sent" | "refused" | "kept";
 
+/**
+ * Why a failed send from the form keeps the purchase on the phone (FR-024), or null to show the
+ * error: nothing answered (`offline`), or the session ended (`signed_out`, a 401), which the queue
+ * sends once the person signs in again. Any other answer, a server error included, is shown to
+ * the cashier instead.
+ */
+export function keptReason(error: unknown): "offline" | "signed_out" | null {
+  if (!(error instanceof ApiError)) return null;
+  if (error.problem.status === 0) return "offline";
+  if (error.problem.status === 401) return "signed_out";
+  return null;
+}
+
 /** A refusal the server will repeat: anything 4xx but a lost session (FR-027, FR-028). */
 export function isRefusal(error: unknown): error is ApiError {
   return (

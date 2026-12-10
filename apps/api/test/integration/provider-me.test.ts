@@ -282,8 +282,6 @@ describe("GET /v1/provider/businesses/:businessId", () => {
       role: "owner",
       offer: {
         guestDiscountBp: 1000,
-        guideskCommissionBp: 500,
-        hostCommissionBp: 300,
         conditionEs: "En consumo en el local",
         conditionEn: "Dine-in only",
       },

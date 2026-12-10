@@ -29,8 +29,6 @@ const VALID: ProviderValidationView = {
   place: { zoneName: "La Fortuna", country: "CR" },
   offer: {
     guestDiscountBp: 1000,
-    guideskCommissionBp: 500,
-    hostCommissionBp: 300,
     conditionEs: "En consumo en el local",
     conditionEn: null,
   },

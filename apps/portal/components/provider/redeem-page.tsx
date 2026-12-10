@@ -11,7 +11,7 @@ import type {
 import { check, Icon } from "@guidesk/ui";
 import { ApiError, apiFetch, type Problem } from "@/lib/api";
 import { businessPath } from "@/lib/provider/api";
-import { formatColones, formatShortDay } from "@/lib/provider/format";
+import { formatShortDay } from "@/lib/provider/format";
 import { useProvider } from "./provider-context";
 import { resultActions, ValidationProblem, ValidationResult } from "./validation-result";
 
@@ -141,7 +141,7 @@ export function RedeemPage({ validationId }: { validationId?: string }) {
           <p>
             <strong>{t("deliverTitle")}</strong>
           </p>
-          <p>{t("deliverBody", { amount: formatColones(locale, result.costCrc) })}</p>
+          <p>{t("deliverBody")}</p>
         </div>
         <div className="provider-actions">
           <Link className="button button-primary" href={`/${locale}/provider`}>

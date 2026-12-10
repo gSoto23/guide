@@ -146,6 +146,38 @@ describe("admin businesses (T023)", () => {
     expect(updated?.after).toMatchObject({ name: "Tours Arenal Verde", districtCode: null });
   });
 
+  it("keeps a shop with active souvenirs in «souvenirs» (founder decision, 2026-12-10)", async () => {
+    const shop = await create({ name: "Tienda Arenal", category: "souvenirs" });
+    const { rows } = await db.query<{ id: string }>(
+      `INSERT INTO souvenir (shop_id, name, points, cost_crc, active)
+       VALUES ($1, 'Taza Arenal', 40, 2000, true) RETURNING id`,
+      [shop.id],
+    );
+    const toFood = await adminCall(ctx, staff, "PUT", `/businesses/${shop.id}`, {
+      ...input({ name: "Tienda Arenal", category: "food" }),
+      revision: 0,
+    });
+    expect(toFood.statusCode, toFood.body).toBe(422);
+    expect(toFood.json()).toMatchObject({
+      code: "validation_failed",
+      fields: { category: ["has_active_souvenirs"] },
+    });
+    // Other edits to the shop still save.
+    const renamed = await adminCall(ctx, staff, "PUT", `/businesses/${shop.id}`, {
+      ...input({ name: "Tienda Arenal Centro", category: "souvenirs" }),
+      revision: 0,
+    });
+    expect(renamed.statusCode, renamed.body).toBe(200);
+    // With its souvenirs paused, it can change category.
+    await db.query(`UPDATE souvenir SET active = false WHERE id = $1`, [rows[0]!.id]);
+    const paused = await adminCall(ctx, staff, "PUT", `/businesses/${shop.id}`, {
+      ...input({ name: "Tienda Arenal Centro", category: "food" }),
+      revision: 1,
+    });
+    expect(paused.statusCode, paused.body).toBe(200);
+    expect(paused.json<BusinessDetail>().category).toBe("food");
+  });
+
   it("keeps profile edits under the 12-hour sign-in, unlike offers (A-03 waiver)", async () => {
     const created = await create({ name: "Soda El Puente" });
     const later = await staffAccount(ctx, db, { passkey: true, age: "11 minutes" });

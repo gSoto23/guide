@@ -1,6 +1,7 @@
 /**
- * The provider panel's places (spec 029 FR-001, UI plan §4.1): Validar is the default; Reservas
- * shows for a business that takes bookings (spec 030 FR-010).
+ * The provider panel's places (spec 029 FR-001, UI plan §4.1): Validar is the default; Estado,
+ * with the amount owed, is the Dueño's only (founder decision, 2026-12-10); Reservas shows for a
+ * business that takes bookings (spec 030 FR-010).
  */
 export type ProviderDestinationId = "validate" | "purchases" | "bookings" | "statement";
 
@@ -10,18 +11,23 @@ export interface ProviderDestination {
   path: string;
 }
 
-const PROVIDER_DESTINATIONS: readonly ProviderDestination[] = [
+const DESTINATIONS: readonly ProviderDestination[] = [
   { id: "validate", path: "/provider" },
   { id: "purchases", path: "/provider/purchases" },
   { id: "bookings", path: "/provider/bookings" },
   { id: "statement", path: "/provider/statement" },
 ];
 
-/** The panel's tabs: «Reservas» only when the business takes bookings. */
-export function providerDestinations(takesBookings: boolean): readonly ProviderDestination[] {
-  return PROVIDER_DESTINATIONS.filter(
-    (destination) => takesBookings || destination.id !== "bookings",
-  );
+/** The panel's tabs: «Estado» for a Dueño only, «Reservas» only when the business takes bookings. */
+export function providerDestinations(access: {
+  role: "owner" | "cashier";
+  takesBookings: boolean;
+}): readonly ProviderDestination[] {
+  return DESTINATIONS.filter((destination) => {
+    if (destination.id === "statement") return access.role === "owner";
+    if (destination.id === "bookings") return access.takesBookings;
+    return true;
+  });
 }
 
 /** The place a portal path belongs to; the result pages and their forms belong to Validar. */

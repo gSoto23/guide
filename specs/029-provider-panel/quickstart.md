@@ -39,9 +39,10 @@ Data: [data-model.md](data-model.md).
 5. **Redemption (US5):** give the code 120 points (two purchases), validate at the shop, pick items
    worth 80 points → «Canje registrado», «Le quedan 40 puntos»; items over the balance say «No
    alcanza».
-6. **Statement (US6):** Estado as Dueño shows the month's purchases, commission per line, the shop's
-   credit and a total equal to the sum of the lines; «Meses anteriores» lists past months. As Caja,
-   no «Meses anteriores», and `/es/provider/statement/history` refuses.
+6. **Statement (US6):** Estado as Dueño shows the month's purchases with their amount and invoice and
+   «Total a pagar del mes», with no commission on any line; «Meses anteriores» lists past months
+   with count and total. As Caja, the panel has no Estado tab, and `/es/provider/statement` and
+   `/es/provider/statement/history` send it back to Validar.
 7. **Headers:** `/es/provider/validate/{code}/purchase` sends `geolocation=(self)`; `/es/provider` and
    `/es/provider/purchases` send `geolocation=()`; every panel API response with purchase data sends
    `Cache-Control: no-store`.
@@ -116,7 +117,7 @@ On staging after the merge of PR #79 (`29a7f27`), deploy run 48471643514:
 | 2. `/v/{code}` signed out | Pass: `GET /v/ZZZZ9999` answers 307 to `/es/provider/validate/ZZZZ9999` with `Referrer-Policy: no-referrer`. The validate page is the client shell (200, `no-referrer`, `geolocation=()`) with no result in it, and the API it calls answers 401 `unauthenticated` signed out (`GET /api/v1/provider/me` and a validation by id), so it can only show the sign-in. The redirect to the sign-in itself runs in the browser and is covered by `provider-validate` |
 | 2. Sign-in page | Pass: `/es/provider/sign-in` answers 200 with the title «Guidesk para comercios» |
 | 2. Geolocation | Pass: `/es/provider/validate/{code}/purchase` sends `geolocation=(self)`; the validate page and the sign-in send `geolocation=()` |
-| 3. Steps 1–6 | Not run. A business access signs in with an email code, and the «Prueba» accesses use synthetic addresses with no inbox on staging. Running them needs an address whose mail someone can read, which is the founder's call. The same steps pass locally as e2e specs (above) |
+| 3. Steps 1–6 | Pass after the #87 fix (2026-12-10), run by the founder on desktop Chrome with a founder alias as the access: sign-in, welcome, validation and a purchase, which was first kept on the phone by a server error and then sent («Se envió», ₡12 000). Fixes found on the way: #84, #85, #87 and #88 (tasks F2). The redemption and Estado were not run on staging; they pass locally as e2e specs (above) |
 
 ## Paid evals
 
