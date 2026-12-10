@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contentSecurityPolicy, isPickerPath, mediaOriginOf, uploadOriginsOf } from "../lib/csp";
-import { permissionsPolicy, PICKER_ROUTES } from "../lib/permissions";
+import { permissionsPolicy, PICKER_ROUTES, PURCHASE_ROUTE } from "../lib/permissions";
 
 /** Feature 016 (research R5): the portal allows photos from the stage's media origin. */
 describe("portal content security policy", () => {
@@ -97,5 +97,10 @@ describe("Permissions-Policy (spec 026)", () => {
       "/:locale/properties/new/listing",
       "/:locale/admin/businesses/:businessId",
     ]);
+  });
+
+  it("allows geolocation on the provider panel's purchase page only (spec 029 C18)", () => {
+    expect(PURCHASE_ROUTE).toBe("/:locale/provider/validate/:code/purchase");
+    expect(PICKER_ROUTES).not.toContain(PURCHASE_ROUTE);
   });
 });

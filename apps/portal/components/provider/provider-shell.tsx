@@ -7,6 +7,8 @@ import { NavLink } from "../shell/nav-link";
 import { BusinessSwitcher } from "./business-switcher";
 import { PROVIDER_DESTINATIONS, type ProviderDestinationId } from "./destinations";
 import { useProvider } from "./provider-context";
+import { QueueBanner } from "./queue-banner";
+import { QueueProvider } from "./queue-context";
 
 const ICONS: Record<ProviderDestinationId, ReactNode> = {
   validate: <Icon data={qr} size={22} />,
@@ -17,7 +19,8 @@ const ICONS: Record<ProviderDestinationId, ReactNode> = {
 /**
  * The provider panel's frame (spec 029 FR-001, FR-007, FR-045; UI plan §4.1): the business in the
  * top bar and Validar · Compras · Estado in a bottom tab bar under 1024 px, in a 15rem rail from
- * there. A business out of the network or warned says so above every page.
+ * there. A business out of the network or warned says so above every page, and so do the purchases
+ * waiting on the phone (US4).
  */
 export function ProviderShell({ children }: { children: ReactNode }) {
   const t = useTranslations("provider");
@@ -38,31 +41,34 @@ export function ProviderShell({ children }: { children: ReactNode }) {
       </li>
     ));
   return (
-    <div className="app-shell provider-shell">
-      <header className="app-header">
-        <div className="app-header-top">
-          <BusinessSwitcher />
-        </div>
-        <nav aria-label={t("shell.nav")} className="side-nav">
-          <ul>{links("side-item")}</ul>
+    <QueueProvider>
+      <div className="app-shell provider-shell">
+        <header className="app-header">
+          <div className="app-header-top">
+            <BusinessSwitcher />
+          </div>
+          <nav aria-label={t("shell.nav")} className="side-nav">
+            <ul>{links("side-item")}</ul>
+          </nav>
+        </header>
+        <nav aria-label={t("shell.nav")} className="bottom-bar provider-bottom-bar">
+          <ul>{links("bottom-item")}</ul>
         </nav>
-      </header>
-      <nav aria-label={t("shell.nav")} className="bottom-bar provider-bottom-bar">
-        <ul>{links("bottom-item")}</ul>
-      </nav>
-      <main className="app-content provider-content">
-        {business.status === "out" ? (
-          <div className="alert alert-warning provider-status">
-            <strong>{t("gate.outTitle")}</strong> {t("gate.outBody")}
-          </div>
-        ) : null}
-        {business.status === "warned" ? (
-          <div className="alert alert-warning provider-status">
-            <strong>{t("gate.warnedTitle")}</strong> {t("gate.warnedBody")}
-          </div>
-        ) : null}
-        {children}
-      </main>
-    </div>
+        <main className="app-content provider-content">
+          {business.status === "out" ? (
+            <div className="alert alert-warning provider-status">
+              <strong>{t("gate.outTitle")}</strong> {t("gate.outBody")}
+            </div>
+          ) : null}
+          {business.status === "warned" ? (
+            <div className="alert alert-warning provider-status">
+              <strong>{t("gate.warnedTitle")}</strong> {t("gate.warnedBody")}
+            </div>
+          ) : null}
+          <QueueBanner />
+          {children}
+        </main>
+      </div>
+    </QueueProvider>
   );
 }

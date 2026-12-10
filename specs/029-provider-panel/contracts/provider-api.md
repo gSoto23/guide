@@ -21,6 +21,7 @@ Turns the caller's pending accesses active and stamps `last_seen_at` (at most ho
     role: "owner" | "cashier"; businessStatus: "active" | "warned" | "out";
     welcomed: boolean;
   }>;
+  contactEmail: string | null;   // Guidesk's contact for FR-037 (PLAN_CONTACT_EMAIL); as built
 }
 ```
 

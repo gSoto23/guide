@@ -25,6 +25,11 @@ export interface ProviderAccess {
 
 export interface ProviderMe {
   accesses: ProviderAccess[];
+  /**
+   * Guidesk's contact address for «¿Una compra mal registrada? Avísale a Guidesk» (FR-037); null
+   * until it is configured.
+   */
+  contactEmail: string | null;
 }
 
 export interface ProviderOffer {

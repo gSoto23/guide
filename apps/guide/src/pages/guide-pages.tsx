@@ -36,6 +36,7 @@ const BENEFITS_KEYS = [
   "benefits.missingPoints",
   "benefits.purchase",
   "benefits.redemption",
+  "benefits.correction",
   "benefits.missingSent",
   "benefits.missingTooMany",
   "benefits.missingLimit",

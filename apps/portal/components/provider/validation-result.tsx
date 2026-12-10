@@ -114,9 +114,11 @@ export function ValidationResult({ view, locale, out, now }: ResultProps) {
 
       <div className="provider-actions">
         {actions.register ? (
-          <Link className="button button-primary" href={`${path}/purchase${query}`}>
+          // A full page load: the purchase page's geolocation policy applies only to its own
+          // document (spec 029 C18), so a client-side move would keep this page's `geolocation=()`.
+          <a className="button button-primary" href={`${path}/purchase${query}`}>
             {t("register")}
-          </Link>
+          </a>
         ) : null}
         {actions.redeem ? (
           <Link

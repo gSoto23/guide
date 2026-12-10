@@ -4821,6 +4821,323 @@ div.segmented > .button[aria-pressed="true"]:hover {
   gap: var(--space-2);
 }
 
+/* Spec 029 P3: «Registrar compra» and Compras. */
+.provider-purchase-code {
+  margin: 0;
+}
+
+.provider-purchase-code dt {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.provider-purchase-code dd {
+  margin: 0;
+}
+
+.provider-purchase-form {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.provider-purchase-form > .button-primary {
+  margin-top: var(--space-2);
+}
+
+.provider-money-input {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.provider-money-input > span {
+  color: var(--color-text-muted);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.provider-money-input input {
+  flex: 1;
+  font-size: 1.375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.provider-guest-pays {
+  margin: 0;
+  font-weight: 600;
+}
+
+.invoice-photo {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.invoice-photo legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 600;
+}
+
+.invoice-photo-taken {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.invoice-photo-taken img {
+  width: 72px;
+  height: 96px;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+}
+
+.provider-location p {
+  margin: 0 0 var(--space-2);
+}
+
+.provider-purchases {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 64rem;
+  margin: 0 auto;
+}
+
+.provider-purchases-header h1 {
+  margin-bottom: var(--space-1);
+}
+
+.provider-purchases-columns {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.provider-rows {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.provider-rows > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.provider-rows > li.is-cancelled > span:not(.provider-badge) {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.provider-rows .provider-sheet,
+.provider-rows .provider-report {
+  flex-basis: 100%;
+}
+
+.provider-badge {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.provider-totals {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  font-weight: 700;
+}
+
+.provider-sheet {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.provider-sheet h2:focus {
+  outline: none;
+}
+
+.provider-cancel {
+  justify-self: start;
+  color: var(--color-danger);
+}
+
+.provider-queue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.provider-refused {
+  flex-basis: 100%;
+  color: var(--color-danger);
+}
+
+.provider-signout-warning {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.provider-signout-warning p {
+  margin: 0;
+}
+
+/* Spec 029 P4: «Canjear puntos». */
+.provider-redeem {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 64rem;
+  margin: 0 auto;
+}
+
+.provider-redeem-header h1 {
+  margin-bottom: var(--space-1);
+}
+
+.provider-redeem-balance {
+  margin: 0;
+}
+
+.provider-redeem-balance dt {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.provider-redeem-balance dd {
+  margin: 0;
+}
+
+.provider-redeem-points {
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.provider-redeem-form {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.provider-catalog {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.provider-catalog legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 600;
+}
+
+.provider-catalog ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.souvenir-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  cursor: pointer;
+}
+
+.souvenir-option:has(input:checked) {
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.souvenir-option:has(input:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.souvenir-option.is-disabled {
+  cursor: not-allowed;
+}
+
+.souvenir-option.is-disabled .souvenir-option-name,
+.souvenir-option.is-disabled .souvenir-option-points {
+  color: var(--color-text-muted);
+}
+
+.souvenir-option input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+.souvenir-option img {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+}
+
+.souvenir-option-name {
+  flex: 1;
+  font-weight: 600;
+}
+
+.provider-redeem-summary {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.provider-redeem-summary p {
+  margin: 0;
+}
+
+.provider-redeemed {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 1024px) {
+  .provider-catalog ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .provider-redeem-form {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+
+  .provider-redeem-summary {
+    position: sticky;
+    top: var(--space-4);
+  }
+}
+
+@media (min-width: 1024px) {
+  .provider-purchases-columns {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
+
 .auth-eyebrow {
   margin-bottom: var(--space-1);
   color: var(--color-text-muted);

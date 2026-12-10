@@ -22,6 +22,7 @@ type GateState =
       accesses: ProviderAccess[];
       access: ProviderAccess;
       business: ProviderBusiness;
+      contactEmail: string | null;
     };
 
 /**
@@ -47,7 +48,13 @@ export function ProviderGate({ locale, children }: { locale: string; children: R
       }
       rememberChosenBusiness(access.businessId);
       const business = await apiFetch<ProviderBusiness>(businessPath(access.businessId));
-      setState({ kind: "ready", accesses: me.accesses, access, business });
+      setState({
+        kind: "ready",
+        accesses: me.accesses,
+        access,
+        business,
+        contactEmail: me.contactEmail,
+      });
     } catch (error) {
       if (error instanceof ApiError && error.problem.status === 401) {
         rememberReturnTo(window.location.pathname);
@@ -78,6 +85,7 @@ export function ProviderGate({ locale, children }: { locale: string; children: R
         accesses: ready.accesses,
         access: ready.access,
         business: ready.business,
+        contactEmail: ready.contactEmail,
         switchBusiness: (businessId: string) => {
           rememberChosenBusiness(businessId);
           setChosen(businessId);

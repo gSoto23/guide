@@ -151,7 +151,7 @@ Decisions for spec 029, with what was considered. File and function names refer 
 
 - **Decision:** a small hand-written IndexedDB wrapper (no dependency) in
   `apps/portal/lib/provider/queue.ts`: one database per origin, store `purchases` keyed by
-  `validationId`, one store per business id inside the value. Each record: validation, code, total,
+  `validationId`, with the business id in each record. Each record: validation, code, total,
   photo `Blob`, device time, location, `sendId`, `businessId`, state (`waiting`, `refused`).
   - Limits: 20 records or 10 MB (sum of photo sizes plus 1 KB per record).
   - Sender: on load, on `online`, and every 30 s while any record waits; one at a time, oldest first;
@@ -161,8 +161,14 @@ Decisions for spec 029, with what was considered. File and function names refer 
   - Location: `navigator.geolocation.getCurrentPosition` with `enableHighAccuracy`, 15 s timeout,
     `maximumAge` 60 s, taken when the cashier taps «Registrar compra»; denial, unavailability and
     timeout block the button and show the iOS and Android help.
-  - A network failure on the purchase send keeps the record; a 4xx other than 409 marks it
-    `refused` with the server's reason.
+  - No answer, a 5xx, `401` (signed out) or `429` keeps the record and stops the round; any
+    other 4xx, `409 already_registered` included, marks it `refused` with the server's reason.
+  - As built: the queue lives in a context in the provider shell, so the banner and the sender
+    run on every tab; «Salir» warns while purchases wait and clears the queue, so no photo or
+    amount stays on a shared phone.
+  - As built: the links into «Registrar compra» are plain links (a full page load), because the
+    Permissions-Policy belongs to the document and a client-side move would keep the previous
+    page's `geolocation=()`.
 - **Why:** ADR-0013; iOS Safari has no Background Sync, so the panel sends while open.
 
 ## R10. Redemptions

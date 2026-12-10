@@ -2901,7 +2901,7 @@
       "dayCommission": "Comisión de hoy: {amount}",
       "correct": "Corregir",
       "correctTitle": "Corregir la compra",
-      "correctUntil": "Puedes corregirla hasta las {time}.",
+      "correctUntil": "Puedes corregirla hasta las {time}",
       "save": "Guardar",
       "saving": "Guardando…",
       "close": "Cerrar",
@@ -2950,8 +2950,7 @@
       "notEnoughPoints": "Ya no le alcanzan los puntos. Revisa la selección.",
       "alreadyRedeemed": "Ya se canjeó con esta validación. Valida el código de nuevo para otro canje.",
       "unavailable": "Uno de los souvenirs ya no está disponible.",
-      "failed": "No se pudo canjear. Inténtalo de nuevo.",
-      "select": "Elegir {name}, {points}"
+      "failed": "No se pudo canjear. Inténtalo de nuevo."
     },
     "statement": {
       "title": "Estado de cuenta",

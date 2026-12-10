@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
 import { and, desc, eq, lte, sql } from "drizzle-orm";
 import type {
   ProviderAccess as ProviderAccessView,
@@ -9,6 +9,7 @@ import type {
 import { business, businessOffer, souvenir, zone } from "@guidesk/db";
 import { businessTimeZone } from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
+import { API_CONFIG, type ApiConfig } from "../config/config.js";
 import { RequestDb } from "../database/request-db.js";
 import { SecurityLogService } from "../security-log/security-log.service.js";
 import type { ProviderCaller } from "./caller.js";
@@ -50,6 +51,7 @@ export class ProviderService {
     private readonly requestDb: RequestDb,
     private readonly securityLog: SecurityLogService,
     private readonly limits: ProviderLimitsService,
+    @Inject(API_CONFIG) private readonly config: ApiConfig,
   ) {}
 
   private get tx() {
@@ -84,6 +86,8 @@ export class ProviderService {
         businessStatus: row.business_status,
         welcomed: row.welcomed,
       })),
+      // The same Guidesk contact hosts write to about plans (feature 011).
+      contactEmail: this.config.PLAN_CONTACT_EMAIL ?? null,
     };
   }
 

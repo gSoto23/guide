@@ -1,0 +1,277 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useTranslations } from "next-intl";
+import type { ProviderPurchaseView, ProviderValidationView } from "@guidesk/contracts";
+import { guestPaysCrc } from "@guidesk/domain";
+import { check, Icon } from "@guidesk/ui";
+import { ApiError } from "@/lib/api";
+import { formatColones, formatPercent, formatShortDay, formatTime } from "@/lib/provider/format";
+import { locationPermission, readLocation } from "@/lib/provider/location";
+import { parseColones, sendPurchase, type PurchaseDraft } from "@/lib/provider/purchase";
+import { isRefusal } from "@/lib/provider/queue";
+import { InvoicePhotoInput, type InvoicePhoto } from "./invoice-photo-input";
+import { LocationGate, type LocationState } from "./location-gate";
+import { useProvider } from "./provider-context";
+import { useQueue } from "./queue-context";
+
+/** The refusals that end this purchase; anything else may be tried again. */
+export function refusalMessage(code: string, t: ReturnType<typeof useTranslations>): string {
+  if (code === "already_registered") return t("alreadyRegistered");
+  if (code === "validation_expired") return t("expired");
+  return t("failed");
+}
+
+/**
+ * «Registrar compra» (spec 029 P3, FR-015 to FR-018, FR-023): the total before the discount, the
+ * invoice photo and the phone's location, then one purchase for this validation. The send id is
+ * made once, so tapping again after a lost answer gets the same purchase back (FR-028). Without
+ * signal the purchase is kept on the phone and sent from there (US4, FR-024).
+ */
+export function PurchaseForm({ view }: { view: ProviderValidationView }) {
+  const t = useTranslations("provider.purchase");
+  const provider = useTranslations("provider");
+  const { locale, business } = useProvider();
+  const queue = useQueue();
+  const id = useId();
+  const [total, setTotal] = useState("");
+  const [photo, setPhoto] = useState<InvoicePhoto | null>(null);
+  const [location, setLocation] = useState<LocationState>({ kind: "checking" });
+  const [errors, setErrors] = useState<{ total?: string; photo?: string }>({});
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [done, setDone] = useState<ProviderPurchaseView | null>(null);
+  const [queued, setQueued] = useState<PurchaseDraft | null>(null);
+  const sendId = useRef<string | null>(null);
+  const doneHeading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    let live = true;
+    void locationPermission().then((state) => {
+      if (!live) return;
+      setLocation(
+        state === "granted"
+          ? { kind: "ready" }
+          : state === "denied"
+            ? { kind: "blocked", reason: "denied" }
+            : { kind: "ask" },
+      );
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (done || queued) doneHeading.current?.focus();
+  }, [done, queued]);
+
+  async function locate() {
+    setLocation({ kind: "locating" });
+    const reading = await readLocation();
+    setLocation(reading.ok ? { kind: "ready" } : { kind: "blocked", reason: reading.reason });
+    return reading;
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const deviceTime = new Date().toISOString();
+    const totalCrc = parseColones(total);
+    const next = {
+      ...(total.trim() === ""
+        ? { total: t("totalRequired") }
+        : totalCrc === null
+          ? { total: t("totalRange") }
+          : {}),
+      ...(photo ? {} : { photo: t("photoRequired") }),
+    };
+    setErrors(next);
+    setMessage(null);
+    if (totalCrc === null || !photo) return;
+    setBusy(true);
+    const reading = await locate();
+    if (!reading.ok) {
+      setBusy(false);
+      return;
+    }
+    sendId.current ??= crypto.randomUUID();
+    const draft: PurchaseDraft = {
+      businessId: business.businessId,
+      validationId: view.validationId,
+      sendId: sendId.current,
+      totalCrc,
+      photo: photo.blob,
+      latitude: reading.latitude,
+      longitude: reading.longitude,
+      accuracyM: reading.accuracyM,
+      deviceTime,
+    };
+    try {
+      setDone(await sendPurchase(draft));
+    } catch (error) {
+      const problem = error instanceof ApiError ? error.problem : { status: 0, code: "network" };
+      if (!isRefusal(error)) {
+        const kept = await queue
+          .add({ ...draft, code: view.code ?? "" })
+          .catch(() => "full" as const);
+        if (kept === "queued") setQueued(draft);
+        else setMessage(t("queueFull", { count: queue.records.length }));
+      } else if (problem.code === "validation_failed" && problem.fields?.photoId) {
+        setPhoto(null);
+        setErrors({ photo: t("photoError") });
+      } else {
+        setMessage(refusalMessage(problem.code, t));
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (queued) {
+    return (
+      <div className="provider-column">
+        <section className="card provider-result" aria-labelledby={`${id}-done`}>
+          <h1 id={`${id}-done`} ref={doneHeading} tabIndex={-1}>
+            {t("queued")}
+          </h1>
+          <p className="provider-result-code">{view.code}</p>
+          <p>
+            {formatColones(locale, queued.totalCrc)} ·{" "}
+            {formatTime(locale, queued.deviceTime, business.timeZone)}
+          </p>
+          <p className="muted">{t("queuedBody")}</p>
+        </section>
+        <div className="provider-actions">
+          <Link className="button button-primary" href={`/${locale}/provider/purchases`}>
+            {t("toPurchases")}
+          </Link>
+          <Link className="button button-secondary" href={`/${locale}/provider`}>
+            {provider("result.another")}
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (done) {
+    return (
+      <div className="provider-column">
+        <section className="card provider-result is-valid" aria-labelledby={`${id}-done`}>
+          <span className="provider-result-icon" aria-hidden="true">
+            <Icon data={check} />
+          </span>
+          <h1 id={`${id}-done`} ref={doneHeading} tabIndex={-1}>
+            {t("done")}
+          </h1>
+          <p className="provider-result-code">{done.code}</p>
+          <p>
+            {formatColones(locale, done.totalCrc)} ·{" "}
+            {formatTime(locale, done.deviceTime, business.timeZone)}
+          </p>
+          <p>{t("donePoints", { points: provider("points", { count: done.points }) })}</p>
+          {done.correctableUntil ? (
+            <p className="muted">
+              {t("correctUntil", {
+                time: formatTime(locale, done.correctableUntil, business.timeZone),
+              })}
+            </p>
+          ) : null}
+        </section>
+        <div className="provider-actions">
+          <Link className="button button-primary" href={`/${locale}/provider/purchases`}>
+            {t("toPurchases")}
+          </Link>
+          <Link className="button button-secondary" href={`/${locale}/provider`}>
+            {provider("result.another")}
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const totalCrc = parseColones(total);
+  const offer = view.offer;
+  return (
+    <div className="provider-column">
+      <h1>{t("title")}</h1>
+      <dl className="card provider-purchase-code">
+        <div>
+          <dt>{t("code")}</dt>
+          <dd className="provider-result-code">{view.code}</dd>
+          {view.validUntil ? (
+            <dd>{t("validUntil", { date: formatShortDay(locale, view.validUntil) })}</dd>
+          ) : null}
+        </div>
+      </dl>
+      <form
+        className="card provider-purchase-form"
+        onSubmit={(event) => void submit(event)}
+        noValidate
+      >
+        <label htmlFor={`${id}-total`}>{t("total")}</label>
+        <div className="provider-money-input">
+          <span aria-hidden="true">₡</span>
+          <input
+            id={`${id}-total`}
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={12}
+            value={total}
+            aria-invalid={errors.total ? true : undefined}
+            aria-describedby={`${id}-total-help${errors.total ? ` ${id}-total-error` : ""}`}
+            onChange={(event) => {
+              setTotal(event.target.value);
+              setErrors((current) => ({ ...current, total: undefined }));
+            }}
+          />
+        </div>
+        <p id={`${id}-total-help`} className="muted">
+          {t("totalHelp")}
+        </p>
+        {errors.total ? (
+          <p id={`${id}-total-error`} className="field-error" role="alert">
+            {errors.total}
+          </p>
+        ) : null}
+        {offer && totalCrc !== null ? (
+          <p className="provider-guest-pays" aria-live="polite">
+            {t("guestPays", {
+              percent: formatPercent(locale, offer.guestDiscountBp),
+              amount: formatColones(locale, guestPaysCrc(totalCrc, offer.guestDiscountBp)),
+            })}
+          </p>
+        ) : null}
+
+        <InvoicePhotoInput
+          photo={photo}
+          onPhoto={(next) => {
+            setPhoto(next);
+            setErrors((current) => ({ ...current, photo: undefined }));
+          }}
+          error={errors.photo ?? null}
+          locale={locale}
+          timeZone={business.timeZone}
+        />
+
+        <p className="muted">{t("locationNote")}</p>
+        <LocationGate state={location} onRequest={() => void locate()} />
+
+        {message ? (
+          <p className="alert alert-error" role="alert">
+            {message}
+          </p>
+        ) : null}
+        <button
+          type="submit"
+          className="button button-primary"
+          disabled={busy || location.kind === "blocked" || location.kind === "checking"}
+        >
+          {busy ? t("submitting") : t("submit")}
+        </button>
+        <p className="muted">{t("pointsRule")}</p>
+      </form>
+    </div>
+  );
+}

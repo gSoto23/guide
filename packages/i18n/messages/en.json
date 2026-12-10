@@ -2901,7 +2901,7 @@
       "dayCommission": "Today's commission: {amount}",
       "correct": "Correct",
       "correctTitle": "Correct the purchase",
-      "correctUntil": "You can correct it until {time}.",
+      "correctUntil": "You can correct it until {time}",
       "save": "Save",
       "saving": "Saving…",
       "close": "Close",
@@ -2950,8 +2950,7 @@
       "notEnoughPoints": "There aren't enough points anymore. Check the selection.",
       "alreadyRedeemed": "This validation was already redeemed. Validate the code again for another redemption.",
       "unavailable": "One of the souvenirs is no longer available.",
-      "failed": "It couldn't be redeemed. Try again.",
-      "select": "Choose {name}, {points}"
+      "failed": "It couldn't be redeemed. Try again."
     },
     "statement": {
       "title": "Statement",

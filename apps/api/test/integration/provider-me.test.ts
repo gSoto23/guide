@@ -162,8 +162,10 @@ describe("GET /v1/provider/me", () => {
 
   it("answers an empty list to a host and 401 without a session", async () => {
     const host = await signIn(ctx, uniqueEmail("anfitriona"));
+    // No Guidesk contact is configured in tests (FR-037: the panel says whom to write to).
     expect((await providerCall(ctx, host, "GET", "/me")).json<ProviderMe>()).toEqual({
       accesses: [],
+      contactEmail: null,
     });
     expect((await providerCall(ctx, "", "GET", "/me")).statusCode).toBe(401);
   });

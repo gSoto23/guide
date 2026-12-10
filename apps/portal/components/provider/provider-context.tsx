@@ -8,6 +8,8 @@ export interface ProviderContextValue {
   accesses: readonly ProviderAccess[];
   access: ProviderAccess;
   business: ProviderBusiness;
+  /** Guidesk's contact address (FR-037), or null. */
+  contactEmail: string | null;
   switchBusiness: (businessId: string) => void;
   /** Reads the accesses and the business again (after a lock ends, for example). */
   refresh: () => Promise<void>;

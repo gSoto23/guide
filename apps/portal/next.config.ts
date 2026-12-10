@@ -1,7 +1,7 @@
 import path from "node:path";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
-import { permissionsPolicy, PICKER_ROUTES } from "./lib/permissions";
+import { permissionsPolicy, PICKER_ROUTES, PURCHASE_ROUTE } from "./lib/permissions";
 import { removedRouteRedirects } from "./lib/redirects";
 
 // Locally, settings such as API_PROXY_URL live in the repository's .env (README). Variables already
@@ -61,6 +61,11 @@ const nextConfig: NextConfig = {
         source,
         headers: [{ key: "Permissions-Policy", value: permissionsPolicy({ geolocation: true }) }],
       })),
+      // Spec 029 (C18): no location, no purchase; the provider panel's purchase page only.
+      {
+        source: PURCHASE_ROUTE,
+        headers: [{ key: "Permissions-Policy", value: permissionsPolicy({ geolocation: true }) }],
+      },
     ];
   },
   // Routes removed by spec 025 go to their nearest living page until each entry's end date.
