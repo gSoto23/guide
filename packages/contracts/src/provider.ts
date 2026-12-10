@@ -58,7 +58,7 @@ export interface ProviderBusiness {
   status: ProviderBusinessStatus;
   role: ProviderRole;
   offer: ProviderOffer | null;
-  /** Has at least one active souvenir, so it can redeem points (FR-030). */
+  /** A redemption point: Souvenirs category with an active souvenir (FR-030, 2026-12-10). */
   isShop: boolean;
   lock: ProviderLock | null;
   timeZone: string;
