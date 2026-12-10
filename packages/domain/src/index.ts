@@ -44,4 +44,5 @@ export * from "./analytics/index.js";
 export * from "./plans/index.js";
 export * from "./network/index.js";
 export * from "./benefits/index.js";
+export * from "./provider/index.js";
 export * from "./admin/index.js";

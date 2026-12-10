@@ -20,3 +20,4 @@ export * from "./plans.js";
 export * from "./network.js";
 export * from "./benefits.js";
 export * from "./admin.js";
+export * from "./provider.js";

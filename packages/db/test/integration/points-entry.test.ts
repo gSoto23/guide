@@ -148,8 +148,13 @@ describe("points rules (data-model.md)", () => {
       { ...entry(code, -1), source: "purchase" as const },
       { ...entry(code, 1), points: 0 },
       entry(code, 1_000_001),
+      // Spec 029: a correction always names its purchase.
+      { ...entry(code, 1), source: "correction" as const },
     ]) {
-      await expectDbError(handle.db.insert(pointsEntry).values(bad), /points_entry_points_valid/);
+      await expectDbError(
+        handle.db.insert(pointsEntry).values(bad),
+        /points_entry_(points_valid|source_link)/,
+      );
     }
   });
 
