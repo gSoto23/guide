@@ -2759,7 +2759,8 @@
       "tabs": {
         "validate": "Validar",
         "purchases": "Compras",
-        "statement": "Estado"
+        "statement": "Estado",
+        "bookings": "Reservas"
       },
       "categories": {
         "food": "Comida",
@@ -2987,6 +2988,77 @@
       "title": "Panel de comercio",
       "body": "Tu correo también tiene acceso al panel de un comercio de la red Guidesk Benefits.",
       "open": "Abrir el panel de comercio"
+    },
+    "bookings": {
+      "title": "Reservas",
+      "lists": {
+        "answer": "Por responder",
+        "upcoming": "Próximas",
+        "past": "Pasadas sin compra"
+      },
+      "answerCount": "Por responder ({count})",
+      "respond": "Responder",
+      "empty": {
+        "answer": "No hay reservas por responder.",
+        "upcoming": "No hay reservas próximas.",
+        "past": "No hay reservas pasadas sin compra en los últimos 30 días."
+      },
+      "arrived": "Reserva nueva · Llegó por WhatsApp hoy a las {time}",
+      "arrivedOn": "Llegó por WhatsApp el {date} a las {time}",
+      "noName": "Sin el nombre del huésped",
+      "date": "Fecha",
+      "time": "Hora",
+      "party": "{count, plural, one {# persona} other {# personas}}",
+      "note": "Nota",
+      "code": "Código",
+      "validUntil": "Vale hasta {date}",
+      "anyTime": "Sin hora",
+      "status": {
+        "pending": "Por responder",
+        "confirmed": "Confirmada",
+        "proposed": "Propuesta: {time}",
+        "unconfirmed": "Sin confirmar",
+        "declined": "No hay espacio",
+        "cancelled": "Cancelada",
+        "came": "Vinieron",
+        "no_show": "No llegaron",
+        "past": "Confirmada, sin compra registrada"
+      },
+      "reasons": {
+        "no_space": "No había espacio.",
+        "guest": "La canceló el huésped.",
+        "stay_changed": "La estadía del huésped cambió.",
+        "business_out": "El comercio salió de la red."
+      },
+      "unansweredHint": "Si no respondes antes de la hora, queda como sin confirmar.",
+      "actions": {
+        "confirm": "Confirmar",
+        "propose": "Proponer otra hora",
+        "decline": "No hay espacio",
+        "noShow": "No llegaron",
+        "visit": "Vinieron: registrar"
+      },
+      "proposeSheet": {
+        "title": "Proponer otra hora",
+        "date": "Fecha",
+        "time": "Hora",
+        "send": "Proponer",
+        "cancel": "Cancelar"
+      },
+      "answered": "El huésped ve tu respuesta en su guía.",
+      "errors": {
+        "already_answered": "Esta reserva ya cambió. Te mostramos cómo quedó.",
+        "too_late": "Ya pasó la hora de esta reserva.",
+        "date_outside_code": "El código del huésped vale hasta el {date}.",
+        "closed_then": "El comercio está cerrado en ese momento.",
+        "not_over": "Todavía no pasó la hora de la reserva.",
+        "code_ended": "El código del huésped ya no vale.",
+        "already_registered": "Esta visita ya está registrada.",
+        "not_found": "No encontramos esta reserva.",
+        "rate_limited": "Demasiadas acciones seguidas. Espera unos minutos.",
+        "offline": "Necesitas conexión para responder.",
+        "generic": "No pudimos completar la acción. Inténtalo de nuevo."
+      }
     }
   }
 }

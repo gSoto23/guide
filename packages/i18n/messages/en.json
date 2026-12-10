@@ -2759,7 +2759,8 @@
       "tabs": {
         "validate": "Validate",
         "purchases": "Purchases",
-        "statement": "Statement"
+        "statement": "Statement",
+        "bookings": "Bookings"
       },
       "categories": {
         "food": "Food",
@@ -2987,6 +2988,77 @@
       "title": "Business panel",
       "body": "Your email also has access to the panel of a business in the Guidesk Benefits network.",
       "open": "Open the business panel"
+    },
+    "bookings": {
+      "title": "Bookings",
+      "lists": {
+        "answer": "To answer",
+        "upcoming": "Upcoming",
+        "past": "Past without a purchase"
+      },
+      "answerCount": "To answer ({count})",
+      "respond": "Answer",
+      "empty": {
+        "answer": "No bookings to answer.",
+        "upcoming": "No upcoming bookings.",
+        "past": "No past bookings without a purchase in the last 30 days."
+      },
+      "arrived": "New booking · Came by WhatsApp today at {time}",
+      "arrivedOn": "Came by WhatsApp on {date} at {time}",
+      "noName": "Without the guest's name",
+      "date": "Date",
+      "time": "Time",
+      "party": "{count, plural, one {# person} other {# people}}",
+      "note": "Note",
+      "code": "Code",
+      "validUntil": "Valid until {date}",
+      "anyTime": "No time",
+      "status": {
+        "pending": "To answer",
+        "confirmed": "Confirmed",
+        "proposed": "Proposed: {time}",
+        "unconfirmed": "Not confirmed",
+        "declined": "No space",
+        "cancelled": "Cancelled",
+        "came": "They came",
+        "no_show": "They didn't come",
+        "past": "Confirmed, no purchase recorded"
+      },
+      "reasons": {
+        "no_space": "There wasn't space.",
+        "guest": "The guest cancelled it.",
+        "stay_changed": "The guest's stay changed.",
+        "business_out": "The business left the network."
+      },
+      "unansweredHint": "If you don't answer before the time, it stays as not confirmed.",
+      "actions": {
+        "confirm": "Confirm",
+        "propose": "Propose another time",
+        "decline": "No space",
+        "noShow": "They didn't come",
+        "visit": "They came: record it"
+      },
+      "proposeSheet": {
+        "title": "Propose another time",
+        "date": "Date",
+        "time": "Time",
+        "send": "Propose",
+        "cancel": "Cancel"
+      },
+      "answered": "The guest sees your answer in their guide.",
+      "errors": {
+        "already_answered": "This booking already changed. Here is how it stands.",
+        "too_late": "The time of this booking has passed.",
+        "date_outside_code": "The guest's code is valid until {date}.",
+        "closed_then": "The business is closed then.",
+        "not_over": "The booking's time hasn't passed yet.",
+        "code_ended": "The guest's code is no longer valid.",
+        "already_registered": "This visit is already recorded.",
+        "not_found": "We couldn't find this booking.",
+        "rate_limited": "Too many actions in a row. Wait a few minutes.",
+        "offline": "You need a connection to answer.",
+        "generic": "We couldn't complete the action. Try again."
+      }
     }
   }
 }

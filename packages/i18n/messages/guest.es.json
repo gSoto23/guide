@@ -422,6 +422,53 @@
     "pointsOther": "{count} puntos",
     "youHaveOne": "Tienes 1 punto",
     "youHaveOther": "Tienes {count} puntos",
-    "correction": "Corrección"
+    "booking": {
+      "button": "Reservar por WhatsApp",
+      "whileValid": "Se reserva mientras tu código vale",
+      "stayLinkOnly": "Las reservas se hacen desde el enlace de tu estadía que te envió tu anfitrión.",
+      "title": "Reservar en {business}",
+      "subtitle": "Por WhatsApp, con tu código",
+      "date": "Fecha",
+      "until": "Hasta el {date}, mientras tu código vale",
+      "time": "Hora",
+      "party": "Personas",
+      "partyLess": "Una persona menos",
+      "partyMore": "Una persona más",
+      "note": "Nota para el comercio (opcional)",
+      "noteHint": "No incluyas teléfonos, correos ni documentos.",
+      "open": "Abrir WhatsApp",
+      "opensMessage": "Se abre un mensaje ya escrito al comercio. Queda pendiente hasta que lo confirme.",
+      "seesNumber": "El comercio verá tu número de WhatsApp.",
+      "noDays": "No hay fechas para reservar mientras tu código vale.",
+      "noTimes": "Ese día ya no quedan horas. Elige otra fecha.",
+      "status": {
+        "pending": "Pendiente",
+        "proposed": "Propuesta: {time}",
+        "confirmed": "Confirmada",
+        "past": "Pasada",
+        "came": "Fuiste",
+        "declined": "No hay espacio",
+        "unconfirmed": "Sin confirmar",
+        "cancelled": "Cancelada"
+      },
+      "reasons": {
+        "no_space": "El comercio no tiene espacio en ese momento.",
+        "guest": "La cancelaste.",
+        "stay_changed": "Tu estadía cambió.",
+        "business_out": "El comercio ya no está en Guidesk Benefits."
+      },
+      "errors": {
+        "no_session": "Para reservar, abre la guía desde el enlace de tu estadía.",
+        "not_stay_link": "Las reservas se hacen desde el enlace de tu estadía que te envió tu anfitrión.",
+        "not_found": "Este comercio ya no recibe reservas.",
+        "code_not_valid": "Tu código no vale en este momento.",
+        "date_outside_code": "Elige una fecha hasta el {date}, mientras tu código vale.",
+        "closed_then": "El comercio está cerrado en ese momento. Elige otra fecha u hora.",
+        "too_soon": "Elige una hora al menos 30 minutos después de ahora.",
+        "rate_limited": "Hiciste muchas reservas seguidas. Espera un rato e inténtalo de nuevo.",
+        "offline": "Necesitas conexión para reservar.",
+        "generic": "No pudimos guardar la reserva. Inténtalo de nuevo."
+      }
+    }
   }
 }

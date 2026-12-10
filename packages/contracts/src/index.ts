@@ -18,6 +18,7 @@ export * from "./guides.js";
 export * from "./guest.js";
 export * from "./benefits.js";
 export * from "./provider.js";
+export * from "./bookings.js";
 export * from "./share.js";
 export * from "./chat.js";
 export * from "./assistant.js";
