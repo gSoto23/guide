@@ -188,6 +188,7 @@ The order follows the UI plan §8.1, which the founder approved with the pages. 
 | 8 | **032 Host portal v2** (n7; may split into a and b) | H2–H7, H9, H10, H13, H14, the final host menu | 026, 028, 031 | — |
 | 9 | **033 Admin, the rest** (n5b) | A1, A4 | 029, 030, 031 | — |
 | 10 | **034 Plans and billing** (n8) | The plan and card parts of H3 and H14; A7 volume pricing | 032 | OQ-01 and a gateway account (OQ-13, OQ-37). Until then the existing simulated payments adapter charges nothing |
+| V1 | **Visual review** (added by the founder on 2026-12-10) | All pages of the pages doc, on phone and desktop | 032, 033 | — (the founder reviews the screenshot set) |
 | P1 | **iCal export** (n9) | H8 «Calendarios iCal» | 025 | — |
 | P2 | **Printed material** (n10) | H11 | 026, 028 | — |
 | P3 | **Public pages** | W1, W2, W3 | 025; W1 screenshots after 028 | W3 needs the lawyer (OQ-35) before launch, not before merge |
@@ -197,7 +198,7 @@ The order follows the UI plan §8.1, which the founder approved with the pages. 
 - Phase 2 is 026.
 - Phase 3 is 027–030.
 - Phase 4 is 031.
-- Phase 5 is 032–033.
+- Phase 5 is 032–033, closed by the visual review V1.
 - Phase 6 is 034.
 
 **Parallel track.** P1–P3 can run while a main-line spec waits on a gate. They run in their own worktree and only when their files do not overlap the main-line spec in progress. At most two writers work at once (§10).
@@ -348,6 +349,24 @@ Cuenta absorbs the workspace name and logo (Q6). The `/shared-content` redirect 
 - **Plans per property:** Free (USD 0, up to 2 properties), Pro (USD 5) and Business (USD 10).
 - **Reply caps:** Free 50 a month per workspace; Pro 100 and Business 200 per property. Top-ups are granted in A7.
 - **Card billing:** monthly, through the payments adapter. It stays simulated until OQ-01 and the gateway account exist. A7 sets volume pricing.
+
+### V1 Visual review
+
+The founder added it on 2026-12-10. Each spec checks its own pages; this pass checks all of them together, once they all exist.
+
+- **When:** after 032 and 033 merge, before the Phase 5 audit closes. P2 and P3 are included if they have merged by then; if not, their pages get the same check when they merge.
+- **What:** every page of the live pages doc, on staging with the demo workspace, at phone (390 px) and desktop (1280 px) widths, as each role: guest, host, business (Dueño and Caja) and staff. States that matter are included: empty, loading, error and the offline queue.
+- **Compared against:**
+  - the approved mockup, for structure: sections, order, navigation and actions (UI plan §3);
+  - the design baseline: the 023 tokens and components, the 017 desktop layer (UI plan §1) and the 25 treatments decided in UI plan §7.1;
+  - the other pages: the same component looks the same everywhere, status pills use the tones of UI plan §5.3, one filled primary pill per screen, consistent headers, spacing and empty states;
+  - visible accessibility: contrast, the focus ring, and text at 200 % zoom.
+- **Output:**
+  - a screenshot set, phone and desktop side by side, as a private page for the founder and the partners;
+  - `docs/audit/visual-review.md`, with each finding classed as *fix* (the build differs from the mockup or the style), *founder decision* (a new conflict between them) or *accepted*.
+- **Fixes:** small pull requests under the normal merge rule. Anything that changes a page's structure goes to the founder first.
+- **Done when:** the founder has reviewed the screenshot set, and every finding is fixed, decided or accepted.
+- **Cost:** no paid model calls; the screenshots come from Playwright against staging.
 
 ### Parallel track
 
