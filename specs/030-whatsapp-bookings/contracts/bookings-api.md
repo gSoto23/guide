@@ -1,0 +1,150 @@
+# Bookings API
+
+Shapes live in `packages/contracts/src/bookings.ts` (zod for inputs, TypeScript for views). Every
+response with booking data sends `Cache-Control: no-store`. Errors are problem details with a
+`code`, as elsewhere in the API. Dates are `YYYY-MM-DD` and times `HH:MM`, in the business's time
+zone.
+
+## Views
+
+```ts
+type BookingGuestStatus =
+  | "pending" | "proposed" | "confirmed" | "past" | "came"
+  | "declined" | "unconfirmed" | "cancelled";
+
+interface GuestBookingView {
+  id: string;
+  businessId: string;
+  businessName: string;
+  date: string;
+  time: string | null;
+  party: number | null;
+  status: BookingGuestStatus;          // data-model "Guest-facing status"
+  reason: "no_space" | "guest" | "stay_changed" | "business_out" | null;
+  proposal: { date: string; time: string | null } | null;
+  createdAt: string;
+  actions: ("accept" | "decline" | "cancel")[];   // empty unless R1 (a)
+}
+
+interface ProviderBookingRow {
+  id: string;
+  date: string;
+  time: string | null;
+  party: number | null;
+  status: "pending" | "proposed" | "confirmed" | "unconfirmed" | "declined"
+        | "cancelled" | "came" | "no_show";
+  past: boolean;                       // confirmed and past over_at with no purchase
+  arrivedAt: string;                   // created_at
+}
+
+interface ProviderBookingView extends ProviderBookingRow {
+  note: string | null;
+  code: string;                        // the 8 symbols, as on the validation result
+  codeValidUntil: string;
+  proposal: { date: string; time: string | null } | null;
+  reason: string | null;
+  answeredAt: string | null;
+  actions: ("confirm" | "propose" | "decline" | "no_show" | "visit")[];
+  asks: { time: boolean; party: boolean };
+}
+```
+
+No view has a field for the guest's name, number, stay, house, guide link or stay link.
+
+## Guest routes (`v1/guest`, the stay-link session cookie)
+
+### `GET guides/:publicId/benefits/businesses/:businessId` (changed)
+
+`GuestBenefitsBusiness` gains `booking: { asksTime: boolean; asksParty: boolean } | null`. It is
+null when bookings are off or the business is `out`. The WhatsApp number is never sent to the
+guide. The response stays cacheable: it holds nothing per stay.
+
+### `POST bookings`
+
+- **Body** (JSON, or urlencoded from the no-script page):
+  `{ publicId, businessId, date, time?, party?, note? }`.
+  - `time` is required exactly when the business asks the time; `party` (1–20) exactly when it asks
+    the number of people.
+  - `note` is trimmed, up to 300 characters.
+- **Checks, in order**:
+  1. the stay-link session for `publicId`;
+  2. rate limits (research D10);
+  3. the business takes bookings and is not `out`;
+  4. the stay's code is valid and in its country;
+  5. the date and time (research D4);
+  6. with R3 (a), the per-code limits;
+  7. a repeat within 60 seconds (research D11).
+- **201** (200 for a repeat): `{ booking: GuestBookingView, whatsappUrl: string }`. Urlencoded
+  answers 303 to `whatsappUrl`.
+- **Errors**:
+  - 401 `no_session`;
+  - 403 `not_stay_link`;
+  - 404 `not_found` (no such business, or bookings off);
+  - 409 `code_not_valid`, `date_outside_code`, `closed_then`, `too_soon`;
+  - with R3 (a), 409 `limit_code` or `limit_business_day`;
+  - 422 for the body;
+  - 429 `rate_limited`;
+  - 415 for another body type.
+  - Urlencoded refusals answer 303 to the booking page with `?error={code}`.
+- `Origin` must be the guide's origin, or the answer is 403 `bad_origin`.
+
+### `GET bookings?publicId=`
+
+The stay's bookings, newest first: `GuestBookingView[]`. 401 and 403 as above. The property link
+gets 403 `not_stay_link`, and the guide shows no bookings.
+
+### R1 (a) only: `POST bookings/:bookingId/accept`, `…/decline`, `…/cancel`
+
+- `{ publicId }` in the body. Each answers the updated `GuestBookingView`.
+- 404 for a booking of another stay.
+- 409 `already_answered` with the current view when the booking moved first, or `too_late` after
+  the time.
+
+## Provider routes (`v1/provider`, a signed-in business access)
+
+All go through `ProviderAccessGuard` and the RLS business context of spec 029. A booking of another
+business answers 404, like a missing one. Answers are limited to 60 per access per 10 minutes.
+
+| Route | Does | Answers |
+|---|---|---|
+| `GET booking-links/:token` | Resolves the link (research D1, D2); limited per access and per address | 200 `{ businessId, bookingId }`; 404 for a bad token or another business; 429 |
+| `GET businesses/:businessId/bookings?view=answer\|upcoming\|past` | One panel list (data model) | 200 `{ items: ProviderBookingRow[], counts: { answer, upcoming, past } }` |
+| `GET businesses/:businessId/bookings/:bookingId` | The booking page | 200 `ProviderBookingView` |
+| `POST …/:bookingId/confirm` | `pending` → `confirmed` | 200 view; 409 `already_answered` (with the view) or `too_late` |
+| `POST …/:bookingId/propose` `{ date, time? }` | `pending` → `proposed`; the date while the code is valid and the business is open | 200 view; 409 as above, or `date_outside_code` or `closed_then` |
+| `POST …/:bookingId/decline` | `pending` → `declined` (`no_space`) | 200 view; 409 as above |
+| `POST …/:bookingId/no-show` | `confirmed`, past → `no_show` | 200 view; 409 `not_over` or `already_answered` |
+| `POST …/:bookingId/visit` | «Vinieron: registrar»: records a validation of the booking's code with `booking_id`; the client opens `…/validate/{code}/purchase?v={validationId}` | 201 `{ validationId, code }`; 409 `code_ended` (with R2 (a): only after the 24-hour window), `not_over`, `already_registered` |
+| R1 (b) only: `POST …/:bookingId/guest-answer` `{ accepted: boolean }` | `proposed` → `confirmed` or `cancelled`, recorded by the business | 200 view |
+
+**Changed routes**:
+- `GET businesses/:businessId` (`ProviderBusiness`) gains `bookingsToAnswer: number` for the tab
+  count, and `takesBookings: boolean`.
+- `POST businesses/:businessId/validations`: the validation view gains
+  `booking: { bookingId: string; time: string | null } | null` when the code has a `confirmed` or
+  `no_show` booking at this business today. The validation row gets its `booking_id`.
+
+## Admin (`v1/admin`), R4 (a) only
+
+`GET businesses/:id` (`BusinessDetail`): `booking` gains `confirmedWithoutPurchaseThisMonth:
+number`.
+
+## Role matrix
+
+Each cell is tested at the API (SC-004). "404" means the same answer as a missing booking.
+
+| Action | Stay-link guest | Property-link guest | Owner of A | Cashier of A | Access of B | Host member | Staff | Signed out |
+|---|---|---|---|---|---|---|---|---|
+| Create a booking at A | ✓ (own stay) | 403 `not_stay_link` | 401 | 401 | 401 | 401 | 401 | 401 |
+| List bookings (guest) | ✓ own stay only | 403 | 401 | 401 | 401 | 401 | 401 | 401 |
+| Accept, decline or cancel (guest) [R1 (a)] | ✓ own stay only | 403 | 401 | 401 | 401 | 401 | 401 | 401 |
+| Resolve `/r/{token}` of A | 401 | 401 | ✓ | ✓ | 404 | 404 | 404 | 401 |
+| Read A's lists and bookings | 401 | 401 | ✓ | ✓ | 404 | 404 | 404 | 401 |
+| Confirm, propose, decline, no-show at A | 401 | 401 | ✓ | ✓ | 404 | 404 | 404 | 401 |
+| «Vinieron: registrar» at A | 401 | 401 | ✓ | ✓ | 404 | 404 | 404 | 401 |
+| A's count in A2 [R4 (a)] | 401 | 401 | 404 | 404 | 404 | 404 | ✓ | 401 |
+| Read bookings in the database | own stay, through the API only | none | own business | own business | none | none | read all | none |
+
+Guest routes answer 401 `no_session` without a guest cookie; panel and admin routes answer 401
+without a session. A guest cookie gives nothing on panel routes, and a panel session gives nothing
+on guest routes.

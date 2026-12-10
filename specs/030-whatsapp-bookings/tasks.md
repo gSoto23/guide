@@ -1,0 +1,344 @@
+---
+
+description: "Task list for spec 030 WhatsApp bookings"
+---
+
+# Tasks: WhatsApp bookings
+
+**Input**: Design documents from `/specs/030-whatsapp-bookings/`
+
+**Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md),
+[data-model.md](data-model.md), [contracts/bookings-api.md](contracts/bookings-api.md),
+[quickstart.md](quickstart.md)
+
+**Tests**: Constitution V and the plan ask for tests first. Each story lists its tests before its
+code; they fail until the story's code lands. No eval input changes, so the eval jobs run on the
+fake model.
+
+**Organization**:
+- Phase 2 holds the schema, migrations, policies, triggers, contracts and domain helpers every story
+  needs.
+- US1 (guest books) and US2 (business answers) are the P1 path; US3 (guest status) and US4 (after
+  the time) are P2; US5 (staff count) is P3.
+- Each story leaves `pnpm lint`, `pnpm typecheck` and `pnpm test` green and is committed on its own.
+
+**Open founder questions**: tasks tagged `[R1]`…`[R5]` wait for that answer (spec Clarifications)
+and are **not started before it**. Each names what it builds for each option. When an answer
+arrives:
+1. rewrite the affected requirement in spec.md;
+2. delete the tasks for the options not chosen;
+3. then build.
+
+The untagged tasks don't depend on any answer.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: Can run in parallel (different files, no dependency on an unfinished task)
+- **[Story]**: The user story the task belongs to (US1–US5)
+- Paths are from the repository root; `portal i18n` = `packages/i18n/messages/{es,en}.json`;
+  `guest i18n` = `packages/i18n/messages/guest.{es,en}.json`
+
+---
+
+## Phase 1: Setup
+
+- [ ] T001 Rebase `030-whatsapp-bookings` on the latest `main` (after #84) before the first code commit, and confirm the newest migration is `0053`, so this spec's are `0054` and `0055`
+- [ ] T002 Record the founder's answers to R1–R5 in spec.md Clarifications as they arrive (rewrite FR-008, FR-016, FR-018, FR-019, FR-022, FR-025 and the matching scenarios; delete the tasks for the options not chosen; re-check `checklists/requirements.md`)
+
+---
+
+## Phase 2: Foundational (blocking)
+
+### Tests first
+
+- [ ] T003 [P] Unit tests for days and times in `packages/domain/test/bookings/slots.test.ts`:
+  - dates from today to the code's last day, only open days;
+  - 15-minute steps within each range;
+  - today's times at least 30 minutes ahead;
+  - a range past midnight belongs to its opening day;
+  - `answer_by` and `over_at` with and without a time (research D4, D5).
+- [ ] T004 [P] Unit tests for the transition table in `packages/domain/test/bookings/transitions.test.ts`: every allowed move from the data model, and every other move refused. The guest moves and the R1 (b) access moves are behind a flag that the R1 task removes.
+- [ ] T005 [P] Unit tests for the message in `packages/domain/test/bookings/message.test.ts`:
+  - Spanish and English texts carry the business, date, time and people when asked, the note, the code and the `/r/` link;
+  - no guest name field exists on the facts type;
+  - the text never contains the guide's host or `/g/`;
+  - the `wa.me` URL encodes the text (research D13).
+- [ ] T006 [P] Unit tests for the link token in `packages/domain/test/bookings/link-token.test.ts`:
+  - round trip to the id;
+  - a changed MAC, a changed id, a short or non-base64url token and an empty one all fail;
+  - the token is 43 characters (research D1).
+- [ ] T007 Database tests in `packages/db/test/integration/bookings.test.ts`:
+  - FORCE row-level security on `booking` and `booking_event`;
+  - business A reads and updates only its rows and only the granted columns;
+  - business B and a host workspace read nothing;
+  - staff read all;
+  - `booking_guard` refuses an illegal move and any access move when the business is `out`;
+  - `booking_log` writes one event per insert and status change, with the actor and access from the settings;
+  - the checks `booking_reason_matches`, `booking_proposal_matches`, `booking_answer_pair`, `booking_came_has_purchase`, party 1–20 and note ≤ 300.
+
+### Code
+
+- [ ] T008 [P] Value lists and limits in `packages/domain/src/bookings/model.ts` and `limits.ts`, exported from the domain index:
+  - `BOOKING_STATUSES` = pending, confirmed, proposed, declined, unconfirmed, cancelled, came, no_show;
+  - `BOOKING_REASONS`, `BOOKING_ACTORS`, `BOOKING_NOTE_MAX = 300`, party 1–20;
+  - rate limits: create 10 per stay per hour and 30 per address per hour; link opens 30 per access and 60 per address per 10 minutes; answers 60 per access per 10 minutes.
+- [ ] T009 [P] `bookingDays`, `bookingTimes` and `bookingDeadlines` in `packages/domain/src/bookings/slots.ts`, using the existing `BusinessHours` type
+- [ ] T010 [P] `BOOKING_TRANSITIONS` and `canMove(from, to, actor)` in `packages/domain/src/bookings/transitions.ts`
+- [ ] T011 [P] `bookingMessage(lang, facts)` and `bookingWhatsAppUrl(digits, text)` in `packages/domain/src/bookings/message.ts`, reusing `whatsAppUrl` from `packages/domain/src/maps/links.ts`
+- [ ] T012 [P] `bookingLinkToken(id, key)` and `bookingIdFromToken(token, key)` in `packages/domain/src/bookings/link-token.ts`, using `node:crypto` HMAC-SHA256 and `timingSafeEqual`
+- [ ] T013 Schema `packages/db/src/schema/bookings.ts` (`booking`, `booking_event`, with the columns, checks and indexes of data-model.md), plus `booking_id` on `code_validation` in `packages/db/src/schema/provider.ts`; export from the schema index; generate `packages/db/migrations/0054_*.sql`
+- [ ] T014 `packages/db/migrations/0055_bookings_rls.sql`: ENABLE and FORCE, the `_system`, `_business_read`, `_business_update` and `_staff_read` policies, the column grants, and the `booking_guard` and `booking_log` triggers (`SECURITY DEFINER`, fixed `search_path`), as in data-model.md; journal entry
+- [ ] T015 [P] Contracts in `packages/contracts/src/bookings.ts`: the input schemas (create, propose) and the views `GuestBookingView`, `ProviderBookingRow` and `ProviderBookingView` from contracts/bookings-api.md, exported from the index
+- [ ] T016 [P] Strings:
+  - the `provider.bookings` namespace (tab, lists, page, actions, sheet, messages) in portal i18n;
+  - the guide's booking strings (button, note, form, errors, statuses) in guest i18n, Spanish and English.
+- [ ] T017 The `bookings` API module in `apps/api/src/bookings/bookings.module.ts`, registered in the app module, with `link.service.ts` deriving the HKDF key from `BETTER_AUTH_SECRET` (info `guidesk booking link v1`)
+- [ ] T018 [P] Queue `booking-tick` in `JOB_QUEUES` (`packages/domain/src/jobs.ts`), singleton like `service-request-tick`
+
+**Checkpoint**: domain and db tests pass; `lint:rls` passes on a fresh database.
+
+---
+
+## Phase 3: User Story 1 - A guest books through WhatsApp (Priority: P1) 🎯 MVP
+
+**Goal**: a stay-link guest books from the business page, with and without script; the property link
+can't.
+
+**Independent Test**: spec US1's test.
+
+### Tests first
+
+- [ ] T019 [P] [US1] API tests in `apps/api/test/integration/bookings-guest.test.ts`:
+  - the create rows of the role matrix;
+  - the check order of the contract;
+  - 201, then 200 for a repeat within 60 seconds with the same link;
+  - every 409 code except the R3 limits (T030), the 422s and the 429s;
+  - urlencoded → 303 to `wa.me`, a refusal → 303 to the booking page with `?error=`;
+  - a 415 for urlencoded on another guest route;
+  - 403 `bad_origin`;
+  - at most 7 queries;
+  - the note and the code absent from captured logs.
+- [ ] T020 [P] [US1] Guide page tests in `apps/guide/test/booking-page.test.tsx`:
+  - the business page renders the booking section (button markup and «Se reserva mientras tu código vale») only when `booking` is set;
+  - the booking page renders a `method="post"` form to `/api/v1/guest/bookings` with hidden `publicId` and `businessId`, Hora only when asked, Personas only when asked, the note with its hint, and the three lines of FR-009;
+  - each `?error=` code shows its text;
+  - the page's CSP has `form-action 'self' https://wa.me https://api.whatsapp.com`.
+- [ ] T021 [P] [US1] Guide client tests in `apps/guide/test/client-bookings.test.ts`:
+  - the sheet opens over the business page and focus moves in and back;
+  - dates and times are filtered by the code's window from `benefits/me`;
+  - submit calls `location.assign` with a `wa.me` URL only (`safeChannelUrl`);
+  - the property-link state hides the button and shows the stay-link note.
+- [ ] T022 [US1] e2e `e2e/specs/bookings-guest.spec.ts` with a helper in `e2e/helpers/bookings.ts` (turn bookings on with SQL for a seeded business). At 375 and 1280 px with axe:
+  - book with script and check the `wa.me` target (number, date, time, people, note, code, `/r/`, no name, no `/g/`);
+  - book with `javaScriptEnabled: false`, ending at the same kind of target;
+  - the property link shows the note, and a direct POST saves nothing.
+
+### Code
+
+- [ ] T023 [US1] Urlencoded body on the booking route only, in `apps/api/src/bookings/form-body.ts`: a Fastify content-type parser on `URLSearchParams`, and a global hook answering 415 to urlencoded elsewhere; registered in `apps/api/src/main.ts`
+- [ ] T024 [US1] `GuestBookingsService.create` and `POST v1/guest/bookings` in `apps/api/src/bookings/guest-bookings.{service,controller}.ts`:
+  - reuse the stay-link check of `apps/api/src/guest/benefits.controller.ts` (`stayOf`), `RateLimitService` and the `Origin` check;
+  - lock the code row;
+  - insert with `app.booking_actor = 'guest'` through the system handle;
+  - answer JSON or a 303 (research D3, D11).
+- [ ] T025 [US1] The business detail gains `booking` in `packages/contracts/src/benefits.ts` (`GuestBenefitsBusiness`) and in the read service in `apps/api/src/benefits/benefits-read.service.ts` (null when off or `out`; never the number)
+- [ ] T026 [US1] The guide route `/g/{id}/{lang}/benefits/{businessId}/book` in `apps/guide/src/handler.tsx` and the page `apps/guide/src/pages/booking-page.tsx` (the no-script form, next 14 open days); `form-action` for that page in `apps/guide/src/headers.ts`
+- [ ] T027 [US1] The booking section on `BusinessPage` in `apps/guide/src/pages/benefits-pages.tsx`: `WhatsAppButton` to the booking page, «Se reserva mientras tu código vale», and the hidden stay-link note
+- [ ] T028 [US1] `apps/guide/src/client/bookings.ts`, wired in `apps/guide/src/client/guide.ts`:
+  - the sheet or dialog over the business page;
+  - filtering with the domain slot functions;
+  - JSON submit, then `location.assign`;
+  - the stay-link or property-link reveal from the session state.
+- [ ] T029 [US1] Size rows for the booking page and the script in `apps/guide/scripts/check-size.ts`; `pnpm --filter @guidesk/guide size:check` passes
+
+### Waiting on the founder
+
+- [ ] T030 [US1] [R3] Per-code limits, after the answer:
+  - (a) inside the create transaction after the code-row lock, at most 3 open bookings per code and 1 not-closed booking per business per business-local day, refused with 409 `limit_code` or `limit_business_day` and the form's message pointing to «Mis pedidos y reservas»; `perCodeOpen` and `perBusinessDay` in `packages/domain/src/bookings/limits.ts`; tests in `apps/api/test/integration/bookings-guest.test.ts` (including two concurrent creates at the limit) and the error texts in `apps/guide/test/booking-page.test.tsx`;
+  - (b) nothing beyond the rate limits of T008.
+
+**Checkpoint**: US1 tests pass; the MVP books.
+
+---
+
+## Phase 4: User Story 2 - The business answers (Priority: P1)
+
+**Goal**: the booking link opens the booking after sign-in; the business confirms, proposes or
+declines; unanswered bookings become «Sin confirmar».
+
+**Independent Test**: spec US2's test.
+
+### Tests first
+
+- [ ] T031 [P] [US2] API tests in `apps/api/test/integration/bookings-provider.test.ts`:
+  - every provider row of the role matrix (owner, cashier, access of B, host, staff, signed out, a guest cookie);
+  - `booking-links/:token`: 404 for a bad token and for another business, the same body for both, then 429;
+  - the three lists and their counts, with at most 3 queries for 2 and for 200 bookings;
+  - confirm, propose (inside and outside the code window, a closed day) and decline;
+  - two concurrent confirms: one 200 and one 409 `already_answered` with the view;
+  - `too_late` after `answer_by`;
+  - answers refused when the business is `out`;
+  - `ProviderBusiness.bookingsToAnswer`.
+- [ ] T032 [P] [US2] Worker test in `apps/worker/test/integration/booking-tick.test.ts`: pending and proposed bookings past `answer_by` become `unconfirmed` as the system in one run; others don't move; 1 000 open bookings take under 1 second
+- [ ] T033 [P] [US2] Portal unit tests:
+  - in `apps/portal/test/provider-bookings.test.ts`: the «Reservas» destination and its badge; `RETURN_PATH` accepts the three booking paths and refuses others; the booking page renders «Sin el nombre del huésped» and never a name field;
+  - in `apps/portal/test/proxy-provider.test.ts`: `/r/{token}` → 307 to `/{locale}/provider/bookings/link/{token}` with `no-referrer`.
+- [ ] T034 [US2] e2e `e2e/specs/bookings-panel.spec.ts`, at 375 and 1280 px with axe:
+  - a signed-out phone opens `/r/{token}`, signs in as a Caja of the business, lands on the booking and confirms («El huésped ve tu respuesta en su guía»);
+  - propose through the sheet;
+  - decline;
+  - an access of another business gets «not found»;
+  - moving `answer_by` back with SQL shows «Sin confirmar» after the tick.
+
+### Code
+
+- [ ] T035 [US2] `ProviderBookingsService` and its controller in `apps/api/src/bookings/provider-bookings.{service,controller}.ts`:
+  - lists, detail, confirm, propose and decline under `ProviderAccessGuard` and the RLS business context;
+  - `app.booking_actor = 'access'`;
+  - conditional updates and 409s (research D6);
+  - answer limits.
+- [ ] T036 [US2] `GET v1/provider/booking-links/:token` in the same controller, with `link.service.ts` and its rate limits (research D1, D2)
+- [ ] T037 [US2] `bookingsToAnswer` and `takesBookings` on `ProviderBusiness` in `packages/contracts/src/provider.ts` and its service in `apps/api/src/provider/`
+- [ ] T038 [US2] The `booking-tick` job in `apps/worker/src/jobs/booking-tick.ts`, registered and scheduled every minute in `apps/worker/src/main.ts`
+- [ ] T039 [US2] `/r/{token}` in `apps/portal/proxy.ts` (and `apps/portal/lib/provider/validate-link.ts` for the locale); the booking paths in `RETURN_PATH` in `apps/portal/lib/sign-in-email.ts`
+- [ ] T040 [US2] Portal pages and components:
+  - pages: `apps/portal/app/[locale]/(provider)/provider/bookings/page.tsx`, `[bookingId]/page.tsx` and `link/[token]/page.tsx`;
+  - components: `apps/portal/components/provider/{bookings-list,booking-detail,propose-sheet}.tsx` (the sheet on the shared `Modal`);
+  - the «Reservas» tab and badge in `destinations.ts` and `provider-shell.tsx`.
+- [ ] T041 [US2] The three routes in `apps/portal/bundle-budget.json`; `pnpm --filter @guidesk/portal bundle:check` passes
+
+**Checkpoint**: US1 and US2 make the whole P1 loop.
+
+---
+
+## Phase 5: User Story 3 - The guest sees the answer (Priority: P2)
+
+**Goal**: «Mis pedidos y reservas» lists the guest's bookings with their status.
+
+**Independent Test**: spec US3's test.
+
+### Tests first
+
+- [ ] T042 [P] [US3] API tests in `apps/api/test/integration/bookings-guest.test.ts`:
+  - `GET v1/guest/bookings` lists only the stay's bookings, newest first;
+  - the property link gets 403;
+  - every guest-facing status of data-model.md, including «Pasada» for a confirmed booking past its time.
+- [ ] T043 [P] [US3] Guide tests in `apps/guide/test/bookings-list.test.tsx` for the bookings list component:
+  - each status with its text and tone, a decline neutral with its reason;
+  - nothing listed with the property link.
+
+### Code
+
+- [ ] T044 [US3] `GET v1/guest/bookings` in `apps/api/src/bookings/guest-bookings.{service,controller}.ts`
+- [ ] T045 [US3] The bookings list component in `apps/guide/src/components/bookings-list.tsx` and its client rendering in `apps/guide/src/client/bookings.ts` (statuses, tones, reasons), not yet placed on a page
+
+### Waiting on the founder
+
+- [ ] T046 [US3] [R5] Placement of the list, after the answer:
+  - (a) merge the T045 list with host requests by time under «Mis pedidos y reservas» / «My requests and bookings» in `apps/guide/src/pages/extras-pages.tsx` and `apps/guide/src/client/guide.ts`, replacing the «Mis pedidos» strings in guest i18n (FR-035); in a house without extras, render it in Benefits as «Mis reservas» (`apps/guide/src/pages/benefits-pages.tsx`);
+  - (b) render it only in Benefits as «Mis reservas»; Extras and «Mis pedidos» stay as they are;
+  - (c) as (a) for the merge and rename, and the Extras route and tab show for stay-link guests with a booking (`apps/guide/src/handler.tsx`).
+  - Tests: the title, the merge order and the placement in `apps/guide/test/extras.test.tsx` and `apps/guide/test/benefits-pages.test.tsx`, and the e2e of T022.
+- [ ] T047 [US3] [R1] Guest actions, after the answer:
+  - (a) `POST v1/guest/bookings/:bookingId/{accept,decline,cancel}` with tests (own stay only, 409 races, `too_late`), the «Aceptar {hora}», «No me sirve» and «Cancelar reserva» buttons with a confirmation step in the guide, and the guest moves in `transitions.ts`;
+  - (b) `POST …/guest-answer` in the panel with its button and tests, and the R1 (b) access moves.
+
+**Checkpoint**: the guest sees every answer.
+
+---
+
+## Phase 6: User Story 4 - After the time (Priority: P2)
+
+**Goal**: past confirmed bookings turn into purchases or no-shows; till validations tie to them.
+
+**Independent Test**: spec US4's test.
+
+### Tests first
+
+- [ ] T048 [P] [US4] Database tests in `packages/db/test/integration/bookings.test.ts`:
+  - `booking_purchase_tie` sets `came` and `purchase_id` for a purchase whose validation has `booking_id`;
+  - cancelling that purchase puts back the previous status;
+  - `booking_code_revoked` and `booking_business_out` cancel open bookings with their reasons and leave closed ones alone.
+- [ ] T049 [P] [US4] API tests in `apps/api/test/integration/bookings-after.test.ts`:
+  - `visit` records a validation with `booking_id` and answers its id;
+  - `visit` before `over_at` → 409 `not_over`, and after the code ended → 409 `code_ended`;
+  - `no-show`;
+  - a till validation on the booking's day shows `booking` and ties the purchase;
+  - after «No llegaron», a purchase the same day turns it into `came`.
+- [ ] T050 [US4] e2e `e2e/specs/bookings-after.spec.ts` with `locatedPhone`:
+  - «Vinieron: registrar» opens the purchase form, registers with photo and location, and the guest sees «Fuiste»;
+  - «No llegaron» makes the guest see «Pasada»;
+  - the validation result shows «Reserva aquí: hoy {hora}».
+
+### Code
+
+- [ ] T051 [US4] `booking_code_revoked`, `booking_business_out` and `booking_purchase_tie` in `packages/db/migrations/0055_bookings_rls.sql` (before 0055 is first applied anywhere; otherwise in a new migration)
+- [ ] T052 [US4] `visit` and `no-show` in `apps/api/src/bookings/provider-bookings.{service,controller}.ts`
+- [ ] T053 [US4] Booking facts on the validation:
+  - in `apps/api/src/provider/validations.service.ts`: the booking at this business today and `booking_id` on the row, with the view field in `packages/contracts/src/provider.ts`;
+  - the «Reserva aquí: hoy {hora}» row in `apps/portal/components/provider/validation-result.tsx`.
+- [ ] T054 [US4] «Pasadas sin compra» actions in `apps/portal/components/provider/bookings-list.tsx`: «Vinieron: registrar» calls `visit`, then a full page load to `…/validate/{code}/purchase?v=` (as in 029); «No llegaron» asks for confirmation
+
+### Waiting on the founder
+
+- [ ] T055 [US4] [R2] After the answer:
+  - (a) the `booking` validation result in `packages/domain/src/provider/model.ts`, the check change in a migration, `PurchasesService.register` accepting `booking`, `visit` allowed up to 24 hours after `over_at` for confirmed bookings, and the SEC-23 exception in `docs/architecture/security.md`, with tests;
+  - (b) nothing to add (T049 already expects `code_ended`).
+
+**Checkpoint**: bookings end in a purchase, a no-show or a closed status.
+
+---
+
+## Phase 7: User Story 5 - Staff see confirmed bookings without a purchase (Priority: P3)
+
+**Goal**: the audit signal is kept; its size shows in A2 if the founder chooses R4 (a).
+
+**Independent Test**: spec US5's test.
+
+The signal itself needs no task. Statuses (US2, US4) and the staff read policy (T014, tested in
+T007) keep it for spec 033.
+
+### Waiting on the founder
+
+- [ ] T056 [US5] [R4] After the answer:
+  - (a) `confirmedWithoutPurchaseThisMonth` on `BusinessDetail` in `packages/contracts/src/admin.ts` and `apps/api/src/admin/businesses.service.ts`, the line «N reservas confirmadas sin compra este mes» in `apps/portal/components/admin/business-detail.tsx`, and tests (API: counted vs not; e2e in `admin-businesses.spec.ts`);
+  - (b) nothing.
+
+---
+
+## Phase 8: Polish & cross-cutting
+
+- [ ] T057 [P] Retention: bookings 12 months after `local_date` in `apps/worker/src/jobs/retention.ts`, with a test in the worker's retention test
+- [ ] T058 [P] `docs/architecture/security.md`:
+  - SEC-30 note (HMAC token, research D1);
+  - SEC-31 starting values for bookings;
+  - the booking link and booking rows of the data map.
+- [ ] T059 [P] Rate-limit keys and the tick in the runbook `docs/operations/provider-panel.md`
+- [ ] T060 The WhatsApp glyph in `apps/guide/src/components/content.tsx`, **only after the founder approves downloading the official asset** (plan Deviations); otherwise leave the 026 follow-up open and say so in the closeout
+- [ ] T061 Full gates: `pnpm lint`, `pnpm typecheck`, `pnpm test`, the integration suites, `pnpm lint:rls`, `pnpm knip`, `bundle:check`, `size:check`, the bookings e2e and the a11y spec
+- [ ] T062 quickstart.md manual checks 1–9 locally, plus the [R] checks that apply; record the results
+- [ ] T063 Staging checks with the founder after merge (quickstart «Staging»); record the results in quickstart.md
+
+---
+
+## Dependencies
+
+- Phase 2 blocks everything.
+- US2 needs US1's bookings to answer.
+- US3 needs US1 (and US2 for answers to show).
+- US4 needs US2's confirmations.
+- US5's task needs US4's statuses.
+- Tagged tasks wait on their founder answer; nothing untagged depends on them.
+- Polish last; T060 waits on the founder's OK.
+
+## Parallel examples
+
+- Phase 2: T003–T006 and T008–T012 together; T015, T016 and T018 beside T013–T014.
+- US1: T019, T020 and T021 together; T025 beside T023–T024.
+- US2: T031, T032 and T033 together; T038 and T039 beside T035–T037.
+
+## Implementation strategy
+
+The MVP is US1 + US2: a guest books and the business answers. US3 and US4 follow, then the tagged
+tasks as the answers arrive, then US5. Each story is committed on its own with its tests. The branch
+goes to the auditor before the PR.
