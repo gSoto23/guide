@@ -403,7 +403,10 @@ its purchases still name it.
 - **FR-024**: When a registration cannot reach the server after a valid validation, the panel MUST
   keep the purchase on the phone (validation, code, amount, downscaled photo, device time,
   location), keyed by its validation so one validation holds at most one waiting purchase, and say
-  «Guardada en el teléfono · Se envía sola al volver la conexión con el panel abierto».
+  «Guardada en el teléfono · Se envía sola al volver la conexión con el panel abierto». A session
+  that ended (the server answers 401) MUST also keep it, saying «Tu sesión se cerró. Entra de nuevo
+  y se envía sola.» with «Entrar de nuevo»; any other answer, a server error included, MUST be
+  shown and keep nothing (tasks F6, F8).
 - **FR-025**: The panel MUST send waiting purchases on page load, when the browser comes back online,
   and every 30 seconds while any wait, one at a time, oldest first, and MUST offer «Enviar ahora».
 - **FR-026**: The queue MUST hold at most 20 purchases or 10 MB per phone and refuse more with «Hay

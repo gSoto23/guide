@@ -2876,6 +2876,8 @@
       "correctUntil": "Correct · Until {time}",
       "queued": "Saved on the phone",
       "queuedBody": "It's sent on its own when the connection is back with the panel open.",
+      "queuedSignedOut": "Your session ended. Sign in again and it sends on its own.",
+      "signInAgain": "Sign in again",
       "queueFull": "There are {count} purchases waiting: connect to send them.",
       "totalRequired": "Enter the amount.",
       "totalRange": "Between ₡1 and ₡5,000,000, no decimals.",

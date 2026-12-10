@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../lib/api";
 import { sendPurchase, type PurchaseDraft } from "../lib/provider/purchase";
-import { isRefusal, isUnreachable } from "../lib/provider/queue";
+import { isRefusal, keptReason } from "../lib/provider/queue";
 
 /**
- * Spec 029 FR-024: the form keeps a purchase on the phone only when nothing answered. A server
- * error, the API's or the storage's, is an answer: the form says so instead of «Guardada en el
- * teléfono». Found on staging, where a 500 on every purchase was kept on the phone.
+ * Spec 029 FR-024: the form keeps a purchase on the phone only when nothing answered or the session
+ * ended. A server error, the API's or the storage's, is an answer: the form says so instead of
+ * «Guardada en el teléfono». Found on staging, where a 500 on every purchase was kept on the phone.
  */
 const draft: PurchaseDraft = {
   businessId: "b0000000-0000-4000-8000-000000000001",
@@ -58,20 +58,20 @@ afterEach(() => {
 });
 
 describe("a purchase send that fails (FR-024)", () => {
-  it("is unreachable only when nothing answers", async () => {
+  it("is kept as offline only when nothing answers", async () => {
     serve(
       () => Promise.reject(new TypeError("Failed to fetch")),
       async () => json({}),
     );
     const noUpload = await failureOf();
     expect(noUpload.problem).toMatchObject({ status: 0, code: "network" });
-    expect(isUnreachable(noUpload)).toBe(true);
+    expect(keptReason(noUpload)).toBe("offline");
 
     serve(
       async () => new Response(null, { status: 204 }),
       () => Promise.reject(new TypeError("Failed to fetch")),
     );
-    expect(isUnreachable(await failureOf())).toBe(true);
+    expect(keptReason(await failureOf())).toBe("offline");
   });
 
   it("is a server error when the API answers 500, which the form shows", async () => {
@@ -81,7 +81,7 @@ describe("a purchase send that fails (FR-024)", () => {
     );
     const error = await failureOf();
     expect(error.problem.status).toBe(500);
-    expect(isUnreachable(error)).toBe(false);
+    expect(keptReason(error)).toBeNull();
     expect(isRefusal(error)).toBe(false);
   });
 
@@ -92,16 +92,27 @@ describe("a purchase send that fails (FR-024)", () => {
     );
     const error = await failureOf();
     expect(error.problem).toMatchObject({ status: 502, code: "upload_failed" });
-    expect(isUnreachable(error)).toBe(false);
+    expect(keptReason(error)).toBeNull();
     // Not the API's refusal either, so a purchase already kept is tried again later.
     expect(isRefusal(error)).toBe(false);
     // No purchase is sent without its photo.
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
-  it("is never unreachable for an answer or an error that isn't the API's", () => {
-    expect(isUnreachable(new TypeError("a bug"))).toBe(false);
-    expect(isUnreachable(new ApiError({ status: 429, code: "rate_limited" }))).toBe(false);
-    expect(isUnreachable(new ApiError({ status: 401, code: "unauthenticated" }))).toBe(false);
+  it("is kept as signed out when the session ended, so the amount and photo aren't lost", async () => {
+    serve(
+      async () => new Response(null, { status: 204 }),
+      async () => json({ code: "unauthenticated" }, 401),
+    );
+    const error = await failureOf();
+    expect(keptReason(error)).toBe("signed_out");
+    // The queue keeps it too, and sends it once the person signs in again.
+    expect(isRefusal(error)).toBe(false);
+  });
+
+  it("is never kept for another answer or an error that isn't the API's", () => {
+    expect(keptReason(new TypeError("a bug"))).toBeNull();
+    expect(keptReason(new ApiError({ status: 429, code: "rate_limited" }))).toBeNull();
+    expect(keptReason(new ApiError({ status: 403, code: "forbidden" }))).toBeNull();
   });
 });
