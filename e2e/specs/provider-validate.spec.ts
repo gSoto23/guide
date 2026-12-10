@@ -1,6 +1,7 @@
 import { expect, test, type Browser } from "@playwright/test";
 import { readyPlace, seedBusiness } from "../helpers/benefits";
 import { querySql } from "../helpers/db";
+import { latestCodeFor, waitForSubject } from "../helpers/mailpit";
 import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 import {
   businessIdOf,
@@ -64,11 +65,23 @@ test("a business access signs in, sees the welcome once and is active in A2 (T02
   const access = page.locator(".access-list li", { hasText: email.toLowerCase() });
   await expect(access).toContainText("Activa");
 
-  // An email with no access, which gets no host workspace either (FR-003).
+  // An email with no access, which gets no host workspace either (FR-003). The form's submit sets
+  // the mark, so a prefetch of the host sign-in page before the code is entered (the public pages'
+  // links) leaves it alone (tasks F5).
   const stranger = await phone(browser);
   const strangerEmail = uniqueEmail("sin-acceso");
   await stranger.goto("/es/provider");
-  await signInAsAccess(stranger, strangerEmail);
+  await expect(stranger).toHaveURL(/\/es\/provider\/sign-in$/);
+  await stranger.getByLabel("Tu email").fill(strangerEmail);
+  await stranger.getByRole("button", { name: "Enviarme un código" }).click();
+  await expect(stranger).toHaveURL(/\/es\/verify/);
+  const prefetch = await stranger.request.get("/es/sign-in", {
+    headers: { rsc: "1", "next-router-prefetch": "1" },
+  });
+  expect(prefetch.headers()["set-cookie"] ?? "").not.toContain("guidesk.provider");
+  await waitForSubject(strangerEmail, "Tu código de Guidesk");
+  await stranger.getByLabel("Código").fill(await latestCodeFor(strangerEmail));
+  await stranger.getByRole("button", { name: "Entrar" }).click();
   await expect(
     stranger.getByRole("heading", { name: "Tu correo no tiene acceso a un comercio" }),
   ).toBeVisible();

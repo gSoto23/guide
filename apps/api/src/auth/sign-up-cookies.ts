@@ -22,22 +22,25 @@ export function invitationTokenFrom(headers: Headers | undefined): string | null
 }
 
 /**
- * Whether the sign-up started on the provider sign-in page (spec 029 FR-003). The portal sets this
- * HttpOnly cookie for /api/auth when that page is served, and clears it on the host sign-in page;
- * it rides the email code and the Google callback like the invitation's. It only spares the new
- * account a host workspace, so a forged one costs its sender nothing but their own workspace, which
- * the host portal still offers to create.
+ * Whether the sign-up started on the provider sign-in page (spec 029 FR-003). The sign-in form sets
+ * this HttpOnly cookie for /api/auth through `POST v1/sign-in-entry` when it is submitted, and the
+ * host form clears it the same way; it rides the email code and the Google callback like the
+ * invitation's. It only spares the new account a host workspace, so a forged one costs its sender
+ * nothing but their own workspace, which the host portal still offers to create.
  */
 export function startedAtProviderSignIn(headers: Headers | undefined): boolean {
   return cookieValue(headers, PROVIDER_SIGN_IN_COOKIE) === "1";
 }
 
-/** Consumes the mark once a sign-in that carried it completes (its response sets the session). */
-export function providerSignInCleared(secure: boolean): string {
+/** Longer than the emailed code lasts (10 minutes), so the mark outlives the verify page. */
+const PROVIDER_MARK_SECONDS = 15 * 60;
+
+/** Sets the mark (`true`) or clears it: on the host form, and once the sign-in it rode on is done. */
+export function providerSignInCookie(mark: boolean, secure: boolean): string {
   return [
-    `${PROVIDER_SIGN_IN_COOKIE}=`,
+    `${PROVIDER_SIGN_IN_COOKIE}=${mark ? "1" : ""}`,
     "Path=/api/auth",
-    "Max-Age=0",
+    `Max-Age=${mark ? PROVIDER_MARK_SECONDS : 0}`,
     "HttpOnly",
     "SameSite=Lax",
     ...(secure ? ["Secure"] : []),

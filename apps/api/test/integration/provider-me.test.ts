@@ -138,6 +138,36 @@ describe("GET /v1/provider/me", () => {
     expect(await workspacesOf(host)).toBe(1);
   });
 
+  it("sets the mark when the provider form is submitted and clears it from the host form (F5)", async () => {
+    const mark = (entry: string, origin = PORTAL_URL) =>
+      ctx.fastify.inject({
+        method: "POST",
+        url: "/api/v1/sign-in-entry",
+        headers: { origin, "content-type": "application/json" },
+        payload: { entry },
+      });
+    const provider = await mark("provider");
+    expect(provider.statusCode).toBe(204);
+    expect(provider.headers["set-cookie"]).toMatch(
+      /^guidesk\.provider=1; Path=\/api\/auth; Max-Age=900; HttpOnly; SameSite=Lax/,
+    );
+    const host = await mark("host");
+    expect(host.statusCode).toBe(204);
+    expect(host.headers["set-cookie"]).toMatch(
+      /^guidesk\.provider=; Path=\/api\/auth; Max-Age=0; HttpOnly; SameSite=Lax/,
+    );
+    expect((await mark("staff")).statusCode).toBe(422);
+    const crossSite = await mark("provider", "https://evil.example");
+    expect(crossSite.statusCode).toBe(403);
+    expect(crossSite.headers["set-cookie"]).toBeUndefined();
+
+    // The cookie the endpoint set carries through a first sign-in: no host workspace.
+    const email = uniqueEmail("marca-envio");
+    const cookie = String(provider.headers["set-cookie"]).split(";")[0] as string;
+    await signIn(ctx, email, { cookie });
+    expect(await workspacesOf(email)).toBe(0);
+  });
+
   it("still links a pending access when the sign-up carries the provider mark", async () => {
     const email = uniqueEmail("caja-marca");
     const accessId = await addAccess(db, soda, email, "cashier");
