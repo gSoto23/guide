@@ -222,6 +222,9 @@ test("guide builder screens have no WCAG A/AA violations (feature 003 T123)", as
   await page.getByRole("button", { name: "Publicar", exact: true }).click();
   await expect(page.getByRole("button", { name: "Publicar ahora" })).toBeVisible();
   await expectNoViolations(page, "publish dialog");
+  // A modal: the review behind it takes no clicks until it closes.
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await page.getByRole("link", { name: "Llegada y acceso", exact: true }).click();
   await page.getByRole("button", { name: "Agregar texto" }).click();

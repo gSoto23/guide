@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { BusinessAccess, BusinessDetail } from "@guidesk/contracts";
 import { BUSINESS_ACCESS_ROLES, type BusinessAccessRole } from "@guidesk/domain";
@@ -8,6 +8,7 @@ import { apiFetch } from "@/lib/api";
 import { focusSoon } from "@/lib/admin/focus";
 import { formatDay } from "@/lib/plan";
 import { problemOf } from "@/lib/properties-api";
+import { Modal } from "../modal";
 import { useAdminWrite } from "./admin-actions";
 
 /** Confirms removing an access (spec 027 US4 scenario 4). */
@@ -23,16 +24,12 @@ function RemoveDialog({
   onCancel: () => void;
 }) {
   const t = useTranslations("admin.accesses");
-  const heading = useRef<HTMLHeadingElement>(null);
   const id = useId();
-  useEffect(() => {
-    heading.current?.focus();
-  }, []);
   return (
-    <div className="card status-dialog" role="dialog" aria-labelledby={`${id}-title`}>
-      <h4 id={`${id}-title`} ref={heading} tabIndex={-1}>
+    <Modal titleId={`${id}-title`} onClose={onCancel}>
+      <h2 id={`${id}-title`} tabIndex={-1}>
         {t("removeTitle", { email: access.email })}
-      </h4>
+      </h2>
       <p>{t("removeBody")}</p>
       <div className="actions">
         <button type="button" className="button button-danger" disabled={busy} onClick={onConfirm}>
@@ -47,7 +44,7 @@ function RemoveDialog({
           {t("cancel")}
         </button>
       </div>
-    </div>
+    </Modal>
   );
 }
 

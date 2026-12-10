@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import type { BusinessDetail } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
 import type { BusinessStatus } from "@/lib/admin/businesses";
 import { problemOf } from "@/lib/properties-api";
+import { Modal } from "../modal";
 import { useAdminWrite } from "./admin-actions";
 
 const REASON_MAX = 300;
@@ -31,15 +32,10 @@ export function StatusDialog({
   const t = useTranslations("admin.businesses.status");
   const errors = useTranslations("errors");
   const write = useAdminWrite();
-  const heading = useRef<HTMLHeadingElement>(null);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const needsReason = to !== "active";
-
-  useEffect(() => {
-    heading.current?.focus();
-  }, []);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -74,13 +70,12 @@ export function StatusDialog({
   }
 
   return (
-    <div
-      className={`card status-dialog${to === "out" ? " danger-zone" : ""}`}
-      role="dialog"
-      aria-modal="false"
-      aria-labelledby="status-dialog-title"
+    <Modal
+      titleId="status-dialog-title"
+      onClose={onCancel}
+      className={to === "out" ? "danger-zone" : undefined}
     >
-      <h2 id="status-dialog-title" ref={heading} tabIndex={-1}>
+      <h2 id="status-dialog-title" tabIndex={-1}>
         {t(`${to}.title`, { name: detail.name })}
       </h2>
       <p>{t(`${to}.body`)}</p>
@@ -121,6 +116,6 @@ export function StatusDialog({
           </button>
         </div>
       </form>
-    </div>
+    </Modal>
   );
 }

@@ -49,7 +49,9 @@ test("staff signed in with an emailed code confirm with the passkey first", asyn
   await expect(page).toHaveURL(/\/es\/sign-in/);
   await signIn(page, email);
   await page.goto("/es/admin");
-  await expect(page.getByRole("heading", { name: "Confirma que eres tú" })).toBeVisible();
+  // The door's heading and the step-up modal over it share the title: the modal is the target.
+  const confirm = page.getByRole("dialog", { name: "Confirma que eres tú" });
+  await expect(confirm.getByRole("heading", { name: "Confirma que eres tú" })).toBeFocused();
   await expectNoViolations(page, "admin passkey confirmation");
   await page.getByRole("button", { name: "Usar mi passkey" }).click();
   await expect(page.getByRole("heading", { name: "Comercios y ofertas" })).toBeVisible();
