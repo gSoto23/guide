@@ -428,7 +428,8 @@ its purchases still name it.
 
 **Statement (P5)**
 
-- **FR-033**: Estado MUST show the current month (Costa Rica time) for the chosen business: purchase
+- **FR-033**: Estado MUST show the current month (in the business's time zone: Costa Rica time for a
+  business in Costa Rica) for the chosen business: purchase
   count, sales total, each purchase (date, code, amount, commission, «Factura ›»), the souvenir
   credits, and the total, where every line comes from the purchase's offer snapshot rounded half up
   to the colón (Guidesk commission and host commission, each rounded on its own) and the total is
@@ -441,8 +442,8 @@ its purchases still name it.
   NOT reach it.
 - **FR-036**: «Factura ›» MUST open the invoice photo through a private link that expires within
   minutes, only for a purchase of the chosen business.
-- **FR-037**: «¿Una compra mal registrada? Avísale a Guidesk» (Estado, and the purchase and
-  redemption pages once their correction window is closed) MUST open an email to Guidesk's contact
+- **FR-037**: «¿Una compra mal registrada? Avísale a Guidesk» (in Estado, and on a purchase in
+  Compras once its correction window is closed) MUST open an email to Guidesk's contact
   address from the business's own mail app with the purchase's code and date filled in; Guidesk
   stores nothing from it. Without a configured contact address the panel MUST say to write to the
   business's Guidesk contact.

@@ -94,6 +94,9 @@ Decisions for spec 029, with what was considered. File and function names refer 
   `valid`, has an offer, and is less than 24 hours older than the purchase's device time; the photo
   belongs to the same validation; the device time is not more than 5 minutes in the future of the
   arrival (a later one is clamped and flagged).
+- **Purges:** links to the code and the workspace are `ON DELETE SET NULL` and the rows copy the
+  code's text, because the property and workspace purges delete codes with their stays; a business's
+  records outlive a host's account (data-model.md).
 - **Snapshot:** the validation stores the offer that was current when it was made; the purchase
   copies its three rates. `guidesk_commission_crc` and `host_commission_crc` are generated columns:
   `(total_crc * rate_bp + 5000) / 10000` (integer division, totals are positive), so a line can
