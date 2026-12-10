@@ -35,6 +35,10 @@ export const JOB_QUEUES = {
   invoicePhotoProcess: "invoice-photo.process",
   // Spec 030 (research D7): unanswered bookings become «Sin confirmar», every minute.
   bookingTick: "booking.tick",
+  // Spec 031 (research D3, D12): month close per business, and collections every hour.
+  statementCloseTick: "statement-close.tick",
+  statementClose: "statement.close",
+  collectionsTick: "collections.tick",
 } as const;
 
 export interface CalendarRefreshJob {

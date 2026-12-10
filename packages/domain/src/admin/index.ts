@@ -21,6 +21,14 @@ export const ADMIN_ACTIONS = [
   "account.top_up_corrected",
   "account.demo_created",
   "setting.ai_help_cap_changed",
+  // Spec 031: collections (A5) and payouts (A6).
+  "statement.paid",
+  "statement.payment_undone",
+  "statement.called",
+  "collections.exported",
+  "payout.details_requested",
+  "payout.exported",
+  "payout.paid",
 ] as const;
 export type AdminActionType = (typeof ADMIN_ACTIONS)[number];
 
@@ -33,6 +41,8 @@ export const ADMIN_TARGET_KINDS = [
   "workspace",
   "top_up",
   "setting",
+  "statement",
+  "payout_batch",
 ] as const;
 export type AdminTargetKind = (typeof ADMIN_TARGET_KINDS)[number];
 

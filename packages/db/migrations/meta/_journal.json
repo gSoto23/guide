@@ -400,6 +400,20 @@
       "when": 1796930883641,
       "tag": "0056_booking_validation",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1796946946100,
+      "tag": "0057_money",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1796946946743,
+      "tag": "0058_money_rls",
+      "breakpoints": true
     }
   ]
 }

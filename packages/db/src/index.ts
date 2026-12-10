@@ -15,3 +15,4 @@ export * from "./guide-factory.js";
 export * from "./guide-limits.js";
 export * from "./ai-help.js";
 export * from "./assistant-settings.js";
+export * from "./money.js";
