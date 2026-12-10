@@ -299,6 +299,33 @@ helpers every story needs. US1 (sign-in), US2 (validation) and US3 (purchase) ar
 - CI flake seen on #81: the API test `mfa-threshold.test.ts` («requires enrolling a second
   factor…») got `INVALID_CODE` 401 once and passed on rerun. It looks like a TOTP time-window flake,
   noted for the phase-3 audit.
+- [X] F7 Commission visibility, a founder decision (2026-12-10, «Solo el total a pagar del mes»),
+  recorded in spec.md's Clarifications. It changes US1, US2 scenario 8, US5, US6, FR-001, FR-004,
+  FR-022, FR-031, FR-033, FR-035, AC-SEC-002 and SC-006, and T051 and T054 as built.
+  - API: no provider answer carries a commission, a credit, a cost or a commission rate, for the
+    Dueño or the Caja. The offer is the guest's discount and its conditions; a purchase, the day's
+    totals and a redemption have no commission or cost. `GET …/statement` and `…/statement/months`
+    answer 404 to a Caja, and give the Dueño `totals {count, salesCrc, totalCrc}` and months
+    `{month, count, totalCrc}`, where the total is the stored commissions minus the souvenir
+    credits. The purchase still stores both commissions; Guidesk's split never leaves the server.
+  - Portal: the welcome shows the guest's offer only; Compras shows the day's sales only; the
+    redemption done page shows no amount. Estado is the Dueño's: «Total a pagar del mes» (or
+    «Guidesk te paga»), the purchases with their amount and invoice, redemptions by points, and
+    «Meses anteriores» with count and total. A Caja has no Estado tab (two tabs in the bottom bar),
+    and both Estado addresses send it to Validar.
+  - Tests:
+    - API `provider-statement.test.ts`: the Dueño's total, a negative total for a shop, past months,
+      a Caja refused on every Estado address, and a walk over `/me`, the business, a validation,
+      Compras, a registered purchase and a redemption that finds no commission, credit, cost or
+      rate key for either role. The role matrix in `provider-access.test.ts` refuses Estado to a
+      Caja for every month. The other provider suites drop the removed fields and check the stored
+      commission in the database.
+    - Portal `provider-commission.test.ts`: tabs by role, a Caja's Estado renders nothing, the
+      welcome's offer snapshot is the same for both roles, the Dueño's Estado snapshot, and no
+      provider message names a commission in Spanish or English.
+    - e2e `provider-statement` (Caja has no Estado; the Dueño's total and past months),
+      `provider-purchase`, `provider-redeem` and `provider-validate` check that no commission shows.
+  - Spec 030's booking screens and API carry no commission (checked on `030-whatsapp-bookings`).
 
 ## Dependencies
 

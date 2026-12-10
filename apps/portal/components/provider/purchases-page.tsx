@@ -19,9 +19,9 @@ type State = { kind: "loading" } | { kind: "error" } | { kind: "ready"; data: Pr
 
 /**
  * Compras (spec 029 P3, FR-022, FR-037): today's purchases by the phone's time in the business's
- * zone, the validations still waiting for one, the day's totals and commission. A purchase can be
- * corrected or cancelled for 30 minutes by whoever registered it or a Dueño; after that,
- * «¿Una compra mal registrada? Avísale a Guidesk». The purchases still on the phone come first
+ * zone, the validations still waiting for one, and the day's sales (no commission: founder
+ * decision, 2026-12-10). A purchase can be corrected or cancelled for 30 minutes by whoever
+ * registered it or a Dueño; after that, «¿Una compra mal registrada? Avísale a Guidesk». The purchases still on the phone come first
  * (US4, FR-027).
  */
 export function PurchasesPage() {
@@ -175,9 +175,6 @@ export function PurchasesPage() {
             </ul>
             <p className="provider-totals">
               <span>{t("dayTotal", { amount: formatColones(locale, data.totals.salesCrc) })}</span>
-              <span>
-                {t("dayCommission", { amount: formatColones(locale, data.totals.commissionCrc) })}
-              </span>
             </p>
           </section>
         </div>

@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { bag, chart, Icon, qr } from "@guidesk/ui";
 import { NavLink } from "../shell/nav-link";
 import { BusinessSwitcher } from "./business-switcher";
-import { PROVIDER_DESTINATIONS, type ProviderDestinationId } from "./destinations";
+import { providerDestinations, type ProviderDestinationId } from "./destinations";
 import { useProvider } from "./provider-context";
 import { QueueBanner } from "./queue-banner";
 import { QueueProvider } from "./queue-context";
@@ -18,8 +18,8 @@ const ICONS: Record<ProviderDestinationId, ReactNode> = {
 
 /**
  * The provider panel's frame (spec 029 FR-001, FR-007, FR-045; UI plan §4.1): the business in the
- * top bar and Validar · Compras · Estado in a bottom tab bar under 1024 px, in a 15rem rail from
- * there. A business out of the network or warned says so above every page, and so do the purchases
+ * top bar and Validar · Compras · Estado (the Dueño's only) in a bottom tab bar under 1024 px, in
+ * a 15rem rail from there. A business out of the network or warned says so above every page, and so do the purchases
  * waiting on the phone (US4).
  */
 export function ProviderShell({ children }: { children: ReactNode }) {
@@ -27,7 +27,7 @@ export function ProviderShell({ children }: { children: ReactNode }) {
   const { locale, business } = useProvider();
   const href = (path: string) => `/${locale}${path}`;
   const links = (className: string) =>
-    PROVIDER_DESTINATIONS.map((destination) => (
+    providerDestinations(business.role).map((destination) => (
       <li key={destination.id}>
         <NavLink
           area="provider"

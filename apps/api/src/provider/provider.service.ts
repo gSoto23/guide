@@ -30,12 +30,13 @@ interface TouchRow extends Record<string, unknown> {
 
 type OfferRow = typeof businessOffer.$inferSelect;
 
-/** The offer as a business sees it (contracts/provider-api.md). */
+/**
+ * The offer as a business sees it (contracts/provider-api.md): no commission rate (founder
+ * decision, 2026-12-10).
+ */
 export function offerView(row: OfferRow): ProviderOffer {
   return {
     guestDiscountBp: row.guestDiscountBp,
-    guideskCommissionBp: row.guideskCommissionBp,
-    hostCommissionBp: row.hostCommissionBp,
     conditionEs: row.conditionEs,
     conditionEn: row.conditionEn,
   };

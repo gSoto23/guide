@@ -39,9 +39,10 @@ Data: [data-model.md](data-model.md).
 5. **Redemption (US5):** give the code 120 points (two purchases), validate at the shop, pick items
    worth 80 points → «Canje registrado», «Le quedan 40 puntos»; items over the balance say «No
    alcanza».
-6. **Statement (US6):** Estado as Dueño shows the month's purchases, commission per line, the shop's
-   credit and a total equal to the sum of the lines; «Meses anteriores» lists past months. As Caja,
-   no «Meses anteriores», and `/es/provider/statement/history` refuses.
+6. **Statement (US6):** Estado as Dueño shows the month's purchases with their amount and invoice and
+   «Total a pagar del mes», with no commission on any line; «Meses anteriores» lists past months
+   with count and total. As Caja, the panel has no Estado tab, and `/es/provider/statement` and
+   `/es/provider/statement/history` send it back to Validar.
 7. **Headers:** `/es/provider/validate/{code}/purchase` sends `geolocation=(self)`; `/es/provider` and
    `/es/provider/purchases` send `geolocation=()`; every panel API response with purchase data sends
    `Cache-Control: no-store`.

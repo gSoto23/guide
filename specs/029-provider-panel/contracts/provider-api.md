@@ -50,8 +50,8 @@ auth route clears it on the response that completes the sign-in.
 200 {
   businessId: string; name: string; category: BusinessCategory; zoneName: string | null;
   country: string; status: "active" | "warned" | "out"; role: "owner" | "cashier";
-  offer: { guestDiscountBp: number; guideskCommissionBp: number; hostCommissionBp: number;
-           conditionEs: string; conditionEn: string | null } | null;
+  // The guest's offer only: no commission rate reaches the panel (founder decision, 2026-12-10).
+  offer: { guestDiscountBp: number; conditionEs: string; conditionEn: string | null } | null;
   isShop: boolean;          // has at least one active souvenir
   lock: { until: string | null; scope: "access" | "business"; staff: boolean } | null;
   timeZone: string;
@@ -134,8 +134,7 @@ body {
 ```ts
 type PurchaseView = {
   purchaseId: string; validationId: string; code: string;
-  totalCrc: number; guestPaysCrc: number; points: number;
-  commissionCrc: number;          // guidesk + host, each rounded half up
+  totalCrc: number; guestPaysCrc: number; points: number;   // no commission (2026-12-10)
   deviceTime: string; receivedAt: string;
   correctableUntil: string | null; // receivedAt + 30 min while the caller may correct; else null
   cancelled: boolean; hasInvoice: boolean; registeredByMe: boolean;
@@ -166,7 +165,7 @@ gets `404` (FR-035, AC-SEC-002).
   purchases: PurchaseView[];                  // live and cancelled, newest first
   pendingValidations: Array<{ validationId: string; code: string; createdAt: string;
                               registrableUntil: string }>;   // valid, no live purchase, < 24 h
-  totals: { count: number; salesCrc: number; commissionCrc: number };
+  totals: { count: number; salesCrc: number };   // no commission (2026-12-10)
 }
 ```
 
@@ -174,7 +173,7 @@ gets `404` (FR-035, AC-SEC-002).
 
 `302` to a signed media URL (15 minutes), `Cache-Control: no-store`; `404` when the photo is not
 ready or the purchase is another business's, and for a Caja when the purchase's device time is
-before the running month (its Estado shows the running month only, FR-035).
+before the running month (a Caja has no Estado and reads today's Compras only, FR-022, FR-035).
 
 ## Redemptions
 
@@ -190,7 +189,7 @@ before the running month (its Estado shows the running month only, FR-035).
 
 ```ts
 body { validationId: string; souvenirIds: string[] /* 1..20, distinct */ }
-201 { redemptionId: string; points: number; costCrc: number; balance: number;
+201 { redemptionId: string; points: number; balance: number;   // the cost is stored, not sent
       items: Array<{ name: string; points: number }> }
 409 { code: "not_enough_points" | "already_redeemed" | "validation_not_valid"
         | "validation_expired" | "souvenir_unavailable" | "not_a_shop" | "business_out" }
@@ -200,23 +199,27 @@ body { validationId: string; souvenirIds: string[] /* 1..20, distinct */ }
 
 ### `GET /v1/provider/businesses/:businessId/statement?month=YYYY-MM`
 
-Defaults to the current month. A Caja asking for another month gets `404`.
+The Dueño's only (founder decision, 2026-12-10): a Caja gets `404` for every month. Defaults to
+the current month.
 
 ```ts
 200 {
   month: string; current: boolean; computed: true;
   purchases: Array<{ purchaseId: string; deviceTime: string; code: string; totalCrc: number;
-                     commissionCrc: number; hasInvoice: boolean }>;
-  redemptions: Array<{ redemptionId: string; createdAt: string; points: number; costCrc: number }>;
-  totals: { count: number; salesCrc: number; commissionCrc: number; creditsCrc: number;
-            totalCrc: number };   // commission − credits; negative = Guidesk pays the shop
+                     hasInvoice: boolean }>;
+  redemptions: Array<{ redemptionId: string; createdAt: string; points: number }>;
+  totals: { count: number; salesCrc: number;
+            totalCrc: number };   // stored commissions − credits; negative = Guidesk pays the shop
   contactEmail: string | null;
 }
 ```
 
+No provider answer, for a Dueño or a Caja, carries a commission, a credit, a cost or a commission
+rate; Guidesk's split between Guidesk and the host never leaves the server.
+
 ### `GET /v1/provider/businesses/:businessId/statement/months` (Dueño only)
 
-`200 { months: Array<{ month: string; count: number; commissionCrc: number; creditsCrc: number; totalCrc: number }> }`
+`200 { months: Array<{ month: string; count: number; totalCrc: number }> }`
 (past months with activity, newest first, at most 24).
 
 ## Changed endpoints
