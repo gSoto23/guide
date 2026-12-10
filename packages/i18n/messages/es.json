@@ -2821,6 +2821,7 @@
       "expired": "Venció el {date}: sin descuento",
       "notYet": "Vale desde el {date}: todavía sin descuento",
       "otherCountry": "Es de una casa en otro país: sin descuento aquí",
+      "revoked": "Este código ya no vale: sin descuento",
       "unknown": "No encontramos ese código: sin descuento",
       "validUntil": "Vale hasta",
       "house": "Casa en",

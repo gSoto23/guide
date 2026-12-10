@@ -2821,6 +2821,7 @@
       "expired": "Expired on {date}: no discount",
       "notYet": "Valid from {date}: no discount yet",
       "otherCountry": "It belongs to a house in another country: no discount here",
+      "revoked": "This code no longer works: no discount",
       "unknown": "We couldn't find that code: no discount",
       "validUntil": "Valid until",
       "house": "House in",

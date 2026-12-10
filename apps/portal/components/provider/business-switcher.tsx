@@ -28,10 +28,11 @@ export function BusinessSwitcher() {
         type="button"
         className="provider-business-button"
         popoverTarget="provider-business-menu"
-        aria-label={`${business.name}, ${place}. ${t("switchBusiness")}`}
       >
         <span className="provider-business-name truncate-name">{business.name}</span>
         <span className="provider-business-place">{place}</span>
+        {/* The name starts with the visible text (WCAG 2.5.3), then says what the button does. */}
+        <span className="visually-hidden">{t("switchBusiness")}</span>
       </button>
       <div id="provider-business-menu" popover="auto" className="more-menu provider-business-menu">
         {accesses.length > 1 ? (

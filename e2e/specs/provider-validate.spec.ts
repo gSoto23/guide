@@ -1,0 +1,146 @@
+import { expect, test, type Browser } from "@playwright/test";
+import { readyPlace, seedBusiness } from "../helpers/benefits";
+import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
+import {
+  businessIdOf,
+  createAccess,
+  endedCodeOf,
+  liveCodeOf,
+  PROVIDER_PLACE,
+  randomPart,
+  signInAsAccess,
+} from "../helpers/provider";
+import { expectNoViolationsAtBothSizes, openAdmin, signInAsStaff } from "../helpers/staff";
+
+/**
+ * Spec 029 US1 and US2 (T025, T031): a business access signs in on the provider page with an
+ * emailed code, sees the welcome once and becomes «Activa» in A2; an email without access sees
+ * the no-access page. The guest's QR link opens the result after sign-in; a typed short code, an
+ * expired and an unknown code answer; five unknown codes lock the access. All data is fictional.
+ */
+
+async function phone(browser: Browser) {
+  const context = await browser.newContext({ locale: "es-CR", viewport: { width: 375, height: 812 } });
+  return context.newPage();
+}
+
+test("a business access signs in, sees the welcome once and is active in A2 (T025)", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const tag = `${Date.now() % 1_000_000}`;
+  const name = `Soda Prueba ${tag}`;
+  readyPlace(PROVIDER_PLACE);
+  seedBusiness(PROVIDER_PLACE, { name, category: "food", discount: 10, conditionEs: "En el local" });
+  const businessId = businessIdOf(name);
+  const email = uniqueEmail("caja-e2e");
+  createAccess(businessId, email, "cashier");
+
+  const caja = await phone(browser);
+  await caja.goto("/es/provider");
+  await expect(caja.getByRole("heading", { name: "Entra a tu panel", level: 1 })).toBeVisible();
+  await expect(caja.getByText("Guidesk para comercios")).toBeVisible();
+  await expect(caja.getByRole("button", { name: "Entrar con passkey" })).toHaveCount(0);
+  await expectNoViolationsAtBothSizes(caja, "provider sign-in");
+  await signInAsAccess(caja, email);
+
+  await expect(caja).toHaveURL(/\/es\/provider\/welcome$/);
+  await expect(caja.getByRole("heading", { name, level: 1 })).toBeVisible();
+  await expect(caja.getByText(/10\s?% de descuento al huésped/)).toBeVisible();
+  await expect(caja.getByText("Registra cada compra")).toBeVisible();
+  await expectNoViolationsAtBothSizes(caja, "provider welcome");
+  await caja.getByRole("button", { name: "Empezar a validar" }).click();
+  await expect(caja).toHaveURL(/\/es\/provider$/);
+  await expect(caja.getByRole("heading", { name: "Validar código", level: 1 })).toBeVisible();
+  // Once: the panel opens on Validar from now on.
+  await caja.goto("/es/provider");
+  await expect(caja.getByRole("heading", { name: "Validar código", level: 1 })).toBeVisible();
+
+  // Staff see the access as active (spec 027 A2).
+  await signInAsStaff(page, "staff-provider");
+  await openAdmin(page, `/businesses/${businessId}`);
+  const access = page.locator(".access-list li", { hasText: email.toLowerCase() });
+  await expect(access).toContainText("Activa");
+
+  // An email with no access.
+  const stranger = await phone(browser);
+  await stranger.goto("/es/provider");
+  await signInAsAccess(stranger, uniqueEmail("sin-acceso"));
+  await expect(
+    stranger.getByRole("heading", { name: "Tu correo no tiene acceso a un comercio" }),
+  ).toBeVisible();
+});
+
+test("the QR link, a typed short code, expired and unknown codes, and the lock (T031)", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(300_000);
+  const tag = `${Date.now() % 1_000_000}`;
+  const name = `Fritanga Prueba ${tag}`;
+  readyPlace(PROVIDER_PLACE);
+  seedBusiness(PROVIDER_PLACE, { name, category: "food", discount: 15, conditionEs: "En el local" });
+  const businessId = businessIdOf(name);
+  const email = uniqueEmail("caja-validar");
+  createAccess(businessId, email, "cashier");
+
+  await signIn(page, uniqueEmail("anfitrion-validar"));
+  const guide = await publishGuide(page, { name: "Casa Granada", place: PROVIDER_PLACE });
+  const code = liveCodeOf((await addStay(page, guide, 0)).id);
+  const other = liveCodeOf((await addStay(page, guide, 4)).id);
+  const expired = endedCodeOf((await addStay(page, guide, -5, 3)).id, PROVIDER_PLACE);
+
+  // The guest's QR opens /v/{code} on the cashier's phone camera, signed out.
+  const caja = await phone(browser);
+  await caja.goto(`/v/${code}`);
+  await signInAsAccess(caja, email);
+  await expect(caja).toHaveURL(new RegExp(`/es/provider/validate/${code}\\?v=[0-9a-f-]{36}$`));
+  await expect(caja.getByRole("heading", { name: "Código válido", level: 1 })).toBeVisible();
+  await expect(caja.locator(".provider-facts")).toContainText("Prueba Granada");
+  await expect(caja.getByText(/15\s?% de descuento/)).toBeVisible();
+  await expect(caja.getByRole("link", { name: "Registrar la compra" })).toBeVisible();
+  await expectNoViolationsAtBothSizes(caja, "provider result");
+  // A reload reads the same validation.
+  const url = caja.url();
+  await caja.reload();
+  await expect(caja.getByRole("heading", { name: "Código válido", level: 1 })).toBeVisible();
+  expect(caja.url()).toBe(url);
+
+  // The 8 symbols after the zone, typed with a space (a future stay: not valid yet).
+  // The first visit to the panel's home shows the welcome once (the QR link went straight to its
+  // result), then the code entry.
+  await caja.getByRole("link", { name: "Validar otro código" }).click();
+  await expect(caja).toHaveURL(/\/es\/provider\/welcome$/);
+  await caja.getByRole("button", { name: "Empezar a validar" }).click();
+  await expect(caja.getByRole("heading", { name: "Validar código", level: 1 })).toBeVisible();
+  await expectNoViolationsAtBothSizes(caja, "provider validate");
+  await caja.getByLabel("Código", { exact: true }).fill(`${other.slice(4, 8)} ${other.slice(9)}`);
+  await caja.getByRole("button", { name: "Validar", exact: true }).click();
+  await expect(caja.getByRole("heading", { name: "No es válido", level: 1 })).toBeVisible();
+  await expect(caja.getByText(/Vale desde el/)).toBeVisible();
+  await expect(caja.getByText(other)).toBeVisible();
+
+  await caja.goto("/es/provider");
+  await caja.getByLabel("Código", { exact: true }).fill(expired);
+  await caja.getByRole("button", { name: "Validar", exact: true }).click();
+  await expect(caja.getByText(/Venció el .*: sin descuento/)).toBeVisible();
+
+  // Five codes that don't exist lock the access (the fifth here, the first four through the API).
+  for (let i = 0; i < 4; i++) {
+    const response = await caja.request.post(
+      `/api/v1/provider/businesses/${businessId}/validations`,
+      { data: { code: `${PROVIDER_PLACE.zone.prefix}-${randomPart()}-${randomPart()}` } },
+    );
+    expect(response.status()).toBe(201);
+  }
+  await caja.goto("/es/provider");
+  await caja.getByLabel("Código", { exact: true }).fill(`ZZ-${randomPart()}-${randomPart()}`);
+  await caja.getByRole("button", { name: "Validar", exact: true }).click();
+  await expect(caja.getByText("No encontramos ese código: sin descuento")).toBeVisible();
+  await caja.goto("/es/provider");
+  await caja.getByLabel("Código", { exact: true }).fill(code);
+  await caja.getByRole("button", { name: "Validar", exact: true }).click();
+  await expect(caja.getByText(/Este acceso quedó bloqueado .* a las/)).toBeVisible();
+  await expect(caja.getByRole("button", { name: "Reintentar" })).toHaveCount(0);
+});
