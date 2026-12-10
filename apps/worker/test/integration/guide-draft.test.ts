@@ -15,6 +15,7 @@ import {
 } from "@guidesk/db";
 import { FakeLlmAdapter } from "@guidesk/integrations";
 import { runGuideDraft } from "../../src/jobs/guide-draft.js";
+import { withoutGeneratedIds } from "@guidesk/testing/text";
 
 /**
  * The guide draft job (feature 003 T040, research R16, FR-004, FR-005, FR-025, FR-026): house
@@ -133,7 +134,7 @@ describe("guide.draft", () => {
   it("never sends a code to the model, nor stores one from its output (FR-025)", async () => {
     const llm = new FakeLlmAdapter();
     await runGuideDraft({ db: handle.db, llm }, { guideId, workspaceId });
-    expect(llm.calls.join("\n")).not.toContain("4821");
+    expect(withoutGeneratedIds(llm.calls.join("\n"))).not.toContain("4821");
     expect((await items()).map((row) => row.text).join("\n")).not.toContain("4821");
   });
 

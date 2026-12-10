@@ -17,6 +17,7 @@ import { systemQuery, uniqueEmail } from "./helpers.js";
 import { newOwner } from "./invitation-helpers.js";
 import { wsApi, type Member } from "./property-helpers.js";
 import { createTestApp, GUIDE_URL } from "./test-app.js";
+import { withoutGeneratedIds } from "@guidesk/testing/text";
 
 /**
  * The demo workspace (feature 014 US3, T021; asked for by staff in the admin portal since spec
@@ -269,7 +270,7 @@ describe("demo workspace (feature 014 US3)", () => {
   });
 
   it("returns names and guide links, never a code or a stay link, and sends no email", () => {
-    const text = JSON.stringify(result);
+    const text = withoutGeneratedIds(JSON.stringify(result));
     expect(result.workspaceName).toBe("Demo · Guidesk");
     expect(result.properties).toContainEqual({
       name: "Casa Brisa",

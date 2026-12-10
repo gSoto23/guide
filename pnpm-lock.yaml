@@ -438,6 +438,9 @@ importers:
       '@guidesk/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@guidesk/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
 
   apps/worker:
     dependencies:

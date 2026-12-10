@@ -24,6 +24,7 @@ import {
 import { createFileProcessor } from "@guidesk/sandbox/in-process";
 import { runGuideDocument } from "../../src/jobs/guide-document.js";
 import { ScanPendingError } from "../../src/jobs/scan.js";
+import { withoutGeneratedIds } from "@guidesk/testing/text";
 
 /**
  * The document job (feature 003 T105, research R9, FR-039 to FR-043, AC-SEC-005, AC-SEC-007):
@@ -207,9 +208,9 @@ describe("the document job (T105)", () => {
       source_detail: "manual-lavadora.pdf",
       reviewed: false,
     });
-    expect(JSON.stringify(items)).not.toContain("4821");
+    expect(withoutGeneratedIds(JSON.stringify(items))).not.toContain("4821");
     const call = llm.guideCalls.find((entry) => entry.method === "suggestFromDocument");
-    expect(JSON.stringify(call?.input)).not.toContain("4821");
+    expect(withoutGeneratedIds(JSON.stringify(call?.input) ?? "")).not.toContain("4821");
     expect(call?.input).toMatchObject({ language: "es", fileName: "manual-lavadora.pdf" });
   });
 

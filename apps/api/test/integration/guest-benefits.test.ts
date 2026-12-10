@@ -308,7 +308,7 @@ describe("one business (G5, FR-014 to FR-016)", () => {
       `/api/v1/guest/media/network/${photos[0]}/large`,
     ]);
     expect(body.hours).toEqual(DAY_HOURS);
-    expect(body.openNow).toBe(isOpenNow(DAY_HOURS as never, "America/Costa_Rica", new Date()));
+    expect(body.openNow).toBe(isOpenNow(DAY_HOURS as never, PANAMA.timeZone, new Date()));
     // The written address is printed from a Costa Rica distrito; this business has none.
     expect(body.address).toBeNull();
     expect(body.distanceMeters).toBeGreaterThan(100);

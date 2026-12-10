@@ -2,7 +2,7 @@
   "name": "@guidesk/testing",
   "version": "0.0.0",
   "private": true,
-  "description": "Shared test helpers: disposable PostgreSQL with migrations applied (T029), and the local iCal fixture server (feature 002 T065).",
+  "description": "Shared test helpers: disposable PostgreSQL with migrations applied (T029), the local iCal fixture server (feature 002 T065), and generated IDs removed from text before secret checks.",
   "type": "module",
   "exports": {
     ".": {
@@ -12,6 +12,10 @@
     "./ical-server": {
       "types": "./dist/ical-server.d.ts",
       "default": "./dist/ical-server.js"
+    },
+    "./text": {
+      "types": "./dist/text.d.ts",
+      "default": "./dist/text.js"
     }
   },
   "files": [
