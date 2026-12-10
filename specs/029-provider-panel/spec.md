@@ -327,7 +327,9 @@ its purchases still name it.
   as a known one.
 - **FR-003**: Only emails that staff added as accesses (spec 027) MUST reach a business. A signed-in
   person whose verified email matches no active or pending access MUST see «Tu correo no tiene
-  acceso a un comercio», with how to contact Guidesk.
+  acceso a un comercio», with how to contact Guidesk. An account created by a sign-in that started
+  on the provider sign-in page MUST get no host workspace, with or without an access (added
+  2026-12-10, tasks F3).
 - **FR-004**: The first sign-in of a pending access MUST turn it active and record when. The welcome
   page (business, category · zone, status, the offer's discount and commissions, three steps for
   the till, the registration notice, the home-screen shortcut, «Empezar a validar») MUST show on

@@ -64,3 +64,17 @@ export function forgetReturnTo(): void {
     // Nothing to clean up.
   }
 }
+
+/** A provider panel page, which only a sign-in from the provider page should return to. */
+export function isProviderReturnPath(path: string): boolean {
+  return RETURN_PATH.test(path) && /^\/(es|en)\/provider(\/|$)/.test(path);
+}
+
+/**
+ * The host sign-in keeps an invitation link but drops a panel page that this tab visited before
+ * (the panel's gate remembers it), so a host or staff member lands on their own portal.
+ */
+export function forgetProviderReturnTo(): void {
+  const path = readReturnTo();
+  if (path && isProviderReturnPath(path)) forgetReturnTo();
+}
