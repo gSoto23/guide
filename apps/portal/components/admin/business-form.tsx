@@ -206,6 +206,8 @@ export function BusinessForm({
             <select
               id="business-category"
               value={form.category}
+              aria-invalid={Boolean(errorOf("category"))}
+              aria-describedby={described("category")}
               onChange={(event) => set({ category: event.target.value as BusinessCategory })}
             >
               {CATEGORIES.map((category) => (
@@ -214,6 +216,7 @@ export function BusinessForm({
                 </option>
               ))}
             </select>
+            {fieldError("category")}
           </label>
         </div>
         <label>

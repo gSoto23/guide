@@ -44,6 +44,16 @@ removal of the plan and demo commands (FR-038).
   accounts and «Sacar de la red». The business profile, photos and souvenirs keep the 12-hour
   passkey sign-in only; that exception to A-03 is recorded in the plan's Complexity Tracking.
 
+### Session 2026-12-10
+
+- Founder decision (2026-12-10, through the coordinator), redemption points: the guest earns
+  points with every purchase, and souvenirs are redeemed only at the points Guidesk's admins
+  define. To «¿Cuántos puntos de canje?» the founder answered «El admin decide cuántos». Staff make
+  a «souvenirs» business a redemption point by giving it active souvenirs: one for now, more as
+  zones and countries grow, with no rule of one per zone or per country. A business counts as a
+  redemption point only while it is in the Souvenirs category and has an active souvenir, so staff
+  cannot move a shop with active souvenirs to another category (spec 029 FR-030, tasks F9).
+
 ## User Scenarios & Testing *(mandatory)*
 
 The people in this spec are **Guidesk staff**: the founder and the team that recruits businesses,
@@ -303,8 +313,10 @@ each record and that the commands no longer exist.
   the cover; a file that is not an image is refused even if its name says it is.
 - **Social links**: only `https` links to the named sites are kept (instagram.com, tiktok.com) and
   any `https` website; anything else is refused.
-- **A souvenir shop moved to another category or out of the network**: its souvenirs show the shop's
-  status and cannot be activated while the shop is out.
+- **A souvenir shop moved to another category or out of the network**: moving a shop with active
+  souvenirs to another category is refused with «Esta tienda tiene souvenirs activos. Pausa sus
+  souvenirs en Souvenirs antes de cambiar la categoría.» (founder decision, 2026-12-10). Out of
+  the network, its souvenirs show the shop's status and cannot be activated while the shop is out.
 - **An account search with no match**: «Ninguna cuenta coincide» with the search text.
 - **A top-up on a demo account**: allowed, and the record says the account is a demo.
 - **Creating a demo account for an unknown or unverified email**: refused with the reason, and

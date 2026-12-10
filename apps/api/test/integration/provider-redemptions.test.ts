@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import type {
+  ProviderBusiness,
   ProviderRedemptionResult,
   ProviderSouvenirs,
   ProviderValidationView,
@@ -24,6 +25,8 @@ let house = "";
 let tienda = "";
 let otraTienda = "";
 let parrilla = "";
+let fonda = "";
+let platoFonda = "";
 let taza = "";
 let hamaca = "";
 let mate = "";
@@ -121,6 +124,9 @@ beforeAll(async () => {
   mate = await souvenir(tienda, "Mate", 60, 3000);
   guardada = await souvenir(tienda, "Camiseta", 30, 1500, false);
   ajena = await souvenir(otraTienda, "Llavero", 10, 500);
+  // A food business with an active souvenir, as if its category had changed after it got one.
+  fonda = await insertBusiness(db, { name: "Fonda Colonia", ...inColonia });
+  platoFonda = await souvenir(fonda, "Plato", 20, 1000);
 });
 
 afterAll(async () => {
@@ -158,6 +164,35 @@ describe("GET …/souvenirs (FR-030)", () => {
     const caja = await access(tienda, "caja-ajena");
     const other = await call(caja, "GET", `/souvenirs?validationId=${validationId}`);
     expect(other.statusCode, other.body).toBe(404);
+  });
+});
+
+describe("redemption points (FR-030; founder decision, 2026-12-10)", () => {
+  it("are «souvenirs» businesses only, even when another business has an active souvenir", async () => {
+    const cajero = await access(fonda, "caja-fonda");
+    const code = await codeWith(100);
+    const validation = await call(cajero, "POST", "/validations", { code });
+    expect(validation.statusCode, validation.body).toBe(201);
+    // No balance on the result, so the panel offers no «Canjear puntos».
+    expect(validation.json<ProviderValidationView>().balance).toBeNull();
+    const { validationId } = validation.json<ProviderValidationView>();
+
+    const business = await call(cajero, "GET", "");
+    expect(business.json<ProviderBusiness>().isShop).toBe(false);
+    const catalog = await call(cajero, "GET", `/souvenirs?validationId=${validationId}`);
+    expect(catalog.statusCode, catalog.body).toBe(409);
+    expect(catalog.json<{ code: string }>().code).toBe("not_a_shop");
+    const redeemed = await call(cajero, "POST", "/redemptions", {
+      validationId,
+      souvenirIds: [platoFonda],
+    });
+    expect(redeemed.statusCode, redeemed.body).toBe(409);
+    expect(redeemed.json<{ code: string }>().code).toBe("not_a_shop");
+    expect(await balanceOf(code)).toBe(100);
+
+    // A «souvenirs» business with an active souvenir is one.
+    const caja = await access(tienda, "caja-tienda-punto");
+    expect((await call(caja, "GET", "")).json<ProviderBusiness>().isShop).toBe(true);
   });
 });
 

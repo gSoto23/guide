@@ -234,13 +234,20 @@ helpers every story needs. US1 (sign-in), US2 (validation) and US3 (purchase) ar
     souvenir form.
   - Tests: e2e `modal-dialogs` at 393×852 after a real STEP_UP_REQUIRED, and the correction sheet at
     393×852 in `provider-purchase`.
-- [ ] F2 Staging step 3 of quickstart.md (a business access signs in on staging), partly run.
-  - Ran on 2026-12-10: a sign-in on the provider page with an email that had no access yet. It
-    showed «Tu correo no tiene acceso a un comercio» as expected, and found the stray host
-    workspace fixed in F3.
-  - Still open: the access steps (staff add the founder alias as an access, then it signs in on a
-    phone and sees the welcome and the panel). They need an access email with an inbox, which is
-    the founder alias, and are with the founder.
+- [X] F2 Staging step 3 of quickstart.md (a business access signs in on staging): passed after the
+  #87 fix (2026-12-10), run by the founder on desktop Chrome, not a phone.
+  - First run: a sign-in on the provider page with an email that had no access yet showed «Tu
+    correo no tiene acceso a un comercio» as expected.
+  - With a fresh founder alias added as an access by staff: the sign-in, the welcome and a
+    validation work. The first purchase ended on «Guardada en el teléfono» (a server error, F6).
+    After #87 deployed, «Enviar ahora» sent it: «Se envió», ₡12 000.
+  - Issues found and their PRs:
+    - a stray host workspace on a first provider sign-in: #84 and #85 (F3, F5);
+    - the stored return redirect after sign-in: #84;
+    - the purchase 500 from S3 HeadObject, and the form keeping it on the phone: #87 (F6);
+    - commission visibility: #88 (F7).
+  - Not run on staging: a redemption (step 5) and Estado (step 6). After #88 deploys, the founder
+    can recheck Compras and Estado; the role rules are covered by the API and e2e tests.
 - [X] F3 No host workspace for a first sign-in from the provider page: a fix from staging step 3
   (2026-12-10), made outside this spec's tasks.
   - The problem, part 1: an email with no business access signed in for the first time on
@@ -293,6 +300,20 @@ helpers every story needs. US1 (sign-in), US2 (validation) and US3 (purchase) ar
       `sign-in-return.test.ts` keeps the return path test.
     - e2e `provider-validate`: a prefetch of `/es/sign-in` between the code request and the code
       leaves the mark, and the sign-in gets no membership.
+- [X] F9 Redemption points follow the founder's model (2026-12-10): points come from every
+  purchase; souvenirs are redeemed only at the businesses staff make redemption points, as many as
+  staff decide («El admin decide cuántos»). A code check found one gap: a shop moved to another
+  category kept its active souvenirs and kept redeeming.
+  - The fix:
+    - A business is a redemption point only in the Souvenirs category with an active souvenir:
+      `ProviderService.isShop`, the validation context's `is_shop` and the souvenir catalog
+      check it, so the panel shows no balance or «Canjear puntos» elsewhere.
+    - Staff cannot move a business with active souvenirs out of the Souvenirs category (422
+      `validation_failed`, `category: has_active_souvenirs`, shown by the category field).
+  - Tests: API `provider-redemptions.test.ts` (a food business with an active souvenir gets no
+    balance, `isShop` false and `not_a_shop` on the catalog and on a redemption) and
+    `admin-businesses.test.ts` (moving a shop with an active souvenir to food is refused; other
+    edits save; with its souvenirs paused it moves).
 - [X] F6 A purchase registered online on staging ended on «Guardada en el teléfono» (founder's test,
   step 3, 2026-12-10).
   - The cause: the API's task role could write to `uploads/*` but not read it. The purchase checks

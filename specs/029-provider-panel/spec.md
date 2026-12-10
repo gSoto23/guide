@@ -439,9 +439,13 @@ its purchases still name it.
 
 **Redemption (P4)**
 
-- **FR-030**: A business with at least one active souvenir MUST be able to redeem points after a
-  valid validation, choosing one or more of its active souvenirs (one of each per redemption) from
-  the catalog with photo, name and points; items the balance cannot cover MUST show «No alcanza».
+- **FR-030**: A redemption point, a business in the Souvenirs category with at least one active
+  souvenir, MUST be able to redeem points after a valid validation, choosing one or more of its
+  active souvenirs (one of each per redemption) from the catalog with photo, name and points;
+  items the balance cannot cover MUST show «No alcanza». Any other business MUST NOT show or reach
+  redemption, even with an active souvenir. Staff decide which and how many businesses are
+  redemption points by giving them souvenirs: one for now, more as zones and countries grow, with
+  no rule of one per zone or country (founder decision, 2026-12-10; spec 027 Clarifications).
 - **FR-031**: A redemption MUST debit the code's points ledger by the items' points and record the
   items, the points and the agreed cost of each item at that moment, the access and the time. The
   balance MUST never go below zero, also when two redemptions or a redemption and a correction

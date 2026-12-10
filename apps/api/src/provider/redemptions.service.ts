@@ -60,6 +60,8 @@ export class ProviderRedemptionsService {
     const facts = await this.codes.lookup(validation.code);
     if (!facts) throw new ApiProblem(409, "validation_not_valid");
     const context = await this.validations.context(caller.businessId);
+    // Only a redemption point lists souvenirs: «souvenirs» category and an active souvenir.
+    if (!context.isShop) throw new ApiProblem(409, "not_a_shop");
     // Like a purchase, the validation's answer holds for 24 hours (FR-030).
     const outcome = this.codes.outcome(facts, context.country, new Date());
     const rows = await this.tx
