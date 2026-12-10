@@ -24,7 +24,8 @@ export interface PurchaseDraft {
 
 /**
  * The invoice photo through a fresh presigned form (10 minutes, research R8): a kept purchase
- * asks for a new one on each send. A failed upload counts as no signal.
+ * asks for a new one on each send. An upload that gets no answer counts as no signal; one the
+ * storage refuses is a server error (502), never a reason to keep the purchase on the phone.
  */
 async function uploadInvoice(
   businessId: string,
@@ -44,7 +45,8 @@ async function uploadInvoice(
   const uploaded = await fetch(created.upload.url, { method: "POST", body: form }).catch(
     () => null,
   );
-  if (!uploaded?.ok) throw new ApiError({ status: 0, code: "network" });
+  if (!uploaded) throw new ApiError({ status: 0, code: "network" });
+  if (!uploaded.ok) throw new ApiError({ status: 502, code: "upload_failed" });
   return created.photoId;
 }
 

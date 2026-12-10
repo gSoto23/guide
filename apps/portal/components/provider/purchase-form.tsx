@@ -10,7 +10,7 @@ import { ApiError } from "@/lib/api";
 import { formatColones, formatPercent, formatShortDay, formatTime } from "@/lib/provider/format";
 import { locationPermission, readLocation } from "@/lib/provider/location";
 import { parseColones, sendPurchase, type PurchaseDraft } from "@/lib/provider/purchase";
-import { isRefusal } from "@/lib/provider/queue";
+import { isUnreachable } from "@/lib/provider/queue";
 import { InvoicePhotoInput, type InvoicePhoto } from "./invoice-photo-input";
 import { LocationGate, type LocationState } from "./location-gate";
 import { useProvider } from "./provider-context";
@@ -26,8 +26,9 @@ export function refusalMessage(code: string, t: ReturnType<typeof useTranslation
 /**
  * «Registrar compra» (spec 029 P3, FR-015 to FR-018, FR-023): the total before the discount, the
  * invoice photo and the phone's location, then one purchase for this validation. The send id is
- * made once, so tapping again after a lost answer gets the same purchase back (FR-028). Without
- * signal the purchase is kept on the phone and sent from there (US4, FR-024).
+ * made once, so tapping again after a lost answer gets the same purchase back (FR-028). Only
+ * without an answer is the purchase kept on the phone and sent from there (US4, FR-024); a server
+ * error says so and leaves the form as it was.
  */
 export function PurchaseForm({ view }: { view: ProviderValidationView }) {
   const t = useTranslations("provider.purchase");
@@ -110,8 +111,8 @@ export function PurchaseForm({ view }: { view: ProviderValidationView }) {
     try {
       setDone(await sendPurchase(draft));
     } catch (error) {
-      const problem = error instanceof ApiError ? error.problem : { status: 0, code: "network" };
-      if (!isRefusal(error)) {
+      const problem = error instanceof ApiError ? error.problem : { status: 500, code: "internal" };
+      if (isUnreachable(error)) {
         const kept = await queue
           .add({ ...draft, code: view.code ?? "" })
           .catch(() => "full" as const);

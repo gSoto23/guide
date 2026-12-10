@@ -1,0 +1,107 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "../lib/api";
+import { sendPurchase, type PurchaseDraft } from "../lib/provider/purchase";
+import { isRefusal, isUnreachable } from "../lib/provider/queue";
+
+/**
+ * Spec 029 FR-024: the form keeps a purchase on the phone only when nothing answered. A server
+ * error, the API's or the storage's, is an answer: the form says so instead of «Guardada en el
+ * teléfono». Found on staging, where a 500 on every purchase was kept on the phone.
+ */
+const draft: PurchaseDraft = {
+  businessId: "b0000000-0000-4000-8000-000000000001",
+  validationId: "v0000000-0000-4000-8000-000000000001",
+  sendId: "s0000000-0000-4000-8000-000000000001",
+  totalCrc: 12_000,
+  photo: new Blob([new Uint8Array(1024)], { type: "image/jpeg" }),
+  latitude: 9.93,
+  longitude: -84.08,
+  accuracyM: 15,
+  deviceTime: "2026-12-10T17:12:00.000Z",
+};
+
+const created = {
+  photoId: "p0000000-0000-4000-8000-000000000001",
+  upload: {
+    url: "https://uploads.example.test/",
+    fields: { key: "uploads/b/p" },
+    expiresAt: "2026-12-10T17:22:00.000Z",
+  },
+};
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+
+/** Answers the presigned form, then the storage and the purchase as given. */
+function serve(storage: () => Promise<Response>, purchase: () => Promise<Response>) {
+  const fetch = vi.fn<typeof globalThis.fetch>(async (input) => {
+    const url = String(input);
+    if (url.endsWith("/invoice-photos")) return json(created, 201);
+    if (url === created.upload.url) return storage();
+    return purchase();
+  });
+  vi.stubGlobal("fetch", fetch);
+  return fetch;
+}
+
+async function failureOf(): Promise<ApiError> {
+  const error = await sendPurchase(draft).catch((caught: unknown) => caught);
+  expect(error).toBeInstanceOf(ApiError);
+  return error as ApiError;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("a purchase send that fails (FR-024)", () => {
+  it("is unreachable only when nothing answers", async () => {
+    serve(
+      () => Promise.reject(new TypeError("Failed to fetch")),
+      async () => json({}),
+    );
+    const noUpload = await failureOf();
+    expect(noUpload.problem).toMatchObject({ status: 0, code: "network" });
+    expect(isUnreachable(noUpload)).toBe(true);
+
+    serve(
+      async () => new Response(null, { status: 204 }),
+      () => Promise.reject(new TypeError("Failed to fetch")),
+    );
+    expect(isUnreachable(await failureOf())).toBe(true);
+  });
+
+  it("is a server error when the API answers 500, which the form shows", async () => {
+    serve(
+      async () => new Response(null, { status: 204 }),
+      async () => json({ code: "internal_error" }, 500),
+    );
+    const error = await failureOf();
+    expect(error.problem.status).toBe(500);
+    expect(isUnreachable(error)).toBe(false);
+    expect(isRefusal(error)).toBe(false);
+  });
+
+  it("is a server error when the storage refuses the photo", async () => {
+    const fetch = serve(
+      async () => new Response("<Error><Code>AccessDenied</Code></Error>", { status: 403 }),
+      async () => json({}),
+    );
+    const error = await failureOf();
+    expect(error.problem).toMatchObject({ status: 502, code: "upload_failed" });
+    expect(isUnreachable(error)).toBe(false);
+    // Not the API's refusal either, so a purchase already kept is tried again later.
+    expect(isRefusal(error)).toBe(false);
+    // No purchase is sent without its photo.
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("is never unreachable for an answer or an error that isn't the API's", () => {
+    expect(isUnreachable(new TypeError("a bug"))).toBe(false);
+    expect(isUnreachable(new ApiError({ status: 429, code: "rate_limited" }))).toBe(false);
+    expect(isUnreachable(new ApiError({ status: 401, code: "unauthenticated" }))).toBe(false);
+  });
+});
