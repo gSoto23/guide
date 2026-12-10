@@ -100,8 +100,9 @@ guide. The response stays cacheable: it holds nothing per stay.
   link's view and shared-cacheable (`s-maxage=60`): the stay link's script narrows the dates and
   times to its code and shows the stay-link note on the property link.
 - Pages with the booking form send `form-action 'self' https://wa.me https://api.whatsapp.com`,
-  since the form's 303 goes to `wa.me`, which goes on to api.whatsapp.com. Other pages keep
-  `form-action 'self'`.
+  since the form's 303 goes to `wa.me`, which goes on to api.whatsapp.com. They also send
+  `Referrer-Policy: same-origin`, so the form post carries the guide's origin (research D16).
+  Other pages keep `form-action 'self'` and `no-referrer`.
 - The script opens only an address that starts with `https://wa.me/`.
 
 ### `GET bookings?publicId=`

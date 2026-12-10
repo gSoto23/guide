@@ -80,6 +80,9 @@ describe("the booking section on G5 (FR-001, FR-002)", () => {
     );
     // The page carries the form, so its redirect to WhatsApp is allowed; the number never shows.
     expect(response.headers.get("content-security-policy")).toContain(WHATSAPP_FORM);
+    // Its post carries the page's origin: the referrer goes to the guide's own origin only (D16).
+    expect(response.headers.get("referrer-policy")).toBe("same-origin");
+    expect(html).toContain('<meta name="referrer" content="same-origin"/>');
     expect(html).not.toMatch(/wa\.me|whatsapp\.com\/send/);
   });
 
@@ -90,6 +93,8 @@ describe("the booking section on G5 (FR-001, FR-002)", () => {
     expect(html).not.toContain("booking-sheet");
     expect(html).not.toContain("Se reserva mientras tu código vale");
     expect(response.headers.get("content-security-policy")).toContain("form-action 'self';");
+    expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(html).toContain('<meta name="referrer" content="no-referrer"/>');
   });
 });
 
@@ -101,6 +106,8 @@ describe("G9 the booking page without script (FR-003 to FR-005, FR-009)", () => 
       "public, max-age=0, s-maxage=60, stale-if-error=86400",
     );
     expect(response.headers.get("content-security-policy")).toContain(WHATSAPP_FORM);
+    expect(response.headers.get("referrer-policy")).toBe("same-origin");
+    expect(html).toContain('<meta name="referrer" content="same-origin"/>');
     const booking = form(html);
     expect(booking).toContain('method="post"');
     expect(booking).toContain('action="/api/v1/guest/bookings?lang=es"');

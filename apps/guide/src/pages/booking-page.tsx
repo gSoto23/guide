@@ -28,6 +28,7 @@ export function BookingPage(
     <Layout
       {...chrome(input, `/${business.id}/book`, title, back)}
       back={{ href: back, label: business.name }}
+      referrer="same-origin"
     >
       <hgroup className="page-head">
         <h1 className="title" id="page-title">

@@ -122,20 +122,23 @@ can't.
     lookup, and the whole create at most 14 with the guest session and the limits;
   - the note and the code absent from captured logs.
   - As built: 17 tests, in Jamaica (a country no other test file uses).
-- [ ] T020 [P] [US1] Guide page tests in `apps/guide/test/booking-page.test.tsx`:
+- [X] T020 [P] [US1] Guide page tests in `apps/guide/test/booking-page.test.tsx`:
   - the business page renders the booking section (button markup and «Se reserva mientras tu código vale») only when `booking` is set;
   - the booking page renders a `method="post"` form to `/api/v1/guest/bookings` with hidden `publicId` and `businessId`, Hora only when asked, Personas only when asked, the note with its hint, and the three lines of FR-009;
   - each `?error=` code shows its text;
   - the page's CSP has `form-action 'self' https://wa.me https://api.whatsapp.com`.
-- [ ] T021 [P] [US1] Guide client tests in `apps/guide/test/client-bookings.test.ts`:
+  - As built: 6 tests. FR-009's third line («Tus reservas: Extras › Mis pedidos y reservas») waits on R5 and comes with T046.
+- [X] T021 [P] [US1] Guide client tests in `apps/guide/test/client-bookings.test.ts`:
   - the sheet opens over the business page and focus moves in and back;
   - dates and times are filtered by the code's window from `benefits/me`;
   - submit calls `location.assign` with a `wa.me` URL only (`safeChannelUrl`);
   - the property-link state hides the button and shows the stay-link note.
-- [ ] T022 [US1] e2e `e2e/specs/bookings-guest.spec.ts` with a helper in `e2e/helpers/bookings.ts` (turn bookings on with SQL for a seeded business). At 375 and 1280 px with axe:
+  - As built: the guide's unit tests run without a DOM, as `client-benefits.test.ts` does, so these cover the script's decisions (days and times, the body, the `wa.me`-only target, the refusal texts); the sheet's focus and the property-link note are checked in the e2e (T022).
+- [X] T022 [US1] e2e `e2e/specs/bookings-guest.spec.ts` with a helper in `e2e/helpers/bookings.ts` (turn bookings on with SQL for a seeded business). At 375 and 1280 px with axe:
   - book with script and check the `wa.me` target (number, date, time, people, note, code, `/r/`, no name, no `/g/`);
   - book with `javaScriptEnabled: false`, ending at the same kind of target;
   - the property link shows the note, and a direct POST saves nothing.
+  - As built: in Panama, a country no other spec uses. It also checks the sheet's focus in and back, and a no-script date past the code coming back with its text. Without script the spec catches the form post and reads the API's 303, since Playwright routes only the first request of a redirect chain and WhatsApp must not be reached. This e2e found the `Origin: null` of a form post from a `no-referrer` page (research D16).
 
 ### Code
 
@@ -147,14 +150,18 @@ can't.
   - answer JSON or a 303 (research D3, D11).
   - As built: the stay-link check moved to `GuestStays` (`apps/api/src/guest/stays.service.ts`), used by the Benefits routes and bookings. A form refusal goes back to the page only when the posted `publicId` and `businessId` check out; otherwise it answers as JSON. `date_outside_code` carries `lastDay` for «Hasta el {fecha}».
 - [X] T025 [US1] The business detail gains `booking` in `packages/contracts/src/benefits.ts` (`GuestBenefitsBusiness`) and in the read service in `apps/api/src/benefits/benefits-read.service.ts` (null when off or `out`; never the number)
-- [ ] T026 [US1] The guide route `/g/{id}/{lang}/benefits/{businessId}/book` in `apps/guide/src/handler.tsx` and the page `apps/guide/src/pages/booking-page.tsx` (the no-script form, next 14 open days); `form-action` for that page in `apps/guide/src/headers.ts`
-- [ ] T027 [US1] The booking section on `BusinessPage` in `apps/guide/src/pages/benefits-pages.tsx`: `WhatsAppButton` to the booking page, «Se reserva mientras tu código vale», and the hidden stay-link note
-- [ ] T028 [US1] `apps/guide/src/client/bookings.ts`, wired in `apps/guide/src/client/guide.ts`:
+- [X] T026 [US1] The guide route `/g/{id}/{lang}/benefits/{businessId}/book` in `apps/guide/src/handler.tsx` and the page `apps/guide/src/pages/booking-page.tsx` (the no-script form, next 14 open days); `form-action` for that page in `apps/guide/src/headers.ts`
+  - As built: the form is `apps/guide/src/components/booking.tsx`, shared by the page and the sheet. The page shows the offer and the code (G9 item 2). The WhatsApp `form-action` and `Referrer-Policy: same-origin` (research D16) are on every page with the form, so the business page too. A business without bookings sends `/book` back to its page. A form refusal comes back with `?error={code}`, plus `&until={lastDay}` for a date outside the code.
+- [X] T027 [US1] The booking section on `BusinessPage` in `apps/guide/src/pages/benefits-pages.tsx`: `WhatsAppButton` to the booking page, «Se reserva mientras tu código vale», and the hidden stay-link note
+  - As built: `WhatsAppLink` (the `WhatsAppButton` style on a link, in `components/content.tsx`) under the offer (G5 item 6), and «Se reserva mientras tu código vale» at the end of the page (G5 item 10).
+- [X] T028 [US1] `apps/guide/src/client/bookings.ts`, wired in `apps/guide/src/client/guide.ts`:
   - the sheet or dialog over the business page;
   - filtering with the domain slot functions;
   - JSON submit, then `location.assign`;
   - the stay-link or property-link reveal from the session state.
-- [ ] T029 [US1] Size rows for the booking page and the script in `apps/guide/scripts/check-size.ts`; `pnpm --filter @guidesk/guide size:check` passes
+  - As built: Benefits' start now resolves to its `benefits/me`, which the booking script reuses, so the page makes one request. The slot functions come through a new `@guidesk/domain/booking-slots` subpath, so the script carries no other domain code. The business detail's `booking` gains the business's `timeZone` for them. With no session answer (offline) the page stays as drawn and the API decides on submit.
+- [X] T029 [US1] Size rows for the booking page and the script in `apps/guide/scripts/check-size.ts`; `pnpm --filter @guidesk/guide size:check` passes
+  - As built: `guide.js` went from 8.4 to 10.3 KB gzip (budget 15). The business page with its sheet totals 22.0 KB and the booking page 21.5 KB (budget 150).
 
 ### Waiting on the founder
 

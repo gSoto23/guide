@@ -310,7 +310,10 @@ export function BusinessPage(input: GuidePageInput & { business: GuestBenefitsBu
     business.links.tiktok ? { href: business.links.tiktok, label: "TikTok" } : null,
   ].filter((pill): pill is { href: string; label: string } => pill !== null);
   return (
-    <Layout {...chrome(input, `/${business.id}`, business.name, base)}>
+    <Layout
+      {...chrome(input, `/${business.id}`, business.name, base)}
+      referrer={business.booking ? "same-origin" : undefined}
+    >
       {business.photos.length > 0 ? (
         <div className="business-photos">
           {business.photos.map((photo, index) => (

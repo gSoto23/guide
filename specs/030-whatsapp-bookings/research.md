@@ -231,3 +231,19 @@ here that depends on one says so.
     context. Log lines carry booking, business and access ids only.
   - A test greps the API's captured logs in the booking flow for the note and the code.
 - **Rationale**: FR-032 and the retention row for bookings in `docs/architecture/security.md`.
+
+## D16. The booking pages' referrer policy (found in the e2e of T022)
+
+- **Decision**: the booking page and a business page that carries the booking sheet send
+  `Referrer-Policy: same-origin`, with a matching `<meta name="referrer">`. Every other guide page
+  keeps `no-referrer` (004 R15).
+- **Rationale**:
+  - Chrome sends `Origin: null` with a form post from a `no-referrer` page. The API's global origin
+    hook then refuses the no-script booking with 403. The script's JSON submit is a fetch and is not
+    affected.
+  - With `same-origin`, the form post carries the guide's origin. Cross-origin requests (WhatsApp
+    after the redirect, the Google map frame, the media origin) still get no referrer, so SEC-02 and
+    SEC-11 hold.
+  - The origin check stays the one global hook.
+- **Alternatives**: accepting `Origin: null` with `Sec-Fetch-Site: same-origin` on the booking
+  route. It was rejected because it adds a second origin rule to the API for one page.

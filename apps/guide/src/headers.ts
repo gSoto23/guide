@@ -47,6 +47,22 @@ export function contentSecurityPolicy(
   ].join("; ");
 }
 
+/**
+ * Spec 030 (research D16): a page with the booking form. Its post must carry the page's origin for
+ * the API's origin check, and a navigation from a `no-referrer` page sends `Origin: null`; so these
+ * pages send the referrer to their own origin only. WhatsApp, Google and the media origin still get
+ * none, and the form's redirect may go to WhatsApp.
+ */
+export function bookingFormHeaders(
+  config: GuideConfig,
+  options: { mapFrame?: boolean } = {},
+): Record<string, string> {
+  return {
+    "content-security-policy": contentSecurityPolicy(config, { ...options, whatsAppForm: true }),
+    "referrer-policy": "same-origin",
+  };
+}
+
 export function securityHeaders(config: GuideConfig): Record<string, string> {
   return {
     "content-security-policy": contentSecurityPolicy(config),

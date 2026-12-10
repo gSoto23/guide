@@ -6,7 +6,7 @@ import { fetchBenefits, fetchBenefitsBusiness, fetchExtras, fetchGuide } from ".
 import type { Assets } from "./assets.js";
 import type { PageChrome } from "./components/layout.js";
 import type { GuideConfig } from "./config.js";
-import { CACHE, contentSecurityPolicy, securityHeaders } from "./headers.js";
+import { bookingFormHeaders, CACHE, contentSecurityPolicy, securityHeaders } from "./headers.js";
 import { isGuestLocale, preferredLocale, translator, type GuestLocale } from "./i18n.js";
 import { ExtraPage, ExtrasPage, findExtra } from "./pages/extras-pages.js";
 import { drawsMap } from "./components/home.js";
@@ -200,8 +200,6 @@ export function createHandler({ config, assets }: HandlerDeps) {
       const business = loaded.data;
       if (leaf === "code")
         return html(<CodePage {...input} business={business} />, 200, CACHE.guide);
-      // Spec 030: the booking form's redirect to WhatsApp only on pages that carry the form.
-      const whatsAppForm = business.booking !== null;
       if (leaf === "book") {
         const booking = business.booking;
         if (!booking) {
@@ -219,16 +217,18 @@ export function createHandler({ config, assets }: HandlerDeps) {
           />,
           200,
           CACHE.guide,
-          { "content-security-policy": contentSecurityPolicy(config, { whatsAppForm }) },
+          bookingFormHeaders(config),
         );
       }
-      // Spec 026 (R6): the map frame's origin only on a page that draws it.
+      // Spec 026 (R6): the map frame's origin only on a page that draws it; spec 030: the booking
+      // form's headers on a page that carries the form (its sheet).
       const mapFrame = businessDrawsMap(business, config.mapsKey);
-      const csp: Record<string, string> =
-        mapFrame || whatsAppForm
-          ? { "content-security-policy": contentSecurityPolicy(config, { mapFrame, whatsAppForm }) }
+      const headers: Record<string, string> = business.booking
+        ? bookingFormHeaders(config, { mapFrame })
+        : mapFrame
+          ? { "content-security-policy": contentSecurityPolicy(config, { mapFrame: true }) }
           : {};
-      return html(<BusinessPage {...input} business={business} />, 200, CACHE.guide, csp);
+      return html(<BusinessPage {...input} business={business} />, 200, CACHE.guide, headers);
     }
     if (leaf) return unavailable(locale);
     // Canjear puntos lists the nearest souvenir shops in the house's country.

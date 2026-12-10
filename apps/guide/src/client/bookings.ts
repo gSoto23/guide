@@ -142,9 +142,15 @@ export function createBookings({
           : data.asksTime && choices.times.length === 0
             ? "benefits.booking.noTimes"
             : null;
-      if (error && empty) {
+      if (!error) return;
+      if (empty) {
         error.textContent = text(empty);
         error.hidden = false;
+        error.dataset.empty = "";
+      } else if (error.dataset.empty !== undefined) {
+        // Another date has times again: the empty line goes.
+        error.hidden = true;
+        delete error.dataset.empty;
       }
     };
     refresh();
@@ -154,6 +160,7 @@ export function createBookings({
       if (!error) return;
       error.textContent = message;
       error.hidden = false;
+      delete error.dataset.empty;
     };
     form.addEventListener("submit", (event) => {
       event.preventDefault();
