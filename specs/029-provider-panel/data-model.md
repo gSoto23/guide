@@ -175,6 +175,7 @@ All `SET search_path = pg_catalog, public`, schema-qualified.
 | `app_business_writable(p_business_id uuid)` | `SECURITY DEFINER` | the business is `active` or `warned` |
 | `app_provider_touch()` | `SECURITY DEFINER` | the caller's accesses for `/me`; activates pending ones, stamps `last_seen_at` hourly |
 | `app_provider_welcome()` | `SECURITY DEFINER` | sets `welcomed_at` of the current access |
+| `app_has_provider_access()` | `SECURITY DEFINER` | whether the caller has a not-removed access anywhere (`/v1/me`) |
 | `provider_code_lookup(p_code text)` | `SECURITY DEFINER` | the one cross-tenant read (research R3); only with a business role |
 | `purchase_guard()`, `redemption_guard()`, `redemption_item_guard()` | invoker triggers | snapshot from the validation and checks; owner-role updates pass |
 | `purchase_points()`, `redemption_points()`, `redemption_totals()` (deferred) | `SECURITY DEFINER` triggers | the ledger and the redemption sums |

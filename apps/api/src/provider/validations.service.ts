@@ -1,0 +1,207 @@
+import { Injectable } from "@nestjs/common";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import type { ProviderOffer, ProviderValidationView } from "@guidesk/contracts";
+import { businessOffer, codeValidation, invoicePhoto, purchase, redemption } from "@guidesk/db";
+import { normaliseCodeInput, registrableUntil, typedCodeForAudit } from "@guidesk/domain";
+import { ApiProblem } from "../common/problem.js";
+import { RequestDb } from "../database/request-db.js";
+import type { ProviderCaller } from "./caller.js";
+import { ProviderCodesService, type CodeFacts, type CodeOutcome } from "./codes.service.js";
+import { ProviderLimitsService } from "./limits.service.js";
+import { offerView } from "./provider.service.js";
+import { purchaseView } from "./views.js";
+
+type ValidationRow = typeof codeValidation.$inferSelect;
+
+/** What a validation needs about the business, read in one query under RLS. */
+export interface BusinessContext {
+  status: "active" | "warned" | "out";
+  country: string;
+  zonePrefix: string | null;
+  offer: (ProviderOffer & { id: string }) | null;
+  isShop: boolean;
+}
+
+interface ContextRow extends Record<string, unknown> {
+  status: BusinessContext["status"];
+  country: string;
+  code_prefix: string | null;
+  offer_id: string | null;
+  guest_discount_bp: number | null;
+  guidesk_commission_bp: number | null;
+  host_commission_bp: number | null;
+  condition_es: string | null;
+  condition_en: string | null;
+  is_shop: boolean;
+}
+
+/**
+ * Validar (spec 029 US2: FR-009 to FR-014). Every attempt is a `code_validation` row in the
+ * request transaction; the answer names no guest, house, link or contact (AC-SEC-011).
+ */
+@Injectable()
+export class ProviderValidationsService {
+  constructor(
+    private readonly requestDb: RequestDb,
+    private readonly codes: ProviderCodesService,
+    private readonly limits: ProviderLimitsService,
+  ) {}
+
+  private get tx() {
+    return this.requestDb.current();
+  }
+
+  async context(businessId: string): Promise<BusinessContext> {
+    const { rows } = await this.tx.execute<ContextRow>(sql`
+      SELECT b.status, b.country::text AS country, z.code_prefix, o.id AS offer_id,
+        o.guest_discount_bp, o.guidesk_commission_bp, o.host_commission_bp, o.condition_es,
+        o.condition_en,
+        EXISTS (SELECT 1 FROM souvenir s WHERE s.shop_id = b.id AND s.active) AS is_shop
+      FROM business b
+      LEFT JOIN zone z ON z.id = b.zone_id
+      LEFT JOIN LATERAL (
+        SELECT * FROM business_offer bo
+        WHERE bo.business_id = b.id AND bo.valid_from <= now()
+        ORDER BY bo.valid_from DESC LIMIT 1
+      ) o ON true
+      WHERE b.id = ${businessId}
+    `);
+    const row = rows[0];
+    if (!row) throw new ApiProblem(404, "not_found");
+    return {
+      status: row.status,
+      country: row.country,
+      zonePrefix: row.code_prefix,
+      offer: row.offer_id
+        ? {
+            id: row.offer_id,
+            guestDiscountBp: Number(row.guest_discount_bp),
+            guideskCommissionBp: Number(row.guidesk_commission_bp),
+            hostCommissionBp: Number(row.host_commission_bp),
+            conditionEs: row.condition_es ?? "",
+            conditionEn: row.condition_en,
+          }
+        : null,
+      isShop: row.is_shop,
+    };
+  }
+
+  /** `POST …/validations` (contracts/provider-api.md). */
+  async validate(caller: ProviderCaller, input: string): Promise<ProviderValidationView> {
+    const context = await this.context(caller.businessId);
+    if (context.status === "out") throw new ApiProblem(409, "business_out");
+    await this.limits.beforeValidation(caller);
+    const now = new Date();
+    const code = normaliseCodeInput(input, { prefix: context.zonePrefix ?? context.country });
+    const facts = code ? await this.codes.lookup(code) : null;
+    if (!facts) {
+      const [row] = await this.tx
+        .insert(codeValidation)
+        .values({
+          businessId: caller.businessId,
+          businessAccessId: caller.accessId,
+          typedCode: typedCodeForAudit(input),
+          result: "unknown",
+        })
+        .returning();
+      await this.limits.afterUnknown(caller, now);
+      return this.viewOf(row!, caller, context, null, null, null, true);
+    }
+    const outcome = this.codes.outcome(facts, context.country, now);
+    const [row] = await this.tx
+      .insert(codeValidation)
+      .values({
+        businessId: caller.businessId,
+        businessAccessId: caller.accessId,
+        benefitCodeId: facts.benefitCodeId,
+        workspaceId: facts.workspaceId,
+        code: facts.code,
+        result: outcome.result,
+        offerId: outcome.result === "valid" ? (context.offer?.id ?? null) : null,
+      })
+      .returning();
+    return this.viewOf(row!, caller, context, facts, outcome, context.offer, true);
+  }
+
+  /** `GET …/validations/:id`: the business's own validation, as it stands now. */
+  async read(caller: ProviderCaller, validationId: string): Promise<ProviderValidationView> {
+    const row = await this.load(caller.businessId, validationId);
+    const context = await this.context(caller.businessId);
+    const facts = row.code && row.benefitCodeId ? await this.codes.lookup(row.code) : null;
+    const outcome = facts ? this.codes.outcome(facts, context.country, new Date()) : null;
+    let offer: ProviderOffer | null = null;
+    if (row.offerId) {
+      const [stored] = await this.tx
+        .select()
+        .from(businessOffer)
+        .where(eq(businessOffer.id, row.offerId))
+        .limit(1);
+      offer = stored ? offerView(stored) : null;
+    }
+    return this.viewOf(row, caller, context, facts, outcome, offer);
+  }
+
+  async load(businessId: string, validationId: string): Promise<ValidationRow> {
+    const [row] = await this.tx
+      .select()
+      .from(codeValidation)
+      .where(and(eq(codeValidation.id, validationId), eq(codeValidation.businessId, businessId)))
+      .limit(1);
+    if (!row) throw new ApiProblem(404, "not_found");
+    return row;
+  }
+
+  private async viewOf(
+    row: ValidationRow,
+    caller: ProviderCaller,
+    context: BusinessContext,
+    facts: CodeFacts | null,
+    outcome: CodeOutcome | null,
+    offer: ProviderOffer | null = null,
+    /** A validation made in this request has no purchase or redemption yet. */
+    fresh = false,
+  ): Promise<ProviderValidationView> {
+    const valid = row.result === "valid";
+    const [live] =
+      valid && !fresh
+        ? await this.tx
+            .select({ purchase, photoStatus: invoicePhoto.status })
+            .from(purchase)
+            .leftJoin(invoicePhoto, eq(invoicePhoto.id, purchase.invoicePhotoId))
+            .where(and(eq(purchase.validationId, row.id), isNull(purchase.cancelledAt)))
+            .orderBy(desc(purchase.receivedAt))
+            .limit(1)
+        : [];
+    const [redeemed] =
+      valid && !fresh
+        ? await this.tx
+            .select({ id: redemption.id, points: redemption.points })
+            .from(redemption)
+            .where(eq(redemption.validationId, row.id))
+            .limit(1)
+        : [];
+    const day = (result: string) => (row.result === result && outcome ? outcome : null);
+    const plainOffer = offer && {
+      guestDiscountBp: offer.guestDiscountBp,
+      guideskCommissionBp: offer.guideskCommissionBp,
+      hostCommissionBp: offer.hostCommissionBp,
+      conditionEs: offer.conditionEs,
+      conditionEn: offer.conditionEn,
+    };
+    return {
+      validationId: row.id,
+      createdAt: row.createdAt.toISOString(),
+      result: row.result,
+      code: row.code,
+      validUntil: day("valid")?.lastDay ?? null,
+      lastDay: day("expired")?.lastDay ?? null,
+      firstDay: day("not_yet_valid")?.firstDay ?? null,
+      place: valid && facts ? { zoneName: facts.zoneName, country: facts.country } : null,
+      offer: valid ? plainOffer : null,
+      balance: valid && context.isShop && facts ? facts.balance : null,
+      purchase: live ? purchaseView(live.purchase, live.photoStatus, caller) : null,
+      redemption: redeemed ? { redemptionId: redeemed.id, points: redeemed.points } : null,
+      registrableUntil: valid ? registrableUntil(row.createdAt).toISOString() : null,
+    };
+  }
+}

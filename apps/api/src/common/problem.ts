@@ -97,7 +97,22 @@ export type ProblemCode =
   // Spec 028 (contracts/api.md).
   | "not_stay_link"
   | "code_not_valid"
-  | "report_limit";
+  | "report_limit"
+  // Spec 029 (contracts/provider-api.md).
+  | "access_locked"
+  | "business_paused"
+  | "business_out"
+  | "already_registered"
+  | "validation_not_valid"
+  | "validation_expired"
+  | "no_offer"
+  | "photo_not_ready"
+  | "correction_closed"
+  | "purchase_cancelled"
+  | "not_a_shop"
+  | "not_enough_points"
+  | "already_redeemed"
+  | "souvenir_unavailable";
 
 /**
  * Extra members of a problem body, such as `{limit, used}` or `{reason}`. Plain values only, and

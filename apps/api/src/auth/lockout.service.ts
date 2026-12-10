@@ -68,12 +68,22 @@ export class LockoutService {
 
   /** The active lock on `key`, or null. Compared in SQL, so a lock until staff counts. */
   async lockState(key: string, now: Date = new Date()): Promise<LockState | null> {
-    const result = await this.handle.db.execute<{ until: string | Date | null }>(sql`
-      SELECT ${untilColumn} AS until FROM auth_lockout AS auth_lockout
-      WHERE auth_lockout.key = ${key} AND auth_lockout.locked_until > ${now.toISOString()}::timestamptz
+    return (await this.lockStates([key], now)).get(key) ?? null;
+  }
+
+  /** The active locks among `keys`, in one query. */
+  async lockStates(
+    keys: readonly string[],
+    now: Date = new Date(),
+  ): Promise<Map<string, LockState>> {
+    const result = await this.handle.db.execute<{ key: string; until: string | Date | null }>(sql`
+      SELECT auth_lockout.key, ${untilColumn} AS until FROM auth_lockout AS auth_lockout
+      WHERE auth_lockout.key IN (${sql.join(
+        keys.map((key) => sql`${key}`),
+        sql`, `,
+      )}) AND auth_lockout.locked_until > ${now.toISOString()}::timestamptz
     `);
-    const row = result.rows[0];
-    return row ? { until: toDate(row.until) } : null;
+    return new Map(result.rows.map((row) => [row.key, { until: toDate(row.until) }]));
   }
 
   async recordFailure(

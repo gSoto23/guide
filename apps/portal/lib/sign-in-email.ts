@@ -31,10 +31,14 @@ export function forgetSignInEmail(): void {
 }
 
 const RETURN_KEY = "guidesk.returnTo";
-/** Only an invitation page of this portal: never an arbitrary URL, so no open redirect. */
-const RETURN_PATH = /^\/(es|en)\/invite\/[A-Za-z0-9_-]{43}$/;
+/**
+ * Only an invitation page or a provider panel page of this portal (spec 029: a guest's QR opens
+ * the result page): never an arbitrary URL, so no open redirect.
+ */
+const RETURN_PATH =
+  /^\/(es|en)\/(invite\/[A-Za-z0-9_-]{43}|provider(\/(welcome|purchases|statement(\/history)?|validate\/[A-Za-z0-9-]{1,40}(\/(purchase|redeem))?))?)$/;
 
-/** Where to go after signing in, when sign-in started from an invitation link (FR-020). */
+/** Where to go after signing in: an invitation link (FR-020) or a provider panel page (029). */
 export function rememberReturnTo(path: string): void {
   if (!RETURN_PATH.test(path)) return;
   try {

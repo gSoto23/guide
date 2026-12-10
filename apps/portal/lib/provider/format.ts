@@ -1,0 +1,38 @@
+/** Money and rates as the panel shows them (spec 029 R16): whole colones, percents from bp. */
+const tag = (locale: string) => (locale === "en" ? "en-US" : "es-CR");
+
+/** "₡18 000" (es), "₡18,000" (en). */
+export function formatColones(locale: string, amount: number): string {
+  return new Intl.NumberFormat(tag(locale), {
+    style: "currency",
+    currency: "CRC",
+    // "₡" in English too, where the plain symbol would be "CRC".
+    currencyDisplay: "narrowSymbol",
+    maximumFractionDigits: 0,
+    minimumFractionDigits: 0,
+  }).format(amount);
+}
+
+/** Basis points as a percent: 1000 → "10%"; 750 → "7.5%" (en), "7,5%" (es). */
+export function formatPercent(locale: string, basisPoints: number): string {
+  return new Intl.NumberFormat(tag(locale), { style: "percent", maximumFractionDigits: 2 }).format(
+    basisPoints / 10_000,
+  );
+}
+
+/** A time of day in the business's zone: "12:40 p. m." (es), "12:40 PM" (en). */
+export function formatTime(locale: string, iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat(tag(locale), {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone,
+  }).format(new Date(iso));
+}
+
+/** A calendar day `YYYY-MM-DD` as "14 dic" (es), "Dec 14" (en). */
+export function formatShortDay(locale: string, day: string): string {
+  const [year, month, date] = day.split("-").map(Number);
+  return new Intl.DateTimeFormat(tag(locale), { day: "numeric", month: "short", timeZone: "UTC" })
+    .format(new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, date ?? 1)))
+    .replace(/\.(?= |$)/g, "");
+}

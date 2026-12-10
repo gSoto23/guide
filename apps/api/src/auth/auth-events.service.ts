@@ -1,7 +1,15 @@
 import { createHmac } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
-import { and, eq, gt, lte, ne } from "drizzle-orm";
-import { invitation, session, usedTotpCode, user, verification, type DbHandle } from "@guidesk/db";
+import { and, eq, gt, inArray, lte, ne } from "drizzle-orm";
+import {
+  businessAccess,
+  invitation,
+  session,
+  usedTotpCode,
+  user,
+  verification,
+  type DbHandle,
+} from "@guidesk/db";
 import { renderFactorChanged, toEmailLocale } from "@guidesk/emails";
 import { isStepUpFresh, type SecurityEventType } from "@guidesk/domain";
 import { AccountDeletionService } from "../account/account-deletion.service.js";
@@ -77,10 +85,26 @@ export class AuthEventsService implements AuthEventHandlers {
     headers: Headers | undefined,
   ) {
     // A sign-up from a valid invitation for this very email joins that workspace instead of
-    // getting one of its own (FR-020). Anything else, including a forged cookie, gets one.
-    if (!(await this.isInvitedSignUp(created.email, headers))) {
-      await this.tenancy.createWorkspaceForNewUser(created);
-    }
+    // getting one of its own (FR-020). A business access's email opens the provider panel and
+    // never gets an empty host workspace (spec 029 FR-003). Anything else, including a forged
+    // cookie, gets one.
+    if (await this.isInvitedSignUp(created.email, headers)) return;
+    if (await this.isBusinessAccess(created.email)) return;
+    await this.tenancy.createWorkspaceForNewUser(created);
+  }
+
+  private async isBusinessAccess(email: string): Promise<boolean> {
+    const [row] = await this.handle.db
+      .select({ id: businessAccess.id })
+      .from(businessAccess)
+      .where(
+        and(
+          eq(businessAccess.email, email.trim().toLowerCase()),
+          inArray(businessAccess.status, ["pending", "active"]),
+        ),
+      )
+      .limit(1);
+    return Boolean(row);
   }
 
   private async isInvitedSignUp(email: string, headers: Headers | undefined): Promise<boolean> {

@@ -97,6 +97,20 @@ const TITLES: Record<ProblemCode, string> = {
   not_stay_link: "This needs the stay link",
   code_not_valid: "The Benefits code isn't valid now",
   report_limit: "Too many reports for this code",
+  access_locked: "This access is locked for a while",
+  business_paused: "This business is paused",
+  business_out: "This business is out of the network",
+  already_registered: "A purchase is already registered for this validation",
+  validation_not_valid: "The validation is not valid",
+  validation_expired: "The validation is more than 24 hours old",
+  no_offer: "This business has no offer yet",
+  photo_not_ready: "The invoice photo is not uploaded",
+  correction_closed: "The correction window is closed",
+  purchase_cancelled: "The purchase was cancelled",
+  not_a_shop: "This business does not redeem points",
+  not_enough_points: "Not enough points",
+  already_redeemed: "This validation was already redeemed",
+  souvenir_unavailable: "A souvenir is not available",
 };
 
 const CODE_BY_STATUS: Record<number, ProblemCode> = {

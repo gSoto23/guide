@@ -2779,7 +2779,9 @@
       "noAccessBody": "Ask Guidesk to add this email, or sign in with another one.",
       "otherEmail": "Sign in with another email",
       "outTitle": "Your business is out of the network",
-      "outBody": "You can no longer validate codes, register purchases or redeem points."
+      "outBody": "You can no longer validate codes, register purchases or redeem points.",
+      "warnedTitle": "Your business has a warning.",
+      "warnedBody": "Register every purchase: if another one is missing, the business leaves the network."
     },
     "welcome": {
       "active": "Active in the network",
@@ -2979,6 +2981,10 @@
       "purchasesCount": "{count, plural, one {# purchase} other {# purchases}}"
     },
     "points": "{count, plural, one {# point} other {# points}}",
-    "accountMenu": "Business panel"
+    "link": {
+      "title": "Business panel",
+      "body": "Your email also has access to the panel of a business in the Guidesk Benefits network.",
+      "open": "Open the business panel"
+    }
   }
 }

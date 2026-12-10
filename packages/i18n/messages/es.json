@@ -2779,7 +2779,9 @@
       "noAccessBody": "Pídele a Guidesk que agregue este correo, o entra con otro.",
       "otherEmail": "Entrar con otro correo",
       "outTitle": "Tu comercio está fuera de la red",
-      "outBody": "Ya no puedes validar códigos, registrar compras ni canjear puntos."
+      "outBody": "Ya no puedes validar códigos, registrar compras ni canjear puntos.",
+      "warnedTitle": "Tu comercio tiene un aviso.",
+      "warnedBody": "Registra cada compra: si vuelve a faltar una, el comercio sale de la red."
     },
     "welcome": {
       "active": "Activo en la red",
@@ -2979,6 +2981,10 @@
       "purchasesCount": "{count, plural, one {# compra} other {# compras}}"
     },
     "points": "{count, plural, one {# punto} other {# puntos}}",
-    "accountMenu": "Panel de comercio"
+    "link": {
+      "title": "Panel de comercio",
+      "body": "Tu correo también tiene acceso al panel de un comercio de la red Guidesk Benefits.",
+      "open": "Abrir el panel de comercio"
+    }
   }
 }

@@ -155,6 +155,22 @@ REVOKE ALL ON FUNCTION app_provider_touch() FROM PUBLIC;
 --> statement-breakpoint
 GRANT EXECUTE ON FUNCTION app_provider_touch() TO guidesk_app;
 --> statement-breakpoint
+-- /v1/me: whether the caller has a not-removed access anywhere, for «Panel de comercio» in «Mi
+-- cuenta» and the start redirect (FR-003). It says nothing about which business.
+CREATE OR REPLACE FUNCTION app_has_provider_access() RETURNS boolean
+  LANGUAGE sql STABLE SECURITY DEFINER
+  SET search_path = pg_catalog, public
+  AS $$
+    SELECT EXISTS (
+      SELECT 1 FROM public.business_access a
+      WHERE a.email = public.app_current_user_email() AND a.status <> 'removed'
+    )
+  $$;
+--> statement-breakpoint
+REVOKE ALL ON FUNCTION app_has_provider_access() FROM PUBLIC;
+--> statement-breakpoint
+GRANT EXECUTE ON FUNCTION app_has_provider_access() TO guidesk_app;
+--> statement-breakpoint
 -- «Empezar a validar»: the welcome shows once per access (FR-004).
 CREATE OR REPLACE FUNCTION app_provider_welcome() RETURNS void
   LANGUAGE sql VOLATILE SECURITY DEFINER

@@ -3,15 +3,21 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import type { OnboardingResponse } from "@guidesk/contracts";
+import type { MeResponse, OnboardingResponse } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
 import { useMe } from "@/lib/use-me";
 import { LoadingSkeleton } from "./loading-skeleton";
 
 /**
  * After sign-in: first-time users answer onboarding; returning users go straight to work in the
- * workspace they used last (FR-024), which /me already reports as the current one.
+ * workspace they used last (FR-024), which /me already reports as the current one. A business
+ * access with no workspace goes to the provider panel (spec 029 FR-003).
  */
+/** Where /start sends a signed-in person first. */
+export function startTarget(me: Pick<MeResponse, "memberships" | "hasProviderAccess">) {
+  return me.memberships.length === 0 && me.hasProviderAccess ? "provider" : "host";
+}
+
 export function StartRedirect({ locale }: { locale: string }) {
   const t = useTranslations("workspace");
   const router = useRouter();
@@ -19,6 +25,11 @@ export function StartRedirect({ locale }: { locale: string }) {
 
   useEffect(() => {
     if (!me) return;
+    const target = startTarget(me);
+    if (target === "provider") {
+      router.replace(`/${locale}/provider`);
+      return;
+    }
     let cancelled = false;
     apiFetch<OnboardingResponse>("/api/v1/me/onboarding")
       .then((onboarding) => {
