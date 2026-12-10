@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { Attributes, Span, Tracer } from "@opentelemetry/api";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { eq, inArray, sql } from "drizzle-orm";
 import {
@@ -12,13 +13,14 @@ import {
   type DbHandle,
 } from "@guidesk/db";
 import { addDays } from "@guidesk/domain";
-import { runBookingTick } from "../../src/jobs/booking-tick.js";
+import { createBookingTickHandler, runBookingTick } from "../../src/jobs/booking-tick.js";
 import { seed, useChatDb } from "./chat-helpers.js";
 
 /**
  * Spec 030 US2 (T032; research D7, SC-005): the booking tick moves pending and proposed bookings
  * past `answer_by` to `unconfirmed` as the system, in one run, and leaves the rest alone. A
- * thousand open bookings take under a second. Fictional data in Paraguay.
+ * thousand open bookings take under a second; a backlog moves in batches, and the run's span
+ * counts them. Fictional data in Paraguay.
  */
 let handle: DbHandle;
 let businessId = "";
@@ -155,5 +157,30 @@ describe("booking.tick (research D7)", () => {
     const took = performance.now() - started;
     expect(report.unconfirmed).toBe(1000);
     expect(took).toBeLessThan(1000);
+  });
+
+  it("moves a backlog in batches, oldest first, and counts it on the run's span", async () => {
+    const now = new Date();
+    const ids = [];
+    for (const hours of [-5, -4, -3, -2, -1]) ids.push(await aBooking(hoursFrom(now, hours)));
+    const attributes: Attributes = {};
+    const span = {
+      setAttributes: (values: Attributes) => (Object.assign(attributes, values), span),
+      setStatus: () => span,
+      end: () => undefined,
+    } as unknown as Span;
+    const tracer = {
+      startActiveSpan: (_name: string, _options: unknown, fn: (span: Span) => unknown) => fn(span),
+    } as unknown as Tracer;
+    const handler = createBookingTickHandler({
+      db: handle.db,
+      now: () => now,
+      batchSize: 2,
+      span: { tracer, failures: { add: () => undefined } },
+    });
+    await handler();
+    expect(attributes).toMatchObject({ "job.outcome": "completed", "job.updated": 5 });
+    const after = await statuses(ids);
+    expect(ids.every((id) => after[id]!.status === "unconfirmed")).toBe(true);
   });
 });

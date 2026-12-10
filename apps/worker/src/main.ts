@@ -267,7 +267,13 @@ async function main(): Promise<void> {
   // Spec 030 (research D7): bookings nobody answered in time become unconfirmed, every minute.
   await createQueue(JOB_QUEUES.bookingTick);
   await boss.work(JOB_QUEUES.bookingTick, createBookingTickHandler({ db: services.db.db }));
-  await boss.schedule(JOB_QUEUES.bookingTick, BOOKING_TICK_CRON, null, { tz: "UTC" });
+  // A hung run must not hold the singleton slot for pg-boss's 15-minute default (D-07): it
+  // expires before the next minute, whose run is the retry (the tick is idempotent).
+  await boss.schedule(JOB_QUEUES.bookingTick, BOOKING_TICK_CRON, null, {
+    tz: "UTC",
+    retryLimit: 0,
+    expireInSeconds: 55,
+  });
   // Feature 011 (research R5): AI usage emails at 80% and 100% of the month, every 5 minutes.
   await createQueue(JOB_QUEUES.planUsageTick);
   await boss.work(

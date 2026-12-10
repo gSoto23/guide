@@ -316,10 +316,15 @@ export class ProviderBookingsService {
   }
 }
 
-/** The 409 for a booking an answer can't move: past its time, or answered first (FR-015). */
+/**
+ * The 409 for a booking an answer can't move (FR-015): past its time, whether or not the tick has
+ * made it `unconfirmed` yet, or answered first.
+ */
 function refusalOf(row: BookingRow, now: Date): ApiProblem {
   const open = row.status === "pending" || row.status === "proposed";
-  if (open && row.answerBy <= now) return new ApiProblem(409, "too_late");
+  if (row.status === "unconfirmed" || (open && row.answerBy <= now)) {
+    return new ApiProblem(409, "too_late");
+  }
   // ProblemDetails are flat, so the refusal names the booking's status and the panel reloads it.
   return new ApiProblem(409, "already_answered", undefined, {
     details: { current: providerBookingRow(row, now).status },

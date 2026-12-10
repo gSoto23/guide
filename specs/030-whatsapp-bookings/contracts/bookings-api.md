@@ -136,7 +136,8 @@ business answers 404, like a missing one. Answers are limited to 60 per access p
 | R1 (b) only: `POST …/:bookingId/guest-answer` `{ accepted: boolean }` | `proposed` → `confirmed` or `cancelled`, recorded by the business | 200 view |
 
 An answer is a conditional update: it lands only on a booking the access may move and only while
-`now() < answer_by`. When nothing changed, the booking past its time answers `too_late`; otherwise
+`now() < answer_by`. When nothing changed, the booking past its time answers `too_late`, whether
+or not the tick has made it `unconfirmed` yet; otherwise
 `already_answered` carries `current`, the booking's panel status (ProblemDetails are flat, so the
 409 carries no view), and the panel reloads the booking. A business `out` of the network gets 409
 `business_out` before any answer.

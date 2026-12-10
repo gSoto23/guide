@@ -30,7 +30,7 @@ export function BookingLinkPage({ token }: { token: string }) {
         const link = await apiFetch<ProviderBookingLink>(bookingLinkPath(token));
         const path = `/provider/bookings/${link.bookingId}`;
         if (link.businessId === business.businessId) router.replace(`/${locale}${path}`);
-        else switchBusiness(link.businessId, path);
+        else switchBusiness(link.businessId, { path, replace: true });
       } catch (error) {
         setRefusal(bookingRefusal(t, locale, error));
       }

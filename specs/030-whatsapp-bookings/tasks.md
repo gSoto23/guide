@@ -250,6 +250,20 @@ declines; unanswered bookings become «Sin confirmar».
     to `ProviderBookingRow` for «Propuesta: 1:00 p. m.» in «Próximas».
 - [X] T041 [US2] The three routes in `apps/portal/bundle-budget.json`; `pnpm --filter @guidesk/portal bundle:check` passes
 
+### Review follow-ups (auditor, at `2f9a5ea`)
+
+- B1 (D-07): the booking tick's schedule sets `retryLimit: 0` and `expireInSeconds: 55`, so a hung
+  run can't hold the singleton slot for pg-boss's 15-minute default; the next minute is the retry.
+  The older cron ticks have the same gap and are on the auditor's phase-3 list.
+- S1: a booking the tick has made `unconfirmed` answers `too_late`, like one past its time that
+  the tick hasn't reached yet; `bookings-provider.test.ts` covers both.
+- NIT 1: the tick's count goes on its span as `job.updated`, an allowed attribute.
+- NIT 2: the tick moves at most 1000 bookings per statement, oldest first, and 10 statements per
+  run, each committing on its own; the worker test runs a backlog in batches of 2.
+- NIT 3: `switchBusiness` takes `{ path, replace }`; the booking link replaces its own history
+  entry when it opens another business, so Back doesn't resolve the token again.
+- NIT 4: carried into T047.
+
 **Checkpoint**: US1 and US2 make the whole P1 loop.
 
 ---
@@ -285,6 +299,10 @@ declines; unanswered bookings become «Sin confirmar».
 - [ ] T047 [US3] [R1] Guest actions, after the answer:
   - (a) `POST v1/guest/bookings/:bookingId/{accept,decline,cancel}` with tests (own stay only, 409 races, `too_late`), the «Aceptar {hora}», «No me sirve» and «Cancelar reserva» buttons with a confirmation step in the guide, and the guest moves in `transitions.ts`;
   - (b) `POST …/guest-answer` in the panel with its button and tests, and the R1 (b) access moves.
+  - Either way, on `proposed → confirmed` copy `proposed_date` and `proposed_time` into
+    `local_date` and `local_time` (the guard clears the proposal on leaving `proposed`, and an
+    access can't update the local fields), and test that the confirmed booking keeps the proposed
+    date with the proposal's deadlines (auditor, NIT 4 at `2f9a5ea`).
 
 **Checkpoint**: the guest sees every answer.
 

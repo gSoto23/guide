@@ -427,6 +427,17 @@ describe("answering (FR-013 to FR-015)", () => {
       time: "21:00",
     });
     expect(proposed.json()).toMatchObject({ code: "too_late" });
+    // Still too late once the worker's tick has made it unconfirmed, as the system does.
+    await db.query(`UPDATE booking SET status = 'unconfirmed' WHERE id = $1`, [id]);
+    for (const action of ["confirm", "decline"]) {
+      const response = await call(who.cashier, "POST", bookingUrl(id, action));
+      expect(response.json(), action).toMatchObject({ code: "too_late" });
+    }
+    const afterTick = await call(who.cashier, "POST", bookingUrl(id, "propose"), {
+      date: bbDate(1),
+      time: "21:00",
+    });
+    expect(afterTick.json()).toMatchObject({ code: "too_late" });
   });
 
   it("takes no answer from a business out of the network", async () => {
