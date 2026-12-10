@@ -220,6 +220,27 @@ helpers every story needs. US1 (sign-in), US2 (validation) and US3 (purchase) ar
 - [X] T063 quickstart.md local run recorded
 - [X] T064 After merge: the staging check per quickstart.md, recorded in quickstart.md in the closeout PR (steps 1 and 2 pass; step 3 not run, no inbox for the access email on staging)
 
+## Follow-ups after the closeout
+
+- [X] F1 Open dialogs as real modals: a fix from a staging observation, made outside this spec's
+  tasks (gSoto23/guide#81, merged as `6ae6063`).
+  - The problem: the step-up dialog rendered at the end of its page. On a phone, after a
+    STEP_UP_REQUIRED it was out of view, and the action seemed to do nothing.
+  - The fix: a shared `Modal` on `<dialog>` with `showModal()` (`apps/portal/components/modal.tsx`).
+    Focus moves to its title, Escape and «Cancelar» close it, and focus returns to the trigger
+    (WCAG 2.4.3, 2.4.11).
+  - Where it's used: the step-up dialog and the five inline dialogs that could open out of view:
+    this spec's correction sheet, guide publishing, the admin status change, access removal and the
+    souvenir form.
+  - Tests: e2e `modal-dialogs` at 393×852 after a real STEP_UP_REQUIRED, and the correction sheet at
+    393×852 in `provider-purchase`.
+- [ ] F2 Staging step 3 of quickstart.md (a business access signs in on staging). It needs a
+  business access email with an inbox, and which address to use is the founder's call. Not run until
+  then.
+- CI flake seen on #81: the API test `mfa-threshold.test.ts` («requires enrolling a second
+  factor…») got `INVALID_CODE` 401 once and passed on rerun. It looks like a TOTP time-window flake,
+  noted for the phase-3 audit.
+
 ## Dependencies
 
 - Phase 2 blocks everything. US2 needs US1's gate and shell; US3 needs US2's validation; US4 needs US3's form; US5 needs US2; US6 needs US3 (and US5 for credits); US7 needs Phase 2's access life cycle and US1's activation.
