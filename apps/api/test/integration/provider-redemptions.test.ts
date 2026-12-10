@@ -173,9 +173,10 @@ describe("POST …/redemptions (FR-031, FR-032, AC-SEC-008)", () => {
     expect(response.statusCode, response.body).toBe(201);
     expect(response.headers["cache-control"]).toBe("no-store");
     const body = response.json<ProviderRedemptionResult>();
+    // What Guidesk pays the shop is stored, not shown (founder decision, 2026-12-10).
+    expect(body).not.toHaveProperty("costCrc");
     expect(body).toMatchObject({
       points: 100,
-      costCrc: 5000,
       balance: 20,
       items: [
         { name: "Taza", points: 40 },

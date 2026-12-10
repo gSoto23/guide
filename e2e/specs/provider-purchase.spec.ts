@@ -81,7 +81,7 @@ test("a purchase with photo and location, Mis puntos, correction and cancellatio
   await expect(caja.getByText("El huésped ganó 18 puntos")).toBeVisible();
   await expect(caja.getByText(/^Corregir · Hasta las /)).toBeVisible();
 
-  // Compras: the purchase, the totals and the commission (10 % offer, 8 % commission).
+  // Compras: the purchase and the day's sales, with no commission (founder decision, 2026-12-10).
   await caja.getByRole("link", { name: "Ver en Compras" }).click();
   await expect(caja.getByRole("heading", { name: "Compras", level: 1 })).toBeVisible();
   const row = caja
@@ -91,7 +91,7 @@ test("a purchase with photo and location, Mis puntos, correction and cancellatio
   await expect(row).toContainText(/₡18\s000/);
   await expect(row).toContainText("18 puntos");
   await expect(caja.getByText(/^Total de hoy ₡18\s000$/)).toBeVisible();
-  await expect(caja.getByText(/^Comisión de hoy: ₡1\s440$/)).toBeVisible();
+  await expect(caja.getByRole("main").getByText(/Comisión/)).toHaveCount(0);
   await expectNoViolationsAtBothSizes(caja, "provider purchases");
 
   // The guest's «Mis puntos» names the business and the amount.

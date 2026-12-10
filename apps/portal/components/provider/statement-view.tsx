@@ -35,21 +35,34 @@ function useLoad<T>(path: string | null) {
   return { state, load };
 }
 
+/** A Caja has no Estado (founder decision, 2026-12-10): it goes back to Validar. */
+function useOwnerOnly(): boolean {
+  const router = useRouter();
+  const { locale, business } = useProvider();
+  const owner = business.role === "owner";
+  useEffect(() => {
+    if (!owner) router.replace(`/${locale}/provider`);
+  }, [locale, owner, router]);
+  return owner;
+}
+
 /**
- * Estado de cuenta (spec 029 P5, FR-033 to FR-037): the running month for both roles, or a past
- * month for the Dueño (`month`), with the commission of each purchase, the shop's credits, the
- * invoices and how the month is paid. Figures are computed until spec 031 issues statements.
+ * Estado de cuenta (spec 029 P5, FR-033 to FR-037), the Dueño's only: the running month, or a
+ * past one (`month`), with the month's total to pay, its purchases and invoices, and how the month
+ * is paid. No commission, credit or rate shows on any line (founder decision, 2026-12-10). Figures
+ * are computed until spec 031 issues statements.
  */
 export function StatementPage({ month }: { month?: string }) {
   const t = useTranslations("provider.statement");
   const provider = useTranslations("provider");
-  const purchases = useTranslations("provider.purchases");
   const { locale, business } = useProvider();
+  const owner = useOwnerOnly();
   const query = month ? `?month=${month}` : "";
   const { state, load } = useLoad<ProviderStatement>(
-    businessPath(business.businessId, `/statement${query}`),
+    owner ? businessPath(business.businessId, `/statement${query}`) : null,
   );
 
+  if (!owner) return null;
   if (state.kind === "loading") {
     return (
       <p className="muted" role="status">
@@ -67,12 +80,39 @@ export function StatementPage({ month }: { month?: string }) {
       </div>
     );
   }
-  const { data } = state;
+  return (
+    <StatementBody
+      data={state.data}
+      locale={locale}
+      businessId={business.businessId}
+      timeZone={business.timeZone}
+      isShop={business.isShop}
+    />
+  );
+}
+
+/** The Dueño's month, once loaded. */
+export function StatementBody({
+  data,
+  locale,
+  businessId,
+  timeZone,
+  isShop,
+}: {
+  data: ProviderStatement;
+  locale: string;
+  businessId: string;
+  timeZone: string;
+  isShop: boolean;
+}) {
+  const t = useTranslations("provider.statement");
+  const provider = useTranslations("provider");
+  const purchases = useTranslations("provider.purchases");
   const money = (amount: number) => formatColones(locale, amount);
-  const day = (iso: string) => formatShortDay(locale, dayOf(iso, business.timeZone));
-  const owner = business.role === "owner";
+  const day = (iso: string) => formatShortDay(locale, dayOf(iso, timeZone));
   const invoice = (purchaseId: string) =>
-    businessPath(business.businessId, `/purchases/${purchaseId}/invoice`);
+    businessPath(businessId, `/purchases/${purchaseId}/invoice`);
+  const owed = data.totals.totalCrc;
   return (
     <div className="provider-statement">
       <header className="provider-purchases-header">
@@ -81,9 +121,11 @@ export function StatementPage({ month }: { month?: string }) {
       </header>
 
       <section className="card" aria-labelledby="statement-total">
-        <p className="metric-label">{data.current ? t("monthCommission") : t("commission")}</p>
-        <p className="metric-value">{money(data.totals.commissionCrc)}</p>
-        {data.current ? <p className="muted">{t("charged")}</p> : null}
+        <p id="statement-total" className="metric-label">
+          {owed < 0 ? t("guideskPaysTitle") : data.current ? t("toPaySoFar") : t("toPay")}
+        </p>
+        <p className="metric-value">{money(Math.abs(owed))}</p>
+        {data.current && owed >= 0 ? <p className="muted">{t("charged")}</p> : null}
         <div className="metric-grid">
           <div className="metric">
             <p className="metric-label">{t("purchasesTile")}</p>
@@ -93,21 +135,7 @@ export function StatementPage({ month }: { month?: string }) {
             <p className="metric-label">{t("salesTile")}</p>
             <p className="metric-value">{money(data.totals.salesCrc)}</p>
           </div>
-          {business.isShop || data.totals.creditsCrc > 0 ? (
-            <div className="metric">
-              <p className="metric-label">{t("creditsTile")}</p>
-              <p className="metric-value">{money(data.totals.creditsCrc)}</p>
-            </div>
-          ) : null}
         </div>
-        <p className="provider-totals">
-          <span id="statement-total">
-            {t("total")} {money(data.totals.totalCrc)}
-          </span>
-          {data.totals.totalCrc < 0 ? (
-            <span>{t("guideskPays", { amount: money(-data.totals.totalCrc) })}</span>
-          ) : null}
-        </p>
         <p className="muted">{t("computed")}</p>
       </section>
 
@@ -124,7 +152,6 @@ export function StatementPage({ month }: { month?: string }) {
                     <th scope="col">{t("date")}</th>
                     <th scope="col">{t("code")}</th>
                     <th scope="col">{t("amount")}</th>
-                    <th scope="col">{t("commission")}</th>
                     <th scope="col">{t("invoice")}</th>
                     {data.contactEmail ? <th scope="col">{t("wrongHeader")}</th> : null}
                   </tr>
@@ -135,7 +162,6 @@ export function StatementPage({ month }: { month?: string }) {
                       <th scope="row">{day(line.deviceTime)}</th>
                       <td className="provider-result-code">{line.code}</td>
                       <td>{money(line.totalCrc)}</td>
-                      <td>{money(line.commissionCrc)}</td>
                       <td>
                         {line.hasInvoice ? (
                           <a
@@ -183,10 +209,6 @@ export function StatementPage({ month }: { month?: string }) {
                       />
                     ) : null}
                   </div>
-                  <p>
-                    <span className="visually-hidden">{t("commission")} </span>
-                    {money(line.commissionCrc)}
-                  </p>
                 </li>
               ))}
             </ul>
@@ -204,12 +226,7 @@ export function StatementPage({ month }: { month?: string }) {
             {data.redemptions.map((row) => (
               <li key={row.redemptionId}>
                 <span>{day(row.createdAt)}</span>
-                <span>
-                  {t("redemptionRow", {
-                    points: provider("points", { count: row.points }),
-                    amount: money(row.costCrc),
-                  })}
-                </span>
+                <span>{provider("points", { count: row.points })}</span>
               </li>
             ))}
           </ul>
@@ -219,10 +236,10 @@ export function StatementPage({ month }: { month?: string }) {
       <section className="card" aria-labelledby="statement-how">
         <h2 id="statement-how">{t("howTitle")}</h2>
         <p>{t("howBody")}</p>
-        {business.isShop ? <p className="muted">{t("shopsNote")}</p> : null}
+        {isShop ? <p className="muted">{t("shopsNote")}</p> : null}
       </section>
 
-      {owner && data.current ? (
+      {data.current ? (
         <Link className="button button-secondary" href={`/${locale}/provider/statement/history`}>
           {t("history")}
         </Link>
@@ -231,20 +248,15 @@ export function StatementPage({ month }: { month?: string }) {
   );
 }
 
-/** «Meses anteriores» (Q7): the Dueño's months with activity; a Caja is sent back to the month. */
+/** «Meses anteriores» (Q7): the Dueño's months with activity; a Caja goes back to Validar. */
 export function StatementHistory({ month }: { month?: string }) {
   const t = useTranslations("provider.statement");
   const provider = useTranslations("provider");
-  const router = useRouter();
   const { locale, business } = useProvider();
-  const owner = business.role === "owner";
+  const owner = useOwnerOnly();
   const { state, load } = useLoad<ProviderStatementMonths>(
     owner && !month ? businessPath(business.businessId, "/statement/months") : null,
   );
-
-  useEffect(() => {
-    if (!owner) router.replace(`/${locale}/provider/statement`);
-  }, [locale, owner, router]);
 
   if (!owner) return null;
   if (month) return <StatementPage month={month} />;
@@ -280,10 +292,15 @@ export function StatementHistory({ month }: { month?: string }) {
               {formatMonth(locale, item.month)}
             </Link>
             <span className="muted">
-              {t("monthCard", {
-                count: t("purchasesCount", { count: item.count }),
-                commission: formatColones(locale, item.commissionCrc),
-              })}
+              {item.totalCrc < 0
+                ? t("monthCardPays", {
+                    count: t("purchasesCount", { count: item.count }),
+                    amount: formatColones(locale, -item.totalCrc),
+                  })
+                : t("monthCard", {
+                    count: t("purchasesCount", { count: item.count }),
+                    amount: formatColones(locale, item.totalCrc),
+                  })}
             </span>
           </li>
         ))}

@@ -926,8 +926,8 @@ with the stay's data. Portal routes sit under `/{locale}`.
   5. «Se abre en el navegador, sin instalar nada».
 - **Structure, first time:**
   1. Business name, category · zone, «Activo en la red».
-  2. «Tu oferta en la red»: 10 % de descuento al huésped, «Comisión a Guidesk: 5 %», «Según tu
-     contrato con Guidesk».
+  2. «Tu oferta en la red»: 10 % de descuento al huésped, its condition, «Según tu contrato con
+     Guidesk». No commission rate (founder decision, 2026-12-10).
   3. «En caja, así funciona»: three steps.
   4. Notice «Registra cada compra · Si no, la primera vez recibes un aviso y la segunda sales de la
      red».
@@ -1008,7 +1008,7 @@ with the stay's data. Portal routes sit under `/{locale}`.
   3. «Corregir · Hasta 30 min después».
   4. «Validados sin registrar»: «LF-9QX2 · Validado a las 10:05 a. m. · Registrar ›».
   5. «Registradas hoy · 3»: code, amount, time · con factura.
-  6. «Total de hoy ₡50 300 · Comisión de hoy: ₡2 515».
+  6. «Total de hoy ₡50 300». No commission (founder decision, 2026-12-10).
   7. «Por enviar · 2» (Q11), only when purchases wait on this phone: code, amount, the time it was
      made, and «Enviar ahora». A sent purchase moves to «Registradas hoy».
 - **New:**
@@ -1035,7 +1035,8 @@ with the stay's data. Portal routes sit under `/{locale}`.
 - **Structure, done:**
   1. «Canje registrado · LF-7K3Q · 80 puntos».
   2. The items, and «Le quedan 40 puntos».
-  3. Notice «Entrega los souvenirs al huésped · Guidesk te paga ₡4 500 por el canje…».
+  3. Notice «Entrega los souvenirs al huésped · Guidesk lo reconoce en el estado de cuenta del
+     comercio», with no amount (founder decision, 2026-12-10).
   4. «Validar otro código».
   5. «¿También compró algo? Registrar una compra con su 5 % ›».
 - **New:** `RedeemChecklist` (checkbox cards, disabled «No alcanza»), a running summary,
@@ -1050,17 +1051,21 @@ with the stay's data. Portal routes sit under `/{locale}`.
 - **Shell:** Provider · **Today:** *New*.
 - **Structure, this month:**
   1. «Estado de cuenta · Soda La Choza · diciembre 2026».
-  2. «Comisión del mes, hasta hoy ₡14 300 · Se cobra al cerrar el mes».
+  2. «Total a pagar del mes, hasta hoy ₡14 300 · Se cobra al cerrar el mes» (the commissions
+     minus the souvenir credits; «Guidesk te paga» when negative).
   3. Tiles: Compras 14, Ventas con Guidesk ₡286 000.
-  4. «Compras registradas»: date · code, amount, Comisión, «Factura ›».
+  4. «Compras registradas»: date · code, amount, «Factura ›». No commission column.
   5. «Ver las 14 compras ›».
   6. «¿Una compra mal registrada? Avísale a Guidesk».
 - **Structure, Meses anteriores:**
-  1. Month cards: «Noviembre 2026 · Pagado», Compras 19, Comisión ₡21 450, «Pagado el 4 dic por
+  1. Month cards: «Noviembre 2026 · Pagado», Compras 19, A pagar ₡21 450, «Pagado el 4 dic por
      SINPE Móvil», «Factura electrónica ›».
   2. «Cómo se cobra».
   3. «Tiendas de souvenirs · Los canjes se descuentan de tu cobro».
-- **Roles (Q7):** Dueño and Caja both see this tab. «Meses anteriores» shows only to the Dueño.
+- **Roles (founder decision, 2026-12-10, replacing Q7):** Estado is the Dueño's only, and so is
+  «Meses anteriores». The Caja has no Estado tab and sees no commission or amount owed anywhere;
+  the API refuses Estado to a Caja. No page shows a commission rate, a commission per purchase,
+  the credits as their own figure or the split between Guidesk and the host.
 - **Late purchases (Q11):** a purchase sent late from the offline queue counts in the month it
   was made. If that month's statement is already closed, it goes into the next one with a note.
 - **Reuses:** `.metric`.
@@ -1319,7 +1324,7 @@ All admin routes sit under `/{locale}/admin` and use the admin frame (§4.2).
     - **Validar** (qr), the default tab;
     - **Reservas** (calendar);
     - **Compras** (bag);
-    - **Estado** (coin).
+    - **Estado** (coin), for a Dueño only (founder decision, 2026-12-10).
   - Four columns keep the Spanish labels whole at 320 px, as the host bar already shows.
   - Sub-pages (P3, P4, a booking) show a back link and keep the tab bar.
 - **From 1024 px:**
@@ -1717,7 +1722,7 @@ answers.
 | **Q4** | H6 | Where do versions, translations, locked fields and uploads live in the block builder? Where does the host edit the English text? | **Answered on 2026-12-08: accepted.** A «Más» menu in the builder header (Versiones, Traducciones, Datos protegidos). The English text is edited in Traducciones. Uploads go inside the block («Agregar al bloque») |
 | **Q5** | H4 | Do «Leer el anuncio», «Duplicar» and «PMS» leave the add-property page? | **Answered on 2026-12-08: accepted.** «Leer el anuncio» moves into H6's AI help (drawn). Duplicate and PMS are both removed (PMS integrations are off) |
 | **Q6** | H14 | How are Cuenta and Seguridad reached (described, not drawn)? Does the workspace page merge into Cuenta? | **Answered on 2026-12-08: accepted.** Two rows under the three cards link to the existing pages. The workspace name and logo merge into Cuenta |
-| **Q7** | P5, §4.1 | Does the Caja role see Estado? | **Answered on 2026-12-08: accepted.** Yes: Dueño and Caja get the same four tabs. «Meses anteriores» is for the Dueño only |
+| **Q7** | P5, §4.1 | Does the Caja role see Estado? | **Answered on 2026-12-08: accepted.** Yes: Dueño and Caja get the same four tabs. «Meses anteriores» is for the Dueño only. **Changed on 2026-12-10 by the founder («Solo el total a pagar del mes»):** Estado is the Dueño's only; the Caja's panel has no Estado tab |
 | **Q8** | G6; A4 | What does «¿Falta una compra?» ask the guest? | **Answered on 2026-12-08: accepted.** A sheet: the business (from the list), the date, the approximate amount and an optional note. It reaches A4 |
 | **Q9** | G2 | Is the block video an upload only (no YouTube or Vimeo embeds, which are third-party)? | **Answered on 2026-12-08: accepted.** Upload only. The host uploads the video, which plays with a poster from our storage. No YouTube or Vimeo player |
 | **Q10** | H7 | Do test-chat questions count against the reply cap? | **Answered on 2026-12-08: accepted.** No. They have a small cap of their own (proposal: 30 a day per account; the spec sets the number) |
@@ -1885,3 +1890,9 @@ are built with the first spec that needs them. Two changes to the list are propo
   - Q20, accepted: the Maps JavaScript API's CSP exception is per route, on the picker routes
     only, with `'unsafe-eval'` only if the picker fails without it and the Google hosts narrowed
     with the staging CSP reports. G1 and G5 need only `frame-src`. Updated: C16, §5.4 and §8.
+- 2026-12-10, commission visibility in the provider panel, decided by the founder: «Solo el total
+  a pagar del mes».
+  - No commission rate or amount on the welcome (P1), in Compras (P3) or on a purchase; the
+    redemption done page (P4) shows no amount. Estado (P5) is the Dueño's only, with the month's
+    total to pay and no rate, commission per purchase or Guidesk–host split. The Caja has no Estado
+    tab. Updated: P1, P3, P4, P5, Q7 and §4.1. Spec 029 records it in its Clarifications.

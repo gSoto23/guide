@@ -159,7 +159,6 @@ export class ProviderRedemptionsService {
     return {
       redemptionId: row.id,
       points,
-      costCrc,
       balance: facts.balance - points,
       items: [...chosen]
         .sort((a, b) => a.points - b.points || a.name.localeCompare(b.name))

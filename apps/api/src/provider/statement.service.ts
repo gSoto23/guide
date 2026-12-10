@@ -18,9 +18,10 @@ function nextMonth(month: string): string {
 
 /**
  * Estado de cuenta (spec 029 US6: FR-033 to FR-036, research R11): the month's live purchases by
- * the phone's time and its redemptions, in the business's time zone, with the stored commission of
- * each purchase (ADR-0012) and the shop's credits. Past months are the Dueño's (Q7, AC-SEC-002).
- * Spec 031 issues real statements; until then the figures say they are computed.
+ * the phone's time and its redemptions, in the business's time zone. Estado is the Dueño's only,
+ * and it shows the month's total to pay: the stored commission of each purchase (ADR-0012) minus
+ * the shop's credits, with no commission, credit or rate on any line (founder decision,
+ * 2026-12-10). Spec 031 issues real statements; until then the figures say they are computed.
  */
 @Injectable()
 export class ProviderStatementService {
@@ -33,15 +34,15 @@ export class ProviderStatementService {
     return this.requestDb.current();
   }
 
-  /** `GET …/statement?month=`: the running month for both roles, another month for the Dueño. */
+  /** `GET …/statement?month=` (Dueño only): the running month, or a past one. */
   async statement(caller: ProviderCaller, month?: string): Promise<ProviderStatement> {
+    // A Caja never reaches an amount owed (founder decision, 2026-12-10).
+    if (caller.role !== "owner") throw new ApiProblem(404, "not_found");
     const timeZone = await this.timeZoneOf(caller.businessId);
     const current = todayIn(timeZone).slice(0, 7);
     const theMonth = month ?? current;
-    // A Caja sees the running month only; nobody sees a month that has not started.
-    if (theMonth > current || (theMonth !== current && caller.role !== "owner")) {
-      throw new ApiProblem(404, "not_found");
-    }
+    // Nobody sees a month that has not started.
+    if (theMonth > current) throw new ApiProblem(404, "not_found");
     const from = zonedTimeToInstant(`${theMonth}-01`, "00:00", timeZone);
     const to = zonedTimeToInstant(`${nextMonth(theMonth)}-01`, "00:00", timeZone);
     const purchases = await this.tx
@@ -81,32 +82,30 @@ export class ProviderStatementService {
         ),
       )
       .orderBy(asc(redemption.createdAt), asc(redemption.id));
-    const lines = purchases.map((row) => ({
-      purchaseId: row.purchaseId,
-      deviceTime: row.deviceTime.toISOString(),
-      code: row.code,
-      totalCrc: row.totalCrc,
-      commissionCrc: row.guideskCommissionCrc + row.hostCommissionCrc,
-      hasInvoice: row.photoStatus === "ready",
-    }));
-    const commissionCrc = lines.reduce((sum, line) => sum + line.commissionCrc, 0);
+    const commissionCrc = purchases.reduce(
+      (sum, row) => sum + row.guideskCommissionCrc + row.hostCommissionCrc,
+      0,
+    );
     const creditsCrc = redemptions.reduce((sum, row) => sum + row.costCrc, 0);
     return {
       month: theMonth,
       current: theMonth === current,
       computed: true,
-      purchases: lines,
+      purchases: purchases.map((row) => ({
+        purchaseId: row.purchaseId,
+        deviceTime: row.deviceTime.toISOString(),
+        code: row.code,
+        totalCrc: row.totalCrc,
+        hasInvoice: row.photoStatus === "ready",
+      })),
       redemptions: redemptions.map((row) => ({
         redemptionId: row.redemptionId,
         createdAt: row.createdAt.toISOString(),
         points: row.points,
-        costCrc: row.costCrc,
       })),
       totals: {
-        count: lines.length,
-        salesCrc: lines.reduce((sum, line) => sum + line.totalCrc, 0),
-        commissionCrc,
-        creditsCrc,
+        count: purchases.length,
+        salesCrc: purchases.reduce((sum, row) => sum + row.totalCrc, 0),
         totalCrc: commissionCrc - creditsCrc,
       },
       contactEmail: this.config.PLAN_CONTACT_EMAIL ?? null,
@@ -148,17 +147,11 @@ export class ProviderStatementService {
       LIMIT 24
     `);
     return {
-      months: rows.map((row) => {
-        const commissionCrc = Number(row.commission_crc);
-        const creditsCrc = Number(row.credits_crc);
-        return {
-          month: row.month,
-          count: Number(row.count),
-          commissionCrc,
-          creditsCrc,
-          totalCrc: commissionCrc - creditsCrc,
-        };
-      }),
+      months: rows.map((row) => ({
+        month: row.month,
+        count: Number(row.count),
+        totalCrc: Number(row.commission_crc) - Number(row.credits_crc),
+      })),
     };
   }
 
