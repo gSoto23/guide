@@ -61,7 +61,7 @@ the owner (`TO CURRENT_USER`), as in 0046 and 0050.
 | `business_id` | uuid → `business` (restrict) | not null |
 | `validation_id` | uuid → `code_validation` (restrict) | not null |
 | `business_access_id` | uuid → `business_access` (restrict) | who uploaded |
-| `status` | text | `uploading`, `processing`, `ready`, `rejected` |
+| `status` | text | `uploading`, `processing`, `ready`, `rejected`, `purged` (files deleted by retention 24 months after the purchase; migration 0053) |
 | `declared_type` | text | `image/jpeg`, `image/webp` |
 | `declared_size` | integer | 1 – 1 048 576 |
 | `upload_key` | text | `uploads/{business_id}/{id}` (uploads bucket; the business is the key's scope) |

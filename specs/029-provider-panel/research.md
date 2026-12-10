@@ -70,8 +70,10 @@ Decisions for spec 029, with what was considered. File and function names refer 
   - 30 validations per access per 10 minutes: `RateLimitService.consume("provider:validate:{access}")`.
   - Locks reuse `LockoutService` and its `auth_lockout` table, generalised with a policy argument
     (failures, window, lock length; the auth policy stays the default):
-    - access: 5 unknown codes in 15 minutes lock 15 minutes (`provider-access:{id}`);
-    - business: 20 unknown codes in 24 hours pause 24 hours (`provider-business:{id}`).
+    - access: 5 unknown codes in 15 minutes lock 15 minutes (`provider-access:{id}`; as built
+    `provider:access:{id}`);
+    - business: 20 unknown codes in 24 hours pause 24 hours (`provider-business:{id}`; as built
+    `provider:business:{id}`).
   - A second business pause within 7 days sets the lock to "until staff lift it" (the far-future
     `locked_until`), found through the `audit_warning` rows of that business; staff lift it in spec
     033 (until then, by the runbook's SQL).
@@ -146,6 +148,10 @@ Decisions for spec 029, with what was considered. File and function names refer 
   with their upload.
 - **Retention (security.md):** photos 24 months after the purchase; locations 12 months, after
   which `latitude`, `longitude` and `accuracy_m` are set to null by the retention job.
+  *As built (T058): an orphan is a photo no purchase points to, which also covers a photo replaced
+  by a correction; the 24-month rule skips a purchase an open audit warning names, deletes the
+  upload and the media prefix, and keeps the row as `purged` (migration 0053) because the purchase
+  points to it.*
 
 ## R9. The offline queue in the browser
 

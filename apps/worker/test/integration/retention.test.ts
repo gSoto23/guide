@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from "vitest";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import {
   agentTrace,
   assistantInstructionVersion,
@@ -23,6 +23,7 @@ import {
   guideVersion,
   interviewSession,
   interviewTurn,
+  invoicePhoto,
   mediaObject,
   importItem,
   importRun,
@@ -40,8 +41,13 @@ import {
   workspaceDataKey,
   type DbHandle,
 } from "@guidesk/db";
-import { networkMediaPrefix, networkUploadKey } from "@guidesk/domain";
-import type { ObjectStoragePort } from "@guidesk/integrations";
+import {
+  invoiceMediaPrefix,
+  invoiceUploadKey,
+  networkMediaPrefix,
+  networkUploadKey,
+} from "@guidesk/domain";
+import type { MediaStoragePort, ObjectStoragePort } from "@guidesk/integrations";
 import { runRetention } from "../../src/jobs/retention.js";
 
 /**
@@ -1004,5 +1010,184 @@ describe("retention.daily for add-on requests (feature 008 T026)", () => {
       .from(serviceRequestDaily)
       .where(eq(serviceRequestDaily.day, day));
     expect(counts.length).toBeGreaterThan(0);
+  });
+});
+
+describe("retention.daily for the provider panel (spec 029 T058)", () => {
+  let businessId = "";
+  let accessId = "";
+  let offerId = "";
+  let deletedPrefixes: string[];
+  const media = {
+    deletePrefix: async (prefix: string) => void deletedPrefixes.push(prefix),
+  } as unknown as MediaStoragePort;
+  const runWithMedia = () => runRetention({ db: handle.db, storage, media });
+
+  beforeEach(async () => {
+    deletedPrefixes = [];
+    // A pin and a country give the property's stays a code (spec 028).
+    await handle.db.execute(sql`
+      UPDATE property SET country = 'BO', time_zone = 'America/La_Paz', latitude = -19.03,
+        longitude = -65.26
+      WHERE id = ${propertyId}`);
+    const business = await handle.db.execute<{ id: string }>(
+      sql`INSERT INTO business (name, category) VALUES ('Salteñería Retención', 'food') RETURNING id`,
+    );
+    businessId = business.rows[0]!.id;
+    const offer = await handle.db.execute<{ id: string }>(sql`
+      INSERT INTO business_offer (business_id, guest_discount_bp, guidesk_commission_bp,
+        host_commission_bp, condition_es, condition_en, valid_from)
+      VALUES (${businessId}, 1000, 500, 300, 'En el local', 'Dine-in only', now() - interval '1 day')
+      RETURNING id`);
+    offerId = offer.rows[0]!.id;
+    const access = await handle.db.execute<{ id: string }>(sql`
+      INSERT INTO business_access (business_id, email, role)
+      VALUES (${businessId}, ${`caja-${randomUUID()}@example.com`}, 'cashier') RETURNING id`);
+    accessId = access.rows[0]!.id;
+  });
+
+  async function photoRow(validationId: string, createdAt = new Date()) {
+    const id = randomUUID();
+    await handle.db.insert(invoicePhoto).values({
+      id,
+      businessId,
+      validationId,
+      businessAccessId: accessId,
+      status: "ready",
+      declaredType: "image/jpeg",
+      declaredSize: 100,
+      uploadKey: invoiceUploadKey(businessId, id),
+      objectKey: `${invoiceMediaPrefix(businessId, id)}large.webp`,
+      createdAt,
+    });
+    return id;
+  }
+
+  /** A purchase with its photo that arrived `daysAgo` days ago. */
+  async function purchaseWithPhoto(arrivedDaysAgo: number) {
+    const [created] = await handle.db
+      .insert(stay)
+      .values({
+        workspaceId,
+        propertyId,
+        source: "manual",
+        checkInDate: dateDaysAgo(1),
+        checkoutDate: dateDaysAgo(-3),
+        channel: "Direct",
+      })
+      .returning({ id: stay.id });
+    const codes = await handle.db.execute<{ id: string; code: string }>(
+      sql`SELECT id, code FROM benefit_code WHERE stay_id = ${created!.id}`,
+    );
+    const code = codes.rows[0]!;
+    const validation = await handle.db.execute<{ id: string }>(sql`
+      INSERT INTO code_validation (business_id, business_access_id, benefit_code_id, workspace_id,
+        code, result, offer_id)
+      VALUES (${businessId}, ${accessId}, ${code.id}, ${workspaceId}, ${code.code}, 'valid',
+        ${offerId})
+      RETURNING id`);
+    const validationId = validation.rows[0]!.id;
+    const photoId = await photoRow(validationId);
+    const purchase = await handle.db.execute<{ id: string }>(sql`
+      INSERT INTO purchase (business_id, validation_id, send_id, benefit_code_id, workspace_id,
+        code, offer_id, guest_discount_bp, guidesk_commission_bp, host_commission_bp, total_crc,
+        invoice_photo_id, latitude, longitude, accuracy_m, device_time, registered_by)
+      VALUES (${businessId}, ${validationId}, gen_random_uuid(), ${code.id}, ${workspaceId},
+        ${code.code}, ${offerId}, 1000, 500, 300, 10000, ${photoId}, -19.03, -65.26, 10, now(),
+        ${accessId})
+      RETURNING id`);
+    const purchaseId = purchase.rows[0]!.id;
+    await handle.db.execute(sql`
+      UPDATE purchase
+         SET received_at = now() - make_interval(days => ${arrivedDaysAgo}),
+             device_time = now() - make_interval(days => ${arrivedDaysAgo})
+       WHERE id = ${purchaseId}`);
+    return { purchaseId, photoId, validationId };
+  }
+
+  async function photoState(id: string) {
+    const [row] = await handle.db
+      .select({ status: invoicePhoto.status, objectKey: invoicePhoto.objectKey })
+      .from(invoicePhoto)
+      .where(eq(invoicePhoto.id, id));
+    return row;
+  }
+
+  it("deletes photos no purchase points to after 24 hours, with their upload and media", async () => {
+    const attached = await purchaseWithPhoto(0);
+    await handle.db
+      .update(invoicePhoto)
+      .set({ createdAt: daysAgo(2) })
+      .where(eq(invoicePhoto.id, attached.photoId));
+    const old = await photoRow(attached.validationId, daysAgo(2));
+    const recent = await photoRow(attached.validationId, new Date(Date.now() - 60 * 60_000));
+
+    // Without the media bucket the rule waits, so no row loses track of its files.
+    await run();
+    expect(await photoState(old)).toBeDefined();
+
+    const counts = await runWithMedia();
+    expect(counts.orphanInvoicePhotos).toBeGreaterThanOrEqual(1);
+    expect(await photoState(old)).toBeUndefined();
+    expect(deletedObjects).toContain(invoiceUploadKey(businessId, old));
+    expect(deletedPrefixes).toContain(invoiceMediaPrefix(businessId, old));
+    expect(await photoState(recent)).toMatchObject({ status: "ready" });
+    expect(await photoState(attached.photoId)).toMatchObject({ status: "ready" });
+    expect(deletedPrefixes).not.toContain(invoiceMediaPrefix(businessId, attached.photoId));
+  });
+
+  it("purges a purchase's photo files 24 months after it arrived, unless an open warning names it", async () => {
+    const old = await purchaseWithPhoto(760);
+    const warned = await purchaseWithPhoto(760);
+    const recent = await purchaseWithPhoto(700);
+    await handle.db.execute(sql`
+      INSERT INTO audit_warning (rule, business_id, purchase_id, status)
+      VALUES ('device_time_odd', ${businessId}, ${warned.purchaseId}, 'open')`);
+
+    const counts = await runWithMedia();
+    expect(counts.purgedInvoicePhotos).toBeGreaterThanOrEqual(1);
+    expect(await photoState(old.photoId)).toEqual({ status: "purged", objectKey: null });
+    expect(deletedObjects).toContain(invoiceUploadKey(businessId, old.photoId));
+    expect(deletedPrefixes).toContain(invoiceMediaPrefix(businessId, old.photoId));
+    expect(await photoState(warned.photoId)).toMatchObject({ status: "ready" });
+    expect(await photoState(recent.photoId)).toMatchObject({ status: "ready" });
+    // The purchase keeps its row and its photo row: the money record stays.
+    const kept = await handle.db.execute<{ total: number }>(
+      sql`SELECT total_crc AS total FROM purchase WHERE id = ${old.purchaseId}`,
+    );
+    expect(kept.rows).toEqual([{ total: 10_000 }]);
+    // A second run leaves a purged photo alone.
+    deletedPrefixes = [];
+    await runWithMedia();
+    expect(deletedPrefixes).not.toContain(invoiceMediaPrefix(businessId, old.photoId));
+  });
+
+  it("clears a purchase's location 12 months after it arrived, and keeps newer ones", async () => {
+    const old = await purchaseWithPhoto(380);
+    const recent = await purchaseWithPhoto(350);
+    const counts = await run();
+    expect(counts.purchaseLocations).toBeGreaterThanOrEqual(1);
+    const rows = await handle.db.execute<{
+      id: string;
+      latitude: number | null;
+      longitude: number | null;
+      accuracy_m: number | null;
+      purged: boolean;
+    }>(sql`
+      SELECT id, latitude, longitude, accuracy_m, location_purged_at IS NOT NULL AS purged
+        FROM purchase WHERE id IN (${old.purchaseId}, ${recent.purchaseId})`);
+    const byId = new Map(rows.rows.map((row) => [row.id, row]));
+    expect(byId.get(old.purchaseId)).toMatchObject({
+      latitude: null,
+      longitude: null,
+      accuracy_m: null,
+      purged: true,
+    });
+    expect(byId.get(recent.purchaseId)).toMatchObject({
+      latitude: -19.03,
+      longitude: -65.26,
+      accuracy_m: 10,
+      purged: false,
+    });
   });
 });

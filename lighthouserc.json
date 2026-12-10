@@ -9,6 +9,7 @@
         "http://localhost:3000/es/privacy",
         "http://localhost:3000/es/sign-in",
         "http://localhost:3000/en/sign-in",
+        "http://localhost:3000/es/provider/sign-in",
         "http://localhost:3000/es/onboarding",
         "http://localhost:3000/es/properties",
         "http://localhost:3000/es/properties/new",

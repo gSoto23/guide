@@ -9,7 +9,14 @@ export const VALIDATION_RESULTS = [
 ] as const;
 export type ValidationResult = (typeof VALIDATION_RESULTS)[number];
 
-export const INVOICE_PHOTO_STATUSES = ["uploading", "processing", "ready", "rejected"] as const;
+/** `purged`: the retention job deleted the files 24 months after the purchase; the row stays. */
+export const INVOICE_PHOTO_STATUSES = [
+  "uploading",
+  "processing",
+  "ready",
+  "rejected",
+  "purged",
+] as const;
 export type InvoicePhotoStatus = (typeof INVOICE_PHOTO_STATUSES)[number];
 
 export const AUDIT_WARNING_RULES = [

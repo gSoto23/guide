@@ -212,10 +212,10 @@ helpers every story needs. US1 (sign-in), US2 (validation) and US3 (purchase) ar
 ## Phase 10: Polish and cross-cutting
 
 - [X] T057 [P] Authorization matrix test over every route and role in contracts/provider-api.md (`apps/api/test/integration/provider-access.test.ts`, SC-004, AC-SEC-001, AC-SEC-003, AC-SEC-010) *(FR-040, FR-041, SC-004)*
-- [ ] T058 [P] Worker retention in `apps/worker/src/jobs/retention.ts`: orphan invoice photos after 24 hours (row, upload and media), photos 24 months after the purchase unless an open audit warning names it, locations nulled after 12 months with `location_purged_at`; tests in `apps/worker/test/integration/retention.test.ts`
-- [ ] T059 [P] Docs: `docs/architecture/security.md` (SEC-22 and SEC-24 notes: the access email match, the business settings, the starting limits as built), `docs/runbooks/` lifting a business pause by SQL until spec 033
-- [ ] T060 [P] Lighthouse CI: add `/es/provider/sign-in` to the portal's Lighthouse targets
-- [ ] T061 Remove what this spec replaces and run knip: `points_entry.source_id`, 027's hard delete of accesses and its test expectations, any unused helper
+- [X] T058 [P] Worker retention in `apps/worker/src/jobs/retention.ts`: orphan invoice photos after 24 hours (row, upload and media), photos 24 months after the purchase unless an open audit warning names it, locations nulled after 12 months with `location_purged_at`; tests in `apps/worker/test/integration/retention.test.ts`. As built: an orphan is a photo no purchase points to (never attached, or replaced by a correction); a purged photo keeps its row with the new status `purged` (migration 0053) and no `object_key`; the photo rules wait when the worker has no media bucket
+- [X] T059 [P] Docs: `docs/architecture/security.md` (SEC-22 and SEC-24 notes: the access email match, the business settings, the starting limits as built), `docs/runbooks/` lifting a business pause by SQL until spec 033. As built: the runbook is `docs/operations/provider-panel.md`, next to the AWS runbook; security.md also records the removed accesses' rows and the retention job's rules
+- [X] T060 [P] Lighthouse CI: add `/es/provider/sign-in` to the portal's Lighthouse targets
+- [X] T061 Remove what this spec replaces and run knip: `points_entry.source_id`, 027's hard delete of accesses and its test expectations, any unused helper. As built: `source_id` went in migration 0051 and the hard delete with the soft removal in Phase 2 (T017); knip reports only the Finder copies
 - [ ] T062 Gates: `pnpm format:check` (whole repo), lint, typecheck, `pnpm test`, knip, db/api/worker integration, `lint:rls`, every e2e spec this spec adds or touches (provider specs, admin accesses, benefits guide points), `bundle:check` *(FR-044, SC-008)*
 - [ ] T063 quickstart.md local run recorded
 - [ ] T064 After merge: the staging check per quickstart.md, recorded in quickstart.md in the closeout PR

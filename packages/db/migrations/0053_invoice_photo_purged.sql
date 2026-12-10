@@ -1,0 +1,2 @@
+ALTER TABLE "invoice_photo" DROP CONSTRAINT "invoice_photo_status_valid";--> statement-breakpoint
+ALTER TABLE "invoice_photo" ADD CONSTRAINT "invoice_photo_status_valid" CHECK ("invoice_photo"."status" IN ('uploading', 'processing', 'ready', 'rejected', 'purged'));
