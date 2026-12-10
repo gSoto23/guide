@@ -299,7 +299,7 @@ describe("Request channels on an extra's page (spec 026 FR-012, FR-013, FR-024)"
     const both = page({ whatsapp: "50688887777", email: "host@example.com" });
     expect(both).toContain("El pago se coordina directo con tu host. Guidesk no cobra los extras.");
     expect(both).toMatch(
-      /<button type="submit" class="button-whatsapp" value="whatsapp" name="channel">Pedir por WhatsApp<\/button>/,
+      /<button type="submit" class="button-whatsapp" value="whatsapp" name="channel"><svg [^>]*class="whatsapp-glyph">.*?<\/svg>Pedir por WhatsApp<\/button>/,
     );
     expect(both).toMatch(
       /<button type="submit" class="button-secondary" value="email" name="channel">Pedir por email<\/button>/,

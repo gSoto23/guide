@@ -1603,6 +1603,12 @@ dialog.sheet::backdrop {
   background: #075e54;
 }
 
+/* Meta's white glyph, unchanged, beside the label: 20 px, and the button's gap and padding leave
+   more than a quarter of its size clear on every side. */
+.whatsapp-glyph {
+  flex: none;
+}
+
 @media (hover: hover) {
   .button-whatsapp:hover:not(:disabled) {
     background: #075e54;

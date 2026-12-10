@@ -28,6 +28,10 @@
     "./sections": {
       "types": "./dist/icons/sections.d.ts",
       "default": "./dist/icons/sections.js"
+    },
+    "./whatsapp-glyph": {
+      "types": "./dist/brands/whatsapp-glyph.d.ts",
+      "default": "./dist/brands/whatsapp-glyph.js"
     }
   },
   "files": [
