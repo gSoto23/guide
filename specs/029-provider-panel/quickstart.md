@@ -69,7 +69,7 @@ Gates: `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm exec turbo run 
 
 ## Staging check (after merge)
 
-1. The deploy runs `0051` and `0052` («Migrations applied»).
+1. The deploy runs `0051`, `0052` and `0053` («Migrations applied»).
 2. Read-only: `/v/{code}` signed out leads to the provider sign-in and shows nothing about the code;
    `/es/provider/sign-in` renders; the purchase route sends `geolocation=(self)`.
 3. With «Prueba» businesses and synthetic stays only, and only once the admin sign-in works in the

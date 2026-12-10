@@ -12,7 +12,8 @@ function fakeCamera(width: number, height: number, bytesPerPixel: number) {
     decode: async () => ({ width, height, close: () => undefined }),
     encode: async (_picture, w, h, quality) => {
       calls.push({ width: w, height: h, quality });
-      return new Blob([new Uint8Array(Math.round(w * h * bytesPerPixel * quality))]);
+      // Only the size is read: no real buffer, so the noisy case does not allocate ~80 MB a call.
+      return { size: Math.round(w * h * bytesPerPixel * quality) } as Blob;
     },
   };
   return { deps, calls };

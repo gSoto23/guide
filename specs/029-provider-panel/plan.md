@@ -174,6 +174,20 @@ custom migration. No new app or package.
 - **The admin «lift pause» action** for a business paused twice in 7 days is spec 033; until then
   staff use the runbook query.
 
+### Found while building
+
+- **Migration `0053`** adds the invoice photo status `purged`: the 24-month retention rule deletes
+  the files but keeps the row, which the purchase points to (T058).
+- **Links into «Registrar compra» are plain links**, a full page load, because Permissions-Policy is
+  per document and only the purchase route allows `geolocation=(self)` (research R9 note).
+- **The report link** («¿Una compra mal registrada? Avísale a Guidesk») is per purchase in Estado as in
+  Compras, with the code and date in the subject; one shared component (FR-037).
+- **Orphan photos** include a photo replaced by a correction: no purchase points to it any more.
+- **Lockout keys** are `provider:access:{id}` and `provider:business:{id}` (research R4 named them with
+  a hyphen); the runbook is `docs/operations/provider-panel.md`.
+- **Business accesses keep their row when removed**, so security.md's "deleted after 30 days" for
+  removed accesses now defers deleting the email to OQ-35.
+
 ## Complexity Tracking
 
 No constitution violations to justify.
