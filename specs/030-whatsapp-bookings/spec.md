@@ -40,7 +40,7 @@ the links are plain `wa.me` links, as for extras requests (spec 026).
 ### Session 2026-12-10
 
 - **Open, waiting for the founder.** Questions R1–R4 were sent through the coordinator on
-  2026-12-10. They are not decided, and the requirements they touch carry a `[NEEDS
+  2026-12-10, and R5 later that day, found while planning. They are not decided, and the requirements they touch carry a `[NEEDS
   CLARIFICATION]` marker naming them. Nothing that depends on them is planned as settled.
   - **R1**, guest actions on a proposed time. (a, recommended) In «Mis pedidos y reservas» the guest
     accepts the proposed time (the booking becomes confirmed) or declines it, and can cancel their
@@ -55,6 +55,11 @@ the links are plain `wa.me` links, as for extras requests (spec 026).
   - **R4**, confirmed bookings without a purchase before A4 exists (spec 033). (a, recommended)
     This spec stores them and the business detail in the admin portal shows this month's count;
     the full list comes with A4. (b) Only stored, with no screen until spec 033.
+  - **R5**, where bookings show in a house without extras. The guide shows the Extras tab only
+    when the house has visible extras. (a, recommended) The merged list stays in Extras where that
+    tab exists (G7), and shows in Benefits as «Mis reservas» where it does not. (b) Bookings always
+    show in Benefits as «Mis reservas», and Extras keeps «Mis pedidos» for host requests only. (c)
+    The Extras tab shows for every stay-link guest who has a booking.
 - Decided by the security model (plan §7.1), not asked: owners and cashiers both answer bookings; a
   guest with only the property link cannot book.
 
@@ -338,7 +343,8 @@ that business's detail in A2.
 **Guest: status (G7)**
 
 - **FR-016**: «Mis pedidos» MUST become «Mis pedidos y reservas» / «My requests and bookings» and list
-  host requests and business bookings together, newest first, only with the stay link.
+  host requests and business bookings together, newest first, only with the stay link. [NEEDS
+  CLARIFICATION: R5, where the list shows in a house without extras; with (b) the lists stay apart]
 - **FR-017**: Each booking MUST show the business, date, time and people when asked, and one status:
   «Pendiente», «Confirmada», «Propuesta: {hora}», «No hay espacio», «Sin confirmar», «Cancelada»,
   «Fuiste» or «Pasada», with the tone by meaning (C3) and text always; a decline MUST be neutral
@@ -501,8 +507,8 @@ affected otherwise.
 
 ## Assumptions
 
-- R1–R4 are open (see Clarifications). FR-008, FR-018, FR-019, FR-022 and FR-025 are written for
-  option (a) with the alternative in their marker; each is rewritten to the founder's answer
+- R1–R5 are open (see Clarifications). FR-008, FR-016, FR-018, FR-019, FR-022 and FR-025 are
+  written for option (a) with the alternative in their marker; each is rewritten to the founder's answer
   before the plan or the tasks treat it as settled.
 - A business's booking number and settings come from spec 027 and are already validated there (8 to
   15 digits; bookings cannot be on without a number).
