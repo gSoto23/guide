@@ -2,10 +2,12 @@ import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, desc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import type {
   BenefitsBusinessCard,
+  BenefitsGroup,
   CodeState,
   GuestBenefits,
   GuestBenefitsBusiness,
   GuestBenefitsMe,
+  GuestBenefitsQuery,
   GuestPhoto,
 } from "@guidesk/contracts";
 import {
@@ -17,13 +19,14 @@ import {
   souvenir,
   stay,
   zone,
-  zoneDistrict,
   type DbHandle,
+  type Transaction,
 } from "@guidesk/db";
 import {
   addDays,
   benefitCodeValidity,
-  distanceMeters,
+  boundingBox,
+  nextBenefitsRadius,
   formatPercentBp,
   googleMapsUrl,
   isOpenNow,
@@ -41,7 +44,11 @@ import { DB_HANDLE } from "../database/database.module.js";
 import { MEDIA_STORAGE } from "../uploads/media.provider.js";
 import { qrData } from "./qr.js";
 
-/** A property's place for Benefits: its zone comes from its distrito (spec 028 FR-008). */
+/**
+ * A property's place for Benefits (spec 028 FR-008, FR-009): its pin, its country and the zone its
+ * pin gives. Guests see businesses by distance from the pin within the country; the zone is only
+ * for the code prefix and the host's property page.
+ */
 export interface BenefitsPlace {
   workspaceId: string;
   propertyId: string;
@@ -49,16 +56,34 @@ export interface BenefitsPlace {
   timeZone: string;
   checkoutTime: string | null;
   pin: Pin | null;
+  /** ISO 3166-1 alpha-2, or null when the address has no country. */
+  country: string | null;
   zone: { id: string; name: string } | null;
 }
+
+/** A place guests can see Benefits from: a pin and a country. */
+type ListedPlace = BenefitsPlace & { pin: Pin; country: string };
+
+const isListed = (place: BenefitsPlace): place is ListedPlace =>
+  place.pin !== null && place.country !== null;
+
+type Category = "food" | "tours" | "souvenirs";
+const CATEGORY_ORDER: readonly Category[] = ["food", "tours", "souvenirs"];
+/** FR-011b: under «Todos», six per category; in one category, pages of 24. */
+const PER_CATEGORY = 6;
+const PER_PAGE = 24;
+/** FR-023: the missing-purchase sheet offers the nearest 100. */
+const SHEET_BUSINESSES = 100;
 
 /** A business in the network with its current offer (spec 027 FR-018). */
 type NetworkBusinessRow = {
   id: string;
   name: string;
-  category: "food" | "tours" | "souvenirs";
+  category: Category;
   latitude: number | null;
   longitude: number | null;
+  /** Metres from the house's pin; null without the business's pin. */
+  distance_m: number | null;
   district_code: string | null;
   address_line1: string | null;
   postal_code: string | null;
@@ -78,8 +103,15 @@ export interface StayCodeRow {
   revokedAt: Date | null;
 }
 
-const BENEFITS_TIME_ZONE = "America/Costa_Rica";
+/** The time zone of a property that has none, for Benefits days (FR-003). */
+export const BENEFITS_TIME_ZONE = "America/Costa_Rica";
 const MAX_GUEST_PHOTOS = 6;
+
+/**
+ * Where a read runs: the system handle for guests, or the member's RLS transaction for the host's
+ * pages (spec 028 FR-026), so the same query serves both without leaving RLS for host data.
+ */
+type Reader = Pick<Transaction, "select">;
 /** Points entries returned to the stay link, newest first (contracts/api.md). */
 const MAX_POINTS_ENTRIES = 100;
 
@@ -91,8 +123,9 @@ const networkPhotoUrl = (imageId: string, variant: "small" | "large") =>
   `/api/v1/guest/media/network/${imageId}/${variant}`;
 
 /**
- * Spec 028 guest reads (research R8 to R11), in the system context: every query is scoped by the
- * property resolved from the guide link and by the property's zone, never by client input.
+ * Spec 028 guest reads (research R8 to R11, R16), in the system context: every query is scoped by
+ * the property resolved from the guide link and by its country, never by client input beyond the
+ * distance, category and page chips.
  */
 @Injectable()
 export class BenefitsReadService {
@@ -107,7 +140,18 @@ export class BenefitsReadService {
   }
 
   async placeOf(workspaceId: string, propertyId: string): Promise<BenefitsPlace> {
-    const [row] = await this.db
+    const place = await this.findPlace(workspaceId, propertyId);
+    if (!place) throw new ApiProblem(404, "not_found");
+    return place;
+  }
+
+  /** The property's place, or undefined when it is not in that workspace (or RLS hides it). */
+  async findPlace(
+    workspaceId: string,
+    propertyId: string,
+    reader: Reader = this.db,
+  ): Promise<BenefitsPlace | undefined> {
+    const [row] = await reader
       .select({
         timeZone: property.timeZone,
         checkoutTime: property.checkoutTime,
@@ -118,11 +162,11 @@ export class BenefitsReadService {
         zoneName: zone.name,
       })
       .from(property)
-      .leftJoin(zoneDistrict, eq(zoneDistrict.districtCode, property.districtCode))
-      .leftJoin(zone, eq(zone.id, zoneDistrict.zoneId))
+      .leftJoin(zone, eq(zone.id, property.zoneId))
       .where(and(eq(property.id, propertyId), eq(property.workspaceId, workspaceId)))
       .limit(1);
-    if (!row) throw new ApiProblem(404, "not_found");
+    if (!row) return undefined;
+    const country = row.country?.trim().toUpperCase() ?? "";
     return {
       workspaceId,
       propertyId,
@@ -132,52 +176,73 @@ export class BenefitsReadService {
         row.latitude !== null && row.longitude !== null
           ? { latitude: row.latitude, longitude: row.longitude }
           : null,
-      zone:
-        row.country === "CR" && row.zoneId && row.zoneName
-          ? { id: row.zoneId, name: row.zoneName }
-          : null,
+      country: /^[A-Z]{2}$/.test(country) ? country : null,
+      zone: row.zoneId && row.zoneName ? { id: row.zoneId, name: row.zoneName } : null,
     };
   }
 
   /**
-   * `GuestGuide.benefits` (FR-009, Q12): null without a zone, or when no business of the zone is
-   * in the network with a current offer.
+   * `GuestGuide.benefits` (FR-009, Q12): null without a pin or a country, or when no business in
+   * the house's country is in the network with a current offer.
    */
   async guideSummary(
     workspaceId: string,
     propertyId: string,
     now = new Date(),
-  ): Promise<{ zoneName: string; propertyLinkCode: CodeState } | null> {
+  ): Promise<{ propertyLinkCode: CodeState } | null> {
     const place = await this.placeOf(workspaceId, propertyId);
-    if (!place.zone || !(await this.zoneHasOffers(place.zone.id))) return null;
-    return { zoneName: place.zone.name, propertyLinkCode: await this.propertyLinkCode(place, now) };
+    if (!isListed(place) || !(await this.countryHasOffers(place.country))) return null;
+    return { propertyLinkCode: await this.propertyLinkCode(place, now) };
   }
 
-  /** G4 (FR-011 to FR-013): the zone's businesses with a current offer, nearest first. */
+  /**
+   * G4 (FR-011 to FR-013): the network's businesses with a current offer within the chosen
+   * distance of the house's pin (or in its whole country), nearest first, grouped by category.
+   */
   async list(
     workspaceId: string,
     propertyId: string,
     lang: GuideLanguage,
+    query: GuestBenefitsQuery,
     now = new Date(),
   ): Promise<GuestBenefits> {
     const place = await this.placeOf(workspaceId, propertyId);
-    if (!place.zone) throw new ApiProblem(404, "not_found");
-    const rows = await this.networkBusinesses(place.zone.id);
-    if (rows.length === 0) throw new ApiProblem(404, "not_found");
+    if (!isListed(place)) throw new ApiProblem(404, "not_found");
+    const category = query.category ?? null;
+    const page = category ? query.page : 1;
+    const rows = await this.networkBusinesses(place, {
+      radiusKm: query.scope === "country" ? null : query.scope,
+      category,
+      ...(category
+        ? { fromRank: (page - 1) * PER_PAGE + 1, toRank: page * PER_PAGE }
+        : { fromRank: 1, toRank: PER_CATEGORY }),
+    });
+    // Q12: no Benefits at all when the country has none; an empty scope is only asked then.
+    if (rows.length === 0 && !(await this.countryHasOffers(place.country))) {
+      throw new ApiProblem(404, "not_found");
+    }
     const photos = await this.photosOf(rows.map((row) => row.id));
-    const businesses = rows
-      .map((row) => {
-        const first = photos.get(row.id)?.[0];
-        return {
-          ...this.cardOf(row, place, lang),
-          photo: first ? { ...first, alt: row.name } : null,
-        };
-      })
-      .sort(byDistanceThenName);
+    const groups: BenefitsGroup[] = [];
+    for (const name of CATEGORY_ORDER) {
+      const inCategory = rows.filter((row) => row.category === name);
+      if (inCategory.length === 0) continue;
+      groups.push({
+        category: name,
+        total: Number(inCategory[0]!.total),
+        businesses: inCategory.map((row) => {
+          const first = photos.get(row.id)?.[0];
+          return { ...this.cardOf(row, lang), photo: first ? { ...first, alt: row.name } : null };
+        }),
+      });
+    }
     return {
-      zoneName: place.zone.name,
       propertyLinkCode: await this.propertyLinkCode(place, now),
-      businesses,
+      scope: query.scope,
+      category,
+      groups,
+      page,
+      hasMore: category !== null && (groups[0]?.total ?? 0) > page * PER_PAGE,
+      nextRadius: query.scope === "country" ? null : nextBenefitsRadius(query.scope),
     };
   }
 
@@ -190,8 +255,8 @@ export class BenefitsReadService {
     now = new Date(),
   ): Promise<GuestBenefitsBusiness> {
     const place = await this.placeOf(workspaceId, propertyId);
-    if (!place.zone) throw new ApiProblem(404, "not_found");
-    const [row] = await this.networkBusinesses(place.zone.id, businessId);
+    if (!isListed(place)) throw new ApiProblem(404, "not_found");
+    const [row] = await this.networkBusinesses(place, { businessId });
     if (!row) throw new ApiProblem(404, "not_found");
     const photos = ((await this.photosOf([row.id], "large")).get(row.id) ?? []).map((photo) => ({
       ...photo,
@@ -203,7 +268,7 @@ export class BenefitsReadService {
         : null;
     const address = addressOf(row);
     return {
-      ...this.cardOf(row, place, lang),
+      ...this.cardOf(row, lang),
       photos,
       openNow: isOpenNow(row.hours, place.timeZone, now),
       hours: row.hours,
@@ -240,9 +305,9 @@ export class BenefitsReadService {
   }
 
   /** The stay that counts now for the property link (research R9), with its live code. */
-  async currentStay(place: BenefitsPlace, now: Date) {
+  async currentStay(place: BenefitsPlace, now: Date, reader: Reader = this.db) {
     const today = todayIn(place.timeZone, now);
-    const stays = await this.db
+    const stays = await reader
       .select({
         id: stay.id,
         checkInDate: stay.checkInDate,
@@ -263,13 +328,14 @@ export class BenefitsReadService {
       );
     const current = stayForPropertyLink(stays, place, now);
     if (!current) return null;
-    return { ...current, code: await this.liveCodeOf(current.id) };
+    return { ...current, code: await this.liveCodeOf(current.id, reader) };
   }
 
   async liveCodeOf(
     stayId: string,
+    reader: Reader = this.db,
   ): Promise<{ id: string; code: string; extendedUntil: string | null } | undefined> {
-    const [row] = await this.db
+    const [row] = await reader
       .select({
         id: benefitCode.id,
         code: benefitCode.code,
@@ -319,38 +385,92 @@ export class BenefitsReadService {
     return new URL(`/v/${code}`, this.config.PORTAL_URL).toString();
   }
 
-  /** In-network businesses of the zone with a current offer, optionally one of them. */
-  async networkBusinesses(zoneId: string, businessId?: string): Promise<NetworkBusinessRow[]> {
-    const result = await this.db.execute<NetworkBusinessRow>(sql`
-      SELECT b.id, b.name, b.category, b.latitude, b.longitude, b.district_code, b.address_line1,
-             b.postal_code, b.hours, b.instagram_url, b.tiktok_url,
-             o.guest_discount_bp, o.condition_es, o.condition_en
-      FROM business b
-      JOIN zone_district zd ON zd.district_code = b.district_code AND zd.zone_id = ${zoneId}
-      JOIN LATERAL (
-        SELECT bo.guest_discount_bp, bo.condition_es, bo.condition_en
-        FROM business_offer bo
-        WHERE bo.business_id = b.id AND bo.valid_from <= now()
-        ORDER BY bo.valid_from DESC
-        LIMIT 1
-      ) o ON true
-      WHERE b.status IN ('active', 'warned')
-        ${businessId ? sql`AND b.id = ${businessId}` : sql``}
-      ORDER BY b.name, b.id`);
-    return result.rows;
+  /**
+   * In-network businesses of the house's country with a current offer (FR-009, FR-011a, FR-011b,
+   * FR-013, research R16), ranked per category by distance from the house's pin; businesses
+   * without a pin come last. With a radius, an indexed box on (country, latitude, longitude) comes
+   * before the exact distance, and businesses without a pin are left out. `fromRank`/`toRank`
+   * bound each category's ranks; `total` counts the category's businesses in the scope.
+   */
+  async networkBusinesses(
+    place: ListedPlace,
+    options: {
+      radiusKm?: number | null;
+      category?: Category | null;
+      businessId?: string;
+      fromRank?: number;
+      toRank?: number;
+      /** Ranks across categories instead of within each (the missing-purchase sheet). */
+      overall?: boolean;
+    } = {},
+  ): Promise<(NetworkBusinessRow & { total: number })[]> {
+    const { latitude, longitude } = place.pin;
+    const box = options.radiusKm ? boundingBox(place.pin, options.radiusKm) : null;
+    const partition = options.overall ? sql`` : sql`PARTITION BY c.category`;
+    const result = await this.db.execute<NetworkBusinessRow & { total: number }>(sql`
+      WITH candidates AS (
+        SELECT b.id, b.name, b.category, b.latitude, b.longitude, b.district_code, b.address_line1,
+               b.postal_code, b.hours, b.instagram_url, b.tiktok_url,
+               o.guest_discount_bp, o.condition_es, o.condition_en,
+               CASE WHEN b.latitude IS NOT NULL AND b.longitude IS NOT NULL
+                 THEN round(geo_distance_m(${latitude}, ${longitude}, b.latitude, b.longitude))
+               END AS distance_m
+        FROM business b
+        JOIN LATERAL (
+          SELECT bo.guest_discount_bp, bo.condition_es, bo.condition_en
+          FROM business_offer bo
+          WHERE bo.business_id = b.id AND bo.valid_from <= now()
+          ORDER BY bo.valid_from DESC
+          LIMIT 1
+        ) o ON true
+        WHERE b.status IN ('active', 'warned')
+          AND b.country = ${place.country}
+          ${options.category ? sql`AND b.category = ${options.category}` : sql``}
+          ${options.businessId ? sql`AND b.id = ${options.businessId}` : sql``}
+          ${
+            box
+              ? sql`AND b.latitude BETWEEN ${box.minLatitude} AND ${box.maxLatitude}
+                    AND b.longitude BETWEEN ${box.minLongitude} AND ${box.maxLongitude}`
+              : sql``
+          }
+      ), scoped AS (
+        SELECT * FROM candidates
+        ${options.radiusKm ? sql`WHERE distance_m <= ${options.radiusKm * 1000}` : sql``}
+      ), ranked AS (
+        SELECT c.*,
+               row_number() OVER (${partition} ORDER BY c.distance_m NULLS LAST, c.name, c.id) AS rank,
+               count(*) OVER (${partition}) AS total
+        FROM scoped c
+      )
+      SELECT * FROM ranked
+      WHERE rank BETWEEN ${options.fromRank ?? 1} AND ${options.toRank ?? 1_000_000}
+      ORDER BY array_position(ARRAY['food', 'tours', 'souvenirs'], category), rank`);
+    return result.rows.map((row) => ({
+      ...row,
+      distance_m: row.distance_m === null ? null : Number(row.distance_m),
+      total: Number(row.total),
+    }));
   }
 
-  /** The zone's businesses for the missing-purchase sheet (FR-024). */
-  async zoneBusinessNames(zoneId: string): Promise<{ id: string; name: string }[]> {
-    return (await this.networkBusinesses(zoneId)).map((row) => ({ id: row.id, name: row.name }));
+  /** FR-023: the missing-purchase sheet, the nearest network businesses in the house's country. */
+  async sheetBusinesses(place: BenefitsPlace): Promise<{ id: string; name: string }[]> {
+    if (!isListed(place)) return [];
+    const rows = await this.networkBusinesses(place, { overall: true, toRank: SHEET_BUSINESSES });
+    return rows.map((row) => ({ id: row.id, name: row.name }));
   }
 
-  private async zoneHasOffers(zoneId: string): Promise<boolean> {
+  /** FR-023: whether a business can be reported from this house (in its country's network). */
+  async isReportable(place: BenefitsPlace, businessId: string): Promise<boolean> {
+    if (!isListed(place)) return false;
+    return (await this.networkBusinesses(place, { businessId })).length > 0;
+  }
+
+  private async countryHasOffers(country: string): Promise<boolean> {
     const result = await this.db.execute<{ found: boolean }>(sql`
       SELECT EXISTS (
         SELECT 1 FROM business b
-        JOIN zone_district zd ON zd.district_code = b.district_code AND zd.zone_id = ${zoneId}
         WHERE b.status IN ('active', 'warned')
+          AND b.country = ${country}
           AND EXISTS (
             SELECT 1 FROM business_offer bo WHERE bo.business_id = b.id AND bo.valid_from <= now()
           )
@@ -360,13 +480,8 @@ export class BenefitsReadService {
 
   private cardOf(
     row: NetworkBusinessRow,
-    place: BenefitsPlace,
     lang: GuideLanguage,
   ): Omit<BenefitsBusinessCard, "photo"> {
-    const pin =
-      row.latitude !== null && row.longitude !== null
-        ? { latitude: row.latitude, longitude: row.longitude }
-        : null;
     const percent = formatPercentBp(row.guest_discount_bp, lang);
     return {
       id: row.id,
@@ -376,7 +491,7 @@ export class BenefitsReadService {
         text: lang === "en" ? `${percent} off` : `${percent} de descuento`,
         condition: (lang === "en" ? row.condition_en : null) ?? row.condition_es,
       },
-      distanceMeters: pin && place.pin ? Math.round(distanceMeters(place.pin, pin)) : null,
+      distanceMeters: row.distance_m,
     };
   }
 
@@ -490,7 +605,7 @@ export class BenefitsReadService {
         .from(pointsEntry)
         .where(eq(pointsEntry.benefitCodeId, latest.id)),
       this.reportCount(latest.id),
-      place.zone ? this.zoneBusinessNames(place.zone.id) : Promise.resolve([]),
+      this.sheetBusinesses(place),
     ]);
     return {
       code,
@@ -510,8 +625,8 @@ export class BenefitsReadService {
     };
   }
 
-  async reportCount(benefitCodeId: string): Promise<number> {
-    const [row] = await this.db
+  async reportCount(benefitCodeId: string, reader: Reader = this.db): Promise<number> {
+    const [row] = await reader
       .select({ n: sql<number>`count(*)::int` })
       .from(missingPurchaseReport)
       .where(eq(missingPurchaseReport.benefitCodeId, benefitCodeId));
@@ -533,15 +648,6 @@ export class BenefitsReadService {
       .limit(1);
     return row;
   }
-}
-
-function byDistanceThenName(a: BenefitsBusinessCard, b: BenefitsBusinessCard): number {
-  if (a.distanceMeters !== b.distanceMeters) {
-    if (a.distanceMeters === null) return 1;
-    if (b.distanceMeters === null) return -1;
-    return a.distanceMeters - b.distanceMeters;
-  }
-  return a.name.localeCompare(b.name, "es") || a.id.localeCompare(b.id);
 }
 
 /** The written address in Costa Rica order (spec 026), or null without a distrito. */

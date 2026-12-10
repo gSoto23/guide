@@ -1,4 +1,5 @@
 import type {
+  BenefitsScope,
   GuestBenefits,
   GuestBenefitsBusiness,
   GuestExtras,
@@ -47,7 +48,7 @@ export async function fetchGuide(
   }
 }
 
-export type Fetched<T> =
+type Fetched<T> =
   { kind: "ok"; data: T } | { kind: "unavailable" } | { kind: "rate_limited" } | { kind: "error" };
 
 /** A public guest route on the API, for server-side rendering. */
@@ -104,13 +105,17 @@ export async function fetchBenefits(
   config: GuideConfig,
   publicId: string,
   lang: "es" | "en",
+  view: { scope: BenefitsScope; category: "food" | "tours" | "souvenirs" | null; page: number },
   forwardedFor?: string,
 ): Promise<Fetched<GuestBenefits>> {
   if (config.fixtures) {
-    const data = fixtureBenefits(publicId, lang);
+    const data = fixtureBenefits(publicId, lang, view);
     return data ? { kind: "ok", data } : { kind: "unavailable" };
   }
-  return getPublic<GuestBenefits>(config, `guides/${publicId}/benefits?lang=${lang}`, forwardedFor);
+  const query = new URLSearchParams({ lang, scope: String(view.scope) });
+  if (view.category) query.set("category", view.category);
+  if (view.page > 1) query.set("page", String(view.page));
+  return getPublic<GuestBenefits>(config, `guides/${publicId}/benefits?${query}`, forwardedFor);
 }
 
 /** Spec 028: one business of the zone, with its photos, hours and souvenirs. */

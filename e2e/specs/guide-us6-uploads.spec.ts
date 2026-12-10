@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { latestCodeFor, waitForSubject } from "../helpers/mailpit";
-import { fillCostaRicaAddress } from "../helpers/address";
+import { fillCostaRicaAddress, placePin } from "../helpers/address";
 import { pdf } from "../helpers/pdf";
 
 /**
@@ -34,6 +34,7 @@ test("quickstart 7: a manual becomes suggestions; bad files are refused", async 
   await page.getByLabel(/^Nombre de la propiedad/).fill("Casa Manatí");
   await page.getByLabel(/^País/).selectOption("CR");
   await fillCostaRicaAddress(page, "Calle Ficticia 987", "Cahuita");
+  await placePin(page, "Cahuita");
   await page.getByLabel(/^Máximo de huéspedes/).fill("4");
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();

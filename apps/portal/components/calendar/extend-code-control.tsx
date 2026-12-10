@@ -3,6 +3,7 @@
 import { useId, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import type { StayBenefitCode } from "@guidesk/contracts";
+import { focusSoon } from "@/lib/admin/focus";
 import { extensionRange, isExtensionInRange } from "@/lib/benefits";
 import { useWorkspace } from "@/lib/use-workspace";
 
@@ -10,7 +11,8 @@ type Code = Exclude<StayBenefitCode, { missing: string }>;
 
 /**
  * «Extender» (spec 028 US6, FR-025): owners and admins pick a new last day, from the day after
- * checkout to 30 days after it, or remove the extension. The API checks the same range.
+ * checkout to 30 days after it, or remove the extension. The API checks the same range. Opening
+ * moves focus to the date, and saving or cancelling brings it back to «Extender» (WCAG 2.4.3).
  */
 export function ExtendCodeControl({
   stayId,
@@ -36,6 +38,12 @@ export function ExtendCodeControl({
   const range = extensionRange(checkoutDate, code.maxExtension);
   const limits = { min: formatDay(range.min), max: formatDay(range.max) };
 
+  function close() {
+    setOpen(false);
+    setError(null);
+    focusSoon(`${id}-extend`);
+  }
+
   async function save(extendedUntil: string | null) {
     if (!workspace) return;
     if (
@@ -51,7 +59,7 @@ export function ExtendCodeControl({
       const next = await workspace.api.put<StayBenefitCode>(`/stays/${stayId}/benefit-code`, {
         extendedUntil,
       });
-      setOpen(false);
+      close();
       if (!("missing" in next)) setStatus(t("saved", { date: formatDay(next.validUntil) }));
       onSaved(next);
     } catch {
@@ -72,7 +80,7 @@ export function ExtendCodeControl({
         {status}
       </p>
       {open ? (
-        <form onSubmit={submit} noValidate aria-describedby={`${id}-help`}>
+        <form onSubmit={submit} noValidate>
           <label>
             {t("extendLabel")}
             <input
@@ -81,8 +89,9 @@ export function ExtendCodeControl({
               min={range.min}
               max={range.max}
               required
+              data-focus={`${id}-date`}
               aria-invalid={Boolean(error)}
-              aria-describedby={error ? `${id}-error` : undefined}
+              aria-describedby={error ? `${id}-help ${id}-error` : `${id}-help`}
               onChange={(event) => setDay(event.target.value)}
             />
           </label>
@@ -112,10 +121,7 @@ export function ExtendCodeControl({
               type="button"
               className="button button-secondary"
               disabled={saving}
-              onClick={() => {
-                setOpen(false);
-                setError(null);
-              }}
+              onClick={close}
             >
               {t("cancel")}
             </button>
@@ -125,9 +131,11 @@ export function ExtendCodeControl({
         <button
           type="button"
           className="button button-secondary"
+          data-focus={`${id}-extend`}
           onClick={() => {
             setStatus(null);
             setOpen(true);
+            focusSoon(`${id}-date`);
           }}
         >
           {t("extend")}

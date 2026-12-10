@@ -77,8 +77,8 @@ async function feedFixture(
   options: {
     lastSuccessAt?: Date | null;
     propertyStatus?: "active" | "removed";
-    /** Spec 028: a Costa Rica distrito, so stays get Benefits codes where it is in a zone. */
-    districtCode?: string;
+    /** Spec 028: a pin in Costa Rica, so stays get Benefits codes. */
+    pin?: { latitude: number; longitude: number };
   } = {},
 ) {
   const removed = options.propertyStatus === "removed";
@@ -94,7 +94,7 @@ async function feedFixture(
       status: removed ? "removed" : "active",
       removedAt: removed ? new Date() : null,
       purgeAfter: removed ? new Date(Date.now() + 30 * 86_400_000) : null,
-      ...(options.districtCode ? { country: "CR", districtCode: options.districtCode } : {}),
+      ...(options.pin ? { country: "CR", ...options.pin } : {}),
     })
     .returning({ id: property.id });
   const feedId = randomUUID();
@@ -263,9 +263,18 @@ describe("Benefits codes follow the refresh (spec 028 T015, FR-001)", () => {
     return Object.fromEntries(rows.map((row) => [row.uid ?? "", row.code]));
   }
 
+  const oneBooking = () =>
+    fakeSandbox([
+      {
+        entries: [{ uid: "a", start: day(3), end: day(5), kind: "reservation" as const }],
+        etag: '"v1"',
+        lastModified: null,
+      },
+    ]).sandbox;
+
   it("adds, keeps through a move, revokes on cancel and draws again on reactivation", async () => {
-    // La Fortuna's distrito, seeded in the La Fortuna zone.
-    const { feedId } = await feedFixture({ districtCode: "21007" });
+    // 3 km from La Fortuna's central park, inside its zone.
+    const { feedId } = await feedFixture({ pin: { latitude: 10.4755, longitude: -84.6185 } });
     const a = { uid: "a", start: day(3), end: day(5), kind: "reservation" as const };
     const b = { uid: "b", start: day(10), end: day(12), kind: "reservation" as const };
     const c = { uid: "c", start: day(20), end: day(22), kind: "unlabeled" as const };
@@ -297,17 +306,13 @@ describe("Benefits codes follow the refresh (spec 028 T015, FR-001)", () => {
     expect(back.b).not.toBe(first.b);
   });
 
-  it("gives no code to stays of a house outside a zone", async () => {
-    const { feedId } = await feedFixture({ districtCode: "50205" });
-    const { sandbox } = fakeSandbox([
-      {
-        entries: [{ uid: "a", start: day(3), end: day(5), kind: "reservation" }],
-        etag: '"v1"',
-        lastModified: null,
-      },
-    ]);
-    await refreshFeed(deps(sandbox, []), { feedId, workspaceId });
-    expect(await liveCodes(feedId)).toEqual({ a: null });
+  it("uses the country code outside every zone, and gives no code without a pin", async () => {
+    const outside = await feedFixture({ pin: { latitude: 9.88, longitude: -85.53 } });
+    await refreshFeed(deps(oneBooking(), []), { feedId: outside.feedId, workspaceId });
+    expect((await liveCodes(outside.feedId)).a).toMatch(/^CR-/);
+    const pinless = await feedFixture();
+    await refreshFeed(deps(oneBooking(), []), { feedId: pinless.feedId, workspaceId });
+    expect(await liveCodes(pinless.feedId)).toEqual({ a: null });
   });
 });
 

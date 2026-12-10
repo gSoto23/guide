@@ -14,7 +14,7 @@ import {
   BenefitsPage,
   businessDrawsMap,
   BusinessPage,
-  categoryOf,
+  benefitsViewOf,
   CodePage,
   PointsPage,
   RedeemPage,
@@ -36,6 +36,8 @@ import {
 const LANGUAGE_COOKIE = "guidesk_lang";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** Spec 028: Canjear puntos shows the six nearest souvenir shops of the house's country. */
+const REDEEM_SHOPS = 6;
 const CONTENT_TYPES: Record<string, string> = {
   ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
@@ -171,7 +173,7 @@ export function createHandler({ config, assets }: HandlerDeps) {
     request: Request,
     input: GuidePageInput,
     parts: string[],
-    category: string | null,
+    params: URLSearchParams,
   ): Promise<Response> {
     const { guide, locale } = input;
     const home = respond(null, 302, {
@@ -200,20 +202,18 @@ export function createHandler({ config, assets }: HandlerDeps) {
       return html(<BusinessPage {...input} business={loaded.data} />, 200, CACHE.guide, frame);
     }
     if (leaf) return unavailable(locale);
-    const list = await fetchBenefits(config, guide.publicId, locale, forwardedFor);
+    // Canjear puntos lists the nearest souvenir shops in the house's country.
+    const view = sub
+      ? { scope: "country" as const, category: "souvenirs" as const, page: 1 }
+      : benefitsViewOf(params);
+    const list = await fetchBenefits(config, guide.publicId, locale, view, forwardedFor);
     // The guide said Benefits but the list is gone (the last business left meanwhile): home.
     if (list.kind === "unavailable") return home;
     if (list.kind !== "ok") return failed(locale, list.kind);
-    if (!sub) {
-      return html(
-        <BenefitsPage {...input} benefits={list.data} category={categoryOf(category)} />,
-        200,
-        CACHE.guide,
-      );
-    }
+    if (!sub) return html(<BenefitsPage {...input} benefits={list.data} />, 200, CACHE.guide);
     const shops = await Promise.all(
-      list.data.businesses
-        .filter((business) => business.category === "souvenirs")
+      (list.data.groups[0]?.businesses ?? [])
+        .slice(0, REDEEM_SHOPS)
         .map((business) =>
           fetchBenefitsBusiness(config, guide.publicId, business.id, locale, forwardedFor),
         ),
@@ -238,7 +238,7 @@ export function createHandler({ config, assets }: HandlerDeps) {
     rest: string | undefined,
     detail?: string,
     benefitsParts: string[] = [],
-    category: string | null = null,
+    params: URLSearchParams = new URLSearchParams(),
   ): Promise<Response> {
     if (!isGuestLocale(lang)) return unavailable(requestLocale(request));
     const result = await fetchGuide(
@@ -256,17 +256,26 @@ export function createHandler({ config, assets }: HandlerDeps) {
     }
     const guide = result.guide;
     if (guide.language !== lang) {
-      // A language the guide does not publish: its primary language (FR-013).
+      // A language the guide does not publish: its primary language (FR-013), keeping the
+      // Benefits view's distance, category and page (spec 028 FR-011a).
+      const view = new URLSearchParams();
+      if (rest === "benefits") {
+        for (const key of ["r", "c", "p"]) {
+          const value = params.get(key);
+          if (value !== null) view.set(key, value);
+        }
+      }
+      const query = view.size > 0 ? `?${view.toString()}` : "";
       return respond(null, 302, {
         location: `/g/${publicId}/${guide.language}${[rest, detail, ...benefitsParts]
           .filter(Boolean)
           .map((part) => `/${part}`)
-          .join("")}`,
+          .join("")}${query}`,
         "cache-control": CACHE.guide,
       });
     }
     const input = { ...chrome(lang), guide, mapsKey: config.mapsKey };
-    if (rest === "benefits") return benefitsPage(request, input, benefitsParts, category);
+    if (rest === "benefits") return benefitsPage(request, input, benefitsParts, params);
     if (rest === "extras") {
       // Feature 008: the host's extras and one extra (screens G-08, G-09, research R6).
       if (!guide.extras.visible) {
@@ -360,7 +369,7 @@ export function createHandler({ config, assets }: HandlerDeps) {
         parts[3],
         undefined,
         parts.slice(4),
-        url.searchParams.get("c"),
+        url.searchParams,
       );
     }
     if (parts[0] === "g" && (parts.length === 3 || parts.length === 4)) {

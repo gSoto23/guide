@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { staffAccount } from "./admin-helpers.js";
-import { insertBusiness, insertNetworkImage, insertZone } from "./benefits-helpers.js";
+import { insertBusiness, insertNetworkImage } from "./benefits-helpers.js";
 import { systemQuery } from "./helpers.js";
 import {
   addStay,
@@ -57,11 +57,14 @@ beforeAll(async () => {
   }
   const s = await staffAccount(ctx, db, { passkey: true });
   staff = { email: s.email, cookie: s.cookie, userId: s.userId };
-  await insertZone(db, "prueba-puntarenas", "Prueba Puntarenas", "PX", ["60101"]);
-  businessId = await insertBusiness(db, { name: "Puntarenas Soda", districtCode: "60101" });
+  // Honduras, a country no other test file uses (the files share one database); Tegucigalpa keeps
+  // Costa Rica's time, so the test's dates are the houses'.
+  const pin = { latitude: 14.07, longitude: -87.19 };
+  const place = { country: "HN", timeZone: "America/Tegucigalpa", pin };
+  businessId = await insertBusiness(db, { name: "Baleadas Prueba", country: "HN", ...pin });
   imageId = await insertNetworkImage(db, businessId, 0);
-  house = await publishedGuide(ctx, team, { name: "Casa Puntarenas", districtCode: "60101" });
-  otherHouse = await publishedGuide(ctx, other, { name: "Casa Otra", districtCode: "60101" });
+  house = await publishedGuide(ctx, team, { name: "Casa Tegucigalpa", place });
+  otherHouse = await publishedGuide(ctx, other, { name: "Casa Otra", place });
   stayId = await addStay(ctx, team, house.propertyId, 0);
   stayCookie = (
     await exchange(ctx, (await copyStayLink(ctx, team, house.propertyId, stayId)).token)

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useId } from "react";
 import { useTranslations } from "next-intl";
 import type { StayBenefitCode } from "@guidesk/contracts";
+import { formatBenefitCodeForSpeech } from "@guidesk/domain";
 import { missingNotice } from "@/lib/benefits";
 import { ExtendCodeControl } from "./extend-code-control";
 
@@ -38,9 +39,7 @@ export function BenefitCodeBlock({
       ) : (
         <>
           <p className="benefit-code">
-            <span className="benefit-code-value" translate="no">
-              {code.code}
-            </span>{" "}
+            <BenefitCodeValue code={code.code} />{" "}
             <span className="badge">{t(`state.${code.state}`)}</span>
           </p>
           <p>{t("validUntil", { date: formatDay(code.validUntil) })}</p>
@@ -59,6 +58,24 @@ export function BenefitCodeBlock({
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * A code as hosts see it, and spelled one character at a time for screen readers (FR-020), so
+ * «SA-7Q4M» is not read as a word.
+ */
+export function BenefitCodeValue({ code }: { code: string }) {
+  const t = useTranslations("benefits");
+  return (
+    <>
+      <span className="benefit-code-value" translate="no" aria-hidden="true">
+        {code}
+      </span>
+      <span className="visually-hidden">
+        {t("codeSpelled", { characters: formatBenefitCodeForSpeech(code) })}
+      </span>
+    </>
   );
 }
 

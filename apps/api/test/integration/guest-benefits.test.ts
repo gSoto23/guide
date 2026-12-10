@@ -34,75 +34,99 @@ import { createTestApp, PORTAL_URL } from "./test-app.js";
 
 /**
  * Guidesk Benefits for guests (spec 028 US2, US3, US4; T028, T036, T047): the guide's Benefits
- * entry, the zone's list, one business, network photos and the stay link's code and points.
+ * entry, the businesses by distance from the house's pin within its country, one business, network
+ * photos and the stay link's code and points. Fictional data in countries no other test file uses
+ * (Panama, Guatemala, the Dominican Republic and Belize), since the files share one database.
  */
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
 let team: TeamWorkspace;
-let inZone: PublishedGuide;
-let noZone: PublishedGuide;
-let emptyZone: PublishedGuide;
+let house: PublishedGuide;
+let noPin: PublishedGuide;
+let emptyCountry: PublishedGuide;
+let busy: PublishedGuide;
 const ids: Record<string, string> = {};
 const photos: string[] = [];
 
-const HOUSE = { latitude: 9.99, longitude: -83.03 };
+const HOUSE = { latitude: 8.98, longitude: -79.52 };
+const PANAMA = { country: "PA", timeZone: "America/Panama", pin: HOUSE };
 
 const getGuide = async (publicId: string) =>
   (await guest(ctx, "GET", `/api/v1/guest/guides/${publicId}`)).json() as GuestGuide;
 
+const list = async (guide: PublishedGuide, query = "") => {
+  const response = await guest(
+    ctx,
+    "GET",
+    `/api/v1/guest/guides/${guide.publicId}/benefits${query}`,
+  );
+  expect(response.statusCode, response.body).toBe(200);
+  return response.json() as GuestBenefits;
+};
+
+const names = (body: GuestBenefits) =>
+  body.groups.map((group) => [group.category, group.businesses.map((item) => item.name)]);
+
 beforeAll(async () => {
-  // Three properties: a fixed count keeps the second-factor threshold out of the way.
+  // Four properties: a fixed count keeps the second-factor threshold out of the way.
   ctx = await createTestApp(inject("databaseUrl"), {}, { propertyCount: 1 });
   db = systemQuery(inject("databaseUrl"));
   team = await seedTeam(ctx, db, "guestbenefits");
   await db.query(`UPDATE workspace SET plan = 'business' WHERE id = $1`, [team.workspaceId]);
-  await insertZone(db, "prueba-limon", "Prueba Limón", "PL", ["70101", "70102"]);
-  await insertZone(db, "prueba-heredia", "Prueba Heredia", "PH", ["40101"]);
-  await insertZone(db, "prueba-cartago", "Prueba Cartago", "PC", ["30101"]);
-  inZone = await publishedGuide(ctx, team, { name: "Casa Limón", districtCode: "70101" });
-  noZone = await publishedGuide(ctx, team, { name: "Casa Sámara" });
-  emptyZone = await publishedGuide(ctx, team, { name: "Casa Heredia", districtCode: "40101" });
-  await db.query(`UPDATE property SET latitude = $1, longitude = $2 WHERE id = $3`, [
-    HOUSE.latitude,
-    HOUSE.longitude,
-    inZone.propertyId,
+  await insertZone(db, "prueba-bahia", "Prueba Bahía", "PBX", HOUSE, 5);
+  house = await publishedGuide(ctx, team, { name: "Casa Bahía", place: PANAMA });
+  noPin = await publishedGuide(ctx, team, { name: "Casa Sin Pin", place: PANAMA });
+  await db.query(`UPDATE property SET latitude = NULL, longitude = NULL WHERE id = $1`, [
+    noPin.propertyId,
   ]);
+  emptyCountry = await publishedGuide(ctx, team, {
+    name: "Casa Antigua",
+    place: {
+      country: "GT",
+      timeZone: "America/Guatemala",
+      pin: { latitude: 14.56, longitude: -90.73 },
+    },
+  });
+  busy = await publishedGuide(ctx, team, {
+    name: "Casa Muchos",
+    place: {
+      country: "DO",
+      timeZone: "America/Santo_Domingo",
+      pin: { latitude: 18.47, longitude: -69.9 },
+    },
+  });
 
   ids.near = await insertBusiness(db, {
     name: "Soda Cerca",
-    districtCode: "70101",
-    latitude: 9.991,
-    longitude: -83.031,
+    country: "PA",
+    latitude: 8.981,
+    longitude: -79.521,
   });
+  // About 30 km north of the house.
   ids.far = await insertBusiness(db, {
     name: "Tours Lejos",
     category: "tours",
-    districtCode: "70102",
-    latitude: 9.9,
-    longitude: -83.1,
+    country: "PA",
+    latitude: 9.25,
+    longitude: -79.52,
     discountBp: 1500,
     conditionEn: null,
   });
   ids.shop = await insertBusiness(db, {
     name: "Souvenirs Sin Pin",
     category: "souvenirs",
-    districtCode: "70101",
+    country: "PA",
     hours: { mon: [], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] },
   });
-  ids.out = await insertBusiness(db, { name: "Fuera", districtCode: "70101", status: "out" });
-  ids.noOffer = await insertBusiness(db, {
-    name: "Sin Oferta",
-    districtCode: "70101",
-    discountBp: null,
-  });
-  ids.future = await insertBusiness(db, {
-    name: "Futura",
-    districtCode: "70101",
-    offerStartsInDays: 2,
-  });
-  ids.otherZone = await insertBusiness(db, { name: "Otra Zona", districtCode: "30101" });
-  await insertBusiness(db, { name: "Heredia Fuera", districtCode: "40101", status: "out" });
-  await insertBusiness(db, { name: "Heredia Sin Oferta", districtCode: "40101", discountBp: null });
+  const nearby = { country: "PA", latitude: 8.982, longitude: -79.522 };
+  ids.out = await insertBusiness(db, { name: "Fuera", status: "out", ...nearby });
+  ids.noOffer = await insertBusiness(db, { name: "Sin Oferta", discountBp: null, ...nearby });
+  ids.future = await insertBusiness(db, { name: "Futura", offerStartsInDays: 2, ...nearby });
+  // Next to the house, but in another country.
+  ids.otherCountry = await insertBusiness(db, { ...nearby, name: "Otro País", country: "BZ" });
+  const antigua = { country: "GT", latitude: 14.561, longitude: -90.731 };
+  await insertBusiness(db, { name: "Antigua Fuera", status: "out", ...antigua });
+  await insertBusiness(db, { name: "Antigua Sin Oferta", discountBp: null, ...antigua });
 
   photos.push(await insertNetworkImage(db, ids.near, 1));
   photos.push(await insertNetworkImage(db, ids.near, 0));
@@ -122,62 +146,91 @@ afterAll(async () => {
 });
 
 describe("the guide's Benefits entry (FR-009, Q12)", () => {
-  it("is null without a zone, and in a zone with only out or offerless businesses", async () => {
-    expect((await getGuide(noZone.publicId)).benefits).toBeNull();
-    expect((await getGuide(emptyZone.publicId)).benefits).toBeNull();
+  it("is null without a pin, and in a country with only out or offerless businesses", async () => {
+    expect((await getGuide(noPin.publicId)).benefits).toBeNull();
+    expect((await getGuide(emptyCountry.publicId)).benefits).toBeNull();
   });
 
-  it("names the zone and shows no code outside a stay", async () => {
-    expect((await getGuide(inZone.publicId)).benefits).toEqual({
-      zoneName: "Prueba Limón",
+  it("shows no code outside a stay", async () => {
+    expect((await getGuide(house.publicId)).benefits).toEqual({
       propertyLinkCode: { state: "none" },
     });
   });
 });
 
-describe("the zone's businesses (G4, FR-011 to FR-013)", () => {
-  it("lists in-network businesses with a current offer, nearest first, in the language", async () => {
+describe("businesses by distance (G4, FR-011 to FR-013)", () => {
+  it("lists within 10 km by default, nearest first, in the language, cached", async () => {
     const response = await guest(
       ctx,
       "GET",
-      `/api/v1/guest/guides/${inZone.publicId}/benefits?lang=en`,
+      `/api/v1/guest/guides/${house.publicId}/benefits?lang=en`,
     );
     expect(response.statusCode, response.body).toBe(200);
     expect(response.headers["cache-control"]).toBe(
       "public, max-age=0, s-maxage=60, stale-if-error=86400",
     );
     const body = response.json() as GuestBenefits;
-    expect(body.zoneName).toBe("Prueba Limón");
-    expect(body.businesses.map((item) => item.name)).toEqual([
-      "Soda Cerca",
-      "Tours Lejos",
-      "Souvenirs Sin Pin",
-    ]);
-    const [near, far, shop] = body.businesses;
+    expect(body).toMatchObject({
+      scope: 10,
+      category: null,
+      page: 1,
+      hasMore: false,
+      nextRadius: 25,
+    });
+    expect(names(body)).toEqual([["food", ["Soda Cerca"]]]);
+    const near = body.groups[0]!.businesses[0]!;
+    expect(body.groups[0]!.total).toBe(1);
     expect(near).toMatchObject({
       id: ids.near,
       category: "food",
       offer: { text: "10% off", condition: "Dine-in only" },
       photo: { url: `/api/v1/guest/media/network/${photos[1]}/small`, alt: "Soda Cerca" },
     });
-    expect(near!.distanceMeters).toBeGreaterThan(0);
-    expect(near!.distanceMeters!).toBeLessThan(far!.distanceMeters!);
-    // No English condition: the Spanish one is shown.
-    expect(far!.offer).toEqual({ text: "15% off", condition: "En consumo en el local" });
-    expect(shop).toMatchObject({ distanceMeters: null, photo: null });
+    expect(near.distanceMeters).toBeGreaterThan(100);
+    expect(near.distanceMeters).toBeLessThan(200);
   });
 
-  it("writes the offer in Spanish by default", async () => {
-    const body = (
-      await guest(ctx, "GET", `/api/v1/guest/guides/${inZone.publicId}/benefits`)
-    ).json() as GuestBenefits;
-    expect(body.businesses[0]!.offer).toEqual({
-      text: "10 % de descuento",
-      condition: "En consumo en el local",
-    });
+  it("widens to 50 km and to the whole country, where businesses without a pin come last", async () => {
+    expect(names(await list(house, "?scope=25"))).toEqual([["food", ["Soda Cerca"]]]);
+    const fifty = await list(house, "?scope=50");
+    expect(names(fifty)).toEqual([
+      ["food", ["Soda Cerca"]],
+      ["tours", ["Tours Lejos"]],
+    ]);
+    expect(fifty.nextRadius).toBe(100);
+    const far = fifty.groups[1]!.businesses[0]!;
+    expect(far.distanceMeters).toBeGreaterThan(29_000);
+    expect(far.distanceMeters).toBeLessThan(31_000);
+    // No English condition: the Spanish one is shown, and Spanish is the default.
+    expect(far.offer).toEqual({ text: "15 % de descuento", condition: "En consumo en el local" });
+    const country = await list(house, "?scope=country");
+    expect(names(country)).toEqual([
+      ["food", ["Soda Cerca"]],
+      ["tours", ["Tours Lejos"]],
+      ["souvenirs", ["Souvenirs Sin Pin"]],
+    ]);
+    expect(country.nextRadius).toBeNull();
+    expect(country.groups[2]!.businesses[0]).toMatchObject({ distanceMeters: null, photo: null });
   });
 
-  it("loads businesses, offers and photos in a fixed number of queries (plan: no N+1)", async () => {
+  it("answers an empty distance with the next one, never an error", async () => {
+    const body = await list(house, "?scope=10&category=tours");
+    expect(body).toMatchObject({ groups: [], category: "tours", nextRadius: 25, hasMore: false });
+    expect((await list(house, "?scope=100&category=tours")).groups).toHaveLength(1);
+  });
+
+  it("refuses chips it does not offer", async () => {
+    for (const query of ["?scope=15", "?scope=all", "?category=bars", "?page=0", "?page=x"]) {
+      const response = await guest(
+        ctx,
+        "GET",
+        `/api/v1/guest/guides/${house.publicId}/benefits${query}`,
+      );
+      expect(response.statusCode, query).toBe(422);
+    }
+  });
+
+  it("shows six per category under «Todos» and pages of 24 in one, in a fixed number of queries", async () => {
     const handle = ctx.app.get<DbHandle>(DB_HANDLE);
     const original = handle.pool.query.bind(handle.pool);
     let count = 0;
@@ -187,19 +240,24 @@ describe("the zone's businesses (G4, FR-011 to FR-013)", () => {
     }) as typeof handle.pool.query;
     const countFor = async () => {
       count = 0;
-      const response = await guest(
-        ctx,
-        "GET",
-        `/api/v1/guest/guides/${emptyZone.publicId}/benefits`,
-      );
-      expect(response.statusCode, response.body).toBe(200);
+      await list(busy);
       return count;
     };
     try {
-      await insertBusiness(db, { name: "Heredia Uno", districtCode: "40101" });
+      await insertBusiness(db, {
+        name: "Colmado 00",
+        country: "DO",
+        latitude: 18.47,
+        longitude: -69.9,
+      });
       const one = await countFor();
-      for (let i = 0; i < 49; i++) {
-        const id = await insertBusiness(db, { name: `Heredia ${i}`, districtCode: "40101" });
+      for (let i = 1; i < 50; i++) {
+        const id = await insertBusiness(db, {
+          name: `Colmado ${String(i).padStart(2, "0")}`,
+          country: "DO",
+          latitude: 18.47 + i / 10_000,
+          longitude: -69.9,
+        });
         await insertNetworkImage(db, id, 0);
       }
       expect(await countFor()).toBe(one);
@@ -207,12 +265,26 @@ describe("the zone's businesses (G4, FR-011 to FR-013)", () => {
       expect(one).toBeLessThanOrEqual(6);
     } finally {
       handle.pool.query = original;
-      await db.query(`UPDATE business SET status = 'out' WHERE district_code = '40101'`);
     }
+    const all = await list(busy);
+    expect(all.groups).toHaveLength(1);
+    expect(all.groups[0]!.total).toBe(50);
+    expect(all.groups[0]!.businesses.map((item) => item.name)).toEqual(
+      ["00", "01", "02", "03", "04", "05"].map((n) => `Colmado ${n}`),
+    );
+    const first = await list(busy, "?category=food");
+    expect(first.groups[0]!.businesses).toHaveLength(24);
+    expect(first.hasMore).toBe(true);
+    const third = await list(busy, "?category=food&page=3");
+    expect(third.groups[0]!.businesses.map((item) => item.name)).toEqual([
+      "Colmado 48",
+      "Colmado 49",
+    ]);
+    expect(third).toMatchObject({ page: 3, hasMore: false });
   });
 
-  it("is not found without a zone or without businesses", async () => {
-    for (const guide of [noZone, emptyZone]) {
+  it("is not found without a pin or without businesses in the country", async () => {
+    for (const guide of [noPin, emptyCountry]) {
       const response = await guest(ctx, "GET", `/api/v1/guest/guides/${guide.publicId}/benefits`);
       expect(response.statusCode).toBe(404);
     }
@@ -228,7 +300,7 @@ describe("one business (G5, FR-014 to FR-016)", () => {
     );
 
   it("gives the photos in order, hours, open now, address, links and no souvenirs for food", async () => {
-    const response = await detail(inZone, ids.near!);
+    const response = await detail(house, ids.near!);
     expect(response.statusCode, response.body).toBe(200);
     const body = response.json() as GuestBenefitsBusiness;
     expect(body.photos.map((photo) => photo.url)).toEqual([
@@ -237,19 +309,21 @@ describe("one business (G5, FR-014 to FR-016)", () => {
     ]);
     expect(body.hours).toEqual(DAY_HOURS);
     expect(body.openNow).toBe(isOpenNow(DAY_HOURS as never, "America/Costa_Rica", new Date()));
-    expect(body.address).toContain("Limón");
-    expect(body.pin).toEqual({ latitude: 9.991, longitude: -83.031 });
+    // The written address is printed from a Costa Rica distrito; this business has none.
+    expect(body.address).toBeNull();
+    expect(body.distanceMeters).toBeGreaterThan(100);
+    expect(body.pin).toEqual({ latitude: 8.981, longitude: -79.521 });
     expect(body.links).toEqual({
       instagram: "https://instagram.com/prueba",
       tiktok: null,
-      directions: googleMapsUrl({ latitude: 9.991, longitude: -83.031 }),
+      directions: googleMapsUrl({ latitude: 8.981, longitude: -79.521 }),
     });
     expect(body.souvenirs).toBeNull();
     expect(body.propertyLinkCode).toEqual({ state: "none" });
   });
 
   it("lists only a shop's active souvenirs, cheapest first, and no open-now without hours", async () => {
-    const body = (await detail(inZone, ids.shop!)).json() as GuestBenefitsBusiness;
+    const body = (await detail(house, ids.shop!)).json() as GuestBenefitsBusiness;
     expect(body.openNow).toBeNull();
     expect(body.souvenirs).toEqual([
       expect.objectContaining({ name: "Llavero", points: 100, photo: null }),
@@ -264,12 +338,12 @@ describe("one business (G5, FR-014 to FR-016)", () => {
     ]);
   });
 
-  it("is not found when out, offerless, not started, in another zone or without Benefits", async () => {
-    for (const businessId of [ids.out, ids.noOffer, ids.future, ids.otherZone]) {
-      expect((await detail(inZone, businessId!)).statusCode).toBe(404);
+  it("is not found when out, offerless, not started, in another country or without a pin", async () => {
+    for (const businessId of [ids.out, ids.noOffer, ids.future, ids.otherCountry]) {
+      expect((await detail(house, businessId!)).statusCode).toBe(404);
     }
-    expect((await detail(noZone, ids.near!)).statusCode).toBe(404);
-    expect((await detail(inZone, "not-a-uuid")).statusCode).toBe(404);
+    expect((await detail(noPin, ids.near!)).statusCode).toBe(404);
+    expect((await detail(house, "not-a-uuid")).statusCode).toBe(404);
   });
 });
 
@@ -297,10 +371,10 @@ describe("codes on the property link and the stay link (research R9, FR-017)", (
   let cookie: string;
 
   it("shows the current stay's code with a QR on the property link", async () => {
-    stayId = await addStay(ctx, team, inZone.propertyId, 0);
+    stayId = await addStay(ctx, team, house.propertyId, 0);
     const code = await liveCode(db, stayId);
-    expect(code).toMatch(/^PL-[2-9A-HJKMNP-TV-Z]{4}-[2-9A-HJKMNP-TV-Z]{4}$/);
-    const guide = await getGuide(inZone.publicId);
+    expect(code).toMatch(/^PBX-[2-9A-HJKMNP-TV-Z]{4}-[2-9A-HJKMNP-TV-Z]{4}$/);
+    const guide = await getGuide(house.publicId);
     const shown = guide.benefits?.propertyLinkCode;
     expect(shown).toMatchObject({ state: "active", code, validUntil: crDate(3) });
     if (shown?.state !== "active") throw new Error("expected an active code");
@@ -310,13 +384,13 @@ describe("codes on the property link and the stay link (research R9, FR-017)", (
 
   it("never carries access codes, points or reports on the property link (AC-SEC-001)", async () => {
     const bodies = [
-      (await guest(ctx, "GET", `/api/v1/guest/guides/${inZone.publicId}`)).body,
-      (await guest(ctx, "GET", `/api/v1/guest/guides/${inZone.publicId}/benefits`)).body,
+      (await guest(ctx, "GET", `/api/v1/guest/guides/${house.publicId}`)).body,
+      (await guest(ctx, "GET", `/api/v1/guest/guides/${house.publicId}/benefits`)).body,
       (
         await guest(
           ctx,
           "GET",
-          `/api/v1/guest/guides/${inZone.publicId}/benefits/businesses/${ids.near}`,
+          `/api/v1/guest/guides/${house.publicId}/benefits/businesses/${ids.near}`,
         )
       ).body,
     ];
@@ -328,8 +402,8 @@ describe("codes on the property link and the stay link (research R9, FR-017)", (
     }
   });
 
-  it("gives the stay link its own code, points newest first and the zone's businesses", async () => {
-    const { token } = await copyStayLink(ctx, team, inZone.propertyId, stayId);
+  it("gives the stay link its own code, points newest first and the nearest businesses", async () => {
+    const { token } = await copyStayLink(ctx, team, house.propertyId, stayId);
     cookie = (await exchange(ctx, token)).cookie!;
     const { rows } = await db.query<{ id: string; workspace_id: string }>(
       `SELECT id, workspace_id FROM benefit_code WHERE stay_id = $1`,
@@ -346,7 +420,7 @@ describe("codes on the property link and the stay link (research R9, FR-017)", (
     const response = await guest(
       ctx,
       "GET",
-      `/api/v1/guest/benefits/me?publicId=${inZone.publicId}`,
+      `/api/v1/guest/benefits/me?publicId=${house.publicId}`,
       { cookie },
     );
     expect(response.statusCode, response.body).toBe(200);
@@ -361,10 +435,11 @@ describe("codes on the property link and the stay link (research R9, FR-017)", (
     ]);
     expect(me.points.entries[0]).toMatchObject({ businessName: null, amountCrc: null });
     expect(me.canReport).toBe(true);
-    expect(me.businesses.map((item) => item.name).sort()).toEqual([
+    // The whole country's network, nearest first, businesses without a pin last.
+    expect(me.businesses.map((item) => item.name)).toEqual([
       "Soda Cerca",
-      "Souvenirs Sin Pin",
       "Tours Lejos",
+      "Souvenirs Sin Pin",
     ]);
   });
 
@@ -375,24 +450,20 @@ describe("codes on the property link and the stay link (research R9, FR-017)", (
       stayId,
     ]);
     const me = (
-      await guest(ctx, "GET", `/api/v1/guest/benefits/me?publicId=${inZone.publicId}`, { cookie })
+      await guest(ctx, "GET", `/api/v1/guest/benefits/me?publicId=${house.publicId}`, { cookie })
     ).json() as GuestBenefitsMe;
     expect(me.code).toEqual({ state: "expired", validUntil: crDate(-2) });
     expect(me.canReport).toBe(false);
     // The property link no longer shows it.
-    expect((await getGuide(inZone.publicId)).benefits?.propertyLinkCode).toEqual({
+    expect((await getGuide(house.publicId)).benefits?.propertyLinkCode).toEqual({
       state: "none",
     });
   });
 
   it("answers 401 without a guest cookie and 403 for another guide's session", async () => {
-    const without = await guest(
-      ctx,
-      "GET",
-      `/api/v1/guest/benefits/me?publicId=${inZone.publicId}`,
-    );
+    const without = await guest(ctx, "GET", `/api/v1/guest/benefits/me?publicId=${house.publicId}`);
     expect(without.statusCode).toBe(401);
-    const other = await guest(ctx, "GET", `/api/v1/guest/benefits/me?publicId=${noZone.publicId}`, {
+    const other = await guest(ctx, "GET", `/api/v1/guest/benefits/me?publicId=${noPin.publicId}`, {
       cookie,
     });
     expect(other.statusCode).toBe(403);

@@ -7,7 +7,7 @@ import {
   emptyBusinessForm,
   formFromDetail,
   missingLabels,
-  zoneOfDistrict,
+  zoneOfPin,
   statusActions,
   statusBadgeClass,
 } from "../lib/admin/businesses";
@@ -42,13 +42,36 @@ function detail(overrides: Partial<BusinessDetail> = {}): BusinessDetail {
 
 /** The business form's data rules (spec 027 T026, FR-014, FR-015, Q16). */
 describe("business form", () => {
-  it("shows the zone of the distrito, or none (spec 028 FR-008)", () => {
-    const zones = [
-      { id: ZONE, slug: "la-fortuna", name: "La Fortuna", codePrefix: "LF", districts: ["21007"] },
-    ];
-    expect(zoneOfDistrict(zones, "21007")?.name).toBe("La Fortuna");
-    expect(zoneOfDistrict(zones, "10201")).toBeNull();
-    expect(zoneOfDistrict(zones, "")).toBeNull();
+  it("shows the zone the pin gives: the nearest center that contains it, or none (spec 028 FR-007)", () => {
+    const fortuna = {
+      id: ZONE,
+      slug: "la-fortuna",
+      name: "La Fortuna",
+      codePrefix: "LF",
+      center: { latitude: 10.47089, longitude: -84.64535 },
+      radiusKm: 10,
+    };
+    const near = {
+      ...fortuna,
+      id: "z2",
+      slug: "el-castillo",
+      name: "El Castillo",
+      codePrefix: "ECA",
+      center: { latitude: 10.43, longitude: -84.72 },
+      radiusKm: 15,
+    };
+    expect(zoneOfPin([fortuna], { latitude: 10.4755, longitude: -84.6185 })?.name).toBe(
+      "La Fortuna",
+    );
+    // Inside both circles: the nearer center wins.
+    expect(zoneOfPin([fortuna, near], { latitude: 10.44, longitude: -84.7 })?.name).toBe(
+      "El Castillo",
+    );
+    expect(zoneOfPin([fortuna, near], { latitude: 10.4755, longitude: -84.6185 })?.name).toBe(
+      "La Fortuna",
+    );
+    expect(zoneOfPin([fortuna], { latitude: 9.93, longitude: -84.08 })).toBeNull();
+    expect(zoneOfPin([fortuna], null)).toBeNull();
   });
 
   it("sends no address without a distrito, and blanks as null", () => {

@@ -8,15 +8,7 @@ import {
   type BusinessList,
   type OfferVersion,
 } from "@guidesk/contracts";
-import {
-  adminAction,
-  business,
-  businessAccess,
-  businessOffer,
-  user,
-  zone,
-  zoneDistrict,
-} from "@guidesk/db";
+import { adminAction, business, businessAccess, businessOffer, user, zone } from "@guidesk/db";
 import {
   businessPaysBp,
   canChangeBusinessStatus,
@@ -87,8 +79,8 @@ export class BusinessesService {
     const rows = await this.tx
       .select({ row: business, zoneId: zone.id, zoneName: zone.name })
       .from(business)
-      .leftJoin(zoneDistrict, eq(zoneDistrict.districtCode, business.districtCode))
-      .leftJoin(zone, eq(zone.id, zoneDistrict.zoneId))
+      // Spec 028 FR-008: the zone the pin gives, set by the database.
+      .leftJoin(zone, eq(zone.id, business.zoneId))
       .where(status === "all" ? undefined : eq(business.status, status))
       .orderBy(asc(business.name), asc(business.id))
       .limit(ADMIN_LIST_MAX + 1);
@@ -236,8 +228,8 @@ export class BusinessesService {
     const [found] = await this.tx
       .select({ row: business, zoneId: zone.id, zoneName: zone.name })
       .from(business)
-      .leftJoin(zoneDistrict, eq(zoneDistrict.districtCode, business.districtCode))
-      .leftJoin(zone, eq(zone.id, zoneDistrict.zoneId))
+      // Spec 028 FR-008: the zone the pin gives, set by the database.
+      .leftJoin(zone, eq(zone.id, business.zoneId))
       .where(eq(business.id, businessId))
       .limit(1);
     if (!found) throw new ApiProblem(404, "not_found");

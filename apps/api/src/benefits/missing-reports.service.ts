@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type { MissingPurchaseInput } from "@guidesk/contracts";
-import { missingPurchaseReport, type DbHandle } from "@guidesk/db";
+import { eq } from "drizzle-orm";
+import { benefitCode, missingPurchaseReport, type DbHandle } from "@guidesk/db";
 import {
   benefitCodeValidity,
   MISSING_REPORTS_PER_CODE,
@@ -44,9 +45,8 @@ export class MissingReportsService {
     if (validity.state !== "active") throw new ApiProblem(409, "code_not_valid");
 
     const fields: Record<string, string[]> = {};
-    const businesses = place.zone ? await this.reads.zoneBusinessNames(place.zone.id) : [];
-    if (!businesses.some((item) => item.id === body.businessId)) {
-      fields.businessId = ["business_not_in_zone"];
+    if (!(await this.reads.isReportable(place, body.businessId))) {
+      fields.businessId = ["business_not_in_network"];
     }
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: place.timeZone }).format(now);
     if (body.purchaseDate > today) fields.purchaseDate = ["date_in_future"];
@@ -57,30 +57,39 @@ export class MissingReportsService {
       throw new ApiProblem(422, "validation_failed", "Some fields are invalid.", { fields });
     }
 
-    if ((await this.reads.reportCount(code.id)) >= MISSING_REPORTS_PER_CODE) {
-      throw new ApiProblem(429, "report_limit");
-    }
-    const limit = await this.rateLimit.consume(
-      `missing-report:code:${code.id}`,
-      MISSING_REPORTS_PER_DAY,
-      24 * 60 * 60,
-    );
-    if (!limit.allowed) {
-      throw new ApiProblem(429, "rate_limited", undefined, {
-        retryAfterSeconds: limit.retryAfterSeconds,
-      });
-    }
-    const [row] = await this.handle.db
-      .insert(missingPurchaseReport)
-      .values({
-        workspaceId: place.workspaceId,
-        benefitCodeId: code.id,
-        businessId: body.businessId,
-        purchaseDate: body.purchaseDate,
-        approxAmountCrc: body.approxAmountCrc,
-        note: body.note ? body.note : null,
-      })
-      .returning({ id: missingPurchaseReport.id });
-    return { id: row!.id };
+    // The code row is locked while counting and inserting, so parallel reports are checked one
+    // after the other and never pass twenty (AC-SEC-005), as the points ledger does.
+    return this.handle.db.transaction(async (tx) => {
+      await tx
+        .select({ id: benefitCode.id })
+        .from(benefitCode)
+        .where(eq(benefitCode.id, code.id))
+        .for("update");
+      if ((await this.reads.reportCount(code.id, tx)) >= MISSING_REPORTS_PER_CODE) {
+        throw new ApiProblem(429, "report_limit");
+      }
+      const limit = await this.rateLimit.consume(
+        `missing-report:code:${code.id}`,
+        MISSING_REPORTS_PER_DAY,
+        24 * 60 * 60,
+      );
+      if (!limit.allowed) {
+        throw new ApiProblem(429, "rate_limited", undefined, {
+          retryAfterSeconds: limit.retryAfterSeconds,
+        });
+      }
+      const [row] = await tx
+        .insert(missingPurchaseReport)
+        .values({
+          workspaceId: place.workspaceId,
+          benefitCodeId: code.id,
+          businessId: body.businessId,
+          purchaseDate: body.purchaseDate,
+          approxAmountCrc: body.approxAmountCrc,
+          note: body.note ? body.note : null,
+        })
+        .returning({ id: missingPurchaseReport.id });
+      return { id: row!.id };
+    });
   }
 }

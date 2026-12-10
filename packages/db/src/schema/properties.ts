@@ -22,6 +22,7 @@ import { bytea, createdAt, inList, updatedAt } from "./columns.js";
 import { GUIDE_LANGUAGES } from "./enums.js";
 import { extractionRequest } from "./extractions.js";
 import { mediaObject } from "./guides.js";
+import { zone } from "./network.js";
 import { workspaceDataKey } from "./keys.js";
 import { workspace } from "./tenancy.js";
 
@@ -88,6 +89,11 @@ export const property = pgTable(
     districtCode: char("district_code", { length: 5 }),
     latitude: doublePrecision("latitude"),
     longitude: doublePrecision("longitude"),
+    /**
+     * Spec 028 FR-008: the zone whose circle contains the pin, set by the database
+     * (`located_zone`, migration 0050) and recomputed when a zone's circle changes.
+     */
+    zoneId: uuid("zone_id").references((): AnyPgColumn => zone.id, { onDelete: "set null" }),
     healthCenterName: text("health_center_name"),
     healthCenterPhone: text("health_center_phone"),
     healthCenterHours: text("health_center_hours"),
@@ -116,10 +122,9 @@ export const property = pgTable(
   (t) => [
     index("property_workspace_status_idx").on(t.workspaceId, t.status, t.createdAt),
     index("property_address_key_idx").on(t.workspaceId, t.addressKey),
-    /** Spec 028: a new distrito in a zone finds its properties (`zone_district` trigger). */
-    index("property_district_idx")
-      .on(t.districtCode)
-      .where(sql`${t.districtCode} IS NOT NULL`),
+    index("property_zone_idx")
+      .on(t.zoneId)
+      .where(sql`${t.zoneId} IS NOT NULL`),
     index("property_purge_idx")
       .on(t.purgeAfter)
       .where(sql`${t.status} = 'removed'`),

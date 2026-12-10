@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  BENEFITS_RADII_KM,
+  boundingBox,
   closedAllWeek,
   distanceMeters,
   formatDistance,
   isOpenNow,
+  nextBenefitsRadius,
   pointsForPurchase,
   POINTS_PER_COLONES,
   type BusinessHours,
@@ -44,6 +47,36 @@ describe("distance (FR-013)", () => {
     expect(formatDistance(996, "es")).toBe("1,0 km");
     expect(formatDistance(2430, "es")).toBe("2,4 km");
     expect(formatDistance(2430, "en")).toBe("2.4 km");
+  });
+});
+
+describe("distance chips and the bounding box (FR-011a, FR-011b)", () => {
+  it("offers 10, 25, 50 and 100 km, each pointing to the next", () => {
+    expect(BENEFITS_RADII_KM).toEqual([10, 25, 50, 100]);
+    expect(nextBenefitsRadius(10)).toBe(25);
+    expect(nextBenefitsRadius(50)).toBe(100);
+    expect(nextBenefitsRadius(100)).toBeNull();
+  });
+
+  it("draws a box that holds the whole circle", () => {
+    const center = { latitude: 10.47089, longitude: -84.64535 };
+    const box = boundingBox(center, 10);
+    for (const bearing of [0, 45, 90, 135, 180, 225, 270, 315]) {
+      const rad = (bearing * Math.PI) / 180;
+      // A point 9.99 km away on that bearing (small-distance approximation).
+      const point = {
+        latitude: center.latitude + (9.99 / 111.195) * Math.cos(rad),
+        longitude:
+          center.longitude +
+          (9.99 / (111.195 * Math.cos((center.latitude * Math.PI) / 180))) * Math.sin(rad),
+      };
+      expect(distanceMeters(center, point)).toBeLessThan(10_000);
+      expect(point.latitude).toBeGreaterThanOrEqual(box.minLatitude);
+      expect(point.latitude).toBeLessThanOrEqual(box.maxLatitude);
+      expect(point.longitude).toBeGreaterThanOrEqual(box.minLongitude);
+      expect(point.longitude).toBeLessThanOrEqual(box.maxLongitude);
+    }
+    expect(boundingBox({ latitude: 89.99, longitude: 0 }, 300).maxLongitude).toBe(180);
   });
 });
 

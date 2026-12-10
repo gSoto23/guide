@@ -52,7 +52,8 @@ function anonymous<T>(fn: (tx: Transaction) => Promise<T>): Promise<T> {
 }
 
 const aBusiness = () => ({
-  districtCode: "21007",
+  latitude: 10.4755,
+  longitude: -84.6185,
   name: "Soda La Fortuna",
   category: "food" as const,
   createdBy: staff,
@@ -196,7 +197,7 @@ describe("spec 027 RLS (T004)", () => {
       ],
       [anonymous, false],
     ] as const) {
-      // Spec 028: workspace members read zones (their names and distritos are not private).
+      // Spec 028: workspace members read zones (a zone's name is not private).
       const zones = await run((tx) => tx.select({ slug: zone.slug }).from(zone));
       if (member) expect(zones.map((row) => row.slug)).toContain("la-fortuna");
       else expect(zones).toEqual([]);

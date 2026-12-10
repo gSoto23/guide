@@ -74,7 +74,7 @@ export async function minimalBusiness(ctx: TestApp, cookie: string, name: string
     name,
     category: "food",
     contractSignedOn: null,
-    address: { districtCode: "21007", line1: null, postalCode: null },
+    address: null,
     pin: null,
     hours: { mon: [], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] },
     links: { instagram: null, tiktok: null, website: null },

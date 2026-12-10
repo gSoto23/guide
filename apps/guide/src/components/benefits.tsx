@@ -1,6 +1,8 @@
 import {
+  BENEFITS_RADIUS_VALUES,
   QR_PATH_PATTERN,
   type BenefitsBusinessCard,
+  type BenefitsScope,
   type CodeState,
   type GuestGuide,
   type QrData,
@@ -11,13 +13,63 @@ import type { GuestLocale, Translate } from "../i18n.js";
 
 /**
  * Guidesk Benefits on the guide (spec 028 US2 to US4, research R8): the code card, the QR drawn
- * from path data, «Cómo funciona», the points row, the category chips and the business cards. The
+ * from path data, «Cómo funciona», the points row, the distance and category chips and the
+ * business cards. The
  * page is the property link's view; on the stay link the page script replaces the code and the
  * points (`data-benefits-*` hooks). Nothing here is per-stay data the CDN could not share.
  */
 
 export const BENEFIT_CATEGORIES = ["food", "tours", "souvenirs"] as const;
-export type BenefitCategory = (typeof BENEFIT_CATEGORIES)[number];
+type BenefitCategory = (typeof BENEFIT_CATEGORIES)[number];
+
+/** What G4 shows (FR-011a): a distance or the whole country, a category or all, and a page. */
+export interface BenefitsView {
+  scope: BenefitsScope;
+  category: BenefitCategory | null;
+  page: number;
+}
+
+/**
+ * G4's address for a view (FR-011a: the choice lives in the page address, so it works without
+ * script): `?r=` the distance in km or `country`, `?c=` the category, `?p=` the page after the
+ * first. The chips always name the distance, so an address without one (the tab bar, the home
+ * card) is where the page script restores the guest's last choice.
+ */
+export function benefitsHref(base: string, view: Partial<BenefitsView>): string {
+  const params = new URLSearchParams();
+  if (view.scope !== undefined) params.set("r", String(view.scope));
+  if (view.category) params.set("c", view.category);
+  if (view.category && view.page && view.page > 1) params.set("p", String(view.page));
+  const query = params.toString();
+  return query ? `${base}?${query}` : base;
+}
+
+/** The distance chips: 10, 25, 50 and 100 km, and «Todo el país» (FR-011, C11: plain links). */
+export function DistanceChips({
+  base,
+  view,
+  t,
+}: {
+  base: string;
+  view: BenefitsView;
+  t: Translate;
+}) {
+  const scopes: BenefitsScope[] = [...BENEFITS_RADIUS_VALUES, "country"];
+  return (
+    <nav className="chips" aria-label={t("benefits.distanceChips")} data-benefits-radius>
+      {scopes.map((scope) => (
+        <a
+          key={scope}
+          className="chip"
+          href={benefitsHref(base, { scope, category: view.category })}
+          aria-current={view.scope === scope ? "page" : undefined}
+        >
+          {scope === "country" ? t("benefits.wholeCountry") : t("benefits.radius", { km: scope })}
+        </a>
+      ))}
+    </nav>
+  );
+}
 
 /** A day as «14 de diciembre» / "December 14" (a date, not an instant). */
 export function benefitsDay(locale: GuestLocale, date: string): string {
@@ -145,23 +197,28 @@ export function PointsRow({ t, pointsHref }: { t: Translate; pointsHref: string 
 /** Category chips as links (`?c=`), so they work without the script. */
 export function CategoryChips({
   base,
-  current,
+  view,
   t,
 }: {
   base: string;
-  current: BenefitCategory | null;
+  view: BenefitsView;
   t: Translate;
 }) {
+  const current = view.category;
   return (
     <nav className="chips" aria-label={t("benefits.chips")}>
-      <a className="chip" href={base} aria-current={current === null ? "page" : undefined}>
+      <a
+        className="chip"
+        href={benefitsHref(base, { scope: view.scope })}
+        aria-current={current === null ? "page" : undefined}
+      >
         {t("benefits.all")}
       </a>
       {BENEFIT_CATEGORIES.map((category) => (
         <a
           key={category}
           className="chip"
-          href={`${base}?c=${category}`}
+          href={benefitsHref(base, { scope: view.scope, category })}
           aria-current={current === category ? "page" : undefined}
         >
           {t(`benefits.category.${category}`)}

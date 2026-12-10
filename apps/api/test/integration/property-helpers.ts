@@ -71,8 +71,8 @@ export const READY_FACTS = {
   addressLine1: "Calle Ficticia 123",
   city: "Sámara",
   country: "CR",
-  /** Spec 028 FR-008a: a Costa Rica house needs its distrito (Sámara, Nicoya). */
-  districtCode: "50205",
+  /** Spec 028 FR-008a: every new house has its pin (Sámara; in no Benefits zone). */
+  pin: { latitude: 9.88, longitude: -85.53 },
   timeZone: "America/Costa_Rica",
   checkInTime: "15:00",
   checkoutTime: "11:00",

@@ -10,36 +10,39 @@ follow-ups (`0048`); see plan.md for the numbers at merge time. Applied migratio
 
 | Column | Type | Rules |
 |---|---|---|
-| `code_prefix` | text not null | `^[A-Z]{2,3}$`, unique (`zone_code_prefix_uq`). Seeded `LF` for `la-fortuna` |
+| `code_prefix` | text not null | `^[A-Z]{2,3}$` and not an ISO 3166-1 code, reserved or retired code included (`zone_code_prefix_valid`), so a zone prefix never reads as a country; unique (`zone_code_prefix_uq`) |
+| `center_latitude`, `center_longitude` | double precision not null | −90…90 and −180…180 (`zone_center_valid`) |
+| `radius_km` | double precision not null | above 0 and at most 200 (`zone_radius_valid`) |
 
-### `business` (spec 027)
+- Seed (FR-007): `la-fortuna` gets `LF`, center 10.47089, −84.64535 (the central park by the
+  church), radius 10 km. Spec 027 seeded only this zone; the migration stops if another zone exists,
+  since its circle cannot be guessed.
+- RLS: a new policy `zone_member_read` lets workspace members read zones (the host's property page
+  shows the zone's name). Staff keep their 027 access. No write grant to `guidesk_app`.
 
-- `zone_id` and `business_zone_status_idx` are dropped (research R1). The zone is the
-  `zone_district` row for `district_code`.
-- New index `business_district_status_idx (district_code, status)` for the guest list.
-- `district_code` stays `char(5)`; the contract already requires it.
-
-### `property` (unchanged columns)
-
-- No new column. `district_code` (spec 026) gives the zone through `zone_district`.
-- New index `property_district_idx (district_code) WHERE district_code IS NOT NULL`, for the
-  `zone_district` trigger.
-
-## New tables
-
-### `zone_district` (network table, staff)
+### `property` (spec 002)
 
 | Column | Type | Rules |
 |---|---|---|
-| `district_code` | char(5) PK | `^[0-9]{5}$`; a distrito belongs to at most one zone |
-| `zone_id` | uuid not null | FK `zone` ON DELETE CASCADE; index `zone_district_zone_idx` |
-| `created_at` | timestamptz not null | default `now()` |
+| `zone_id` | uuid null | FK `zone` ON DELETE SET NULL; partial index `property_zone_idx`. Written only by the `located_zone` trigger (research R16) |
 
-- RLS enabled and forced: `zone_district_system` (`TO CURRENT_USER USING (true)`); `zone_district_staff_read`
-  (`TO guidesk_app USING (app_is_staff())`). No write grant to `guidesk_app`; rows come from
-  migrations until a zone admin page exists.
-- Seed: the distritos the founder approves for La Fortuna (proposal: `21007`, plus `21008` and
-  `20213` if approved; spec Assumptions).
+- The pin (`latitude`, `longitude`) stays nullable in the table: houses saved before this spec keep
+  working without one (FR-008a). The API requires it on create, on «Editar datos de la casa» and on
+  each import row.
+- `district_code` is unchanged and optional again.
+
+### `business` (spec 027)
+
+| Column | Type | Rules |
+|---|---|---|
+| `zone_id` | uuid null | was required and chosen in the form; now nullable, FK ON DELETE SET NULL, written only by `located_zone` |
+| `country` | char(2) not null | default `CR`; `^[A-Z]{2}$` (`business_country_valid`). Every business is `CR` until the business address offers other countries (FR-008c) |
+
+- New index `business_country_location_idx (country, latitude, longitude)`: the guest list filters
+  on the house's country and a bounding box before computing the exact distance (FR-011b, R16).
+- `business_zone_status_idx` is dropped with the required zone.
+
+## New tables
 
 ### `benefit_code` (tenant table)
 
@@ -48,7 +51,7 @@ follow-ups (`0048`); see plan.md for the numbers at merge time. Applied migratio
 | `id` | uuid PK | `gen_random_uuid()` |
 | `workspace_id` | uuid not null | FK `workspace` ON DELETE CASCADE; must equal the stay's workspace (checked in `benefit_code_ensure`) |
 | `stay_id` | uuid not null | FK `stay` ON DELETE CASCADE |
-| `zone_id` | uuid not null | FK `zone` ON DELETE RESTRICT; the zone the code was made in |
+| `zone_id` | uuid null | FK `zone` ON DELETE RESTRICT; partial index `benefit_code_zone_idx`; the zone the code was made in, null for a code made outside every zone (country prefix) |
 | `code` | text not null | unique (`benefit_code_code_uq`); check `^[A-Z]{2,3}-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}$` |
 | `extended_until` | date null | checkout + 1 … checkout + 30 days when written (trigger); clamped on read |
 | `revoked_at` | timestamptz null | set once, never cleared (trigger) |
@@ -111,20 +114,27 @@ follow-ups (`0048`); see plan.md for the numbers at merge time. Applied migratio
 
 ## Functions and triggers (custom migration)
 
+Every function pins `search_path = pg_catalog, public`, qualifies its names and is revoked from
+`PUBLIC` (see 0042).
+
 | Name | Kind | What it does |
 |---|---|---|
+| `geo_distance_m(lat1, lng1, lat2, lng2)` | function, `IMMUTABLE` | haversine metres on a 6,371 km sphere, the same formula as `distanceMeters` in `@guidesk/domain` |
+| `zone_for_point(lat, lng)` | function, `STABLE`, `SECURITY DEFINER` | the zone whose circle contains the point, nearest center first, then the prefix that sorts first; null without a point or outside every circle. A scan of the zones (designed for 50) |
+| `located_zone` | trigger BEFORE INSERT OR UPDATE OF latitude, longitude, zone_id ON `property` and `business` | sets `zone_id` from the pin, so nothing else can write it |
+| `zone_circle_changed` | trigger AFTER INSERT OR DELETE OR UPDATE OF center_latitude, center_longitude, radius_km ON `zone` | recomputes `zone_id` for properties and businesses that were in the zone or whose pin is in the circle's bounding box; codes keep their prefix |
 | `benefit_code_draw(prefix text)` | function, `VOLATILE` | 8 unbiased symbols from `uuid_send(gen_random_uuid())` bytes (research R5), returns `PREFIX-XXXX-XXXX` |
-| `benefit_code_qualifies(stay_id uuid)` | function, `STABLE`, `SECURITY DEFINER` | status `active`, not `may_be_block`, `duplicate_of_id` null, checkout day ≥ today in the property's time zone, property distrito in `zone_district`; returns the zone id or null |
-| `benefit_code_ensure(stay_id uuid)` | function, `SECURITY DEFINER`, `search_path` pinned | creates the live code when the stay qualifies and has none; retries on a `code` collision |
+| `benefit_code_target(stay_id uuid)` | function, `STABLE`, `SECURITY DEFINER` | for a stay that is `active`, not `may_be_block`, not a duplicate, with checkout today or later in the property's time zone and a property with a pin: the zone id and the prefix (the zone's, or the property's country code outside every zone); no row otherwise |
+| `benefit_code_ensure(stay_id uuid)` | function, `SECURITY DEFINER` | creates the live code when the stay qualifies and has none; retries on a `code` collision |
 | `benefit_code_revoke(stay_id uuid)` | function, `SECURITY DEFINER` | sets `revoked_at` on the live code |
-| `stay_benefit_code` | trigger AFTER INSERT OR UPDATE OF status, check_in_date, checkout_date, may_be_block, duplicate_of_id ON `stay` | revokes when the stay stops qualifying by status, block or duplicate; ensures otherwise |
-| `property_benefit_codes` | trigger AFTER UPDATE OF district_code ON `property` | ensures for the property's qualifying stays |
-| `zone_district_benefit_codes` | trigger AFTER INSERT ON `zone_district` | ensures for qualifying stays of properties in that distrito |
+| `stay_benefit_code` | trigger AFTER INSERT, and AFTER UPDATE OF status, check_in_date, checkout_date, may_be_block, duplicate_of_id ON `stay` | revokes when the stay stops qualifying by status, block or duplicate; ensures otherwise |
+| `property_benefit_codes` | trigger AFTER UPDATE OF latitude, longitude, country ON `property` | ensures for the property's current and future stays; a move revokes nothing |
 
 - A stay whose checkout passes simply stops qualifying for new codes; its code is not revoked (it
   expires by validity, and an extension may keep it valid).
-- Backfill at the end of the custom migration: `SELECT benefit_code_ensure(id) FROM stay WHERE status
-  = 'active'` (the function filters the rest).
+- Backfill at the end of the custom migration: zones from existing pins (a 027 business's chosen
+  zone is replaced by its pin's), then `SELECT benefit_code_ensure(id) FROM stay WHERE status =
+  'active'` (the function filters the rest).
 
 ## Domain (packages/domain/src/benefits/)
 
@@ -134,7 +144,7 @@ follow-ups (`0048`); see plan.md for the numbers at merge time. Applied migratio
 | `validity.ts` | `benefitCodeValidity({ checkInDate, checkoutDate, extendedUntil, revokedAt, timeZone })` → `{ validFrom, endsAt, lastDay, state: "upcoming" \| "active" \| "expired" \| "revoked" }` (`endsAt` is the instant after `lastDay`; built as `validFrom, validUntil, validUntilDate` in the first draft); `maxExtensionDate(checkoutDate)` |
 | `property-link.ts` | `stayForPropertyLink(stays, property, now)` (research R9) |
 | `points.ts` | `pointsForPurchase(totalCrc)`, `POINTS_PER_COLONES = 1000` |
-| `distance.ts` | `formatDistance(meters, locale)`; the distance is `distanceMeters` in `maps/links.ts` (shared with spec 026) |
+| `distance.ts` | `formatDistance(meters, locale)`, `BENEFITS_RADII_KM` (10, 25, 50, 100), `nextBenefitsRadius(km)`, `boundingBox(pin, km)`; the distance is `distanceMeters` in `maps/links.ts` (shared with spec 026) |
 | `hours.ts` | `isOpenNow(hours, timeZone, now)` |
 | `limits.ts` | `MISSING_REPORTS_PER_DAY = 5`, `MISSING_REPORTS_PER_CODE = 20`, `MISSING_REPORT_MAX_CRC = 5_000_000`, `CODE_EXTENSION_DAYS = 30` |
 

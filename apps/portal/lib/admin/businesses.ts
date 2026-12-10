@@ -8,6 +8,7 @@ import type {
 } from "@guidesk/contracts";
 import {
   closedAllWeek,
+  distanceMeters,
   endsAfterMidnight,
   type BusinessHours,
   type HoursRange,
@@ -155,11 +156,15 @@ export function missingLabels(missing: readonly MissingBusinessItem[]): MissingB
   return (["pin", "offer", "photo"] as const).filter((item) => missing.includes(item));
 }
 
-/** Spec 028 FR-008: the zone of a distrito, from the zones' distrito lists; null is «Sin zona». */
-export function zoneOfDistrict(
-  zones: readonly AdminZone[],
-  districtCode: string,
-): AdminZone | null {
-  if (!districtCode) return null;
-  return zones.find((zone) => zone.districts.includes(districtCode)) ?? null;
+/**
+ * Spec 028 FR-007: the zone a pin gives, as the database stores it on save (`zone_for_point`): the
+ * nearest center among the circles that contain the pin, then the code prefix; null is «Sin zona».
+ */
+export function zoneOfPin(zones: readonly AdminZone[], pin: Pin | null): AdminZone | null {
+  if (!pin) return null;
+  const containing = zones
+    .map((zone) => ({ zone, meters: distanceMeters(zone.center, pin) }))
+    .filter(({ zone, meters }) => meters <= zone.radiusKm * 1000)
+    .sort((a, b) => a.meters - b.meters || a.zone.codePrefix.localeCompare(b.zone.codePrefix));
+  return containing[0]?.zone ?? null;
 }

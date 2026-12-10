@@ -1,5 +1,5 @@
 {
-  "id": "d4e669a3-46b1-4209-92f3-bddb445a1473",
+  "id": "2a3c98bb-9546-4dd3-8b96-6acde2418580",
   "prevId": "bd31a7a2-0810-4e74-84ac-12c62c3a4a2f",
   "version": "7",
   "dialect": "postgresql",
@@ -1532,7 +1532,7 @@
           "name": "zone_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "code": {
           "name": "code",
@@ -1607,6 +1607,27 @@
           "method": "btree",
           "with": {}
         },
+        "benefit_code_stay_idx": {
+          "name": "benefit_code_stay_idx",
+          "columns": [
+            {
+              "expression": "stay_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "benefit_code_zone_idx": {
           "name": "benefit_code_zone_idx",
           "columns": [
@@ -1618,6 +1639,7 @@
             }
           ],
           "isUnique": false,
+          "where": "\"benefit_code\".\"zone_id\" IS NOT NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -8912,6 +8934,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "zone_id": {
+          "name": "zone_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "health_center_name": {
           "name": "health_center_name",
           "type": "text",
@@ -9055,18 +9083,18 @@
           "method": "btree",
           "with": {}
         },
-        "property_district_idx": {
-          "name": "property_district_idx",
+        "property_zone_idx": {
+          "name": "property_zone_idx",
           "columns": [
             {
-              "expression": "district_code",
+              "expression": "zone_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
           "isUnique": false,
-          "where": "\"property\".\"district_code\" IS NOT NULL",
+          "where": "\"property\".\"zone_id\" IS NOT NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -9103,6 +9131,15 @@
           "tableFrom": "property",
           "tableTo": "media_object",
           "columnsFrom": ["cover_media_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "property_zone_id_zone_id_fk": {
+          "name": "property_zone_id_zone_id_fk",
+          "tableFrom": "property",
+          "tableTo": "zone",
+          "columnsFrom": ["zone_id"],
           "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
@@ -10521,6 +10558,12 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
+        "zone_id": {
+          "name": "zone_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "name": {
           "name": "name",
           "type": "text",
@@ -10568,6 +10611,13 @@
           "type": "double precision",
           "primaryKey": false,
           "notNull": false
+        },
+        "country": {
+          "name": "country",
+          "type": "char(2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'CR'"
         },
         "hours": {
           "name": "hours",
@@ -10670,17 +10720,44 @@
         }
       },
       "indexes": {
-        "business_district_status_idx": {
-          "name": "business_district_status_idx",
+        "business_zone_status_idx": {
+          "name": "business_zone_status_idx",
           "columns": [
             {
-              "expression": "district_code",
+              "expression": "zone_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             },
             {
               "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "business_country_location_idx": {
+          "name": "business_country_location_idx",
+          "columns": [
+            {
+              "expression": "country",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "latitude",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "longitude",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -10730,6 +10807,15 @@
         }
       },
       "foreignKeys": {
+        "business_zone_id_zone_id_fk": {
+          "name": "business_zone_id_zone_id_fk",
+          "tableFrom": "business",
+          "tableTo": "zone",
+          "columnsFrom": ["zone_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
         "business_created_by_user_id_fk": {
           "name": "business_created_by_user_id_fk",
           "tableFrom": "business",
@@ -10775,6 +10861,10 @@
         "business_pin_pair": {
           "name": "business_pin_pair",
           "value": "(\"business\".\"latitude\" IS NULL) = (\"business\".\"longitude\" IS NULL)"
+        },
+        "business_country_valid": {
+          "name": "business_country_valid",
+          "value": "\"business\".\"country\" ~ '^[A-Z]{2}$'"
         },
         "business_links_https": {
           "name": "business_links_https",
@@ -11524,6 +11614,24 @@
           "primaryKey": false,
           "notNull": true
         },
+        "center_latitude": {
+          "name": "center_latitude",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "center_longitude": {
+          "name": "center_longitude",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "radius_km": {
+          "name": "radius_km",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -11559,70 +11667,15 @@
         },
         "zone_code_prefix_valid": {
           "name": "zone_code_prefix_valid",
-          "value": "\"zone\".\"code_prefix\" ~ '^[A-Z]{2,3}$'"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.zone_district": {
-      "name": "zone_district",
-      "schema": "",
-      "columns": {
-        "district_code": {
-          "name": "district_code",
-          "type": "char(5)",
-          "primaryKey": true,
-          "notNull": true
+          "value": "\"zone\".\"code_prefix\" ~ '^[A-Z]{2,3}$' AND \"zone\".\"code_prefix\" <> ALL (ARRAY['AC', 'AD', 'AE', 'AF', 'AG', 'AI', 'AL', 'AM', 'AN', 'AO', 'AQ', 'AR', 'AS', 'AT', 'AU', 'AW', 'AX', 'AZ', 'BA', 'BB', 'BD', 'BE', 'BF', 'BG', 'BH', 'BI', 'BJ', 'BL', 'BM', 'BN', 'BO', 'BQ', 'BR', 'BS', 'BT', 'BU', 'BV', 'BW', 'BY', 'BZ', 'CA', 'CC', 'CD', 'CF', 'CG', 'CH', 'CI', 'CK', 'CL', 'CM', 'CN', 'CO', 'CP', 'CQ', 'CR', 'CS', 'CU', 'CV', 'CW', 'CX', 'CY', 'CZ', 'DD', 'DE', 'DG', 'DJ', 'DK', 'DM', 'DO', 'DY', 'DZ', 'EA', 'EC', 'EE', 'EG', 'EH', 'ER', 'ES', 'ET', 'EU', 'EZ', 'FI', 'FJ', 'FK', 'FM', 'FO', 'FR', 'FX', 'GA', 'GB', 'GD', 'GE', 'GF', 'GG', 'GH', 'GI', 'GL', 'GM', 'GN', 'GP', 'GQ', 'GR', 'GS', 'GT', 'GU', 'GW', 'GY', 'HK', 'HM', 'HN', 'HR', 'HT', 'HU', 'HV', 'IC', 'ID', 'IE', 'IL', 'IM', 'IN', 'IO', 'IQ', 'IR', 'IS', 'IT', 'JE', 'JM', 'JO', 'JP', 'KE', 'KG', 'KH', 'KI', 'KM', 'KN', 'KP', 'KR', 'KW', 'KY', 'KZ', 'LA', 'LB', 'LC', 'LI', 'LK', 'LR', 'LS', 'LT', 'LU', 'LV', 'LY', 'MA', 'MC', 'MD', 'ME', 'MF', 'MG', 'MH', 'MK', 'ML', 'MM', 'MN', 'MO', 'MP', 'MQ', 'MR', 'MS', 'MT', 'MU', 'MV', 'MW', 'MX', 'MY', 'MZ', 'NA', 'NC', 'NE', 'NF', 'NG', 'NH', 'NI', 'NL', 'NO', 'NP', 'NR', 'NU', 'NZ', 'OM', 'PA', 'PE', 'PF', 'PG', 'PH', 'PK', 'PL', 'PM', 'PN', 'PR', 'PS', 'PT', 'PW', 'PY', 'QA', 'QO', 'RE', 'RH', 'RO', 'RS', 'RU', 'RW', 'SA', 'SB', 'SC', 'SD', 'SE', 'SG', 'SH', 'SI', 'SJ', 'SK', 'SL', 'SM', 'SN', 'SO', 'SR', 'SS', 'ST', 'SU', 'SV', 'SX', 'SY', 'SZ', 'TA', 'TC', 'TD', 'TF', 'TG', 'TH', 'TJ', 'TK', 'TL', 'TM', 'TN', 'TO', 'TP', 'TR', 'TT', 'TV', 'TW', 'TZ', 'UA', 'UG', 'UK', 'UM', 'UN', 'US', 'UY', 'UZ', 'VA', 'VC', 'VD', 'VE', 'VG', 'VI', 'VN', 'VU', 'WF', 'WS', 'XA', 'XB', 'XK', 'YD', 'YE', 'YT', 'YU', 'ZA', 'ZM', 'ZR', 'ZW', 'ZZ']::text[])"
         },
-        "zone_id": {
-          "name": "zone_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
+        "zone_center_valid": {
+          "name": "zone_center_valid",
+          "value": "\"zone\".\"center_latitude\" BETWEEN -90 AND 90 AND \"zone\".\"center_longitude\" BETWEEN -180 AND 180"
         },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "zone_district_zone_idx": {
-          "name": "zone_district_zone_idx",
-          "columns": [
-            {
-              "expression": "zone_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "zone_district_zone_id_zone_id_fk": {
-          "name": "zone_district_zone_id_zone_id_fk",
-          "tableFrom": "zone_district",
-          "tableTo": "zone",
-          "columnsFrom": ["zone_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "zone_district_code_valid": {
-          "name": "zone_district_code_valid",
-          "value": "\"zone_district\".\"district_code\" ~ '^[0-9]{5}$'"
+        "zone_radius_valid": {
+          "name": "zone_radius_valid",
+          "value": "\"zone\".\"radius_km\" > 0 AND \"zone\".\"radius_km\" <= 200"
         }
       },
       "isRLSEnabled": false

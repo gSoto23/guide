@@ -1,13 +1,13 @@
 import { expect, test, type Browser } from "@playwright/test";
 import {
   addPoints,
-  BENEFITS_DISTRICT,
-  ensureBenefitsZones,
+  POINTS_PLACE,
+  readyPlace,
   seedBusiness,
   stayLink,
 } from "../helpers/benefits";
 import { addStay, propertyLink, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
-import { expectNoViolations } from "../helpers/staff";
+import { expectNoViolations, expectNoViolationsAtBothSizes } from "../helpers/staff";
 
 /**
  * Spec 028 US4 and US5 (T049, T053): «Mis puntos» and «¿Falta una compra?». The stay link shows the
@@ -33,9 +33,14 @@ test("Mis puntos, Canjear puntos and «¿Falta una compra?» (spec 028 T049, T05
   const tag = `${Date.now() % 1_000_000}`;
   const pulperia = `Pulpería Prueba ${tag}`;
   const shop = `Artesanías Prueba ${tag}`;
-  ensureBenefitsZones();
-  seedBusiness({ name: pulperia, category: "food", discount: 8, conditionEs: "En toda la tienda" });
-  seedBusiness({
+  readyPlace(POINTS_PLACE);
+  seedBusiness(POINTS_PLACE, {
+    name: pulperia,
+    category: "food",
+    discount: 8,
+    conditionEs: "En toda la tienda",
+  });
+  seedBusiness(POINTS_PLACE, {
     name: shop,
     category: "souvenirs",
     discount: 5,
@@ -43,7 +48,7 @@ test("Mis puntos, Canjear puntos and «¿Falta una compra?» (spec 028 T049, T05
     souvenir: { name: `Hamaca ${tag}`, points: 200 },
   });
   await signIn(page, uniqueEmail("benefits-points"));
-  const guide = await publishGuide(page, { name: "Casa Cedro", districtCode: BENEFITS_DISTRICT });
+  const guide = await publishGuide(page, { name: "Casa Cedro", place: POINTS_PLACE });
   const stay = await addStay(page, guide, 0);
   // Two purchases and one redemption: 145 points.
   addPoints(stay.id, [120, 45, -20]);
@@ -56,6 +61,8 @@ test("Mis puntos, Canjear puntos and «¿Falta una compra?» (spec 028 T049, T05
   await expect(shared.getByText("Tus puntos se ven con tu enlace de estadía").first()).toBeVisible();
   await expect(shared.locator("[data-benefits-entries] li")).toHaveCount(0);
   await expect(shared.getByRole("button", { name: /¿Falta una compra\?/ })).toBeHidden();
+  // AC-SEC-001: no report form in the page, only its inert template.
+  await expect(shared.locator("#report-form")).toHaveCount(0);
   await expectNoViolations(shared, "points on the property link");
   await shared.context().close();
 
@@ -72,7 +79,7 @@ test("Mis puntos, Canjear puntos and «¿Falta una compra?» (spec 028 T049, T05
   await expect(entries.filter({ hasText: "+45 puntos" })).toContainText("Compra");
   await expect(entries.filter({ hasText: "−20 puntos" })).toContainText("Canje");
   await expect(guest.getByText("1 punto por cada ₡1.000 de compra")).toBeVisible();
-  await expectNoViolations(guest, "Mis puntos");
+  await expectNoViolationsAtBothSizes(guest, "Mis puntos");
 
   // Canjear puntos: where, the catalog, and what is missing for each souvenir.
   await guest.getByRole("link", { name: "Canjear puntos" }).click();
@@ -80,25 +87,39 @@ test("Mis puntos, Canjear puntos and «¿Falta una compra?» (spec 028 T049, T05
   await expect(guest.getByText(shop).first()).toBeVisible();
   const hamaca = guest.locator("[data-benefits-missing]").filter({ hasText: "Te faltan 55" });
   await expect(hamaca).toBeVisible();
-  await expectNoViolations(guest, "Canjear puntos");
+  await expectNoViolationsAtBothSizes(guest, "Canjear puntos");
 
-  // «¿Falta una compra?»: the sheet checks the amount, sends, and gives focus back (FR-023).
+  // «¿Falta una compra?»: the sheet names each empty field, sends, and keeps focus in the sheet
+  // (FR-023, WCAG 3.3.1).
   await guest.goto(points);
   const open = guest.getByRole("button", { name: "¿Falta una compra? Avísanos y la revisamos" });
   await open.click();
   const sheet = guest.getByRole("dialog", { name: "¿Falta una compra?" });
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Cerrar" })).toBeFocused();
-  await sheet.getByLabel("Comercio").selectOption({ label: pulperia });
-  await sheet.getByLabel("Fecha de la compra").fill(today());
-  await sheet.getByLabel("Monto aproximado (₡)").fill("0");
   await sheet.getByRole("button", { name: "Enviar" }).click();
-  await expect(sheet.getByRole("alert")).toHaveText("Escribe un monto entre ₡1 y ₡5.000.000.");
-  await expectNoViolations(guest, "missing-purchase sheet with an error");
-  await sheet.getByLabel("Monto aproximado (₡)").fill("8500");
+  const business = sheet.getByLabel("Comercio");
+  await expect(business).toBeFocused();
+  await expect(business).toHaveAttribute("aria-invalid", "true");
+  await expect(business).toHaveAccessibleDescription("Elige el comercio de la compra.");
+  await expect(sheet.getByLabel("Fecha de la compra")).toHaveAccessibleDescription(
+    "Elige el día de la compra.",
+  );
+  await business.selectOption({ label: pulperia });
+  await sheet.getByLabel("Fecha de la compra").fill(today());
+  const amount = sheet.getByLabel("Monto aproximado (₡)");
+  await amount.fill("0");
+  await sheet.getByRole("button", { name: "Enviar" }).click();
+  await expect(amount).toBeFocused();
+  await expect(amount).toHaveAccessibleDescription("Escribe un monto entre ₡1 y ₡5.000.000.");
+  await expect(business).not.toHaveAttribute("aria-invalid", "true");
+  await expectNoViolationsAtBothSizes(guest, "missing-purchase sheet with an error");
+  await amount.fill("8500");
   await sheet.getByLabel("Nota (opcional)").fill("Pagué en efectivo.");
   await sheet.getByRole("button", { name: "Enviar" }).click();
-  await expect(sheet.getByRole("status")).toHaveText("Lo revisamos. Gracias por avisar.");
+  const sent = sheet.getByRole("status");
+  await expect(sent).toHaveText("Lo revisamos. Gracias por avisar.");
+  await expect(sent).toBeFocused();
   await guest.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   await expect(open).toBeFocused();

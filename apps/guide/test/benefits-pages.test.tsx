@@ -1,8 +1,9 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { CodeState, GuestGuide } from "@guidesk/contracts";
+import type { CodeState, GuestBenefits, GuestGuide } from "@guidesk/contracts";
 import { BenefitsCode, QrImage } from "../src/components/benefits.js";
 import { fixtureGuide } from "../src/fixtures/guide.js";
+import { BenefitsPage, benefitsViewOf } from "../src/pages/benefits-pages.js";
 import { HomePage } from "../src/pages/guide-pages.js";
 import { translator } from "../src/i18n.js";
 import { fixtureHandler, FIXTURE_PUBLIC_ID, get } from "./helpers.js";
@@ -51,7 +52,7 @@ describe("Benefits on the guide home (FR-010, FR-011)", () => {
     expect(html).toContain('"benefits.youHaveOther":"Tienes {count} puntos"');
   });
 
-  it("hides the tab and the card where the zone has no Benefits", () => {
+  it("hides the tab and the card where the house has no Benefits (no pin, or none in its country)", () => {
     const guide: GuestGuide = { ...fixtureGuide(FIXTURE_PUBLIC_ID, "es")!, benefits: null };
     const html = renderToString(<HomePage t={t} locale="es" assets={assets} guide={guide} />);
     expect(html).not.toContain("/benefits");
@@ -98,40 +99,130 @@ describe("the code card (FR-012, FR-020)", () => {
   });
 });
 
+const card = (id: string, name: string, distanceMeters: number) => ({
+  id,
+  name,
+  category: "food" as const,
+  offer: { text: "10 % de descuento", condition: null },
+  distanceMeters,
+  photo: null,
+});
+
+const listed = (overrides: Partial<GuestBenefits>): GuestBenefits => ({
+  propertyLinkCode: ACTIVE,
+  scope: 10,
+  category: null,
+  groups: [],
+  page: 1,
+  hasMore: false,
+  nextRadius: 25,
+  ...overrides,
+});
+
+const g4 = (benefits: GuestBenefits) =>
+  renderToString(
+    <BenefitsPage
+      t={t}
+      locale="es"
+      assets={assets}
+      guide={fixtureGuide(FIXTURE_PUBLIC_ID, "es")!}
+      mapsKey={null}
+      benefits={benefits}
+    />,
+  );
+
 describe("G4 Benefits (FR-011 to FR-013)", () => {
-  it("shows the zone, the code, the steps, the points and the businesses in order", async () => {
+  it("shows the code, the steps, the points and the businesses near the house in order", async () => {
     const { response, html } = await page(`${base}/benefits`);
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe(
       "public, max-age=0, s-maxage=60, stale-if-error=86400",
     );
     const order = [
-      "Comercios con descuento en Sámara",
+      "Descuentos en comercios cerca de la casa",
       'class="qr"',
       "Cómo funciona",
       "Tus puntos",
       "Ver comercios con descuento",
       "Soda La Playa",
+      "Recuerdos Sámara",
     ].map((text) => html.indexOf(text));
     expect(order.every((index) => index > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(html).toContain("Comida · a 450 m");
-    expect(html).toContain("Tours · a 2,4 km");
     expect(html).toContain("10 % de descuento");
+    // Tours del Río is 12.4 km away: not within the default 10 km.
+    expect(html).not.toContain("Tours del Río");
     // The Benefits tab is the current one.
     expect(html).toMatch(/href="[^"]+\/benefits" aria-current="page"/);
   });
 
-  it("filters with chips that are plain links", async () => {
-    const { html: all } = await page(`${base}/benefits`);
-    expect(all).toContain(`href="${base}/benefits?c=food"`);
-    expect(all).toMatch(/<a class="chip" href="[^"]+\/benefits" aria-current="page">Todos<\/a>/);
-    const { html } = await page(`${base}/benefits?c=tours`);
+  it("widens the distance with chips that are plain links, and offers the whole country", async () => {
+    const { html } = await page(`${base}/benefits`);
+    for (const km of [10, 25, 50, 100]) {
+      expect(html).toContain(`href="${base}/benefits?r=${km}"`);
+    }
+    expect(html).toMatch(/href="[^"]+\?r=10" aria-current="page">10 km<\/a>/);
+    expect(html).toContain(`href="${base}/benefits?r=country">Todo el país</a>`);
+    const wider = await page(`${base}/benefits?r=25`);
+    expect(wider.html).toContain("Tours · a 12,4 km");
+    expect(wider.html).toMatch(/href="[^"]+\?r=25" aria-current="page">25 km/);
+    expect((await page(`${base}/benefits?r=country`)).html).toContain("Tours del Río");
+    // A distance it does not offer falls back to 10 km.
+    expect((await page(`${base}/benefits?r=15`)).html).not.toContain("Tours del Río");
+  });
+
+  it("filters by category and keeps the distance", async () => {
+    const { html } = await page(`${base}/benefits?r=25&c=tours`);
     expect(html).toContain("Tours del Río");
     expect(html).not.toContain("Soda La Playa");
-    expect(html).toMatch(/href="[^"]+\?c=tours" aria-current="page">Tours/);
-    // Anything else shows every business.
+    expect(html).toMatch(/href="[^"]+\?r=25&amp;c=tours" aria-current="page">Tours/);
+    // The distance chips keep the category.
+    expect(html).toMatch(/href="[^"]+\?r=25&amp;c=tours" aria-current="page">25 km<\/a>/);
+    // Anything else shows every category.
     expect((await page(`${base}/benefits?c=%3Cscript%3E`)).html).toContain("Soda La Playa");
+  });
+
+  it("says when nothing is that close, and links the next distance and the whole country", async () => {
+    const { html } = await page(`${base}/benefits?c=tours`);
+    expect(html).toContain("No hay comercios de Tours a menos de 10 km de la casa.");
+    expect(html).toContain(`href="${base}/benefits?r=25&amp;c=tours">Ver a 25 km</a>`);
+    expect(html).toContain(`href="${base}/benefits?r=country&amp;c=tours">Ver todo el país</a>`);
+    const last = g4(listed({ scope: 100, nextRadius: null }));
+    expect(last).toContain("No hay comercios a menos de 100 km de la casa.");
+    expect(last).not.toContain("Ver a ");
+    expect(last).toContain("Ver todo el país");
+  });
+
+  it("shows six per category under «Todos» and pages one category by 24", () => {
+    const six = Array.from({ length: 6 }, (_, index) =>
+      card(`00000000-0000-4000-8000-00000000010${index}`, `Soda ${index}`, 100 * (index + 1)),
+    );
+    const all = g4(listed({ groups: [{ category: "food", total: 9, businesses: six }] }));
+    expect(all).toContain(`href="${base}/benefits?r=10&amp;c=food">Ver los 9 de Comida ›</a>`);
+    const one = g4(
+      listed({
+        category: "food",
+        page: 2,
+        hasMore: true,
+        groups: [{ category: "food", total: 60, businesses: six }],
+      }),
+    );
+    expect(one).toContain(`href="${base}/benefits?r=10&amp;c=food&amp;p=3">Ver más</a>`);
+    expect(one).not.toContain("Ver los 60");
+    expect(
+      g4(listed({ category: "food", groups: [{ category: "food", total: 6, businesses: six }] })),
+    ).not.toContain("Ver más");
+  });
+
+  it("reads the view from the address and falls back to the defaults", () => {
+    const view = (query: string) => benefitsViewOf(new URLSearchParams(query));
+    expect(view("")).toEqual({ scope: 10, category: null, page: 1 });
+    expect(view("r=50&c=souvenirs&p=3")).toEqual({ scope: 50, category: "souvenirs", page: 3 });
+    expect(view("r=country")).toEqual({ scope: "country", category: null, page: 1 });
+    expect(view("r=15&c=bars&p=2")).toEqual({ scope: 10, category: null, page: 1 });
+    expect(view("c=food&p=51")).toEqual({ scope: 10, category: "food", page: 1 });
+    expect(view("c=food&p=02")).toEqual({ scope: 10, category: "food", page: 1 });
   });
 
   it("sends Explore to Benefits and unknown Benefits paths nowhere", async () => {
@@ -189,14 +280,27 @@ describe("Mis puntos and Canjear puntos (FR-017, FR-021 to FR-024)", () => {
     expect(html).toContain("1 punto por cada ₡1.000 de compra");
     expect(html).toContain("Los puntos no son dinero ni se cambian por colones.");
     expect(html).toMatch(/<section[^>]*data-benefits-stay="true"[^>]*hidden=""/);
-    expect(html).toContain('<dialog class="sheet" id="report-sheet"');
-    expect(html).toContain('name="approxAmountCrc"');
+    // AC-SEC-001: the report form ships inert in a template; only the stay link's script uses it.
+    const template = html.indexOf('<template id="report-sheet-template">');
+    const sheet = html.indexOf('<dialog class="sheet" id="report-sheet"');
+    expect(template).toBeGreaterThan(-1);
+    expect(sheet).toBeGreaterThan(template);
+    expect(html.indexOf("</template>", template)).toBeGreaterThan(sheet);
+    expect(html.match(/id="report-sheet"/g)).toHaveLength(1);
+    expect(html).toContain('id="report-business-error"');
     expect(html).toContain(`href="${base}/benefits/redeem"`);
   });
 
-  it("lists where to redeem and the catalog", async () => {
+  it("lists the nearest souvenir shops in the country and their catalog", async () => {
     const { html } = await page(`${base}/benefits/redeem`);
     expect(html).toContain("Dónde canjear");
+    // The way back names the page it goes to.
+    const back = html.indexOf(`class="bar-back" href="${base}/benefits/points"`);
+    expect(back).toBeGreaterThan(-1);
+    expect(html.slice(back, html.indexOf("</a>", back))).toContain("<span>Mis puntos</span>");
+    for (const tag of html.match(/<a [^>]*target="_blank"[^>]*>/g) ?? []) {
+      expect(tag).toContain('rel="noopener noreferrer"');
+    }
     expect(html).toContain("Recuerdos Sámara");
     expect(html).toContain("Camiseta");
     expect(html).toContain("60 puntos");

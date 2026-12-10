@@ -1,6 +1,7 @@
 /**
  * The Guidesk Benefits code (spec 028 FR-002, FR-005; ADR-0014): `{PREFIX}-{XXXX}-{XXXX}`, a zone
- * prefix of 2 or 3 capital letters and 8 symbols from an alphabet without look-alikes. Codes are
+ * prefix of 2 or 3 capital letters (or, outside every zone, the property's 2-letter country code)
+ * and 8 symbols from an alphabet without look-alikes. Codes are
  * drawn by the database (`benefit_code_draw`, research R5); this module reads what people type.
  */
 export const BENEFIT_CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -16,7 +17,8 @@ const RANDOM_PART = /^[2-9A-HJKMNP-TV-Z]{8}$/;
 
 /**
  * Normalizes typed input (any case, spaces and dashes) and refuses what cannot be a code before
- * any lookup: a wrong length, a symbol outside the alphabet, or a prefix no zone uses.
+ * any lookup: a wrong length, a symbol outside the alphabet, or a prefix outside `knownPrefixes`
+ * (the zones' prefixes and the country codes that codes are issued with).
  */
 export function parseBenefitCode(
   input: string,

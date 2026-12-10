@@ -80,13 +80,8 @@ describe("house data", () => {
       codes: { gate: null, lockbox: null },
       missingCodes: [],
       checkInNote: null,
-      address: {
-        country: "CR",
-        districtCode: "50205",
-        line1: "Calle Ficticia 123",
-        city: "Nicoya",
-      },
-      pin: null,
+      address: { country: "CR", districtCode: null, line1: "Calle Ficticia 123", city: "Sámara" },
+      pin: { latitude: 9.88, longitude: -85.53 },
       healthCenter: null,
     });
     expect(data.version).toMatch(/^\d{4}-\d{2}-\d{2}T/);

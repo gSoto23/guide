@@ -156,20 +156,20 @@ describe("Costa Rica address errors by the field (FR-017)", () => {
     ).toEqual({ districtCode: "unknownDistrict", unit: "invalid" });
     expect(crAddressErrors(undefined, "")).toEqual({});
   });
-
-  it("says a Costa Rica house needs its distrito (spec 028 FR-008a)", () => {
-    expect(crAddressErrors({ "address.districtCode": ["district_required"] }, "")).toEqual({
-      districtCode: "districtRequired",
-    });
-    expect(
-      crAddressErrors(addressErrorsOfFacts({ districtCode: ["district_required"] }), ""),
-    ).toEqual({ districtCode: "districtRequired" });
-  });
 });
 
+/** A form whose house has its pin, as saving needs (spec 028 FR-008a). */
+const PIN = { latitude: 9.92, longitude: -84.05 };
+const placed = () => ({ ...formFromHouse(SAVED), pin: PIN });
+
 describe("errors found before saving", () => {
+  it("asks for the house's pin (spec 028 FR-008a)", () => {
+    expect(formErrors(formFromHouse(SAVED))).toEqual({ pin: ["pin_required"] });
+    expect(formErrors(placed())).toBeUndefined();
+  });
+
   it("asks for the health center's name when its other data is set", () => {
-    const form = formFromHouse(SAVED);
+    const form = placed();
     expect(formErrors(form)).toBeUndefined();
     expect(formErrors({ ...form, healthPhone: "2222-3333" })).toEqual({
       "healthCenter.name": ["name_required"],
@@ -185,7 +185,7 @@ describe("errors found before saving", () => {
 
 describe("the PUT body", () => {
   it("omits untouched codes and the Wi-Fi password, so no identity check is asked", () => {
-    const body = houseBody(formFromHouse(SAVED), SAVED);
+    const body = houseBody(placed(), SAVED);
     expect(body).not.toHaveProperty("gateCode");
     expect(body).not.toHaveProperty("lockboxCode");
     expect(body.wifi).toEqual({ network: "CasaDemo" });
@@ -199,7 +199,7 @@ describe("the PUT body", () => {
 
   it("sends typed codes the method needs, and the password switch", () => {
     const form = {
-      ...formFromHouse(SAVED),
+      ...placed(),
       accessMethod: "gate_keybox" as const,
       codes: { gate: " 418273 ", lockbox: "", wifi: "" },
       wifiPublic: true,
@@ -226,22 +226,19 @@ describe("the PUT body", () => {
   });
 
   it("deletes a saved code the method no longer uses only when the host asks", () => {
-    const form = { ...formFromHouse(SAVED), accessMethod: "gate" as const };
+    const form = { ...placed(), accessMethod: "gate" as const };
     expect(houseBody(form, SAVED)).not.toHaveProperty("lockboxCode");
     const body = houseBody({ ...form, remove: { gate: false, lockbox: true } }, SAVED);
     expect(body.lockboxCode).toBeNull();
     expect(body).not.toHaveProperty("gateCode");
     // A code the method still needs is never deleted by the switch.
-    const kept = houseBody(
-      { ...formFromHouse(SAVED), remove: { gate: false, lockbox: true } },
-      SAVED,
-    );
+    const kept = houseBody({ ...placed(), remove: { gate: false, lockbox: true } }, SAVED);
     expect(kept).not.toHaveProperty("lockboxCode");
   });
 
   it("keeps the typed cantón outside Costa Rica", () => {
     const body = houseBody(
-      { ...formFromHouse(SAVED), country: "PA", districtCode: "10105", city: "Boquete" },
+      { ...placed(), country: "PA", districtCode: "10105", city: "Boquete" },
       SAVED,
     );
     expect(body.address).toMatchObject({ country: "PA", districtCode: null, city: "Boquete" });

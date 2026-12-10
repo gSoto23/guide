@@ -109,16 +109,12 @@ export const createPropertySchema = z
     contentItems: z.array(contentItemInputSchema).max(4).optional(),
     /** Spec 026: a Costa Rica distrito (the API writes the official cantón and provincia). */
     districtCode: districtCodeSchema.optional(),
-    pin: pinSchema.optional(),
+    /** Spec 028 FR-008a: every new house has its pin, in every country. */
+    pin: pinSchema,
   })
   .strict()
   .refine((body) => !body.districtCode || body.country === "CR", {
     message: "A distrito needs country CR",
-    path: ["districtCode"],
-  })
-  // Spec 028 FR-008a (the founder, 2026-12-09): a Costa Rica address needs its distrito.
-  .refine((body) => body.country !== "CR" || Boolean(body.districtCode), {
-    message: "district_required",
     path: ["districtCode"],
   })
   .refine((body) => body.source !== "listing_text" || body.extractionRequestId, {
@@ -331,13 +327,9 @@ export const houseDataPutSchema = z
       .refine((address) => !address.districtCode || address.country === "CR", {
         message: "A distrito needs country CR",
         path: ["districtCode"],
-      })
-      // Spec 028 FR-008a: a Costa Rica address needs its distrito.
-      .refine((address) => address.country !== "CR" || Boolean(address.districtCode), {
-        message: "district_required",
-        path: ["districtCode"],
       }),
-    pin: pinSchema.nullable(),
+    /** Spec 028 FR-008a: saving the house data needs its pin. */
+    pin: pinSchema,
     healthCenter: z
       .object({
         name: z.string().trim().min(1).max(80),

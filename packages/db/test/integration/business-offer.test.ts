@@ -37,7 +37,13 @@ beforeAll(async () => {
     .values({ id: staff, name: "Staff", email: `${staff}@example.com`, isStaff: true });
   const [b] = await handle.db
     .insert(business)
-    .values({ districtCode: "21007", name: "Tour Arenal", category: "tours", createdBy: staff })
+    .values({
+      name: "Tour Arenal",
+      category: "tours",
+      latitude: 10.4755,
+      longitude: -84.6185,
+      createdBy: staff,
+    })
     .returning({ id: business.id });
   businessId = b!.id;
 });

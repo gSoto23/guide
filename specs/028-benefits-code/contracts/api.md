@@ -24,30 +24,45 @@ The QR encodes `{PANEL_ORIGIN}/v/{code}`; `PANEL_ORIGIN` is the portal origin un
 `GuestGuide` gains:
 
 ```ts
-benefits: { zoneName: string; propertyLinkCode: CodeState } | null
+benefits: { propertyLinkCode: CodeState } | null
 ```
 
-`null` when the property has no zone, or its zone has no business in the network (`active` or
-`warned`) with a current offer. `propertyLinkCode` is never `expired` (research R9). Cache as today:
-`public, max-age=0, s-maxage=60, stale-if-error=86400`.
+`null` when the property has no pin or no country, or no business in its country is in the network
+(`active` or `warned`) with a current offer (FR-009, Q12). `propertyLinkCode` is never `expired`
+(research R9). Cache as today: `public, max-age=0, s-maxage=60, stale-if-error=86400`.
 
-### `GET /api/v1/guest/guides/:publicId/benefits?lang=`
+### `GET /api/v1/guest/guides/:publicId/benefits?lang=&scope=&category=&page=`
+
+Query (strict, `422` otherwise): `scope` = `10` (default) | `25` | `50` | `100` | `country`;
+`category` = `food` | `tours` | `souvenirs` (absent = «Todos»); `page` = 1…50 (default 1, only
+read with a category).
 
 ```ts
+type Card = {
+  id: string;
+  name: string;
+  category: "food" | "tours" | "souvenirs";
+  offer: { text: string; condition: string | null };   // in `lang`, falling back to Spanish
+  distanceMeters: number | null;                         // from the house's pin; null without the business's pin
+  photo: { url: string; alt: string } | null;            // guest network media route
+};
 {
-  zoneName: string;
   propertyLinkCode: CodeState;
-  businesses: Array<{
-    id: string;
-    name: string;
-    category: "food" | "tours" | "souvenirs";
-    offer: { text: string; condition: string | null };   // in `lang`, falling back to Spanish
-    distanceMeters: number | null;                         // null without both pins
-    photo: { url: string; alt: string } | null;            // guest network media route
-  }>;                                                      // nearest first, then by name
+  scope: 10 | 25 | 50 | 100 | "country";
+  category: "food" | "tours" | "souvenirs" | null;
+  groups: Array<{ category; total: number; businesses: Card[] }>; // nearest first, then by name
+  page: number;
+  hasMore: boolean;
+  nextRadius: 25 | 50 | 100 | null;                      // the chip after this one, for the empty message
 }
 ```
 
+- Businesses are those of the house's country in the network with a current offer. With a radius,
+  only those whose pin is within it (a bounding box on `(country, latitude, longitude)`, then the
+  exact distance); with `country`, all of them, those without a pin last (FR-011a, FR-013).
+- Under «Todos», each category with businesses in the scope, at most 6 each, and `total` for «Ver
+  los N de …»; in one category, 24 per page and `hasMore` for «Ver más» (FR-011b).
+- An empty scope returns `groups: []`; the page links to `nextRadius` and to the country.
 - `404 not_found` when `benefits` would be `null`; the guide redirects home.
 - Same cache as the guide.
 
@@ -67,8 +82,8 @@ benefits: { zoneName: string; propertyLinkCode: CodeState } | null
 }
 ```
 
-- `404 not_found` when the business is out of the network, in another zone, without a current
-  offer, or Benefits is hidden. Same cache.
+- `404 not_found` when the business is out of the network, in another country, without a current
+  offer, or Benefits is hidden. Same cache. Distance plays no part: a link from «Todo el país» works.
 
 ### `GET /api/v1/guest/media/network/:imageId/:variant`
 
@@ -86,7 +101,7 @@ souvenir; `404` otherwise. `variant`: `small` | `large`.
                      businessName: string | null; amountCrc: number | null }>; // newest first, ≤ 100
   };
   canReport: boolean;                    // code valid now and fewer than 20 reports
-  businesses: Array<{ id: string; name: string }>; // the zone's list for the report sheet
+  businesses: Array<{ id: string; name: string }>; // the report sheet: the 100 nearest network businesses in the house's country
 }
 ```
 
@@ -103,8 +118,8 @@ Request (strict):
 ```
 
 - `201 { id }`.
-- `422 validation_failed` with `fields`: `business_not_in_zone`, `date_outside_code`,
-  `date_in_future`, `amount_out_of_range`, `note_too_long`.
+- `422 validation_failed` with `fields`: `business_not_in_network` (out of the network or in
+  another country), `date_outside_code`, `date_in_future`, `amount_out_of_range`, `note_too_long`.
 - `409 code_not_valid` when the code is not valid now.
 - `429 rate_limited` (5 per code per 24 h; `retryAfterSeconds`) or `429 report_limit` (20 per code).
 - `401` / `403` as above. Same-origin check as the existing guest POSTs.
@@ -119,8 +134,9 @@ Gains:
 benefitCode:
   | { code: string; state: "upcoming" | "active" | "expired" | "revoked"; validUntil: string;
       extendedUntil: string | null; maxExtension: string; canExtend: boolean }
-  | { missing: "no_district" | "no_zone" | "not_a_stay" | "outside_costa_rica" | "past_stay" };
-// not_a_stay: a block or duplicate; past_stay: checked out before Benefits started (no backfill)
+  | { missing: "no_pin" | "no_country" | "not_a_stay" | "past_stay" };
+// no_pin: «Marca la ubicación de la casa»; no_country: outside every zone and the address has no
+// country; not_a_stay: a block or duplicate; past_stay: checked out before Benefits started
 ```
 
 `canExtend` is true for owners and admins.
@@ -139,26 +155,30 @@ Served by `apps/api/src/benefits/benefits-host.controller.ts` with the extension
 
 ```ts
 {
-  zone: { name: string } | null;
-  needsDistrict: boolean;                         // country CR and no distrito
-  outsideCostaRica: boolean;
+  zone: { name: string } | null;                  // the zone the pin gives; null = codes use the country code
+  needsPin: boolean;                              // «Marca la ubicación de la casa»
+  needsCountry: boolean;                          // outside every zone and no country
   today: { stayId: string; checkInDate: string; checkoutDate: string; code: string | null } | null;
 }
 ```
 
-### Property create and house data (changed)
+### Property create and house data (changed, FR-008a)
 
-- `propertyCreateSchema`: `country: "CR"` without `districtCode` → `422` with
-  `fields.districtCode = ["district_required"]`.
-- `houseDataPutSchema.address`: the same refine.
-- Spreadsheet import: a Costa Rica row without a distrito or with an unknown one is a row error
-  (`district_required`, `unknown_district`) and is not imported.
+- `propertyCreateSchema.pin` (`{ latitude; longitude }`) is required in every country: without it
+  `422 validation_failed` with a `fields.pin` entry. Every create route sends it (blank form, from a
+  listing, import). The portal checks first and shows «Marca la ubicación de la casa en el mapa».
+- `houseDataPutSchema.pin` is required the same way; `null` is refused.
+- `districtCode` stays optional, as before this spec.
+- Spreadsheet import: a row without a map link or coordinates is a row error (`pin_required`), and an
+  unreadable one is a row error (`link_not_understood`); either way the row is not imported. An
+  unknown distrito stays a warning (`unknown_district`).
 
 ## Admin (spec 027, changed)
 
 - `businessInputSchema` drops `zoneId`. `BusinessDetail` and list rows keep `zone: { id; name } |
-  null`, derived from the distrito; `null` is shown as «Sin zona».
-- `GET /api/v1/admin/zones` returns `Array<{ id; slug; name; codePrefix; districts: string[] }>`.
+  null`, given by the pin; `null` is shown as «Sin zona».
+- `GET /api/v1/admin/zones` returns `Array<{ id; slug; name; codePrefix; center: { latitude;
+  longitude }; radiusKm }>`; the form shows the zone for the pin as it is placed.
 - The `unknown_zone` refusal is removed.
 
 ## Authorization matrix

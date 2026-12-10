@@ -10,7 +10,7 @@ import {
   CATEGORIES,
   emptyBusinessForm,
   formFromDetail,
-  zoneOfDistrict,
+  zoneOfPin,
   type BusinessCategory,
   type BusinessFormState,
 } from "@/lib/admin/businesses";
@@ -245,9 +245,6 @@ export function BusinessForm({
           errors={fieldErrors}
           withUnit={false}
         />
-        <p className="muted" id="business-zone" aria-live="polite">
-          {t("zone")}: {zoneOfDistrict(zones, form.districtCode)?.name ?? t("noZone")}
-        </p>
       </fieldset>
 
       <MapPicker
@@ -264,6 +261,10 @@ export function BusinessForm({
             : undefined
         }
       />
+      {/* Spec 028 FR-007: the zone comes from the pin when the business is saved. */}
+      <p className="muted" id="business-zone" aria-live="polite">
+        {t("zone", { name: zoneOfPin(zones, form.pin)?.name ?? t("noZone") })}
+      </p>
 
       <HoursEditor
         value={form.hours}

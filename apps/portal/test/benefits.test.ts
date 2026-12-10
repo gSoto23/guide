@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { addDays, extensionRange, isExtensionInRange, missingNotice } from "@/lib/benefits";
+import { extensionRange, isExtensionInRange, missingNotice } from "@/lib/benefits";
 
 describe("Benefits code helpers (spec 028 US6, T042)", () => {
   it("allows the day after checkout to checkout + 30", () => {
-    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
     expect(extensionRange("2026-12-14", "2027-01-13")).toEqual({
       min: "2026-12-15",
       max: "2027-01-13",
@@ -16,9 +15,9 @@ describe("Benefits code helpers (spec 028 US6, T042)", () => {
   });
 
   it("links to «Editar datos de la casa» only when the house data can help", () => {
-    expect(missingNotice("no_district")).toEqual({ key: "no_district", editHouse: true });
-    expect(missingNotice("no_zone")).toEqual({ key: "no_zone", editHouse: true });
-    for (const missing of ["outside_costa_rica", "not_a_stay", "past_stay"] as const) {
+    expect(missingNotice("no_pin")).toEqual({ key: "no_pin", editHouse: true });
+    expect(missingNotice("no_country")).toEqual({ key: "no_country", editHouse: true });
+    for (const missing of ["not_a_stay", "past_stay"] as const) {
       expect(missingNotice(missing).editHouse).toBe(false);
     }
   });

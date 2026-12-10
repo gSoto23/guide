@@ -15,11 +15,13 @@ export function permissionsPolicy(
 }
 
 /**
- * next.config.ts sources of the pin picker pages: house data, «A mano», and a business's page
- * in the admin portal (spec 027), which also matches `/admin/businesses/new`.
+ * next.config.ts sources of the pin picker pages: house data, «A mano», from a listing (spec 028
+ * FR-008a), and a business's page in the admin portal (spec 027), which also matches
+ * `/admin/businesses/new`. The same pages as `isPickerPath` (csp.ts).
  */
 export const PICKER_ROUTES = [
   "/:locale/properties/:propertyId/details",
   "/:locale/properties/new/blank",
+  "/:locale/properties/new/listing",
   "/:locale/admin/businesses/:businessId",
 ] as const;

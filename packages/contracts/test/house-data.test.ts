@@ -22,7 +22,7 @@ const body = (checkInNote: string | null) => ({
     region: null,
     postalCode: null,
   },
-  pin: null,
+  pin: { latitude: 9.88, longitude: -85.53 },
   healthCenter: null,
 });
 
@@ -48,5 +48,12 @@ describe("check-in note limit", () => {
     );
     expect(houseDataPutSchema.parse(body("   ")).checkInNote).toBeNull();
     expect(houseDataPutSchema.parse(body(null)).checkInNote).toBeNull();
+  });
+});
+
+describe("pin (spec 028 FR-008a)", () => {
+  it("refuses a save without the house's pin", () => {
+    expect(houseDataPutSchema.safeParse({ ...body(null), pin: null }).success).toBe(false);
+    expect(houseDataPutSchema.safeParse(body(null)).success).toBe(true);
   });
 });

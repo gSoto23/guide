@@ -12,7 +12,6 @@ import {
   withRlsContext,
   workspace,
   zone,
-  zoneDistrict,
   type DbHandle,
 } from "../../src/index.js";
 
@@ -41,7 +40,14 @@ async function expectDbError(promise: Promise<unknown>, pattern: RegExp): Promis
   expect(`${error?.message ?? ""} ${error?.cause?.message ?? ""}`).toMatch(pattern);
 }
 
-async function aProperty(values: { country?: string | null; districtCode?: string | null }) {
+/** Pins (fictional houses): 3 km from La Fortuna's park, 30 km away in Costa Rica, and in Panama. */
+const IN_LA_FORTUNA = { latitude: 10.4755, longitude: -84.6185 };
+const OUTSIDE_ZONES = { latitude: 10.3236, longitude: -84.4271 };
+const IN_PANAMA = { latitude: 8.9824, longitude: -79.5199 };
+type Pin = { latitude: number; longitude: number };
+
+async function aProperty(values: { country?: string | null; pin?: Pin | null }) {
+  const pin = values.pin === undefined ? IN_LA_FORTUNA : values.pin;
   const [row] = await handle.db
     .insert(property)
     .values({
@@ -53,7 +59,8 @@ async function aProperty(values: { country?: string | null; districtCode?: strin
       createdBy: owner,
       timeZone: "America/Costa_Rica",
       country: values.country === undefined ? "CR" : values.country,
-      districtCode: values.districtCode === undefined ? "21007" : values.districtCode,
+      latitude: pin?.latitude ?? null,
+      longitude: pin?.longitude ?? null,
     })
     .returning({ id: property.id });
   return row!.id;
@@ -121,17 +128,33 @@ afterAll(async () => {
 });
 
 describe("seed", () => {
-  it("maps La Fortuna's distrito to its zone", async () => {
-    const rows = await handle.db
-      .select()
-      .from(zoneDistrict)
-      .where(eq(zoneDistrict.zoneId, laFortuna));
-    expect(rows.map((row) => row.districtCode)).toContain("21007");
+  it("seeds La Fortuna as 10 km around the town's central park", async () => {
+    const [row] = await handle.db.select().from(zone).where(eq(zone.id, laFortuna));
+    expect(row).toMatchObject({
+      codePrefix: "LF",
+      centerLatitude: 10.47089,
+      centerLongitude: -84.64535,
+      radiusKm: 10,
+    });
+  });
+
+  it("refuses a zone prefix that is a country code", async () => {
+    await expectDbError(
+      handle.db.insert(zone).values({
+        slug: `test-${randomUUID().slice(0, 8)}`,
+        name: "Prueba",
+        codePrefix: "CR",
+        centerLatitude: 9.9,
+        centerLongitude: -84,
+        radiusKm: 5,
+      }),
+      /zone_code_prefix_valid/,
+    );
   });
 });
 
 describe("code creation (FR-001, FR-002)", () => {
-  it("gives a stay in a mapped distrito one code with the zone's prefix", async () => {
+  it("gives a stay in a zone one code with the zone's prefix", async () => {
     const stayId = await aStay(await aProperty({}));
     const codes = await codesOf(stayId);
     expect(codes).toHaveLength(1);
@@ -141,13 +164,16 @@ describe("code creation (FR-001, FR-002)", () => {
     expect(codes[0]!.zoneId).toBe(laFortuna);
   });
 
-  it("gives no code without a distrito, outside a zone or outside Costa Rica", async () => {
-    for (const place of [
-      { districtCode: null },
-      { districtCode: "10201" },
-      { country: "US", districtCode: null },
-      { country: null, districtCode: null },
-    ]) {
+  it("uses the country code outside every zone, in any country", async () => {
+    const inCostaRica = (await codesOf(await aStay(await aProperty({ pin: OUTSIDE_ZONES }))))[0]!;
+    expect(inCostaRica.code).toMatch(/^CR-/);
+    expect(inCostaRica.zoneId).toBeNull();
+    const inPanama = await codesOf(await aStay(await aProperty({ pin: IN_PANAMA, country: "PA" })));
+    expect(inPanama[0]!.code).toMatch(/^PA-/);
+  });
+
+  it("gives no code without a pin, or outside every zone without a country", async () => {
+    for (const place of [{ pin: null }, { pin: OUTSIDE_ZONES, country: null }]) {
       expect(await codesOf(await aStay(await aProperty(place)))).toHaveLength(0);
     }
   });
@@ -216,44 +242,81 @@ describe("revocation (FR-001)", () => {
   });
 });
 
-describe("distritos and zones (FR-008)", () => {
-  it("creates codes for current and future stays when a property gets its distrito", async () => {
-    const propertyId = await aProperty({ districtCode: null });
+describe("pins and zones (FR-008)", () => {
+  const zoneOf = async (propertyId: string) =>
+    (
+      await handle.db
+        .select({ zoneId: property.zoneId })
+        .from(property)
+        .where(eq(property.id, propertyId))
+    )[0]!.zoneId;
+
+  it("stores the zone of the pin, and none outside every circle", async () => {
+    expect(await zoneOf(await aProperty({}))).toBe(laFortuna);
+    expect(await zoneOf(await aProperty({ pin: OUTSIDE_ZONES }))).toBeNull();
+    expect(await zoneOf(await aProperty({ pin: null }))).toBeNull();
+  });
+
+  it("ignores a zone written directly (AC-SEC-006)", async () => {
+    const propertyId = await aProperty({ pin: OUTSIDE_ZONES });
+    await handle.db.update(property).set({ zoneId: laFortuna }).where(eq(property.id, propertyId));
+    expect(await zoneOf(propertyId)).toBeNull();
+  });
+
+  it("creates codes for current and future stays when a property gets its pin", async () => {
+    const propertyId = await aProperty({ pin: null });
     const current = await aStay(propertyId);
     const future = await aStay(propertyId, { checkInDate: day(10), checkoutDate: day(12) });
     const past = await aStay(propertyId, { checkInDate: day(-9), checkoutDate: day(-2) });
     expect(await liveCode(current)).toBeUndefined();
-    await handle.db
-      .update(property)
-      .set({ districtCode: "21007" })
-      .where(eq(property.id, propertyId));
-    expect(await liveCode(current)).toBeDefined();
+    await handle.db.update(property).set(IN_LA_FORTUNA).where(eq(property.id, propertyId));
+    expect(await zoneOf(propertyId)).toBe(laFortuna);
+    expect((await liveCode(current))!.code).toMatch(/^LF-/);
     expect(await liveCode(future)).toBeDefined();
     expect(await liveCode(past)).toBeUndefined();
   });
 
-  it("creates codes when a distrito joins a zone, and revokes none when it moves", async () => {
-    const propertyId = await aProperty({ districtCode: "21011" });
+  it("keeps codes and their prefix when the pin leaves the zone; new stays use the country", async () => {
+    const propertyId = await aProperty({});
     const current = await aStay(propertyId);
-    expect(await liveCode(current)).toBeUndefined();
-    await handle.db.insert(zoneDistrict).values({ districtCode: "21011", zoneId: laFortuna });
     const code = (await liveCode(current))!;
-    expect(code.code.startsWith("LF-")).toBe(true);
+    await handle.db.update(property).set(OUTSIDE_ZONES).where(eq(property.id, propertyId));
+    expect(await zoneOf(propertyId)).toBeNull();
+    expect((await liveCode(current))!.code).toBe(code.code);
+    const next = await aStay(propertyId, { checkInDate: day(10), checkoutDate: day(12) });
+    expect((await liveCode(next))!.code).toMatch(/^CR-/);
+  });
 
+  it("gives the nearest center where circles overlap, and recomputes when a circle changes", async () => {
+    const inBoth = await aProperty({ pin: { latitude: 10.4709, longitude: -84.5 } });
+    expect(await zoneOf(inBoth)).toBeNull();
     const [other] = await handle.db
       .insert(zone)
-      .values({ slug: `test-${randomUUID().slice(0, 8)}`, name: "Prueba", codePrefix: "PZ" })
+      .values({
+        slug: `test-${randomUUID().slice(0, 8)}`,
+        name: "Prueba",
+        codePrefix: "PZT",
+        centerLatitude: 10.4709,
+        centerLongitude: -84.45,
+        radiusKm: 12,
+      })
       .returning({ id: zone.id });
-    await handle.db
-      .update(zoneDistrict)
-      .set({ zoneId: other!.id })
-      .where(eq(zoneDistrict.districtCode, "21011"));
-    expect((await liveCode(current))!.code).toBe(code.code);
-    await handle.db
-      .update(property)
-      .set({ districtCode: "10201" })
-      .where(eq(property.id, propertyId));
-    expect((await liveCode(current))!.code).toBe(code.code);
+    expect(await zoneOf(inBoth)).toBe(other!.id);
+    const nearPark = await aProperty({});
+    expect(await zoneOf(nearPark)).toBe(laFortuna);
+
+    await handle.db.update(zone).set({ radiusKm: 30 }).where(eq(zone.id, laFortuna));
+    try {
+      // 16 km from La Fortuna's park and 5.5 km from the other center: the other is still nearer.
+      expect(await zoneOf(inBoth)).toBe(other!.id);
+      await handle.db.update(zone).set({ radiusKm: 3 }).where(eq(zone.id, other!.id));
+      expect(await zoneOf(inBoth)).toBe(laFortuna);
+    } finally {
+      await handle.db.update(zone).set({ radiusKm: 10 }).where(eq(zone.id, laFortuna));
+      await handle.db.delete(zone).where(eq(zone.id, other!.id));
+    }
+    expect(await zoneOf(inBoth)).toBeNull();
+    expect(await zoneOf(nearPark)).toBe(laFortuna);
   });
 });
 

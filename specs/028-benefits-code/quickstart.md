@@ -6,30 +6,38 @@ How to see spec 028 working, locally and on staging. Synthetic data only.
 
 - The repository set up as in the README, with the e2e PostgreSQL and Mailpit containers running.
 - Migrations applied: `pnpm --filter @guidesk/db migrate`.
-- La Fortuna seeded with prefix `LF` and its approved distritos (data-model.md).
+- La Fortuna seeded with prefix `LF`, center 10.47089, −84.64535 and radius 10 km (data-model.md).
 
 ## 1. Codes appear for stays (US1, US7)
 
-1. Sign in to the portal as a host and create a Costa Rica property with distrito `21007` (La
-   Fortuna, San Carlos).
+1. Sign in to the portal as a host and create a Costa Rica property with its pin in La Fortuna
+   (paste `10.4720, -84.6430` under the map).
 2. Add a manual stay from today to three days from now. Open it: «Código de beneficios
    LF-XXXX-XXXX · Vale hasta …» appears, with «Extender».
-3. Try to create a Costa Rica property without a distrito: it is refused with «Elige el distrito».
-4. Change the property's distrito to one outside every zone: the stay keeps its code; a new stay
-   gets none, and the stay page says the property needs a zone.
+3. Try to save a new property without a pin, in any country: the form stops at the map with «Marca
+   la ubicación de la casa en el mapa», and the API answers `422`. The distrito can stay empty.
+4. Move the pin to Sámara (outside every zone): the stay keeps its `LF-` code; a new stay gets a
+   `CR-` code, and the property page says «Sin zona».
 
 ## 2. The guide shows Benefits (US2, US3)
 
-1. In the admin portal (staff with a passkey), create two businesses in distrito `21007`, each with
-   a current offer, one of them a souvenir shop with a souvenir.
+1. In the admin portal (staff with a passkey), create two businesses with pins in La Fortuna (the
+   form shows «Zona: La Fortuna» once the pin is placed), each with a current offer, one of them a
+   souvenir shop with a souvenir, and a third business 30 km away.
 2. Open the property link: the tab bar reads Inicio · Benefits · Extras · Chat and the home page has
    the Benefits card with the code.
-3. Open Benefits: QR, code, «Válido hasta …», «Cómo funciona», chips and the two businesses with
-   distances. Choose «Souvenirs» without script: only the shop stays.
-4. Open a business: offer, «Abierto ahora»/«Cerrado ahora», hours, address, map (when the Maps key
+3. Open Benefits: QR, code, «Válido hasta …», «Cómo funciona», «Descuentos en comercios cerca de la
+   casa», the distance chips (10 km chosen) and the category chips, and the two near businesses
+   grouped by category with distances. Choose «50 km»: the third business appears. Choose «Todo el
+   país»: every business in Costa Rica. Choose «Souvenirs» without script: only the shop stays.
+4. Leave Benefits and come back: the last distance is kept for the session.
+5. Choose a distance and category with nothing in it: «No hay comercios … a menos de … km de la
+   casa», with links to the next distance and to «Todo el país».
+6. Open a business: offer, «Abierto ahora»/«Cerrado ahora», hours, address, map (when the Maps key
    is set), «Mostrar mi código» (a sheet, or a page without script).
-5. Take both businesses out of the network: the Benefits tab and card disappear and `/benefits`
-   redirects home. `/explore` redirects to Benefits while it is shown.
+7. Take every business out of the network: the Benefits tab and card disappear and `/benefits`
+   redirects home. `/explore` redirects to Benefits while it is shown. A house without a pin never
+   shows Benefits, and its property page says «Marca la ubicación de la casa».
 
 ## 3. Points and missing purchases (US4, US5)
 
@@ -60,35 +68,40 @@ How to see spec 028 working, locally and on staging. Synthetic data only.
 - Budgets: `pnpm --filter @guidesk/guide size:check`, the portal `bundle:check`, Lighthouse CI for the
   Benefits page.
 
-## Local run (2026-12-09, T017, T060, T061)
+## Local run (2026-12-09, T017, T060, T061, T067)
 
-On the branch, against the repo's docker-compose databases (the e2e database on port 55491):
+On the branch after the radius rework and the fixes from the auditor's review of `8b4e892`
+(T068), against the repo's docker-compose databases (the e2e database on port 55491):
 
 | Check | Result |
 |---|---|
 | `pnpm format:check`, `pnpm lint`, `pnpm typecheck` | Pass |
 | `pnpm knip` | Pass (only untracked Finder copies are reported locally) |
-| `pnpm test` | Pass: domain 532, portal 210, guide 96, api 67, worker 23 and the other packages |
-| DB integration | Pass: 125 tests, including the triggers, the draw, the points ledger and RLS |
-| API integration | 636 of 637 in the full run. The one failure, `locked-fields` «adds a field with its value encrypted», found the 4-digit test code `4821` in the guide editor's response, most likely inside a random ID; the test predates this spec, and the file passed 3 of 3 runs alone. Listed as a follow-up |
-| Worker integration | Pass: 196 tests, including codes through calendar refreshes and the spreadsheet import |
+| `pnpm test` | Pass: domain 533, portal 210, guide 108, api 67, worker 23 and the other packages. The sandbox's audio test timed out once under the parallel run; it passes alone (122 of 122) and this branch does not touch the sandbox |
+| DB integration | Pass: 130 tests, including the triggers, the draw, the points ledger and RLS |
+| API integration | Pass: 640 of 640, including 20 reports per code under parallel requests and the host card's reads under RLS |
+| Worker integration | Pass: 197 tests, including codes through calendar refreshes and the spreadsheet import with pins |
 | `lint:rls` | Pass: every tenant or request-reachable table has forced row-level security |
-| `size:check` (guide) | Pass: guide total 18.9 KB, a rendered Benefits page with script and styles 17.7 KB (budget 150 KB gzip) |
+| `size:check` (guide) | Pass: guide total 19.7 KB, a rendered Benefits page with script and styles 18.6 KB (budget 150 KB gzip) |
 | `bundle:check` (portal) | Pass: every route within 175 KB gzip |
-| e2e | Pass: `benefits-guide`, `benefits-host`, `benefits-points`, `admin-businesses`, `picker-routes`, `house-data`, `house-data-errors`, `guide-steps-documents`, `guide-v2`, `a11y`, `properties-us5-csv`, `properties-us1-blank` |
+| e2e | Pass: 24 specs on the final build with a fresh database: `benefits-guide`, `benefits-host`, `benefits-points`, `admin-businesses`, `admin-souvenirs`, `picker-routes`, `house-data`, `house-data-errors`, `guide-steps-documents`, `guide-v2`, `guide-us1` to `guide-us7`, `a11y`, `desktop-layout`, `properties-us1-blank`, `us2-listing`, `us3-calendar`, `us5-csv` and `us6-lifecycle`. Earlier runs caught the listing route missing from the Permissions-Policy picker list and axe measuring the desktop sheet mid-animation (both fixed); `admin-businesses` failed once at the offer editor's «Cambiar oferta» step, which this branch does not touch, and passed on the rerun (listed as a follow-up) |
 
-**200-stay refresh (T017).** One refresh that adds 200 reservations, five runs each after a warm-up,
-in a La Fortuna house and in a house outside any zone (where the trigger only checks whether the
-stay qualifies): median 39 ms against 27 ms, so about 12 ms more per 200 new stays (0.06 ms a
-stay). That is above the plan's informative 10 % in relative terms, and small next to reading the
-feed itself. This compares the branch with itself, not with `main`, whose stays have no trigger at
-all; refreshes that only move or keep stays add no code inserts.
+**200-stay refresh (T017).** Measured on the first build, when zones came from distritos: one
+refresh that adds 200 reservations, five runs each after a warm-up, in a La Fortuna house and in a
+house outside any zone (where the trigger then only checked whether the stay qualified): median
+39 ms against 27 ms, so about 12 ms more per 200 new stays (0.06 ms a stay). That is above the
+plan's informative 10 % in relative terms, and small next to reading the feed itself. This compares
+the branch with itself, not with `main`, whose stays have no trigger at all; refreshes that only
+move or keep stays add no code inserts. Not measured again after the radius rework: the trigger now
+reads the stored `zone_id` instead of joining distritos, and a house outside every zone gets a
+country-prefixed code, so it pays the La Fortuna cost.
 
 **Paid evals.** None: no file under the eval path filters changed (research R15). Cost USD 0; the
 integration total stays at about USD 6.63 of 20.
 
 ## Staging check (after merge)
 
-1. The deploy runs the two migrations; `zone` has `LF` and its distritos.
+1. The deploy runs the two migrations; `zone` has `LF` with its center and 10 km radius, and staging
+   houses and businesses with pins in La Fortuna show that zone.
 2. With «Prueba» businesses only, open a test property's guide on the property link and check the
    Benefits tab, a business page and the code; record the result here, with what was created.

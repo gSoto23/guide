@@ -196,20 +196,21 @@ export interface AdminMe {
   demoAllowed: boolean;
 }
 
-/** Spec 028 FR-007: a zone with its code prefix and the distritos that make it up. */
+/** Spec 028 FR-007: a zone is a circle around its center, with its code prefix. */
 export interface AdminZone {
   id: string;
   slug: string;
   name: string;
   codePrefix: string;
-  districts: string[];
+  center: { latitude: number; longitude: number };
+  radiusKm: number;
 }
 
 export interface BusinessListItem {
   id: string;
   name: string;
   category: z.infer<typeof businessCategorySchema>;
-  /** Spec 028 FR-008: the zone of the distrito, or null («Sin zona»). */
+  /** Spec 028 FR-008: the zone the pin gives, or null («Sin zona»). */
   zone: { id: string; name: string } | null;
   status: z.infer<typeof businessStatusSchema>;
   missing: MissingBusinessItem[];
@@ -263,7 +264,7 @@ export interface BusinessHistoryEntry {
 
 export interface BusinessDetail extends BusinessInput {
   id: string;
-  /** Spec 028 FR-008: the zone of the distrito, or null («Sin zona»). */
+  /** Spec 028 FR-008: the zone the pin gives, or null («Sin zona»). */
   zone: { id: string; name: string } | null;
   /** The address as the guide prints it, or null without a distrito. */
   addressText: string | null;

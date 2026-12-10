@@ -41,8 +41,8 @@ async function textOf(download: Download): Promise<string> {
 
 /**
  * Row `fileRow` of the file (the header is row 1): a complete property unless overridden, in the
- * template's columns (spec 026, research R13): the distrito sets the postal code, and the keybox
- * code is typed.
+ * template's columns (spec 026, research R13): the distrito sets the postal code, the keybox code
+ * is typed, and the house's coordinates are its pin (spec 028 FR-008a).
  */
 const COLUMN = { timeZone: 8, maxGuests: 11, lockboxCode: 15, calendarUrl: 17 } as const;
 function row(fileRow: number, overrides: Record<number, string> = {}): string[] {
@@ -63,7 +63,7 @@ function row(fileRow: number, overrides: Record<number, string> = {}): string[] 
     "Caja de llaves",
     "",
     "2580",
-    "",
+    "9.8800, -85.5300",
     "",
   ];
   for (const [index, value] of Object.entries(overrides)) cells[Number(index)] = value;

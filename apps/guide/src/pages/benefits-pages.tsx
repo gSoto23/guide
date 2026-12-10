@@ -1,8 +1,10 @@
-import type {
-  CodeState,
-  GuestBenefits,
-  GuestBenefitsBusiness,
-  GuestGuide,
+import {
+  BENEFITS_RADIUS_VALUES,
+  type BenefitsScope,
+  type CodeState,
+  type GuestBenefits,
+  type GuestBenefitsBusiness,
+  type GuestGuide,
 } from "@guidesk/contracts";
 import type { ReactNode } from "react";
 import { chevron, Icon, pin } from "@guidesk/ui";
@@ -10,12 +12,14 @@ import {
   BENEFIT_CATEGORIES,
   BenefitsCode,
   benefitsDay,
+  benefitsHref,
   BusinessCard,
   businessMeta,
   CategoryChips,
+  DistanceChips,
   HowItWorksSteps,
   PointsRow,
-  type BenefitCategory,
+  type BenefitsView,
 } from "../components/benefits.js";
 import { mapEmbedUrl } from "../components/home.js";
 import { guideChrome, Layout } from "../components/layout.js";
@@ -23,7 +27,7 @@ import type { GuestLocale, Translate } from "../i18n.js";
 import { clientTexts, type GuidePageInput } from "./guide-pages.js";
 
 /**
- * Guidesk Benefits pages (spec 028): G4 the zone's businesses, G5 one business, the code page (the
+ * Guidesk Benefits pages (spec 028): G4 the businesses near the house, G5 one business, the code page (the
  * sheet's fallback without script), G6 Mis puntos and Canjear puntos. All are the property link's
  * view and shared-cacheable; the stay link's script fills its own code and points.
  */
@@ -33,12 +37,27 @@ const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 const benefitsBase = (guide: GuestGuide, locale: GuestLocale) =>
   `/g/${guide.publicId}/${locale}/benefits`;
 
-/** Only real categories filter the list; anything else shows every business. */
-export function categoryOf(value: string | null): BenefitCategory | null {
-  return BENEFIT_CATEGORIES.find((category) => category === value) ?? null;
+/**
+ * G4's view from the page address (FR-011a): unknown values fall back to the defaults (10 km, every
+ * category, the first page) rather than an error page.
+ */
+export function benefitsViewOf(params: URLSearchParams): BenefitsView {
+  const r = params.get("r");
+  const scope: BenefitsScope =
+    r === "country" ? r : (BENEFITS_RADIUS_VALUES.find((km) => String(km) === r) ?? 10);
+  const category = BENEFIT_CATEGORIES.find((name) => name === params.get("c")) ?? null;
+  const p = params.get("p") ?? "";
+  const page = category && /^[1-9]\d?$/.test(p) && Number(p) <= 50 ? Number(p) : 1;
+  return { scope, category, page };
 }
 
-function chrome(input: GuidePageInput, path: string, title: string, back?: string) {
+function chrome(
+  input: GuidePageInput,
+  path: string,
+  title: string,
+  back?: string,
+  backLabel?: string,
+) {
   const { guide, t } = input;
   return {
     ...input,
@@ -48,7 +67,12 @@ function chrome(input: GuidePageInput, path: string, title: string, back?: strin
     clientTexts: clientTexts(t, true),
     credit: guide.credit,
     ...(back
-      ? { back: { href: back, label: path.split("/").length > 2 ? title : t("benefits.back") } }
+      ? {
+          back: {
+            href: back,
+            label: backLabel ?? (path.split("/").length > 2 ? title : t("benefits.back")),
+          },
+        }
       : {}),
   };
 }
@@ -60,14 +84,26 @@ function inactiveLine(code: CodeState, t: Translate, locale: GuestLocale): strin
     : t("benefits.duringStay");
 }
 
-/** G4 (FR-011 to FR-013): the code, «Cómo funciona», the points and the zone's businesses. */
-export function BenefitsPage(
-  input: GuidePageInput & { benefits: GuestBenefits; category: BenefitCategory | null },
-) {
-  const { guide, t, locale, benefits, category } = input;
+/**
+ * G4 (FR-011 to FR-013): the code, «Cómo funciona», the points, the distance and category chips and
+ * the businesses, grouped by category under «Todos» (six each) or one category in pages of 24.
+ */
+export function BenefitsPage(input: GuidePageInput & { benefits: GuestBenefits }) {
+  const { guide, t, locale, benefits } = input;
   const base = benefitsBase(guide, locale);
-  const shown = benefits.businesses.filter(
-    (business) => category === null || business.category === category,
+  const view: BenefitsView = {
+    scope: benefits.scope,
+    category: benefits.category,
+    page: benefits.page,
+  };
+  const card = (business: GuestBenefits["groups"][number]["businesses"][number]) => (
+    <BusinessCard
+      key={business.id}
+      business={business}
+      href={`${base}/${business.id}`}
+      t={t}
+      locale={locale}
+    />
   );
   return (
     <Layout {...chrome(input, "", t("benefits.title"))}>
@@ -75,35 +111,90 @@ export function BenefitsPage(
         <h1 className="title" id="page-title">
           {t("benefits.title")}
         </h1>
-        <p className="zone">{t("benefits.zone", { zone: benefits.zoneName })}</p>
+        <p className="zone">{t("benefits.nearHouse")}</p>
       </hgroup>
       <section className="card benefit-card" aria-label={t("benefits.codeLabel")}>
         <BenefitsCode code={benefits.propertyLinkCode} t={t} locale={locale} />
       </section>
       <HowItWorksSteps t={t} />
       <PointsRow t={t} pointsHref={`${base}/points`} />
-      <section aria-labelledby="benefits-list">
+      <section aria-labelledby="benefits-list" data-benefits-list={guide.publicId}>
         <h2 className="group-title" id="benefits-list">
           {t("benefits.seeBusinesses")}
         </h2>
-        <CategoryChips base={base} current={category} t={t} />
-        {shown.length > 0 ? (
-          <ul className="business-list">
-            {shown.map((business) => (
-              <BusinessCard
-                key={business.id}
-                business={business}
-                href={`${base}/${business.id}`}
-                t={t}
-                locale={locale}
-              />
-            ))}
-          </ul>
+        <DistanceChips base={base} view={view} t={t} />
+        <CategoryChips base={base} view={view} t={t} />
+        {benefits.groups.length === 0 ? (
+          <EmptyScope benefits={benefits} base={base} t={t} />
+        ) : view.category === null ? (
+          benefits.groups.map((group) => (
+            <section key={group.category} aria-labelledby={`benefits-${group.category}`}>
+              <h3 className="group-title" id={`benefits-${group.category}`}>
+                {t(`benefits.category.${group.category}`)}
+              </h3>
+              <ul className="business-list">{group.businesses.map(card)}</ul>
+              {group.total > group.businesses.length ? (
+                <a
+                  className="row-link"
+                  href={benefitsHref(base, { scope: view.scope, category: group.category })}
+                >
+                  {t("benefits.seeAllIn", {
+                    count: group.total,
+                    category: t(`benefits.category.${group.category}`),
+                  })}
+                </a>
+              ) : null}
+            </section>
+          ))
         ) : (
-          <p className="muted">{t("benefits.noneInCategory")}</p>
+          <>
+            <ul className="business-list">{benefits.groups[0]!.businesses.map(card)}</ul>
+            {benefits.hasMore ? (
+              <a className="row-link" href={benefitsHref(base, { ...view, page: view.page + 1 })}>
+                {t("benefits.more")}
+              </a>
+            ) : null}
+          </>
         )}
       </section>
     </Layout>
+  );
+}
+
+/** FR-011a: nothing in this distance (and category): say so, and offer more distance and the country. */
+function EmptyScope({
+  benefits,
+  base,
+  t,
+}: {
+  benefits: GuestBenefits;
+  base: string;
+  t: Translate;
+}) {
+  const { scope, category, nextRadius } = benefits;
+  const categoryName = category ? t(`benefits.category.${category}`) : null;
+  const message =
+    scope === "country"
+      ? t("benefits.noneInCategory")
+      : categoryName
+        ? t("benefits.noneWithinCategory", { km: scope, category: categoryName })
+        : t("benefits.noneWithin", { km: scope });
+  return (
+    <>
+      <p className="muted">{message}</p>
+      {scope !== "country" ? (
+        <p className="pills">
+          {nextRadius ? (
+            <a className="pill" href={benefitsHref(base, { scope: nextRadius, category })}>
+              {t("benefits.tryRadius", { km: nextRadius })}
+            </a>
+          ) : null}
+          <a className="pill" href={benefitsHref(base, { scope: "country", category })}>
+            {t("benefits.tryCountry")}
+          </a>
+        </p>
+      ) : null}
+    </>
   );
 }
 
@@ -307,7 +398,13 @@ export function BusinessPage(input: GuidePageInput & { business: GuestBenefitsBu
       {pills.length > 0 ? (
         <p className="pills">
           {pills.map((item) => (
-            <a key={item.label} className="pill" href={item.href} target="_blank" rel="noopener">
+            <a
+              key={item.label}
+              className="pill"
+              href={item.href}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               {item.label}
             </a>
           ))}
@@ -420,60 +517,76 @@ export function PointsPage(input: GuidePageInput) {
   );
 }
 
-/** «¿Falta una compra?» (FR-023): the script opens it, fills the businesses and sends it. */
+/**
+ * «¿Falta una compra?» (FR-023, AC-SEC-001): shipped inert in a `<template>`, so the property link's
+ * page has no report form; only the stay link's script, after `benefits/me`, makes it a sheet,
+ * fills the businesses and sends it. Each field has its own error (WCAG 3.3.1).
+ */
 function ReportSheet({ t }: { t: Translate }) {
   return (
-    <Sheet id="report-sheet" title={t("benefits.missingTitle")} t={t}>
-      <form className="extra-form" id="report-form" noValidate>
-        <div className="field">
-          <label className="label" htmlFor="report-business">
-            {t("benefits.missingBusiness")}
-          </label>
-          <select className="field-input" id="report-business" name="businessId" required>
-            <option value="">{t("benefits.missingChoose")}</option>
-          </select>
-        </div>
-        <div className="field">
-          <label className="label" htmlFor="report-date">
-            {t("benefits.missingDate")}
-          </label>
-          <input
-            className="field-input"
-            id="report-date"
-            type="date"
-            name="purchaseDate"
-            required
-          />
-        </div>
-        <div className="field">
-          <label className="label" htmlFor="report-amount">
-            {t("benefits.missingAmount")}
-          </label>
-          <input
-            className="field-input"
-            id="report-amount"
-            type="number"
-            inputMode="numeric"
-            name="approxAmountCrc"
-            min={1}
-            max={5000000}
-            step={1}
-            required
-          />
-        </div>
-        <div className="field">
-          <label className="label" htmlFor="report-note">
-            {t("benefits.missingNote")}
-          </label>
-          <textarea className="field-input" id="report-note" name="note" maxLength={500} rows={3} />
-        </div>
-        <p className="error" data-report-error role="alert" hidden />
-        <button type="submit" className="button-primary button-block">
-          {t("benefits.missingSend")}
-        </button>
-      </form>
-      <p data-report-status role="status" />
-    </Sheet>
+    <template id="report-sheet-template">
+      <Sheet id="report-sheet" title={t("benefits.missingTitle")} t={t}>
+        <form className="extra-form" id="report-form" noValidate>
+          <div className="field">
+            <label className="label" htmlFor="report-business">
+              {t("benefits.missingBusiness")}
+            </label>
+            <select className="field-input" id="report-business" name="businessId" required>
+              <option value="">{t("benefits.missingChoose")}</option>
+            </select>
+            <p className="error" id="report-business-error" hidden />
+          </div>
+          <div className="field">
+            <label className="label" htmlFor="report-date">
+              {t("benefits.missingDate")}
+            </label>
+            <input
+              className="field-input"
+              id="report-date"
+              type="date"
+              name="purchaseDate"
+              required
+            />
+            <p className="error" id="report-date-error" hidden />
+          </div>
+          <div className="field">
+            <label className="label" htmlFor="report-amount">
+              {t("benefits.missingAmount")}
+            </label>
+            <input
+              className="field-input"
+              id="report-amount"
+              type="number"
+              inputMode="numeric"
+              name="approxAmountCrc"
+              min={1}
+              max={5000000}
+              step={1}
+              required
+            />
+            <p className="error" id="report-amount-error" hidden />
+          </div>
+          <div className="field">
+            <label className="label" htmlFor="report-note">
+              {t("benefits.missingNote")}
+            </label>
+            <textarea
+              className="field-input"
+              id="report-note"
+              name="note"
+              maxLength={500}
+              rows={3}
+            />
+            <p className="error" id="report-note-error" hidden />
+          </div>
+          <p className="error" data-report-error role="alert" hidden />
+          <button type="submit" className="button-primary button-block">
+            {t("benefits.missingSend")}
+          </button>
+        </form>
+        <p data-report-status role="status" tabIndex={-1} />
+      </Sheet>
+    </template>
   );
 }
 
@@ -482,7 +595,15 @@ export function RedeemPage(input: GuidePageInput & { shops: GuestBenefitsBusines
   const { guide, t, locale, shops } = input;
   const base = benefitsBase(guide, locale);
   return (
-    <Layout {...chrome(input, "/redeem", t("benefits.redeemTitle"), `${base}/points`)}>
+    <Layout
+      {...chrome(
+        input,
+        "/redeem",
+        t("benefits.redeemTitle"),
+        `${base}/points`,
+        t("benefits.myPoints"),
+      )}
+    >
       <h1 className="title" id="page-title">
         {t("benefits.redeemTitle")}
       </h1>
@@ -503,7 +624,7 @@ export function RedeemPage(input: GuidePageInput & { shops: GuestBenefitsBusines
                       {shop.name}
                     </a>
                     {shop.links.directions ? (
-                      <a href={shop.links.directions} target="_blank" rel="noopener">
+                      <a href={shop.links.directions} target="_blank" rel="noopener noreferrer">
                         {t("benefits.directions")}
                       </a>
                     ) : null}

@@ -13,33 +13,32 @@ export const DAY_HOURS = Object.fromEntries(
 );
 
 /**
- * A zone of its own for a test file (spec 028): files share one database, and La Fortuna also holds
- * the admin tests' businesses, so each file maps its own spare distritos.
+ * A zone of its own for a test file (spec 028 FR-007): a circle around `center`. Prefixes have three
+ * letters, so they are never a country code.
  */
 export async function insertZone(
   db: Db,
   slug: string,
   name: string,
   prefix: string,
-  districts: string[],
+  center: { latitude: number; longitude: number },
+  radiusKm: number,
 ): Promise<string> {
   const { rows } = await db.query<{ id: string }>(
-    `INSERT INTO zone (slug, name, code_prefix) VALUES ($1, $2, $3) RETURNING id`,
-    [slug, name, prefix],
+    `INSERT INTO zone (slug, name, code_prefix, center_latitude, center_longitude, radius_km)
+     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+    [slug, name, prefix, center.latitude, center.longitude, radiusKm],
   );
-  const zoneId = rows[0]!.id;
-  for (const district of districts) {
-    await db.query(`INSERT INTO zone_district (district_code, zone_id) VALUES ($1, $2)`, [
-      district,
-      zoneId,
-    ]);
-  }
-  return zoneId;
+  return rows[0]!.id;
 }
 
 export interface BusinessSeed {
   name: string;
-  districtCode: string;
+  /**
+   * The business's country. Each test file uses countries of its own (not CR, where the admin
+   * tests' businesses are), since guests see every network business of the house's country.
+   */
+  country: string;
   category?: "food" | "tours" | "souvenirs";
   status?: "active" | "warned" | "out";
   latitude?: number | null;
@@ -56,13 +55,13 @@ export interface BusinessSeed {
 /** Inserts a business and, unless told otherwise, a current 10 % offer. */
 export async function insertBusiness(db: Db, seed: BusinessSeed): Promise<string> {
   const { rows } = await db.query<{ id: string }>(
-    `INSERT INTO business (name, category, district_code, latitude, longitude, hours, status,
+    `INSERT INTO business (name, category, country, latitude, longitude, hours, status,
        instagram_url)
      VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8) RETURNING id`,
     [
       seed.name,
       seed.category ?? "food",
-      seed.districtCode,
+      seed.country,
       seed.latitude ?? null,
       seed.longitude ?? null,
       JSON.stringify(seed.hours ?? DAY_HOURS),

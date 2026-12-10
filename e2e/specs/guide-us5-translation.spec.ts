@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { latestCodeFor, waitForSubject } from "../helpers/mailpit";
-import { fillCostaRicaAddress } from "../helpers/address";
+import { fillCostaRicaAddress, placePin } from "../helpers/address";
 
 /**
  * Feature 003 US5 (quickstart 6, T097), with the fake model, whose translations start with
@@ -38,6 +38,7 @@ test("quickstart 6: machine translation, review, out of date, keep, and translat
   await page.getByLabel(/^Nombre de la propiedad/).fill("Casa Pelícano");
   await page.getByLabel(/^País/).selectOption("CR");
   await fillCostaRicaAddress(page, "Calle Ficticia 654", "Jacó");
+  await placePin(page, "Jacó");
   await page.getByLabel(/^Máximo de huéspedes/).fill("4");
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();

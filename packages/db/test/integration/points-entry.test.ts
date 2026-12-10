@@ -50,7 +50,8 @@ async function aCode(): Promise<string> {
       createdBy: owner,
       timeZone: "America/Costa_Rica",
       country: "CR",
-      districtCode: "21007",
+      latitude: 10.4755,
+      longitude: -84.6185,
     })
     .returning({ id: property.id });
   const [row] = await handle.db

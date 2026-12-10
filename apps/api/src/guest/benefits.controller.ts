@@ -13,6 +13,7 @@ import {
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import {
+  guestBenefitsQuerySchema,
   guestLanguageQuerySchema,
   guestSessionQuerySchema,
   missingPurchaseInputSchema,
@@ -34,6 +35,10 @@ import { GuestSessions } from "./sessions.service.js";
 /** The same cache as the public guide: the property link's code follows the stay within a minute. */
 const PUBLIC_BENEFITS_CACHE = "public, max-age=0, s-maxage=60, stale-if-error=86400";
 const NETWORK_MEDIA_VARIANTS = z.enum(["small", "large"]);
+/** The list takes the guide's language and the distance, category and page chips (FR-011a). */
+const guestBenefitsListQuerySchema = guestBenefitsQuerySchema.extend(
+  guestLanguageQuerySchema.shape,
+);
 
 /**
  * Guidesk Benefits for guests (spec 028 contracts/api.md). The list, a business and the network
@@ -53,15 +58,17 @@ export class GuestBenefitsController {
   @Get("guides/:publicId/benefits")
   async list(
     @Param("publicId") publicId: string,
-    @Query(new ZodValidationPipe(guestLanguageQuerySchema))
-    query: z.infer<typeof guestLanguageQuerySchema>,
+    @Query(new ZodValidationPipe(guestBenefitsListQuerySchema))
+    query: z.infer<typeof guestBenefitsListQuerySchema>,
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<GuestBenefits> {
     const target = await this.context.byPublicId(publicId);
+    const { lang, ...chips } = query;
     const result = await this.reads.list(
       target.workspaceId,
       target.propertyId,
-      query.lang ?? target.languages[0] ?? "es",
+      lang ?? target.languages[0] ?? "es",
+      chips,
     );
     void reply.header("cache-control", PUBLIC_BENEFITS_CACHE);
     return result;

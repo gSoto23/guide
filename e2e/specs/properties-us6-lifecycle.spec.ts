@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PORTAL_URL } from "../helpers/urls";
 import { latestCodeFor, waitForSubject } from "../helpers/mailpit";
-import { fillCostaRicaAddress } from "../helpers/address";
+import { fillCostaRicaAddress, placePin } from "../helpers/address";
 
 /**
  * Feature 002 US6 on a phone viewport (quickstart 11, T115): remove a property with a stay after
@@ -41,6 +41,7 @@ test("quickstart 11: remove with the typed name, and restore", async ({ browser 
   await page.getByLabel(/^Nombre de la propiedad/).fill("Torre Mar 4B");
   await page.getByLabel(/^País/).selectOption("CR");
   await fillCostaRicaAddress(page, "Calle Ficticia 123", "Sámara");
+  await placePin(page, "Sámara");
   await page.getByLabel(/^Máximo de huéspedes/).fill("4");
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();

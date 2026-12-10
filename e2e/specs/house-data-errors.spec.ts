@@ -30,7 +30,7 @@ async function houseWithLockbox(page: Page): Promise<{ id: string; house: string
       addressLine1: "Calle Ficticia 45",
       city: "San José",
       country: "CR",
-      districtCode: "10105",
+      pin: { latitude: 9.92, longitude: -84.05 },
       timeZone: "America/Costa_Rica",
       checkInTime: "15:00",
       checkoutTime: "11:00",
@@ -52,7 +52,7 @@ async function houseWithLockbox(page: Page): Promise<{ id: string; house: string
       lockboxCode: LOCKBOX,
       checkInNote: null,
       address,
-      pin: null,
+      pin: { latitude: 9.92, longitude: -84.05 },
       healthCenter: null,
     },
   });
@@ -129,7 +129,7 @@ test("house data: error summary, health center name, note limit, unused code, co
       accessMethod: "gate",
       checkInNote: null,
       address,
-      pin: null,
+      pin: { latitude: 9.92, longitude: -84.05 },
       healthCenter: null,
     },
   });

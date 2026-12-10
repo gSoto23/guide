@@ -53,8 +53,8 @@ const HEADER = [
   "Máximo de huéspedes",
   "Idiomas de la guía",
   "Enlace del calendario (iCal)",
-  // Spec 028: houses in Costa Rica need their distrito (with the cantón as the city).
-  "Distrito",
+  // Spec 028 FR-008a: every row needs the house's location.
+  "Enlace del mapa o coordenadas",
 ];
 const GOOD_LINK = "https://www.airbnb.com/calendar/ical/4821.ics?s=fictional-token";
 const BLOCKED_LINK = "https://169.254.169.254/latest/meta-data.ics";
@@ -65,7 +65,7 @@ function row(fileRow: number, overrides: Partial<Record<number, string>> = {}): 
     `Casa Ficticia ${fileRow}`,
     `Calle Ficticia ${fileRow}`,
     "",
-    "Nicoya",
+    "Sámara",
     "Guanacaste",
     "50205",
     "CR",
@@ -75,7 +75,7 @@ function row(fileRow: number, overrides: Partial<Record<number, string>> = {}): 
     "4",
     "es, en",
     "",
-    "Sámara",
+    "9.8800, -85.5300",
   ];
   for (const [index, value] of Object.entries(overrides)) cells[Number(index)] = value!;
   return cells;
@@ -375,8 +375,7 @@ describe("csv.validate at the row limit (R10, T124)", () => {
 describe("csv.import (FR-040, FR-042)", () => {
   it("creates the chosen rows as to_confirm or needs_details, then reports", async () => {
     const { runId } = await uploadedRun(
-      // Row 3 lacks its check-in time (the distrito always sets the city now, spec 028).
-      spanishFile([row(2), row(3, { 8: "" }), row(4, { 7: "" }), row(5, { 6: "Narnia" })]),
+      spanishFile([row(2), row(3, { 3: "", 8: "" }), row(4, { 7: "" }), row(5, { 6: "Narnia" })]),
     );
     await runCsvValidate(deps(), { importRunId: runId, workspaceId });
     await confirm(runId);
@@ -386,7 +385,7 @@ describe("csv.import (FR-040, FR-042)", () => {
     const created = await propertiesOf();
     expect(created.map((p) => [p.name, p.setupStatus, p.source, p.missingFacts])).toEqual([
       ["Casa Ficticia 2", "to_confirm", "csv", []],
-      ["Casa Ficticia 3", "needs_details", "csv", ["checkInTime"]],
+      ["Casa Ficticia 3", "needs_details", "csv", ["city", "checkInTime"]],
       // A blank zone is suggested from the country (FR-002).
       ["Casa Ficticia 4", "to_confirm", "csv", []],
     ]);
@@ -435,17 +434,25 @@ describe("csv.import (FR-040, FR-042)", () => {
     expect(`${emails[0]!.subject} ${emails[0]!.text}`).toContain("CSV");
   });
 
+  it("refuses a row without the house's location (spec 028 FR-008a)", async () => {
+    const { runId } = await uploadedRun(spanishFile([row(2, { 13: "" }), row(3)]));
+    await runCsvValidate(deps(), { importRunId: runId, workspaceId });
+    const [missing, located] = await itemsOf(runId);
+    expect(missing!.errors).toEqual([{ column: "mapLink", code: "pin_required" }]);
+    expect(missing!.outcome).toBe("failed");
+    expect(located!.errors).toEqual([]);
+  });
+
   it("gives the imported stays of a house in a Benefits zone their codes (spec 028 T015)", async () => {
+    // 3 km from La Fortuna's central park.
     const { runId } = await uploadedRun(
-      spanishFile([
-        row(2, { 3: "San Carlos", 4: "Alajuela", 5: "", 12: GOOD_LINK, 13: "La Fortuna" }),
-      ]),
+      spanishFile([row(2, { 12: GOOD_LINK, 13: "10.4755, -84.6185" })]),
     );
     await runCsvValidate(deps(), { importRunId: runId, workspaceId });
     await confirm(runId);
     await runCsvImport(deps(), { importRunId: runId, workspaceId });
     const [created] = await propertiesOf();
-    expect(created).toMatchObject({ districtCode: "21007", city: "San Carlos" });
+    expect(created).toMatchObject({ latitude: 10.4755, districtCode: null });
     const codes = await handle.db
       .select({ uid: stay.externalUid, code: benefitCode.code, revokedAt: benefitCode.revokedAt })
       .from(stay)
@@ -557,20 +564,23 @@ describe("csv.import (FR-040, FR-042)", () => {
 });
 
 describe("access codes, distrito and pin in the file (spec 026 T083, research R13)", () => {
-  // The spec 026 columns after today's: distrito (now in every file), método, código de portón,
-  // de caja, mapa.
+  // The spec 026 columns after today's: distrito, método, código de portón, de caja (the map link
+  // is in every file since spec 028). `extra` lists them with the map link last.
   const HOUSE_HEADER = [
     ...HEADER,
+    "Distrito",
     "Método de acceso",
     "Código de portón",
     "Código de caja",
-    "Enlace del mapa o coordenadas",
   ];
   const houseRow = (
     fileRow: number,
     extra: string[],
     overrides: Partial<Record<number, string>> = {},
-  ) => [...row(fileRow, { 5: "", 13: extra[0] ?? "", ...overrides }), ...extra.slice(1)];
+  ) => [
+    ...row(fileRow, { 3: "Nicoya", 5: "", 13: extra[4] ?? "", ...overrides }),
+    ...extra.slice(0, 4),
+  ];
   const LOCKBOX = "2580";
   const GATE = "4417";
 
@@ -579,8 +589,8 @@ describe("access codes, distrito and pin in the file (spec 026 T083, research R1
       spanishFile(
         [
           houseRow(2, ["Sámara", "Caja de llaves", "", LOCKBOX, "9.8800, -85.5300"]),
-          houseRow(3, ["samara", "portón", "", "", ""]),
-          houseRow(4, ["Sámara", "recepción", "", "", ""]),
+          houseRow(3, ["samara", "portón", "", "", "9.88,-85.53"]),
+          houseRow(4, ["Sámara", "recepción", "", "", "9.88,-85.53"]),
           houseRow(5, ["Sámara", "portón", GATE, "", ""], { 6: "Narnia" }),
         ],
         HOUSE_HEADER,
@@ -681,7 +691,10 @@ describe("access codes, distrito and pin in the file (spec 026 T083, research R1
 
   it("creates the house without its code when the code can't be saved (audit S4)", async () => {
     const { runId } = await uploadedRun(
-      spanishFile([houseRow(2, ["Sámara", "Portón y caja", GATE, LOCKBOX, ""])], HOUSE_HEADER),
+      spanishFile(
+        [houseRow(2, ["Sámara", "Portón y caja", GATE, LOCKBOX, "9.88,-85.53"])],
+        HOUSE_HEADER,
+      ),
     );
     await runCsvValidate(deps(), { importRunId: runId, workspaceId });
     await confirm(runId);

@@ -3,34 +3,66 @@ import { runSql } from "./db";
 import type { PublishedGuide } from "./guest";
 
 /**
- * Spec 028 end-to-end helpers: zones of their own, businesses with offers, and points, written
- * straight to the local e2e database. The admin portal's own specs cover how staff create these;
- * the Benefits specs only need them to exist. The database outlives a run, so every write is
+ * Spec 028 end-to-end helpers: places and zones of their own, businesses with offers, and points,
+ * written straight to the local e2e database. The admin portal's own specs cover how staff create
+ * these; the Benefits specs only need them to exist. The database outlives a run, so every write is
  * repeatable and each spec names its businesses with a tag of its own. All data is fictional.
  */
 
-/** Oriental, Cartago: no other spec's house is there, so its zone holds only these specs' shops. */
-export const BENEFITS_DISTRICT = "30101";
-/** Occidental, Cartago: a zone with no business, where the guide hides Benefits (Q12). */
-export const EMPTY_ZONE_DISTRICT = "30102";
-
-function zone(slug: string, name: string, prefix: string, district: string): void {
-  runSql(
-    `INSERT INTO zone (slug, name, code_prefix) VALUES ($1, $2, $3) ON CONFLICT (slug) DO NOTHING`,
-    [slug, name, prefix],
-  );
-  runSql(
-    `INSERT INTO zone_district (district_code, zone_id)
-     SELECT $1::char(5), id FROM zone WHERE slug = $2
-     ON CONFLICT (district_code) DO NOTHING`,
-    [district, slug],
-  );
+/**
+ * Where one Benefits spec's house and businesses are (spec 028 FR-007, FR-011): a country no other
+ * spec uses, so the businesses a guest sees near the house, and in «Todo el país», are that spec's
+ * own; its UTC−6 time zone keeps the helpers' Costa Rica days right. The zone is a 5 km circle
+ * around the house, so the house's codes carry the zone's prefix.
+ */
+export interface BenefitsPlace {
+  country: string;
+  timeZone: string;
+  pin: { latitude: number; longitude: number };
+  zone: { slug: string; name: string; prefix: string };
 }
 
-/** The e2e zones: «Prueba Cartago» (prefix EC) and «Prueba Vacía» (EV). Safe to call again. */
-export function ensureBenefitsZones(): void {
-  zone("prueba-e2e-cartago", "Prueba Cartago", "EC", BENEFITS_DISTRICT);
-  zone("prueba-e2e-vacia", "Prueba Vacía", "EV", EMPTY_ZONE_DISTRICT);
+export const GUIDE_PLACE: BenefitsPlace = {
+  country: "GT",
+  timeZone: "America/Guatemala",
+  pin: { latitude: 14.5586, longitude: -90.7295 },
+  zone: { slug: "prueba-e2e-antigua", name: "Prueba Antigua", prefix: "EAG" },
+};
+
+export const HOST_PLACE: BenefitsPlace = {
+  country: "HN",
+  timeZone: "America/Tegucigalpa",
+  pin: { latitude: 14.8406, longitude: -89.1559 },
+  zone: { slug: "prueba-e2e-copan", name: "Prueba Copán", prefix: "ECP" },
+};
+
+export const POINTS_PLACE: BenefitsPlace = {
+  country: "SV",
+  timeZone: "America/El_Salvador",
+  pin: { latitude: 13.9381, longitude: -89.0278 },
+  zone: { slug: "prueba-e2e-suchitoto", name: "Prueba Suchitoto", prefix: "ESU" },
+};
+
+/** Belize: no spec adds a business there, so a house there has no Benefits (Q12). */
+export const EMPTY_PLACE = {
+  country: "BZ",
+  timeZone: "America/Belize",
+  pin: { latitude: 17.5046, longitude: -88.1962 },
+};
+
+/**
+ * Readies a spec's place: its zone (safe to call again), and the businesses earlier runs left in
+ * its country taken out of the network, so the list shows this run's own.
+ */
+export function readyPlace(place: BenefitsPlace): void {
+  runSql(
+    `INSERT INTO zone (slug, name, code_prefix, center_latitude, center_longitude, radius_km)
+     VALUES ($1, $2, $3, $4, $5, 5) ON CONFLICT (slug) DO NOTHING`,
+    [place.zone.slug, place.zone.name, place.zone.prefix, place.pin.latitude, place.pin.longitude],
+  );
+  runSql(`UPDATE business SET status = 'out' WHERE country = $1 AND status <> 'out'`, [
+    place.country,
+  ]);
 }
 
 /** Open every day from 07:00 to 22:00, so «Abierto ahora» holds for most test runs. */
@@ -51,24 +83,31 @@ export interface BusinessSeed {
   souvenir?: { name: string; points: number };
 }
 
-/** An active business in «Prueba Cartago» with an offer that started yesterday. */
-export function seedBusiness(seed: BusinessSeed): void {
+/**
+ * An active business in a spec's place, `meters` north of the house (300 m unless given), with an
+ * offer that started yesterday.
+ */
+export function seedBusiness(place: BenefitsPlace, seed: BusinessSeed, meters = 300): void {
   runSql(
     `WITH b AS (
-       INSERT INTO business (name, category, district_code, hours, status, address_line1)
-       VALUES ($1, $2, $3, $4::jsonb, 'active', 'Frente al parque')
+       INSERT INTO business (name, category, country, latitude, longitude, hours, status,
+         address_line1)
+       VALUES ($1, $2, $3, $4, $5, $6::jsonb, 'active', 'Frente al parque')
        RETURNING id
      ), o AS (
        INSERT INTO business_offer (business_id, guest_discount_bp, guidesk_commission_bp,
          host_commission_bp, condition_es, condition_en, valid_from)
-       SELECT id, $5::int, 500, 300, $6::text, NULL, now() - interval '1 day' FROM b
+       SELECT id, $7::int, 500, 300, $8::text, NULL, now() - interval '1 day' FROM b
      )
      INSERT INTO souvenir (shop_id, name, points, cost_crc)
-     SELECT id, $7::text, $8::int, 1000 FROM b WHERE $7::text IS NOT NULL`,
+     SELECT id, $9::text, $10::int, 1000 FROM b WHERE $9::text IS NOT NULL`,
     [
       seed.name,
       seed.category,
-      BENEFITS_DISTRICT,
+      place.country,
+      // About 111 km a degree of latitude.
+      place.pin.latitude + meters / 111_000,
+      place.pin.longitude,
       JSON.stringify(LONG_HOURS),
       seed.discount * 100,
       seed.conditionEs,

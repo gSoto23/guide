@@ -69,7 +69,8 @@ const text = (value: string): string | null => (value.trim() === "" ? null : val
  * longer uses is deleted (null) when the host asks. The Wi-Fi password goes only when typed or
  * switched public or private: any code in the body asks for the identity check.
  */
-export function houseBody(form: HouseForm, saved: HouseData): HouseDataPutBody {
+/** The PUT body; the pin is required (spec 028 FR-008a), so `formErrors` runs first. */
+export function houseBody(form: HouseForm & { pin: Pin }, saved: HouseData): HouseDataPutBody {
   const method = form.accessMethod || null;
   const needed = requiredCodes(method);
   // A typed code the method needs, or null to delete a saved one it no longer uses.
@@ -235,16 +236,18 @@ export function errorsOf(
 /**
  * Errors found before saving (FR-017). The API keeps a health center only with its name, so a
  * phone, hours or location without one would be dropped while the form says «Datos guardados».
+ * Spec 028 FR-008a: the house's pin is required (Benefits measure from it).
  */
 export function formErrors(form: HouseForm): Record<string, string[]> | undefined {
+  const errors: Record<string, string[]> = {};
+  if (!form.pin) errors.pin = ["pin_required"];
   const healthData = text(form.healthPhone) || text(form.healthHours) || form.healthPin;
-  return healthData && !text(form.healthName)
-    ? { "healthCenter.name": ["name_required"] }
-    : undefined;
+  if (healthData && !text(form.healthName)) errors["healthCenter.name"] = ["name_required"];
+  return Object.keys(errors).length > 0 ? errors : undefined;
 }
 
 /** The message a Costa Rica address field shows (keys of `address.errors`). */
-type AddressError = "unknownDistrict" | "districtRequired" | "chooseDistrict" | "invalid";
+type AddressError = "unknownDistrict" | "chooseDistrict" | "invalid";
 
 /**
  * The message by each Costa Rica address field (FR-017). The cantón and provincia come from the
@@ -260,8 +263,6 @@ export function crAddressErrors(
   const result: Partial<Record<"districtCode" | "line1" | "unit" | "postalCode", AddressError>> =
     {};
   if (district.includes("unknown_district")) result.districtCode = "unknownDistrict";
-  // Spec 028 FR-008a: a Costa Rica house needs its distrito (its Benefits zone comes from it).
-  else if (district.includes("district_required")) result.districtCode = "districtRequired";
   else if (district.length > 0)
     result.districtCode = own === 0 && !districtCode ? "chooseDistrict" : "invalid";
   for (const name of ["line1", "unit", "postalCode"] as const) {

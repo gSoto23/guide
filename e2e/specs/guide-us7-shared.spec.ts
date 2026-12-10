@@ -1,6 +1,6 @@
 import { expect, test, type APIResponse, type Page } from "@playwright/test";
 import { latestCodeFor, waitForSubject } from "../helpers/mailpit";
-import { fillCostaRicaAddress } from "../helpers/address";
+import { fillCostaRicaAddress, placePin } from "../helpers/address";
 
 /**
  * Feature 003 US7 (quickstart 8, T114): a Checkout shared block published to two published guides
@@ -62,6 +62,7 @@ async function publishedProperty(page: Page, name: string, city: string): Promis
   await page.getByLabel(/^Nombre de la propiedad/).fill(name);
   await page.getByLabel(/^País/).selectOption("CR");
   await fillCostaRicaAddress(page, "Calle Ficticia 111", city);
+  await placePin(page, city);
   await page.getByLabel(/^Máximo de huéspedes/).fill("4");
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();

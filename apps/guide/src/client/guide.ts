@@ -3,7 +3,7 @@
  * work without it except Show code and the confirmation form. It reads its strings from the
  * page's JSON data block, never from a bundled catalog, and never stores a locked value.
  */
-import { createBenefits } from "./benefits.js";
+import { createBenefits, rememberedRadius } from "./benefits.js";
 import { channelTarget, requestCard, type ExtraRequest } from "./requests.js";
 
 type Texts = Record<string, string>;
@@ -708,46 +708,49 @@ function wireSheets(): void {
       sheet.showModal();
     });
   });
-  document.querySelectorAll<HTMLDialogElement>("dialog.sheet").forEach((sheet) => {
-    sheet.querySelectorAll("[data-close]").forEach((button) => {
-      button.addEventListener("click", () => sheet.close());
-    });
-    // A tap on the dimmed backdrop closes it, as Escape does.
-    sheet.addEventListener("click", (event) => {
-      if (event.target !== sheet) return;
-      const box = sheet.getBoundingClientRect();
-      const inside =
-        event.clientX >= box.left &&
-        event.clientX <= box.right &&
-        event.clientY >= box.top &&
-        event.clientY <= box.bottom;
-      if (!inside) sheet.close();
-    });
-    // Pulling it down from the top closes it, like iOS.
-    let startY = -1;
-    sheet.addEventListener(
-      "touchstart",
-      (event) => {
-        startY = sheet.scrollTop <= 0 ? (event.touches[0]?.clientY ?? -1) : -1;
-      },
-      { passive: true },
-    );
-    sheet.addEventListener(
-      "touchmove",
-      (event) => {
-        if (startY < 0) return;
-        const pulled = (event.touches[0]?.clientY ?? startY) - startY;
-        sheet.style.transform = pulled > 0 ? `translateY(${pulled}px)` : "";
-      },
-      { passive: true },
-    );
-    sheet.addEventListener("touchend", (event) => {
+  document.querySelectorAll<HTMLDialogElement>("dialog.sheet").forEach(wireSheet);
+}
+
+/** A sheet closes from its ✕, the dimmed backdrop and a pull down from the top. */
+function wireSheet(sheet: HTMLDialogElement): void {
+  sheet.querySelectorAll("[data-close]").forEach((button) => {
+    button.addEventListener("click", () => sheet.close());
+  });
+  // A tap on the dimmed backdrop closes it, as Escape does.
+  sheet.addEventListener("click", (event) => {
+    if (event.target !== sheet) return;
+    const box = sheet.getBoundingClientRect();
+    const inside =
+      event.clientX >= box.left &&
+      event.clientX <= box.right &&
+      event.clientY >= box.top &&
+      event.clientY <= box.bottom;
+    if (!inside) sheet.close();
+  });
+  // Pulling it down from the top closes it, like iOS.
+  let startY = -1;
+  sheet.addEventListener(
+    "touchstart",
+    (event) => {
+      startY = sheet.scrollTop <= 0 ? (event.touches[0]?.clientY ?? -1) : -1;
+    },
+    { passive: true },
+  );
+  sheet.addEventListener(
+    "touchmove",
+    (event) => {
       if (startY < 0) return;
-      const pulled = (event.changedTouches[0]?.clientY ?? startY) - startY;
-      startY = -1;
-      sheet.style.transform = "";
-      if (pulled > 90) sheet.close();
-    });
+      const pulled = (event.touches[0]?.clientY ?? startY) - startY;
+      sheet.style.transform = pulled > 0 ? `translateY(${pulled}px)` : "";
+    },
+    { passive: true },
+  );
+  sheet.addEventListener("touchend", (event) => {
+    if (startY < 0) return;
+    const pulled = (event.changedTouches[0]?.clientY ?? startY) - startY;
+    startY = -1;
+    sheet.style.transform = "";
+    if (pulled > 90) sheet.close();
   });
 }
 
@@ -850,13 +853,27 @@ function start(): void {
       }
     },
     setItem: (key: string, value: string) => localStorage.setItem(key, value),
+    removeItem: (key: string) => localStorage.removeItem(key),
   };
-  const benefits = createBenefits({ publicId, lang, text, api, storage });
+  // Spec 028 FR-011a: G4 opens at the distance the guest chose earlier in this browser session.
+  if (document.querySelector("[data-benefits-list]")) {
+    try {
+      const to = rememberedRadius(location.href, publicId, sessionStorage);
+      if (to) location.replace(to);
+    } catch {
+      // No session storage (private mode): the page keeps the address's distance.
+    }
+  }
+  const benefits = createBenefits({ publicId, lang, text, api, storage, wireSheet });
   void loadSession().then(() => {
     countOpen();
     extraDates();
     // Spec 028: the stay link's own code and points; the property link keeps the page's view.
-    void benefits(Boolean(session && session.state !== "public"), session?.stay?.checkInDate);
+    void benefits(
+      Boolean(session && session.state !== "public"),
+      session?.stay?.checkInDate,
+      session?.timeZone,
+    );
   });
   let hiddenAt = 0;
   document.addEventListener("visibilitychange", () => {

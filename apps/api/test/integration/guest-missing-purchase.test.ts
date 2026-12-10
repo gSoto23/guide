@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import { insertBusiness, insertZone } from "./benefits-helpers.js";
+import { insertBusiness } from "./benefits-helpers.js";
 import { systemQuery } from "./helpers.js";
 import {
   addStay,
@@ -16,14 +16,15 @@ import { createTestApp } from "./test-app.js";
 /**
  * «¿Falta una compra?» (spec 028 US5, T052): a stay-link guest reports a purchase that was not
  * registered; reports are stored pending for staff, limited per code, and tied to the session's
- * stay whatever the body says (AC-SEC-003, AC-SEC-005).
+ * stay whatever the body says (AC-SEC-003, AC-SEC-005). Fictional data in Nicaragua and El Salvador,
+ * countries no other test file uses (the files share one database).
  */
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
 let team: TeamWorkspace;
 let published: PublishedGuide;
 let businessId: string;
-let otherZoneBusiness: string;
+let otherCountryBusiness: string;
 
 const URL = "/api/v1/guest/benefits/missing-purchases";
 
@@ -49,11 +50,20 @@ beforeAll(async () => {
   ctx = await createTestApp(inject("databaseUrl"));
   db = systemQuery(inject("databaseUrl"));
   team = await seedTeam(ctx, db, "missingpurchase");
-  await insertZone(db, "prueba-mercedes", "Prueba Mercedes", "PM", ["40102"]);
-  await insertZone(db, "prueba-occidental", "Prueba Occidental", "PO", ["30102"]);
-  published = await publishedGuide(ctx, team, { name: "Casa Mercedes", districtCode: "40102" });
-  businessId = await insertBusiness(db, { name: "Soda Mercedes", districtCode: "40102" });
-  otherZoneBusiness = await insertBusiness(db, { name: "Soda Occidental", districtCode: "30102" });
+  // Managua keeps Costa Rica's time, so the test's dates are the house's.
+  const pin = { latitude: 12.13, longitude: -86.25 };
+  published = await publishedGuide(ctx, team, {
+    name: "Casa Managua",
+    place: { country: "NI", timeZone: "America/Managua", pin },
+  });
+  // Far from the house: reports accept any network business of the house's country.
+  businessId = await insertBusiness(db, {
+    name: "Soda Granada",
+    country: "NI",
+    latitude: 11.93,
+    longitude: -85.96,
+  });
+  otherCountryBusiness = await insertBusiness(db, { name: "Pupusería", country: "SV", ...pin });
 });
 
 afterAll(async () => {
@@ -89,7 +99,7 @@ describe("missing-purchase reports (FR-023 to FR-025)", () => {
   it("names each field error", async () => {
     const { cookie } = await stayCookie(-1);
     const cases: [Record<string, unknown>, string, string][] = [
-      [{ businessId: otherZoneBusiness }, "businessId", "business_not_in_zone"],
+      [{ businessId: otherCountryBusiness }, "businessId", "business_not_in_network"],
       [{ purchaseDate: crDate(1) }, "purchaseDate", "date_in_future"],
       [{ purchaseDate: crDate(-3) }, "purchaseDate", "date_outside_code"],
       [{ approxAmountCrc: 0 }, "approxAmountCrc", "amount_out_of_range"],
@@ -145,6 +155,33 @@ describe("missing-purchase reports (FR-023 to FR-025)", () => {
     const limit = await report(cookie, {});
     expect(limit.statusCode).toBe(429);
     expect((limit.json() as { code: string }).code).toBe("report_limit");
+  });
+
+  it("never passes twenty when reports arrive at the same time (AC-SEC-005)", async () => {
+    const { stayId, cookie } = await stayCookie(-1);
+    const { rows } = await db.query<{ id: string; workspace_id: string }>(
+      `SELECT id, workspace_id FROM benefit_code WHERE stay_id = $1`,
+      [stayId],
+    );
+    for (let i = 0; i < 18; i++) {
+      await db.query(
+        `INSERT INTO missing_purchase_report (workspace_id, benefit_code_id, business_id,
+           purchase_date, approx_amount_crc) VALUES ($1, $2, $3, $4, 1000)`,
+        [rows[0]!.workspace_id, rows[0]!.id, businessId, crDate(-1)],
+      );
+    }
+    // Five at once, within the daily limit: two fit, the other three are refused for good.
+    const answers = await Promise.all(Array.from({ length: 5 }, () => report(cookie, {})));
+    const codes = answers.map((answer) => answer.statusCode).sort();
+    expect(codes).toEqual([201, 201, 429, 429, 429]);
+    for (const answer of answers.filter((one) => one.statusCode === 429)) {
+      expect((answer.json() as { code: string }).code).toBe("report_limit");
+    }
+    const count = await db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM missing_purchase_report WHERE benefit_code_id = $1`,
+      [rows[0]!.id],
+    );
+    expect(count.rows[0]!.n).toBe(20);
   });
 
   it("needs the stay link: 401 without a guest cookie", async () => {

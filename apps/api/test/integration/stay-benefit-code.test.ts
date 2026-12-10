@@ -18,6 +18,14 @@ let other: TeamWorkspace;
 let zoned: PublishedGuide;
 let unzoned: PublishedGuide;
 
+/** A fictional zone on the Caribbean coast, far from every other test file's houses. */
+const CARIBE = { latitude: 9.65, longitude: -82.75 };
+const IN_CARIBE = {
+  country: "CR",
+  timeZone: "America/Costa_Rica",
+  pin: { latitude: 9.651, longitude: -82.751 },
+};
+
 const overview = async (member: TeamWorkspace["owner"], stayId: string, t = team) =>
   wsApi(ctx, member, "GET", t.workspaceId, `/stays/${stayId}`);
 
@@ -34,8 +42,8 @@ beforeAll(async () => {
   team = await seedTeam(ctx, db, "staycode");
   await db.query(`UPDATE workspace SET plan = 'business' WHERE id = $1`, [team.workspaceId]);
   other = await seedTeam(ctx, db, "staycode-other");
-  await insertZone(db, "prueba-alajuela", "Prueba Alajuela", "PR", ["20101"]);
-  zoned = await publishedGuide(ctx, team, { name: "Casa Alajuela", districtCode: "20101" });
+  await insertZone(db, "prueba-caribe", "Prueba Caribe", "PRX", CARIBE, 3);
+  zoned = await publishedGuide(ctx, team, { name: "Casa Caribe", place: IN_CARIBE });
   unzoned = await publishedGuide(ctx, team, { name: "Casa Sámara" });
 });
 
@@ -47,7 +55,7 @@ afterAll(async () => {
 describe("codes follow stays written through the endpoints (T016)", () => {
   it("gives a manual stay a code and revokes it when the stay is cancelled", async () => {
     const stayId = await addStay(ctx, team, zoned.propertyId, 1);
-    expect(await liveCode(db, stayId)).toMatch(/^PR-/);
+    expect(await liveCode(db, stayId)).toMatch(/^PRX-/);
     const cancelled = await wsApi(
       ctx,
       team.owner,
@@ -60,9 +68,9 @@ describe("codes follow stays written through the endpoints (T016)", () => {
     expect(await codeOf(stayId)).toMatchObject({ state: "revoked", canExtend: false });
   });
 
-  it("gives a stay no code in a property without a zone", async () => {
+  it("uses the country code for a property outside every zone", async () => {
     const stayId = await addStay(ctx, team, unzoned.propertyId, 1);
-    expect(await liveCode(db, stayId)).toBeUndefined();
+    expect(await liveCode(db, stayId)).toMatch(/^CR-/);
   });
 });
 
@@ -83,16 +91,23 @@ describe("the stay page's code (FR-025, FR-027)", () => {
   });
 
   it("says why a stay has no code", async () => {
-    const unzonedStay = await addStay(ctx, team, unzoned.propertyId, 2);
-    expect(await codeOf(unzonedStay)).toEqual({ missing: "no_zone" });
-
-    await db.query(`UPDATE property SET district_code = NULL WHERE id = $1`, [unzoned.propertyId]);
-    expect(await codeOf(unzonedStay)).toEqual({ missing: "no_district" });
-    await db.query(`UPDATE property SET country = 'PA' WHERE id = $1`, [unzoned.propertyId]);
-    expect(await codeOf(unzonedStay)).toEqual({ missing: "outside_costa_rica" });
-    await db.query(`UPDATE property SET country = 'CR', district_code = '50205' WHERE id = $1`, [
+    // A house saved before spec 028 required the pin.
+    await db.query(`UPDATE property SET latitude = NULL, longitude = NULL WHERE id = $1`, [
       unzoned.propertyId,
     ]);
+    const pinless = await addStay(ctx, team, unzoned.propertyId, 2);
+    expect(await codeOf(pinless)).toEqual({ missing: "no_pin" });
+    await db.query(
+      `UPDATE property SET latitude = 9.88, longitude = -85.53, country = NULL WHERE id = $1`,
+      [unzoned.propertyId],
+    );
+    expect(await codeOf(pinless)).toEqual({ missing: "no_country" });
+    // The country completes the place, and the stay gets its code at once (FR-001).
+    await db.query(`UPDATE property SET country = 'CR' WHERE id = $1`, [unzoned.propertyId]);
+    expect(await codeOf(pinless)).toMatchObject({
+      state: "upcoming",
+      code: expect.stringMatching(/^CR-/) as unknown as string,
+    });
 
     const block = await insertStay(db, team.workspaceId, zoned.propertyId, {
       checkInDate: crDate(10),
@@ -159,8 +174,12 @@ describe("extending a code (US6)", () => {
   });
 
   it("is not found for a stay without a live code", async () => {
-    const unzonedStay = await addStay(ctx, team, unzoned.propertyId, 3);
-    expect((await extend(team.owner, unzonedStay, crDate(8))).statusCode).toBe(404);
+    const block = await insertStay(db, team.workspaceId, zoned.propertyId, {
+      checkInDate: crDate(3),
+      checkoutDate: crDate(5),
+      mayBeBlock: true,
+    });
+    expect((await extend(team.owner, block, crDate(8))).statusCode).toBe(404);
   });
 
   it("keeps the code itself out of reach of the app role (RLS and the guard)", async () => {
@@ -185,17 +204,14 @@ describe("the property page's Benefits card (FR-026, FR-027; T022)", () => {
     wsApi(ctx, member, "GET", t.workspaceId, `/properties/${propertyId}/benefits`);
 
   it("names the zone and today's stay with its code", async () => {
-    const zonedProperty = await publishedGuide(ctx, team, {
-      name: "Casa Hoy",
-      districtCode: "20101",
-    });
+    const zonedProperty = await publishedGuide(ctx, team, { name: "Casa Hoy", place: IN_CARIBE });
     const stayId = await addStay(ctx, team, zonedProperty.propertyId, 0, 2);
     const response = await card(zonedProperty.propertyId);
     expect(response.statusCode, response.body).toBe(200);
     expect(response.json()).toEqual({
-      zone: { name: "Prueba Alajuela" },
-      needsDistrict: false,
-      outsideCostaRica: false,
+      zone: { name: "Prueba Caribe" },
+      needsPin: false,
+      needsCountry: false,
       today: {
         stayId,
         checkInDate: crDate(0),
@@ -205,23 +221,26 @@ describe("the property page's Benefits card (FR-026, FR-027; T022)", () => {
     } satisfies PropertyBenefits);
   });
 
-  it("asks for the distrito, or says the property is outside Costa Rica", async () => {
+  it("asks for the pin, or for the country outside every zone", async () => {
     expect((await card(unzoned.propertyId)).json()).toEqual({
       zone: null,
-      needsDistrict: false,
-      outsideCostaRica: false,
+      needsPin: false,
+      needsCountry: false,
       today: null,
     });
-    await db.query(`UPDATE property SET district_code = NULL WHERE id = $1`, [unzoned.propertyId]);
-    expect((await card(unzoned.propertyId)).json()).toMatchObject({ needsDistrict: true });
-    await db.query(`UPDATE property SET country = 'PA' WHERE id = $1`, [unzoned.propertyId]);
-    expect((await card(unzoned.propertyId)).json()).toMatchObject({
-      needsDistrict: false,
-      outsideCostaRica: true,
-    });
-    await db.query(`UPDATE property SET country = 'CR', district_code = '50205' WHERE id = $1`, [
+    await db.query(`UPDATE property SET latitude = NULL, longitude = NULL WHERE id = $1`, [
       unzoned.propertyId,
     ]);
+    expect((await card(unzoned.propertyId)).json()).toMatchObject({ needsPin: true });
+    await db.query(
+      `UPDATE property SET latitude = 9.88, longitude = -85.53, country = NULL WHERE id = $1`,
+      [unzoned.propertyId],
+    );
+    expect((await card(unzoned.propertyId)).json()).toMatchObject({
+      needsPin: false,
+      needsCountry: true,
+    });
+    await db.query(`UPDATE property SET country = 'CR' WHERE id = $1`, [unzoned.propertyId]);
   });
 
   it("is not found for another workspace", async () => {

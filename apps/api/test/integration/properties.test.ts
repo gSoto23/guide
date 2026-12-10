@@ -255,8 +255,7 @@ describe("limits, pending deletion, and duplicates (FR-007, FR-047 to FR-049)", 
       fresh.owner,
       "GET",
       fresh.workspaceId,
-      // The distrito sets the city to its cantón (Nicoya).
-      "/properties/address-check?line1=avenida%20ficticia%209&city=NICOYA&country=CR",
+      "/properties/address-check?line1=avenida%20ficticia%209&city=SAMARA&country=CR",
     );
     expect(check.json()).toEqual({ matches: [{ propertyId: first.id, name: "Casa Dirección" }] });
   });

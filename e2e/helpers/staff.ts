@@ -16,6 +16,29 @@ export async function expectNoViolations(page: Page, screen: string): Promise<vo
   expect(summary, `axe violations on ${screen}`).toEqual([]);
 }
 
+/** Spec 028 SC-006: axe at a phone's 375 px and a desktop's 1280 px, then back to the page's size. */
+export async function expectNoViolationsAtBothSizes(page: Page, screen: string): Promise<void> {
+  const before = page.viewportSize();
+  for (const size of [
+    { width: 375, height: 812 },
+    { width: 1280, height: 900 },
+  ]) {
+    await page.setViewportSize(size);
+    // A width change can restart an entry animation (the guide's sheet is a centered dialog from
+    // 48rem); axe would measure faded text mid-way. Scroll-driven animations never finish.
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((animation) => animation.timeline === document.timeline)
+          .map((animation) => animation.finished.catch(() => undefined)),
+      ),
+    );
+    await expectNoViolations(page, `${screen}, ${size.width} px`);
+  }
+  if (before) await page.setViewportSize(before);
+}
+
 /** Gives a fictional account the Guidesk staff role, as `staff:grant` does (spec 027 FR-001). */
 export function grantStaff(email: string): void {
   runSql(`UPDATE "user" SET is_staff = true, updated_at = now() WHERE lower(email) = lower($1)`, [
@@ -51,7 +74,7 @@ export async function openAdmin(page: Page, path = ""): Promise<void> {
 
 /**
  * A business made through the admin API with the staff member's session, for specs that need one.
- * It is in distrito 21007, so in La Fortuna (spec 028 FR-008).
+ * Its pin is in La Fortuna, so its zone is La Fortuna (spec 028 FR-007).
  */
 export async function createBusiness(
   page: Page,
@@ -63,8 +86,8 @@ export async function createBusiness(
       name,
       category,
       contractSignedOn: null,
-      address: { districtCode: "21007", line1: null, postalCode: null },
-      pin: null,
+      address: null,
+      pin: { latitude: 10.4678, longitude: -84.6427 },
       hours: { mon: [], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] },
       links: { instagram: null, tiktok: null, website: null },
       booking: { enabled: false, whatsapp: null, asksTime: false, asksParty: false },

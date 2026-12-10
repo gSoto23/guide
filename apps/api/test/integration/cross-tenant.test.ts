@@ -315,7 +315,7 @@ describe("feature 003 resources across workspaces (T121, AC-SEC-011)", () => {
         addressLine1: "Calle Ficticia 9",
         city: "Sámara",
         country: "CR",
-        districtCode: "50205",
+        pin: { latitude: 9.88, longitude: -85.53 },
         timeZone: "America/Costa_Rica",
         checkInTime: "15:00",
         checkoutTime: "11:00",

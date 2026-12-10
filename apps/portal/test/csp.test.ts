@@ -71,7 +71,7 @@ describe("pin picker CSP (spec 026, research R10)", () => {
     ["/properties/new/blank", true],
     ["/es/properties/0b5f", false],
     ["/es/properties/0b5f/guide", false],
-    ["/es/properties/new/listing", false],
+    ["/es/properties/new/listing", true],
     ["/es/properties/0b5f/details/extra", false],
     ["/es/admin/businesses/new", true],
     ["/en/admin/businesses/0b5f", true],
@@ -94,6 +94,7 @@ describe("Permissions-Policy (spec 026)", () => {
     expect(PICKER_ROUTES).toEqual([
       "/:locale/properties/:propertyId/details",
       "/:locale/properties/new/blank",
+      "/:locale/properties/new/listing",
       "/:locale/admin/businesses/:businessId",
     ]);
   });

@@ -41,8 +41,8 @@ export interface DemoProperty {
   city: string;
   region: string;
   postalCode: string;
-  /** Spec 028 FR-008a: the Costa Rica distrito (neither is in a Benefits zone). */
-  districtCode: string;
+  /** Spec 028 FR-008a: every house has its pin (near the town; neither is in a Benefits zone). */
+  pin: { latitude: number; longitude: number };
   timeZone: string;
   checkInTime: string;
   checkoutTime: string;
@@ -90,7 +90,7 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
     city: "Santa Teresa",
     region: "Puntarenas",
     postalCode: "60111",
-    districtCode: "60111",
+    pin: { latitude: 9.6436, longitude: -85.1684 },
     timeZone: "America/Costa_Rica",
     checkInTime: "15:00",
     checkoutTime: "11:00",
@@ -310,7 +310,7 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
     city: "Escazú",
     region: "San José",
     postalCode: "10201",
-    districtCode: "10201",
+    pin: { latitude: 9.9186, longitude: -84.1393 },
     timeZone: "America/Costa_Rica",
     checkInTime: "14:00",
     checkoutTime: "11:00",

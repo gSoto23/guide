@@ -44,14 +44,17 @@ const paragraph = (...content: object[]) => ({
   content: [{ type: "paragraph", content }],
 });
 
+/** Sámara, where the fictional houses are unless a spec gives its own place. */
+const SAMARA_PIN = { latitude: 9.8818, longitude: -85.5302 };
+
 /** Publishes a guide with a lockbox code, a Wi-Fi password, and a benefit recommendation. */
 export async function publishGuide(
   page: Page,
   options: {
     name?: string;
     publicWifi?: boolean;
-    /** Spec 028: the house's distrito, Sámara (outside any zone) unless given. */
-    districtCode?: string;
+    /** Spec 028: where the house is (every new house has its pin); Sámara unless given. */
+    place?: { country: string; timeZone: string; pin: { latitude: number; longitude: number } };
   } = {},
 ): Promise<PublishedGuide> {
   const request = page.request;
@@ -63,10 +66,9 @@ export async function publishGuide(
         name: options.name ?? "Casa Colibrí",
         addressLine1: "Calle Ficticia 123",
         city: "Sámara",
-        country: "CR",
-        // Spec 028: houses in Costa Rica need their distrito.
-        districtCode: options.districtCode ?? "50205",
-        timeZone: "America/Costa_Rica",
+        country: options.place?.country ?? "CR",
+        timeZone: options.place?.timeZone ?? "America/Costa_Rica",
+        pin: options.place?.pin ?? SAMARA_PIN,
         checkInTime: "15:00",
         checkoutTime: "11:00",
         maxGuests: 4,

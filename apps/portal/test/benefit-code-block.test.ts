@@ -38,7 +38,9 @@ describe("the stay's Benefits code block (spec 028 US6, T042)", () => {
   it("shows the code, its state and last day, and «Extender» for owners and admins", () => {
     const html = render(LIVE);
     expect(html).toContain("Código Guidesk Benefits");
-    expect(html).toContain('translate="no">LF-7Q4M-2HXP</span>');
+    // Shown as is, and spelled one character at a time for screen readers (FR-020).
+    expect(html).toContain('translate="no" aria-hidden="true">LF-7Q4M-2HXP</span>');
+    expect(html).toContain('<span class="visually-hidden">Código: L F, 7 Q 4 M, 2 H X P</span>');
     expect(html).toContain("Vigente");
     expect(html).toContain("Vale hasta el día 2026-12-14");
     expect(html).toContain(">Extender</button>");
@@ -58,10 +60,10 @@ describe("the stay's Benefits code block (spec 028 US6, T042)", () => {
   });
 
   it("says why a stay has no code, linking to «Editar datos de la casa» when that helps", () => {
-    const noDistrict = render({ missing: "no_district" });
-    expect(noDistrict).toContain("La casa no tiene distrito");
-    expect(noDistrict).toContain('href="/es/properties/p1/details"');
-    expect(noDistrict).not.toContain("Extender");
+    const noPin = render({ missing: "no_pin" });
+    expect(noPin).toContain("La casa no tiene su ubicación en el mapa");
+    expect(noPin).toContain('href="/es/properties/p1/details"');
+    expect(noPin).not.toContain("Extender");
 
     const block = render({ missing: "not_a_stay" });
     expect(block).toContain("Es un bloqueo o una estadía repetida");

@@ -1,8 +1,10 @@
--- Row-level security, functions, triggers, seed and backfill for spec 028 (data model, research R1,
--- R3 to R7).
+-- Row-level security, functions, triggers and backfill for spec 028 (data model, research R1, R3
+-- to R7, R16).
 --
--- * zone and zone_district: workspace members read them too (a zone's name and distritos are not
---   private; the host's stay and property pages show the zone). Staff keep their 027 access.
+-- * zone: workspace members read it too (a zone's name is not private; the host's property page
+--   shows it). Staff keep their 027 access.
+-- * property.zone_id and business.zone_id: set from the pin by located_zone() and recomputed by
+--   zone_circle_changed() when a zone's circle changes (FR-008). Nobody writes them directly.
 -- * benefit_code: created and revoked only by benefit_code_ensure / benefit_code_revoke, which run
 --   as the table owner from the triggers below. Members read their workspace's codes; owners and
 --   admins may change extended_until only.
@@ -13,17 +15,6 @@
 --> statement-breakpoint
 CREATE POLICY zone_member_read ON zone FOR SELECT TO guidesk_app
   USING (app_current_workspace_role() IS NOT NULL);
---> statement-breakpoint
-ALTER TABLE zone_district ENABLE ROW LEVEL SECURITY;
---> statement-breakpoint
-ALTER TABLE zone_district FORCE ROW LEVEL SECURITY;
---> statement-breakpoint
-CREATE POLICY zone_district_system ON zone_district FOR ALL TO CURRENT_USER USING (true) WITH CHECK (true);
---> statement-breakpoint
-CREATE POLICY zone_district_read ON zone_district FOR SELECT TO guidesk_app
-  USING (app_is_staff() OR app_current_workspace_role() IS NOT NULL);
---> statement-breakpoint
-GRANT SELECT ON zone_district TO guidesk_app;
 --> statement-breakpoint
 ALTER TABLE benefit_code ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
@@ -66,6 +57,99 @@ CREATE POLICY missing_purchase_report_staff_read ON missing_purchase_report FOR 
 --> statement-breakpoint
 GRANT SELECT ON missing_purchase_report TO guidesk_app;
 --> statement-breakpoint
+-- The straight-line (haversine) distance in metres on a sphere of radius 6,371 km, the same formula
+-- as distanceMeters in @guidesk/domain (research R16).
+CREATE OR REPLACE FUNCTION geo_distance_m(
+  lat1 double precision, lng1 double precision, lat2 double precision, lng2 double precision
+) RETURNS double precision
+  LANGUAGE sql IMMUTABLE PARALLEL SAFE
+  SET search_path = pg_catalog, public
+  AS $$
+    SELECT 2 * 6371000 * asin(least(1, sqrt(
+      power(sin(radians(lat2 - lat1) / 2), 2)
+      + cos(radians(lat1)) * cos(radians(lat2)) * power(sin(radians(lng2 - lng1) / 2), 2)
+    )))
+  $$;
+--> statement-breakpoint
+-- The zone whose circle contains a point (FR-008): the nearest center wins, then the prefix that
+-- sorts first. Null without a point or outside every circle. A zone scan: the design is 50 zones.
+CREATE OR REPLACE FUNCTION zone_for_point(p_lat double precision, p_lng double precision)
+  RETURNS uuid
+  LANGUAGE sql STABLE SECURITY DEFINER
+  SET search_path = pg_catalog, public
+  AS $$
+    SELECT z.id
+    FROM public.zone z
+    WHERE p_lat IS NOT NULL AND p_lng IS NOT NULL
+      AND public.geo_distance_m(p_lat, p_lng, z.center_latitude, z.center_longitude)
+        <= z.radius_km * 1000
+    ORDER BY public.geo_distance_m(p_lat, p_lng, z.center_latitude, z.center_longitude), z.code_prefix
+    LIMIT 1
+  $$;
+--> statement-breakpoint
+REVOKE ALL ON FUNCTION zone_for_point(double precision, double precision) FROM PUBLIC;
+--> statement-breakpoint
+-- A property's or business's zone always comes from its pin: on insert, when the pin moves, and
+-- when anything else tries to write zone_id (AC-SEC-006).
+CREATE OR REPLACE FUNCTION located_zone() RETURNS trigger
+  LANGUAGE plpgsql SECURITY DEFINER
+  SET search_path = pg_catalog, public
+  AS $$
+  BEGIN
+    NEW.zone_id := public.zone_for_point(NEW.latitude, NEW.longitude);
+    RETURN NEW;
+  END;
+  $$;
+--> statement-breakpoint
+REVOKE ALL ON FUNCTION located_zone() FROM PUBLIC;
+--> statement-breakpoint
+CREATE TRIGGER property_located_zone
+  BEFORE INSERT OR UPDATE OF latitude, longitude, zone_id ON property
+  FOR EACH ROW EXECUTE FUNCTION located_zone();
+--> statement-breakpoint
+CREATE TRIGGER business_located_zone
+  BEFORE INSERT OR UPDATE OF latitude, longitude, zone_id ON business
+  FOR EACH ROW EXECUTE FUNCTION located_zone();
+--> statement-breakpoint
+-- A zone added, moved, resized or removed: every property and business that was in it, or whose pin
+-- is inside the new circle's bounding box, gets the zone its pin now falls in (FR-008). Codes keep
+-- their prefix. The box is a little larger than the circle (110 km a degree).
+CREATE OR REPLACE FUNCTION zone_circle_changed() RETURNS trigger
+  LANGUAGE plpgsql SECURITY DEFINER
+  SET search_path = pg_catalog, public
+  AS $$
+  DECLARE
+    c record;
+    d_lat double precision;
+    d_lng double precision;
+  BEGIN
+    IF TG_OP = 'DELETE' THEN c := OLD; ELSE c := NEW; END IF;
+    d_lat := c.radius_km / 110.0;
+    d_lng := c.radius_km / (110.0 * greatest(cos(radians(c.center_latitude)), 0.01));
+    UPDATE public.property p SET zone_id = public.zone_for_point(p.latitude, p.longitude)
+    WHERE p.zone_id IS DISTINCT FROM public.zone_for_point(p.latitude, p.longitude)
+      AND (
+        p.zone_id = c.id
+        OR (p.latitude BETWEEN c.center_latitude - d_lat AND c.center_latitude + d_lat
+          AND p.longitude BETWEEN c.center_longitude - d_lng AND c.center_longitude + d_lng)
+      );
+    UPDATE public.business b SET zone_id = public.zone_for_point(b.latitude, b.longitude)
+    WHERE b.zone_id IS DISTINCT FROM public.zone_for_point(b.latitude, b.longitude)
+      AND (
+        b.zone_id = c.id
+        OR (b.latitude BETWEEN c.center_latitude - d_lat AND c.center_latitude + d_lat
+          AND b.longitude BETWEEN c.center_longitude - d_lng AND c.center_longitude + d_lng)
+      );
+    RETURN NULL;
+  END;
+  $$;
+--> statement-breakpoint
+REVOKE ALL ON FUNCTION zone_circle_changed() FROM PUBLIC;
+--> statement-breakpoint
+CREATE TRIGGER zone_circle_changed
+  AFTER INSERT OR DELETE OR UPDATE OF center_latitude, center_longitude, radius_km ON zone
+  FOR EACH ROW EXECUTE FUNCTION zone_circle_changed();
+--> statement-breakpoint
 -- 8 symbols from 23456789ABCDEFGHJKMNPQRSTVWXYZ by rejection sampling (research R5). The bytes come
 -- from gen_random_uuid() (a strong random source); bytes 6 and 8 carry the UUID version and variant,
 -- so only the other 14 are used. A byte below 240 (8 × 30) gives an unbiased symbol modulo 30.
@@ -80,7 +164,7 @@ CREATE OR REPLACE FUNCTION benefit_code_draw(prefix text) RETURNS text
     b integer;
   BEGIN
     IF prefix IS NULL OR prefix !~ '^[A-Z]{2,3}$' THEN
-      RAISE EXCEPTION 'invalid zone prefix' USING ERRCODE = 'check_violation';
+      RAISE EXCEPTION 'invalid code prefix' USING ERRCODE = 'check_violation';
     END IF;
     WHILE length(picked) < 8 LOOP
       bytes := uuid_send(gen_random_uuid());
@@ -99,26 +183,30 @@ CREATE OR REPLACE FUNCTION benefit_code_draw(prefix text) RETURNS text
 --> statement-breakpoint
 REVOKE ALL ON FUNCTION benefit_code_draw(text) FROM PUBLIC;
 --> statement-breakpoint
--- The zone a stay's code belongs to, or null when the stay does not qualify (spec 028 FR-001, FR-008):
--- active, not a possible block, not a duplicate, checkout today or later in the property's time zone,
--- and a Costa Rica property whose distrito is in a zone.
-CREATE OR REPLACE FUNCTION benefit_code_qualifies(p_stay uuid) RETURNS uuid
+-- What a stay's code is made with, or no row when the stay does not qualify (FR-001, FR-002):
+-- active, not a possible block, not a duplicate, checkout today or later in the property's time
+-- zone, and a property with a pin. The prefix is the zone's, or the property's country code outside
+-- every zone; a property with neither gets no code.
+CREATE OR REPLACE FUNCTION benefit_code_target(p_stay uuid)
+  RETURNS TABLE (zone_id uuid, prefix text)
   LANGUAGE sql STABLE SECURITY DEFINER
   SET search_path = pg_catalog, public
   AS $$
-    SELECT zd.zone_id
+    SELECT p.zone_id, coalesce(z.code_prefix, upper(p.country))
     FROM public.stay s
     JOIN public.property p ON p.id = s.property_id
-    JOIN public.zone_district zd ON zd.district_code = p.district_code
+    LEFT JOIN public.zone z ON z.id = p.zone_id
     WHERE s.id = p_stay
       AND s.status = 'active'
       AND NOT s.may_be_block
       AND s.duplicate_of_id IS NULL
-      AND p.country = 'CR'
+      AND p.latitude IS NOT NULL
+      AND p.longitude IS NOT NULL
+      AND (z.id IS NOT NULL OR upper(p.country) ~ '^[A-Z]{2}$')
       AND s.checkout_date >= (now() AT TIME ZONE coalesce(p.time_zone, 'America/Costa_Rica'))::date
   $$;
 --> statement-breakpoint
-REVOKE ALL ON FUNCTION benefit_code_qualifies(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION benefit_code_target(uuid) FROM PUBLIC;
 --> statement-breakpoint
 -- Creates the stay's live code when it qualifies and has none. ON CONFLICT DO NOTHING covers both a
 -- concurrent ensure for the same stay (the partial unique index) and a drawn code that already
@@ -136,11 +224,10 @@ CREATE OR REPLACE FUNCTION benefit_code_ensure(p_stay uuid) RETURNS void
     IF EXISTS (SELECT 1 FROM public.benefit_code WHERE stay_id = p_stay AND revoked_at IS NULL) THEN
       RETURN;
     END IF;
-    v_zone := public.benefit_code_qualifies(p_stay);
-    IF v_zone IS NULL THEN
+    SELECT t.zone_id, t.prefix INTO v_zone, v_prefix FROM public.benefit_code_target(p_stay) t;
+    IF v_prefix IS NULL THEN
       RETURN;
     END IF;
-    SELECT z.code_prefix INTO v_prefix FROM public.zone z WHERE z.id = v_zone;
     SELECT s.workspace_id INTO v_workspace FROM public.stay s WHERE s.id = p_stay;
     FOR attempt IN 1..5 LOOP
       INSERT INTO public.benefit_code (workspace_id, stay_id, zone_id, code)
@@ -177,7 +264,7 @@ CREATE OR REPLACE FUNCTION benefit_code_guard() RETURNS trigger
     v_checkout date;
   BEGIN
     IF NEW.id <> OLD.id OR NEW.workspace_id <> OLD.workspace_id OR NEW.stay_id <> OLD.stay_id
-      OR NEW.zone_id <> OLD.zone_id OR NEW.code <> OLD.code OR NEW.created_at <> OLD.created_at THEN
+      OR NEW.zone_id IS DISTINCT FROM OLD.zone_id OR NEW.code <> OLD.code OR NEW.created_at <> OLD.created_at THEN
       RAISE EXCEPTION 'benefit_code identity is immutable' USING ERRCODE = 'check_violation';
     END IF;
     IF OLD.revoked_at IS NOT NULL AND NEW.revoked_at IS DISTINCT FROM OLD.revoked_at THEN
@@ -238,8 +325,8 @@ CREATE TRIGGER stay_benefit_code_update
   )
   EXECUTE FUNCTION stay_benefit_code();
 --> statement-breakpoint
--- Properties: a distrito set or changed gives current and future stays their codes. A zone change
--- revokes nothing (spec Edge Cases).
+-- Properties: a pin (or country) set or changed gives current and future stays their codes. A move
+-- revokes nothing, and codes keep their prefix (spec Edge Cases).
 CREATE OR REPLACE FUNCTION property_benefit_codes() RETURNS trigger
   LANGUAGE plpgsql SECURITY DEFINER
   SET search_path = pg_catalog, public
@@ -255,32 +342,14 @@ CREATE OR REPLACE FUNCTION property_benefit_codes() RETURNS trigger
 REVOKE ALL ON FUNCTION property_benefit_codes() FROM PUBLIC;
 --> statement-breakpoint
 CREATE TRIGGER property_benefit_codes
-  AFTER UPDATE OF district_code, country ON property
+  AFTER UPDATE OF latitude, longitude, country ON property
   FOR EACH ROW
-  WHEN (OLD.district_code IS DISTINCT FROM NEW.district_code OR OLD.country IS DISTINCT FROM NEW.country)
+  WHEN (
+    OLD.latitude IS DISTINCT FROM NEW.latitude
+    OR OLD.longitude IS DISTINCT FROM NEW.longitude
+    OR OLD.country IS DISTINCT FROM NEW.country
+  )
   EXECUTE FUNCTION property_benefit_codes();
---> statement-breakpoint
--- A distrito added to a zone: its properties' current and future stays get codes.
-CREATE OR REPLACE FUNCTION zone_district_benefit_codes() RETURNS trigger
-  LANGUAGE plpgsql SECURITY DEFINER
-  SET search_path = pg_catalog, public
-  AS $$
-  BEGIN
-    PERFORM public.benefit_code_ensure(s.id)
-    FROM public.stay s
-    JOIN public.property p ON p.id = s.property_id
-    WHERE p.district_code = NEW.district_code
-      AND s.status = 'active'
-      AND s.checkout_date >= current_date - 1;
-    RETURN NULL;
-  END;
-  $$;
---> statement-breakpoint
-REVOKE ALL ON FUNCTION zone_district_benefit_codes() FROM PUBLIC;
---> statement-breakpoint
-CREATE TRIGGER zone_district_benefit_codes
-  AFTER INSERT ON zone_district
-  FOR EACH ROW EXECUTE FUNCTION zone_district_benefit_codes();
 --> statement-breakpoint
 -- Points: the code row is locked, so two inserts for one code are checked one after the other.
 CREATE OR REPLACE FUNCTION points_entry_balance() RETURNS trigger
@@ -334,13 +403,10 @@ CREATE TRIGGER points_entry_append_only
   BEFORE UPDATE OR DELETE ON points_entry
   FOR EACH ROW EXECUTE FUNCTION points_entry_append_only();
 --> statement-breakpoint
--- La Fortuna's distritos (spec Assumptions; the founder's list). Adding one later is a data change.
-INSERT INTO zone_district (district_code, zone_id)
-SELECT d.code, z.id
-FROM zone z
-CROSS JOIN (VALUES ('21007')) AS d(code)
-WHERE z.slug = 'la-fortuna'
-ON CONFLICT (district_code) DO NOTHING;
+-- Backfill (FR-008, FR-001): zones from existing pins (a 027 business's chosen zone is replaced by
+-- its pin's), then codes; the function skips stays that do not qualify.
+UPDATE property SET zone_id = zone_for_point(latitude, longitude) WHERE latitude IS NOT NULL;
 --> statement-breakpoint
--- Backfill (FR-001): the function skips stays that do not qualify.
+UPDATE business SET zone_id = zone_for_point(latitude, longitude);
+--> statement-breakpoint
 SELECT benefit_code_ensure(s.id) FROM stay s WHERE s.status = 'active';

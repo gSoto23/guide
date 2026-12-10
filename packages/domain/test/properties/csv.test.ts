@@ -17,22 +17,12 @@ import {
   type CsvDistrictMatcher,
 } from "../../src/properties/csv.js";
 
-const matchDistrict: CsvDistrictMatcher = (province, canton, district) => {
-  const code = matchCrDistrict(province, canton, district);
-  return code ? findCrDistrict(code) : undefined;
-};
-
-/** validateCsvRow with the official distrito list, as the worker runs it. */
-const validate = (...[rowNumber, cells, language, matcher]: Parameters<typeof validateCsvRow>) =>
-  validateCsvRow(rowNumber, cells, language, matcher ?? matchDistrict);
-
 /** A complete, valid row in canonical columns. All data is fictional. */
 const complete: CsvCells = {
   name: "Casa Colibrí",
   addressLine1: "Calle Ficticia 123",
-  city: "Nicoya",
+  city: "Sámara",
   region: "Guanacaste",
-  district: "Sámara",
   postalCode: "50205",
   country: "CR",
   timeZone: "America/Costa_Rica",
@@ -40,6 +30,8 @@ const complete: CsvCells = {
   checkoutTime: "11:00",
   maxGuests: "4",
   guideLanguages: "es, en",
+  /** Spec 028 FR-008a: every row needs the house's location. */
+  mapLink: "9.8800, -85.5300",
 };
 
 /** The columns of a file written before spec 026, in its order. */
@@ -140,7 +132,7 @@ describe("the template (FR-037)", () => {
 
 describe("row validation (FR-039)", () => {
   it("accepts a complete row and normalizes it", () => {
-    const row = validate(2, complete, "es");
+    const row = validateCsvRow(2, complete, "es");
     expect(row.errors).toEqual([]);
     expect(row.warnings).toEqual([]);
     expect(row.creatable).toBe(true);
@@ -148,7 +140,7 @@ describe("row validation (FR-039)", () => {
       name: "Casa Colibrí",
       addressLine1: "Calle Ficticia 123",
       addressUnit: null,
-      city: "Nicoya",
+      city: "Sámara",
       region: "Guanacaste",
       postalCode: "50205",
       country: "CR",
@@ -161,7 +153,7 @@ describe("row validation (FR-039)", () => {
   });
 
   it("collects every error of a row, by column and code", () => {
-    const row = validate(
+    const row = validateCsvRow(
       7,
       {
         ...complete,
@@ -184,31 +176,21 @@ describe("row validation (FR-039)", () => {
   });
 
   it("requires the name, and checks lengths", () => {
-    const row = validate(3, { ...complete, name: "", city: "x".repeat(121) }, "es");
-    // The cantón is too long to match, so the distrito is not found either.
-    expect(codes(row.errors)).toEqual([
-      "name:required",
-      "city:too_long",
-      "district:unknown_district",
-    ]);
+    const row = validateCsvRow(3, { ...complete, name: "", city: "x".repeat(121) }, "es");
+    expect(codes(row.errors)).toEqual(["name:required", "city:too_long"]);
   });
 
   it("creates a row with missing facts, which will need details, and says so", () => {
-    const row = validate(
+    const row = validateCsvRow(
       4,
-      {
-        name: "Cabina Norte",
-        country: "CR",
-        region: "Guanacaste",
-        city: "Nicoya",
-        district: "Sámara",
-      },
+      { name: "Cabina Norte", country: "CR", mapLink: "9.88,-85.53" },
       "es",
     );
     expect(row.errors).toEqual([]);
     expect(row.creatable).toBe(true);
     expect(codes(row.warnings)).toEqual([
       "addressLine1:missing",
+      "city:missing",
       "checkInTime:missing",
       "checkoutTime:missing",
       "maxGuests:missing",
@@ -216,7 +198,10 @@ describe("row validation (FR-039)", () => {
     // The time zone comes from the country, and the languages from the file's language.
     expect(row.facts.timeZone).toBe("America/Costa_Rica");
     expect(row.facts.guideLanguages).toEqual(["es", "en"]);
-    expect(validate(4, { name: "North Cabin" }, "en").facts.guideLanguages).toEqual(["en", "es"]);
+    expect(validateCsvRow(4, { name: "North Cabin" }, "en").facts.guideLanguages).toEqual([
+      "en",
+      "es",
+    ]);
   });
 
   it("reads countries by code or by name in Spanish or English", () => {
@@ -227,9 +212,9 @@ describe("row validation (FR-039)", () => {
       ["mexico", "MX"],
       ["United States", "US"],
     ] as const) {
-      expect(validate(2, { ...complete, country: value, timeZone: "" }, "es").facts.country).toBe(
-        code,
-      );
+      expect(
+        validateCsvRow(2, { ...complete, country: value, timeZone: "" }, "es").facts.country,
+      ).toBe(code);
     }
   });
 
@@ -256,19 +241,19 @@ describe("row validation (FR-039)", () => {
   });
 
   it("validates time zones (FR-002)", () => {
-    expect(validate(2, { ...complete, timeZone: "america/costa_rica" }, "es").facts.timeZone).toBe(
-      "America/Costa_Rica",
-    );
-    const unknown = validate(2, { ...complete, timeZone: "Mars/Olympus" }, "es");
+    expect(
+      validateCsvRow(2, { ...complete, timeZone: "america/costa_rica" }, "es").facts.timeZone,
+    ).toBe("America/Costa_Rica");
+    const unknown = validateCsvRow(2, { ...complete, timeZone: "Mars/Olympus" }, "es");
     expect(codes(unknown.errors)).toEqual(["timeZone:invalid_time_zone"]);
     // A zone of another country is a warning, as in the form.
-    const other = validate(2, { ...complete, timeZone: "Europe/Madrid" }, "es");
+    const other = validateCsvRow(2, { ...complete, timeZone: "Europe/Madrid" }, "es");
     expect(other.errors).toEqual([]);
     expect(codes(other.warnings)).toEqual(["timeZone:time_zone_mismatch"]);
     // No zone and a country with several: the host chooses later.
-    const several = validate(
+    const several = validateCsvRow(
       2,
-      { ...complete, country: "US", city: "Pueblo Ficticio", district: "", timeZone: "" },
+      { ...complete, country: "US", city: "Pueblo Ficticio", timeZone: "" },
       "en",
     );
     expect(several.facts.timeZone).toBeNull();
@@ -277,16 +262,16 @@ describe("row validation (FR-039)", () => {
 
   it("validates maximum guests from 1 to 50", () => {
     for (const value of ["0", "51", "4.5", "-2"]) {
-      expect(codes(validate(2, { ...complete, maxGuests: value }, "es").errors)).toEqual([
+      expect(codes(validateCsvRow(2, { ...complete, maxGuests: value }, "es").errors)).toEqual([
         "maxGuests:invalid_guests",
       ]);
     }
-    expect(validate(2, { ...complete, maxGuests: "12" }, "es").facts.maxGuests).toBe(12);
+    expect(validateCsvRow(2, { ...complete, maxGuests: "12" }, "es").facts.maxGuests).toBe(12);
   });
 
   it("reads guide languages by code or by name", () => {
     const read = (value: string) =>
-      validate(2, { ...complete, guideLanguages: value }, "es").facts.guideLanguages;
+      validateCsvRow(2, { ...complete, guideLanguages: value }, "es").facts.guideLanguages;
     expect(read("en")).toEqual(["en"]);
     expect(read("Español; Inglés")).toEqual(["es", "en"]);
     expect(read("english / spanish")).toEqual(["en", "es"]);
@@ -295,13 +280,13 @@ describe("row validation (FR-039)", () => {
 
   it("checks the calendar link's syntax only, and keeps it out of the values", () => {
     const link = "https://www.airbnb.com/calendar/ical/123.ics?s=fictional";
-    const row = validate(2, { ...complete, calendarUrl: link }, "es");
+    const row = validateCsvRow(2, { ...complete, calendarUrl: link }, "es");
     expect(row.errors).toEqual([]);
     expect(row.calendarUrl).toBe(link);
     expect(Object.values(row.values)).not.toContain(link);
 
     for (const bad of ["http://example.com/cal.ics", "calendario de airbnb", "ftp://x.test/a"]) {
-      const invalid = validate(2, { ...complete, calendarUrl: bad }, "es");
+      const invalid = validateCsvRow(2, { ...complete, calendarUrl: bad }, "es");
       expect(codes(invalid.errors)).toEqual(["calendarUrl:invalid_calendar_link"]);
       // The row can still be created, without the link (FR-042).
       expect(invalid.creatable).toBe(true);
@@ -319,16 +304,24 @@ describe("row validation (FR-039)", () => {
 describe("duplicate warnings (FR-040)", () => {
   it("flags rows that repeat an earlier row, and rows matching an existing property", () => {
     const rows = [
-      validate(2, complete, "es"),
-      validate(3, { ...complete, name: "Casa Colibrí 2" }, "es"),
-      validate(4, { ...complete, name: "Torre Mar 4B", addressLine1: "Avenida Ficticia 9" }, "es"),
-      validate(5, { name: "Cabina sin dirección" }, "es"),
-      validate(6, { name: "cabina SIN direccion" }, "es"),
-      validate(7, { ...complete, name: "Villa Nueva", addressLine1: "Camino Ficticio 1" }, "es"),
+      validateCsvRow(2, complete, "es"),
+      validateCsvRow(3, { ...complete, name: "Casa Colibrí 2" }, "es"),
+      validateCsvRow(
+        4,
+        { ...complete, name: "Torre Mar 4B", addressLine1: "Avenida Ficticia 9" },
+        "es",
+      ),
+      validateCsvRow(5, { name: "Cabina sin dirección", mapLink: "9.88,-85.53" }, "es"),
+      validateCsvRow(6, { name: "cabina SIN direccion", mapLink: "9.88,-85.53" }, "es"),
+      validateCsvRow(
+        7,
+        { ...complete, name: "Villa Nueva", addressLine1: "Camino Ficticio 1" },
+        "es",
+      ),
     ];
     const flagged = flagCsvDuplicates(rows, [
       { name: "Torre Mar 4B", addressKey: null },
-      { name: "Otra", addressKey: "camino ficticio 1||nicoya|cr" },
+      { name: "Otra", addressKey: "camino ficticio 1||samara|cr" },
     ]);
     const warningsOf = (row: number) =>
       flagged.find((item) => item.rowNumber === row)!.warnings.filter((w) => w.code !== "missing");
@@ -356,14 +349,14 @@ describe("formula cells in downloads (FR-041, AC-SEC-006)", () => {
   });
 
   it("writes an error file with localized reasons, neutralized cells, and no calendar links", () => {
-    const formula = validate(
+    const formula = validateCsvRow(
       9,
       { ...complete, name: '=HYPERLINK("https://evil.example")', country: "Narnia" },
       "es",
     );
     const linkRejected = {
       rowNumber: 12,
-      values: validate(12, complete, "es").values,
+      values: validateCsvRow(12, complete, "es").values,
       errors: [{ column: "calendarUrl" as const, code: "calendar_rejected" }],
     };
     const rows = csvErrorFileRows([formula, linkRejected], "es");
@@ -394,13 +387,11 @@ describe("formula cells in downloads (FR-041, AC-SEC-006)", () => {
 });
 
 describe("access, address and map columns (spec 026 T082, research R13)", () => {
-  const house: CsvCells = {
-    name: "Casa Colibrí",
-    country: "CR",
-    region: "Guanacaste",
-    city: "Nicoya",
-    district: "Sámara",
+  const matchDistrict: CsvDistrictMatcher = (province, canton, district) => {
+    const code = matchCrDistrict(province, canton, district);
+    return code ? findCrDistrict(code) : undefined;
   };
+  const house: CsvCells = { name: "Casa Colibrí", country: "CR", mapLink: "9.88,-85.53" };
 
   it("reads the new headers in Spanish and English", () => {
     for (const language of ["es", "en"] as const) {
@@ -418,7 +409,7 @@ describe("access, address and map columns (spec 026 T082, research R13)", () => 
   });
 
   it("reads the method in Spanish or English and keeps only the codes it uses, never in values", () => {
-    const both = validate(
+    const both = validateCsvRow(
       2,
       { ...house, accessMethod: "Portón y caja", gateCode: "4417", lockboxCode: " 2580 " },
       "es",
@@ -435,14 +426,14 @@ describe("access, address and map columns (spec 026 T082, research R13)", () => 
       ["in person", "in_person"],
       ["gate", "gate"],
     ] as const) {
-      expect(validate(2, { ...house, accessMethod: written }, "en").house.accessMethod).toBe(
+      expect(validateCsvRow(2, { ...house, accessMethod: written }, "en").house.accessMethod).toBe(
         method,
       );
     }
   });
 
   it("creates the house without a missing code, and says so", () => {
-    const row = validate(3, { ...house, accessMethod: "portón", lockboxCode: "2580" }, "es");
+    const row = validateCsvRow(3, { ...house, accessMethod: "portón", lockboxCode: "2580" }, "es");
     expect(row.creatable).toBe(true);
     expect(row.codes).toEqual({ gate: null, lockbox: null });
     expect(codes(row.warnings).filter((issue) => issue.includes("code"))).toEqual([
@@ -450,12 +441,12 @@ describe("access, address and map columns (spec 026 T082, research R13)", () => 
       "lockboxCode:code_not_used",
     ]);
     expect(csvCodeStatus(row)).toBe("created_without_code");
-    const reception = validate(4, { ...house, accessMethod: "recepción" }, "es");
+    const reception = validateCsvRow(4, { ...house, accessMethod: "recepción" }, "es");
     expect(csvCodeStatus(reception)).toBe("not_needed");
-    const bad = validate(5, { ...house, accessMethod: "ventana" }, "es");
+    const bad = validateCsvRow(5, { ...house, accessMethod: "ventana" }, "es");
     expect(codes(bad.errors)).toEqual(["accessMethod:invalid_access_method"]);
     expect(bad.creatable).toBe(true);
-    const long = validate(
+    const long = validateCsvRow(
       6,
       { ...house, accessMethod: "caja", lockboxCode: "9".repeat(201) },
       "es",
@@ -466,7 +457,7 @@ describe("access, address and map columns (spec 026 T082, research R13)", () => 
   });
 
   it("matches the distrito without accents or case, with the official names and postal code", () => {
-    const row = validate(
+    const row = validateCsvRow(
       2,
       { name: "Casa Colibrí", region: "san jose", city: "SAN JOSE", district: "zapote" },
       "es",
@@ -481,7 +472,7 @@ describe("access, address and map columns (spec 026 T082, research R13)", () => 
     });
     expect(row.values).toMatchObject({ district: "Zapote", postalCode: "10105" });
     expect(row.warnings.map((issue) => issue.code)).not.toContain("unknown_district");
-    const typed = validate(
+    const typed = validateCsvRow(
       2,
       { ...house, region: "San José", city: "San José", district: "Zapote", postalCode: "10101" },
       "es",
@@ -490,24 +481,8 @@ describe("access, address and map columns (spec 026 T082, research R13)", () => 
     expect(typed.facts.postalCode).toBe("10101");
   });
 
-  it("requires the distrito for Costa Rica rows only (spec 028 FR-008a)", () => {
-    const missing = validate(2, { ...house, district: "" }, "es");
-    expect(missing.creatable).toBe(false);
-    expect(codes(missing.errors)).toEqual(["district:district_required"]);
-    const guessed = validate(2, { name: "Casa", district: "Zapote" }, "es");
-    expect(codes(guessed.errors)).toEqual(["district:unknown_district"]);
-    const abroad = validate(2, { name: "Casa", country: "US", district: "Zapote" }, "es");
-    expect(abroad.creatable).toBe(true);
-    expect(codes(abroad.warnings)).toContain("district:district_not_used");
-    expect(abroad.house.districtCode).toBeNull();
-    expect(validate(2, { name: "Casa" }, "es").errors).toEqual([]);
-    expect(csvIssueText({ column: "district", code: "district_required" }, "es")).toBe(
-      "Distrito: falta el distrito, las casas en Costa Rica lo necesitan",
-    );
-  });
-
-  it("refuses an unknown Costa Rica distrito, and keeps an unreadable map link as a warning", () => {
-    const row = validate(
+  it("keeps an unknown distrito as a warning; a missing or unreadable map link blocks the row", () => {
+    const row = validateCsvRow(
       2,
       {
         ...house,
@@ -519,27 +494,32 @@ describe("access, address and map columns (spec 026 T082, research R13)", () => 
       "es",
       matchDistrict,
     );
-    // Spec 028 FR-008a: a Costa Rica house needs a distrito from the official list.
+    // Spec 028 FR-008a: the location is required, so an unreadable link is an error on the row.
     expect(row.creatable).toBe(false);
-    expect(codes(row.errors)).toEqual(["district:unknown_district"]);
     expect(row.house).toEqual({ accessMethod: null, districtCode: null, pin: null });
-    expect(codes(row.warnings)).toEqual(expect.arrayContaining(["mapLink:link_not_understood"]));
+    expect(codes(row.warnings)).toContain("district:unknown_district");
+    expect(codes(row.errors)).toEqual(["mapLink:link_not_understood"]);
     expect(row.values.mapLink).toBeUndefined();
-    // Audit S1: a malformed escape in one cell is a warning on that row, not a thrown error.
-    const broken = validate(
+    const { mapLink: _unused, ...withoutLink } = house;
+    const missing = validateCsvRow(2, withoutLink, "es");
+    expect(missing.creatable).toBe(false);
+    expect(codes(missing.errors)).toEqual(["mapLink:pin_required"]);
+    expect(csvIssueText(missing.errors[0]!, "es")).toContain("falta la ubicación");
+    // Audit S1: a malformed escape in one cell is an issue on that row, not a thrown error.
+    const broken = validateCsvRow(
       2,
       { ...house, mapLink: "https://www.google.com/maps/place/%E0%A4%A/@9.9,-84.1,14z" },
       "es",
     );
-    expect(broken.creatable).toBe(true);
-    expect(codes(broken.warnings)).toContain("mapLink:link_not_understood");
-    const pinned = validate(2, { ...house, mapLink: "9.8800, -85.5300" }, "es");
+    expect(broken.creatable).toBe(false);
+    expect(codes(broken.errors)).toContain("mapLink:link_not_understood");
+    const pinned = validateCsvRow(2, { ...house, mapLink: "9.8800, -85.5300" }, "es");
     expect(pinned.house.pin).toEqual({ latitude: 9.88, longitude: -85.53 });
     expect(pinned.values.mapLink).toBe("9.8800, -85.5300");
   });
 
   it("validates the stored values again to the same house (the import step)", () => {
-    const first = validate(
+    const first = validateCsvRow(
       2,
       {
         ...house,
@@ -552,13 +532,17 @@ describe("access, address and map columns (spec 026 T082, research R13)", () => 
       "es",
       matchDistrict,
     );
-    const again = validate(2, first.values, "es", matchDistrict);
+    const again = validateCsvRow(2, first.values, "es", matchDistrict);
     expect(again.house).toEqual(first.house);
     expect(again.facts).toEqual(first.facts);
   });
 
   it("never writes a code in the error file", () => {
-    const row = validate(7, { accessMethod: "caja", lockboxCode: "2580", gateCode: "4417" }, "es");
+    const row = validateCsvRow(
+      7,
+      { accessMethod: "caja", lockboxCode: "2580", gateCode: "4417" },
+      "es",
+    );
     expect(row.creatable).toBe(false);
     const file = csvErrorFileRows(
       [

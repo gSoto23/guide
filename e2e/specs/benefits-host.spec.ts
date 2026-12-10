@@ -1,13 +1,7 @@
 import { expect, test } from "@playwright/test";
-import {
-  addMember,
-  BENEFITS_DISTRICT,
-  ensureBenefitsZones,
-  seedBusiness,
-  stayLink,
-} from "../helpers/benefits";
+import { addMember, HOST_PLACE, readyPlace, seedBusiness, stayLink } from "../helpers/benefits";
 import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
-import { expectNoViolations } from "../helpers/staff";
+import { expectNoViolations, expectNoViolationsAtBothSizes } from "../helpers/staff";
 import { runSql } from "../helpers/db";
 import { PORTAL_URL } from "../helpers/urls";
 
@@ -15,9 +9,9 @@ import { PORTAL_URL } from "../helpers/urls";
  * Spec 028 US6 and US7 (T043, T027): the host's side of Benefits codes. The property page shows the
  * zone and today's stay with its code; the stay page shows the code and its last day; an owner
  * extends it and the guest's guide shows the new day; an agent sees the code but no «Extender»; a
- * Costa Rica house without a distrito asks for it. All data is fictional.
+ * house saved before the pin was required asks for its location. All data is fictional.
  */
-const CODE = /^EC-[0-9A-Z]{4}-[0-9A-Z]{4}$/;
+const CODE = /^ECP-[0-9A-Z]{4}-[0-9A-Z]{4}$/;
 
 /** A day `offset` days from today in Costa Rica (UTC−6), as YYYY-MM-DD. */
 function day(offset: number): string {
@@ -37,22 +31,22 @@ test("Benefits for hosts: today's stay, the code, «Extender» and agents (spec 
   browser,
 }) => {
   test.setTimeout(240_000);
-  ensureBenefitsZones();
-  seedBusiness({
+  readyPlace(HOST_PLACE);
+  seedBusiness(HOST_PLACE, {
     name: `Café Prueba ${Date.now() % 1_000_000}`,
     category: "food",
     discount: 10,
     conditionEs: "En bebidas",
   });
   await signIn(page, uniqueEmail("benefits-host"));
-  const guide = await publishGuide(page, { name: "Casa Almendro", districtCode: BENEFITS_DISTRICT });
+  const guide = await publishGuide(page, { name: "Casa Almendro", place: HOST_PLACE });
   // Three nights from today: checkout is in 3 days.
   const stay = await addStay(page, guide, 0, 3);
 
   // The property page: the zone and «Estadía de hoy» with its code (FR-026).
   await page.goto(`/es/properties/${guide.propertyId}`);
   const card = page.locator("section.property-benefits");
-  await expect(card.getByText("Zona: Prueba Cartago")).toBeVisible();
+  await expect(card.getByText("Zona: Prueba Copán")).toBeVisible();
   await expect(card.getByRole("heading", { name: "Estadía de hoy" })).toBeVisible();
   const code = (await card.locator(".benefit-code-value").textContent()) ?? "";
   expect(code).toMatch(CODE);
@@ -64,13 +58,18 @@ test("Benefits for hosts: today's stay, the code, «Extender» and agents (spec 
   const block = page.locator("section.benefit-code-block");
   await expect(block.locator(".benefit-code-value")).toHaveText(code);
   await expect(block.getByText("Vigente")).toBeVisible();
-  await expectNoViolations(page, "stay page with the code");
+  await expectNoViolationsAtBothSizes(page, "stay page with the code");
+  // Opening moves focus to the date, whose description gives the range; saving gives it back.
   await block.getByRole("button", { name: "Extender" }).click();
+  const until = block.getByLabel("Vale hasta");
+  await expect(until).toBeFocused();
+  await expect(until).toHaveAccessibleDescription(/^Elige un día del /);
   const extended = day(8);
-  await block.getByLabel("Vale hasta").fill(extended);
-  await expectNoViolations(page, "extend form");
+  await until.fill(extended);
+  await expectNoViolationsAtBothSizes(page, "extend form");
   await block.getByRole("button", { name: "Guardar" }).click();
   await expect(block.getByRole("status")).toHaveText(/^Listo: el código vale hasta el /);
+  await expect(block.getByRole("button", { name: "Extender" })).toBeFocused();
   await expect(block.getByText(/^Extendido hasta el /)).toBeVisible();
   const saved = (await (
     await page.request.get(`/api/v1/workspaces/${guide.workspaceId}/stays/${stay.id}`)
@@ -107,15 +106,15 @@ test("Benefits for hosts: today's stay, the code, «Extender» and agents (spec 
   await expectNoViolations(agent, "stay page for an agent");
   await agentContext.close();
 
-  // A Costa Rica house saved before the distrito was required: «Completa el distrito» (FR-008a).
+  // A house saved before the pin was required: «Marca la ubicación de la casa» (FR-008a).
   const created = await page.request.post(`/api/v1/workspaces/${guide.workspaceId}/properties`, {
     data: {
-      name: "Casa Sin Distrito",
+      name: "Casa Sin Pin",
       addressLine1: "Calle Ficticia 7",
-      city: "Cartago",
-      country: "CR",
-      districtCode: BENEFITS_DISTRICT,
-      timeZone: "America/Costa_Rica",
+      city: "Copán Ruinas",
+      country: HOST_PLACE.country,
+      pin: HOST_PLACE.pin,
+      timeZone: HOST_PLACE.timeZone,
       checkInTime: "15:00",
       checkoutTime: "11:00",
       maxGuests: 2,
@@ -124,13 +123,13 @@ test("Benefits for hosts: today's stay, the code, «Extender» and agents (spec 
   });
   expect(created.ok(), await created.text()).toBe(true);
   const { id: oldHouse } = (await created.json()) as { id: string };
-  runSql(`UPDATE property SET district_code = NULL WHERE id = $1`, [oldHouse]);
+  runSql(`UPDATE property SET latitude = NULL, longitude = NULL WHERE id = $1`, [oldHouse]);
   await page.goto(`/es/properties/${oldHouse}`);
   const missing = page.locator("section.property-benefits");
-  await expect(missing.getByText("Completa el distrito")).toBeVisible();
+  await expect(missing.getByText("Marca la ubicación de la casa")).toBeVisible();
   await expect(missing.getByRole("link", { name: "Editar datos de la casa" })).toHaveAttribute(
     "href",
     `/es/properties/${oldHouse}/details`,
   );
-  await expectNoViolations(page, "property page without a distrito");
+  await expectNoViolations(page, "property page without a pin");
 });

@@ -31,10 +31,11 @@ export const benefitCode = pgTable(
     stayId: uuid("stay_id")
       .notNull()
       .references(() => stay.id, { onDelete: "cascade" }),
-    /** The zone the code was made in; its prefix is in the code. */
-    zoneId: uuid("zone_id")
-      .notNull()
-      .references(() => zone.id, { onDelete: "restrict" }),
+    /**
+     * The zone the code was made in, or null when its prefix is the property's country code
+     * (spec 028 FR-002); the prefix is in the code and never changes.
+     */
+    zoneId: uuid("zone_id").references(() => zone.id, { onDelete: "restrict" }),
     code: text("code").notNull(),
     /** Up to 30 days after checkout when written (trigger); clamped on read. */
     extendedUntil: date("extended_until"),
@@ -47,7 +48,11 @@ export const benefitCode = pgTable(
       .on(t.stayId)
       .where(sql`${t.revokedAt} IS NULL`),
     index("benefit_code_workspace_idx").on(t.workspaceId),
-    index("benefit_code_zone_idx").on(t.zoneId),
+    // A stay's latest code (benefits/me, reports, the stay page) and the cascade from a stay.
+    index("benefit_code_stay_idx").on(t.stayId, t.createdAt.desc()),
+    index("benefit_code_zone_idx")
+      .on(t.zoneId)
+      .where(sql`${t.zoneId} IS NOT NULL`),
     check("benefit_code_format", sql`${t.code} ~ ${sql.raw(`'${BENEFIT_CODE_PATTERN.source}'`)}`),
   ],
 );

@@ -76,7 +76,8 @@ describe("benefit_code_draw", () => {
         source: "manual",
         createdBy: owner,
         country: "CR",
-        districtCode: "21007",
+        latitude: 10.4755,
+        longitude: -84.6185,
         timeZone: "America/Costa_Rica",
       })
       .returning({ id: property.id });

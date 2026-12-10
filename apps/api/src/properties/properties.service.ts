@@ -318,8 +318,8 @@ export class PropertiesService {
         region: district.region ?? body.region ?? null,
         postalCode: district.postalCode ?? body.postalCode ?? null,
         districtCode: body.districtCode ?? null,
-        latitude: body.pin?.latitude ?? null,
-        longitude: body.pin?.longitude ?? null,
+        latitude: body.pin.latitude,
+        longitude: body.pin.longitude,
         country: body.country,
         timeZone: body.timeZone,
         checkInTime: body.checkInTime,
@@ -430,19 +430,11 @@ export class PropertiesService {
     const current = await this.loadActive(caller, workspaceId, propertyId);
     assertKnownTimeZone(body.timeZone);
     const { districtCode, ...asked } = body;
-    if (districtCode && (asked.country ?? current.country) !== "CR") {
+    // An explicit `country: null` clears the country, so it is not "unchanged" here.
+    const country = asked.country !== undefined ? asked.country : current.country;
+    if (districtCode && country !== "CR") {
       throw new ApiProblem(422, "validation_failed", "Some fields are invalid.", {
         fields: { districtCode: ["country_not_cr"] },
-      });
-    }
-    // Spec 028 FR-008a: an edit that touches the country or the distrito may not leave a Costa
-    // Rica house without one. Edits to other facts still save (existing houses are not blocked).
-    const country = "country" in asked ? asked.country : current.country;
-    const touchesPlace = districtCode !== undefined || country !== current.country;
-    const nextDistrict = districtCode !== undefined ? districtCode : current.districtCode;
-    if (touchesPlace && country === "CR" && !nextDistrict) {
-      throw new ApiProblem(422, "validation_failed", "Some fields are invalid.", {
-        fields: { districtCode: ["district_required"] },
       });
     }
     const district = districtCode ? districtFacts(districtCode, asked) : {};

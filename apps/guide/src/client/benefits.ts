@@ -10,7 +10,8 @@ type Text = (key: string, values?: Record<string, string | number>) => string;
 
 /** The shared `QR_PATH_PATTERN` (contracts), kept here so the bundle carries no schema code. */
 export const QR_PATH = /^[MhvVHz0-9 ]+$/;
-const CODE = /^[A-Z]{2,3}-[2-9A-HJKMNP-TV-Z]{4}-[2-9A-HJKMNP-TV-Z]{4}$/;
+/** The domain's `BENEFIT_CODE_PATTERN`, kept here for the same reason (a test keeps them equal). */
+export const CODE = /^[A-Z]{2,3}-[2-9A-HJKMNP-TV-Z]{4}-[2-9A-HJKMNP-TV-Z]{4}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -43,8 +44,30 @@ export function offlineCopy(code: CodeState): string {
   }
 }
 
-/** The kept copy, or null when it is missing or not a code state this script would draw. */
-export function readCopy(raw: string | null): CodeState | null {
+/** Today in a time zone (the house's when known), as `YYYY-MM-DD`. */
+export function todayIn(timeZone: string | undefined, now = new Date()): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone }).format(now);
+  } catch {
+    return new Intl.DateTimeFormat("en-CA").format(now);
+  }
+}
+
+/** Whole colones as the domain's `formatColones` writes them: «₡2 500» (es), "₡2,500" (en). */
+export function colones(crc: number, lang: string): string {
+  const value = new Intl.NumberFormat(lang === "es" ? "es-CR" : "en-US", {
+    maximumFractionDigits: 0,
+    useGrouping: "always",
+  }).format(crc);
+  return `₡${value}`;
+}
+
+/**
+ * The kept copy, or null when it is missing or not a code state this script would draw. A code
+ * whose last day is before `today` reads as expired, so a phone offline after the stay never shows
+ * it as active (FR-012).
+ */
+export function readCopy(raw: string | null, today: string): CodeState | null {
   try {
     const value = JSON.parse(raw ?? "null") as Record<string, unknown> | null;
     if (!value) return null;
@@ -58,7 +81,10 @@ export function readCopy(raw: string | null): CodeState | null {
         typeof qr?.path === "string" &&
         QR_PATH.test(qr.path) &&
         Number.isInteger(qr.size);
-      return valid ? offlineCode(value) : null;
+      if (!valid) return null;
+      return (value.validUntil as string) < today
+        ? { state: "expired", validUntil: value.validUntil as string }
+        : offlineCode(value);
     }
     if (value.state === "expired" && typeof value.validUntil === "string") {
       return DAY.test(value.validUntil) ? { state: "expired", validUntil: value.validUntil } : null;
@@ -82,15 +108,71 @@ function offlineCode(value: Record<string, unknown>): CodeState {
 /** Points needed for a souvenir, or 0 when the balance covers it. */
 export const shortfall = (points: number, balance: number) => Math.max(0, points - balance);
 
+const RADIUS = /^(?:10|25|50|100|country)$/;
+const radiusKey = (publicId: string) => `guidesk_benefits_radius_${publicId}`;
+
+/**
+ * Spec 028 FR-011a: G4 keeps the guest's distance for the browser session, per guide link. A
+ * distance in the address is remembered; an address without one (the tab bar, the home card)
+ * returns the same page with the remembered distance, or null to stay.
+ */
+export function rememberedRadius(
+  href: string,
+  publicId: string,
+  storage: Pick<Storage, "getItem" | "setItem">,
+): string | null {
+  const url = new URL(href);
+  const asked = url.searchParams.get("r");
+  if (asked !== null) {
+    if (RADIUS.test(asked)) storage.setItem(radiusKey(publicId), asked);
+    return null;
+  }
+  const stored = storage.getItem(radiusKey(publicId));
+  if (!stored || !RADIUS.test(stored) || stored === "10") return null;
+  url.searchParams.set("r", stored);
+  return url.toString();
+}
+
 export interface BenefitsDeps {
   publicId: string;
   lang: string;
   text: Text;
   api: (path: string, body?: object) => Promise<Response>;
-  storage: Pick<Storage, "getItem" | "setItem">;
+  storage: Pick<Storage, "getItem" | "setItem" | "removeItem">;
+  /** Closes a sheet from its ✕, the backdrop and a pull down, as the page's other sheets. */
+  wireSheet: (sheet: HTMLDialogElement) => void;
 }
 
-export function createBenefits({ publicId, lang, text, api, storage }: BenefitsDeps) {
+/** The report form's fields, by the name the API uses in `fields`. */
+const REPORT_FIELDS = {
+  businessId: "report-business",
+  purchaseDate: "report-date",
+  approxAmountCrc: "report-amount",
+  note: "report-note",
+} as const;
+type ReportField = keyof typeof REPORT_FIELDS;
+
+/** The empty or out-of-range fields, with their message keys, before anything is sent. */
+export function reportErrors(values: {
+  businessId: string;
+  purchaseDate: string;
+  approxAmountCrc: string;
+  note: string;
+}): Partial<Record<ReportField, string>> {
+  const errors: Partial<Record<ReportField, string>> = {};
+  if (!values.businessId) errors.businessId = "business_required";
+  if (!DAY.test(values.purchaseDate)) errors.purchaseDate = "date_required";
+  const amount = Number(values.approxAmountCrc);
+  if (!values.approxAmountCrc || !Number.isInteger(amount) || amount < 1 || amount > 5_000_000) {
+    errors.approxAmountCrc = "amount_out_of_range";
+  }
+  if (values.note.length > 500) errors.note = "note_too_long";
+  return errors;
+}
+
+export function createBenefits({ publicId, lang, text, api, storage, wireSheet }: BenefitsDeps) {
+  /** The house's time zone, from the session (stay link); the phone's otherwise. */
+  let timeZone: string | undefined;
   const day = (date: string) =>
     new Intl.DateTimeFormat(lang === "es" ? "es-CR" : "en-US", {
       day: "numeric",
@@ -210,9 +292,12 @@ export function createBenefits({ publicId, lang, text, api, storage }: BenefitsD
             "benefits.pointsOne",
             "benefits.pointsOther",
           );
+          // The day in the house's time zone, not UTC: an evening purchase stays on its day.
+          const when = day(todayIn(timeZone, new Date(entry.createdAt)));
+          const spent = entry.amountCrc === null ? "" : ` · ${colones(entry.amountCrc, lang)}`;
           row.append(
             node("span", "row-title", entry.businessName ?? text(label)),
-            node("span", "muted", day(entry.createdAt.slice(0, 10))),
+            node("span", "muted", `${when}${spent}`),
             node("span", "points-amount", `${entry.kind === "purchase" ? "+" : "−"}${amount}`),
           );
           return row;
@@ -227,14 +312,20 @@ export function createBenefits({ publicId, lang, text, api, storage }: BenefitsD
     if (expired) expired.hidden = me.canReport || me.code.state !== "expired";
   }
 
-  /** «¿Falta una compra?»: the sheet opens from Mis puntos and sends one report (FR-023). */
+  /**
+   * «¿Falta una compra?»: the sheet opens from Mis puntos and sends one report (FR-023). It comes
+   * from its template only here, on the stay link (AC-SEC-001). Each field shows its own error
+   * (WCAG 3.3.1); the alert at the bottom is for errors that belong to no field.
+   */
   function wireReport(me: GuestBenefitsMe, checkInDate: string | undefined): void {
     const button = document.querySelector<HTMLButtonElement>("[data-benefits-report]");
+    const template = document.getElementById("report-sheet-template");
+    if (!button || !(template instanceof HTMLTemplateElement)) return;
+    template.after(template.content.cloneNode(true));
     const sheet = document.getElementById("report-sheet");
     const form = document.getElementById("report-form");
-    if (!button || !(sheet instanceof HTMLDialogElement) || !(form instanceof HTMLFormElement)) {
-      return;
-    }
+    if (!(sheet instanceof HTMLDialogElement) || !(form instanceof HTMLFormElement)) return;
+    wireSheet(sheet);
     const select = form.elements.namedItem("businessId") as HTMLSelectElement;
     const date = form.elements.namedItem("purchaseDate") as HTMLInputElement;
     const error = form.querySelector<HTMLElement>("[data-report-error]")!;
@@ -247,10 +338,36 @@ export function createBenefits({ publicId, lang, text, api, storage }: BenefitsD
         return option;
       }),
     );
-    const today = new Date().toISOString().slice(0, 10);
+    // The house's today, so the picker never offers a day the API would call future.
+    const today = todayIn(timeZone);
     if (checkInDate && DAY.test(checkInDate)) date.min = checkInDate;
     date.max =
       me.code.state === "active" && me.code.validUntil < today ? me.code.validUntil : today;
+
+    const fieldOf = (name: ReportField) =>
+      document.getElementById(REPORT_FIELDS[name]) as HTMLElement | null;
+    const showErrors = (errors: Partial<Record<ReportField, string>>) => {
+      let first: HTMLElement | null = null;
+      for (const name of Object.keys(REPORT_FIELDS) as ReportField[]) {
+        const field = fieldOf(name);
+        const slot = document.getElementById(`${REPORT_FIELDS[name]}-error`);
+        if (!field || !slot) continue;
+        const key = errors[name];
+        slot.textContent = key ? text(`benefits.errors.${key}`) : "";
+        slot.hidden = !key;
+        if (key) {
+          field.setAttribute("aria-invalid", "true");
+          field.setAttribute("aria-describedby", slot.id);
+          first ??= field;
+        } else {
+          field.removeAttribute("aria-invalid");
+          field.removeAttribute("aria-describedby");
+        }
+      }
+      first?.focus();
+      return first !== null;
+    };
+
     button.addEventListener("click", () => {
       form.hidden = false;
       status.textContent = "";
@@ -259,31 +376,45 @@ export function createBenefits({ publicId, lang, text, api, storage }: BenefitsD
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       const data = new FormData(form);
-      const note = String(data.get("note") ?? "").trim();
+      const values = {
+        businessId: String(data.get("businessId") ?? ""),
+        purchaseDate: String(data.get("purchaseDate") ?? ""),
+        approxAmountCrc: String(data.get("approxAmountCrc") ?? "").trim(),
+        note: String(data.get("note") ?? "").trim(),
+      };
       error.hidden = true;
+      if (showErrors(reportErrors(values))) return;
       void (async () => {
         let message = text("benefits.missingError");
         try {
           const response = await api("benefits/missing-purchases", {
             publicId,
-            businessId: String(data.get("businessId") ?? ""),
-            purchaseDate: String(data.get("purchaseDate") ?? ""),
-            approxAmountCrc: Number(data.get("approxAmountCrc")),
-            ...(note ? { note } : {}),
+            businessId: values.businessId,
+            purchaseDate: values.purchaseDate,
+            approxAmountCrc: Number(values.approxAmountCrc),
+            ...(values.note ? { note: values.note } : {}),
           });
           if (response.ok) {
             form.reset();
             form.hidden = true;
             status.textContent = text("benefits.missingSent");
+            // The focused button is now hidden: focus the confirmation, inside the sheet.
+            status.focus();
             return;
           }
           const problem = (await response.json().catch(() => ({}))) as {
             code?: string;
             fields?: Record<string, string[]>;
           };
-          const field = Object.values(problem.fields ?? {})[0]?.[0];
-          if (field && text(`benefits.errors.${field}`)) message = text(`benefits.errors.${field}`);
-          else if (problem.code === "report_limit") message = text("benefits.missingLimit");
+          const known: Partial<Record<ReportField, string>> = {};
+          for (const [name, codes] of Object.entries(problem.fields ?? {})) {
+            const key = codes[0];
+            if (name in REPORT_FIELDS && key && text(`benefits.errors.${key}`)) {
+              known[name as ReportField] = key;
+            }
+          }
+          if (showErrors(known)) return;
+          if (problem.code === "report_limit") message = text("benefits.missingLimit");
           else if (problem.code === "rate_limited") message = text("benefits.missingTooMany");
           else if (problem.code === "code_not_valid") message = text("benefits.missingExpired");
         } catch {
@@ -299,7 +430,12 @@ export function createBenefits({ publicId, lang, text, api, storage }: BenefitsD
    * After the session check: on the stay link, the stay's own code and points; offline, the kept
    * code. The property link keeps the server's view.
    */
-  return async function start(stayLink: boolean, checkInDate: string | undefined): Promise<void> {
+  return async function start(
+    stayLink: boolean,
+    checkInDate: string | undefined,
+    houseTimeZone?: string,
+  ): Promise<void> {
+    timeZone = houseTimeZone;
     if (
       !document.querySelector(
         "[data-benefits-code], [data-benefits-points], [data-benefits-balance]",
@@ -307,18 +443,28 @@ export function createBenefits({ publicId, lang, text, api, storage }: BenefitsD
     ) {
       return;
     }
-    if (!stayLink) {
-      if (navigator.onLine) return;
-      const kept = readCopy(storage.getItem(storageKey(publicId)));
+    const showKept = () => {
+      const kept = readCopy(storage.getItem(storageKey(publicId)), todayIn(timeZone));
       if (kept) showCode(kept);
+    };
+    if (!stayLink) {
+      if (!navigator.onLine) showKept();
       return;
     }
     let response: Response;
     try {
       response = await api(`benefits/me?publicId=${publicId}`);
     } catch {
-      const kept = readCopy(storage.getItem(storageKey(publicId)));
-      if (kept) showCode(kept);
+      showKept();
+      return;
+    }
+    // No session or not this guide's stay link any more: forget the kept code.
+    if (response.status === 401 || response.status === 403) {
+      try {
+        storage.removeItem(storageKey(publicId));
+      } catch {
+        // Blocked storage: nothing was kept.
+      }
       return;
     }
     if (!response.ok) return;

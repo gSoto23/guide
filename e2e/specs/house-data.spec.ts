@@ -62,7 +62,7 @@ test("house data: access and codes, note warning, address, pin, overview, Invita
       addressLine1: "Calle Ficticia 123",
       city: "San José",
       country: "CR",
-      districtCode: "10105",
+      pin: { latitude: 9.92, longitude: -84.05 },
       timeZone: "America/Costa_Rica",
       checkInTime: "15:00",
       checkoutTime: "11:00",

@@ -43,11 +43,48 @@ export interface BenefitsBusinessCard {
   photo: GuestPhoto | null;
 }
 
+/** The distance chips (spec 028 FR-011a), in km; `@guidesk/domain` has the same list. */
+export const BENEFITS_RADIUS_VALUES = [10, 25, 50, 100] as const;
+/** A distance chip, or «Todo el país». */
+export type BenefitsScope = (typeof BENEFITS_RADIUS_VALUES)[number] | "country";
+
+/** The query of `GET v1/guest/guides/:publicId/benefits` (FR-011a, FR-011b). */
+export const guestBenefitsQuerySchema = z
+  .object({
+    scope: z
+      .enum(["10", "25", "50", "100", "country"])
+      .default("10")
+      .transform((value): BenefitsScope =>
+        value === "country" ? value : (Number(value) as (typeof BENEFITS_RADIUS_VALUES)[number]),
+      ),
+    category: z.enum(["food", "tours", "souvenirs"]).optional(),
+    page: z.coerce.number().int().min(1).max(50).default(1),
+  })
+  .strict();
+export type GuestBenefitsQuery = z.infer<typeof guestBenefitsQuerySchema>;
+
+export interface BenefitsGroup {
+  category: BusinessCategory;
+  /** Every business of this category in the scope, not only the ones listed. */
+  total: number;
+  businesses: BenefitsBusinessCard[];
+}
+
 /** `GET v1/guest/guides/:publicId/benefits`. */
 export interface GuestBenefits {
-  zoneName: string;
   propertyLinkCode: CodeState;
-  businesses: BenefitsBusinessCard[];
+  scope: BenefitsScope;
+  /** Null for «Todos». */
+  category: BusinessCategory | null;
+  /**
+   * Under «Todos», the categories with businesses in the scope, at most 6 each; in one category,
+   * that category's page of 24. Empty when nothing is in the scope.
+   */
+  groups: BenefitsGroup[];
+  page: number;
+  hasMore: boolean;
+  /** The chip after this distance, for the empty message; null after 100 km and for the country. */
+  nextRadius: (typeof BENEFITS_RADIUS_VALUES)[number] | null;
 }
 
 /** `GET v1/guest/guides/:publicId/benefits/businesses/:businessId`. */
@@ -80,7 +117,7 @@ export interface GuestBenefitsMe {
   code: CodeState;
   points: { balance: number; entries: PointsEntryView[] };
   canReport: boolean;
-  /** The zone's businesses for the missing-purchase sheet. */
+  /** The missing-purchase sheet: the 100 network businesses nearest the house in its country. */
   businesses: { id: string; name: string }[];
 }
 
@@ -112,7 +149,7 @@ export type StayBenefitCode =
       maxExtension: string;
       canExtend: boolean;
     }
-  | { missing: "no_district" | "no_zone" | "not_a_stay" | "outside_costa_rica" | "past_stay" };
+  | { missing: "no_pin" | "no_country" | "not_a_stay" | "past_stay" };
 
 /** `PUT v1/workspaces/:ws/stays/:stayId/benefit-code`. */
 export const stayBenefitCodePutSchema = z.object({ extendedUntil: isoDate.nullable() }).strict();
@@ -120,8 +157,11 @@ export type StayBenefitCodePut = z.infer<typeof stayBenefitCodePutSchema>;
 
 /** `GET v1/workspaces/:ws/properties/:propertyId/benefits`. */
 export interface PropertyBenefits {
+  /** The zone the pin gives, or null outside every zone (codes then use the country code). */
   zone: { name: string } | null;
-  needsDistrict: boolean;
-  outsideCostaRica: boolean;
+  /** FR-027: no pin yet, so no codes («Marca la ubicación de la casa»). */
+  needsPin: boolean;
+  /** A pin outside every zone and no country: no codes until the address has its country. */
+  needsCountry: boolean;
   today: { stayId: string; checkInDate: string; checkoutDate: string; code: string | null } | null;
 }

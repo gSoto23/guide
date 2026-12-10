@@ -52,8 +52,18 @@ type Stage = "input" | "review" | "confirm";
  *
  * The pasted text stays in memory only, never in browser storage: it may hold a code the host
  * typed despite the warning, and only the server's redacted copy should outlive the page.
+ *
+ * Spec 028 FR-008a: the confirmation step has the pin picker, since every new house needs its pin.
  */
-export function ListingFlow({ locale }: { locale: string }) {
+export function ListingFlow({
+  locale,
+  mapsKey,
+  nonce,
+}: {
+  locale: string;
+  mapsKey: string | null;
+  nonce?: string;
+}) {
   const t = useTranslations("properties");
   const listing = useTranslations("properties.listing");
   const errors = useTranslations("errors");
@@ -260,6 +270,7 @@ export function ListingFlow({ locale }: { locale: string }) {
           initial={initial}
           fieldErrors={fieldErrors}
           onSubmit={create}
+          picker={{ mapsKey, nonce }}
         />
         <button
           type="button"

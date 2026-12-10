@@ -1,22 +1,23 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import {
-  BENEFITS_DISTRICT,
-  EMPTY_ZONE_DISTRICT,
-  ensureBenefitsZones,
+  EMPTY_PLACE,
+  GUIDE_PLACE,
+  readyPlace,
   seedBusiness,
   stayLink,
 } from "../helpers/benefits";
 import { addStay, propertyLink, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
-import { expectNoViolations } from "../helpers/staff";
+import { expectNoViolations, expectNoViolationsAtBothSizes } from "../helpers/staff";
 
 /**
  * Spec 028 US2 and US3 (T031, T038): Guidesk Benefits in the guest guide. A house in the e2e zone
- * «Prueba Cartago» with a food business and a souvenir shop: the property link shows today's stay's
- * code, the stay link its own, an upcoming stay's link says the code comes with the stay; the
- * category chips work without scripts; a business shows its code in a sheet, or on a page without
- * scripts; a house whose zone has no business has no Benefits. All data is fictional.
+ * «Prueba Antigua» with a food business and a souvenir shop nearby and a tour 30 km away: the
+ * property link shows today's stay's code, the stay link its own, an upcoming stay's link says the
+ * code comes with the stay; the distance and category chips work without scripts, and the guide
+ * keeps the distance for the session; a business shows its code in a sheet, or on a page without
+ * scripts; a house in a country with no business has no Benefits. All data is fictional.
  */
-const CODE = /^EC-[0-9A-Z]{4}-[0-9A-Z]{4}$/;
+const CODE = /^EAG-[0-9A-Z]{4}-[0-9A-Z]{4}$/;
 const tabs = (guest: Page) => guest.getByRole("navigation", { name: "Secciones de la guía" });
 
 async function guestPage(browser: Browser, options: { javaScriptEnabled?: boolean } = {}) {
@@ -36,18 +37,30 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   const tag = `${Date.now() % 1_000_000}`;
   const soda = `Soda Prueba ${tag}`;
   const shop = `Recuerdos Prueba ${tag}`;
-  ensureBenefitsZones();
-  seedBusiness({ name: soda, category: "food", discount: 10, conditionEs: "En consumo en el local" });
-  seedBusiness({
+  const tour = `Tour Volcán Prueba ${tag}`;
+  readyPlace(GUIDE_PLACE);
+  seedBusiness(GUIDE_PLACE, {
+    name: soda,
+    category: "food",
+    discount: 10,
+    conditionEs: "En consumo en el local",
+  });
+  seedBusiness(GUIDE_PLACE, {
     name: shop,
     category: "souvenirs",
     discount: 5,
     conditionEs: "En artesanías",
     souvenir: { name: `Taza ${tag}`, points: 20 },
   });
+  // 30 km away: outside the default 10 km, inside 50 km.
+  seedBusiness(
+    GUIDE_PLACE,
+    { name: tour, category: "tours", discount: 15, conditionEs: "En tours de medio día" },
+    30_000,
+  );
 
   await signIn(page, uniqueEmail("benefits-guide"));
-  const guide = await publishGuide(page, { name: "Casa Guarumo", districtCode: BENEFITS_DISTRICT });
+  const guide = await publishGuide(page, { name: "Casa Guarumo", place: GUIDE_PLACE });
   const today = await addStay(page, guide, 0);
   const later = await addStay(page, guide, 10);
   const shared = await propertyLink(page, guide);
@@ -62,7 +75,7 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   await tabs(guest).getByRole("link", { name: "Benefits" }).click();
   await expect(guest).toHaveURL(/\/es\/benefits$/);
   await expect(guest.getByRole("heading", { name: "Guidesk Benefits", level: 1 })).toBeVisible();
-  await expect(guest.getByText("Comercios con descuento en Prueba Cartago")).toBeVisible();
+  await expect(guest.getByText("Descuentos en comercios cerca de la casa")).toBeVisible();
   const card = guest.locator("section.benefit-card");
   const code = (await card.locator(".benefit-code [translate=no]").textContent()) ?? "";
   expect(code).toMatch(CODE);
@@ -70,6 +83,8 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   await expect(guest.getByText("Tus puntos se ven con tu enlace de estadía").first()).toBeVisible();
   await expect(guest.getByRole("link", { name: new RegExp(soda) })).toBeVisible();
   await expect(guest.getByRole("link", { name: new RegExp(shop) })).toBeVisible();
+  // The tour is 30 km away: not within the first 10 km.
+  await expect(guest.getByRole("link", { name: new RegExp(tour) })).toHaveCount(0);
   await expectNoViolations(guest, "Benefits list, 375 px");
   await guest.setViewportSize({ width: 1280, height: 900 });
   await expectNoViolations(guest, "Benefits list, 1280 px");
@@ -80,14 +95,14 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   await expect(guest.getByRole("heading", { name: soda, level: 1 })).toBeVisible();
   await expect(guest.locator(".business-offer")).toContainText("10");
   await expect(guest.getByText("En consumo en el local")).toBeVisible();
-  await expectNoViolations(guest, "food business");
+  await expectNoViolationsAtBothSizes(guest, "food business");
   const show = guest.getByRole("link", { name: "Mostrar mi código", exact: true });
   await show.click();
   const sheet = guest.getByRole("dialog", { name: "Tu código" });
   await expect(sheet).toBeVisible();
   await expect(sheet.locator(".benefit-code [translate=no]")).toHaveText(code);
   await expect(sheet.getByRole("button", { name: "Cerrar" })).toBeFocused();
-  await expectNoViolations(guest, "code sheet");
+  await expectNoViolationsAtBothSizes(guest, "code sheet");
   await guest.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   await expect(show).toBeFocused();
@@ -122,6 +137,28 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   await expect(earlyCard.locator(".benefit-code")).toHaveCount(0);
   await early.context().close();
 
+  // The distance chips: 25 km has no tour yet, so the empty message links to 50 km; the guide
+  // keeps 50 km for the session, so the tab bar's Benefits opens there again.
+  const near = await guestPage(browser);
+  await near.goto(shared);
+  await tabs(near).getByRole("link", { name: "Benefits" }).click();
+  const distance = near.getByRole("navigation", { name: "Distancia" });
+  await expect(distance.getByRole("link", { name: "10 km" })).toHaveAttribute("aria-current", "page");
+  await distance.getByRole("link", { name: "25 km" }).click();
+  await near.getByRole("navigation", { name: "Categorías" }).getByRole("link", { name: "Tours" }).click();
+  await expect(near).toHaveURL(/\/benefits\?r=25&c=tours$/);
+  await expect(near.getByText("No hay comercios de Tours a menos de 25 km de la casa.")).toBeVisible();
+  await expectNoViolations(near, "Benefits with nothing that close");
+  await near.getByRole("link", { name: "Ver a 50 km" }).click();
+  await expect(near.getByRole("link", { name: new RegExp(tour) })).toContainText(/a 30,\d km/);
+  await tabs(near).getByRole("link", { name: "Benefits" }).click();
+  await expect(near).toHaveURL(/\/benefits\?r=50$/);
+  await expect(near.getByRole("link", { name: new RegExp(tour) })).toBeVisible();
+  await distance.getByRole("link", { name: "Todo el país" }).click();
+  await expect(near).toHaveURL(/\/benefits\?r=country$/);
+  await expect(near.getByRole("link", { name: new RegExp(soda) })).toBeVisible();
+  await near.context().close();
+
   // Without scripts: the chips are links, and «Mostrar mi código» opens the code page.
   const plain = await guestPage(browser, { javaScriptEnabled: false });
   await plain.goto(shared);
@@ -134,7 +171,7 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   await expect(plain.getByRole("link", { name: new RegExp(shop) })).toBeVisible();
   await expect(plain.getByRole("link", { name: new RegExp(soda) })).toHaveCount(0);
   await chips.getByRole("link", { name: "Comida" }).click();
-  await expect(plain).toHaveURL(/\/benefits\?c=food$/);
+  await expect(plain).toHaveURL(/\/benefits\?r=10&c=food$/);
   await plain.getByRole("link", { name: new RegExp(soda) }).click();
   await plain.getByRole("link", { name: "Mostrar mi código", exact: true }).click();
   await expect(plain).toHaveURL(/\/benefits\/[0-9a-f-]{36}\/code$/);
@@ -145,11 +182,11 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   const checked = await guestPage(browser);
   await checked.goto(codePage);
   await expect(checked.locator(".benefit-code-large [translate=no]")).toHaveText(code);
-  await expectNoViolations(checked, "code page");
+  await expectNoViolationsAtBothSizes(checked, "code page");
   await checked.context().close();
 
-  // A zone with no business: no tab, no home card, and /benefits goes home (Q12).
-  const empty = await publishGuide(page, { name: "Casa Vacía", districtCode: EMPTY_ZONE_DISTRICT });
+  // A country with no business: no tab, no home card, and /benefits goes home (Q12).
+  const empty = await publishGuide(page, { name: "Casa Vacía", place: EMPTY_PLACE });
   await addStay(page, empty, 0);
   const none = await guestPage(browser);
   await none.goto(await propertyLink(page, empty));

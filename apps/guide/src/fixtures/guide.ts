@@ -1,4 +1,5 @@
 import type {
+  BenefitsScope,
   CodeState,
   GuestBenefits,
   GuestBenefitsBusiness,
@@ -210,7 +211,7 @@ export function fixtureGuide(publicId: string, language: "es" | "en"): GuestGuid
     extras: { visible: true },
     credit: true,
     cover: null,
-    benefits: { zoneName: "Sámara", propertyLinkCode: FIXTURE_CODE },
+    benefits: { propertyLinkCode: FIXTURE_CODE },
   };
 }
 
@@ -240,7 +241,8 @@ const FIXTURE_BUSINESSES = [
     category: "tours" as const,
     es: "15 % de descuento",
     en: "15% off",
-    distanceMeters: 2400,
+    // Past the first distance chip, so G4 at 10 km shows the empty Tours message (FR-011a).
+    distanceMeters: 12400,
   },
   {
     id: "00000000-0000-4000-8000-0000000000b3",
@@ -253,19 +255,38 @@ const FIXTURE_BUSINESSES = [
 ];
 
 /** Spec 028: fixture Benefits for Lighthouse CI and design work only (synthetic). */
-export function fixtureBenefits(publicId: string, language: "es" | "en"): GuestBenefits | null {
+export function fixtureBenefits(
+  publicId: string,
+  language: "es" | "en",
+  view: { scope: BenefitsScope; category: "food" | "tours" | "souvenirs" | null; page: number },
+): GuestBenefits | null {
   if (publicId !== FIXTURE_PUBLIC_ID) return null;
+  const limit = view.scope === "country" ? Infinity : view.scope * 1000;
+  const groups = (["food", "tours", "souvenirs"] as const)
+    .filter((category) => view.category === null || view.category === category)
+    .map((category) => {
+      const businesses = FIXTURE_BUSINESSES.filter(
+        (business) => business.category === category && business.distanceMeters <= limit,
+      ).map((business) => ({
+        id: business.id,
+        name: business.name,
+        category: business.category,
+        offer: { text: business[language], condition: null },
+        distanceMeters: business.distanceMeters,
+        photo: null,
+      }));
+      return { category, total: businesses.length, businesses };
+    })
+    .filter((group) => group.total > 0);
+  const radii = [10, 25, 50, 100] as const;
   return {
-    zoneName: "Sámara",
     propertyLinkCode: FIXTURE_CODE,
-    businesses: FIXTURE_BUSINESSES.map((business) => ({
-      id: business.id,
-      name: business.name,
-      category: business.category,
-      offer: { text: business[language], condition: null },
-      distanceMeters: business.distanceMeters,
-      photo: null,
-    })),
+    scope: view.scope,
+    category: view.category,
+    groups,
+    page: 1,
+    hasMore: false,
+    nextRadius: view.scope === "country" ? null : (radii[radii.indexOf(view.scope) + 1] ?? null),
   };
 }
 

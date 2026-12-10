@@ -83,12 +83,12 @@ function emptyFacts(locale: string): CoreFactsValue {
  * has no null); an edit sends null without one, so a cleared distrito or a move out of Costa Rica
  * leaves no stale distrito behind.
  */
-function toBody(value: CoreFactsValue, withPin: boolean, editing: boolean): CoreFactsBody {
+function toBody(value: CoreFactsValue, pin: Pin | null, editing: boolean): CoreFactsBody {
   const optional = (text: string) => (text.trim() === "" ? null : text.trim());
   const district = value.country === "CR" ? optional(value.districtCode) : null;
   return {
     ...(district || editing ? { districtCode: district } : {}),
-    ...(withPin && value.pin ? { pin: value.pin } : {}),
+    ...(pin ? { pin } : {}),
     name: value.name.trim(),
     addressLine1: value.addressLine1.trim(),
     addressUnit: optional(value.addressUnit),
@@ -117,7 +117,10 @@ export interface CoreFactsFormProps {
   /** Field errors from a `422 validation_failed`. */
   fieldErrors?: Record<string, string[]>;
   onSubmit: (body: CoreFactsBody) => Promise<boolean>;
-  /** «A mano» (spec 026, FR-022): the pin picker, on the routes whose CSP allows Google Maps. */
+  /**
+   * The pin picker, on the routes whose CSP allows Google Maps: «A mano» (spec 026, FR-022) and
+   * from a listing. With it the pin is required (spec 028 FR-008a); editing the facts has none.
+   */
   picker?: { mapsKey: string | null; nonce?: string };
 }
 
@@ -139,6 +142,7 @@ export function CoreFactsForm(props: CoreFactsFormProps) {
   const [duplicates, setDuplicates] = useState<AddressCheck["matches"]>([]);
   const [dismissed, setDismissed] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [pinMissing, setPinMissing] = useState(false);
   const autoZone = useRef(!props.initial?.timeZone);
   const countries = useMemo(() => countryOptions(props.locale), [props.locale]);
   const { api, propertyId } = props;
@@ -218,9 +222,18 @@ export function CoreFactsForm(props: CoreFactsFormProps) {
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!online || saving) return;
+    if (props.picker && !value.pin) {
+      setPinMissing(true);
+      // The picker's first control, so the message by it is read out next.
+      requestAnimationFrame(() =>
+        document.querySelector<HTMLElement>("#facts-pin button, #facts-pin input")?.focus(),
+      );
+      return;
+    }
     setSaving(true);
     try {
-      if (await props.onSubmit(toBody(value, Boolean(props.picker), Boolean(propertyId)))) {
+      const pin = props.picker ? value.pin : null;
+      if (await props.onSubmit(toBody(value, pin, Boolean(propertyId)))) {
         clearDraft();
       }
     } finally {
@@ -287,7 +300,6 @@ export function CoreFactsForm(props: CoreFactsFormProps) {
             postalCode: value.postalCode,
           }}
           errors={addressErrorsOfFacts(props.fieldErrors)}
-          required
           onBlur={checkAddress}
           onChange={(next) =>
             setValue({
@@ -372,6 +384,7 @@ export function CoreFactsForm(props: CoreFactsFormProps) {
         <MapPicker
           id="facts-pin"
           legend={t("pin")}
+          required
           value={value.pin}
           // The latest values: a link or a location arrives after a wait, and spreading the values
           // from when the button was pressed would undo what the host typed meanwhile.
@@ -379,6 +392,13 @@ export function CoreFactsForm(props: CoreFactsFormProps) {
           mapsKey={props.picker.mapsKey}
           nonce={props.picker.nonce}
           locale={props.locale}
+          error={
+            pinMissing && !value.pin
+              ? t("pinRequired")
+              : props.fieldErrors?.pin?.length
+                ? t("pinInvalid")
+                : undefined
+          }
         />
       ) : null}
       {duplicates.length > 0 && !dismissed ? (
