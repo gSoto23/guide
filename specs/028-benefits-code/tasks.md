@@ -202,7 +202,7 @@ describe the build as it is now; Phase 11 lists the rework's own steps.
 - [X] T060 Gates: `pnpm format:check` (whole repo), lint, typecheck, `pnpm test`, knip, db/api/worker integration, `lint:rls`, every e2e spec this spec touches, `size:check`, `bundle:check` *(All pass; one API integration flake that predates this spec is recorded in quickstart.md.)*
 - [X] T061 quickstart.md local run recorded *(After the rework and the auditor's fixes: see T067.)*
 - [X] T070 Fixes from the auditor's review of `ec8e57c`: the report's daily limit runs before the locked transaction (O-03, PERF §4), and a non-Costa Rica spreadsheet row with a distrito warns `district_not_used` (domain test)
-- [X] T069 After merge: the staging check with «Prueba» data per quickstart.md, recorded in quickstart.md in the closeout PR (2026-12-09: deploy, migrations, picker headers, the pin notice and the hidden Benefits tab; the «Prueba» business steps wait for a passkey on the founder's account in the implementer's browser, as 027's staff steps do)
+- [X] T069 After merge: the staging check with «Prueba» data per quickstart.md, recorded in quickstart.md in the closeout PR (2026-12-09: deploy, migrations, picker headers, the pin notice and the hidden Benefits tab; the «Prueba» business steps wait for a passkey on the founder's account in the implementer's browser, as 027's staff steps do; step 2 run the same day with «Casa Prueba La Fortuna», a labeled test house left on staging)
 
 ## Follow-ups (next small PR)
 

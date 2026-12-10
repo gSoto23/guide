@@ -69,6 +69,35 @@ With the flag set, repeat local steps 4–7 on staging with synthetic businesses
   repository; follow-up F4 in tasks.md makes it a server 404. Not from 027: Next's built-in not-found page logs CSP
   `style-src` errors for its inline styles on every 404 (carried into the phase-3 audit).
 
+## Staff steps on staging (2026-12-09, Costa Rica time)
+
+Local steps 4–7, run on staging with the founder's account (staff flag set by the founder; the
+founder confirmed the admin door's passkey with Touch ID in the implementer's browser pane). Every
+business name starts with «Prueba»; nothing real was edited.
+
+- Step 4: `/es/admin` opens «Comercios y ofertas» in the admin frame.
+- Step 5, businesses: «Prueba · Soda El Volcán» (Comida, La Fortuna, the pin through «Pegar
+  enlace», hours, address «Prueba: 100 m sur del parque central»).
+  - The offer 10 % / 3 % / 2 % shows «El comercio paga 5 %». With the host part at 2,5 % it became
+    version 2, and «Versiones anteriores» lists version 1.
+  - Owner access `prueba-dueno-soda@example.com` (Dueño, pending; `example.com` reaches nobody).
+  - «Mandar aviso», «Sacar de la red» and «Volver a activar» each appear in the history. No passkey
+    prompt came up at «Sacar de la red», because the admin door had confirmed it under 10 minutes
+    before. The e2e `admin-access` spec covers the 10-minute rule.
+- Step 6, souvenirs: «Prueba · Souvenirs Arenal» (Souvenirs, no offer) and «Prueba · Taza del
+  Arenal», 120 points and ₡2 500, «Activo».
+- Step 7, accounts, in the founder's «Demo · Guidesk» workspace, each change reverted at once:
+  - +50 with a note, then corrected back: no open top-ups, and the usage reads «7 de 1200» again;
+  - the plan changed, then back to Pro (3 seats, 1200, no limits of its own); the only trace is
+    «Última nota», now «Prueba: vuelve a Pro tras la revisión» instead of «demo»;
+  - «Ayuda con IA por propiedad» set to 1, then back to «Ahora: 30 al mes»;
+  - no interview started: on staging it calls the model (a paid call). `ai-help-cap.test.ts` and
+    the e2e `admin-accounts` spec cover the refusal.
+- Not filled: business photos (the browser pane cannot upload files), and WhatsApp, Instagram and
+  TikTok, since a made-up number or handle could belong to someone real.
+- Left on staging, labeled «Prueba»: the two businesses (the soda's two offer versions and its
+  pending access) and the souvenir. Spec 028's staging check uses the soda.
+
 ## Paid eval log
 
 No prompt, agent, model or eval input changes in this spec, so the eval jobs run on the fake model.

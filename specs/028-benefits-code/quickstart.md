@@ -130,3 +130,50 @@ Nothing was created or changed on staging: every check below only reads.
     this check does not do.
 
   The local run above covers these (integration and the three Benefits e2e specs).
+
+## Staging step 2 (2026-12-09, Costa Rica time)
+
+Run after 027's staff steps, which created «Prueba · Soda El Volcán» in La Fortuna (027
+quickstart). The four existing demo houses were not touched.
+
+**The test house on staging.** The founder decided on 2026-12-09 to create a labeled test house in
+the founder's «Demo · Guidesk» workspace and leave it there:
+
+- «Casa Prueba La Fortuna», made by hand («Empezar desde cero»):
+  - address: Alajuela, San Carlos, La Fortuna, with the otras señas «Prueba: casa de ejemplo para
+    staging, 300 m este del parque central»;
+  - pin pasted as `10.4690, -84.6400`;
+  - 4 guests, Spanish and English.
+- A stay added by hand: 9–12 December 2026, 2 guests, the fictional guest «Huésped Prueba», channel
+  «Directa». No contact details.
+- Its guide: version 1, published with no interview and nothing beyond the house data. It is 10 %
+  complete; the publish dialog lists «Cómo entrar», «Cómo contactarte» and «Pasos de salida» as
+  warnings, which do not block publishing.
+
+It is staging's standing house for Benefits checks: a house with a pin in La Fortuna, a stay and a
+code, without editing the demo houses. Keep it. After 12 December, add a new stay by hand for the
+next check.
+
+**Result: pass.**
+
+- Property page: the «Guidesk Benefits» card shows «Zona: La Fortuna», and «Estadía de hoy» shows
+  9 dic – 12 dic with an `LF-` code and its letter-by-letter reading.
+- Guide on the property link, Home: the tab bar has Home, Benefits and Chat. The «Guidesk Benefits»
+  card shows the stay's code with «Valid until December 12» and says points show on the stay link
+  (the clarification on points: the property link gets only the code, during a stay). The address block has
+  Google Maps, Waze and Uber links to the pin.
+- Benefits tab:
+  - the code and how it works;
+  - the 10 / 25 / 50 / 100 km and «Todo el país» filters and the categories;
+  - «Prueba · Soda El Volcán», Comida, «a 320 m», «10 % de descuento».
+
+  «Prueba · Souvenirs Arenal» has no offer and is not in the list.
+- Business page:
+  - the discount with its condition («Prueba: en consumo de comida»);
+  - the hours, with «Cerrado ahora», which is correct: it opens only Monday and Tuesday, and the
+    check ran on a Wednesday;
+  - the address, and «Cómo llegar» to Google Maps.
+- «Mostrar mi código»: the code, its reading, «Válido hasta el 12 de diciembre» and the QR («Código
+  QR de tu código Benefits»).
+- Not checked: the stay link (points and the missing-purchase report). Its share link, and the
+  code, are left out of this file.
