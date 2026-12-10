@@ -2,7 +2,7 @@ import { describeError } from "@guidesk/observability";
 import type { FastifyInstance } from "fastify";
 import { CLIENT_IP_HEADER } from "./client-ip.js";
 import { ensureDeviceCookie } from "./device-cookie.js";
-import { providerSignInCleared, startedAtProviderSignIn } from "./sign-up-cookies.js";
+import { providerSignInCookie, startedAtProviderSignIn } from "./sign-up-cookies.js";
 
 const INTERNAL_ERROR = {
   type: "https://guidesk.app/problems/internal_error",
@@ -76,7 +76,7 @@ export function registerAuthRoutes(
         startedAtProviderSignIn(headers) &&
         cookies.some((cookie) => cookie.includes("guidesk.session_token="))
       ) {
-        cookies.push(providerSignInCleared(secure));
+        cookies.push(providerSignInCookie(false, secure));
       }
       if (cookies.length > 0) reply.header("set-cookie", cookies);
       const payload = response.body ? Buffer.from(await response.arrayBuffer()) : null;

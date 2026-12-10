@@ -7,10 +7,12 @@ import { EMAIL_ADAPTER } from "../email/email.module.js";
 import { AUTH_INSTANCE, AUTH_PROVIDER, createAuth, type GuideskAuth } from "./auth.js";
 import { AuthEventsService } from "./auth-events.service.js";
 import { createOtpSender } from "./otp-sender.js";
+import { SignInEntryController } from "./sign-in-entry.controller.js";
 import { StepUpService } from "./step-up.service.js";
 
 @Global()
 @Module({
+  controllers: [SignInEntryController],
   providers: [
     AuthEventsService,
     StepUpService,

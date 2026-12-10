@@ -3,7 +3,6 @@ import { NextResponse, type NextRequest } from "next/server";
 import { adminPathLocale, hideAdminPage } from "./lib/admin-door";
 import { contentSecurityPolicy, isPickerPath, mediaOriginOf, uploadOriginsOf } from "./lib/csp";
 import { validateLinkTarget } from "./lib/provider/validate-link";
-import { signInEntryCookie } from "./lib/sign-in-entry";
 import { routing } from "./i18n/routing";
 
 const handleI18nRouting = createMiddleware(routing);
@@ -47,14 +46,6 @@ export default async function proxy(request: NextRequest) {
   }
   const response = handleI18nRouting(request);
   response.headers.set("content-security-policy", csp);
-  // Spec 029 FR-003: the sign-in page the person opened, never a prefetch of it.
-  const entry = signInEntryCookie(request.nextUrl.pathname, https);
-  const prefetch =
-    request.headers.has("next-router-prefetch") ||
-    (request.headers.get("sec-purpose") ?? request.headers.get("purpose") ?? "").includes(
-      "prefetch",
-    );
-  if (entry && !prefetch) response.headers.append("set-cookie", entry);
   return response;
 }
 

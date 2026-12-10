@@ -27,6 +27,21 @@ Turns the caller's pending accesses active and stamps `last_seen_at` (at most ho
 
 An empty list is a normal answer (the portal shows «Tu correo no tiene acceso a un comercio»).
 
+### `POST /v1/sign-in-entry`
+
+Outside `/v1/provider`, and the one route here that needs no session (tasks F3 and F5). The sign-in
+form calls it on submit, before it asks for the code or goes to Google. The origin hook refuses
+another site's origin with `403`.
+
+```ts
+body { entry: "provider" | "host" }   // signInEntrySchema, strict; anything else is 422
+204   // Set-Cookie guidesk.provider=1 (provider, Max-Age 900) or guidesk.provider= (host, Max-Age 0);
+      // HttpOnly, SameSite=Lax, Path=/api/auth, Secure on https
+```
+
+The sign-up hook gives no host workspace to a new account whose sign-up carries the mark, and the
+auth route clears it on the response that completes the sign-in.
+
 ## Business
 
 ### `GET /v1/provider/businesses/:businessId`
