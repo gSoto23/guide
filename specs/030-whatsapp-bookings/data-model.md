@@ -117,13 +117,18 @@ R4 (a), A2 shows the count whose `over_at` falls in the current month in Costa R
 
 | Trigger | On | Does |
 |---|---|---|
-| `booking_guard` | `booking` before update of `status` | refuses moves outside the table above |
-| `booking_log` | `booking` after insert, and after update of `status` | writes `booking_event` with the actor from `app.booking_actor` and the access from `app.business_access_id` |
+| `booking_guard` | `booking` before insert and update | refuses moves outside the table above and a new booking that isn't plain `pending`. For a business move it requires a status change and a business in the network. It stamps `answered_at`, `answered_by_access_id` and the decline reason `no_space`, and lets only a proposal change the proposed date and the deadlines |
+| `booking_log` | `booking` after insert, and after update of `status` | writes `booking_event`. A statement run as `guidesk_app` is the access in `app.business_access_id`. On the system handle, the actor is the guest when `app.booking_actor` is `guest`, and `system` otherwise |
+| `code_validation_booking_check` | `code_validation` before insert | a `booking_id` must name a booking of the same business and code |
 | `booking_code_revoked` | `benefit_code` after update of `revoked_at` | cancels open bookings of that code, reason `stay_changed` |
 | `booking_business_out` | `business` after update of `status` | when the status becomes `out`, cancels its open bookings, reason `business_out` |
 | `booking_purchase_tie` | `purchase` after insert, and after update of `cancelled_at` | ties the booking of the purchase's validation (`came`), or unties it when the purchase is cancelled |
 
-All five are `SECURITY DEFINER` with a fixed `search_path`, like 0050 and 0052.
+`booking_log` and the three triggers of tasks T051 are `SECURITY DEFINER`. `booking_guard` and
+`code_validation_booking_check` use invoker rights, so `current_user` and the business's row-level
+security apply. All have a fixed `search_path`, like 0050 and 0052. The application role is never
+granted `reason`, so the actor of a business move and the reason of a decline never come from the
+request.
 
 ## Row-level security and grants (0055)
 

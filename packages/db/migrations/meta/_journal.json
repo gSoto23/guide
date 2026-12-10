@@ -379,6 +379,20 @@
       "when": 1796872032558,
       "tag": "0053_invoice_photo_purged",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796902015718,
+      "tag": "0054_bookings",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796902121507,
+      "tag": "0055_bookings_rls",
+      "breakpoints": true
     }
   ]
 }

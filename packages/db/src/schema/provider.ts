@@ -26,6 +26,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { user } from "./auth.js";
 import { benefitCode } from "./benefits.js";
+import { booking } from "./bookings.js";
 import { createdAt, inList } from "./columns.js";
 import { business, businessAccess, businessOffer, souvenir } from "./network.js";
 import { workspace } from "./tenancy.js";
@@ -60,10 +61,17 @@ export const codeValidation = pgTable(
     result: text("result", { enum: VALIDATION_RESULTS }).notNull(),
     /** The offer that was current, on a valid result: the purchase copies its rates. */
     offerId: uuid("offer_id").references(() => businessOffer.id, { onDelete: "restrict" }),
+    /** Spec 030: the booking this validation came from («Vinieron: registrar», research D8). */
+    bookingId: uuid("booking_id").references((): AnyPgColumn => booking.id, {
+      onDelete: "set null",
+    }),
     createdAt: createdAt(),
   },
   (t) => [
     index("code_validation_business_idx").on(t.businessId, t.createdAt.desc()),
+    index("code_validation_booking_idx")
+      .on(t.bookingId)
+      .where(sql`${t.bookingId} IS NOT NULL`),
     index("code_validation_unknown_idx")
       .on(t.businessAccessId, t.createdAt)
       .where(sql`${t.result} = 'unknown'`),

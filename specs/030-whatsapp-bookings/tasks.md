@@ -68,7 +68,7 @@ The untagged tasks don't depend on any answer.
   - round trip to the id;
   - a changed MAC, a changed id, a short or non-base64url token and an empty one all fail;
   - the token is 43 characters (research D1).
-- [ ] T007 Database tests in `packages/db/test/integration/bookings.test.ts`:
+- [X] T007 Database tests in `packages/db/test/integration/bookings.test.ts`:
   - FORCE row-level security on `booking` and `booking_event`;
   - business A reads and updates only its rows and only the granted columns;
   - business B and a host workspace read nothing;
@@ -87,8 +87,8 @@ The untagged tasks don't depend on any answer.
 - [X] T010 [P] `BOOKING_TRANSITIONS` and `canMove(from, to, actor)` in `packages/domain/src/bookings/transitions.ts`
 - [X] T011 [P] `bookingMessage(lang, facts)` and `bookingWhatsAppUrl(digits, text)` in `packages/domain/src/bookings/message.ts`, reusing `whatsAppUrl` from `packages/domain/src/maps/links.ts`
 - [X] T012 [P] `bookingLinkToken(id, key)` and `bookingIdFromToken(token, key)` in `packages/domain/src/bookings/link-token.ts`, using `node:crypto` HMAC-SHA256 and `timingSafeEqual`; served as the subpath `@guidesk/domain/booking-link`, not from the index, so no browser bundle pulls `node:crypto`
-- [ ] T013 Schema `packages/db/src/schema/bookings.ts` (`booking`, `booking_event`, with the columns, checks and indexes of data-model.md), plus `booking_id` on `code_validation` in `packages/db/src/schema/provider.ts`; export from the schema index; generate `packages/db/migrations/0054_*.sql`
-- [ ] T014 `packages/db/migrations/0055_bookings_rls.sql`: ENABLE and FORCE, the `_system`, `_business_read`, `_business_update` and `_staff_read` policies, the column grants, and the `booking_guard` and `booking_log` triggers (`SECURITY DEFINER`, fixed `search_path`), as in data-model.md; journal entry
+- [X] T013 Schema `packages/db/src/schema/bookings.ts` (`booking`, `booking_event`, with the columns, checks and indexes of data-model.md), plus `booking_id` on `code_validation` in `packages/db/src/schema/provider.ts`; export from the schema index; generate `packages/db/migrations/0054_*.sql`
+- [X] T014 `packages/db/migrations/0055_bookings_rls.sql`: ENABLE and FORCE, the `_system`, `_business_read`, `_business_update` and `_staff_read` policies, the column grants, and the `booking_guard` and `booking_log` triggers (`SECURITY DEFINER`, fixed `search_path`), as in data-model.md; journal entry. Also `code_validation_booking_check`, and the guard stamps the decline reason (no `reason` grant)
 - [ ] T015 [P] Contracts in `packages/contracts/src/bookings.ts`: the input schemas (create, propose) and the views `GuestBookingView`, `ProviderBookingRow` and `ProviderBookingView` from contracts/bookings-api.md, exported from the index
 - [ ] T016 [P] Strings:
   - the `provider.bookings` namespace (tab, lists, page, actions, sheet, messages) in portal i18n;
