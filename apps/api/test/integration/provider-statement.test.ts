@@ -90,15 +90,23 @@ async function access(businessId: string, role: "owner" | "cashier", prefix: str
 const call = (who: Access, method: "GET" | "POST" | "PATCH", path: string, payload?: unknown) =>
   providerCall(ctx, who.cookie, method, `/businesses/${who.businessId}${path}`, payload);
 
+const AMOUNT_WORDS = ["commission", "credit", "cost", "share"];
+
+/** A key that names a commission, a credit, a cost, a share or a rate (`…Bp`). */
+function isAmountKey(key: string): boolean {
+  const lower = key.toLowerCase();
+  if (AMOUNT_WORDS.some((word) => lower.includes(word))) return true;
+  // The guest's discount is the one rate the panel shows.
+  return lower.endsWith("bp") && key !== "guestDiscountBp";
+}
+
 /** Every key in an answer that names a commission, a credit, a cost, a share or a rate. */
 function amountKeys(value: unknown, path = ""): string[] {
   if (Array.isArray(value))
     return value.flatMap((item, index) => amountKeys(item, `${path}[${index}]`));
   if (value === null || typeof value !== "object") return [];
   return Object.entries(value).flatMap(([key, item]) => [
-    ...(/commission|credit|cost|share|Bp$/i.test(key) && key !== "guestDiscountBp"
-      ? [`${path}.${key}`]
-      : []),
+    ...(isAmountKey(key) ? [`${path}.${key}`] : []),
     ...amountKeys(item, `${path}.${key}`),
   ]);
 }

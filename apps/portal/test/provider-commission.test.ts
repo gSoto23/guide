@@ -74,14 +74,33 @@ function render(node: ReactNode, role: "owner" | "cashier" = "owner"): string {
   );
 }
 
-/** The visible text, one line per block, for a readable snapshot. */
+const BLOCK_ENDS = new Set(["/p", "/h1", "/h2", "/li", "/tr", "/th", "/td", "/dt", "/dd"]);
+
+/**
+ * The visible text, one line per block, for a readable snapshot. It reads the markup React wrote
+ * character by character (no tag-stripping pattern), keeping only what is outside the tags.
+ */
 function text(html: string): string {
-  return html
-    .replace(/<\/(p|h1|h2|li|tr|th|td|dt|dd)>/g, "\n")
-    .replace(/<[^>]+>/g, "")
-    .replace(/[\u00a0\u202f]/g, " ")
-    .split("\n")
-    .map((line) => line.trim())
+  const lines: string[] = [];
+  let line = "";
+  let tag: string | null = null;
+  for (const char of html) {
+    if (tag === null) {
+      if (char === "<") tag = "";
+      else line += char;
+    } else if (char === ">") {
+      if (BLOCK_ENDS.has(tag)) {
+        lines.push(line);
+        line = "";
+      }
+      tag = null;
+    } else {
+      tag += char;
+    }
+  }
+  lines.push(line);
+  return lines
+    .map((item) => item.replace(/[\u00a0\u202f]/g, " ").trim())
     .filter(Boolean)
     .join("\n");
 }
