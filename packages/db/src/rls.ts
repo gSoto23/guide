@@ -9,11 +9,32 @@ export interface RlsContext {
   userId: string;
   /** Set on workspace-scoped routes. */
   workspaceId?: string | undefined;
+  /** Set on provider routes (spec 029): the business whose access the caller uses. */
+  businessId?: string | undefined;
 }
 
 export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The caller's access at the route's business, as computed inside withRlsContext (spec 029). */
+export async function currentBusinessAccess(
+  tx: Transaction,
+): Promise<{ businessId: string; accessId: string; role: "owner" | "cashier" } | null> {
+  const result = await tx.execute<{
+    business_id: string | null;
+    access_id: string | null;
+    role: string | null;
+  }>(
+    sql`SELECT app_current_business_id()::text AS business_id,
+      app_current_business_access_id()::text AS access_id, app_business_role() AS role`,
+  );
+  const row = result.rows[0];
+  if (!row?.business_id || !row.access_id) return null;
+  return row.role === "owner" || row.role === "cashier"
+    ? { businessId: row.business_id, accessId: row.access_id, role: row.role }
+    : null;
+}
 
 /** Workspace role of the current user, as computed inside withRlsContext. */
 export async function currentWorkspaceRole(
@@ -42,6 +63,9 @@ export async function withRlsContext<T>(
   if (context.workspaceId !== undefined && !UUID_PATTERN.test(context.workspaceId)) {
     throw new Error("withRlsContext requires workspaceId to be a UUID");
   }
+  if (context.businessId !== undefined && !UUID_PATTERN.test(context.businessId)) {
+    throw new Error("withRlsContext requires businessId to be a UUID");
+  }
   return db.transaction(async (tx) => {
     await tx.execute(sql.raw(`SET LOCAL ROLE ${APP_ROLE}`));
     await tx.execute(
@@ -53,6 +77,17 @@ export async function withRlsContext<T>(
       // (migration 0015, T103).
       await tx.execute(
         sql`SELECT set_config('app.workspace_role', COALESCE(app_membership_role(${context.workspaceId}::uuid, ${context.userId}), ''), true)`,
+      );
+    }
+    if (context.businessId !== undefined) {
+      // The access comes from the caller's verified email matching a not-removed access row, so
+      // policies never trust a business or role supplied by the application (migration 0052).
+      await tx.execute(
+        sql`SELECT set_config('app.business_id', ${context.businessId}, true),
+          set_config('app.business_access_id', COALESCE(a.access_id::text, ''), true),
+          set_config('app.business_role', COALESCE(a.role, ''), true)
+          FROM (SELECT NULL) AS anchor
+          LEFT JOIN app_business_access(${context.businessId}::uuid) a ON true`,
       );
     }
     return fn(tx);

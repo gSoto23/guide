@@ -13,6 +13,10 @@ export type BusinessStatus = (typeof BUSINESS_STATUSES)[number];
 export const BUSINESS_ACCESS_ROLES = ["owner", "cashier"] as const;
 export type BusinessAccessRole = (typeof BUSINESS_ACCESS_ROLES)[number];
 
+/** Spec 029: an access is pending until its first sign-in; staff remove it without deleting it. */
+export const BUSINESS_ACCESS_STATUSES = ["pending", "active", "removed"] as const;
+export type BusinessAccessStatus = (typeof BUSINESS_ACCESS_STATUSES)[number];
+
 /** Photos per business (spec edge cases). */
 export const MAX_BUSINESS_PHOTOS = 6;
 /** Bytes per uploaded photo before cleaning. */

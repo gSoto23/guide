@@ -2,7 +2,9 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   GetObjectTaggingCommand,
+  HeadObjectCommand,
   NoSuchKey,
+  NotFound,
   S3Client,
 } from "@aws-sdk/client-s3";
 import { createPresignedPost } from "@aws-sdk/s3-presigned-post";
@@ -56,6 +58,16 @@ export class S3ObjectStorage implements ObjectStoragePort {
     } catch (error: unknown) {
       if (error instanceof NoSuchKey) return null;
       throw new Error("Could not read the uploaded object", { cause: error });
+    }
+  }
+
+  async exists(key: string): Promise<boolean> {
+    try {
+      await this.client.send(new HeadObjectCommand({ Bucket: this.options.bucket, Key: key }));
+      return true;
+    } catch (error: unknown) {
+      if (error instanceof NotFound || error instanceof NoSuchKey) return false;
+      throw new Error("Could not check the uploaded object", { cause: error });
     }
   }
 

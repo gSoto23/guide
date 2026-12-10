@@ -390,6 +390,7 @@
     "noPurchases": "Todavía no hay compras registradas.",
     "purchase": "Compra",
     "redemption": "Canje",
+    "correction": "Corrección",
     "redeemTitle": "Canjear puntos",
     "whereToRedeem": "Dónde canjear",
     "catalog": "Catálogo",
@@ -420,6 +421,7 @@
     "pointsOne": "1 punto",
     "pointsOther": "{count} puntos",
     "youHaveOne": "Tienes 1 punto",
-    "youHaveOther": "Tienes {count} puntos"
+    "youHaveOther": "Tienes {count} puntos",
+    "correction": "Corrección"
   }
 }

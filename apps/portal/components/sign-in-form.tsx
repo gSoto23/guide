@@ -1,24 +1,42 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { loadAuthClient, usePreloadAuthClient } from "@/lib/auth-client";
-import { readReturnTo, rememberSignInEmail } from "@/lib/sign-in-email";
+import { readReturnTo, rememberReturnTo, rememberSignInEmail } from "@/lib/sign-in-email";
 import { Icon, key } from "@guidesk/ui";
 
-/** Sign-in and sign-up in one screen: Google, passkey, or an email code (spec 001 FR-001, T043). */
-export function SignInForm({ locale }: { locale: string }) {
+/**
+ * Sign-in and sign-up in one screen: Google, passkey, or an email code (spec 001 FR-001, T043).
+ * The provider variant (spec 029 FR-002) has the business copy, no passkey, and comes back to the
+ * panel page that sent the person here.
+ */
+export function SignInForm({
+  locale,
+  variant = "host",
+}: {
+  locale: string;
+  variant?: "host" | "provider";
+}) {
   const t = useTranslations("auth");
+  const provider = useTranslations("provider.signIn");
   const errors = useTranslations("errors");
+  const isProvider = variant === "provider";
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   usePreloadAuthClient();
   // After an invitation link, come back to it to accept (FR-020); otherwise /start decides
-  // between onboarding and the last-used workspace (FR-024).
-  const next = () => readReturnTo() ?? `/${locale}/start`;
+  // between onboarding and the last-used workspace (FR-024). The provider page goes to the panel.
+  const home = isProvider ? `/${locale}/provider` : `/${locale}/start`;
+  const next = () => readReturnTo() ?? home;
+
+  // The email code finishes on the shared verify page, which reads the stored return path.
+  useEffect(() => {
+    if (isProvider && !readReturnTo()) rememberReturnTo(`/${locale}/provider`);
+  }, [isProvider, locale]);
 
   async function sendCode(event: FormEvent) {
     event.preventDefault();
@@ -55,17 +73,20 @@ export function SignInForm({ locale }: { locale: string }) {
 
   return (
     <>
-      <h1>{t("title")}</h1>
-      <p className="muted">{t("subtitle")}</p>
+      {isProvider ? <p className="auth-eyebrow">{provider("brand")}</p> : null}
+      <h1>{isProvider ? provider("title") : t("title")}</h1>
+      <p className="muted">{isProvider ? provider("subtitle") : t("subtitle")}</p>
 
       <button type="button" className="button button-secondary" onClick={google}>
         <img src="/brand/google-g.svg" alt="" width={18} height={18} />
         {t("google")}
       </button>
-      <button type="button" className="button button-secondary" onClick={passkey}>
-        <Icon data={key} />
-        {t("passkey")}
-      </button>
+      {isProvider ? null : (
+        <button type="button" className="button button-secondary" onClick={passkey}>
+          <Icon data={key} />
+          {t("passkey")}
+        </button>
+      )}
 
       <div className="divider">{t("or")}</div>
 
@@ -75,7 +96,7 @@ export function SignInForm({ locale }: { locale: string }) {
           id="email"
           type="email"
           inputMode="email"
-          autoComplete="email webauthn"
+          autoComplete={isProvider ? "email" : "email webauthn"}
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
@@ -94,7 +115,14 @@ export function SignInForm({ locale }: { locale: string }) {
           {error}
         </p>
       ) : null}
-      <p className="muted">{t("noPasswords")}</p>
+      {isProvider ? (
+        <>
+          <p className="muted">{provider("noAccessYet")}</p>
+          <p className="muted">{provider("browserNote")}</p>
+        </>
+      ) : (
+        <p className="muted">{t("noPasswords")}</p>
+      )}
     </>
   );
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { MouseEvent, ReactNode } from "react";
 import { currentAdminDestination, type AdminDestinationId } from "../admin/destinations";
+import { currentProviderDestination, type ProviderDestinationId } from "../provider/destinations";
 import { currentDestination, MORE_DESTINATIONS, type DestinationId } from "./destinations";
 
 /** Closes the More list after a choice, since client navigation keeps the popover open. */
@@ -16,7 +17,7 @@ function closePopover(event: MouseEvent<HTMLAnchorElement>) {
 
 /**
  * A navigation entry that marks itself as the current page (spec FR-005, research R4). The admin
- * frame passes `area="admin"` (spec 027).
+ * frame passes `area="admin"` (spec 027), the provider panel `area="provider"` (spec 029).
  */
 export function NavLink({
   id,
@@ -25,15 +26,19 @@ export function NavLink({
   children,
   area = "host",
 }: {
-  id: DestinationId | AdminDestinationId;
+  id: DestinationId | AdminDestinationId | ProviderDestinationId;
   href: string;
   className: string;
   children: ReactNode;
-  area?: "host" | "admin";
+  area?: "host" | "admin" | "provider";
 }) {
   const pathname = usePathname();
   const current =
-    (area === "admin" ? currentAdminDestination(pathname) : currentDestination(pathname)) === id;
+    (area === "admin"
+      ? currentAdminDestination(pathname)
+      : area === "provider"
+        ? currentProviderDestination(pathname)
+        : currentDestination(pathname)) === id;
   return (
     <Link
       href={href}

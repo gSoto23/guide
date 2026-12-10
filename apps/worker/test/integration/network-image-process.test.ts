@@ -16,9 +16,9 @@ import {
   type ScanStatus,
 } from "@guidesk/integrations";
 import { createFileProcessor, TesseractRecognizer } from "@guidesk/sandbox/in-process";
+import { IMAGE_SCAN_TIMEOUT_MS } from "../../src/jobs/clean-image.js";
 import {
   createNetworkImageProcessHandler,
-  NETWORK_IMAGE_SCAN_TIMEOUT_MS,
   runNetworkImageProcess,
 } from "../../src/jobs/network-image-process.js";
 import { ScanPendingError } from "../../src/jobs/scan.js";
@@ -150,11 +150,11 @@ describe("network-image.process (T025)", () => {
       media,
       requireScan: true,
     };
-    const later = new Date(createdAt.getTime() + NETWORK_IMAGE_SCAN_TIMEOUT_MS - 1_000);
+    const later = new Date(createdAt.getTime() + IMAGE_SCAN_TIMEOUT_MS - 1_000);
     await expect(runNetworkImageProcess(deps, { imageId: id }, later)).rejects.toBeInstanceOf(
       ScanPendingError,
     );
-    const tooLate = new Date(createdAt.getTime() + NETWORK_IMAGE_SCAN_TIMEOUT_MS + 1_000);
+    const tooLate = new Date(createdAt.getTime() + IMAGE_SCAN_TIMEOUT_MS + 1_000);
     expect(await runNetworkImageProcess(deps, { imageId: id }, tooLate)).toBe("rejected");
     expect(await row(id)).toMatchObject({ status: "rejected", rejectReason: "scan_timeout" });
     expect(await storage.get(uploadKey)).toBeNull();

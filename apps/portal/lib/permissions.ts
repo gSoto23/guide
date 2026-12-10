@@ -1,7 +1,7 @@
 /**
  * The portal's Permissions-Policy (SEC-11): every feature off, passkeys on. The interview page
- * allows the microphone (feature 003 FR-037) and the pin picker pages allow geolocation (spec 026,
- * research R10).
+ * allows the microphone (feature 003 FR-037); the pin picker pages (spec 026, research R10) and
+ * the provider panel's purchase page (spec 029 C18) allow geolocation.
  */
 export function permissionsPolicy(
   allow: { microphone?: boolean; geolocation?: boolean } = {},
@@ -25,3 +25,13 @@ export const PICKER_ROUTES = [
   "/:locale/properties/new/listing",
   "/:locale/admin/businesses/:businessId",
 ] as const;
+
+/** next.config.ts source of «Registrar compra», where a purchase needs the phone's location. */
+export const PURCHASE_ROUTE = "/:locale/provider/validate/:code/purchase";
+
+/**
+ * next.config.ts source of the provider pages with a benefit code in the URL: the result,
+ * «Registrar compra» and «Canjear puntos». They send no referrer (B-06); the guest's `/v/{code}`
+ * link gets the same header on the proxy's redirect.
+ */
+export const CODE_ROUTES = "/:locale/provider/validate/:code/:step*";

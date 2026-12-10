@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import {
   QR_PATH_PATTERN,
@@ -441,6 +442,58 @@ describe("codes on the property link and the stay link (research R9, FR-017)", (
       "Tours Lejos",
       "Souvenirs Sin Pin",
     ]);
+  });
+
+  it("names the business and the total of a registered purchase and its correction (spec 029 FR-038)", async () => {
+    // A business already out of the network, so the lists above stay the same; the purchase
+    // triggers copy the offer and write the ledger exactly as a cashier's purchase would.
+    const { rows: codes } = await db.query<{ id: string; code: string; workspace_id: string }>(
+      `SELECT id, code, workspace_id FROM benefit_code WHERE stay_id = $1`,
+      [stayId],
+    );
+    const codeRow = codes[0]!;
+    const { rows } = await db.query<{ access: string; offer: string }>(
+      `WITH a AS (
+         INSERT INTO business_access (business_id, email, role)
+         VALUES ($1, 'caja-mis-puntos@example.com', 'cashier') RETURNING id)
+       SELECT a.id AS access, o.id AS offer FROM a, business_offer o WHERE o.business_id = $1`,
+      [ids.out],
+    );
+    const { access, offer } = rows[0]!;
+    const { rows: validations } = await db.query<{ id: string }>(
+      `INSERT INTO code_validation (business_id, business_access_id, result, code, benefit_code_id,
+         workspace_id, offer_id)
+       VALUES ($1, $2, 'valid', $3, $4, $5, $6) RETURNING id`,
+      [ids.out, access, codeRow.code, codeRow.id, codeRow.workspace_id, offer],
+    );
+    const validationId = validations[0]!.id;
+    const { rows: photos } = await db.query<{ id: string }>(
+      `INSERT INTO invoice_photo (id, business_id, validation_id, business_access_id, declared_type,
+         declared_size, upload_key)
+       VALUES (gen_random_uuid(), $1, $2, $3, 'image/jpeg', 1000, $4) RETURNING id`,
+      [ids.out, validationId, access, `uploads/${ids.out}/${randomUUID()}`],
+    );
+    const { rows: purchases } = await db.query<{ id: string }>(
+      `INSERT INTO purchase (business_id, validation_id, send_id, total_crc, invoice_photo_id,
+         latitude, longitude, accuracy_m, device_time, registered_by)
+       VALUES ($1, $2, gen_random_uuid(), 18000, $3, 9.93, -84.08, 10, now(), $4) RETURNING id`,
+      [ids.out, validationId, photos[0]!.id, access],
+    );
+    await db.query(`UPDATE purchase SET total_crc = 21000 WHERE id = $1`, [purchases[0]!.id]);
+
+    const response = await guest(
+      ctx,
+      "GET",
+      `/api/v1/guest/benefits/me?publicId=${house.publicId}`,
+      { cookie },
+    );
+    const me = response.json() as GuestBenefitsMe;
+    expect(me.points.balance).toBe(121);
+    expect(me.points.entries.slice(0, 2)).toMatchObject([
+      { kind: "correction", points: 3, businessName: "Fuera", amountCrc: null },
+      { kind: "purchase", points: 18, businessName: "Fuera", amountCrc: 21_000 },
+    ]);
+    expect(me.points.entries.at(-1)).toMatchObject({ businessName: null, amountCrc: null });
   });
 
   it("still shows an expired code to its stay link, with no way to report", async () => {

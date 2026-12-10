@@ -90,6 +90,10 @@ export const SECURITY_EVENT_TYPES = [
   // Spec 027: the founder's command granted or removed the staff role (no actor).
   "staff.granted",
   "staff.revoked",
+  // Spec 029: a business access opened the panel the first time; a route of a business the caller
+  // has no access to.
+  "business_access.activated",
+  "access.cross_business_denied",
 ] as const;
 
 export type SecurityEventType = (typeof SECURITY_EVENT_TYPES)[number];
@@ -177,6 +181,9 @@ const METADATA_ALLOWLIST: Partial<Record<SecurityEventType, readonly string[]>> 
   // Nothing: the account is the event's target; the note stays off the log (spec 027).
   "staff.granted": [],
   "staff.revoked": [],
+  // The access is the target; the business and the role only, never the email (spec 029).
+  "business_access.activated": ["businessId", "role"],
+  "access.cross_business_denied": [],
 };
 
 /** Short labels, numbers, booleans, and calendar dates; nothing that could carry free text. */

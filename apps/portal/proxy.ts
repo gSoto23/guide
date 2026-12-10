@@ -2,12 +2,25 @@ import createMiddleware from "next-intl/middleware";
 import { NextResponse, type NextRequest } from "next/server";
 import { adminPathLocale, hideAdminPage } from "./lib/admin-door";
 import { contentSecurityPolicy, isPickerPath, mediaOriginOf, uploadOriginsOf } from "./lib/csp";
+import { validateLinkTarget } from "./lib/provider/validate-link";
 import { routing } from "./i18n/routing";
 
 const handleI18nRouting = createMiddleware(routing);
 
 // Locale detection: URL prefix, then cookie, then Accept-Language (research R13).
 export default async function proxy(request: NextRequest) {
+  // The guest's QR (spec 029 R12): straight to the result page in the person's language.
+  const validate = validateLinkTarget(
+    request.nextUrl.pathname,
+    request.cookies.get("NEXT_LOCALE")?.value,
+    request.headers.get("accept-language"),
+  );
+  if (validate) {
+    const redirect = NextResponse.redirect(new URL(validate, request.url));
+    // The code is in the URL (B-06): no Referer from here.
+    redirect.headers.set("Referrer-Policy", "no-referrer");
+    return redirect;
+  }
   const nonce = btoa(crypto.randomUUID());
   const https =
     request.nextUrl.protocol === "https:" || request.headers.get("x-forwarded-proto") === "https";

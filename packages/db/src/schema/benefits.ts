@@ -10,9 +10,11 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { createdAt, inList } from "./columns.js";
 import { business, zone } from "./network.js";
+import { purchase, redemption } from "./provider.js";
 import { stay } from "./stays.js";
 import { workspace } from "./tenancy.js";
 
@@ -57,7 +59,7 @@ export const benefitCode = pgTable(
   ],
 );
 
-export const POINTS_SOURCES = ["purchase", "redemption"] as const;
+export const POINTS_SOURCES = ["purchase", "redemption", "correction"] as const;
 
 /** One line of a code's points ledger (plan §6). Append-only; the sum never goes below zero. */
 export const pointsEntry = pgTable(
@@ -72,18 +74,36 @@ export const pointsEntry = pgTable(
       .references(() => benefitCode.id, { onDelete: "cascade" }),
     points: integer("points").notNull(),
     source: text("source", { enum: POINTS_SOURCES }).notNull(),
-    /** The purchase or redemption (spec 029 adds the foreign keys). */
-    sourceId: uuid("source_id"),
+    /** Spec 029: a purchase's credit and its corrections, written by the purchase triggers. */
+    purchaseId: uuid("purchase_id").references((): AnyPgColumn => purchase.id, {
+      onDelete: "restrict",
+    }),
+    /** Spec 029: a redemption's debit. */
+    redemptionId: uuid("redemption_id").references((): AnyPgColumn => redemption.id, {
+      onDelete: "restrict",
+    }),
     createdAt: createdAt(),
   },
   (t) => [
     index("points_entry_code_idx").on(t.benefitCodeId, t.createdAt),
     index("points_entry_workspace_idx").on(t.workspaceId),
+    index("points_entry_purchase_idx")
+      .on(t.purchaseId)
+      .where(sql`${t.purchaseId} IS NOT NULL`),
+    index("points_entry_redemption_idx")
+      .on(t.redemptionId)
+      .where(sql`${t.redemptionId} IS NOT NULL`),
     check("points_entry_source_valid", inList(t.source, POINTS_SOURCES)),
     check(
       "points_entry_points_valid",
-      sql`${t.points} <> 0 AND ${t.points} BETWEEN -1000000 AND 1000000
-        AND ((${t.source} = 'purchase') = (${t.points} > 0))`,
+      sql`${t.points} <> 0 AND ${t.points} BETWEEN -1000000 AND 1000000`,
+    ),
+    // The triggers always set the link; 028's fixtures credit points without a purchase.
+    check(
+      "points_entry_source_link",
+      sql`(${t.source} = 'purchase' AND ${t.points} > 0 AND ${t.redemptionId} IS NULL)
+        OR (${t.source} = 'correction' AND ${t.purchaseId} IS NOT NULL AND ${t.redemptionId} IS NULL)
+        OR (${t.source} = 'redemption' AND ${t.points} < 0 AND ${t.purchaseId} IS NULL)`,
     ),
   ],
 );

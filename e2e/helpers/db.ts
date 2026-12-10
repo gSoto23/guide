@@ -31,18 +31,24 @@ const client = new Client({ connectionString: url });
 client
   .connect()
   .then(() => client.query(statement, JSON.parse(params)))
-  .then(() => client.end())
+  .then((result) => { process.stdout.write(JSON.stringify(result.rows ?? [])); return client.end(); })
   .catch((error) => { console.error(error.message); process.exit(1); });
 `;
 
 /** Runs one statement with its parameters; throws with the database's message on failure. */
 export function runSql(statement: string, params: unknown[] = []): void {
+  querySql(statement, params);
+}
+
+/** Runs one statement and returns its rows. */
+export function querySql<T>(statement: string, params: unknown[] = []): T[] {
   const result = spawnSync(
     process.execPath,
     ["--env-file-if-exists=../../.env", "-e", SCRIPT, statement, JSON.stringify(params)],
     { cwd: dbPackage(), encoding: "utf8" },
   );
   if (result.status !== 0) throw new Error(`SQL failed: ${result.stderr}`);
+  return JSON.parse(result.stdout || "[]") as T[];
 }
 
 export async function workspaceIdOf(page: Page): Promise<string> {

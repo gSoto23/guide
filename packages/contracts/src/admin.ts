@@ -249,7 +249,10 @@ export interface BusinessAccess {
   id: string;
   email: string;
   role: z.infer<typeof accessRoleSchema>;
-  status: "pending";
+  /** Spec 029: active from the first panel visit; removed accesses are not listed. */
+  status: "pending" | "active";
+  activatedAt: string | null;
+  lastSeenAt: string | null;
   blocked: boolean;
 }
 

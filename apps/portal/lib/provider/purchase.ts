@@ -1,0 +1,108 @@
+import type {
+  ProviderCorrectionBody,
+  ProviderInvoiceUpload,
+  ProviderPurchaseView,
+} from "@guidesk/contracts";
+import { ApiError, apiFetch } from "@/lib/api";
+import { businessPath } from "./api";
+
+/** Everything a purchase needs once the cashier taps «Registrar compra» (FR-015 to FR-018). */
+export interface PurchaseDraft {
+  businessId: string;
+  validationId: string;
+  /** Made once per purchase, so a repeated send answers the stored purchase (FR-028). */
+  sendId: string;
+  totalCrc: number;
+  /** Already downscaled (`prepareInvoicePhoto`). */
+  photo: Blob;
+  latitude: number;
+  longitude: number;
+  accuracyM: number;
+  /** When the cashier tapped, by the phone's clock. */
+  deviceTime: string;
+}
+
+/**
+ * The invoice photo through a fresh presigned form (10 minutes, research R8): a kept purchase
+ * asks for a new one on each send. A failed upload counts as no signal.
+ */
+async function uploadInvoice(
+  businessId: string,
+  validationId: string,
+  photo: Blob,
+): Promise<string> {
+  const created = await apiFetch<ProviderInvoiceUpload>(
+    businessPath(businessId, "/invoice-photos"),
+    {
+      method: "POST",
+      body: { validationId, contentType: "image/jpeg", size: photo.size },
+    },
+  );
+  const form = new FormData();
+  for (const [name, value] of Object.entries(created.upload.fields)) form.append(name, value);
+  form.append("file", photo, "invoice.jpg");
+  const uploaded = await fetch(created.upload.url, { method: "POST", body: form }).catch(
+    () => null,
+  );
+  if (!uploaded?.ok) throw new ApiError({ status: 0, code: "network" });
+  return created.photoId;
+}
+
+/** Uploads the photo, then registers the purchase; `ApiError` carries the contract's refusals. */
+export async function sendPurchase(draft: PurchaseDraft): Promise<ProviderPurchaseView> {
+  const photoId = await uploadInvoice(draft.businessId, draft.validationId, draft.photo);
+  return apiFetch<ProviderPurchaseView>(businessPath(draft.businessId, "/purchases"), {
+    method: "POST",
+    body: {
+      validationId: draft.validationId,
+      sendId: draft.sendId,
+      photoId,
+      totalCrc: draft.totalCrc,
+      latitude: draft.latitude,
+      longitude: draft.longitude,
+      accuracyM: draft.accuracyM,
+      deviceTime: draft.deviceTime,
+    },
+  });
+}
+
+/** A correction within 30 minutes: the total, a new photo, or both (FR-020). */
+export async function correctPurchase(
+  businessId: string,
+  purchase: Pick<ProviderPurchaseView, "purchaseId" | "validationId">,
+  change: { totalCrc?: number; photo?: Blob },
+): Promise<ProviderPurchaseView> {
+  const body: ProviderCorrectionBody = {
+    ...(change.totalCrc === undefined ? {} : { totalCrc: change.totalCrc }),
+    ...(change.photo
+      ? { photoId: await uploadInvoice(businessId, purchase.validationId, change.photo) }
+      : {}),
+  };
+  return apiFetch<ProviderPurchaseView>(
+    businessPath(businessId, `/purchases/${purchase.purchaseId}`),
+    { method: "PATCH", body },
+  );
+}
+
+export function cancelPurchase(businessId: string, purchaseId: string) {
+  return apiFetch<ProviderPurchaseView>(
+    businessPath(businessId, `/purchases/${purchaseId}/cancel`),
+    {
+      method: "POST",
+    },
+  );
+}
+
+/**
+ * «18 000», «₡18,000», «18.000» and «18000» are the same whole colones. A separator only groups
+ * thousands, so «18.50» or «18000,5» (decimals) are refused rather than misread.
+ */
+export function parseColones(input: string): number | null {
+  const text = input
+    .replace(/₡/g, "")
+    .replace(/[\u00a0\u202f]/g, " ")
+    .trim();
+  if (!/^(?:\d{1,3}(?:[ .,]\d{3})+|\d+)$/.test(text)) return null;
+  const value = Number(text.replace(/[ .,]/g, ""));
+  return value >= 1 && value <= 5_000_000 ? value : null;
+}

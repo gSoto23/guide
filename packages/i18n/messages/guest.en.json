@@ -390,6 +390,7 @@
     "noPurchases": "No purchases registered yet.",
     "purchase": "Purchase",
     "redemption": "Redemption",
+    "correction": "Correction",
     "redeemTitle": "Redeem points",
     "whereToRedeem": "Where to redeem",
     "catalog": "Catalog",
@@ -420,6 +421,7 @@
     "pointsOne": "1 point",
     "pointsOther": "{count} points",
     "youHaveOne": "You have 1 point",
-    "youHaveOther": "You have {count} points"
+    "youHaveOther": "You have {count} points",
+    "correction": "Correction"
   }
 }

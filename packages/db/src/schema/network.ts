@@ -2,6 +2,7 @@ import {
   AI_HELP_CAP_DEFAULT,
   AI_HELP_CAP_MAX,
   BUSINESS_ACCESS_ROLES,
+  BUSINESS_ACCESS_STATUSES,
   BUSINESS_CATEGORIES,
   BUSINESS_STATUSES,
   MAX_NETWORK_IMAGE_BYTES,
@@ -39,8 +40,7 @@ import { workspace } from "./tenancy.js";
  * table with workspace policies.
  */
 // The category, status, role and image-type lists, the photo size and the AI-help cap come from
-// @guidesk/domain, which the API and the portal use too; these two belong to the database only.
-const BUSINESS_ACCESS_STATUSES = ["pending"] as const;
+// @guidesk/domain, which the API and the portal use too; this one belongs to the database only.
 const NETWORK_IMAGE_STATUSES = ["uploading", "processing", "ready", "rejected"] as const;
 
 /**
@@ -502,6 +502,13 @@ export const businessAccess = pgTable(
     email: text("email").notNull(),
     role: text("role", { enum: BUSINESS_ACCESS_ROLES }).notNull(),
     status: text("status", { enum: BUSINESS_ACCESS_STATUSES }).notNull().default("pending"),
+    /** Spec 029: the first panel visit after staff added the email. */
+    activatedAt: timestamp("activated_at", { withTimezone: true }),
+    /** Stamped by the panel at most once an hour (A2 shows it). */
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
+    /** When «Empezar a validar» was tapped; the welcome shows until then. */
+    welcomedAt: timestamp("welcomed_at", { withTimezone: true }),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
     createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -514,6 +521,14 @@ export const businessAccess = pgTable(
       .where(sql`${t.createdBy} IS NOT NULL`),
     check("business_access_role_valid", inList(t.role, BUSINESS_ACCESS_ROLES)),
     check("business_access_status_valid", inList(t.status, BUSINESS_ACCESS_STATUSES)),
+    check(
+      "business_access_removed_at",
+      sql`(${t.status} = 'removed') = (${t.removedAt} IS NOT NULL)`,
+    ),
+    check(
+      "business_access_activated_at",
+      sql`${t.status} <> 'active' OR ${t.activatedAt} IS NOT NULL`,
+    ),
     check(
       "business_access_email_valid",
       sql`char_length(${t.email}) <= 254 AND ${t.email} = lower(btrim(${t.email})) AND position('@' in ${t.email}) > 1`,

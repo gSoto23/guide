@@ -50,6 +50,7 @@ import { createGuideDocumentHandler } from "./jobs/guide-document.js";
 import { createInterviewAnswerHandler } from "./jobs/interview-answer.js";
 import { createSharedBlockPublishHandler } from "./jobs/shared-block-publish.js";
 import { createMediaProcessHandler } from "./jobs/media-process.js";
+import { createInvoicePhotoProcessHandler } from "./jobs/invoice-photo-process.js";
 import { createNetworkImageProcessHandler } from "./jobs/network-image-process.js";
 import { AGENT_COST_CHECK_CRON, createAgentCostCheckHandler } from "./jobs/agent-cost-check.js";
 import { createAssistantTestHandler } from "./jobs/assistant-test.js";
@@ -161,6 +162,19 @@ async function main(): Promise<void> {
     JOB_QUEUES.networkImageProcess,
     { localConcurrency: 2, includeMetadata: true },
     createNetworkImageProcessHandler({
+      db: services.db.db,
+      sandbox: services.sandbox,
+      storage: services.storage,
+      media: services.media,
+      requireScan: services.mediaRequireScan,
+    }),
+  );
+  // Spec 029 (research R8): invoice photos of purchases.
+  await createQueue(JOB_QUEUES.invoicePhotoProcess);
+  await boss.work(
+    JOB_QUEUES.invoicePhotoProcess,
+    { localConcurrency: 2, includeMetadata: true },
+    createInvoicePhotoProcessHandler({
       db: services.db.db,
       sandbox: services.sandbox,
       storage: services.storage,

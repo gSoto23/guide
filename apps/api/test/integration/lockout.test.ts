@@ -1,4 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, inject, it, vi } from "vitest";
+import { LockoutService } from "../../src/auth/lockout.service.js";
 import { jsonHeaders, requestCode, signIn, systemQuery, uniqueEmail } from "./helpers.js";
 import { createTestApp } from "./test-app.js";
 
@@ -90,5 +92,28 @@ describe("sign-in lockout (T048, AC-SEC-001)", () => {
       expect((await requestCode(ctx, email)).statusCode).toBe(200);
     }
     expect((await requestCode(ctx, email)).statusCode).toBe(429);
+  });
+});
+
+describe("lockout policies (spec 029 T015)", () => {
+  it("locks by the policy given, and a lock until staff lasts until reset", async () => {
+    const lockout = ctx.app.get(LockoutService);
+    const key = `test:${randomUUID()}`;
+    const policy = { maxFailures: 2, windowMinutes: 60, lockMinutes: 120 };
+    const now = new Date();
+    const minutes = (count: number) => new Date(now.getTime() + count * 60 * 1000);
+    expect((await lockout.recordFailure(key, now, policy)).locked).toBe(false);
+    const second = await lockout.recordFailure(key, minutes(1), policy);
+    expect(second).toMatchObject({ locked: true, justLocked: true });
+    expect(second.until?.getTime()).toBe(minutes(121).getTime());
+    expect(await lockout.isLocked(key, minutes(120))).toBe(true);
+    expect(await lockout.isLocked(key, minutes(122))).toBe(false);
+
+    await lockout.lockUntilStaff(key, minutes(130));
+    expect(await lockout.lockState(key, minutes(60 * 24 * 365))).toEqual({ until: null });
+    const later = await lockout.recordFailure(key, minutes(60 * 24 * 3), policy);
+    expect(later).toMatchObject({ locked: true, justLocked: false, until: null });
+    await lockout.reset(key);
+    expect(await lockout.isLocked(key)).toBe(false);
   });
 });

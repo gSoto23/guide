@@ -1,0 +1,155 @@
+import { Inject, Injectable } from "@nestjs/common";
+import { and, desc, eq, lte, sql } from "drizzle-orm";
+import type {
+  ProviderAccess as ProviderAccessView,
+  ProviderBusiness,
+  ProviderMe,
+  ProviderOffer,
+} from "@guidesk/contracts";
+import { business, businessOffer, souvenir, zone } from "@guidesk/db";
+import { businessTimeZone } from "@guidesk/domain";
+import { ApiProblem } from "../common/problem.js";
+import { API_CONFIG, type ApiConfig } from "../config/config.js";
+import { RequestDb } from "../database/request-db.js";
+import { SecurityLogService } from "../security-log/security-log.service.js";
+import type { ProviderCaller } from "./caller.js";
+import { ProviderLimitsService } from "./limits.service.js";
+
+interface TouchRow extends Record<string, unknown> {
+  access_id: string;
+  business_id: string;
+  business_name: string;
+  category: ProviderAccessView["category"];
+  zone_name: string | null;
+  country: string;
+  role: ProviderAccessView["role"];
+  business_status: ProviderAccessView["businessStatus"];
+  welcomed: boolean;
+  activated: boolean;
+}
+
+type OfferRow = typeof businessOffer.$inferSelect;
+
+/** The offer as a business sees it (contracts/provider-api.md). */
+export function offerView(row: OfferRow): ProviderOffer {
+  return {
+    guestDiscountBp: row.guestDiscountBp,
+    guideskCommissionBp: row.guideskCommissionBp,
+    hostCommissionBp: row.hostCommissionBp,
+    conditionEs: row.conditionEs,
+    conditionEn: row.conditionEn,
+  };
+}
+
+/**
+ * The caller's accesses and the chosen business (spec 029 US1: FR-003 to FR-007). Everything
+ * runs in the request transaction, so RLS decides what the business sees.
+ */
+@Injectable()
+export class ProviderService {
+  constructor(
+    private readonly requestDb: RequestDb,
+    private readonly securityLog: SecurityLogService,
+    private readonly limits: ProviderLimitsService,
+    @Inject(API_CONFIG) private readonly config: ApiConfig,
+  ) {}
+
+  private get tx() {
+    return this.requestDb.current();
+  }
+
+  /** `GET /v1/provider/me`: activates pending accesses and stamps the visit (R2). */
+  async me(userId: string): Promise<ProviderMe> {
+    const { rows } = await this.tx.execute<TouchRow>(sql`SELECT * FROM app_provider_touch()`);
+    for (const row of rows.filter((candidate) => candidate.activated)) {
+      // SEC-16: once the activation is saved; the business and role only, never the email.
+      this.requestDb.afterCommit(() =>
+        this.securityLog.record({
+          type: "business_access.activated",
+          outcome: "success",
+          actorUserId: userId,
+          targetType: "business_access",
+          targetId: row.access_id,
+          metadata: { businessId: row.business_id, role: row.role },
+        }),
+      );
+    }
+    return {
+      accesses: rows.map((row) => ({
+        accessId: row.access_id,
+        businessId: row.business_id,
+        businessName: row.business_name,
+        category: row.category,
+        zoneName: row.zone_name,
+        country: row.country,
+        role: row.role,
+        businessStatus: row.business_status,
+        welcomed: row.welcomed,
+      })),
+      // The same Guidesk contact hosts write to about plans (feature 011).
+      contactEmail: this.config.PLAN_CONTACT_EMAIL ?? null,
+    };
+  }
+
+  /** The offer in force now, or null (027 keeps versions; the latest started one applies). */
+  async currentOffer(businessId: string): Promise<OfferRow | null> {
+    const [row] = await this.tx
+      .select()
+      .from(businessOffer)
+      .where(
+        and(eq(businessOffer.businessId, businessId), lte(businessOffer.validFrom, new Date())),
+      )
+      .orderBy(desc(businessOffer.validFrom))
+      .limit(1);
+    return row ?? null;
+  }
+
+  async isShop(businessId: string): Promise<boolean> {
+    const [row] = await this.tx
+      .select({ id: souvenir.id })
+      .from(souvenir)
+      .where(and(eq(souvenir.shopId, businessId), eq(souvenir.active, true)))
+      .limit(1);
+    return Boolean(row);
+  }
+
+  /** `GET /v1/provider/businesses/:businessId`. */
+  async business(caller: ProviderCaller): Promise<ProviderBusiness> {
+    const [row] = await this.tx
+      .select({
+        name: business.name,
+        category: business.category,
+        country: business.country,
+        status: business.status,
+        zoneName: zone.name,
+      })
+      .from(business)
+      .leftJoin(zone, eq(zone.id, business.zoneId))
+      .where(eq(business.id, caller.businessId))
+      .limit(1);
+    if (!row) throw new ApiProblem(404, "not_found");
+    const [offer, isShop, lock] = await Promise.all([
+      this.currentOffer(caller.businessId),
+      this.isShop(caller.businessId),
+      this.limits.lockOf(caller),
+    ]);
+    return {
+      businessId: caller.businessId,
+      name: row.name,
+      category: row.category,
+      zoneName: row.zoneName,
+      country: row.country,
+      status: row.status,
+      role: caller.role,
+      offer: offer && offerView(offer),
+      isShop,
+      lock,
+      timeZone: businessTimeZone(row.country),
+    };
+  }
+
+  /** «Empezar a validar»: the welcome shows once per access (FR-004). */
+  async welcome(): Promise<void> {
+    await this.tx.execute(sql`SELECT app_provider_welcome()`);
+  }
+}

@@ -1,0 +1,95 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { currentProviderDestination } from "../components/provider/destinations";
+import { chooseAccess, readChosenBusiness, rememberChosenBusiness } from "../lib/provider/business";
+import { formatColones, formatPercent, formatShortDay } from "../lib/provider/format";
+import { readReturnTo, rememberReturnTo } from "../lib/sign-in-email";
+
+function memoryStorage() {
+  const values = new Map<string, string>();
+  return {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => void values.set(key, value),
+    removeItem: (key: string) => void values.delete(key),
+  };
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+const ACCESSES = [{ businessId: "a" }, { businessId: "b" }];
+
+describe("the chosen business (spec 029 FR-005)", () => {
+  it("keeps the stored business while it is one of the accesses, else the first", () => {
+    expect(chooseAccess(ACCESSES, "b")).toEqual({ businessId: "b" });
+    expect(chooseAccess(ACCESSES, null)).toEqual({ businessId: "a" });
+    expect(chooseAccess(ACCESSES, "otro")).toEqual({ businessId: "a" });
+    expect(chooseAccess([], "a")).toBeNull();
+  });
+
+  it("is kept in localStorage, and works without it", () => {
+    vi.stubGlobal("localStorage", memoryStorage());
+    expect(readChosenBusiness()).toBeNull();
+    rememberChosenBusiness("b");
+    expect(readChosenBusiness()).toBe("b");
+    vi.stubGlobal("localStorage", {
+      getItem: () => {
+        throw new Error("blocked");
+      },
+      setItem: () => {
+        throw new Error("blocked");
+      },
+    });
+    expect(readChosenBusiness()).toBeNull();
+    expect(() => rememberChosenBusiness("a")).not.toThrow();
+  });
+});
+
+describe("the return path after the provider sign-in", () => {
+  it("accepts the panel's pages and nothing else", () => {
+    vi.stubGlobal("sessionStorage", memoryStorage());
+    for (const path of [
+      "/es/provider",
+      "/en/provider/welcome",
+      "/es/provider/purchases",
+      "/es/provider/statement/history",
+      "/es/provider/validate/LF-7K3Q-M9P2",
+      "/es/provider/validate/LF-7K3Q-M9P2/purchase",
+      "/en/provider/validate/LF-7K3Q-M9P2/redeem",
+    ]) {
+      rememberReturnTo(path);
+      expect(readReturnTo()).toBe(path);
+    }
+    for (const path of [
+      "https://example.com/es/provider",
+      "/es/provider/../properties",
+      "/es/provider/validate/<script>",
+      "/fr/provider",
+      "//example.com",
+    ]) {
+      sessionStorage.removeItem("guidesk.returnTo");
+      rememberReturnTo(path);
+      expect(readReturnTo()).toBeNull();
+    }
+  });
+});
+
+describe("the panel's places", () => {
+  it("puts the result and its forms under Validar", () => {
+    expect(currentProviderDestination("/es/provider")).toBe("validate");
+    expect(currentProviderDestination("/es/provider/validate/LF-1/purchase")).toBe("validate");
+    expect(currentProviderDestination("/en/provider/purchases")).toBe("purchases");
+    expect(currentProviderDestination("/es/provider/statement/history")).toBe("statement");
+    expect(currentProviderDestination("/es/provider/welcome")).toBeNull();
+  });
+});
+
+describe("money and rates", () => {
+  it("formats whole colones and percents from basis points", () => {
+    expect(formatColones("es", 18_000).replace(/\s/g, " ")).toBe("₡18 000");
+    expect(formatColones("en", 18_000)).toBe("₡18,000");
+    expect(formatPercent("es", 1000).replace(/\s/g, "")).toBe("10%");
+    expect(formatPercent("en", 750)).toBe("7.5%");
+    expect(formatShortDay("es", "2026-12-14")).toBe("14 dic");
+  });
+});

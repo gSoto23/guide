@@ -8,6 +8,7 @@ import {
   importItem,
   importRun,
   interviewTurn,
+  invoicePhoto,
   mediaObject,
   networkImage,
   planUsageNotice,
@@ -15,7 +16,7 @@ import {
   upload,
   type Database,
 } from "@guidesk/db";
-import { JOB_QUEUES } from "@guidesk/domain";
+import { invoiceMediaPrefix, JOB_QUEUES } from "@guidesk/domain";
 import type { MediaStoragePort, ObjectStoragePort } from "@guidesk/integrations";
 import { runInJobSpan, type JobSpanDeps } from "./span.js";
 
@@ -38,6 +39,10 @@ import { runInJobSpan, type JobSpanDeps } from "./span.js";
  * - feature 007: "test the assistant" runs (with their traces) after 30 days, and instruction
  *   versions that are neither current nor referenced by a trace.
  * - feature 008: add-on requests (with the guest's note) 12 months after their stay's checkout.
+ * - spec 029 (research R8, security.md): invoice photos no purchase points to (never attached, or
+ *   replaced by a correction) 24 hours after they were made, with their upload and media; a
+ *   purchase's photo files 24 months after it arrived, unless an open audit warning names it (the
+ *   row stays, `purged`); a purchase's location 12 months after it arrived.
  *
  * It logs counts only, never values.
  */
@@ -66,6 +71,11 @@ const INSTRUCTION_BATCH = 1000;
 /** Feature 008 research R9: requests are kept 12 months after their stay's checkout, like chats. */
 const SERVICE_REQUEST_MONTHS = 12;
 const SERVICE_REQUEST_BATCH = 1000;
+/** Spec 029: invoice photos and purchase locations (security.md retention table). */
+const INVOICE_PHOTO_MONTHS = 24;
+const PURCHASE_LOCATION_MONTHS = 12;
+const PHOTO_BATCH = 200;
+const LOCATION_BATCH = 1000;
 
 /**
  * Spec 027 (auditor follow-up): a staff photo still `processing` an hour after it was added never
@@ -106,6 +116,9 @@ export interface RetentionCounts {
   instructionVersions: number;
   serviceRequests: number;
   planUsageNotices: number;
+  orphanInvoicePhotos: number;
+  purgedInvoicePhotos: number;
+  purchaseLocations: number;
 }
 
 function daysBefore(now: Date, days: number): Date {
@@ -439,7 +452,82 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
     RETURNING id
   `);
 
+  // Spec 029. Files first, then the row: a row left behind is retried tomorrow. Without the media
+  // bucket (feature 002 tests) the photo rules wait, so no row loses track of its files.
+  const photoCutoff = new Date(`${monthsBefore(now, INVOICE_PHOTO_MONTHS)}T00:00:00Z`);
+  let orphanInvoicePhotos = 0;
+  let purgedInvoicePhotos = 0;
+  if (deps.media) {
+    const unattached = sql`NOT EXISTS (
+      SELECT 1 FROM purchase p WHERE p.invoice_photo_id = ${invoicePhoto.id}
+    )`;
+    const orphans = await db
+      .select({
+        id: invoicePhoto.id,
+        businessId: invoicePhoto.businessId,
+        uploadKey: invoicePhoto.uploadKey,
+      })
+      .from(invoicePhoto)
+      .where(and(lt(invoicePhoto.createdAt, daysBefore(now, 1)), unattached))
+      .limit(PHOTO_BATCH);
+    for (const photo of orphans) {
+      await deps.storage.delete(photo.uploadKey);
+      await deps.media.deletePrefix(invoiceMediaPrefix(photo.businessId, photo.id));
+      const deleted = await db
+        .delete(invoicePhoto)
+        .where(and(eq(invoicePhoto.id, photo.id), unattached))
+        .returning({ id: invoicePhoto.id });
+      orphanInvoicePhotos += deleted.length;
+    }
+
+    // Every purchase that shows the photo arrived 24 months ago and no open warning names it.
+    const expiredPhotos = await db.execute<{ id: string; business_id: string; upload_key: string }>(
+      sql`
+      SELECT f.id, f.business_id, f.upload_key
+        FROM invoice_photo f
+       WHERE f.status <> 'purged'
+         AND EXISTS (SELECT 1 FROM purchase p WHERE p.invoice_photo_id = f.id)
+         AND NOT EXISTS (
+           SELECT 1 FROM purchase p
+            WHERE p.invoice_photo_id = f.id
+              AND (
+                p.received_at >= ${photoCutoff.toISOString()}::timestamptz
+                OR EXISTS (
+                  SELECT 1 FROM audit_warning w WHERE w.purchase_id = p.id AND w.status = 'open'
+                )
+              )
+         )
+       LIMIT ${PHOTO_BATCH}
+    `,
+    );
+    for (const photo of expiredPhotos.rows) {
+      await deps.storage.delete(photo.upload_key);
+      await deps.media.deletePrefix(invoiceMediaPrefix(photo.business_id, photo.id));
+      await db
+        .update(invoicePhoto)
+        .set({ status: "purged", objectKey: null, rejectReason: null })
+        .where(eq(invoicePhoto.id, photo.id));
+      purgedInvoicePhotos += 1;
+    }
+  }
+
+  // Locations go after 12 months; the purchase's guard lets the system role clear them.
+  const purchaseLocations = await db.execute<{ id: string }>(sql`
+    UPDATE purchase
+       SET latitude = NULL, longitude = NULL, accuracy_m = NULL, location_purged_at = ${now.toISOString()}::timestamptz
+     WHERE id IN (
+       SELECT id FROM purchase
+        WHERE location_purged_at IS NULL
+          AND received_at < ${new Date(`${monthsBefore(now, PURCHASE_LOCATION_MONTHS)}T00:00:00Z`).toISOString()}::timestamptz
+        LIMIT ${LOCATION_BATCH}
+     )
+    RETURNING id
+  `);
+
   return {
+    orphanInvoicePhotos,
+    purgedInvoicePhotos,
+    purchaseLocations: purchaseLocations.rows.length,
     serviceRequests: serviceRequests.rows.length,
     planUsageNotices: planUsageNotices.length,
     conversations: conversations.rows.length,
@@ -496,6 +584,9 @@ export function createRetentionHandler(deps: RetentionDeps) {
           "retention.instruction_versions": counts.instructionVersions,
           "retention.service_requests": counts.serviceRequests,
           "retention.plan_usage_notices": counts.planUsageNotices,
+          "retention.orphan_invoice_photos": counts.orphanInvoicePhotos,
+          "retention.purged_invoice_photos": counts.purgedInvoicePhotos,
+          "retention.purchase_locations": counts.purchaseLocations,
         });
       },
       deps.span,

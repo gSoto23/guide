@@ -35,6 +35,7 @@ import { HealthController } from "./health/health.controller.js";
 import { IntegrationsModule } from "./integrations/integrations.module.js";
 import { ListingContentModule } from "./listing-content/listing-content.module.js";
 import { PropertiesModule } from "./properties/properties.module.js";
+import { ProviderModule } from "./provider/provider.module.js";
 import { UploadsModule } from "./uploads/uploads.module.js";
 import { SecurityModule } from "./security/security.module.js";
 import { StaysModule } from "./stays/stays.module.js";
@@ -76,6 +77,7 @@ import { TenancyModule } from "./tenancy/tenancy.module.js";
     ExtractionsModule,
     ImportRunsModule,
     AdminModule,
+    ProviderModule,
   ],
   controllers: [HealthController],
   providers: [

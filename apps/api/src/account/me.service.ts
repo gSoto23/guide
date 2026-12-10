@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { membership, workspace } from "@guidesk/db";
 import type { AuthProviderPort, AuthUser } from "@guidesk/integrations";
 import type { MeResponse, UpdateMeBody } from "@guidesk/contracts";
@@ -79,6 +79,9 @@ export class MeService {
       : (memberships[0]?.workspaceId ?? null);
 
     const factors = await this.assurance.factors(authUser.id);
+    const { rows: provider } = await this.requestDb
+      .current()
+      .execute<{ has: boolean }>(sql`SELECT app_has_provider_access() AS has`);
     const requiresMfaIn: string[] = [];
     for (const m of memberships) {
       const propertyCount = await this.properties.countProperties(m.workspaceId);
@@ -99,6 +102,7 @@ export class MeService {
       mfa: { enabled: factors.totpEnabled || factors.hasPasskey },
       requiresMfaIn,
       isStaff: authUser.isStaff === true,
+      hasProviderAccess: provider[0]?.has === true,
     };
   }
 
