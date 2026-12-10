@@ -243,14 +243,18 @@ See the spec's Security Considerations. In the plan:
 
 ## Follow-ups
 
-- **Official WhatsApp glyph** (was T089; founder decision 2026-12-09, «Fusionar la 026 con solo texto (Recomendado)»): a
-  small separate pull request adds the glyph SVG to `packages/ui` and uses it in `WhatsAppButton`,
-  after the founder accepts the terms on Meta's WhatsApp brand page themself (its logo pack sits
-  behind an acceptance checkbox; nobody else ticks it). Before building it, check two of that
-  page's rules: whether the pack's white glyph may sit on `#008069` (logo colors may not change),
-  and whether a glyph next to «Pedir por WhatsApp» meets "don't combine the WhatsApp name or logos
-  with any other logo, company name, mark, or generic terms". Then check the downloaded SVG has no
-  scripts, external references or event handlers, and that the button keeps AA contrast.
+- **Official WhatsApp glyph** (was T089; founder decision 2026-12-09, «Fusionar la 026 con solo texto (Recomendado)»):
+  done on 2026-12-10, after the founder downloaded Meta's brand pack and accepted its terms
+  themself («Lo descargo yo»).
+  - `packages/ui` holds the white digital glyph unchanged (`assets/whatsapp/`) and draws it as
+    `WhatsAppGlyph`, beside the label on every WhatsApp button: Extras, the emergency card and the
+    chat's hand-off.
+  - The two rules: the white variant is official and unchanged on our `#008069`, so no logo color
+    changes; Meta's page does not address a glyph beside a call to action, so the glyph stays a
+    separate element with clear space, never a merged mark, and that reading is recorded as a risk
+    in ADR-0011.
+  - The SVG holds only two paths and a fill (a test checks it and compares the drawn paths with
+    the file); white on `#008069` is about 4.9:1, AA.
 - **Checks with the staging Maps key** (from T093): when the founder sets the `GoogleMapsApiKey`
   secret on staging, redeploy and check the map frame on the guide home, whether the picker on
   «Editar datos de la casa» works without `'unsafe-eval'` (amend ADR-0011 if not), and run

@@ -190,7 +190,7 @@ pages join the Benefits pages. No new app or package.
   official SVG, accepting Meta's brand terms, and the coordinator passes its file path. Nothing is
   downloaded here. Only that file is copied into the repository, checked against Meta's usage
   rules (clear space, color, no modification) and shown next to the label in `WhatsAppButton`
-  (T060). Until the file arrives the button stays label-only, as in spec 026.
+  (T060). The file came with the 026 follow-up (#91); both booking buttons show it.
 - **The booking link token** is an HMAC of the booking id instead of a stored random token: it is
   as unguessable (128 bits), stores nothing secret, and lets a repeat submit return the same link
   (research D1). SEC-30's wording ("a random token of at least 128 bits") is met in strength; the

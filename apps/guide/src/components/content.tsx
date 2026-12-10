@@ -5,7 +5,14 @@ import type {
   GuestRecommendation,
 } from "@guidesk/contracts";
 import { documentPlainText, type GuideDocument } from "@guidesk/contracts";
-import { external, GuideDocumentView, Icon, lock, type RenderableDocument } from "@guidesk/ui";
+import {
+  external,
+  GuideDocumentView,
+  Icon,
+  lock,
+  type RenderableDocument,
+  WhatsAppGlyph,
+} from "@guidesk/ui";
 import type { Translate } from "../i18n.js";
 
 /**
@@ -16,7 +23,7 @@ import type { Translate } from "../i18n.js";
 
 /**
  * The one WhatsApp button style (spec 026 Q19, research R7): white on #008069, #075E54 pressed, at
- * least 44 px tall. Label only; the official glyph is a follow-up (026 plan.md, Follow-ups).
+ * least 44 px tall, with Meta's official white glyph beside the label (026 plan.md, Follow-ups).
  */
 export function WhatsAppButton({
   label,
@@ -39,14 +46,15 @@ export function WhatsAppButton({
       name={name}
       value={value}
     >
+      <WhatsAppGlyph />
       {label}
     </button>
   );
 }
 
 /**
- * The same style on a link, for «Reservar por WhatsApp», which opens the booking form (a sheet with
- * the script, the booking page without it).
+ * The same style and glyph on a link, for «Reservar por WhatsApp», which opens the booking form (a
+ * sheet with the script, the booking page without it). Spec 030 FR-001, T060.
  */
 export function WhatsAppLink({
   label,
@@ -67,6 +75,7 @@ export function WhatsAppLink({
       data-booking-open
       hidden={hidden}
     >
+      <WhatsAppGlyph />
       {label}
     </a>
   );

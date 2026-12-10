@@ -165,6 +165,23 @@ brand assets, scripts or embeds:
   server from the pin, with no script, never carrying a code (C25).
 - **Logos.** The WhatsApp and Uber logos are inline SVGs that we host, drawn with presentation
   attributes or classes (no `style` attribute), following each owner's brand guidelines.
+- **The WhatsApp glyph (amendment, 2026-12-10).** The founder downloaded Meta's WhatsApp brand
+  pack and accepted its terms («Lo descargo yo»). Only the white digital glyph,
+  `Digital_Glyph_White_RGB_2026.svg`, is in the repository, byte for byte, in
+  `packages/ui/assets/whatsapp/`.
+  - `WhatsAppGlyph` (and the chat's hand-off button) draws its two paths with its white fill and
+    viewBox; a unit test compares them with the file and checks the file holds only shapes.
+  - It sits beside the label on every `WhatsAppButton`, and on «Reservar por WhatsApp» (spec 030),
+    at 20 px with more than a quarter of that
+    clear on every side, hidden from assistive technology; «WhatsApp» stays in the label, in the
+    button's font. Meta's guidelines page sets no clear space or minimum size, so these are ours.
+  - Meta's page allows no change to the glyph or its colors: the white variant is official and
+    unchanged, and only the button's `#008069` is ours (white on it is about 4.9:1).
+  - Meta's page does not address a glyph beside a call to action such as «Pedir por WhatsApp».
+    Its rule against combining the WhatsApp name or logos with other words is read as forbidding a
+    merged mark; the glyph stays a separate element with its own clear space. This reading is
+    recorded as a risk; if Meta objects, the button goes back to its label.
+  - Meta's guidelines require no attribution, ™ or ® notice, or credit line, so none is added.
 
 Instagram, TikTok, Google Maps and Waze links stay text links without logos (C23). Block videos
 are host uploads only, with no YouTube or Vimeo player (Q9).

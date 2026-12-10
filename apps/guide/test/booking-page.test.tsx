@@ -66,9 +66,11 @@ describe("the booking section on G5 (FR-001, FR-002)", () => {
   it("shows «Reservar por WhatsApp» to the booking page, as a sheet with the script", async () => {
     const { response, html } = await page(`${base}/benefits/${SODA}`);
     expect(response.status).toBe(200);
-    const link = /<a class="button-whatsapp button-block"[^>]*>Reservar por WhatsApp<\/a>/.exec(
-      html,
-    )?.[0];
+    // Meta's glyph beside the label, unchanged and hidden from assistive technology (T060).
+    const link =
+      /<a class="button-whatsapp button-block"[^>]*><svg [^>]*aria-hidden="true"[^>]*class="whatsapp-glyph">.*?<\/svg>Reservar por WhatsApp<\/a>/.exec(
+        html,
+      )?.[0];
     expect(link).toContain(`href="${base}/benefits/${SODA}/book"`);
     expect(link).toContain('data-sheet="booking-sheet"');
     expect(link).toContain("data-booking-open");
@@ -136,7 +138,9 @@ describe("G9 the booking page without script (FR-003 to FR-005, FR-009)", () => 
     expect(booking).toContain("El comercio verá tu número de WhatsApp.");
     // FR-009's third line (R5): the fixture house has extras.
     expect(booking).toContain("Tus reservas: Extras › Mis pedidos y reservas");
-    expect(booking).toContain('<button type="submit" class="button-whatsapp button-block"');
+    expect(booking).toMatch(
+      /<button type="submit" class="button-whatsapp button-block"><svg [^>]*class="whatsapp-glyph">.*?<\/svg>Abrir WhatsApp<\/button>/,
+    );
     // The script's booking strings ride along.
     expect(decode(html)).toContain(
       '"benefits.booking.until":"Hasta el {date}, mientras tu código vale"',

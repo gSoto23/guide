@@ -30,7 +30,7 @@ fake model.
 - R5 (a): in Benefits when there are no Extras.
 
 The tasks tagged `[R1]`…`[R5]` (T030, T046, T047, T055, T056) are rewritten to those answers, with
-the other options removed. The WhatsApp glyph waits only for the founder's file (T060).
+the other options removed. The WhatsApp glyph came with the 026 follow-up (#91, T060).
 
 
 ## Format: `[ID] [P?] [Story] Description`
@@ -388,7 +388,8 @@ T007) keep it for spec 033.
   - the booking link and booking rows of the data map.
   - As built: also SEC-23's named exception for R2 (with T055).
 - [X] T059 [P] Rate-limit keys and the tick in the runbook `docs/operations/provider-panel.md`
-- [ ] T060 The WhatsApp glyph (founder, «Lo descargo yo», 2026-12-10), waiting for the file: when the coordinator passes the path of the official SVG the founder downloaded, copy only that SVG into the repository (download nothing), check it against Meta's usage rules (clear space, color, no modification), show it next to the label in `WhatsAppButton`, and note it in ADR-0011; until then the button stays label-only
+- [X] T060 The WhatsApp glyph (founder, «Lo descargo yo», 2026-12-10), waiting for the file: when the coordinator passes the path of the official SVG the founder downloaded, copy only that SVG into the repository (download nothing), check it against Meta's usage rules (clear space, color, no modification), show it next to the label in `WhatsAppButton`, and note it in ADR-0011; until then the button stays label-only
+  - As built: the file, its check and the ADR-0011 note came with the 026 follow-up (#91), which put `WhatsAppGlyph` in `WhatsAppButton`; merging main gives it to the booking form's «Abrir WhatsApp». `WhatsAppLink` («Reservar por WhatsApp» on G5) gets the same glyph, and `booking-page.test.tsx` checks both.
 - [ ] T061 Full gates: `pnpm lint`, `pnpm typecheck`, `pnpm test`, the integration suites, `pnpm lint:rls`, `pnpm knip`, `bundle:check`, `size:check`, the bookings e2e and the a11y spec
 - [ ] T062 quickstart.md manual checks 1–14 locally (10–14 follow the founder's answers); record the results
 - [ ] T063 Staging checks with the founder after merge (quickstart «Staging»); record the results in quickstart.md

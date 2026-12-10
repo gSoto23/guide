@@ -60,8 +60,8 @@ the links are plain `wa.me` links, as for extras requests (spec 026).
   - **The WhatsApp glyph**: «Lo descargo yo». The founder downloads Meta's official WhatsApp SVG,
     accepting Meta's brand terms, and the coordinator passes its file path. Nothing is downloaded
     for it here. Only that SVG is copied into the repository, checked against Meta's usage rules
-    (clear space, color, no modification), and shown next to the label (FR-001). Until the file
-    arrives, the button stays label-only.
+    (clear space, color, no modification), and shown next to the label (FR-001). The file came
+    with the 026 follow-up (#91), and 030 uses it on its two booking buttons.
 - Decided by the security model (plan §7.1), not asked: owners and cashiers both answer bookings; a
   guest with only the property link cannot book.
 
@@ -298,7 +298,7 @@ that business's detail in A2.
   MUST be the WhatsApp button of C4 and Q19: WhatsApp's dark green `#008069`, a white label,
   `#075E54` when pressed. The glyph is Meta's official WhatsApp SVG, which the founder downloads
   (accepting Meta's brand terms): copied unchanged, with its clear space and colors, next to the
-  label. Until that file arrives the button is label-only. The page MUST also show «Se reserva mientras tu código vale».
+  label (the 026 follow-up added it, ADR-0011). The page MUST also show «Se reserva mientras tu código vale».
 - **FR-002**: With the property link, a business that takes bookings MUST show that bookings are
   made with the stay link, and no booking button.
 - **FR-003**: The booking form MUST live at its own address under the business page and work
@@ -508,7 +508,7 @@ that business's detail in A2.
 ### Official Channels and Optional Guide
 
 WhatsApp is reached only through `wa.me` links that open the guest's own app; the WhatsApp button
-is the recorded exception C4 (ADR-0011), label-only until the founder's official glyph file arrives. There is no WhatsApp Business API, no scraping
+is the recorded exception C4 (ADR-0011), with Meta's official glyph beside its label. There is no WhatsApp Business API, no scraping
 and no automation. Booking is optional and has nothing to do with access to the property. Not
 affected otherwise.
 
