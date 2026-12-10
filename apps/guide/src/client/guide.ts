@@ -4,6 +4,7 @@
  * page's JSON data block, never from a bundled catalog, and never stores a locked value.
  */
 import { createBenefits, rememberedRadius } from "./benefits.js";
+import { createBookings } from "./bookings.js";
 import { channelTarget, requestCard, type ExtraRequest } from "./requests.js";
 
 type Texts = Record<string, string>;
@@ -865,15 +866,15 @@ function start(): void {
     }
   }
   const benefits = createBenefits({ publicId, lang, text, api, storage, wireSheet });
-  void loadSession().then(() => {
+  const bookings = createBookings({ lang, text, api });
+  void loadSession().then(async () => {
     countOpen();
     extraDates();
     // Spec 028: the stay link's own code and points; the property link keeps the page's view.
-    void benefits(
-      Boolean(session && session.state !== "public"),
-      session?.stay?.checkInDate,
-      session?.timeZone,
-    );
+    const stayLink = Boolean(session && session.state !== "public");
+    const me = await benefits(stayLink, session?.stay?.checkInDate, session?.timeZone);
+    // Spec 030: the booking button and form follow the same code; no session answer, no change.
+    bookings(session ? stayLink : null, me, session?.stay?.checkInDate);
   });
   let hiddenAt = 0;
   document.addEventListener("visibilitychange", () => {

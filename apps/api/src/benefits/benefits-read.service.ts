@@ -29,6 +29,7 @@ import {
   addDays,
   benefitCodeValidity,
   boundingBox,
+  businessTimeZone,
   nextBenefitsRadius,
   formatPercentBp,
   googleMapsUrl,
@@ -289,7 +290,11 @@ export class BenefitsReadService {
       propertyLinkCode: await this.propertyLinkCode(place, now),
       // The query already leaves out businesses that are `out` (spec 030 FR-001).
       booking: row.booking_enabled
-        ? { asksTime: row.booking_asks_time, asksParty: row.booking_asks_party }
+        ? {
+            asksTime: row.booking_asks_time,
+            asksParty: row.booking_asks_party,
+            timeZone: businessTimeZone(place.country),
+          }
         : null,
     };
   }

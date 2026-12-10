@@ -23,7 +23,7 @@ export const CACHE = {
  */
 export function contentSecurityPolicy(
   config: GuideConfig,
-  options: { mapFrame?: boolean } = {},
+  options: { mapFrame?: boolean; whatsAppForm?: boolean } = {},
 ): string {
   const media = config.mediaOrigin ? ` ${config.mediaOrigin}` : "";
   return [
@@ -37,7 +37,11 @@ export function contentSecurityPolicy(
     "worker-src 'self'",
     "font-src 'self'",
     "base-uri 'none'",
-    "form-action 'self'",
+    // Spec 030 (research D3): the booking form's post answers with a redirect to `wa.me`, which
+    // goes on to api.whatsapp.com; only pages with that form allow them.
+    options.whatsAppForm
+      ? "form-action 'self' https://wa.me https://api.whatsapp.com"
+      : "form-action 'self'",
     "frame-ancestors 'none'",
     ...(options.mapFrame ? ["frame-src https://www.google.com"] : []),
   ].join("; ");

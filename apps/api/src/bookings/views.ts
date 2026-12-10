@@ -4,10 +4,10 @@ import type { booking } from "@guidesk/db";
 type BookingRow = typeof booking.$inferSelect;
 
 /** `HH:MM:SS` from Postgres `time` to the `HH:MM` of the contracts. */
-export const clockOf = (value: string | null): string | null => (value ? value.slice(0, 5) : null);
+const clockOf = (value: string | null): string | null => (value ? value.slice(0, 5) : null);
 
 /** The guest-facing status (data model, "Views computed on read"). */
-export function guestStatusOf(row: BookingRow, now: Date): BookingGuestStatus {
+function guestStatusOf(row: BookingRow, now: Date): BookingGuestStatus {
   const time = now.getTime();
   switch (row.status) {
     case "pending":

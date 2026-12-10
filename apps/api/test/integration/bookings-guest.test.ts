@@ -168,8 +168,16 @@ describe("the business detail (T025)", () => {
       expect(response.body).not.toContain(NUMBER);
       return response.json() as GuestBenefitsBusiness;
     };
-    expect((await detail(withTime)).booking).toEqual({ asksTime: true, asksParty: true });
-    expect((await detail(dateOnly)).booking).toEqual({ asksTime: false, asksParty: false });
+    expect((await detail(withTime)).booking).toEqual({
+      asksTime: true,
+      asksParty: true,
+      timeZone: TZ,
+    });
+    expect((await detail(dateOnly)).booking).toEqual({
+      asksTime: false,
+      asksParty: false,
+      timeZone: TZ,
+    });
     expect((await detail(bookingsOff)).booking).toBeNull();
   });
 });
@@ -414,7 +422,7 @@ describe("the page without script (research D3)", () => {
     const refused = await formPost(cookie, { ...fields, date: jmDate(-1) });
     expect(refused.statusCode).toBe(303);
     expect(refused.headers.location).toBe(
-      `/g/${house.publicId}/es/benefits/${withTime}/book?error=date_outside_code`,
+      `/g/${house.publicId}/es/benefits/${withTime}/book?error=date_outside_code&until=${crDate(3)}`,
     );
     const english = await formPost(cookie, { ...fields, time: "12:07" }, `${URL}?lang=en`);
     expect(english.headers.location).toBe(

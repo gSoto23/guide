@@ -55,8 +55,9 @@ No view has a field for the guest's name, number, stay, house, guide link or sta
 
 ### `GET guides/:publicId/benefits/businesses/:businessId` (changed)
 
-`GuestBenefitsBusiness` gains `booking: { asksTime: boolean; asksParty: boolean } | null`. It is
-null when bookings are off or the business is `out`. The WhatsApp number is never sent to the
+`GuestBenefitsBusiness` gains `booking: { asksTime: boolean; asksParty: boolean; timeZone: string }
+| null`. It is null when bookings are off or the business is `out`. `timeZone` is the business's
+(its country's first zone), for the guide's days and times. The WhatsApp number is never sent to the
 guide. The response stays cacheable: it holds nothing per stay.
 
 ### `POST bookings`
@@ -87,9 +88,21 @@ guide. The response stays cacheable: it holds nothing per stay.
   - 415 `unsupported_media_type` for a form post to any other route.
   - Urlencoded refusals answer 303 to the booking page with `?error={code}`, when the posted
     `publicId` and `businessId` are well formed; otherwise the refusal answers as JSON.
-  - `date_outside_code` carries `lastDay`, for «Hasta el {fecha}».
+  - `date_outside_code` carries `lastDay`, for «Hasta el {fecha}»; the form's 303 adds it as
+    `&until={lastDay}`.
 - `Origin` must be the guide's origin: the API's global origin hook answers 403 `forbidden`
   otherwise, as on every guest route.
+
+### The guide's side (no API route)
+
+- G5 carries «Reservar por WhatsApp», a link to `/g/{publicId}/{lang}/benefits/{businessId}/book`
+  that opens the booking sheet with the script. G9 is that page without it. Both are the property
+  link's view and shared-cacheable (`s-maxage=60`): the stay link's script narrows the dates and
+  times to its code and shows the stay-link note on the property link.
+- Pages with the booking form send `form-action 'self' https://wa.me https://api.whatsapp.com`,
+  since the form's 303 goes to `wa.me`, which goes on to api.whatsapp.com. Other pages keep
+  `form-action 'self'`.
+- The script opens only an address that starts with `https://wa.me/`.
 
 ### `GET bookings?publicId=`
 

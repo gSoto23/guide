@@ -1,5 +1,6 @@
 import type { GuestGuide } from "@guidesk/contracts";
 import { chevron, copy, gift, Icon, phone, type IconData } from "@guidesk/ui";
+import { BOOKING_ERRORS } from "../client/bookings.js";
 import { BenefitsHomeCard } from "../components/benefits.js";
 import { ItemList, sectionTitle } from "../components/content.js";
 import { EmergencyAddress, HealthCenterCard, UrgentContact } from "../components/emergency.js";
@@ -49,6 +50,13 @@ const BENEFITS_KEYS = [
   "benefits.errors.date_in_future",
   "benefits.errors.amount_out_of_range",
   "benefits.errors.note_too_long",
+  // Spec 030: the booking form's texts.
+  "benefits.booking.until",
+  "benefits.booking.noDays",
+  "benefits.booking.noTimes",
+  ...BOOKING_ERRORS.map((code) => `benefits.booking.errors.${code}`),
+  "benefits.booking.errors.offline",
+  "benefits.booking.errors.generic",
 ];
 
 /**
@@ -149,6 +157,8 @@ export function clientTexts(t: Translate, benefits = false): Record<string, stri
     "benefits.pointsOther": { count: "{count}" },
     "benefits.youHaveOther": { count: "{count}" },
     "benefits.missingPoints": { count: "{count}" },
+    "benefits.booking.until": { date: "{date}" },
+    "benefits.booking.errors.date_outside_code": { date: "{date}" },
   };
   for (const key of keys) texts[key] = t(key, raw[key]);
   return texts;

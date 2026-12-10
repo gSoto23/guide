@@ -19,6 +19,7 @@ import {
   PointsPage,
   RedeemPage,
 } from "./pages/benefits-pages.js";
+import { BookingPage } from "./pages/booking-page.js";
 import { EmergencyPage, HomePage, SectionPage, type GuidePageInput } from "./pages/guide-pages.js";
 import {
   ExchangePage,
@@ -185,7 +186,9 @@ export function createHandler({ config, assets }: HandlerDeps) {
     const [sub, leaf] = parts;
     if (sub === "points" && !leaf) return html(<PointsPage {...input} />, 200, CACHE.guide);
     if (sub && sub !== "redeem") {
-      if (!UUID.test(sub) || (leaf && leaf !== "code")) return unavailable(locale);
+      if (!UUID.test(sub) || (leaf && leaf !== "code" && leaf !== "book")) {
+        return unavailable(locale);
+      }
       const loaded = await fetchBenefitsBusiness(config, guide.publicId, sub, locale, forwardedFor);
       if (loaded.kind === "unavailable") {
         return respond(null, 302, {
@@ -194,12 +197,38 @@ export function createHandler({ config, assets }: HandlerDeps) {
         });
       }
       if (loaded.kind !== "ok") return failed(locale, loaded.kind);
-      if (leaf) return html(<CodePage {...input} business={loaded.data} />, 200, CACHE.guide);
+      const business = loaded.data;
+      if (leaf === "code")
+        return html(<CodePage {...input} business={business} />, 200, CACHE.guide);
+      // Spec 030: the booking form's redirect to WhatsApp only on pages that carry the form.
+      const whatsAppForm = business.booking !== null;
+      if (leaf === "book") {
+        const booking = business.booking;
+        if (!booking) {
+          return respond(null, 302, {
+            location: `/g/${guide.publicId}/${locale}/benefits/${business.id}`,
+            "cache-control": CACHE.guide,
+          });
+        }
+        return html(
+          <BookingPage
+            {...input}
+            business={{ ...business, booking }}
+            error={params.get("error")}
+            until={params.get("until")}
+          />,
+          200,
+          CACHE.guide,
+          { "content-security-policy": contentSecurityPolicy(config, { whatsAppForm }) },
+        );
+      }
       // Spec 026 (R6): the map frame's origin only on a page that draws it.
-      const frame: Record<string, string> = businessDrawsMap(loaded.data, config.mapsKey)
-        ? { "content-security-policy": contentSecurityPolicy(config, { mapFrame: true }) }
-        : {};
-      return html(<BusinessPage {...input} business={loaded.data} />, 200, CACHE.guide, frame);
+      const mapFrame = businessDrawsMap(business, config.mapsKey);
+      const csp: Record<string, string> =
+        mapFrame || whatsAppForm
+          ? { "content-security-policy": contentSecurityPolicy(config, { mapFrame, whatsAppForm }) }
+          : {};
+      return html(<BusinessPage {...input} business={business} />, 200, CACHE.guide, csp);
     }
     if (leaf) return unavailable(locale);
     // Canjear puntos lists the nearest souvenir shops in the house's country.

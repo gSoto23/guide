@@ -23,16 +23,52 @@ export function WhatsAppButton({
   type = "button",
   name,
   value,
+  block = false,
 }: {
   label: string;
   type?: "button" | "submit";
   name?: string;
   value?: string;
+  /** Full width, as the page's main action. */
+  block?: boolean;
 }) {
   return (
-    <button type={type} className="button-whatsapp" name={name} value={value}>
+    <button
+      type={type}
+      className={block ? "button-whatsapp button-block" : "button-whatsapp"}
+      name={name}
+      value={value}
+    >
       {label}
     </button>
+  );
+}
+
+/**
+ * The same style on a link, for «Reservar por WhatsApp», which opens the booking form (a sheet with
+ * the script, the booking page without it).
+ */
+export function WhatsAppLink({
+  label,
+  href,
+  sheet,
+  hidden,
+}: {
+  label: string;
+  href: string;
+  sheet?: string;
+  hidden?: boolean;
+}) {
+  return (
+    <a
+      className="button-whatsapp button-block"
+      href={href}
+      data-sheet={sheet}
+      data-booking-open
+      hidden={hidden}
+    >
+      {label}
+    </a>
   );
 }
 

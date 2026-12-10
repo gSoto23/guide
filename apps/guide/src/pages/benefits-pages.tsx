@@ -21,6 +21,8 @@ import {
   PointsRow,
   type BenefitsView,
 } from "../components/benefits.js";
+import { BookingForm } from "../components/booking.js";
+import { WhatsAppLink } from "../components/content.js";
 import { mapEmbedUrl } from "../components/home.js";
 import { guideChrome, Layout } from "../components/layout.js";
 import type { GuestLocale, Translate } from "../i18n.js";
@@ -34,7 +36,7 @@ import { clientTexts, type GuidePageInput } from "./guide-pages.js";
 
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
-const benefitsBase = (guide: GuestGuide, locale: GuestLocale) =>
+export const benefitsBase = (guide: GuestGuide, locale: GuestLocale) =>
   `/g/${guide.publicId}/${locale}/benefits`;
 
 /**
@@ -51,7 +53,7 @@ export function benefitsViewOf(params: URLSearchParams): BenefitsView {
   return { scope, category, page };
 }
 
-function chrome(
+export function chrome(
   input: GuidePageInput,
   path: string,
   title: string,
@@ -359,6 +361,7 @@ export function BusinessPage(input: GuidePageInput & { business: GuestBenefitsBu
           <ShowCode business={business} label={t("benefits.showCode")} input={input} />
         )}
       </section>
+      <BookingSection business={business} input={input} />
       {business.souvenirs && business.souvenirs.length > 0 ? (
         <section aria-labelledby="business-souvenirs">
           <h2 className="group-title" id="business-souvenirs">
@@ -410,7 +413,52 @@ export function BusinessPage(input: GuidePageInput & { business: GuestBenefitsBu
           ))}
         </p>
       ) : null}
+      {business.booking ? <p className="muted">{t("benefits.booking.whileValid")}</p> : null}
     </Layout>
+  );
+}
+
+/**
+ * Spec 030 G5 item 6: «Reservar por WhatsApp» opens the booking sheet with the script and the
+ * booking page without it. The page is the property link's view, so the stay link's script shows the
+ * button or the stay-link note (SEC-01); without script the API refuses a property-link post.
+ */
+function BookingSection({
+  business,
+  input,
+}: {
+  business: GuestBenefitsBusiness;
+  input: GuidePageInput;
+}) {
+  const { guide, t, locale } = input;
+  const booking = business.booking;
+  if (!booking) return null;
+  return (
+    <section className="booking-callout" aria-label={t("benefits.booking.button")}>
+      <WhatsAppLink
+        label={t("benefits.booking.button")}
+        href={`${benefitsBase(guide, locale)}/${business.id}/book`}
+        sheet="booking-sheet"
+      />
+      <p className="muted" data-booking-stay-only hidden>
+        {t("benefits.booking.stayLinkOnly")}
+      </p>
+      <Sheet
+        id="booking-sheet"
+        title={t("benefits.booking.title", { business: business.name })}
+        t={t}
+      >
+        <p className="muted">{t("benefits.booking.subtitle")}</p>
+        <BookingForm
+          business={business}
+          booking={booking}
+          publicId={guide.publicId}
+          locale={locale}
+          t={t}
+          idPrefix="booking-sheet"
+        />
+      </Sheet>
+    </section>
   );
 }
 

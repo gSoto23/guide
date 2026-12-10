@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 
 /** The one route that takes a form post: the guide's booking page without script (research D3). */
-export const BOOKING_FORM_PATH = "/api/v1/guest/bookings";
+const BOOKING_FORM_PATH = "/api/v1/guest/bookings";
 const FORM_TYPE = "application/x-www-form-urlencoded";
 /** A booking form is six short fields; anything larger is not one. */
 const FORM_BODY_LIMIT = 4096;

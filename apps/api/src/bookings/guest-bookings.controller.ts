@@ -60,7 +60,10 @@ export class GuestBookingsController {
       if (!page || !(error instanceof ApiProblem) || !PAGE_ERRORS.has(error.getStatus())) {
         throw error;
       }
-      await reply.redirect(`${page}?error=${error.code}`, 303);
+      // «Hasta el {fecha}» on the page: the last day, a date the API computed.
+      const lastDay = error.extra.details?.lastDay;
+      const until = typeof lastDay === "string" ? `&until=${lastDay}` : "";
+      await reply.redirect(`${page}?error=${error.code}${until}`, 303);
     }
   }
 }
