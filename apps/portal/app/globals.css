@@ -4996,6 +4996,27 @@ div.segmented > .button[aria-pressed="true"]:hover {
   margin: 0;
 }
 
+/* Spec 029 P5: Estado de cuenta. */
+.provider-statement {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 64rem;
+  margin: 0 auto;
+}
+
+.provider-statement .metric-value {
+  overflow-wrap: anywhere;
+}
+
+.provider-statement-row {
+  grid-template-columns: 1fr auto;
+}
+
+.provider-statement-row > p {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Spec 029 P4: «Canjear puntos». */
 .provider-redeem {
   display: grid;

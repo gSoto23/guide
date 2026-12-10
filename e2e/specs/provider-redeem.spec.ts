@@ -1,13 +1,14 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { readyPlace, seedBusiness } from "../helpers/benefits";
 import { runSql } from "../helpers/db";
 import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
-import { drawnPhoto } from "../helpers/photo";
 import {
   businessIdOf,
   createAccess,
   liveCodeOf,
+  locatedPhone,
   PROVIDER_PLACE,
+  registerPurchase,
   signInAsAccess,
 } from "../helpers/provider";
 import { expectNoViolationsAtBothSizes } from "../helpers/staff";
@@ -17,32 +18,6 @@ import { expectNoViolationsAtBothSizes } from "../helpers/staff";
  * 80 of them; a souvenir over the balance says «No alcanza» and cannot be chosen. All data is
  * fictional.
  */
-
-async function phone(browser: Browser) {
-  const context = await browser.newContext({
-    locale: "es-CR",
-    viewport: { width: 375, height: 812 },
-    geolocation: {
-      latitude: PROVIDER_PLACE.pin.latitude,
-      longitude: PROVIDER_PLACE.pin.longitude,
-      accuracy: 20,
-    },
-    permissions: ["geolocation"],
-  });
-  return context.newPage();
-}
-
-/** Validates the code on a signed-in cashier's phone and registers a purchase of `total`. */
-async function purchase(caja: Page, code: string, total: string) {
-  await caja.goto(`/es/provider/validate/${code}`);
-  await caja.getByRole("link", { name: "Registrar la compra" }).click();
-  await caja.getByLabel("Monto total, antes del descuento").fill(total);
-  await caja
-    .locator('input[type="file"]')
-    .setInputFiles({ name: "factura.jpg", mimeType: "image/jpeg", buffer: await drawnPhoto(caja) });
-  await caja.getByRole("button", { name: "Registrar compra" }).click();
-  await expect(caja.getByRole("heading", { name: "Compra registrada", level: 1 })).toBeVisible();
-}
 
 test("a shop redeems 80 of 120 points, and «No alcanza» blocks the rest (T050)", async ({
   page,
@@ -78,16 +53,16 @@ test("a shop redeems 80 of 120 points, and «No alcanza» blocks the rest (T050)
   const code = liveCodeOf((await addStay(page, guide, 0)).id);
 
   // Two purchases: ₡70 000 and ₡50 000, 120 points.
-  const fondaPhone = await phone(browser);
+  const fondaPhone = await locatedPhone(browser);
   await fondaPhone.goto("/es/provider");
   await signInAsAccess(fondaPhone, cajaFonda);
   await expect(fondaPhone).toHaveURL(/\/es\/provider(\/welcome)?$/);
-  await purchase(fondaPhone, code, "70000");
-  await purchase(fondaPhone, code, "50000");
+  await registerPurchase(fondaPhone, code, "70000");
+  await registerPurchase(fondaPhone, code, "50000");
   await fondaPhone.context().close();
 
   // The shop validates the code and redeems.
-  const shop = await phone(browser);
+  const shop = await locatedPhone(browser);
   await shop.goto(`/v/${code}`);
   await signInAsAccess(shop, cajaTienda);
   await expect(shop.getByRole("heading", { name: "Código válido", level: 1 })).toBeVisible();

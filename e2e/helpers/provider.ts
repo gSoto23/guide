@@ -1,7 +1,8 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import type { BenefitsPlace } from "./benefits";
 import { querySql, runSql } from "./db";
 import { latestCodeFor, waitForSubject } from "./mailpit";
+import { drawnPhoto } from "./photo";
 
 /**
  * Spec 029 end-to-end helpers: business accesses as staff add them in A2 (spec 027), written
@@ -75,4 +76,31 @@ export async function signInAsAccess(page: Page, email: string): Promise<void> {
   await waitForSubject(email, "Tu código de Guidesk");
   await page.getByLabel("Código").fill(await latestCodeFor(email));
   await page.getByRole("button", { name: "Entrar" }).click();
+}
+
+/** A 375 px phone at the provider place with the location allowed. */
+export async function locatedPhone(browser: Browser): Promise<Page> {
+  const context = await browser.newContext({
+    locale: "es-CR",
+    viewport: { width: 375, height: 812 },
+    geolocation: {
+      latitude: PROVIDER_PLACE.pin.latitude,
+      longitude: PROVIDER_PLACE.pin.longitude,
+      accuracy: 20,
+    },
+    permissions: ["geolocation"],
+  });
+  return context.newPage();
+}
+
+/** Validates the code on a signed-in cashier's phone and registers a purchase of `total`. */
+export async function registerPurchase(caja: Page, code: string, total: string): Promise<void> {
+  await caja.goto(`/es/provider/validate/${code}`);
+  await caja.getByRole("link", { name: "Registrar la compra" }).click();
+  await caja.getByLabel("Monto total, antes del descuento").fill(total);
+  await caja
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "factura.jpg", mimeType: "image/jpeg", buffer: await drawnPhoto(caja) });
+  await caja.getByRole("button", { name: "Registrar compra" }).click();
+  await expect(caja.getByRole("heading", { name: "Compra registrada", level: 1 })).toBeVisible();
 }

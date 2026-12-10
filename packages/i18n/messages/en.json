@@ -2978,7 +2978,9 @@
       "loadFailed": "We couldn't load the statement.",
       "historyNone": "No previous months yet.",
       "monthCard": "{count} · Commission {commission}",
-      "purchasesCount": "{count, plural, one {# purchase} other {# purchases}}"
+      "purchasesCount": "{count, plural, one {# purchase} other {# purchases}}",
+      "wrongHeader": "Wrongly registered?",
+      "reportShort": "Tell Guidesk"
     },
     "points": "{count, plural, one {# point} other {# points}}",
     "link": {

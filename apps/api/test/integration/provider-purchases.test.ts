@@ -8,6 +8,7 @@ import type {
 } from "@guidesk/contracts";
 import type { LocalObjectStorage } from "@guidesk/integrations";
 import { OBJECT_STORAGE } from "../../src/uploads/storage.provider.js";
+import { adminCall, staffAccount } from "./admin-helpers.js";
 import { insertBusiness, insertZone, liveCode } from "./benefits-helpers.js";
 import { signIn, systemQuery, uniqueEmail } from "./helpers.js";
 import { insertStay, seedTeam, type TeamWorkspace } from "./property-helpers.js";
@@ -516,5 +517,60 @@ describe("GET …/purchases and the invoice (FR-022, FR-043)", () => {
       `/businesses/${picanteria}${path}`,
     );
     expect(foreign.statusCode).toBe(404);
+  });
+});
+
+describe("a removed access (FR-008, FR-039, AC-SEC-012)", () => {
+  it("keeps the row and the purchases it registered, and its session gets 404 on the business", async () => {
+    const businessId = await insertBusiness(db, {
+      name: "Chichería Cusco",
+      country: "PE",
+      latitude: -13.53,
+      longitude: -71.96,
+    });
+    const caja = await access(businessId, "cashier", "caja-quitada");
+    const dueno = await access(businessId, "owner", "dueno-quitada");
+    const validationId = await validated(caja);
+    const created = await call(
+      caja,
+      "POST",
+      "/purchases",
+      purchaseBody(validationId, await photo(caja, validationId)),
+    );
+    expect(created.statusCode, created.body).toBe(201);
+    const purchase = created.json<ProviderPurchaseView>();
+
+    const staff = (await staffAccount(ctx, db, { passkey: true })).cookie;
+    const removed = await adminCall(
+      ctx,
+      staff,
+      "DELETE",
+      `/businesses/${businessId}/accesses/${caja.accessId}`,
+    );
+    expect(removed.statusCode, removed.body).toBe(204);
+
+    const attempts = [
+      ["GET", "", undefined],
+      ["GET", "/purchases", undefined],
+      ["GET", "/statement", undefined],
+      ["POST", "/validations", { code: await newCode() }],
+      ["PATCH", `/purchases/${purchase.purchaseId}`, { totalCrc: 9_000 }],
+    ] as const;
+    for (const [method, path, payload] of attempts) {
+      const response = await call(caja, method, path, payload);
+      expect(response.statusCode, `${method} ${path}`).toBe(404);
+    }
+
+    const list = (await call(dueno, "GET", "/purchases")).json<ProviderPurchases>();
+    expect(list.purchases).toEqual([
+      expect.objectContaining({ purchaseId: purchase.purchaseId, registeredByMe: false }),
+    ]);
+    const { rows } = await db.query<{ status: string; total: number }>(
+      `SELECT a.status, p.total_crc AS total
+         FROM purchase p JOIN business_access a ON a.id = p.registered_by
+        WHERE p.id = $1 AND a.id = $2`,
+      [purchase.purchaseId, caja.accessId],
+    );
+    expect(rows).toEqual([{ status: "removed", total: 18_000 }]);
   });
 });

@@ -9,6 +9,8 @@ import { ProviderPurchasesController } from "./purchases.controller.js";
 import { ProviderPurchasesService } from "./purchases.service.js";
 import { ProviderRedemptionsController } from "./redemptions.controller.js";
 import { ProviderRedemptionsService } from "./redemptions.service.js";
+import { ProviderStatementController } from "./statement.controller.js";
+import { ProviderStatementService } from "./statement.service.js";
 import { ProviderValidationsController } from "./validations.controller.js";
 import { ProviderValidationsService } from "./validations.service.js";
 
@@ -19,6 +21,7 @@ import { ProviderValidationsService } from "./validations.service.js";
     ProviderValidationsController,
     ProviderPurchasesController,
     ProviderRedemptionsController,
+    ProviderStatementController,
   ],
   providers: [
     ProviderAccessGuard,
@@ -28,6 +31,7 @@ import { ProviderValidationsService } from "./validations.service.js";
     ProviderPurchasesService,
     ProviderRedemptionsService,
     ProviderService,
+    ProviderStatementService,
     ProviderValidationsService,
   ],
 })

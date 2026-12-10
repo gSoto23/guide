@@ -46,3 +46,13 @@ export function formatLongDay(locale: string, day: string): string {
     timeZone: "UTC",
   }).format(new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, date ?? 1)));
 }
+
+/** A month `YYYY-MM` as "diciembre de 2026" (es), "December 2026" (en). */
+export function formatMonth(locale: string, month: string): string {
+  const [year, number] = month.split("-").map(Number);
+  return new Intl.DateTimeFormat(tag(locale), {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year ?? 1970, (number ?? 1) - 1, 1)));
+}

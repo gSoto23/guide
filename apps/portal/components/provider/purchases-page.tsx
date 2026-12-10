@@ -6,11 +6,12 @@ import type { ProviderPurchases, ProviderPurchaseView } from "@guidesk/contracts
 import { ApiError, apiFetch } from "@/lib/api";
 import { businessPath } from "@/lib/provider/api";
 import { correctableUntil } from "@guidesk/domain";
-import { formatColones, formatLongDay, formatShortDay, formatTime } from "@/lib/provider/format";
+import { formatColones, formatLongDay, formatTime } from "@/lib/provider/format";
 import { cancelPurchase, correctPurchase, parseColones } from "@/lib/provider/purchase";
 import { InvoicePhotoInput, type InvoicePhoto } from "./invoice-photo-input";
 import { useProvider } from "./provider-context";
 import { refusalMessage } from "./purchase-form";
+import { ReportLink } from "./report-link";
 import { useQueue } from "./queue-context";
 
 type State = { kind: "loading" } | { kind: "error" } | { kind: "ready"; data: ProviderPurchases };
@@ -25,7 +26,7 @@ type State = { kind: "loading" } | { kind: "error" } | { kind: "ready"; data: Pr
 export function PurchasesPage() {
   const t = useTranslations("provider.purchases");
   const provider = useTranslations("provider");
-  const { locale, business } = useProvider();
+  const { locale, business, contactEmail } = useProvider();
   const [state, setState] = useState<State>({ kind: "loading" });
   const [editing, setEditing] = useState<string | null>(null);
   const { sent } = useQueue();
@@ -150,7 +151,15 @@ export function PurchasesPage() {
                   ) : null}
                   {!item.cancelled &&
                   correctableUntil(new Date(item.receivedAt)).getTime() <= now ? (
-                    <ReportLink purchase={item} />
+                    contactEmail ? (
+                      <ReportLink
+                        code={item.code}
+                        deviceTime={item.deviceTime}
+                        contactEmail={contactEmail}
+                      />
+                    ) : (
+                      <p className="muted provider-report">{t("reportFallback")}</p>
+                    )
                   ) : null}
                   {editing === item.purchaseId ? (
                     <CorrectionSheet
@@ -234,24 +243,6 @@ function QueuedList() {
  * FR-037: once a purchase's window has closed, an email to Guidesk from the business's own mail
  * app with the code and the date; Guidesk stores nothing from it.
  */
-function ReportLink({ purchase }: { purchase: ProviderPurchaseView }) {
-  const t = useTranslations("provider.purchases");
-  const { locale, business, contactEmail } = useProvider();
-  const day = new Intl.DateTimeFormat("en-CA", { timeZone: business.timeZone }).format(
-    new Date(purchase.deviceTime),
-  );
-  if (!contactEmail) return <p className="muted provider-report">{t("reportFallback")}</p>;
-  const subject = t("reportSubject", { code: purchase.code, date: formatShortDay(locale, day) });
-  return (
-    <a
-      className="provider-report"
-      href={`mailto:${contactEmail}?subject=${encodeURIComponent(subject)}`}
-    >
-      {t("report")}
-    </a>
-  );
-}
-
 /**
  * The correction sheet (FR-020): a new total, a new photo, or the cancellation, which takes the
  * guest's points back and returns the code to «Validados sin registrar».

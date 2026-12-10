@@ -2978,7 +2978,9 @@
       "loadFailed": "No pudimos cargar el estado de cuenta.",
       "historyNone": "Todavía no hay meses anteriores.",
       "monthCard": "{count} · Comisión {commission}",
-      "purchasesCount": "{count, plural, one {# compra} other {# compras}}"
+      "purchasesCount": "{count, plural, one {# compra} other {# compras}}",
+      "wrongHeader": "¿Mal registrada?",
+      "reportShort": "Avísale a Guidesk"
     },
     "points": "{count, plural, one {# punto} other {# puntos}}",
     "link": {

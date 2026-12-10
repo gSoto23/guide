@@ -134,7 +134,12 @@ describe("admin accesses (T040)", () => {
       await adminCall(ctx, staff, "GET", `/businesses/${businessId}`)
     ).json<BusinessDetail>();
     expect(listed.accesses).toEqual([
-      expect.objectContaining({ id: first.id, status: "active", activatedAt: expect.any(String) }),
+      expect.objectContaining({
+        id: first.id,
+        status: "active",
+        activatedAt: expect.any(String),
+        lastSeenAt: expect.any(String),
+      }),
     ]);
     const removed = await adminCall(
       ctx,

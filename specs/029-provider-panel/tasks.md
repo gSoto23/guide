@@ -184,13 +184,13 @@ helpers every story needs. US1 (sign-in), US2 (validation) and US3 (purchase) ar
 
 ### Tests first
 
-- [ ] T051 [P] [US6] API integration tests in `apps/api/test/integration/provider-statement.test.ts`: lines from the snapshots with halves rounded up and a total equal to the sum (SC-006); months by device time in the business's time zone (a purchase at 23:58 on the 30th stays in that month); credits from redemptions; a negative total; Caja `404` on a past month and on the months list (AC-SEC-002); cancelled purchases excluded; ≤ 4 queries for 5 and for 500 purchases; `contactEmail` from the plan contact setting; `Cache-Control: no-store` (FR-043) *(FR-033, FR-035)*
+- [X] T051 [P] [US6] API integration tests in `apps/api/test/integration/provider-statement.test.ts`: lines from the snapshots with halves rounded up and a total equal to the sum (SC-006); months by device time in the business's time zone (a purchase at 23:58 on the 30th stays in that month); credits from redemptions; a negative total; Caja `404` on a past month and on the months list (AC-SEC-002); cancelled purchases excluded; ≤ 4 queries for 5 and for 500 purchases; `contactEmail` from the plan contact setting; `Cache-Control: no-store` (FR-043) *(FR-033, FR-035)*
 
 ### Implementation
 
-- [ ] T052 [US6] `apps/api/src/provider/statement.controller.ts` / `statement.service.ts` (`GET …/statement`, `GET …/statement/months`, Dueño check)
-- [ ] T053 [US6] Portal `statement/page.tsx` and `statement/history/page.tsx` with `StatementView` (`.metric` tiles, `LedgerTable` provider mode from 1024 px, «Factura ›», the payment rule, «¿Una compra mal registrada? Avísale a Guidesk» as a `mailto:` with the code and date, or the fallback text), the history hidden from Caja and its route refused *(FR-033, FR-034, FR-035, FR-036, FR-037)*
-- [ ] T054 [US6] e2e `e2e/specs/provider-statement.spec.ts`: Dueño and Caja views, the invoice opens, past months only for the Dueño; axe at both sizes
+- [X] T052 [US6] `apps/api/src/provider/statement.controller.ts` / `statement.service.ts` (`GET …/statement`, `GET …/statement/months`, Dueño check). As built: the statement and the months list read in two queries each (purchases with their invoice state, then redemptions; one grouped `UNION` for the months)
+- [X] T053 [US6] Portal `statement/page.tsx` and `statement/history/page.tsx` with `StatementView` (`.metric` tiles, `LedgerTable` provider mode from 1024 px, «Factura ›», the payment rule, «¿Una compra mal registrada? Avísale a Guidesk» as a `mailto:` with the code and date, or the fallback text), the history hidden from Caja and its route refused *(FR-033, FR-034, FR-035, FR-036, FR-037)*. As built: the report link is per purchase line (the code and date in the subject, shared with Compras in `components/provider/report-link.tsx`), with the fallback text once under the list when no contact address is set
+- [X] T054 [US6] e2e `e2e/specs/provider-statement.spec.ts`: Dueño and Caja views, the invoice opens, past months only for the Dueño; axe at both sizes
 
 **Checkpoint**: US6 independently testable.
 
@@ -202,8 +202,8 @@ helpers every story needs. US1 (sign-in), US2 (validation) and US3 (purchase) ar
 
 **Independent test**: an access shows «Pendiente», then «Activa» with its last use; removal keeps history.
 
-- [ ] T055 [P] [US7] API test additions in the admin accesses tests: status and dates in the list; removal keeps the row and purchases still name it; a removed access's session gets `404` on provider routes (AC-SEC-012) *(FR-008, FR-039)*
-- [ ] T056 [US7] Portal `components/admin/business-accesses.tsx` (027): «Pendiente» / «Activa · última vez …» status pills (C3 tones), removal copy («Ya no podrá entrar; sus compras quedan registradas»); update `apps/portal/test/` for the access list *(FR-039)*
+- [X] T055 [P] [US7] API test additions in the admin accesses tests: status and dates in the list; removal keeps the row and purchases still name it; a removed access's session gets `404` on provider routes (AC-SEC-012) *(FR-008, FR-039)*. As built: status and dates in `admin-accesses.test.ts`; the removal through the admin route, the purchase that still names the access and the `404`s in `provider-purchases.test.ts`, which has the purchase fixtures
+- [X] T056 [US7] Portal `components/admin/business-accesses.tsx` (027): «Pendiente» / «Activa · última vez …» status pills (C3 tones), removal copy («Ya no podrá entrar; sus compras quedan registradas»); update `apps/portal/test/` for the access list *(FR-039)*. As built: the pills and the removal copy landed with Phase 2 (T017); the portal has no component tests, so `provider-validate.spec.ts` checks «Activa» in A2
 
 **Checkpoint**: all stories done.
 
@@ -211,7 +211,7 @@ helpers every story needs. US1 (sign-in), US2 (validation) and US3 (purchase) ar
 
 ## Phase 10: Polish and cross-cutting
 
-- [ ] T057 [P] Authorization matrix test over every route and role in contracts/provider-api.md (`apps/api/test/integration/provider-access.test.ts`, SC-004, AC-SEC-001, AC-SEC-003, AC-SEC-010) *(FR-040, FR-041, SC-004)*
+- [X] T057 [P] Authorization matrix test over every route and role in contracts/provider-api.md (`apps/api/test/integration/provider-access.test.ts`, SC-004, AC-SEC-001, AC-SEC-003, AC-SEC-010) *(FR-040, FR-041, SC-004)*
 - [ ] T058 [P] Worker retention in `apps/worker/src/jobs/retention.ts`: orphan invoice photos after 24 hours (row, upload and media), photos 24 months after the purchase unless an open audit warning names it, locations nulled after 12 months with `location_purged_at`; tests in `apps/worker/test/integration/retention.test.ts`
 - [ ] T059 [P] Docs: `docs/architecture/security.md` (SEC-22 and SEC-24 notes: the access email match, the business settings, the starting limits as built), `docs/runbooks/` lifting a business pause by SQL until spec 033
 - [ ] T060 [P] Lighthouse CI: add `/es/provider/sign-in` to the portal's Lighthouse targets
