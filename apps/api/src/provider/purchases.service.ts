@@ -13,8 +13,6 @@ import {
   clampDeviceTime,
   isCorrectable,
   isRegistrable,
-  PROVIDER_WRITES_PER_ACCESS,
-  PROVIDER_WRITES_WINDOW_SECONDS,
   REGISTRATION_WINDOW_MS,
   registrableUntil,
   todayIn,
@@ -22,11 +20,11 @@ import {
 } from "@guidesk/domain";
 import type { MediaStoragePort } from "@guidesk/integrations";
 import { ApiProblem } from "../common/problem.js";
-import { RateLimitService } from "../common/rate-limit.service.js";
 import { RequestDb } from "../database/request-db.js";
 import { MEDIA_STORAGE } from "../uploads/media.provider.js";
 import type { ProviderCaller } from "./caller.js";
 import { ProviderInvoicePhotosService } from "./invoice-photos.service.js";
+import { ProviderLimitsService } from "./limits.service.js";
 import { ProviderValidationsService } from "./validations.service.js";
 import { purchaseView } from "./views.js";
 
@@ -68,7 +66,7 @@ export class ProviderPurchasesService {
     private readonly requestDb: RequestDb,
     private readonly validations: ProviderValidationsService,
     private readonly photos: ProviderInvoicePhotosService,
-    private readonly rateLimit: RateLimitService,
+    private readonly limits: ProviderLimitsService,
     @Inject(MEDIA_STORAGE) private readonly media: MediaStoragePort,
   ) {}
 
@@ -85,7 +83,7 @@ export class ProviderPurchasesService {
     if (context.status === "out") throw new ApiProblem(409, "business_out");
     const live = await this.liveFor(caller.businessId, body.validationId);
     if (live) return this.replay(live, body.sendId, caller);
-    await this.consumeWrite(caller);
+    await this.limits.consumeWrite(caller);
     const validation = await this.validations.load(caller.businessId, body.validationId);
     if (validation.result !== "valid") throw new ApiProblem(409, "validation_not_valid");
     if (!validation.offerId) throw new ApiProblem(409, "no_offer");
@@ -144,7 +142,7 @@ export class ProviderPurchasesService {
     body: ProviderCorrectionBody,
   ): Promise<ProviderPurchaseView> {
     const row = await this.correctable(caller, purchaseId);
-    await this.consumeWrite(caller);
+    await this.limits.consumeWrite(caller);
     const photo = body.photoId
       ? await this.photos.usable(caller, body.photoId, row.validationId)
       : null;
@@ -165,7 +163,7 @@ export class ProviderPurchasesService {
   /** `POST …/purchases/:id/cancel`: the points go back; the validation may be registered again. */
   async cancel(caller: ProviderCaller, purchaseId: string): Promise<ProviderPurchaseView> {
     const row = await this.correctable(caller, purchaseId);
-    await this.consumeWrite(caller);
+    await this.limits.consumeWrite(caller);
     const [updated] = await this.tx
       .update(purchase)
       .set({ cancelledAt: new Date() })
@@ -299,20 +297,5 @@ export class ProviderPurchasesService {
       .where(eq(invoicePhoto.id, photoId))
       .limit(1);
     return row?.status ?? null;
-  }
-
-  /** 60 purchase and redemption writes per access in 10 minutes (SEC-24). */
-  async consumeWrite(caller: ProviderCaller): Promise<void> {
-    const rate = await this.rateLimit.consume(
-      `provider:write:${caller.accessId}`,
-      PROVIDER_WRITES_PER_ACCESS,
-      PROVIDER_WRITES_WINDOW_SECONDS,
-    );
-    if (!rate.allowed) {
-      throw new ApiProblem(429, "rate_limited", undefined, {
-        retryAfterSeconds: rate.retryAfterSeconds,
-        details: { retryAfterSeconds: rate.retryAfterSeconds },
-      });
-    }
   }
 }

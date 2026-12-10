@@ -5,6 +5,8 @@ import { auditWarning, type DbHandle } from "@guidesk/db";
 import {
   ACCESS_LOCK_POLICY,
   BUSINESS_PAUSE_POLICY,
+  PROVIDER_WRITES_PER_ACCESS,
+  PROVIDER_WRITES_WINDOW_SECONDS,
   SECOND_PAUSE_DAYS,
   VALIDATION_WINDOW_SECONDS,
   VALIDATIONS_PER_ACCESS,
@@ -25,9 +27,9 @@ interface Access {
 }
 
 /**
- * Validation limits, access locks and business pauses (spec 029 FR-014, research R4; SEC-22,
- * SEC-24). Counters and audit warnings go through the system handle: no business may write or
- * read them. A business pause outranks an access lock, since it stops every access.
+ * Validation limits, access locks, business pauses and the write limit (spec 029 FR-014, research
+ * R4; SEC-22, SEC-24). Counters and audit warnings go through the system handle: no business may
+ * write or read them. A business pause outranks an access lock, since it stops every access.
  */
 @Injectable()
 export class ProviderLimitsService {
@@ -121,5 +123,20 @@ export class ProviderLimitsService {
       businessAccessId: access.accessId,
       detail,
     });
+  }
+
+  /** 60 purchase and redemption writes per access in 10 minutes (SEC-24). */
+  async consumeWrite(access: Pick<Access, "accessId">): Promise<void> {
+    const rate = await this.rateLimit.consume(
+      `provider:write:${access.accessId}`,
+      PROVIDER_WRITES_PER_ACCESS,
+      PROVIDER_WRITES_WINDOW_SECONDS,
+    );
+    if (!rate.allowed) {
+      throw new ApiProblem(429, "rate_limited", undefined, {
+        retryAfterSeconds: rate.retryAfterSeconds,
+        details: { retryAfterSeconds: rate.retryAfterSeconds },
+      });
+    }
   }
 }
