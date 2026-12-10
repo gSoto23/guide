@@ -364,6 +364,12 @@ describe("POST /api/v1/guest/bookings (FR-004 to FR-010)", () => {
       if (message) expect(fields[field]).toEqual([message]);
       else expect(Object.keys(fields).length).toBeGreaterThan(0);
     }
+    // Both asked fields left out: one answer names both.
+    const both = await book(cookie, { time: undefined, party: undefined });
+    expect((both.json() as { fields: Record<string, string[]> }).fields).toEqual({
+      time: ["required"],
+      party: ["required"],
+    });
   });
 
   it("allows ten bookings per stay an hour, then answers 429", async () => {

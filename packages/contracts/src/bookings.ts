@@ -107,6 +107,8 @@ export interface ProviderBookingRow {
   /** Confirmed, past its time and with no purchase. */
   past: boolean;
   arrivedAt: string;
+  /** The business's proposal while the booking is proposed («Propuesta: 1:00 p. m.»). */
+  proposal: BookingProposal | null;
 }
 
 export interface ProviderBookingList {
@@ -119,7 +121,6 @@ export interface ProviderBookingView extends ProviderBookingRow {
   /** The code as on the validation result. */
   code: string;
   codeValidUntil: string;
-  proposal: BookingProposal | null;
   reason: BookingReason | null;
   answeredAt: string | null;
   actions: ("confirm" | "propose" | "decline" | "no_show" | "visit")[];

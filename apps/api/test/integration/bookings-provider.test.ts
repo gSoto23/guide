@@ -255,6 +255,10 @@ describe("the three lists (data model, panel lists)", () => {
     expect(toAnswer.counts).toEqual({ answer: 2, upcoming: 2, past: 1 });
     const upcoming = await list("upcoming");
     expect(upcoming.items.map((row) => row.id).sort()).toEqual([confirmed, proposed].sort());
+    expect(upcoming.items.find((row) => row.id === proposed)?.proposal).toEqual({
+      date: bbDate(1),
+      time: "21:00",
+    });
     const pastRows = (await list("past")).items;
     expect(pastRows).toEqual([
       expect.objectContaining({
@@ -267,7 +271,7 @@ describe("the three lists (data model, panel lists)", () => {
     ]);
     // A row has no field for the guest, the stay or the house.
     expect(Object.keys(pastRows[0]!).sort()).toEqual(
-      ["arrivedAt", "date", "id", "party", "past", "status", "time"].sort(),
+      ["arrivedAt", "date", "id", "party", "past", "proposal", "status", "time"].sort(),
     );
     // The unanswered one is in no list, and reads as «Sin confirmar».
     const detail = await call(cookie, "GET", bookingUrl(unanswered, "", business));
@@ -397,6 +401,12 @@ describe("answering (FR-013 to FR-015)", () => {
     expect(refused.json()).toMatchObject({ code: "already_answered", current: "confirmed" });
     const declined = await call(who.owner, "POST", bookingUrl(id, "decline"));
     expect(declined.json()).toMatchObject({ code: "already_answered", current: "confirmed" });
+    // A proposal on the answered booking says so before checking its date.
+    const proposed = await call(who.owner, "POST", bookingUrl(id, "propose"), {
+      date: bbDate(9),
+      time: "20:00",
+    });
+    expect(proposed.json()).toMatchObject({ code: "already_answered", current: "confirmed" });
     const { rows } = await db.query<{ n: string }>(
       `SELECT count(*) AS n FROM booking_event WHERE booking_id = $1 AND to_status = 'confirmed'`,
       [id],

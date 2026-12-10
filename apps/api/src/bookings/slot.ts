@@ -18,23 +18,35 @@ export interface BookingSlotInput {
   window: BookingWindow;
   date: string;
   time: string | null;
-  asksTime: boolean;
   now: Date;
 }
 
 /**
+ * 422 for a field the business asks that the request left out, or one it doesn't ask (FR-005),
+ * every such field in one answer. The proposal sends no party, so it passes no `party`.
+ */
+export function checkAskedFields(
+  asked: { time: boolean; party?: boolean },
+  sent: { time: boolean; party?: boolean },
+): void {
+  const fields: Record<string, string[]> = {};
+  if (asked.time !== sent.time) fields.time = [asked.time ? "required" : "not_asked"];
+  if (asked.party !== undefined && asked.party !== sent.party) {
+    fields.party = [asked.party ? "required" : "not_asked"];
+  }
+  if (Object.keys(fields).length > 0) {
+    throw new ApiProblem(422, "validation_failed", "Some fields are invalid.", { fields });
+  }
+}
+
+/**
  * A date and time a booking may take (spec 030 FR-005, research D4 and D5): the guest's request and
- * the business's «Proponer otra hora» pass the same checks, in the contract's order. Answers the
- * deadlines, or throws 422 for a time that is or isn't asked, then 409 `date_outside_code` (with
- * the last day), `closed_then` or `too_soon`.
+ * the business's «Proponer otra hora» pass the same checks, in the contract's order, after
+ * `checkAskedFields`. Answers the deadlines, or throws 409 `date_outside_code` (with the last day),
+ * `closed_then` or `too_soon`.
  */
 export function bookingSlot(input: BookingSlotInput): BookingDeadlines {
   const { hours, timeZone, window, date, time, now } = input;
-  if (input.asksTime !== (time !== null)) {
-    throw new ApiProblem(422, "validation_failed", "Some fields are invalid.", {
-      fields: { time: [input.asksTime ? "required" : "not_asked"] },
-    });
-  }
   const outside = () =>
     new ApiProblem(409, "date_outside_code", undefined, { details: { lastDay: window.lastDay } });
   if (date < todayIn(timeZone, now) || date < window.firstDay || date > window.lastDay) {

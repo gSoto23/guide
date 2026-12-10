@@ -17,7 +17,7 @@ import { DB_HANDLE } from "../database/database.module.js";
 import type { GuestTarget } from "../guest/guest-context.js";
 import type { GuestStayRow } from "../guest/stays.service.js";
 import { BookingLinkService } from "./link.service.js";
-import { bookingSlot, consumeBookingLimit } from "./slot.js";
+import { bookingSlot, checkAskedFields, consumeBookingLimit } from "./slot.js";
 import { guestBookingView } from "./views.js";
 
 export interface GuestBookingRequest {
@@ -72,11 +72,10 @@ export class GuestBookingsService {
     );
     if (validity.state !== "active") throw new ApiProblem(409, "code_not_valid");
 
-    if (shop.bookingAsksParty !== (body.party !== undefined)) {
-      throw new ApiProblem(422, "validation_failed", "Some fields are invalid.", {
-        fields: { party: [shop.bookingAsksParty ? "required" : "not_asked"] },
-      });
-    }
+    checkAskedFields(
+      { time: shop.bookingAsksTime, party: shop.bookingAsksParty },
+      { time: body.time !== undefined, party: body.party !== undefined },
+    );
     const time = body.time ?? null;
     const deadlines = bookingSlot({
       hours: shop.hours,
@@ -84,7 +83,6 @@ export class GuestBookingsService {
       window: { firstDay: stayRow.checkInDate, lastDay: validity.lastDay },
       date: body.date,
       time,
-      asksTime: shop.bookingAsksTime,
       now,
     });
 

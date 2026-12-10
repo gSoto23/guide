@@ -72,6 +72,7 @@ export function providerBookingRow(row: BookingRow, now: Date): ProviderBookingR
     status: providerStatusOf(row, now),
     past: row.status === "confirmed" && row.purchaseId === null && row.overAt <= now,
     arrivedAt: row.createdAt.toISOString(),
+    proposal: row.proposedDate ? { date: row.proposedDate, time: clockOf(row.proposedTime) } : null,
   };
 }
 
@@ -94,7 +95,6 @@ export function providerBookingView(
     note: row.note,
     code: code.code,
     codeValidUntil: code.validUntil,
-    proposal: row.proposedDate ? { date: row.proposedDate, time: clockOf(row.proposedTime) } : null,
     reason: row.reason as BookingReason | null,
     answeredAt: row.answeredAt?.toISOString() ?? null,
     // «Vinieron: registrar» and «No llegaron» come with US4 (tasks T052 and T054).

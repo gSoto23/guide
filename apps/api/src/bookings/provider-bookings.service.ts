@@ -28,7 +28,7 @@ import type { ProviderCaller } from "../provider/caller.js";
 import { SecurityLogService } from "../security-log/security-log.service.js";
 import { BookingLinkService } from "./link.service.js";
 import { bookingListConditions } from "./lists.js";
-import { bookingSlot, consumeBookingLimit } from "./slot.js";
+import { bookingSlot, checkAskedFields, consumeBookingLimit } from "./slot.js";
 import { providerBookingRow, providerBookingView, type BookingCodeFacts } from "./views.js";
 
 type BookingRow = typeof booking.$inferSelect;
@@ -183,7 +183,12 @@ export class ProviderBookingsService {
   ): Promise<ProviderBookingView> {
     await this.beforeAnswer(caller);
     const row = await this.rowOf(caller, bookingId);
+    // An answered booking, or one past its time, says so before any check of the new date.
+    if (!movableFrom("proposed", "access").includes(row.status) || row.answerBy <= now) {
+      throw refusalOf(row, now);
+    }
     const shop = await this.shopOf(caller.businessId);
+    checkAskedFields({ time: shop.bookingAsksTime }, { time: body.time !== undefined });
     const code = await this.codeOf(row, now);
     const time = body.time ?? null;
     const deadlines = bookingSlot({
@@ -192,7 +197,6 @@ export class ProviderBookingsService {
       window: { firstDay: code.firstDay, lastDay: code.validUntil },
       date: body.date,
       time,
-      asksTime: shop.bookingAsksTime,
       now,
     });
     // A revoked code has no valid day left, whatever its dates say.
@@ -244,13 +248,7 @@ export class ProviderBookingsService {
 
   /** Why an answer changed nothing: not found, past its time, or already answered (FR-015). */
   private async refusal(caller: ProviderCaller, bookingId: string, now: Date): Promise<ApiProblem> {
-    const row = await this.rowOf(caller, bookingId);
-    const open = row.status === "pending" || row.status === "proposed";
-    if (open && row.answerBy <= now) return new ApiProblem(409, "too_late");
-    // ProblemDetails are flat, so the refusal names the booking's status and the panel reloads it.
-    return new ApiProblem(409, "already_answered", undefined, {
-      details: { current: providerBookingRow(row, now).status },
-    });
+    return refusalOf(await this.rowOf(caller, bookingId), now);
   }
 
   private async rowOf(caller: ProviderCaller, bookingId: string): Promise<BookingRow> {
@@ -316,4 +314,14 @@ export class ProviderBookingsService {
       now,
     );
   }
+}
+
+/** The 409 for a booking an answer can't move: past its time, or answered first (FR-015). */
+function refusalOf(row: BookingRow, now: Date): ApiProblem {
+  const open = row.status === "pending" || row.status === "proposed";
+  if (open && row.answerBy <= now) return new ApiProblem(409, "too_late");
+  // ProblemDetails are flat, so the refusal names the booking's status and the panel reloads it.
+  return new ApiProblem(409, "already_answered", undefined, {
+    details: { current: providerBookingRow(row, now).status },
+  });
 }
