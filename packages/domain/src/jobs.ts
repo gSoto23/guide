@@ -39,6 +39,9 @@ export const JOB_QUEUES = {
   statementCloseTick: "statement-close.tick",
   statementClose: "statement.close",
   collectionsTick: "collections.tick",
+  // Spec 031 (standards D-07): where the money jobs land after their last retry. Nobody works it;
+  // its jobs are the record of what failed, kept for pg-boss's retention.
+  moneyDeadLetter: "money.dead-letter",
 } as const;
 
 export interface CalendarRefreshJob {
@@ -54,9 +57,7 @@ export const REFRESH_NOW_PRIORITY = 10;
  * key, so one feed never refreshes twice at the same time (research R8). The API
  * and the worker both create queues with these policies, whichever starts first.
  */
-export const QUEUE_POLICIES: Partial<
-  Record<string, "standard" | "stately" | "singleton" | "short">
-> = {
+const QUEUE_POLICIES: Partial<Record<string, "standard" | "stately" | "singleton" | "short">> = {
   [JOB_QUEUES.calendarRefresh]: "stately",
   // One queued and one active translation per section and language (feature 003 research R7).
   [JOB_QUEUES.guideTranslate]: "stately",
@@ -72,6 +73,27 @@ export const QUEUE_POLICIES: Partial<
   [JOB_QUEUES.statementClose]: "stately",
   [JOB_QUEUES.collectionsTick]: "singleton",
 };
+
+/** Dead-letter queues per queue (standards D-07, audit SCL-B-17). */
+const QUEUE_DEAD_LETTERS: Partial<Record<string, string>> = {
+  [JOB_QUEUES.statementCloseTick]: JOB_QUEUES.moneyDeadLetter,
+  [JOB_QUEUES.statementClose]: JOB_QUEUES.moneyDeadLetter,
+  [JOB_QUEUES.collectionsTick]: JOB_QUEUES.moneyDeadLetter,
+};
+
+/**
+ * The options a queue is created with: its policy and its dead-letter queue, which must exist
+ * first. pg-boss keeps the options of a queue that already exists, so a change to an existing
+ * queue needs `updateQueue`.
+ */
+export function queueOptions(name: string): {
+  policy?: "standard" | "stately" | "singleton" | "short";
+  deadLetter?: string;
+} {
+  const policy = QUEUE_POLICIES[name];
+  const deadLetter = QUEUE_DEAD_LETTERS[name];
+  return { ...(policy ? { policy } : {}), ...(deadLetter ? { deadLetter } : {}) };
+}
 
 export interface ExtractionRunJob {
   extractionId: string;

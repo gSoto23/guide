@@ -76,10 +76,16 @@ dependency on an unfinished task. Paths are from the repository root.
 - [X] T033 [US5] `apps/api/src/admin/payouts.{controller,service}.ts` with `apps/api/src/admin/bank-list.ts`, the one file allowed in the vault-lint list for decryption; emails in `packages/emails/src/network/payouts.ts` (the details request and the payout paid, es, en)
 - [X] T034 [US5] Portal A6 `apps/portal/app/[locale]/(admin)/admin/payouts/page.tsx`, `components/admin/payouts-view.tsx` (the confirm dialog with the hosts and amounts), the admin menu entry, i18n `admin.payouts`; e2e `e2e/specs/admin-payouts.spec.ts`
 
+## Phase 3 audit items taken in 031 (auditor, 2026-12-10, `docs/audit/phase-3.md`)
+
+- [X] T040 SEC-P3-01: `purchase_guard` raises a device time earlier than the validation to the validation's time (ADR-0012's clamp), and `purchase_points` still writes `device_time_odd` for it (`packages/db/migrations/0058_money_rls.sql`); test in `packages/db/test/integration/money.test.ts`; SEC-24 note
+- [X] T041 SCL-B-13 and SCL-B-17 for 031's queues: `queueOptions` in `packages/domain/src/jobs.ts` gives `statement-close.tick`, `statement.close` and `collections.tick` their policy and the `money.dead-letter` queue, used by the worker and the API; the ticks' schedules set `retryLimit: 0` and `expireInSeconds`, the close `expireInSeconds` (D-07); unit test in `apps/api/test/unit/job-queue.service.test.ts`
+- [X] T042 The data map confirms retention for `benefit_code`, `code_validation`, `redemption`, `points_entry`, `missing_purchase_report` and `admin_action`, with 031's tables (`docs/architecture/security.md` §1.1)
+
 ## Phase 8: Polish and cross-cutting
 
 - [X] T035 Account deletion (E2): the workspace deletion confirmation shows the unpaid amount and that it will not be paid (`apps/portal/components/workspace-settings.tsx`, from the earnings API's `unpaidCrc`; the account deletion text says owned workspaces' unpaid earnings go with it); test in `e2e/specs/earnings.spec.ts`
-- [ ] T036 [P] Demo seed `apps/api/src/demo/seed.ts`: a closed statement, earnings in each status and a paid payout; demo test updated
+- [X] T036 Moved on 2026-12-10 (coordinator) to **D1 Demo network data** ([plan §4 and §5](../../docs/plans/commission-network-implementation.md#d1-demo-network-data)), which seeds 028–031 together before V1: a closed statement, earnings in each status and a paid payout, marked demo and kept out of A5/A6, the bank CSV and reminders
 - [X] T037 [P] Docs: `docs/architecture/security.md` (SEC-26 and SEC-27 notes for 031), ADR-0012 change log (no payable column, payout lines, no open statement), `docs/architecture/overview.md` money flow line, the yearly holiday task in the operations runbook `docs/operations/money.md`
 - [ ] T038 Full gates: format, lint, typecheck, build, `lint:rls`, knip, unit, integration (db, api, worker), e2e on a fresh database, the portal `bundle:check`; record the results in quickstart.md
 - [ ] T039 Staging checks with the founder after merge (quickstart «Staging»), synthetic data only

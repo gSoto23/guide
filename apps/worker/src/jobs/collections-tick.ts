@@ -14,7 +14,7 @@ import { runInJobSpan, type JobSpanDeps } from "./span.js";
  */
 export const COLLECTIONS_TICK_CRON = "15 * * * *";
 /** The second reminder goes out this many days after the due date: the 15th. */
-export const SECOND_REMINDER_AFTER_DAYS = 5;
+const SECOND_REMINDER_AFTER_DAYS = 5;
 
 export interface CollectionsTickDeps {
   db: Database;

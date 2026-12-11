@@ -8,6 +8,7 @@ import {
   hostEarning,
   membership,
   payoutDetails,
+  auditWarning,
   purchase,
   user,
   withRlsContext,
@@ -17,10 +18,13 @@ import {
 } from "../../src/index.js";
 import {
   aCode,
+  aPhoto,
   aPurchase,
+  aValidation,
   asAccess,
   expectDbError,
   providerWorld,
+  purchaseValues,
   type ProviderWorld,
 } from "./provider-fixtures.js";
 
@@ -75,16 +79,14 @@ beforeAll(async () => {
   agent = `agent-${randomUUID()}`;
   otherHost = `other-host-${randomUUID()}`;
   otherWs = randomUUID();
-  await handle.db
-    .insert(user)
-    .values(
-      [agent, otherHost].map((id) => ({
-        id,
-        name: id,
-        email: `${id}@example.com`,
-        emailVerified: true,
-      })),
-    );
+  await handle.db.insert(user).values(
+    [agent, otherHost].map((id) => ({
+      id,
+      name: id,
+      email: `${id}@example.com`,
+      emailVerified: true,
+    })),
+  );
   await handle.db.insert(workspace).values({ id: otherWs, name: "Otras", createdBy: otherHost });
   await handle.db.insert(membership).values([
     { workspaceId: world.ws, userId: agent, role: "agent" },
@@ -125,6 +127,36 @@ describe("host earnings trigger (research D7)", () => {
       { amountCrc: -200, source: "correction" },
       { amountCrc: -400, source: "correction" },
     ]);
+  });
+
+  it("dates a purchase whose phone clock is before the validation at the validation (SEC-P3-01)", async () => {
+    const code = await aCode(world);
+    const validationId = await aValidation(world, code);
+    const photoId = await aPhoto(world, validationId);
+    const [bought] = await handle.db
+      .insert(purchase)
+      .values(
+        purchaseValues(world, validationId, photoId, 30_000, {
+          deviceTime: new Date("2026-01-15T12:00:00Z"),
+        }),
+      )
+      .returning({ id: purchase.id, deviceTime: purchase.deviceTime });
+    const [validated] = await handle.db
+      .execute<{ at: Date }>(
+        sql`SELECT created_at AS at FROM code_validation WHERE id = ${validationId}`,
+      )
+      .then((result) => result.rows);
+    expect(bought!.deviceTime.getTime()).toBe(new Date(validated!.at).getTime());
+    const [earned] = await handle.db
+      .select({ at: hostEarning.earnedAt })
+      .from(hostEarning)
+      .where(eq(hostEarning.purchaseId, bought!.id));
+    expect(earned!.at.getTime()).toBe(bought!.deviceTime.getTime());
+    const warnings = await handle.db
+      .select({ rule: auditWarning.rule })
+      .from(auditWarning)
+      .where(eq(auditWarning.purchaseId, bought!.id));
+    expect(warnings).toEqual([{ rule: "device_time_odd" }]);
   });
 
   it("credits nothing when the share rounds to zero", async () => {

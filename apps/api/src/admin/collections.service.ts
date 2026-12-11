@@ -48,7 +48,7 @@ const DISPLAY_ORDER: Record<StatementDisplay, number> = {
   settled_zero: 6,
 };
 
-export function statementDisplay(row: {
+function statementDisplay(row: {
   status: AdminStatementRow["status"];
   total_crc: number;
   paid_method: AdminStatementRow["paidMethod"];

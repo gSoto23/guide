@@ -30,7 +30,7 @@ import { runInJobSpan, type JobSpanDeps } from "./span.js";
  */
 export const STATEMENT_CLOSE_TICK_CRON = "5 * * * *";
 /** The hour of day 1, in the business's zone, from which its past month closes. */
-export const STATEMENT_CLOSE_HOUR = 2;
+const STATEMENT_CLOSE_HOUR = 2;
 
 export interface StatementCloseJob {
   businessId: string;

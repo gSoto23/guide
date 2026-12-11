@@ -7,7 +7,7 @@ import {
   type OnModuleInit,
 } from "@nestjs/common";
 import { PgBoss } from "pg-boss";
-import { QUEUE_POLICIES } from "@guidesk/domain";
+import { queueOptions } from "@guidesk/domain";
 import { API_CONFIG, type ApiConfig } from "../config/config.js";
 
 export interface SendOptions {
@@ -25,7 +25,7 @@ export interface SendOptions {
 
 /** The parts of pg-boss the queue uses; tests replace it with a fake. */
 export interface JobBoss {
-  createQueue(name: string, options?: { policy?: string }): Promise<unknown>;
+  createQueue(name: string, options?: { policy?: string; deadLetter?: string }): Promise<unknown>;
   send(name: string, data: object, options?: SendOptions): Promise<string | null>;
 }
 
@@ -37,8 +37,9 @@ export class JobQueue {
 
   private async ensureQueue(queue: string): Promise<void> {
     if (this.queues.has(queue)) return;
-    const policy = QUEUE_POLICIES[queue];
-    await this.boss.createQueue(queue, policy ? { policy } : undefined);
+    const options = queueOptions(queue);
+    if (options.deadLetter) await this.boss.createQueue(options.deadLetter);
+    await this.boss.createQueue(queue, options);
     this.queues.add(queue);
   }
 

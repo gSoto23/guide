@@ -55,17 +55,20 @@ Guidesk is not the accounting system of record: statements and payouts export fo
 
 ### Session 2026-12-10
 
-- **Questions sent to the founder (2026-12-10, through the coordinator), pending.** This spec is
-  written to the recommended answers until the founder answers; an answer that differs updates the
-  requirements named.
-  - **E1**, payout details: the holder's name and ID number (cédula, DIMEX or passport) together
-    with the IBAN or SINPE Móvil number, all encrypted (FR-030). Alternative: the number only.
-  - **E2**, a host deletes their account with unpaid earnings: deletion stays allowed; the
-    confirmation shows the unpaid amount and that it will not be paid; the ledger keeps the entries
-    without the workspace (FR-041). Alternative: block deletion until paid.
-  - **E3**, a negative statement (Guidesk owes a souvenir shop): staff pay the shop outside
-    Guidesk and record it in A5; Guidesk stores no bank details for businesses (FR-016).
-    Alternative: business bank details in A2.
+- **Founder decisions (2026-12-10, through the coordinator).** All three are the recommended
+  options.
+  - **E1** «Nombre, cédula y cuenta (Recomendado)»: payout details are the holder's name, an ID
+    (cédula, DIMEX or passport) and an IBAN or SINPE Móvil number, all encrypted, with a masked
+    hint on screen (FR-030, SEC-26).
+  - **E2** «Puede borrarla y pierde el saldo (Recomendado)»: deletion stays allowed; the
+    confirmation shows the unpaid amount and says it will not be paid; the ledger keeps the
+    entries (FR-041).
+  - **E3** «Fuera de Guidesk, solo se anota (Recomendado)»: staff pay a shop with a negative
+    statement outside Guidesk; A5 records the payment with its date and method («Guidesk le pagó
+    el …», the approved UI plan's label); no business bank details in this spec (FR-016).
+  - **No real payouts yet.** Guidesk can't pay out real money from these payout details until the
+    accounting advisor's review and OQ-01 (the top note); until then the bank export is exercised
+    with synthetic hosts only.
 - **Decided from the plan, ADR-0012 and the approved mockups, not asked:**
   - One payout a month, dated the last Costa Rica business day of the month (A6 «Pago del 31 de
     diciembre», H12 «Próximo pago … el 31 de diciembre»).
@@ -453,7 +456,8 @@ CSV holds the decrypted details; marking it paid shows «Pagado» in the host's 
 - **FR-042**: Emails, pages and exports MUST be in Spanish and English where the reader has a
   locale; amounts show as whole colones («₡12 800»).
 - **FR-043**: The demo workspace command MUST add a closed statement, earnings in each status and a
-  paid payout so H12, P5, A5 and A6 can be demoed.
+  paid payout so H12, P5, A5 and A6 can be demoed. *Moved on 2026-12-10 to D1 Demo network data
+  (plan §5), which seeds 028–031 together, marked demo, before V1.*
 - **FR-044**: The running-month computation that spec 029 used for past months MUST be replaced by
   issued statements, and the replaced code deleted.
 

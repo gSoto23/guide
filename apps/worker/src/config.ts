@@ -24,7 +24,7 @@ export interface WorkerConfig {
 }
 
 /** Staging's payment instructions: this is a test statement, not a request to pay. */
-export const TEST_COLLECTION_INSTRUCTIONS = {
+const TEST_COLLECTION_INSTRUCTIONS = {
   es: "Estado de cuenta de prueba: no hagas ningún pago.",
   en: "Test statement: please don't make any payment.",
 };
