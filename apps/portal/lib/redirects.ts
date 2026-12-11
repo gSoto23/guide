@@ -15,9 +15,11 @@ const UNTIL = "2027-03-08";
 const ID = "([0-9a-f-]{36})";
 
 export const REMOVED_ROUTE_REDIRECTS: readonly RemovedRouteRedirect[] = [
-  // The inbox and the copilot go to the properties until H2 Inicio (spec 032).
-  { source: "/:locale(es|en)/inbox", destination: "/:locale/properties", until: UNTIL },
-  { source: "/:locale(es|en)/inbox/copilot", destination: "/:locale/properties", until: UNTIL },
+  // The inbox and the copilot go to Inicio (spec 032a, UI plan §6).
+  { source: "/:locale(es|en)/inbox", destination: "/:locale/home", until: UNTIL },
+  { source: "/:locale(es|en)/inbox/copilot", destination: "/:locale/home", until: UNTIL },
+  // Spec 032a: requests live in «Extras» (H10).
+  { source: "/:locale(es|en)/requests", destination: "/:locale/extras", until: UNTIL },
   {
     source: `/:locale(es|en)/properties/:propertyId${ID}/conversations`,
     destination: "/:locale/properties/:propertyId",

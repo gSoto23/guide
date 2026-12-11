@@ -9,8 +9,8 @@ import { useMe } from "@/lib/use-me";
 import { LoadingSkeleton } from "./loading-skeleton";
 
 /**
- * After sign-in: first-time users answer onboarding; returning users go straight to work in the
- * workspace they used last (FR-024), which /me already reports as the current one. A business
+ * After sign-in: first-time users answer onboarding; returning users land on Inicio (spec 032a
+ * FR-004) in the workspace they used last (FR-024), which /me already reports as the current one. A business
  * access with no workspace goes to the provider panel (spec 029 FR-003).
  */
 /** Where /start sends a signed-in person first. */
@@ -35,9 +35,7 @@ export function StartRedirect({ locale }: { locale: string }) {
       .then((onboarding) => {
         if (cancelled) return;
         const done = onboarding.answeredAt !== null || onboarding.skipped;
-        router.replace(
-          done ? `/${locale}/properties/new?path=${onboarding.path}` : `/${locale}/onboarding`,
-        );
+        router.replace(done ? `/${locale}/home` : `/${locale}/onboarding`);
       })
       .catch(() => {
         if (!cancelled) router.replace(`/${locale}/onboarding`);

@@ -866,16 +866,17 @@
     "switchFailed": "No pudimos cambiar de workspace. Inténtalo de nuevo.",
     "nav": {
       "properties": "Propiedades",
-      "team": "Equipo",
       "security": "Seguridad",
-      "home": "Guidesk, inicio",
+      "home": "Inicio",
       "settings": "Ajustes",
-      "requests": "Solicitudes",
       "analytics": "Analítica",
       "more": "Más",
       "account": "Mi cuenta",
-      "calendar": "Calendario",
-      "earnings": "Ganancias"
+      "calendar": "Estadías",
+      "earnings": "Ganancias",
+      "logo": "Guidesk, inicio",
+      "questions": "Preguntas",
+      "extras": "Extras"
     },
     "loading": "Cargando…",
     "none": "Sin workspace: crea uno"

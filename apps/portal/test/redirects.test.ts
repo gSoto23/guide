@@ -14,8 +14,9 @@ const OTHER = "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
 
 /** Spec 025 FR-012: removed portal paths (after the locale) and where they land. */
 const FR_012: readonly [string, string][] = [
-  ["/inbox", "/properties"],
-  ["/inbox/copilot", "/properties"],
+  ["/inbox", "/home"],
+  ["/inbox/copilot", "/home"],
+  ["/requests", "/extras"],
   [`/properties/${PROPERTY}/conversations`, `/properties/${PROPERTY}`],
   [`/properties/${PROPERTY}/conversations/${OTHER}`, `/properties/${PROPERTY}`],
   [`/properties/${PROPERTY}/assistant`, `/properties/${PROPERTY}`],

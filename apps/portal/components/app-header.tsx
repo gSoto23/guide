@@ -24,8 +24,6 @@ function gated(destination: Destination, item: ReactNode): ReactNode {
 export async function AppHeader({ locale, icons }: { locale: string; icons: ShellIcons }) {
   const t = await getTranslations({ locale, namespace: "workspace" });
   const href = (path: string) => `/${locale}${path}`;
-  const work = DESTINATIONS.filter((destination) => destination.group === "work");
-  const workspace = DESTINATIONS.filter((destination) => destination.group === "workspace");
   const bar = DESTINATIONS.filter((destination) => destination.inBar);
   const more = DESTINATIONS.filter((destination) => !destination.inBar);
   return (
@@ -33,29 +31,19 @@ export async function AppHeader({ locale, icons }: { locale: string; icons: Shel
       <header className="app-header">
         <div className="app-header-top">
           <Link href={href("/start")} className="app-header-brand">
-            <InlineBrandLogo alt={t("nav.home")} height={26} />
+            <InlineBrandLogo alt={t("nav.logo")} height={26} />
           </Link>
           <ShellSwitcher />
         </div>
         <nav aria-label="Guidesk" className="side-nav">
           <ul>
-            {work.map((destination) => (
-              <li key={destination.id}>
-                <NavLink id={destination.id} href={href(destination.path)} className="side-item">
-                  {icons[destination.id]}
-                  <span>{t(`nav.${destination.label}`)}</span>
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-          <ul className="side-nav-secondary">
-            {workspace.map((destination) =>
+            {DESTINATIONS.map((destination) =>
               gated(
                 destination,
                 <li key={destination.id}>
                   <NavLink id={destination.id} href={href(destination.path)} className="side-item">
                     {icons[destination.id]}
-                    <span>{t(`nav.${destination.label}`)}</span>
+                    <span>{t(`nav.${destination.id}`)}</span>
                   </NavLink>
                 </li>,
               ),
@@ -70,7 +58,7 @@ export async function AppHeader({ locale, icons }: { locale: string; icons: Shel
             <li key={destination.id}>
               <NavLink id={destination.id} href={href(destination.path)} className="bottom-item">
                 {icons[destination.id]}
-                <span>{t(`nav.${destination.label}`)}</span>
+                <span>{t(`nav.${destination.id}`)}</span>
               </NavLink>
             </li>
           ))}
@@ -89,7 +77,7 @@ export async function AppHeader({ locale, icons }: { locale: string; icons: Shel
                 <li key={destination.id}>
                   <NavLink id={destination.id} href={href(destination.path)} className="more-item">
                     {icons[destination.id]}
-                    <span>{t(`nav.${destination.label}`)}</span>
+                    <span>{t(`nav.${destination.id}`)}</span>
                   </NavLink>
                 </li>,
               ),

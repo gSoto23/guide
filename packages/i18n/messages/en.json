@@ -866,16 +866,17 @@
     "switchFailed": "We couldn't switch workspaces. Try again.",
     "nav": {
       "properties": "Properties",
-      "team": "Team",
       "security": "Security",
-      "home": "Guidesk, home",
+      "home": "Home",
       "settings": "Settings",
-      "requests": "Requests",
       "analytics": "Analytics",
       "more": "More",
       "account": "My account",
-      "calendar": "Calendar",
-      "earnings": "Earnings"
+      "calendar": "Stays",
+      "earnings": "Earnings",
+      "logo": "Guidesk, home",
+      "questions": "Questions",
+      "extras": "Extras"
     },
     "loading": "Loading…",
     "none": "No workspace: create one"

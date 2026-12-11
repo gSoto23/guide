@@ -24,7 +24,7 @@ export default async function AuthLayout({
       <div className="auth-panel">
         <header className="auth-header">
           <Link href={`/${locale}`} className="auth-brand">
-            <BrandLogo alt={nav("home")} height={32} />
+            <BrandLogo alt={nav("logo")} height={32} />
           </Link>
         </header>
         <Illustration data={doorScene} width={160} className="auth-illustration" />
