@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { MouseEvent, ReactNode } from "react";
 import { currentAdminDestination, type AdminDestinationId } from "../admin/destinations";
 import { currentProviderDestination, type ProviderDestinationId } from "../provider/destinations";
+import { useWorkspace } from "@/lib/use-workspace";
 import { currentDestination, MORE_DESTINATIONS, type DestinationId } from "./destinations";
 
 /** Closes the More list after a choice, since client navigation keeps the popover open. */
@@ -49,6 +50,15 @@ export function NavLink({
       {children}
     </Link>
   );
+}
+
+/**
+ * A menu entry for owners and admins only (spec 031 FR-024): shown once the role is known, so an
+ * invitado never sees it, even for a moment.
+ */
+export function ManagersOnly({ children }: { children: ReactNode }) {
+  const workspace = useWorkspace();
+  return workspace?.canManage ? children : null;
 }
 
 /** The More button of the bottom bar; marked when the current page lives under it. */

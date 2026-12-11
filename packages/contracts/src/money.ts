@@ -63,3 +63,49 @@ export interface AdminCollections {
   };
   statements: AdminStatementRow[];
 }
+
+// --- Host H12: earnings ---
+
+export const earningsQuerySchema = z.object({ month: monthSchema.optional() });
+
+/**
+ * A share's status: the business has not paid its statement yet, the payout it goes in, passing
+ * to the next payout (host total under ₡5,000), in an exported bank list, paid, or no date while
+ * next year's holidays are missing.
+ */
+export type EarningStatus = "waiting" | "scheduled" | "rolls_over" | "frozen" | "paid" | "undated";
+
+export interface EarningRow {
+  purchaseId: string;
+  earnedAt: string;
+  property: { id: string; name: string } | null;
+  business: { id: string; name: string };
+  purchaseCrc: number;
+  shareCrc: number;
+  status: EarningStatus;
+  payoutOn: string | null;
+  paidOn: string | null;
+}
+
+export interface PayoutDetailsSummary {
+  method: "iban" | "sinpe_movil";
+  /** «IBAN ···· 1234»: the only part of the details any screen shows. */
+  hint: string;
+  changedAt: string;
+}
+
+export interface HostEarnings {
+  month: string;
+  tiles: {
+    generatedCrc: number;
+    generatedCount: number;
+    next: { payoutOn: string; amountCrc: number; rollsOver: boolean } | null;
+    paidThisYearCrc: number;
+    paidThisYearCount: number;
+  };
+  /** The month's purchases with a share, newest first, at most 500. */
+  rows: EarningRow[];
+  /** Every share not yet paid, in any month. */
+  unpaidCrc: number;
+  details: PayoutDetailsSummary | null;
+}

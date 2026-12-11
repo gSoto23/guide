@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  closedMonths,
-  costaRicaToday,
-  isUnpaid,
-  statementDisplayClass,
-} from "../lib/admin/collections";
+import { isUnpaid, statementDisplayClass } from "../lib/admin/collections";
+import { closedMonths, costaRicaToday } from "../lib/money";
 
 /** A5 helpers (spec 031 US2): the month picker, Costa Rica's today and pills by meaning (C3). */
 describe("collections helpers", () => {

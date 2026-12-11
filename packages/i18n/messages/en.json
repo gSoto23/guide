@@ -874,7 +874,8 @@
       "analytics": "Analytics",
       "more": "More",
       "account": "My account",
-      "calendar": "Calendar"
+      "calendar": "Calendar",
+      "earnings": "Earnings"
     },
     "loading": "Loading…",
     "none": "No workspace: create one"
@@ -3162,6 +3163,60 @@
       "opening": "Opening the booking…",
       "pick": "Choose a booking from the list.",
       "noShowConfirm": "Mark that they didn't come? The guest will see the booking as past."
+    }
+  },
+  "earnings": {
+    "title": "Earnings",
+    "subtitle": "Your share of what your guests buy in the network.",
+    "month": "Month",
+    "loading": "Loading earnings…",
+    "loadFailed": "We couldn't load your earnings.",
+    "noAccess": "Only the workspace's owners and admins see earnings.",
+    "tiles": {
+      "generated": "Earned in {month}",
+      "generatedSub": "{count, plural, =0 {No purchases} one {# purchase} other {# purchases}}",
+      "next": "Next payment",
+      "nextOn": "on {date}",
+      "nextRolls": "Moves to the next payout: under {minimum}",
+      "nextNone": "No payments scheduled yet",
+      "paid": "Paid in {year}",
+      "paidSub": "{count, plural, =0 {No payments} one {# payment} other {# payments}}"
+    },
+    "purchases": "Your guests' purchases",
+    "empty": "Your guests made no network purchases this month.",
+    "capped": "Showing the month's 500 most recent purchases.",
+    "columns": {
+      "date": "Date",
+      "house": "House",
+      "business": "Business",
+      "purchase": "Purchase",
+      "share": "Your share",
+      "status": "Status"
+    },
+    "houseRemoved": "Removed house",
+    "rowSummary": "{house} · Purchase {purchase} · Your share {share}",
+    "status": {
+      "waiting": "Business hasn't paid yet",
+      "scheduled": "To be paid on {date}",
+      "frozen": "To be paid on {date}",
+      "rolls_over": "Moves to the next payout",
+      "paid": "Paid on {date}",
+      "undated": "Date to be confirmed"
+    },
+    "details": {
+      "title": "Payout details",
+      "saved": "{hint}",
+      "savedNote": "Stored encrypted · we also accept {other}",
+      "none": "You haven't told us how to pay you. Your payments wait until you do.",
+      "iban": "IBAN",
+      "sinpe_movil": "SINPE Móvil"
+    },
+    "rules": {
+      "title": "How you get paid",
+      "earn": "You earn your share of each purchase your guests register with their code.",
+      "when": "It's paid 45 business days after the purchase, once the business has paid its statement.",
+      "day": "We pay on the last business day of each month, by IBAN or SINPE Móvil.",
+      "minimum": "If the month's total is under {minimum}, it moves to the next month's payout."
     }
   }
 }

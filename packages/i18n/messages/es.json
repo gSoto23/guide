@@ -874,7 +874,8 @@
       "analytics": "Analítica",
       "more": "Más",
       "account": "Mi cuenta",
-      "calendar": "Calendario"
+      "calendar": "Calendario",
+      "earnings": "Ganancias"
     },
     "loading": "Cargando…",
     "none": "Sin workspace: crea uno"
@@ -3162,6 +3163,60 @@
       "opening": "Abriendo la reserva…",
       "pick": "Elige una reserva de la lista.",
       "noShowConfirm": "¿Marcar que no llegaron? El huésped verá la reserva como pasada."
+    }
+  },
+  "earnings": {
+    "title": "Ganancias",
+    "subtitle": "Tu parte de lo que tus huéspedes compran en la red.",
+    "month": "Mes",
+    "loading": "Cargando ganancias…",
+    "loadFailed": "No pudimos cargar tus ganancias.",
+    "noAccess": "Solo los dueños y administradores del espacio ven las ganancias.",
+    "tiles": {
+      "generated": "Generado en {month}",
+      "generatedSub": "{count, plural, =0 {Sin compras} one {# compra} other {# compras}}",
+      "next": "Próximo pago",
+      "nextOn": "el {date}",
+      "nextRolls": "Pasa al próximo pago: menos de {minimum}",
+      "nextNone": "Aún no hay pagos programados",
+      "paid": "Pagado en {year}",
+      "paidSub": "{count, plural, =0 {Sin pagos} one {# pago} other {# pagos}}"
+    },
+    "purchases": "Compras de tus huéspedes",
+    "empty": "Tus huéspedes no compraron en la red este mes.",
+    "capped": "Se muestran las 500 compras más recientes del mes.",
+    "columns": {
+      "date": "Fecha",
+      "house": "Casa",
+      "business": "Comercio",
+      "purchase": "Compra",
+      "share": "Tu parte",
+      "status": "Estado"
+    },
+    "houseRemoved": "Casa eliminada",
+    "rowSummary": "{house} · Compra {purchase} · Tu parte {share}",
+    "status": {
+      "waiting": "Comercio aún no paga",
+      "scheduled": "Por pagar el {date}",
+      "frozen": "Por pagar el {date}",
+      "rolls_over": "Pasa al próximo pago",
+      "paid": "Pagado el {date}",
+      "undated": "Fecha por confirmar"
+    },
+    "details": {
+      "title": "Datos de pago",
+      "saved": "{hint}",
+      "savedNote": "Guardado cifrado · también aceptamos {other}",
+      "none": "Aún no nos dices cómo pagarte. Sin estos datos tus pagos esperan.",
+      "iban": "IBAN",
+      "sinpe_movil": "SINPE Móvil"
+    },
+    "rules": {
+      "title": "Cómo se paga",
+      "earn": "Ganas tu parte de cada compra que tus huéspedes registran con su código.",
+      "when": "Se paga 45 días hábiles después de la compra, cuando el comercio ya pagó su estado de cuenta.",
+      "day": "Pagamos el último día hábil de cada mes, por IBAN o SINPE Móvil.",
+      "minimum": "Si el total del mes es menor a {minimum}, pasa al pago del mes siguiente."
     }
   }
 }

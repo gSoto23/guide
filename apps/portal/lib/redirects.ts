@@ -39,7 +39,8 @@ export const REMOVED_ROUTE_REDIRECTS: readonly RemovedRouteRedirect[] = [
     until: UNTIL,
   },
   { source: "/:locale(es|en)/settings/explore", destination: "/:locale/settings", until: UNTIL },
-  { source: "/:locale(es|en)/settings/payouts", destination: "/:locale/settings", until: UNTIL },
+  // Spec 031: payout details live in «Ganancias» (H12).
+  { source: "/:locale(es|en)/settings/payouts", destination: "/:locale/earnings", until: UNTIL },
   {
     source: "/:locale(es|en)/settings/integrations",
     destination: "/:locale/settings",

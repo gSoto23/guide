@@ -50,11 +50,11 @@ dependency on an unfinished task. Paths are from the repository root.
 **Goal**: H12 Ganancias with tiles, the purchases list and «Cómo se paga».
 **Independent test**: spec US3.
 
-- [ ] T022 [P] [US3] Unit tests `packages/domain/test/money/payouts.test.ts`: payable day, payout date, share status (waiting, scheduled, rolls over under ₡5,000 per host total, frozen, paid, undated), tiles
-- [ ] T023 [P] [US3] `packages/domain/src/money/payouts.ts` (statuses and payout dates of data-model.md «Derived values»)
-- [ ] T024 [US3] API integration tests `apps/api/test/integration/money-earnings.test.ts`: acceptance 1–8 of US3, the role matrix rows, ≤ 4 queries for 2 000 entries
-- [ ] T025 [US3] `apps/api/src/money/earnings.{controller,service}.ts`: `GET …/earnings` per contracts/money-api.md
-- [ ] T026 [US3] Portal H12 `apps/portal/app/[locale]/(host)/earnings/page.tsx`, `components/earnings/{earnings-view,ledger-table,status-pill}.tsx`, the host menu entry for owners and admins only and the no-access view for invitados, i18n `earnings`
+- [X] T022 [P] [US3] Unit tests `packages/domain/test/money/payouts.test.ts`: payable day, payout date, share status (waiting, scheduled, rolls over under ₡5,000 per host total, frozen, paid, undated), tiles
+- [X] T023 [P] [US3] `packages/domain/src/money/payouts.ts` (statuses and payout dates of data-model.md «Derived values»)
+- [X] T024 [US3] API integration tests `apps/api/test/integration/money-earnings.test.ts`: acceptance 1–8 of US3, the role matrix rows, ≤ 4 queries for 2 000 entries
+- [X] T025 [US3] `apps/api/src/money/earnings.{controller,service}.ts`: `GET …/earnings` per contracts/money-api.md
+- [X] T026 [US3] Portal H12 `apps/portal/app/[locale]/(app)/earnings/page.tsx`, `components/earnings/earnings-view.tsx` with the pills in `lib/earnings.ts`, the host menu entry for owners and admins only (`ManagersOnly`) and the no-access view for invitados, i18n `earnings`; `/settings/payouts` now redirects to `/earnings`
 
 ## Phase 6: User Story 4 — The host saves how Guidesk pays them (P2)
 

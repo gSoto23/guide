@@ -4,12 +4,8 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { AdminCollections, AdminStatementRow } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
-import {
-  closedMonths,
-  costaRicaToday,
-  isUnpaid,
-  statementDisplayClass,
-} from "@/lib/admin/collections";
+import { isUnpaid, statementDisplayClass } from "@/lib/admin/collections";
+import { closedMonths, costaRicaToday } from "@/lib/money";
 import { formatColones, formatLongDay, formatMonth, formatShortDay } from "@/lib/provider/format";
 import { PageHeader } from "../shell/page-header";
 import { useAdminAccessCheck } from "./admin-actions";

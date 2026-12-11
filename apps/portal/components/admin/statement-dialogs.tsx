@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import type { AdminStatementRow } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
-import { costaRicaToday } from "@/lib/admin/collections";
+import { costaRicaToday } from "@/lib/money";
 import { problemOf } from "@/lib/properties-api";
 import { formatColones } from "@/lib/provider/format";
 import { Modal } from "../modal";
