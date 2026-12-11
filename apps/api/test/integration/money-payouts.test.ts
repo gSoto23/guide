@@ -15,8 +15,8 @@ import { queryCounter } from "./provider-helpers.js";
 import { createTestApp } from "./test-app.js";
 
 /**
- * Spec 031 US5 (T032; FR-031 to FR-038): «Pagos a hosts» (A6). Five fictional hosts in Flores,
- * Guatemala, where no other test file puts any, each with one purchase 120 days ago: A (₡9,400,
+ * Spec 031 US5 (T032; FR-031 to FR-038): «Pagos a hosts» (A6). Five fictional hosts in Georgetown,
+ * Guyana, where no other test file puts any, each with one purchase 120 days ago: A (₡9,400,
  * SINPE Móvil) and E (₡5,500, IBAN) are ready, B (₡3,000) passes to next month, C (₡6,000) has no
  * details, and D's business has not paid its statement. Staff ask C for details, export the bank
  * list (which freezes A and E once, even when two exports race), pay A and release E, whose share
@@ -26,8 +26,8 @@ let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
 let staff: Awaited<ReturnType<typeof staffAccount>>;
 
-const FLORES = { latitude: 16.929, longitude: -89.892 };
-const TIME_ZONE = "America/Guatemala";
+const GEORGETOWN = { latitude: 6.801, longitude: -58.155 };
+const TIME_ZONE = "America/Guyana";
 const MADE_AT = new Date(
   `${costaRicaDate(new Date(Date.now() - 120 * 86_400_000))}T12:00:00-06:00`,
 );
@@ -88,15 +88,15 @@ async function aHost(key: keyof typeof hosts, name: string, totalCrc: number, bu
   const { rows } = await db.query<{ id: string }>(
     `INSERT INTO property (workspace_id, name, guide_languages, setup_status, source, country,
        time_zone, latitude, longitude, created_by)
-     VALUES ($1, 'Casa Flores Prueba', ARRAY['es'], 'ready', 'manual', 'GT', $2, $3, $4, $5)
+     VALUES ($1, 'Casa Georgetown Prueba', ARRAY['es'], 'ready', 'manual', 'GY', $2, $3, $4, $5)
      RETURNING id`,
-    [owner.workspaceId, TIME_ZONE, FLORES.latitude, FLORES.longitude, users[0]!.id],
+    [owner.workspaceId, TIME_ZONE, GEORGETOWN.latitude, GEORGETOWN.longitude, users[0]!.id],
   );
   const place: PurchasePlace = {
     workspaceId: owner.workspaceId,
     propertyId: rows[0]!.id,
     timeZone: TIME_ZONE,
-    ...FLORES,
+    ...GEORGETOWN,
   };
   const purchaseId = await insertPurchase(db, place, businessId, { totalCrc, madeAt: MADE_AT });
   hosts[key] = { name, ...owner, purchaseId };
@@ -178,15 +178,23 @@ beforeAll(async () => {
   ctx = await createTestApp(inject("databaseUrl"));
   db = systemQuery(inject("databaseUrl"));
   staff = await staffAccount(ctx, db, { passkey: true });
-  await insertZone(db, "flores-031", "Flores", "FLP", FLORES, 15);
-  paidBusiness = await insertBusiness(db, { name: "Soda Flores Pagos", country: "GT", ...FLORES });
-  const late = await insertBusiness(db, { name: "Café Flores Atrasado", country: "GT", ...FLORES });
+  await insertZone(db, "georgetown-031", "Georgetown", "GYP", GEORGETOWN, 15);
+  paidBusiness = await insertBusiness(db, {
+    name: "Soda Georgetown Pagos",
+    country: "GY",
+    ...GEORGETOWN,
+  });
+  const late = await insertBusiness(db, {
+    name: "Café Georgetown Atrasado",
+    country: "GY",
+    ...GEORGETOWN,
+  });
   // 3 % of each total: ₡9,400, ₡3,000, ₡6,000, ₡1,500 and ₡5,500.
-  await aHost("a", "Anfitriona A Flores", 313_334, paidBusiness);
-  await aHost("b", "Anfitrión B Flores", 100_000, paidBusiness);
-  await aHost("c", "Anfitriona C Flores", 200_000, paidBusiness);
-  await aHost("d", "Anfitrión D Flores", 50_000, late);
-  await aHost("e", "Anfitriona E Flores", 183_334, paidBusiness);
+  await aHost("a", "Anfitriona A Georgetown", 313_334, paidBusiness);
+  await aHost("b", "Anfitrión B Georgetown", 100_000, paidBusiness);
+  await aHost("c", "Anfitriona C Georgetown", 200_000, paidBusiness);
+  await aHost("d", "Anfitrión D Georgetown", 50_000, late);
+  await aHost("e", "Anfitriona E Georgetown", 183_334, paidBusiness);
   await aStatement(
     paidBusiness,
     [hosts.a.purchaseId, hosts.b.purchaseId, hosts.c.purchaseId, hosts.e.purchaseId],
@@ -208,7 +216,7 @@ describe("GET /v1/admin/payouts (US5 acceptance 1 and 2; FR-031, FR-032)", () =>
     expect(body.payoutOn).toBe(PAYOUT_ON);
     expect(lineOf(body, hosts.a)).toEqual<AdminPayoutHost>({
       workspaceId: hosts.a.workspaceId,
-      name: "Anfitriona A Flores",
+      name: "Anfitriona A Georgetown",
       hint: "SINPE Móvil ···· 5634",
       purchases: 1,
       amountCrc: 9_400,
@@ -237,7 +245,7 @@ describe("GET /v1/admin/payouts (US5 acceptance 1 and 2; FR-031, FR-032)", () =>
       status: "waiting",
       amountCrc: 0,
       waitingCrc: 1_500,
-      waitingFor: "Café Flores Atrasado",
+      waitingFor: "Café Georgetown Atrasado",
     });
     expect(body.tiles.ready.amountCrc).toBeGreaterThanOrEqual(14_900);
     expect(SECRETS.some((secret) => JSON.stringify(body).includes(secret))).toBe(false);
@@ -320,8 +328,8 @@ describe("the bank export and «Marcar como pagados» (US5 acceptance 4 to 6; FR
       [hosts.a.workspaceId, hosts.e.workspaceId].includes(payout.workspaceId ?? ""),
     );
     expect(mine.map((payout) => [payout.name, payout.amountCrc, payout.hint])).toEqual([
-      ["Anfitriona A Flores", 9_400, "SINPE Móvil ···· 5634"],
-      ["Anfitriona E Flores", 5_500, "IBAN ···· 4066"],
+      ["Anfitriona A Georgetown", 9_400, "SINPE Móvil ···· 5634"],
+      ["Anfitriona E Georgetown", 5_500, "IBAN ···· 4066"],
     ]);
     // Frozen hosts leave the live list; the others stay as they were.
     expect(lineOf(body, hosts.a)).toBeUndefined();
@@ -394,7 +402,7 @@ describe("the bank export and «Marcar como pagados» (US5 acceptance 4 to 6; FR
     expect(closed.status).toBe("closed");
     expect(closed.closedAt).toBeTruthy();
     expect(closed.payouts.find((payout) => payout.id === payoutA.id)).toMatchObject({
-      name: "Anfitriona A Flores",
+      name: "Anfitriona A Georgetown",
       status: "paid",
       paidOn: TODAY,
     });

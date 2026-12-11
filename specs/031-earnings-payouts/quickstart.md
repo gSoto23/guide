@@ -13,6 +13,30 @@ E2E_SPECS="earnings admin-collections admin-payouts provider-statement" bash scr
 Then the full gates before the PR: format, lint, typecheck, build, `lint:rls`, knip, unit,
 integration (db, api, worker), e2e, the portal `bundle:check`.
 
+## Gates (T038, 2026-12-10)
+
+Run on `3438490` with the repo's docker-compose database and Mailpit, a fresh database for each
+integration suite and for the e2e run, and synthetic data only.
+
+| Gate | Result |
+|---|---|
+| `format:check` | Pass (the only warnings are untracked Finder copies, never committed) |
+| `lint` | Pass |
+| `typecheck` | Pass |
+| `build` | Pass |
+| knip | Pass after removing four exports only their own files used (`statementDisplay`, `TEST_COLLECTION_INSTRUCTIONS`, `SECOND_REMINDER_AFTER_DAYS`, `STATEMENT_CLOSE_HOUR`) |
+| Unit | Pass: domain 612, portal 272, guide 134, integrations 98, api 72, ui 58, emails 38, contracts 29, worker 23, vault 17, evals 10, i18n 5. Sandbox 122 when run alone; inside the full turbo run one audio test timed out at 5 s under load, a timing flake in code 031 doesn't touch |
+| DB integration | Pass: 203 tests, including the earnings trigger and the device-time clamp (SEC-P3-01) |
+| API integration | 768 of 772 on the first run. The 4 failures were tests: `money-payouts` put businesses in Guatemala, the country `guest-benefits` keeps empty (moved to Guyana); `admin-access` lacked 031's step-up routes; `provider-access` expected a past month without an issued statement (FR-044 answers 404, so the test now issues one). After the fixes, those files and every money and provider suite: 70 of 70 |
+| Worker integration | Pass: 220 tests, including the close, the collections tick and the queue options |
+| `lint:rls` | Pass |
+| `bundle:check` (portal) | Pass: Ganancias 146.7 KB gzip, «Cobros a comercios» and «Pagos a hosts» 150.6 KB, the workspace settings 146.7 KB, of 175 KB; 031's three pages added to the budget |
+| `size:check` (guide) | Pass: `guide.js` 11.4 of 15 KB gzip |
+| e2e | Pass: 14 specs, 27 tests, on the built app with a fresh database: `earnings`, `admin-collections`, `admin-payouts`, `provider-statement`, `provider-purchase`, `provider-redeem`, `bookings-after`, `admin-access`, `admin-accounts`, `admin-businesses`, `admin-souvenirs`, `us5-lifecycle`, `desktop-layout` and `a11y` |
+
+Found on the way: a build made before the e2e environment is loaded has no `/api` rewrite in the
+portal, so every sign-in answers 404. Build after `source`-ing the e2e environment, as CI does.
+
 ## Scenarios
 
 1. **Close**: purchases in November at two businesses and a redemption at a shop → run the close

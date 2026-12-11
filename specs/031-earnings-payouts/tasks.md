@@ -87,7 +87,7 @@ dependency on an unfinished task. Paths are from the repository root.
 - [X] T035 Account deletion (E2): the workspace deletion confirmation shows the unpaid amount and that it will not be paid (`apps/portal/components/workspace-settings.tsx`, from the earnings API's `unpaidCrc`; the account deletion text says owned workspaces' unpaid earnings go with it); test in `e2e/specs/earnings.spec.ts`
 - [X] T036 Moved on 2026-12-10 (coordinator) to **D1 Demo network data** ([plan §4 and §5](../../docs/plans/commission-network-implementation.md#d1-demo-network-data)), which seeds 028–031 together before V1: a closed statement, earnings in each status and a paid payout, marked demo and kept out of A5/A6, the bank CSV and reminders
 - [X] T037 [P] Docs: `docs/architecture/security.md` (SEC-26 and SEC-27 notes for 031), ADR-0012 change log (no payable column, payout lines, no open statement), `docs/architecture/overview.md` money flow line, the yearly holiday task in the operations runbook `docs/operations/money.md`
-- [ ] T038 Full gates: format, lint, typecheck, build, `lint:rls`, knip, unit, integration (db, api, worker), e2e on a fresh database, the portal `bundle:check`; record the results in quickstart.md
+- [X] T038 Full gates: format, lint, typecheck, build, `lint:rls`, knip, unit, integration (db, api, worker), e2e on a fresh database, the portal `bundle:check`; record the results in quickstart.md
 - [ ] T039 Staging checks with the founder after merge (quickstart «Staging»), synthetic data only
 
 ## Dependencies
