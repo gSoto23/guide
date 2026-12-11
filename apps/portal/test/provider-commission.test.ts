@@ -110,7 +110,6 @@ function text(html: string): string {
 const STATEMENT: ProviderStatement = {
   month: "2026-12",
   current: true,
-  computed: true,
   purchases: [
     {
       purchaseId: "p0000000-0000-4000-8000-000000000001",
@@ -120,8 +119,10 @@ const STATEMENT: ProviderStatement = {
       hasInvoice: false,
     },
   ],
+  adjustments: [],
   redemptions: [],
   totals: { count: 1, salesCrc: 18_750, totalCrc: 1_501 },
+  issued: null,
   contactEmail: null,
 };
 
@@ -180,7 +181,6 @@ describe("commission visibility (founder decision, 2026-12-10)", () => {
       1
       Ventas con Guidesk
       ₡18 750
-      Cifras calculadas con tus compras; el estado oficial llega al cerrar el mes.
       Compras registradas
       Compras registradasFecha
       Código
@@ -215,6 +215,61 @@ describe("commission visibility (founder decision, 2026-12-10)", () => {
     );
     expect(shop).toContain("Guidesk te paga\n₡5 000");
     expect(shop).not.toContain("Se cobra al cerrar el mes.");
+  });
+
+  it("shows a closed month's issued statement and the earlier purchases it bills (spec 031)", () => {
+    const closed: ProviderStatement = {
+      ...STATEMENT,
+      month: "2026-11",
+      current: false,
+      adjustments: [
+        {
+          purchaseId: "p0000000-0000-4000-8000-000000000002",
+          deviceTime: "2026-10-31T18:00:00.000Z",
+          code: "LF-2W8R-X4N6",
+          totalCrc: 20_000,
+          hasInvoice: false,
+          madeMonth: "2026-10",
+          note: "late",
+          cancelled: false,
+        },
+      ],
+      issued: {
+        status: "overdue",
+        dueOn: "2026-12-10",
+        paidOn: null,
+        paidMethod: null,
+        invoiceReference: "SIM-202611-000042",
+      },
+    };
+    const body = text(statement(closed));
+    expect(body).toContain("Total a pagar del mes\n₡1 501");
+    expect(body).toContain("Vencido desde el 10 dic");
+    expect(body).toContain("Factura simulada SIM-202611-000042.");
+    expect(body).toContain("Compras de meses anteriores");
+    expect(body).toContain("Llegó después del cierre de octubre de 2026");
+    expect(body).not.toContain("Se cobra al cerrar el mes.");
+    const paid = text(
+      statement({
+        ...closed,
+        adjustments: [],
+        issued: {
+          ...closed.issued!,
+          status: "paid",
+          paidOn: "2026-12-08",
+          paidMethod: "sinpe_movil",
+        },
+      }),
+    );
+    expect(paid).toContain("Pagado el 8 dic por SINPE Móvil");
+    const refund = text(
+      statement({
+        ...closed,
+        totals: { count: 0, salesCrc: 0, totalCrc: -5_000 },
+        issued: { ...closed.issued!, status: "sent" },
+      }),
+    );
+    expect(refund).toContain("Guidesk te paga\n₡5 000");
   });
 
   it("has no provider message that names a commission, in Spanish or English", () => {

@@ -67,6 +67,10 @@ export const QUEUE_POLICIES: Partial<
   [JOB_QUEUES.planUsageTick]: "singleton",
   [JOB_QUEUES.securityEventPartitions]: "singleton",
   [JOB_QUEUES.bookingTick]: "singleton",
+  // Spec 031 (research D3): one queued and one active close per business and month.
+  [JOB_QUEUES.statementCloseTick]: "singleton",
+  [JOB_QUEUES.statementClose]: "stately",
+  [JOB_QUEUES.collectionsTick]: "singleton",
 };
 
 export interface ExtractionRunJob {

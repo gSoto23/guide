@@ -16,6 +16,11 @@ import {
   createCalendarScheduler,
 } from "./jobs/calendar-refresh.js";
 import { createEmailHandler, EMAIL_QUEUE } from "./jobs/email.js";
+import {
+  createStatementCloseHandler,
+  createStatementCloseTickHandler,
+  STATEMENT_CLOSE_TICK_CRON,
+} from "./jobs/statement-close.js";
 import { createExtractionHandler } from "./jobs/extraction.js";
 import { createCsvImportHandler, createCsvValidateHandler } from "./jobs/csv.js";
 import { createPropertiesPurgeHandler, PURGE_PROPERTIES_CRON } from "./jobs/purge-properties.js";
@@ -273,6 +278,34 @@ async function main(): Promise<void> {
     tz: "UTC",
     retryLimit: 0,
     expireInSeconds: 55,
+  });
+  // Spec 031 (research D3): every hour, queue one close per business whose past month ended.
+  await createQueue(JOB_QUEUES.statementCloseTick);
+  await createQueue(JOB_QUEUES.statementClose);
+  await boss.work(
+    JOB_QUEUES.statementCloseTick,
+    createStatementCloseTickHandler({
+      db: services.db.db,
+      enqueue: async (job) => {
+        await boss.send(JOB_QUEUES.statementClose, job, {
+          singletonKey: `statement-close:${job.businessId}:${job.month}`,
+          retryLimit: 3,
+          retryBackoff: true,
+        });
+      },
+    }),
+  );
+  await boss.work(
+    JOB_QUEUES.statementClose,
+    createStatementCloseHandler({
+      db: services.db.db,
+      queueEmail: services.queueEmail,
+      portalUrl: services.portalUrl,
+      instructions: config.money.instructions,
+    }),
+  );
+  await boss.schedule(JOB_QUEUES.statementCloseTick, STATEMENT_CLOSE_TICK_CRON, null, {
+    tz: "UTC",
   });
   // Feature 011 (research R5): AI usage emails at 80% and 100% of the month, every 5 minutes.
   await createQueue(JOB_QUEUES.planUsageTick);

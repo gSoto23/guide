@@ -7,6 +7,7 @@ import type { Transaction } from "./rls.js";
 export interface StatementSourcePurchase extends BillablePurchase {
   deviceTime: Date;
   code: string;
+  hasInvoice: boolean;
 }
 
 export interface StatementSourceRedemption extends CreditableRedemption {
@@ -41,9 +42,12 @@ export async function statementSources(
     line_count: string;
     device_time: Date | string;
     code: string;
+    has_invoice: boolean;
   }>(sql`
     SELECT p.id, to_char(p.device_time AT TIME ZONE ${timeZone}, 'YYYY-MM') AS made_month,
       p.total_crc, p.code, p.device_time,
+      EXISTS (SELECT 1 FROM invoice_photo ph WHERE ph.id = p.invoice_photo_id AND ph.status = 'ready')
+        AS has_invoice,
       CASE WHEN p.cancelled_at IS NULL THEN p.guidesk_commission_crc + p.host_commission_crc ELSE 0 END
         AS commission_crc,
       p.cancelled_at IS NULL AS live, l.billed_crc, l.line_count
@@ -83,6 +87,7 @@ export async function statementSources(
       hasLine: Number(row.line_count) > 0,
       deviceTime: new Date(row.device_time),
       code: row.code,
+      hasInvoice: row.has_invoice,
     })),
     redemptions: redemptions.rows.map((row) => ({
       redemptionId: row.id,
