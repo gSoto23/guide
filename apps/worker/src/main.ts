@@ -5,7 +5,7 @@ import { describeError, shutdownObservability } from "@guidesk/observability";
 import {
   CHAT_REPLY_POLL_SECONDS,
   JOB_QUEUES,
-  QUEUE_POLICIES,
+  queueOptions,
   type NotificationPushJob,
 } from "@guidesk/domain";
 import { loadConfig, type WorkerConfig } from "./config.js";
@@ -15,7 +15,13 @@ import {
   createCalendarRefreshHandler,
   createCalendarScheduler,
 } from "./jobs/calendar-refresh.js";
+import { COLLECTIONS_TICK_CRON, createCollectionsTickHandler } from "./jobs/collections-tick.js";
 import { createEmailHandler, EMAIL_QUEUE } from "./jobs/email.js";
+import {
+  createStatementCloseHandler,
+  createStatementCloseTickHandler,
+  STATEMENT_CLOSE_TICK_CRON,
+} from "./jobs/statement-close.js";
 import { createExtractionHandler } from "./jobs/extraction.js";
 import { createCsvImportHandler, createCsvValidateHandler } from "./jobs/csv.js";
 import { createPropertiesPurgeHandler, PURGE_PROPERTIES_CRON } from "./jobs/purge-properties.js";
@@ -113,9 +119,10 @@ async function main(): Promise<void> {
   const services = createWorkerServices(config, async (message) => {
     await boss.send(EMAIL_QUEUE, { ...message }, { retryLimit: 5, retryBackoff: true });
   });
-  const createQueue = (name: string) => {
-    const policy = QUEUE_POLICIES[name];
-    return boss.createQueue(name, policy ? { policy } : undefined);
+  const createQueue = async (name: string) => {
+    const options = queueOptions(name);
+    if (options.deadLetter) await boss.createQueue(options.deadLetter);
+    await boss.createQueue(name, options);
   };
   await createQueue(JOB_QUEUES.calendarRefresh);
   await boss.work(
@@ -273,6 +280,56 @@ async function main(): Promise<void> {
     tz: "UTC",
     retryLimit: 0,
     expireInSeconds: 55,
+  });
+  // Spec 031 (research D3): every hour, queue one close per business whose past month ended.
+  await createQueue(JOB_QUEUES.statementCloseTick);
+  await createQueue(JOB_QUEUES.statementClose);
+  await boss.work(
+    JOB_QUEUES.statementCloseTick,
+    createStatementCloseTickHandler({
+      db: services.db.db,
+      enqueue: async (job) => {
+        await boss.send(JOB_QUEUES.statementClose, job, {
+          singletonKey: `statement-close:${job.businessId}:${job.month}`,
+          retryLimit: 3,
+          retryBackoff: true,
+          // One transaction per close; a hung one gives the slot back to its retry (D-07).
+          expireInSeconds: 300,
+        });
+      },
+    }),
+  );
+  await boss.work(
+    JOB_QUEUES.statementClose,
+    createStatementCloseHandler({
+      db: services.db.db,
+      queueEmail: services.queueEmail,
+      portalUrl: services.portalUrl,
+      instructions: config.money.instructions,
+    }),
+  );
+  // The next hour's run is the tick's retry (the ticks are idempotent), so a failed run goes to
+  // the dead-letter queue at once and a hung one gives its singleton slot back (D-07).
+  await boss.schedule(JOB_QUEUES.statementCloseTick, STATEMENT_CLOSE_TICK_CRON, null, {
+    tz: "UTC",
+    retryLimit: 0,
+    expireInSeconds: 900,
+  });
+  // Spec 031 (research D12): overdue statements and their two reminders, every hour.
+  await createQueue(JOB_QUEUES.collectionsTick);
+  await boss.work(
+    JOB_QUEUES.collectionsTick,
+    createCollectionsTickHandler({
+      db: services.db.db,
+      queueEmail: services.queueEmail,
+      portalUrl: services.portalUrl,
+      instructions: config.money.instructions,
+    }),
+  );
+  await boss.schedule(JOB_QUEUES.collectionsTick, COLLECTIONS_TICK_CRON, null, {
+    tz: "UTC",
+    retryLimit: 0,
+    expireInSeconds: 900,
   });
   // Feature 011 (research R5): AI usage emails at 80% and 100% of the month, every 5 minutes.
   await createQueue(JOB_QUEUES.planUsageTick);

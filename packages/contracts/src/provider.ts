@@ -237,22 +237,44 @@ export const providerStatementQuerySchema = z.object({
     .optional(),
 });
 
+/** A purchase on Estado: what the Dueño sees of it, never its commission. */
+export interface ProviderStatementPurchase {
+  purchaseId: string;
+  deviceTime: string;
+  code: string;
+  totalCrc: number;
+  hasInvoice: boolean;
+}
+
 /**
- * Estado, for the Dueño only (founder decision, 2026-12-10): the month's total to pay and its
- * purchases, with no commission, credit or rate on any line.
+ * An earlier month's purchase billed in this month (spec 031 FR-003, FR-004): one that arrived
+ * after its month closed (`late`), or one corrected or cancelled after it was billed (`correction`).
+ */
+export interface ProviderStatementAdjustment extends ProviderStatementPurchase {
+  madeMonth: string;
+  note: "late" | "correction";
+  cancelled: boolean;
+}
+
+/** An issued statement's state (spec 031 FR-006, FR-012); the reference is simulated until OQ-01. */
+export interface ProviderIssuedStatement {
+  status: "sent" | "overdue" | "paid";
+  dueOn: string;
+  paidOn: string | null;
+  paidMethod: "transfer" | "sinpe_movil" | "none" | null;
+  invoiceReference: string;
+}
+
+/**
+ * Estado, for the Dueño only (founder decision, 2026-12-10): the month's total to pay, its purchases
+ * and the earlier purchases it bills, with no commission, credit or rate on any line. The running
+ * month is what its statement would hold now; a closed month is its issued statement (spec 031).
  */
 export interface ProviderStatement {
   month: string;
   current: boolean;
-  /** Figures computed from the rows until spec 031 issues statements. */
-  computed: true;
-  purchases: Array<{
-    purchaseId: string;
-    deviceTime: string;
-    code: string;
-    totalCrc: number;
-    hasInvoice: boolean;
-  }>;
+  purchases: ProviderStatementPurchase[];
+  adjustments: ProviderStatementAdjustment[];
   redemptions: Array<{ redemptionId: string; createdAt: string; points: number }>;
   totals: {
     count: number;
@@ -260,18 +282,21 @@ export interface ProviderStatement {
     /** The month's total to pay; negative when Guidesk pays the shop. */
     totalCrc: number;
   };
+  /** The issued statement of a closed month; null for the running month. */
+  issued: ProviderIssuedStatement | null;
   contactEmail: string | null;
 }
 
-export interface ProviderStatementMonth {
+/** A closed month in «Meses anteriores». */
+export interface ProviderStatementMonth extends ProviderIssuedStatement {
   month: string;
-  count: number;
-  /** The month's total to pay; negative when Guidesk paid the shop. */
+  purchasesCount: number;
+  /** The month's total to pay; negative when Guidesk pays the shop. */
   totalCrc: number;
 }
 
 export interface ProviderStatementMonths {
-  months: ProviderStatementMonth[];
+  statements: ProviderStatementMonth[];
 }
 
 /** Problem codes the panel shows its own text for. */

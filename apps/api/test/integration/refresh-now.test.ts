@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { PgBoss } from "pg-boss";
-import { QUEUE_POLICIES } from "@guidesk/domain";
+import { queueOptions } from "@guidesk/domain";
 import { systemQuery } from "./helpers.js";
 import {
   insertFeed,
@@ -37,8 +37,7 @@ afterAll(async () => {
 
 /** What the worker's scheduler queues: a refresh that waits up to 10 minutes. */
 async function scheduleLater(queue: string, singletonKey: string, data: object) {
-  const policy = QUEUE_POLICIES[queue];
-  await scheduler.createQueue(queue, policy ? { policy } : undefined).catch(() => undefined);
+  await scheduler.createQueue(queue, queueOptions(queue)).catch(() => undefined);
   const id = await scheduler.send(queue, data, { singletonKey, startAfter: 600 });
   expect(id).not.toBeNull();
 }

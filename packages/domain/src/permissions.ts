@@ -10,6 +10,7 @@ export const CAPABILITIES = [
   "conversations.handle",
   "restricted.reveal",
   "security_log.view",
+  "earnings.manage",
 ] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
@@ -28,6 +29,8 @@ const MATRIX: Record<Capability, readonly Role[]> = {
   "conversations.handle": ["owner", "admin", "agent"],
   "restricted.reveal": OWNER_ADMIN,
   "security_log.view": OWNER_ADMIN,
+  // Spec 031 (plan §7.1): earnings and payout details, never the invitado.
+  "earnings.manage": OWNER_ADMIN,
 };
 
 /** True when the role grants the capability. A missing role (not a member) grants nothing. */

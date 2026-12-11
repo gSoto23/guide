@@ -29,24 +29,20 @@ function render(): string {
 
 /** The admin frame (spec 027 T016, FR-006, FR-007). */
 describe("admin frame", () => {
-  it("lists Comercios, Souvenirs and Cuentas in that order, in the sidebar and the bottom bar", () => {
+  it("lists Comercios, Souvenirs, Cobros, Pagos and Cuentas in that order, in the sidebar and the bottom bar", () => {
     expect(ADMIN_DESTINATIONS.map((item) => item.id)).toEqual([
       "businesses",
       "souvenirs",
+      "collections",
+      "payouts",
       "accounts",
     ]);
     const html = render();
-    const labels = [...html.matchAll(/<span>(Comercios|Souvenirs|Cuentas)<\/span>/g)].map(
-      (m) => m[1],
-    );
-    expect(labels).toEqual([
-      "Comercios",
-      "Souvenirs",
-      "Cuentas",
-      "Comercios",
-      "Souvenirs",
-      "Cuentas",
-    ]);
+    const labels = [
+      ...html.matchAll(/<span>(Comercios|Souvenirs|Cobros|Pagos|Cuentas)<\/span>/g),
+    ].map((m) => m[1]);
+    const order = ["Comercios", "Souvenirs", "Cobros", "Pagos", "Cuentas"];
+    expect(labels).toEqual([...order, ...order]);
   });
 
   it("shows the «Admin» pill, the team line and the link back, with no workspace switcher", () => {
@@ -72,6 +68,8 @@ describe("admin frame", () => {
     ["/en/admin/businesses/abc", "businesses"],
     ["/es/admin/souvenirs", "souvenirs"],
     ["/es/admin/accounts/abc", "accounts"],
+    ["/es/admin/collections", "collections"],
+    ["/es/admin/payouts", "payouts"],
     ["/es/admin", null],
     ["/es/admin/businessesx", null],
     ["/es/properties", null],

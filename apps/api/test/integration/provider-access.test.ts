@@ -336,6 +336,15 @@ describe("provider role matrix (SC-004, AC-SEC-001, AC-SEC-003, AC-SEC-010)", ()
     await allowed(caja, "GET", "/statement", 404);
     await allowed(dueno, "GET", "/statement", 200);
 
+    // Spec 031 (FR-044): a closed month shows its issued statement, here a zero one.
+    await db.query(
+      `INSERT INTO business_statement (business_id, month, purchases_count, sales_crc, commission_crc,
+         credits_crc, total_crc, invoice_reference, status, due_on, paid_on, paid_method)
+       VALUES ($1, $2, 0, 0, 0, 0, 0, 'SIM-' || replace($2, '-', '') || '-000001', 'paid',
+         current_date, current_date, 'none')
+       ON CONFLICT DO NOTHING`,
+      [soda, previousMonth()],
+    );
     await refusedToOutsiders(soda, "GET", past);
     await allowed(caja, "GET", past, 404);
     await allowed(dueno, "GET", past, 200);

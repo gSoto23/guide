@@ -16,7 +16,9 @@ import { addAccess, providerCall, queryCounter } from "./provider-helpers.js";
 import { createTestApp } from "./test-app.js";
 
 /**
- * Spec 029 US6 (T051; FR-033 to FR-036, FR-043, SC-006, AC-SEC-002): Estado for the Dueño only,
+ * Spec 029 US6 (T051; FR-033 to FR-036, FR-043, SC-006, AC-SEC-002) and spec 031 US1 (T014): Estado
+ * for the Dueño only, the running month from the month close's own rule and closed months from
+ * their issued statements,
  * with the month's total to pay (each stored commission rounded half up, minus the shop's credits)
  * and no commission, credit or rate on any line; months by the phone's time in the business's time
  * zone, and a fixed number of queries. No provider answer carries a commission, a credit or a rate
@@ -225,7 +227,12 @@ describe("GET …/statement (FR-033, FR-035, SC-006)", () => {
     expect(response.statusCode, response.body).toBe(200);
     expect(response.headers["cache-control"]).toBe("no-store");
     const body = response.json<ProviderStatement>();
-    expect(body).toMatchObject({ month: thisMonth(), current: true, computed: true });
+    expect(body).toMatchObject({
+      month: thisMonth(),
+      current: true,
+      issued: null,
+      adjustments: [],
+    });
     expect(body.purchases.map((line) => [line.purchaseId, line.totalCrc])).toEqual([
       [halves.purchaseId, 18_750],
       [plain.purchaseId, 10_000],
@@ -263,7 +270,7 @@ describe("GET …/statement (FR-033, FR-035, SC-006)", () => {
     expect(amountKeys(body)).toEqual([]);
   });
 
-  it("keeps a purchase in the month of its phone time in the business's zone; past months are the Dueño's", async () => {
+  it("bills an unclosed earlier purchase as late, by its phone time in the business's zone; closed months are issued statements", async () => {
     const dueno = await access(pequena, "owner", "dueno-meses");
     const caja = await access(pequena, "cashier", "caja-meses");
     const late = await purchased(caja, 20_000);
@@ -275,22 +282,80 @@ describe("GET …/statement (FR-033, FR-035, SC-006)", () => {
       `${lastDayOf(past)}T23:58:00-04:00`,
     ]);
 
-    const current = (await call(dueno, "GET", "/statement")).json<ProviderStatement>();
+    // Spec 031 FR-003: last month has no statement, so the running month bills it as late.
+    let current = (await call(dueno, "GET", "/statement")).json<ProviderStatement>();
     expect(current.purchases.map((line) => line.purchaseId)).toEqual([now.purchaseId]);
+    expect(current.adjustments).toEqual([
+      expect.objectContaining({
+        purchaseId: late.purchaseId,
+        madeMonth: past,
+        note: "late",
+        cancelled: false,
+      }),
+    ]);
+    expect(current.totals).toEqual({ count: 2, salesCrc: 30_000, totalCrc: 2_400 });
+    // A closed month without a statement has nothing to show.
+    expect((await call(dueno, "GET", `/statement?month=${past}`)).statusCode).toBe(404);
+
+    // The month close issued last month's statement with the purchase (the worker's job).
+    const { rows } = await db.query<{ id: string }>(
+      `INSERT INTO business_statement (business_id, month, purchases_count, sales_crc,
+         commission_crc, credits_crc, total_crc, invoice_reference, status, due_on, issued_at,
+         paid_on, paid_method)
+       VALUES ($1, $2, 1, 20000, 1600, 0, 1600, $3, 'paid', $4, now(), $4, 'sinpe_movil')
+       RETURNING id`,
+      [pequena, past, `SIM-${past.replace("-", "")}-000901`, `${thisMonth()}-10`],
+    );
+    await db.query(
+      `INSERT INTO business_statement_line (statement_id, kind, amount_crc, purchase_id)
+       VALUES ($1, 'purchase', 1600, $2)`,
+      [rows[0]!.id, late.purchaseId],
+    );
     const before = await call(dueno, "GET", `/statement?month=${past}`);
     expect(before.statusCode, before.body).toBe(200);
     expect(before.json<ProviderStatement>()).toMatchObject({
       month: past,
       current: false,
       purchases: [expect.objectContaining({ purchaseId: late.purchaseId, totalCrc: 20_000 })],
+      adjustments: [],
       totals: { count: 1, salesCrc: 20_000, totalCrc: 1_600 },
+      issued: {
+        status: "paid",
+        paidOn: `${thisMonth()}-10`,
+        paidMethod: "sinpe_movil",
+        invoiceReference: `SIM-${past.replace("-", "")}-000901`,
+      },
     });
+    current = (await call(dueno, "GET", "/statement")).json<ProviderStatement>();
+    expect(current.adjustments).toEqual([]);
+
+    // A correction after the close is billed on the running month, as a correction.
+    await db.query(`UPDATE purchase SET total_crc = 10000, corrected_at = now() WHERE id = $1`, [
+      late.purchaseId,
+    ]);
+    current = (await call(dueno, "GET", "/statement")).json<ProviderStatement>();
+    expect(current.adjustments).toEqual([
+      expect.objectContaining({ purchaseId: late.purchaseId, madeMonth: past, note: "correction" }),
+    ]);
+    // ₡800 for this month's purchase, ₡800 back for the correction.
+    expect(current.totals).toEqual({ count: 1, salesCrc: 10_000, totalCrc: 0 });
+    expect(amountKeys(current)).toEqual([]);
+
     const months = await call(dueno, "GET", "/statement/months");
     expect(months.statusCode, months.body).toBe(200);
     expect(months.headers["cache-control"]).toBe("no-store");
-    // «Meses anteriores»: past months only; the running month is the Estado itself.
-    expect(months.json<ProviderStatementMonths>().months).toEqual([
-      { month: past, count: 1, totalCrc: 1_600 },
+    // «Meses anteriores»: issued statements only; the running month is the Estado itself.
+    expect(months.json<ProviderStatementMonths>().statements).toEqual([
+      {
+        month: past,
+        purchasesCount: 1,
+        totalCrc: 1_600,
+        status: "paid",
+        dueOn: `${thisMonth()}-10`,
+        paidOn: `${thisMonth()}-10`,
+        paidMethod: "sinpe_movil",
+        invoiceReference: `SIM-${past.replace("-", "")}-000901`,
+      },
     ]);
 
     // AC-SEC-002 and the founder's decision of 2026-12-10: a Caja reaches no Estado at all.
@@ -328,19 +393,19 @@ describe("GET …/statement (FR-033, FR-035, SC-006)", () => {
     expect(forFiveHundred - (baseline - 1)).toBeLessThanOrEqual(4);
     expect(forFiveHundred).toBe(forFive);
 
-    // Spread over 30 past months, «Meses anteriores» lists the newest 24 (contract).
+    // With 30 issued statements, «Meses anteriores» lists the newest 24 (contract).
     await db.query(
-      `UPDATE purchase SET device_time = date_trunc('month', now())
-         - make_interval(months => spread.k::int) + interval '10 days'
-       FROM (SELECT id, row_number() OVER (ORDER BY id) AS k FROM purchase
-             WHERE business_id = $1 LIMIT 30) spread
-       WHERE purchase.id = spread.id`,
+      `INSERT INTO business_statement (business_id, month, purchases_count, sales_crc,
+         commission_crc, credits_crc, total_crc, invoice_reference, status, due_on, issued_at)
+       SELECT $1, to_char(date_trunc('month', now()) - make_interval(months => k), 'YYYY-MM'),
+         1, 1000, 80, 0, 80, 'SIM-000000-' || lpad(k::text, 6, '0'), 'sent', current_date, now()
+       FROM generate_series(1, 30) k`,
       [grande],
     );
     const months = (await call(big, "GET", "/statement/months")).json<ProviderStatementMonths>();
-    expect(months.months).toHaveLength(24);
-    expect(months.months[0]!.month).toBe(previousMonth(thisMonth()));
-    expect(months.months.map((item) => item.month)).not.toContain(thisMonth());
+    expect(months.statements).toHaveLength(24);
+    expect(months.statements[0]!.month).toBe(previousMonth(thisMonth()));
+    expect(months.statements.map((item) => item.month)).not.toContain(thisMonth());
   });
 });
 

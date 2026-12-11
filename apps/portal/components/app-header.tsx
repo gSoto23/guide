@@ -2,11 +2,16 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { InlineBrandLogo } from "./brand-logo";
-import { DESTINATIONS, type DestinationId } from "./shell/destinations";
-import { MoreButton, NavLink } from "./shell/nav-link";
+import { DESTINATIONS, type Destination, type DestinationId } from "./shell/destinations";
+import { ManagersOnly, MoreButton, NavLink } from "./shell/nav-link";
 import { ShellAccountLink, ShellSwitcher } from "./shell/shell-account";
 
 export type ShellIcons = Record<DestinationId | "more", ReactNode>;
+
+/** Wraps an owners-and-admins entry so the client hides it from invitados (spec 031 FR-024). */
+function gated(destination: Destination, item: ReactNode): ReactNode {
+  return destination.managersOnly ? <ManagersOnly key={destination.id}>{item}</ManagersOnly> : item;
+}
 
 /**
  * The signed-in shell's navigation (FR-022; feature 015 contract portal-shell): a top bar and a
@@ -44,14 +49,17 @@ export async function AppHeader({ locale, icons }: { locale: string; icons: Shel
             ))}
           </ul>
           <ul className="side-nav-secondary">
-            {workspace.map((destination) => (
-              <li key={destination.id}>
-                <NavLink id={destination.id} href={href(destination.path)} className="side-item">
-                  {icons[destination.id]}
-                  <span>{t(`nav.${destination.label}`)}</span>
-                </NavLink>
-              </li>
-            ))}
+            {workspace.map((destination) =>
+              gated(
+                destination,
+                <li key={destination.id}>
+                  <NavLink id={destination.id} href={href(destination.path)} className="side-item">
+                    {icons[destination.id]}
+                    <span>{t(`nav.${destination.label}`)}</span>
+                  </NavLink>
+                </li>,
+              ),
+            )}
           </ul>
           <ShellAccountLink href={href("/settings/account")} hint={t("nav.account")} />
         </nav>
@@ -75,14 +83,17 @@ export async function AppHeader({ locale, icons }: { locale: string; icons: Shel
         </ul>
         <div id="more-menu" popover="auto" className="more-menu">
           <ul>
-            {more.map((destination) => (
-              <li key={destination.id}>
-                <NavLink id={destination.id} href={href(destination.path)} className="more-item">
-                  {icons[destination.id]}
-                  <span>{t(`nav.${destination.label}`)}</span>
-                </NavLink>
-              </li>
-            ))}
+            {more.map((destination) =>
+              gated(
+                destination,
+                <li key={destination.id}>
+                  <NavLink id={destination.id} href={href(destination.path)} className="more-item">
+                    {icons[destination.id]}
+                    <span>{t(`nav.${destination.label}`)}</span>
+                  </NavLink>
+                </li>,
+              ),
+            )}
           </ul>
         </div>
       </nav>

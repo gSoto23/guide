@@ -13,6 +13,7 @@ describe("currentDestination", () => {
     ["/es/properties/abc/guide/sections/1", "properties"],
     ["/es/properties/abc/analytics", "properties"],
     ["/es/analytics", "analytics"],
+    ["/es/earnings", "earnings"],
     ["/es/calendar", "calendar"],
     ["/es/calendar/stays/abc", "calendar"],
     ["/es/settings/members", "team"],
@@ -41,17 +42,24 @@ describe("currentDestination", () => {
       "properties",
       "calendar",
     ]);
-    expect(MORE_DESTINATIONS).toEqual(["analytics", "team", "settings"]);
+    expect(MORE_DESTINATIONS).toEqual(["analytics", "earnings", "team", "settings"]);
   });
 
-  it("lists Solicitudes, Propiedades, Calendario, Analítica, Equipo, Ajustes in that order", () => {
+  it("lists Solicitudes, Propiedades, Calendario, Analítica, Ganancias, Equipo, Ajustes in that order", () => {
     expect(DESTINATIONS.map((item) => item.id)).toEqual([
       "requests",
       "properties",
       "calendar",
       "analytics",
+      "earnings",
       "team",
       "settings",
+    ]);
+  });
+
+  it("keeps Ganancias for owners and admins only (spec 031 FR-024)", () => {
+    expect(DESTINATIONS.filter((item) => item.managersOnly).map((item) => item.id)).toEqual([
+      "earnings",
     ]);
   });
 

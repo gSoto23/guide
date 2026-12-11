@@ -16,7 +16,18 @@ export interface WorkerConfig {
   };
   /** Feature 002 adapters: keys, storage, sandbox, AI, and flags (T006). */
   integrations: IntegrationSettings;
+  /**
+   * Spec 031 (research D4): statements carry a simulated invoice reference until OQ-01, refused on
+   * the production stage; Guidesk's payment instructions per language, test text when unset.
+   */
+  money: { invoicing: "simulated"; instructions: { es: string; en: string } };
 }
+
+/** Staging's payment instructions: this is a test statement, not a request to pay. */
+const TEST_COLLECTION_INSTRUCTIONS = {
+  es: "Estado de cuenta de prueba: no hagas ningún pago.",
+  en: "Test statement: please don't make any payment.",
+};
 
 /** Same rules as @guidesk/db databaseUrlFromParts; kept here so the worker stays dependency-light. */
 function databaseUrlFromParts(env: NodeJS.ProcessEnv): string | undefined {
@@ -60,5 +71,20 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
       sesConfigurationSet: env.SES_CONFIGURATION_SET,
     },
     integrations: loadIntegrationSettings(env, { production: env.NODE_ENV === "production" }),
+    money: loadMoneyConfig(env),
+  };
+}
+
+function loadMoneyConfig(env: NodeJS.ProcessEnv): WorkerConfig["money"] {
+  if (env.STAGE === "production") {
+    // Real invoices wait for the legal entity and an invoicing provider (OQ-01, FR-005).
+    throw new Error("The simulated invoicing adapter is not allowed on the production stage");
+  }
+  return {
+    invoicing: "simulated",
+    instructions: {
+      es: env.COLLECTION_INSTRUCTIONS_ES ?? TEST_COLLECTION_INSTRUCTIONS.es,
+      en: env.COLLECTION_INSTRUCTIONS_EN ?? TEST_COLLECTION_INSTRUCTIONS.en,
+    },
   };
 }

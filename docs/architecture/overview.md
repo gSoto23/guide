@@ -310,9 +310,9 @@ sequenceDiagram
     B-->>S: pays before the 10th (transfer or SINPE Móvil)
     S->>DB: mark paid (step-up, logged)
     W->>B: reminders on the 11th and the 15th if unpaid, then a call task
-    W->>DB: host shares become payable (45 business days and statement paid)
-    S->>DB: payout batch (under ₡5,000 rolls over), bank export
-    S->>DB: mark paid after the bank transfer
+    DB-->>S: A6 computes who is ready: 45 business days passed and statements paid
+    S->>DB: bank export (step-up) freezes the batch; under ₡5,000 rolls over
+    S->>DB: «Marcar como pagados» after the bank transfer (step-up, logged)
     H->>DB: sees the payment in Ganancias
 ```
 
@@ -322,6 +322,9 @@ sequenceDiagram
   electronic-invoicing provider.
 - Payout details are restricted data; only the bank export decrypts them, and it is logged
   (SEC-26). Money moves between bank accounts outside Guidesk.
+- Spec 031 as built: payable days and payout dates are computed, not stored; the export freezes the
+  month's ready shares as payout lines, and the payout date is the last business day of the month.
+  Staff follow the [money runbook](../operations/money.md).
 
 ### 5.6 A WhatsApp booking at a business
 
@@ -431,8 +434,11 @@ Notes:
   colones and rates are basis points. `PURCHASE` is unique per `CODE_VALIDATION`, keeps the offer's
   rates, the device time and the received time. `POINTS_ENTRY` and `HOST_EARNING` are append-only
   ledgers; balances are sums. `BUSINESS_STATEMENT` is unique per business and month.
-  `HOST_EARNING.payable_after` is 45 Costa Rica business days after the purchase.
-- `PAYOUT_DETAILS` (IBAN or SINPE Móvil) is restricted and field-encrypted (SEC-26).
+  A host's share is payable 45 Costa Rica business days after the purchase, once its statement is
+  paid; the date is computed, not stored. `PAYOUT_BATCH`, `PAYOUT` and `PAYOUT_LINE` record what
+  each bank export froze (spec 031).
+- `PAYOUT_DETAILS` (IBAN or SINPE Móvil, with the holder's name and ID) is restricted and
+  field-encrypted (SEC-26).
 - `ADMIN_ACTION` records every staff write with before and after values, append-only (SEC-27).
 - Each spec's `data-model.md` holds the columns, constraints, indexes and RLS policies.
 

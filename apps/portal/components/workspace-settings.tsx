@@ -2,9 +2,15 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
-import type { MemberList, Workspace, WorkspaceDeletionResponse } from "@guidesk/contracts";
+import type {
+  HostEarnings,
+  MemberList,
+  Workspace,
+  WorkspaceDeletionResponse,
+} from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
 import { useMeContext } from "@/lib/me-context";
+import { formatColones } from "@/lib/provider/format";
 import { errorKey, useStepUp } from "@/lib/use-step-up";
 import { AssistantCard } from "./assistant/assistant-card";
 
@@ -35,6 +41,8 @@ export function WorkspaceSettings({ locale }: { locale: string }) {
   const [name, setName] = useState("");
   const [target, setTarget] = useState("");
   const [confirmName, setConfirmName] = useState("");
+  // Spec 031 E2 (FR-041): the share still unpaid, which deleting the workspace forfeits.
+  const [unpaidCrc, setUnpaidCrc] = useState(0);
   const [message, setMessage] = useState<{ kind: "info" | "error"; text: string } | null>(null);
 
   useEffect(() => {
@@ -48,6 +56,12 @@ export function WorkspaceSettings({ locale }: { locale: string }) {
         void apiFetch<MemberList>(`/api/v1/workspaces/${workspaceId}/members`).then((list) => {
           if (!cancelled) setAdmins(list.members.filter((m) => m.role === "admin"));
         });
+        void apiFetch<HostEarnings>(`/api/v1/workspaces/${workspaceId}/earnings`).then(
+          (earnings) => {
+            if (!cancelled) setUnpaidCrc(earnings.unpaidCrc);
+          },
+          () => undefined,
+        );
       }
     });
     return () => {
@@ -218,6 +232,11 @@ export function WorkspaceSettings({ locale }: { locale: string }) {
             <section className="card danger-zone" aria-labelledby="delete-title">
               <h2 id="delete-title">{t("deleteTitle")}</h2>
               <p className="muted">{t("deleteBody")}</p>
+              {unpaidCrc > 0 ? (
+                <p className="alert alert-warning">
+                  {t("deleteUnpaid", { amount: formatColones(locale, unpaidCrc) })}
+                </p>
+              ) : null}
               <form onSubmit={remove} noValidate>
                 <label htmlFor="confirm-name">{t("deleteLabel")}</label>
                 <input

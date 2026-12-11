@@ -1229,6 +1229,10 @@ input[type="radio"] {
 }
 
 .table-scroll {
+  /* Positioned, so absolutely placed content inside (the visually hidden column names) scrolls
+     with the table instead of widening the page: a 1906 px wide A5 page put its dialogs off
+     centre and out of reach in mobile emulation (CI, PR #97). */
+  position: relative;
   overflow-x: auto;
   margin: 8px 0 16px;
 }
@@ -4166,7 +4170,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 }
 
 .admin-bottom-bar > ul {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .admin-door {
@@ -4557,6 +4561,13 @@ div.segmented > .button[aria-pressed="true"]:hover {
 
 .account-row {
   grid-template-columns: 1fr auto;
+}
+
+/* «Cobros a comercios» (spec 031 US2, screen A5): a row's actions wrap under it on phones. */
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .account-panel {

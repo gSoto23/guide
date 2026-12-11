@@ -22,3 +22,4 @@ export * from "./benefits.js";
 export * from "./admin.js";
 export * from "./provider.js";
 export * from "./bookings.js";
+export * from "./money.js";

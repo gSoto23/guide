@@ -165,3 +165,15 @@ Balances come from entries, never from a stored total:
 
 *Change log:*
 - 2026-12-08: first version, for the commission network.
+- 2026-12-10, spec 031 as built ([research](../../../specs/031-earnings-payouts/research.md)):
+  - No `open` statement during the month (D2): the close inserts each statement as `sent`, or as
+    `paid` with method `none` for a zero total; a negative total stays `sent` until staff record
+    Guidesk's payment (D8). The month's running figures are computed live.
+  - No `payable_after` column (D5): `host_earning` stores the purchase time, and
+    `packages/domain/src/money/payouts.ts` computes the payable day, the payout date and the status,
+    so the trigger that credits a share never fails on a year without a holiday list.
+  - "Not yet in a payout" is a `payout_line` row per share (`UNIQUE (host_earning_id)`), written
+    when the bank export freezes a batch (D9). Releasing a payout deletes its lines; they are links,
+    not ledger entries, so the ledger stays append-only.
+  - The payout date is the last business day of the payable day's month, and a total under ₡5,000
+    rolls over (spec 031 FR-024, FR-033).

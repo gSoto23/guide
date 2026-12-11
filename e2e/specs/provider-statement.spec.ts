@@ -14,9 +14,10 @@ import {
 import { expectNoViolationsAtBothSizes } from "../helpers/staff";
 
 /**
- * Spec 029 US6 (T054): Estado de cuenta is the Dueño's only (founder decision, 2026-12-10): the
- * month's total to pay (each commission rounded half up), the purchases with no commission, the
- * invoice and «Meses anteriores». A Caja has no Estado tab and is sent back to Validar. All data is
+ * Spec 029 US6 (T054) and spec 031 US1 (T016): Estado de cuenta is the Dueño's only (founder
+ * decision, 2026-12-10): the month's total to pay (each commission rounded half up), the purchases
+ * with no commission, the invoice, and «Meses anteriores» with each issued statement's state and
+ * simulated invoice reference. A Caja has no Estado tab and is sent back to Validar. All data is
  * fictional.
  */
 
@@ -54,6 +55,28 @@ test("Estado for the Dueño only, the total to pay, the invoice and past months 
        - interval '2 minutes'
      WHERE code = $1 AND business_id = $2`,
     [before, businessId],
+  );
+  // The month close issues last month's statement (the worker's job, research D3); if the worker's
+  // own tick got there first, its statement stays.
+  const lastMonth = `to_char(date_trunc('month', now() AT TIME ZONE 'America/Managua')
+    - interval '1 day', 'YYYY-MM')`;
+  runSql(
+    `INSERT INTO business_statement (business_id, month, purchases_count, sales_crc, commission_crc,
+       credits_crc, total_crc, invoice_reference, status, due_on, issued_at)
+     VALUES ($1, ${lastMonth}, 1, 10000, 800, 0, 800,
+       'SIM-' || to_char(now(), 'YYYYMM') || '-' || lpad((random() * 999999)::int::text, 6, '0'),
+       'sent', (date_trunc('month', now() AT TIME ZONE 'America/Managua') + interval '9 days')::date,
+       now())
+     ON CONFLICT (business_id, month) DO NOTHING`,
+    [businessId],
+  );
+  runSql(
+    `INSERT INTO business_statement_line (statement_id, kind, amount_crc, purchase_id)
+     SELECT s.id, 'purchase', 800, p.id
+     FROM business_statement s, purchase p
+     WHERE s.business_id = $1 AND s.month = ${lastMonth} AND p.business_id = $1 AND p.code = $2
+       AND NOT EXISTS (SELECT 1 FROM business_statement_line l WHERE l.purchase_id = p.id)`,
+    [businessId, before],
   );
 
   // The Caja: no Estado tab, and the addresses lead back to Validar.
@@ -105,12 +128,14 @@ test("Estado for the Dueño only, the total to pay, the invoice and past months 
   await duenoPhone.getByRole("link", { name: "Meses anteriores" }).click();
   await expect(duenoPhone.getByRole("heading", { name: "Meses anteriores", level: 1 })).toBeVisible();
   const month = duenoPhone.locator(".provider-rows li").first();
-  await expect(month).toContainText(/1 compra · A pagar ₡800/);
+  await expect(month).toContainText(/1 compra · ₡800/);
+  await expect(month).toContainText(/Por pagar · vence el 10/);
   await expectNoViolationsAtBothSizes(duenoPhone, "provider statement history");
   await month.getByRole("link").click();
   await expect(duenoPhone.getByText("Total a pagar del mes", { exact: true })).toBeVisible();
   await expect(duenoPhone.locator(".ledger-rows li")).toHaveCount(1);
   await expect(duenoPhone.locator(".ledger-rows li").first()).toContainText(before);
   await expect(duenoPhone.getByText("Se cobra al cerrar el mes.")).toHaveCount(0);
+  await expect(duenoPhone.getByText(/^Factura simulada SIM-\d{6}-\d{6}\./)).toBeVisible();
   await duenoPhone.context().close();
 });

@@ -185,10 +185,12 @@ The order follows the UI plan §8.1, which the founder approved with the pages. 
 | 5 | **029 Provider panel** (n4) | P1–P5 | 028 | — |
 | 6 | **030 WhatsApp bookings** (n11) | G9, the booking rows of G7, P6, the A2 booking fields, the A4 audit line | 029 | — |
 | 7 | **031 Earnings and payouts** (n6) | H12, A5, A6 | 029 | The accounting advisor's review of the statement and payout flow. Real electronic invoices wait for OQ-01; until then statements carry a simulated invoice reference |
+| D1 | **Demo network data** (moved out of 031 T036 on 2026-12-10) | Demo data for G4–G9, H12, P1–P6, A2–A6 in the demo workspace | 031 | — (must merge before V1, which takes its screenshots from the demo workspace on staging) |
+| H1 | **031 hardening** (from the review of PR #97 on 2026-12-11) | A6 and the money emails and alerts (no new pages) | 031 | — (must merge before Guidesk pays real money, which also waits for the advisor's review and OQ-01) |
 | 8 | **032 Host portal v2** (n7; may split into a and b) | H2–H7, H9, H10, H13, H14, the final host menu | 026, 028, 031 | — |
 | 9 | **033 Admin, the rest** (n5b) | A1, A4 | 029, 030, 031 | — |
 | 10 | **034 Plans and billing** (n8) | The plan and card parts of H3 and H14; A7 volume pricing | 032 | OQ-01 and a gateway account (OQ-13, OQ-37). Until then the existing simulated payments adapter charges nothing |
-| V1 | **Visual review** (added by the founder on 2026-12-10) | All pages of the pages doc, on phone and desktop | 032, 033 | — (the founder reviews the screenshot set) |
+| V1 | **Visual review** (added by the founder on 2026-12-10) | All pages of the pages doc, on phone and desktop | 032, 033, D1 | — (the founder reviews the screenshot set) |
 | P1 | **iCal export** (n9) | H8 «Calendarios iCal» | 025 | — |
 | P2 | **Printed material** (n10) | H11 | 026, 028 | — |
 | P3 | **Public pages** | W1, W2, W3 | 025; W1 screenshots after 028 | W3 needs the lawyer (OQ-35) before launch, not before merge |
@@ -197,7 +199,7 @@ The order follows the UI plan §8.1, which the founder approved with the pages. 
 - Phase 1 is 025.
 - Phase 2 is 026.
 - Phase 3 is 027–030.
-- Phase 4 is 031.
+- Phase 4 is 031. D1 follows it and merges before V1.
 - Phase 5 is 032–033, closed by the visual review V1.
 - Phase 6 is 034.
 
@@ -323,6 +325,33 @@ Each entry lists what the spec must cover beyond the pages, which the UI plan al
   Business days skip weekends and national holidays. The holiday list lives in `packages/domain`, with a yearly update task.
 - **Payout details (H12):** IBAN or SINPE Móvil, encrypted, masked on screen. Every change is emailed to the account owner.
 - **Payouts (A6):** export the list for the bank, mark paid, and the host sees the payment in Ganancias. «Pedir datos» goes to hosts without payout details.
+
+### D1 Demo network data
+
+Moved out of 031 (T036) on 2026-12-10: the demo workspace had no network data from 028–030 either, so one follow-up seeds all of it. The 014 demo command (`apps/api/src/demo/seed.ts`) gains businesses, a zone, codes, purchases, bookings, statements, earnings in each status and a paid payout.
+
+- **Marked demo.** Demo businesses, zones, codes, purchases, statements and payouts carry a demo mark. They stay out of A5 and A6 totals and lists by default, out of the payout run and the bank CSV, out of reminder emails and out of the pilot report. Where staff see them, a clear «Demo» label shows.
+- **A fictional zone,** far from La Fortuna and any real pilot zone, so a guest on a real stay never sees a demo business in the radius list.
+- **No real phone numbers.** A demo business never produces a `wa.me` link. Chosen: seeded bookings show in P6 and G7, while the demo businesses' «Reservar por WhatsApp» button is disabled with a «Demo» note and the API refuses a new booking for them. Their WhatsApp number stays empty.
+- **Synthetic only.** Synthetic names and photos, no paid or partner API calls, refused on production, a security event per run, like the 014 command.
+- **Idempotent on staging.** Running the command again doesn't duplicate the demo network.
+
+### H1 031 hardening
+
+The review of PR #97 (2026-12-11) blocked on six items fixed in that PR, and left these for a
+follow-up that must merge before Guidesk pays real money:
+- **S2.** The bank list uses the payout details frozen at the export: the payout stores the
+  details' `changed_at`, and a download leaves out and flags rows whose details changed or whose
+  workspace is gone.
+- **S3.** Statement and reminder emails can't be lost: sent in the job's transaction through the
+  outbox, or stamped `emailed_at` and resent while it is null.
+- **S4.** The FR-010 and FR-040 operations alerts reach someone: `reportAlert` on a close's last
+  retry and on a missing holiday list, and a reader for the money dead-letter queue.
+- **S5.** The bank list batches its key lookups and decrypts with bounded concurrency; the
+  collections tick reads the owners once.
+- **S7, the rest.** The payout policies for another workspace, an invitado and a cashier; the
+  earnings trigger through the app role's cancel and correct path; a concurrent mark-paid test.
+- **NITs 2 and 6–14** of the review (`review-031-ec943a2.md` in the coordinator's notes).
 
 ### 032 Host portal v2 (n7)
 

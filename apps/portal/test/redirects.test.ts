@@ -21,7 +21,7 @@ const FR_012: readonly [string, string][] = [
   [`/properties/${PROPERTY}/assistant`, `/properties/${PROPERTY}`],
   [`/properties/${PROPERTY}/explore`, `/properties/${PROPERTY}`],
   ["/settings/explore", "/settings"],
-  ["/settings/payouts", "/settings"],
+  ["/settings/payouts", "/earnings"],
   ["/settings/integrations", "/settings"],
   ["/properties/new/duplicate", "/properties/new"],
   ["/properties/new/pms", "/properties/new"],

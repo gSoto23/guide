@@ -5,17 +5,31 @@ import { JobQueue, type JobBoss } from "../../src/jobs/job-queue.service.js";
 function fakeBoss() {
   const sent: { queue: string; data: object; options: unknown }[] = [];
   const created: string[] = [];
+  const options: Record<string, unknown> = {};
   const boss: JobBoss = {
-    createQueue: async (name) => void created.push(name),
+    createQueue: async (name, queueOptions) => {
+      created.push(name);
+      options[name] = queueOptions;
+    },
     send: async (queue, data, options) => {
       sent.push({ queue, data, options });
       return `job-${sent.length}`;
     },
   };
-  return { boss, sent, created };
+  return { boss, sent, created, options };
 }
 
 describe("JobQueue (T027)", () => {
+  it("creates a money queue after its dead-letter queue, with both options (D-07)", async () => {
+    const { boss, created, options } = fakeBoss();
+    await new JobQueue(boss).send("statement.close", { businessId: "b1", month: "2026-11" });
+    expect(created).toEqual(["money.dead-letter", "statement.close"]);
+    expect(options["statement.close"]).toEqual({
+      policy: "stately",
+      deadLetter: "money.dead-letter",
+    });
+  });
+
   it("creates each queue once and sends jobs with their options", async () => {
     const { boss, sent, created } = fakeBoss();
     const queue = new JobQueue(boss);

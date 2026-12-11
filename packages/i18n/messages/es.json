@@ -874,7 +874,8 @@
       "analytics": "Analítica",
       "more": "Más",
       "account": "Mi cuenta",
-      "calendar": "Calendario"
+      "calendar": "Calendario",
+      "earnings": "Ganancias"
     },
     "loading": "Cargando…",
     "none": "Sin workspace: crea uno"
@@ -931,7 +932,8 @@
       "restore": "Restaurar workspace",
       "restored": "Workspace restaurado.",
       "readOnly": "Solo el dueño y los administradores pueden cambiar el workspace.",
-      "renameTitle": "Cambiar el nombre"
+      "renameTitle": "Cambiar el nombre",
+      "deleteUnpaid": "Tus ganancias tienen {amount} sin pagar. Si eliminas el workspace, no se pagarán."
     },
     "account": {
       "title": "Tu cuenta",
@@ -947,7 +949,7 @@
       "exportBody": "Descarga un archivo con tu perfil, tus workspaces, tus dispositivos y tu actividad de seguridad.",
       "export": "Descargar mis datos",
       "deleteTitle": "Eliminar tu cuenta",
-      "deleteBody": "Cerramos tu sesión en todos lados y borramos tu cuenta en 30 días. Si vuelves a entrar antes, se cancela.",
+      "deleteBody": "Cerramos tu sesión en todos lados y borramos tu cuenta en 30 días. Si vuelves a entrar antes, se cancela. Los workspaces que solo son tuyos se borran con ella, y sus ganancias sin pagar no se pagarán.",
       "delete": "Eliminar mi cuenta",
       "deleteConfirm": "¿Seguro? Tu cuenta se eliminará en 30 días."
     },
@@ -2171,7 +2173,9 @@
       "nav": {
         "businesses": "Comercios",
         "souvenirs": "Souvenirs",
-        "accounts": "Cuentas"
+        "accounts": "Cuentas",
+        "collections": "Cobros",
+        "payouts": "Pagos"
       },
       "linkTitle": "Admin Guidesk",
       "linkBody": "Comercios, souvenirs y cuentas de la red.",
@@ -2666,6 +2670,148 @@
         },
         "replaces": "Reemplaza los comandos del founder para planes, recargas y demostraciones."
       }
+    },
+    "collections": {
+      "title": "Cobros a comercios",
+      "help": "Los estados de cuenta del mes: quién pagó, quién debe y a quién llamar.",
+      "month": "Mes",
+      "issued": "Estados de cuenta enviados el {date} · vencen el día 10",
+      "notIssued": "Este mes aún no tiene estados de cuenta.",
+      "loading": "Cargando cobros…",
+      "loadFailed": "No pudimos cargar los cobros.",
+      "tiles": {
+        "commissions": "Comisiones · {count, plural, one {# comercio} other {# comercios}}",
+        "collected": "Cobrado · {count, plural, one {# comercio} other {# comercios}}",
+        "overdue": "Vencido · {count, plural, one {# comercio} other {# comercios}}"
+      },
+      "columns": {
+        "business": "Comercio",
+        "commission": "Comisión",
+        "credits": "Canjes",
+        "total": "Total",
+        "status": "Estado",
+        "actions": "Acciones"
+      },
+      "display": {
+        "due": "Por pagar · vence el {date}",
+        "overdue": "Vencido",
+        "call": "Llamar",
+        "paid": "Pagado el {date}",
+        "guidesk_pays": "Guidesk le paga",
+        "guidesk_paid": "Guidesk le pagó el {date}",
+        "settled_zero": "Sin saldo"
+      },
+      "reminders": "{count, plural, =0 {Sin recordatorios} one {1 recordatorio enviado} other {# recordatorios enviados}}",
+      "called": "Llamado el {date} por {name}: {note}",
+      "noOwner": "Sin dueño con correo",
+      "rowSummary": "Comisión {commission} · Canjes {credits} · Total {total}",
+      "markPaid": "Marcar pagado",
+      "markGuideskPaid": "Registrar pago de Guidesk",
+      "undo": "Deshacer pago",
+      "recordCall": "Registrar llamada",
+      "export": "Exportar para contabilidad",
+      "remindersTitle": "Recordatorios",
+      "remindersBody": "Correo el día 11 y el 15; después, llamada.",
+      "invoiceTitle": "Factura electrónica",
+      "invoiceBody": "Espera la entidad legal (OQ-01). Las referencias SIM- son simuladas.",
+      "empty": "No hay estados de cuenta en este mes.",
+      "pay": {
+        "title": "Marcar pagado: {name}",
+        "titleGuidesk": "Guidesk le pagó a {name}",
+        "body": "Total {amount}. Queda en el historial con tu nombre.",
+        "date": "Fecha del pago",
+        "method": "Medio",
+        "transfer": "Transferencia",
+        "sinpe_movil": "SINPE Móvil",
+        "confirm": "Marcar pagado",
+        "cancel": "Cancelar"
+      },
+      "undoDialog": {
+        "title": "¿Deshacer el pago de {name}?",
+        "body": "Vuelve a «Por pagar» o «Vencido» según la fecha.",
+        "confirm": "Deshacer pago",
+        "cancel": "Cancelar"
+      },
+      "callDialog": {
+        "title": "Llamada a {name}",
+        "note": "Nota",
+        "help": "Hasta 300 caracteres.",
+        "required": "Escribe una nota.",
+        "confirm": "Guardar llamada",
+        "cancel": "Cancelar"
+      },
+      "problems": {
+        "already_paid": "Ya estaba pagado. Recarga la lista.",
+        "not_paid": "Este estado de cuenta no tiene un pago que deshacer.",
+        "invalid_paid_on": "La fecha debe estar entre el inicio del mes y hoy.",
+        "payout_depends": "Un pago a anfitriones ya depende de este cobro; no se puede deshacer."
+      }
+    },
+    "payouts": {
+      "title": "Pagos a hosts",
+      "help": "Lo que Guidesk paga a cada anfitrión el último día hábil del mes.",
+      "payoutOn": "Pago del {date}",
+      "loading": "Cargando pagos…",
+      "loadFailed": "No pudimos cargar los pagos.",
+      "tiles": {
+        "ready": "Listo para pagar · {count, plural, one {# anfitrión} other {# anfitriones}}",
+        "waiting": "Espera a comercios · {count, plural, one {# anfitrión} other {# anfitriones}}",
+        "rollsOver": "Pasa al próximo mes · {count, plural, one {# anfitrión} other {# anfitriones}}"
+      },
+      "columns": {
+        "host": "Anfitrión",
+        "details": "Datos de pago",
+        "purchases": "Compras",
+        "amount": "Monto",
+        "status": "Estado",
+        "actions": "Acciones"
+      },
+      "noDetails": "Sin datos de pago",
+      "status": {
+        "ready": "Listo",
+        "waiting": "Espera a {business}",
+        "rolls_over": "Pasa a {month}",
+        "missing_details": "Faltan datos"
+      },
+      "requestDetails": "Pedir datos",
+      "requested": "Datos pedidos el {date}",
+      "requestedNotice": "Le pedimos los datos de pago a {name}.",
+      "rowSummary": "{details} · {purchases, plural, one {# compra} other {# compras}} · {amount}",
+      "empty": "Ningún anfitrión tiene pagos este mes.",
+      "export": "Exportar lista para el banco",
+      "exportHelp": "Congela los pagos listos en un lote y descarga la lista con los datos completos. Pide tu llave de acceso.",
+      "exported": "Lista descargada.",
+      "pending": {
+        "title": "Lote del {date}",
+        "summary": "{count, plural, one {# pago} other {# pagos}} · {amount} · {exports, plural, one {descargado # vez} other {descargado # veces}}",
+        "markPaid": "Marcar como pagados",
+        "download": "Descargar la lista otra vez"
+      },
+      "batches": {
+        "title": "Lotes anteriores",
+        "row": "{date}: {count, plural, one {# pago} other {# pagos}} · {amount}",
+        "none": "Aún no hay lotes cerrados."
+      },
+      "paidDialog": {
+        "title": "Marcar como pagados",
+        "body": "Marca solo los pagos que salieron del banco. Los demás vuelven al próximo pago.",
+        "date": "Fecha del pago",
+        "hosts": "Pagos del lote",
+        "total": "Total marcado: {amount}",
+        "confirm": "Marcar como pagados",
+        "cancel": "Cancelar"
+      },
+      "rulesTitle": "Cómo funciona",
+      "rulesBody": "Al exportar, los pagos listos quedan congelados en un lote y ninguna compra entra en otro. Al marcar como pagados, los anfitriones reciben un correo; los no marcados vuelven al próximo pago.",
+      "problems": {
+        "details_not_needed": "Este anfitrión ya no necesita datos de pago. Recarga la lista.",
+        "details_requested_recently": "Ya le pedimos los datos en los últimos 7 días.",
+        "no_ready_payouts": "Ningún anfitrión está listo para pagar.",
+        "batch_not_pending": "Este lote ya se cerró. Recarga la lista.",
+        "invalid_payout_selection": "Un pago no es de este lote. Recarga la lista.",
+        "invalid_paid_on": "La fecha debe estar entre el día del lote y hoy."
+      },
+      "paidNotice": "{count, plural, =0 {Lote cerrado sin pagos.} one {# pago marcado como pagado.} other {# pagos marcados como pagados.}}"
     }
   },
   "address": {
@@ -2980,14 +3126,25 @@
       "howTitle": "Cómo se cobra",
       "howBody": "El mes se paga antes del día 10 del mes siguiente, por transferencia o SINPE Móvil. Guidesk te envía los datos de la cuenta con el estado del mes.",
       "shopsNote": "Tiendas de souvenirs: los canjes se descuentan de tu cobro.",
-      "computed": "Cifras calculadas con tus compras; el estado oficial llega al cerrar el mes.",
       "loadFailed": "No pudimos cargar el estado de cuenta.",
       "historyNone": "Todavía no hay meses anteriores.",
-      "monthCard": "{count} · A pagar {amount}",
-      "monthCardPays": "{count} · Guidesk te pagó {amount}",
+      "monthCard": "{count} · {amount}",
       "purchasesCount": "{count, plural, one {# compra} other {# compras}}",
       "wrongHeader": "¿Mal registrada?",
-      "reportShort": "Avísale a Guidesk"
+      "reportShort": "Avísale a Guidesk",
+      "statusDue": "Por pagar · vence el {date}",
+      "statusOverdue": "Vencido desde el {date}",
+      "statusPaid": "Pagado el {date} por {method}",
+      "statusGuideskPays": "Guidesk te paga",
+      "statusGuideskPaid": "Guidesk te pagó el {date}",
+      "statusSettled": "Nada que pagar",
+      "methodTransfer": "transferencia",
+      "methodSinpe": "SINPE Móvil",
+      "invoiceSimulated": "Factura simulada {reference}. La factura electrónica llega cuando Guidesk pueda emitirla.",
+      "adjustments": "Compras de meses anteriores",
+      "noteLate": "Llegó después del cierre de {month}",
+      "noteCorrection": "Corregida después del cierre de {month}",
+      "noteCancelled": "Anulada después del cierre de {month}"
     },
     "points": "{count, plural, one {# punto} other {# puntos}}",
     "link": {
@@ -3074,6 +3231,82 @@
       "opening": "Abriendo la reserva…",
       "pick": "Elige una reserva de la lista.",
       "noShowConfirm": "¿Marcar que no llegaron? El huésped verá la reserva como pasada."
+    }
+  },
+  "earnings": {
+    "title": "Ganancias",
+    "subtitle": "Tu parte de lo que tus huéspedes compran en la red.",
+    "month": "Mes",
+    "loading": "Cargando ganancias…",
+    "loadFailed": "No pudimos cargar tus ganancias.",
+    "noAccess": "Solo los dueños y administradores del espacio ven las ganancias.",
+    "tiles": {
+      "generated": "Generado en {month}",
+      "generatedSub": "{count, plural, =0 {Sin compras} one {# compra} other {# compras}}",
+      "next": "Próximo pago",
+      "nextOn": "el {date}",
+      "nextRolls": "Pasa al próximo pago: menos de {minimum}",
+      "nextNone": "Aún no hay pagos programados",
+      "paid": "Pagado en {year}",
+      "paidSub": "{count, plural, =0 {Sin pagos} one {# pago} other {# pagos}}"
+    },
+    "purchases": "Compras de tus huéspedes",
+    "empty": "Tus huéspedes no compraron en la red este mes.",
+    "capped": "Se muestran las 500 compras más recientes del mes.",
+    "columns": {
+      "date": "Fecha",
+      "house": "Casa",
+      "business": "Comercio",
+      "purchase": "Compra",
+      "share": "Tu parte",
+      "status": "Estado"
+    },
+    "houseRemoved": "Casa eliminada",
+    "rowSummary": "{house} · Compra {purchase} · Tu parte {share}",
+    "status": {
+      "waiting": "Comercio aún no paga",
+      "scheduled": "Por pagar el {date}",
+      "frozen": "Por pagar el {date}",
+      "rolls_over": "Pasa al próximo pago",
+      "paid": "Pagado el {date}",
+      "undated": "Fecha por confirmar"
+    },
+    "details": {
+      "title": "Datos de pago",
+      "saved": "{hint}",
+      "savedNote": "Guardado cifrado · también aceptamos {other}",
+      "none": "Aún no nos dices cómo pagarte. Sin estos datos tus pagos esperan.",
+      "iban": "IBAN",
+      "sinpe_movil": "SINPE Móvil",
+      "change": "Cambiar",
+      "add": "Agregar datos de pago",
+      "savedNotice": "Datos de pago guardados."
+    },
+    "rules": {
+      "title": "Cómo se paga",
+      "earn": "Ganas tu parte de cada compra que tus huéspedes registran con su código.",
+      "when": "Se paga 45 días hábiles después de la compra, cuando el comercio ya pagó su estado de cuenta.",
+      "day": "Pagamos el último día hábil de cada mes, por IBAN o SINPE Móvil.",
+      "minimum": "Si el total del mes es menor a {minimum}, pasa al pago del mes siguiente."
+    },
+    "form": {
+      "title": "Datos de pago",
+      "intro": "Cómo te paga Guidesk tu parte cada mes.",
+      "method": "Medio",
+      "sinpe_movil": "SINPE Móvil",
+      "iban": "Cuenta IBAN",
+      "sinpeLabel": "Número de SINPE Móvil",
+      "sinpeHelp": "8 dígitos, por ejemplo 8888 1234.",
+      "ibanLabel": "IBAN",
+      "ibanHelp": "Cuenta en colones de Costa Rica: CR y 20 dígitos.",
+      "holderName": "Nombre del titular",
+      "holderId": "Cédula o identificación del titular",
+      "invalid_iban": "Revisa el IBAN: debe ser de Costa Rica (CR y 20 dígitos) y estar completo.",
+      "invalid_sinpe": "Revisa el número: 8 dígitos que empiezan con 5, 6, 7 u 8.",
+      "invalid_holder": "Revisa el titular: el nombre (2 a 100 caracteres) y la identificación (5 a 20 letras o números).",
+      "encrypted": "Se guarda cifrado. Después solo verás los últimos 4 dígitos.",
+      "save": "Guardar datos de pago",
+      "cancel": "Cancelar"
     }
   }
 }

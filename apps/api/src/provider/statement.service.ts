@@ -1,27 +1,54 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, eq, gte, isNull, lt, sql } from "drizzle-orm";
-import type { ProviderStatement, ProviderStatementMonths } from "@guidesk/contracts";
-import { invoicePhoto, purchase, redemption } from "@guidesk/db";
-import { businessTimeZone, todayIn, zonedTimeToInstant } from "@guidesk/domain";
+import { sql } from "drizzle-orm";
+import type {
+  ProviderIssuedStatement,
+  ProviderStatement,
+  ProviderStatementAdjustment,
+  ProviderStatementMonths,
+  ProviderStatementPurchase,
+} from "@guidesk/contracts";
+import { statementSources } from "@guidesk/db";
+import {
+  businessTimeZone,
+  nextMonthOf,
+  statementLines,
+  todayIn,
+  zonedTimeToInstant,
+} from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
 import { API_CONFIG, type ApiConfig } from "../config/config.js";
 import { RequestDb } from "../database/request-db.js";
 import type { ProviderCaller } from "./caller.js";
 
-/** The month after `YYYY-MM`. */
-function nextMonth(month: string): string {
-  const [year, monthNumber] = month.split("-").map(Number) as [number, number];
-  return monthNumber === 12
-    ? `${year + 1}-01`
-    : `${year}-${String(monthNumber + 1).padStart(2, "0")}`;
+type IssuedRow = {
+  id: string;
+  month: string;
+  status: ProviderIssuedStatement["status"];
+  due_on: string;
+  paid_on: string | null;
+  paid_method: ProviderIssuedStatement["paidMethod"];
+  invoice_reference: string;
+  purchases_count: number;
+  sales_crc: number;
+  total_crc: number;
+};
+
+function issuedOf(row: IssuedRow): ProviderIssuedStatement {
+  return {
+    status: row.status,
+    dueOn: row.due_on,
+    paidOn: row.paid_on,
+    paidMethod: row.paid_method,
+    invoiceReference: row.invoice_reference,
+  };
 }
 
 /**
- * Estado de cuenta (spec 029 US6: FR-033 to FR-036, research R11): the month's live purchases by
- * the phone's time and its redemptions, in the business's time zone. Estado is the Dueño's only,
- * and it shows the month's total to pay: the stored commission of each purchase (ADR-0012) minus
- * the shop's credits, with no commission, credit or rate on any line (founder decision,
- * 2026-12-10). Spec 031 issues real statements; until then the figures say they are computed.
+ * Estado de cuenta (spec 029 US6, spec 031 US1: FR-008 to FR-010), the Dueño's only. The running
+ * month is what its statement would hold now, from the same query and line rule as the month close
+ * (research D1, D14): this month's purchases, earlier purchases that arrived late or changed after
+ * their close, and the shop's credits by count. A closed month is its issued statement. No line
+ * carries a commission, a credit or a rate (founder decision, 2026-12-10).
  */
 @Injectable()
 export class ProviderStatementService {
@@ -34,7 +61,7 @@ export class ProviderStatementService {
     return this.requestDb.current();
   }
 
-  /** `GET …/statement?month=` (Dueño only): the running month, or a past one. */
+  /** `GET …/statement?month=` (Dueño only): the running month, or a closed one. */
   async statement(caller: ProviderCaller, month?: string): Promise<ProviderStatement> {
     // A Caja never reaches an amount owed (founder decision, 2026-12-10).
     if (caller.role !== "owner") throw new ApiProblem(404, "not_found");
@@ -43,114 +70,140 @@ export class ProviderStatementService {
     const theMonth = month ?? current;
     // Nobody sees a month that has not started.
     if (theMonth > current) throw new ApiProblem(404, "not_found");
-    const from = zonedTimeToInstant(`${theMonth}-01`, "00:00", timeZone);
-    const to = zonedTimeToInstant(`${nextMonth(theMonth)}-01`, "00:00", timeZone);
-    const purchases = await this.tx
-      .select({
-        purchaseId: purchase.id,
-        deviceTime: purchase.deviceTime,
-        code: purchase.code,
-        totalCrc: purchase.totalCrc,
-        guideskCommissionCrc: purchase.guideskCommissionCrc,
-        hostCommissionCrc: purchase.hostCommissionCrc,
-        photoStatus: invoicePhoto.status,
-      })
-      .from(purchase)
-      .leftJoin(invoicePhoto, eq(invoicePhoto.id, purchase.invoicePhotoId))
-      .where(
-        and(
-          eq(purchase.businessId, caller.businessId),
-          isNull(purchase.cancelledAt),
-          gte(purchase.deviceTime, from),
-          lt(purchase.deviceTime, to),
-        ),
-      )
-      .orderBy(asc(purchase.deviceTime), asc(purchase.id));
-    const redemptions = await this.tx
-      .select({
-        redemptionId: redemption.id,
-        createdAt: redemption.createdAt,
-        points: redemption.points,
-        costCrc: redemption.costCrc,
-      })
-      .from(redemption)
-      .where(
-        and(
-          eq(redemption.businessId, caller.businessId),
-          gte(redemption.createdAt, from),
-          lt(redemption.createdAt, to),
-        ),
-      )
-      .orderBy(asc(redemption.createdAt), asc(redemption.id));
-    const commissionCrc = purchases.reduce(
-      (sum, row) => sum + row.guideskCommissionCrc + row.hostCommissionCrc,
-      0,
-    );
-    const creditsCrc = redemptions.reduce((sum, row) => sum + row.costCrc, 0);
-    return {
-      month: theMonth,
-      current: theMonth === current,
-      computed: true,
-      purchases: purchases.map((row) => ({
-        purchaseId: row.purchaseId,
+    if (theMonth < current) return this.closed(caller.businessId, theMonth);
+    const monthEnd = zonedTimeToInstant(`${nextMonthOf(current)}-01`, "00:00", timeZone);
+    const sources = await statementSources(this.tx, caller.businessId, monthEnd, timeZone);
+    const draft = statementLines(current, sources.purchases, sources.redemptions);
+    const byId = new Map(sources.purchases.map((row) => [row.purchaseId, row]));
+    const shown = (purchaseId: string): ProviderStatementPurchase => {
+      const row = byId.get(purchaseId)!;
+      return {
+        purchaseId,
         deviceTime: row.deviceTime.toISOString(),
         code: row.code,
         totalCrc: row.totalCrc,
-        hasInvoice: row.photoStatus === "ready",
-      })),
-      redemptions: redemptions.map((row) => ({
-        redemptionId: row.redemptionId,
-        createdAt: row.createdAt.toISOString(),
-        points: row.points,
-      })),
-      totals: {
-        count: purchases.length,
-        salesCrc: purchases.reduce((sum, row) => sum + row.totalCrc, 0),
-        totalCrc: commissionCrc - creditsCrc,
-      },
+        hasInvoice: row.hasInvoice,
+      };
+    };
+    const redeemed = new Set(
+      draft.lines.flatMap((line) => (line.kind === "credit" ? [line.redemptionId] : [])),
+    );
+    return {
+      month: current,
+      current: true,
+      purchases: draft.lines.flatMap((line) =>
+        line.kind === "purchase" ? [shown(line.purchaseId)] : [],
+      ),
+      adjustments: draft.lines.flatMap((line) =>
+        line.kind === "adjustment"
+          ? [
+              {
+                ...shown(line.purchaseId),
+                madeMonth: line.madeMonth,
+                note: line.note,
+                cancelled: !byId.get(line.purchaseId)!.live,
+              },
+            ]
+          : [],
+      ),
+      redemptions: sources.redemptions
+        .filter((row) => redeemed.has(row.redemptionId))
+        .map((row) => ({
+          redemptionId: row.redemptionId,
+          createdAt: row.createdAt.toISOString(),
+          points: row.points,
+        })),
+      totals: { count: draft.purchasesCount, salesCrc: draft.salesCrc, totalCrc: draft.totalCrc },
+      issued: null,
       contactEmail: this.config.PLAN_CONTACT_EMAIL ?? null,
     };
   }
 
-  /**
-   * `GET …/statement/months` (Dueño only): «Meses anteriores», the past months with activity,
-   * newest first, at most 24. The running month is the Estado itself.
-   */
+  /** A closed month: its issued statement and lines; a month without one has nothing to show. */
+  private async closed(businessId: string, month: string): Promise<ProviderStatement> {
+    const { rows } = await this.tx.execute<IssuedRow>(sql`
+      SELECT id, month, status, due_on::text AS due_on, paid_on::text AS paid_on, paid_method,
+        invoice_reference, purchases_count, sales_crc, total_crc
+      FROM business_statement WHERE business_id = ${businessId} AND month = ${month}
+    `);
+    const statement = rows[0];
+    if (!statement) throw new ApiProblem(404, "not_found");
+    const { rows: lines } = await this.tx.execute<{
+      kind: "purchase" | "adjustment" | "credit";
+      note: "late" | "correction" | null;
+      made_month: string | null;
+      purchase_id: string | null;
+      redemption_id: string | null;
+      device_time: Date | string | null;
+      code: string | null;
+      total_crc: number | null;
+      cancelled: boolean | null;
+      has_invoice: boolean | null;
+      created_at: Date | string | null;
+      points: number | null;
+    }>(sql`
+      SELECT l.kind, l.note, l.made_month, l.purchase_id, l.redemption_id, p.device_time, p.code,
+        p.total_crc, p.cancelled_at IS NOT NULL AS cancelled, ph.status = 'ready' AS has_invoice,
+        r.created_at, r.points
+      FROM business_statement_line l
+      LEFT JOIN purchase p ON p.id = l.purchase_id
+      LEFT JOIN invoice_photo ph ON ph.id = p.invoice_photo_id
+      LEFT JOIN redemption r ON r.id = l.redemption_id
+      WHERE l.statement_id = ${statement.id}
+      ORDER BY coalesce(p.device_time, r.created_at), l.id
+    `);
+    const shown = (line: (typeof lines)[number]): ProviderStatementPurchase => ({
+      purchaseId: line.purchase_id!,
+      deviceTime: new Date(line.device_time!).toISOString(),
+      code: line.code!,
+      totalCrc: Number(line.total_crc),
+      hasInvoice: line.has_invoice === true,
+    });
+    return {
+      month,
+      current: false,
+      purchases: lines.filter((line) => line.kind === "purchase").map(shown),
+      adjustments: lines
+        .filter((line) => line.kind === "adjustment")
+        .map((line): ProviderStatementAdjustment => ({
+          ...shown(line),
+          madeMonth: line.made_month!,
+          note: line.note!,
+          cancelled: line.cancelled === true,
+        })),
+      redemptions: lines
+        .filter((line) => line.kind === "credit")
+        .map((line) => ({
+          redemptionId: line.redemption_id!,
+          createdAt: new Date(line.created_at!).toISOString(),
+          points: Number(line.points),
+        })),
+      totals: {
+        count: Number(statement.purchases_count),
+        salesCrc: Number(statement.sales_crc),
+        totalCrc: Number(statement.total_crc),
+      },
+      issued: issuedOf(statement),
+      contactEmail: this.config.PLAN_CONTACT_EMAIL ?? null,
+    };
+  }
+
+  /** `GET …/statement/months` (Dueño only): «Meses anteriores», issued statements, newest first. */
   async months(caller: ProviderCaller): Promise<ProviderStatementMonths> {
     if (caller.role !== "owner") throw new ApiProblem(404, "not_found");
-    const timeZone = await this.timeZoneOf(caller.businessId);
-    const current = todayIn(timeZone).slice(0, 7);
-    const { rows } = await this.tx.execute<{
-      month: string;
-      count: string;
-      commission_crc: string;
-      credits_crc: string;
-    }>(sql`
-      SELECT month, sum(count) AS count, sum(commission_crc) AS commission_crc,
-        sum(credits_crc) AS credits_crc
-      FROM (
-        SELECT to_char(p.device_time AT TIME ZONE ${timeZone}, 'YYYY-MM') AS month,
-          count(*) AS count, sum(p.guidesk_commission_crc + p.host_commission_crc) AS commission_crc,
-          0 AS credits_crc
-        FROM purchase p
-        WHERE p.business_id = ${caller.businessId} AND p.cancelled_at IS NULL
-        GROUP BY 1
-        UNION ALL
-        SELECT to_char(r.created_at AT TIME ZONE ${timeZone}, 'YYYY-MM'), 0, 0, sum(r.cost_crc)
-        FROM redemption r
-        WHERE r.business_id = ${caller.businessId}
-        GROUP BY 1
-      ) activity
-      GROUP BY month
-      HAVING month < ${current}
+    const { rows } = await this.tx.execute<IssuedRow>(sql`
+      SELECT id, month, status, due_on::text AS due_on, paid_on::text AS paid_on, paid_method,
+        invoice_reference, purchases_count, sales_crc, total_crc
+      FROM business_statement WHERE business_id = ${caller.businessId}
       ORDER BY month DESC
       LIMIT 24
     `);
     return {
-      months: rows.map((row) => ({
+      statements: rows.map((row) => ({
         month: row.month,
-        count: Number(row.count),
-        totalCrc: Number(row.commission_crc) - Number(row.credits_crc),
+        purchasesCount: Number(row.purchases_count),
+        totalCrc: Number(row.total_crc),
+        ...issuedOf(row),
       })),
     };
   }

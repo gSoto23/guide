@@ -4,7 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import type { ProviderStatement, ProviderStatementMonths } from "@guidesk/contracts";
+import type {
+  ProviderIssuedStatement,
+  ProviderStatement,
+  ProviderStatementAdjustment,
+  ProviderStatementMonths,
+} from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
 import { businessPath } from "@/lib/provider/api";
 import { formatColones, formatMonth, formatShortDay } from "@/lib/provider/format";
@@ -35,6 +40,53 @@ function useLoad<T>(path: string | null) {
   return { state, load };
 }
 
+/**
+ * An issued statement's state as the Dueño reads it (spec 031 FR-008): Por pagar, Vencido, Pagado
+ * el … por …, Guidesk te paga, Guidesk te pagó, or nothing to pay.
+ */
+function useIssuedStatus() {
+  const t = useTranslations("provider.statement");
+  const { locale } = useProvider();
+  return (issued: ProviderIssuedStatement, totalCrc: number) => {
+    const day = (date: string) => formatShortDay(locale, date);
+    if (totalCrc === 0 || issued.paidMethod === "none") {
+      return { label: t("statusSettled"), className: "badge badge-success" };
+    }
+    if (issued.status === "paid" && issued.paidOn) {
+      return totalCrc < 0
+        ? {
+            label: t("statusGuideskPaid", { date: day(issued.paidOn) }),
+            className: "badge badge-success",
+          }
+        : {
+            label: t("statusPaid", {
+              date: day(issued.paidOn),
+              method: issued.paidMethod === "sinpe_movil" ? t("methodSinpe") : t("methodTransfer"),
+            }),
+            className: "badge badge-success",
+          };
+    }
+    if (totalCrc < 0) return { label: t("statusGuideskPays"), className: "badge" };
+    return issued.status === "overdue"
+      ? {
+          label: t("statusOverdue", { date: day(issued.dueOn) }),
+          className: "badge badge-warning-status",
+        }
+      : { label: t("statusDue", { date: day(issued.dueOn) }), className: "badge" };
+  };
+}
+
+/** Why an earlier month's purchase is on this statement (spec 031 FR-003, FR-004). */
+function useAdjustmentNote() {
+  const t = useTranslations("provider.statement");
+  const { locale } = useProvider();
+  return (line: ProviderStatementAdjustment) => {
+    const month = formatMonth(locale, line.madeMonth);
+    if (line.cancelled) return t("noteCancelled", { month });
+    return line.note === "late" ? t("noteLate", { month }) : t("noteCorrection", { month });
+  };
+}
+
 /** A Caja has no Estado (founder decision, 2026-12-10): it goes back to Validar. */
 function useOwnerOnly(): boolean {
   const router = useRouter();
@@ -47,10 +99,10 @@ function useOwnerOnly(): boolean {
 }
 
 /**
- * Estado de cuenta (spec 029 P5, FR-033 to FR-037), the Dueño's only: the running month, or a
- * past one (`month`), with the month's total to pay, its purchases and invoices, and how the month
- * is paid. No commission, credit or rate shows on any line (founder decision, 2026-12-10). Figures
- * are computed until spec 031 issues statements.
+ * Estado de cuenta (spec 029 P5, FR-033 to FR-037; spec 031 FR-008), the Dueño's only: the running
+ * month, or a closed one (`month`) with its issued statement's state, the month's total to pay, its
+ * purchases and invoices, earlier purchases it bills, and how the month is paid. No commission,
+ * credit or rate shows on any line (founder decision, 2026-12-10).
  */
 export function StatementPage({ month }: { month?: string }) {
   const t = useTranslations("provider.statement");
@@ -113,6 +165,9 @@ export function StatementBody({
   const invoice = (purchaseId: string) =>
     businessPath(businessId, `/purchases/${purchaseId}/invoice`);
   const owed = data.totals.totalCrc;
+  const status = useIssuedStatus();
+  const note = useAdjustmentNote();
+  const issued = data.issued ? status(data.issued, owed) : null;
   return (
     <div className="provider-statement">
       <header className="provider-purchases-header">
@@ -136,7 +191,16 @@ export function StatementBody({
             <p className="metric-value">{money(data.totals.salesCrc)}</p>
           </div>
         </div>
-        <p className="muted">{t("computed")}</p>
+        {data.issued && issued ? (
+          <>
+            <p>
+              <span className={issued.className}>{issued.label}</span>
+            </p>
+            <p className="muted">
+              {t("invoiceSimulated", { reference: data.issued.invoiceReference })}
+            </p>
+          </>
+        ) : null}
       </section>
 
       <section className="card" aria-labelledby="statement-list">
@@ -219,6 +283,23 @@ export function StatementBody({
         ) : null}
       </section>
 
+      {data.adjustments.length > 0 ? (
+        <section className="card" aria-labelledby="statement-adjustments">
+          <h2 id="statement-adjustments">{t("adjustments")}</h2>
+          <ul className="provider-rows">
+            {data.adjustments.map((line) => (
+              <li key={line.purchaseId}>
+                <span className="provider-result-code">{line.code}</span>
+                <span>
+                  {day(line.deviceTime)} · {money(line.totalCrc)}
+                </span>
+                <span className="muted">{note(line)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       {data.redemptions.length > 0 ? (
         <section className="card" aria-labelledby="statement-redemptions">
           <h2 id="statement-redemptions">{t("redemptions")}</h2>
@@ -248,7 +329,7 @@ export function StatementBody({
   );
 }
 
-/** «Meses anteriores» (Q7): the Dueño's months with activity; a Caja goes back to Validar. */
+/** «Meses anteriores» (Q7, spec 031): the Dueño's issued statements; a Caja goes back to Validar. */
 export function StatementHistory({ month }: { month?: string }) {
   const t = useTranslations("provider.statement");
   const provider = useTranslations("provider");
@@ -257,6 +338,7 @@ export function StatementHistory({ month }: { month?: string }) {
   const { state, load } = useLoad<ProviderStatementMonths>(
     owner && !month ? businessPath(business.businessId, "/statement/months") : null,
   );
+  const status = useIssuedStatus();
 
   if (!owner) return null;
   if (month) return <StatementPage month={month} />;
@@ -277,8 +359,8 @@ export function StatementHistory({ month }: { month?: string }) {
       </div>
     );
   }
-  // The API lists past months only, newest first (contracts/provider-api.md).
-  const past = state.data.months;
+  // The API lists issued statements only, newest first (contracts/money-api.md).
+  const past = state.data.statements;
   return (
     <div className="provider-statement">
       <header className="provider-purchases-header">
@@ -292,15 +374,13 @@ export function StatementHistory({ month }: { month?: string }) {
               {formatMonth(locale, item.month)}
             </Link>
             <span className="muted">
-              {item.totalCrc < 0
-                ? t("monthCardPays", {
-                    count: t("purchasesCount", { count: item.count }),
-                    amount: formatColones(locale, -item.totalCrc),
-                  })
-                : t("monthCard", {
-                    count: t("purchasesCount", { count: item.count }),
-                    amount: formatColones(locale, item.totalCrc),
-                  })}
+              {t("monthCard", {
+                count: t("purchasesCount", { count: item.purchasesCount }),
+                amount: formatColones(locale, Math.abs(item.totalCrc)),
+              })}
+            </span>
+            <span className={status(item, item.totalCrc).className}>
+              {status(item, item.totalCrc).label}
             </span>
           </li>
         ))}

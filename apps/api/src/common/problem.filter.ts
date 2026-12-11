@@ -117,6 +117,18 @@ const TITLES: Record<ProblemCode, string> = {
   too_late: "The booking's time has passed",
   not_over: "The booking's time has not passed yet",
   code_ended: "The booking can no longer be registered",
+  already_paid: "The statement is already paid",
+  not_paid: "The statement has no payment to undo",
+  invalid_paid_on: "The payment date is outside the statement's month and today",
+  payout_depends: "A host payout depends on this payment",
+  invalid_iban: "The IBAN is not a valid Costa Rica IBAN",
+  invalid_sinpe: "The SINPE Móvil number is not valid",
+  invalid_holder: "The holder's name or ID is not valid",
+  details_not_needed: "This host has no payout waiting for payout details",
+  details_requested_recently: "Payout details were requested from this host in the last 7 days",
+  no_ready_payouts: "No host is ready to be paid",
+  batch_not_pending: "The payout batch is already closed",
+  invalid_payout_selection: "A payout is not part of this batch",
 };
 
 const CODE_BY_STATUS: Record<number, ProblemCode> = {

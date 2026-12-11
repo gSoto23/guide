@@ -874,7 +874,8 @@
       "analytics": "Analytics",
       "more": "More",
       "account": "My account",
-      "calendar": "Calendar"
+      "calendar": "Calendar",
+      "earnings": "Earnings"
     },
     "loading": "Loading…",
     "none": "No workspace: create one"
@@ -931,7 +932,8 @@
       "restore": "Restore workspace",
       "restored": "Workspace restored.",
       "readOnly": "Only the owner and admins can change the workspace.",
-      "renameTitle": "Rename"
+      "renameTitle": "Rename",
+      "deleteUnpaid": "Your earnings have {amount} unpaid. If you delete the workspace, they won't be paid."
     },
     "account": {
       "title": "Your account",
@@ -947,7 +949,7 @@
       "exportBody": "Download a file with your profile, workspaces, devices, and security activity.",
       "export": "Download my data",
       "deleteTitle": "Delete your account",
-      "deleteBody": "We sign you out everywhere and delete your account in 30 days. Signing in again before then cancels it.",
+      "deleteBody": "We sign you out everywhere and delete your account in 30 days. Signing in again before then cancels it. Workspaces that are only yours go with it, and their unpaid earnings won't be paid.",
       "delete": "Delete my account",
       "deleteConfirm": "Are you sure? Your account will be deleted in 30 days."
     },
@@ -2171,7 +2173,9 @@
       "nav": {
         "businesses": "Businesses",
         "souvenirs": "Souvenirs",
-        "accounts": "Accounts"
+        "accounts": "Accounts",
+        "collections": "Collections",
+        "payouts": "Payouts"
       },
       "linkTitle": "Guidesk Admin",
       "linkBody": "The network's businesses, souvenirs and accounts.",
@@ -2666,6 +2670,148 @@
         },
         "replaces": "Replaces the founder's commands for plans, top-ups and demos."
       }
+    },
+    "collections": {
+      "title": "Collections from businesses",
+      "help": "The month's statements: who paid, who owes and whom to call.",
+      "month": "Month",
+      "issued": "Statements sent on {date} · due on the 10th",
+      "notIssued": "This month has no statements yet.",
+      "loading": "Loading collections…",
+      "loadFailed": "We couldn't load the collections.",
+      "tiles": {
+        "commissions": "Commissions · {count, plural, one {# business} other {# businesses}}",
+        "collected": "Collected · {count, plural, one {# business} other {# businesses}}",
+        "overdue": "Overdue · {count, plural, one {# business} other {# businesses}}"
+      },
+      "columns": {
+        "business": "Business",
+        "commission": "Commission",
+        "credits": "Redemptions",
+        "total": "Total",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "display": {
+        "due": "To pay · due {date}",
+        "overdue": "Overdue",
+        "call": "Call",
+        "paid": "Paid on {date}",
+        "guidesk_pays": "Guidesk pays them",
+        "guidesk_paid": "Guidesk paid them on {date}",
+        "settled_zero": "Nothing due"
+      },
+      "reminders": "{count, plural, =0 {No reminders} one {1 reminder sent} other {# reminders sent}}",
+      "called": "Called on {date} by {name}: {note}",
+      "noOwner": "No owner with an email",
+      "rowSummary": "Commission {commission} · Redemptions {credits} · Total {total}",
+      "markPaid": "Mark paid",
+      "markGuideskPaid": "Record Guidesk's payment",
+      "undo": "Undo payment",
+      "recordCall": "Record a call",
+      "export": "Export for accounting",
+      "remindersTitle": "Reminders",
+      "remindersBody": "An email on the 11th and the 15th; then a call.",
+      "invoiceTitle": "Electronic invoice",
+      "invoiceBody": "Waits for the legal entity (OQ-01). SIM- references are simulated.",
+      "empty": "No statements this month.",
+      "pay": {
+        "title": "Mark paid: {name}",
+        "titleGuidesk": "Guidesk paid {name}",
+        "body": "Total {amount}. It stays in the history with your name.",
+        "date": "Payment date",
+        "method": "Method",
+        "transfer": "Bank transfer",
+        "sinpe_movil": "SINPE Móvil",
+        "confirm": "Mark paid",
+        "cancel": "Cancel"
+      },
+      "undoDialog": {
+        "title": "Undo {name}'s payment?",
+        "body": "It goes back to «To pay» or «Overdue» by date.",
+        "confirm": "Undo payment",
+        "cancel": "Cancel"
+      },
+      "callDialog": {
+        "title": "Call to {name}",
+        "note": "Note",
+        "help": "Up to 300 characters.",
+        "required": "Write a note.",
+        "confirm": "Save the call",
+        "cancel": "Cancel"
+      },
+      "problems": {
+        "already_paid": "It was already paid. Reload the list.",
+        "not_paid": "This statement has no payment to undo.",
+        "invalid_paid_on": "The date must be between the start of the month and today.",
+        "payout_depends": "A host payout already depends on this payment; it can't be undone."
+      }
+    },
+    "payouts": {
+      "title": "Host payouts",
+      "help": "What Guidesk pays each host on the month's last business day.",
+      "payoutOn": "Payout of {date}",
+      "loading": "Loading payouts…",
+      "loadFailed": "We couldn't load the payouts.",
+      "tiles": {
+        "ready": "Ready to pay · {count, plural, one {# host} other {# hosts}}",
+        "waiting": "Waiting for businesses · {count, plural, one {# host} other {# hosts}}",
+        "rollsOver": "Passes to next month · {count, plural, one {# host} other {# hosts}}"
+      },
+      "columns": {
+        "host": "Host",
+        "details": "Payout details",
+        "purchases": "Purchases",
+        "amount": "Amount",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "noDetails": "No payout details",
+      "status": {
+        "ready": "Ready",
+        "waiting": "Waiting for {business}",
+        "rolls_over": "Passes to {month}",
+        "missing_details": "Details missing"
+      },
+      "requestDetails": "Ask for details",
+      "requested": "Details asked on {date}",
+      "requestedNotice": "We asked {name} for payout details.",
+      "rowSummary": "{details} · {purchases, plural, one {# purchase} other {# purchases}} · {amount}",
+      "empty": "No host has a payout this month.",
+      "export": "Export the bank list",
+      "exportHelp": "Freezes the ready payouts in a batch and downloads the list with the full details. Asks for your passkey.",
+      "exported": "List downloaded.",
+      "pending": {
+        "title": "Batch of {date}",
+        "summary": "{count, plural, one {# payout} other {# payouts}} · {amount} · {exports, plural, one {downloaded # time} other {downloaded # times}}",
+        "markPaid": "Mark as paid",
+        "download": "Download the list again"
+      },
+      "batches": {
+        "title": "Earlier batches",
+        "row": "{date}: {count, plural, one {# payout} other {# payouts}} · {amount}",
+        "none": "No closed batches yet."
+      },
+      "paidDialog": {
+        "title": "Mark as paid",
+        "body": "Check only the payouts that left the bank. The rest return to the next payout.",
+        "date": "Payment date",
+        "hosts": "Payouts in the batch",
+        "total": "Total checked: {amount}",
+        "confirm": "Mark as paid",
+        "cancel": "Cancel"
+      },
+      "rulesTitle": "How it works",
+      "rulesBody": "Exporting freezes the ready payouts in a batch, and no purchase enters another one. Marking them paid emails the hosts; unchecked ones return to the next payout.",
+      "problems": {
+        "details_not_needed": "This host no longer needs payout details. Reload the list.",
+        "details_requested_recently": "We already asked for the details in the last 7 days.",
+        "no_ready_payouts": "No host is ready to be paid.",
+        "batch_not_pending": "This batch is already closed. Reload the list.",
+        "invalid_payout_selection": "A payout is not part of this batch. Reload the list.",
+        "invalid_paid_on": "The date must be between the batch's day and today."
+      },
+      "paidNotice": "{count, plural, =0 {Batch closed with no payouts.} one {# payout marked as paid.} other {# payouts marked as paid.}}"
     }
   },
   "address": {
@@ -2980,14 +3126,25 @@
       "howTitle": "How it's charged",
       "howBody": "The month is paid before the 10th of the next month, by bank transfer or SINPE Móvil. Guidesk sends you the account details with the month's statement.",
       "shopsNote": "Souvenir shops: redemptions are taken off what you pay.",
-      "computed": "Figures computed from your purchases; the official statement comes when the month closes.",
       "loadFailed": "We couldn't load the statement.",
       "historyNone": "No previous months yet.",
-      "monthCard": "{count} · To pay {amount}",
-      "monthCardPays": "{count} · Guidesk paid you {amount}",
+      "monthCard": "{count} · {amount}",
       "purchasesCount": "{count, plural, one {# purchase} other {# purchases}}",
       "wrongHeader": "Wrongly registered?",
-      "reportShort": "Tell Guidesk"
+      "reportShort": "Tell Guidesk",
+      "statusDue": "To pay · due {date}",
+      "statusOverdue": "Overdue since {date}",
+      "statusPaid": "Paid on {date} by {method}",
+      "statusGuideskPays": "Guidesk pays you",
+      "statusGuideskPaid": "Guidesk paid you on {date}",
+      "statusSettled": "Nothing to pay",
+      "methodTransfer": "bank transfer",
+      "methodSinpe": "SINPE Móvil",
+      "invoiceSimulated": "Simulated invoice {reference}. The electronic invoice comes once Guidesk can issue it.",
+      "adjustments": "Purchases from earlier months",
+      "noteLate": "Arrived after {month} closed",
+      "noteCorrection": "Corrected after {month} closed",
+      "noteCancelled": "Cancelled after {month} closed"
     },
     "points": "{count, plural, one {# point} other {# points}}",
     "link": {
@@ -3074,6 +3231,82 @@
       "opening": "Opening the booking…",
       "pick": "Choose a booking from the list.",
       "noShowConfirm": "Mark that they didn't come? The guest will see the booking as past."
+    }
+  },
+  "earnings": {
+    "title": "Earnings",
+    "subtitle": "Your share of what your guests buy in the network.",
+    "month": "Month",
+    "loading": "Loading earnings…",
+    "loadFailed": "We couldn't load your earnings.",
+    "noAccess": "Only the workspace's owners and admins see earnings.",
+    "tiles": {
+      "generated": "Earned in {month}",
+      "generatedSub": "{count, plural, =0 {No purchases} one {# purchase} other {# purchases}}",
+      "next": "Next payment",
+      "nextOn": "on {date}",
+      "nextRolls": "Moves to the next payout: under {minimum}",
+      "nextNone": "No payments scheduled yet",
+      "paid": "Paid in {year}",
+      "paidSub": "{count, plural, =0 {No payments} one {# payment} other {# payments}}"
+    },
+    "purchases": "Your guests' purchases",
+    "empty": "Your guests made no network purchases this month.",
+    "capped": "Showing the month's 500 most recent purchases.",
+    "columns": {
+      "date": "Date",
+      "house": "House",
+      "business": "Business",
+      "purchase": "Purchase",
+      "share": "Your share",
+      "status": "Status"
+    },
+    "houseRemoved": "Removed house",
+    "rowSummary": "{house} · Purchase {purchase} · Your share {share}",
+    "status": {
+      "waiting": "Business hasn't paid yet",
+      "scheduled": "To be paid on {date}",
+      "frozen": "To be paid on {date}",
+      "rolls_over": "Moves to the next payout",
+      "paid": "Paid on {date}",
+      "undated": "Date to be confirmed"
+    },
+    "details": {
+      "title": "Payout details",
+      "saved": "{hint}",
+      "savedNote": "Stored encrypted · we also accept {other}",
+      "none": "You haven't told us how to pay you. Your payments wait until you do.",
+      "iban": "IBAN",
+      "sinpe_movil": "SINPE Móvil",
+      "change": "Change",
+      "add": "Add payout details",
+      "savedNotice": "Payout details saved."
+    },
+    "rules": {
+      "title": "How you get paid",
+      "earn": "You earn your share of each purchase your guests register with their code.",
+      "when": "It's paid 45 business days after the purchase, once the business has paid its statement.",
+      "day": "We pay on the last business day of each month, by IBAN or SINPE Móvil.",
+      "minimum": "If the month's total is under {minimum}, it moves to the next month's payout."
+    },
+    "form": {
+      "title": "Payout details",
+      "intro": "How Guidesk pays you your share each month.",
+      "method": "Method",
+      "sinpe_movil": "SINPE Móvil",
+      "iban": "IBAN account",
+      "sinpeLabel": "SINPE Móvil number",
+      "sinpeHelp": "8 digits, for example 8888 1234.",
+      "ibanLabel": "IBAN",
+      "ibanHelp": "A Costa Rica colón account: CR and 20 digits.",
+      "holderName": "Account holder's name",
+      "holderId": "Account holder's ID number",
+      "invalid_iban": "Check the IBAN: it must be a complete Costa Rica IBAN (CR and 20 digits).",
+      "invalid_sinpe": "Check the number: 8 digits starting with 5, 6, 7 or 8.",
+      "invalid_holder": "Check the holder: the name (2 to 100 characters) and the ID (5 to 20 letters or digits).",
+      "encrypted": "Stored encrypted. Afterwards you'll only see the last 4 digits.",
+      "save": "Save payout details",
+      "cancel": "Cancel"
     }
   }
 }

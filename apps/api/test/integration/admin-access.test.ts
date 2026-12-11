@@ -37,6 +37,12 @@ const STEP_UP_ROUTES = [
   "POST /api/v1/admin/accounts/:workspaceId/top-ups",
   "PATCH /api/v1/admin/accounts/:workspaceId/top-ups/:topUpId",
   "PUT /api/v1/admin/settings",
+  // Spec 031 (research D13): marking a statement paid, undoing it, the bank export and
+  // «Marcar como pagados».
+  "POST /api/v1/admin/statements/:statementId/payment",
+  "DELETE /api/v1/admin/statements/:statementId/payment",
+  "POST /api/v1/admin/payouts/export",
+  "POST /api/v1/admin/payouts/batches/:batchId/paid",
 ];
 
 function adminRoutes(): Route[] {

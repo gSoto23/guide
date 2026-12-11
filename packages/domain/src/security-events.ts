@@ -72,6 +72,8 @@ export const SECURITY_EVENT_TYPES = [
   "guide.verification_locked",
   "restricted_value.guest_revealed",
   "restricted_value.exported",
+  // Spec 031 (SEC-26): payout details, never the values.
+  "payout_details.changed",
   // Feature 007 (research R10).
   "assistant.settings_changed",
   // Feature 006 (web push, kept by spec 025).
@@ -141,6 +143,7 @@ const METADATA_ALLOWLIST: Partial<Record<SecurityEventType, readonly string[]>> 
   "stay.guest_name_removed": STAY_DATES,
   // Which fields changed (true flags), never the name itself (feature 018).
   "stay.guest_details_changed": ["stayId", "name", "count"],
+  "payout_details.changed": ["method", "created"],
   "property.removed": [],
   "property.restored": [],
   "property.purged": [],
