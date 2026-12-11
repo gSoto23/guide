@@ -2,13 +2,21 @@
 
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import type { EarningRow, HostEarnings } from "@guidesk/contracts";
+import dynamic from "next/dynamic";
+import type { EarningRow, HostEarnings, PayoutDetailsSummary } from "@guidesk/contracts";
+import { focusSoon } from "@/lib/admin/focus";
 import { earningsMonths, earningStatusClass, MIN_PAYOUT_CRC } from "@/lib/earnings";
 import { costaRicaToday } from "@/lib/money";
 import { formatColones, formatLongDay, formatMonth, formatShortDay } from "@/lib/provider/format";
 import { useWorkspace } from "@/lib/use-workspace";
 import { LoadingSkeleton } from "../loading-skeleton";
 import { PageHeader } from "../shell/page-header";
+
+/** The form, with its checks, loads only when the host opens it. */
+const PayoutDetailsForm = dynamic(
+  () => import("./payout-details-form").then((module) => module.PayoutDetailsForm),
+  { ssr: false },
+);
 
 const ROWS_LIMIT = 500;
 
@@ -27,6 +35,8 @@ export function EarningsView({ locale }: { locale: string }) {
   const [month, setMonth] = useState(months[0]!);
   const [data, setData] = useState<HostEarnings | null>(null);
   const [failed, setFailed] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState(false);
   const api = workspace?.canManage ? workspace.api : null;
   const money = (amount: number) => formatColones(locale, amount);
 
@@ -65,6 +75,12 @@ export function EarningsView({ locale }: { locale: string }) {
   const house = (row: EarningRow) => row.property?.name ?? t("houseRemoved");
   const day = (row: EarningRow) => formatShortDay(locale, costaRicaToday(new Date(row.earnedAt)));
   const current = data?.month === month ? data : null;
+  const detailsSaved = (details: PayoutDetailsSummary) => {
+    setData((previous) => (previous ? { ...previous, details } : previous));
+    setEditing(false);
+    setSaved(true);
+    focusSoon("payout-details-open");
+  };
 
   return (
     <section aria-labelledby="earnings-title">
@@ -188,8 +204,36 @@ export function EarningsView({ locale }: { locale: string }) {
             ) : (
               <p>{t("details.none")}</p>
             )}
+            {saved ? (
+              <p className="alert alert-success" role="status">
+                {t("details.savedNotice")}
+              </p>
+            ) : null}
+            <div className="actions">
+              <button
+                type="button"
+                className="button button-secondary"
+                data-focus="payout-details-open"
+                onClick={() => {
+                  setSaved(false);
+                  setEditing(true);
+                }}
+              >
+                {current.details ? t("details.change") : t("details.add")}
+              </button>
+            </div>
           </section>
         </>
+      ) : null}
+      {editing && api ? (
+        <PayoutDetailsForm
+          api={api}
+          onSaved={detailsSaved}
+          onCancel={() => {
+            setEditing(false);
+            focusSoon("payout-details-open");
+          }}
+        />
       ) : null}
       <section className="card" aria-labelledby="earnings-rules">
         <h2 id="earnings-rules">{t("rules.title")}</h2>

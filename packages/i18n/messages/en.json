@@ -3209,7 +3209,10 @@
       "savedNote": "Stored encrypted · we also accept {other}",
       "none": "You haven't told us how to pay you. Your payments wait until you do.",
       "iban": "IBAN",
-      "sinpe_movil": "SINPE Móvil"
+      "sinpe_movil": "SINPE Móvil",
+      "change": "Change",
+      "add": "Add payout details",
+      "savedNotice": "Payout details saved."
     },
     "rules": {
       "title": "How you get paid",
@@ -3217,6 +3220,25 @@
       "when": "It's paid 45 business days after the purchase, once the business has paid its statement.",
       "day": "We pay on the last business day of each month, by IBAN or SINPE Móvil.",
       "minimum": "If the month's total is under {minimum}, it moves to the next month's payout."
+    },
+    "form": {
+      "title": "Payout details",
+      "intro": "How Guidesk pays you your share each month.",
+      "method": "Method",
+      "sinpe_movil": "SINPE Móvil",
+      "iban": "IBAN account",
+      "sinpeLabel": "SINPE Móvil number",
+      "sinpeHelp": "8 digits, for example 8888 1234.",
+      "ibanLabel": "IBAN",
+      "ibanHelp": "A Costa Rica colón account: CR and 20 digits.",
+      "holderName": "Account holder's name",
+      "holderId": "Account holder's ID number",
+      "invalid_iban": "Check the IBAN: it must be a complete Costa Rica IBAN (CR and 20 digits).",
+      "invalid_sinpe": "Check the number: 8 digits starting with 5, 6, 7 or 8.",
+      "invalid_holder": "Check the holder: the name (2 to 100 characters) and the ID (5 to 20 letters or digits).",
+      "encrypted": "Stored encrypted. Afterwards you'll only see the last 4 digits.",
+      "save": "Save payout details",
+      "cancel": "Cancel"
     }
   }
 }

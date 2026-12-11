@@ -3209,7 +3209,10 @@
       "savedNote": "Guardado cifrado · también aceptamos {other}",
       "none": "Aún no nos dices cómo pagarte. Sin estos datos tus pagos esperan.",
       "iban": "IBAN",
-      "sinpe_movil": "SINPE Móvil"
+      "sinpe_movil": "SINPE Móvil",
+      "change": "Cambiar",
+      "add": "Agregar datos de pago",
+      "savedNotice": "Datos de pago guardados."
     },
     "rules": {
       "title": "Cómo se paga",
@@ -3217,6 +3220,25 @@
       "when": "Se paga 45 días hábiles después de la compra, cuando el comercio ya pagó su estado de cuenta.",
       "day": "Pagamos el último día hábil de cada mes, por IBAN o SINPE Móvil.",
       "minimum": "Si el total del mes es menor a {minimum}, pasa al pago del mes siguiente."
+    },
+    "form": {
+      "title": "Datos de pago",
+      "intro": "Cómo te paga Guidesk tu parte cada mes.",
+      "method": "Medio",
+      "sinpe_movil": "SINPE Móvil",
+      "iban": "Cuenta IBAN",
+      "sinpeLabel": "Número de SINPE Móvil",
+      "sinpeHelp": "8 dígitos, por ejemplo 8888 1234.",
+      "ibanLabel": "IBAN",
+      "ibanHelp": "Cuenta en colones de Costa Rica: CR y 20 dígitos.",
+      "holderName": "Nombre del titular",
+      "holderId": "Cédula o identificación del titular",
+      "invalid_iban": "Revisa el IBAN: debe ser de Costa Rica (CR y 20 dígitos) y estar completo.",
+      "invalid_sinpe": "Revisa el número: 8 dígitos que empiezan con 5, 6, 7 u 8.",
+      "invalid_holder": "Revisa el titular: el nombre (2 a 100 caracteres) y la identificación (5 a 20 letras o números).",
+      "encrypted": "Se guarda cifrado. Después solo verás los últimos 4 dígitos.",
+      "save": "Guardar datos de pago",
+      "cancel": "Cancelar"
     }
   }
 }

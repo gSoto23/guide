@@ -124,7 +124,15 @@ export type ProblemCode =
   | "already_paid"
   | "not_paid"
   | "invalid_paid_on"
-  | "payout_depends";
+  | "payout_depends"
+  | "invalid_iban"
+  | "invalid_sinpe"
+  | "invalid_holder"
+  | "details_not_needed"
+  | "details_requested_recently"
+  | "no_ready_payouts"
+  | "batch_not_pending"
+  | "invalid_payout_selection";
 
 /**
  * Extra members of a problem body, such as `{limit, used}` or `{reason}`. Plain values only, and

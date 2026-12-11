@@ -109,3 +109,83 @@ export interface HostEarnings {
   unpaidCrc: number;
   details: PayoutDetailsSummary | null;
 }
+
+/**
+ * «Datos de pago» (US4, FR-025): checked and normalized by the API (Costa Rica IBAN, SINPE Móvil,
+ * holder name and ID); the answer is the masked hint, never the number.
+ */
+export const payoutDetailsInputSchema = z
+  .object({
+    method: z.enum(["iban", "sinpe_movil"]),
+    number: z.string().max(40),
+    holderName: z.string().max(200),
+    holderId: z.string().max(40),
+  })
+  .strict();
+export type PayoutDetailsInput = z.infer<typeof payoutDetailsInputSchema>;
+
+export interface PayoutDetailsRecord extends PayoutDetailsSummary {
+  /** The member who saved them, by name (or email when they have no name). */
+  changedBy: string | null;
+}
+
+/** A6 «Pedir datos» (FR-033). */
+export const payoutDetailsRequestSchema = z.object({ workspaceId: z.uuid() }).strict();
+export type PayoutDetailsRequestInput = z.infer<typeof payoutDetailsRequestSchema>;
+
+/** A6 «Marcar como pagados» (FR-036): the payouts staff confirmed; the rest are released. */
+export const payoutBatchPaidSchema = z
+  .object({ paidOn: daySchema, payoutIds: z.array(z.uuid()).max(5_000) })
+  .strict();
+export type PayoutBatchPaidInput = z.infer<typeof payoutBatchPaidSchema>;
+
+export type HostPayoutStatus = "ready" | "waiting" | "rolls_over" | "missing_details";
+
+export interface AdminPayoutHost {
+  workspaceId: string;
+  name: string;
+  /** The masked payout details, or null when the host has none. */
+  hint: string | null;
+  purchases: number;
+  amountCrc: number;
+  waitingCrc: number;
+  status: HostPayoutStatus;
+  waitingFor: string | null;
+  /** «2027-01», the month a total under ₡5,000 passes to. */
+  rollsTo: string | null;
+  detailsRequestedAt: string | null;
+}
+
+export interface AdminPayoutRow {
+  id: string;
+  workspaceId: string | null;
+  name: string;
+  hint: string;
+  amountCrc: number;
+  status: "pending" | "paid" | "released";
+  paidOn: string | null;
+}
+
+export interface AdminPayoutBatch {
+  id: string;
+  payoutOn: string;
+  status: "pending" | "closed";
+  createdAt: string;
+  exportCount: number;
+  lastExportedAt: string | null;
+  closedAt: string | null;
+  payouts: AdminPayoutRow[];
+}
+
+export interface AdminPayouts {
+  payoutOn: string;
+  tiles: {
+    ready: { amountCrc: number; count: number };
+    waiting: { amountCrc: number; count: number };
+    rollsOver: { amountCrc: number; count: number };
+  };
+  hosts: AdminPayoutHost[];
+  pendingBatch: AdminPayoutBatch | null;
+  /** The last 12 closed batches, newest first. */
+  batches: AdminPayoutBatch[];
+}

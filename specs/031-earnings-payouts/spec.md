@@ -219,7 +219,7 @@ share shows the date of the first payout on or after 45 Costa Rica business days
 
 ### User Story 4 - The host saves how Guidesk pays them (Priority: P2)
 
-In Ganancias, «Datos de pago» shows the saved method masked («SINPE Móvil · 8••• ••34») or a
+In Ganancias, «Datos de pago» shows the saved method masked («SINPE Móvil ···· 5634», the last 4 digits only) or a
 prompt to add it. «Cambiar» opens a form: the method (IBAN or SINPE Móvil), the number, and the
 holder's name and ID number (E1). Saving needs a recent sign-in check. The full number is never
 shown again. Every change emails the workspace's owners and writes a security event.

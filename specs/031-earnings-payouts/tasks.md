@@ -61,11 +61,11 @@ dependency on an unfinished task. Paths are from the repository root.
 **Goal**: encrypted payout details with step-up and owner emails.
 **Independent test**: spec US4.
 
-- [ ] T027 [P] [US4] Unit tests `packages/domain/test/money/payout-details.test.ts`: IBAN (CR, 22 characters, mod 97-10, spaces allowed on input), SINPE Móvil (8 digits, 5–8), holder name and ID limits, hints
-- [ ] T028 [P] [US4] `packages/domain/src/money/payout-details.ts` and the zod shapes in `packages/contracts/src/money.ts`
-- [ ] T029 [US4] API integration tests `apps/api/test/integration/money-payout-details.test.ts`: acceptance 1–5 of US4, AC-SEC-001, 003 and 006 (no value in logs or responses), the database holds ciphertext and the hint only
-- [ ] T030 [US4] `apps/api/src/money/payout-details.{controller,service}.ts`: vault encryption (AAD per research D10), step-up, security event, owner email `packages/emails/src/network/payout-details-changed.tsx` (es, en)
-- [ ] T031 [US4] Portal `components/earnings/payout-details-form.tsx` in a dialog with `StepUpDialog`; e2e `e2e/specs/earnings.spec.ts` (Ganancias and the dialog, axe at 375 and 1280 px)
+- [X] T027 [P] [US4] Unit tests `packages/domain/test/money/payout-details.test.ts`: IBAN (CR, 22 characters, mod 97-10, spaces allowed on input), SINPE Móvil (8 digits, 5–8), holder name and ID limits, hints
+- [X] T028 [P] [US4] `packages/domain/src/money/payout-details.ts` and the zod shapes in `packages/contracts/src/money.ts`
+- [X] T029 [US4] API integration tests `apps/api/test/integration/money-payout-details.test.ts`: acceptance 1–5 of US4, AC-SEC-001, 003 and 006 (no value in logs or responses), the database holds ciphertext and the hint only
+- [X] T030 [US4] `apps/api/src/money/payout-details.service.ts` and `PayoutDetailsController` in `apps/api/src/money/earnings.controller.ts`: vault encryption (AAD per research D10), step-up, security event, owner email `packages/emails/src/network/payouts.ts` (es, en)
+- [X] T031 [US4] Portal `components/earnings/payout-details-form.tsx` in a dialog with `StepUpDialog`; e2e `e2e/specs/earnings.spec.ts` (Ganancias and the dialog, axe at 375 and 1280 px)
 
 ## Phase 7: User Story 5 — Staff pay the hosts once a month (P3)
 
