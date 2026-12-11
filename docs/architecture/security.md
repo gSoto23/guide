@@ -66,7 +66,9 @@ a workspace or an account does to them today:
 | `redemption` | Kept | Kept, with the code and workspace cleared; a statement line names it (`restrict`) |
 | `points_entry` | Kept, append-only | Deleted with its code (`cascade`) |
 | `missing_purchase_report` | Kept | Deleted with its code or workspace (`cascade`) |
-| `purchase`, `host_earning`, `payout` | Kept, append-only (purchases change only in their 30-minute correction window) | Kept, with the workspace cleared (decision E2); statement lines and payout lines name them (`restrict`) |
+| `purchase`, `host_earning`, `payout` | Kept, append-only (purchases change only in their 30-minute correction window); a paid payout can't change (triggers, audit B3) | Kept, with the workspace cleared (decision E2); statement lines and payout lines name them (`restrict`) |
+| `business_statement`, `business_statement_line` | Kept; lines append-only, the statement changes only its payment and call columns | Kept: the business can't be deleted while it has statements (`restrict`), and a deleted staff account clears `paid_by` and `called_by` |
+| `payout_batch`, `payout_line` | Kept; lines leave only a released payout | Kept; a deleted staff account clears `created_by` |
 | `payout_details` | Until replaced | Deleted with the workspace (`cascade`) |
 | `admin_action` | Kept, append-only | Kept: its target is an id without a foreign key, and a deleted staff account only clears the staff column |
 

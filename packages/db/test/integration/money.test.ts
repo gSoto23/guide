@@ -164,6 +164,23 @@ describe("host earnings trigger (research D7)", () => {
     const bought = await aPurchase(world, code, 1);
     expect(await earnings(bought.id)).toEqual([]);
   });
+
+  it("files a share a correction raises from zero as the purchase's entry (audit S1)", async () => {
+    const code = await aCode(world);
+    const bought = await aPurchase(world, code, 1);
+    await handle.db
+      .update(purchase)
+      .set({ totalCrc: 30_000, correctedAt: new Date() })
+      .where(eq(purchase.id, bought.id));
+    await handle.db
+      .update(purchase)
+      .set({ totalCrc: 20_000, correctedAt: new Date() })
+      .where(eq(purchase.id, bought.id));
+    expect(await earnings(bought.id)).toEqual([
+      { amountCrc: 600, source: "purchase" },
+      { amountCrc: -200, source: "correction" },
+    ]);
+  });
 });
 
 describe("append-only ledgers", () => {
@@ -192,8 +209,104 @@ describe("append-only ledgers", () => {
       /permission denied/,
     );
     await expectDbError(
+      asHost(world.staff, world.ws, (tx) =>
+        tx.delete(businessStatementLine).where(eq(businessStatementLine.statementId, statementId)),
+      ),
+      /permission denied/,
+    );
+    await expectDbError(
       asHost(world.staff, world.ws, (tx) => tx.update(businessStatement).set({ totalCrc: 1 })),
       /permission denied/,
+    );
+  });
+});
+
+describe("paid payouts never change (audit B3)", () => {
+  /** A pending batch with one payout holding the share of a new purchase. */
+  async function aFrozenPayout(): Promise<{ batch: string; payout: string }> {
+    const code = await aCode(world);
+    const bought = await aPurchase(world, code, 30_000);
+    const { rows } = await handle.db.execute<{ batch: string; payout: string }>(sql`
+      WITH b AS (
+        INSERT INTO payout_batch (payout_on, created_by) VALUES ('2099-12-31', ${world.staff})
+        RETURNING id),
+      p AS (
+        INSERT INTO payout (batch_id, workspace_id, amount_crc, details_hint)
+        SELECT b.id, ${world.ws}, 600, 'IBAN ···· 4066' FROM b RETURNING id, batch_id),
+      l AS (
+        INSERT INTO payout_line (payout_id, host_earning_id, amount_crc)
+        SELECT p.id, e.id, e.amount_crc FROM p, host_earning e WHERE e.purchase_id = ${bought.id})
+      SELECT p.batch_id AS batch, p.id AS payout FROM p`);
+    return rows[0]!;
+  }
+  const closeBatch = (batch: string) =>
+    handle.db.execute(
+      sql`UPDATE payout_batch SET status = 'closed', closed_at = now() WHERE id = ${batch}`,
+    );
+
+  it("refuses to reopen, edit or empty a paid payout and its closed batch", async () => {
+    const { batch, payout } = await aFrozenPayout();
+    await handle.db.execute(sql`
+      UPDATE payout SET status = 'paid', paid_on = '2099-12-31', paid_by = ${world.staff}
+      WHERE id = ${payout}`);
+    await closeBatch(batch);
+    const refused = /only pending to paid or released/;
+    await expectDbError(
+      handle.db.execute(
+        sql`UPDATE payout SET status = 'pending', paid_on = NULL WHERE id = ${payout}`,
+      ),
+      refused,
+    );
+    await expectDbError(
+      handle.db.execute(sql`UPDATE payout SET amount_crc = 1 WHERE id = ${payout}`),
+      refused,
+    );
+    const lines = /payout lines change only by releasing their payout/;
+    await expectDbError(
+      handle.db.execute(sql`DELETE FROM payout_line WHERE payout_id = ${payout}`),
+      lines,
+    );
+    await expectDbError(
+      handle.db.execute(sql`UPDATE payout_line SET amount_crc = 1 WHERE payout_id = ${payout}`),
+      lines,
+    );
+    // Deleting the payout cascades to its lines, and is refused with them.
+    await expectDbError(handle.db.execute(sql`DELETE FROM payout WHERE id = ${payout}`), lines);
+    // Staff in the app are refused the same way.
+    await expectDbError(
+      asHost(world.staff, world.ws, (tx) =>
+        tx.execute(sql`DELETE FROM payout_line WHERE payout_id = ${payout}`),
+      ),
+      lines,
+    );
+    await expectDbError(
+      handle.db.execute(
+        sql`UPDATE payout_batch SET status = 'pending', closed_at = NULL WHERE id = ${batch}`,
+      ),
+      /only pending to closed/,
+    );
+    // A purge may still clear the workspace (ON DELETE SET NULL).
+    await handle.db.execute(sql`UPDATE payout SET workspace_id = NULL WHERE id = ${payout}`);
+    const { rows } = await handle.db.execute<{ lines: number }>(
+      sql`SELECT count(*)::int AS lines FROM payout_line WHERE payout_id = ${payout}`,
+    );
+    expect(rows[0]!.lines).toBe(1);
+  });
+
+  it("frees a released payout's lines, as «Marcar como pagados» does", async () => {
+    const { batch, payout } = await aFrozenPayout();
+    await expectDbError(
+      handle.db.execute(sql`DELETE FROM payout_line WHERE payout_id = ${payout}`),
+      /payout lines change only by releasing their payout/,
+    );
+    await handle.db.execute(sql`UPDATE payout SET status = 'released' WHERE id = ${payout}`);
+    await handle.db.execute(sql`DELETE FROM payout_line WHERE payout_id = ${payout}`);
+    await closeBatch(batch);
+    await expectDbError(
+      handle.db.execute(
+        sql`UPDATE payout SET status = 'paid', paid_on = now() WHERE id = ${payout}`,
+      ),
+      /only pending to paid or released/,
     );
   });
 });

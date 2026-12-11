@@ -61,7 +61,13 @@ test("the shell changes with the width and marks the current page (US1)", async 
   // More opens the rest and closes with Escape, returning focus (FR-003).
   await page.getByRole("button", { name: "Más" }).click();
   await expect(page.getByRole("link", { name: "Analítica" })).toBeVisible();
-  await expect(page.locator(".more-menu a.more-item")).toHaveText([/Analítica/, /Equipo/, /Ajustes/]);
+  // Spec 031: owners also get Ganancias.
+  await expect(page.locator(".more-menu a.more-item")).toHaveText([
+    /Analítica/,
+    /Ganancias/,
+    /Equipo/,
+    /Ajustes/,
+  ]);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("link", { name: "Analítica" })).toBeHidden();
   await expect(page.getByRole("button", { name: "Más" })).toBeFocused();
@@ -80,6 +86,7 @@ test("the shell changes with the width and marks the current page (US1)", async 
     /Propiedades/,
     /Calendario/,
     /Analítica/,
+    /Ganancias/,
     /Equipo/,
     /Ajustes/,
   ]);

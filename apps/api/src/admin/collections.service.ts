@@ -177,9 +177,12 @@ export class CollectionsService {
 
   /**
    * `DELETE v1/admin/statements/:id/payment` (step-up): back to due or overdue by date. Refused
-   * once a payout holds a host's share of one of its purchases (FR-016).
+   * once a payout holds a host's share of one of its purchases (FR-016). It first takes the bank
+   * export's lock (audit B4, D-06): an export that has frozen this statement's shares commits
+   * before the check below runs, and one that starts later sees the statement unpaid.
    */
   async undoPayment(caller: StaffCaller, statementId: string): Promise<AdminStatementRow> {
+    await this.tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('payout_batch.export'))`);
     const before = await this.locked(statementId);
     if (before.status !== "paid" || before.paid_method === "none") {
       throw new ApiProblem(409, "not_paid");

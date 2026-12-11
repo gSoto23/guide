@@ -189,6 +189,28 @@ describe("planHostPayout (A6; FR-031, FR-032)", () => {
     ).toBeNull();
   });
 
+  it("freezes only shares already payable, even after the month's last business day (FR-020)", () => {
+    // Saturday 31 October 2026 comes after Friday the 30th, October's payout date, so the export
+    // plans November's payout. A share that becomes payable in November waits for it.
+    const exportDay = "2026-10-31";
+    const payoutOn = payoutDateOn(exportDay);
+    expect(payoutOn).toBe("2026-11-30");
+    const shares = [
+      open({ purchaseId: "ready", earnedOn: "2026-07-20", openCrc: 6_000 }),
+      open({ purchaseId: "november", earnedOn: "2026-09-01", openCrc: 6_000 }),
+    ];
+    expect(payableDay("2026-07-20") <= exportDay).toBe(true);
+    expect(payableDay("2026-09-01") > exportDay).toBe(true);
+    expect(payoutDateOn(payableDay("2026-09-01"))).toBe(payoutOn);
+    // A6 shows both for the 30 November payout; the batch frozen on the 31st takes one.
+    expect(planHostPayout(shares, true, payoutOn)?.earningIds).toEqual(["e-ready", "e-november"]);
+    expect(planHostPayout(shares, true, payoutOn, exportDay)).toMatchObject({
+      status: "ready",
+      amountCrc: 6_000,
+      earningIds: ["e-ready"],
+    });
+  });
+
   it("names the bank transfer with the payout date and the payout's id", () => {
     expect(payoutReference("2027-01-29", "3f2a9c1e-0000-4000-8000-000000000000")).toBe(
       "GUIDESK-2027-01-29-3F2A9C1E",

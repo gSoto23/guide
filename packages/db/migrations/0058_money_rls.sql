@@ -129,6 +129,8 @@ GRANT UPDATE (method, details_ciphertext, data_key_id, hint, changed_at, changed
 --> statement-breakpoint
 -- Each purchase credits the host's share; a correction or a cancellation appends the difference,
 -- so a purchase's entries always add up to its current share (research D7, like purchase_points).
+-- The first positive entry is always the 'purchase' one, even when a correction brings a share of
+-- 0 above it, so Ganancias lists every purchase that has a share (audit S1, 2026-12-11).
 CREATE OR REPLACE FUNCTION purchase_host_earning() RETURNS trigger
   LANGUAGE plpgsql SECURITY DEFINER
   SET search_path = pg_catalog, public
@@ -137,16 +139,19 @@ CREATE OR REPLACE FUNCTION purchase_host_earning() RETURNS trigger
     v_property uuid;
     v_target integer;
     v_held integer;
+    v_first boolean;
   BEGIN
     IF NEW.workspace_id IS NULL THEN
       RETURN NULL;
     END IF;
     IF TG_OP = 'UPDATE' AND NEW.cancelled_at IS NOT DISTINCT FROM OLD.cancelled_at
-      AND NEW.total_crc = OLD.total_crc THEN
+      AND NEW.total_crc = OLD.total_crc AND NEW.host_commission_crc = OLD.host_commission_crc THEN
       RETURN NULL;
     END IF;
     v_target := CASE WHEN NEW.cancelled_at IS NULL THEN NEW.host_commission_crc ELSE 0 END;
-    SELECT coalesce(sum(e.amount_crc), 0) INTO v_held FROM public.host_earning e WHERE e.purchase_id = NEW.id;
+    SELECT coalesce(sum(e.amount_crc), 0), NOT bool_or(e.source = 'purchase') IS TRUE
+      INTO v_held, v_first
+      FROM public.host_earning e WHERE e.purchase_id = NEW.id;
     IF v_target = v_held THEN
       RETURN NULL;
     END IF;
@@ -155,7 +160,7 @@ CREATE OR REPLACE FUNCTION purchase_host_earning() RETURNS trigger
       WHERE c.id = NEW.benefit_code_id;
     INSERT INTO public.host_earning (workspace_id, purchase_id, property_id, business_id, amount_crc, source, earned_at)
       VALUES (NEW.workspace_id, NEW.id, v_property, NEW.business_id, v_target - v_held,
-        CASE WHEN TG_OP = 'INSERT' THEN 'purchase' ELSE 'correction' END, NEW.device_time);
+        CASE WHEN v_first AND v_target > v_held THEN 'purchase' ELSE 'correction' END, NEW.device_time);
     RETURN NULL;
   END;
   $$;
@@ -325,3 +330,72 @@ INSERT INTO host_earning (workspace_id, purchase_id, property_id, business_id, a
   LEFT JOIN benefit_code c ON c.id = p.benefit_code_id
   LEFT JOIN stay s ON s.id = c.stay_id
   WHERE p.workspace_id IS NOT NULL AND p.cancelled_at IS NULL AND p.host_commission_crc > 0;
+--> statement-breakpoint
+-- Audit B3 (2026-12-11): a paid payout and its lines never change, so a share can't leave a paid
+-- payout and be frozen and paid again. A payout moves only from pending to paid or released, a
+-- batch only from pending to closed, and lines leave only a released payout (as «Marcar como
+-- pagados» does) and are never edited. A purge or a deleted staff account may still clear
+-- workspace_id, paid_by or created_by (ON DELETE SET NULL). Corrections are new earning entries.
+CREATE OR REPLACE FUNCTION payout_guard() RETURNS trigger
+  LANGUAGE plpgsql
+  SET search_path = pg_catalog, public
+  AS $$
+  BEGIN
+    IF NEW.batch_id <> OLD.batch_id OR NEW.amount_crc <> OLD.amount_crc
+      OR NEW.details_hint <> OLD.details_hint OR NEW.created_at <> OLD.created_at
+      OR NEW.workspace_id IS DISTINCT FROM OLD.workspace_id AND NEW.workspace_id IS NOT NULL
+      OR NEW.paid_by IS DISTINCT FROM OLD.paid_by AND NEW.paid_by IS NOT NULL AND OLD.status <> 'pending'
+      OR OLD.status <> 'pending' AND (NEW.status <> OLD.status OR NEW.paid_on IS DISTINCT FROM OLD.paid_on)
+      OR OLD.status = 'pending' AND NEW.status NOT IN ('pending', 'paid', 'released') THEN
+      RAISE EXCEPTION 'payout % is %: only pending to paid or released', OLD.id, OLD.status
+        USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+  END;
+  $$;
+--> statement-breakpoint
+CREATE TRIGGER payout_guard BEFORE UPDATE ON payout
+  FOR EACH ROW EXECUTE FUNCTION payout_guard();
+--> statement-breakpoint
+CREATE OR REPLACE FUNCTION payout_batch_guard() RETURNS trigger
+  LANGUAGE plpgsql
+  SET search_path = pg_catalog, public
+  AS $$
+  BEGIN
+    IF NEW.payout_on <> OLD.payout_on OR NEW.created_at <> OLD.created_at
+      OR NEW.created_by IS DISTINCT FROM OLD.created_by AND NEW.created_by IS NOT NULL
+      OR OLD.status = 'closed' AND (NEW.status <> 'closed' OR NEW.closed_at <> OLD.closed_at
+        OR NEW.export_count <> OLD.export_count
+        OR NEW.last_exported_at IS DISTINCT FROM OLD.last_exported_at) THEN
+      RAISE EXCEPTION 'payout batch % is %: only pending to closed', OLD.id, OLD.status
+        USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+  END;
+  $$;
+--> statement-breakpoint
+CREATE TRIGGER payout_batch_guard BEFORE UPDATE ON payout_batch
+  FOR EACH ROW EXECUTE FUNCTION payout_batch_guard();
+--> statement-breakpoint
+-- A payout's lines are read here with the definer's rights, so the check holds for staff and the
+-- system handle alike. Deleting a paid or pending payout cascades to its lines and is refused
+-- with them: once the payout row is gone, there is no released parent.
+CREATE OR REPLACE FUNCTION payout_line_guard() RETURNS trigger
+  LANGUAGE plpgsql SECURITY DEFINER
+  SET search_path = pg_catalog, public
+  AS $$
+  BEGIN
+    IF TG_OP = 'UPDATE' OR NOT EXISTS (
+      SELECT 1 FROM public.payout p WHERE p.id = OLD.payout_id AND p.status = 'released'
+    ) THEN
+      RAISE EXCEPTION 'payout lines change only by releasing their payout'
+        USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN OLD;
+  END;
+  $$;
+--> statement-breakpoint
+REVOKE ALL ON FUNCTION payout_line_guard() FROM PUBLIC;
+--> statement-breakpoint
+CREATE TRIGGER payout_line_guard BEFORE UPDATE OR DELETE ON payout_line
+  FOR EACH ROW EXECUTE FUNCTION payout_line_guard();

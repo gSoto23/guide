@@ -143,16 +143,22 @@ export interface HostPayoutLine {
  * are payable; at ₡5,000 or more the host is ready, or missing details; under it, they wait for a
  * business if one still owes a due share, else they pass to the next month. Null when nothing is
  * due yet. A share in a year without a holiday list is never due.
+ *
+ * `payableBy` is set when a batch is frozen (FR-020): only shares whose payable day has already
+ * come are taken, so an export after the month's last business day, or before the payout date,
+ * never pays a share early. A6's projection leaves it out.
  */
 export function planHostPayout(
   shares: readonly OpenShareInput[],
   hasDetails: boolean,
   payoutOn: string,
+  payableBy?: string,
 ): HostPayoutLine | null {
   const due = shares
     .filter((share) => {
       try {
-        return payoutDateOn(payableDay(share.earnedOn)) <= payoutOn;
+        const payable = payableDay(share.earnedOn);
+        return payoutDateOn(payable) <= payoutOn && (!payableBy || payable <= payableBy);
       } catch (error) {
         if (error instanceof MissingHolidayYear) return false;
         throw error;

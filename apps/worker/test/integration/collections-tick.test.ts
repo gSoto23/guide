@@ -118,6 +118,17 @@ describe("collections-tick (spec 031 US2)", () => {
     expect(state.reminder_2_at).not.toBeNull();
   });
 
+  it("reminds a statement whose payment was undone after the due date (audit S6)", async () => {
+    const shop = await aShop("Soda Deshecha");
+    const id = await aStatement(shop, { commission: 3_200, month: "2026-08" });
+    // Staff undid the payment mark on the 12th: overdue, no reminder yet.
+    await handle.db.execute(sql`UPDATE business_statement SET status = 'overdue' WHERE id = ${id}`);
+    sent = [];
+    await tick("2026-12-12T15:00:00Z");
+    expect((await stateOf(id)).reminder_1_at).not.toBeNull();
+    expect(to(shop).map((message) => message.template)).toEqual(["statement.reminder"]);
+  });
+
   it("leaves paid, negative and zero statements as they are", async () => {
     const shop = await aShop("Tienda Sin Cobro");
     const paid = await aStatement(shop, { commission: 2_000, paid: true });

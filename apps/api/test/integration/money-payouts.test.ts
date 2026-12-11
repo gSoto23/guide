@@ -276,7 +276,8 @@ describe("POST /v1/admin/payouts/request-details (US5 acceptance 3; FR-033)", ()
     expect(asked.json()).toHaveProperty("requestedAt");
     const mail = await queuedEmails("payout.details_request", hosts.c.email);
     expect(mail).toHaveLength(1);
-    expect(mail[0]).toMatch(/6[\s.,  ]?000/);
+    // `\s` already covers the no-break and narrow spaces of a formatted amount.
+    expect(mail[0]).toMatch(/6[\s.,]?000/);
     expect(await adminRecords("payout.details_requested", hosts.c.workspaceId)).toEqual([
       { amountCrc: 6_000 },
     ]);

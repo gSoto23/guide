@@ -51,11 +51,13 @@ export async function runCollectionsTick(
     UPDATE business_statement SET status = 'overdue'
     WHERE status = 'sent' AND total_crc > 0 AND due_on < ${today} AND reminder_1_at IS NOT NULL
   `);
+  // An undo after the due date leaves a statement overdue without reminders; it gets them too
+  // (audit S6).
   const { rows: first } = await deps.db.execute<Reminded>(sql`
     UPDATE business_statement s SET status = 'overdue', reminder_1_at = ${now}
     FROM business b
-    WHERE b.id = s.business_id AND s.status = 'sent' AND s.total_crc > 0 AND s.due_on < ${today}
-      AND s.reminder_1_at IS NULL
+    WHERE b.id = s.business_id AND s.status IN ('sent', 'overdue') AND s.total_crc > 0
+      AND s.due_on < ${today} AND s.reminder_1_at IS NULL
     RETURNING s.business_id, b.name AS business_name, s.month, s.total_crc,
       s.due_on::text AS due_on, s.invoice_reference
   `);

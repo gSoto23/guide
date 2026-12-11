@@ -34,6 +34,12 @@ integration suite and for the e2e run, and synthetic data only.
 | `size:check` (guide) | Pass: `guide.js` 11.4 of 15 KB gzip |
 | e2e | Pass: 14 specs, 27 tests, on the built app with a fresh database: `earnings`, `admin-collections`, `admin-payouts`, `provider-statement`, `provider-purchase`, `provider-redeem`, `bookings-after`, `admin-access`, `admin-accounts`, `admin-businesses`, `admin-souvenirs`, `us5-lifecycle`, `desktop-layout` and `a11y` |
 
+After the review of PR #97 (2026-12-11; T043–T049): typecheck, lint, domain unit 613, api unit
+72, DB integration 206 (the payout guards and the S1 entry), worker `collections-tick` and
+`statement-close` 13, the money, admin-access, provider and guest-benefits API suites 69 (the B4
+race included), `lint:rls`, and e2e on a fresh database: `brand-shell`, `earnings`,
+`admin-collections`, `admin-payouts`, `provider-statement` and `provider-purchase`.
+
 Found on the way: a build made before the e2e environment is loaded has no `/api` rewrite in the
 portal, so every sign-in answers 404. Build after `source`-ing the e2e environment, as CI does.
 

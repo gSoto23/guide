@@ -75,6 +75,10 @@ Amounts are integers in colones (`_crc`), summed as `bigint`. Times are `timesta
 
 - At most one `payout_batch` with status `pending` (partial unique index).
 - `payout.amount_crc` equals the sum of its lines (checked by the service, tested).
+- Triggers (audit B3): a `payout` moves only from `pending` to `paid` or `released`, a
+  `payout_batch` only from `pending` to `closed`, and `payout_line` rows are never updated and are
+  deleted only under a `released` payout. A purge or a deleted staff account may still clear
+  `workspace_id`, `paid_by` and `created_by`.
 
 ### `payout_details`
 

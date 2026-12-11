@@ -414,6 +414,13 @@
       "when": 1796946946743,
       "tag": "0058_money_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1796956462164,
+      "tag": "0059_money_indexes",
+      "breakpoints": true
     }
   ]
 }

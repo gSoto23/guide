@@ -323,7 +323,7 @@ export class PayoutsService {
 
   /** Freezes the ready hosts into a new pending batch (research D9); 409 when none is ready. */
   private async freeze(caller: StaffCaller): Promise<BatchRow> {
-    const { payoutOn, hosts } = await this.plan(new Date());
+    const { payoutOn, hosts } = await this.plan(new Date(), undefined, true);
     const ready = hosts.filter((host) => host.status === "ready" && host.hint !== null);
     if (ready.length === 0) throw new ApiProblem(409, "no_ready_payouts");
     const { rows } = await this.tx.execute<BatchRow>(sql`
@@ -359,13 +359,16 @@ export class PayoutsService {
 
   /**
    * The month's payout as of `now`: per host workspace with shares due by the payout date, its
-   * line (FR-031). Two queries for any number of hosts.
+   * line (FR-031). Two queries for any number of hosts. A freeze takes only the shares whose
+   * payable day has come by today (FR-020).
    */
   private async plan(
     now: Date,
     onlyWorkspace?: string,
+    freezing = false,
   ): Promise<{ payoutOn: string; hosts: PlannedHost[] }> {
-    const payoutOn = payoutDateOn(costaRicaDate(now));
+    const today = costaRicaDate(now);
+    const payoutOn = payoutDateOn(today);
     const scope = onlyWorkspace ? sql`AND he.workspace_id = ${onlyWorkspace}` : sql``;
     const { rows: shares } = await this.handle.db.execute<OpenShareRow>(sql`
       WITH open AS (
@@ -416,6 +419,7 @@ export class PayoutsService {
         })),
         host.hint !== null,
         payoutOn,
+        freezing ? today : undefined,
       );
       if (line) {
         hosts.push({

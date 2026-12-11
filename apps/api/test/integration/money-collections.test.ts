@@ -1,3 +1,4 @@
+import pg from "pg";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import type { AdminCollections, AdminStatementRow } from "@guidesk/contracts";
 import { adminCall, setAssurance, staffAccount } from "./admin-helpers.js";
@@ -70,6 +71,48 @@ const call = (
   payload?: unknown,
   cookie = staff.cookie,
 ) => adminCall(ctx, cookie, method, url, payload);
+
+/** A pending payout holding the host share of `purchaseId`, as a frozen export leaves it. */
+const PAYOUT_FOR_PURCHASE = `WITH batch AS (
+    INSERT INTO payout_batch (payout_on, created_by) VALUES ('2099-12-31', $1) RETURNING id),
+  p AS (
+    INSERT INTO payout (batch_id, workspace_id, amount_crc, details_hint)
+    SELECT batch.id, $2, 600, 'IBAN ···· 1234' FROM batch RETURNING id)
+  INSERT INTO payout_line (payout_id, host_earning_id, amount_crc)
+  SELECT p.id, e.id, e.amount_crc FROM p, host_earning e WHERE e.purchase_id = $3`;
+
+/** Removes the test payouts; their lines leave only once released (audit B3). */
+async function dropTestPayouts() {
+  await db.query(`UPDATE payout SET status = 'released' WHERE workspace_id = $1`, [
+    team.workspaceId,
+  ]);
+  await db.query(
+    `DELETE FROM payout_line WHERE payout_id IN (SELECT id FROM payout WHERE workspace_id = $1)`,
+    [team.workspaceId],
+  );
+  await db.query(`DELETE FROM payout WHERE workspace_id = $1`, [team.workspaceId]);
+  await db.query(`DELETE FROM payout_batch WHERE payout_on = '2099-12-31'`);
+}
+
+/** A purchase of `businessId` on statement `statementId`, with its host share. */
+async function aBilledPurchase(businessId: string, statementId: string): Promise<string> {
+  const purchaseId = await insertPurchase(
+    db,
+    {
+      workspaceId: team.workspaceId,
+      propertyId: property,
+      timeZone: "America/Asuncion",
+      ...ASUNCION,
+    },
+    businessId,
+  );
+  await db.query(
+    `INSERT INTO business_statement_line (statement_id, kind, amount_crc, purchase_id)
+     VALUES ($1, 'purchase', 1600, $2)`,
+    [statementId, purchaseId],
+  );
+  return purchaseId;
+}
 
 async function adminLog(statementId: string) {
   const { rows } = await db.query<{ action: string; before: unknown; after: unknown }>(
@@ -214,45 +257,48 @@ describe("payments (FR-012, FR-013, FR-016, AC-SEC-003)", () => {
     expect((await adminLog(id)).map((row) => row.action)).toEqual(["statement.payment_undone"]);
 
     // A purchase on the statement whose host share sits in a payout.
-    const purchaseId = await insertPurchase(
-      db,
-      {
-        workspaceId: team.workspaceId,
-        propertyId: property,
-        timeZone: "America/Asuncion",
-        ...ASUNCION,
-      },
-      business,
-    );
-    await db.query(
-      `INSERT INTO business_statement_line (statement_id, kind, amount_crc, purchase_id)
-       VALUES ($1, 'purchase', 1600, $2)`,
-      [id, purchaseId],
-    );
+    const purchaseId = await aBilledPurchase(business, id);
     await db.query(
       `UPDATE business_statement SET status = 'paid', paid_on = '2025-11-06', paid_method = 'transfer'
        WHERE id = $1`,
       [id],
     );
-    await db.query(
-      `WITH batch AS (
-         INSERT INTO payout_batch (payout_on, created_by) VALUES ('2099-12-31', $1) RETURNING id),
-       p AS (
-         INSERT INTO payout (batch_id, workspace_id, amount_crc, details_hint)
-         SELECT batch.id, $2, 600, 'IBAN ···· 1234' FROM batch RETURNING id)
-       INSERT INTO payout_line (payout_id, host_earning_id, amount_crc)
-       SELECT p.id, e.id, e.amount_crc FROM p, host_earning e WHERE e.purchase_id = $3`,
-      [staff.userId, team.workspaceId, purchaseId],
-    );
+    await db.query(PAYOUT_FOR_PURCHASE, [staff.userId, team.workspaceId, purchaseId]);
     const refused = await call("DELETE", `/statements/${id}/payment`);
     expect(refused.statusCode).toBe(409);
     expect(refused.json()).toMatchObject({ code: "payout_depends" });
-    await db.query(
-      `DELETE FROM payout_line WHERE payout_id IN (SELECT id FROM payout WHERE workspace_id = $1)`,
-      [team.workspaceId],
-    );
-    await db.query(`DELETE FROM payout WHERE workspace_id = $1`, [team.workspaceId]);
-    await db.query(`DELETE FROM payout_batch WHERE payout_on = '2099-12-31'`);
+    await dropTestPayouts();
+  });
+
+  it("waits for a bank export that holds the lock, then sees the shares it froze (audit B4)", async () => {
+    const business = await aBusiness("Soda Asunción Carrera");
+    const id = await aStatement(business, {
+      commission: 1_600,
+      status: "paid",
+      paid: { on: "2025-11-05", method: "transfer" },
+    });
+    const purchaseId = await aBilledPurchase(business, id);
+    // An export in flight: it holds the lock and has frozen the share, not yet committed.
+    const exporter = new pg.Client({ connectionString: inject("databaseUrl") });
+    await exporter.connect();
+    try {
+      await exporter.query("BEGIN");
+      await exporter.query(`SELECT pg_advisory_xact_lock(hashtext('payout_batch.export'))`);
+      await exporter.query(PAYOUT_FOR_PURCHASE, [staff.userId, team.workspaceId, purchaseId]);
+      let answered = false;
+      const undo = call("DELETE", `/statements/${id}/payment`).finally(() => {
+        answered = true;
+      });
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(answered).toBe(false);
+      await exporter.query("COMMIT");
+      const refused = await undo;
+      expect(refused.statusCode).toBe(409);
+      expect(refused.json()).toMatchObject({ code: "payout_depends" });
+    } finally {
+      await exporter.end();
+      await dropTestPayouts();
+    }
   });
 });
 

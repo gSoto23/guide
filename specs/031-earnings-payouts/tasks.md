@@ -82,6 +82,22 @@ dependency on an unfinished task. Paths are from the repository root.
 - [X] T041 SCL-B-13 and SCL-B-17 for 031's queues: `queueOptions` in `packages/domain/src/jobs.ts` gives `statement-close.tick`, `statement.close` and `collections.tick` their policy and the `money.dead-letter` queue, used by the worker and the API; the ticks' schedules set `retryLimit: 0` and `expireInSeconds`, the close `expireInSeconds` (D-07); unit test in `apps/api/test/unit/job-queue.service.test.ts`
 - [X] T042 The data map confirms retention for `benefit_code`, `code_validation`, `redemption`, `points_entry`, `missing_purchase_report` and `admin_action`, with 031's tables (`docs/architecture/security.md` §1.1)
 
+## Review of PR #97 (auditor, 2026-12-11, at `ec943a2`)
+
+- [X] T043 B1 (D-02): indexes on the ledger's foreign keys, partial where nullable: `host_earning.property_id` and `business_id`, `business_statement.paid_by` and `called_by`, `payout.paid_by`, `payout_batch.created_by`, `payout_details.changed_by` and `data_key_id` (`packages/db/src/schema/money.ts`, `packages/db/migrations/0059_money_indexes.sql`); with NIT 3 (one `purchase` line per purchase) and NIT 4 (the duplicate statement-line index dropped)
+- [X] T044 B2 (FR-020): a frozen batch takes only shares whose payable day has come by the export day; A6's projection keeps its view (`packages/domain/src/money/payouts.ts`, `apps/api/src/admin/payouts.service.ts`); test of an export on Saturday 31 October 2026 in `packages/domain/test/money/payouts.test.ts`
+- [X] T045 B3: triggers keep a paid payout and its lines unchanged: a payout moves only from pending to paid or released, a batch only from pending to closed, and lines leave only a released payout; a purge may still clear `workspace_id` and the staff columns (`0058_money_rls.sql`); tests in `packages/db/test/integration/money.test.ts`
+- [X] T046 B4 (D-06): undoing a payment mark takes the bank export's lock before its check (`apps/api/src/admin/collections.service.ts`); concurrent test in `apps/api/test/integration/money-collections.test.ts`
+- [X] T047 B5: `e2e/specs/brand-shell.spec.ts` expects Ganancias in «Más» and the sidebar; B6: CodeQL #30, the duplicated space in a test regex (`apps/api/test/integration/money-payouts.test.ts`)
+- [X] T048 S1: a share a correction raises from 0 is filed as the purchase's entry, so Ganancias lists it; NIT 1: the trigger also reacts to a new host share (`0058_money_rls.sql`); test in `packages/db/test/integration/money.test.ts`
+- [X] T049 S6: the first reminder also picks a statement left overdue by an undo (`apps/worker/src/jobs/collections-tick.ts`); test in `apps/worker/test/integration/collections-tick.test.ts`; S7 in part: a DELETE on statement lines, the trigger guards for staff, and the B4 race; NIT 5: the retention table covers the statements, batches and payout lines (`docs/architecture/security.md` §1.1)
+
+Left for a follow-up PR before Guidesk pays real money (after the advisor's review and OQ-01),
+listed in `docs/plans/commission-network-implementation.md` §4 and §5 as **H1 031 hardening**: S2 (the bank list
+uses the details frozen at export), S3 (statement and reminder emails through the outbox or an
+`emailed_at` retry), S4 (wire the FR-010 and FR-040 alerts), S5 (batch the key lookups and owner
+reads), the rest of S7, and NITs 2 and 6–14.
+
 ## Phase 8: Polish and cross-cutting
 
 - [X] T035 Account deletion (E2): the workspace deletion confirmation shows the unpaid amount and that it will not be paid (`apps/portal/components/workspace-settings.tsx`, from the earnings API's `unpaidCrc`; the account deletion text says owned workspaces' unpaid earnings go with it); test in `e2e/specs/earnings.spec.ts`

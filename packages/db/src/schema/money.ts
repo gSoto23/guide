@@ -65,6 +65,13 @@ export const businessStatement = pgTable(
   (t) => [
     uniqueIndex("business_statement_month_uq").on(t.businessId, t.month),
     index("business_statement_month_status_idx").on(t.month, t.status),
+    // D-02: every foreign key has an index; nullable ones only where set.
+    index("business_statement_paid_by_idx")
+      .on(t.paidBy)
+      .where(sql`${t.paidBy} IS NOT NULL`),
+    index("business_statement_called_by_idx")
+      .on(t.calledBy)
+      .where(sql`${t.calledBy} IS NOT NULL`),
     check("business_statement_month_shape", sql`${t.month} ~ ${MONTH}`),
     check("business_statement_status_valid", inList(t.status, STATEMENT_STATUSES)),
     check(
@@ -113,8 +120,11 @@ export const businessStatementLine = pgTable(
   (t) => [
     uniqueIndex("business_statement_line_redemption_uq").on(t.redemptionId),
     uniqueIndex("business_statement_line_purchase_uq").on(t.statementId, t.purchaseId),
+    // A purchase is billed once; later changes come as adjustments.
+    uniqueIndex("business_statement_line_purchase_once_uq")
+      .on(t.purchaseId)
+      .where(sql`${t.kind} = 'purchase'`),
     index("business_statement_line_purchase_idx").on(t.purchaseId),
-    index("business_statement_line_statement_idx").on(t.statementId),
     check("business_statement_line_kind_valid", inList(t.kind, STATEMENT_LINE_KINDS)),
     check(
       "business_statement_line_shape",
@@ -155,6 +165,10 @@ export const hostEarning = pgTable(
       .where(sql`${t.source} = 'purchase'`),
     index("host_earning_workspace_idx").on(t.workspaceId, t.earnedAt.desc()),
     index("host_earning_purchase_idx").on(t.purchaseId),
+    index("host_earning_property_idx")
+      .on(t.propertyId)
+      .where(sql`${t.propertyId} IS NOT NULL`),
+    index("host_earning_business_idx").on(t.businessId),
     check("host_earning_source_valid", inList(t.source, HOST_EARNING_SOURCES)),
     check(
       "host_earning_amount",
@@ -180,6 +194,9 @@ export const payoutBatch = pgTable(
     uniqueIndex("payout_batch_pending_uq")
       .on(t.status)
       .where(sql`${t.status} = 'pending'`),
+    index("payout_batch_created_by_idx")
+      .on(t.createdBy)
+      .where(sql`${t.createdBy} IS NOT NULL`),
     check("payout_batch_status_valid", inList(t.status, PAYOUT_BATCH_STATUSES)),
     check("payout_batch_closed_shape", sql`(${t.status} = 'closed') = (${t.closedAt} IS NOT NULL)`),
   ],
@@ -204,6 +221,9 @@ export const payout = pgTable(
   (t) => [
     index("payout_batch_idx").on(t.batchId),
     index("payout_workspace_idx").on(t.workspaceId),
+    index("payout_paid_by_idx")
+      .on(t.paidBy)
+      .where(sql`${t.paidBy} IS NOT NULL`),
     check("payout_status_valid", inList(t.status, PAYOUT_STATUSES)),
     check("payout_amount_positive", sql`${t.amountCrc} > 0`),
     check("payout_paid_shape", sql`(${t.status} = 'paid') = (${t.paidOn} IS NOT NULL)`),
@@ -244,6 +264,10 @@ export const payoutDetails = pgTable(
     changedBy: text("changed_by").references(() => user.id, { onDelete: "set null" }),
   },
   (t) => [
+    index("payout_details_data_key_idx").on(t.dataKeyId),
+    index("payout_details_changed_by_idx")
+      .on(t.changedBy)
+      .where(sql`${t.changedBy} IS NOT NULL`),
     check("payout_details_method_valid", inList(t.method, PAYOUT_METHODS)),
     check("payout_details_hint_length", sql`char_length(${t.hint}) BETWEEN 1 AND 60`),
   ],
