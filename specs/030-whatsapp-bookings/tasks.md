@@ -395,6 +395,27 @@ T007) keep it for spec 033.
 - [X] T062 quickstart.md manual checks 1–14 locally (10–14 follow the founder's answers); record the results
   - As built: each check runs as an e2e spec or an integration test on the built app; quickstart.md maps them.
 - [ ] T063 Staging checks with the founder after merge (quickstart «Staging»); record the results in quickstart.md
+  - Day 1 (2026-12-10) recorded in quickstart.md: checks 1–4, 6, 8–10 and 12–14 pass, 7 partly;
+    check 11 (R2) is on Sunday 13 Dec.
+
+### Staging follow-ups (day 1, 2026-12-10, none blocking)
+
+- (a) After the guest declines a proposal, the guide says «Cancelada · La cancelaste.»; it should
+  say they declined the proposed time (for example «Rechazaste la hora propuesta»).
+- (b) A declined proposal shows the proposed time (19:00), not the time the guest asked for
+  (20:00). To check: the guard clears the proposal on the decline but keeps the proposal's
+  deadlines, so the view may be reading the time from them.
+- (c) Before its script loads, the booking form lists days past the code's end and today's past
+  times; once loaded it is right. The server already refuses such a date without script, back to
+  the form with `date_outside_code` and the last day (`bookings-guest.test.ts`); render the
+  narrowed lists on the server too.
+- (d) On the stay link, Benefits first shows the property link's «Tus puntos se ven con tu enlace
+  de estadía» for 1–2 s before the points and bookings load; it should show a loading state.
+- (e) Every guide page logs «An unknown error occurred when fetching the script.», likely the
+  service worker's registration.
+- (f) The business's booking page says «Llegó por WhatsApp el …», but Guidesk only knows when the
+  guest made the booking; «Pedida el …» says that.
+- (g) The staging 404 page logs CSP errors for inline styles, so it likely renders unstyled.
 
 ### Review follow-ups (auditor, at `cd14a5f`)
 
