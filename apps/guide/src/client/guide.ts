@@ -592,7 +592,7 @@ function wireExtras(): void {
       api(`extras/requests?publicId=${publicId}&lang=${lang}`)
         .then(async (response) => (response.ok ? ((await response.json()) as ExtraRequests) : null))
         .catch(() => null),
-      myBookings?.load() ?? Promise.resolve([]),
+      myBookings ? myBookings.load() : Promise.resolve([]),
     ]);
     state = requests;
     bookings = stayBookings;
