@@ -1,8 +1,8 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { readyPlace, seedBusiness } from "../helpers/benefits";
 import { runSql } from "../helpers/db";
 import { businessIdOf, PROVIDER_PLACE } from "../helpers/provider";
-import { expectNoViolations, openAdmin, signInAsStaff } from "../helpers/staff";
+import { expectNoViolations, expectReachable, openAdmin, signInAsStaff } from "../helpers/staff";
 
 /**
  * Spec 031 US2 (T021): «Cobros a comercios» lists last month's statements with what needs staff
@@ -48,6 +48,21 @@ test("staff collect last month's statements from «Cobros a comercios» (T021)",
   aStatement(businessIdOf(shop), 500, 3_500, false);
 
   await signInAsStaff(page, "admin-cobros");
+  // On a phone each money dialog's button is reachable; «Cancelar» leaves things as they were.
+  await page.setViewportSize({ width: 375, height: 812 });
+  await openAdmin(page, "/collections");
+  const sodaCard = page.locator(".ledger-rows li").filter({ hasText: soda });
+  const shopCard = page.locator(".ledger-rows li").filter({ hasText: shop });
+  async function expectDialogReachable(card: Locator, opener: RegExp, confirm: string) {
+    await card.getByRole("button", { name: opener }).click();
+    const opened = page.getByRole("dialog");
+    await expectReachable(page, opened.getByRole("button", { name: confirm }));
+    await opened.getByRole("button", { name: "Cancelar" }).click();
+    await expect(opened).toBeHidden();
+  }
+  await expectDialogReachable(sodaCard, /^Marcar pagado/, "Marcar pagado");
+  await expectDialogReachable(sodaCard, /^Registrar llamada/, "Guardar llamada");
+
   await page.setViewportSize({ width: 1280, height: 800 });
   await openAdmin(page, "/collections");
   await expect(page.getByRole("heading", { name: "Cobros a comercios", level: 1 })).toBeVisible();
@@ -77,6 +92,7 @@ test("staff collect last month's statements from «Cobros a comercios» (T021)",
   await expect(payDialog.getByRole("heading", { name: `Marcar pagado: ${soda}` })).toBeVisible();
   await expect(payDialog.getByRole("radio", { name: "SINPE Móvil" })).toBeChecked();
   await expectNoViolations(page, "mark paid dialog");
+  await expectReachable(page, payDialog.getByRole("button", { name: "Marcar pagado" }));
   await payDialog.getByRole("button", { name: "Marcar pagado" }).click();
   await expect(sodaRow).toContainText(/Pagado el \d+ \w+/);
 
@@ -98,7 +114,8 @@ test("staff collect last month's statements from «Cobros a comercios» (T021)",
   );
 
   await page.setViewportSize({ width: 375, height: 812 });
-  await expect(page.locator(".ledger-rows li").filter({ hasText: soda })).toBeVisible();
+  await expect(sodaCard).toBeVisible();
+  await expectDialogReachable(shopCard, /^Deshacer pago/, "Deshacer pago");
   // From the top: axe measures controls that sit under the fixed bottom bar at that scroll.
   await page.evaluate(() => window.scrollTo(0, 0));
   await expectNoViolations(page, "collections at 375 px");

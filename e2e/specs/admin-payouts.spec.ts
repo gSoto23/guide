@@ -12,7 +12,7 @@ import {
   registerPurchase,
   signInAsAccess,
 } from "../helpers/provider";
-import { expectNoViolations, openAdmin, signInAsStaff } from "../helpers/staff";
+import { expectNoViolations, expectReachable, openAdmin, signInAsStaff } from "../helpers/staff";
 
 /**
  * Spec 031 US5 (T034): «Pagos a hosts». A guest's purchase of 120 days ago, on a statement the
@@ -111,8 +111,16 @@ test("staff export the bank list and mark the batch paid in «Pagos a hosts» (T
   await expect(row).toHaveCount(0);
 
   // «Marcar como pagados»: the host and amount, checked, with today's date.
+  // On a phone first: the dialog's button is reachable, and «Cancelar» changes nothing.
+  await page.setViewportSize({ width: 375, height: 812 });
   await batch.getByRole("button", { name: "Marcar como pagados" }).click();
   const dialog = page.getByRole("dialog", { name: "Marcar como pagados" });
+  await expectReachable(page, dialog.getByRole("button", { name: "Marcar como pagados" }));
+  await dialog.getByRole("button", { name: "Cancelar" }).click();
+  await expect(dialog).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await batch.getByRole("button", { name: "Marcar como pagados" }).click();
+  await expectReachable(page, dialog.getByRole("button", { name: "Marcar como pagados" }));
   const payout = dialog.getByRole("checkbox", { name: new RegExp(workspaceName) });
   await expect(payout).toBeChecked();
   await expectNoViolations(page, "mark payouts paid dialog");

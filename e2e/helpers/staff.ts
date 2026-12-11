@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { runSql } from "./db";
 import { signIn, uniqueEmail } from "./guest";
 import { addVirtualAuthenticator } from "./webauthn";
@@ -7,6 +7,21 @@ import { addVirtualAuthenticator } from "./webauthn";
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 /** Fails with the rule and its first targets when axe finds WCAG 2.2 AA problems. */
+/**
+ * A dialog's button is on screen and nothing covers it: the page is no wider than the screen (a
+ * wider one moved A5's dialogs off centre in mobile emulation on CI, PR #97), and Playwright's
+ * actionability and hit-target checks pass without clicking.
+ */
+export async function expectReachable(page: Page, button: Locator): Promise<void> {
+  const widths = await page.evaluate(() => [
+    document.documentElement.scrollWidth,
+    document.documentElement.clientWidth,
+  ]);
+  expect(widths[0], "the page is no wider than the screen").toBe(widths[1]);
+  await expect(button).toBeInViewport({ ratio: 1 });
+  await button.click({ trial: true, timeout: 5_000 });
+}
+
 export async function expectNoViolations(page: Page, screen: string): Promise<void> {
   const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   const summary = violations.map((v) => ({
