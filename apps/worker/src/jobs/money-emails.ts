@@ -1,7 +1,8 @@
 import { formatColones } from "@guidesk/domain";
 import { formatDate, toEmailLocale, type EmailLocale } from "@guidesk/emails";
 import { sql } from "drizzle-orm";
-import type { Database } from "@guidesk/db";
+import type { Database, Transaction } from "@guidesk/db";
+import type { EmailMessage } from "@guidesk/integrations";
 
 /** A business owner's address and language (spec 031 research D11): cashiers never get money mail. */
 export interface BusinessOwnerRecipient {
@@ -9,18 +10,41 @@ export interface BusinessOwnerRecipient {
   locale: EmailLocale;
 }
 
+/**
+ * Queues a rendered email. Given the job's transaction, the email job commits or rolls back with
+ * it, so a statement or a reminder never exists without its emails (review S3 of PR #97).
+ */
+export type QueueEmail = (message: EmailMessage, tx?: Database | Transaction) => Promise<void>;
+
+/**
+ * Each business's active owner accesses (FR-007), in one query: a pending invite is not an owner
+ * yet, and its address may be mistyped.
+ */
 export async function businessOwners(
-  db: Database,
-  businessId: string,
-): Promise<BusinessOwnerRecipient[]> {
-  const { rows } = await db.execute<{ email: string; preferred_language: string | null }>(sql`
-    SELECT a.email, u.preferred_language
+  db: Database | Transaction,
+  businessIds: readonly string[],
+): Promise<Map<string, BusinessOwnerRecipient[]>> {
+  const owners = new Map<string, BusinessOwnerRecipient[]>();
+  if (businessIds.length === 0) return owners;
+  const { rows } = await db.execute<{
+    business_id: string;
+    email: string;
+    preferred_language: string | null;
+  }>(sql`
+    SELECT a.business_id, a.email, u.preferred_language
     FROM business_access a
     LEFT JOIN "user" u ON lower(u.email) = lower(a.email)
-    WHERE a.business_id = ${businessId} AND a.role = 'owner' AND a.status <> 'removed'
-    ORDER BY a.email
+    WHERE a.business_id = ANY(${`{${[...new Set(businessIds)].join(",")}}`}::uuid[])
+      AND a.role = 'owner' AND a.status = 'active'
+    ORDER BY a.business_id, a.email
   `);
-  return rows.map((row) => ({ email: row.email, locale: toEmailLocale(row.preferred_language) }));
+  for (const row of rows) {
+    owners.set(row.business_id, [
+      ...(owners.get(row.business_id) ?? []),
+      { email: row.email, locale: toEmailLocale(row.preferred_language) },
+    ]);
+  }
+  return owners;
 }
 
 /** «noviembre de 2026», "November 2026". */

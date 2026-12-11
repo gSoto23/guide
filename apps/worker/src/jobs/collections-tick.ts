@@ -1,9 +1,15 @@
-import type { Database } from "@guidesk/db";
+import type { Database, Transaction } from "@guidesk/db";
 import { JOB_QUEUES, costaRicaDate, hasHolidayYear } from "@guidesk/domain";
 import { renderStatementReminder } from "@guidesk/emails";
-import type { EmailMessage } from "@guidesk/integrations";
 import { sql } from "drizzle-orm";
-import { businessOwners, day, money, monthLabel } from "./money-emails.js";
+import {
+  businessOwners,
+  day,
+  money,
+  monthLabel,
+  type BusinessOwnerRecipient,
+  type QueueEmail,
+} from "./money-emails.js";
 import { runInJobSpan, type JobSpanDeps } from "./span.js";
 
 /**
@@ -18,7 +24,7 @@ const SECOND_REMINDER_AFTER_DAYS = 5;
 
 export interface CollectionsTickDeps {
   db: Database;
-  queueEmail: (message: EmailMessage) => Promise<void>;
+  queueEmail: QueueEmail;
   portalUrl: string;
   /** Guidesk's payment instructions per language (configuration; test text on staging). */
   instructions: { es: string; en: string };
@@ -46,37 +52,50 @@ export async function runCollectionsTick(
 ): Promise<CollectionsTickReport> {
   const now = deps.now?.() ?? new Date();
   const today = costaRicaDate(now);
-  // A statement whose payment was undone after its reminders went out is overdue again, quietly.
-  await deps.db.execute(sql`
-    UPDATE business_statement SET status = 'overdue'
-    WHERE status = 'sent' AND total_crc > 0 AND due_on < ${today} AND reminder_1_at IS NOT NULL
-  `);
-  // An undo after the due date leaves a statement overdue without reminders; it gets them too
-  // (audit S6).
-  const { rows: first } = await deps.db.execute<Reminded>(sql`
-    UPDATE business_statement s SET status = 'overdue', reminder_1_at = ${now}
-    FROM business b
-    WHERE b.id = s.business_id AND s.status IN ('sent', 'overdue') AND s.total_crc > 0
-      AND s.due_on < ${today} AND s.reminder_1_at IS NULL
-    RETURNING s.business_id, b.name AS business_name, s.month, s.total_crc,
-      s.due_on::text AS due_on, s.invoice_reference
-  `);
-  // The second one waits at least a day after the first, so one tick never sends both.
-  const { rows: second } = await deps.db.execute<Reminded>(sql`
-    UPDATE business_statement s SET reminder_2_at = ${now}
-    FROM business b
-    WHERE b.id = s.business_id AND s.status = 'overdue' AND s.reminder_2_at IS NULL
-      AND s.reminder_1_at <= ${now}::timestamptz - interval '1 day'
-      AND s.due_on + ${SECOND_REMINDER_AFTER_DAYS}::int <= ${today}::date
-    RETURNING s.business_id, b.name AS business_name, s.month, s.total_crc,
-      s.due_on::text AS due_on, s.invoice_reference
-  `);
-  for (const [reminder, rows] of [
-    [1, first],
-    [2, second],
-  ] as const) {
-    for (const row of rows) await remind(deps, row, reminder);
-  }
+  // One transaction: the reminder stamps commit with their email jobs, or neither does and the
+  // next tick tries again (review S3 of PR #97).
+  const [first, second] = await deps.db.transaction(async (tx) => {
+    // A statement whose payment was undone after its reminders went out is overdue again,
+    // quietly.
+    await tx.execute(sql`
+      UPDATE business_statement SET status = 'overdue'
+      WHERE status = 'sent' AND total_crc > 0 AND due_on < ${today} AND reminder_1_at IS NOT NULL
+    `);
+    // An undo after the due date leaves a statement overdue without reminders; it gets them too
+    // (audit S6).
+    const { rows: firstRows } = await tx.execute<Reminded>(sql`
+      UPDATE business_statement s SET status = 'overdue', reminder_1_at = ${now}
+      FROM business b
+      WHERE b.id = s.business_id AND s.status IN ('sent', 'overdue') AND s.total_crc > 0
+        AND s.due_on < ${today} AND s.reminder_1_at IS NULL
+      RETURNING s.business_id, b.name AS business_name, s.month, s.total_crc,
+        s.due_on::text AS due_on, s.invoice_reference
+    `);
+    // The second one waits at least a day after the first, so one tick never sends both.
+    const { rows: secondRows } = await tx.execute<Reminded>(sql`
+      UPDATE business_statement s SET reminder_2_at = ${now}
+      FROM business b
+      WHERE b.id = s.business_id AND s.status = 'overdue' AND s.reminder_2_at IS NULL
+        AND s.reminder_1_at <= ${now}::timestamptz - interval '1 day'
+        AND s.due_on + ${SECOND_REMINDER_AFTER_DAYS}::int <= ${today}::date
+      RETURNING s.business_id, b.name AS business_name, s.month, s.total_crc,
+        s.due_on::text AS due_on, s.invoice_reference
+    `);
+    // The owners of every reminded business in one query (review S5).
+    const owners = await businessOwners(
+      tx,
+      [...firstRows, ...secondRows].map((row) => row.business_id),
+    );
+    for (const [reminder, rows] of [
+      [1, firstRows],
+      [2, secondRows],
+    ] as const) {
+      for (const row of rows) {
+        await remind(deps, tx, owners.get(row.business_id) ?? [], row, reminder);
+      }
+    }
+    return [firstRows, secondRows];
+  });
   const [year, monthDay] = [Number(today.slice(0, 4)), today.slice(5)];
   return {
     firstReminders: first.length,
@@ -85,8 +104,14 @@ export async function runCollectionsTick(
   };
 }
 
-async function remind(deps: CollectionsTickDeps, row: Reminded, reminder: 1 | 2): Promise<void> {
-  for (const owner of await businessOwners(deps.db, row.business_id)) {
+async function remind(
+  deps: CollectionsTickDeps,
+  tx: Transaction,
+  owners: readonly BusinessOwnerRecipient[],
+  row: Reminded,
+  reminder: 1 | 2,
+): Promise<void> {
+  for (const owner of owners) {
     const rendered = await renderStatementReminder(owner.locale, {
       businessName: row.business_name,
       monthLabel: monthLabel(owner.locale, row.month),
@@ -97,7 +122,7 @@ async function remind(deps: CollectionsTickDeps, row: Reminded, reminder: 1 | 2)
       invoiceReference: row.invoice_reference,
       statementLink: `${deps.portalUrl}/${owner.locale}/provider/statement/history?month=${row.month}`,
     });
-    await deps.queueEmail({ to: owner.email, ...rendered, template: "statement.reminder" });
+    await deps.queueEmail({ to: owner.email, ...rendered, template: "statement.reminder" }, tx);
   }
 }
 

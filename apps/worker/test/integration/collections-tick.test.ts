@@ -43,8 +43,8 @@ async function aShop(name: string): Promise<Shop> {
   const owner = `dueno-${randomUUID()}@example.com`;
   const cashier = `caja-${randomUUID()}@example.com`;
   await handle.db.execute(sql`
-    INSERT INTO business_access (business_id, email, role)
-    VALUES (${id}, ${owner}, 'owner'), (${id}, ${cashier}, 'cashier')`);
+    INSERT INTO business_access (business_id, email, role, status, activated_at)
+    VALUES (${id}, ${owner}, 'owner', 'active', now()), (${id}, ${cashier}, 'cashier', 'active', now())`);
   return { id, owner, cashier };
 }
 
@@ -125,6 +125,23 @@ describe("collections-tick (spec 031 US2)", () => {
     await handle.db.execute(sql`UPDATE business_statement SET status = 'overdue' WHERE id = ${id}`);
     sent = [];
     await tick("2026-12-12T15:00:00Z");
+    expect((await stateOf(id)).reminder_1_at).not.toBeNull();
+    expect(to(shop).map((message) => message.template)).toEqual(["statement.reminder"]);
+  });
+
+  it("stamps a reminder only with its email queued: a failed queue changes nothing (review S3)", async () => {
+    const shop = await aShop("Soda Cola Caída");
+    const id = await aStatement(shop, { commission: 2_100, month: "2026-07" });
+    const failing = {
+      ...deps(new Date("2026-12-12T16:00:00Z")),
+      queueEmail: async () => {
+        throw new Error("queue down");
+      },
+    };
+    await expect(runCollectionsTick(failing)).rejects.toThrow("queue down");
+    expect(await stateOf(id)).toMatchObject({ status: "sent", reminder_1_at: null });
+    sent = [];
+    await tick("2026-12-12T16:00:00Z");
     expect((await stateOf(id)).reminder_1_at).not.toBeNull();
     expect(to(shop).map((message) => message.template)).toEqual(["statement.reminder"]);
   });

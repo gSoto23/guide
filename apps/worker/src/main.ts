@@ -1,5 +1,6 @@
 import "./instrument.js";
 import { PgBoss } from "pg-boss";
+import { sqlExecutor } from "@guidesk/db";
 import { SesEmailAdapter, SmtpEmailAdapter, type EmailAdapter } from "@guidesk/integrations";
 import { describeError, shutdownObservability } from "@guidesk/observability";
 import {
@@ -17,6 +18,7 @@ import {
 } from "./jobs/calendar-refresh.js";
 import { COLLECTIONS_TICK_CRON, createCollectionsTickHandler } from "./jobs/collections-tick.js";
 import { createEmailHandler, EMAIL_QUEUE } from "./jobs/email.js";
+
 import {
   createStatementCloseHandler,
   createStatementCloseTickHandler,
@@ -71,6 +73,9 @@ import { createPlanUsageTickHandler, PLAN_USAGE_TICK_CRON } from "./jobs/plan-us
 import { removeRetiredQueues } from "./jobs/retired-queues.js";
 import { createWorkerServices } from "./services.js";
 
+/** About 30 s, 1, 2, 4 and 8 minutes between an email's tries (review NIT 13). */
+const EMAIL_RETRY_DELAY_SECONDS = 30;
+
 function emailAdapter(config: WorkerConfig): EmailAdapter {
   return config.email.transport === "ses"
     ? new SesEmailAdapter({
@@ -116,8 +121,18 @@ async function main(): Promise<void> {
   await boss.schedule(PURGE_ACCOUNTS_QUEUE, PURGE_ACCOUNTS_CRON, null, { tz: "UTC" });
 
   // Feature 002 jobs (research R13).
-  const services = createWorkerServices(config, async (message) => {
-    await boss.send(EMAIL_QUEUE, { ...message }, { retryLimit: 5, retryBackoff: true });
+  const services = createWorkerServices(config, async (message, tx) => {
+    await boss.send(
+      EMAIL_QUEUE,
+      { ...message },
+      {
+        retryLimit: 5,
+        retryDelay: EMAIL_RETRY_DELAY_SECONDS,
+        retryBackoff: true,
+        // In the caller's transaction when it passes one (review S3 of PR #97).
+        ...(tx ? { db: sqlExecutor(tx) } : {}),
+      },
+    );
   });
   const createQueue = async (name: string) => {
     const options = queueOptions(name);
@@ -292,6 +307,8 @@ async function main(): Promise<void> {
         await boss.send(JOB_QUEUES.statementClose, job, {
           singletonKey: `statement-close:${job.businessId}:${job.month}`,
           retryLimit: 3,
+          // About 1, 2 and 4 minutes: time for a database blip to pass (review NIT 13).
+          retryDelay: 60,
           retryBackoff: true,
           // One transaction per close; a hung one gives the slot back to its retry (D-07).
           expireInSeconds: 300,

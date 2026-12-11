@@ -160,7 +160,8 @@ describe("GET /v1/admin/collections (FR-011)", () => {
     await aStatement(call2, { commission: 3_000, status: "overdue", reminders: 2 });
     await aStatement(shop, { commission: 1_000, credits: 4_000 });
     await db.query(
-      `INSERT INTO business_access (business_id, email, role) VALUES ($1, $2, 'owner')`,
+      `INSERT INTO business_access (business_id, email, role, status, activated_at)
+       VALUES ($1, $2, 'owner', 'active', now())`,
       [late, uniqueEmail("dueno-cobros")],
     );
 

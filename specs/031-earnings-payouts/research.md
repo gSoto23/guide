@@ -126,7 +126,10 @@ Decisions for spec 031. Each has the decision, why, and what else was considered
 - **Decision**: React Email templates in `packages/emails/src/network/`. Business emails go to the
   active `owner` accesses, in the matching user's preferred language (Spanish when no user). Host
   emails go to the workspace's owner members in their preferred language. All through the outbox
-  after commit. The statement email shows the count, sales, total and due date only.
+  after commit, except the worker's statement and reminder emails: those jobs queue their email
+  jobs in their own transaction (`sqlExecutor`), so a crash leaves neither the statement nor its
+  emails, and the next run sends both (review S3 of PR #97). The statement email shows the count,
+  sales, total and due date only.
 - **Why**: the founder's decision that amounts owed are the owner's only; the existing outbox
   retries and keeps sends out of transactions.
 

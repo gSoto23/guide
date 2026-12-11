@@ -67,7 +67,7 @@ const STATEMENT_COLUMNS = sql`
   s.paid_method, s.reminder_1_at, s.reminder_2_at, s.called_at, s.called_by,
   s.call_note, s.issued_at,
   EXISTS (SELECT 1 FROM business_access a WHERE a.business_id = s.business_id
-    AND a.role = 'owner' AND a.status <> 'removed') AS has_owner_email`;
+    AND a.role = 'owner' AND a.status = 'active') AS has_owner_email`;
 
 /** The accounting export's columns (contracts/money-api.md). */
 const CSV_HEADER = [
