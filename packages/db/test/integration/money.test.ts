@@ -73,6 +73,24 @@ function asHost<T>(
   return withRlsContext(handle.db, { userId, workspaceId }, fn);
 }
 
+/** A pending batch with one payout holding the share of a new purchase. */
+async function aFrozenPayout(): Promise<{ batch: string; payout: string }> {
+  const code = await aCode(world);
+  const bought = await aPurchase(world, code, 30_000);
+  const { rows } = await handle.db.execute<{ batch: string; payout: string }>(sql`
+    WITH b AS (
+      INSERT INTO payout_batch (payout_on, created_by) VALUES ('2099-12-31', ${world.staff})
+      RETURNING id),
+    p AS (
+      INSERT INTO payout (batch_id, workspace_id, amount_crc, details_hint)
+      SELECT b.id, ${world.ws}, 600, 'IBAN ···· 4066' FROM b RETURNING id, batch_id),
+    l AS (
+      INSERT INTO payout_line (payout_id, host_earning_id, amount_crc)
+      SELECT p.id, e.id, e.amount_crc FROM p, host_earning e WHERE e.purchase_id = ${bought.id})
+    SELECT p.batch_id AS batch, p.id AS payout FROM p`);
+  return rows[0]!;
+}
+
 beforeAll(async () => {
   handle = createDb(inject("databaseUrl"), { max: 4 });
   world = await providerWorld(handle);
@@ -183,6 +201,24 @@ describe("host earnings trigger (research D7)", () => {
   });
 });
 
+describe("host earnings trigger through the business's own changes (review S7)", () => {
+  it("appends the correction and the cancellation the owner makes within 30 minutes", async () => {
+    const code = await aCode(world);
+    const bought = await aPurchase(world, code, 30_000);
+    await asAccess(world, world.owner, world.bizA, (tx) =>
+      tx.update(purchase).set({ totalCrc: 20_000 }).where(eq(purchase.id, bought.id)),
+    );
+    await asAccess(world, world.owner, world.bizA, (tx) =>
+      tx.update(purchase).set({ cancelledAt: new Date() }).where(eq(purchase.id, bought.id)),
+    );
+    expect(await earnings(bought.id)).toEqual([
+      { amountCrc: 600, source: "purchase" },
+      { amountCrc: -200, source: "correction" },
+      { amountCrc: -400, source: "correction" },
+    ]);
+  });
+});
+
 describe("append-only ledgers", () => {
   it("refuses updates and deletes of earnings and statement lines to the app role", async () => {
     const code = await aCode(world);
@@ -222,23 +258,6 @@ describe("append-only ledgers", () => {
 });
 
 describe("paid payouts never change (audit B3)", () => {
-  /** A pending batch with one payout holding the share of a new purchase. */
-  async function aFrozenPayout(): Promise<{ batch: string; payout: string }> {
-    const code = await aCode(world);
-    const bought = await aPurchase(world, code, 30_000);
-    const { rows } = await handle.db.execute<{ batch: string; payout: string }>(sql`
-      WITH b AS (
-        INSERT INTO payout_batch (payout_on, created_by) VALUES ('2099-12-31', ${world.staff})
-        RETURNING id),
-      p AS (
-        INSERT INTO payout (batch_id, workspace_id, amount_crc, details_hint)
-        SELECT b.id, ${world.ws}, 600, 'IBAN ···· 4066' FROM b RETURNING id, batch_id),
-      l AS (
-        INSERT INTO payout_line (payout_id, host_earning_id, amount_crc)
-        SELECT p.id, e.id, e.amount_crc FROM p, host_earning e WHERE e.purchase_id = ${bought.id})
-      SELECT p.batch_id AS batch, p.id AS payout FROM p`);
-    return rows[0]!;
-  }
   const closeBatch = (batch: string) =>
     handle.db.execute(
       sql`UPDATE payout_batch SET status = 'closed', closed_at = now() WHERE id = ${batch}`,
@@ -360,6 +379,41 @@ describe("who reads statements (owner only, never the cashier)", () => {
       .from(businessStatement)
       .where(eq(businessStatement.id, statementId));
     expect(after!.note).toBeNull();
+  });
+});
+
+describe("who reads payouts (staff; a payout and its lines also to its workspace's owners)", () => {
+  it("hides batches from hosts, and payouts and lines from the invitado, another workspace and businesses", async () => {
+    const { batch, payout } = await aFrozenPayout();
+    const payouts = (tx: Parameters<Parameters<typeof asAccess>[3]>[0]) =>
+      tx.execute(sql`SELECT id FROM payout WHERE id = ${payout}`).then((r) => r.rows);
+    const batches = (tx: Parameters<Parameters<typeof asAccess>[3]>[0]) =>
+      tx.execute(sql`SELECT id FROM payout_batch WHERE id = ${batch}`).then((r) => r.rows);
+    const lines = (tx: Parameters<Parameters<typeof asAccess>[3]>[0]) =>
+      tx
+        .execute(sql`SELECT payout_id FROM payout_line WHERE payout_id = ${payout}`)
+        .then((r) => r.rows);
+    expect(await asHost(world.staff, world.ws, payouts)).toHaveLength(1);
+    expect(await asHost(world.staff, world.ws, batches)).toHaveLength(1);
+    expect(await asHost(world.staff, world.ws, lines)).toHaveLength(1);
+    expect(await asHost(world.host, world.ws, payouts)).toHaveLength(1);
+    expect(await asHost(world.host, world.ws, batches)).toHaveLength(0);
+    expect(await asHost(world.host, world.ws, lines)).toHaveLength(1);
+    for (const read of [payouts, batches, lines]) {
+      expect(await asHost(agent, world.ws, read)).toHaveLength(0);
+      expect(await asHost(otherHost, otherWs, read)).toHaveLength(0);
+      expect(await asAccess(world, world.cashier, world.bizA, read)).toHaveLength(0);
+      expect(await asAccess(world, world.owner, world.bizA, read)).toHaveLength(0);
+    }
+    // Nobody but staff writes them.
+    await expectDbError(
+      asHost(world.host, world.ws, (tx) =>
+        tx.execute(
+          sql`INSERT INTO payout_batch (payout_on, created_by) VALUES ('2099-12-30', ${world.host})`,
+        ),
+      ),
+      /row-level security/,
+    );
   });
 });
 

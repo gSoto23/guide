@@ -478,11 +478,15 @@ describe("the bank export and «Marcar como pagados» (US5 acceptance 4 to 6; FR
 
     // Leave no pending batch for other files: pay everything in it (the first list paid E). A
     // host that is gone gets no email.
-    const done = await call("POST", `/payouts/batches/${next.id}/paid`, {
-      paidOn: TODAY,
-      payoutIds: next.payouts.map((payout) => payout.id),
-    });
-    expect(done.statusCode, done.body).toBe(200);
+    // Two staff confirming at once: one closes the batch, the other is told it is closed
+    // (review S7).
+    const paying = { paidOn: TODAY, payoutIds: next.payouts.map((payout) => payout.id) };
+    const both = await Promise.all([
+      call("POST", `/payouts/batches/${next.id}/paid`, paying),
+      call("POST", `/payouts/batches/${next.id}/paid`, paying),
+    ]);
+    expect(both.map((response) => response.statusCode).sort()).toEqual([200, 409]);
+    expect(await adminRecords("payout.paid", next.id)).toHaveLength(1);
     expect(await queuedEmails("payout.paid", hosts.e.email)).toHaveLength(0);
   });
 
