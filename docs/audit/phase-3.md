@@ -13,7 +13,7 @@ The audit compares against [the phase 2 audit](phase-2.md) (`4b5b129`) and
 
 > **Draft.** 030's staging check T063 passed on 2026-12-10 except check 11 (R2), which runs with the
 > founder on Sunday 2026-12-13. §6 gets that result, and the phase closes when it lands. CodeQL
-> alert #29 (§3, STD-P3-01) is open on `main` and should be closed by a code fix before then.
+> alert #29 (§3, STD-P3-01) was fixed in code by #96 and closed on `main` on 2026-12-11.
 
 - **Merged since phase 2:** 23 pull requests.
   - Specs: #73 (027), #76 (028), #79 (029) and #86 (030).
@@ -44,9 +44,9 @@ The audit compares against [the phase 2 audit](phase-2.md) (`4b5b129`) and
 - **CI on `main` is green** up to `867c34d` (run 48660819199: verify, e2e, performance). CodeQL
   passes on `56b527e`, and every staging deploy succeeded. The eval jobs skip `main` pushes by
   design.
-- **One BLOCKING item is open on `main`: G-14.**
+- **One BLOCKING item was found on `main` and is now closed: G-14.**
   - CodeQL alert #29 (js/missing-await, a quality rule) came in with 030 US3.
-  - The code behaves correctly, but G-14 allows no new alert. A one-line code fix closes it (§3).
+  - The code behaved correctly, but G-14 allows no new alert. A one-line code fix (#96) closed it on 2026-12-11 (§3).
   - It was also open on #86's merge ref when I approved. I checked the CodeQL check, not the PR's
     alert list. Approvals now check both.
 - **Baseline:** 1 fixed, 96 open, 4 slightly worse.
@@ -54,8 +54,8 @@ The audit compares against [the phase 2 audit](phase-2.md) (`4b5b129`) and
   - Worse: SCL-B-13, SCL-B-16, SCL-B-17 and SCL-B-21. The worker took three new queues, five
     retention rules and one more per-minute cron, on the same single small task (§2).
   - 8 HIGH findings are still open.
-- **New findings, eight, all LOW or INFO** (§3). One of them, STD-P3-01, is held at BLOCKING by
-  G-14 until it closes.
+- **New findings, eight, all LOW or INFO** (§3). One of them, STD-P3-01, was BLOCKING by G-14
+  until #96 closed it.
 - **Founder decisions in phase 3** (§5):
   - 027 A-03: a passkey for money and access writes;
   - 029: commission visibility;
@@ -86,7 +86,7 @@ The audit compares against [the phase 2 audit](phase-2.md) (`4b5b129`) and
 | Finder copies | None tracked | None tracked |
 | Evals on the real model | None run: no eval path changed (027–030 quickstarts). `main` pushes skip them by design | All met on 5d35510 |
 | Eval spend | About USD 6.63 of USD 20, as each phase-3 quickstart records (phase 2 estimated 6.70 from CI logs) | About USD 6.70 |
-| CodeQL | 1 open: #29 (§3). #27 and #28 appeared on #88's merge ref and were fixed in code before merge (de23beb). No dismissals in phase 3; #9, #23 and #26 as before | 0 open |
+| CodeQL | 0 open. #29 was opened by 030 and fixed by #96 (§3). #27 and #28 appeared on #88's merge ref and were fixed in code before merge (de23beb). No dismissals in phase 3; #9, #23 and #26 as before | 0 open |
 | Secret scanning | 0 open | 0 open |
 | GitGuardian | The check passed on every phase-3 head I approved. No new incident was raised to me | 3 set to Ignored by the founder |
 | Dependabot | 5 open, all medium (§4) | 5 open, all medium |
@@ -184,7 +184,7 @@ no phase-3 migration touches `property`, and the CodeQL records are as they were
 
 | ID | Sev | Finding | Fix | When |
 |---|---|---|---|---|
-| STD-P3-01 | LOW; BLOCKING by G-14 until closed | CodeQL #29 (js/missing-await) at `apps/guide/src/client/guide.ts:595`, from 030 US3 (93d7798): `myBookings?.load() ?? Promise.resolve([])` inside `Promise.all`. The behaviour is correct, because the optional chain gives `undefined` when there is no list. CodeQL objects to `??` on a promise-returning call. It is open on `main` and was open on #86's merge ref. The CodeQL check passes on warnings, so the approval missed it. | `myBookings ? myBookings.load() : Promise.resolve([])`. Code fix, not a dismissal. Approvals now also list the PR ref's open alerts | Now, before the phase closes |
+| STD-P3-01 | LOW; was BLOCKING by G-14, closed | CodeQL #29 (js/missing-await) at `apps/guide/src/client/guide.ts:595`, from 030 US3 (93d7798): `myBookings?.load() ?? Promise.resolve([])` inside `Promise.all`. The behaviour is correct, because the optional chain gives `undefined` when there is no list. CodeQL objects to `??` on a promise-returning call. It is open on `main` and was open on #86's merge ref. The CodeQL check passes on warnings, so the approval missed it. | `myBookings ? myBookings.load() : Promise.resolve([])`. Code fix, not a dismissal. Approvals now also list the PR ref's open alerts | Done: #96 (`9c59fb4`), alert closed on `main` 2026-12-11 |
 | SEC-P3-01 | LOW | `purchase_guard` (0052, 0056) bounds `purchase.device_time` only from above, by `received_at` + 5 minutes and by the validation's (and a booking's) 24-hour window. It never bounds it from below by the validation's `created_at`. So the 24-hour windows of 029 (`valid`) and 030 (`booking`) trust the phone's clock: a purchase sent late with an earlier device time is accepted. The offline queue needs late sends, so the window can't use `received_at`. | Refuse `device_time < validation.created_at`. Record the remaining trust in the phone's clock next to location spoofing (plan §7.2), and have the purchase audit compare `received_at - device_time` | With 031, which pays commissions on these purchases |
 | SEC-P3-02 | LOW | V-05: the extras request note (`packages/contracts/src/extras.ts:168`, `z.string().trim().min(1).max(300)`) keeps control characters. 030's booking note refuses them (`UNSAFE_TEXT`, `packages/contracts/src/bookings.ts:20-30`), added in US1 for the same gap. The note is sent to the host. | Apply the same `UNSAFE_TEXT` refinement | Next spec that touches extras |
 | STD-P3-02 | LOW | D-07 on the older cron schedules: `expire-invitations`, `purge-workspaces`, `purge-accounts`, `agent-cost-check`, `service-request.tick`, `plan-usage.tick`, the translate sweep, `calendar.schedule`, `properties.purge`, `retention.daily` and `security-event.partitions` are scheduled with `{ tz: "UTC" }` only (`apps/worker/src/main.ts`). So they get pg-boss's default retries and its 15-minute expiry. Only `booking.tick` (030) sets its own. The service-request tick's span attribute is also dropped by `ALLOWED_ATTRIBUTES`. | Explicit `retryLimit` and `expireInSeconds` on each schedule, the way `booking.tick` does it. Allow the span attribute | A small worker PR |
@@ -275,9 +275,7 @@ Each merged with `--match-head-commit`.
 
 - **Phase 4 is 031–034.** 031 (earnings and payouts) starts on 2026-12-10, with the founder's
   «Ahora». Specs that touch eval paths keep the branch-first review.
-- **Before this phase closes:**
-  - close STD-P3-01 (CodeQL #29) in code;
-  - add R2's result to §6.
+- **Before this phase closes:** add R2's result to §6. STD-P3-01 is done (#96).
 - **Owners:**
   - **031:** SEC-P3-01; confirming retention for the new ledger tables (SCL-B-30 note); the queue
     policy and dead letter for new queues (SCL-B-13, SCL-B-17);
