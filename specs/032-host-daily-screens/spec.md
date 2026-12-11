@@ -122,8 +122,8 @@ tab; reveal the code after step-up; check the invitado's view.
 1. **Given** a house, **When** the host opens it, **Then** they see the tabs Resumen, Guía, Vista
    previa, Estadías, Extras, Compartir and Ajustes, with Resumen current.
 2. **Given** each tab, **When** the host chooses it, **Then** it opens that house's page (the
-   guide, the preview, the calendar filtered to the house, its extras, its share page, its
-   settings) with the tabs still shown and that tab current.
+   guide, the preview, its extras, its share page, its settings) with the tabs still shown and
+   that tab current; Estadías opens the calendar filtered to the house.
 3. **Given** a keybox code, **When** an owner chooses «Ver», **Then** step-up runs and the code
    shows; an invitado sees it covered with no «Ver».
 4. **Given** a guide with no urgent contact, **When** the summary shows, **Then** the guide card
@@ -166,8 +166,9 @@ discard the other; check the guide's published content, the chips and Inicio's c
    together, and «Guardar sin publicar» only adds the answer to the draft.
 5. **Given** an open question, **When** the host chooses «Descartar», **Then** it moves to
    «Resueltas» as «Descartada» and nothing changes in the guide.
-6. **Given** an invitado, **When** they open Preguntas, **Then** they may answer and discard, as
-   they may edit and publish guides today.
+6. **Given** an invitado, **When** they open Preguntas, **Then** they see the questions and may
+   discard them (they handle guest conversations today), but cannot save to the guide (only
+   owners and admins edit guides).
 
 ---
 
@@ -245,7 +246,7 @@ the current mark on each page and the Más sheet.
   guide content but does not raise the cap.
 - Requests in two currencies in one month: «Este mes» shows one line per currency.
 - An invitado opening Ganancias by address: the existing no-access view (spec 031).
-- Arrivals at midnight: «Hoy» and «Mañana» follow the workspace's time zone.
+- Arrivals at midnight: «Hoy» and «Mañana» follow each house's time zone.
 - The phone bar at 320 px in English: labels stay whole.
 
 ## Requirements *(mandatory)*
@@ -273,21 +274,23 @@ the current mark on each page and the Más sheet.
   «Este mes» (the host's share generated this month in colones, the same number as Ganancias'
   «Generado este mes»). «Este mes» MUST show only to owners and admins.
 - **FR-007**: «Llegadas y salidas» MUST list today's and tomorrow's arrivals and departures in the
-  workspace's time zone, grouped by day, each with house, arrives or leaves, guests and channel,
+  house's time zone, grouped by day, each with house, arrives or leaves, guests and channel,
   linking to the stay.
 - **FR-008**: «Por hacer» MUST list, only when they apply: approve N requests, answer N
   questions, finish the guide of a house whose guide is not published (one line per house, at
   most three, then «y N más»), and add payout details (owners and admins only, when none are
   saved). Each line MUST link to where it is done.
-- **FR-009**: «Primeros pasos» MUST show five steps (Propiedad, Guía, Calendario, Compartir, Datos
-  de pago) with «N de 5» and a progress bar, linking each missing step, and MUST be hidden once
+- **FR-009**: «Primeros pasos» MUST show five steps: Propiedad (a house exists), Guía (a guide
+  is published), Calendario (a house has a calendar or a stay), Compartir (a guest opened a
+  guide) and Datos de pago (payout details saved), with «N de 5» and a progress bar, linking each missing step, and MUST be hidden once
   all apply. Invitados MUST see four steps, without Datos de pago.
 
 **H3 Propiedades**
 
-- **FR-010**: Propiedades MUST show each active property as a card with cover, name, zone,
-  rooms, and the guide's state: «Guía publicada» when the guide has a published version with no
-  required item missing, else «Guía al N %» with the guide's completion.
+- **FR-010**: Propiedades MUST show each active property as a card with cover, name, zone (the
+  district and canton, or the city), and the guide's state: «Guía publicada» when the guide is
+  published, else «Guía al N %» with the guide's completion. «Guía sin terminar» means not
+  published.
 - **FR-011**: A search MUST filter cards by name or zone, ignoring case and accents. Chips MUST
   offer «Todas (N)» and «Guía sin terminar (N)».
 - **FR-012**: An add tile MUST lead to today's add-property page.
@@ -330,6 +333,8 @@ the current mark on each page and the Más sheet.
   saving, «Guardar en la guía» MUST publish them together, and «Guardar sin publicar» MUST add the
   answer to the draft only.
 - **FR-025**: «Descartar» MUST resolve the question without changing the guide.
+- **FR-025a**: Owners, admins and invitados MUST see Preguntas and may discard; only owners and
+  admins (who may edit guides) MUST be offered «Guardar en la guía» and «Guardar sin publicar».
 - **FR-026**: A question MUST become resolved only by the host's save or discard, recording who,
   when and how (saved or discarded). A resolved question MUST NOT return to pending.
 - **FR-027**: The «Sin respuesta» tile and «Por hacer» MUST count pending questions of active
@@ -445,6 +450,7 @@ Other assumptions:
 
 - Guide opens per house per day, the chat's per-question reason, the host's share per house,
   extras requests and their channel settings already exist (specs 010, 007, 031, 026).
-- Invitados keep today's guide permissions, so they may answer questions into the guide.
+- Invitados keep today's permissions: they handle guest conversations and extras requests, but
+  do not edit guides, catalogs or properties.
 - The calendar (H8), Ganancias (H12) and the provider and admin portals are unchanged.
 - Questions older than 90 days are not listed.
