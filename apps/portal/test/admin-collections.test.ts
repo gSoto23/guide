@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import {
+  closedMonths,
+  costaRicaToday,
+  isUnpaid,
+  statementDisplayClass,
+} from "../lib/admin/collections";
+
+/** A5 helpers (spec 031 US2): the month picker, Costa Rica's today and pills by meaning (C3). */
+describe("collections helpers", () => {
+  it("lists the closed months, newest first, across a year change", () => {
+    expect(closedMonths("2027-02-03", 3)).toEqual(["2027-01", "2026-12", "2026-11"]);
+  });
+
+  it("reads today in Costa Rica, not in UTC", () => {
+    // 05:30 UTC on 1 December is still 30 November in Costa Rica.
+    expect(costaRicaToday(new Date("2026-12-01T05:30:00Z"))).toBe("2026-11-30");
+  });
+
+  it("marks what waits for staff and what is settled", () => {
+    expect(statementDisplayClass("call")).toBe("badge badge-warning-status");
+    expect(statementDisplayClass("guidesk_paid")).toBe("badge badge-success");
+    expect(statementDisplayClass("guidesk_pays")).toBe("badge");
+    expect(isUnpaid("guidesk_pays")).toBe(true);
+    expect(isUnpaid("settled_zero")).toBe(false);
+  });
+});

@@ -2171,7 +2171,8 @@
       "nav": {
         "businesses": "Comercios",
         "souvenirs": "Souvenirs",
-        "accounts": "Cuentas"
+        "accounts": "Cuentas",
+        "collections": "Cobros"
       },
       "linkTitle": "Admin Guidesk",
       "linkBody": "Comercios, souvenirs y cuentas de la red.",
@@ -2665,6 +2666,82 @@
           "unverified_account": "Esa cuenta todavía no verificó su correo."
         },
         "replaces": "Reemplaza los comandos del founder para planes, recargas y demostraciones."
+      }
+    },
+    "collections": {
+      "title": "Cobros a comercios",
+      "help": "Los estados de cuenta del mes: quién pagó, quién debe y a quién llamar.",
+      "month": "Mes",
+      "issued": "Estados de cuenta enviados el {date} · vencen el día 10",
+      "notIssued": "Este mes aún no tiene estados de cuenta.",
+      "loading": "Cargando cobros…",
+      "loadFailed": "No pudimos cargar los cobros.",
+      "tiles": {
+        "commissions": "Comisiones · {count, plural, one {# comercio} other {# comercios}}",
+        "collected": "Cobrado · {count, plural, one {# comercio} other {# comercios}}",
+        "overdue": "Vencido · {count, plural, one {# comercio} other {# comercios}}"
+      },
+      "columns": {
+        "business": "Comercio",
+        "commission": "Comisión",
+        "credits": "Canjes",
+        "total": "Total",
+        "status": "Estado",
+        "actions": "Acciones"
+      },
+      "display": {
+        "due": "Por pagar · vence el {date}",
+        "overdue": "Vencido",
+        "call": "Llamar",
+        "paid": "Pagado el {date}",
+        "guidesk_pays": "Guidesk le paga",
+        "guidesk_paid": "Guidesk le pagó el {date}",
+        "settled_zero": "Sin saldo"
+      },
+      "reminders": "{count, plural, =0 {Sin recordatorios} one {1 recordatorio enviado} other {# recordatorios enviados}}",
+      "called": "Llamado el {date} por {name}: {note}",
+      "noOwner": "Sin dueño con correo",
+      "rowSummary": "Comisión {commission} · Canjes {credits} · Total {total}",
+      "markPaid": "Marcar pagado",
+      "markGuideskPaid": "Registrar pago de Guidesk",
+      "undo": "Deshacer pago",
+      "recordCall": "Registrar llamada",
+      "export": "Exportar para contabilidad",
+      "remindersTitle": "Recordatorios",
+      "remindersBody": "Correo el día 11 y el 15; después, llamada.",
+      "invoiceTitle": "Factura electrónica",
+      "invoiceBody": "Espera la entidad legal (OQ-01). Las referencias SIM- son simuladas.",
+      "empty": "No hay estados de cuenta en este mes.",
+      "pay": {
+        "title": "Marcar pagado: {name}",
+        "titleGuidesk": "Guidesk le pagó a {name}",
+        "body": "Total {amount}. Queda en el historial con tu nombre.",
+        "date": "Fecha del pago",
+        "method": "Medio",
+        "transfer": "Transferencia",
+        "sinpe_movil": "SINPE Móvil",
+        "confirm": "Marcar pagado",
+        "cancel": "Cancelar"
+      },
+      "undoDialog": {
+        "title": "¿Deshacer el pago de {name}?",
+        "body": "Vuelve a «Por pagar» o «Vencido» según la fecha.",
+        "confirm": "Deshacer pago",
+        "cancel": "Cancelar"
+      },
+      "callDialog": {
+        "title": "Llamada a {name}",
+        "note": "Nota",
+        "help": "Hasta 300 caracteres.",
+        "required": "Escribe una nota.",
+        "confirm": "Guardar llamada",
+        "cancel": "Cancelar"
+      },
+      "problems": {
+        "already_paid": "Ya estaba pagado. Recarga la lista.",
+        "not_paid": "Este estado de cuenta no tiene un pago que deshacer.",
+        "invalid_paid_on": "La fecha debe estar entre el inicio del mes y hoy.",
+        "payout_depends": "Un pago a anfitriones ya depende de este cobro; no se puede deshacer."
       }
     }
   },

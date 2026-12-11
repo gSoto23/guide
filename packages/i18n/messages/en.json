@@ -2171,7 +2171,8 @@
       "nav": {
         "businesses": "Businesses",
         "souvenirs": "Souvenirs",
-        "accounts": "Accounts"
+        "accounts": "Accounts",
+        "collections": "Collections"
       },
       "linkTitle": "Guidesk Admin",
       "linkBody": "The network's businesses, souvenirs and accounts.",
@@ -2665,6 +2666,82 @@
           "unverified_account": "That account has not verified its email yet."
         },
         "replaces": "Replaces the founder's commands for plans, top-ups and demos."
+      }
+    },
+    "collections": {
+      "title": "Collections from businesses",
+      "help": "The month's statements: who paid, who owes and whom to call.",
+      "month": "Month",
+      "issued": "Statements sent on {date} · due on the 10th",
+      "notIssued": "This month has no statements yet.",
+      "loading": "Loading collections…",
+      "loadFailed": "We couldn't load the collections.",
+      "tiles": {
+        "commissions": "Commissions · {count, plural, one {# business} other {# businesses}}",
+        "collected": "Collected · {count, plural, one {# business} other {# businesses}}",
+        "overdue": "Overdue · {count, plural, one {# business} other {# businesses}}"
+      },
+      "columns": {
+        "business": "Business",
+        "commission": "Commission",
+        "credits": "Redemptions",
+        "total": "Total",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "display": {
+        "due": "To pay · due {date}",
+        "overdue": "Overdue",
+        "call": "Call",
+        "paid": "Paid on {date}",
+        "guidesk_pays": "Guidesk pays them",
+        "guidesk_paid": "Guidesk paid them on {date}",
+        "settled_zero": "Nothing due"
+      },
+      "reminders": "{count, plural, =0 {No reminders} one {1 reminder sent} other {# reminders sent}}",
+      "called": "Called on {date} by {name}: {note}",
+      "noOwner": "No owner with an email",
+      "rowSummary": "Commission {commission} · Redemptions {credits} · Total {total}",
+      "markPaid": "Mark paid",
+      "markGuideskPaid": "Record Guidesk's payment",
+      "undo": "Undo payment",
+      "recordCall": "Record a call",
+      "export": "Export for accounting",
+      "remindersTitle": "Reminders",
+      "remindersBody": "An email on the 11th and the 15th; then a call.",
+      "invoiceTitle": "Electronic invoice",
+      "invoiceBody": "Waits for the legal entity (OQ-01). SIM- references are simulated.",
+      "empty": "No statements this month.",
+      "pay": {
+        "title": "Mark paid: {name}",
+        "titleGuidesk": "Guidesk paid {name}",
+        "body": "Total {amount}. It stays in the history with your name.",
+        "date": "Payment date",
+        "method": "Method",
+        "transfer": "Bank transfer",
+        "sinpe_movil": "SINPE Móvil",
+        "confirm": "Mark paid",
+        "cancel": "Cancel"
+      },
+      "undoDialog": {
+        "title": "Undo {name}'s payment?",
+        "body": "It goes back to «To pay» or «Overdue» by date.",
+        "confirm": "Undo payment",
+        "cancel": "Cancel"
+      },
+      "callDialog": {
+        "title": "Call to {name}",
+        "note": "Note",
+        "help": "Up to 300 characters.",
+        "required": "Write a note.",
+        "confirm": "Save the call",
+        "cancel": "Cancel"
+      },
+      "problems": {
+        "already_paid": "It was already paid. Reload the list.",
+        "not_paid": "This statement has no payment to undo.",
+        "invalid_paid_on": "The date must be between the start of the month and today.",
+        "payout_depends": "A host payout already depends on this payment; it can't be undone."
       }
     }
   },

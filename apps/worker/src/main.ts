@@ -15,6 +15,7 @@ import {
   createCalendarRefreshHandler,
   createCalendarScheduler,
 } from "./jobs/calendar-refresh.js";
+import { COLLECTIONS_TICK_CRON, createCollectionsTickHandler } from "./jobs/collections-tick.js";
 import { createEmailHandler, EMAIL_QUEUE } from "./jobs/email.js";
 import {
   createStatementCloseHandler,
@@ -307,6 +308,18 @@ async function main(): Promise<void> {
   await boss.schedule(JOB_QUEUES.statementCloseTick, STATEMENT_CLOSE_TICK_CRON, null, {
     tz: "UTC",
   });
+  // Spec 031 (research D12): overdue statements and their two reminders, every hour.
+  await createQueue(JOB_QUEUES.collectionsTick);
+  await boss.work(
+    JOB_QUEUES.collectionsTick,
+    createCollectionsTickHandler({
+      db: services.db.db,
+      queueEmail: services.queueEmail,
+      portalUrl: services.portalUrl,
+      instructions: config.money.instructions,
+    }),
+  );
+  await boss.schedule(JOB_QUEUES.collectionsTick, COLLECTIONS_TICK_CRON, null, { tz: "UTC" });
   // Feature 011 (research R5): AI usage emails at 80% and 100% of the month, every 5 minutes.
   await createQueue(JOB_QUEUES.planUsageTick);
   await boss.work(

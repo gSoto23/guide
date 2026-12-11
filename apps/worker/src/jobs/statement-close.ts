@@ -199,7 +199,7 @@ export function createStatementCloseTickHandler(deps: StatementCloseTickDeps) {
       { queue: JOB_QUEUES.statementCloseTick },
       async (span) => {
         const queued = await runStatementCloseTick(deps);
-        span.set({ "job.outcome": "completed", "statements.queued": queued });
+        span.set({ "job.outcome": "completed", "job.items": queued });
       },
       deps.span,
     );
@@ -218,7 +218,7 @@ export function createStatementCloseHandler(deps: StatementCloseDeps) {
         { queue: JOB_QUEUES.statementClose, attributes: { "job.id": job.id } },
         async (span) => {
           const outcome = await runStatementClose(deps, data as StatementCloseJob);
-          span.set({ "job.outcome": outcome, "business.id": data.businessId! });
+          span.set({ "job.outcome": outcome });
         },
         deps.span,
       );

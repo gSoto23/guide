@@ -8,7 +8,7 @@ dependency on an unfinished task. Paths are from the repository root.
 
 ## Phase 1: Setup
 
-- [ ] T001 Add the domain folder `packages/domain/src/money/` with an `index.ts` exported from `packages/domain/src/index.ts`, and the contracts file `packages/contracts/src/money.ts` exported from its index
+- [X] T001 Add the domain folder `packages/domain/src/money/` with an `index.ts` exported from `packages/domain/src/index.ts`, and the contracts file `packages/contracts/src/money.ts` exported from its index
 
 ## Phase 2: Foundational (blocks every story)
 
@@ -39,11 +39,11 @@ dependency on an unfinished task. Paths are from the repository root.
 **Goal**: A5 with mark paid, reminders, «Llamar» and the accounting export.
 **Independent test**: spec US2.
 
-- [ ] T017 [P] [US2] API integration tests `apps/api/test/integration/money-collections.test.ts`: list and tiles; mark paid with step-up (refused without, logged with before and after); negative statement paid by Guidesk; undo (refused with `payout_depends`); call note; CSV export with formula escaping; the role matrix rows for A5; concurrent marks record once
-- [ ] T018 [P] [US2] Worker integration tests `apps/worker/test/integration/collections-tick.test.ts`: overdue from the 11th in Costa Rica time, reminder 1 on the 11th and 2 on the 15th once each, paid statements untouched, negative and zero totals untouched; the holiday alert from 1 October when next year is missing
-- [ ] T019 [US2] `apps/api/src/money/collections.{controller,service}.ts` and `money.module.ts` (registered in the app module): endpoints of contracts/money-api.md for A5 with `AdminStepUp` and `AdminLogService`
-- [ ] T020 [US2] `apps/worker/src/jobs/collections-tick.ts` (`15 * * * *` UTC) and email `packages/emails/src/network/statement-reminder.tsx` (es, en; first and second reminder)
-- [ ] T021 [US2] Portal A5 `apps/portal/app/[locale]/(admin)/admin/collections/page.tsx`, `components/admin/{collections-view,mark-paid-dialog}.tsx`, the admin menu entry, i18n `admin.collections`; e2e `e2e/specs/admin-collections.spec.ts` with axe at 375 and 1280 px
+- [X] T017 [P] [US2] API integration tests `apps/api/test/integration/money-collections.test.ts`: list and tiles; mark paid with step-up (refused without, logged with before and after); negative statement paid by Guidesk; undo (refused with `payout_depends`); call note; CSV export with formula escaping; the role matrix rows for A5; concurrent marks record once
+- [X] T018 [P] [US2] Worker integration tests `apps/worker/test/integration/collections-tick.test.ts`: overdue from the 11th in Costa Rica time, reminder 1 on the 11th and 2 on the 15th once each, paid statements untouched, negative and zero totals untouched; the holiday alert from 1 October when next year is missing
+- [X] T019 [US2] `apps/api/src/admin/collections.{controller,service}.ts`, registered in `admin.module.ts` beside the other staff screens: endpoints of contracts/money-api.md for A5 with `AdminStepUp` and `AdminLogService`
+- [X] T020 [US2] `apps/worker/src/jobs/collections-tick.ts` (`15 * * * *` UTC; the FR-040 holiday alert is a `holidays_missing` job failure) and the reminder email in `packages/emails/src/network/statements.ts` (es, en; first and second reminder)
+- [X] T021 [US2] Portal A5 `apps/portal/app/[locale]/(admin)/admin/collections/page.tsx`, `components/admin/{collections-view,statement-dialogs}.tsx`, the admin menu entry, i18n `admin.collections`; e2e `e2e/specs/admin-collections.spec.ts` with axe at 375 and 1280 px
 
 ## Phase 5: User Story 3 — The host sees what they earn (P2)
 

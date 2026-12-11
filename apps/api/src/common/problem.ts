@@ -119,7 +119,12 @@ export type ProblemCode =
   | "already_answered"
   | "too_late"
   | "not_over"
-  | "code_ended";
+  | "code_ended"
+  // Spec 031 (contracts/money-api.md).
+  | "already_paid"
+  | "not_paid"
+  | "invalid_paid_on"
+  | "payout_depends";
 
 /**
  * Extra members of a problem body, such as `{limit, used}` or `{reason}`. Plain values only, and

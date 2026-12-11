@@ -117,6 +117,10 @@ const TITLES: Record<ProblemCode, string> = {
   too_late: "The booking's time has passed",
   not_over: "The booking's time has not passed yet",
   code_ended: "The booking can no longer be registered",
+  already_paid: "The statement is already paid",
+  not_paid: "The statement has no payment to undo",
+  invalid_paid_on: "The payment date is outside the statement's month and today",
+  payout_depends: "A host payout depends on this payment",
 };
 
 const CODE_BY_STATUS: Record<number, ProblemCode> = {

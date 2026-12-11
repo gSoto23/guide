@@ -1,0 +1,118 @@
+import type { Database } from "@guidesk/db";
+import { JOB_QUEUES, costaRicaDate, hasHolidayYear } from "@guidesk/domain";
+import { renderStatementReminder } from "@guidesk/emails";
+import type { EmailMessage } from "@guidesk/integrations";
+import { sql } from "drizzle-orm";
+import { businessOwners, day, money, monthLabel } from "./money-emails.js";
+import { runInJobSpan, type JobSpanDeps } from "./span.js";
+
+/**
+ * Collections (spec 031 US2, FR-014, FR-040, research D12). Every hour, in Costa Rica time: a
+ * statement still unpaid after its due date (the 10th) becomes overdue and its owners get the
+ * first reminder; from the 15th, the second. The reminder columns make each one go out once. From
+ * 1 October, operations get a job failure while next year's holiday list is missing.
+ */
+export const COLLECTIONS_TICK_CRON = "15 * * * *";
+/** The second reminder goes out this many days after the due date: the 15th. */
+export const SECOND_REMINDER_AFTER_DAYS = 5;
+
+export interface CollectionsTickDeps {
+  db: Database;
+  queueEmail: (message: EmailMessage) => Promise<void>;
+  portalUrl: string;
+  /** Guidesk's payment instructions per language (configuration; test text on staging). */
+  instructions: { es: string; en: string };
+  now?: () => Date;
+  span?: JobSpanDeps;
+}
+
+export interface CollectionsTickReport {
+  firstReminders: number;
+  secondReminders: number;
+  holidaysMissing: boolean;
+}
+
+type Reminded = {
+  business_id: string;
+  business_name: string;
+  month: string;
+  total_crc: number;
+  due_on: string;
+  invoice_reference: string;
+};
+
+export async function runCollectionsTick(
+  deps: CollectionsTickDeps,
+): Promise<CollectionsTickReport> {
+  const now = deps.now?.() ?? new Date();
+  const today = costaRicaDate(now);
+  // A statement whose payment was undone after its reminders went out is overdue again, quietly.
+  await deps.db.execute(sql`
+    UPDATE business_statement SET status = 'overdue'
+    WHERE status = 'sent' AND total_crc > 0 AND due_on < ${today} AND reminder_1_at IS NOT NULL
+  `);
+  const { rows: first } = await deps.db.execute<Reminded>(sql`
+    UPDATE business_statement s SET status = 'overdue', reminder_1_at = ${now}
+    FROM business b
+    WHERE b.id = s.business_id AND s.status = 'sent' AND s.total_crc > 0 AND s.due_on < ${today}
+      AND s.reminder_1_at IS NULL
+    RETURNING s.business_id, b.name AS business_name, s.month, s.total_crc,
+      s.due_on::text AS due_on, s.invoice_reference
+  `);
+  // The second one waits at least a day after the first, so one tick never sends both.
+  const { rows: second } = await deps.db.execute<Reminded>(sql`
+    UPDATE business_statement s SET reminder_2_at = ${now}
+    FROM business b
+    WHERE b.id = s.business_id AND s.status = 'overdue' AND s.reminder_2_at IS NULL
+      AND s.reminder_1_at <= ${now}::timestamptz - interval '1 day'
+      AND s.due_on + ${SECOND_REMINDER_AFTER_DAYS}::int <= ${today}::date
+    RETURNING s.business_id, b.name AS business_name, s.month, s.total_crc,
+      s.due_on::text AS due_on, s.invoice_reference
+  `);
+  for (const [reminder, rows] of [
+    [1, first],
+    [2, second],
+  ] as const) {
+    for (const row of rows) await remind(deps, row, reminder);
+  }
+  const [year, monthDay] = [Number(today.slice(0, 4)), today.slice(5)];
+  return {
+    firstReminders: first.length,
+    secondReminders: second.length,
+    holidaysMissing: monthDay >= "10-01" && !hasHolidayYear(year + 1),
+  };
+}
+
+async function remind(deps: CollectionsTickDeps, row: Reminded, reminder: 1 | 2): Promise<void> {
+  for (const owner of await businessOwners(deps.db, row.business_id)) {
+    const rendered = await renderStatementReminder(owner.locale, {
+      businessName: row.business_name,
+      monthLabel: monthLabel(owner.locale, row.month),
+      total: money(owner.locale, Number(row.total_crc)),
+      dueOn: day(owner.locale, row.due_on),
+      reminder,
+      instructions: deps.instructions[owner.locale],
+      invoiceReference: row.invoice_reference,
+      statementLink: `${deps.portalUrl}/${owner.locale}/provider/statement/history?month=${row.month}`,
+    });
+    await deps.queueEmail({ to: owner.email, ...rendered, template: "statement.reminder" });
+  }
+}
+
+export function createCollectionsTickHandler(deps: CollectionsTickDeps) {
+  return async (): Promise<void> => {
+    await runInJobSpan(
+      { queue: JOB_QUEUES.collectionsTick },
+      async (span) => {
+        const report = await runCollectionsTick(deps);
+        span.set({
+          "job.outcome": "completed",
+          "job.items": report.firstReminders + report.secondReminders,
+        });
+        // FR-040: next year's holidays must be added before its first payout dates are computed.
+        if (report.holidaysMissing) span.recordFailure("holidays_missing");
+      },
+      deps.span,
+    );
+  };
+}
