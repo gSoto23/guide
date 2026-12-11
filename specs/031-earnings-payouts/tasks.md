@@ -72,15 +72,15 @@ dependency on an unfinished task. Paths are from the repository root.
 **Goal**: A6 with «Pedir datos», the bank export and «Marcar como pagados».
 **Independent test**: spec US5.
 
-- [ ] T032 [P] [US5] API integration tests `apps/api/test/integration/money-payouts.test.ts`: acceptance 1–7 of US5; the export freezes once and re-exports the pending batch; decrypted values only in the CSV; logged; the freeze race (two exports at once make one batch); released payouts free their shares; ≤ 5 queries for 500 hosts
-- [ ] T033 [US5] `apps/api/src/money/payouts.{controller,service}.ts` (allowed in the vault-lint list for decryption), emails `packages/emails/src/network/{payout-details-request,payout-paid}.tsx` (es, en)
-- [ ] T034 [US5] Portal A6 `apps/portal/app/[locale]/(admin)/admin/payouts/page.tsx`, `components/admin/payouts-view.tsx` (the confirm dialog with the hosts and amounts), the admin menu entry, i18n `admin.payouts`; e2e `e2e/specs/admin-payouts.spec.ts`
+- [X] T032 [P] [US5] API integration tests `apps/api/test/integration/money-payouts.test.ts`: acceptance 1–7 of US5; the export freezes once and re-exports the pending batch; decrypted values only in the CSV; logged; the freeze race (two exports at once make one batch); released payouts free their shares; ≤ 5 queries for 500 hosts
+- [X] T033 [US5] `apps/api/src/admin/payouts.{controller,service}.ts` with `apps/api/src/admin/bank-list.ts`, the one file allowed in the vault-lint list for decryption; emails in `packages/emails/src/network/payouts.ts` (the details request and the payout paid, es, en)
+- [X] T034 [US5] Portal A6 `apps/portal/app/[locale]/(admin)/admin/payouts/page.tsx`, `components/admin/payouts-view.tsx` (the confirm dialog with the hosts and amounts), the admin menu entry, i18n `admin.payouts`; e2e `e2e/specs/admin-payouts.spec.ts`
 
 ## Phase 8: Polish and cross-cutting
 
-- [ ] T035 Account deletion (E2): the workspace deletion confirmation shows the unpaid amount and that it will not be paid (`apps/portal` deletion dialog and its API answer); test
+- [X] T035 Account deletion (E2): the workspace deletion confirmation shows the unpaid amount and that it will not be paid (`apps/portal/components/workspace-settings.tsx`, from the earnings API's `unpaidCrc`; the account deletion text says owned workspaces' unpaid earnings go with it); test in `e2e/specs/earnings.spec.ts`
 - [ ] T036 [P] Demo seed `apps/api/src/demo/seed.ts`: a closed statement, earnings in each status and a paid payout; demo test updated
-- [ ] T037 [P] Docs: `docs/architecture/security.md` (SEC-26 and SEC-27 notes for 031), ADR-0012 change log (no payable column, payout lines, no open statement), `docs/architecture/overview.md` money flow line, the yearly holiday task in the operations runbook
+- [X] T037 [P] Docs: `docs/architecture/security.md` (SEC-26 and SEC-27 notes for 031), ADR-0012 change log (no payable column, payout lines, no open statement), `docs/architecture/overview.md` money flow line, the yearly holiday task in the operations runbook `docs/operations/money.md`
 - [ ] T038 Full gates: format, lint, typecheck, build, `lint:rls`, knip, unit, integration (db, api, worker), e2e on a fresh database, the portal `bundle:check`; record the results in quickstart.md
 - [ ] T039 Staging checks with the founder after merge (quickstart «Staging»), synthetic data only
 

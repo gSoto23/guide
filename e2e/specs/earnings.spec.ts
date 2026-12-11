@@ -81,4 +81,8 @@ test("Ganancias: the share of a guest's purchase and the payout details (T026, T
   expect(stored).toContain("SINPE Móvil ···· 5634");
   expect(stored).not.toContain("88885634");
   expect(stored).not.toContain("Ana Prueba Mora");
+
+  // Deleting the workspace forfeits the unpaid share, and the danger zone says so (E2, FR-041).
+  await page.goto("/es/settings/workspace");
+  await expect(page.getByText(/^Tus ganancias tienen ₡563 sin pagar\. Si eliminas el workspace, no se pagarán\.$/)).toBeVisible();
 });

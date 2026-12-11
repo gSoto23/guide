@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { bag, gift, house, Icon, layers, people } from "@guidesk/ui";
+import { bag, check, gift, house, Icon, layers, people } from "@guidesk/ui";
 import type { AdminMe } from "@guidesk/contracts";
 import { Avatar } from "../avatar";
 import { InlineBrandLogo } from "../brand-logo";
@@ -14,6 +14,7 @@ const ICONS: Record<AdminDestinationId, ReactNode> = {
   businesses: <Icon data={bag} size={22} />,
   souvenirs: <Icon data={gift} size={22} />,
   collections: <Icon data={layers} size={22} />,
+  payouts: <Icon data={check} size={22} />,
   accounts: <Icon data={people} size={22} />,
 };
 

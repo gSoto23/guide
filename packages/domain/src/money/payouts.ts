@@ -107,3 +107,77 @@ export function planHostShares(shares: readonly HostShareInput[], today: string)
   if (rollsOver) for (const view of atNext) view.status = "rolls_over";
   return { shares: views, next: { payoutOn, amountCrc, rollsOver } };
 }
+
+/** A host's place in the month's payout (A6, FR-031). */
+export const HOST_PAYOUT_STATUSES = ["ready", "waiting", "rolls_over", "missing_details"] as const;
+export type HostPayoutStatus = (typeof HOST_PAYOUT_STATUSES)[number];
+
+/** One purchase's entries that are in no payout yet. */
+export interface OpenShareInput {
+  purchaseId: string;
+  /** The host_earning ids, all frozen together. */
+  earningIds: readonly string[];
+  /** Their sum (a correction or cancellation can make it negative). */
+  openCrc: number;
+  earnedOn: string;
+  settled: boolean;
+  businessName: string;
+}
+
+export interface HostPayoutLine {
+  status: HostPayoutStatus;
+  /** What is payable at the payout: due by time and settled. */
+  amountCrc: number;
+  /** Due by time but its business has not paid yet. */
+  waitingCrc: number;
+  /** The payable purchases. */
+  purchases: number;
+  /** The first business still to pay, when the host waits for one. */
+  waitingFor: string | null;
+  /** The host_earning ids a frozen payout takes. */
+  earningIds: string[];
+}
+
+/**
+ * A host's line in the payout of `payoutOn` (FR-031, FR-032): the shares due by then and settled
+ * are payable; at ₡5,000 or more the host is ready, or missing details; under it, they wait for a
+ * business if one still owes a due share, else they pass to the next month. Null when nothing is
+ * due yet. A share in a year without a holiday list is never due.
+ */
+export function planHostPayout(
+  shares: readonly OpenShareInput[],
+  hasDetails: boolean,
+  payoutOn: string,
+): HostPayoutLine | null {
+  const due = shares
+    .filter((share) => {
+      try {
+        return payoutDateOn(payableDay(share.earnedOn)) <= payoutOn;
+      } catch (error) {
+        if (error instanceof MissingHolidayYear) return false;
+        throw error;
+      }
+    })
+    .sort((a, b) => a.earnedOn.localeCompare(b.earnedOn));
+  if (due.length === 0) return null;
+  const payable = due.filter((share) => share.settled);
+  const waiting = due.filter((share) => !share.settled);
+  const amountCrc = payable.reduce((sum, share) => sum + share.openCrc, 0);
+  const waitingCrc = waiting.reduce((sum, share) => sum + share.openCrc, 0);
+  const line = {
+    amountCrc,
+    waitingCrc,
+    purchases: payable.length,
+    waitingFor: waiting[0]?.businessName ?? null,
+    earningIds: payable.flatMap((share) => [...share.earningIds]),
+  };
+  if (amountCrc >= MIN_PAYOUT_CRC) {
+    return { ...line, status: hasDetails ? "ready" : "missing_details" };
+  }
+  return { ...line, status: waiting.length > 0 ? "waiting" : "rolls_over" };
+}
+
+/** The bank transfer's reference (contracts/money-api.md): `GUIDESK-{payout_on}-{id prefix}`. */
+export function payoutReference(payoutOn: string, payoutId: string): string {
+  return `GUIDESK-${payoutOn}-${payoutId.slice(0, 8).toUpperCase()}`;
+}

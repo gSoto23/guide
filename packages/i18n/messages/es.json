@@ -932,7 +932,8 @@
       "restore": "Restaurar workspace",
       "restored": "Workspace restaurado.",
       "readOnly": "Solo el dueño y los administradores pueden cambiar el workspace.",
-      "renameTitle": "Cambiar el nombre"
+      "renameTitle": "Cambiar el nombre",
+      "deleteUnpaid": "Tus ganancias tienen {amount} sin pagar. Si eliminas el workspace, no se pagarán."
     },
     "account": {
       "title": "Tu cuenta",
@@ -948,7 +949,7 @@
       "exportBody": "Descarga un archivo con tu perfil, tus workspaces, tus dispositivos y tu actividad de seguridad.",
       "export": "Descargar mis datos",
       "deleteTitle": "Eliminar tu cuenta",
-      "deleteBody": "Cerramos tu sesión en todos lados y borramos tu cuenta en 30 días. Si vuelves a entrar antes, se cancela.",
+      "deleteBody": "Cerramos tu sesión en todos lados y borramos tu cuenta en 30 días. Si vuelves a entrar antes, se cancela. Los workspaces que solo son tuyos se borran con ella, y sus ganancias sin pagar no se pagarán.",
       "delete": "Eliminar mi cuenta",
       "deleteConfirm": "¿Seguro? Tu cuenta se eliminará en 30 días."
     },
@@ -2173,7 +2174,8 @@
         "businesses": "Comercios",
         "souvenirs": "Souvenirs",
         "accounts": "Cuentas",
-        "collections": "Cobros"
+        "collections": "Cobros",
+        "payouts": "Pagos"
       },
       "linkTitle": "Admin Guidesk",
       "linkBody": "Comercios, souvenirs y cuentas de la red.",
@@ -2744,6 +2746,72 @@
         "invalid_paid_on": "La fecha debe estar entre el inicio del mes y hoy.",
         "payout_depends": "Un pago a anfitriones ya depende de este cobro; no se puede deshacer."
       }
+    },
+    "payouts": {
+      "title": "Pagos a hosts",
+      "help": "Lo que Guidesk paga a cada anfitrión el último día hábil del mes.",
+      "payoutOn": "Pago del {date}",
+      "loading": "Cargando pagos…",
+      "loadFailed": "No pudimos cargar los pagos.",
+      "tiles": {
+        "ready": "Listo para pagar · {count, plural, one {# anfitrión} other {# anfitriones}}",
+        "waiting": "Espera a comercios · {count, plural, one {# anfitrión} other {# anfitriones}}",
+        "rollsOver": "Pasa al próximo mes · {count, plural, one {# anfitrión} other {# anfitriones}}"
+      },
+      "columns": {
+        "host": "Anfitrión",
+        "details": "Datos de pago",
+        "purchases": "Compras",
+        "amount": "Monto",
+        "status": "Estado",
+        "actions": "Acciones"
+      },
+      "noDetails": "Sin datos de pago",
+      "status": {
+        "ready": "Listo",
+        "waiting": "Espera a {business}",
+        "rolls_over": "Pasa a {month}",
+        "missing_details": "Faltan datos"
+      },
+      "requestDetails": "Pedir datos",
+      "requested": "Datos pedidos el {date}",
+      "requestedNotice": "Le pedimos los datos de pago a {name}.",
+      "rowSummary": "{details} · {purchases, plural, one {# compra} other {# compras}} · {amount}",
+      "empty": "Ningún anfitrión tiene pagos este mes.",
+      "export": "Exportar lista para el banco",
+      "exportHelp": "Congela los pagos listos en un lote y descarga la lista con los datos completos. Pide tu llave de acceso.",
+      "exported": "Lista descargada.",
+      "pending": {
+        "title": "Lote del {date}",
+        "summary": "{count, plural, one {# pago} other {# pagos}} · {amount} · {exports, plural, one {descargado # vez} other {descargado # veces}}",
+        "markPaid": "Marcar como pagados",
+        "download": "Descargar la lista otra vez"
+      },
+      "batches": {
+        "title": "Lotes anteriores",
+        "row": "{date}: {count, plural, one {# pago} other {# pagos}} · {amount}",
+        "none": "Aún no hay lotes cerrados."
+      },
+      "paidDialog": {
+        "title": "Marcar como pagados",
+        "body": "Marca solo los pagos que salieron del banco. Los demás vuelven al próximo pago.",
+        "date": "Fecha del pago",
+        "hosts": "Pagos del lote",
+        "total": "Total marcado: {amount}",
+        "confirm": "Marcar como pagados",
+        "cancel": "Cancelar"
+      },
+      "rulesTitle": "Cómo funciona",
+      "rulesBody": "Al exportar, los pagos listos quedan congelados en un lote y ninguna compra entra en otro. Al marcar como pagados, los anfitriones reciben un correo; los no marcados vuelven al próximo pago.",
+      "problems": {
+        "details_not_needed": "Este anfitrión ya no necesita datos de pago. Recarga la lista.",
+        "details_requested_recently": "Ya le pedimos los datos en los últimos 7 días.",
+        "no_ready_payouts": "Ningún anfitrión está listo para pagar.",
+        "batch_not_pending": "Este lote ya se cerró. Recarga la lista.",
+        "invalid_payout_selection": "Un pago no es de este lote. Recarga la lista.",
+        "invalid_paid_on": "La fecha debe estar entre el día del lote y hoy."
+      },
+      "paidNotice": "{count, plural, =0 {Lote cerrado sin pagos.} one {# pago marcado como pagado.} other {# pagos marcados como pagados.}}"
     }
   },
   "address": {

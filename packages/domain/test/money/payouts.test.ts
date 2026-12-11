@@ -3,8 +3,11 @@ import {
   MIN_PAYOUT_CRC,
   payableDay,
   payoutDateOn,
+  payoutReference,
+  planHostPayout,
   planHostShares,
   type HostShareInput,
+  type OpenShareInput,
 } from "../../src/index.js";
 
 /** Spec 031 US3 (T022; FR-020, FR-022, FR-032). Today is 10 December 2026 in Costa Rica. */
@@ -107,5 +110,88 @@ describe("share statuses (data-model «Derived values»)", () => {
     const plan = planHostShares([share({ purchaseId: "a", earnedOn: "2027-11-20" })], "2027-11-25");
     expect(plan.shares[0]).toMatchObject({ status: "undated", payoutOn: null });
     expect(plan.next).toBeNull();
+  });
+});
+
+describe("planHostPayout (A6; FR-031, FR-032)", () => {
+  /** December 2026's payout: its last business day. */
+  const PAYOUT_ON = payoutDateOn(TODAY);
+
+  function open(values: Partial<OpenShareInput> & { purchaseId: string }): OpenShareInput {
+    return {
+      earningIds: [`e-${values.purchaseId}`],
+      openCrc: 3_000,
+      earnedOn: "2026-09-01",
+      settled: true,
+      businessName: "Soda Prueba",
+      ...values,
+    };
+  }
+
+  it("is ready at ₡5,000 or more with details, and takes every entry of the payable purchases", () => {
+    const line = planHostPayout(
+      [
+        open({ purchaseId: "a", earningIds: ["e1", "e2", "e3"], openCrc: 6_400 }),
+        open({ purchaseId: "b" }),
+        open({ purchaseId: "late", earnedOn: "2026-11-02" }),
+      ],
+      true,
+      PAYOUT_ON,
+    );
+    expect(line).toEqual({
+      status: "ready",
+      amountCrc: 9_400,
+      waitingCrc: 0,
+      purchases: 2,
+      waitingFor: null,
+      earningIds: ["e1", "e2", "e3", "e-b"],
+    });
+  });
+
+  it("needs details, waits for a business, or passes to the next month", () => {
+    expect(
+      planHostPayout([open({ purchaseId: "a", openCrc: 6_000 })], false, PAYOUT_ON)?.status,
+    ).toBe("missing_details");
+    const waiting = planHostPayout(
+      [
+        open({ purchaseId: "a" }),
+        open({ purchaseId: "b", settled: false, businessName: "Café Atrasado" }),
+      ],
+      true,
+      PAYOUT_ON,
+    );
+    expect(waiting).toMatchObject({
+      status: "waiting",
+      amountCrc: 3_000,
+      waitingCrc: 3_000,
+      waitingFor: "Café Atrasado",
+    });
+    expect(planHostPayout([open({ purchaseId: "a" })], true, PAYOUT_ON)).toMatchObject({
+      status: "rolls_over",
+      amountCrc: 3_000,
+    });
+    // A cancellation's negative entry lowers the total.
+    expect(
+      planHostPayout(
+        [open({ purchaseId: "a", openCrc: 6_000 }), open({ purchaseId: "b", openCrc: -1_500 })],
+        true,
+        PAYOUT_ON,
+      ),
+    ).toMatchObject({ status: "rolls_over", amountCrc: 4_500 });
+  });
+
+  it("leaves out hosts with nothing due, and shares in a year without holidays", () => {
+    expect(
+      planHostPayout([open({ purchaseId: "a", earnedOn: "2026-11-02" })], true, PAYOUT_ON),
+    ).toBeNull();
+    expect(
+      planHostPayout([open({ purchaseId: "a", earnedOn: "2031-01-10" })], true, "2031-03-31"),
+    ).toBeNull();
+  });
+
+  it("names the bank transfer with the payout date and the payout's id", () => {
+    expect(payoutReference("2027-01-29", "3f2a9c1e-0000-4000-8000-000000000000")).toBe(
+      "GUIDESK-2027-01-29-3F2A9C1E",
+    );
   });
 });

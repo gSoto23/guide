@@ -4166,7 +4166,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 }
 
 .admin-bottom-bar > ul {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .admin-door {

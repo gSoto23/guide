@@ -23,6 +23,13 @@ describe("vault decryption imports", () => {
     );
   });
 
+  it("allows the bank list of spec 031, and not the payouts service that calls it", async () => {
+    expect(await ruleIds("apps/api/src/admin/bank-list.ts")).not.toContain("no-restricted-imports");
+    expect(await ruleIds("apps/api/src/admin/payouts.service.ts")).toContain(
+      "no-restricted-imports",
+    );
+  });
+
   it("refuses any other API file, including the rest of the locked-fields module", async () => {
     expect(await ruleIds("apps/api/src/locked-fields/locked-fields.service.ts")).toContain(
       "no-restricted-imports",

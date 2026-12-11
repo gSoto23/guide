@@ -61,3 +61,30 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
   const text = await response.text();
   return (text ? JSON.parse(text) : undefined) as T;
 }
+
+/**
+ * A file the API answers to a write, such as the bank list (spec 031 FR-034): its bytes and the
+ * name its `content-disposition` gives. Errors arrive as problems, as with `apiFetch`.
+ */
+export async function apiDownload(
+  path: string,
+  options: RequestOptions = {},
+): Promise<{ blob: Blob; filename: string | null }> {
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method: options.method ?? "GET",
+      credentials: "same-origin",
+      headers: options.headers,
+      signal: options.signal,
+    });
+  } catch {
+    throw new ApiError({ status: 0, code: "network" });
+  }
+  if (!response.ok) throw new ApiError(await parseProblem(response));
+  const disposition = response.headers.get("content-disposition") ?? "";
+  return {
+    blob: await response.blob(),
+    filename: /filename="([^"]+)"/.exec(disposition)?.[1] ?? null,
+  };
+}

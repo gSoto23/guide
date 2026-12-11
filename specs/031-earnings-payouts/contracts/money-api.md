@@ -32,9 +32,9 @@ the API's problem format; "not found" is the same answer for an unknown id and a
 | `POST v1/admin/statements/:id/call` | `{ note }` (≤ 300) | no | the statement row |
 | `GET v1/admin/collections/export` | `?month=` | no | `text/csv` |
 | `GET v1/admin/payouts` | — | no | `{ payoutOn, tiles, hosts: [{ workspaceId, name, hint \| null, purchases, amountCrc, status, waitingFor \| null, rollsTo \| null, detailsRequestedAt \| null }], pendingBatch \| null, batches: [...] }` |
-| `POST v1/admin/payouts/request-details` | `{ workspaceId }` | no | `{ requestedAt }`; 429 within 7 days |
-| `POST v1/admin/payouts/export` | — | yes | `text/csv` of the pending batch (freezes one if none) |
-| `POST v1/admin/payouts/batches/:batchId/paid` | `{ paidOn, payoutIds: [...] }` | yes | the batch with each payout's status |
+| `POST v1/admin/payouts/request-details` | `{ workspaceId }` | no | `{ requestedAt }`; 409 `details_not_needed` unless the host is missing details; 429 `details_requested_recently` within 7 days |
+| `POST v1/admin/payouts/export` | — | yes | `text/csv` of the pending batch (freezes one if none); 409 `no_ready_payouts` |
+| `POST v1/admin/payouts/batches/:batchId/paid` | `{ paidOn, payoutIds: [...] }` | yes | the batch with each payout's status; 404 for an unknown batch; 409 `batch_not_pending`; 422 `invalid_payout_selection` (a payout of another batch) or `invalid_paid_on` (after today or before the batch) |
 
 - `display` for statements: `due`, `overdue`, `call`, `paid`, `guidesk_pays`, `guidesk_paid`, `settled_zero`.
 - Host statuses in A6: `ready`, `waiting`, `rolls_over`, `missing_details`.
