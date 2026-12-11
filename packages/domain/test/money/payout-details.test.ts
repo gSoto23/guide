@@ -53,6 +53,24 @@ describe("parsePayoutDetails (FR-025, FR-026)", () => {
     });
   });
 
+  it("drops control, zero-width and bidi characters from the name (review NIT 12)", () => {
+    const parsed = parsePayoutDetails({
+      method: "sinpe_movil",
+      number: "8888 5634",
+      holderName: "\u202eAna\u0007 Mo\u200bra\u2066",
+      holderId: "102340567",
+    });
+    expect(parsed).toMatchObject({ ok: true, value: { holderName: "Ana Mora" } });
+    expect(
+      parsePayoutDetails({
+        method: "iban",
+        number: IBAN,
+        holderName: "\u202e\u0007A",
+        holderId: "102340567",
+      }),
+    ).toEqual({ ok: false, problem: "invalid_holder" });
+  });
+
   it("names the field that is wrong", () => {
     expect(parsePayoutDetails({ method: "iban", number: "CR00 1234", ...holder })).toEqual({
       ok: false,

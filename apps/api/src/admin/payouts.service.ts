@@ -323,6 +323,12 @@ export class PayoutsService {
         paid: paidPayouts.length,
         paidCrc: paidPayouts.reduce((sum, payout) => sum + payout.amount_crc, 0),
         released: released.length,
+        // Which payouts left the bank and for how much (FR-038, review NIT 10); ids, no names.
+        payouts: payouts.map((payout) => ({
+          id: payout.id,
+          amountCrc: payout.amount_crc,
+          status: paid.has(payout.id) ? "paid" : "released",
+        })),
       },
     });
     this.requestDb.afterCommit(async () => {

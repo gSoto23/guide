@@ -206,6 +206,11 @@ describe("payments (FR-012, FR-013, FR-016, AC-SEC-003)", () => {
       (await call("POST", `/statements/${id}/payment`, { ...body, paidOn: "2025-09-30" }))
         .statusCode,
     ).toBe(422);
+    // Within the billed month, but before the statement was issued on 1 November (FR-012).
+    expect(
+      (await call("POST", `/statements/${id}/payment`, { ...body, paidOn: "2025-10-31" }))
+        .statusCode,
+    ).toBe(422);
 
     // Two staff marking at once record one payment.
     const [first, second] = await Promise.all([

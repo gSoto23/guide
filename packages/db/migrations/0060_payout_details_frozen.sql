@@ -26,3 +26,29 @@ CREATE OR REPLACE FUNCTION payout_guard() RETURNS trigger
     RETURN NEW;
   END;
   $$;
+--> statement-breakpoint
+-- Review NIT 11 of PR #97: a change of payout details and its security event commit together.
+-- The application role cannot write the security log (0008), so this trigger does, from the
+-- row's own `changed_by`; the method only, never the number, name or ID (SEC-16). A cleared
+-- `changed_by` (a deleted account) is not a change.
+CREATE OR REPLACE FUNCTION payout_details_changed_event() RETURNS trigger
+  LANGUAGE plpgsql SECURITY DEFINER
+  SET search_path = pg_catalog, public
+  AS $$
+  BEGIN
+    INSERT INTO public.security_event
+      (type, outcome, actor_user_id, workspace_id, target_type, target_id, metadata)
+    VALUES ('payout_details.changed', 'success', NEW.changed_by, NEW.workspace_id, 'workspace',
+      NEW.workspace_id::text, jsonb_build_object('method', NEW.method, 'created', TG_OP = 'INSERT'));
+    RETURN NULL;
+  END;
+  $$;
+--> statement-breakpoint
+REVOKE ALL ON FUNCTION payout_details_changed_event() FROM PUBLIC;
+--> statement-breakpoint
+CREATE TRIGGER payout_details_changed_event AFTER INSERT ON payout_details
+  FOR EACH ROW EXECUTE FUNCTION payout_details_changed_event();
+--> statement-breakpoint
+CREATE TRIGGER payout_details_changed_event_update AFTER UPDATE ON payout_details
+  FOR EACH ROW WHEN (OLD.changed_at IS DISTINCT FROM NEW.changed_at)
+  EXECUTE FUNCTION payout_details_changed_event();

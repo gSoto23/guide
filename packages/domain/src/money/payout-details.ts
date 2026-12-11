@@ -50,6 +50,10 @@ export function normalizeHolderId(input: string): string {
   return input.replace(SEPARATORS, "").toUpperCase();
 }
 
+/** Characters no holder name needs: controls, zero-width marks, bidi overrides and isolates. */
+// eslint-disable-next-line no-control-regex -- matching control characters is the point
+const UNSAFE_NAME = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g;
+
 /**
  * Checks and normalizes what the host typed. Returns the clean value, or the problem to show next
  * to the field.
@@ -65,7 +69,9 @@ export function parsePayoutDetails(
   if (input.method === "sinpe_movil" && !isSinpeMovil(number)) {
     return { ok: false, problem: "invalid_sinpe" };
   }
-  const holderName = input.holderName.trim().replace(/\s+/g, " ");
+  // The name goes into the bank file: control, zero-width and bidi characters are dropped
+  // (review NIT 12), after whitespace becomes single spaces.
+  const holderName = input.holderName.replace(/\s+/g, " ").replace(UNSAFE_NAME, "").trim();
   const holderId = normalizeHolderId(input.holderId);
   if (holderName.length < 2 || holderName.length > 100 || !/^[A-Z0-9]{5,20}$/.test(holderId)) {
     return { ok: false, problem: "invalid_holder" };

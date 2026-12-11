@@ -416,7 +416,15 @@ describe("the bank export and «Marcar como pagados» (US5 acceptance 4 to 6; FR
     expect(mail[0]).toContain("SINPE Móvil ···· 5634");
     expect(await queuedEmails("payout.paid", hosts.e.email)).toHaveLength(0);
     expect(await adminRecords("payout.paid", batch.id)).toEqual([
-      expect.objectContaining({ status: "closed", paidOn: TODAY, released: 1 }),
+      expect.objectContaining({
+        status: "closed",
+        paidOn: TODAY,
+        released: 1,
+        payouts: expect.arrayContaining([
+          { id: payoutA.id, amountCrc: 9_400, status: "paid" },
+          expect.objectContaining({ amountCrc: 5_500, status: "released" }),
+        ]),
+      }),
     ]);
     const earnings = await earningsOf(hosts.a);
     expect(earnings.rows[0]).toMatchObject({ status: "paid", paidOn: TODAY });

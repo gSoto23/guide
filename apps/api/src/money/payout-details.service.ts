@@ -14,7 +14,6 @@ import { API_CONFIG, type ApiConfig } from "../config/config.js";
 import { DB_HANDLE } from "../database/database.module.js";
 import { RequestDb } from "../database/request-db.js";
 import { VAULT } from "../integrations/integrations.module.js";
-import { SecurityLogService } from "../security-log/security-log.service.js";
 import { MemberNotices } from "../tenancy/member-notices.js";
 
 /** Where the envelope lives: the AAD binds the workspace, table, column and row (research D10). */
@@ -30,7 +29,6 @@ const LOCATION = { table: "payout_details", column: "details_ciphertext" } as co
 export class PayoutDetailsService {
   constructor(
     private readonly requestDb: RequestDb,
-    private readonly securityLog: SecurityLogService,
     private readonly notices: MemberNotices,
     @Inject(VAULT) private readonly vault: Vault,
     @Inject(DB_HANDLE) private readonly handle: DbHandle,
@@ -69,11 +67,6 @@ export class PayoutDetailsService {
     const parsed = parsePayoutDetails(input);
     if (!parsed.ok) throw new ApiProblem(422, parsed.problem);
     const { method, number, holderName, holderId } = parsed.value;
-    const [existing] = await this.tx
-      .select({ workspaceId: payoutDetails.workspaceId })
-      .from(payoutDetails)
-      .where(eq(payoutDetails.workspaceId, workspaceId))
-      .limit(1);
     const encrypted = await this.vault.encrypt(
       createDataKeyStore(this.tx),
       { workspaceId, ...LOCATION, rowId: workspaceId },
@@ -95,17 +88,9 @@ export class PayoutDetailsService {
       .onConflictDoUpdate({ target: payoutDetails.workspaceId, set: values });
 
     const changedBy = await this.nameOf(caller.userId);
+    // The `payout_details.changed` security event is written by a trigger in this transaction
+    // (migration 0060, review NIT 11).
     this.requestDb.afterCommit(async () => {
-      // SEC-16: the method only; the number, name and ID never leave the vault.
-      await this.securityLog.record({
-        type: "payout_details.changed",
-        outcome: "success",
-        actorUserId: caller.userId,
-        workspaceId,
-        targetType: "workspace",
-        targetId: workspaceId,
-        metadata: { method, created: !existing },
-      });
       await this.notices.toOwners(workspaceId, "payout_details.changed", (locale) =>
         renderPayoutDetailsChanged(locale, {
           hint,

@@ -98,6 +98,16 @@ uses the details frozen at export), S3 (statement and reminder emails through th
 `emailed_at` retry), S4 (wire the FR-010 and FR-040 alerts), S5 (batch the key lookups and owner
 reads), the rest of S7, and NITs 2 and 6–14.
 
+## H1 031 hardening (own PR after #97, 2026-12-11)
+
+- [X] T050 S2: each payout stores its details' `changed_at` at the freeze, kept by the payout guard (`0060_payout_details_frozen.sql`); the bank list decrypts only details that still match, so a payout whose host changed their details or whose workspace is gone is left out of every download, counted as `leftOut` and flagged in A6, and «Marcar como pagados» starts it unchecked (`apps/api/src/admin/bank-list.ts`, `payouts.service.ts`, `apps/portal/components/admin/payouts-view.tsx`, `payout-dialogs.tsx`); tests in `apps/api/test/integration/money-payouts.test.ts` and `packages/db/test/integration/money.test.ts`
+- [X] T051 S3: the month close and the collections tick queue their emails through pg-boss in their own transaction (`packages/db/src/sql-executor.ts`, `apps/worker/src/jobs/statement-close.ts`, `collections-tick.ts`, `main.ts`); tests: a failed queue leaves no statement and no reminder stamp, and a pg-boss job rolls back with its transaction (`apps/worker/test/integration/transactional-queue.test.ts`)
+- [X] T052 S4: `money_job_failed` alerts from the money dead-letter queue and a daily `money_holidays_missing` alert (`apps/worker/src/jobs/money-dead-letter.ts`, `collections-tick.ts`, `docs/operations/money.md`); test in `apps/worker/test/money-alerts.test.ts`
+- [X] T053 S5: the bank list reads all data keys in one query and decrypts eight at a time (`preloadedDataKeyStore` in `packages/vault`); the tick reads the owners of every reminded business in one query
+- [X] T054 S7, the rest: payout, batch and line visibility per role, the earnings trigger through the business's own correct and cancel, and two concurrent «Marcar como pagados»
+- [X] T055 NITs: 2 (a zero statement is paid, `0060`), 6 (the year's paid total as bigint), 8 (money emails to active owners only, and A5's «Sin dueño» to match), 9 (the close locks the business `FOR NO KEY UPDATE`), 10 (the `payout.paid` record lists each payout's id, amount and outcome), 11 (the `payout_details.changed` event is written by a trigger in the same transaction, `0060`), 12 (control, zero-width and bidi characters dropped from the holder's name), 13 (real retry delays for the close and the email queue), 14 (a payment date is not before the statement's issue day, FR-012); the auditor's NIT on `expectReachable`'s doc comment
+- [X] T056 NIT 7, accepted without a change: only staging purchases made before migration 0058 can have a device time before their validation (0058's guard clamps every later one, and production has none). Re-dating them would move purchases behind the November statements T039 checks, so they stay as they are.
+
 ## Phase 8: Polish and cross-cutting
 
 - [X] T035 Account deletion (E2): the workspace deletion confirmation shows the unpaid amount and that it will not be paid (`apps/portal/components/workspace-settings.tsx`, from the earnings API's `unpaidCrc`; the account deletion text says owned workspaces' unpaid earnings go with it); test in `e2e/specs/earnings.spec.ts`

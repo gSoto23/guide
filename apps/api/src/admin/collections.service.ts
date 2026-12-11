@@ -153,7 +153,9 @@ export class CollectionsService {
   ): Promise<AdminStatementRow> {
     const before = await this.locked(statementId);
     if (before.status === "paid") throw new ApiProblem(409, "already_paid");
-    if (input.paidOn > costaRicaDate(new Date()) || input.paidOn < `${before.month}-01`) {
+    // Not in the future and not before the statement was issued (FR-012, review NIT 14).
+    const issuedOn = costaRicaDate(new Date(before.issued_at));
+    if (input.paidOn > costaRicaDate(new Date()) || input.paidOn < issuedOn) {
       throw new ApiProblem(422, "invalid_paid_on");
     }
     await this.tx.execute(sql`
