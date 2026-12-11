@@ -67,7 +67,7 @@ const STATEMENT_COLUMNS = sql`
   s.paid_method, s.reminder_1_at, s.reminder_2_at, s.called_at, s.called_by,
   s.call_note, s.issued_at,
   EXISTS (SELECT 1 FROM business_access a WHERE a.business_id = s.business_id
-    AND a.role = 'owner' AND a.status <> 'removed') AS has_owner_email`;
+    AND a.role = 'owner' AND a.status = 'active') AS has_owner_email`;
 
 /** The accounting export's columns (contracts/money-api.md). */
 const CSV_HEADER = [
@@ -153,7 +153,9 @@ export class CollectionsService {
   ): Promise<AdminStatementRow> {
     const before = await this.locked(statementId);
     if (before.status === "paid") throw new ApiProblem(409, "already_paid");
-    if (input.paidOn > costaRicaDate(new Date()) || input.paidOn < `${before.month}-01`) {
+    // Not in the future and not before the statement was issued (FR-012, review NIT 14).
+    const issuedOn = costaRicaDate(new Date(before.issued_at));
+    if (input.paidOn > costaRicaDate(new Date()) || input.paidOn < issuedOn) {
       throw new ApiProblem(422, "invalid_paid_on");
     }
     await this.tx.execute(sql`

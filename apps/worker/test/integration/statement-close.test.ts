@@ -65,8 +65,9 @@ async function aBusiness(name: string): Promise<Shop> {
   const owner = `dueno-${randomUUID()}@example.com`;
   const cashier = `caja-${randomUUID()}@example.com`;
   const accesses = await handle.db.execute<{ id: string; role: string }>(sql`
-    INSERT INTO business_access (business_id, email, role)
-    VALUES (${id}, ${owner}, 'owner'), (${id}, ${cashier}, 'cashier') RETURNING id, role`);
+    INSERT INTO business_access (business_id, email, role, status, activated_at)
+    VALUES (${id}, ${owner}, 'owner', 'active', now()), (${id}, ${cashier}, 'cashier', 'active', now())
+    RETURNING id, role`);
   return {
     id,
     owner,
@@ -253,6 +254,35 @@ describe("statement-close (spec 031 US1)", () => {
     const statement = (await statementOf(shop.id, "2026-11"))!;
     expect(await linesOf(statement.id)).toHaveLength(1);
     expect(sent).toEqual([]);
+  });
+
+  it("queues the emails in the close's transaction: a failed queue leaves no statement (review S3)", async () => {
+    const shop = await aBusiness("Soda Cola Caída");
+    await aPurchase(shop, 10_000, NOV(6));
+    const failing = {
+      ...deps(DEC_1),
+      queueEmail: async () => {
+        throw new Error("queue down");
+      },
+    };
+    await expect(
+      runStatementClose(failing, { businessId: shop.id, month: "2026-11" }),
+    ).rejects.toThrow("queue down");
+    expect(await statementOf(shop.id, "2026-11")).toBeUndefined();
+    sent = [];
+    expect(await close({ businessId: shop.id, month: "2026-11" })).toBe("issued");
+    expect(sent.map((message) => message.to)).toEqual([shop.owner]);
+  });
+
+  it("emails active owners only, never a pending invite (FR-007)", async () => {
+    const shop = await aBusiness("Soda Invitada");
+    await handle.db.execute(sql`
+      INSERT INTO business_access (business_id, email, role)
+      VALUES (${shop.id}, ${`invitada-${randomUUID()}@example.com`}, 'owner')`);
+    await aPurchase(shop, 10_000, NOV(7));
+    sent = [];
+    expect(await close({ businessId: shop.id, month: "2026-11" })).toBe("issued");
+    expect(sent.map((message) => message.to)).toEqual([shop.owner]);
   });
 
   it("nets a shop's souvenir credits, down to Guidesk paying the shop", async () => {

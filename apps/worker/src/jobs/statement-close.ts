@@ -16,9 +16,8 @@ import {
   zonedTimeToInstant,
 } from "@guidesk/domain";
 import { renderStatementIssued } from "@guidesk/emails";
-import type { EmailMessage } from "@guidesk/integrations";
 import { sql } from "drizzle-orm";
-import { businessOwners, day, money, monthLabel } from "./money-emails.js";
+import { businessOwners, day, money, monthLabel, type QueueEmail } from "./money-emails.js";
 import { runInJobSpan, type JobSpanDeps } from "./span.js";
 
 /**
@@ -26,7 +25,7 @@ import { runInJobSpan, type JobSpanDeps } from "./span.js";
  * businesses whose past month has ended in their time zone (from 02:00 on day 1) and still has
  * something to bill, and queues one close per business and month. The close inserts the statement
  * and its lines in one transaction; a rerun finds the statement and changes nothing. The owners'
- * email goes out after the commit.
+ * emails are queued in that transaction, so a crash leaves neither (review S3 of PR #97).
  */
 export const STATEMENT_CLOSE_TICK_CRON = "5 * * * *";
 /** The hour of day 1, in the business's zone, from which its past month closes. */
@@ -39,7 +38,7 @@ export interface StatementCloseJob {
 
 export interface StatementCloseDeps {
   db: Database;
-  queueEmail: (message: EmailMessage) => Promise<void>;
+  queueEmail: QueueEmail;
   portalUrl: string;
   /** Guidesk's payment instructions per language (configuration; test text on staging). */
   instructions: { es: string; en: string };
@@ -119,9 +118,11 @@ export async function runStatementClose(
 ): Promise<StatementCloseOutcome> {
   const now = deps.now?.() ?? new Date();
   const issued = await deps.db.transaction(async (tx) => {
-    // The business row lock orders two closes of the same business (research D3).
+    // The business row lock orders two closes of the same business (research D3). NO KEY UPDATE
+    // lets purchases keep referencing the business meanwhile (review NIT 9).
     const { rows } = await tx.execute<{ country: string; name: string }>(
-      sql`SELECT country::text AS country, name FROM business WHERE id = ${job.businessId} FOR UPDATE`,
+      sql`SELECT country::text AS country, name FROM business
+        WHERE id = ${job.businessId} FOR NO KEY UPDATE`,
     );
     const theBusiness = rows[0];
     if (!theBusiness) return null;
@@ -170,27 +171,26 @@ export async function runStatementClose(
         madeMonth: line.kind === "adjustment" ? line.madeMonth : null,
       })),
     );
-    return { statement, name: theBusiness.name };
+    const owners = (await businessOwners(tx, [job.businessId])).get(job.businessId) ?? [];
+    for (const owner of owners) {
+      const rendered = await renderStatementIssued(owner.locale, {
+        businessName: theBusiness.name,
+        monthLabel: monthLabel(owner.locale, statement.month),
+        purchasesCount: statement.purchasesCount,
+        sales: money(owner.locale, statement.salesCrc),
+        total: money(owner.locale, Math.abs(statement.totalCrc)),
+        direction:
+          statement.totalCrc > 0 ? "due" : statement.totalCrc < 0 ? "guidesk_pays" : "zero",
+        dueOn: day(owner.locale, statement.dueOn),
+        instructions: deps.instructions[owner.locale],
+        invoiceReference: statement.invoiceReference,
+        statementLink: `${deps.portalUrl}/${owner.locale}/provider/statement/history`,
+      });
+      await deps.queueEmail({ to: owner.email, ...rendered, template: "statement.issued" }, tx);
+    }
+    return "issued" as const;
   });
-  if (issued === null) return "exists";
-  if (typeof issued === "string") return issued;
-  const { statement, name } = issued;
-  for (const owner of await businessOwners(deps.db, job.businessId)) {
-    const rendered = await renderStatementIssued(owner.locale, {
-      businessName: name,
-      monthLabel: monthLabel(owner.locale, statement.month),
-      purchasesCount: statement.purchasesCount,
-      sales: money(owner.locale, statement.salesCrc),
-      total: money(owner.locale, Math.abs(statement.totalCrc)),
-      direction: statement.totalCrc > 0 ? "due" : statement.totalCrc < 0 ? "guidesk_pays" : "zero",
-      dueOn: day(owner.locale, statement.dueOn),
-      instructions: deps.instructions[owner.locale],
-      invoiceReference: statement.invoiceReference,
-      statementLink: `${deps.portalUrl}/${owner.locale}/provider/statement/history`,
-    });
-    await deps.queueEmail({ to: owner.email, ...rendered, template: "statement.issued" });
-  }
-  return "issued";
+  return issued ?? "exists";
 }
 
 export function createStatementCloseTickHandler(deps: StatementCloseTickDeps) {

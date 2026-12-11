@@ -93,6 +93,8 @@ export const businessStatement = pgTable(
       "business_statement_overdue_positive",
       sql`${t.status} <> 'overdue' OR ${t.totalCrc} > 0`,
     ),
+    // A zero statement is paid when issued: `paid_shape` alone passes while `paid_method` is NULL.
+    check("business_statement_zero_is_paid", sql`${t.totalCrc} <> 0 OR ${t.status} = 'paid'`),
     check(
       "business_statement_call_shape",
       sql`(${t.calledAt} IS NULL) = (${t.callNote} IS NULL)
@@ -214,6 +216,11 @@ export const payout = pgTable(
     status: text("status", { enum: PAYOUT_STATUSES }).notNull().default("pending"),
     /** The payout details' masked hint when the batch was frozen. */
     detailsHint: text("details_hint").notNull(),
+    /**
+     * The payout details' `changed_at` when the batch was frozen: the bank list pays only details
+     * that still match it (review S2). Null on payouts frozen before migration 0060.
+     */
+    detailsChangedAt: timestamp("details_changed_at", { withTimezone: true }),
     paidOn: date("paid_on"),
     paidBy: text("paid_by").references(() => user.id, { onDelete: "set null" }),
     createdAt: createdAt(),

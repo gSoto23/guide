@@ -11,7 +11,6 @@ import {
   S3ObjectStorage,
   FakeSpeechToText,
   TranscribeSpeechToText,
-  type EmailMessage,
   type KeyManagementPort,
   type LlmPort,
   type MediaStoragePort,
@@ -32,6 +31,7 @@ import { VaultDecrypter } from "@guidesk/vault/decrypt";
 import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { WorkerConfig } from "./config.js";
+import type { QueueEmail } from "./jobs/money-emails.js";
 
 /**
  * The adapters feature 002 jobs use (research R1, R2, R5, R6), built once from the settings. The
@@ -55,8 +55,8 @@ export interface WorkerServices {
   /** HMAC of a normalized calendar link with the feed pepper, as the API computes it (FR-020). */
   feedFingerprint: (normalizedUrl: string) => string;
   portalUrl: string;
-  /** Queues a rendered email for the email job (retries with backoff). */
-  queueEmail: (message: EmailMessage) => Promise<void>;
+  /** Queues a rendered email for the email job (retries with backoff), in `tx` when given. */
+  queueEmail: QueueEmail;
   /** Feature 006: web push, or null when the deployment has no VAPID keys (research R7). */
   push: PushPort | null;
   close: () => Promise<void>;
@@ -130,10 +130,7 @@ function createLlm(config: WorkerConfig): LlmPort {
     : new FakeLlmAdapter();
 }
 
-export function createWorkerServices(
-  config: WorkerConfig,
-  queueEmail: (message: EmailMessage) => Promise<void>,
-): WorkerServices {
+export function createWorkerServices(config: WorkerConfig, queueEmail: QueueEmail): WorkerServices {
   const db = createDb(config.databaseUrl, { max: 5, statementTimeoutMillis: 30_000 });
   const kms = createKeyManagement(config.integrations.kms);
   const storage = createStorage(config);

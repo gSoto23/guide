@@ -40,7 +40,12 @@ export function MarkPayoutsPaidDialog({
   const errors = useTranslations("errors");
   const write = useAdminWrite();
   const [paidOn, setPaidOn] = useState(costaRicaToday());
-  const [checked, setChecked] = useState(() => new Set(batch.payouts.map((payout) => payout.id)));
+  // A payout left out of the bank list starts unchecked: staff mark it only if an earlier list
+  // paid it (review S2).
+  const [checked, setChecked] = useState(
+    () =>
+      new Set(batch.payouts.filter((payout) => !payout.detailsChanged).map((payout) => payout.id)),
+  );
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const total = batch.payouts
@@ -98,7 +103,11 @@ export function MarkPayoutsPaidDialog({
                 checked={checked.has(payout.id)}
                 onChange={() => toggle(payout.id)}
               />
-              {payout.name} · {payout.hint} · {formatColones(locale, payout.amountCrc)}
+              {payout.name || t("pending.deletedHost")} · {payout.hint} ·{" "}
+              {formatColones(locale, payout.amountCrc)}
+              {payout.detailsChanged ? (
+                <span className="muted"> · {t("paidDialog.detailsChanged")}</span>
+              ) : null}
             </label>
           ))}
         </fieldset>

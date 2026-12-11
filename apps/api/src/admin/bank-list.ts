@@ -1,12 +1,22 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { inArray } from "drizzle-orm";
-import { payoutDetails, type DbHandle } from "@guidesk/db";
+import { sql } from "drizzle-orm";
+import type { DbHandle } from "@guidesk/db";
 import type { PayoutMethod } from "@guidesk/domain";
 import type { KeyManagementPort } from "@guidesk/integrations";
-import { createDataKeyStore } from "@guidesk/vault";
+import { preloadedDataKeyStore } from "@guidesk/vault";
 import { VaultDecrypter } from "@guidesk/vault/decrypt";
 import { DB_HANDLE } from "../database/database.module.js";
 import { KEY_MANAGEMENT } from "../integrations/integrations.module.js";
+
+/** How many payout details the bank list decrypts at once (each may need a KMS call). */
+const DECRYPT_CONCURRENCY = 8;
+
+type DetailsRow = {
+  workspace_id: string;
+  method: PayoutMethod;
+  details_ciphertext: Buffer;
+  data_key_id: string;
+};
 
 export interface BankAccount {
   method: PayoutMethod;
@@ -33,34 +43,50 @@ export class BankList {
     this.decrypter = new VaultDecrypter(kms);
   }
 
-  /** Each workspace's account, by workspace id; a workspace without details is missing. */
-  async accounts(workspaceIds: readonly string[]): Promise<Map<string, BankAccount>> {
+  /**
+   * Each workspace's account, by workspace id, when its details are still the ones frozen with
+   * its payout (`changed_at`, review S2); a workspace whose details changed or are gone is
+   * missing. One query for the details and one for their keys, then a few decryptions at a time
+   * (review S5).
+   */
+  async accounts(
+    frozen: readonly { workspaceId: string; changedAt: string }[],
+  ): Promise<Map<string, BankAccount>> {
     const accounts = new Map<string, BankAccount>();
-    if (workspaceIds.length === 0) return accounts;
-    const rows = await this.handle.db
-      .select({
-        workspaceId: payoutDetails.workspaceId,
-        method: payoutDetails.method,
-        ciphertext: payoutDetails.detailsCiphertext,
-        dataKeyId: payoutDetails.dataKeyId,
-      })
-      .from(payoutDetails)
-      .where(inArray(payoutDetails.workspaceId, [...workspaceIds]));
-    const store = createDataKeyStore(this.handle.db);
-    for (const row of rows) {
-      const json = await this.decrypter.decryptText(
-        store,
-        {
-          workspaceId: row.workspaceId,
-          table: "payout_details",
-          column: "details_ciphertext",
-          rowId: row.workspaceId,
-          dataKeyId: row.dataKeyId,
-        },
-        row.ciphertext,
+    if (frozen.length === 0) return accounts;
+    const { rows } = await this.handle.db.execute<DetailsRow>(sql`
+      SELECT d.workspace_id, d.method, d.details_ciphertext, d.data_key_id
+      FROM payout_details d
+      JOIN unnest(${`{${frozen.map((row) => row.workspaceId).join(",")}}`}::uuid[],
+        ${`{${frozen.map((row) => `"${row.changedAt}"`).join(",")}}`}::timestamptz[])
+        AS f(workspace_id, changed_at)
+        ON f.workspace_id = d.workspace_id AND f.changed_at = d.changed_at
+    `);
+    const store = await preloadedDataKeyStore(
+      this.handle.db,
+      rows.map((row) => row.data_key_id),
+    );
+    for (let start = 0; start < rows.length; start += DECRYPT_CONCURRENCY) {
+      const chunk = rows.slice(start, start + DECRYPT_CONCURRENCY);
+      const decrypted = await Promise.all(
+        chunk.map((row) =>
+          this.decrypter.decryptText(
+            store,
+            {
+              workspaceId: row.workspace_id,
+              table: "payout_details",
+              column: "details_ciphertext",
+              rowId: row.workspace_id,
+              dataKeyId: row.data_key_id,
+            },
+            row.details_ciphertext,
+          ),
+        ),
       );
-      const value = JSON.parse(json) as Omit<BankAccount, "method">;
-      accounts.set(row.workspaceId, { method: row.method, ...value });
+      chunk.forEach((row, index) => {
+        const value = JSON.parse(decrypted[index]!) as Omit<BankAccount, "method">;
+        accounts.set(row.workspace_id, { method: row.method, ...value });
+      });
     }
     return accounts;
   }

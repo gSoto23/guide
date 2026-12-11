@@ -54,6 +54,8 @@ type HostRow = {
   id: string;
   name: string;
   hint: string | null;
+  /** `changed_at` as Postgres prints it, so it casts back without losing microseconds. */
+  details_changed_at: string | null;
   requested_at: Date | null;
 };
 
@@ -73,6 +75,9 @@ type PayoutRow = {
   workspace_id: string | null;
   name: string | null;
   details_hint: string;
+  details_changed_at: string | null;
+  /** Pending, and its workspace's details are gone or not the ones frozen (review S2). */
+  details_changed: boolean;
   amount_crc: number;
   status: "pending" | "paid" | "released";
   paid_on: string | null;
@@ -82,8 +87,16 @@ interface PlannedHost extends HostPayoutLine {
   workspaceId: string;
   name: string;
   hint: string | null;
+  detailsChangedAt: string | null;
   requestedAt: Date | null;
 }
+
+/** A payout's columns; `details_changed` needs `payout_details d` joined on the workspace. */
+const PAYOUT_COLUMNS = sql`p.id, p.batch_id, p.workspace_id, p.details_hint,
+  p.details_changed_at::text AS details_changed_at,
+  (p.status = 'pending' AND (d.workspace_id IS NULL
+    OR p.details_changed_at IS DISTINCT FROM d.changed_at)) AS details_changed,
+  p.amount_crc, p.status, p.paid_on::text AS paid_on`;
 
 const BATCH_COLUMNS = sql`id, payout_on::text AS payout_on, status, created_at, export_count,
   last_exported_at, closed_at`;
@@ -213,6 +226,19 @@ export class PayoutsService {
       RETURNING ${BATCH_COLUMNS}
     `);
     const payouts = await this.batchPayouts(this.tx, batch.id);
+    // Only the details frozen with each payout are paid (review S2): a payout whose details
+    // changed since, or whose workspace is gone, is left out of the list and flagged in A6.
+    const accounts = await this.bankList.accounts(
+      payouts.flatMap((payout) =>
+        payout.workspace_id && payout.details_changed_at
+          ? [{ workspaceId: payout.workspace_id, changedAt: payout.details_changed_at }]
+          : [],
+      ),
+    );
+    const listed = payouts.flatMap((payout) => {
+      const account = payout.workspace_id ? accounts.get(payout.workspace_id) : undefined;
+      return account ? [{ payout, account }] : [];
+    });
     await this.log.record({
       staffUserId: caller.userId,
       action: "payout.exported",
@@ -221,25 +247,20 @@ export class PayoutsService {
       after: {
         payoutOn: batch.payout_on,
         frozen,
-        payouts: payouts.length,
-        amountCrc: payouts.reduce((sum, payout) => sum + payout.amount_crc, 0),
+        payouts: listed.length,
+        amountCrc: listed.reduce((sum, { payout }) => sum + payout.amount_crc, 0),
+        leftOut: payouts.length - listed.length,
         exportCount: updated[0]?.export_count ?? null,
       },
     });
-    const accounts = await this.bankList.accounts(
-      payouts.flatMap((payout) => (payout.workspace_id ? [payout.workspace_id] : [])),
-    );
-    const rows = payouts.map((payout) => {
-      const account = payout.workspace_id ? accounts.get(payout.workspace_id) : undefined;
-      return [
-        neutralizeCell(account?.holderName ?? ""),
-        neutralizeCell(account?.holderId ?? ""),
-        account?.method ?? "",
-        neutralizeCell(account?.number ?? ""),
-        String(payout.amount_crc),
-        payoutReference(batch.payout_on, payout.id),
-      ];
-    });
+    const rows = listed.map(({ payout, account }) => [
+      neutralizeCell(account.holderName),
+      neutralizeCell(account.holderId),
+      account.method,
+      neutralizeCell(account.number),
+      String(payout.amount_crc),
+      payoutReference(batch.payout_on, payout.id),
+    ]);
     return {
       payoutOn: batch.payout_on,
       csv: `\uFEFF${stringify([CSV_HEADER, ...rows], { record_delimiter: "windows" })}`,
@@ -302,6 +323,12 @@ export class PayoutsService {
         paid: paidPayouts.length,
         paidCrc: paidPayouts.reduce((sum, payout) => sum + payout.amount_crc, 0),
         released: released.length,
+        // Which payouts left the bank and for how much (FR-038, review NIT 10); ids, no names.
+        payouts: payouts.map((payout) => ({
+          id: payout.id,
+          amountCrc: payout.amount_crc,
+          status: paid.has(payout.id) ? "paid" : "released",
+        })),
       },
     });
     this.requestDb.afterCommit(async () => {
@@ -332,10 +359,12 @@ export class PayoutsService {
     `);
     const batch = rows[0]!;
     const values = ready.map(
-      (host) => sql`(${batch.id}, ${host.workspaceId}, ${host.amountCrc}, ${host.hint})`,
+      (host) =>
+        sql`(${batch.id}, ${host.workspaceId}, ${host.amountCrc}, ${host.hint},
+          ${host.detailsChangedAt}::timestamptz)`,
     );
     const { rows: payouts } = await this.tx.execute<{ id: string; workspace_id: string }>(sql`
-      INSERT INTO payout (batch_id, workspace_id, amount_crc, details_hint)
+      INSERT INTO payout (batch_id, workspace_id, amount_crc, details_hint, details_changed_at)
       VALUES ${sql.join(values, sql`, `)}
       RETURNING id, workspace_id
     `);
@@ -398,7 +427,7 @@ export class PayoutsService {
     }
     if (byWorkspace.size === 0) return { payoutOn, hosts: [] };
     const { rows: found } = await this.handle.db.execute<HostRow>(sql`
-      SELECT w.id, w.name, d.hint,
+      SELECT w.id, w.name, d.hint, d.changed_at::text AS details_changed_at,
         (SELECT max(a.created_at) FROM admin_action a
           WHERE a.action = 'payout.details_requested' AND a.target_kind = 'workspace'
             AND a.target_id = w.id::text) AS requested_at
@@ -427,6 +456,7 @@ export class PayoutsService {
           workspaceId: host.id,
           name: host.name,
           hint: host.hint,
+          detailsChangedAt: host.details_changed_at,
           requestedAt: host.requested_at,
         });
       }
@@ -447,10 +477,10 @@ export class PayoutsService {
     `);
     if (rows.length === 0) return [];
     const { rows: payouts } = await db.execute<PayoutRow>(sql`
-      SELECT p.id, p.batch_id, p.workspace_id, w.name, p.details_hint, p.amount_crc, p.status,
-        p.paid_on::text AS paid_on
+      SELECT ${PAYOUT_COLUMNS}, w.name
       FROM payout p
       LEFT JOIN workspace w ON w.id = p.workspace_id
+      LEFT JOIN payout_details d ON d.workspace_id = p.workspace_id
       WHERE p.batch_id = ANY(${`{${rows.map((row) => row.id).join(",")}}`}::uuid[])
       ORDER BY p.amount_crc DESC, p.id
     `);
@@ -489,6 +519,7 @@ export class PayoutsService {
           workspaceId: payout.workspace_id,
           name: payout.name ?? "",
           hint: payout.details_hint,
+          detailsChanged: payout.details_changed,
           amountCrc: payout.amount_crc,
           status: payout.status,
           paidOn: payout.paid_on,
@@ -501,9 +532,10 @@ export class PayoutsService {
     batchId: string,
   ): Promise<PayoutRow[]> {
     const { rows } = await db.execute<PayoutRow>(sql`
-      SELECT p.id, p.batch_id, p.workspace_id, NULL AS name, p.details_hint, p.amount_crc,
-        p.status, p.paid_on::text AS paid_on
-      FROM payout p WHERE p.batch_id = ${batchId} AND p.status = 'pending'
+      SELECT ${PAYOUT_COLUMNS}, NULL AS name
+      FROM payout p
+      LEFT JOIN payout_details d ON d.workspace_id = p.workspace_id
+      WHERE p.batch_id = ${batchId} AND p.status = 'pending'
       ORDER BY p.amount_crc DESC, p.id
     `);
     return rows;

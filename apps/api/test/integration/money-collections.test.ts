@@ -160,7 +160,8 @@ describe("GET /v1/admin/collections (FR-011)", () => {
     await aStatement(call2, { commission: 3_000, status: "overdue", reminders: 2 });
     await aStatement(shop, { commission: 1_000, credits: 4_000 });
     await db.query(
-      `INSERT INTO business_access (business_id, email, role) VALUES ($1, $2, 'owner')`,
+      `INSERT INTO business_access (business_id, email, role, status, activated_at)
+       VALUES ($1, $2, 'owner', 'active', now())`,
       [late, uniqueEmail("dueno-cobros")],
     );
 
@@ -203,6 +204,11 @@ describe("payments (FR-012, FR-013, FR-016, AC-SEC-003)", () => {
     ).toBe(422);
     expect(
       (await call("POST", `/statements/${id}/payment`, { ...body, paidOn: "2025-09-30" }))
+        .statusCode,
+    ).toBe(422);
+    // Within the billed month, but before the statement was issued on 1 November (FR-012).
+    expect(
+      (await call("POST", `/statements/${id}/payment`, { ...body, paidOn: "2025-10-31" }))
         .statusCode,
     ).toBe(422);
 

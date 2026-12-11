@@ -70,14 +70,15 @@ Amounts are integers in colones (`_crc`), summed as `bigint`. Times are `timesta
 | Table | Columns |
 |---|---|
 | `payout_batch` | `id`, `payout_on` date (the month's last business day), `created_by`, `created_at`, `status` (`pending`, `closed`), `export_count`, `last_exported_at` |
-| `payout` | `id`, `batch_id` FK, `workspace_id` null FK (set null), `amount_crc` integer > 0, `status` enum `payout_status` (`pending`, `paid`, `released`), `details_hint` text, `paid_on` date null, `paid_by` null |
+| `payout` | `id`, `batch_id` FK, `workspace_id` null FK (set null), `amount_crc` integer > 0, `status` enum `payout_status` (`pending`, `paid`, `released`), `details_hint` text, `details_changed_at` timestamptz null (the details' `changed_at` at the freeze; review S2), `paid_on` date null, `paid_by` null |
 | `payout_line` | `payout_id` FK (cascade), `host_earning_id` FK UNIQUE, `amount_crc` |
 
 - At most one `payout_batch` with status `pending` (partial unique index).
 - `payout.amount_crc` equals the sum of its lines (checked by the service, tested).
 - Triggers (audit B3): a `payout` moves only from `pending` to `paid` or `released`, a
   `payout_batch` only from `pending` to `closed`, and `payout_line` rows are never updated and are
-  deleted only under a `released` payout. A purge or a deleted staff account may still clear
+  deleted only under a `released` payout. A payout's `details_hint` and `details_changed_at` never
+  change (0060). A purge or a deleted staff account may still clear
   `workspace_id`, `paid_by` and `created_by`.
 
 ### `payout_details`

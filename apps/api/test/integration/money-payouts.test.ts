@@ -416,7 +416,15 @@ describe("the bank export and «Marcar como pagados» (US5 acceptance 4 to 6; FR
     expect(mail[0]).toContain("SINPE Móvil ···· 5634");
     expect(await queuedEmails("payout.paid", hosts.e.email)).toHaveLength(0);
     expect(await adminRecords("payout.paid", batch.id)).toEqual([
-      expect.objectContaining({ status: "closed", paidOn: TODAY, released: 1 }),
+      expect.objectContaining({
+        status: "closed",
+        paidOn: TODAY,
+        released: 1,
+        payouts: expect.arrayContaining([
+          { id: payoutA.id, amountCrc: 9_400, status: "paid" },
+          expect.objectContaining({ amountCrc: 5_500, status: "released" }),
+        ]),
+      }),
     ]);
     const earnings = await earningsOf(hosts.a);
     expect(earnings.rows[0]).toMatchObject({ status: "paid", paidOn: TODAY });
@@ -449,14 +457,45 @@ describe("the bank export and «Marcar como pagados» (US5 acceptance 4 to 6; FR
       [hosts.a.purchaseId],
     );
     expect(rows[0]!.count).toBe(1);
+    const payoutE = next.payouts.find((payout) => payout.workspaceId === hosts.e.workspaceId)!;
+    const reference = payoutReference(PAYOUT_ON, payoutE.id);
+    expect(payoutE.detailsChanged).toBe(false);
+    expect(csvRows(exported.body).map((row) => row.at(-1))).toContain(reference);
 
-    // Leave no pending batch for other files: pay everything in it.
-    const done = await call("POST", `/payouts/batches/${next.id}/paid`, {
-      paidOn: TODAY,
-      payoutIds: next.payouts.map((payout) => payout.id),
-    });
-    expect(done.statusCode, done.body).toBe(200);
-    expect(await queuedEmails("payout.paid", hosts.e.email)).toHaveLength(1);
+    // Details saved after the freeze are never paid by the list: a download leaves the payout
+    // out and A6 flags it, still showing the frozen hint (review S2).
+    await saveDetails(hosts.e, SINPE);
+    const changed = await call("POST", "/payouts/export");
+    expect(changed.statusCode, changed.body).toBe(200);
+    expect(csvRows(changed.body).map((row) => row.at(-1))).not.toContain(reference);
+    expect(changed.body).not.toContain("88885634");
+    const flagged = (await payouts()).pendingBatch!.payouts.find(
+      (payout) => payout.id === payoutE.id,
+    );
+    expect(flagged).toMatchObject({ detailsChanged: true, hint: "IBAN ···· 4066" });
+    expect((await adminRecords("payout.exported", next.id)).at(-1)).toMatchObject({ leftOut: 1 });
+
+    // A host deleted after the freeze (FR-041) is left out too, never a row without an account.
+    await db.query("UPDATE payout SET workspace_id = NULL WHERE id = $1", [payoutE.id]);
+    const gone = await call("POST", "/payouts/export");
+    expect(csvRows(gone.body).map((row) => row.at(-1))).not.toContain(reference);
+    expect(csvRows(gone.body).every((row) => row.every((cell) => cell !== ""))).toBe(true);
+    expect(
+      (await payouts()).pendingBatch!.payouts.find((payout) => payout.id === payoutE.id),
+    ).toMatchObject({ workspaceId: null, name: "", detailsChanged: true });
+
+    // Leave no pending batch for other files: pay everything in it (the first list paid E). A
+    // host that is gone gets no email.
+    // Two staff confirming at once: one closes the batch, the other is told it is closed
+    // (review S7).
+    const paying = { paidOn: TODAY, payoutIds: next.payouts.map((payout) => payout.id) };
+    const both = await Promise.all([
+      call("POST", `/payouts/batches/${next.id}/paid`, paying),
+      call("POST", `/payouts/batches/${next.id}/paid`, paying),
+    ]);
+    expect(both.map((response) => response.statusCode).sort()).toEqual([200, 409]);
+    expect(await adminRecords("payout.paid", next.id)).toHaveLength(1);
+    expect(await queuedEmails("payout.paid", hosts.e.email)).toHaveLength(0);
   });
 
   it("answers 409 when nobody is ready", async () => {

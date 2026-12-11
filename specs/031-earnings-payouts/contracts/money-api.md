@@ -55,5 +55,8 @@ the API's problem format; "not found" is the same answer for an unknown id and a
 
 - **Accounting (A5)**: `business, month, invoice_reference, commission_crc, credits_crc, total_crc, status, due_on, paid_on, paid_method`.
 - **Bank list (A6)**: `holder_name, holder_id, method, account, amount_crc, reference` where the
-  reference is `GUIDESK-{payout_on}-{payout id prefix}`.
+  reference is `GUIDESK-{payout_on}-{payout id prefix}`. Each row pays the payout details frozen
+  with its payout (`payout.details_changed_at`): a payout whose host changed their details after
+  the freeze, or whose workspace is gone, is left out of every download, counted as `leftOut` in
+  the `payout.exported` record and shown in A6 with `detailsChanged: true` (review S2 of PR #97).
 - Cells starting with `=`, `+`, `-` or `@` are prefixed with `'` (formula injection).

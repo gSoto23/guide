@@ -2785,7 +2785,9 @@
         "title": "Batch of {date}",
         "summary": "{count, plural, one {# payout} other {# payouts}} · {amount} · {exports, plural, one {downloaded # time} other {downloaded # times}}",
         "markPaid": "Mark as paid",
-        "download": "Download the list again"
+        "download": "Download the list again",
+        "detailsChanged": "Not in the list because their payout details changed after the batch was frozen: {names}. If you already paid them from an earlier list, mark them paid. If not, leave them unchecked and they move to the next payout with the new details.",
+        "deletedHost": "Deleted account"
       },
       "batches": {
         "title": "Earlier batches",
@@ -2799,7 +2801,8 @@
         "hosts": "Payouts in the batch",
         "total": "Total checked: {amount}",
         "confirm": "Mark as paid",
-        "cancel": "Cancel"
+        "cancel": "Cancel",
+        "detailsChanged": "Their payout details changed: not in the list"
       },
       "rulesTitle": "How it works",
       "rulesBody": "Exporting freezes the ready payouts in a batch, and no purchase enters another one. Marking them paid emails the hosts; unchecked ones return to the next payout.",

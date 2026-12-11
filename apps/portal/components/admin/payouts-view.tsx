@@ -131,6 +131,7 @@ export function PayoutsPage({ locale }: { locale: string }) {
 
   const batch = data?.pendingBatch ?? null;
   const batchTotal = batch ? batch.payouts.reduce((sum, payout) => sum + payout.amountCrc, 0) : 0;
+  const changed = batch ? batch.payouts.filter((payout) => payout.detailsChanged) : [];
 
   return (
     <section aria-labelledby="payouts-title">
@@ -234,6 +235,15 @@ export function PayoutsPage({ locale }: { locale: string }) {
                   exports: batch.exportCount,
                 })}
               </p>
+              {changed.length > 0 ? (
+                <p className="alert alert-warning">
+                  {t("pending.detailsChanged", {
+                    names: changed
+                      .map((payout) => payout.name || t("pending.deletedHost"))
+                      .join(", "),
+                  })}
+                </p>
+              ) : null}
               <div className="actions">
                 <button
                   type="button"

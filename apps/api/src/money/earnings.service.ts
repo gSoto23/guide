@@ -90,8 +90,9 @@ export class EarningsService {
             WHERE pu.id = ANY(${`{${ids.join(",")}}`}::uuid[])
             GROUP BY pu.id, b.id, pr.id
           `);
-    const { rows: totals } = await tx.execute<{ count: number; amount: number }>(sql`
-      SELECT count(*)::int AS count, coalesce(sum(amount_crc), 0)::int AS amount
+    // bigint: a year of payouts can pass 2^31 colones; Postgres returns it as text (review NIT 6).
+    const { rows: totals } = await tx.execute<{ count: number; amount: string }>(sql`
+      SELECT count(*)::int AS count, coalesce(sum(amount_crc), 0)::bigint AS amount
       FROM payout
       WHERE workspace_id = ${workspaceId} AND status = 'paid'
         AND paid_on >= ${`${today.slice(0, 4)}-01-01`}::date
@@ -154,7 +155,7 @@ export class EarningsService {
         generatedCrc: inMonth.reduce((sum, share) => sum + share.share_crc, 0),
         generatedCount: inMonth.length,
         next: plan.next,
-        paidThisYearCrc: totals[0]?.amount ?? 0,
+        paidThisYearCrc: Number(totals[0]?.amount ?? 0),
         paidThisYearCount: totals[0]?.count ?? 0,
       },
       rows,
