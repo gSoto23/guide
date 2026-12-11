@@ -161,6 +161,11 @@ export interface AdminPayoutRow {
   workspaceId: string | null;
   name: string;
   hint: string;
+  /**
+   * Pending, and the host's payout details changed after the batch was frozen, or the host is
+   * gone: the bank list leaves it out (review S2 of PR #97).
+   */
+  detailsChanged: boolean;
   amountCrc: number;
   status: "pending" | "paid" | "released";
   paidOn: string | null;

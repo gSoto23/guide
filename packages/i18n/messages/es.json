@@ -2785,7 +2785,9 @@
         "title": "Lote del {date}",
         "summary": "{count, plural, one {# pago} other {# pagos}} · {amount} · {exports, plural, one {descargado # vez} other {descargado # veces}}",
         "markPaid": "Marcar como pagados",
-        "download": "Descargar la lista otra vez"
+        "download": "Descargar la lista otra vez",
+        "detailsChanged": "No van en la lista porque sus datos de pago cambiaron después de congelar el lote: {names}. Si ya les pagaste con una lista anterior, márcalos como pagados. Si no, déjalos sin marcar y pasarán al próximo pago con los datos nuevos.",
+        "deletedHost": "Cuenta eliminada"
       },
       "batches": {
         "title": "Lotes anteriores",
@@ -2799,7 +2801,8 @@
         "hosts": "Pagos del lote",
         "total": "Total marcado: {amount}",
         "confirm": "Marcar como pagados",
-        "cancel": "Cancelar"
+        "cancel": "Cancelar",
+        "detailsChanged": "Sus datos de pago cambiaron: no va en la lista"
       },
       "rulesTitle": "Cómo funciona",
       "rulesBody": "Al exportar, los pagos listos quedan congelados en un lote y ninguna compra entra en otro. Al marcar como pagados, los anfitriones reciben un correo; los no marcados vuelven al próximo pago.",

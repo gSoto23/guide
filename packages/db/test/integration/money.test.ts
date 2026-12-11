@@ -261,6 +261,10 @@ describe("paid payouts never change (audit B3)", () => {
       handle.db.execute(sql`UPDATE payout SET amount_crc = 1 WHERE id = ${payout}`),
       refused,
     );
+    await expectDbError(
+      handle.db.execute(sql`UPDATE payout SET details_changed_at = now() WHERE id = ${payout}`),
+      refused,
+    );
     const lines = /payout lines change only by releasing their payout/;
     await expectDbError(
       handle.db.execute(sql`DELETE FROM payout_line WHERE payout_id = ${payout}`),

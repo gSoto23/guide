@@ -3,7 +3,7 @@
  * one `active` key, created on first use with `GenerateDataKey`; only the wrapped copy is stored.
  * Yearly rotation retires it, and retired keys still decrypt the values that name them.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import {
   workspaceDataKey,
   type DATA_KEY_STATUSES,
@@ -88,6 +88,36 @@ export function createDataKeyStore(db: Database | Transaction): DataKeyStore {
         throw new VaultError("The workspace's active data key could not be created or read");
       }
       return winner;
+    },
+  };
+}
+
+/**
+ * A read-only store holding the named keys, read in one query: for decrypting many workspaces'
+ * values at once (the bank list, review S5). It cannot create keys.
+ */
+export async function preloadedDataKeyStore(
+  db: Database | Transaction,
+  ids: readonly string[],
+): Promise<DataKeyStore> {
+  const rows =
+    ids.length === 0
+      ? []
+      : await db
+          .select(columns)
+          .from(workspaceDataKey)
+          .where(inArray(workspaceDataKey.id, [...new Set(ids)]));
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return {
+    async findActive() {
+      throw new VaultError("A preloaded data key store only decrypts");
+    },
+    async findById(workspaceId, id) {
+      const row = byId.get(id);
+      return row && row.workspaceId === workspaceId ? row : null;
+    },
+    async insertActive() {
+      throw new VaultError("A preloaded data key store only decrypts");
     },
   };
 }
