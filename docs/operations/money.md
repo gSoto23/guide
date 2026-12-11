@@ -31,7 +31,8 @@ is the last business day of that month. Both need the year's national holidays, 
 While next year's list is missing:
 
 - From 1 October, the hourly `collections-tick` job records a failure with the reason
-  `holidays_missing`, so operations get the job-failure alert every hour.
+  `holidays_missing`, and once a day, at 08:00 Costa Rica time, it raises the
+  `money_holidays_missing` alert (Sentry, and an `[alert]` line on stderr) with the missing year.
 - A share whose 45 business days reach into a year without a list shows «Fecha por confirmar» in
   H12 and is not payable. Nothing is paid early, and no purchase is refused.
 
@@ -39,11 +40,16 @@ While next year's list is missing:
 
 The `statement-close-tick` job runs every hour (minute 5, UTC). From 02:00 on day 1, in each
 business's time zone, it queues one close per business with something to bill, with the key
-`statement-close:{businessId}:{YYYY-MM}`. A close writes the statement and its lines in one
-transaction, then emails the business's owners through the outbox.
+`statement-close:{businessId}:{YYYY-MM}`. A close writes the statement and its lines, and queues
+the emails to the business's active owners, in one transaction: a crash leaves neither, and the
+retry sends both.
 
-- **A failed close** retries 3 times with backoff. The next hour's tick queues it again, and a
-  close that already wrote its statement changes nothing, so fixing the cause is enough.
+- **A failed close** retries 3 times, about 1, 2 and 4 minutes apart. The next hour's tick queues
+  it again, and a close that already wrote its statement changes nothing, so fixing the cause is
+  enough.
+- **A close or a money tick that fails its last retry** goes to the `money.dead-letter` queue. The
+  worker turns each one into a `money_job_failed` alert with the job id, the business id and the
+  month (FR-010); look up the job in pg-boss for the error.
 - **A sent statement never changes.** A late purchase or a correction becomes a line on the next
   month's statement.
 - **Undo a payment marked by mistake** in A5 («Deshacer pago»). The API refuses it once a pending

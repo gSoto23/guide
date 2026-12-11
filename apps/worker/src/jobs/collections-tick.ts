@@ -1,5 +1,6 @@
 import type { Database, Transaction } from "@guidesk/db";
 import { JOB_QUEUES, costaRicaDate, hasHolidayYear } from "@guidesk/domain";
+import { reportAlert } from "@guidesk/observability";
 import { renderStatementReminder } from "@guidesk/emails";
 import { sql } from "drizzle-orm";
 import {
@@ -10,6 +11,7 @@ import {
   type BusinessOwnerRecipient,
   type QueueEmail,
 } from "./money-emails.js";
+import type { AlertFn } from "./money-dead-letter.js";
 import { runInJobSpan, type JobSpanDeps } from "./span.js";
 
 /**
@@ -30,7 +32,11 @@ export interface CollectionsTickDeps {
   instructions: { es: string; en: string };
   now?: () => Date;
   span?: JobSpanDeps;
+  alert?: AlertFn;
 }
+
+/** 08:00 in Costa Rica (UTC−6, no daylight saving): the one tick a day that alerts. */
+const DAILY_ALERT_UTC_HOUR = 14;
 
 export interface CollectionsTickReport {
   firstReminders: number;
@@ -137,7 +143,16 @@ export function createCollectionsTickHandler(deps: CollectionsTickDeps) {
           "job.items": report.firstReminders + report.secondReminders,
         });
         // FR-040: next year's holidays must be added before its first payout dates are computed.
-        if (report.holidaysMissing) span.recordFailure("holidays_missing");
+        // Every tick records the failure; one a day alerts operations (review S4).
+        if (report.holidaysMissing) {
+          span.recordFailure("holidays_missing");
+          const now = deps.now?.() ?? new Date();
+          if (now.getUTCHours() === DAILY_ALERT_UTC_HOUR) {
+            (deps.alert ?? reportAlert)("money_holidays_missing", {
+              year: Number(costaRicaDate(now).slice(0, 4)) + 1,
+            });
+          }
+        }
       },
       deps.span,
     );

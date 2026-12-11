@@ -17,6 +17,7 @@ import {
   createCalendarScheduler,
 } from "./jobs/calendar-refresh.js";
 import { COLLECTIONS_TICK_CRON, createCollectionsTickHandler } from "./jobs/collections-tick.js";
+import { createMoneyDeadLetterHandler } from "./jobs/money-dead-letter.js";
 import { createEmailHandler, EMAIL_QUEUE } from "./jobs/email.js";
 
 import {
@@ -348,6 +349,9 @@ async function main(): Promise<void> {
     retryLimit: 0,
     expireInSeconds: 900,
   });
+  // A money job that failed its last retry is an operations alert (FR-010, review S4). The
+  // queues above created the dead-letter queue first.
+  await boss.work(JOB_QUEUES.moneyDeadLetter, createMoneyDeadLetterHandler());
   // Feature 011 (research R5): AI usage emails at 80% and 100% of the month, every 5 minutes.
   await createQueue(JOB_QUEUES.planUsageTick);
   await boss.work(
