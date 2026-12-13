@@ -4,9 +4,8 @@
 contracts/host-api.md, quickstart.md)
 
 Tests come before the code they cover in each story (constitution V). `[P]` = different files, no
-dependency on an unfinished task. Paths are from the repository root. Tasks marked **(Q6)** are
-built only if the coordinator answers question 6 with yes; otherwise they are removed from this
-list.
+dependency on an unfinished task. Paths are from the repository root. Tasks marked **(Q6)** build the
+per-house extras contact, confirmed by the founder on 2026-12-11.
 
 ## Phase 1: Setup
 

@@ -44,7 +44,7 @@ with axe, the bundle budget check
 
 | Principle (Guidesk constitution) | Check | Status |
 |---|---|---|
-| I. Spec-First | Spec with five defaults and question 6 sent with recommendations; no `[NEEDS CLARIFICATION]` | [x] |
+| I. Spec-First | Six questions answered by the founder on 2026-12-11 (all as recommended, spec Clarifications); no `[NEEDS CLARIFICATION]` | [x] |
 | II. Official Channels and Optional Guide | No platform integration; nothing touches the guest's access | [x] |
 | III. Guest Trust and Human-in-the-Loop | The chat still answers only from the guide; a saved answer becomes guide content the host wrote and published; agent traces stay unchanged | [x] |
 | IV. Channel-Agnostic Core | Pure rules (first steps, guide state, question reason mapping, month bounds) in `packages/domain`; no new external system | [x] |

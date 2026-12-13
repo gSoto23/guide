@@ -38,6 +38,29 @@ Part b (spec 032b) rebuilds the guide builder (H6), the preview with its test ch
 add-property hub (H4 cleanup), analytics (H13) and settings (H14). Per-property plans and the card
 on file come with spec 034.
 
+## Clarifications
+
+### Session 2026-12-11
+
+Six questions went to the coordinator with recommendations; the founder answered «todas como
+recomienda» (all as recommended).
+
+- Q: Does 032 ship as one PR or two? → A: Two. This is 032a; 032b is H4 cleanup, H6, H7, H13,
+  H14 and the removal of the `/shared-content` redirect.
+- Q: What does H3's plan card show before per-property plans (034)? → A: The workspace's plan
+  and «Respuestas: X de Y este mes»; the property's «Ajustes» tab holds the extras channel
+  override and «Quitar propiedad».
+- Q: When is a question «Resuelta»? → A: Only when the host saves or discards it; one card per
+  question, newest first, no grouping of repeats.
+- Q: What happens to other unpublished changes when the host saves an answer? → A: The card
+  warns; «Guardar en la guía» publishes everything, «Guardar sin publicar» keeps it as a draft.
+- Q: Which totals do the tiles show? → A: H2 «Este mes» is the host's share generated this month
+  (owners and admins); «Llegadas y salidas» covers today and tomorrow; H10 «Este mes» shows the
+  counts and the approved amounts per currency.
+- Q: Is the per-house extras contact built in 032a? → A: Yes: an optional WhatsApp number and
+  email in the house's «Ajustes» tab, each falling back to the workspace's, edited by owners and
+  admins only, used only for that house's extras requests.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Start the day from Inicio (Priority: P1)
@@ -432,7 +455,8 @@ the current mark on each page and the Más sheet.
 
 ## Assumptions
 
-Recommended defaults sent to the coordinator on 2026-12-11; this spec follows them until answered:
+The defaults below were sent as recommendations and confirmed by the founder on 2026-12-11 (see
+Clarifications):
 
 - **Split**: 032 ships as two PRs; this is 032a. Part b is H4 cleanup, H6, H7, H13, H14 and the
   removal of the `/shared-content` redirect.

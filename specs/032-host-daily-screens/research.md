@@ -69,12 +69,11 @@
 
 ## R6. The property's «Ajustes» tab and the extras channel override
 
-- **Decision** (pending the coordinator's answer to question 6): a new
+- **Decision** (question 6, confirmed by the founder on 2026-12-11): a new
   `/properties/{id}/settings` page with «Quitar propiedad» (today's `RemovePropertyDialog`) and a
   per-house extras contact: optional WhatsApp number and email in `property_extras_contact`, each
   falling back to the workspace's (`workspace_contact`). The guest's extras request uses the
   house's contact first; the guide's urgent phone and host contact stay the workspace's.
-- **If the answer is no**: the tab holds only «Quitar propiedad», and the table is not built.
 
 ## R7. Extras page
 

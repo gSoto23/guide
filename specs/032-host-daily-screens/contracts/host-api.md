@@ -98,7 +98,7 @@ month.
   approvedAmounts: { currency: "CRC" | "USD"; amount: number }[] }
 ```
 
-## Property extras contact (only if question 6 is yes)
+## Property extras contact (question 6)
 
 - `GET /properties/{propertyId}/extras-contact` (any member):
   `{ whatsappNumber: string | null; email: string | null; workspace: { whatsappNumber; email } }`.

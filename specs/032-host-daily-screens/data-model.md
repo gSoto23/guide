@@ -30,7 +30,7 @@ How the host resolved one unanswered question (spec FR-026, research R1).
   - No UPDATE or DELETE grant: a resolution never changes (AC-SEC-005).
 - Retention: deleted with its trace (cascade), so it follows the chat traces' retention.
 
-## `property_extras_contact` (new; only if question 6 is answered yes)
+## `property_extras_contact` (new; question 6)
 
 A house's own channel for extras requests (Q2, research R6).
 
