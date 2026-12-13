@@ -1,34 +1,44 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type {
   ConfirmPropertiesResult,
+  PlanSummary,
   PropertyLimits,
   PropertyList,
   PropertySummary,
 } from "@guidesk/contracts";
-import { house, Icon, plus } from "@guidesk/ui";
+import { Icon, plus } from "@guidesk/ui";
 import { PageHeader } from "@/components/shell/page-header";
+import { filterProperties, guideUnfinished, type GridFilter } from "@/lib/property-grid";
 import { useWorkspace } from "@/lib/use-workspace";
+import { PlanSummaryCard } from "./plan-summary-card";
+import { PropertyCard } from "./property-card";
 import { START_OPTION_ICONS } from "./start-option-icons";
 import { StartOptionsPanel } from "./start-options";
 import { LoadingSkeleton } from "../loading-skeleton";
 
+/** Houses read at once for the grid: its chips count and its search filter all of them. */
+const PAGE = 100;
+const MAX_PAGES = 10;
+
 /**
- * The property list (FR-006, T045): name, setup status, source, calendar status, and search by
- * name. With no properties yet, it shows the starting options instead.
+ * Propiedades (spec 032a US2, screen H3; FR-010 to FR-013): a grid of houses with cover, zone
+ * and the guide's state; a search by name or zone that ignores accents; the chips «Todas» and
+ * «Guía sin terminar»; an add tile; and the workspace's plan card. With no properties yet, it
+ * shows the starting options instead.
  */
 export function PropertyListView({ locale }: { locale: string }) {
   const t = useTranslations("properties");
   const plan = useTranslations("plan");
   const workspace = useWorkspace();
   const [query, setQuery] = useState("");
-  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<GridFilter>("all");
   const [items, setItems] = useState<PropertySummary[] | null>(null);
-  const [cursor, setCursor] = useState<string | null>(null);
   const [limits, setLimits] = useState<PropertyLimits | null>(null);
+  const [planSummary, setPlanSummary] = useState<PlanSummary | null>(null);
   const [failed, setFailed] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -37,44 +47,48 @@ export function PropertyListView({ locale }: { locale: string }) {
   useEffect(() => {
     if (!workspace) return;
     const controller = new AbortController();
-    const params = new URLSearchParams(search ? { query: search } : {});
+    const all = async () => {
+      const found: PropertySummary[] = [];
+      let cursor: string | null = null;
+      for (let page = 0; page < MAX_PAGES; page += 1) {
+        const params: URLSearchParams = new URLSearchParams({
+          limit: String(PAGE),
+          ...(cursor ? { cursor } : {}),
+        });
+        const list: PropertyList = await workspace.api.get<PropertyList>(
+          `/properties?${params.toString()}`,
+          controller.signal,
+        );
+        found.push(...list.items);
+        cursor = list.nextCursor;
+        if (!cursor) break;
+      }
+      return found;
+    };
     setFailed(false);
-    Promise.all([
-      workspace.api.get<PropertyList>(`/properties?${params.toString()}`, controller.signal),
-      workspace.api.get<PropertyLimits>("/properties/limits", controller.signal),
-    ])
+    Promise.all([all(), workspace.api.get<PropertyLimits>("/properties/limits", controller.signal)])
       .then(([list, usage]) => {
-        setItems(list.items);
-        setCursor(list.nextCursor);
+        setItems(list);
         setLimits(usage);
       })
       .catch(() => {
         if (!controller.signal.aborted) setFailed(true);
       });
+    // The plan card is for those who see the plan page; it stays away when the read fails.
+    if (workspace.canManage) {
+      workspace.api
+        .get<PlanSummary>("/plan", controller.signal)
+        .then(setPlanSummary)
+        .catch(() => undefined);
+    }
     return () => controller.abort();
-  }, [workspace, search, version]);
-
-  // The list filters as the host types (feature 021 FR-011), a moment after the last key.
-  useEffect(() => {
-    const next = query.trim();
-    if (next === search) return;
-    const timer = setTimeout(() => setSearch(next), 300);
-    return () => clearTimeout(timer);
-  }, [query, search]);
-
-  async function loadMore() {
-    if (!workspace || !cursor) return;
-    const params = new URLSearchParams({ cursor, ...(search ? { query: search } : {}) });
-    const next = await workspace.api.get<PropertyList>(`/properties?${params.toString()}`);
-    setItems([...(items ?? []), ...next.items]);
-    setCursor(next.nextCursor);
-  }
+  }, [workspace, version]);
 
   if (!workspace) return <LoadingSkeleton label={t("loading")} />;
   if (failed) return <p className="alert alert-error">{t("list.loadFailed")}</p>;
   if (!items || !limits) return <LoadingSkeleton label={t("loading")} />;
 
-  if (items.length === 0 && !search) {
+  if (items.length === 0) {
     return (
       <>
         <StartOptionsPanel locale={locale} title={t("firstTitle")} icons={START_OPTION_ICONS} />
@@ -106,9 +120,11 @@ export function PropertyListView({ locale }: { locale: string }) {
     }
   }
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    setSearch(query.trim());
+  const canAdd = workspace.canManage && (limits.limit === null || limits.used < limits.limit);
+  const shown = filterProperties(items, query, filter);
+  const counts: Record<GridFilter, number> = {
+    all: items.length,
+    unfinished: items.filter(guideUnfinished).length,
   };
 
   return (
@@ -119,14 +135,6 @@ export function PropertyListView({ locale }: { locale: string }) {
           limits.limit === null
             ? t("limits.usageUnlimited", { used: limits.used })
             : t("limits.usage", { used: limits.used, limit: limits.limit })
-        }
-        action={
-          workspace.canManage && (limits.limit === null || limits.used < limits.limit) ? (
-            <Link className="button button-primary with-icon" href={`/${locale}/properties/new`}>
-              <Icon data={plus} />
-              {t("list.add")}
-            </Link>
-          ) : undefined
         }
       />
       {workspace.canManage && limits.limit !== null && limits.used >= limits.limit ? (
@@ -153,77 +161,57 @@ export function PropertyListView({ locale }: { locale: string }) {
           {notice}
         </p>
       ) : null}
-      <form role="search" className="list-search" onSubmit={submit}>
-        <label>
-          {t("list.searchLabel")}
-          <input
-            type="search"
-            value={query}
-            aria-describedby="property-search-hint"
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
-        <span className="field-hint" id="property-search-hint">
-          {t("list.searchHint")}
-        </span>
-      </form>
-      {items.length === 0 ? (
-        <p className="muted">{t("list.noMatches", { query: search })}</p>
-      ) : null}
-      <ul className="property-list card-grid">
-        {items.map((item) => (
-          <li key={item.id}>
-            <Link className="property-row" href={`/${locale}/properties/${item.id}`}>
-              {item.cover ? (
-                <img
-                  className="property-thumb"
-                  src={item.cover.smallUrl ?? item.cover.url}
-                  alt=""
-                  width={640}
-                  height={360}
-                  loading="lazy"
-                />
-              ) : (
-                <span className="property-thumb property-thumb-empty" aria-hidden="true">
-                  <Icon data={house} size={28} />
-                </span>
-              )}
-              <strong>{item.name}</strong>
-              <span className="property-meta">
-                <span
-                  className={`badge ${item.setupStatus === "ready" ? "badge-ready" : "badge-warning"}`}
-                >
-                  {t(`setupStatus.${item.setupStatus}`)}
-                </span>
-                <span className="badge">{t(`source.${item.source}`)}</span>
-                <span className="badge">{t(`list.calendar.${item.calendarStatus}`)}</span>
-                {item.guide ? (
-                  <span
-                    className={`badge ${item.guide.status === "published" ? "badge-ready" : ""}`}
-                  >
-                    {t(
-                      `list.guide.${item.guide.status === "published" && item.guide.hasUnpublishedChanges ? "published_changes" : item.guide.status}`,
-                      { score: item.guide.completeness },
-                    )}
-                  </span>
-                ) : null}
-              </span>
-              {item.setupStatus === "needs_details" && item.missingFacts.length > 0 ? (
-                <span className="muted property-missing">
-                  {t("detail.missing", {
-                    facts: item.missingFacts.map((fact) => t(`factNames.${fact}`)).join(", "),
-                  })}
-                </span>
-              ) : null}
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {cursor ? (
-        <button type="button" className="button button-secondary" onClick={() => void loadMore()}>
-          {t("list.loadMore")}
-        </button>
-      ) : null}
+      <div className="property-grid-tools">
+        <form role="search" className="list-search" onSubmit={(event) => event.preventDefault()}>
+          <label>
+            {t("list.searchLabel")}
+            <input
+              type="search"
+              value={query}
+              aria-describedby="property-search-hint"
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+          <span className="field-hint" id="property-search-hint">
+            {t("list.searchHint")}
+          </span>
+        </form>
+        <div className="segmented" role="group" aria-label={t("list.filterLabel")}>
+          {(["all", "unfinished"] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              className="button"
+              aria-pressed={filter === value}
+              onClick={() => setFilter(value)}
+            >
+              {t(`list.filters.${value}`, { count: counts[value] })}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="visually-hidden" role="status">
+        {t("list.shown", { count: shown.length })}
+      </p>
+      {shown.length === 0 ? <p className="muted">{t("list.noMatches", { query })}</p> : null}
+      <div className="property-grid-layout">
+        <ul className="property-list card-grid">
+          {shown.map((item) => (
+            <li key={item.id}>
+              <PropertyCard locale={locale} item={item} />
+            </li>
+          ))}
+          {canAdd ? (
+            <li>
+              <Link className="property-add-tile" href={`/${locale}/properties/new`}>
+                <Icon data={plus} size={28} />
+                {t("list.add")}
+              </Link>
+            </li>
+          ) : null}
+        </ul>
+        {planSummary ? <PlanSummaryCard locale={locale} summary={planSummary} /> : null}
+      </div>
       {workspace.canManage ? (
         <p>
           <Link href={`/${locale}/properties?view=removed`}>{t("removed.show")}</Link>

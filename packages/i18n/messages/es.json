@@ -184,26 +184,28 @@
     "list": {
       "title": "Propiedades",
       "add": "Agregar propiedad",
-      "searchLabel": "Buscar por nombre",
+      "searchLabel": "Buscar por nombre o zona",
       "empty": "Todavía no tienes propiedades.",
       "noMatches": "Ninguna propiedad coincide con “{query}”.",
-      "loadMore": "Ver más",
       "loadFailed": "No pudimos cargar tus propiedades. Inténtalo de nuevo.",
-      "calendar": {
-        "none": "Sin calendario",
-        "ok": "Calendario conectado",
-        "failing": "El calendario no se actualiza"
-      },
       "toConfirm": "{count, plural, one {# propiedad importada está lista para confirmar.} other {# propiedades importadas están listas para confirmar.}}",
       "confirmAll": "Confirmar todas",
       "confirmed": "{count, plural, one {# propiedad confirmada.} other {# propiedades confirmadas.}}",
       "guide": {
-        "draft": "Guía en borrador · {score} %",
-        "published": "Guía publicada · {score} %",
-        "published_changes": "Guía publicada · cambios sin publicar",
-        "unpublished": "Guía no publicada"
+        "published": "Guía publicada",
+        "progress": "Guía al {score} %"
       },
-      "searchHint": "Escribe para filtrar por nombre."
+      "searchHint": "Escribe para filtrar por nombre o zona.",
+      "filterLabel": "Filtrar propiedades",
+      "filters": {
+        "all": "Todas ({count})",
+        "unfinished": "Guía sin terminar ({count})"
+      },
+      "shown": "{count, plural, =0 {Ninguna propiedad} one {# propiedad} other {# propiedades}}",
+      "planCard": {
+        "title": "Plan {plan}",
+        "replies": "Respuestas: {used} de {limit} este mes"
+      }
     },
     "limits": {
       "usage": "{used} de {limit} propiedades",
@@ -3311,6 +3313,46 @@
       "encrypted": "Se guarda cifrado. Después solo verás los últimos 4 dígitos.",
       "save": "Guardar datos de pago",
       "cancel": "Cancelar"
+    }
+  },
+  "home": {
+    "title": "Inicio",
+    "loading": "Cargando Inicio…",
+    "loadFailed": "No pudimos cargar Inicio. Intenta de nuevo.",
+    "tiles": {
+      "label": "Resumen del día",
+      "arriving": "Llegan hoy",
+      "requests": "Por aprobar",
+      "questions": "Sin respuesta",
+      "month": "Este mes"
+    },
+    "movements": {
+      "title": "Llegadas y salidas",
+      "today": "Hoy",
+      "tomorrow": "Mañana",
+      "arrives": "Llega",
+      "leaves": "Sale",
+      "guests": "{count, plural, one {# huésped} other {# huéspedes}}",
+      "empty": "Nadie llega ni sale hoy ni mañana."
+    },
+    "todos": {
+      "title": "Por hacer",
+      "empty": "Todo al día.",
+      "approve_requests": "{count, plural, one {Aprobar # pedido} other {Aprobar # pedidos}}",
+      "answer_questions": "{count, plural, one {Responder # pregunta} other {Responder # preguntas}}",
+      "finish_guide": "Terminar la guía de {house}",
+      "more_guides": "{count, plural, one {y # guía más por terminar} other {y # guías más por terminar}}",
+      "add_payout_details": "Agregar tus datos de pago"
+    },
+    "steps": {
+      "title": "Primeros pasos",
+      "progress": "{done} de {total}",
+      "done": "hecho",
+      "property": "Propiedad",
+      "guide": "Guía",
+      "calendar": "Calendario",
+      "share": "Compartir",
+      "payout": "Datos de pago"
     }
   }
 }

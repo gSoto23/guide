@@ -5348,3 +5348,124 @@ div.segmented > .button[aria-pressed="true"]:hover {
     inset: 88px auto auto 12px;
   }
 }
+
+/* Host daily screens (spec 032a): Inicio ----------------------------------------------------- */
+
+.home-tiles {
+  padding: 0;
+  list-style: none;
+}
+
+.home-tile {
+  display: grid;
+  gap: var(--space-1);
+  min-height: var(--tap-min);
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-tile:hover .metric-label {
+  color: var(--color-text);
+}
+
+.home-columns {
+  display: grid;
+  gap: var(--space-4);
+  margin-block: var(--space-4);
+}
+
+.home-day {
+  margin: var(--space-3) 0 var(--space-1);
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.home-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: var(--tap-min);
+}
+
+.home-progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--color-primary);
+}
+
+.home-steps-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-steps-list > li {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-min);
+}
+
+.home-step-done {
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 1024px) {
+  .home-columns {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Host daily screens (spec 032a): Propiedades ------------------------------------------------ */
+
+.property-grid-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: end;
+  justify-content: space-between;
+}
+
+.property-grid-layout {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.property-add-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 160px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.property-add-tile:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary-strong);
+}
+
+@media (min-width: 1024px) {
+  .property-grid-layout:has(.plan-summary-card) {
+    grid-template-columns: minmax(0, 1fr) 280px;
+  }
+}

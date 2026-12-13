@@ -184,26 +184,28 @@
     "list": {
       "title": "Properties",
       "add": "Add property",
-      "searchLabel": "Search by name",
+      "searchLabel": "Search by name or area",
       "empty": "You don't have any properties yet.",
       "noMatches": "No property matches “{query}”.",
-      "loadMore": "Show more",
       "loadFailed": "We couldn't load your properties. Try again.",
-      "calendar": {
-        "none": "No calendar",
-        "ok": "Calendar connected",
-        "failing": "Calendar not updating"
-      },
       "toConfirm": "{count, plural, one {# imported property is ready to confirm.} other {# imported properties are ready to confirm.}}",
       "confirmAll": "Confirm all",
       "confirmed": "{count, plural, one {# property confirmed.} other {# properties confirmed.}}",
       "guide": {
-        "draft": "Draft guide · {score}%",
-        "published": "Published guide · {score}%",
-        "published_changes": "Published guide · unpublished changes",
-        "unpublished": "Unpublished guide"
+        "published": "Guide published",
+        "progress": "Guide {score}% done"
       },
-      "searchHint": "Type to filter by name."
+      "searchHint": "Type to filter by name or area.",
+      "filterLabel": "Filter properties",
+      "filters": {
+        "all": "All ({count})",
+        "unfinished": "Guide unfinished ({count})"
+      },
+      "shown": "{count, plural, =0 {No properties} one {# property} other {# properties}}",
+      "planCard": {
+        "title": "{plan} plan",
+        "replies": "Replies: {used} of {limit} this month"
+      }
     },
     "limits": {
       "usage": "{used} of {limit} properties",
@@ -3311,6 +3313,46 @@
       "encrypted": "Stored encrypted. Afterwards you'll only see the last 4 digits.",
       "save": "Save payout details",
       "cancel": "Cancel"
+    }
+  },
+  "home": {
+    "title": "Home",
+    "loading": "Loading Home…",
+    "loadFailed": "We couldn't load Home. Try again.",
+    "tiles": {
+      "label": "Today at a glance",
+      "arriving": "Arriving today",
+      "requests": "To approve",
+      "questions": "Unanswered",
+      "month": "This month"
+    },
+    "movements": {
+      "title": "Arrivals and departures",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "arrives": "Arrives",
+      "leaves": "Leaves",
+      "guests": "{count, plural, one {# guest} other {# guests}}",
+      "empty": "Nobody arrives or leaves today or tomorrow."
+    },
+    "todos": {
+      "title": "To do",
+      "empty": "All caught up.",
+      "approve_requests": "{count, plural, one {Approve # request} other {Approve # requests}}",
+      "answer_questions": "{count, plural, one {Answer # question} other {Answer # questions}}",
+      "finish_guide": "Finish the guide of {house}",
+      "more_guides": "{count, plural, one {and # more guide to finish} other {and # more guides to finish}}",
+      "add_payout_details": "Add your payout details"
+    },
+    "steps": {
+      "title": "First steps",
+      "progress": "{done} of {total}",
+      "done": "done",
+      "property": "Property",
+      "guide": "Guide",
+      "calendar": "Calendar",
+      "share": "Share",
+      "payout": "Payout details"
     }
   }
 }
