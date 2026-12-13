@@ -2016,8 +2016,8 @@
       "host_cancelled": "Cancelled by the host",
       "expired": "Expired"
     },
-    "unansweredHint": "Add the answers to your guide so the assistant can answer next time.",
-    "unansweredEmpty": "The assistant answered everything it was asked in this period.",
+    "unansweredCount": "{count, plural, =0 {The assistant answered everything in this period.} one {# question went unanswered in this period.} other {# questions went unanswered in this period.}}",
+    "unansweredLink": "See them in Questions",
     "openGuide": "Open the guide",
     "removedText": "The message is no longer available.",
     "more": "Show more",

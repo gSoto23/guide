@@ -12,5 +12,6 @@ import { PayoutDetailsService } from "./payout-details.service.js";
   imports: [TenancyModule],
   controllers: [EarningsController, PayoutDetailsController],
   providers: [EarningsService, PayoutDetailsService],
+  exports: [EarningsService],
 })
 export class MoneyModule {}

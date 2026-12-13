@@ -2016,8 +2016,8 @@
       "host_cancelled": "Canceladas por el anfitrión",
       "expired": "Vencidas"
     },
-    "unansweredHint": "Agrega las respuestas a tu guía para que el asistente pueda responder la próxima vez.",
-    "unansweredEmpty": "El asistente respondió todo lo que le preguntaron en este periodo.",
+    "unansweredCount": "{count, plural, =0 {El asistente respondió todo en este periodo.} one {# pregunta quedó sin respuesta en este periodo.} other {# preguntas quedaron sin respuesta en este periodo.}}",
+    "unansweredLink": "Ver en Preguntas",
     "openGuide": "Abrir la guía",
     "removedText": "El mensaje ya no está disponible.",
     "more": "Ver más",

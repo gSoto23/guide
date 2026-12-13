@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { sql } from "drizzle-orm";
+import { sql, type SQL } from "drizzle-orm";
 import type { EarningRow, HostEarnings, PayoutDetailsSummary } from "@guidesk/contracts";
 import type { DbHandle } from "@guidesk/db";
 import { costaRicaDate, nextMonthOf, planHostShares } from "@guidesk/domain";
@@ -42,6 +42,36 @@ export class EarningsService {
     private readonly requestDb: RequestDb,
     @Inject(DB_HANDLE) private readonly handle: DbHandle,
   ) {}
+
+  /**
+   * The share generated in a month (Costa Rica months): every purchase whose share was first
+   * earned that month, net of its reversals. Ganancias' «Generado este mes» and Inicio's «Este
+   * mes» both come from {@link generatedSql}, so they cannot drift (spec 032a FR-006).
+   */
+  async monthGenerated(
+    workspaceId: string,
+    options: { propertyId?: string; now?: Date } = {},
+  ): Promise<{ crc: number; count: number }> {
+    const month = costaRicaDate(options.now ?? new Date()).slice(0, 7);
+    const { rows } = await this.requestDb.current().execute<{ crc: number; n: number }>(sql`
+      WITH g AS (${this.generatedSql(workspaceId, month, options.propertyId)})
+      SELECT coalesce(sum(share_crc), 0)::int AS crc, count(*)::int AS n FROM g
+    `);
+    return { crc: rows[0]?.crc ?? 0, count: rows[0]?.n ?? 0 };
+  }
+
+  /** One row per purchase with a non-zero share first earned in `month`. */
+  private generatedSql(workspaceId: string, month: string, propertyId?: string): SQL {
+    return sql`
+      SELECT he.purchase_id, sum(he.amount_crc) AS share_crc
+      FROM host_earning he
+      WHERE he.workspace_id = ${workspaceId}
+        ${propertyId ? sql`AND he.property_id = ${propertyId}` : sql``}
+      GROUP BY he.purchase_id
+      HAVING min(he.earned_at) >= ${monthStart(month)}::timestamptz
+        AND min(he.earned_at) < ${monthStart(nextMonthOf(month))}::timestamptz
+        AND sum(he.amount_crc) <> 0`;
+  }
 
   async read(workspaceId: string, month?: string, now = new Date()): Promise<HostEarnings> {
     const today = costaRicaDate(now);
@@ -91,8 +121,16 @@ export class EarningsService {
             GROUP BY pu.id, b.id, pr.id
           `);
     // bigint: a year of payouts can pass 2^31 colones; Postgres returns it as text (review NIT 6).
-    const { rows: totals } = await tx.execute<{ count: number; amount: string }>(sql`
-      SELECT count(*)::int AS count, coalesce(sum(amount_crc), 0)::bigint AS amount
+    const { rows: totals } = await tx.execute<{
+      count: number;
+      amount: string;
+      generated_crc: number;
+      generated_n: number;
+    }>(sql`
+      WITH g AS (${this.generatedSql(workspaceId, theMonth)})
+      SELECT count(*)::int AS count, coalesce(sum(amount_crc), 0)::bigint AS amount,
+        (SELECT coalesce(sum(share_crc), 0)::int FROM g) AS generated_crc,
+        (SELECT count(*)::int FROM g) AS generated_n
       FROM payout
       WHERE workspace_id = ${workspaceId} AND status = 'paid'
         AND paid_on >= ${`${today.slice(0, 4)}-01-01`}::date
@@ -152,8 +190,8 @@ export class EarningsService {
     return {
       month: theMonth,
       tiles: {
-        generatedCrc: inMonth.reduce((sum, share) => sum + share.share_crc, 0),
-        generatedCount: inMonth.length,
+        generatedCrc: totals[0]?.generated_crc ?? 0,
+        generatedCount: totals[0]?.generated_n ?? 0,
         next: plan.next,
         paidThisYearCrc: Number(totals[0]?.amount ?? 0),
         paidThisYearCount: totals[0]?.count ?? 0,

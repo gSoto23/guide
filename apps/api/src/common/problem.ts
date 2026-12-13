@@ -132,7 +132,11 @@ export type ProblemCode =
   | "details_requested_recently"
   | "no_ready_payouts"
   | "batch_not_pending"
-  | "invalid_payout_selection";
+  | "invalid_payout_selection"
+  // Spec 032a: Preguntas.
+  | "already_resolved"
+  | "contains_access_code"
+  | "section_gone";
 
 /**
  * Extra members of a problem body, such as `{limit, used}` or `{reason}`. Plain values only, and

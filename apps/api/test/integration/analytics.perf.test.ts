@@ -7,7 +7,7 @@ import { createTestApp } from "./test-app.js";
  * Analytics timings (feature 010 T022, plan Performance Budget): a workspace with 50 properties and
  * 180 days of opens, questions (3 a day per property, 27,000 traces), stays, and request counts.
  * The 90-day summary for the workspace and a property answers within p95 ≤ 500 ms, and the
- * unanswered list within p95 ≤ 300 ms, over 20 requests each. Synthetic data only.
+ * questions list (spec 032a) within p95 ≤ 300 ms, over 20 requests each. Synthetic data only.
  */
 const RUNS = 20;
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
@@ -100,7 +100,7 @@ async function time(path: string): Promise<number> {
 }
 
 describe("Analytics timings (feature 010 plan)", () => {
-  it("answers the workspace and property views and the unanswered list within budget", async () => {
+  it("answers the workspace and property views and the questions list within budget", async () => {
     const traces = await db.query<{ n: number }>(
       `SELECT count(*)::int AS n FROM agent_trace WHERE workspace_id = $1`,
       [team.workspaceId],
@@ -108,7 +108,7 @@ describe("Analytics timings (feature 010 plan)", () => {
     expect(traces.rows[0]!.n).toBe(27_000);
     const workspace = await time("/analytics?period=90");
     const property = await time(`/analytics?period=90&propertyId=${firstProperty}`);
-    const unanswered = await time("/analytics/unanswered?period=90");
+    const unanswered = await time("/questions?status=pending");
     expect(workspace).toBeLessThanOrEqual(500);
     expect(property).toBeLessThanOrEqual(500);
     expect(unanswered).toBeLessThanOrEqual(300);

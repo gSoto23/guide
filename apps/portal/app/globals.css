@@ -1267,23 +1267,6 @@ input[type="radio"] {
   margin-left: 6px;
 }
 
-.unanswered-list {
-  display: grid;
-  gap: 8px;
-  margin: 8px 0 12px;
-}
-
-.unanswered-item {
-  padding: 8px 12px;
-  border-left: 3px solid var(--color-border-strong);
-  background: var(--color-surface);
-  border-radius: var(--radius);
-}
-
-.unanswered-item p {
-  margin: 0 0 4px;
-}
-
 /* ---------- Public pages (feature 014): home, privacy, terms. Brand tokens only; no fonts. ---------- */
 .public-page {
   min-height: 100vh;

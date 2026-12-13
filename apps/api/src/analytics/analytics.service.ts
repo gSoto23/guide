@@ -19,13 +19,10 @@ import type {
   AnalyticsSummary,
   AnalyticsTopicKey,
   PeriodCount,
-  UnansweredPage,
 } from "@guidesk/contracts";
-import { ApiProblem } from "../common/problem.js";
 import { RequestDb } from "../database/request-db.js";
 import { CrossTenantService } from "../tenancy/cross-tenant.js";
 
-const UNANSWERED_PAGE = 20;
 const REQUEST_STATUSES: AnalyticsRequestStatus[] = [
   "waiting",
   "confirmed",
@@ -391,67 +388,4 @@ export class AnalyticsService {
       properties: rows,
     };
   }
-
-  /** Questions the assistant didn't know, newest first (research R6). */
-  async unanswered(
-    workspaceId: string,
-    days: AnalyticsPeriod,
-    propertyId: string | undefined,
-    cursor: string | undefined,
-  ): Promise<UnansweredPage> {
-    const after = cursor ? decodeCursor(cursor) : null;
-    const scoped = await this.scope(workspaceId, days, propertyId);
-    if (scoped.length === 0) return { items: [], next: null };
-    const p = this.scopeSql(scoped);
-    const since = this.earliest(scoped);
-    const rows = await this.tx.execute<{
-      trace_id: string;
-      property_id: string;
-      property_name: string;
-      created_at: Date | string;
-      body: string | null;
-    }>(sql`
-      SELECT t.id AS trace_id, c.property_id, pr.name AS property_name,
-             t.created_at, m.body
-        FROM agent_trace t
-        JOIN conversation c ON c.id = t.conversation_id
-        JOIN ${p} p ON p.id = c.property_id
-        JOIN property pr ON pr.id = c.property_id
-        LEFT JOIN chat_message m ON m.id = t.guest_message_id
-       WHERE t.workspace_id = ${workspaceId}
-         AND t.conversation_id IS NOT NULL
-         AND t.reason = ${UNANSWERED_REASON}
-         AND t.created_at >= ${since}::timestamptz
-         AND (t.created_at AT TIME ZONE p.tz)::date BETWEEN p.cur_from AND p.today
-         ${after ? sql`AND (t.created_at, t.id) < (${after.at}::timestamptz, ${after.id}::uuid)` : sql``}
-       ORDER BY t.created_at DESC, t.id DESC
-       LIMIT ${UNANSWERED_PAGE + 1}`);
-    const page = rows.rows.slice(0, UNANSWERED_PAGE);
-    const items = page.map((row) => ({
-      traceId: row.trace_id,
-      propertyId: row.property_id,
-      propertyName: row.property_name,
-      at: new Date(row.created_at).toISOString(),
-      text: row.body,
-    }));
-    const last = items.at(-1);
-    return {
-      items,
-      next: rows.rows.length > UNANSWERED_PAGE && last ? encodeCursor(last.at, last.traceId) : null,
-    };
-  }
-}
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-
-function encodeCursor(at: string, id: string): string {
-  return Buffer.from(`${at}|${id}`).toString("base64url");
-}
-
-function decodeCursor(cursor: string): { at: string; id: string } {
-  const [at, id] = Buffer.from(cursor, "base64url").toString("utf8").split("|");
-  if (!at || !id || !UUID.test(id) || Number.isNaN(Date.parse(at))) {
-    throw new ApiProblem(422, "validation_failed");
-  }
-  return { at, id };
 }

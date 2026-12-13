@@ -63,7 +63,8 @@ export interface HostQuestionPage {
 
 export interface HostQuestionDetail {
   question: HostQuestion;
-  blocks: { id: string; title: string }[];
+  /** The house guide's own sections, in order; the portal names them as the builder does. */
+  blocks: { id: string; kind: string; title: Partial<Record<"es" | "en", string>> | null }[];
   hasUnpublishedChanges: boolean;
   canSave: boolean;
 }

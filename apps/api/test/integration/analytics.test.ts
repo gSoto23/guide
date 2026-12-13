@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import type { AnalyticsSummary, UnansweredPage } from "@guidesk/contracts";
+import type { AnalyticsSummary } from "@guidesk/contracts";
 import { systemQuery } from "./helpers.js";
 import { crDate } from "./guest-helpers.js";
 import { seedTeam, wsApi, type TeamWorkspace } from "./property-helpers.js";
@@ -7,7 +7,7 @@ import { createTestApp } from "./test-app.js";
 
 /**
  * Basic analytics (feature 010 T006, T009, T012, T016): views, stays that opened the guide, questions
- * by outcome, topics, escalation reasons, unanswered questions, and add-on requests, for a property
+ * by outcome, topics, escalation reasons, the unanswered count, and add-on requests, for a property
  * and the workspace, by the property's local day, against the previous period. Synthetic data only.
  */
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
@@ -258,85 +258,6 @@ describe("topics, escalations, unanswered (feature 010 US2)", () => {
       { reason: "not_confident", count: 1 },
     ]);
     expect(s.unanswered).toBe(1);
-  });
-
-  it("lists unanswered questions newest first as stored text, page by page", async () => {
-    const house = await createProperty("Casa con dudas");
-    for (let i = 0; i < 21; i += 1) {
-      await question(
-        house,
-        `${crDate(-1)}T${String(10 + (i % 12)).padStart(2, "0")}:${String(i).padStart(2, "0")}:00Z`,
-        "held",
-        {
-          reason: "not_confident",
-          text: `Pregunta ${i}`,
-        },
-      );
-    }
-    const first = await wsApi(
-      ctx,
-      team.owner,
-      "GET",
-      team.workspaceId,
-      `/analytics/unanswered?period=7&propertyId=${house}`,
-    );
-    const page = first.json() as UnansweredPage;
-    expect(page.items).toHaveLength(20);
-    expect(page.next).not.toBeNull();
-    const times = page.items.map((item) => item.at);
-    expect([...times].sort().reverse()).toEqual(times);
-    const second = (
-      await wsApi(
-        ctx,
-        team.owner,
-        "GET",
-        team.workspaceId,
-        `/analytics/unanswered?period=7&propertyId=${house}&cursor=${page.next}`,
-      )
-    ).json() as UnansweredPage;
-    expect(second.items).toHaveLength(1);
-    expect(second.next).toBeNull();
-    const ids = new Set([...page.items, ...second.items].map((item) => item.traceId));
-    expect(ids.size).toBe(21);
-    const bad = await wsApi(
-      ctx,
-      team.owner,
-      "GET",
-      team.workspaceId,
-      `/analytics/unanswered?period=7&cursor=not-a-cursor`,
-    );
-    expect(bad.statusCode).toBe(422);
-  });
-
-  it("returns markup as plain text and forgets deleted conversations", async () => {
-    const list = (
-      await wsApi(
-        ctx,
-        team.owner,
-        "GET",
-        team.workspaceId,
-        `/analytics/unanswered?period=7&propertyId=${casa}`,
-      )
-    ).json() as UnansweredPage;
-    expect(list.items).toHaveLength(1);
-    expect(list.items[0]).toMatchObject({
-      propertyId: casa,
-      propertyName: "Casa Colibrí",
-      text: "¿Hay una farmacia <b>cerca</b>? <script>alert(1)</script>",
-    });
-    const other = await createProperty("Casa efímera");
-    await question(other, noonAgo(1), "held", { reason: "not_confident", text: "Se borrará" });
-    await db.query(`DELETE FROM conversation WHERE id = $1`, [conversations.get(other)]);
-    const after = (
-      await wsApi(
-        ctx,
-        team.owner,
-        "GET",
-        team.workspaceId,
-        `/analytics/unanswered?period=7&propertyId=${other}`,
-      )
-    ).json() as UnansweredPage;
-    expect(after.items).toEqual([]);
   });
 });
 

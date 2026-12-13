@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import type { UnansweredPage } from "@guidesk/contracts";
+import type { HostQuestionPage } from "@guidesk/contracts";
 import { systemQuery } from "./helpers.js";
 import { crDate } from "./guest-helpers.js";
 import { seedTeam, wsApi, type TeamWorkspace } from "./property-helpers.js";
@@ -8,7 +8,8 @@ import { createTestApp } from "./test-app.js";
 /**
  * Security review for feature 010 (T021): AC-SEC-002 (only 7, 30, or 90 days and only this
  * workspace's data, whatever the query or cursor says), AC-SEC-003 and AC-SEC-004 (guest text only in
- * the unanswered list, as stored, and gone with its conversation; covered in analytics.test.ts too), and
+ * Preguntas since spec 032a, as stored, and gone with its conversation; covered in questions.test.ts
+ * too), and
  * removed members losing access at once. AC-SEC-001 is in cross-tenant.test.ts and AC-SEC-005 in the
  * db package's pilot-report.test.ts. Synthetic data only.
  */
@@ -97,10 +98,10 @@ describe("feature 010 security review (API)", () => {
       team.owner,
       "GET",
       team.workspaceId,
-      `/analytics/unanswered?period=90&cursor=${forged}`,
+      `/questions?cursor=${forged}`,
     );
     expect(page.statusCode).toBe(200);
-    const body = page.json() as UnansweredPage;
+    const body = page.json() as HostQuestionPage;
     expect(JSON.stringify(body)).not.toContain("Texto de otro espacio");
     expect(body.items.map((item) => item.text)).toEqual(["¿Dónde compro protector solar?"]);
   });
@@ -119,7 +120,7 @@ describe("feature 010 security review (API)", () => {
       team.workspaceId,
       team.agent.userId,
     ]);
-    for (const path of ["/analytics?period=7", "/analytics/unanswered?period=7"]) {
+    for (const path of ["/analytics?period=7", "/questions"]) {
       const after = await wsApi(ctx, team.agent, "GET", team.workspaceId, path);
       expect(after.statusCode, path).toBe(404);
     }
