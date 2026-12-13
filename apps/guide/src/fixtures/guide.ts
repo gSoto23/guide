@@ -195,6 +195,7 @@ export function fixtureGuide(publicId: string, language: "es" | "en"): GuestGuid
       email: "anfitrion@example.com",
       urgentPhone: "50688887777",
     },
+    extrasChannels: { whatsapp: true, email: true },
     blocks: [
       ["00000000-0000-4000-8000-000000000001", "arrival"],
       ["00000000-0000-4000-8000-000000000002", "wifi"],

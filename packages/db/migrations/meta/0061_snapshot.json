@@ -7493,6 +7493,129 @@
       },
       "isRLSEnabled": false
     },
+    "public.property_extras_contact": {
+      "name": "property_extras_contact",
+      "schema": "",
+      "columns": {
+        "property_id": {
+          "name": "property_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "whatsapp_number": {
+          "name": "whatsapp_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "property_extras_contact_workspace_idx": {
+          "name": "property_extras_contact_workspace_idx",
+          "columns": [
+            {
+              "expression": "workspace_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "property_extras_contact_updated_by_idx": {
+          "name": "property_extras_contact_updated_by_idx",
+          "columns": [
+            {
+              "expression": "updated_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"property_extras_contact\".\"updated_by\" IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "property_extras_contact_property_id_property_id_fk": {
+          "name": "property_extras_contact_property_id_property_id_fk",
+          "tableFrom": "property_extras_contact",
+          "tableTo": "property",
+          "columnsFrom": ["property_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "property_extras_contact_workspace_id_workspace_id_fk": {
+          "name": "property_extras_contact_workspace_id_workspace_id_fk",
+          "tableFrom": "property_extras_contact",
+          "tableTo": "workspace",
+          "columnsFrom": ["workspace_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "property_extras_contact_updated_by_user_id_fk": {
+          "name": "property_extras_contact_updated_by_user_id_fk",
+          "tableFrom": "property_extras_contact",
+          "tableTo": "user",
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "property_extras_contact_whatsapp_valid": {
+          "name": "property_extras_contact_whatsapp_valid",
+          "value": "\"property_extras_contact\".\"whatsapp_number\" IS NULL OR \"property_extras_contact\".\"whatsapp_number\" ~ '^[0-9]{8,15}$'"
+        },
+        "property_extras_contact_email_valid": {
+          "name": "property_extras_contact_email_valid",
+          "value": "\"property_extras_contact\".\"email\" IS NULL OR (char_length(\"property_extras_contact\".\"email\") <= 254 AND position('@' in \"property_extras_contact\".\"email\") > 1)"
+        },
+        "property_extras_contact_not_empty": {
+          "name": "property_extras_contact_not_empty",
+          "value": "\"property_extras_contact\".\"whatsapp_number\" IS NOT NULL OR \"property_extras_contact\".\"email\" IS NOT NULL"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.question_resolution": {
       "name": "question_resolution",
       "schema": "",

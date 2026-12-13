@@ -231,7 +231,7 @@ export function ExtraPage(input: ExtrasPageInput & { extra: GuestExtra }) {
   const { guide, extra, t, locale } = input;
   const other = extra.language !== locale ? extra.language : undefined;
   const dateField = extra.needsDate && !extra.turnover;
-  const { whatsapp, email } = guide.contact;
+  const { whatsapp, email } = guide.extrasChannels;
   const timeField = extra.needsTime && (extra.needsDate || extra.turnover !== null);
   return (
     <Layout
@@ -381,9 +381,9 @@ export function ExtraPage(input: ExtrasPageInput & { extra: GuestExtra }) {
   );
 }
 
-/** Whether the host turned on WhatsApp or email for requests (FR-024). */
+/** Whether the host turned on WhatsApp or email for this house's requests (FR-024, 032a Q6). */
 function hasChannel(guide: GuestGuide): boolean {
-  return Boolean(guide.contact.whatsapp || guide.contact.email);
+  return guide.extrasChannels.whatsapp || guide.extrasChannels.email;
 }
 
 export function findExtra(extras: GuestExtras, id: string): GuestExtra | null {

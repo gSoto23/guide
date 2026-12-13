@@ -27,7 +27,7 @@ import type { MediaStoragePort } from "@guidesk/integrations";
 import { BenefitsReadService } from "../benefits/benefits-read.service.js";
 import { PublishService } from "../guides/publish.service.js";
 import { MEDIA_STORAGE } from "../uploads/media.provider.js";
-import { hostContact } from "../workspace-contact/host-contact.js";
+import { extrasChannels, hostContact } from "../workspace-contact/host-contact.js";
 import { GuestExtrasService } from "./extras.service.js";
 import { GuestContext, unavailable, type GuestTarget } from "./guest-context.js";
 
@@ -305,6 +305,9 @@ export class GuestGuideService {
       map: this.map(pin, address, preview.propertyName),
       healthCenter: facts ? this.healthCenter(facts, pin) : null,
       contact: await hostContact(db, target.workspaceId),
+      extrasChannels: await extrasChannels(db, target.workspaceId, target.propertyId).then(
+        (channels) => ({ whatsapp: channels.whatsapp !== null, email: channels.email !== null }),
+      ),
       blocks: sections
         .filter((section) => section.kind !== "emergency")
         .map((section) => {

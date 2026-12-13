@@ -8,7 +8,6 @@ import {
   property,
   serviceRequest,
   stay,
-  workspaceContact,
   type Database,
 } from "@guidesk/db";
 import {
@@ -33,6 +32,7 @@ import type {
 import { ApiProblem } from "../common/problem.js";
 import { countRequest } from "../extras/service-requests.service.js";
 import { RevealService } from "../locked-fields/reveal.service.js";
+import { extrasChannels } from "../workspace-contact/host-contact.js";
 import { GuestContext, type GuestTarget } from "./guest-context.js";
 import { GuestSessions, type GuestDevice } from "./sessions.service.js";
 
@@ -137,17 +137,9 @@ export class GuestExtrasService {
     private readonly reveals: RevealService,
   ) {}
 
-  /** The workspace's enabled request channels, read in the system context. */
-  private async channels(workspaceId: string): Promise<Channels> {
-    const [row] = await this.context.db
-      .select()
-      .from(workspaceContact)
-      .where(eq(workspaceContact.workspaceId, workspaceId))
-      .limit(1);
-    return {
-      whatsapp: row?.whatsappEnabled ? row.whatsappNumber : null,
-      email: row?.emailEnabled ? row.email : null,
-    };
+  /** The house's request channels, read in the system context (spec 032a Q6). */
+  private channels(target: GuestTarget): Promise<Channels> {
+    return extrasChannels(this.context.db, target.workspaceId, target.propertyId);
   }
 
   /**
@@ -285,7 +277,7 @@ export class GuestExtrasService {
       .orderBy(desc(serviceRequest.createdAt))
       .limit(50);
     const language = lang ?? target.languages[0] ?? "es";
-    const channels = await this.channels(target.workspaceId);
+    const channels = await this.channels(target);
     const [current] = await this.context.db
       .select({ guestName: stay.guestName })
       .from(stay)
@@ -329,7 +321,7 @@ export class GuestExtrasService {
     const { target, device } = await this.session(body.publicId, cookieHeader);
     const db = this.context.db;
     // Spec 026 FR-013: only a channel the host turned on and filled in.
-    const channels = await this.channels(target.workspaceId);
+    const channels = await this.channels(target);
     if (!channels[body.channel]) throw new ApiProblem(422, "channel_unavailable");
     const [row] = await db
       .select()

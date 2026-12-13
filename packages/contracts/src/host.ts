@@ -105,3 +105,22 @@ export interface RequestsMonthSummary {
   rejected: number;
   approvedAmounts: { currency: string; amount: number }[];
 }
+
+/**
+ * A house's own channel for extras requests (spec 032a Q6): each field, when set, replaces the
+ * workspace's for that house; `workspace` is what applies otherwise (enabled values only).
+ */
+export interface PropertyExtrasContact {
+  whatsappNumber: string | null;
+  email: string | null;
+  workspace: { whatsappNumber: string | null; email: string | null };
+}
+
+/** Both null removes the house's own channel. Phones in any common format; stored as digits. */
+export const propertyExtrasContactPutSchema = z
+  .object({
+    whatsappNumber: z.string().trim().max(40).nullable(),
+    email: z.email().max(254).nullable(),
+  })
+  .strict();
+export type PropertyExtrasContactPutBody = z.infer<typeof propertyExtrasContactPutSchema>;

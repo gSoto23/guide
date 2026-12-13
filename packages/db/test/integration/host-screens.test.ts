@@ -7,6 +7,7 @@ import {
   createDb,
   membership,
   property,
+  propertyExtrasContact,
   questionResolution,
   user,
   withRlsContext,
@@ -15,9 +16,10 @@ import {
 } from "../../src/index.js";
 
 /**
- * RLS on `question_resolution` (spec 032a, migration 0061): members read their workspace's
- * resolutions; any member records a discard, only owners and admins a save; a question is
- * resolved once and never changed; nothing crosses workspaces. Fictional data.
+ * RLS on `question_resolution` and `property_extras_contact` (spec 032a, migration 0061): members
+ * read their workspace's rows; any member records a discard, only owners and admins a save or a
+ * house's contact; a question is resolved once and never changed; nothing crosses workspaces.
+ * Fictional data.
  */
 let handle: DbHandle;
 const ana = `ana-${randomUUID()}`;
@@ -36,6 +38,21 @@ async function expectDbError(promise: Promise<unknown>, pattern: RegExp): Promis
 }
 
 const conversations = new Map<string, string>();
+
+async function aHouse(workspaceId: string): Promise<string> {
+  const [row] = await handle.db
+    .insert(property)
+    .values({
+      workspaceId,
+      name: "Cabina",
+      guideLanguages: ["es"],
+      setupStatus: "ready",
+      source: "manual",
+      createdBy: workspaceId === wsA ? ana : beto,
+    })
+    .returning({ id: property.id });
+  return row!.id;
+}
 
 async function aTrace(workspaceId: string): Promise<string> {
   let conversationId = conversations.get(workspaceId);
@@ -186,6 +203,69 @@ describe("question_resolution RLS (spec 032a)", () => {
             VALUES (${trace}, ${wsA}, 'discarded', true)`,
       ),
       /question_resolution_discard_is_bare/,
+    );
+  });
+});
+
+describe("property_extras_contact RLS (spec 032a Q6)", () => {
+  it("lets owners write a house's contact and invitados only read it", async () => {
+    const house = await aHouse(wsA);
+    await expectDbError(
+      withRlsContext(handle.db, { userId: aldo, workspaceId: wsA }, (tx) =>
+        tx
+          .insert(propertyExtrasContact)
+          .values({ propertyId: house, workspaceId: wsA, whatsappNumber: "50688880000" }),
+      ),
+      /row-level security/,
+    );
+    await withRlsContext(handle.db, { userId: ana, workspaceId: wsA }, (tx) =>
+      tx
+        .insert(propertyExtrasContact)
+        .values({ propertyId: house, workspaceId: wsA, whatsappNumber: "50688880000" }),
+    );
+    const changed = await withRlsContext(handle.db, { userId: aldo, workspaceId: wsA }, (tx) =>
+      tx
+        .update(propertyExtrasContact)
+        .set({ email: "casa@example.com" })
+        .where(eq(propertyExtrasContact.propertyId, house))
+        .returning({ id: propertyExtrasContact.propertyId }),
+    );
+    expect(changed).toEqual([]);
+    const seen = await withRlsContext(handle.db, { userId: aldo, workspaceId: wsA }, (tx) =>
+      tx.select({ number: propertyExtrasContact.whatsappNumber }).from(propertyExtrasContact),
+    );
+    expect(seen).toEqual([{ number: "50688880000" }]);
+    await withRlsContext(handle.db, { userId: ana, workspaceId: wsA }, (tx) =>
+      tx.delete(propertyExtrasContact).where(eq(propertyExtrasContact.propertyId, house)),
+    );
+  });
+
+  it("keeps houses and workspaces apart, and refuses an empty contact", async () => {
+    const houseA = await aHouse(wsA);
+    // Workspace B can't attach a contact to A's house, nor read A's.
+    await expectDbError(
+      withRlsContext(handle.db, { userId: beto, workspaceId: wsB }, (tx) =>
+        tx
+          .insert(propertyExtrasContact)
+          .values({ propertyId: houseA, workspaceId: wsB, email: "otro@example.com" }),
+      ),
+      /row-level security/,
+    );
+    await withRlsContext(handle.db, { userId: ana, workspaceId: wsA }, (tx) =>
+      tx
+        .insert(propertyExtrasContact)
+        .values({ propertyId: houseA, workspaceId: wsA, email: "casa-a@example.com" }),
+    );
+    const fromB = await withRlsContext(handle.db, { userId: beto, workspaceId: wsB }, (tx) =>
+      tx.select().from(propertyExtrasContact),
+    );
+    expect(fromB).toEqual([]);
+    await expectDbError(
+      handle.db.execute(
+        sql`INSERT INTO property_extras_contact (property_id, workspace_id)
+            VALUES (${await aHouse(wsA)}, ${wsA})`,
+      ),
+      /property_extras_contact_not_empty/,
     );
   });
 });

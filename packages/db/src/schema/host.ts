@@ -4,6 +4,7 @@ import { user } from "./auth.js";
 import { agentTrace } from "./chat.js";
 import { inList } from "./columns.js";
 import { guideItem, guideSection } from "./guides.js";
+import { property } from "./properties.js";
 import { workspace } from "./tenancy.js";
 
 export const QUESTION_OUTCOMES = ["saved", "discarded"] as const;
@@ -44,6 +45,45 @@ export const questionResolution = pgTable(
     check(
       "question_resolution_discard_is_bare",
       sql`${t.outcome} = 'saved' OR (${t.sectionId} IS NULL AND ${t.itemId} IS NULL AND NOT ${t.published})`,
+    ),
+  ],
+);
+
+/**
+ * A house's own channel for extras requests (spec 032a Q6, research R6): each field, when set,
+ * replaces the workspace's (`workspace_contact`) for that house's requests only. Clearing both
+ * deletes the row. Owners and admins write it (migration 0061).
+ */
+export const propertyExtrasContact = pgTable(
+  "property_extras_contact",
+  {
+    propertyId: uuid("property_id")
+      .primaryKey()
+      .references(() => property.id, { onDelete: "cascade" }),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspace.id, { onDelete: "cascade" }),
+    whatsappNumber: text("whatsapp_number"),
+    email: text("email"),
+    updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("property_extras_contact_workspace_idx").on(t.workspaceId),
+    index("property_extras_contact_updated_by_idx")
+      .on(t.updatedBy)
+      .where(sql`${t.updatedBy} IS NOT NULL`),
+    check(
+      "property_extras_contact_whatsapp_valid",
+      sql`${t.whatsappNumber} IS NULL OR ${t.whatsappNumber} ~ '^[0-9]{8,15}$'`,
+    ),
+    check(
+      "property_extras_contact_email_valid",
+      sql`${t.email} IS NULL OR (char_length(${t.email}) <= 254 AND position('@' in ${t.email}) > 1)`,
+    ),
+    check(
+      "property_extras_contact_not_empty",
+      sql`${t.whatsappNumber} IS NOT NULL OR ${t.email} IS NOT NULL`,
     ),
   ],
 );
