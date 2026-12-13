@@ -5469,3 +5469,54 @@ div.segmented > .button[aria-pressed="true"]:hover {
     grid-template-columns: minmax(0, 1fr) 280px;
   }
 }
+
+/* Host daily screens (spec 032a): a house's tabs, underlined (C10) --------------------------- */
+
+.app-content > .property-tabs {
+  width: 100%;
+  max-width: 75rem;
+  margin-inline: auto;
+  padding: var(--space-4) var(--space-4) 0;
+}
+
+.property-tabs-name {
+  margin: 0 0 var(--space-1);
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.property-tabs ul {
+  display: flex;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--color-border);
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.property-tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-3);
+  border-bottom: 2px solid transparent;
+  color: var(--color-text-muted);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.property-tabs a:hover {
+  color: var(--color-text);
+}
+
+.property-tabs a[aria-current="page"] {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-primary-strong);
+}
+
+.app-content > .property-tabs + main {
+  padding-top: var(--space-4);
+}

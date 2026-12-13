@@ -121,6 +121,8 @@ export class BenefitsHostService {
             stayId: current.id,
             checkInDate: current.checkInDate,
             checkoutDate: current.checkoutDate,
+            channel: current.channel,
+            guests: current.guestCount,
             code: current.code?.code ?? null,
           }
         : null,

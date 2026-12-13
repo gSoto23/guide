@@ -328,6 +328,8 @@ export class BenefitsReadService {
         checkInDate: stay.checkInDate,
         checkoutDate: stay.checkoutDate,
         checkoutTime: stay.checkoutTime,
+        channel: stay.channel,
+        guestCount: stay.guestCount,
       })
       .from(stay)
       .where(

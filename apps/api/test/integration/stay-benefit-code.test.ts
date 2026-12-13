@@ -216,6 +216,8 @@ describe("the property page's Benefits card (FR-026, FR-027; T022)", () => {
         stayId,
         checkInDate: crDate(0),
         checkoutDate: crDate(2),
+        channel: "Directo",
+        guests: null,
         code: (await liveCode(db, stayId)) ?? null,
       },
     } satisfies PropertyBenefits);

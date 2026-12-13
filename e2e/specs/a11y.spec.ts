@@ -177,7 +177,7 @@ test("property screens have no WCAG A/AA violations", async ({ browser }) => {
   await settled("import run");
 
   // Removing, and the removed list.
-  await page.goto(propertyUrl);
+  await page.goto(`${propertyUrl}/settings`);
   await page.getByRole("button", { name: "Eliminar propiedad" }).click();
   await expect(page.getByText(/estadía próxima/)).toBeVisible();
   await settled("removal");

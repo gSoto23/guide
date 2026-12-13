@@ -750,6 +750,59 @@
         "location": "Ubicación del centro de salud",
         "nameRequired": "Escribe el nombre del centro de salud, o borra su teléfono, horario y ubicación."
       }
+    },
+    "tabs": {
+      "label": "Secciones de la propiedad",
+      "summary": "Resumen",
+      "guide": "Guía",
+      "preview": "Vista previa",
+      "stays": "Estadías",
+      "extras": "Extras",
+      "share": "Compartir",
+      "settings": "Ajustes"
+    },
+    "summary": {
+      "guide": {
+        "title": "Guía",
+        "facts": "{blocks, plural, one {# bloque} other {# bloques}} · {score} % completa",
+        "missing": "Falta: {topics}",
+        "none": "Esta casa todavía no tiene guía."
+      },
+      "link": {
+        "qr": "Descargar código QR",
+        "more": "Más opciones para compartir"
+      },
+      "today": {
+        "guests": "{count, plural, one {# huésped} other {# huéspedes}}",
+        "stays": "Ver las estadías de la casa"
+      },
+      "month": {
+        "title": "Este mes en {house}",
+        "opens": "Aperturas de la guía",
+        "answered": "Preguntas que respondió el chat",
+        "purchases": "Compras con código Benefits",
+        "generated": "Tu parte generada"
+      }
+    },
+    "settings": {
+      "title": "Ajustes de la propiedad",
+      "removed": "Esta propiedad está quitada. Restáurala desde su resumen.",
+      "contact": {
+        "title": "Cómo te llegan los pedidos de esta casa",
+        "intro": "Opcional. Si los llenas, los pedidos de extras de esta casa van a este WhatsApp o email en lugar de los de la cuenta. El contacto urgente de la guía no cambia.",
+        "readOnly": "Solo dueños y administradores pueden cambiarlo.",
+        "whatsappNumber": "WhatsApp de esta casa",
+        "email": "Email de esta casa",
+        "fallback": "Si lo dejas vacío, se usa el de la cuenta: {value}",
+        "fallbackNone": "Si lo dejas vacío, se usa el de la cuenta, que no tiene uno activo.",
+        "save": "Guardar",
+        "saved": "Guardado.",
+        "invalid": "Revisa los campos marcados.",
+        "errors": {
+          "invalid_phone": "Escribe un número con código de país, por ejemplo +506 8888 7777.",
+          "invalid_email": "Escribe un email válido."
+        }
+      }
     }
   },
   "security": {
@@ -1725,10 +1778,6 @@
     "title": "Extras",
     "intro": "Servicios opcionales que tus huéspedes pueden pedir desde la guía, como una recogida en el aeropuerto. Tú confirmas cada solicitud y acuerdas el pago con el huésped; en la guía no se cobra nada.",
     "backToProperty": "Volver a la propiedad",
-    "cardTitle": "Extras en la guía",
-    "cardBody": "Servicios opcionales que los huéspedes pueden pedir, como una recogida en el aeropuerto o una salida tardía.",
-    "cardCount": "{count, plural, =0 {Ningún extra visible para huéspedes} one {# extra visible para huéspedes} other {# extras visibles para huéspedes}}",
-    "configure": "Gestionar extras",
     "readOnly": "Solo propietarios y administradores pueden cambiar los extras.",
     "empty": "Todavía no hay extras.",
     "suggestionsTitle": "Empieza con una sugerencia",
@@ -1936,8 +1985,6 @@
     "intro": "Cómo usan tus huéspedes la guía, a partir de las visitas y preguntas que Guidesk ya cuenta. No se rastrea a ningún huésped.",
     "backToProperty": "Volver a la propiedad",
     "allProperties": "Ver todas las propiedades",
-    "cardTitle": "Analítica",
-    "cardBody": "Visitas a la guía, preguntas que respondió el asistente y lo que preguntaron los huéspedes, en los últimos 7, 30 o 90 días.",
     "open": "Ver analítica",
     "periodLegend": "Periodo",
     "periods": {
@@ -2896,8 +2943,7 @@
       "dates": "{checkIn} – {checkout}",
       "noCode": "Sin código",
       "openStay": "Ver la estadía",
-      "noStay": "Hoy no hay estadía.",
-      "loadFailed": "No pudimos cargar Guidesk Benefits. Recarga la página."
+      "noStay": "Hoy no hay estadía."
     }
   },
   "provider": {

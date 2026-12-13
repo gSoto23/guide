@@ -750,6 +750,59 @@
         "location": "Health center location",
         "nameRequired": "Type the health center's name, or clear its phone, hours, and location."
       }
+    },
+    "tabs": {
+      "label": "Property sections",
+      "summary": "Summary",
+      "guide": "Guide",
+      "preview": "Preview",
+      "stays": "Stays",
+      "extras": "Extras",
+      "share": "Share",
+      "settings": "Settings"
+    },
+    "summary": {
+      "guide": {
+        "title": "Guide",
+        "facts": "{blocks, plural, one {# block} other {# blocks}} · {score}% complete",
+        "missing": "Missing: {topics}",
+        "none": "This house has no guide yet."
+      },
+      "link": {
+        "qr": "Download QR code",
+        "more": "More ways to share"
+      },
+      "today": {
+        "guests": "{count, plural, one {# guest} other {# guests}}",
+        "stays": "See the house's stays"
+      },
+      "month": {
+        "title": "This month at {house}",
+        "opens": "Guide opens",
+        "answered": "Questions the chat answered",
+        "purchases": "Purchases with a Benefits code",
+        "generated": "Your share generated"
+      }
+    },
+    "settings": {
+      "title": "Property settings",
+      "removed": "This property is removed. Restore it from its summary.",
+      "contact": {
+        "title": "How this house's requests reach you",
+        "intro": "Optional. When filled in, this house's extras requests go to this WhatsApp or email instead of the account's. The guide's urgent contact does not change.",
+        "readOnly": "Only owners and admins can change it.",
+        "whatsappNumber": "This house's WhatsApp",
+        "email": "This house's email",
+        "fallback": "Left empty, the account's is used: {value}",
+        "fallbackNone": "Left empty, the account's is used, and it has none turned on.",
+        "save": "Save",
+        "saved": "Saved.",
+        "invalid": "Check the marked fields.",
+        "errors": {
+          "invalid_phone": "Type a number with its country code, for example +506 8888 7777.",
+          "invalid_email": "Type a valid email."
+        }
+      }
     }
   },
   "security": {
@@ -1725,10 +1778,6 @@
     "title": "Extras",
     "intro": "Optional services your guests can request from the guide, such as an airport pickup. You confirm each request and arrange payment with the guest; nothing is charged in the guide.",
     "backToProperty": "Back to the property",
-    "cardTitle": "Extras in the guide",
-    "cardBody": "Optional services guests can request, such as an airport pickup or a late checkout.",
-    "cardCount": "{count, plural, =0 {No extras shown to guests} one {# extra shown to guests} other {# extras shown to guests}}",
-    "configure": "Manage extras",
     "readOnly": "Only owners and admins can change the extras.",
     "empty": "No extras yet.",
     "suggestionsTitle": "Start from a suggestion",
@@ -1936,8 +1985,6 @@
     "intro": "How guests use your guides, from the visits and questions Guidesk already counts. No guest is tracked.",
     "backToProperty": "Back to the property",
     "allProperties": "See all properties",
-    "cardTitle": "Analytics",
-    "cardBody": "Guide views, questions the assistant answered, and what guests asked, over the last 7, 30, or 90 days.",
     "open": "Open analytics",
     "periodLegend": "Period",
     "periods": {
@@ -2896,8 +2943,7 @@
       "dates": "{checkIn} – {checkout}",
       "noCode": "No code",
       "openStay": "Open the stay",
-      "noStay": "No stay today.",
-      "loadFailed": "We couldn't load Guidesk Benefits. Reload the page."
+      "noStay": "No stay today."
     }
   },
   "provider": {
