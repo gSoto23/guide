@@ -78,7 +78,7 @@ import { SecurityLogService } from "../security-log/security-log.service.js";
 import { CrossTenantService } from "../tenancy/cross-tenant.js";
 import { PropertyLimitService } from "./property-limit.service.js";
 import { PhotosService } from "../photos/photos.service.js";
-import { toDetail, toSummary, toTimeOfDay, type PropertyRow } from "./property-mapper.js";
+import { toDetail, toSummary, toTimeOfDay, zoneOf, type PropertyRow } from "./property-mapper.js";
 
 /** A removed property can be restored for 30 days, then it is purged (FR-045). */
 const RESTORE_WINDOW_MS = 30 * 86_400_000;
@@ -225,6 +225,8 @@ export class PropertiesService {
         guideCompleteness: guide.completeness,
         coverMediaId: property.coverMediaId,
         coverAlt: property.coverAlt,
+        districtCode: property.districtCode,
+        city: property.city,
       })
       .from(property)
       .leftJoin(guide, eq(guide.propertyId, property.id))
@@ -237,6 +239,7 @@ export class PropertiesService {
     return {
       items: page.map((row) => ({
         ...toSummary(row, row.calendarStatus),
+        zone: zoneOf(row),
         cover: (() => {
           const image = row.coverMediaId ? covers.get(row.coverMediaId) : undefined;
           return image && row.coverMediaId

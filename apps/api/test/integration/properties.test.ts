@@ -61,7 +61,19 @@ describe("blank property (US1, FR-001 to FR-006)", () => {
       source: "manual",
       setupStatus: "ready",
       calendarStatus: "none",
+      zone: "Sámara",
     });
+  });
+
+  it("names the zone from a Costa Rica district code before the city (032a FR-008)", async () => {
+    // A workspace of its own: a third house here would ask for a second factor below.
+    const zoned = await seedTeam(ctx, db, "zona");
+    const id = await insertProperty(db, zoned.workspaceId, { name: "Casa Zapote" });
+    await db.query(`UPDATE property SET district_code = '10105' WHERE id = $1`, [id]);
+    const list = (
+      await wsApi(ctx, zoned.owner, "GET", zoned.workspaceId, "/properties?query=zapote")
+    ).json() as PropertyList;
+    expect(list.items[0]?.zone).toBe("Zapote, San José");
   });
 
   it("includes the guide's status and completeness in the detail (022 FR-009)", async () => {

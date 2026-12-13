@@ -177,6 +177,11 @@ export const propertySummarySchema = z.object({
     .optional(),
   /** Feature 016: the cover photo, when one is set and ready. */
   cover: propertyCoverSchema.nullable().optional(),
+  /**
+   * Spec 032a (FR-008): where the house is, for the list: «distrito, cantón» from a Costa Rica
+   * district code, else the city; null when neither is known.
+   */
+  zone: z.string().nullable().optional(),
 });
 export type PropertySummary = z.infer<typeof propertySummarySchema>;
 
