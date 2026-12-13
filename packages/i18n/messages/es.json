@@ -1895,22 +1895,14 @@
       "max": "Hasta {count} por estadía",
       "preApproved": "Se confirma automáticamente"
     },
-    "policy": "Los extras siempre son opcionales: no los uses para cargos que la estadía exige, y nunca cambian las fechas ni los huéspedes de la reserva."
+    "policy": "Los extras siempre son opcionales: no los uses para cargos que la estadía exige, y nunca cambian las fechas ni los huéspedes de la reserva.",
+    "catalogTitle": "Extras de esta casa"
   },
   "requests": {
-    "title": "Solicitudes",
-    "intro": "Extras que tus huéspedes pidieron desde la guía. Primero las que esperan respuesta, la fecha más cercana primero.",
-    "waitingCount": "{count, plural, =0 {Nada pendiente} one {# pendiente} other {# pendientes}}",
+    "title": "Extras",
+    "intro": "Lo que tus huéspedes piden desde la guía y lo que ofreces en cada casa.",
     "filterProperty": "Propiedad",
     "allProperties": "Todas las propiedades",
-    "filterStatus": "Estado",
-    "statusFilter": {
-      "all": "Todos",
-      "waiting": "Pendientes",
-      "confirmed": "Aprobados",
-      "closed": "Cerrados"
-    },
-    "empty": "No hay solicitudes aquí.",
     "more": "Ver más",
     "status": {
       "waiting": "Pendiente",
@@ -1976,6 +1968,33 @@
         "channel_without_value": "Escribe el dato para activar este canal.",
         "invalid_email": "Revisa el email."
       }
+    },
+    "tabs": {
+      "label": "Secciones de Extras",
+      "requests": "Pedidos",
+      "catalog": "Catálogo por propiedad"
+    },
+    "pendingTitle": "Por aprobar ({count})",
+    "emptyWaiting": "No hay pedidos por aprobar.",
+    "decidedOpen": "Ver aprobados y rechazados",
+    "decidedHide": "Ocultar aprobados y rechazados",
+    "decidedTitle": "Aprobados y rechazados",
+    "emptyDecided": "Todavía no hay pedidos aprobados ni rechazados.",
+    "arrived": "Recibido {ago}",
+    "asideLabel": "Canales y números del mes",
+    "noCommission": "Guidesk no cobra ni se queda con una comisión de los extras: lo que cobras es tuyo.",
+    "month": {
+      "title": "Este mes",
+      "total": "Pedidos",
+      "approved": "Aprobados",
+      "rejected": "Rechazados",
+      "amounts": "Monto aprobado",
+      "noAmounts": "Nada aprobado todavía"
+    },
+    "catalog": {
+      "loading": "Cargando propiedades…",
+      "none": "Todavía no tienes propiedades activas.",
+      "properties": "Ir a Propiedades"
     }
   },
   "analytics": {

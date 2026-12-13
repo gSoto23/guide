@@ -46,13 +46,13 @@ test("the shell changes with the width and marks the current page (US1)", async 
   test.setTimeout(120_000);
   await signIn(page, uniqueEmail("brand-shell"));
 
-  // Spec 025 FR-006: the bar keeps four columns, Solicitudes, Propiedades, Calendario, and Más.
+  // Spec 032a FR-001: the bar keeps four columns, Inicio, Propiedades, Estadías, and Más.
   for (const width of [320, 375, 768]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/es/properties");
     const bar = page.getByRole("navigation", { name: "Guidesk" });
     await expect(bar.getByRole("link", { name: "Propiedades" })).toHaveAttribute("aria-current", "page");
-    await expect(bar.locator("a.bottom-item")).toHaveText([/Solicitudes/, /Propiedades/, /Calendario/]);
+    await expect(bar.locator("a.bottom-item")).toHaveText([/Inicio/, /Propiedades/, /Estadías/]);
     await expect(bar.getByRole("button", { name: "Más" })).toBeVisible();
     await expect(page.locator(".side-nav")).toBeHidden();
     await expectNothingCut(page, `properties at ${width}px`);
@@ -63,9 +63,10 @@ test("the shell changes with the width and marks the current page (US1)", async 
   await expect(page.getByRole("link", { name: "Analítica" })).toBeVisible();
   // Spec 031: owners also get Ganancias.
   await expect(page.locator(".more-menu a.more-item")).toHaveText([
-    /Analítica/,
+    /Preguntas/,
+    /Extras/,
     /Ganancias/,
-    /Equipo/,
+    /Analítica/,
     /Ajustes/,
   ]);
   await page.keyboard.press("Escape");
@@ -78,16 +79,17 @@ test("the shell changes with the width and marks the current page (US1)", async 
   const side = page.locator(".side-nav");
   await expect(side).toBeVisible();
   await expect(page.locator(".bottom-bar")).toBeHidden();
-  await expect(side.getByRole("link", { name: "Equipo" })).toHaveAttribute("aria-current", "page");
-  await expect(side.getByRole("link", { name: "Ajustes" })).not.toHaveAttribute("aria-current", "page");
-  // Spec 025 FR-006: no Bandeja and no Contenido compartido.
+  await expect(side.getByRole("link", { name: "Ajustes" })).toHaveAttribute("aria-current", "page");
+  await expect(side.getByRole("link", { name: "Inicio" })).not.toHaveAttribute("aria-current", "page");
+  // Spec 032a FR-001: the host menu in its final order.
   await expect(side.locator("a.side-item")).toHaveText([
-    /Solicitudes/,
+    /Inicio/,
     /Propiedades/,
-    /Calendario/,
-    /Analítica/,
+    /Estadías/,
+    /Preguntas/,
+    /Extras/,
     /Ganancias/,
-    /Equipo/,
+    /Analítica/,
     /Ajustes/,
   ]);
   await expectNothingCut(page, "team at 1280px");
@@ -96,9 +98,9 @@ test("the shell changes with the width and marks the current page (US1)", async 
 test("empty states and sign-in carry the brand (US4, US5)", async ({ page, browser }) => {
   test.setTimeout(120_000);
   await signIn(page, uniqueEmail("brand-empty"));
-  await page.goto("/es/requests");
+  await page.goto("/es/extras");
   await expect(page.locator(".empty-state .illustration")).toBeVisible();
-  await expectNoViolations(page, "requests empty");
+  await expectNoViolations(page, "extras empty");
 
   // Feature 024: the dark appearance setting no longer changes anything; both get the light design.
   for (const scheme of ["light", "dark"] as const) {

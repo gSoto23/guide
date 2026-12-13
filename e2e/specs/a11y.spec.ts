@@ -433,7 +433,7 @@ test("Extras, extra detail with requests, the catalog, and Requests have no WCAG
   await host.getByRole("button", { name: "Guardar" }).click();
   await expect(host.locator(".field-error").first()).toBeVisible();
   await expectNoViolations(host, "extra form with errors");
-  await host.goto("/en/requests");
+  await host.goto("/en/extras");
   await expect(host.locator(".request-row").first()).toBeVisible();
   await expect(host.getByRole("heading", { name: "How requests reach you" })).toBeVisible();
   await host.locator(".request-row").first().getByRole("button", { name: "Decline" }).click();

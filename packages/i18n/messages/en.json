@@ -1895,22 +1895,14 @@
       "max": "Up to {count} per stay",
       "preApproved": "Confirmed automatically"
     },
-    "policy": "Extras are always optional: don't use them for fees the stay requires, and they never change the reservation's dates or guests."
+    "policy": "Extras are always optional: don't use them for fees the stay requires, and they never change the reservation's dates or guests.",
+    "catalogTitle": "This house's extras"
   },
   "requests": {
-    "title": "Requests",
-    "intro": "Extras your guests requested from the guide. Waiting requests come first, soonest date first.",
-    "waitingCount": "{count, plural, =0 {Nothing pending} one {# pending} other {# pending}}",
+    "title": "Extras",
+    "intro": "What your guests ask for from the guide, and what you offer in each house.",
     "filterProperty": "Property",
     "allProperties": "All properties",
-    "filterStatus": "Status",
-    "statusFilter": {
-      "all": "All",
-      "waiting": "Pending",
-      "confirmed": "Approved",
-      "closed": "Closed"
-    },
-    "empty": "No requests here.",
     "more": "Show more",
     "status": {
       "waiting": "Pending",
@@ -1976,6 +1968,33 @@
         "channel_without_value": "Fill this in to turn the channel on.",
         "invalid_email": "Check the email."
       }
+    },
+    "tabs": {
+      "label": "Extras sections",
+      "requests": "Requests",
+      "catalog": "Catalog by property"
+    },
+    "pendingTitle": "To approve ({count})",
+    "emptyWaiting": "No requests to approve.",
+    "decidedOpen": "See approved and rejected",
+    "decidedHide": "Hide approved and rejected",
+    "decidedTitle": "Approved and rejected",
+    "emptyDecided": "No approved or rejected requests yet.",
+    "arrived": "Received {ago}",
+    "asideLabel": "Channels and the month's numbers",
+    "noCommission": "Guidesk doesn't charge or take a commission on extras: what you charge is yours.",
+    "month": {
+      "title": "This month",
+      "total": "Requests",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "amounts": "Approved amount",
+      "noAmounts": "Nothing approved yet"
+    },
+    "catalog": {
+      "loading": "Loading properties…",
+      "none": "You don't have active properties yet.",
+      "properties": "Go to Properties"
     }
   },
   "analytics": {

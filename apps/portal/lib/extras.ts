@@ -40,3 +40,13 @@ export function formatPrice(locale: string, price: number, currency: string, fre
     currency,
   }).format(price);
 }
+
+/** How long ago a request arrived («hace 3 horas»), for «Por aprobar» (spec 032a FR-029). */
+export function timeSince(locale: string, iso: string, now: number = Date.now()): string {
+  const format = new Intl.RelativeTimeFormat(locale === "en" ? "en" : "es", { numeric: "auto" });
+  const minutes = Math.max(0, Math.round((now - Date.parse(iso)) / 60_000));
+  if (minutes < 60) return format.format(-minutes, "minute");
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return format.format(-hours, "hour");
+  return format.format(-Math.round(hours / 24), "day");
+}

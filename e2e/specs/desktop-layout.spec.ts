@@ -49,13 +49,15 @@ test("wide screens get label-sized buttons, toolbars, and icon cards (US1, US3)"
   expect((await box(pill)).width).toBeLessThan(first.width / 2);
   await expectNoViolations(page, "add property at 1280px");
 
-  // Requests: both filters on one row, each narrower than 21rem (FR-004).
-  await page.goto("/es/requests");
-  const fields = page.locator(".filter-controls .toolbar-field");
-  await expect(fields).toHaveCount(2);
-  const [property, status] = [await box(fields.nth(0)), await box(fields.nth(1))];
-  expect(Math.abs(property.y - status.y)).toBeLessThan(2);
-  expect(property.width).toBeLessThanOrEqual(336);
+  // Extras › Pedidos (spec 032a): the side cards sit beside the list; the filter stays narrow.
+  await page.goto("/es/extras");
+  const [list, aside] = [
+    await box(page.locator(".extras-main")),
+    await box(page.locator(".extras-aside")),
+  ];
+  expect(aside.x).toBeGreaterThan(list.x + list.width - 1);
+  expect(Math.abs(aside.y - list.y)).toBeLessThan(2);
+  expect((await box(page.locator(".extras-main .toolbar-field"))).width).toBeLessThanOrEqual(336);
 
   // The workspace menu paints above the sidebar navigation (FR-008).
   await page.goto("/es/properties");

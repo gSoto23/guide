@@ -83,11 +83,22 @@ export class ServiceRequestsService {
     const statuses: ServiceRequestStatus[] =
       status === "waiting"
         ? ["waiting"]
-        : status === "confirmed"
-          ? ["confirmed"]
-          : status === "closed"
-            ? CLOSED
-            : ["waiting", "confirmed", ...CLOSED];
+        : status === "decided"
+          ? ["confirmed", ...CLOSED]
+          : ["waiting", "confirmed", ...CLOSED];
+    // Spec 032a: waiting ones by arrival, the oldest first (FR-029); decided ones by the latest
+    // answer (FR-030); the whole list (a stay's view) waiting first, then the soonest date.
+    const order =
+      status === "waiting"
+        ? [asc(serviceRequest.createdAt)]
+        : status === "decided"
+          ? [desc(sql`coalesce(${serviceRequest.answeredAt}, ${serviceRequest.createdAt})`)]
+          : [
+              sql`(${serviceRequest.status} = 'waiting') DESC`,
+              asc(sql`coalesce(${serviceRequest.requestedDate}, ${stay.checkInDate})`),
+              asc(serviceRequest.requestedTime),
+              desc(serviceRequest.createdAt),
+            ];
     const answerer = sql`(SELECT coalesce(nullif(u.name, ''), u.email) FROM "user" u WHERE u.id = ${serviceRequest.answeredBy})`;
     const rows = await this.tx
       .select({
@@ -109,12 +120,7 @@ export class ServiceRequestsService {
           ...(query.stayId ? [eq(serviceRequest.stayId, query.stayId)] : []),
         ),
       )
-      .orderBy(
-        sql`(${serviceRequest.status} = 'waiting') DESC`,
-        asc(sql`coalesce(${serviceRequest.requestedDate}, ${stay.checkInDate})`),
-        asc(serviceRequest.requestedTime),
-        desc(serviceRequest.createdAt),
-      )
+      .orderBy(...order, asc(serviceRequest.id))
       .limit(PAGE + 1)
       .offset(offset);
     const [waiting] = await this.tx

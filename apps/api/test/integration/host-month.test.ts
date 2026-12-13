@@ -1,5 +1,10 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import type { HostEarnings, PropertyMonth, RequestsMonthSummary } from "@guidesk/contracts";
+import type {
+  HostEarnings,
+  PropertyMonth,
+  RequestsMonthSummary,
+  ServiceRequestPage,
+} from "@guidesk/contracts";
 import { costaRicaDate, dayWindow } from "@guidesk/domain";
 import { insertBusiness } from "./benefits-helpers.js";
 import { systemQuery } from "./helpers.js";
@@ -55,7 +60,13 @@ async function aGyHouse(name: string): Promise<string> {
   return rows[0]!.id;
 }
 
-async function aRequest(propertyId: string, status: string, price: number, currency: string) {
+async function aRequest(
+  propertyId: string,
+  status: string,
+  price: number,
+  currency: string,
+  times: { createdAt?: string; answeredAt?: string } = {},
+): Promise<string> {
   const today = costaRicaDate(new Date());
   const stayId = await insertStay(db, team.workspaceId, propertyId, {
     checkInDate: today,
@@ -67,12 +78,25 @@ async function aRequest(propertyId: string, status: string, price: number, curre
      VALUES ($1, $2, 'es', '{"es": "Paseo"}', $3, $4) RETURNING id`,
     [team.workspaceId, propertyId, price, currency],
   );
-  await db.query(
+  const { rows } = await db.query<{ id: string }>(
     `INSERT INTO service_request (workspace_id, property_id, stay_id, extra_id, extra_name,
-       source_language, price, currency, quantity, status, expires_at)
-     VALUES ($1, $2, $3, $4, '{"es": "Paseo"}', 'es', $5, $6, 2, $7, now() + interval '1 day')`,
-    [team.workspaceId, propertyId, stayId, extra[0]!.id, price, currency, status],
+       source_language, price, currency, quantity, status, expires_at, created_at, answered_at)
+     VALUES ($1, $2, $3, $4, '{"es": "Paseo"}', 'es', $5, $6, 2, $7, now() + interval '1 day',
+       coalesce($8::timestamptz, now()), $9::timestamptz)
+     RETURNING id`,
+    [
+      team.workspaceId,
+      propertyId,
+      stayId,
+      extra[0]!.id,
+      price,
+      currency,
+      status,
+      times.createdAt ?? null,
+      times.answeredAt ?? null,
+    ],
   );
+  return rows[0]!.id;
 }
 
 beforeAll(async () => {
@@ -204,5 +228,46 @@ describe("the month's requests in Extras (FR-032)", () => {
       approvedAmounts: [],
     });
     expect((await summary("?month=2020-13")).statusCode).toBe(422);
+  });
+});
+
+describe("Pedidos lists (FR-029, FR-030)", () => {
+  it("lists waiting requests oldest first and decided ones by the latest answer", async () => {
+    const hours = (n: number) => new Date(Date.now() - n * 3_600_000).toISOString();
+    const newer = await aRequest(quiet, "waiting", 5, "USD", { createdAt: hours(1) });
+    const older = await aRequest(quiet, "waiting", 5, "USD", { createdAt: hours(30) });
+    const early = await aRequest(quiet, "declined", 5, "USD", {
+      createdAt: hours(50),
+      answeredAt: hours(2),
+    });
+    const late = await aRequest(quiet, "confirmed", 5, "USD", {
+      createdAt: hours(40),
+      answeredAt: hours(1),
+    });
+    const list = async (status: string) => {
+      const response = await wsApi(
+        ctx,
+        team.owner,
+        "GET",
+        team.workspaceId,
+        `/service-requests?status=${status}&propertyId=${quiet}&lang=es`,
+      );
+      expect(response.statusCode, response.body).toBe(200);
+      return (response.json() as ServiceRequestPage).items.map((item) => item.id);
+    };
+    const waiting = await list("waiting");
+    expect(waiting.indexOf(older)).toBeLessThan(waiting.indexOf(newer));
+    expect(waiting).not.toContain(late);
+    const decided = await list("decided");
+    expect(decided.indexOf(late)).toBeLessThan(decided.indexOf(early));
+    expect(decided).not.toContain(older);
+    const refused = await wsApi(
+      ctx,
+      team.owner,
+      "GET",
+      team.workspaceId,
+      "/service-requests?status=closed",
+    );
+    expect(refused.statusCode).toBe(422);
   });
 });
