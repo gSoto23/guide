@@ -3400,5 +3400,50 @@
       "share": "Compartir",
       "payout": "Datos de pago"
     }
+  },
+  "questions": {
+    "title": "Preguntas",
+    "intro": "Lo que el chat no supo responder. Agrega la respuesta a la guía para la próxima vez, o descártala.",
+    "loading": "Cargando preguntas…",
+    "loadFailed": "No pudimos cargar las preguntas. Intenta de nuevo.",
+    "statusLabel": "Estado de las preguntas",
+    "pending": "Pendientes ({count})",
+    "resolved": "Resueltas",
+    "filterProperty": "Propiedad",
+    "allProperties": "Todas las propiedades",
+    "emptyPending": "No hay preguntas pendientes.",
+    "emptyResolved": "Todavía no hay preguntas resueltas.",
+    "more": "Ver más",
+    "noText": "(Sin texto)",
+    "reason": {
+      "no_info": "La guía no tiene esa información",
+      "reply_cap": "Se acabaron las respuestas del mes"
+    },
+    "outcome": {
+      "saved": "Guardada en la guía",
+      "discarded": "Descartada"
+    },
+    "resolvedBy": "{name}, {at}",
+    "resolvedAt": "{at}",
+    "answerOpen": "Responder",
+    "block": "Bloque de la guía",
+    "answer": "Respuesta",
+    "answerHint": "{used} de {max} caracteres. Se agrega al final del bloque.",
+    "otherChanges": "La guía tiene otros cambios sin publicar. «Guardar en la guía» los publica junto con esta respuesta.",
+    "saveAndPublish": "Guardar en la guía",
+    "saveDraft": "Guardar sin publicar",
+    "saveAnyway": "Guardar igual",
+    "discard": "Descartar",
+    "cancel": "Cancelar",
+    "readOnly": "Solo dueños y administradores agregan respuestas a la guía.",
+    "savedNote": "Respuesta guardada.",
+    "openBlock": "Ver el bloque",
+    "problems": {
+      "contains_access_code": "La respuesta parece tener un código de acceso. Los códigos van en campos protegidos, no en el texto. ¿La guardas igual?",
+      "section_gone": "Ese bloque ya no existe. Elige otro.",
+      "not_ready": "La guía aún no se puede publicar. Guarda la respuesta sin publicar y revisa la guía.",
+      "already_resolved": "Alguien ya resolvió esta pregunta.",
+      "failed": "No pudimos completar la acción. Intenta de nuevo."
+    }
   }
 }

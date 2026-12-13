@@ -5520,3 +5520,31 @@ div.segmented > .button[aria-pressed="true"]:hover {
 .app-content > .property-tabs + main {
   padding-top: var(--space-4);
 }
+
+/* Host daily screens (spec 032a): Preguntas -------------------------------------------------- */
+
+.question-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.question-text {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.question-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-1) 0;
+}
+
+.question-form textarea,
+.question-form select {
+  width: 100%;
+}

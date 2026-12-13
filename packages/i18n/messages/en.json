@@ -3400,5 +3400,50 @@
       "share": "Share",
       "payout": "Payout details"
     }
+  },
+  "questions": {
+    "title": "Questions",
+    "intro": "What the chat couldn't answer. Add the answer to the guide for next time, or discard it.",
+    "loading": "Loading questions…",
+    "loadFailed": "We couldn't load the questions. Try again.",
+    "statusLabel": "Question status",
+    "pending": "Pending ({count})",
+    "resolved": "Resolved",
+    "filterProperty": "Property",
+    "allProperties": "All properties",
+    "emptyPending": "No pending questions.",
+    "emptyResolved": "No resolved questions yet.",
+    "more": "Show more",
+    "noText": "(No text)",
+    "reason": {
+      "no_info": "The guide doesn't have this",
+      "reply_cap": "The month's replies ran out"
+    },
+    "outcome": {
+      "saved": "Saved to the guide",
+      "discarded": "Discarded"
+    },
+    "resolvedBy": "{name}, {at}",
+    "resolvedAt": "{at}",
+    "answerOpen": "Answer",
+    "block": "Guide block",
+    "answer": "Answer",
+    "answerHint": "{used} of {max} characters. It is added at the end of the block.",
+    "otherChanges": "The guide has other unpublished changes. “Save to the guide” publishes them together with this answer.",
+    "saveAndPublish": "Save to the guide",
+    "saveDraft": "Save without publishing",
+    "saveAnyway": "Save anyway",
+    "discard": "Discard",
+    "cancel": "Cancel",
+    "readOnly": "Only owners and admins add answers to the guide.",
+    "savedNote": "Answer saved.",
+    "openBlock": "See the block",
+    "problems": {
+      "contains_access_code": "The answer looks like it holds an access code. Codes go in protected fields, not in text. Save it anyway?",
+      "section_gone": "That block no longer exists. Choose another.",
+      "not_ready": "The guide can't be published yet. Save the answer without publishing and review the guide.",
+      "already_resolved": "Someone already resolved this question.",
+      "failed": "We couldn't finish that. Try again."
+    }
   }
 }
