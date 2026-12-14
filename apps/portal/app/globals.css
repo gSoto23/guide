@@ -1884,12 +1884,6 @@ button {
   }
 }
 
-.section-link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
 .section-icon {
   display: inline-grid;
   place-items: center;
@@ -2759,10 +2753,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
   background: var(--color-surface);
 }
 
-.guide-actions {
-  margin: var(--space-4) 0;
-}
-
 .issue-list .checklist-row {
   display: flex;
   flex-wrap: wrap;
@@ -2803,13 +2793,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 0.15em;
-}
-
-@media (min-width: 1024px) {
-  .section-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
-  }
 }
 
 /* Settings index: grouped icon cards (FR-018). ----------------------------------------------- */
@@ -5581,5 +5564,299 @@ div.segmented > .button[aria-pressed="true"]:hover {
 
   .extras-aside > :first-child {
     margin-top: 0;
+  }
+}
+
+/* Guide builder (spec 032b US1, screen H6, research R1) ------------------------------------- */
+
+.builder-header {
+  align-items: center;
+}
+
+.builder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.builder-actions .button {
+  width: auto;
+  margin-top: 0;
+}
+
+/* On a phone, Publicar and the others sit in one row within thumb reach (spec 032b US1 #8). */
+@media (max-width: 1023px) {
+  .builder-actions {
+    position: sticky;
+    bottom: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom));
+    z-index: 2;
+    order: 2;
+    width: calc(100% + var(--space) * 2);
+    margin-inline: calc(var(--space) * -1);
+    padding: var(--space-3) var(--space);
+    border-top: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  .builder-actions .button-primary {
+    flex: 1 1 auto;
+  }
+
+  /* A phone shows the list, or one block with a way back. */
+  .builder[data-open] > .block-pane,
+  .builder:not([data-open]) > .block-editor {
+    display: none;
+  }
+}
+
+.more-menu {
+  position: relative;
+}
+
+.more-menu-panel {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: auto;
+  z-index: 5;
+  min-width: 14rem;
+  margin-top: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+}
+
+@media (max-width: 1023px) {
+  .more-menu-panel {
+    top: auto;
+    bottom: calc(100% + var(--space-1));
+  }
+}
+
+.more-menu-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.more-menu-panel li > a,
+.more-menu-panel li > .button-link {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  text-align: start;
+}
+
+.more-menu-panel li > a:hover,
+.more-menu-panel li > .button-link:hover {
+  background: var(--color-surface);
+}
+
+.block-pane-title {
+  margin: 0 0 var(--space-3);
+  font-size: 1.0625rem;
+}
+
+.block-list {
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.block-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-1) 0;
+}
+
+.block-row + .block-row {
+  border-top: 1px solid var(--color-border);
+}
+
+.block-row .drag-handle {
+  display: inline-grid;
+  flex: 0 0 44px;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  color: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: grab;
+  touch-action: none;
+}
+
+.block-row.is-dragging {
+  position: relative;
+  z-index: 3;
+  outline: 2px solid var(--color-focus);
+  background: var(--color-bg);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+}
+
+.block-link {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--space-3);
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-2);
+  border-radius: var(--radius);
+  color: inherit;
+  text-decoration: none;
+}
+
+.block-link:hover {
+  background: var(--color-surface);
+}
+
+.block-link[aria-current="true"] {
+  background: var(--color-primary-tint);
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.block-thumb {
+  display: inline-grid;
+  flex: 0 0 3rem;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--color-primary-tint);
+  color: var(--color-primary);
+}
+
+.block-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.block-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.block-hint {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.block-add {
+  width: 100%;
+}
+
+.block-add-form {
+  margin-top: var(--space-3);
+}
+
+.block-back {
+  margin: 0 0 var(--space-3);
+}
+
+.block-cover {
+  position: relative;
+  margin: 0 0 var(--space-4);
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.block-cover img,
+.block-cover-empty {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.block-cover-empty {
+  max-height: 8rem;
+  aspect-ratio: auto;
+  min-height: 6rem;
+  background: var(--color-primary-tint);
+}
+
+.block-cover-actions {
+  position: absolute;
+  inset-inline-end: var(--space-3);
+  bottom: var(--space-3);
+  display: flex;
+  gap: var(--space-2);
+}
+
+.block-cover-actions .button {
+  width: auto;
+  margin-top: 0;
+}
+
+.block-title {
+  margin: 0 0 var(--space-1);
+}
+
+.block-name {
+  margin: 0 0 var(--space-1);
+}
+
+.block-house-data,
+.block-missing {
+  margin: var(--space-3) 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.block-missing h3 {
+  margin: 0 0 var(--space-2);
+  font-size: 1rem;
+}
+
+.add-to-block {
+  margin: var(--space-5) 0 var(--space-3);
+}
+
+.add-to-block-title {
+  margin: 0 0 var(--space-2);
+  font-size: 1rem;
+}
+
+.block-actions {
+  margin-top: var(--space-4);
+}
+
+@media (min-width: 1024px) {
+  .builder {
+    display: grid;
+    grid-template-columns: 22rem minmax(0, 1fr);
+    gap: 0 var(--space-6);
+    align-items: start;
+  }
+
+  .block-pane {
+    position: sticky;
+    top: var(--space-4);
+  }
+
+  /* The list is beside the editor: no way back is needed. */
+  .block-back {
+    display: none;
   }
 }

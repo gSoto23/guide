@@ -200,8 +200,8 @@ export interface SectionView {
   revision: number;
   status: (typeof SECTION_STATUS_VALUES)[number];
   completeness: number | null;
-  /** The block's photo (spec 032b R2). */
-  coverMediaId: string | null;
+  /** The block's background photo (spec 032b R2). */
+  cover: MediaView | null;
   items: ItemView[];
 }
 

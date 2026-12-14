@@ -175,7 +175,10 @@ export class GuideViewService {
     const texts = itemIds.length
       ? await tx.select().from(guideItemText).where(inArray(guideItemText.itemId, itemIds))
       : [];
-    const mediaIds = items.map((item) => item.mediaId).filter((id): id is string => !!id);
+    const mediaIds = [
+      ...items.map((item) => item.mediaId),
+      ...sections.map((section) => section.coverMediaId),
+    ].filter((id): id is string => !!id);
     const media = mediaIds.length
       ? await tx.select().from(mediaObject).where(inArray(mediaObject.id, mediaIds))
       : [];
@@ -421,9 +424,14 @@ export class GuideViewService {
         section.kind === "custom" || section.hidden
           ? null
           : (completeness.sections[section.kind]?.score ?? null),
-      coverMediaId: section.coverMediaId ?? null,
+      cover: await this.coverView(ctx, section.coverMediaId),
       items: [...own, ...inherited],
     };
+  }
+
+  private async coverView(ctx: GuideContext, mediaId: string | null): Promise<MediaView | null> {
+    const row = mediaId ? ctx.media.find((candidate) => candidate.id === mediaId) : undefined;
+    return row ? this.mediaView(row) : null;
   }
 
   /**

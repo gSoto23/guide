@@ -9,8 +9,8 @@ All paths are under `/api/v1/workspaces/{workspaceId}`. The roles are:
 
 | Method and path | Role | Change |
 |---|---|---|
-| `GET /properties/{pid}/guide` | read | Adds `aiHelp: {used, cap, renewsAt}`, plus `coverMediaId` and `shared: {blockId, houses, allProperties} \| null` per section. |
-| `PATCH /properties/{pid}/guide/sections/{sid}` | edit | Accepts `coverMediaId: uuid \| null`. Returns 422 `invalid_media` when the media is not a ready image of the property. Returns 422 `fixed_block` when it hides `arrival`. |
+| `GET /properties/{pid}/guide` | read | Adds `aiHelp: {used, cap, renewsAt}` and `cover` (a media view or null) per section. `sharedBlocks` lists every shared block of the workspace with `houses`, `allProperties`, `published` and `hasUnpublishedChanges`; `behind` is removed. |
+| `PATCH /properties/{pid}/guide/sections/{sid}` | edit | Accepts `coverMediaId: uuid \| null`. Returns 422 `invalid_media` when the media is not a ready image of the workspace. Returns 422 `fixed_block` when it hides `arrival`. |
 | `PUT /properties/{pid}/guide/sections/order` | edit | Returns 422 `fixed_block` when `arrival` is not first. |
 | `POST /properties/{pid}/guide/sections/{sid}/share` | edit | Body `{propertyIds: uuid[], allProperties: boolean}`. Returns 201 with the section view. Errors: 422 `not_shareable` (kind `arrival` or `custom`), 422 `locked_field_in_shared_block`, 422 `shared_block_limit`, 404 for houses outside the workspace. |
 | `GET /properties/{pid}/guide/publish-check` | edit | Adds `sharedHouses: {blockId, names[]}[]`. |

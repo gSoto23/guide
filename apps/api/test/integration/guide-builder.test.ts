@@ -34,10 +34,12 @@ async function view(): Promise<GuideView> {
 
 async function image(workspaceId: string, status = "ready", kind = "image"): Promise<string> {
   const { rows } = await db.query<{ id: string }>(
-    `INSERT INTO media_object (workspace_id, kind, status, object_prefix, variants)
-     VALUES ($1::uuid, $2, $3, 'media/' || $1::text || '/' || gen_random_uuid() || '/',
-             jsonb_build_object('small', jsonb_build_object('key', 'x/small.webp'),
-                                'large', jsonb_build_object('key', 'x/large.webp')))
+    `WITH prefix AS (SELECT 'media/' || $1::text || '/' || gen_random_uuid() || '/' AS p)
+     INSERT INTO media_object (workspace_id, kind, status, object_prefix, variants)
+     SELECT $1::uuid, $2, $3, p,
+            jsonb_build_object('large', jsonb_build_object('key', p || 'large.webp'),
+                               'small', jsonb_build_object('key', p || 'small.webp'))
+       FROM prefix
      RETURNING id`,
     [workspaceId, kind, status],
   );
@@ -63,14 +65,14 @@ describe("the block photo (spec 032b R2)", () => {
     const set = await patchSection(wifi.id, { revision: wifi.revision, coverMediaId: photo });
     expect(set.statusCode).toBe(200);
     const result = set.json() as SectionWriteResult;
-    expect(result.section.coverMediaId).toBe(photo);
+    expect(result.section.cover?.id).toBe(photo);
     expect(result.guide.hasUnpublishedChanges).toBe(true);
 
     const cleared = await patchSection(wifi.id, {
       revision: result.section.revision,
       coverMediaId: null,
     });
-    expect((cleared.json() as SectionWriteResult).section.coverMediaId).toBeNull();
+    expect((cleared.json() as SectionWriteResult).section.cover).toBeNull();
   });
 
   it("refuses another workspace's media, a video and a photo still processing", async () => {

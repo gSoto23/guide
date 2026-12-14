@@ -51,18 +51,18 @@ publish in the header.
   - role matrix (owner, invitado, other workspace).
 - [x] T007 [US1] API: cover, order guard and `aiHelp` in `apps/api/src/guides/guides.service.ts` and `apps/api/src/guides/guide-view.service.ts`. The snapshot carries `coverMediaId` (`packages/domain/src/guides/snapshot.ts`).
 - [x] T008 [P] [US1] Guest block page cover in `apps/guide/src/pages/guide-pages.tsx` (`SectionPage` hero with the small variant), with a test in `apps/guide/test/pages.test.tsx`.
-- [ ] T009 [US1] Portal tests in `apps/portal/test/guide-builder.test.ts`:
+- [x] T009 [US1] Portal tests in `apps/portal/test/guide-builder.test.ts`:
   - the list puts «Bienvenida y check-in» first with no handle;
   - the hints and the shared label;
   - the header actions;
   - read-only for invitados.
-- [ ] T010 [US1] Portal builder in `apps/portal/components/guide/builder/`:
+- [x] T010 [US1] Portal builder in `apps/portal/components/guide/builder/`:
   - `guide-builder.tsx`;
   - `block-list.tsx` (drag and keyboard order from spec 022);
   - `block-editor.tsx` (cover with «Cambiar», Nombre, Texto, items through today's editors);
   - `add-to-block.tsx` (Video, Pasos, Fotos, Documento).
   The two routes `app/[locale]/(app)/properties/[propertyId]/guide/page.tsx` and `guide/sections/[sectionId]/page.tsx` render it. CSS goes in `apps/portal/app/globals.css` (`.builder`, two panes from 1024 px).
-- [ ] T011 [US1] Delete the replaced code: `components/guide/guide-review.tsx`, the section grid and the old section page wrapper. Move what `section-editor.tsx` still needs into `block-editor.tsx` and delete the rest. Update the i18n keys in `packages/i18n/messages/{es,en}.json`.
+- [x] T011 [US1] Delete the replaced code: `components/guide/guide-review.tsx`, the section grid and the old section page wrapper. Move what `section-editor.tsx` still needs into `block-editor.tsx` and delete the rest. Update the i18n keys in `packages/i18n/messages/{es,en}.json`.
 
 **Checkpoint**: a host edits, orders and publishes in the builder.
 
