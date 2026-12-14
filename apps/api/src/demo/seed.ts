@@ -39,6 +39,7 @@ import {
   type DraftSection,
   type SegDocument,
 } from "@guidesk/domain";
+import type { ObjectStoragePort } from "@guidesk/integrations";
 import { createDataKeyStore, type Vault } from "@guidesk/vault";
 import {
   DEMO_GUEST_NAMES,
@@ -48,8 +49,15 @@ import {
   type DemoLanguage,
   type DemoProperty,
 } from "./content.js";
-import { seedStayCodes } from "./benefits-history.js";
+import {
+  queueInvoicePhotos,
+  seedPurchases,
+  seedStayCodes,
+  type PhotoQueue,
+} from "./benefits-history.js";
 import { aiReplies, planHistory, type PlannedQuestion } from "./history.js";
+import { seedBookings } from "./bookings-history.js";
+import { seedPaidPayout, seedStatements } from "./money.js";
 import { ensureDemoNetwork } from "./network.js";
 
 /**
@@ -92,6 +100,10 @@ export interface DemoSeedResult {
 export interface DemoSeedDeps {
   db: Database;
   vault: Vault;
+  /** The uploads bucket: the demo's invoice photos go there like a cashier's (spec 031b R5). */
+  storage: Pick<ObjectStoragePort, "put">;
+  /** Queues each invoice photo's processing once the demo is committed. */
+  jobs: PhotoQueue;
 }
 
 export interface DemoSeedInput {
@@ -191,8 +203,9 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
   const now = input.now ?? new Date();
   const createdAt = new Date(now.getTime() - 75 * DAY_MS);
   const guideUrl = input.guideUrl.replace(/\/$/, "");
+  const photoIds: string[] = [];
 
-  return deps.db.transaction(async (tx) => {
+  const result = await deps.db.transaction(async (tx) => {
     const store = createDataKeyStore(tx);
     const workspaceId = randomUUID();
 
@@ -237,6 +250,7 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
     });
 
     const results: DemoSeedResult["properties"] = [];
+    const houses: { id: string; key: DemoProperty["key"] }[] = [];
     let stayCount = 0;
 
     for (const content of DEMO_PROPERTIES) {
@@ -248,9 +262,30 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
         createdAt,
       });
       stayCount += built.stays;
+      houses.push({ id: built.propertyId, key: content.key });
       results.push({ name: content.name, guideUrl: `${guideUrl}/g/${built.publicId}` });
     }
     await seedStayCodes(tx, workspaceId);
+
+    // Spec 031b US2: purchases over four months, their statements and the paid payout.
+    const history = await seedPurchases(tx, {
+      workspaceId,
+      ownerId: owner.id,
+      now,
+      network,
+      properties: houses,
+      storage: deps.storage,
+    });
+    stayCount += history.addedStays;
+    await seedBookings(tx, { workspaceId, ownerId: owner.id, now, network, properties: houses });
+    await seedStatements(tx, { history, now, staffUserId: input.staffUserId });
+    await seedPaidPayout(tx, deps.vault, {
+      workspaceId,
+      history,
+      ownerId: owner.id,
+      staffUserId: input.staffUserId,
+    });
+    photoIds.push(...history.purchases.map((item) => item.invoicePhotoId));
 
     await tx.insert(adminAction).values({
       staffUserId: input.staffUserId,
@@ -262,6 +297,7 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
         properties: results.length,
         stays: stayCount,
         businesses: network.businesses.length,
+        purchases: history.purchases.length,
       },
     });
     await tx.insert(securityEvent).values({
@@ -276,6 +312,9 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
 
     return { workspaceId, workspaceName, properties: results, stays: stayCount };
   });
+  // After the commit, as for a cashier's photo: the worker scans and processes each one.
+  await queueInvoicePhotos(deps.db, deps.jobs, photoIds);
+  return result;
 }
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -292,7 +331,7 @@ async function buildProperty(
     now: Date;
     createdAt: Date;
   },
-): Promise<{ publicId: string; stays: number }> {
+): Promise<{ publicId: string; propertyId: string; stays: number }> {
   const { content, workspaceId, ownerId, now, createdAt } = input;
   const offset = zoneOffset(now, content.timeZone);
   const day = (offsetDays: number) => localDate(now, content.timeZone, offsetDays);
@@ -713,7 +752,7 @@ async function buildProperty(
     );
   }
 
-  return { publicId, stays: stays.length };
+  return { publicId, propertyId, stays: stays.length };
 }
 
 async function addQuestions(

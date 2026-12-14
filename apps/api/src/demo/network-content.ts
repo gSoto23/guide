@@ -30,6 +30,8 @@ export interface DemoSouvenir {
 export interface DemoBusiness {
   name: string;
   category: BusinessCategory;
+  /** The demo house it is near: its guests' purchases are made there. */
+  near: "brisa" | "loft";
   pin: { latitude: number; longitude: number };
   addressLine1: string;
   hours: BusinessHours;
@@ -59,6 +61,7 @@ function week(open: string, close: string, closedOn: readonly string[] = []): Bu
 export const DEMO_BUSINESSES: readonly DemoBusiness[] = [
   {
     name: "Marisquería Brisa",
+    near: "brisa",
     category: "food",
     pin: { latitude: 9.6481, longitude: -85.1652 },
     addressLine1: "Calle principal, 300 m al norte del cruce (demo)",
@@ -70,6 +73,7 @@ export const DEMO_BUSINESSES: readonly DemoBusiness[] = [
   },
   {
     name: "Volcán y Río Aventura",
+    near: "brisa",
     category: "tours",
     pin: { latitude: 9.6552, longitude: -85.1579 },
     addressLine1: "Oficina junto a la plaza, 100 m al este (demo)",
@@ -81,6 +85,7 @@ export const DEMO_BUSINESSES: readonly DemoBusiness[] = [
   },
   {
     name: "Artesanía El Guayabo",
+    near: "brisa",
     category: "souvenirs",
     pin: { latitude: 9.6398, longitude: -85.1712 },
     addressLine1: "Frente al parque, local 2 (demo)",
@@ -96,6 +101,7 @@ export const DEMO_BUSINESSES: readonly DemoBusiness[] = [
   },
   {
     name: "Soda La Ceiba",
+    near: "loft",
     category: "food",
     pin: { latitude: 9.9221, longitude: -84.1428 },
     addressLine1: "200 m al oeste de la iglesia (demo)",
@@ -107,6 +113,7 @@ export const DEMO_BUSINESSES: readonly DemoBusiness[] = [
   },
   {
     name: "Bosque Nuboso Tours",
+    near: "loft",
     category: "tours",
     pin: { latitude: 9.9104, longitude: -84.1351 },
     addressLine1: "Centro comercial del cruce, oficina 5 (demo)",
@@ -118,6 +125,7 @@ export const DEMO_BUSINESSES: readonly DemoBusiness[] = [
   },
   {
     name: "Café y Cacao La Loma",
+    near: "loft",
     category: "souvenirs",
     pin: { latitude: 9.9262, longitude: -84.1305 },
     addressLine1: "Camino a la loma, 1 km al sur (demo)",

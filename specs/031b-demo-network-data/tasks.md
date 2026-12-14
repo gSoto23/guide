@@ -65,13 +65,13 @@ panel shows purchases, bookings and statements.
 
 - [x] T016 [US2] Draw the «DEMO» invoice JPEG with a unit test (valid JPEG, size, the mark) in
   `apps/api/src/demo/invoice-image.ts` and `apps/api/test/unit/demo-invoice-image.test.ts`
-- [ ] T017 [US2] Seed validations and purchases over four months with invoice photos, using T008's
-  days, in `apps/api/src/demo/history.ts`
-- [ ] T018 [US2] Seed bookings in each state (business moves as the access, the guest's cancel,
-  the system's unconfirmed, came through a purchase) in `apps/api/src/demo/history.ts`
-- [ ] T019 [US2] Seed statements (paid, sent, overdue; later runs add lines and recompute),
+- [x] T017 [US2] Seed validations and purchases over four months with invoice photos, using T008's
+  days, in `apps/api/src/demo/benefits-history.ts`
+- [x] T018 [US2] Seed bookings in each state (business moves as the access, the guest's cancel,
+  the system's unconfirmed, came through a purchase) in `apps/api/src/demo/bookings-history.ts`
+- [x] T019 [US2] Seed statements (paid, sent, overdue; later runs add lines and recompute),
   payout details, a closed batch and a paid payout, in `apps/api/src/demo/money.ts`
-- [ ] T020 [US2] Extend `apps/api/test/integration/demo-seed.test.ts`: earnings states through the
+- [x] T020 [US2] Extend `apps/api/test/integration/demo-seed.test.ts`: earnings states through the
   earnings endpoint, Analítica's network numbers against the seed, provider panel reads
 
 ## Phase 5: User Story 3 - Demo data stays out of real operations (P1)

@@ -102,7 +102,8 @@ apps/api/src/demo/
 ├── content.ts         # + Casa Prueba, shared block, photo slots
 ├── network.ts         # the shared demo network, made once (advisory lock)
 ├── network-content.ts # the demo zone, six businesses, offers and souvenirs
-├── benefits-history.ts # codes, validations, purchases, bookings
+├── benefits-history.ts # codes, validations, purchases with drawn invoices
+├── bookings-history.ts # bookings in each state, moved as the business, guest or system
 ├── money.ts           # statements, payout details, closed batch, paid payout
 ├── photos.ts          # stores assets as uploads, queues processing after commit
 ├── invoice-image.ts   # draws the «DEMO» invoice JPEG

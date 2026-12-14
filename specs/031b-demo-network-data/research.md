@@ -116,7 +116,10 @@ types a cashier's phone sends (`INVOICE_UPLOAD_TYPES`), and the demo shouldn't w
 of the validation's `created_at`. So the seed inserts each validation with a past `created_at`
 (the purchase's day) and the purchase with `device_time` a few minutes later. `earned_at` follows
 `device_time` (0058:134-171), so earnings, statements and Analítica date by the purchase's day.
-`received_at` stays the seed's time; 033's «Llegó tarde» check must skip `demo` (noted in 033).
+The guard then stamps `received_at = now()`; the seed moves it to 20 seconds after `device_time`
+as the system (the guard checks updates only for the app role), so the screens that date a
+purchase by when it arrived (Analítica's «Red de comercios», the house's month, the panel) read
+its own day, and no demo purchase reads as late.
 
 Benefit codes: `stay_benefit_code_insert` makes codes for current and future stays. For past
 stays the seed inserts codes itself through `benefit_code_draw('DEM')`. A code has no status
@@ -132,6 +135,13 @@ mark no-show. The seed inserts each booking as `pending` and moves it inside the
 - `unconfirmed` as the system, like the booking tick;
 - `came` through the purchase tie trigger (0055:322), by recording the purchase with the booking
   validation.
+
+Upcoming bookings fall on the next two days of the current stays and past ones on yesterday, so
+each reads as it should on any day. The booking log stamps each move with the seed's time.
+
+**Purchase planning**: the `sent` and `overdue` months claim their business before the paid
+months, so a paid month can't take all six; otherwise an overdue purchase lands on a paid
+statement, settles, and its share pushes the next payout over ₡5,000.
 
 ## R9. Statements, earnings and the paid payout
 

@@ -1,10 +1,38 @@
-import { sql } from "drizzle-orm";
-import type { Database } from "@guidesk/db";
+import { randomUUID } from "node:crypto";
+import { and, desc, eq, inArray, lte, sql } from "drizzle-orm";
+import {
+  businessOffer,
+  businessStatement,
+  codeValidation,
+  invoicePhoto,
+  purchase,
+  stay,
+  type Database,
+} from "@guidesk/db";
+import {
+  COSTA_RICA_TIME_ZONE,
+  demoPurchaseDays,
+  invoiceUploadKey,
+  JOB_QUEUES,
+  todayIn,
+  zonedTimeToInstant,
+  type InvoicePhotoProcessJob,
+} from "@guidesk/domain";
+import type { ObjectStoragePort } from "@guidesk/integrations";
+import type { SendOptions } from "../jobs/job-queue.service.js";
+import { DEMO_GUEST_NAMES } from "./content.js";
+import { insertBooking, moveAsBusiness, slotOn } from "./bookings-history.js";
+import { generator } from "./history.js";
+import { invoiceJpeg } from "./invoice-image.js";
+import type { DemoNetwork, DemoNetworkBusiness } from "./network.js";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 /** Draws again when a drawn code is taken; a clash is about one in 10¹¹ per code. */
 const DRAW_ATTEMPTS = 5;
+const PURCHASES_PER_DAY = 2;
+const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
+const MINUTE_MS = 60_000;
 
 /**
  * Spec 031b T015 (FR-007, research R7): a Benefits code for every stay of the demo workspace.
@@ -32,4 +60,399 @@ export async function seedStayCodes(tx: Tx, workspaceId: string): Promise<void> 
     if (Number(rows[0]?.missing ?? 0) === 0) return;
   }
   throw new Error("Could not draw a Benefits code for every demo stay.");
+}
+
+/** Where a purchase's share should land on «Ganancias» the day the demo is made (research R9). */
+export type DemoShareState = "paid" | "rollsOver" | "scheduled" | "sent" | "overdue" | "thisMonth";
+const PLAN_ORDER: readonly DemoShareState[] = [
+  "overdue",
+  "sent",
+  "paid",
+  "rollsOver",
+  "scheduled",
+  "thisMonth",
+];
+/** The statement each state's month needs: paid settles a share, the others leave it waiting. */
+const STATEMENT_FOR: Record<DemoShareState, "paid" | "sent" | "overdue" | null> = {
+  paid: "paid",
+  rollsOver: "paid",
+  scheduled: "paid",
+  sent: "sent",
+  overdue: "overdue",
+  thisMonth: null,
+};
+
+export interface DemoPurchase {
+  id: string;
+  businessId: string;
+  state: DemoShareState;
+  /** `YYYY-MM`, Costa Rica time. */
+  month: string;
+  totalCrc: number;
+  invoicePhotoId: string;
+}
+
+export interface DemoPurchaseHistory {
+  purchases: DemoPurchase[];
+  /** The planned status of each demo statement this run touches, by `businessId|month`. */
+  statements: Map<string, "paid" | "sent" | "overdue">;
+  paidPayoutOn: string;
+  /** Older stays added so every purchase has a stay on its day. */
+  addedStays: number;
+}
+
+const ITEMS: Record<DemoNetworkBusiness["category"], readonly string[]> = {
+  food: ["Casado con pescado", "Refresco natural", "Postre de la casa"],
+  tours: ["Tour de medio dia", "Transporte", "Seguro de viaje"],
+  souvenirs: ["Artesania pintada", "Cafe tostado 250 g", "Chocolate 70 %"],
+};
+
+/** Colones, rounded to ₡500, within the state's range (research R9: under ₡5 000 rolls over). */
+const RANGES: Record<DemoShareState, readonly [number, number]> = {
+  paid: [28_000, 45_000],
+  rollsOver: [9_000, 20_000],
+  scheduled: [12_000, 40_000],
+  sent: [8_000, 30_000],
+  overdue: [8_000, 30_000],
+  thisMonth: [7_000, 35_000],
+};
+
+/**
+ * Spec 031b T017 (FR-007, research R7, R9): about two dozen purchases over four months at the
+ * demo network, each with a validation of a stay's code, a drawn invoice photo stored as an upload,
+ * and the business's demo access as the cashier. Each purchase's day comes from
+ * `demoPurchaseDays`, and its business from the statement its month needs: a business whose
+ * statement for that month already has another status (from an earlier demo) is passed over.
+ */
+export async function seedPurchases(
+  tx: Tx,
+  input: {
+    workspaceId: string;
+    ownerId: string;
+    now: Date;
+    network: DemoNetwork;
+    properties: { id: string; key: DemoNetworkBusiness["near"] }[];
+    storage: Pick<ObjectStoragePort, "put">;
+  },
+): Promise<DemoPurchaseHistory> {
+  const { workspaceId, now, network } = input;
+  const random = generator(`${workspaceId}:purchases`);
+  const today = todayIn(COSTA_RICA_TIME_ZONE, now);
+  const days = demoPurchaseDays(today);
+  const businessIds = network.businesses.map((item) => item.id);
+
+  // Statements an earlier demo made for these businesses.
+  const existing = await tx
+    .select({
+      businessId: businessStatement.businessId,
+      month: businessStatement.month,
+      status: businessStatement.status,
+    })
+    .from(businessStatement)
+    .where(inArray(businessStatement.businessId, businessIds));
+  const statements = new Map<string, "paid" | "sent" | "overdue">();
+  const known = new Map(existing.map((row) => [`${row.businessId}|${row.month}`, row.status]));
+  const statusOf = (businessId: string, month: string) =>
+    statements.get(`${businessId}|${month}`) ?? known.get(`${businessId}|${month}`);
+
+  // Plan: the day, the business and the amount of each purchase.
+  const planned: { day: string; state: DemoShareState; business: DemoNetworkBusiness }[] = [];
+  let turn = 0;
+  // The unpaid statements claim their business first, so a paid month can't take them all.
+  for (const state of PLAN_ORDER) {
+    const wanted = STATEMENT_FOR[state];
+    for (const day of days[state]) {
+      for (let n = 0; n < PURCHASES_PER_DAY; n += 1) {
+        const month = day.slice(0, 7);
+        const rotated = network.businesses.map(
+          (_, index) => network.businesses[(index + turn) % network.businesses.length]!,
+        );
+        turn += 1;
+        // A business already planned with the wanted status first, so one business per month
+        // carries the sent or overdue statement.
+        const fits = (business: DemoNetworkBusiness, strict: boolean) => {
+          if (!wanted) return true;
+          const status = statusOf(business.id, month);
+          return strict ? status === wanted : status === undefined || status === wanted;
+        };
+        // A business open that day first, so the invoice's time is within its hours.
+        const open = (item: DemoNetworkBusiness) => openMinutes(item, day) !== null;
+        const business =
+          rotated.find((item) => wanted !== "paid" && open(item) && fits(item, true)) ??
+          rotated.find((item) => open(item) && fits(item, false)) ??
+          rotated.find((item) => fits(item, false)) ??
+          rotated[0]!;
+        if (wanted && statusOf(business.id, month) === undefined) {
+          statements.set(`${business.id}|${month}`, wanted);
+        }
+        planned.push({ day, state, business });
+      }
+    }
+  }
+
+  // Each purchase needs a stay covering its day: the history's, or an older one added here.
+  const stays = await tx
+    .select({
+      id: stay.id,
+      propertyId: stay.propertyId,
+      checkIn: stay.checkInDate,
+      checkout: stay.checkoutDate,
+    })
+    .from(stay)
+    .where(and(eq(stay.workspaceId, workspaceId), eq(stay.status, "active")));
+  const propertyOf = (near: DemoNetworkBusiness["near"]) =>
+    input.properties.find((item) => item.key === near)?.id ?? input.properties[0]!.id;
+  const covering = (propertyId: string, day: string) =>
+    stays.find((row) => row.propertyId === propertyId && row.checkIn <= day && day < row.checkout);
+  const free = (propertyId: string, from: string, to: string) =>
+    !stays.some((row) => row.propertyId === propertyId && row.checkIn < to && from < row.checkout);
+  const stayFor = new Map<number, string>();
+  let guest = 0;
+  let addedStays = 0;
+  for (const [index, item] of planned.entries()) {
+    const home = propertyOf(item.business.near);
+    const found =
+      covering(home, item.day) ??
+      input.properties.map((property) => covering(property.id, item.day)).find(Boolean);
+    if (found) {
+      stayFor.set(index, found.id);
+      continue;
+    }
+    const checkIn = shiftDay(item.day, -1);
+    const checkout = shiftDay(item.day, 2);
+    const propertyId =
+      [home, ...input.properties.map((property) => property.id)].find((id) =>
+        free(id, checkIn, checkout),
+      ) ?? home;
+    const [row] = await tx
+      .insert(stay)
+      .values({
+        workspaceId,
+        propertyId,
+        source: "manual",
+        checkInDate: checkIn,
+        checkoutDate: checkout,
+        channel: "Directo",
+        guestCount: 2,
+        guestName: DEMO_GUEST_NAMES[guest % DEMO_GUEST_NAMES.length]!,
+        guestDetailsSource: "host",
+        createdBy: input.ownerId,
+      })
+      .returning({ id: stay.id });
+    guest += 1;
+    addedStays += 1;
+    stays.push({ id: row!.id, propertyId, checkIn, checkout });
+    stayFor.set(index, row!.id);
+  }
+  await seedStayCodes(tx, workspaceId);
+  const codes = await tx.execute<{ stay_id: string; id: string; code: string }>(sql`
+    SELECT stay_id, id, code FROM benefit_code
+    WHERE workspace_id = ${workspaceId} AND revoked_at IS NULL`);
+  const codeOf = new Map(codes.rows.map((row) => [row.stay_id, row]));
+
+  // One purchase comes from a booking (T018): the latest before today at a business that takes
+  // bookings, so the booking reads `came`.
+  const visit = planned
+    .map((item, index) => ({
+      index,
+      slot: item.day < today ? slotOn(item.business, item.day) : null,
+    }))
+    .filter((entry) => entry.slot !== null)
+    .sort((a, b) => planned[b.index]!.day.localeCompare(planned[a.index]!.day))[0];
+
+  const purchases: DemoPurchase[] = [];
+  for (const [index, item] of planned.entries()) {
+    const code = codeOf.get(stayFor.get(index)!)!;
+    const { business } = item;
+    const [low, high] = RANGES[item.state];
+    const totalCrc = Math.round((low + random() * (high - low)) / 500) * 500;
+    const slot = visit?.index === index ? visit.slot : null;
+    // Within the business's hours; a booked visit pays after its time, or two hours after opening.
+    let at: Date;
+    if (slot) {
+      at = new Date(
+        slot.time
+          ? slot.overAt.getTime() + 40 * MINUTE_MS
+          : slot.answerBy.getTime() + 120 * MINUTE_MS,
+      );
+    } else {
+      const [open, close] = openMinutes(business, item.day) ?? [11 * 60, 19 * 60];
+      const minute = open + 30 + Math.floor(random() * Math.max(1, close - open - 60));
+      at = zonedTimeToInstant(item.day, clock(minute), COSTA_RICA_TIME_ZONE);
+    }
+    // Never later than a few minutes ago: today's purchases happen before the demo is made.
+    const validatedAt = new Date(Math.min(at.getTime(), now.getTime() - 30 * MINUTE_MS));
+    const time = new Intl.DateTimeFormat("en-GB", {
+      timeZone: COSTA_RICA_TIME_ZONE,
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(validatedAt);
+    let bookingId: string | null = null;
+    if (slot) {
+      bookingId = await insertBooking(tx, {
+        business,
+        codeId: code.id,
+        slot,
+        partySize: 2,
+        language: "es",
+        createdAt: new Date(slot.answerBy.getTime() - 2 * 86_400_000),
+      });
+      await moveAsBusiness(tx, { userId: input.ownerId, business }, bookingId, {
+        status: "confirmed",
+      });
+    }
+    const [offer] = await tx
+      .select()
+      .from(businessOffer)
+      .where(
+        and(eq(businessOffer.businessId, business.id), lte(businessOffer.validFrom, validatedAt)),
+      )
+      .orderBy(desc(businessOffer.validFrom))
+      .limit(1);
+    if (!offer) throw new Error(`The demo business ${business.name} has no offer then.`);
+
+    const [validation] = await tx
+      .insert(codeValidation)
+      .values({
+        businessId: business.id,
+        businessAccessId: business.accessId,
+        benefitCodeId: code.id,
+        workspaceId,
+        code: code.code,
+        result: "valid",
+        offerId: offer.id,
+        // A validation on a booked day ties the booking; the purchase then marks it `came`.
+        bookingId,
+        createdAt: validatedAt,
+      })
+      .returning({ id: codeValidation.id });
+
+    const photoId = randomUUID();
+    const uploadKey = invoiceUploadKey(business.id, photoId);
+    const bytes = invoiceJpeg({
+      business: business.name,
+      issued: `${item.day} ${time}`,
+      reference: `DEMO-${photoId.slice(0, 8).toUpperCase()}`,
+      lines: invoiceLines(business.category, totalCrc),
+      totalCrc,
+    });
+    await input.storage.put(uploadKey, bytes, "image/jpeg");
+    await tx.insert(invoicePhoto).values({
+      id: photoId,
+      businessId: business.id,
+      validationId: validation!.id,
+      businessAccessId: business.accessId,
+      declaredType: "image/jpeg",
+      declaredSize: bytes.length,
+      uploadKey,
+      createdAt: new Date(validatedAt.getTime() + 2 * MINUTE_MS),
+    });
+
+    const [row] = await tx
+      .insert(purchase)
+      .values({
+        businessId: business.id,
+        validationId: validation!.id,
+        sendId: randomUUID(),
+        // The guard copies the code, the offer and its rates from the validation.
+        code: code.code,
+        offerId: offer.id,
+        guestDiscountBp: offer.guestDiscountBp,
+        guideskCommissionBp: offer.guideskCommissionBp,
+        hostCommissionBp: offer.hostCommissionBp,
+        totalCrc,
+        invoicePhotoId: photoId,
+        latitude: business.pin.latitude + (random() - 0.5) * 0.0004,
+        longitude: business.pin.longitude + (random() - 0.5) * 0.0004,
+        accuracyM: 8 + Math.floor(random() * 20),
+        deviceTime: new Date(validatedAt.getTime() + 3 * MINUTE_MS),
+        registeredBy: business.accessId,
+      })
+      .returning({ id: purchase.id });
+    // The guard stamps the seed's own time as received; the screens that date a purchase by
+    // when it arrived (Analítica, the house's month, the panel) read its own day instead. The
+    // guard lets only the system change a purchase this way (migration 0058).
+    await tx
+      .update(purchase)
+      .set({ receivedAt: sql`${purchase.deviceTime} + interval '20 seconds'` })
+      .where(eq(purchase.id, row!.id));
+    purchases.push({
+      id: row!.id,
+      businessId: business.id,
+      state: item.state,
+      month: item.day.slice(0, 7),
+      totalCrc,
+      invoicePhotoId: photoId,
+    });
+  }
+  return { purchases, statements, paidPayoutOn: days.paidPayoutOn, addedStays };
+}
+
+/** The business's first opening and last closing on `day`, in minutes; null when closed. */
+function openMinutes(business: DemoNetworkBusiness, day: string): [number, number] | null {
+  const weekday = WEEKDAYS[new Date(`${day}T12:00:00Z`).getUTCDay()]!;
+  const ranges = business.hours[weekday];
+  if (ranges.length === 0) return null;
+  const minutes = (clockText: string) => {
+    const [hours, mins] = clockText.split(":").map(Number) as [number, number];
+    return hours * 60 + mins;
+  };
+  return [minutes(ranges[0]!.open), minutes(ranges[ranges.length - 1]!.close)];
+}
+
+function clock(minutes: number): string {
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+/** The queue the invoice photos go to; the API's job queue in production. */
+export interface PhotoQueue {
+  send(queue: string, data: object, options?: SendOptions): Promise<string | null>;
+}
+
+/**
+ * After the demo commits: each invoice photo goes to `processing` and the worker gets it once, with
+ * the options a cashier's photo gets (`InvoicePhotosService.process`).
+ */
+export async function queueInvoicePhotos(
+  db: Database,
+  jobs: PhotoQueue,
+  photoIds: readonly string[],
+): Promise<void> {
+  if (photoIds.length === 0) return;
+  const changed = await db
+    .update(invoicePhoto)
+    .set({ status: "processing" })
+    .where(and(inArray(invoicePhoto.id, [...photoIds]), eq(invoicePhoto.status, "uploading")))
+    .returning({ id: invoicePhoto.id });
+  for (const row of changed) {
+    await jobs.send(
+      JOB_QUEUES.invoicePhotoProcess,
+      { photoId: row.id } satisfies InvoicePhotoProcessJob,
+      {
+        singletonKey: row.id,
+        retryLimit: 8,
+        retryDelay: 10,
+        retryBackoff: true,
+        expireInSeconds: 300,
+      },
+    );
+  }
+}
+
+/** Three lines that add up to the total, in ₡500 steps. */
+function invoiceLines(category: DemoNetworkBusiness["category"], totalCrc: number) {
+  const [first, second, third] = ITEMS[category];
+  const a = Math.round((totalCrc * 0.6) / 500) * 500;
+  const b = Math.round((totalCrc * 0.25) / 500) * 500;
+  return [
+    { label: first!, amountCrc: a },
+    { label: second!, amountCrc: b },
+    { label: third!, amountCrc: totalCrc - a - b },
+  ];
+}
+
+function shiftDay(day: string, days: number): string {
+  const date = new Date(`${day}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
 }

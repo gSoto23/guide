@@ -1,6 +1,14 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import type { AnalyticsSummary } from "@guidesk/contracts";
+import type {
+  AnalyticsSummary,
+  HostEarnings,
+  ProviderBookingList,
+  ProviderPurchases,
+  ProviderStatementMonths,
+} from "@guidesk/contracts";
+import { guestPaysCrc, JOB_QUEUES } from "@guidesk/domain";
 import type { DbHandle } from "@guidesk/db";
+import type { ObjectStoragePort } from "@guidesk/integrations";
 import type { Vault } from "@guidesk/vault";
 import { DB_HANDLE } from "../../src/database/database.module.js";
 import { DEMO_HOLDING } from "../../src/demo/content.js";
@@ -11,10 +19,13 @@ import {
   type DemoSeedResult,
 } from "../../src/demo/seed.js";
 import { VAULT } from "../../src/integrations/integrations.module.js";
+import { JobQueueService } from "../../src/jobs/job-queue.service.js";
+import { OBJECT_STORAGE } from "../../src/uploads/storage.provider.js";
 import { staffAccount } from "./admin-helpers.js";
 import { exchange, guest } from "./guest-helpers.js";
 import { systemQuery, uniqueEmail } from "./helpers.js";
 import { newOwner } from "./invitation-helpers.js";
+import { providerCall } from "./provider-helpers.js";
 import { wsApi, type Member } from "./property-helpers.js";
 import { createTestApp, GUIDE_URL } from "./test-app.js";
 import { withoutGeneratedIds } from "@guidesk/testing/text";
@@ -27,7 +38,7 @@ import { withoutGeneratedIds } from "@guidesk/testing/text";
  */
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
-let deps: { db: DbHandle["db"]; vault: Vault };
+let deps: Parameters<typeof seedDemo>[0];
 let owner: Member;
 let staffUserId = "";
 let result: DemoSeedResult;
@@ -41,7 +52,12 @@ beforeAll(async () => {
     created.email,
   ]);
   owner = { email: created.email, cookie: created.cookie, userId: rows[0]!.id };
-  deps = { db: ctx.app.get<DbHandle>(DB_HANDLE).db, vault: ctx.app.get<Vault>(VAULT) };
+  deps = {
+    db: ctx.app.get<DbHandle>(DB_HANDLE).db,
+    vault: ctx.app.get<Vault>(VAULT),
+    storage: ctx.app.get<ObjectStoragePort>(OBJECT_STORAGE),
+    jobs: ctx.app.get(JobQueueService),
+  };
   staffUserId = (await staffAccount(ctx, db, { passkey: true })).userId;
   emailsBefore = ctx.email.sent.length;
   const started = Date.now();
@@ -302,6 +318,7 @@ describe("demo workspace (feature 014 US3)", () => {
           properties: 2,
           stays: result.stays,
           businesses: 6,
+          purchases: (await purchasesOf(result.workspaceId)).length,
         },
       },
     ]);
@@ -318,6 +335,186 @@ describe("demo workspace (feature 014 US3)", () => {
     expect(text).not.toContain("4821");
     expect(text).not.toContain("7395");
     expect(ctx.email.sent.length).toBe(emailsBefore);
+  });
+});
+
+const CR = "America/Costa_Rica";
+
+/** The workspace's purchases with their invoice photos, by the purchase's day in Costa Rica. */
+async function purchasesOf(workspaceId: string) {
+  const { rows } = await db.query<{
+    id: string;
+    business_id: string;
+    day: string;
+    received_day: string;
+    total_crc: number;
+    guest_discount_bp: number;
+    demo: boolean;
+    photo_id: string;
+    photo_status: string;
+    declared_type: string;
+    upload_key: string;
+  }>(
+    `SELECT pu.id, pu.business_id, pu.total_crc, pu.guest_discount_bp, pu.demo,
+            (pu.device_time AT TIME ZONE '${CR}')::date::text AS day,
+            (pu.received_at AT TIME ZONE '${CR}')::date::text AS received_day,
+            ip.id AS photo_id, ip.status AS photo_status, ip.declared_type, ip.upload_key
+       FROM purchase pu JOIN invoice_photo ip ON ip.id = pu.invoice_photo_id
+      WHERE pu.workspace_id = $1 ORDER BY pu.device_time`,
+    [workspaceId],
+  );
+  return rows;
+}
+
+describe("the demo's money and bookings (spec 031b US2, T020)", () => {
+  it("records purchases over four months, each with a drawn invoice photo sent for processing", async () => {
+    const rows = await purchasesOf(result.workspaceId);
+    expect(rows.length).toBeGreaterThanOrEqual(20);
+    expect(new Set(rows.map((row) => row.day.slice(0, 7))).size).toBeGreaterThanOrEqual(4);
+    const storage = ctx.app.get<ObjectStoragePort>(OBJECT_STORAGE);
+    for (const row of rows) {
+      expect(row.demo).toBe(true);
+      // Dated by its own day everywhere: Analítica and the panel read when it arrived.
+      expect(row.received_day).toBe(row.day);
+      expect(row.photo_status).toBe("processing");
+      expect(row.declared_type).toBe("image/jpeg");
+      expect(await storage.exists(row.upload_key)).toBe(true);
+    }
+    const jobs = await db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM pgboss.job WHERE name = $1 AND data->>'photoId' = ANY($2)`,
+      [JOB_QUEUES.invoicePhotoProcess, rows.map((row) => row.photo_id)],
+    );
+    expect(jobs.rows[0]!.n).toBe(rows.length);
+  });
+
+  it("shows waiting, scheduled, rolling over and paid shares, one paid payout and the details' hint", async () => {
+    const months = [
+      ...new Set((await purchasesOf(result.workspaceId)).map((row) => row.day.slice(0, 7))),
+    ];
+    const statuses = new Set<string>();
+    let paidCrc = 0;
+    for (const month of months) {
+      const response = await wsApi(
+        ctx,
+        owner,
+        "GET",
+        result.workspaceId,
+        `/earnings?month=${month}`,
+      );
+      expect(response.statusCode, response.body).toBe(200);
+      const view = response.json() as HostEarnings;
+      expect(view.details?.hint).toBe("SINPE Móvil ···· 0000");
+      for (const row of view.rows) {
+        statuses.add(row.status);
+        if (row.status === "paid") paidCrc += row.shareCrc;
+      }
+    }
+    expect([...statuses]).toEqual(
+      expect.arrayContaining(["waiting", "scheduled", "rolls_over", "paid"]),
+    );
+    const payouts = await db.query(
+      `SELECT p.status, p.amount_crc, p.demo, b.status AS batch_status, b.demo AS batch_demo
+         FROM payout p JOIN payout_batch b ON b.id = p.batch_id WHERE p.workspace_id = $1`,
+      [result.workspaceId],
+    );
+    expect(payouts.rows).toEqual([
+      { status: "paid", amount_crc: paidCrc, demo: true, batch_status: "closed", batch_demo: true },
+    ]);
+  });
+
+  it("counts the network on Analítica for 90 days by each purchase's day", async () => {
+    const response = await wsApi(ctx, owner, "GET", result.workspaceId, "/analytics?period=90");
+    expect(response.statusCode, response.body).toBe(200);
+    const { network } = response.json() as AnalyticsSummary;
+    const today = await db.query<{ day: string }>(
+      `SELECT (now() AT TIME ZONE '${CR}')::date::text AS day`,
+    );
+    const from = new Date(`${today.rows[0]!.day}T12:00:00Z`);
+    from.setUTCDate(from.getUTCDate() - 89);
+    const all = await purchasesOf(result.workspaceId);
+    const inPeriod = all.filter((row) => row.day >= from.toISOString().slice(0, 10));
+    expect(inPeriod.length).toBeGreaterThan(0);
+    // The oldest purchases, three and four months back, fall outside the 90 days.
+    expect(inPeriod.length).toBeLessThan(all.length);
+    const earned = await db.query<{ crc: number }>(
+      `SELECT coalesce(sum(amount_crc), 0)::int AS crc FROM host_earning
+        WHERE workspace_id = $1 AND (earned_at AT TIME ZONE '${CR}')::date >= $2::date`,
+      [result.workspaceId, from.toISOString().slice(0, 10)],
+    );
+    expect(network).toEqual({
+      purchases: inPeriod.length,
+      salesCrc: inPeriod.reduce((sum, row) => sum + row.total_crc, 0),
+      savedCrc: inPeriod.reduce(
+        (sum, row) => sum + row.total_crc - guestPaysCrc(row.total_crc, row.guest_discount_bp),
+        0,
+      ),
+      earningsCrc: earned.rows[0]!.crc,
+    });
+  });
+
+  it("shows a demo business its purchases, bookings and statements in the panel", async () => {
+    const statuses = new Set<string>();
+    const shops = await db.query<{ id: string }>(`SELECT id FROM business WHERE demo`);
+    for (const shop of shops.rows) {
+      const months = await providerCall(
+        ctx,
+        owner.cookie,
+        "GET",
+        `/businesses/${shop.id}/statement/months`,
+      );
+      expect(months.statusCode, months.body).toBe(200);
+      for (const item of (months.json() as ProviderStatementMonths).statements) {
+        statuses.add(item.status);
+      }
+    }
+    expect([...statuses]).toEqual(expect.arrayContaining(["paid", "sent", "overdue"]));
+
+    const [first] = await purchasesOf(result.workspaceId);
+    const day = await providerCall(
+      ctx,
+      owner.cookie,
+      "GET",
+      `/businesses/${first!.business_id}/purchases?day=${first!.day}`,
+    );
+    expect(day.statusCode, day.body).toBe(200);
+    const listed = (day.json() as ProviderPurchases).purchases.find(
+      (row) => row.purchaseId === first!.id,
+    );
+    // The invoice shows once the worker has scanned and processed it; here it is still queued.
+    expect(listed).toMatchObject({ hasInvoice: false, correctableUntil: null, cancelled: false });
+
+    // One booking in each state, each moved by whom the product lets move it. The moves share
+    // the seed's transaction time, so they are compared as a sorted list.
+    const bookings = await db.query<{ status: string; moves: string[] }>(
+      `SELECT b.status,
+              array_agg(coalesce(e.from_status, '') || '>' || e.to_status || ':' || e.actor
+                        ORDER BY coalesce(e.from_status, '') || '>' || e.to_status || ':' || e.actor) AS moves
+         FROM booking b
+         JOIN benefit_code c ON c.id = b.code_id
+         JOIN booking_event e ON e.booking_id = b.id
+        WHERE c.workspace_id = $1 AND b.demo
+        GROUP BY b.id, b.status`,
+      [result.workspaceId],
+    );
+    expect(Object.fromEntries(bookings.rows.map((row) => [row.status, row.moves]))).toEqual({
+      came: [">pending:guest", "confirmed>came:system", "pending>confirmed:access"],
+      cancelled: [">pending:guest", "pending>cancelled:guest"],
+      confirmed: [">pending:guest", "pending>confirmed:access"],
+      declined: [">pending:guest", "pending>declined:access"],
+      no_show: [">pending:guest", "confirmed>no_show:access", "pending>confirmed:access"],
+      pending: [">pending:guest"],
+      proposed: [">pending:guest", "pending>proposed:access"],
+      unconfirmed: [">pending:guest", "pending>unconfirmed:system"],
+    });
+    expect(bookings.rows).toHaveLength(8);
+    const listedBookings = await providerCall(
+      ctx,
+      owner.cookie,
+      "GET",
+      `/businesses/${first!.business_id}/bookings?view=past`,
+    );
+    expect(listedBookings.statusCode, listedBookings.body).toBe(200);
+    expect((listedBookings.json() as ProviderBookingList).items).toBeInstanceOf(Array);
   });
 });
 
@@ -386,5 +583,18 @@ describe("demo refusals (AC-SEC-001, AC-SEC-002, AC-SEC-008)", () => {
       [owner.email],
     );
     expect(owners.rows[0]!.n).toBe(6);
+    // Statements both runs bill hold every purchase line in their totals; no batch is left open.
+    const off = await db.query(
+      `SELECT s.id FROM business_statement s
+        WHERE s.demo AND (
+          s.commission_crc <> (SELECT coalesce(sum(l.amount_crc), 0) FROM business_statement_line l
+                                WHERE l.statement_id = s.id AND l.kind <> 'credit')
+          OR s.purchases_count <> (SELECT count(*) FROM business_statement_line l
+                                    WHERE l.statement_id = s.id AND l.kind = 'purchase'))`,
+    );
+    expect(off.rows).toEqual([]);
+    const open = await db.query(`SELECT id FROM payout_batch WHERE demo AND status <> 'closed'`);
+    expect(open.rows).toEqual([]);
+    expect((await purchasesOf(second.workspaceId)).length).toBeGreaterThanOrEqual(20);
   }, 120_000);
 });

@@ -7,8 +7,7 @@ import {
   zone,
   type Database,
 } from "@guidesk/db";
-import type { BusinessCategory } from "@guidesk/domain";
-import { DEMO_BUSINESSES, DEMO_RATES, DEMO_ZONE } from "./network-content.js";
+import { DEMO_BUSINESSES, DEMO_RATES, DEMO_ZONE, type DemoBusiness } from "./network-content.js";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
@@ -18,12 +17,15 @@ const DAY_MS = 86_400_000;
 /** The offers started long before the oldest demo purchase (four months back). */
 const OFFER_AGE_DAYS = 200;
 
-export interface DemoNetworkBusiness {
+export interface DemoNetworkBusiness extends Pick<
+  DemoBusiness,
+  "name" | "category" | "near" | "pin" | "hours" | "bookings"
+> {
   id: string;
-  name: string;
-  category: BusinessCategory;
   /** Made by this run: its photos are still to add. */
   created: boolean;
+  /** The demo account's owner access, which registers the demo's purchases. */
+  accessId: string;
   souvenirs: { id: string; name: string; points: number }[];
 }
 
@@ -32,10 +34,14 @@ export interface DemoNetwork {
   businesses: DemoNetworkBusiness[];
 }
 
+function facts(content: DemoBusiness) {
+  const { name, category, near, pin, hours, bookings } = content;
+  return { name, category, near, pin, hours, bookings };
+}
+
 /**
  * The shared demo network (FR-006, FR-011): made on the first run, found on later ones. Every run
- * gives the account the demo is made for owner access to the six businesses (Q3); an access it
- * already has is left as it is.
+ * gives the account the demo is made for active owner access to the six businesses (Q3).
  */
 export async function ensureDemoNetwork(
   tx: Tx,
@@ -89,10 +95,10 @@ export async function ensureDemoNetwork(
         .where(and(eq(souvenir.shopId, knownId), eq(souvenir.active, true)))
         .orderBy(souvenir.points);
       businesses.push({
+        ...facts(content),
         id: knownId,
-        name: content.name,
-        category: content.category,
         created: false,
+        accessId: "",
         souvenirs,
       });
       continue;
@@ -140,15 +146,16 @@ export async function ensureDemoNetwork(
             )
             .returning({ id: souvenir.id, name: souvenir.name, points: souvenir.points });
     businesses.push({
+      ...facts(content),
       id,
-      name: content.name,
-      category: content.category,
       created: true,
+      accessId: "",
       souvenirs,
     });
   }
 
-  await tx
+  // A removed access comes back as an active owner: the demo's purchases and bookings need it.
+  const accesses = await tx
     .insert(businessAccess)
     .values(
       businesses.map((item) => ({
@@ -160,7 +167,18 @@ export async function ensureDemoNetwork(
         createdBy: input.staffUserId,
       })),
     )
-    .onConflictDoNothing({ target: [businessAccess.businessId, businessAccess.email] });
+    .onConflictDoUpdate({
+      target: [businessAccess.businessId, businessAccess.email],
+      set: {
+        role: "owner",
+        status: "active",
+        activatedAt: sql`coalesce(${businessAccess.activatedAt}, ${input.now})`,
+        removedAt: null,
+      },
+    })
+    .returning({ id: businessAccess.id, businessId: businessAccess.businessId });
+  const accessOf = new Map(accesses.map((row) => [row.businessId, row.id]));
+  for (const item of businesses) item.accessId = accessOf.get(item.id)!;
 
   return { zoneId, businesses };
 }
