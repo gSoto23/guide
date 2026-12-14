@@ -780,10 +780,12 @@ export class PropertiesService {
             status: guideRow.status,
             hasUnpublishedChanges: guideRow.hasUnpublishedChanges,
             // The score now, as the guide card beside it shows: the stored one lags behind
-            // shared blocks and house facts (staging, 2026-12-14). A removed house keeps it.
-            completeness: row.removedAt
-              ? (guideRow.completeness ?? 0)
-              : await this.guideViews.liveCompleteness(row.workspaceId, row.id),
+            // shared blocks and house facts (staging, 2026-12-14). Only an active house has a
+            // live view; a removed one keeps the stored score.
+            completeness:
+              row.status === "active"
+                ? await this.guideViews.liveCompleteness(row.workspaceId, row.id)
+                : (guideRow.completeness ?? 0),
           }
         : null,
       cover: await this.coverOf(row.coverMediaId, row.coverAlt ?? row.name),

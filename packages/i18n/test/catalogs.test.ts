@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { messageAt } from "../src/index.js";
 
 type Catalog = Record<string, unknown>;
 
@@ -109,5 +110,17 @@ describe("message catalogs (constitution, Principle IX)", () => {
       walk(load(locale), "");
       expect(dotted, locale).toEqual([]);
     }
+  });
+
+  // The worker and the guide evals read a topic's question by its dotted id (feature 021 R11).
+  it("give a topic's question by its dotted id", () => {
+    expect(messageAt(load("es"), "guide.topics.appliances.ac_heating.question")).toBe(
+      "¿Cómo funciona el aire acondicionado o la calefacción?",
+    );
+    expect(messageAt(load("en"), "guide.topics.appliances.ac_heating.question")).toBe(
+      "How does the air conditioning or heating work?",
+    );
+    expect(messageAt(load("es"), "guide.topics.appliances")).toBeUndefined();
+    expect(messageAt(load("es"), "guide.topics.unknown.topic.question")).toBeUndefined();
   });
 });

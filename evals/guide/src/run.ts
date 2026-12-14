@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { GUIDE_TOPICS, redactRestrictedValues } from "@guidesk/domain";
+import { messageAt } from "@guidesk/i18n";
 import {
   AnthropicLlmAdapter,
   FakeLlmAdapter,
@@ -53,10 +54,9 @@ interface SuiteRun {
   cases: number;
   costUsdMicros: number;
 }
-type Catalog = { guide: { topics: Record<string, { question?: string }> } };
-const CATALOGS: Record<"es" | "en", Catalog> = {
-  es: require("@guidesk/i18n/messages/es.json") as Catalog,
-  en: require("@guidesk/i18n/messages/en.json") as Catalog,
+const CATALOGS: Record<"es" | "en", unknown> = {
+  es: require("@guidesk/i18n/messages/es.json"),
+  en: require("@guidesk/i18n/messages/en.json"),
 };
 
 async function runDrafting(llm: LlmPort): Promise<SuiteRun> {
@@ -110,8 +110,10 @@ async function runInterview(llm: LlmPort): Promise<SuiteRun> {
   for (const testCase of cases) {
     const topic = GUIDE_TOPICS.find((entry) => entry.id === testCase.topicId);
     if (!topic) throw new CaseError(`${testCase.file}: unknown topic`);
+    // Topics nest by section in the catalogs («appliances.ac_heating»).
     const question =
-      CATALOGS[testCase.language].guide.topics[testCase.topicId]?.question ?? testCase.topicId;
+      messageAt(CATALOGS[testCase.language], `guide.topics.${testCase.topicId}.question`) ??
+      testCase.topicId;
     // The worker sends the answer only after the detector (AC-SEC-004).
     const answer = redactRestrictedValues(testCase.answer).text;
     const modelInput = `${question}\n${answer}`;

@@ -25,6 +25,7 @@ import {
   validTopicIds,
   type InterviewAnswerJob,
 } from "@guidesk/domain";
+import { messageAt } from "@guidesk/i18n";
 import {
   LlmTimeoutError,
   LlmUnavailableError,
@@ -75,15 +76,14 @@ class TurnNotReadyError extends Error {
 const TOPIC_HINTS = GUIDE_TOPICS.map((topic) => ({ id: topic.id, sectionKind: topic.section }));
 
 const require = createRequire(import.meta.url);
-type Catalog = { guide: { topics: Record<string, { question?: string }> } };
-const CATALOGS: Record<"es" | "en", Catalog> = {
-  es: require("@guidesk/i18n/messages/es.json") as Catalog,
-  en: require("@guidesk/i18n/messages/en.json") as Catalog,
+const CATALOGS: Record<"es" | "en", unknown> = {
+  es: require("@guidesk/i18n/messages/es.json"),
+  en: require("@guidesk/i18n/messages/en.json"),
 };
 
-/** The catalog question the host saw (R11). */
-export function catalogQuestion(topicId: string, language: "es" | "en"): string {
-  return CATALOGS[language].guide.topics[topicId]?.question ?? topicId;
+/** The catalog question the host saw (R11); topics nest by section («appliances.ac_heating»). */
+function catalogQuestion(topicId: string, language: "es" | "en"): string {
+  return messageAt(CATALOGS[language], `guide.topics.${topicId}.question`) ?? topicId;
 }
 
 export async function runInterviewAnswer(
