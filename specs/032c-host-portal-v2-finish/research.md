@@ -300,6 +300,10 @@ a11y e2e.
 - A shared-block change sets `draftChanged: true`. A fact change sets `draftChanged: false`,
   because facts are read live by guests and are not in the snapshot.
 - The 032b read-time fallback (`liveCompleteness` in the house list) stays for active houses.
+- *As built:* a publish or a delete of a shared block recomputes with `draftChanged: false`. Both
+  reach published guides through the fan-out, so comparing at once would flag every house until
+  the worker runs, and nothing would clear it after. A change of a block's houses changes only
+  their drafts, so it recomputes with `draftChanged: true`.
 
 **Rationale**:
 - The house grid and «Guía sin terminar» read the stored value. Refreshing it at write time

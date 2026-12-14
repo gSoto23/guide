@@ -1426,8 +1426,6 @@
       "version": "Version {number}",
       "language": "Language",
       "notPublished": "This guide isn't published.",
-      "empty": "This section has no reviewed content yet.",
-      "personalTip": "Personal recommendation",
       "titleFor": "{name} · Preview",
       "showsDraft": "Shows unpublished changes.",
       "viewAs": "View as",
@@ -1437,12 +1435,7 @@
         "outside": "Outside a stay"
       },
       "content": "Content",
-      "checkInTitle": "Arrival",
-      "times": "Check-in {checkIn} · Check-out {checkOut}",
-      "method": "Access: {method}",
-      "codeHidden": "hidden code",
-      "codesOnStay": "Codes only show with the stay link.",
-      "codesDuringStay": "Codes show during the stay."
+      "frameTitle": "Guide preview"
     },
     "interview": {
       "answerInInterview": "Answer in the interview",
@@ -2113,14 +2106,14 @@
     },
     "businessPurchases": "{count, plural, one {# purchase} other {# purchases}}",
     "topics": {
-      "arrival": "Arrival and access",
+      "arrival": "Welcome and check-in",
       "wifi": "Wi-Fi",
       "house_rules": "House rules",
-      "appliances": "Appliances",
+      "appliances": "Appliances and how-tos",
       "amenities": "Amenities",
-      "parking": "Parking",
+      "parking": "Parking and transport",
       "local_recommendations": "Local recommendations",
-      "emergency": "Emergencies",
+      "emergency": "Emergency and contacts",
       "checkout": "Checkout",
       "other": "Other"
     },

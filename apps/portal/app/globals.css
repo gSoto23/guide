@@ -5994,30 +5994,16 @@ div.segmented > .button[aria-pressed="true"]:hover {
   color: var(--color-on-primary);
 }
 
-.preview-checkin {
-  margin-bottom: var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-primary-tint);
-}
-
-.preview-checkin h3 {
-  margin-top: 0;
-}
-
-.preview-codes {
-  margin: 0;
-  padding-left: var(--space-4);
-}
-
-.preview-cover {
+/* Spec 032c R1: the guest page itself, in a frame with the guest stylesheet. A phone's width on
+   a phone; on a desktop, a 390 px phone (below). */
+.guest-frame {
   display: block;
   width: 100%;
-  height: auto;
-  max-height: 10rem;
-  margin-bottom: var(--space-2);
-  border-radius: var(--radius-sm);
-  object-fit: cover;
+  height: 75dvh;
+  min-height: 28rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: #f5f4f2;
 }
 
 .test-chat .chat-log {
@@ -6119,10 +6105,20 @@ div.segmented > .button[aria-pressed="true"]:hover {
   }
 
   .preview-phone {
-    max-width: 26rem;
-    padding: var(--space-4);
+    width: calc(390px + 16px);
     border: 8px solid var(--color-text);
     border-radius: 2rem;
+    overflow: hidden;
+  }
+
+  .preview-phone .guest-frame {
+    height: min(844px, 80vh);
+    border: 0;
+    border-radius: 0;
+  }
+
+  .preview-phone > .alert {
+    margin: var(--space-4);
   }
 }
 

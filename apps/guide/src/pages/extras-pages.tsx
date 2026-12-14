@@ -1,7 +1,7 @@
 import type { GuestExtra, GuestExtras, GuestGuide } from "@guidesk/contracts";
+import { guideChrome, WhatsAppButton } from "@guidesk/guest-ui";
 import { bookingListTexts } from "../components/bookings-list.js";
-import { WhatsAppButton } from "../components/content.js";
-import { guideChrome, Layout, type PageChrome } from "../components/layout.js";
+import { Layout, type PageChrome } from "../components/layout.js";
 import type { GuestLocale, Translate } from "../i18n.js";
 import { clientTexts } from "./guide-pages.js";
 

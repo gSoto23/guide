@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { contentSecurityPolicy, isPickerPath, mediaOriginOf, uploadOriginsOf } from "../lib/csp";
+import {
+  contentSecurityPolicy,
+  isMapFramePath,
+  isPickerPath,
+  mediaOriginOf,
+  uploadOriginsOf,
+} from "../lib/csp";
 import {
   BOOKING_LINK_ROUTE,
   CODE_ROUTES,
@@ -113,5 +119,27 @@ describe("Permissions-Policy (spec 026)", () => {
     // `:step*` is zero or more segments: the result page itself and the pages under it.
     expect(CODE_ROUTES).toBe("/:locale/provider/validate/:code/:step*");
     expect(BOOKING_LINK_ROUTE).toBe("/:locale/provider/bookings/link/:token");
+  });
+});
+
+describe("the map in the guide preview (spec 032c R3, ADR-0011)", () => {
+  it("allows the Maps Embed frame and no Maps script on the preview route", () => {
+    const csp = contentSecurityPolicy("n", false, true, null, [], false, true);
+    expect(csp).toContain("frame-src https://www.google.com");
+    expect(csp).not.toContain("maps.googleapis.com");
+    expect(csp).not.toContain("fonts.googleapis.com");
+    expect(contentSecurityPolicy("n", false)).not.toContain("frame-src");
+  });
+
+  it.each([
+    ["/es/properties/p1/guide/preview", true],
+    ["/en/properties/p1/guide/preview/", true],
+    ["/properties/p1/guide/preview", true],
+    ["/es/properties/p1/guide", false],
+    ["/es/properties/p1/guide/preview/extra", false],
+    ["/es/properties/p1/details", false],
+    ["/es/guest-ui.css", false],
+  ])("treats %s as the preview route: %s", (path, expected) => {
+    expect(isMapFramePath(path)).toBe(expected);
   });
 });

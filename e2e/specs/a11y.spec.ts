@@ -131,7 +131,7 @@ test("property screens have no WCAG A/AA violations", async ({ browser }) => {
   await page.getByLabel(/^Máximo de huéspedes/).fill("4");
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
-  await expect(page.getByRole("heading", { name: "Casa Colibrí" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Casa Colibrí", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Próximas estadías" })).toBeVisible();
   await settled("property");
   const propertyUrl = page.url();
@@ -254,6 +254,14 @@ test("guide builder screens have no WCAG A/AA violations (feature 003 T123)", as
     await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
     await expectNoViolations(page, suffix);
   }
+  // Spec 032c US3: the guest page in the preview, with the stay link's card and masked codes.
+  await page.goto(`${guide}/preview?view=stay`);
+  await expect(
+    page
+      .frameLocator('iframe[title="Vista previa de la guía"]')
+      .getByRole("heading", { name: "Tu estadía" }),
+  ).toBeVisible();
+  await expectNoViolations(page, "the guest page in the preview");
   // Spec 032b: the uploads page is gone; an old link opens the builder.
   await page.goto(`${guide}/uploads`);
   await expect(page.getByRole("heading", { name: "Casa Accesible · Guía" })).toBeVisible();

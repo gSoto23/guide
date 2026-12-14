@@ -112,37 +112,3 @@ export function PreviewModes({
     </div>
   );
 }
-
-/**
- * The check-in card as the chosen guest sees it (spec 032b FR-024): the access method and the
- * times for everyone; with the stay link, each code's place, masked. The preview never has a value.
- */
-export function PreviewCheckIn({ checkIn, view }: Pick<GuidePreview, "checkIn" | "view">) {
-  const t = useTranslations("guide.preview");
-  const methods = useTranslations("properties.house.access.method");
-  return (
-    <section className="preview-checkin" aria-labelledby="preview-checkin-title">
-      <h3 id="preview-checkin-title">{t("checkInTitle")}</h3>
-      {(checkIn.checkInTime || checkIn.checkoutTime) && (
-        <p>
-          {t("times", {
-            checkIn: checkIn.checkInTime ?? "—",
-            checkOut: checkIn.checkoutTime ?? "—",
-          })}
-        </p>
-      )}
-      {checkIn.method && <p>{t("method", { method: methods(checkIn.method) })}</p>}
-      {checkIn.codes.length > 0 && (
-        <ul className="preview-codes">
-          {checkIn.codes.map((code) => (
-            <li key={code.label}>
-              {code.label}: <span aria-label={t("codeHidden")}>••••</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {view === "property" && <p className="muted">{t("codesOnStay")}</p>}
-      {view === "outside" && <p className="muted">{t("codesDuringStay")}</p>}
-    </section>
-  );
-}

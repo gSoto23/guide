@@ -11,9 +11,9 @@ import { READY_FACTS, seedTeam, wsApi, type TeamWorkspace } from "./property-hel
 import { createTestApp } from "./test-app.js";
 
 /**
- * The preview (feature 003 US3, T072): the draft, the published version, and a numbered version,
- * per language, with locked fields as placeholders and facts resolved from the property at view
- * time (FR-052, FR-054). All codes are fictional.
+ * The preview (feature 003 US3, T072; spec 032c T028): the guest page's data for the draft, the
+ * published version and a numbered version, per language, with locked fields as references and
+ * facts resolved from the property at view time (FR-052, FR-054). All codes are fictional.
  */
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
@@ -88,19 +88,21 @@ async function preview(query: string, member = team.owner): Promise<GuidePreview
 }
 
 function arrivalOf(result: GuidePreview) {
-  return result.sections.find((section) => section.kind === "arrival")!;
+  return result.guide.sections.find((section) => section.kind === "arrival")!;
 }
 
 describe("the guide preview (US3)", () => {
-  it("shows the draft with locked fields as placeholders and facts from the property (FR-054)", async () => {
+  it("shows the draft as the guest page, locked fields as references, facts from the property (FR-054)", async () => {
     const draft = await preview("source=draft&lang=es");
     expect(draft).toMatchObject({
       source: "draft",
-      versionNumber: null,
+      version: null,
+      guidePublished: false,
       language: "es",
       languages: ["es", "en"],
-      propertyName: "Casa Vista",
+      view: "property",
     });
+    expect(draft.guide).toMatchObject({ propertyName: "Casa Vista", language: "es" });
     const arrival = arrivalOf(draft);
     expect(arrival.items.find((item) => item.fact?.key === "check_in_time")?.fact).toEqual({
       key: "check_in_time",
@@ -108,18 +110,20 @@ describe("the guide preview (US3)", () => {
     });
     const text = arrival.items.find((item) => item.kind === "text")!;
     expect(JSON.stringify(text.doc)).toContain(lockboxId);
-    expect(draft.lockedFields).toContainEqual({
+    expect(draft.guide.lockedFields).toContainEqual({
       id: lockboxId,
       kind: "lockbox_code",
       label: "Caja de llaves",
+      set: true,
     });
-    // Hidden sections are not shown.
-    expect(draft.sections.every((section) => section.kind !== "custom")).toBe(true);
+    // Empty and hidden sections are not shown, as on the guest page.
+    expect(draft.guide.sections.every((section) => section.items.length > 0)).toBe(true);
   });
 
   it("falls back to the source text for a language without a translation", async () => {
     const english = await preview("source=draft&lang=en");
     expect(english.language).toBe("en");
+    expect(english.guide.language).toBe("en");
     const text = arrivalOf(english).items.find((item) => item.kind === "text")!;
     expect(JSON.stringify(text.doc)).toContain("Abre la caja con");
   });
@@ -135,17 +139,22 @@ describe("the guide preview (US3)", () => {
 
     await db.query(`UPDATE property SET check_in_time = '16:00' WHERE id = $1`, [propertyId]);
     const live = await preview("source=published", team.agent);
-    expect(live).toMatchObject({ source: "published", versionNumber: 1, language: "es" });
+    expect(live).toMatchObject({
+      source: "published",
+      version: 1,
+      guidePublished: true,
+      language: "es",
+    });
     expect(arrivalOf(live).items.find((item) => item.fact?.key === "check_in_time")?.fact).toEqual({
       key: "check_in_time",
       value: "16:00",
     });
     const numbered = await preview("source=1&lang=en");
-    expect(numbered).toMatchObject({ source: "version", versionNumber: 1, language: "en" });
+    expect(numbered).toMatchObject({ source: "version", version: 1, language: "en" });
 
     const viewed = await wsApi(ctx, team.agent, "GET", team.workspaceId, path("/versions/1"));
     expect(viewed.statusCode).toBe(200);
-    expect((viewed.json() as GuidePreview).versionNumber).toBe(1);
+    expect((viewed.json() as GuidePreview).version).toBe(1);
     const missing = await wsApi(
       ctx,
       team.owner,

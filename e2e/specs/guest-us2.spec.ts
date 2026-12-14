@@ -29,7 +29,7 @@ test("quickstart 2: stay link", async ({ page, browser }) => {
   expect(guest.url()).not.toContain("/s/");
   // Feature 023: the section list is also titled "Your stay"; the stay card has its own heading.
   await expect(guest.locator("#stay-card").getByRole("heading", { name: "Your stay" })).toBeVisible();
-  await guest.getByRole("link", { name: "Arrival and access" }).click();
+  await guest.getByRole("link", { name: "Welcome and check-in" }).click();
   const arrival = guest.url();
   await guest.getByRole("button", { name: "Show code" }).first().click();
   await expect(guest.locator(".locked-value").first()).toHaveText(LOCKBOX);
@@ -47,7 +47,7 @@ test("quickstart 2: stay link", async ({ page, browser }) => {
   const future = await futureContext.newPage();
   await future.goto(futureLink);
   await expect(future).toHaveURL(/\/en$/);
-  await future.getByRole("link", { name: "Arrival and access" }).click();
+  await future.getByRole("link", { name: "Welcome and check-in" }).click();
   await expect(future.getByText(/^Available from /).first()).toBeVisible();
   await futureContext.close();
 

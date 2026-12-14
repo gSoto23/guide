@@ -1,7 +1,7 @@
 /*
  * The in-guide chat (feature 005 research R10, redesigned in feature 023 like iMessage): a near
  * full-screen sheet on phones, a centered panel on wide screens. Uses the guide's tokens
- * (styles/guide.css); WCAG 2.2 AA, light theme only (feature 024).
+ * (@guidesk/guest-ui styles/guide.css); WCAG 2.2 AA, light theme only (feature 024).
  */
 .chat {
   --bubble: #eeebe7;

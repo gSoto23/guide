@@ -9,7 +9,7 @@ import type { GuideConfig } from "./config.js";
 import { bookingFormHeaders, CACHE, contentSecurityPolicy, securityHeaders } from "./headers.js";
 import { isGuestLocale, preferredLocale, translator, type GuestLocale } from "./i18n.js";
 import { ExtraPage, ExtrasPage, findExtra } from "./pages/extras-pages.js";
-import { drawsMap } from "./components/home.js";
+import { drawsMap } from "@guidesk/guest-ui";
 import {
   BenefitsPage,
   businessDrawsMap,

@@ -13,6 +13,7 @@ import {
   type IconData,
 } from "@guidesk/ui";
 import type { Translate } from "../i18n.js";
+import { useGuestView } from "../view-state.js";
 import { CodePlaceholder, MapPills, sectionTitle } from "./content.js";
 
 /**
@@ -38,8 +39,15 @@ export function drawsMap(guide: GuestGuide, mapsKey: string | null): boolean {
  * name says what it copies, «Copiar dirección» (WCAG 2.4.6).
  */
 export function CopyButton({ value, name, t }: { value: string; name: string; t: Translate }) {
+  const view = useGuestView();
   return (
-    <button type="button" className="copy copy-inline" data-copy={value} aria-label={name} hidden>
+    <button
+      type="button"
+      className="copy copy-inline"
+      data-copy={value}
+      aria-label={name}
+      hidden={!view}
+    >
       <Icon data={copy} size={16} />
       <span>{t("copy.copy")}</span>
     </button>

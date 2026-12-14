@@ -17,15 +17,16 @@ import {
   businessMeta,
   CategoryChips,
   DistanceChips,
+  guideChrome,
   HowItWorksSteps,
+  mapEmbedUrl,
   PointsRow,
+  WhatsAppLink,
   type BenefitsView,
-} from "../components/benefits.js";
+} from "@guidesk/guest-ui";
 import { BookingForm } from "../components/booking.js";
 import { bookingListTexts, MyBookings } from "../components/bookings-list.js";
-import { WhatsAppLink } from "../components/content.js";
-import { mapEmbedUrl } from "../components/home.js";
-import { guideChrome, Layout } from "../components/layout.js";
+import { Layout } from "../components/layout.js";
 import type { GuestLocale, Translate } from "../i18n.js";
 import { clientTexts, type GuidePageInput } from "./guide-pages.js";
 

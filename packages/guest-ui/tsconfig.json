@@ -1,0 +1,11 @@
+{
+  "extends": "@guidesk/config/tsconfig/node.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src",
+    "jsx": "react-jsx",
+    "lib": ["ES2024", "DOM"]
+  },
+  "include": ["src"],
+  "exclude": ["node_modules", "dist", "**/* 2.*", "**/* 3.*", "**/* 4.*"]
+}

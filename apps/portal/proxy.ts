@@ -1,7 +1,13 @@
 import createMiddleware from "next-intl/middleware";
 import { NextResponse, type NextRequest } from "next/server";
 import { adminPathLocale, hideAdminPage } from "./lib/admin-door";
-import { contentSecurityPolicy, isPickerPath, mediaOriginOf, uploadOriginsOf } from "./lib/csp";
+import {
+  contentSecurityPolicy,
+  isMapFramePath,
+  isPickerPath,
+  mediaOriginOf,
+  uploadOriginsOf,
+} from "./lib/csp";
 import { bookingLinkTarget, validateLinkTarget } from "./lib/provider/validate-link";
 import { routing } from "./i18n/routing";
 
@@ -33,6 +39,7 @@ export default async function proxy(request: NextRequest) {
     mediaOriginOf(process.env.MEDIA_ORIGIN),
     uploadOriginsOf(process.env.UPLOAD_ORIGINS),
     isPickerPath(request.nextUrl.pathname),
+    isMapFramePath(request.nextUrl.pathname),
   );
   // next-intl forwards the request headers to rendering, where Next.js picks up the nonce.
   request.headers.set("x-nonce", nonce);

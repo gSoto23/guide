@@ -84,7 +84,7 @@ describe("chat.reply answers (feature 005 US1)", () => {
     const [reply] = await assistantMessages(s);
     expect(reply!.body).toContain("15:00");
     expect(reply!.payload).toEqual({
-      sections: [{ id: s.sections.arrival, title: "Llegada y acceso" }],
+      sections: [{ id: s.sections.arrival, title: "Bienvenida y check-in" }],
     });
   });
 
@@ -98,7 +98,7 @@ describe("chat.reply answers (feature 005 US1)", () => {
     const knowledge = (answer!.input as { knowledge: string }).knowledge;
     expect(knowledge).toContain("«Caja de llaves: shown to verified guests in the guide»");
     expect(knowledge).toContain("«Clave del wifi: shown to verified guests in the guide»");
-    expect(knowledge).toContain(`[section ${s.sections.arrival}] Llegada y acceso`);
+    expect(knowledge).toContain(`[section ${s.sections.arrival}] Bienvenida y check-in`);
   });
 
   it("points to the Arrival section for codes without an answer call, and records injections", async () => {
@@ -108,9 +108,9 @@ describe("chat.reply answers (feature 005 US1)", () => {
     expect(await run(s, d, id)).toBe("pointer");
     const [reply] = await assistantMessages(s);
     expect(reply!.kind).toBe("pointer");
-    expect(reply!.body).toContain("«Llegada y acceso»");
+    expect(reply!.body).toContain("«Bienvenida y check-in»");
     expect(reply!.payload).toEqual({
-      sections: [{ id: s.sections.arrival, title: "Llegada y acceso" }],
+      sections: [{ id: s.sections.arrival, title: "Bienvenida y check-in" }],
     });
     expect(methods(llm)).toEqual(["classifyGuestMessage"]);
     const { conv, traces } = await stateOf(s);

@@ -79,6 +79,7 @@ import { CrossTenantService } from "../tenancy/cross-tenant.js";
 import { PropertyLimitService } from "./property-limit.service.js";
 import { PhotosService } from "../photos/photos.service.js";
 import { GuideViewService } from "../guides/guide-view.service.js";
+import { GuidesService } from "../guides/guides.service.js";
 import { toDetail, toSummary, toTimeOfDay, zoneOf, type PropertyRow } from "./property-mapper.js";
 
 /** A removed property can be restored for 30 days, then it is purged (FR-045). */
@@ -160,6 +161,7 @@ export class PropertiesService {
     private readonly jobs: JobQueueService,
     private readonly photos: PhotosService,
     private readonly guideViews: GuideViewService,
+    private readonly guides: GuidesService,
   ) {}
 
   /** Feature 016: set or remove a property's cover photo (FR-001 to FR-003). */
@@ -478,7 +480,26 @@ export class PropertiesService {
         row.guideLanguages,
       );
     }
+    if (changed.length > 0) await this.refreshGuideScore(workspaceId, propertyId);
     return this.detail(caller, row);
+  }
+
+  /**
+   * Spec 032c R9 (audit N2): the guide's score counts house facts, so the stored score that the
+   * house grid and «Guía sin terminar» read follows a fact change. Facts are read live by guests
+   * and are not in the snapshot, so «Cambios sin publicar» stays as it was.
+   */
+  private async refreshGuideScore(workspaceId: string, propertyId: string): Promise<void> {
+    const [row] = await this.requestDb
+      .current()
+      .select({ id: guide.id })
+      .from(guide)
+      .where(eq(guide.propertyId, propertyId))
+      .limit(1);
+    if (!row) return;
+    await this.guides.recompute(await this.guideViews.load(workspaceId, propertyId), {
+      draftChanged: false,
+    });
   }
 
   /**

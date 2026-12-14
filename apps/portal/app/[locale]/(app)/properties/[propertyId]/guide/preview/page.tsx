@@ -1,13 +1,14 @@
 import { setRequestLocale } from "next-intl/server";
-import es from "@guidesk/i18n/messages/es.json";
-import en from "@guidesk/i18n/messages/en.json";
+import guestEn from "@guidesk/i18n/messages/guest.en.json";
+import guestEs from "@guidesk/i18n/messages/guest.es.json";
+import { guestCssHash } from "@guidesk/guest-ui/styles";
 import { GuidePreviewView } from "@/components/guide/guide-preview";
-import { previewArticleMessages } from "@/lib/guide/preview-messages";
+import { mapsKeyOf } from "@/lib/google-maps";
 
-// The guest's labels in both guide languages, read once on the server (spec 032b FR-023).
-const ARTICLE_MESSAGES = { es: previewArticleMessages(es), en: previewArticleMessages(en) };
+// The guest's labels in both guide languages, read on the server (spec 032b FR-023, 032c R1).
+const CATALOGS = { es: guestEs, en: guestEn };
 
-/** «Vista previa» (feature 003 US3, FR-054; spec 032b US2, screen H7). */
+/** «Vista previa» (feature 003 US3, FR-054; spec 032b US2, screen H7; spec 032c US3). */
 export default async function GuidePreviewPage({
   params,
   searchParams,
@@ -30,7 +31,10 @@ export default async function GuidePreviewPage({
         source={safeSource}
         view={safeView}
         lang={safeLang}
-        articleMessages={ARTICLE_MESSAGES}
+        catalogs={CATALOGS}
+        // Spec 032c R3, ADR-0011: the map in «Cómo llegar», as on the guest page.
+        mapsKey={mapsKeyOf(process.env.GOOGLE_MAPS_API_KEY)}
+        stylesheet={`/${locale}/guest-ui.css?v=${guestCssHash}`}
       />
     </main>
   );

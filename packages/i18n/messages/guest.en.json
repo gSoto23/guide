@@ -12,14 +12,14 @@
     "languageButton": "Language: {language}. Change language"
   },
   "sections": {
-    "arrival": "Arrival and access",
+    "arrival": "Welcome and check-in",
     "wifi": "Wi-Fi",
     "house_rules": "House rules",
-    "appliances": "Appliances",
+    "appliances": "Appliances and how-tos",
     "amenities": "Amenities",
     "parking": "Parking and transport",
-    "local_recommendations": "Recommendations",
-    "emergency": "Emergency",
+    "local_recommendations": "Local recommendations",
+    "emergency": "Emergency and contacts",
     "checkout": "Checkout",
     "custom": "More information"
   },

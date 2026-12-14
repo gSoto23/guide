@@ -162,7 +162,7 @@ carries no code values and no live Benefits code, and it records nothing.
 
 ### Tests for User Story 3
 
-- [ ] T028 [US3] Rewrite `apps/api/test/integration/guide-preview.test.ts` and `guide-preview-views.test.ts` for the new `GuidePreview` wrapping `GuestGuide`:
+- [x] T028 [US3] Rewrite `apps/api/test/integration/guide-preview.test.ts` and `guide-preview-views.test.ts` for the new `GuidePreview` wrapping `GuestGuide`:
   - draft, published and version content;
   - es and en;
   - the three views;
@@ -171,53 +171,53 @@ carries no code values and no live Benefits code, and it records nothing.
   - a public Wi-Fi password is present;
   - no `guide_open_daily`, `guide_session` or reveal row is written, and the reply count is unchanged;
   - 404 for another workspace's house; an agent may read.
-- [ ] T029 [P] [US3] Package tests in `packages/guest-ui/test/states.test.tsx`:
+- [x] T029 [P] [US3] Package tests in `packages/guest-ui/test/states.test.tsx`:
   - with `state` set to `inside`, `public` or `ended`, the code slots, stay card and out-of-stay note render their final text;
   - with no `state`, the markup equals today's placeholders.
-- [ ] T030 [P] [US3] Portal tests:
+- [x] T030 [P] [US3] Portal tests:
   - `apps/portal/test/guide-preview.test.ts`: `previewTarget(href)` maps a block link to the section, the home link to the home, and Maps, Waze, Uber and `wa.me` links to "external"; everything else maps to "inert";
   - `apps/portal/test/csp.test.ts`: `isMapFramePath` matches only `/{locale}/properties/{id}/guide/preview`, and only that route gets `frame-src https://www.google.com`, with no Maps script origins;
   - a test for the stylesheet route handler: `text/css` and a long cache.
 
 ### Implementation for User Story 3
 
-- [ ] T031 [US3] Create `packages/guest-ui` (`package.json` with `@guidesk/guest-ui`, the `tsconfig`s, `vitest.config.ts`, `eslint` and the turbo build). Then:
+- [x] T031 [US3] Create `packages/guest-ui` (`package.json` with `@guidesk/guest-ui`, the `tsconfig`s, `vitest.config.ts`, `eslint` and the turbo build). Then:
   - move `apps/guide/src/components/*`, `apps/guide/src/i18n.ts` (as `createGuestTranslator(locale, messages)` plus the `Translate` type), the bodies of `HomePage` and `SectionPage` (as `GuestHome` and `GuestSection`), and the bar, tab bar and footer (as `GuestFrame`, without `<html>`) into `packages/guest-ui/src/`;
   - move `apps/guide/styles/guide.css` to `packages/guest-ui/styles/guide.css`, with `scripts/build-styles.ts` writing `dist/styles.js` that exports the CSS text;
   - add the optional `state` prop (R2).
   Dependencies are `react`, `use-intl`, `@guidesk/contracts`, `@guidesk/domain` and `@guidesk/ui`, at the guide app's versions.
-- [ ] T032 [US3] Update `apps/guide`:
+- [x] T032 [US3] Update `apps/guide`:
   - `Layout` keeps the document shell and wraps `GuestFrame`;
   - `handler.tsx` and the pages import from `@guidesk/guest-ui`;
   - `src/i18n.ts` keeps the static catalogs and calls `createGuestTranslator`;
   - `scripts/build-assets.ts` reads the CSS from the package;
   - the test imports are updated.
   `pnpm --filter @guidesk/guide test` and `size:check` must pass, with the HTML otherwise unchanged.
-- [ ] T033 [US3] Contract: in `packages/contracts/src/guides.ts`, `GuidePreview` becomes `{source, version, guidePublished, languages, language, view, guide: GuestGuide}`. Remove `propertyName`, `sections`, `lockedFields` and `checkIn` from it.
-- [ ] T034 [US3] API:
+- [x] T033 [US3] Contract: in `packages/contracts/src/guides.ts`, `GuidePreview` becomes `{source, version, guidePublished, languages, language, view, guide: GuestGuide}`. Remove `propertyName`, `sections`, `lockedFields` and `checkIn` from it.
+- [x] T034 [US3] API:
   - extract `toGuest()` from `apps/api/src/guest/guest-guide.service.ts` into `guest-guide.builder.ts`, shared by the guest route and the preview;
   - add `BenefitsReadService.showsCard(workspaceId, propertyId)` (listed and a country with offers);
   - `PublishService.preview` returns the new `GuidePreview`, with the sample `CodeState` (`code: "EJEMPLO"`, `validUntil` 3 days ahead, `qr` from `apps/api/src/benefits/qr.ts`);
   - delete `previewCheckIn` and the code that only the old shape used.
-- [ ] T035 [US3] Portal frame `apps/portal/components/guide/preview/guest-frame.tsx`:
+- [x] T035 [US3] Portal frame `apps/portal/components/guide/preview/guest-frame.tsx`:
   - an `iframe` with no `src`;
   - on load: set `lang` and the `body` class, and add `<link rel=stylesheet href="/{locale}/guest-ui.css?v={hash}">`;
   - `createPortal(<GuestHome|GuestSection …/>, frameDocument.body)`;
   - one click listener that uses `previewTarget` (`noopener` for external links);
   - the frame's title is «Vista previa de la guía»;
   - phone width on a phone, a 390 px phone frame on a desktop.
-- [ ] T036 [US3] Portal wiring:
+- [x] T036 [US3] Portal wiring:
   - `apps/portal/components/guide/guide-preview.tsx` renders `GuestFrame` with the response, the view's state and the section state;
   - `PreviewModes` keeps «Ver como», the language and «Contenido»;
   - `TestChat` stays beside the frame;
   - `app/[locale]/(app)/properties/[propertyId]/guide/preview/page.tsx` passes the chosen language's guest catalog and `mapsKeyOf(process.env.GOOGLE_MAPS_API_KEY)`.
   Delete `preview/preview-article.tsx`, `PreviewCheckIn` and `apps/portal/lib/guide/preview-messages.ts`, along with their strings if they are unused.
-- [ ] T037 [US3] Stylesheet and CSP:
+- [x] T037 [US3] Stylesheet and CSP:
   - the route handler `apps/portal/app/[locale]/guest-ui.css/route.ts` serves `@guidesk/guest-ui/styles`;
   - `apps/portal/lib/csp.ts` adds `isMapFramePath` and a `mapFrame` option that adds `frame-src https://www.google.com`;
   - `apps/portal/proxy.ts` uses it, and its matcher lets the CSS route through.
-- [ ] T038 [P] [US3] Docs: add the preview route to `docs/architecture/adr/0011-google-maps-recorded-third-party-exception.md` and to SEC-29 in `docs/architecture/security.md`. Note that founder Q1 is pending, and fix the ADR's `referrerpolicy` note to match the code.
-- [ ] T039 [US3] e2e `e2e/specs/guide-preview.spec.ts`, for quickstart scenario 6:
+- [x] T038 [P] [US3] Docs: add the preview route to `docs/architecture/adr/0011-google-maps-recorded-third-party-exception.md` and to SEC-29 in `docs/architecture/security.md`. Note that founder Q1 is pending, and fix the ADR's `referrerpolicy` note to match the code.
+- [x] T039 [US3] e2e `e2e/specs/guide-preview.spec.ts`, for quickstart scenario 6:
   - the three views against their texts;
   - open a tile and come back;
   - no keybox code in the frame's DOM;
@@ -225,6 +225,9 @@ carries no code values and no live Benefits code, and it records nothing.
   - the map frame present for a house with a pin;
   - English.
   Also run axe on the preview in `a11y.spec.ts`. Check the portal bundle budget for the preview route.
+  *As built:* CI and e2e have no Maps key, so the spec checks the preview's CSP header and the
+  no-key fallback (address and pills); the guide's page test covers the frame with a key. That
+  looking records no open is checked at the API (T028).
 
 **Checkpoint**: the preview shows the guest page itself and is safe.
 
@@ -238,14 +241,14 @@ carries no code values and no live Benefits code, and it records nothing.
 
 ### Tests for User Story 4
 
-- [ ] T040 [P] [US4] `apps/portal/test/confirm-dialog.test.ts`: `useConfirm` resolves `true` on the action and `false` on «Cancelar» or Escape. Also extend `e2e/specs/modal-dialogs.spec.ts`: focus returns to the opener, and Escape cancels the removal of an item.
-- [ ] T041 [P] [US4] `apps/api/test/integration/guide-unpublished.test.ts`:
+- [x] T040 [P] [US4] `apps/portal/test/confirm-dialog.test.ts`: `useConfirm` resolves `true` on the action and `false` on «Cancelar» or Escape. Also extend `e2e/specs/modal-dialogs.spec.ts`: focus returns to the opener, and Escape cancels the removal of an item.
+- [x] T041 [P] [US4] `apps/api/test/integration/guide-unpublished.test.ts`:
   - after a publish, these each clear the flag: moving a block down and back, editing a text and restoring it, adding then deleting an item, and hiding then showing a block;
   - a real change sets it;
   - a never-published guide stays false;
   - publishing unchanged content keeps the version;
   - a shared block follows the same rule against `published_snapshot`.
-- [ ] T042 [P] [US4] Score refresh tests in `apps/api/test/integration/shared-blocks-houses.test.ts` and `properties.test.ts`: after a shared block is published, shared, unshared or deleted, and after `PATCH /properties/:pid` changes `checkInTime`, each affected house's stored `guide.completeness` equals the guide page's.
+- [x] T042 [P] [US4] Score refresh tests (as built: one file, `apps/api/test/integration/guide-score.test.ts`, so the other files' state is untouched): after a shared block is published, shared, unshared or deleted, and after `PATCH /properties/:pid` changes `checkInTime`, each affected house's stored `guide.completeness` equals the guide page's.
 
 ### Implementation for User Story 4
 
@@ -258,12 +261,12 @@ carries no code values and no live Benefits code, and it records nothing.
   - `guide/item-card.tsx`
   - `guide/builder/more-menu.tsx`
   - `guide/builder/block-editor.tsx`
-- [ ] T045 [US4] `apps/api/src/guides/snapshot-hash.ts`: move `draftSnapshot`, `hashOf` and the rank normalization there. Then:
+- [x] T045 [US4] `apps/api/src/guides/snapshot-hash.ts`: move `draftSnapshot`, `hashOf` and the rank normalization there. Then:
   - `PublishService` uses them;
   - `GuidesService.recompute` sets the flag by comparing with the published version's snapshot (one read);
   - `shared-blocks.service.ts` and `guides/block-drafts.ts` use the same rule;
   - check that `demo/seed.ts` stays false.
-- [ ] T046 [US4] Score refresh:
+- [x] T046 [US4] Score refresh:
   - `apps/api/src/shared-blocks/shared-blocks.service.ts` calls `GuidesService.recompute` for each affected house on publish, share, unshare and delete;
   - `apps/api/src/properties/properties.service.ts` calls it with `draftChanged: false` when a `FACT_KEYS` field changes.
 
@@ -277,9 +280,9 @@ carries no code values and no live Benefits code, and it records nothing.
 
 **Independent Test**: quickstart scenario 8.
 
-- [ ] T047 [US5] Test in `packages/i18n/test/catalogs.test.ts`: for every standard section kind and both languages, `guest.sections[kind]`, `guide.sections[kind]` and `analytics.topics[kind]` are equal where present.
-- [ ] T048 [US5] Strings: set `packages/i18n/messages/guest.es.json`, `guest.en.json` (`sections.*`) and the `analytics.topics.*` of `es.json` and `en.json` to the builder's names. Keep «Más información» for unnamed custom blocks.
-- [ ] T049 [US5] Update the tests that assert old names:
+- [x] T047 [US5] Test in `packages/i18n/test/catalogs.test.ts`: for every standard section kind and both languages, `guest.sections[kind]`, `guide.sections[kind]` and `analytics.topics[kind]` are equal where present.
+- [x] T048 [US5] Strings: set `packages/i18n/messages/guest.es.json`, `guest.en.json` (`sections.*`) and the `analytics.topics.*` of `es.json` and `en.json` to the builder's names. Keep «Más información» for unnamed custom blocks.
+- [x] T049 [US5] Update the tests that assert old names:
   - `apps/worker/test/integration/chat-reply.test.ts` (source title «Bienvenida y check-in»);
   - the `apps/guide/test/*` that name sections;
   - `e2e/specs/chat-us1.spec.ts`, `chat-us6.spec.ts`, `guest-us1.spec.ts`, `guest-us2.spec.ts`, `guest-us3.spec.ts`, `guest-us5.spec.ts` and `settings-us5.spec.ts`.

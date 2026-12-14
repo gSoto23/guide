@@ -45,5 +45,9 @@
     "packages/domain": {
       "entry": ["scripts/*.ts"],
     },
+    "packages/guest-ui": {
+      // Writes dist/styles.js, the stylesheet module the portal's preview serves (spec 032c R1).
+      "entry": ["scripts/*.ts"],
+    },
   },
 }

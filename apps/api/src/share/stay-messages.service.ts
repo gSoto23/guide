@@ -43,7 +43,7 @@ export class StayMessagesService {
   ): Promise<StayMessage> {
     const stay = await this.stayLinks.eligible(workspaceId, target, stayId);
     const link = await this.stayLinks.copy(caller, workspaceId, target, stayId);
-    const preview = await this.publish.preview(workspaceId, target.propertyId, {
+    const preview = await this.publish.content(workspaceId, target.propertyId, {
       source: "published",
       lang: language,
     });

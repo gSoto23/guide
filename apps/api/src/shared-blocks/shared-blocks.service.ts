@@ -21,7 +21,6 @@ import {
   mediaObject,
   property,
   sharedBlock,
-  type Transaction,
 } from "@guidesk/db";
 import {
   JOB_QUEUES,
@@ -34,9 +33,12 @@ import { ApiProblem } from "../common/problem.js";
 import { RequestDb } from "../database/request-db.js";
 import { BLOCK_LANGUAGES, blockSnapshotItems, publishBlockDraft } from "../guides/block-drafts.js";
 import { GuideViewService, type Caller } from "../guides/guide-view.service.js";
+import { GuidesService } from "../guides/guides.service.js";
+import { hashOf } from "../guides/snapshot-hash.js";
 import { JobQueueService } from "../jobs/job-queue.service.js";
 import { SecurityLogService } from "../security-log/security-log.service.js";
 import { CrossTenantService } from "../tenancy/cross-tenant.js";
+import { lockSharedBlockCount } from "./block-count-lock.js";
 
 type BlockRow = typeof sharedBlock.$inferSelect;
 type Language = "es" | "en";
@@ -47,21 +49,12 @@ type Language = "es" | "en";
  * that updates every inheriting published guide. Locked-field references are refused in blocks
  * (the contract's schema), because a block belongs to no property.
  */
-/**
- * Serializes the 50-block check per account: two shares or creates at once can't both pass it at
- * 49 (032b audit). Held until the request's transaction ends.
- */
-export async function lockSharedBlockCount(tx: Transaction, workspaceId: string): Promise<void> {
-  await tx.execute(
-    sql`SELECT pg_advisory_xact_lock(hashtext(${`shared_block.count:${workspaceId}`}))`,
-  );
-}
-
 @Injectable()
 export class SharedBlocksService {
   constructor(
     private readonly requestDb: RequestDb,
     private readonly views: GuideViewService,
+    private readonly guides: GuidesService,
     private readonly jobs: JobQueueService,
     private readonly securityLog: SecurityLogService,
     private readonly crossTenant: CrossTenantService,
@@ -178,7 +171,7 @@ export class SharedBlocksService {
   ): Promise<SharedBlockView> {
     const row = await this.load(workspaceId, blockId);
     if (body.mediaId) await this.assertMedia(workspaceId, body.mediaId, body.kind);
-    await this.bump(row, body.revision, { hasUnpublishedChanges: row.status === "published" });
+    await this.bump(row, body.revision);
     const [{ position } = { position: 0 }] = await this.tx
       .select({ position: sql<number>`coalesce(max(${guideItem.position}) + 1, 0)::int` })
       .from(guideItem)
@@ -202,6 +195,7 @@ export class SharedBlocksService {
       .returning({ id: guideItem.id });
     if (body.doc)
       await this.writeText(workspaceId, row.id, item!.id, body.language, body.doc, true);
+    await this.refreshUnpublished(row);
     return this.get(caller, workspaceId, blockId);
   }
 
@@ -212,7 +206,7 @@ export class SharedBlocksService {
     body: UpdateBlockItemBody,
   ): Promise<SharedBlockView> {
     const { row, item } = await this.itemOf(workspaceId, itemId);
-    await this.bump(row, body.revision, { hasUnpublishedChanges: row.status === "published" });
+    await this.bump(row, body.revision);
     if (body.doc) {
       await this.writeText(
         workspaceId,
@@ -232,6 +226,7 @@ export class SharedBlocksService {
         ...(body.recommendation ? { recommendation: body.recommendation } : {}),
       })
       .where(eq(guideItem.id, item.id));
+    await this.refreshUnpublished(row);
     return this.get(caller, workspaceId, row.id);
   }
 
@@ -242,8 +237,9 @@ export class SharedBlocksService {
     revision: number,
   ): Promise<SharedBlockView> {
     const { row, item } = await this.itemOf(workspaceId, itemId);
-    await this.bump(row, revision, { hasUnpublishedChanges: row.status === "published" });
+    await this.bump(row, revision);
     await this.tx.delete(guideItem).where(eq(guideItem.id, item.id));
+    await this.refreshUnpublished(row);
     return this.get(caller, workspaceId, row.id);
   }
 
@@ -254,11 +250,12 @@ export class SharedBlocksService {
     revision: number,
   ): Promise<SharedBlockView> {
     const { row, item } = await this.itemOf(workspaceId, itemId);
-    await this.bump(row, revision, { hasUnpublishedChanges: row.status === "published" });
+    await this.bump(row, revision);
     await this.tx
       .update(guideItem)
       .set({ reviewedAt: new Date(), reviewedBy: caller.userId })
       .where(eq(guideItem.id, item.id));
+    await this.refreshUnpublished(row);
     return this.get(caller, workspaceId, row.id);
   }
 
@@ -269,29 +266,8 @@ export class SharedBlocksService {
     blockId: string,
   ): Promise<SharedBlockPublishResult> {
     const row = await this.load(workspaceId, blockId);
-    const items = await this.tx
-      .select()
-      .from(guideItem)
-      .where(eq(guideItem.sharedBlockId, row.id))
-      .orderBy(asc(guideItem.position));
-    const texts = items.length
-      ? await this.tx
-          .select()
-          .from(guideItemText)
-          .where(
-            inArray(
-              guideItemText.itemId,
-              items.map((item) => item.id),
-            ),
-          )
-      : [];
-    await publishBlockDraft(
-      this.tx,
-      row,
-      blockSnapshotItems(items, texts),
-      caller.userId,
-      new Date(),
-    );
+    await publishBlockDraft(this.tx, row, await this.draftItems(row), caller.userId, new Date());
+    await this.refreshHouses(workspaceId, await this.inheritingHouses(workspaceId, row.id));
     const guidesToUpdate = await this.inheritingPublishedGuides(workspaceId, row.id);
     await this.jobs.send(
       JOB_QUEUES.sharedBlockPublish,
@@ -318,7 +294,9 @@ export class SharedBlocksService {
   async remove(caller: Caller, workspaceId: string, blockId: string): Promise<void> {
     const row = await this.load(workspaceId, blockId);
     const guidesToUpdate = await this.inheritingPublishedGuides(workspaceId, row.id);
+    const houses = await this.inheritingHouses(workspaceId, row.id);
     await this.tx.delete(sharedBlock).where(eq(sharedBlock.id, row.id));
+    await this.refreshHouses(workspaceId, houses);
     await this.jobs.send(
       JOB_QUEUES.sharedBlockPublish,
       { workspaceId, sharedBlockId: row.id, change: "deleted" } satisfies SharedBlockPublishJob,
@@ -438,6 +416,12 @@ export class SharedBlocksService {
       .update(sharedBlock)
       .set({ allProperties: body.allProperties })
       .where(eq(sharedBlock.id, row.id));
+    // Each house's draft gained or lost the block; its published guide follows at the next publish.
+    await this.refreshHouses(
+      workspaceId,
+      [...ticked, ...unticked].map((house) => house.propertyId),
+      true,
+    );
     await this.securityLog.record({
       type: "shared_block.houses_changed",
       outcome: "success",
@@ -453,6 +437,39 @@ export class SharedBlocksService {
       },
     });
     return this.properties(workspaceId, blockId);
+  }
+
+  /** The active houses whose draft shows the block (no exclude link and no copy of their own). */
+  private async inheritingHouses(workspaceId: string, blockId: string): Promise<string[]> {
+    const rows = await this.tx
+      .select({ propertyId: property.id })
+      .from(guide)
+      .innerJoin(property, eq(property.id, guide.propertyId))
+      .where(
+        and(
+          eq(guide.workspaceId, workspaceId),
+          eq(property.status, "active"),
+          sql`NOT EXISTS (SELECT 1 FROM guide_shared_link l WHERE l.guide_id = ${guide.id} AND l.shared_block_id = ${blockId})`,
+        ),
+      );
+    return rows.map((entry) => entry.propertyId);
+  }
+
+  /**
+   * Spec 032c R9 (audit N2): each house's stored score, which the house grid and «Guía sin
+   * terminar» read, counts its shared blocks. A publish or a delete reaches published guides by
+   * the fan-out, so «Cambios sin publicar» stays; a change of houses changes their drafts only.
+   */
+  private async refreshHouses(
+    workspaceId: string,
+    propertyIds: readonly string[],
+    draftChanged = false,
+  ): Promise<void> {
+    for (const propertyId of propertyIds) {
+      await this.guides.recompute(await this.views.load(workspaceId, propertyId), {
+        draftChanged,
+      });
+    }
   }
 
   private async inheritingPublishedGuides(workspaceId: string, blockId: string): Promise<number> {
@@ -521,6 +538,41 @@ export class SharedBlocksService {
         },
       );
     }
+  }
+
+  /** The block's reviewed draft items, as a publish stores them. */
+  private async draftItems(row: BlockRow) {
+    const items = await this.tx
+      .select()
+      .from(guideItem)
+      .where(eq(guideItem.sharedBlockId, row.id))
+      .orderBy(asc(guideItem.position));
+    const texts = items.length
+      ? await this.tx
+          .select()
+          .from(guideItemText)
+          .where(
+            inArray(
+              guideItemText.itemId,
+              items.map((item) => item.id),
+            ),
+          )
+      : [];
+    return blockSnapshotItems(items, texts);
+  }
+
+  /**
+   * Spec 032c R8: a published block has unpublished changes only while its draft differs from
+   * its published snapshot, so an edit undone by hand clears it.
+   */
+  private async refreshUnpublished(row: BlockRow): Promise<void> {
+    if (row.status !== "published") return;
+    const published = (row.publishedSnapshot as { items?: unknown } | null)?.items ?? null;
+    const hasUnpublishedChanges = hashOf(await this.draftItems(row)) !== hashOf(published);
+    await this.tx
+      .update(sharedBlock)
+      .set({ hasUnpublishedChanges })
+      .where(eq(sharedBlock.id, row.id));
   }
 
   private async bump(

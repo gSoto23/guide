@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { runSql } from "../helpers/db";
-import { signIn, uniqueEmail } from "../helpers/guest";
+import { publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 import { latestCodeFor } from "../helpers/mailpit";
 import { expectNoViolations } from "../helpers/staff";
 
@@ -62,4 +62,45 @@ test("the step-up dialog opens in view on a phone, and closes back to its button
   await again.getByRole("button", { name: "Confirmar" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText("Agrega esta clave en tu app de autenticación:")).toBeVisible();
+});
+
+/**
+ * Spec 032c US4 (T040, FR-026): «Quitar» on a guide item asks with the app's own dialog, not the
+ * browser's. Escape and «Cancelar» keep the item and return focus to «Quitar»; the named action
+ * removes it.
+ */
+test("removing a guide item asks with the app's dialog", async ({ page }) => {
+  test.setTimeout(120_000);
+  await signIn(page, uniqueEmail("modal-remove"));
+  const guide = await publishGuide(page);
+  const view = (await (await page.request.get(`${guide.base}/guide`)).json()) as {
+    sections: { id: string; kind: string }[];
+  };
+  const arrival = view.sections.find((section) => section.kind === "arrival")!;
+  // The browser's own dialog must never open.
+  page.on("dialog", (dialog) => {
+    throw new Error(`window.${dialog.type()} opened: ${dialog.message()}`);
+  });
+  await page.goto(`/es/properties/${guide.propertyId}/guide/sections/${arrival.id}`);
+  const item = page.getByRole("listitem").filter({ hasText: "Abre la caja de llaves" });
+  const remove = item.getByRole("button", { name: "Quitar", exact: true });
+
+  await remove.click();
+  await expectOpenInView(page, "¿Quitar este elemento?");
+  await expectNoViolations(page, "the remove confirmation");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(remove).toBeFocused();
+  await expect(item).toHaveCount(1);
+
+  await remove.click();
+  const dialog = await expectOpenInView(page, "¿Quitar este elemento?");
+  await dialog.getByRole("button", { name: "Cancelar" }).click();
+  await expect(remove).toBeFocused();
+  await expect(item).toHaveCount(1);
+
+  await remove.click();
+  await page.getByRole("dialog").getByRole("button", { name: "Quitar" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(item).toHaveCount(0);
 });

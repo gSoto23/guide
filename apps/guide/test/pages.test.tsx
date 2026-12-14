@@ -250,7 +250,7 @@ describe("guide pages", () => {
     ]);
     expect(html).toContain('<span class="tile-title">Normas de la casa</span>');
     expect(html).toContain('<span class="tile-title">Piscina</span>');
-    expect(html).not.toContain('<span class="tile-title">Emergencias</span>');
+    expect(html).not.toContain('<span class="tile-title">Emergencias y contactos</span>');
   });
 
   it("puts the language button with the current language and a menu in the bar", async () => {
@@ -532,7 +532,7 @@ describe("guide pages", () => {
     const handle = fixtureHandler();
     const home = await (await handle(get(`/g/${FIXTURE_PUBLIC_ID}/es`))).text();
     expect(home).toContain(`href="/g/${FIXTURE_PUBLIC_ID}/es/${section!.id}"`);
-    expect(home).toContain('<span class="tile-title">Recomendaciones</span>');
+    expect(home).toContain('<span class="tile-title">Recomendaciones locales</span>');
     const page = await (await handle(get(`/g/${FIXTURE_PUBLIC_ID}/es/${section!.id}`))).text();
     expect(page).toContain(
       '<div class="card recommendation"><h3 class="recommendation-name">Soda de ejemplo</h3>',

@@ -1426,8 +1426,6 @@
       "version": "Versión {number}",
       "language": "Idioma",
       "notPublished": "Esta guía no está publicada.",
-      "empty": "Esta sección aún no tiene contenido revisado.",
-      "personalTip": "Recomendación personal",
       "titleFor": "{name} · Vista previa",
       "showsDraft": "Muestra los cambios sin publicar.",
       "viewAs": "Ver como",
@@ -1437,12 +1435,7 @@
         "outside": "Fuera de una estadía"
       },
       "content": "Contenido",
-      "checkInTitle": "Llegada",
-      "times": "Check-in {checkIn} · Salida {checkOut}",
-      "method": "Acceso: {method}",
-      "codeHidden": "código oculto",
-      "codesOnStay": "Los códigos solo se ven con el enlace de estadía.",
-      "codesDuringStay": "Los códigos se muestran durante la estadía."
+      "frameTitle": "Vista previa de la guía"
     },
     "interview": {
       "answerInInterview": "Responder en la entrevista",
@@ -2113,14 +2106,14 @@
     },
     "businessPurchases": "{count, plural, one {# compra} other {# compras}}",
     "topics": {
-      "arrival": "Llegada y acceso",
+      "arrival": "Bienvenida y check-in",
       "wifi": "Wi-Fi",
-      "house_rules": "Reglas de la casa",
-      "appliances": "Electrodomésticos",
+      "house_rules": "Normas de la casa",
+      "appliances": "Electrodomésticos y cómo usarlos",
       "amenities": "Amenidades",
-      "parking": "Parqueo",
+      "parking": "Parqueo y transporte",
       "local_recommendations": "Recomendaciones locales",
-      "emergency": "Emergencias",
+      "emergency": "Emergencias y contactos",
       "checkout": "Salida",
       "other": "Otros"
     },

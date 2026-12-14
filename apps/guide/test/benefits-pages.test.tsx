@@ -1,7 +1,7 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { CodeState, GuestBenefits, GuestGuide } from "@guidesk/contracts";
-import { BenefitsCode, QrImage } from "../src/components/benefits.js";
+import { BenefitsCode, QrImage } from "@guidesk/guest-ui";
 import { fixtureGuide } from "../src/fixtures/guide.js";
 import { BenefitsPage, benefitsViewOf } from "../src/pages/benefits-pages.js";
 import { HomePage } from "../src/pages/guide-pages.js";

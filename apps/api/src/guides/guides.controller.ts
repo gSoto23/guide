@@ -8,18 +8,14 @@ import {
   Patch,
   Post,
   Put,
-  Query,
   Req,
 } from "@nestjs/common";
 import { z } from "zod";
 import type { FastifyRequest } from "fastify";
 import {
-  previewQuerySchema,
   publishSchema,
   type CompletenessView,
-  type GuidePreview,
   type GuideVersionList,
-  type PreviewQuery,
   type PublishBody,
   type PublishCheck,
   type PublishResult,
@@ -45,6 +41,7 @@ import {
   type TranslationActionBody,
   type UpdateItemBody,
   type UpdateSectionBody,
+  versionNumberSchema,
 } from "@guidesk/contracts";
 import { assertUuid } from "../common/ids.js";
 import { Idempotent } from "../common/idempotency.interceptor.js";
@@ -55,7 +52,6 @@ import { GuidesService } from "./guides.service.js";
 import { PublishService } from "./publish.service.js";
 
 const MANAGE = { capability: "properties.manage" } as const;
-const versionNumberSchema = z.string().regex(/^[1-9]\d{0,5}$/);
 
 /** /api/v1/workspaces/{workspaceId}/properties/{propertyId}/guide (feature 003 contract). */
 @Controller("v1/workspaces/:workspaceId/properties/:propertyId/guide")
@@ -64,16 +60,6 @@ export class GuidesController {
     private readonly guides: GuidesService,
     private readonly publishing: PublishService,
   ) {}
-
-  @Get("preview")
-  @WorkspaceAction()
-  preview(
-    @Param("workspaceId") workspaceId: string,
-    @Param("propertyId") propertyId: string,
-    @Query(new ZodValidationPipe(previewQuerySchema)) query: PreviewQuery,
-  ): Promise<GuidePreview> {
-    return this.publishing.preview(workspaceId, propertyId, query);
-  }
 
   @Get("completeness")
   @WorkspaceAction()
@@ -123,18 +109,6 @@ export class GuidesController {
     @Param("propertyId") propertyId: string,
   ): Promise<GuideVersionList> {
     return this.publishing.versions(workspaceId, propertyId);
-  }
-
-  @Get("versions/:number")
-  @WorkspaceAction()
-  version(
-    @Param("workspaceId") workspaceId: string,
-    @Param("propertyId") propertyId: string,
-    @Param("number", new ZodValidationPipe(versionNumberSchema)) number: string,
-    @Query(new ZodValidationPipe(previewQuerySchema.pick({ lang: true })))
-    query: { lang?: "es" | "en" },
-  ): Promise<GuidePreview> {
-    return this.publishing.preview(workspaceId, propertyId, { source: number, ...query });
   }
 
   @Post("versions/:number/restore")

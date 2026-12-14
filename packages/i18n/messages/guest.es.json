@@ -12,14 +12,14 @@
     "languageButton": "Idioma: {language}. Cambiar idioma"
   },
   "sections": {
-    "arrival": "Llegada y acceso",
+    "arrival": "Bienvenida y check-in",
     "wifi": "Wi-Fi",
     "house_rules": "Normas de la casa",
-    "appliances": "Electrodomésticos",
+    "appliances": "Electrodomésticos y cómo usarlos",
     "amenities": "Amenidades",
     "parking": "Parqueo y transporte",
-    "local_recommendations": "Recomendaciones",
-    "emergency": "Emergencias",
+    "local_recommendations": "Recomendaciones locales",
+    "emergency": "Emergencias y contactos",
     "checkout": "Salida",
     "custom": "Más información"
   },

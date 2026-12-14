@@ -24,7 +24,7 @@ test("quickstart 5: offline", async ({ page, browser }) => {
   // Visit again once the service worker controls the page, so the pages are saved.
   const home = guest.url();
   await guest.goto(home);
-  await guest.getByRole("link", { name: "Arrival and access" }).click();
+  await guest.getByRole("link", { name: "Welcome and check-in" }).click();
   const arrival = guest.url();
   await guest.getByRole("button", { name: "Show code" }).first().click();
   await expect(guest.locator(".locked-value").first()).toHaveText(LOCKBOX);
@@ -38,7 +38,7 @@ test("quickstart 5: offline", async ({ page, browser }) => {
   // Spec 026: Wi-Fi is a cell on the saved home page, so the public password shows offline.
   await expect(guest.locator("#wifi-title")).toBeVisible();
   await expect(guest.getByText(WIFI_PASSWORD)).toBeVisible();
-  await guest.getByRole("link", { name: "Recommendations" }).click();
+  await guest.getByRole("link", { name: "Local recommendations" }).click();
   await expect(guest.getByText("This page isn't saved for offline use.")).toBeVisible();
 
   const cached = await guest.evaluate(async () => {

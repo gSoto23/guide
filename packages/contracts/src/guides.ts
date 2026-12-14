@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { AccessMethod } from "./properties.js";
+import type { GuestGuide } from "./guest.js";
 import {
   guideDocumentSchema,
   sharedBlockDocumentSchema,
@@ -408,60 +408,33 @@ export interface GuideVersionList {
   items: GuideVersionSummary[];
 }
 
+/** A published version's number in a route or query, such as `3`. */
+export const versionNumberSchema = z.string().regex(/^[1-9]\d{0,5}$/);
+
 export const previewQuerySchema = z
   .object({
-    source: z
-      .union([z.enum(["draft", "published"]), z.string().regex(/^[1-9]\d{0,5}$/)])
-      .default("draft"),
+    source: z.union([z.enum(["draft", "published"]), versionNumberSchema]).default("draft"),
     lang: language.optional(),
     view: z.enum(PREVIEW_VIEW_VALUES).default("property"),
   })
   .strict();
 export type PreviewQuery = z.infer<typeof previewQuerySchema>;
 
-/** One item as guests will see it; locked fields stay references (FR-054). */
-export interface PreviewItem {
-  id: string;
-  kind: (typeof GUIDE_ITEM_KIND_VALUES)[number];
-  shared: boolean;
-  doc: GuideDocument | null;
-  /** The language `doc` is in: the preview language, or the item's source when untranslated. */
-  docLanguage: Language;
-  fact?: { key: (typeof FACT_KEY_VALUES)[number]; value: string | null };
-  media?: MediaView | null;
-  recommendation?: Recommendation;
-}
-
-/** The guide as guests will see it, in one language (FR-054). */
+/**
+ * «Vista previa» (spec 032c R2): the guest page's own data for the chosen content and language.
+ * The portal renders it with the guest page's parts in the chosen guest's state. Locked fields
+ * stay references; the Benefits code, when the guest page shows the card, is a fixed sample.
+ */
 export interface GuidePreview {
   source: "draft" | "published" | "version";
-  versionNumber: number | null;
-  language: Language;
-  languages: Language[];
-  propertyName: string;
-  sections: {
-    id: string;
-    kind: (typeof SECTION_KIND_VALUES)[number];
-    title: string | null;
-    /** Spec 032b R2: the block's background photo. */
-    cover: MediaView | null;
-    items: PreviewItem[];
-  }[];
-  /** Labels for the placeholders; never values. */
-  lockedFields: { id: string; kind: (typeof LOCKED_FIELD_KIND_VALUES)[number]; label: string }[];
-  /**
-   * Spec 032b R7: the check-in card as the chosen guest sees it. Codes are listed only for the
-   * stay-link view, always masked: the preview never carries a value.
-   */
-  view: (typeof PREVIEW_VIEW_VALUES)[number];
-  checkIn: {
-    method: AccessMethod | null;
-    checkInTime: string | null;
-    checkoutTime: string | null;
-    codes: { label: string; masked: true }[];
-  };
+  /** The version shown: the published one, or the one asked for; null for the draft. */
+  version: number | null;
   /** Spec 032b R6: whether guests read a published guide now, which the test chat answers from. */
   guidePublished: boolean;
+  languages: Language[];
+  language: Language;
+  view: (typeof PREVIEW_VIEW_VALUES)[number];
+  guide: GuestGuide;
 }
 
 // Interview (feature 003 contract "Interview") -----------------------------------------------------

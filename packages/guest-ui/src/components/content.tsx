@@ -14,6 +14,7 @@ import {
   WhatsAppGlyph,
 } from "@guidesk/ui";
 import type { Translate } from "../i18n.js";
+import { useGuestView } from "../view-state.js";
 
 /**
  * Guide content as the guest sees it (feature 004 FR-003 to FR-010). Locked fields render as
@@ -93,15 +94,27 @@ export function CodePlaceholder({
   label: string;
   t: Translate;
 }) {
+  // Spec 032c R2: the preview shows the slot as the chosen guest sees it, never a value.
+  const view = useGuestView();
+  const state = view?.state ?? "public";
   return (
-    <span className="locked" data-field-id={fieldId} data-kind={kind} data-state="public">
+    <span className="locked" data-field-id={fieldId} data-kind={kind} data-state={state}>
       <span className="locked-label">
         <Icon data={lock} size={18} />
         {label}
       </span>
       <span className="locked-status" aria-live="polite">
-        {t("locked.public")}
+        {state === "inside" ? (
+          <span aria-hidden="true">••••</span>
+        ) : (
+          t(state === "ended" ? "locked.ended" : "locked.public")
+        )}
       </span>
+      {state === "inside" ? (
+        <button type="button" className="button-primary locked-show">
+          {t("locked.show")}
+        </button>
+      ) : null}
       <span className="locked-fallback">{t("locked.fallback")}</span>
     </span>
   );
@@ -144,6 +157,8 @@ export function MapPills({ map, t }: { map: NonNullable<GuestGuide["map"]>; t: T
 }
 
 function CopyValue({ value, t }: { value: string; t: Translate }) {
+  // The page script shows «Copiar» where the clipboard works; the preview shows it as guests do.
+  const view = useGuestView();
   return (
     <span className="copy-value">
       <span className="value">{value}</span>
@@ -152,7 +167,7 @@ function CopyValue({ value, t }: { value: string; t: Translate }) {
         className="copy"
         data-copy={value}
         aria-label={t("copy.wifiPassword")}
-        hidden
+        hidden={!view}
       >
         {t("copy.copy")}
       </button>

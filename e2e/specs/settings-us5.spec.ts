@@ -25,5 +25,5 @@ test("quickstart 6: test the assistant", async ({ page }) => {
   await expect(chat.locator(".bubble-answer").last()).toContainText("Abre la caja de llaves", {
     timeout: 20_000,
   });
-  await expect(chat.getByText("Bloque: Llegada y acceso")).toBeVisible();
+  await expect(chat.getByText("Bloque: Bienvenida y check-in")).toBeVisible();
 });

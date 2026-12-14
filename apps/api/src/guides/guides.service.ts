@@ -24,6 +24,7 @@ import {
   guideSection,
   guideSharedLink,
   guideTopicMark,
+  guideVersion,
   mediaObject,
   property,
   sharedBlock,
@@ -62,7 +63,8 @@ import { BLOCK_LANGUAGES } from "./block-drafts.js";
 import { SECTION_TITLES } from "./section-titles.js";
 import { GuideLimitsService } from "./guide-limits.service.js";
 import { GuideViewService, type Caller, type GuideContext } from "./guide-view.service.js";
-import { lockSharedBlockCount } from "../shared-blocks/shared-blocks.service.js";
+import { draftSnapshot, hashOf } from "./snapshot-hash.js";
+import { lockSharedBlockCount } from "../shared-blocks/block-count-lock.js";
 
 type Language = "es" | "en";
 
@@ -1023,7 +1025,8 @@ export class GuidesService {
 
   /**
    * Stores statuses and scores (FR-013, FR-031), and, after a draft change, flags unpublished
-   * changes (FR-053).
+   * changes (FR-053): spec 032c R8, only while the draft differs from what guests read, so an
+   * edit undone by hand (a block moved back, a text restored) clears it.
    */
   async recompute(
     ctx: GuideContext,
@@ -1043,9 +1046,8 @@ export class GuidesService {
           .where(eq(guideSection.id, section.id));
       }
     }
-    // A guide that was ever published now differs from what guests read (FR-053).
     const hasUnpublishedChanges = draftChanged
-      ? ctx.guide.status !== "draft"
+      ? await this.differsFromPublished(ctx)
       : ctx.guide.hasUnpublishedChanges;
     if (
       ctx.guide.completeness !== completeness.guide ||
@@ -1057,6 +1059,20 @@ export class GuidesService {
         .where(eq(guide.id, ctx.guide.id));
     }
     return { completeness: completeness.guide, hasUnpublishedChanges };
+  }
+
+  /**
+   * Whether publishing now would change what guests read. A guide taken offline has no published
+   * version and keeps today's rule: any change after a publish counts.
+   */
+  private async differsFromPublished(ctx: GuideContext): Promise<boolean> {
+    if (!ctx.guide.publishedVersionId) return ctx.guide.status !== "draft";
+    const [published] = await this.tx
+      .select({ snapshot: guideVersion.snapshot })
+      .from(guideVersion)
+      .where(eq(guideVersion.id, ctx.guide.publishedVersionId))
+      .limit(1);
+    return !published || hashOf(draftSnapshot(ctx)) !== hashOf(published.snapshot);
   }
 
   private async finish(
