@@ -89,7 +89,7 @@ panel shows purchases, bookings and statements.
   `apps/api/src/admin/{collections,payouts,businesses,souvenirs}.service.ts` and contracts; zones
   with `demo` in `apps/api/src/admin/admin.controller.ts`; the purge fix in migration 0063
   (research R10)
-- [ ] T024 [P] [US3] Portal: «Incluir demo» on «Cobros» and «Pagos», «Demo» labels on rows,
+- [x] T024 [P] [US3] Portal: «Incluir demo» on «Cobros» and «Pagos», «Demo» labels on rows,
   businesses and souvenirs, the pin preview's zone of the business's kind, es and en, unit tests,
   in `apps/portal/app/[locale]/(admin)/admin/{collections,payouts,businesses,souvenirs}/` and
   `apps/portal/lib/admin/businesses.ts`

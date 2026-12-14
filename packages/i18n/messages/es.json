@@ -2253,6 +2253,11 @@
     "openRequests": "Abrir en Solicitudes"
   },
   "admin": {
+    "demo": {
+      "label": "Demo",
+      "include": "Incluir demo",
+      "totals": "Los totales nunca cuentan la demo."
+    },
     "frame": {
       "home": "Guidesk Admin, inicio",
       "pill": "Admin",

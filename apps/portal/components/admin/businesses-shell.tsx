@@ -17,6 +17,7 @@ import { apiFetch } from "@/lib/api";
 import { STATUS_FILTERS, statusBadgeClass, type StatusFilter } from "@/lib/admin/businesses";
 import { PageHeader } from "../shell/page-header";
 import { useAdminAccessCheck } from "./admin-actions";
+import { DemoBadge } from "./demo";
 
 const BusinessesContext = createContext<{ reload: () => void } | null>(null);
 
@@ -117,7 +118,9 @@ export function BusinessesShell({ locale, children }: { locale: string; children
                     aria-current={item.id === selected ? "page" : undefined}
                     className="business-row"
                   >
-                    <span className="business-row-name">{item.name}</span>
+                    <span className="business-row-name">
+                      {item.name} {item.demo ? <DemoBadge /> : null}
+                    </span>
                     <span className="muted">
                       {t(`form.categories.${item.category}`)} ·{" "}
                       {item.zone?.name ?? t("form.noZone")}

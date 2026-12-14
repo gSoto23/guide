@@ -2253,6 +2253,11 @@
     "openRequests": "Open in Requests"
   },
   "admin": {
+    "demo": {
+      "label": "Demo",
+      "include": "Include demo",
+      "totals": "Totals never count the demo."
+    },
     "frame": {
       "home": "Guidesk Admin, home",
       "pill": "Admin",
