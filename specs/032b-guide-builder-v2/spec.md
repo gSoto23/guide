@@ -42,7 +42,7 @@ split (question 1 below).
 
 ### Session 2026-12-13
 
-Five questions went to the coordinator with recommendations. Until answers arrive, this spec uses
+Seven questions went to the coordinator with recommendations. Until answers arrive, this spec uses
 the recommendations.
 
 - Q: Does 032b hold H4, H6 and H7, with H13 and H14 in a 032c? → A (proposed): Yes.
@@ -56,6 +56,11 @@ the recommendations.
 - Q: What does «Leer el anuncio» do inside H6? → A (proposed): The host pastes the listing or adds
   screenshots. Today's listing reader fills this house's guide as a draft for the host to review,
   and the action spends one AI help.
+- Q: Which blocks can be shared? → A (proposed): The standard blocks except «Bienvenida y
+  check-in», because today's shared blocks belong to a standard block. Blocks the host adds show
+  no switch yet.
+- Q: Where does today's manual reader go when the uploads page goes? → A (proposed): «Leer un
+  manual ›» in «Ayuda con IA», spending no AI help, as today.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -121,9 +126,9 @@ question and get an answer with the block it came from.
 1. **Given** a guide, **When** the host opens «Vista previa», **Then** they see «{casa} · Vista
    previa», «Muestra los cambios sin publicar», «Ver como» with three choices, the languages and
    the phone preview.
-2. **Given** «Huésped con enlace de estadía», **When** the preview renders, **Then** it shows the
-   access codes as the guest with that link sees them. «Enlace de la propiedad» and «Fuera de una
-   estadía» show the access method only.
+2. **Given** «Huésped con enlace de estadía», **When** the preview renders, **Then** it shows
+   where the guest with that link sees each access code, masked («••••»), never the value.
+   «Enlace de la propiedad» and «Fuera de una estadía» show the access method only.
 3. **Given** a guide in Spanish and English, **When** the host picks English, **Then** the preview
    shows the English text, and the choice stays when the view changes.
 4. **Given** a published guide, **When** the host asks a test question, **Then** the answer
@@ -151,7 +156,7 @@ Check that A, B and C show the new text, and that a new house D does not get it.
 
 **Acceptance Scenarios**:
 
-1. **Given** an open block that is not «Bienvenida y check-in», **When** the host turns on
+1. **Given** an open standard block other than «Bienvenida y check-in», **When** the host turns on
    «Compartir con otras propiedades», **Then** they see the account's houses with checkboxes (this
    house checked and fixed) and «Todas las casas, también las nuevas».
 2. **Given** a block shared with three houses, **When** any of them opens it, **Then** a line above
@@ -187,8 +192,8 @@ check that the guide's draft gains the facts found. The card then reads «19 de 
 **Acceptance Scenarios**:
 
 1. **Given** an open block, **When** the host looks at «Ayuda con IA», **Then** it shows «{n} de
-   {cap} este mes», «Entrevista ›», «Leer el anuncio ›», «Borrador ›» and «No se descuenta de
-   las respuestas del chat».
+   {cap} este mes», «Entrevista ›», «Leer el anuncio ›», «Borrador ›», «Leer un manual ›» and «No
+   se descuenta de las respuestas del chat».
 2. **Given** «Entrevista ›», **When** the host picks it, **Then** today's interview opens for this
    house, scoped to the open block when it has a topic.
 3. **Given** «Leer el anuncio ›», **When** the host pastes the listing text or adds screenshots and
@@ -300,8 +305,8 @@ código»). Create the three houses.
 
 **Shared blocks (Q3)**
 
-- **FR-009**: Every block except «Bienvenida y check-in» MUST offer «Compartir con otras
-  propiedades». It lists the account's houses with this house fixed, plus «Todas las casas,
+- **FR-009**: Every standard block except «Bienvenida y check-in» MUST offer «Compartir con otras
+  propiedades». Blocks the host adds do not offer it yet. It lists the account's houses with this house fixed, plus «Todas las casas,
   también las nuevas».
 - **FR-010**: Editing a shared block in any house MUST change it in every house that uses it.
   Publicar in one house publishes the shared block, and every other published guide using it gets
@@ -323,7 +328,9 @@ código»). Create the three houses.
 **AI help**
 
 - **FR-018**: The editor MUST show «Ayuda con IA · {n} de {cap} este mes» with Entrevista, Leer el
-  anuncio and Borrador, and «No se descuenta de las respuestas del chat».
+  anuncio, Borrador and Leer un manual, and «No se descuenta de las respuestas del chat».
+  «Leer un manual» opens today's manual reader (PDFs and photos) in the builder and spends no AI
+  help, as today.
 - **FR-019**: «Leer el anuncio» MUST accept pasted text or screenshots, as today's listing reader
   does. It fills this house's guide draft for review, and never publishes or replaces reviewed
   content without the host's review.
@@ -334,16 +341,16 @@ código»). Create the three houses.
 
 - **FR-021**: «Más» MUST open Versiones, Traducciones and Datos protegidos, each with a back link
   to the builder.
-- **FR-022**: The uploads page MUST be removed. Its address redirects to the builder until the
-  redirect's end date.
+- **FR-022**: The uploads page MUST be removed, with its reader kept in «Leer un manual». Its
+  address redirects to the builder until the redirect's end date.
 
 **H7 Vista previa**
 
 - **FR-023**: The preview MUST offer «Ver como»: Huésped con enlace de estadía, Enlace de la
   propiedad, Fuera de una estadía. It also offers the guide's languages, and shows unpublished
   changes.
-- **FR-024**: Only the stay-link view MUST show the access codes. The others show the access
-  method only.
+- **FR-024**: Only the stay-link view MUST show the access code slots, masked. The preview never
+  returns a code's value. The other views show the access method only.
 - **FR-025**: The test chat MUST show the question and answer as bubbles, with a chip for the
   block the answer came from, and a field «Escribe una pregunta de prueba».
 - **FR-026**: The test chat MUST answer from the published guide and say so. Before the first
