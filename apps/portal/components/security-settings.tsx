@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { loadAuthClient, usePreloadAuthClient } from "@/lib/auth-client";
+import { displayLocation } from "@/lib/location";
 import type { StepUpMethod } from "@/lib/step-up";
 import { useMe } from "@/lib/use-me";
 import { StepUpDialog } from "./step-up-dialog";
@@ -220,7 +221,7 @@ export function SecuritySettings({ locale }: { locale: string }) {
           {sessions.map((s) => (
             <li key={s.id}>
               {s.deviceLabel ?? t("unknownDevice")}
-              {s.approxLocation ? ` · ${s.approxLocation}` : ""}
+              {s.approxLocation ? ` · ${displayLocation(s.approxLocation)}` : ""}
               {s.token === currentToken ? ` · ${t("thisDevice")}` : null}
               {s.token !== currentToken ? (
                 <button

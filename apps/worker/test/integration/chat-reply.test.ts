@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
-import { chatUsageDaily, createDb, type DbHandle } from "@guidesk/db";
+import { chatUsageDaily, createDb, guideVersion, type DbHandle } from "@guidesk/db";
 import {
   assistantMessages,
   bookedOn,
@@ -61,6 +62,30 @@ describe("chat.reply answers (feature 005 US1)", () => {
       .from(chatUsageDaily)
       .where(eq(chatUsageDaily.propertyId, s.propertyId));
     expect(usage?.replies).toBe(1);
+  });
+
+  // Staging, 2026-12-14: a new guide's arrival holds only the check-in fact, shown to guests as
+  // «Entrada desde las 15:00»; the assistant answers from it and cites the section.
+  it("answers from a house fact shown in a section, citing that section", async () => {
+    const s = await seed();
+    const [version] = await handle.db
+      .select({ snapshot: guideVersion.snapshot })
+      .from(guideVersion)
+      .where(eq(guideVersion.id, s.versionId));
+    const snapshot = version!.snapshot as { sections: { kind: string; items: unknown[] }[] };
+    const arrival = snapshot.sections.find((section) => section.kind === "arrival")!;
+    arrival.items = [
+      { id: randomUUID(), kind: "fact", factKey: "check_in_time", sourceLanguage: "es", texts: {} },
+    ];
+    await handle.db.update(guideVersion).set({ snapshot }).where(eq(guideVersion.id, s.versionId));
+    const id = await guestSays(s, "¿A qué hora es el check-in?");
+    const { deps: d } = deps();
+    expect(await run(s, d, id)).toBe("answered");
+    const [reply] = await assistantMessages(s);
+    expect(reply!.body).toContain("15:00");
+    expect(reply!.payload).toEqual({
+      sections: [{ id: s.sections.arrival, title: "Llegada y acceso" }],
+    });
   });
 
   it("never gives the model a locked value: labels only, and classification never sees the guide", async () => {

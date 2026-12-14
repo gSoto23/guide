@@ -196,6 +196,8 @@ describe("commission visibility (founder decision, 2026-12-10)", () => {
       El mes se paga antes del día 10 del mes siguiente, por transferencia o SINPE Móvil. Guidesk te envía los datos de la cuenta con el estado del mes.
       Meses anteriores"
     `);
+    // Staging, 2026-12-14: the day wrapped to «10 / dic»; its cell keeps one line.
+    expect(statement(STATEMENT)).toContain('<th scope="row" class="statement-day">9 dic</th>');
     const shop = text(
       statement(
         {

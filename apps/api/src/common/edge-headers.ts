@@ -15,6 +15,19 @@ export function safeEqual(a: string, b: string): boolean {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
+/**
+ * CloudFront sends the viewer's city URL-encoded («San%20Jos%C3%A9»); a malformed escape is kept as
+ * sent (staging, 2026-12-14).
+ */
+export function decodeEdgeValue(value: string | null | undefined): string | undefined {
+  if (!value) return undefined;
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 function header(request: FastifyRequest, name: string): string | undefined {
   const value = request.headers[name];
   return Array.isArray(value) ? value[0] : value;
@@ -31,7 +44,7 @@ export function readEdgeInfo(
   }
   return {
     country: header(request, "cloudfront-viewer-country"),
-    city: header(request, "cloudfront-viewer-city"),
+    city: decodeEdgeValue(header(request, "cloudfront-viewer-city")),
   };
 }
 

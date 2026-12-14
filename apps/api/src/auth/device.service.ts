@@ -9,7 +9,7 @@ import { OutboxService } from "../notifications/outbox.service.js";
 import { SecurityLogService } from "../security-log/security-log.service.js";
 import { DEVICE_COOKIE, isValidDeviceId } from "./device-cookie.js";
 import { describeUserAgent } from "./user-agent.js";
-import { EDGE_SECRET_HEADER, safeEqual } from "../common/edge-headers.js";
+import { decodeEdgeValue, EDGE_SECRET_HEADER, safeEqual } from "../common/edge-headers.js";
 
 function cookieValue(headers: Headers | undefined, name: string): string | null {
   const raw = headers?.get("cookie");
@@ -40,7 +40,7 @@ export class DeviceService {
     const secret = this.config.EDGE_SHARED_SECRET;
     const provided = headers?.get(EDGE_SECRET_HEADER);
     if (!secret || !provided || !safeEqual(provided, secret)) return null;
-    const city = headers?.get("cloudfront-viewer-city");
+    const city = decodeEdgeValue(headers?.get("cloudfront-viewer-city"));
     const country = headers?.get("cloudfront-viewer-country");
     return [city, country].filter(Boolean).join(", ") || null;
   }

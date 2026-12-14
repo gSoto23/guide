@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { useTranslations } from "next-intl";
-import type { GuidePreview, PreviewItem } from "@guidesk/contracts";
-import { GuideDocumentView, type RenderableDocument } from "@guidesk/ui";
+import { NextIntlClientProvider, useTimeZone, useTranslations } from "next-intl";
+import type { GuidePreview } from "@guidesk/contracts";
 import { Modal } from "@/components/modal";
+import type { PreviewArticleMessages } from "@/lib/guide/preview-messages";
 import { problemOf } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
-import { PreviewCheckIn, PreviewModes, type PreviewViewValue } from "./preview/preview-modes";
+import { PreviewArticle } from "./preview/preview-article";
+import { PreviewModes, type PreviewViewValue } from "./preview/preview-modes";
 import { TestChat } from "./preview/test-chat";
 
 const WIDE = "(min-width: 1024px)";
@@ -41,15 +42,18 @@ export function GuidePreviewView({
   source,
   view,
   lang,
+  articleMessages,
 }: {
   locale: string;
   propertyId: string;
   source: string;
   view: PreviewViewValue;
   lang?: "es" | "en";
+  articleMessages: PreviewArticleMessages;
 }) {
   const t = useTranslations("guide");
   const errors = useTranslations("errors");
+  const timeZone = useTimeZone();
   const workspace = useWorkspace();
   const wide = useWide();
   const [preview, setPreview] = useState<GuidePreview | null>(null);
@@ -80,88 +84,6 @@ export function GuidePreviewView({
   }, []);
 
   if (!workspace) return null;
-
-  const labelFor = (fieldId: string) =>
-    preview?.lockedFields.find((field) => field.id === fieldId)?.label ?? t("editor.lockedField");
-
-  function factText(fact: NonNullable<PreviewItem["fact"]>): string {
-    if (fact.value === null) return "—";
-    switch (fact.key) {
-      case "check_in_time":
-        return t("facts.check_in_time", { time: fact.value });
-      case "checkout_time":
-        return t("facts.checkout_time", { time: fact.value });
-      case "max_guests":
-        return t("facts.max_guests", { count: Number(fact.value) });
-      case "address":
-        return t("facts.address", { address: fact.value });
-    }
-  }
-
-  function item(entry: PreviewItem) {
-    const doc = entry.doc as RenderableDocument | null;
-    const caption = doc ? (
-      <GuideDocumentView doc={doc} renderLockedField={(id) => `🔒 ${labelFor(id)}`} />
-    ) : null;
-    switch (entry.kind) {
-      case "fact":
-        return entry.fact ? <p>{factText(entry.fact)}</p> : null;
-      case "text":
-        return caption;
-      case "image":
-        return (
-          <figure>
-            {entry.media?.urls.small && (
-              <img
-                src={entry.media.urls.small}
-                alt=""
-                width={entry.media.width ?? undefined}
-                height={entry.media.height ?? undefined}
-                loading="lazy"
-                style={{ maxWidth: "100%", height: "auto" }}
-              />
-            )}
-            {caption && <figcaption>{caption}</figcaption>}
-          </figure>
-        );
-      case "video":
-        return (
-          <figure>
-            {entry.media?.urls.original && (
-              <video
-                src={entry.media.urls.original}
-                controls
-                preload="metadata"
-                style={{ maxWidth: "100%" }}
-              />
-            )}
-            {caption && <figcaption>{caption}</figcaption>}
-          </figure>
-        );
-      case "recommendation":
-        return entry.recommendation ? (
-          <div>
-            <strong>{entry.recommendation.name}</strong> ·{" "}
-            {t(`recommendation.categories.${entry.recommendation.category}`)}
-            {entry.recommendation.personalTip && (
-              <span className="badge">{t("preview.personalTip")}</span>
-            )}
-            {entry.recommendation.url && (
-              <p>
-                <a
-                  href={entry.recommendation.url}
-                  rel="noopener noreferrer nofollow"
-                  target="_blank"
-                >
-                  {entry.recommendation.url}
-                </a>
-              </p>
-            )}
-            {caption}
-          </div>
-        ) : null;
-    }
-  }
 
   const published = Boolean(preview?.guidePublished);
   const language = preview?.language ?? lang ?? (locale === "en" ? "en" : "es");
@@ -209,34 +131,14 @@ export function GuidePreviewView({
           {failed && <p className="alert alert-error">{errors("internal_error")}</p>}
           {missing && <p className="alert alert-info">{t("preview.notPublished")}</p>}
           {preview && (
-            <article className="guide-preview" lang={preview.language}>
-              <h2>{preview.propertyName}</h2>
-              <PreviewCheckIn checkIn={preview.checkIn} view={preview.view} />
-              {preview.sections.map((section) => (
-                <section key={section.id} className="card" aria-label={section.title ?? undefined}>
-                  {section.cover?.urls.small && (
-                    <img
-                      className="preview-cover"
-                      src={section.cover.urls.small}
-                      alt=""
-                      width={section.cover.width ?? undefined}
-                      height={section.cover.height ?? undefined}
-                      loading="lazy"
-                    />
-                  )}
-                  <h3>{section.title ?? t(`sections.${section.kind}`)}</h3>
-                  {section.items.length === 0 ? (
-                    <p className="muted">{t("preview.empty")}</p>
-                  ) : (
-                    section.items.map((entry) => (
-                      <div key={entry.id} className="content-item">
-                        {item(entry)}
-                      </div>
-                    ))
-                  )}
-                </section>
-              ))}
-            </article>
+            // The guest's labels follow the preview's language, not the host's (FR-023).
+            <NextIntlClientProvider
+              locale={preview.language}
+              messages={articleMessages[preview.language]}
+              timeZone={timeZone}
+            >
+              <PreviewArticle preview={preview} />
+            </NextIntlClientProvider>
           )}
         </div>
       </div>

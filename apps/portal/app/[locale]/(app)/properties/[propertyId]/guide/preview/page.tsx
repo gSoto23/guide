@@ -1,5 +1,11 @@
 import { setRequestLocale } from "next-intl/server";
+import es from "@guidesk/i18n/messages/es.json";
+import en from "@guidesk/i18n/messages/en.json";
 import { GuidePreviewView } from "@/components/guide/guide-preview";
+import { previewArticleMessages } from "@/lib/guide/preview-messages";
+
+// The guest's labels in both guide languages, read once on the server (spec 032b FR-023).
+const ARTICLE_MESSAGES = { es: previewArticleMessages(es), en: previewArticleMessages(en) };
 
 /** «Vista previa» (feature 003 US3, FR-054; spec 032b US2, screen H7). */
 export default async function GuidePreviewPage({
@@ -24,6 +30,7 @@ export default async function GuidePreviewPage({
         source={safeSource}
         view={safeView}
         lang={safeLang}
+        articleMessages={ARTICLE_MESSAGES}
       />
     </main>
   );

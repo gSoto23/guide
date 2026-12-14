@@ -223,7 +223,9 @@ export function StatementBody({
                 <tbody>
                   {data.purchases.map((line) => (
                     <tr key={line.purchaseId}>
-                      <th scope="row">{day(line.deviceTime)}</th>
+                      <th scope="row" className="statement-day">
+                        {day(line.deviceTime)}
+                      </th>
                       <td className="provider-result-code">{line.code}</td>
                       <td>{money(line.totalCrc)}</td>
                       <td>

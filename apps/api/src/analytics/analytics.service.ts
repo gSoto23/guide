@@ -24,7 +24,6 @@ import { RequestDb } from "../database/request-db.js";
 import { CrossTenantService } from "../tenancy/cross-tenant.js";
 
 const REQUEST_STATUSES: AnalyticsRequestStatus[] = [
-  "waiting",
   "confirmed",
   "declined",
   "cancelled",
@@ -252,7 +251,7 @@ export class AnalyticsService {
 
     const requests = await this.tx.execute<{
       property_id: string;
-      status: AnalyticsRequestStatus;
+      status: AnalyticsRequestStatus | "waiting";
       cur: number;
       prev: number;
     }>(sql`
@@ -263,13 +262,14 @@ export class AnalyticsService {
         JOIN ${p} p ON p.id = d.property_id
        WHERE d.workspace_id = ${workspaceId} AND d.day BETWEEN p.prev_from AND p.today
        GROUP BY 1, 2`);
+    // The daily counts hold a `waiting` row per request made and a row per later move; only the
+    // moves are «Por estado», since the requests made are already their own figure.
     for (const row of requests.rows) {
       const t = of(row.property_id);
       if (row.status === "waiting") {
         t.requestsMade.current += row.cur;
         t.requestsMade.previous += row.prev;
-      }
-      if (row.cur > 0) bump(t.requestsByStatus, row.status, row.cur);
+      } else if (row.cur > 0) bump(t.requestsByStatus, row.status, row.cur);
     }
     return totals;
   }

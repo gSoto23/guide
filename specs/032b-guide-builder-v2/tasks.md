@@ -194,6 +194,7 @@ publish in the header.
   - the 032 entry of `docs/plans/commission-network-implementation.md`.
 - [x] T032 Full gates once before the PR: typecheck, lint, format, unit, int-db, int-api, int-worker, build, knip, `lint:rls` and all e2e specs. Run on 2026-12-13: all green after fixes (the format of four files; desktop-layout updated). The known sandbox audio unit test failed under load and passes alone; one admin-accounts e2e timing miss passes on rerun; knip reports only local Finder copies. Bundle: builder 158.5 KB, on-demand editor 123.8 KB.
 - [ ] T033 Staging check with the coordinator after merge (quickstart «Staging»), with synthetic data only.
+  - Day 1 (2026-12-14), both halves, in quickstart.md: topic ids shown to hosts, the preview's English labels and the check-in answer failed, fixed in the follow-up PR; the reply counter's +1 was not reproduced and needs one re-check.
 
 ## Dependencies
 

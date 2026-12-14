@@ -1077,153 +1077,171 @@
       "other": "Other code"
     },
     "topics": {
-      "arrival.check_in_time": {
-        "name": "Check-in time",
-        "question": "What time can guests check in?"
+      "arrival": {
+        "check_in_time": {
+          "name": "Check-in time",
+          "question": "What time can guests check in?"
+        },
+        "access_steps": {
+          "name": "How to get in",
+          "question": "How do guests get into the property, step by step?"
+        },
+        "access_code": {
+          "name": "Access code",
+          "question": "Add the door, gate, or lockbox code in a locked field."
+        },
+        "access_photo": {
+          "name": "Photo of the entrance",
+          "question": "Can you add a photo of the entrance or the lockbox?"
+        },
+        "directions": {
+          "name": "Directions",
+          "question": "How do guests find the property? Landmarks, Waze, or Google Maps."
+        },
+        "early_check_in": {
+          "name": "Early check-in and luggage",
+          "question": "Can guests arrive early or leave their luggage?"
+        }
       },
-      "arrival.access_steps": {
-        "name": "How to get in",
-        "question": "How do guests get into the property, step by step?"
+      "wifi": {
+        "network": {
+          "name": "Network name",
+          "question": "What is the Wi-Fi network called?"
+        },
+        "password": {
+          "name": "Wi-Fi password",
+          "question": "Add the Wi-Fi password in a locked field."
+        },
+        "troubleshooting": {
+          "name": "If the Wi-Fi fails",
+          "question": "What should guests do if the Wi-Fi stops working?"
+        }
       },
-      "arrival.access_code": {
-        "name": "Access code",
-        "question": "Add the door, gate, or lockbox code in a locked field."
+      "house_rules": {
+        "quiet_hours": {
+          "name": "Quiet hours",
+          "question": "Are there quiet hours or rules about noise?"
+        },
+        "smoking": {
+          "name": "Smoking",
+          "question": "Is smoking allowed? Where?"
+        },
+        "pets": {
+          "name": "Pets",
+          "question": "Are pets allowed?"
+        },
+        "parties": {
+          "name": "Parties and visitors",
+          "question": "Are parties or visitors allowed?"
+        },
+        "max_guests": {
+          "name": "Maximum guests",
+          "question": "How many guests at most?"
+        },
+        "trash": {
+          "name": "Trash and recycling",
+          "question": "What do guests do with trash and recycling?"
+        }
       },
-      "arrival.access_photo": {
-        "name": "Photo of the entrance",
-        "question": "Can you add a photo of the entrance or the lockbox?"
+      "appliances": {
+        "ac_heating": {
+          "name": "Air conditioning",
+          "question": "How does the air conditioning or heating work?"
+        },
+        "hot_water": {
+          "name": "Hot water",
+          "question": "How does the hot water work?"
+        },
+        "kitchen": {
+          "name": "Kitchen",
+          "question": "Anything to know about the kitchen, coffee maker, or stove?"
+        },
+        "laundry": {
+          "name": "Washer and dryer",
+          "question": "How do guests use the washer and dryer?"
+        },
+        "tv": {
+          "name": "TV",
+          "question": "How do guests use the TV or streaming?"
+        },
+        "how_to_media": {
+          "name": "Photo or video how-to",
+          "question": "Can you add a photo or short video of how to use an appliance?"
+        }
       },
-      "arrival.directions": {
-        "name": "Directions",
-        "question": "How do guests find the property? Landmarks, Waze, or Google Maps."
+      "amenities": {
+        "list": {
+          "name": "Amenities list",
+          "question": "What amenities does the property have?"
+        },
+        "pool_beach": {
+          "name": "Pool and beach",
+          "question": "Is there a pool, beach towels, or umbrellas?"
+        }
       },
-      "arrival.early_check_in": {
-        "name": "Early check-in and luggage",
-        "question": "Can guests arrive early or leave their luggage?"
+      "parking": {
+        "where": {
+          "name": "Where to park",
+          "question": "Where can guests park?"
+        },
+        "transport": {
+          "name": "Transport",
+          "question": "How do guests get around without a car? Taxi, bus, or shuttle."
+        }
       },
-      "wifi.network": {
-        "name": "Network name",
-        "question": "What is the Wi-Fi network called?"
+      "local": {
+        "groceries": {
+          "name": "Groceries",
+          "question": "Where do guests buy groceries?"
+        },
+        "restaurants": {
+          "name": "Restaurants",
+          "question": "Which restaurants nearby do you recommend?"
+        },
+        "activities": {
+          "name": "Activities",
+          "question": "What can guests do nearby? Beaches, tours, or hikes."
+        },
+        "recommendations": {
+          "name": "At least three recommendations",
+          "question": "Add at least three places you recommend."
+        },
+        "personal_tip": {
+          "name": "Your personal tip",
+          "question": "What is your favorite spot that few visitors know?"
+        }
       },
-      "wifi.password": {
-        "name": "Wi-Fi password",
-        "question": "Add the Wi-Fi password in a locked field."
+      "emergency": {
+        "contacts": {
+          "name": "How to reach you",
+          "question": "How can guests reach you if they need help?"
+        },
+        "number": {
+          "name": "Emergency number",
+          "question": "What is the country's emergency number?"
+        },
+        "medical": {
+          "name": "Hospital and pharmacy",
+          "question": "Where is the nearest hospital, clinic, or pharmacy?"
+        },
+        "safety_equipment": {
+          "name": "Extinguisher and first aid",
+          "question": "Where are the fire extinguisher and first-aid kit?"
+        }
       },
-      "wifi.troubleshooting": {
-        "name": "If the Wi-Fi fails",
-        "question": "What should guests do if the Wi-Fi stops working?"
-      },
-      "house_rules.quiet_hours": {
-        "name": "Quiet hours",
-        "question": "Are there quiet hours or rules about noise?"
-      },
-      "house_rules.smoking": {
-        "name": "Smoking",
-        "question": "Is smoking allowed? Where?"
-      },
-      "house_rules.pets": {
-        "name": "Pets",
-        "question": "Are pets allowed?"
-      },
-      "house_rules.parties": {
-        "name": "Parties and visitors",
-        "question": "Are parties or visitors allowed?"
-      },
-      "house_rules.max_guests": {
-        "name": "Maximum guests",
-        "question": "How many guests at most?"
-      },
-      "house_rules.trash": {
-        "name": "Trash and recycling",
-        "question": "What do guests do with trash and recycling?"
-      },
-      "appliances.ac_heating": {
-        "name": "Air conditioning",
-        "question": "How does the air conditioning or heating work?"
-      },
-      "appliances.hot_water": {
-        "name": "Hot water",
-        "question": "How does the hot water work?"
-      },
-      "appliances.kitchen": {
-        "name": "Kitchen",
-        "question": "Anything to know about the kitchen, coffee maker, or stove?"
-      },
-      "appliances.laundry": {
-        "name": "Washer and dryer",
-        "question": "How do guests use the washer and dryer?"
-      },
-      "appliances.tv": {
-        "name": "TV",
-        "question": "How do guests use the TV or streaming?"
-      },
-      "appliances.how_to_media": {
-        "name": "Photo or video how-to",
-        "question": "Can you add a photo or short video of how to use an appliance?"
-      },
-      "amenities.list": {
-        "name": "Amenities list",
-        "question": "What amenities does the property have?"
-      },
-      "amenities.pool_beach": {
-        "name": "Pool and beach",
-        "question": "Is there a pool, beach towels, or umbrellas?"
-      },
-      "parking.where": {
-        "name": "Where to park",
-        "question": "Where can guests park?"
-      },
-      "parking.transport": {
-        "name": "Transport",
-        "question": "How do guests get around without a car? Taxi, bus, or shuttle."
-      },
-      "local.groceries": {
-        "name": "Groceries",
-        "question": "Where do guests buy groceries?"
-      },
-      "local.restaurants": {
-        "name": "Restaurants",
-        "question": "Which restaurants nearby do you recommend?"
-      },
-      "local.activities": {
-        "name": "Activities",
-        "question": "What can guests do nearby? Beaches, tours, or hikes."
-      },
-      "local.recommendations": {
-        "name": "At least three recommendations",
-        "question": "Add at least three places you recommend."
-      },
-      "local.personal_tip": {
-        "name": "Your personal tip",
-        "question": "What is your favorite spot that few visitors know?"
-      },
-      "emergency.contacts": {
-        "name": "How to reach you",
-        "question": "How can guests reach you if they need help?"
-      },
-      "emergency.number": {
-        "name": "Emergency number",
-        "question": "What is the country's emergency number?"
-      },
-      "emergency.medical": {
-        "name": "Hospital and pharmacy",
-        "question": "Where is the nearest hospital, clinic, or pharmacy?"
-      },
-      "emergency.safety_equipment": {
-        "name": "Extinguisher and first aid",
-        "question": "Where are the fire extinguisher and first-aid kit?"
-      },
-      "checkout.time": {
-        "name": "Checkout time",
-        "question": "What time do guests check out?"
-      },
-      "checkout.steps": {
-        "name": "Checkout steps",
-        "question": "What should guests do before leaving? Keys, trash, dishes."
-      },
-      "checkout.late_checkout": {
-        "name": "Late checkout",
-        "question": "Can guests check out later?"
+      "checkout": {
+        "time": {
+          "name": "Checkout time",
+          "question": "What time do guests check out?"
+        },
+        "steps": {
+          "name": "Checkout steps",
+          "question": "What should guests do before leaving? Keys, trash, dishes."
+        },
+        "late_checkout": {
+          "name": "Late checkout",
+          "question": "Can guests check out later?"
+        }
       }
     },
     "keepCodesOut": "Don't add door codes here. Add them in the locked fields.",
@@ -2120,7 +2138,6 @@
       "unavailable": "Assistant unavailable"
     },
     "statuses": {
-      "waiting": "Waiting",
       "confirmed": "Confirmed",
       "declined": "Declined",
       "cancelled": "Cancelled by the guest",

@@ -4501,6 +4501,11 @@ div.segmented > .button[aria-pressed="true"]:hover {
   white-space: normal;
 }
 
+/* P5: a purchase's day stays on one line («10 dic», staging 2026-12-14). */
+.ledger-table .statement-day {
+  white-space: nowrap;
+}
+
 @media (min-width: 1024px) {
   .ledger-table {
     display: block;
@@ -5987,7 +5992,15 @@ div.segmented > .button[aria-pressed="true"]:hover {
 
 .sheet-head {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+/* Staging, 2026-12-14: the title kept clear of «Cerrar» («Leer el anuncio»). */
+.sheet-head h2 {
+  margin: 0 auto 0 0;
 }
 
 @media (min-width: 1024px) {

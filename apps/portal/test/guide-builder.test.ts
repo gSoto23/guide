@@ -172,7 +172,7 @@ describe("the block editor (spec 032b US1, T009)", () => {
     expect(wifi).toContain("Quitar foto");
     const rules = editor(VIEW, "s-rules");
     expect(rules).toContain("Lo que los huéspedes preguntan y aún falta aquí");
-    expect(rules).toContain(es.guide.topics["house_rules.smoking"].name);
+    expect(rules).toContain(es.guide.topics.house_rules.smoking.name);
     expect(rules).toContain("No aplica");
     expect(rules).toContain("Ocultar bloque");
   });

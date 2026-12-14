@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { GuideView, PropertyBenefits, PropertyMonth, ShareOverview } from "@guidesk/contracts";
 import { BenefitCodeValue } from "@/components/calendar/benefit-code-block";
+import { topicName } from "@/lib/guide/labels";
 import { formatColones, formatShortDay } from "@/lib/provider/format";
 import { CopyButton } from "../share/copy-button";
 
@@ -23,8 +24,6 @@ export function GuideStatusCard({
   const t = useTranslations("properties.summary");
   const g = useTranslations("guide");
   const assistant = useTranslations("assistant");
-  // Topic ids hold a dot («arrival.directions»), which a message path can't, so read them raw.
-  const topicNames = g.raw("topics") as Record<string, { name: string } | undefined>;
   const state = guide
     ? guide.status === "published" && guide.hasUnpublishedChanges
       ? "published_changes"
@@ -48,7 +47,7 @@ export function GuideStatusCard({
               {t("guide.missing", {
                 topics: guide.missingTopics
                   .slice(0, 3)
-                  .map((topic) => topicNames[topic.topicId]?.name ?? topic.topicId)
+                  .map((topic) => topicName(g, topic.topicId))
                   .join(", "),
               })}
             </p>

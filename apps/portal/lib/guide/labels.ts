@@ -2,6 +2,16 @@ import type { ItemView, SectionView } from "@guidesk/contracts";
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 
+/**
+ * A guide topic's name. Topic ids hold a dot («arrival.directions») and the catalogs nest them the
+ * same way, since next-intl's build splits message keys on dots; so the name is read by its path.
+ * An id without a name shows as itself rather than breaking the screen.
+ */
+export function topicName(t: Translate & { has(key: string): boolean }, topicId: string): string {
+  const key = `topics.${topicId}.name`;
+  return t.has(key) ? t(key) : topicId;
+}
+
 /** A section's title: the template name, or the custom title in the reader's language. */
 export function sectionTitle(
   t: Translate,

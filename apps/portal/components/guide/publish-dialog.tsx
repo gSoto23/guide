@@ -10,7 +10,7 @@ import {
   type PublishResult,
   type SectionWriteResult,
 } from "@guidesk/contracts";
-import { sectionTitle } from "@/lib/guide/labels";
+import { sectionTitle, topicName } from "@/lib/guide/labels";
 import { problemOf } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
 import { Modal } from "../modal";
@@ -48,8 +48,6 @@ export default function PublishDialog({
   const t = useTranslations("guide");
   const errors = useTranslations("errors");
   const format = useFormatter();
-  // Topic IDs hold a dot, so their names are read from the raw messages.
-  const topicNames = t.raw("topics") as Record<string, { name: string } | undefined>;
   const workspace = useWorkspace();
   const [check, setCheck] = useState<PublishCheck | null>(null);
   const [busy, setBusy] = useState(false);
@@ -189,7 +187,7 @@ export default function PublishDialog({
                   <li key={`${warning.kind}-${index}`}>
                     {warning.kind === "missing_essential"
                       ? t("publish.warning_missing_essential", {
-                          topic: topicNames[warning.topicId]?.name ?? warning.topicId,
+                          topic: topicName(t, warning.topicId),
                         })
                       : warning.kind === "unset_locked_field"
                         ? t("publish.warning_unset_locked_field", {
