@@ -45,6 +45,9 @@ if [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/")" = "00
   exit 1
 fi
 
+# The same lines as the CI e2e job's «Fonts» step, to compare the two.
+docker exec "$name" sh -c 'for family in system-ui sans-serif Roboto Arial; do echo "$family -> $(fc-match "$family")"; done'
+
 export PW_TEST_CONNECT_WS_ENDPOINT="ws://127.0.0.1:$port/"
 export PW_TEST_CONNECT_EXPOSE_NETWORK="<loopback>"
 export E2E_SPECS="${E2E_SPECS:-e2e/specs/brand-shell.spec.ts e2e/specs/desktop-layout.spec.ts e2e/specs/a11y.spec.ts}"
