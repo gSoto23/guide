@@ -799,9 +799,9 @@ describe("feature 010 analytics across workspaces (T020, AC-SEC-001)", () => {
   it("answers 404 for another workspace's analytics and its properties, and logs each attempt", async () => {
     const urls = [
       `/api/v1/workspaces/${bruno.workspaceId}/analytics?period=30`,
-      `/api/v1/workspaces/${bruno.workspaceId}/analytics/unanswered?period=30`,
+      // Spec 032a: the unanswered questions moved to Preguntas.
+      `/api/v1/workspaces/${bruno.workspaceId}/questions?status=pending`,
       `/api/v1/workspaces/${alice.workspaceId}/analytics?period=30&propertyId=${foreignProperty}`,
-      `/api/v1/workspaces/${alice.workspaceId}/analytics/unanswered?period=30&propertyId=${foreignProperty}`,
     ];
     for (const url of urls) {
       const before = await deniedCount();

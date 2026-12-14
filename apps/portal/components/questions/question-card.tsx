@@ -85,10 +85,14 @@ export function AnswerForm({
   const id = useId();
   const [sectionId, setSectionId] = useState(detail.blocks[0]?.id ?? "");
   const [text, setText] = useState("");
+  // «Guardar igual» after the code warning repeats the host's own choice to publish or not.
+  const [lastPublish, setLastPublish] = useState(true);
   const trimmed = text.trim();
   const ready = Boolean(sectionId) && trimmed.length > 0 && trimmed.length <= MAX_ANSWER;
-  const save = (publish: boolean, confirmCodes = false) =>
+  const save = (publish: boolean, confirmCodes = false) => {
+    setLastPublish(publish);
     onSave({ sectionId, text: trimmed, publish, ...(confirmCodes ? { confirmCodes } : {}) });
+  };
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (ready) save(true);
@@ -155,7 +159,7 @@ export function AnswerForm({
               type="button"
               className="button button-secondary"
               disabled={busy}
-              onClick={() => save(!detail.hasUnpublishedChanges, true)}
+              onClick={() => save(lastPublish, true)}
             >
               {t("saveAnyway")}
             </button>

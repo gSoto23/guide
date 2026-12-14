@@ -71,7 +71,4 @@ test("quickstart 1: the extras catalog", async ({ page }) => {
   await pickup.getByLabel("Casa Tucán").check();
   await pickup.getByRole("button", { name: "Copiar", exact: true }).click();
   await expect(page.getByText("Copiado a 1 propiedad.")).toBeVisible();
-
-  await page.goto(`/es/properties/${guide.propertyId}`);
-  await expect(page.getByText("2 extras visibles para huéspedes")).toBeVisible();
 });

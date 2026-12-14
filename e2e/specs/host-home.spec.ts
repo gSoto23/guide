@@ -11,6 +11,9 @@ import { expectNoViolationsAtBothSizes } from "../helpers/staff";
 test("Inicio: the landing page with today's arrivals and the first steps", async ({ page }) => {
   test.setTimeout(180_000);
   await signIn(page, uniqueEmail("host-home"));
+  // The start sends a host who has finished or skipped onboarding to Inicio (FR-004).
+  await page.getByRole("button", { name: "Omitir por ahora" }).click();
+  await expect(page).toHaveURL(/\/es\/properties\/new/);
   const guide = await publishGuide(page);
   const stay = await addStay(page, guide, 0, 3);
 

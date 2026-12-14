@@ -87,6 +87,9 @@ test("requests by WhatsApp: Pendiente, wa.me, Rechazado with the reason", async 
   await row.getByLabel(/obligatorio con «Otro»/).fill("Esa noche el chef no está.");
   await row.getByRole("button", { name: "Enviar" }).click();
   await expect(page.getByText(/^Rechazado\. El huésped ve el motivo/)).toBeVisible();
+  // Spec 032a: a decided request leaves «Por aprobar» for «Ver aprobados y rechazados».
+  await expect(row).toHaveCount(0);
+  await page.getByRole("button", { name: "Ver aprobados y rechazados" }).click();
   await expect(row).toContainText("Rechazado");
 
   await guest.reload();

@@ -55,7 +55,8 @@ describe("feature 005 security review (API)", () => {
   it("AC-SEC-007: a chat cookie grants nothing on member routes", async () => {
     const { cookie } = await firstMessage("¿Hay toallas?");
     for (const url of [
-      `/api/v1/workspaces/${team.workspaceId}/analytics/unanswered?period=7`,
+      // Spec 032a: the unanswered questions live in Preguntas.
+      `/api/v1/workspaces/${team.workspaceId}/questions?status=pending`,
       `/api/v1/workspaces/${team.workspaceId}/assistant`,
       "/api/v1/me",
     ]) {
