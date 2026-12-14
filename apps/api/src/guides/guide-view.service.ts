@@ -101,7 +101,7 @@ export interface BlockState {
 }
 
 /** The shared blocks this guide shows: one of its sections' kind, and neither copied nor left out. */
-export function blocksInUse(ctx: GuideContext): BlockState[] {
+function blocksInUse(ctx: GuideContext): BlockState[] {
   const kinds = new Set(ctx.sections.map((section) => section.kind));
   return ctx.blocks.filter((block) => kinds.has(block.sectionKind) && !ctx.links[block.id]);
 }
