@@ -39,10 +39,9 @@ export default tseslint.config(
     },
   },
   {
-    // These files trigger the paid evals (plan §8), so their trailing-run regexes, which read
-    // bounded host text, are made linear the next time either file changes for its own reasons
-    // (follow-up in specs/032c-host-portal-v2-finish/tasks.md).
-    files: ["packages/domain/src/properties/restricted-values.ts", "evals/agent/src/cases.ts"],
+    // The agent eval cases split fixed fixture text, never user input, and editing the file runs
+    // the paid evals (plan §8).
+    files: ["evals/agent/src/cases.ts"],
     rules: { "regexp/no-super-linear-move": "off" },
   },
   {
