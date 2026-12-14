@@ -364,6 +364,8 @@ The host's daily screens as the UI plan maps them:
 
 Cuenta absorbs the workspace name and logo (Q6). The `/shared-content` redirect goes when this spec lands. It may split into 032a (shell, H2, H3, H5, H9, H10) and 032b (H4, H6, H7, H13, H14).
 
+*Split on 2026-12-11 (founder's answer to question 1 of the spec): 032a builds the final host menu, H2 Inicio, H3 Propiedades, H5 a house's tabs (with its own extras contact in «Ajustes», question 6), H9 Preguntas and H10 Extras, and removes `/requests` (redirected to Extras) and the analytics list of unanswered questions (Analítica links to Preguntas). 032b keeps H4, H6, H7, H13 and H14. H3 shows the workspace plan and the month's replies until 034 brings per-property plans (question 2).*
+
 ### 033 Admin, the rest (n5b)
 
 - **A1 resumen.**

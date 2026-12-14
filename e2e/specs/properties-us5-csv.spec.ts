@@ -183,7 +183,8 @@ test("quickstart 10: a CSV with errors, the error file, and the rows that fit", 
 
   // "Confirm all" moves them to ready (FR-004).
   await page.goto("/es/properties");
-  await expect(page.getByText("De un archivo CSV").first()).toBeVisible();
+  // Spec 032a: the cards show the setup state instead of the source.
+  await expect(page.getByText("Por confirmar").first()).toBeVisible();
   await page.getByRole("button", { name: "Confirmar todas" }).click();
   await expect(page.getByText("2 propiedades confirmadas.")).toBeVisible();
   expect(outside, "requests outside Guidesk").toEqual([]);

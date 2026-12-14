@@ -139,6 +139,11 @@ export interface GuestGuide {
   } | null;
   /** Spec 026: the host's enabled request channels and urgent phone (FR-024). */
   contact: { whatsapp: string | null; email: string | null; urgentPhone: string | null };
+  /**
+   * Spec 032a Q6: which channels this house's extras requests can use (the house's own channel
+   * first, then the workspace's). Flags only: the API builds the link after saving a request.
+   */
+  extrasChannels: { whatsapp: boolean; email: boolean };
   /** Spec 026: block tiles (FR-007); every section but emergency, with its first photo. */
   blocks: {
     id: string;

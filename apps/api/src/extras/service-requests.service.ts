@@ -8,9 +8,16 @@ import {
   type Database,
   type Transaction,
 } from "@guidesk/db";
-import { localized, todayIn, type ServiceRequestStatus } from "@guidesk/domain";
+import {
+  costaRicaDate,
+  localized,
+  nextMonthOf,
+  todayIn,
+  type ServiceRequestStatus,
+} from "@guidesk/domain";
 import type {
   MemberServiceRequest,
+  RequestsMonthSummary,
   ServiceRequestAnswerBody,
   ServiceRequestPage,
   ServiceRequestsQuery,
@@ -76,11 +83,22 @@ export class ServiceRequestsService {
     const statuses: ServiceRequestStatus[] =
       status === "waiting"
         ? ["waiting"]
-        : status === "confirmed"
-          ? ["confirmed"]
-          : status === "closed"
-            ? CLOSED
-            : ["waiting", "confirmed", ...CLOSED];
+        : status === "decided"
+          ? ["confirmed", ...CLOSED]
+          : ["waiting", "confirmed", ...CLOSED];
+    // Spec 032a: waiting ones by arrival, the oldest first (FR-029); decided ones by the latest
+    // answer (FR-030); the whole list (a stay's view) waiting first, then the soonest date.
+    const order =
+      status === "waiting"
+        ? [asc(serviceRequest.createdAt)]
+        : status === "decided"
+          ? [desc(sql`coalesce(${serviceRequest.answeredAt}, ${serviceRequest.createdAt})`)]
+          : [
+              sql`(${serviceRequest.status} = 'waiting') DESC`,
+              asc(sql`coalesce(${serviceRequest.requestedDate}, ${stay.checkInDate})`),
+              asc(serviceRequest.requestedTime),
+              desc(serviceRequest.createdAt),
+            ];
     const answerer = sql`(SELECT coalesce(nullif(u.name, ''), u.email) FROM "user" u WHERE u.id = ${serviceRequest.answeredBy})`;
     const rows = await this.tx
       .select({
@@ -102,12 +120,7 @@ export class ServiceRequestsService {
           ...(query.stayId ? [eq(serviceRequest.stayId, query.stayId)] : []),
         ),
       )
-      .orderBy(
-        sql`(${serviceRequest.status} = 'waiting') DESC`,
-        asc(sql`coalesce(${serviceRequest.requestedDate}, ${stay.checkInDate})`),
-        asc(serviceRequest.requestedTime),
-        desc(serviceRequest.createdAt),
-      )
+      .orderBy(...order, asc(serviceRequest.id))
       .limit(PAGE + 1)
       .offset(offset);
     const [waiting] = await this.tx
@@ -120,6 +133,41 @@ export class ServiceRequestsService {
       items: rows.slice(0, PAGE).map((row) => this.item(row, caller.language)),
       next: rows.length > PAGE ? String(offset + PAGE) : null,
       waiting: waiting?.n ?? 0,
+    };
+  }
+
+  /**
+   * «Este mes» in Extras (spec 032a FR-032): requests made this Costa Rica month, how many were
+   * approved and rejected, and the approved amounts per currency (price × quantity).
+   */
+  async summary(workspaceId: string, month?: string): Promise<RequestsMonthSummary> {
+    const theMonth = month ?? costaRicaDate(new Date()).slice(0, 7);
+    const from = `${theMonth}-01T00:00:00-06:00`;
+    const to = `${nextMonthOf(theMonth)}-01T00:00:00-06:00`;
+    const { rows } = await this.tx.execute<{
+      currency: string | null;
+      total: number;
+      approved: number;
+      rejected: number;
+      amount: string | null;
+    }>(sql`
+      SELECT currency, count(*)::int AS total,
+             count(*) FILTER (WHERE status = 'confirmed')::int AS approved,
+             count(*) FILTER (WHERE status = 'declined')::int AS rejected,
+             sum(price * quantity) FILTER (WHERE status = 'confirmed')::text AS amount
+        FROM service_request
+       WHERE workspace_id = ${workspaceId}
+         AND created_at >= ${from}::timestamptz AND created_at < ${to}::timestamptz
+       GROUP BY currency
+       ORDER BY currency`);
+    return {
+      month: theMonth,
+      total: rows.reduce((sum, row) => sum + row.total, 0),
+      approved: rows.reduce((sum, row) => sum + row.approved, 0),
+      rejected: rows.reduce((sum, row) => sum + row.rejected, 0),
+      approvedAmounts: rows
+        .filter((row) => row.currency !== null && row.amount !== null && row.approved > 0)
+        .map((row) => ({ currency: row.currency!, amount: Number(row.amount) })),
     };
   }
 

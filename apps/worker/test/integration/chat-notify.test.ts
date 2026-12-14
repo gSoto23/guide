@@ -66,7 +66,7 @@ describe("alert links (spec 025 research R3)", () => {
     const sent = bodies(emails, "chat.needs_host");
     expect(sent.length).toBeGreaterThan(0);
     for (const body of sent) {
-      expect(body).toMatch(/http:\/\/localhost:3000\/(es|en)\/analytics#unanswered/);
+      expect(body).toMatch(/http:\/\/localhost:3000\/(es|en)\/questions\?propertyId=[0-9a-f-]{36}/);
       expect(body).not.toMatch(/\/inbox|\/conversations/);
     }
   });
@@ -123,7 +123,9 @@ describe("alert links (spec 025 research R3)", () => {
     }
     const urls = push.sent.map((sent) => sent.message.url);
     expect(urls).toHaveLength(3);
-    expect(urls[0]).toMatch(/^http:\/\/localhost:3000\/(es|en)\/analytics#unanswered$/);
+    expect(urls[0]).toMatch(
+      /^http:\/\/localhost:3000\/(es|en)\/questions\?propertyId=[0-9a-f-]{36}$/,
+    );
     for (const url of urls.slice(1)) {
       expect(url).toMatch(new RegExp(`^http://localhost:3000/(es|en)/properties/${s.propertyId}$`));
     }

@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   Param,
   Post,
@@ -16,6 +17,7 @@ import {
   extraInputSchema,
   extrasOrderSchema,
   extraUpdateSchema,
+  requestsSummaryQuerySchema,
   serviceRequestAnswerSchema,
   serviceRequestsQuerySchema,
   type ExtraInput,
@@ -23,6 +25,7 @@ import {
   type MemberExtra,
   type MemberExtras,
   type MemberServiceRequest,
+  type RequestsMonthSummary,
   type ServiceRequestAnswerBody,
   type ServiceRequestPage,
   type ServiceRequestsQuery,
@@ -149,6 +152,17 @@ export class ServiceRequestsController {
       workspaceId,
       query,
     );
+  }
+
+  /** «Este mes» in Extras (spec 032a FR-032): counts and approved amounts per currency. */
+  @Get("summary")
+  @WorkspaceAction()
+  @Header("Cache-Control", "no-store")
+  summary(
+    @Param("workspaceId") workspaceId: string,
+    @Query(new ZodValidationPipe(requestsSummaryQuerySchema)) query: { month?: string },
+  ): Promise<RequestsMonthSummary> {
+    return this.requests.summary(workspaceId, query.month);
   }
 
   @Post(":requestId/confirm")

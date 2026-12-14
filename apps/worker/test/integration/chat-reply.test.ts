@@ -136,7 +136,7 @@ describe("chat.reply answers (feature 005 US1)", () => {
     );
     const english = emails.find((email) => email.to === s.agentEmail)!;
     expect(english.text).toContain("¿Dónde alquilo tablas de surf?");
-    expect(english.text).toContain("/en/analytics#unanswered");
+    expect(english.text).toContain("/en/questions?propertyId=");
     // A second message within 30 minutes is handed off too but sends no new email.
     const again = await guestSays(s, "¿Y alquilan bicicletas?");
     const second = deps();

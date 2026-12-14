@@ -2,13 +2,12 @@
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { ConfirmPropertiesResult, PropertyDetail } from "@guidesk/contracts";
 import { factsFieldErrors, problemNumber, problemOf } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
 import type { CoreFactsBody } from "./core-facts-form";
-import { bookmark, Icon, qr } from "@guidesk/ui";
 import { HouseSummary } from "./house-summary";
 import { PropertyCoverCard } from "./property-cover";
 import { SetupSteps } from "./setup-steps";
@@ -26,31 +25,21 @@ const CalendarFeeds = dynamic(() => import("./calendar-feeds").then((m) => m.Cal
   ssr: false,
 });
 const StaysList = dynamic(() => import("./stays-list").then((m) => m.StaysList), { ssr: false });
-const RemovePropertyDialog = dynamic(
-  () => import("./remove-property-dialog").then((m) => m.RemovePropertyDialog),
+// Spec 032a FR-016 to FR-019: the side cards load after the facts.
+const PropertySummaryAside = dynamic(
+  () => import("./property-summary-aside").then((m) => m.PropertySummaryAside),
   { ssr: false },
 );
 
 /**
- * A property's page (FR-005, T046): its facts in the property's time zone, editable by owners
- * and admins, read-only for agents, and the next step toward the guide (spec 003).
+ * A property's Resumen (FR-005, T046; spec 032a FR-015 to FR-019): its facts in the property's
+ * time zone, editable by owners and admins, read-only for agents, and the next step toward the
+ * guide (spec 003). From 1024 px the cover and the summary cards (the guide, today's stay, this
+ * month, the property link) sit in a side column (feature 017 FR-016); on phones they follow the
+ * facts.
  */
-export function PropertyFacts({
-  locale,
-  propertyId,
-  aside,
-}: {
-  locale: string;
-  propertyId: string;
-  /**
-   * The summary cards (analytics, assistant, extras). From 1024 px they sit in a side column
-   * under the cover photo (feature 017 FR-016); on phones they follow the facts.
-   */
-  aside?: ReactNode;
-}) {
+export function PropertyFacts({ locale, propertyId }: { locale: string; propertyId: string }) {
   const t = useTranslations("properties");
-  const guide = useTranslations("guide");
-  const share = useTranslations("share");
   const errors = useTranslations("errors");
   const workspace = useWorkspace();
   const [property, setProperty] = useState<PropertyDetail | null>(null);
@@ -60,7 +49,6 @@ export function PropertyFacts({
   const [staysVersion, setStaysVersion] = useState(0);
   // Bumped after a facts edit, so the house summary shows the new address (spec 026, FR-016).
   const [houseVersion, setHouseVersion] = useState(0);
-  const [removing, setRemoving] = useState(false);
 
   useEffect(() => {
     if (!workspace) return;
@@ -179,24 +167,6 @@ export function PropertyFacts({
             </span>
             <span className="badge">{t(`source.${property.source}`)}</span>
           </p>
-          {!removed ? (
-            <div className="actions action-row">
-              <Link
-                className="button button-primary"
-                href={`/${locale}/properties/${propertyId}/guide`}
-              >
-                <Icon data={bookmark} />
-                {guide("review.open")}
-              </Link>
-              <Link
-                className="button button-secondary"
-                href={`/${locale}/properties/${propertyId}/share`}
-              >
-                <Icon data={qr} />
-                {share("link")}
-              </Link>
-            </div>
-          ) : null}
         </div>
         <div className="property-body">
           {removed ? (
@@ -340,25 +310,12 @@ export function PropertyFacts({
             timeZone={property.timeZone}
             version={staysVersion}
           />
-          {workspace.canManage && !removed ? (
-            removing ? (
-              <RemovePropertyDialog
-                locale={locale}
-                api={workspace.api}
-                propertyId={propertyId}
-                name={property.name}
-                onCancel={() => setRemoving(false)}
-              />
-            ) : (
-              <p>
-                <button type="button" className="button-link" onClick={() => setRemoving(true)}>
-                  {t("remove.open")}
-                </button>
-              </p>
-            )
-          ) : null}
         </div>
-        {aside ? <div className="property-aside">{aside}</div> : null}
+        {!removed ? (
+          <div className="property-aside">
+            <PropertySummaryAside locale={locale} propertyId={propertyId} name={property.name} />
+          </div>
+        ) : null}
       </div>
     </>
   );

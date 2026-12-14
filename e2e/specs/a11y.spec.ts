@@ -177,7 +177,7 @@ test("property screens have no WCAG A/AA violations", async ({ browser }) => {
   await settled("import run");
 
   // Removing, and the removed list.
-  await page.goto(propertyUrl);
+  await page.goto(`${propertyUrl}/settings`);
   await page.getByRole("button", { name: "Eliminar propiedad" }).click();
   await expect(page.getByText(/estadía próxima/)).toBeVisible();
   await settled("removal");
@@ -299,7 +299,7 @@ test("guest guide and Share screens have no WCAG A/AA violations (feature 004 T0
   }
 });
 
-test("guide chat and the property's assistant card have no WCAG A/AA violations (feature 005 T046)", async ({
+test("guide chat and the property's summary have no WCAG A/AA violations (feature 005 T046)", async ({
   browser,
 }) => {
   test.setTimeout(180_000);
@@ -327,9 +327,12 @@ test("guide chat and the property's assistant card have no WCAG A/AA violations 
     await context.close();
   }
 
+  // Spec 032a: the guide card on Resumen links to the assistant test.
   await host.goto(`/es/properties/${guide.propertyId}`);
-  await expect(host.getByRole("heading", { name: "Asistente del chat" })).toBeVisible();
-  await expectNoViolations(host, "property page with the assistant card");
+  await expect(
+    host.getByRole("link", { name: "Probar el asistente con esta propiedad" }),
+  ).toBeVisible();
+  await expectNoViolations(host, "property summary with the guide card");
 });
 
 test("assistant settings screens have no WCAG A/AA violations (feature 007 T047)", async ({
@@ -365,11 +368,11 @@ test("the alerts card has no WCAG A/AA violations and removed screens redirect (
   const host = await newPage(browser);
   await signIn(host, uniqueEmail("a11y-alerts"));
 
-  // Spec 025 removed these screens (FR-012): old links open the properties.
+  // Spec 025 removed these screens (FR-012): old links open Inicio since spec 032a.
   for (const [path, target] of [
-    ["/es/inbox", /\/es\/properties$/],
-    ["/es/inbox/copilot", /\/es\/properties$/],
-    ["/en/inbox", /\/en\/properties$/],
+    ["/es/inbox", /\/es\/home$/],
+    ["/es/inbox/copilot", /\/es\/home$/],
+    ["/en/inbox", /\/en\/home$/],
   ] as const) {
     await host.goto(path);
     await expect(host).toHaveURL(target);
@@ -433,7 +436,7 @@ test("Extras, extra detail with requests, the catalog, and Requests have no WCAG
   await host.getByRole("button", { name: "Guardar" }).click();
   await expect(host.locator(".field-error").first()).toBeVisible();
   await expectNoViolations(host, "extra form with errors");
-  await host.goto("/en/requests");
+  await host.goto("/en/extras");
   await expect(host.locator(".request-row").first()).toBeVisible();
   await expect(host.getByRole("heading", { name: "How requests reach you" })).toBeVisible();
   await host.locator(".request-row").first().getByRole("button", { name: "Decline" }).click();
@@ -463,8 +466,11 @@ test("Analytics for a property and the workspace have no WCAG A/AA violations (f
   await context.close();
 
   await host.goto(`/es/properties/${guide.propertyId}/analytics`);
-  await expect(host.locator(".unanswered-item").first()).toBeVisible();
+  await expect(host.getByText(/pregunta quedó sin respuesta/)).toBeVisible();
   await expectNoViolations(host, "property analytics");
+  await host.goto("/es/questions");
+  await expect(host.locator(".question-card").first()).toBeVisible();
+  await expectNoViolations(host, "Preguntas");
   await host.goto("/en/analytics");
   await expect(host.getByRole("table")).toBeVisible();
   await host.getByRole("button", { name: "Questions" }).click();

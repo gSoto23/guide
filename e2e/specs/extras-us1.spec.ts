@@ -13,7 +13,11 @@ test("quickstart 1: the extras catalog", async ({ page }) => {
   const guide = await publishGuide(page);
 
   await page.goto(`/es/properties/${guide.propertyId}`);
-  await page.getByRole("link", { name: "Gestionar extras" }).click();
+  // Spec 032a: the house's «Extras» tab.
+  await page
+    .getByRole("navigation", { name: "Secciones de la propiedad" })
+    .getByRole("link", { name: "Extras" })
+    .click();
   await expect(page.getByRole("heading", { name: "Extras", level: 1 })).toBeVisible();
   await expect(page.getByText("Todavía no hay extras.")).toBeVisible();
 
@@ -67,7 +71,4 @@ test("quickstart 1: the extras catalog", async ({ page }) => {
   await pickup.getByLabel("Casa Tucán").check();
   await pickup.getByRole("button", { name: "Copiar", exact: true }).click();
   await expect(page.getByText("Copiado a 1 propiedad.")).toBeVisible();
-
-  await page.goto(`/es/properties/${guide.propertyId}`);
-  await expect(page.getByText("2 extras visibles para huéspedes")).toBeVisible();
 });

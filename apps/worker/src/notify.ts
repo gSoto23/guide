@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { Database } from "@guidesk/db";
+import { questionReason } from "@guidesk/domain";
 import { toEmailLocale, type EmailLocale } from "@guidesk/emails";
 import type { EmailMessage } from "@guidesk/integrations";
 
@@ -39,9 +40,9 @@ export async function notifyManagers(
 }
 
 /**
- * Where a "needs the host" alert links (spec 025 research R3): the unanswered questions when the
- * guide didn't cover the question, the property page for every other reason. `#unanswered` is the
- * id of that section's heading in the portal's Analytics view.
+ * Where a "needs the host" alert links (spec 025 research R3, spec 032a): Preguntas for that house
+ * when the guide didn't cover the question or the reply cap was reached, the property page for
+ * every other reason.
  */
 export function needsHostLink(
   portalUrl: string,
@@ -50,7 +51,7 @@ export function needsHostLink(
   reason: string,
 ): string {
   const base = portalUrl.replace(/\/$/, "");
-  return reason === "not_confident"
-    ? `${base}/${locale}/analytics#unanswered`
+  return questionReason(reason)
+    ? `${base}/${locale}/questions?propertyId=${propertyId}`
     : `${base}/${locale}/properties/${propertyId}`;
 }

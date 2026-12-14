@@ -53,7 +53,12 @@ test("quickstart 11: remove with the typed name, and restore", async ({ browser 
   await page.getByRole("button", { name: "Agregar estadía" }).click();
   await expect(page.getByText("Estadía agregada.")).toBeVisible();
 
-  // Removing asks for the typed name and shows the upcoming stay first (FR-044).
+  // Removing asks for the typed name and shows the upcoming stay first (FR-044); since spec
+  // 032a it sits in the house's «Ajustes» tab.
+  await page
+    .getByRole("navigation", { name: "Secciones de la propiedad" })
+    .getByRole("link", { name: "Ajustes" })
+    .click();
   await page.getByRole("button", { name: "Eliminar propiedad" }).click();
   const zone = page.getByRole("region", { name: "Eliminar esta propiedad" });
   await expect(zone.getByText("Tiene 1 estadía próxima:")).toBeVisible();

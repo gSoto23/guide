@@ -1,0 +1,52 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import type { PropertyDetail } from "@guidesk/contracts";
+import { currentPropertyTab, PROPERTY_TABS, propertyTabHref } from "@/lib/property-tabs";
+import { useWorkspace } from "@/lib/use-workspace";
+
+/**
+ * The house's sub-navigation (spec 032a FR-014, C10): seven underlined tabs on every page of a
+ * property, the current one marked, scrolling sideways on phones. Pages other than Resumen show
+ * the house's name above them; Resumen has it as its title.
+ */
+export function PropertyTabs({ locale, propertyId }: { locale: string; propertyId: string }) {
+  const t = useTranslations("properties.tabs");
+  const pathname = usePathname() ?? "";
+  const current = currentPropertyTab(pathname, propertyId);
+  return (
+    <nav className="property-tabs" aria-label={t("label")}>
+      {current === "summary" ? null : <PropertyName propertyId={propertyId} />}
+      <ul>
+        {PROPERTY_TABS.map((tab) => (
+          <li key={tab}>
+            <Link
+              href={propertyTabHref(locale, propertyId, tab)}
+              aria-current={tab === current ? "page" : undefined}
+            >
+              {t(tab)}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+function PropertyName({ propertyId }: { propertyId: string }) {
+  const workspace = useWorkspace();
+  const [name, setName] = useState<string | null>(null);
+  useEffect(() => {
+    if (!workspace) return;
+    const controller = new AbortController();
+    workspace.api
+      .get<PropertyDetail>(`/properties/${propertyId}`, controller.signal)
+      .then((property) => setName(property.name))
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [workspace, propertyId]);
+  return name ? <p className="property-tabs-name">{name}</p> : null;
+}

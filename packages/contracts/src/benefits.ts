@@ -170,5 +170,13 @@ export interface PropertyBenefits {
   needsPin: boolean;
   /** A pin outside every zone and no country: no codes until the address has its country. */
   needsCountry: boolean;
-  today: { stayId: string; checkInDate: string; checkoutDate: string; code: string | null } | null;
+  /** Spec 032a FR-018 adds the channel and guests for «Estadía de hoy». */
+  today: {
+    stayId: string;
+    checkInDate: string;
+    checkoutDate: string;
+    channel: string;
+    guests: number | null;
+    code: string | null;
+  } | null;
 }

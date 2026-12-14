@@ -11,12 +11,11 @@ import { useWorkspace } from "@/lib/use-workspace";
 import { BarList } from "./bar-list";
 import { Change } from "./change";
 import { PropertyTable } from "./property-table";
-import { UnansweredList } from "./unanswered-list";
 import { LoadingSkeleton } from "../loading-skeleton";
 
 /**
  * Analytics for a property or the whole workspace (feature 010, screen H-34): a period control, number
- * cards with their change, bars that are also text, the property table, and unanswered questions.
+ * cards with their change, bars that are also text, the property table, and a link to Preguntas.
  */
 export function AnalyticsView({ locale, propertyId }: { locale: string; propertyId?: string }) {
   const t = useTranslations("analytics");
@@ -153,15 +152,17 @@ export function AnalyticsView({ locale, propertyId }: { locale: string; property
           empty={t("noneYet")}
         />
 
-        {/* The "needs the host" alerts link here (apps/worker/src/notify.ts). */}
-        <h2 id="unanswered">{t("sections.unanswered")}</h2>
-        <UnansweredList
-          locale={locale}
-          period={period}
-          propertyId={propertyId}
-          format={format}
-          showProperty={!propertyId}
-        />
+        {/* The questions themselves live in Preguntas (spec 032a, research R9). */}
+        <h2>{t("sections.unanswered")}</h2>
+        <p>
+          {t("unansweredCount", { count: data.unanswered })}{" "}
+          <Link
+            href={`/${locale}/questions${propertyId ? `?propertyId=${propertyId}` : ""}`}
+            className="button-link"
+          >
+            {t("unansweredLink")}
+          </Link>
+        </p>
 
         <h2>{t("sections.requests")}</h2>
         <div className="metric-grid">

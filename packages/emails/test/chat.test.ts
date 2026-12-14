@@ -20,12 +20,12 @@ describe("chat.needs_host", () => {
         reason: "not_confident",
         stay: null,
         guestMessage: "¿Dónde puedo parquear el carro esta noche?" + "x".repeat(400),
-        link: `${portal}/${locale}/analytics#unanswered`,
+        link: `${portal}/${locale}/questions`,
       });
       expect(email.subject).toContain("Casa Colibrí");
       for (const body of [email.html, email.text]) {
         expect(body).toContain("parquear");
-        expect(body).toContain("analytics#unanswered");
+        expect(body).toContain("/questions");
         expect(body).toMatch(/booking platform|plataforma de su reserva/);
         expect(body).not.toMatch(/conversations|conversación|conversation page/i);
         expect(body).not.toContain("x".repeat(300));

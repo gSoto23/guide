@@ -13,10 +13,8 @@ test("quickstart 6: test the assistant", async ({ page }) => {
   const guide = await publishGuide(page);
 
   await page.goto(`/es/properties/${guide.propertyId}`);
-  await page
-    .locator("section.card", { hasText: "Asistente del chat" })
-    .getByRole("link", { name: "Probar el asistente con esta propiedad" })
-    .click();
+  // Spec 032a: the link sits on the guide card of the house's Resumen.
+  await page.getByRole("link", { name: "Probar el asistente con esta propiedad" }).click();
   await expect(page).toHaveURL(
     new RegExp(`/es/settings/assistant\\?property=${guide.propertyId}#assistant-test$`),
   );

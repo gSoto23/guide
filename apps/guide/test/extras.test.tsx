@@ -297,14 +297,14 @@ describe("A request's card (spec 025 FR-011)", () => {
 
 describe("Request channels on an extra's page (spec 026 FR-012, FR-013, FR-024)", () => {
   const extra = () => fixtureExtras(FIXTURE_PUBLIC_ID, "es")!.extras[0]!;
-  const page = (contact: { whatsapp: string | null; email: string | null }) => {
+  const page = (extrasChannels: { whatsapp: boolean; email: boolean }) => {
     const base = input("es", { extras: [extra()] });
-    const guide = { ...base.guide, contact: { ...contact, urgentPhone: null } };
+    const guide = { ...base.guide, extrasChannels };
     return renderToString(<ExtraPage {...base} guide={guide} extra={extra()} />);
   };
 
   it("offers one button per channel the host turned on, WhatsApp in its own style", () => {
-    const both = page({ whatsapp: "50688887777", email: "host@example.com" });
+    const both = page({ whatsapp: true, email: true });
     expect(both).toContain("El pago se coordina directo con tu host. Guidesk no cobra los extras.");
     expect(both).toMatch(
       /<button type="submit" class="button-whatsapp" value="whatsapp" name="channel"><svg [^>]*class="whatsapp-glyph">.*?<\/svg>Pedir por WhatsApp<\/button>/,
@@ -314,21 +314,21 @@ describe("Request channels on an extra's page (spec 026 FR-012, FR-013, FR-024)"
     );
     // The page never carries the host's number or email: the API builds the link after saving.
     expect(both).not.toContain("50688887777");
-    expect(both).not.toContain("host@example.com");
-    const whatsappOnly = page({ whatsapp: "50688887777", email: null });
+    expect(both).not.toContain("anfitrion@example.com");
+    const whatsappOnly = page({ whatsapp: true, email: false });
     expect(whatsappOnly).toContain('value="whatsapp"');
     expect(whatsappOnly).not.toContain('value="email"');
   });
 
   it("says the host has not turned requests on, with no form, when there is no channel", () => {
-    const none = page({ whatsapp: null, email: null });
+    const none = page({ whatsapp: false, email: false });
     expect(none).toContain("Tu anfitrión aún no activó los pedidos.");
     expect(none).not.toContain("data-request-form");
     const base = input("es", fixtureExtras(FIXTURE_PUBLIC_ID, "es")!);
     const list = renderToString(
       <ExtrasPage
         {...base}
-        guide={{ ...base.guide, contact: { whatsapp: null, email: null, urgentPhone: null } }}
+        guide={{ ...base.guide, extrasChannels: { whatsapp: false, email: false } }}
       />,
     );
     expect(list).toContain("Tu anfitrión aún no activó los pedidos.");

@@ -1,0 +1,51 @@
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import type { PropertySummary } from "@guidesk/contracts";
+import { house, Icon } from "@guidesk/ui";
+import { guideUnfinished } from "@/lib/property-grid";
+
+/**
+ * One house in the grid (spec 032a FR-010): cover, name, zone and the guide's state, «Guía
+ * publicada» or «Guía al N %»; houses still to confirm or with missing facts say so.
+ */
+export function PropertyCard({ locale, item }: { locale: string; item: PropertySummary }) {
+  const t = useTranslations("properties");
+  const unfinished = guideUnfinished(item);
+  return (
+    <Link className="property-row property-card" href={`/${locale}/properties/${item.id}`}>
+      {item.cover ? (
+        <img
+          className="property-thumb"
+          src={item.cover.smallUrl ?? item.cover.url}
+          alt=""
+          width={640}
+          height={360}
+          loading="lazy"
+        />
+      ) : (
+        <span className="property-thumb property-thumb-empty" aria-hidden="true">
+          <Icon data={house} size={28} />
+        </span>
+      )}
+      <strong>{item.name}</strong>
+      {item.zone ? <span className="muted">{item.zone}</span> : null}
+      <span className="property-meta">
+        <span className={`badge ${unfinished ? "badge-warning" : "badge-ready"}`}>
+          {unfinished
+            ? t("list.guide.progress", { score: item.guide?.completeness ?? 0 })
+            : t("list.guide.published")}
+        </span>
+        {item.setupStatus === "ready" ? null : (
+          <span className="badge">{t(`setupStatus.${item.setupStatus}`)}</span>
+        )}
+      </span>
+      {item.setupStatus === "needs_details" && item.missingFacts.length > 0 ? (
+        <span className="muted property-missing">
+          {t("detail.missing", {
+            facts: item.missingFacts.map((fact) => t(`factNames.${fact}`)).join(", "),
+          })}
+        </span>
+      ) : null}
+    </Link>
+  );
+}

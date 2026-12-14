@@ -184,26 +184,28 @@
     "list": {
       "title": "Properties",
       "add": "Add property",
-      "searchLabel": "Search by name",
+      "searchLabel": "Search by name or area",
       "empty": "You don't have any properties yet.",
       "noMatches": "No property matches “{query}”.",
-      "loadMore": "Show more",
       "loadFailed": "We couldn't load your properties. Try again.",
-      "calendar": {
-        "none": "No calendar",
-        "ok": "Calendar connected",
-        "failing": "Calendar not updating"
-      },
       "toConfirm": "{count, plural, one {# imported property is ready to confirm.} other {# imported properties are ready to confirm.}}",
       "confirmAll": "Confirm all",
       "confirmed": "{count, plural, one {# property confirmed.} other {# properties confirmed.}}",
       "guide": {
-        "draft": "Draft guide · {score}%",
-        "published": "Published guide · {score}%",
-        "published_changes": "Published guide · unpublished changes",
-        "unpublished": "Unpublished guide"
+        "published": "Guide published",
+        "progress": "Guide {score}% done"
       },
-      "searchHint": "Type to filter by name."
+      "searchHint": "Type to filter by name or area.",
+      "filterLabel": "Filter properties",
+      "filters": {
+        "all": "All ({count})",
+        "unfinished": "Guide unfinished ({count})"
+      },
+      "shown": "{count, plural, =0 {No properties} one {# property} other {# properties}}",
+      "planCard": {
+        "title": "{plan} plan",
+        "replies": "Replies: {used} of {limit} this month"
+      }
     },
     "limits": {
       "usage": "{used} of {limit} properties",
@@ -748,6 +750,59 @@
         "location": "Health center location",
         "nameRequired": "Type the health center's name, or clear its phone, hours, and location."
       }
+    },
+    "tabs": {
+      "label": "Property sections",
+      "summary": "Summary",
+      "guide": "Guide",
+      "preview": "Preview",
+      "stays": "Stays",
+      "extras": "Extras",
+      "share": "Share",
+      "settings": "Settings"
+    },
+    "summary": {
+      "guide": {
+        "title": "Guide",
+        "facts": "{blocks, plural, one {# block} other {# blocks}} · {score}% complete",
+        "missing": "Missing: {topics}",
+        "none": "This house has no guide yet."
+      },
+      "link": {
+        "qr": "Download QR code",
+        "more": "More ways to share"
+      },
+      "today": {
+        "guests": "{count, plural, one {# guest} other {# guests}}",
+        "stays": "See the house's stays"
+      },
+      "month": {
+        "title": "This month at {house}",
+        "opens": "Guide opens",
+        "answered": "Questions the chat answered",
+        "purchases": "Purchases with a Benefits code",
+        "generated": "Your share generated"
+      }
+    },
+    "settings": {
+      "title": "Property settings",
+      "removed": "This property is removed. Restore it from its summary.",
+      "contact": {
+        "title": "How this house's requests reach you",
+        "intro": "Optional. When filled in, this house's extras requests go to this WhatsApp or email instead of the account's. The guide's urgent contact does not change.",
+        "readOnly": "Only owners and admins can change it.",
+        "whatsappNumber": "This house's WhatsApp",
+        "email": "This house's email",
+        "fallback": "Left empty, the account's is used: {value}",
+        "fallbackNone": "Left empty, the account's is used, and it has none turned on.",
+        "save": "Save",
+        "saved": "Saved.",
+        "invalid": "Check the marked fields.",
+        "errors": {
+          "invalid_phone": "Type a number with its country code, for example +506 8888 7777.",
+          "invalid_email": "Type a valid email."
+        }
+      }
     }
   },
   "security": {
@@ -866,16 +921,17 @@
     "switchFailed": "We couldn't switch workspaces. Try again.",
     "nav": {
       "properties": "Properties",
-      "team": "Team",
       "security": "Security",
-      "home": "Guidesk, home",
+      "home": "Home",
       "settings": "Settings",
-      "requests": "Requests",
       "analytics": "Analytics",
       "more": "More",
       "account": "My account",
-      "calendar": "Calendar",
-      "earnings": "Earnings"
+      "calendar": "Stays",
+      "earnings": "Earnings",
+      "logo": "Guidesk, home",
+      "questions": "Questions",
+      "extras": "Extras"
     },
     "loading": "Loading…",
     "none": "No workspace: create one"
@@ -1722,10 +1778,6 @@
     "title": "Extras",
     "intro": "Optional services your guests can request from the guide, such as an airport pickup. You confirm each request and arrange payment with the guest; nothing is charged in the guide.",
     "backToProperty": "Back to the property",
-    "cardTitle": "Extras in the guide",
-    "cardBody": "Optional services guests can request, such as an airport pickup or a late checkout.",
-    "cardCount": "{count, plural, =0 {No extras shown to guests} one {# extra shown to guests} other {# extras shown to guests}}",
-    "configure": "Manage extras",
     "readOnly": "Only owners and admins can change the extras.",
     "empty": "No extras yet.",
     "suggestionsTitle": "Start from a suggestion",
@@ -1843,22 +1895,14 @@
       "max": "Up to {count} per stay",
       "preApproved": "Confirmed automatically"
     },
-    "policy": "Extras are always optional: don't use them for fees the stay requires, and they never change the reservation's dates or guests."
+    "policy": "Extras are always optional: don't use them for fees the stay requires, and they never change the reservation's dates or guests.",
+    "catalogTitle": "This house's extras"
   },
   "requests": {
-    "title": "Requests",
-    "intro": "Extras your guests requested from the guide. Waiting requests come first, soonest date first.",
-    "waitingCount": "{count, plural, =0 {Nothing pending} one {# pending} other {# pending}}",
+    "title": "Extras",
+    "intro": "What your guests ask for from the guide, and what you offer in each house.",
     "filterProperty": "Property",
     "allProperties": "All properties",
-    "filterStatus": "Status",
-    "statusFilter": {
-      "all": "All",
-      "waiting": "Pending",
-      "confirmed": "Approved",
-      "closed": "Closed"
-    },
-    "empty": "No requests here.",
     "more": "Show more",
     "status": {
       "waiting": "Pending",
@@ -1924,6 +1968,33 @@
         "channel_without_value": "Fill this in to turn the channel on.",
         "invalid_email": "Check the email."
       }
+    },
+    "tabs": {
+      "label": "Extras sections",
+      "requests": "Requests",
+      "catalog": "Catalog by property"
+    },
+    "pendingTitle": "To approve ({count})",
+    "emptyWaiting": "No requests to approve.",
+    "decidedOpen": "See approved and rejected",
+    "decidedHide": "Hide approved and rejected",
+    "decidedTitle": "Approved and rejected",
+    "emptyDecided": "No approved or rejected requests yet.",
+    "arrived": "Received {ago}",
+    "asideLabel": "Channels and the month's numbers",
+    "noCommission": "Guidesk doesn't charge or take a commission on extras: what you charge is yours.",
+    "month": {
+      "title": "This month",
+      "total": "Requests",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "amounts": "Approved amount",
+      "noAmounts": "Nothing approved yet"
+    },
+    "catalog": {
+      "loading": "Loading properties…",
+      "none": "You don't have active properties yet.",
+      "properties": "Go to Properties"
     }
   },
   "analytics": {
@@ -1933,8 +2004,6 @@
     "intro": "How guests use your guides, from the visits and questions Guidesk already counts. No guest is tracked.",
     "backToProperty": "Back to the property",
     "allProperties": "See all properties",
-    "cardTitle": "Analytics",
-    "cardBody": "Guide views, questions the assistant answered, and what guests asked, over the last 7, 30, or 90 days.",
     "open": "Open analytics",
     "periodLegend": "Period",
     "periods": {
@@ -2015,8 +2084,8 @@
       "host_cancelled": "Cancelled by the host",
       "expired": "Expired"
     },
-    "unansweredHint": "Add the answers to your guide so the assistant can answer next time.",
-    "unansweredEmpty": "The assistant answered everything it was asked in this period.",
+    "unansweredCount": "{count, plural, =0 {The assistant answered everything in this period.} one {# question went unanswered in this period.} other {# questions went unanswered in this period.}}",
+    "unansweredLink": "See them in Questions",
     "openGuide": "Open the guide",
     "removedText": "The message is no longer available.",
     "more": "Show more",
@@ -2893,8 +2962,7 @@
       "dates": "{checkIn} – {checkout}",
       "noCode": "No code",
       "openStay": "Open the stay",
-      "noStay": "No stay today.",
-      "loadFailed": "We couldn't load Guidesk Benefits. Reload the page."
+      "noStay": "No stay today."
     }
   },
   "provider": {
@@ -3310,6 +3378,91 @@
       "encrypted": "Stored encrypted. Afterwards you'll only see the last 4 digits.",
       "save": "Save payout details",
       "cancel": "Cancel"
+    }
+  },
+  "home": {
+    "title": "Home",
+    "loading": "Loading Home…",
+    "loadFailed": "We couldn't load Home. Try again.",
+    "tiles": {
+      "label": "Today at a glance",
+      "arriving": "Arriving today",
+      "requests": "To approve",
+      "questions": "Unanswered",
+      "month": "This month"
+    },
+    "movements": {
+      "title": "Arrivals and departures",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "arrives": "Arrives",
+      "leaves": "Leaves",
+      "guests": "{count, plural, one {# guest} other {# guests}}",
+      "empty": "Nobody arrives or leaves today or tomorrow."
+    },
+    "todos": {
+      "title": "To do",
+      "empty": "All caught up.",
+      "approve_requests": "{count, plural, one {Approve # request} other {Approve # requests}}",
+      "answer_questions": "{count, plural, one {Answer # question} other {Answer # questions}}",
+      "finish_guide": "Finish the guide of {house}",
+      "more_guides": "{count, plural, one {and # more guide to finish} other {and # more guides to finish}}",
+      "add_payout_details": "Add your payout details"
+    },
+    "steps": {
+      "title": "First steps",
+      "progress": "{done} of {total}",
+      "done": "done",
+      "property": "Property",
+      "guide": "Guide",
+      "calendar": "Calendar",
+      "share": "Share",
+      "payout": "Payout details"
+    }
+  },
+  "questions": {
+    "title": "Questions",
+    "intro": "What the chat couldn't answer. Add the answer to the guide for next time, or discard it.",
+    "loading": "Loading questions…",
+    "loadFailed": "We couldn't load the questions. Try again.",
+    "statusLabel": "Question status",
+    "pending": "Pending ({count})",
+    "resolved": "Resolved",
+    "filterProperty": "Property",
+    "allProperties": "All properties",
+    "emptyPending": "No pending questions.",
+    "emptyResolved": "No resolved questions yet.",
+    "more": "Show more",
+    "noText": "(No text)",
+    "reason": {
+      "no_info": "The guide doesn't have this",
+      "reply_cap": "The month's replies ran out"
+    },
+    "outcome": {
+      "saved": "Saved to the guide",
+      "discarded": "Discarded"
+    },
+    "resolvedBy": "{name}, {at}",
+    "resolvedAt": "{at}",
+    "answerOpen": "Answer",
+    "block": "Guide block",
+    "answer": "Answer",
+    "answerHint": "{used} of {max} characters. It is added at the end of the block.",
+    "otherChanges": "The guide has other unpublished changes. “Save to the guide” publishes them together with this answer.",
+    "saveAndPublish": "Save to the guide",
+    "saveDraft": "Save without publishing",
+    "saveAnyway": "Save anyway",
+    "discard": "Discard",
+    "cancel": "Cancel",
+    "readOnly": "Only owners and admins add answers to the guide.",
+    "savedNote": "Answer saved.",
+    "openBlock": "See the block",
+    "problems": {
+      "contains_access_code": "The answer looks like it holds an access code. Codes go in protected fields, not in text. Save it anyway?",
+      "section_gone": "That block no longer exists. Choose another.",
+      "not_ready": "The guide can't be published yet. Save the answer without publishing and review the guide.",
+      "already_resolved": "Someone already resolved this question.",
+      "failed": "We couldn't finish that. Try again."
     }
   }
 }

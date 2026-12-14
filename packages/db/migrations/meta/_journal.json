@@ -428,6 +428,13 @@
       "when": 1797000131633,
       "tag": "0060_payout_details_frozen",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797004914366,
+      "tag": "0061_host_daily_screens",
+      "breakpoints": true
     }
   ]
 }

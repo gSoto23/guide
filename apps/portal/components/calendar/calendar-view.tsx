@@ -58,7 +58,12 @@ export function CalendarView({ locale }: { locale: string }) {
   const [failed, setFailed] = useState(false);
   const api = workspace?.api;
 
-  useEffect(() => setFilters(loadFilters()), []);
+  // A house's «Estadías» tab opens the calendar filtered to it (spec 032a FR-014).
+  useEffect(() => {
+    const saved = loadFilters();
+    const propertyId = new URLSearchParams(window.location.search).get("propertyId");
+    setFilters(propertyId ? { ...saved, propertyId } : saved);
+  }, []);
 
   useEffect(() => {
     if (!api) return;

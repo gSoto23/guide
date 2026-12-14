@@ -8,15 +8,18 @@ import {
 /** Destination matching for the shell's current-page mark (feature 015 T007, spec 025 FR-006). */
 describe("currentDestination", () => {
   it.each([
-    ["/es/requests", "requests"],
+    ["/es/home", "home"],
     ["/es/properties", "properties"],
     ["/es/properties/abc/guide/sections/1", "properties"],
-    ["/es/properties/abc/analytics", "properties"],
+    ["/es/properties/abc/settings", "properties"],
+    ["/es/questions", "questions"],
+    ["/es/extras", "extras"],
+    ["/es/extras/catalog", "extras"],
     ["/es/analytics", "analytics"],
     ["/es/earnings", "earnings"],
     ["/es/calendar", "calendar"],
     ["/es/calendar/stays/abc", "calendar"],
-    ["/es/settings/members", "team"],
+    ["/es/settings/members", "settings"],
     ["/es/settings", "settings"],
     ["/es/settings/plan", "settings"],
   ])("%s belongs to %s", (path, expected) => {
@@ -27,32 +30,33 @@ describe("currentDestination", () => {
     "/es/start",
     "/es/onboarding",
     "/es",
+    "/es/requests",
     "/es/inbox",
-    "/en/inbox/copilot",
     "/es/shared-content",
-    "/es/shared-content/block",
+    "/es/homes",
     "/es/settingsx",
   ])("%s belongs to no destination", (path) => {
     expect(currentDestination(path)).toBeNull();
   });
 
-  it("puts requests, properties and the calendar in the bottom bar, the rest under More", () => {
+  it("puts Inicio, Propiedades and Estadías in the bottom bar, the rest under More (Q1)", () => {
     expect(DESTINATIONS.filter((item) => item.inBar).map((item) => item.id)).toEqual([
-      "requests",
+      "home",
       "properties",
       "calendar",
     ]);
-    expect(MORE_DESTINATIONS).toEqual(["analytics", "earnings", "team", "settings"]);
+    expect(MORE_DESTINATIONS).toEqual(["questions", "extras", "earnings", "analytics", "settings"]);
   });
 
-  it("lists Solicitudes, Propiedades, Calendario, Analítica, Ganancias, Equipo, Ajustes in that order", () => {
+  it("lists the eight entries of the final host menu in order (spec 032a FR-001)", () => {
     expect(DESTINATIONS.map((item) => item.id)).toEqual([
-      "requests",
+      "home",
       "properties",
       "calendar",
-      "analytics",
+      "questions",
+      "extras",
       "earnings",
-      "team",
+      "analytics",
       "settings",
     ]);
   });
@@ -60,15 +64,6 @@ describe("currentDestination", () => {
   it("keeps Ganancias for owners and admins only (spec 031 FR-024)", () => {
     expect(DESTINATIONS.filter((item) => item.managersOnly).map((item) => item.id)).toEqual([
       "earnings",
-    ]);
-  });
-
-  it("groups the sidebar into daily work and the workspace", () => {
-    expect(DESTINATIONS.filter((item) => item.group === "work").map((item) => item.id)).toEqual([
-      "requests",
-      "properties",
-      "calendar",
-      "analytics",
     ]);
   });
 });

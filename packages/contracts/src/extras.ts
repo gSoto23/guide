@@ -205,7 +205,8 @@ export interface GuestServiceRequests {
 
 export const serviceRequestsQuerySchema = z
   .object({
-    status: z.enum(["waiting", "confirmed", "closed", "all"]).optional(),
+    /** Spec 032a FR-029/030: «Por aprobar» oldest first, the decided ones newest first. */
+    status: z.enum(["waiting", "decided", "all"]).optional(),
     propertyId: z.uuid().optional(),
     /** Feature 018: one stay's requests (the stay view). */
     stayId: z.uuid().optional(),

@@ -2,7 +2,8 @@ import { z } from "zod";
 
 /**
  * Basic analytics (feature 010 contracts/http-api.md). Counts only; rates are computed by the client
- * from the counts so totals and rates always agree. Guest text appears only in the unanswered list.
+ * from the counts so totals and rates always agree. Guest text appears only in Preguntas
+ * (spec 032a).
  */
 export const analyticsQuerySchema = z
   .object({
@@ -11,15 +12,6 @@ export const analyticsQuerySchema = z
   })
   .strict();
 export type AnalyticsQuery = z.infer<typeof analyticsQuerySchema>;
-
-export const unansweredQuerySchema = z
-  .object({
-    period: z.enum(["7", "30", "90"]),
-    propertyId: z.uuid().optional(),
-    cursor: z.string().max(200).optional(),
-  })
-  .strict();
-export type UnansweredQuery = z.infer<typeof unansweredQuerySchema>;
 
 export type AnalyticsTopicKey =
   | "arrival"
@@ -95,18 +87,4 @@ export interface AnalyticsSummary {
   };
   /** Workspace view only: one row per property. */
   properties: AnalyticsPropertyRow[] | null;
-}
-
-export interface UnansweredQuestion {
-  traceId: string;
-  propertyId: string;
-  propertyName: string;
-  at: string;
-  /** The guest's message as stored (plain text), or null when it was removed. */
-  text: string | null;
-}
-
-export interface UnansweredPage {
-  items: UnansweredQuestion[];
-  next: string | null;
 }

@@ -116,7 +116,7 @@ test("only the picker routes allow location and the Maps hosts (AC-SEC-003)", as
     "/es/properties/new",
     `/es/properties/${id}`,
     `/es/properties/${id}/guide`,
-    "/es/requests",
+    "/es/extras",
   ]) {
     const response = await page.request.get(path);
     expect(response.status(), path).toBe(200);

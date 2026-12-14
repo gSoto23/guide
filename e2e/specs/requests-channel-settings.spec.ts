@@ -12,7 +12,7 @@ test("«Cómo te llegan los pedidos»: hints, field errors and a version conflic
 }) => {
   test.setTimeout(120_000);
   await signIn(page, uniqueEmail("channels"));
-  await page.goto("/es/requests");
+  await page.goto("/es/extras");
   const card = page.getByRole("region", { name: "Cómo te llegan los pedidos" });
   await expect(
     card.getByText(/tus huéspedes ven ahí el número de WhatsApp, aunque no recibas pedidos/),

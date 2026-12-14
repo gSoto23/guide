@@ -36,6 +36,8 @@ import { HealthController } from "./health/health.controller.js";
 import { IntegrationsModule } from "./integrations/integrations.module.js";
 import { ListingContentModule } from "./listing-content/listing-content.module.js";
 import { PropertiesModule } from "./properties/properties.module.js";
+import { QuestionsModule } from "./questions/questions.module.js";
+import { HomeModule } from "./home/home.module.js";
 import { BookingsModule } from "./bookings/bookings.module.js";
 import { ProviderModule } from "./provider/provider.module.js";
 import { UploadsModule } from "./uploads/uploads.module.js";
@@ -71,6 +73,8 @@ import { TenancyModule } from "./tenancy/tenancy.module.js";
     ExtrasModule,
     CalendarModule,
     AnalyticsModule,
+    QuestionsModule,
+    HomeModule,
     PlansModule,
     PushModule,
     ShareModule,

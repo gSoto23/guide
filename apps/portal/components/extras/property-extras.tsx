@@ -37,7 +37,16 @@ type Editing = { kind: "new"; input: ExtraInput } | { kind: "edit"; extra: Membe
  * A property's extras (feature 008 US1, screen H-27): suggestions when empty, the form with rules,
  * order, hide, copy to other properties, and delete. Agents see the catalog without actions (FR-005).
  */
-export function PropertyExtras({ locale, propertyId }: { locale: string; propertyId: string }) {
+export function PropertyExtras({
+  locale,
+  propertyId,
+  embedded = false,
+}: {
+  locale: string;
+  propertyId: string;
+  /** Inside Extras › Catálogo (spec 032a), under that page's own title. */
+  embedded?: boolean;
+}) {
   const t = useTranslations("extras");
   const errors = useTranslations("errors");
   const workspace = useWorkspace();
@@ -188,8 +197,14 @@ export function PropertyExtras({ locale, propertyId }: { locale: string; propert
 
   return (
     <section aria-labelledby={`${id}-title`} className="extras">
-      <h1 id={`${id}-title`}>{t("title")}</h1>
-      <p className="muted">{t("intro")}</p>
+      {embedded ? (
+        <h2 id={`${id}-title`}>{t("catalogTitle")}</h2>
+      ) : (
+        <>
+          <h1 id={`${id}-title`}>{t("title")}</h1>
+          <p className="muted">{t("intro")}</p>
+        </>
+      )}
       {!canEdit && <p className="muted">{t("readOnly")}</p>}
       <div role="status" aria-live="polite">
         {message && (

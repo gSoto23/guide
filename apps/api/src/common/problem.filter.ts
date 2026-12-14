@@ -129,6 +129,9 @@ const TITLES: Record<ProblemCode, string> = {
   no_ready_payouts: "No host is ready to be paid",
   batch_not_pending: "The payout batch is already closed",
   invalid_payout_selection: "A payout is not part of this batch",
+  already_resolved: "This question was already answered or discarded",
+  contains_access_code: "The answer contains what looks like an access code",
+  section_gone: "That part of the guide no longer exists",
 };
 
 const CODE_BY_STATUS: Record<number, ProblemCode> = {

@@ -184,26 +184,28 @@
     "list": {
       "title": "Propiedades",
       "add": "Agregar propiedad",
-      "searchLabel": "Buscar por nombre",
+      "searchLabel": "Buscar por nombre o zona",
       "empty": "Todavía no tienes propiedades.",
       "noMatches": "Ninguna propiedad coincide con “{query}”.",
-      "loadMore": "Ver más",
       "loadFailed": "No pudimos cargar tus propiedades. Inténtalo de nuevo.",
-      "calendar": {
-        "none": "Sin calendario",
-        "ok": "Calendario conectado",
-        "failing": "El calendario no se actualiza"
-      },
       "toConfirm": "{count, plural, one {# propiedad importada está lista para confirmar.} other {# propiedades importadas están listas para confirmar.}}",
       "confirmAll": "Confirmar todas",
       "confirmed": "{count, plural, one {# propiedad confirmada.} other {# propiedades confirmadas.}}",
       "guide": {
-        "draft": "Guía en borrador · {score} %",
-        "published": "Guía publicada · {score} %",
-        "published_changes": "Guía publicada · cambios sin publicar",
-        "unpublished": "Guía no publicada"
+        "published": "Guía publicada",
+        "progress": "Guía al {score} %"
       },
-      "searchHint": "Escribe para filtrar por nombre."
+      "searchHint": "Escribe para filtrar por nombre o zona.",
+      "filterLabel": "Filtrar propiedades",
+      "filters": {
+        "all": "Todas ({count})",
+        "unfinished": "Guía sin terminar ({count})"
+      },
+      "shown": "{count, plural, =0 {Ninguna propiedad} one {# propiedad} other {# propiedades}}",
+      "planCard": {
+        "title": "Plan {plan}",
+        "replies": "Respuestas: {used} de {limit} este mes"
+      }
     },
     "limits": {
       "usage": "{used} de {limit} propiedades",
@@ -748,6 +750,59 @@
         "location": "Ubicación del centro de salud",
         "nameRequired": "Escribe el nombre del centro de salud, o borra su teléfono, horario y ubicación."
       }
+    },
+    "tabs": {
+      "label": "Secciones de la propiedad",
+      "summary": "Resumen",
+      "guide": "Guía",
+      "preview": "Vista previa",
+      "stays": "Estadías",
+      "extras": "Extras",
+      "share": "Compartir",
+      "settings": "Ajustes"
+    },
+    "summary": {
+      "guide": {
+        "title": "Guía",
+        "facts": "{blocks, plural, one {# bloque} other {# bloques}} · {score} % completa",
+        "missing": "Falta: {topics}",
+        "none": "Esta casa todavía no tiene guía."
+      },
+      "link": {
+        "qr": "Descargar código QR",
+        "more": "Más opciones para compartir"
+      },
+      "today": {
+        "guests": "{count, plural, one {# huésped} other {# huéspedes}}",
+        "stays": "Ver las estadías de la casa"
+      },
+      "month": {
+        "title": "Este mes en {house}",
+        "opens": "Aperturas de la guía",
+        "answered": "Preguntas que respondió el chat",
+        "purchases": "Compras con código Benefits",
+        "generated": "Tu parte generada"
+      }
+    },
+    "settings": {
+      "title": "Ajustes de la propiedad",
+      "removed": "Esta propiedad está quitada. Restáurala desde su resumen.",
+      "contact": {
+        "title": "Cómo te llegan los pedidos de esta casa",
+        "intro": "Opcional. Si los llenas, los pedidos de extras de esta casa van a este WhatsApp o email en lugar de los de la cuenta. El contacto urgente de la guía no cambia.",
+        "readOnly": "Solo dueños y administradores pueden cambiarlo.",
+        "whatsappNumber": "WhatsApp de esta casa",
+        "email": "Email de esta casa",
+        "fallback": "Si lo dejas vacío, se usa el de la cuenta: {value}",
+        "fallbackNone": "Si lo dejas vacío, se usa el de la cuenta, que no tiene uno activo.",
+        "save": "Guardar",
+        "saved": "Guardado.",
+        "invalid": "Revisa los campos marcados.",
+        "errors": {
+          "invalid_phone": "Escribe un número con código de país, por ejemplo +506 8888 7777.",
+          "invalid_email": "Escribe un email válido."
+        }
+      }
     }
   },
   "security": {
@@ -866,16 +921,17 @@
     "switchFailed": "No pudimos cambiar de workspace. Inténtalo de nuevo.",
     "nav": {
       "properties": "Propiedades",
-      "team": "Equipo",
       "security": "Seguridad",
-      "home": "Guidesk, inicio",
+      "home": "Inicio",
       "settings": "Ajustes",
-      "requests": "Solicitudes",
       "analytics": "Analítica",
       "more": "Más",
       "account": "Mi cuenta",
-      "calendar": "Calendario",
-      "earnings": "Ganancias"
+      "calendar": "Estadías",
+      "earnings": "Ganancias",
+      "logo": "Guidesk, inicio",
+      "questions": "Preguntas",
+      "extras": "Extras"
     },
     "loading": "Cargando…",
     "none": "Sin workspace: crea uno"
@@ -1722,10 +1778,6 @@
     "title": "Extras",
     "intro": "Servicios opcionales que tus huéspedes pueden pedir desde la guía, como una recogida en el aeropuerto. Tú confirmas cada solicitud y acuerdas el pago con el huésped; en la guía no se cobra nada.",
     "backToProperty": "Volver a la propiedad",
-    "cardTitle": "Extras en la guía",
-    "cardBody": "Servicios opcionales que los huéspedes pueden pedir, como una recogida en el aeropuerto o una salida tardía.",
-    "cardCount": "{count, plural, =0 {Ningún extra visible para huéspedes} one {# extra visible para huéspedes} other {# extras visibles para huéspedes}}",
-    "configure": "Gestionar extras",
     "readOnly": "Solo propietarios y administradores pueden cambiar los extras.",
     "empty": "Todavía no hay extras.",
     "suggestionsTitle": "Empieza con una sugerencia",
@@ -1843,22 +1895,14 @@
       "max": "Hasta {count} por estadía",
       "preApproved": "Se confirma automáticamente"
     },
-    "policy": "Los extras siempre son opcionales: no los uses para cargos que la estadía exige, y nunca cambian las fechas ni los huéspedes de la reserva."
+    "policy": "Los extras siempre son opcionales: no los uses para cargos que la estadía exige, y nunca cambian las fechas ni los huéspedes de la reserva.",
+    "catalogTitle": "Extras de esta casa"
   },
   "requests": {
-    "title": "Solicitudes",
-    "intro": "Extras que tus huéspedes pidieron desde la guía. Primero las que esperan respuesta, la fecha más cercana primero.",
-    "waitingCount": "{count, plural, =0 {Nada pendiente} one {# pendiente} other {# pendientes}}",
+    "title": "Extras",
+    "intro": "Lo que tus huéspedes piden desde la guía y lo que ofreces en cada casa.",
     "filterProperty": "Propiedad",
     "allProperties": "Todas las propiedades",
-    "filterStatus": "Estado",
-    "statusFilter": {
-      "all": "Todos",
-      "waiting": "Pendientes",
-      "confirmed": "Aprobados",
-      "closed": "Cerrados"
-    },
-    "empty": "No hay solicitudes aquí.",
     "more": "Ver más",
     "status": {
       "waiting": "Pendiente",
@@ -1924,6 +1968,33 @@
         "channel_without_value": "Escribe el dato para activar este canal.",
         "invalid_email": "Revisa el email."
       }
+    },
+    "tabs": {
+      "label": "Secciones de Extras",
+      "requests": "Pedidos",
+      "catalog": "Catálogo por propiedad"
+    },
+    "pendingTitle": "Por aprobar ({count})",
+    "emptyWaiting": "No hay pedidos por aprobar.",
+    "decidedOpen": "Ver aprobados y rechazados",
+    "decidedHide": "Ocultar aprobados y rechazados",
+    "decidedTitle": "Aprobados y rechazados",
+    "emptyDecided": "Todavía no hay pedidos aprobados ni rechazados.",
+    "arrived": "Recibido {ago}",
+    "asideLabel": "Canales y números del mes",
+    "noCommission": "Guidesk no cobra ni se queda con una comisión de los extras: lo que cobras es tuyo.",
+    "month": {
+      "title": "Este mes",
+      "total": "Pedidos",
+      "approved": "Aprobados",
+      "rejected": "Rechazados",
+      "amounts": "Monto aprobado",
+      "noAmounts": "Nada aprobado todavía"
+    },
+    "catalog": {
+      "loading": "Cargando propiedades…",
+      "none": "Todavía no tienes propiedades activas.",
+      "properties": "Ir a Propiedades"
     }
   },
   "analytics": {
@@ -1933,8 +2004,6 @@
     "intro": "Cómo usan tus huéspedes la guía, a partir de las visitas y preguntas que Guidesk ya cuenta. No se rastrea a ningún huésped.",
     "backToProperty": "Volver a la propiedad",
     "allProperties": "Ver todas las propiedades",
-    "cardTitle": "Analítica",
-    "cardBody": "Visitas a la guía, preguntas que respondió el asistente y lo que preguntaron los huéspedes, en los últimos 7, 30 o 90 días.",
     "open": "Ver analítica",
     "periodLegend": "Periodo",
     "periods": {
@@ -2015,8 +2084,8 @@
       "host_cancelled": "Canceladas por el anfitrión",
       "expired": "Vencidas"
     },
-    "unansweredHint": "Agrega las respuestas a tu guía para que el asistente pueda responder la próxima vez.",
-    "unansweredEmpty": "El asistente respondió todo lo que le preguntaron en este periodo.",
+    "unansweredCount": "{count, plural, =0 {El asistente respondió todo en este periodo.} one {# pregunta quedó sin respuesta en este periodo.} other {# preguntas quedaron sin respuesta en este periodo.}}",
+    "unansweredLink": "Ver en Preguntas",
     "openGuide": "Abrir la guía",
     "removedText": "El mensaje ya no está disponible.",
     "more": "Ver más",
@@ -2893,8 +2962,7 @@
       "dates": "{checkIn} – {checkout}",
       "noCode": "Sin código",
       "openStay": "Ver la estadía",
-      "noStay": "Hoy no hay estadía.",
-      "loadFailed": "No pudimos cargar Guidesk Benefits. Recarga la página."
+      "noStay": "Hoy no hay estadía."
     }
   },
   "provider": {
@@ -3310,6 +3378,91 @@
       "encrypted": "Se guarda cifrado. Después solo verás los últimos 4 dígitos.",
       "save": "Guardar datos de pago",
       "cancel": "Cancelar"
+    }
+  },
+  "home": {
+    "title": "Inicio",
+    "loading": "Cargando Inicio…",
+    "loadFailed": "No pudimos cargar Inicio. Intenta de nuevo.",
+    "tiles": {
+      "label": "Resumen del día",
+      "arriving": "Llegan hoy",
+      "requests": "Por aprobar",
+      "questions": "Sin respuesta",
+      "month": "Este mes"
+    },
+    "movements": {
+      "title": "Llegadas y salidas",
+      "today": "Hoy",
+      "tomorrow": "Mañana",
+      "arrives": "Llega",
+      "leaves": "Sale",
+      "guests": "{count, plural, one {# huésped} other {# huéspedes}}",
+      "empty": "Nadie llega ni sale hoy ni mañana."
+    },
+    "todos": {
+      "title": "Por hacer",
+      "empty": "Todo al día.",
+      "approve_requests": "{count, plural, one {Aprobar # pedido} other {Aprobar # pedidos}}",
+      "answer_questions": "{count, plural, one {Responder # pregunta} other {Responder # preguntas}}",
+      "finish_guide": "Terminar la guía de {house}",
+      "more_guides": "{count, plural, one {y # guía más por terminar} other {y # guías más por terminar}}",
+      "add_payout_details": "Agregar tus datos de pago"
+    },
+    "steps": {
+      "title": "Primeros pasos",
+      "progress": "{done} de {total}",
+      "done": "hecho",
+      "property": "Propiedad",
+      "guide": "Guía",
+      "calendar": "Calendario",
+      "share": "Compartir",
+      "payout": "Datos de pago"
+    }
+  },
+  "questions": {
+    "title": "Preguntas",
+    "intro": "Lo que el chat no supo responder. Agrega la respuesta a la guía para la próxima vez, o descártala.",
+    "loading": "Cargando preguntas…",
+    "loadFailed": "No pudimos cargar las preguntas. Intenta de nuevo.",
+    "statusLabel": "Estado de las preguntas",
+    "pending": "Pendientes ({count})",
+    "resolved": "Resueltas",
+    "filterProperty": "Propiedad",
+    "allProperties": "Todas las propiedades",
+    "emptyPending": "No hay preguntas pendientes.",
+    "emptyResolved": "Todavía no hay preguntas resueltas.",
+    "more": "Ver más",
+    "noText": "(Sin texto)",
+    "reason": {
+      "no_info": "La guía no tiene esa información",
+      "reply_cap": "Se acabaron las respuestas del mes"
+    },
+    "outcome": {
+      "saved": "Guardada en la guía",
+      "discarded": "Descartada"
+    },
+    "resolvedBy": "{name}, {at}",
+    "resolvedAt": "{at}",
+    "answerOpen": "Responder",
+    "block": "Bloque de la guía",
+    "answer": "Respuesta",
+    "answerHint": "{used} de {max} caracteres. Se agrega al final del bloque.",
+    "otherChanges": "La guía tiene otros cambios sin publicar. «Guardar en la guía» los publica junto con esta respuesta.",
+    "saveAndPublish": "Guardar en la guía",
+    "saveDraft": "Guardar sin publicar",
+    "saveAnyway": "Guardar igual",
+    "discard": "Descartar",
+    "cancel": "Cancelar",
+    "readOnly": "Solo dueños y administradores agregan respuestas a la guía.",
+    "savedNote": "Respuesta guardada.",
+    "openBlock": "Ver el bloque",
+    "problems": {
+      "contains_access_code": "La respuesta parece tener un código de acceso. Los códigos van en campos protegidos, no en el texto. ¿La guardas igual?",
+      "section_gone": "Ese bloque ya no existe. Elige otro.",
+      "not_ready": "La guía aún no se puede publicar. Guarda la respuesta sin publicar y revisa la guía.",
+      "already_resolved": "Alguien ya resolvió esta pregunta.",
+      "failed": "No pudimos completar la acción. Intenta de nuevo."
     }
   }
 }

@@ -42,26 +42,28 @@ test("quickstart 3: hosts answer requests", async ({ page, browser }) => {
   // The per-minute job alerts the contacts by email, without the guest's text.
   await waitForSubject(email, "Nueva solicitud en Casa Colibrí: Recogida en el aeropuerto", 120_000);
 
-  await page.goto("/es/properties");
-  await page.getByRole("link", { name: "Solicitudes" }).click();
-  await expect(page.getByRole("heading", { name: "Solicitudes", level: 1 })).toBeVisible();
-  await expect(page.getByText("2 pendientes")).toBeVisible();
+  // Spec 032a: requests live in Extras › Pedidos, waiting ones first under «Por aprobar».
+  await page.goto("/es/extras");
+  await expect(page.getByRole("heading", { name: "Extras", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Por aprobar (2)" })).toBeVisible();
   await expect(page.getByText("Llegó por WhatsApp").first()).toBeVisible();
   const pickupRow = page.locator(".request-row").filter({ hasText: "Recogida en el aeropuerto" });
   const cleaningRow = page.locator(".request-row").filter({ hasText: "Limpieza adicional" });
   await pickupRow.getByRole("button", { name: "Aprobar" }).click();
   await expect(page.getByText(/^Aprobado\. El huésped lo ve en la guía/)).toBeVisible();
-  await expect(pickupRow).toContainText("Aprobado");
+  await expect(pickupRow).toHaveCount(0);
   await cleaningRow.getByRole("button", { name: "Rechazar" }).click();
   await cleaningRow.getByLabel("Sin cupo").check();
   await cleaningRow.getByLabel("Mensaje para el huésped (opcional)").fill("Esa semana no tenemos personal.");
   await cleaningRow.getByRole("button", { name: "Enviar" }).click();
   await expect(page.getByText(/^Rechazado\. El huésped ve el motivo/)).toBeVisible();
-  await expect(cleaningRow).toContainText("Rechazado");
+  await expect(page.getByRole("heading", { name: "Por aprobar (0)" })).toBeVisible();
 
-  // The status filter keeps only confirmed requests.
-  await page.getByLabel("Estado").selectOption("confirmed");
-  await expect(page.locator(".request-row")).toHaveCount(1);
+  // «Ver aprobados y rechazados» lists both, the latest answer first, with their status.
+  await page.getByRole("button", { name: "Ver aprobados y rechazados" }).click();
+  await expect(page.locator(".request-row")).toHaveCount(2);
+  await expect(page.locator(".request-row").first()).toContainText("Rechazado");
+  await expect(pickupRow).toContainText("Aprobado");
 
   await guest.goto(`${home}/extras/${pickup.id}`);
   await expect(
