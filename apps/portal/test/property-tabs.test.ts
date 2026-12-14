@@ -45,7 +45,6 @@ describe("a house's tabs (spec 032a US3, T020)", () => {
     const at = (rest: string) => currentPropertyTab(`/es/properties/${ID}${rest}`, ID);
     expect(at("")).toBe("summary");
     expect(at("/details")).toBe("summary");
-    expect(at("/analytics")).toBe("summary");
     expect(at("/guide")).toBe("guide");
     expect(at("/guide/sections/s1")).toBe("guide");
     expect(at("/guide/preview")).toBe("preview");

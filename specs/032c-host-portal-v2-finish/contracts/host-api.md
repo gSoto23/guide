@@ -17,7 +17,7 @@ interface AnalyticsSummary {
   period: { days: 7 | 30 | 90; timeZones: string[]; utcFallback: boolean };
   scope:
     | { kind: "workspace" }
-    | { kind: "property"; propertyId: string; removed: boolean };
+    | { kind: "property"; propertyId: string; propertyName: string; removed: boolean };
   guideValue: {
     stays: number;        // active stays that checked in during the period
     staysOpened: number;  // of those, stays whose guide was opened

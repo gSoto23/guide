@@ -1,27 +1,25 @@
 import { Injectable } from "@nestjs/common";
 import { and, eq, sql } from "drizzle-orm";
-import { property, workspace } from "@guidesk/db";
+import { property } from "@guidesk/db";
 import {
-  ANALYTICS_REASONS,
   ANALYTICS_TOPICS,
-  countedReason,
+  can,
   countedTopic,
-  isComparable,
+  daysBetween,
   periodBounds,
   questionOutcome,
-  UNANSWERED_REASON,
+  UNANSWERED_TRACE_REASONS,
   type AnalyticsPeriod,
+  type Role,
 } from "@guidesk/domain";
 import type {
-  AnalyticsPropertyRow,
-  AnalyticsReasonKey,
   AnalyticsRequestStatus,
   AnalyticsSummary,
   AnalyticsTopicKey,
-  PeriodCount,
 } from "@guidesk/contracts";
 import { RequestDb } from "../database/request-db.js";
 import { CrossTenantService } from "../tenancy/cross-tenant.js";
+import { NetworkAnalyticsReader } from "./network-analytics.reader.js";
 
 const REQUEST_STATUSES: AnalyticsRequestStatus[] = [
   "confirmed",
@@ -31,72 +29,39 @@ const REQUEST_STATUSES: AnalyticsRequestStatus[] = [
   "expired",
 ];
 
+const UNANSWERED_REASONS = new Set(Object.keys(UNANSWERED_TRACE_REASONS));
+
 interface Scoped {
   id: string;
   name: string;
   removed: boolean;
   timeZone: string | null;
-  createdAt: Date;
   from: string;
-  previousFrom: string;
   today: string;
 }
 
-/** Per-property sums for the current and previous periods. */
-interface Totals {
-  viewsProperty: PeriodCount;
-  viewsStay: PeriodCount;
-  staysOpened: PeriodCount;
-  staysWithRequest: number;
-  questions: PeriodCount;
-  automatic: PeriodCount;
-  escalated: PeriodCount;
-  topics: Map<AnalyticsTopicKey, number>;
-  reasons: Map<AnalyticsReasonKey, number>;
-  unanswered: number;
-  requestsMade: PeriodCount;
-  requestsByStatus: Map<AnalyticsRequestStatus, number>;
-}
-
-const zero = (): PeriodCount => ({ current: 0, previous: 0 });
-const emptyTotals = (): Totals => ({
-  viewsProperty: zero(),
-  viewsStay: zero(),
-  staysOpened: zero(),
-  staysWithRequest: 0,
-  questions: zero(),
-  automatic: zero(),
-  escalated: zero(),
-  topics: new Map(),
-  reasons: new Map(),
-  unanswered: 0,
-  requestsMade: zero(),
-  requestsByStatus: new Map(),
-});
-
-const add = (target: PeriodCount, isCurrent: boolean, n: number) => {
-  if (isCurrent) target.current += n;
-  else target.previous += n;
-};
 const bump = <K>(map: Map<K, number>, key: K, n: number) => map.set(key, (map.get(key) ?? 0) + n);
 
 /**
- * Basic analytics (feature 010, research R1 to R9): read on request from the records and daily
- * counts that already exist, by day in each property's time zone, under the workspace's RLS.
- * Assistant tests are never guest questions (their traces have no conversation).
+ * H13 Analítica (spec 032c research R4): the guide's value, opens per day, the network's numbers
+ * and the businesses where guests buy most, plus topics and extras requests. Guide numbers are
+ * read in the request's transaction under the workspace's RLS, by day in each house's time zone;
+ * network numbers come from {@link NetworkAnalyticsReader}. Assistant tests are never guest
+ * questions (their traces have no conversation).
  */
 @Injectable()
 export class AnalyticsService {
   constructor(
     private readonly requestDb: RequestDb,
     private readonly crossTenant: CrossTenantService,
+    private readonly network: NetworkAnalyticsReader,
   ) {}
 
   private get tx() {
     return this.requestDb.current();
   }
 
-  /** The properties in scope with their period bounds; a foreign property is a logged 404. */
+  /** The houses in scope with their period bounds; a foreign house is a logged 404. */
   private async scope(
     workspaceId: string,
     days: AnalyticsPeriod,
@@ -108,7 +73,6 @@ export class AnalyticsService {
         name: property.name,
         status: property.status,
         timeZone: property.timeZone,
-        createdAt: property.createdAt,
       })
       .from(property)
       .where(
@@ -121,271 +85,171 @@ export class AnalyticsService {
       throw await this.crossTenant.notFoundInRequest(this.tx, workspaceId, "property", propertyId);
     }
     const now = new Date();
-    return rows.map((row) => {
-      const bounds = periodBounds(days, row.timeZone, now);
-      return {
-        id: row.id,
-        name: row.name,
-        removed: row.status !== "active",
-        timeZone: row.timeZone,
-        createdAt: row.createdAt,
-        from: bounds.from,
-        previousFrom: bounds.previousFrom,
-        today: bounds.today,
-      };
-    });
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      removed: row.status !== "active",
+      timeZone: row.timeZone,
+      ...periodBounds(days, row.timeZone, now),
+    }));
   }
 
-  /** The scope as a SQL relation `p(id, tz, cur_from, prev_from, today)`. */
+  /** The scope as a SQL relation `p(id, tz, cur_from, today)`. */
   private scopeSql(scoped: Scoped[]) {
     const json = JSON.stringify(
       scoped.map((row) => ({
         id: row.id,
         tz: row.timeZone ?? "UTC",
         cur_from: row.from,
-        prev_from: row.previousFrom,
         today: row.today,
       })),
     );
     return sql`(SELECT * FROM jsonb_to_recordset(${json}::jsonb)
-      AS x(id uuid, tz text, cur_from date, prev_from date, today date))`;
+      AS x(id uuid, tz text, cur_from date, today date))`;
   }
 
-  /** The earliest instant any property's previous period can start, for index-friendly filters. */
-  private earliest(scoped: Scoped[]): string {
-    const day = scoped.reduce(
-      (min, row) => (row.previousFrom < min ? row.previousFrom : min),
-      "9999",
-    );
+  /** The earliest instant any house's period can start, for index-friendly filters. */
+  private static earliest(scoped: Scoped[]): string {
+    const day = scoped.reduce((min, row) => (row.from < min ? row.from : min), "9999");
     const date = new Date(`${day}T00:00:00Z`);
     return new Date(date.getTime() - 86_400_000).toISOString();
   }
 
-  private async collect(workspaceId: string, scoped: Scoped[]): Promise<Map<string, Totals>> {
-    const totals = new Map(scoped.map((row) => [row.id, emptyTotals()]));
-    if (scoped.length === 0) return totals;
-    const p = this.scopeSql(scoped);
-    const since = this.earliest(scoped);
-    const of = (id: string) => totals.get(id)!;
-
-    const views = await this.tx.execute<{
-      property_id: string;
-      link_kind: string;
-      cur: number;
-      prev: number;
-    }>(sql`
-      SELECT g.property_id, g.link_kind,
-             coalesce(sum(g.opens) FILTER (WHERE g.day >= p.cur_from), 0)::int AS cur,
-             coalesce(sum(g.opens) FILTER (WHERE g.day < p.cur_from), 0)::int AS prev
-        FROM guide_open_daily g
-        JOIN ${p} p ON p.id = g.property_id
-       WHERE g.workspace_id = ${workspaceId} AND g.day BETWEEN p.prev_from AND p.today
-       GROUP BY 1, 2`);
-    for (const row of views.rows) {
-      const target =
-        row.link_kind === "stay"
-          ? of(row.property_id).viewsStay
-          : of(row.property_id).viewsProperty;
-      target.current += row.cur;
-      target.previous += row.prev;
-    }
-
-    const stays = await this.tx.execute<{
-      property_id: string;
-      cur: number;
-      prev: number;
-      with_request: number;
-    }>(sql`
-      SELECT s.property_id,
-             count(*) FILTER (WHERE (s.guide_opened_at AT TIME ZONE p.tz)::date >= p.cur_from)::int AS cur,
-             count(*) FILTER (WHERE (s.guide_opened_at AT TIME ZONE p.tz)::date < p.cur_from)::int AS prev,
-             count(*) FILTER (
-               WHERE (s.guide_opened_at AT TIME ZONE p.tz)::date >= p.cur_from
-                 AND EXISTS (SELECT 1 FROM service_request r WHERE r.stay_id = s.id)
-             )::int AS with_request
-        FROM stay s
-        JOIN ${p} p ON p.id = s.property_id
-       WHERE s.workspace_id = ${workspaceId}
-         AND s.guide_opened_at >= ${since}::timestamptz
-         AND (s.guide_opened_at AT TIME ZONE p.tz)::date BETWEEN p.prev_from AND p.today
-       GROUP BY 1`);
-    for (const row of stays.rows) {
-      const t = of(row.property_id);
-      t.staysOpened.current += row.cur;
-      t.staysOpened.previous += row.prev;
-      t.staysWithRequest += row.with_request;
-    }
-
-    const traces = await this.tx.execute<{
-      property_id: string;
-      decision: string;
-      reason: string | null;
-      topic: string | null;
-      is_current: boolean;
-      n: number;
-    }>(sql`
-      SELECT c.property_id, t.decision, t.reason, t.classification->>'topic' AS topic,
-             ((t.created_at AT TIME ZONE p.tz)::date >= p.cur_from) AS is_current,
-             count(*)::int AS n
-        FROM agent_trace t
-        JOIN conversation c ON c.id = t.conversation_id
-        JOIN ${p} p ON p.id = c.property_id
-       WHERE t.workspace_id = ${workspaceId}
-         AND t.conversation_id IS NOT NULL
-         AND t.created_at >= ${since}::timestamptz
-         AND (t.created_at AT TIME ZONE p.tz)::date BETWEEN p.prev_from AND p.today
-       GROUP BY 1, 2, 3, 4, 5`);
-    for (const row of traces.rows) {
-      const outcome = questionOutcome(row.decision);
-      if (!outcome) continue;
-      const t = of(row.property_id);
-      add(t.questions, row.is_current, row.n);
-      add(outcome === "automatic" ? t.automatic : t.escalated, row.is_current, row.n);
-      if (!row.is_current) continue;
-      const topic = countedTopic(row.topic ?? undefined);
-      if (topic) bump(t.topics, topic, row.n);
-      const reason = countedReason(row.reason);
-      if (reason) bump(t.reasons, reason, row.n);
-      if (row.reason === UNANSWERED_REASON) t.unanswered += row.n;
-    }
-
-    const requests = await this.tx.execute<{
-      property_id: string;
-      status: AnalyticsRequestStatus | "waiting";
-      cur: number;
-      prev: number;
-    }>(sql`
-      SELECT d.property_id, d.status,
-             coalesce(sum(d.count) FILTER (WHERE d.day >= p.cur_from), 0)::int AS cur,
-             coalesce(sum(d.count) FILTER (WHERE d.day < p.cur_from), 0)::int AS prev
-        FROM service_request_daily d
-        JOIN ${p} p ON p.id = d.property_id
-       WHERE d.workspace_id = ${workspaceId} AND d.day BETWEEN p.prev_from AND p.today
-       GROUP BY 1, 2`);
-    // The daily counts hold a `waiting` row per request made and a row per later move; only the
-    // moves are «Por estado», since the requests made are already their own figure.
-    for (const row of requests.rows) {
-      const t = of(row.property_id);
-      if (row.status === "waiting") {
-        t.requestsMade.current += row.cur;
-        t.requestsMade.previous += row.prev;
-      } else if (row.cur > 0) bump(t.requestsByStatus, row.status, row.cur);
-    }
-    return totals;
-  }
-
-  private static hasActivity(t: Totals): boolean {
-    return (
-      t.viewsProperty.current + t.viewsStay.current + t.questions.current > 0 ||
-      t.requestsMade.current > 0
-    );
-  }
-
   async summary(
     workspaceId: string,
+    role: Role,
     days: AnalyticsPeriod,
     propertyId: string | undefined,
   ): Promise<AnalyticsSummary> {
     const scoped = await this.scope(workspaceId, days, propertyId);
-    const perProperty = await this.collect(workspaceId, scoped);
-    // Removed properties stay in the workspace view only when they had activity (FR-013).
-    const shown = scoped.filter(
-      (row) => propertyId || !row.removed || AnalyticsService.hasActivity(perProperty.get(row.id)!),
-    );
-    const sum = emptyTotals();
-    for (const row of shown) {
-      const t = perProperty.get(row.id)!;
-      for (const key of [
-        "viewsProperty",
-        "viewsStay",
-        "staysOpened",
-        "questions",
-        "automatic",
-        "escalated",
-        "requestsMade",
-      ] as const) {
-        sum[key].current += t[key].current;
-        sum[key].previous += t[key].previous;
+    const guideValue = {
+      stays: 0,
+      staysOpened: 0,
+      stayOpens: 0,
+      questions: 0,
+      answered: 0,
+      unanswered: 0,
+    };
+    const opens = new Map<string, number>();
+    const topics = new Map<AnalyticsTopicKey, number>();
+    const byStatus = new Map<AnalyticsRequestStatus, number>();
+    let requestsMade = 0;
+    let staysWithRequest = 0;
+
+    if (scoped.length > 0) {
+      const p = this.scopeSql(scoped);
+      const since = AnalyticsService.earliest(scoped);
+
+      const stays = await this.tx.execute<{ n: number; opened: number; with_request: number }>(sql`
+        SELECT count(*)::int AS n,
+               count(*) FILTER (WHERE s.guide_opened_at IS NOT NULL)::int AS opened,
+               count(*) FILTER (
+                 WHERE s.guide_opened_at IS NOT NULL
+                   AND EXISTS (SELECT 1 FROM service_request r WHERE r.stay_id = s.id)
+               )::int AS with_request
+          FROM stay s
+          JOIN ${p} p ON p.id = s.property_id
+         WHERE s.workspace_id = ${workspaceId}
+           AND s.status = 'active'
+           AND s.check_in_date BETWEEN p.cur_from AND p.today`);
+      guideValue.stays = stays.rows[0]?.n ?? 0;
+      guideValue.staysOpened = stays.rows[0]?.opened ?? 0;
+      staysWithRequest = stays.rows[0]?.with_request ?? 0;
+
+      const views = await this.tx.execute<{ day: string; link_kind: string; opens: number }>(sql`
+        SELECT g.day::text AS day, g.link_kind, sum(g.opens)::int AS opens
+          FROM guide_open_daily g
+          JOIN ${p} p ON p.id = g.property_id
+         WHERE g.workspace_id = ${workspaceId} AND g.day BETWEEN p.cur_from AND p.today
+         GROUP BY 1, 2`);
+      for (const row of views.rows) {
+        bump(opens, row.day, row.opens);
+        if (row.link_kind === "stay") guideValue.stayOpens += row.opens;
       }
-      sum.staysWithRequest += t.staysWithRequest;
-      sum.unanswered += t.unanswered;
-      for (const [k, n] of t.topics) bump(sum.topics, k, n);
-      for (const [k, n] of t.reasons) bump(sum.reasons, k, n);
-      for (const [k, n] of t.requestsByStatus) bump(sum.requestsByStatus, k, n);
+
+      const traces = await this.tx.execute<{
+        decision: string;
+        reason: string | null;
+        topic: string | null;
+        n: number;
+      }>(sql`
+        SELECT t.decision, t.reason, t.classification->>'topic' AS topic, count(*)::int AS n
+          FROM agent_trace t
+          JOIN conversation c ON c.id = t.conversation_id
+          JOIN ${p} p ON p.id = c.property_id
+         WHERE t.workspace_id = ${workspaceId}
+           AND t.conversation_id IS NOT NULL
+           AND t.created_at >= ${since}::timestamptz
+           AND (t.created_at AT TIME ZONE p.tz)::date BETWEEN p.cur_from AND p.today
+         GROUP BY 1, 2, 3`);
+      for (const row of traces.rows) {
+        // Preguntas' rule: a guest question the chat couldn't answer, whatever its decision.
+        if (row.reason && UNANSWERED_REASONS.has(row.reason)) guideValue.unanswered += row.n;
+        const outcome = questionOutcome(row.decision);
+        if (!outcome) continue;
+        guideValue.questions += row.n;
+        if (outcome === "automatic") guideValue.answered += row.n;
+        const topic = countedTopic(row.topic ?? undefined);
+        if (topic) bump(topics, topic, row.n);
+      }
+
+      const requests = await this.tx.execute<{
+        status: AnalyticsRequestStatus | "waiting";
+        n: number;
+      }>(sql`
+        SELECT d.status, coalesce(sum(d.count), 0)::int AS n
+          FROM service_request_daily d
+          JOIN ${p} p ON p.id = d.property_id
+         WHERE d.workspace_id = ${workspaceId} AND d.day BETWEEN p.cur_from AND p.today
+         GROUP BY 1`);
+      // The daily counts hold a `waiting` row per request made and a row per later move; only the
+      // moves are «Por estado», since the requests made are already their own figure.
+      for (const row of requests.rows) {
+        if (row.status === "waiting") requestsMade += row.n;
+        else if (row.n > 0) bump(byStatus, row.status, row.n);
+      }
     }
 
-    const now = new Date();
-    let comparable: boolean;
-    let scope: AnalyticsSummary["scope"];
-    if (propertyId) {
-      const only = scoped[0]!;
-      comparable = isComparable(days, only.timeZone, only.createdAt, now);
-      scope = {
-        kind: "property",
-        propertyId: only.id,
-        propertyName: only.name,
-        removed: only.removed,
-      };
-    } else {
-      const [ws] = await this.tx
-        .select({ createdAt: workspace.createdAt })
-        .from(workspace)
-        .where(eq(workspace.id, workspaceId))
-        .limit(1);
-      comparable = ws ? isComparable(days, null, ws.createdAt, now) : false;
-      scope = { kind: "workspace" };
-    }
+    const network = await this.network.read(workspaceId, days, propertyId, {
+      earnings: can(role, "earnings.manage"),
+    });
 
-    const ranked = <K extends string>(map: Map<K, number>, order: readonly K[]) =>
-      [...map.entries()]
-        .filter(([, n]) => n > 0)
-        .sort((a, b) => b[1] - a[1] || order.indexOf(a[0]) - order.indexOf(b[0]));
+    // The chart runs from the earliest first day to the latest last day of the houses' periods.
+    const first = scoped.reduce((min, row) => (row.from < min ? row.from : min), "9999");
+    const last = scoped.reduce((max, row) => (row.today > max ? row.today : max), "");
+    const fallback = periodBounds(days, null);
+    const opensByDay = daysBetween(
+      scoped.length > 0 ? first : fallback.from,
+      scoped.length > 0 ? last : fallback.today,
+    ).map((day) => ({ day, opens: opens.get(day) ?? 0 }));
 
-    const rows: AnalyticsPropertyRow[] | null = propertyId
-      ? null
-      : shown.map((row) => {
-          const t = perProperty.get(row.id)!;
-          return {
-            propertyId: row.id,
-            name: row.name,
-            removed: row.removed,
-            views: t.viewsProperty.current + t.viewsStay.current,
-            questions: t.questions.current,
-            automatic: t.automatic.current,
-            escalated: t.escalated.current,
-            requests: t.requestsMade.current,
-          };
-        });
-
+    const only = propertyId ? scoped[0]! : null;
     return {
       period: {
         days,
-        timeZones: [...new Set(shown.map((row) => row.timeZone ?? "UTC"))].sort(),
-        utcFallback: shown.some((row) => row.timeZone === null),
+        timeZones: [...new Set(scoped.map((row) => row.timeZone ?? "UTC"))].sort(),
+        utcFallback: scoped.some((row) => row.timeZone === null),
       },
-      scope,
-      comparable,
-      views: { property: sum.viewsProperty, stay: sum.viewsStay },
-      staysOpened: sum.staysOpened,
-      questions: {
-        total: sum.questions,
-        automatic: sum.automatic,
-        escalated: sum.escalated,
-      },
-      topics: ranked(sum.topics, ANALYTICS_TOPICS).map(([topic, count]) => ({ topic, count })),
-      escalations: ranked(sum.reasons, ANALYTICS_REASONS).map(([reason, count]) => ({
-        reason,
-        count,
-      })),
-      unanswered: sum.unanswered,
+      scope: only
+        ? { kind: "property", propertyId: only.id, propertyName: only.name, removed: only.removed }
+        : { kind: "workspace" },
+      guideValue,
+      opensByDay,
+      network: network.totals,
+      topBusinesses: network.topBusinesses,
+      topics: [...topics.entries()]
+        .filter(([, n]) => n > 0)
+        .sort(
+          (a, b) => b[1] - a[1] || ANALYTICS_TOPICS.indexOf(a[0]) - ANALYTICS_TOPICS.indexOf(b[0]),
+        )
+        .map(([topic, count]) => ({ topic, count })),
       requests: {
-        made: sum.requestsMade,
-        byStatus: REQUEST_STATUSES.filter(
-          (status) => (sum.requestsByStatus.get(status) ?? 0) > 0,
-        ).map((status) => ({ status, count: sum.requestsByStatus.get(status)! })),
-        staysWithRequest: sum.staysWithRequest,
+        made: requestsMade,
+        byStatus: REQUEST_STATUSES.filter((status) => (byStatus.get(status) ?? 0) > 0).map(
+          (status) => ({ status, count: byStatus.get(status)! }),
+        ),
+        staysWithRequest,
       },
-      properties: rows,
     };
   }
 }

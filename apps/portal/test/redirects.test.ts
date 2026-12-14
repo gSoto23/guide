@@ -27,6 +27,8 @@ const FR_012: readonly [string, string][] = [
   ["/properties/new/pms", "/properties/new"],
   [`/properties/${PROPERTY}/guide/uploads`, `/properties/${PROPERTY}/guide`],
   ["/properties/new/listing", "/properties/new"],
+  // Spec 032c FR-009.
+  [`/properties/${PROPERTY}/analytics`, `/analytics?propertyId=${PROPERTY}`],
 ];
 
 /** Next's source syntax, enough for these entries: `:name(pattern)` captures, the rest is literal. */
@@ -109,7 +111,11 @@ describe("removed-route redirects", () => {
     (_source, entry) => {
       expect(entry.source.startsWith("/:locale(es|en)/")).toBe(true);
       expect(entry.destination.startsWith("/:locale/")).toBe(true);
-      expect(entry.destination).not.toMatch(/^\/\/|:\/\/|\?|#/);
+      expect(entry.destination).not.toMatch(/^\/\/|:\/\//);
+      // A path, then at most the house as a query (spec 032c FR-009) or a fixed card anchor.
+      expect(entry.destination).toMatch(
+        /^\/:locale(\/[A-Za-z0-9:-]+)*(\?propertyId=:propertyId|#[a-z]+)?$/,
+      );
       for (const match of entry.source.matchAll(PARAM)) {
         const [, name = "", pattern] = match;
         expect(Object.keys(ALLOWED_PARAMS)).toContain(name);

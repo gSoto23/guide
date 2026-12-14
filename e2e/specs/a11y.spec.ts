@@ -484,15 +484,16 @@ test("Analytics for a property and the workspace have no WCAG A/AA violations (f
   });
   await context.close();
 
-  await host.goto(`/es/properties/${guide.propertyId}/analytics`);
-  await expect(host.getByText(/pregunta quedó sin respuesta/)).toBeVisible();
-  await expectNoViolations(host, "property analytics");
+  await host.goto(`/es/analytics?propertyId=${guide.propertyId}`);
+  await expect(
+    host.locator(".metric").filter({ hasText: "Preguntas sin respuesta" }).locator(".metric-value"),
+  ).toHaveText("1");
+  await expectNoViolations(host, "a house's analytics");
   await host.goto("/es/questions");
   await expect(host.locator(".question-card").first()).toBeVisible();
   await expectNoViolations(host, "Preguntas");
-  await host.goto("/en/analytics");
-  await expect(host.getByRole("table")).toBeVisible();
-  await host.getByRole("button", { name: "Questions" }).click();
+  await host.goto("/en/analytics?period=7");
+  await expect(host.getByRole("heading", { name: "Guide opens per day", level: 2 })).toBeVisible();
   await expectNoViolations(host, "workspace analytics");
 });
 

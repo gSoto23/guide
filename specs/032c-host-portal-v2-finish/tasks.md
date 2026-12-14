@@ -9,7 +9,7 @@ quickstart.md
 
 ## Phase 1: Setup
 
-- [ ] T001 Confirm the branch `032c-host-portal-v2-finish` from main `d2041c4` and `specs/032c-host-portal-v2-finish` in `.specify/feature.json`.
+- [x] T001 Confirm the branch `032c-host-portal-v2-finish` from main `d2041c4` and `specs/032c-host-portal-v2-finish` in `.specify/feature.json`.
 
 ---
 
@@ -29,7 +29,7 @@ with house and period filters. «Tus ganancias» is for owners and admins only.
 
 ### Tests for User Story 1
 
-- [ ] T002 [US1] Rewrite `apps/api/test/integration/analytics.test.ts` for the new summary (contracts/host-api.md):
+- [x] T002 [US1] Rewrite `apps/api/test/integration/analytics.test.ts` for the new summary (contracts/host-api.md):
   - **guideValue**: `stays` counts active stays checked in during the period; `staysOpened`; `stayOpens` counts stay-link opens only; `questions`; `answered` (answered + pointer); `unanswered` (`not_confident` + `monthly_limit`).
   - **opensByDay**: every day of the period, zeros included.
   - **network**:
@@ -42,9 +42,9 @@ with house and period filters. «Tus ganancias» is for owners and admins only.
   - **topBusinesses**: at most 5, by count, then name.
   - **Roles**: an agent's response has no `earningsCrc` key; owner and admin get it.
   - **Refusals**: 422 for a bad period or an unknown key; a 404 with a log entry for another workspace's house.
-- [ ] T003 [P] [US1] Update `apps/api/test/integration/security-review-010.test.ts`, `cross-tenant.test.ts` (analytics block) and `demo-seed.test.ts` (line ~204) to the new shape. Replace the old assertion that the JSON has no `/commission|amount|price/i` with: no guest text, no codes, no purchase ids.
-- [ ] T004 [P] [US1] Extend `apps/api/test/integration/analytics.perf.test.ts`: seed 5,000 purchases and their earnings next to the 27k traces. The workspace summary over 90 days stays ≤ 500 ms.
-- [ ] T005 [P] [US1] Portal helper tests in `apps/portal/test/analytics.test.ts` for `apps/portal/lib/analytics.ts`:
+- [x] T003 [P] [US1] Update `apps/api/test/integration/security-review-010.test.ts`, `cross-tenant.test.ts` (analytics block) and `demo-seed.test.ts` (line ~204) to the new shape. Replace the old assertion that the JSON has no `/commission|amount|price/i` with: no guest text, no codes, no purchase ids.
+- [x] T004 [P] [US1] Extend `apps/api/test/integration/analytics.perf.test.ts`: seed 5,000 purchases and their earnings next to the 27k traces. The workspace summary over 90 days stays ≤ 500 ms.
+- [x] T005 [P] [US1] Portal helper tests in `apps/portal/test/analytics.test.ts` for `apps/portal/lib/analytics.ts`:
   - opens per booking (`—` when there are no stays), answered %;
   - the busiest day;
   - the chart's points and five date ticks for 7, 30 and 90 days;
@@ -52,41 +52,41 @@ with house and period filters. «Tus ganancias» is for owners and admins only.
 
 ### Implementation for User Story 1
 
-- [ ] T006 [US1] Contract `packages/contracts/src/analytics.ts`:
+- [x] T006 [US1] Contract `packages/contracts/src/analytics.ts`:
   - the new `AnalyticsSummary` (`guideValue`, `opensByDay`, `network` with optional `earningsCrc`, `topBusinesses`, `topics`, `requests`, `scope.removed`);
   - remove `PeriodCount`, `AnalyticsPropertyRow`, `AnalyticsReasonKey` and the escalation fields;
   - the query schema is unchanged.
-- [ ] T007 [P] [US1] Domain `packages/domain/src/analytics/index.ts`:
+- [x] T007 [P] [US1] Domain `packages/domain/src/analytics/index.ts`:
   - remove the previous-period, comparability and escalation-reason helpers that nothing uses after T008;
   - keep the period bounds and `questionOutcome`;
   - update `packages/domain/test/analytics/analytics.test.ts`.
-- [ ] T008 [US1] API `apps/api/src/analytics/analytics.service.ts`: guide value, opens by day (zero-filled), topics and requests, current period only, under RLS in the request transaction. Delete the per-house rows and every previous-period query.
-- [ ] T009 [US1] API `apps/api/src/analytics/network-analytics.reader.ts`:
+- [x] T008 [US1] API `apps/api/src/analytics/analytics.service.ts`: guide value, opens by day (zero-filled), topics and requests, current period only, under RLS in the request transaction. Delete the per-house rows and every previous-period query.
+- [x] T009 [US1] API `apps/api/src/analytics/network-analytics.reader.ts`:
   - **purchases**: read with the system handle (`DB_HANDLE`), always filtered by `workspace_id`, Costa Rica days on `received_at`, `cancelled_at IS NULL`, and the optional house through `benefit_code.stay_id → stay.property_id`;
   - **sums**: computed with `guestPaysCrc` from `@guidesk/domain`;
   - **top 5 businesses**: with names;
   - **earnings**: Σ `host_earning.amount_crc` over the Costa Rica days, read in the request transaction, only when `can(role, "earnings.manage")`.
   Wire it into `analytics.module.ts`, and pass the caller's role from `analytics.controller.ts`.
-- [ ] T010 [P] [US1] Strings in `packages/i18n/messages/es.json` and `en.json` (`analytics.*`):
+- [x] T010 [P] [US1] Strings in `packages/i18n/messages/es.json` and `en.json` (`analytics.*`):
   - **add**: the filters, «Valor de la guía», «Aperturas por reserva», «{x} de {y} estadías abrieron la guía», «Sin estadías en este periodo», «Preguntas respondidas», «Preguntas sin respuesta», «Aperturas de la guía por día», the chart summary and table captions, «Red de comercios», the four tiles, «Comercios donde más compran tus huéspedes», and the empty states;
   - **remove**: the strings for comparisons, escalations, outcome bars and the table.
-- [ ] T011 [US1] Portal `apps/portal/components/analytics/daily-line-chart.tsx`:
+- [x] T011 [US1] Portal `apps/portal/components/analytics/daily-line-chart.tsx`:
   - an inline SVG in a `viewBox`, with a terracotta line, points and five date labels;
   - a visible summary (total and busiest day);
   - a visually hidden `<table>` of date and opens;
   - the SVG is `aria-hidden`.
   Add the styles to `apps/portal/app/globals.css`, next to `.metric-grid`.
-- [ ] T012 [US1] Portal `apps/portal/components/analytics/analytics-view.tsx`, rewritten for H13:
+- [x] T012 [US1] Portal `apps/portal/components/analytics/analytics-view.tsx`, rewritten for H13:
   - **filters**: a house `<select>` (all, then each house from the properties list, plus a removed house when chosen) and a period `<select>`, both kept in the URL with `router.replace`;
   - **sections** in the spec's order: tiles in `.metric-grid` (2 × 2 on a phone), the chart, the network tiles (no «Tus ganancias» unless the field is present), `BarList` for the businesses, the topics, and the requests;
   - **empty states**;
   - only the latest request's result is shown.
   Delete `change.tsx` and `property-table.tsx`. Update `apps/portal/lib/analytics.ts`.
-- [ ] T013 [US1] Remove the house analytics route `apps/portal/app/[locale]/(app)/properties/[propertyId]/analytics/page.tsx`:
+- [x] T013 [US1] Remove the house analytics route `apps/portal/app/[locale]/(app)/properties/[propertyId]/analytics/page.tsx`:
   - add the redirect to `/:locale/analytics?propertyId=:propertyId` in `apps/portal/lib/redirects.ts`;
   - point «Ver analítica» in `apps/portal/components/properties/property-summary-cards.tsx` to it;
   - update `apps/portal/lib/property-tabs.ts`, `apps/portal/test/property-tabs.test.ts`, `apps/portal/test/redirects.test.ts` and `apps/portal/bundle-budget.json` (drop the route).
-- [ ] T014 [US1] e2e:
+- [x] T014 [US1] e2e:
   - replace `e2e/specs/analytics-us1.spec.ts` and `analytics-us3.spec.ts` with `e2e/specs/analytics.spec.ts`, covering quickstart scenarios 1–3: the seeded numbers, the invitado without «Tus ganancias», the filters in the URL, and the redirect;
   - seed purchases through the existing e2e helpers;
   - update the analytics routes in `e2e/specs/a11y.spec.ts`.

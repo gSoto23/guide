@@ -1,8 +1,8 @@
 import { todayIn } from "../properties/stays.js";
 
 /**
- * Basic analytics (feature 010 research R2, R3, R7): periods by the property's local day, changes
- * against the previous period, rates, and the outcome of each guest question from its trace.
+ * Analytics (feature 010 research R2, R3; spec 032c): periods by the property's local day and the
+ * outcome of each guest question from its trace.
  */
 export const ANALYTICS_PERIODS = [7, 30, 90] as const;
 export type AnalyticsPeriod = (typeof ANALYTICS_PERIODS)[number];
@@ -25,26 +25,6 @@ export const ANALYTICS_TOPICS = [
 ] as const;
 export type AnalyticsTopic = (typeof ANALYTICS_TOPICS)[number];
 
-/** Escalation reasons shown to hosts. */
-export const ANALYTICS_REASONS = [
-  "emergency",
-  "malfunction",
-  "complaint",
-  "money",
-  "reservation_change",
-  "legal",
-  "not_confident",
-  "check_failed",
-  "limit",
-  // Feature 011: the month's AI replies are used up.
-  "monthly_limit",
-  "unavailable",
-] as const;
-export type AnalyticsReason = (typeof ANALYTICS_REASONS)[number];
-
-/** Unanswered questions are the ones the assistant didn't know (research R6). */
-export const UNANSWERED_REASON = "not_confident" satisfies AnalyticsReason;
-
 const DAY_MS = 86_400_000;
 
 function shiftDay(day: string, days: number): string {
@@ -53,62 +33,27 @@ function shiftDay(day: string, days: number): string {
 }
 
 export interface PeriodBounds {
-  /** Today in the zone (the last day of the current period). */
+  /** Today in the zone (the last day of the period). */
   today: string;
-  /** First day of the current period. */
+  /** First day of the period. */
   from: string;
-  /** First day of the previous period of the same length. */
-  previousFrom: string;
-  /** Last day of the previous period. */
-  previousTo: string;
 }
 
-/** The current and previous periods ending today in `timeZone` (UTC when null). */
+/** The period ending today in `timeZone` (UTC when null). */
 export function periodBounds(
   days: AnalyticsPeriod,
   timeZone: string | null,
   now: Date = new Date(),
 ): PeriodBounds {
   const today = todayIn(timeZone ?? "UTC", now);
-  const from = shiftDay(today, -(days - 1));
-  return {
-    today,
-    from,
-    previousFrom: shiftDay(from, -days),
-    previousTo: shiftDay(from, -1),
-  };
+  return { today, from: shiftDay(today, -(days - 1)) };
 }
 
-/**
- * Whether the previous period can be compared: it must start on or after the day the property (or
- * workspace) was created in that zone (research R7).
- */
-export function isComparable(
-  days: AnalyticsPeriod,
-  timeZone: string | null,
-  createdAt: Date,
-  now: Date = new Date(),
-): boolean {
-  const { previousFrom } = periodBounds(days, timeZone, now);
-  return todayIn(timeZone ?? "UTC", createdAt) <= previousFrom;
-}
-
-export interface Change {
-  absolute: number;
-  /** Relative change as a fraction (0.5 = +50%); null when the previous value is 0. */
-  relative: number | null;
-}
-
-export function changeOf(current: number, previous: number): Change {
-  return {
-    absolute: current - previous,
-    relative: previous === 0 ? null : (current - previous) / previous,
-  };
-}
-
-/** A share, or null when there is nothing to divide by (FR-015). */
-export function rateOf(numerator: number, denominator: number): number | null {
-  return denominator === 0 ? null : numerator / denominator;
+/** Every day from `from` to `to` (YYYY-MM-DD, inclusive). */
+export function daysBetween(from: string, to: string): string[] {
+  const days: string[] = [];
+  for (let day = from; day <= to; day = shiftDay(day, 1)) days.push(day);
+  return days;
 }
 
 /**
@@ -126,13 +71,6 @@ export function questionOutcome(decision: string): QuestionOutcome | null {
     default:
       return null;
   }
-}
-
-/** The reason to count for a trace, or null for answers and unknown reasons. */
-export function countedReason(reason: string | null): AnalyticsReason | null {
-  return reason && (ANALYTICS_REASONS as readonly string[]).includes(reason)
-    ? (reason as AnalyticsReason)
-    : null;
 }
 
 /** The topic to count for a classification; greetings aren't questions and unknown topics are `other`. */

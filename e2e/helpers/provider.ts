@@ -2,6 +2,7 @@ import { expect, type Browser, type Page } from "@playwright/test";
 import type { BenefitsPlace } from "./benefits";
 import { querySql, runSql } from "./db";
 import { latestCodeFor, waitForSubject } from "./mailpit";
+import { uniqueEmail } from "./guest";
 import { drawnPhoto } from "./photo";
 
 /**
@@ -103,4 +104,50 @@ export async function registerPurchase(caja: Page, code: string, total: string):
     .setInputFiles({ name: "factura.jpg", mimeType: "image/jpeg", buffer: await drawnPhoto(caja) });
   await caja.getByRole("button", { name: "Registrar compra" }).click();
   await expect(caja.getByRole("heading", { name: "Compra registrada", level: 1 })).toBeVisible();
+}
+
+/**
+ * A purchase of `totalCrc` at a business with the stay's live code, written as the register writes
+ * it (validation, photo, purchase), for specs that only read purchases: the triggers set the
+ * offer's rates and credit the host's share. `cancelled` cancels it, as the system may.
+ */
+export function seedPurchase(
+  stayId: string,
+  businessId: string,
+  totalCrc: number,
+  options: { cancelled?: boolean } = {},
+): void {
+  const [photo] = querySql<{ id: string; validation_id: string; access: string }>(
+    `WITH c AS (
+       SELECT id, code, workspace_id FROM benefit_code WHERE stay_id = $1 AND revoked_at IS NULL
+     ), a AS (
+       INSERT INTO business_access (business_id, email, role) VALUES ($2, $3, 'cashier')
+       RETURNING id
+     ), v AS (
+       INSERT INTO code_validation (business_id, business_access_id, result, code,
+         benefit_code_id, workspace_id, offer_id)
+       SELECT $2, a.id, 'valid', c.code, c.id, c.workspace_id, o.id
+         FROM c, a, business_offer o WHERE o.business_id = $2
+       RETURNING id, business_access_id
+     )
+     INSERT INTO invoice_photo (id, business_id, validation_id, business_access_id, declared_type,
+       declared_size, upload_key)
+     SELECT gen_random_uuid(), $2, v.id, v.business_access_id, 'image/jpeg', 1000,
+            'uploads/' || $2 || '/' || gen_random_uuid()
+       FROM v
+     RETURNING id, validation_id, business_access_id AS access`,
+    [stayId, businessId, uniqueEmail("caja-semilla")],
+  );
+  if (!photo) throw new Error(`No live code for stay ${stayId}`);
+  const [purchase] = querySql<{ id: string }>(
+    `INSERT INTO purchase (business_id, validation_id, send_id, total_crc, invoice_photo_id,
+       latitude, longitude, accuracy_m, device_time, registered_by)
+     SELECT $1, $2, gen_random_uuid(), $3, $4, b.latitude, b.longitude, 10, now(), $5
+       FROM business b WHERE b.id = $1
+     RETURNING id`,
+    [businessId, photo.validation_id, totalCrc, photo.id, photo.access],
+  );
+  if (options.cancelled && purchase) {
+    runSql(`UPDATE purchase SET cancelled_at = now() WHERE id = $1`, [purchase.id]);
+  }
 }

@@ -1105,26 +1105,6 @@ input[type="radio"] {
   margin-top: var(--space);
 }
 
-.tab {
-  /* Feature 015 FR-012: tabs size to their label instead of sharing the row width. */
-  flex: 0 1 auto;
-  width: auto;
-  margin-top: 0;
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.tab-active {
-  font-weight: 600;
-  border-width: 2px;
-}
-
 .link-button {
   background: none;
   border: 0;
@@ -1140,28 +1120,8 @@ input[type="radio"] {
   color: var(--color-warning);
 }
 
-/* Feature 010: analytics (screen H-34). Bars are decoration next to text numbers (FR-014). */
-.analytics fieldset.segmented {
-  border: 0;
-  padding: 0;
-  flex-wrap: wrap;
-}
-
-.analytics fieldset.segmented legend {
-  width: 100%;
-  margin-bottom: 4px;
-}
-
-.analytics .tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.analytics .tab input {
-  margin: 0;
-}
-
+/* Feature 010 and H13 (spec 032c): analytics. Bars and the line are decoration next to text
+   numbers, which a table repeats for assistive technology. */
 .metric-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -1186,15 +1146,58 @@ input[type="radio"] {
   font-variant-numeric: tabular-nums;
 }
 
-.metric-change {
-  margin: 0;
-  font-size: 0.85rem;
+.line-chart {
+  margin: 8px 0 16px;
+}
+
+.line-chart-drawing {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.line-chart-base {
+  stroke: var(--color-border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.line-chart-line {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.line-chart-point {
+  fill: var(--color-primary);
+}
+
+.line-chart-ticks {
+  position: relative;
+  height: 1.5em;
+  margin-top: 4px;
+  font-size: 0.8rem;
   color: var(--color-text-muted);
 }
 
-.metric-up,
-.metric-down {
-  color: var(--color-text);
+.line-chart-ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.line-chart-ticks span:first-child {
+  transform: none;
+}
+
+.line-chart-ticks span:last-child {
+  transform: translateX(-100%);
+}
+
+.line-chart figcaption {
+  margin-top: 4px;
 }
 
 .bar-list {
@@ -2290,7 +2293,6 @@ div.segmented {
   background: var(--color-surface);
 }
 
-.tab,
 div.segmented > .button {
   flex: 0 1 auto;
   width: auto;
@@ -2304,14 +2306,11 @@ div.segmented > .button {
   font-weight: 600;
 }
 
-.tab:hover,
 div.segmented > .button:hover {
   background: transparent;
   color: var(--color-text);
 }
 
-.tab-active,
-.tab[aria-selected="true"],
 div.segmented > .button[aria-pressed="true"] {
   border-width: 0;
   background: var(--color-bg);
@@ -2324,16 +2323,6 @@ div.segmented > .button[aria-pressed="true"] {
 div.segmented > .button[aria-pressed="true"]:hover {
   background: var(--color-bg);
   color: var(--color-primary-strong);
-}
-
-/* Analytics' period choice keeps its radios; each option is a pill of the same family. */
-.analytics fieldset.segmented {
-  gap: var(--space-1);
-}
-
-.analytics .tab {
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
 }
 
 /* Filter toolbar (FR-004). -------------------------------------------------------------------- */

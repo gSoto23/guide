@@ -1,224 +1,245 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import type { AnalyticsSummary, PeriodCount } from "@guidesk/contracts";
-import { formatters, PERIODS, rate, sum, type PeriodValue } from "@/lib/analytics";
-import { Illustration, noDataScene } from "@guidesk/ui";
+import type { AnalyticsSummary, PropertyList } from "@guidesk/contracts";
+import {
+  filtersQuery,
+  formatters,
+  parseFilters,
+  PERIODS,
+  rate,
+  type Filters,
+  type PeriodValue,
+} from "@/lib/analytics";
+import { formatColones } from "@/lib/provider/format";
 import { PageHeader } from "@/components/shell/page-header";
 import { useWorkspace } from "@/lib/use-workspace";
 import { BarList } from "./bar-list";
-import { Change } from "./change";
-import { PropertyTable } from "./property-table";
+import { DailyLineChart } from "./daily-line-chart";
 import { LoadingSkeleton } from "../loading-skeleton";
 
 /**
- * Analytics for a property or the whole workspace (feature 010, screen H-34): a period control, number
- * cards with their change, bars that are also text, the property table, and a link to Preguntas.
+ * H13 Analítica (spec 032c US1): a house and a period filter kept in the address, then «Valor de
+ * la guía», opens per day, «Red de comercios», the businesses where guests buy most, the topics
+ * and the extras requests. «Tus ganancias» shows only when the server sends it (FR-005).
  */
-export function AnalyticsView({ locale, propertyId }: { locale: string; propertyId?: string }) {
+export function AnalyticsView({ locale }: { locale: string }) {
   const t = useTranslations("analytics");
   const errors = useTranslations("errors");
   const workspace = useWorkspace();
+  const router = useRouter();
   const id = useId();
   const format = useMemo(() => formatters(locale), [locale]);
-  const [period, setPeriod] = useState<PeriodValue>("30");
+  const [filters, setFilters] = useState<Filters | null>(null);
+  const [houses, setHouses] = useState<{ id: string; name: string }[]>([]);
   const [data, setData] = useState<AnalyticsSummary | null>(null);
   const [failed, setFailed] = useState(false);
 
+  // The address holds the filters, so a reload or a shared link keeps them (FR-001).
+  useEffect(() => setFilters(parseFilters(window.location.search)), []);
+
   useEffect(() => {
     if (!workspace) return;
-    let active = true;
-    const params = new URLSearchParams({ period });
-    if (propertyId) params.set("propertyId", propertyId);
-    setFailed(false);
+    const controller = new AbortController();
     workspace.api
-      .get<AnalyticsSummary>(`/analytics?${params}`)
-      .then((loaded) => active && setData(loaded))
-      .catch(() => active && setFailed(true));
-    return () => {
-      active = false;
-    };
-  }, [workspace, period, propertyId]);
+      .get<PropertyList>("/properties?limit=100", controller.signal)
+      .then((list) => setHouses(list.items.map(({ id: houseId, name }) => ({ id: houseId, name }))))
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [workspace]);
 
-  if (!workspace) return null;
-  const days = Number(period);
-  const title =
-    data?.scope.kind === "property"
-      ? t("propertyTitle", { name: data.scope.propertyName })
-      : propertyId
-        ? t("title")
-        : t("workspaceTitle");
+  useEffect(() => {
+    if (!workspace || !filters) return;
+    // Only the latest choice's numbers are shown: an earlier request is cancelled.
+    const controller = new AbortController();
+    setFailed(false);
+    setData(null);
+    workspace.api
+      .get<AnalyticsSummary>(`/analytics?${filtersQuery(filters)}`, controller.signal)
+      .then(setData)
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
+      });
+    return () => controller.abort();
+  }, [workspace, filters]);
 
-  const metric = (label: string, value: PeriodCount, extra?: ReactNode) => (
+  function choose(next: Filters) {
+    setFilters(next);
+    router.replace(`/${locale}/analytics?${filtersQuery(next)}`, { scroll: false });
+  }
+
+  if (!workspace || !filters) return <LoadingSkeleton label={t("loading")} />;
+
+  // A removed house isn't in the list; it stays a choice while it is the one shown.
+  const options = [...houses];
+  if (
+    filters.propertyId &&
+    data?.scope.kind === "property" &&
+    !options.some((house) => house.id === filters.propertyId)
+  ) {
+    options.push({
+      id: data.scope.propertyId,
+      name: t("removedProperty", { name: data.scope.propertyName }),
+    });
+  }
+
+  const tile = (label: string, value: string, hint?: ReactNode) => (
     <div className="metric card">
       <p className="metric-label">{label}</p>
-      <p className="metric-value">{format.number(value.current)}</p>
-      {extra}
-      {data ? (
-        <Change value={value} days={days} comparable={data.comparable} format={format} />
-      ) : null}
+      <p className="metric-value">{value}</p>
+      {hint ? <p className="field-hint">{hint}</p> : null}
     </div>
   );
-  const share = (label: string, value: number | null, hint: string, emptyHint: string) => (
-    <div className="metric card">
-      <p className="metric-label">{label}</p>
-      <p className="metric-value">{value === null ? t("noRate") : format.percent(value)}</p>
-      <p className="field-hint">{value === null ? emptyHint : hint}</p>
-    </div>
+  const bars = (label: string, rows: { key: string; name: string; value: number }[]) => (
+    <BarList
+      label={label}
+      rows={rows.map((row) => ({ ...row, display: format.number(row.value) }))}
+      empty={t("empty.list")}
+    />
   );
+  const money = (amount: number) => formatColones(locale, amount);
 
   let body: ReactNode;
   if (failed) body = <p className="alert alert-error">{errors("internal_error")}</p>;
   else if (!data) body = <LoadingSkeleton label={t("loading")} />;
   else {
-    const q = data.questions;
-    const views = sum(data.views.property, data.views.stay);
-    const empty = views.current + q.total.current + data.requests.made.current === 0;
-    const outcomes = [
-      { key: "automatic", name: t("metrics.automatic"), value: q.automatic.current },
-      { key: "escalated", name: t("metrics.escalated"), value: q.escalated.current },
-    ].map((row) => ({
-      ...row,
-      display: format.number(row.value),
-      detail:
-        q.total.current > 0
-          ? t("share", { share: format.percent(row.value / q.total.current) })
-          : undefined,
-    }));
+    const value = data.guideValue;
+    const perStay = rate(value.stayOpens, value.stays);
+    const answered = rate(value.answered, value.questions);
+    const network = data.network;
+    const questionsHref = `/${locale}/questions${filters.propertyId ? `?propertyId=${filters.propertyId}` : ""}`;
     body = (
       <>
         {data.period.utcFallback ? <p className="alert alert-info">{t("utcNote")}</p> : null}
         {data.scope.kind === "property" && data.scope.removed ? (
           <p className="alert alert-warning">{t("removedNote")}</p>
         ) : null}
-        {empty ? (
-          <div className="empty-state">
-            <Illustration data={noDataScene} width={200} />
-            <p>{t("empty")}</p>
+
+        <h2>{t("sections.guideValue")}</h2>
+        <div className="metric-grid">
+          {tile(
+            t("metrics.opensPerStay"),
+            perStay === null ? t("noValue") : format.decimal(perStay),
+            perStay === null
+              ? t("metrics.noStays")
+              : t("metrics.staysOpened", { opened: value.staysOpened, stays: value.stays }),
+          )}
+          {tile(
+            t("metrics.answered"),
+            answered === null ? t("noValue") : format.percent(answered),
+            answered === null
+              ? t("metrics.noQuestions")
+              : t("metrics.answeredHint", { answered: value.answered, questions: value.questions }),
+          )}
+          {tile(
+            t("metrics.unanswered"),
+            format.number(value.unanswered),
+            <Link href={questionsHref}>{t("metrics.unansweredLink")}</Link>,
+          )}
+        </div>
+
+        <h2>{t("sections.opens")}</h2>
+        <DailyLineChart locale={locale} days={data.opensByDay} format={format} />
+
+        <h2>{t("sections.network")}</h2>
+        <p className="field-hint">{t("networkNote")}</p>
+        {network.purchases === 0 && !network.earningsCrc ? (
+          <p className="muted">{t("empty.network")}</p>
+        ) : (
+          <div className="metric-grid">
+            {tile(t("metrics.purchases"), format.number(network.purchases))}
+            {tile(t("metrics.sales"), money(network.salesCrc))}
+            {tile(t("metrics.saved"), money(network.savedCrc))}
+            {network.earningsCrc === undefined
+              ? null
+              : tile(t("metrics.earnings"), money(network.earningsCrc))}
           </div>
-        ) : null}
-        {data.comparable ? null : <p className="alert alert-info">{t("change.none", { days })}</p>}
+        )}
 
-        <h2>{t("sections.guide")}</h2>
-        <div className="metric-grid">
-          {metric(
-            t("metrics.views"),
-            views,
-            <p className="field-hint">
-              {t("metrics.viewsSplit", {
-                property: format.number(data.views.property.current),
-                stay: format.number(data.views.stay.current),
-              })}
-            </p>,
-          )}
-          {metric(t("metrics.staysOpened"), data.staysOpened)}
-        </div>
-
-        <h2>{t("sections.chat")}</h2>
-        <div className="metric-grid">
-          {metric(t("metrics.questions"), q.total)}
-          {share(
-            t("metrics.resolution"),
-            rate(q.automatic.current, q.total.current),
-            t("metrics.resolutionHint"),
-            t("noRateHint"),
-          )}
-        </div>
-        <BarList label={t("outcomesLabel")} rows={outcomes} empty={t("noneYet")} />
+        <h2>{t("sections.businesses")}</h2>
+        <BarList
+          label={t("sections.businesses")}
+          rows={data.topBusinesses.map((row) => ({
+            key: row.businessId,
+            name: row.name,
+            value: row.purchases,
+            display: t("businessPurchases", { count: row.purchases }),
+          }))}
+          empty={t("empty.list")}
+        />
 
         <h2>{t("sections.topics")}</h2>
-        <BarList
-          label={t("sections.topics")}
-          rows={data.topics.map((row) => ({
+        {bars(
+          t("sections.topics"),
+          data.topics.map((row) => ({
             key: row.topic,
             name: t(`topics.${row.topic}`),
             value: row.count,
-            display: format.number(row.count),
-          }))}
-          empty={t("noneYet")}
-        />
-
-        <h2>{t("sections.escalations")}</h2>
-        <BarList
-          label={t("sections.escalations")}
-          rows={data.escalations.map((row) => ({
-            key: row.reason,
-            name: t(`reasons.${row.reason}`),
-            value: row.count,
-            display: format.number(row.count),
-          }))}
-          empty={t("noneYet")}
-        />
-
-        {/* The questions themselves live in Preguntas (spec 032a, research R9). */}
-        <h2>{t("sections.unanswered")}</h2>
-        <p>
-          {t("unansweredCount", { count: data.unanswered })}{" "}
-          <Link
-            href={`/${locale}/questions${propertyId ? `?propertyId=${propertyId}` : ""}`}
-            className="button-link"
-          >
-            {t("unansweredLink")}
-          </Link>
-        </p>
+          })),
+        )}
 
         <h2>{t("sections.requests")}</h2>
         <div className="metric-grid">
-          {metric(t("metrics.requestsMade"), data.requests.made)}
-          {share(
-            t("metrics.attach"),
-            rate(data.requests.staysWithRequest, data.staysOpened.current),
-            t("metrics.attachHint"),
-            t("noAttachHint"),
-          )}
+          {tile(t("metrics.requestsMade"), format.number(data.requests.made))}
+          {(() => {
+            const share = rate(data.requests.staysWithRequest, value.staysOpened);
+            return tile(
+              t("metrics.attach"),
+              share === null ? t("noValue") : format.percent(share),
+              share === null ? t("metrics.noAttach") : t("metrics.attachHint"),
+            );
+          })()}
         </div>
         <h3>{t("byStatus")}</h3>
-        <BarList
-          label={t("byStatus")}
-          rows={data.requests.byStatus.map((row) => ({
+        {bars(
+          t("byStatus"),
+          data.requests.byStatus.map((row) => ({
             key: row.status,
             name: t(`statuses.${row.status}`),
             value: row.count,
-            display: format.number(row.count),
-          }))}
-          empty={t("noneYet")}
-        />
-
-        {data.properties ? (
-          <>
-            <h2>{t("sections.properties")}</h2>
-            <PropertyTable locale={locale} rows={data.properties} format={format} />
-          </>
-        ) : null}
+          })),
+        )}
       </>
     );
   }
 
   return (
     <section aria-labelledby={`${id}-title`} className="analytics">
-      <PageHeader title={title} titleId={`${id}-title`} help={t("intro")} />
-      {propertyId ? (
-        <p>
-          <Link href={`/${locale}/analytics`}>{t("allProperties")}</Link>
-        </p>
-      ) : null}
-      <fieldset className="segmented">
-        <legend>{t("periodLegend")}</legend>
-        {PERIODS.map((value) => (
-          <label key={value} className={value === period ? "tab tab-active" : "tab"}>
-            <input
-              type="radio"
-              name={`${id}-period`}
-              value={value}
-              checked={value === period}
-              onChange={() => setPeriod(value)}
-            />
-            {t(`periods.${value}`)}
-          </label>
-        ))}
-      </fieldset>
+      <PageHeader title={t("title")} titleId={`${id}-title`} help={t("intro")} />
+      <div className="property-grid-tools">
+        <div className="field">
+          <label htmlFor={`${id}-property`}>{t("propertyLabel")}</label>
+          <select
+            id={`${id}-property`}
+            value={filters.propertyId}
+            onChange={(event) => choose({ ...filters, propertyId: event.target.value })}
+          >
+            <option value="">{t("allProperties")}</option>
+            {options.map((house) => (
+              <option key={house.id} value={house.id}>
+                {house.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor={`${id}-period`}>{t("periodLabel")}</label>
+          <select
+            id={`${id}-period`}
+            value={filters.period}
+            onChange={(event) => choose({ ...filters, period: event.target.value as PeriodValue })}
+          >
+            {PERIODS.map((period) => (
+              <option key={period} value={period}>
+                {t(`periods.${period}`)}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
       <div aria-live="polite" aria-busy={!data && !failed}>
         {body}
       </div>

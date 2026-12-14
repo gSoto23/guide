@@ -1,7 +1,7 @@
 import { setRequestLocale } from "next-intl/server";
 import { AnalyticsView } from "@/components/analytics/analytics-view";
 
-/** Workspace analytics (feature 010 US3; screen H-34). */
+/** «Analítica» (spec 032c US1; screen H13): every house or one, over 7, 30 or 90 days. */
 export default async function AnalyticsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);

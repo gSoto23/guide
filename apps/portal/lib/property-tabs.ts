@@ -31,7 +31,7 @@ export function propertyTabHref(locale: string, propertyId: string, tab: Propert
   }
 }
 
-/** The tab a property path belongs to; the house-data and analytics pages sit under Resumen. */
+/** The tab a property path belongs to; the house-data page sits under Resumen. */
 export function currentPropertyTab(pathname: string, propertyId: string): PropertyTab {
   const marker = `/properties/${propertyId}`;
   const at = pathname.indexOf(marker);
