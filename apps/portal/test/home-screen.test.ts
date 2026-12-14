@@ -63,7 +63,7 @@ describe("Inicio (spec 032a US1, T014)", () => {
     expect(html).toContain("Por aprobar");
     expect(html).toContain("Sin respuesta");
     expect(html).toContain("Este mes");
-    expect(html).toMatch(/3[\s.,  ]?200/);
+    expect(html).toMatch(/3[\s.,]?200/);
     expect(html).toContain('href="/es/calendar/stays/s1">Casa Colibrí</a>');
     expect(html).toContain("2 huéspedes");
     expect(html).toContain("Mañana");

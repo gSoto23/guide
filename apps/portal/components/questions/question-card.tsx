@@ -207,7 +207,8 @@ export function QuestionCard({
   const [detail, setDetail] = useState<HostQuestionDetail | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<AnswerProblem | null>(null);
-  const [saved, setSaved] = useState<{ sectionId: string } | null>(null);
+  // After a save: the block to link to, when the server's block list still has it.
+  const [saved, setSaved] = useState<{ sectionId: string | null } | null>(null);
   const base = `/questions/${question.traceId}`;
   const pending = !question.resolution;
 
@@ -249,7 +250,9 @@ export function QuestionCard({
   const save = (body: QuestionSaveBody) =>
     act(async () => {
       await workspace.api.post<QuestionSaveResult>(`${base}/save`, body, { idempotent: true });
-      setSaved({ sectionId: body.sectionId });
+      // The link uses the server's own block id, never the form's value (CodeQL #31).
+      const block = detail?.blocks.find((candidate) => candidate.id === body.sectionId);
+      setSaved({ sectionId: block?.id ?? null });
       resolve("saved");
     });
   const discard = () =>
@@ -263,12 +266,17 @@ export function QuestionCard({
       <QuestionSummary locale={locale} question={question} />
       {saved ? (
         <p role="status">
-          {t("savedNote")}{" "}
-          <Link
-            href={`/${locale}/properties/${question.propertyId}/guide/sections/${saved.sectionId}`}
-          >
-            {t("openBlock")}
-          </Link>
+          {t("savedNote")}
+          {saved.sectionId ? (
+            <>
+              {" "}
+              <Link
+                href={`/${locale}/properties/${encodeURIComponent(question.propertyId)}/guide/sections/${encodeURIComponent(saved.sectionId)}`}
+              >
+                {t("openBlock")}
+              </Link>
+            </>
+          ) : null}
         </p>
       ) : null}
       {pending && detail ? (
