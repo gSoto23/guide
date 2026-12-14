@@ -29,7 +29,7 @@ This spec makes the demo command build:
 - **A demo network**: six fictional businesses (two places to eat, two tours, two shops with
   souvenirs) with photos, offers and a fictional zone, made once and reused by later demo runs.
 - **The network's history for the demo workspace**: Benefits codes, purchases with invoice photos,
-  WhatsApp bookings in each state, business statements in each state, host earnings in each state
+  WhatsApp bookings in each state, business statements in each state, host earnings in four states
   and one paid payout.
 - **A complete test house** next to the two demo houses.
 - **Photos** for the houses, blocks, items, extras, businesses and souvenirs.
@@ -73,6 +73,9 @@ Decided without a founder question (from the plan, §5 D1, and the coordinator's
 - The seed draws the invoice photos itself, each with a large «DEMO» mark. No paid or partner
   service, and no image generation service, is used.
 - The seed never calls the AI model, a payment provider, WhatsApp or email.
+- Earnings are seeded as waiting, scheduled, rolling over and paid. «Frozen» needs the one pending
+  payout batch the real payout run uses, and «undated» needs a missing holiday list, so neither is
+  seeded (found while planning, 2026-12-14).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -109,9 +112,8 @@ walk the Benefits card, the list, a business page, the points page and the booki
 
 ### User Story 2 - Check the money side on demo data (Priority: P1)
 
-A staff member opens the demo workspace as its owner. «Ganancias» shows earnings in each state:
-waiting for the business to pay, scheduled, rolling over to the next payout, frozen, paid and
-waiting for payout details. One payout shows as paid. Analítica's «Red de comercios» shows the
+A staff member opens the demo workspace as its owner. «Ganancias» shows earnings waiting for the
+business to pay, scheduled, rolling over to the next payout and paid. One payout shows as paid. Analítica's «Red de comercios» shows the
 network numbers. In the provider panel (Q3), a demo business shows its purchases with invoice
 photos marked «DEMO», its bookings and its statements: one paid, one sent and one overdue.
 
@@ -124,7 +126,8 @@ a demo business, and compare each number with the seed's content.
 **Acceptance Scenarios**:
 
 1. **Given** a new demo workspace, **When** its owner opens «Ganancias», **Then** at least one
-   earning shows in each state, and one paid payout lists its earnings.
+   earning shows as waiting, scheduled, rolling over and paid, and one paid payout lists its
+   earnings.
 2. **Given** the same workspace, **When** its owner opens Analítica for 90 days, **Then** «Red de
    comercios» shows purchases, sales, guest savings and the host's earnings that match the seed.
 3. **Given** the provider panel of a demo business, **When** the account opens it, **Then** it
@@ -282,8 +285,10 @@ businesses and break the counts.
   pending, confirmed, proposed, declined, unconfirmed, cancelled, came (tied to a purchase) and no
   show.
 - **FR-009**: The command MUST make business statements that are paid, sent and overdue, host
-  earnings in each state that «Ganancias» shows (waiting for the business, scheduled, rolling
-  over, frozen, paid and waiting for payout details), and one paid payout in a closed batch.
+  earnings that are waiting for the business, scheduled, rolling over and paid, and one paid
+  payout in a closed batch. It MUST NOT make a pending payout batch: only one can exist at a time
+  and it belongs to the real payout run, so «frozen» is not seeded. «Undated» shows only when a
+  year's holiday list is missing, so it is not seeded either.
 - **FR-010**: The command MUST add «Casa Prueba» (Q2) with a pin, a cover photo, Wi-Fi, a keybox
   access method with a synthetic code, a published guide in Spanish and English with a shared
   block also used by another demo house, a current stay link, an ended stay link, and answered

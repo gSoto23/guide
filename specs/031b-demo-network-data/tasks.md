@@ -1,0 +1,139 @@
+# Tasks: Demo network data and a complete test house (031b, D1)
+
+**Input**: spec.md, plan.md, research.md, data-model.md, quickstart.md in
+`specs/031b-demo-network-data/`
+
+**Tests**: required (constitution V): each exclusion and guest path gets a test with demo and real
+data side by side before its change.
+
+## Phase 1: Setup
+
+- [x] T001 Build the Linux e2e browser image with DejaVu Sans so its fonts match CI's (founder's
+  download approval of 2026-12-14) in `scripts/e2e-linux.sh` and `README.md`
+- [ ] T002 After the founder approves the photo list: download the 45 photos into the scratchpad,
+  encode each to WebP ≤150 KB with the sandbox's `sharp`, check each at full size for people,
+  text, logos and plates, and write them with `CREDITS.md` (photographer, URL, license, KB, total)
+  to `apps/api/src/demo/assets/`
+- [ ] T003 [P] Add an asset test: 45 files, each ≤150 KB, ≤6.6 MB in all, every file in
+  `CREDITS.md` and the reverse, in `apps/api/test/unit/demo-assets.test.ts`
+
+## Phase 2: Foundational
+
+- [ ] T004 Write `packages/db/migrations/0063_demo_mark.sql`: `demo` on the ten tables, copied by
+  the triggers listed in data-model.md, fixed after insert (`demo_mark_fixed`);
+  `zone_for_point(lat, lng, demo)`, `located_zone()` and `zone_circle_changed()` by kind;
+  `business_booking_shape` and `business_demo_no_whatsapp`
+- [ ] T005 Add the `demo` columns to `packages/db/src/schema/{network,benefits,provider,bookings,money}.ts`
+  and the migration journal in `packages/db/migrations/meta/`
+- [ ] T006 [P] DB integration tests for the marks: copied from parents, fixed on update, kept after
+  a workspace purge; zones match by kind, in `packages/db/test/integration/demo-mark.test.ts`
+- [ ] T007 [P] Add `put(key, bytes, contentType)` to `ObjectStoragePort` with the S3 and local
+  adapters and a contract test, in `packages/integrations/src/storage/`
+- [ ] T008 [P] Domain: pick purchase days for each earning state on any given day, with tests for
+  the first, middle and last day of a month and across a year end, in
+  `packages/domain/src/money/demo-history.ts` and `packages/domain/test/money/demo-history.test.ts`
+
+## Phase 3: User Story 1 - Guest side of the network on a demo house (P1)
+
+**Independent test**: a demo stay sees only demo businesses and can't book; a real stay never sees
+them.
+
+- [ ] T009 [US1] Tests first: demo and real stays side by side for the list (every radius and the
+  country-wide list), a business page, the sheet businesses and `countryHasOffers`, in
+  `apps/api/test/integration/demo-guest.test.ts`
+- [ ] T010 [US1] Filter by kind in `apps/api/src/benefits/benefits-read.service.ts`
+  (`networkBusinesses`, `countryHasOffers`); add `demo` to the guest business view in
+  `packages/contracts`
+- [ ] T011 [US1] Tests then code: a demo code at a real business and a real code at a demo
+  business answer `not_valid`, in `apps/api/test/integration/demo-guest.test.ts` and
+  `apps/api/src/provider/validations.service.ts`
+- [ ] T012 [US1] Tests then code: `POST v1/guest/bookings` for a demo business answers
+  `409 demo_business` and builds no link, in `apps/api/src/bookings/guest-bookings.service.ts`
+- [ ] T013 [P] [US1] Guide: «Reservar por WhatsApp» disabled with the «Demo» note on G5 and G9, es
+  and en strings, unit tests, in `apps/guide/src/pages/benefits-pages.tsx`,
+  `apps/guide/src/pages/booking-page.tsx` and `packages/i18n`
+- [ ] T014 [US1] Seed the shared network once (advisory lock; zone «Zona Demo», six businesses,
+  offers, souvenirs, owner access for the requesting account) in `apps/api/src/demo/network.ts`
+  and `apps/api/src/demo/content.ts`
+- [ ] T015 [US1] Seed codes for every stay of the demo workspace (past ones drawn with `DEM`) in
+  `apps/api/src/demo/history.ts`
+
+## Phase 4: User Story 2 - Money side on demo data (P1)
+
+**Independent test**: «Ganancias» shows waiting, scheduled, rolling over and paid; the provider
+panel shows purchases, bookings and statements.
+
+- [ ] T016 [US2] Draw the «DEMO» invoice PNG with a unit test (valid PNG, size, the mark) in
+  `apps/api/src/demo/invoice-image.ts` and `apps/api/test/unit/demo-invoice-image.test.ts`
+- [ ] T017 [US2] Seed validations and purchases over four months with invoice photos, using T008's
+  days, in `apps/api/src/demo/history.ts`
+- [ ] T018 [US2] Seed bookings in each state (business moves as the access, the guest's cancel,
+  the system's unconfirmed, came through a purchase) in `apps/api/src/demo/history.ts`
+- [ ] T019 [US2] Seed statements (paid, sent, overdue; later runs add lines and recompute),
+  payout details, a closed batch and a paid payout, in `apps/api/src/demo/money.ts`
+- [ ] T020 [US2] Extend `apps/api/test/integration/demo-seed.test.ts`: earnings states through the
+  earnings endpoint, Analítica's network numbers against the seed, provider panel reads
+
+## Phase 5: User Story 3 - Demo data stays out of real operations (P1)
+
+**Independent test**: each job and screen gives the same result with and without the demo.
+
+- [ ] T021 [P] [US3] Worker tests then code: statement close, collections tick, money emails and
+  booking tick skip demo, in `apps/worker/test/integration/demo-jobs.test.ts` and
+  `apps/worker/src/jobs/{statement-close,collections-tick,money-emails,booking-tick}.ts`
+- [ ] T022 [US3] API tests then code: payout plan, freeze, export, bank list and payout emails
+  exclude demo (also after a purge), in `apps/api/test/integration/demo-exclusions.test.ts`,
+  `apps/api/src/admin/payouts.service.ts` and `apps/api/src/admin/bank-list.ts`
+- [ ] T023 [US3] API tests then code: A5 and A6 totals without demo, lists with `includeDemo`,
+  businesses and souvenirs with `demo`, counts without demo, in
+  `apps/api/src/admin/{collections,payouts,businesses,souvenirs}.service.ts` and contracts
+- [ ] T024 [P] [US3] Portal: «Incluir demo» on «Cobros» and «Pagos», «Demo» labels on rows,
+  businesses and souvenirs, es and en, unit tests, in
+  `apps/portal/app/[locale]/(admin)/admin/{collections,payouts,businesses,souvenirs}/`
+- [ ] T025 [P] [US3] Pilot report test: equal with and without a demo network, in
+  `packages/db/test/integration/pilot-report.test.ts`
+
+## Phase 6: User Story 4 - A complete test house (P2)
+
+- [ ] T026 [US4] Add «Casa Prueba» to `apps/api/src/demo/content.ts`: pin, Wi-Fi, keybox code,
+  guide in es and en, the shared block «Parqueo y transporte» linked to Casa Brisa and published,
+  a current and an ended stay, answered and unanswered questions
+- [ ] T027 [US4] Seed it in `apps/api/src/demo/seed.ts` and test each part in
+  `apps/api/test/integration/demo-seed.test.ts`
+
+## Phase 7: User Story 5 - Photos (P2)
+
+- [ ] T028 [US5] Store each photo as an upload and queue its processing after the commit, with the
+  same job options as host uploads, in `apps/api/src/demo/photos.ts`; pass the upload storage port
+  and job queue from `apps/api/src/admin/accounts.service.ts`
+- [ ] T029 [US5] Map the 45 slots (house and block covers, image items, extras, business photos,
+  souvenirs) in `apps/api/src/demo/content.ts`, and test that each row is `processing` with its
+  upload stored and one job queued, in `apps/api/test/integration/demo-seed.test.ts`
+- [ ] T030 [US5] Worker integration: a demo photo processed by the real jobs ends `ready` without
+  metadata, in `apps/worker/test/integration/demo-jobs.test.ts`
+
+## Phase 8: User Story 6 - Running again (P2)
+
+- [ ] T031 [US6] Test: two demo workspaces leave six demo businesses and one zone; each sees only
+  its own earnings; statements hold both runs' lines with correct totals, in
+  `apps/api/test/integration/demo-seed.test.ts`
+
+## Phase 9: Polish
+
+- [ ] T032 [P] e2e: a demo stay's Benefits pages and the disabled booking button, in
+  `apps/guide/e2e/demo-network.spec.ts`
+- [ ] T033 Update the plan (§5 D1 as built), the README's demo note, and memory-free docs;
+  run format, lint, typecheck, unit, build, bundle size, knip and the changed areas' integration
+  and e2e specs
+- [ ] T034 Staging: after merge and deploy, the coordinator runs quickstart.md's checks; log the
+  results here and in quickstart.md
+
+## Dependencies
+
+- T002 waits for the founder's approval of the photo list; T003, T028–T030 wait for T002 (they can
+  be built with generated images first).
+- T004–T005 block every story. T007 blocks T028. T008 blocks T017 and T019.
+- US1's T014 blocks T017–T019 (the network must exist).
+- US3 can run in parallel with US2 once T004–T005 are done.
+
+## Follow-ups (NITs)

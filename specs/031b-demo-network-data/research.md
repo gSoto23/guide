@@ -1,0 +1,183 @@
+# Research: Demo network data and a complete test house (031b, D1)
+
+Read on 2026-12-14 from main 7a6994d. File references are to that tree.
+
+## R1. The demo mark
+
+**Decision**: a `demo boolean NOT NULL DEFAULT false` column on `zone`, `business`,
+`benefit_code`, `code_validation`, `purchase`, `booking`, `business_statement`, `host_earning`,
+`payout_batch` and `payout`. Each child copies its mark from its parent in the trigger that
+already fills its derived columns, so the seed can't forget it and nobody can forge it:
+
+| Row | Mark comes from | Where |
+|---|---|---|
+| `benefit_code` | the stay's workspace (`workspace.demo`) | `benefit_code_guard` on insert, and the seed's own inserts |
+| `code_validation` | the business | a new `BEFORE INSERT` line in its guard |
+| `purchase` | the validation's business | `purchase_guard` (0058:180), beside `workspace_id` and `code` |
+| `booking` | the business | `booking_guard` on insert (0055:69) |
+| `host_earning` | the purchase | `purchase_host_earning` (0058:134) |
+| `business_statement` | the business | a `BEFORE INSERT` trigger |
+| `payout_batch`, `payout` | set by the seed only; the payout export inserts `false` | column default |
+
+**Rationale**: `host_earning.workspace_id` and `payout.workspace_id` go null when a workspace is
+purged (money.ts:150, 214), so a mark read through `workspace.demo` would vanish and a purged
+demo's earnings would enter the next real payout plan. A stored mark survives the purge.
+
+**Alternatives rejected**: reading `workspace.demo` through joins (lost on purge); a separate demo
+schema or database (every screen would need a second source).
+
+## R2. Zones match places of the same kind
+
+**Decision**: `zone_for_point(lat, lng)` gains a third argument, `p_demo boolean`, and matches only
+`z.demo = p_demo`. `located_zone()` passes `business.demo` for a business and the workspace's
+`demo` for a property. `zone_circle_changed()` re-zones only places of the zone's kind. The demo
+zone is «Zona Demo», prefix `DEM`, centred between the demo houses with a radius that covers them.
+
+**Rationale**: the nearest centre wins today (0050:76-88), so a demo zone near a real house would
+capture it and change the prefix of its new codes. Matching by kind keeps the two apart wherever
+the demo zone sits.
+
+## R3. Guests see only businesses of their own kind (Q1)
+
+**Decision**: `BenefitsReadService.networkBusinesses` (benefits-read.service.ts:422-481) and
+`countryHasOffers` (496-505) add `b.demo = <the stay's workspace demo>`. The caller already loads
+the stay's property; its workspace's `demo` joins the `place`. Every caller (`list`, `business`,
+`sheetBusinesses`, `isReportable`) goes through these two functions.
+
+`ValidationsService.validate` (provider/validations.service.ts:121) answers `not_valid` when the
+code's `demo` differs from the business's, before any other check, and records the attempt like
+any not-valid code.
+
+**Rationale**: the guest list filters by country, not zone (benefits-read.service.ts:422), so the
+plan's fictional zone alone would show demo businesses to every real guest in the country-wide
+list.
+
+## R4. Demo businesses don't book
+
+**Decision**:
+- `business_booking_shape` (network.ts:448) becomes «booking enabled and not demo needs a number»,
+  so a demo business can show bookings enabled with an empty number.
+- `GuestBookingsService.bookable()` (guest-bookings.service.ts:225-259) refuses a demo business
+  with `409 demo_business` before building any link.
+- The guest business view gains `demo: true`. The guide's G5 and G9 show «Reservar por WhatsApp»
+  disabled with the note «Demo: las reservas por WhatsApp están desactivadas» / «Demo: WhatsApp
+  bookings are turned off».
+- `booking-tick.ts:32-58` skips `booking.demo`.
+
+## R5. Photos go through the host upload path
+
+**Decision**: the seed stores each photo as an upload and lets the worker process it, exactly as
+a staff or host upload is processed:
+
+1. `ObjectStoragePort` gains `put(key, bytes, contentType)`: S3 `PutObject` under `uploads/*`,
+   which the API role already has for presigned forms (infra/services.ts:122), and a file write in
+   the local adapter. No infrastructure change.
+2. The seed writes each file under the normal upload key (`networkUploadKey`,
+   `uploads/{workspace_id}/{upload_id}` for guide media as in uploads.service.ts:94,
+   `invoiceUploadKey`) and inserts its row in `processing`.
+3. After the commit, the seed sends the same job with the same options as
+   `ImagesService.complete` (admin/images.service.ts:101-127): `network-image.process`,
+   `media.process` and `invoice-photo.process`. The worker waits for the malware scan, and the
+   sandbox resizes and re-encodes, which strips metadata (sandbox media-image.ts:25-69).
+
+`seedDemo` gains two dependencies, the upload storage port and the job queue, and
+`AccountsService.createDemo` passes them.
+
+**Rationale**: the founder asked for the same processing as host uploads. The API cannot write the
+media bucket on staging (only `s3:GetObject` on `media/*`), but it can write uploads, which is the
+host path anyway. A failed run leaves upload objects no row names; the upload bucket's lifecycle
+rule deletes them after a day (infra/storage.ts:19).
+
+**Assets**: 45 WebP files, ≤150 KB each and ≤6.6 MB in all, in `apps/api/src/demo/assets/`, with
+`CREDITS.md`. The API image ships `src/` (`pnpm deploy` without a `files` field), so the seed reads
+them at run time through `import.meta.url`. They are encoded once, before commit, with the
+sandbox's existing `sharp`: no new dependency.
+
+## R6. Invoice photos drawn by the seed
+
+**Decision**: a small PNG writer (`node:zlib` deflate, CRC32, one IHDR/IDAT/IEND) draws a white
+receipt 600 × 900 px with a 5 × 7 bitmap font: «DEMO» in large type across the top, the business,
+a date, three lines and the total. About 120 lines with no dependency. The PNG then goes through
+`invoice-photo.process` like a cashier's photo.
+
+**Alternatives rejected**: a stored sample invoice (the founder asked for the seed to draw them);
+`sharp` in the API (a new dependency for the API).
+
+## R7. Purchases in the past
+
+`purchase_guard` (0058:180-235) sets `received_at = now()` and keeps `device_time` within 24 hours
+of the validation's `created_at`. So the seed inserts each validation with a past `created_at`
+(the purchase's day) and the purchase with `device_time` a few minutes later. `earned_at` follows
+`device_time` (0058:134-171), so earnings, statements and Analítica date by the purchase's day.
+`received_at` stays the seed's time; 033's «Llegó tarde» check must skip `demo` (noted in 033).
+
+Benefit codes: `stay_benefit_code_insert` makes codes for current and future stays. For past
+stays the seed inserts codes itself through `benefit_code_draw('DEM')`. A code has no status
+column: its validity comes from the stay, so a past stay's code reads as expired.
+
+## R8. Bookings in each state
+
+`booking_guard` (0055:69-160) lets only the business (`guidesk_app`) confirm, propose, decline or
+mark no-show. The seed inserts each booking as `pending` and moves it inside the same transaction:
+- the business's moves under `SET LOCAL ROLE guidesk_app` with the request settings the provider
+  routes set for the demo account's owner access (Q3), then `RESET ROLE`;
+- the guest's cancel with `app.booking_actor = 'guest'`;
+- `unconfirmed` as the system, like the booking tick;
+- `came` through the purchase tie trigger (0055:322), by recording the purchase with the booking
+  validation.
+
+## R9. Statements, earnings and the paid payout
+
+**Statements**: the seed builds each demo business's month from its purchases with the domain's
+statement-line functions (`packages/domain/src/money/statement-lines.ts`) and inserts the
+statement, lines and status. One business has last month's statement `sent`, another the month
+before `overdue`, the rest `paid`. A later demo run adds its purchases as lines to the same
+statements and recomputes the totals (`business_statement_total` still holds).
+
+**Earnings**, as `planHostShares` (domain/money/payouts.ts) computes them for the day the demo is
+made:
+- **paid**: purchases 3 and 4 months back, on paid statements, in a paid payout of a closed batch
+  dated last month's payout day;
+- **rolls over**: purchases on paid statements whose payable day falls in this month's payout,
+  with amounts that keep the payout under ₡5,000;
+- **scheduled**: purchases on paid statements payable at a later payout day;
+- **waiting**: purchases on the `sent` and `overdue` statements and this month's purchases.
+
+The seed picks each purchase's day by walking back from today with the domain's business-day
+functions until the share lands in the wanted state, so the states hold on any day the demo is
+made. A unit test checks them for the first, middle and last day of a month and across a year end.
+
+**Not seeded**: `frozen` needs a pending batch, and only one may exist (money.ts:196); `undated`
+needs a missing holiday year.
+
+**Payout details**: the demo workspace gets synthetic SINPE Móvil details sealed by the vault; the
+details' own security event is kept.
+
+## R10. Out of real operations
+
+| Path | File | Change |
+|---|---|---|
+| Statement close tick and email | `apps/worker/src/jobs/statement-close.ts:67-191` | `NOT b.demo` |
+| Overdue moves and reminders | `apps/worker/src/jobs/collections-tick.ts:56-131` | `NOT s.demo` |
+| Money email recipients | `apps/worker/src/jobs/money-emails.ts:23-40` | refuse a demo business |
+| Payout plan and freeze | `apps/api/src/admin/payouts.service.ts:352-466` | `NOT he.demo` |
+| Batches list | `payouts.service.ts:469-485` | `NOT pb.demo` unless «Incluir demo» |
+| Bank list | `apps/api/src/admin/bank-list.ts:52-63` | `NOT p.demo` |
+| Payout emails | `payouts.service.ts:198, 334-345` | never for `demo` |
+| A5 list, tiles, CSV | `apps/api/src/admin/collections.service.ts:105-147, 250` | totals `NOT demo`; list `includeDemo` |
+| Admin businesses, counts | `apps/api/src/admin/businesses.service.ts:80-119` | `demo` in the row; counts `NOT demo` |
+| Souvenir shops | `apps/api/src/admin/souvenirs.service.ts:80-84` | `demo` in the row |
+| Booking tick | `apps/worker/src/jobs/booking-tick.ts:32-58` | `NOT b.demo` |
+| Pilot report | `packages/db/src/reports/pilot.ts:55+` | already `NOT w.demo`; network metrics added later must filter `demo` |
+
+## R11. The shared network is made once
+
+The seed takes `pg_advisory_xact_lock` on a fixed key, then looks for the demo zone by its slug.
+If it exists, the six businesses are found by `demo = true` and their fixed names; if not, it makes
+the zone, the businesses, offers, accesses, photos and souvenirs. Two runs at once wait on the lock.
+
+## R12. Paid evals
+
+D1 changes none of the eval trigger paths (`packages/domain/src/guides/`,
+`packages/integrations/src/llm/`, `evals/`, `restricted-values.ts`, `packages/domain/src/agent/`).
+No paid eval runs.
