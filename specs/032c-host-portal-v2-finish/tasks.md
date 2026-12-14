@@ -343,6 +343,9 @@ Non-blocking findings from the audits (plan §2.8). They are not tasks of 032c.
   `evals/agent/src/cases.ts` (line 103), because editing either file runs the paid evals. Each
   regex trims or splits a trailing run of bounded text. Make them linear the next time either file
   changes for its own reasons, and remove the override in `packages/config/eslint.config.js`.
+- From staging Day 3: the publish dialog names a shared block by its library name, which the host
+  typed («Test» on staging), with no hint of where it shows. Name its section with it, for example
+  «Test» (Parqueo y transporte), using the builder's block names.
 
 ---
 

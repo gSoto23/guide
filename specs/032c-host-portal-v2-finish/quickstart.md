@@ -159,6 +159,20 @@ block again. Three fixes:
 Casa Prueba is not republished. Publishing it, or any house that shows the block, publishes the
 block's Spanish text to every house that inherits it; that waits for the founder.
 
+### Day 3 (2026-12-14), re-check of #106
+
+The coordinator re-checked `9b78835` (deploy run 49386149439) at about 20:40 UTC, read-only, then
+published Casa Prueba La Fortuna at about 20:55 UTC with the founder's approval.
+
+| Check | Result |
+|---|---|
+| Casa Prueba's builder | Pass: «cambios sin publicar» shows for the house. The block's own flag shows nowhere in the portal by design; the house flag and the publish dialog carry it |
+| «Publicar» dialog | Pass: it names the shared block and the three other published houses it reaches. Houses whose guide isn't published (POAS) aren't listed, because their live copy doesn't change |
+| Casa Brisa | Pass: no flag; its published «Parqueo y transporte» shows «Piscina» without the note |
+| Publish | Pass: version 2 is live, the flag cleared, and the live Spanish page shows «Piscina» without «Todavía no está traducido.»; the block went to the three other published houses |
+
+032c is closed on staging. A NIT from the dialog is on the follow-up list in `tasks.md`.
+
 ## Paid evals
 
 | Date | Run | Suite | Cost (USD) | Result |
