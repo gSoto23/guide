@@ -277,7 +277,8 @@ describe("shared content (US7)", () => {
     expect(back.items.some((item) => item.source === "copy")).toBe(false);
     expect(back.items.filter((item) => item.sharedBlockId === blockId)).toHaveLength(1);
 
-    await houses([second]);
+    // Not «Todas»: with it every house is chosen, whatever was ticked (032b audit).
+    await houses([second], false);
     expect(
       checkout(await guideOf(first)).items.some((item) => item.sharedBlockId === blockId),
     ).toBe(false);
