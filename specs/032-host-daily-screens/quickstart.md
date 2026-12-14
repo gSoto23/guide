@@ -59,3 +59,17 @@ Also seen on the way:
 - From T039 (031): «Dispositivos con sesión abierta» showed «San Jos%C3%A9», because CloudFront
   sends the city URL-encoded; it is decoded at sign-in and on display. The P5 purchase day wrapped
   to «10 / dic»; it now keeps one line.
+
+### Day 2 (2026-12-14), write half and re-check
+
+The coordinator checked `56acf5f` (#102 deployed) in the founder's account, 14:50–14:53 UTC. All
+pass.
+
+| # | Result |
+|---|---|
+| 5 | Pass (fix from #102): «Arma tu guía» reads «10% completa», as the guide card does, and the Resumen's «Falta:» names topics («Cómo entrar, Contraseña de Wi-Fi, Aire acondicionado») |
+| 6 | Pass: «¿Puedo traer un kayak propio y guardarlo en la casa?» (Casa Brisa), saved into Amenidades with made-up text. «Guardada en la guía · Respuesta guardada. Ver el bloque»; Pendientes went from 62 to 61; the guide is published with no «cambios sin publicar», the answer at the end of Amenidades. The «?» question (Loft Escazú) went to «Descartada» with no confirm. «Resueltas» lists both. Not run: the access-code warning (needs a passkey step-up to see codes), «Guardar sin publicar» and the invitado; `questions.test.ts`, `question-card.test.ts` and `host-questions.spec.ts` cover them |
+| 7 | Pass: «Ver aprobados y rechazados» lists Vencido and Aprobado. «Catálogo por propiedad» › Casa Brisa › «Limpieza extra» saved at 36 with «Guardado. Los huéspedes ven el cambio en menos de un minuto, sin volver a publicar.», then went back to 35. «Este mes» shows 0/0/0, right with no requests this month. Not run: approving and rejecting (nothing pending) and the WhatsApp number (no phone numbers are typed on staging); `extras-us3.spec.ts`, `requests-whatsapp.spec.ts` and `requests-channel-settings.spec.ts` cover them |
+
+Left on staging: the made-up kayak answer stays published in Casa Brisa's Amenidades (demo
+data).

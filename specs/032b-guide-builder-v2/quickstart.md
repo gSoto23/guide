@@ -45,6 +45,20 @@ E2E_SPECS="specs/guide-builder.spec.ts specs/guide-preview.spec.ts specs/shared-
    - The error file has empty code and Wi-Fi password columns.
    - `/es/properties/new/listing` lands on `/es/properties/new`.
 
+## Paid evals
+
+The staging fixes (#102) changed the assistant's knowledge and the guide evals' runner, so CI
+ran those suites on the real model. Extraction ran on the fake model (USD 0).
+
+| Date | Suite | Model | Cases | Cost (USD) | Result |
+|---|---|---|---|---|---|
+| 2026-12-14 | agent | `claude-opus-5-5` (CI run 49308214700, 051a9e4; cancelled by the next push after the evals) | 50 | 0.23 | Passed: every target at 100% |
+| 2026-12-14 | agent | `claude-opus-5-5` (CI run 49309325046, 1d23d4e, the approved head) | 50 | 0.20 | Passed: every target at 100% |
+| 2026-12-14 | guide | `claude-opus-5-5` (same run) | 106 | 0.46 | Passed: drafting placement 95.7%, interview placement 100%, no invented facts, no translation issues |
+
+The push to main (56acf5f) skips the eval jobs. Integration total so far: about USD 7.52 of 20
+(6.63 before #102, then 0.89).
+
 ## Staging (after merge, with the coordinator)
 
 Run scenarios 1–7 on a test workspace with synthetic data, and leave the data as found. The
@@ -98,3 +112,22 @@ Nits:
 
 Left on staging: the draft shows «cambios sin publicar» with the published content, one AI help
 (1 de 30) and one test question used today.
+
+### Day 2 (2026-12-14), re-check of #102
+
+The coordinator checked `56acf5f` (#102 deployed) in the founder's account, 14:50–14:53 UTC. All
+pass.
+
+| Fail | Result |
+|---|---|
+| Topic ids | Pass: the house Resumen reads «Falta: Cómo entrar, Contraseña de Wi-Fi, Aire acondicionado» |
+| «Inglés» | Pass: with `lang=en` the preview shows «Arrival», «Check-in 15:00 · Check-out 11:00», «Welcome and check-in», «This section has no reviewed content yet.», «House rules» and «Up to 4 guests» |
+| Score | Pass: «Arma tu guía» reads «10% completa», as the guide card does |
+| Check-in answer | Pass: the test chat answers «¡Hola! El check-in es a partir de las 15:00. ¡Te esperamos!» with the chip «Bloque: Llegada y acceso» (Casa Prueba La Fortuna) |
+| Reply counter | Closed, not reproduced: «Respuestas: 8 de 1500 este mes» before the test question (14:50:05), after it (14:50:31) and at 14:52:59 |
+
+Nit for 032c: the answer's chip names the block «Llegada y acceso» (the guest catalog), while the
+builder calls it «Bienvenida y check-in».
+
+Left on staging: Casa Prueba La Fortuna's draft still shows «cambios sin publicar» from the
+reorder (the 032c nit above).

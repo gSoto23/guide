@@ -9,25 +9,25 @@ quickstart.md
 
 ## Phase 1: Setup
 
-- [ ] T001 Confirm the branch `032b-host-portal-v2` from main `e5ea1bc` and the feature directory in `.specify/feature.json`.
+- [x] T001 Confirm the branch `032b-host-portal-v2` from main `e5ea1bc` and the feature directory in `.specify/feature.json`.
 
 ---
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T002 Migration `packages/db/migrations/0062_guide_builder_v2.sql` and its snapshot. Add `guide_section.cover_media_id` (uuid, null, FK `media_object(id)` ON DELETE SET NULL). Add `shared_block.all_properties` (boolean, not null, default `true`). Mirror both in `packages/db/src/schema/guides.ts`.
-- [ ] T003 [P] Domain rules in `packages/domain/src/guides/blocks.ts`, with tests in `packages/domain/test/blocks.test.ts`:
+- [x] T002 Migration `packages/db/migrations/0062_guide_builder_v2.sql` and its snapshot. Add `guide_section.cover_media_id` (uuid, null, FK `media_object(id)` ON DELETE SET NULL). Add `shared_block.all_properties` (boolean, not null, default `true`). Mirror both in `packages/db/src/schema/guides.ts`.
+- [x] T003 [P] Domain rules in `packages/domain/src/guides/blocks.ts`, with tests in `packages/domain/test/guides/blocks.test.ts`:
   - `FIXED_BLOCK_KIND = "arrival"`;
   - `orderWithFixedFirst`;
   - `canShareKind` (standard kinds except arrival);
   - the snapshot section's optional `coverMediaId` in `snapshot.ts`.
-- [ ] T004 [P] Contracts in `packages/contracts/src/guides.ts`:
+- [x] T004 [P] Contracts in `packages/contracts/src/guides.ts`:
   - `coverMediaId` and `shared` on `SectionView`;
   - `aiHelp` on `GuideView`;
   - `shareSectionSchema`, `sharedBlockHousesSchema` and `applyListingSchema`;
   - the preview `view` query and `checkIn`;
   - `sharedHouses` on the publish check.
-- [ ] T005 db integration tests in `packages/db/test/integration/guide-builder.test.ts`:
+- [x] T005 db integration tests in `packages/db/test/integration/guide-builder.test.ts`:
   - the cover FK sets null when the media is deleted;
   - `all_properties` defaults to true;
   - `createGuideForProperty` adds exclude links for blocks with `all_properties = false`.
@@ -193,8 +193,9 @@ publish in the header.
   - `docs/architecture/overview.md`;
   - the 032 entry of `docs/plans/commission-network-implementation.md`.
 - [x] T032 Full gates once before the PR: typecheck, lint, format, unit, int-db, int-api, int-worker, build, knip, `lint:rls` and all e2e specs. Run on 2026-12-13: all green after fixes (the format of four files; desktop-layout updated). The known sandbox audio unit test failed under load and passes alone; one admin-accounts e2e timing miss passes on rerun; knip reports only local Finder copies. Bundle: builder 158.5 KB, on-demand editor 123.8 KB.
-- [ ] T033 Staging check with the coordinator after merge (quickstart «Staging»), with synthetic data only.
-  - Day 1 (2026-12-14), both halves, in quickstart.md: topic ids shown to hosts, the preview's English labels and the check-in answer failed, fixed in the follow-up PR; the reply counter's +1 was not reproduced and needs one re-check.
+- [x] T033 Staging check with the coordinator after merge (quickstart «Staging»), with synthetic data only.
+  - Day 1 (2026-12-14), both halves, in quickstart.md: topic ids shown to hosts, the preview's English labels and the check-in answer failed, fixed in #102.
+  - Day 2 (2026-12-14), re-check on 56acf5f: all pass; the reply counter's +1 was not reproduced and is closed.
 
 ## Dependencies
 
