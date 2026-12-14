@@ -658,10 +658,13 @@ export function validateCsvRow(
   }
   const rules = cell("houseRules");
   if (rules) {
-    values.houseRules = rules.slice(0, MAX_LENGTHS.houseRules!);
-    if (rules.length > MAX_LENGTHS.houseRules!) fail("houseRules", "too_long");
-    // Codes belong in protected fields, never in listing content (spec 025 FR-013).
-    else if (containsRestrictedValue(rules)) fail("houseRules", "rules_have_code");
+    // Codes belong in protected fields, never in listing content (spec 025 FR-013). Flagged text
+    // is not kept, so it reaches neither the row's stored values nor the error file.
+    if (containsRestrictedValue(rules)) fail("houseRules", "rules_have_code");
+    else {
+      values.houseRules = rules.slice(0, MAX_LENGTHS.houseRules!);
+      if (rules.length > MAX_LENGTHS.houseRules!) fail("houseRules", "too_long");
+    }
   }
 
   const mapLink = cell("mapLink");

@@ -21,6 +21,7 @@ import {
   mediaObject,
   property,
   sharedBlock,
+  type Transaction,
 } from "@guidesk/db";
 import {
   JOB_QUEUES,
@@ -46,6 +47,16 @@ type Language = "es" | "en";
  * that updates every inheriting published guide. Locked-field references are refused in blocks
  * (the contract's schema), because a block belongs to no property.
  */
+/**
+ * Serializes the 50-block check per account: two shares or creates at once can't both pass it at
+ * 49 (032b audit). Held until the request's transaction ends.
+ */
+export async function lockSharedBlockCount(tx: Transaction, workspaceId: string): Promise<void> {
+  await tx.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtext(${`shared_block.count:${workspaceId}`}))`,
+  );
+}
+
 @Injectable()
 export class SharedBlocksService {
   constructor(
@@ -109,6 +120,7 @@ export class SharedBlocksService {
     workspaceId: string,
     body: CreateSharedBlockBody,
   ): Promise<SharedBlockView> {
+    await lockSharedBlockCount(this.tx, workspaceId);
     const [{ count } = { count: 0 }] = await this.tx
       .select({ count: sql<number>`count(*)::int` })
       .from(sharedBlock)
@@ -379,10 +391,13 @@ export class SharedBlocksService {
         and(eq(guideSharedLink.guideId, guide.id), eq(guideSharedLink.sharedBlockId, row.id)),
       )
       .where(and(eq(guide.workspaceId, workspaceId), eq(property.status, "active")));
-    const chosen = new Set(body.propertyIds);
-    if ([...chosen].some((id) => !houses.some((house) => house.propertyId === id))) {
+    if (body.propertyIds.some((id) => !houses.some((house) => house.propertyId === id))) {
       throw new ApiProblem(404, "not_found");
     }
+    // «Todas las casas, también las nuevas» reaches every house, whatever was ticked (032b audit).
+    const chosen = new Set(
+      body.allProperties ? houses.map((house) => house.propertyId) : body.propertyIds,
+    );
     const ticked = houses.filter((house) => chosen.has(house.propertyId) && house.mode);
     if (ticked.length > 0) {
       const guideIds = ticked.map((house) => house.guideId);
@@ -405,15 +420,19 @@ export class SharedBlocksService {
     }
     const unticked = houses.filter((house) => !chosen.has(house.propertyId) && !house.mode);
     if (unticked.length > 0) {
-      await this.tx.insert(guideSharedLink).values(
-        unticked.map((house) => ({
-          guideId: house.guideId,
-          sharedBlockId: row.id,
-          workspaceId,
-          mode: "exclude" as const,
-          createdBy: caller.userId,
-        })),
-      );
+      // Two saves at once may add the same link; the second one keeps the first.
+      await this.tx
+        .insert(guideSharedLink)
+        .values(
+          unticked.map((house) => ({
+            guideId: house.guideId,
+            sharedBlockId: row.id,
+            workspaceId,
+            mode: "exclude" as const,
+            createdBy: caller.userId,
+          })),
+        )
+        .onConflictDoNothing();
     }
     await this.tx
       .update(sharedBlock)

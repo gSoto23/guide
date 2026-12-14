@@ -80,19 +80,24 @@ The builder adds no new class of data; it changes where existing data shows.
   UTC; 429 `tests_paused` with the reset time). They never count against the month's replies or
   stop at a house's budget, never reach a guest or Preguntas, and their cost stays in the test's
   agent trace for staff (SEC-16 unchanged: no restricted value in the question log).
-- **Shared blocks.** Only owners and admins share a block or choose its houses
-  (`app_can_manage_assistant`). The houses are the workspace's own, checked by RLS (SEC-14); «Todas
-  las casas, también las nuevas» is stored as `shared_block.all_properties`. «Bienvenida y check-in»,
-  custom blocks and any block holding a protected field cannot be shared (422), and an account has
-  at most 50 shared blocks.
+- **Shared blocks.** Only owners and admins share a block or choose its houses; RLS on
+  `shared_block` and `guide_shared_link` is `app_can_write_guides`. The houses are the workspace's
+  own, checked by RLS (SEC-14). «Todas las casas, también las nuevas» is stored as
+  `shared_block.all_properties` and reaches every house, whatever was ticked. A house restored
+  after removal gets no block that was shared with chosen houses while it was away.
+  «Bienvenida y check-in», custom blocks and any block holding a protected field cannot be shared
+  (422). An account has at most 50 shared blocks; the check holds a per-account lock, so two
+  shares at once can't pass it together.
 - **Reading a listing into a guide.** Owners and admins only; it spends one AI help of the house's
   monthly cap when the host confirms. The extraction must be the workspace's (404 otherwise) and
-  unused (409); items holding a code are refused (422); applying clears the extraction's input and
-  recognized text.
+  unused (409); it is claimed in one conditional update before the AI help is spent, so two applies
+  at once can't both use it. Items holding a code are refused (422); applying clears the
+  extraction's input and recognized text.
 - **The CSV template's Wi-Fi password** is handled like the gate and lockbox codes (SEC-07): it is
   encrypted with the workspace's data key in `import_item.wifi_password_ciphertext`, never returned
   by the API or written to the error file, saved as the house's protected Wi-Fi field, and cleared
-  when the row finishes or by the imports retention job.
+  when the row finishes or by the imports retention job. House rules that look like a code are
+  refused and not kept in the row's values or the error file.
 
 **Retention of the ledger tables, as built (spec 031, audit item of 2026-12-10).** No retention job
 deletes any of these yet. Their periods above are proposals until the accounting advisor and the

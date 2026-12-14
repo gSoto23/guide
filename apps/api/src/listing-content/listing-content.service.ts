@@ -118,6 +118,20 @@ export class ListingContentService {
         );
       }
     }
+    // Claimed in one conditional update before the AI help is spent: of two applies at once, the
+    // second finds the row taken and gets 409 (032b audit).
+    const [claimed] = await tx
+      .update(extractionRequest)
+      .set({ propertyId, inputText: null, recognizedText: null, inputDeletedAt: new Date() })
+      .where(
+        and(
+          eq(extractionRequest.id, extraction.id),
+          eq(extractionRequest.status, "succeeded"),
+          isNull(extractionRequest.propertyId),
+        ),
+      )
+      .returning({ id: extractionRequest.id });
+    if (!claimed) throw new ApiProblem(409, "conflict", "This extraction was already used.");
     await this.limits.consumeAiHelp(workspaceId, propertyId);
     const source = extraction.inputText ? "listing_text" : "screenshot";
     for (const item of body.contentItems) {
@@ -133,10 +147,6 @@ export class ListingContentService {
         editedBy: item.edited ? caller.userId : null,
       });
     }
-    await tx
-      .update(extractionRequest)
-      .set({ propertyId, inputText: null, recognizedText: null, inputDeletedAt: new Date() })
-      .where(eq(extractionRequest.id, extraction.id));
     const [row] = await tx
       .select({ id: guide.id })
       .from(guide)

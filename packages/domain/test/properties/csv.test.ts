@@ -627,6 +627,7 @@ describe("Wi-Fi and house rules (spec 032b)", () => {
     );
     expect(row.creatable).toBe(true);
     expect(row.wifiPassword).toBeNull();
+    expect(row.values.houseRules).toBeUndefined();
     expect(codes(row.errors)).toEqual([
       "wifiNetwork:too_long",
       "wifiPassword:too_long",

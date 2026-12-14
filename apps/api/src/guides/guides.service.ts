@@ -62,6 +62,7 @@ import { BLOCK_LANGUAGES } from "./block-drafts.js";
 import { SECTION_TITLES } from "./section-titles.js";
 import { GuideLimitsService } from "./guide-limits.service.js";
 import { GuideViewService, type Caller, type GuideContext } from "./guide-view.service.js";
+import { lockSharedBlockCount } from "../shared-blocks/shared-blocks.service.js";
 
 type Language = "es" | "en";
 
@@ -753,8 +754,8 @@ export class GuidesService {
 
   /**
    * «Compartir con otras propiedades» (spec 032b R4, FR-011 to FR-015): the block's own items move
-   * into a new shared block. The chosen houses show it, and with `allProperties` so do new ones;
-   * the account's other houses get an exclude link. Facts stay with the house. The block goes
+   * into a new shared block. The chosen houses show it; with `allProperties` every house and new
+   * ones do. The account's other houses get an exclude link. Facts stay with the house. The block goes
    * live when any of its houses publishes.
    */
   async shareSection(
@@ -784,6 +785,7 @@ export class GuidesService {
         details: { reason: "locked_field" },
       });
     }
+    await lockSharedBlockCount(this.tx, workspaceId);
     const [{ count } = { count: 0 }] = await this.tx
       .select({ count: sql<number>`count(*)::int` })
       .from(sharedBlock)
@@ -798,10 +800,14 @@ export class GuidesService {
       .from(guide)
       .innerJoin(property, eq(property.id, guide.propertyId))
       .where(and(eq(guide.workspaceId, workspaceId), eq(property.status, "active")));
-    const chosen = new Set([...body.propertyIds, propertyId]);
-    if ([...chosen].some((id) => !houses.some((house) => house.propertyId === id))) {
+    const requested = [...body.propertyIds, propertyId];
+    if (requested.some((id) => !houses.some((house) => house.propertyId === id))) {
       throw new ApiProblem(404, "not_found");
     }
+    // «Todas las casas, también las nuevas» reaches every house, whatever was ticked (032b audit).
+    const chosen = new Set(
+      body.allProperties ? houses.map((house) => house.propertyId) : requested,
+    );
     await this.bump(caller, section.id, body.revision);
     const [{ position } = { position: 0 }] = await this.tx
       .select({ position: sql<number>`coalesce(max(${sharedBlock.position}) + 1, 0)::int` })

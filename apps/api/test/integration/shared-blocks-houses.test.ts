@@ -256,4 +256,69 @@ describe("sharing a block with other houses (spec 032b US3)", () => {
     );
     expect(houses.statusCode).toBe(403);
   });
+
+  it("reaches every house with «Todas las casas», and a restored house misses blocks shared while away (032b audit)", async () => {
+    const links = async (block: string) =>
+      (
+        await db.query<{ count: number }>(
+          `SELECT count(*)::int AS count FROM guide_shared_link WHERE shared_block_id = $1`,
+          [block],
+        )
+      ).rows[0]!.count;
+    // Casa Nueva, from the test above, is removed for a while.
+    const away = (
+      await db.query<{ id: string }>(
+        `SELECT id FROM property WHERE workspace_id = $1 AND name = 'Casa Nueva'`,
+        [team.workspaceId],
+      )
+    ).rows[0]!.id;
+    await db.query(
+      `UPDATE property SET status = 'removed', removed_at = now() - interval '1 minute',
+              purge_after = now() + interval '29 days' WHERE id = $1`,
+      [away],
+    );
+
+    // Shared with no other house ticked but «Todas»: no house is left out.
+    const mangoView = await view(mango.propertyId);
+    const all = await share(mango.propertyId, sectionOf(mangoView, "amenities"), [], true);
+    expect(all.statusCode, all.body).toBe(201);
+    const allBlock = (await view(mango.propertyId)).sharedBlocks.find(
+      (block) => block.sectionKind === "amenities",
+    )!.id;
+    expect(await links(allBlock)).toBe(0);
+
+    // Shared with Casa Mango only while Casa Ausente is away.
+    const only = await share(mango.propertyId, sectionOf(mangoView, "parking"), []);
+    expect(only.statusCode, only.body).toBe(201);
+    const onlyBlock = (await view(mango.propertyId)).sharedBlocks.find(
+      (block) => block.sectionKind === "parking",
+    )!.id;
+    expect(await links(onlyBlock)).toBeGreaterThan(0);
+
+    const restored = await wsApi(
+      ctx,
+      team.owner,
+      "POST",
+      team.workspaceId,
+      `/properties/${away}/restore`,
+    );
+    expect(restored.statusCode, restored.body).toBe(200);
+    const modeIn = async (propertyId: string, block: string) =>
+      (await view(propertyId)).sharedBlocks.find((entry) => entry.id === block)?.mode;
+    expect(await modeIn(away, onlyBlock)).toBe("exclude");
+    expect(await modeIn(away, allBlock)).toBe("inherit");
+
+    // Switching the block to «Todas» reaches every house, whatever was ticked.
+    const widened = await wsApi(
+      ctx,
+      team.owner,
+      "PUT",
+      team.workspaceId,
+      `/shared-blocks/${onlyBlock}/properties`,
+      { propertyIds: [mango.propertyId], allProperties: true },
+    );
+    expect(widened.statusCode, widened.body).toBe(200);
+    expect(await links(onlyBlock)).toBe(0);
+    expect(await modeIn(away, onlyBlock)).toBe("inherit");
+  });
 });

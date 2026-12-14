@@ -68,10 +68,18 @@ export function SharedBlockControl({
     if (!open || !workspace) return;
     let active = true;
     const load = async () => {
-      const list = await workspace.api.get<PropertyList>("/properties?limit=100");
-      const active_ = list.items
-        .filter((item) => item.status === "active")
-        .map((item) => ({ id: item.id, name: item.name }));
+      // Every house of the account, a page at a time (FR-009).
+      const active_: House[] = [];
+      let cursor: string | null = null;
+      do {
+        const query = new URLSearchParams({ limit: "100" });
+        if (cursor) query.set("cursor", cursor);
+        const page: PropertyList = await workspace.api.get<PropertyList>(`/properties?${query}`);
+        for (const item of page.items) {
+          if (item.status === "active") active_.push({ id: item.id, name: item.name });
+        }
+        cursor = page.nextCursor;
+      } while (cursor);
       if (shared) {
         const reach = await workspace.api.get<SharedBlockProperties>(
           `/shared-blocks/${shared.id}/properties`,
@@ -107,7 +115,8 @@ export function SharedBlockControl({
     if (!workspace) return;
     setBusy(true);
     setError(null);
-    const propertyIds = [...chosen];
+    // «Todas las casas, también las nuevas» ticks every house.
+    const propertyIds = all && houses ? houses.map((house) => house.id) : [...chosen];
     try {
       if (shared) {
         await workspace.api.put(`/shared-blocks/${shared.id}/properties`, {
@@ -204,8 +213,8 @@ export function SharedBlockControl({
                 <label key={house.id} className="check-row">
                   <input
                     type="checkbox"
-                    checked={chosen.has(house.id)}
-                    disabled={house.id === propertyId}
+                    checked={all || chosen.has(house.id)}
+                    disabled={all || house.id === propertyId}
                     onChange={(event) => toggle(house.id, event.target.checked)}
                   />
                   {house.id === propertyId ? t("thisHouse", { name: house.name }) : house.name}

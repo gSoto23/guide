@@ -152,7 +152,7 @@ export const guideSection = pgTable(
     revision: integer("revision").notNull().default(0),
     status: text("status", { enum: SECTION_STATUSES }).notNull().default("missing"),
     completeness: smallint("completeness"),
-    /** The block's photo (spec 032b R2): a ready image of the same property, checked by the API. */
+    /** The block's photo (spec 032b R2): a ready image of the same workspace, checked by the API. */
     coverMediaId: uuid("cover_media_id").references((): AnyPgColumn => mediaObject.id, {
       onDelete: "set null",
     }),

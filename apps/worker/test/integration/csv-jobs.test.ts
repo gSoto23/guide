@@ -768,6 +768,7 @@ describe("Wi-Fi and house rules in the file (spec 032b, research R10)", () => {
     });
     expect(JSON.stringify(withWifi!.rowValues)).not.toContain(PASSWORD);
     expect(withCode!.errors).toEqual([{ column: "houseRules", code: "rules_have_code" }]);
+    expect(withCode!.rowValues).not.toHaveProperty("houseRules");
     expect(withCode!.selected).toBe(true);
 
     await confirm(runId);

@@ -132,6 +132,14 @@ describe("«Leer el anuncio» (spec 032b US4)", () => {
     expect(foreign.statusCode).toBe(404);
   });
 
+  it("uses an extraction once when two applies arrive together (032b audit)", async () => {
+    const before = await used();
+    const id = await extraction();
+    const statuses = (await Promise.all([apply(id), apply(id)])).map((reply) => reply.statusCode);
+    expect(statuses.sort()).toEqual([202, 409]);
+    expect(await used()).toBe(before + 1);
+  });
+
   it("changes nothing at the month's cap (429 with the renewal)", async () => {
     await db.query(
       `INSERT INTO ai_help_usage (workspace_id, property_id, month, used) VALUES ($1, $2, $3, $4)
