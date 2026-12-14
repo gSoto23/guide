@@ -118,7 +118,7 @@ panel shows purchases, bookings and statements.
 
 ## Phase 8: User Story 6 - Running again (P2)
 
-- [ ] T031 [US6] Test: two demo workspaces leave six demo businesses and one zone; each sees only
+- [X] T031 [US6] Test: two demo workspaces leave six demo businesses and one zone; each sees only
   its own earnings; statements hold both runs' lines with correct totals, in
   `apps/api/test/integration/demo-seed.test.ts`
 

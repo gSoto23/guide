@@ -758,6 +758,37 @@ describe("demo refusals (AC-SEC-001, AC-SEC-002, AC-SEC-008)", () => {
     expect(off.rows).toEqual([]);
     const open = await db.query(`SELECT id FROM payout_batch WHERE demo AND status <> 'closed'`);
     expect(open.rows).toEqual([]);
-    expect((await purchasesOf(second.workspaceId)).length).toBeGreaterThanOrEqual(20);
+    const firstPurchases = await purchasesOf(result.workspaceId);
+    const secondPurchases = await purchasesOf(second.workspaceId);
+    expect(secondPurchases.length).toBeGreaterThanOrEqual(20);
+
+    // Spec 031b US6: a business's statement holds both runs' lines.
+    const shared = await db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM business_statement s
+        WHERE s.demo
+          AND EXISTS (SELECT 1 FROM business_statement_line l WHERE l.statement_id = s.id
+                        AND l.purchase_id = ANY($1::uuid[]))
+          AND EXISTS (SELECT 1 FROM business_statement_line l WHERE l.statement_id = s.id
+                        AND l.purchase_id = ANY($2::uuid[]))`,
+      [firstPurchases.map((row) => row.id), secondPurchases.map((row) => row.id)],
+    );
+    expect(shared.rows[0]!.n).toBeGreaterThan(0);
+
+    // Each workspace's «Ganancias» lists only its own purchases, month by month.
+    for (const [workspaceId, own, other] of [
+      [result.workspaceId, firstPurchases, secondPurchases],
+      [second.workspaceId, secondPurchases, firstPurchases],
+    ] as const) {
+      const ownIds = new Set(own.map((row) => row.id));
+      const otherIds = new Set(other.map((row) => row.id));
+      const listed: string[] = [];
+      for (const month of new Set(own.map((row) => row.day.slice(0, 7)))) {
+        const response = await wsApi(ctx, owner, "GET", workspaceId, `/earnings?month=${month}`);
+        expect(response.statusCode, response.body).toBe(200);
+        listed.push(...(response.json() as HostEarnings).rows.map((row) => row.purchaseId));
+      }
+      expect(listed.length).toBeGreaterThan(0);
+      expect(listed.every((id) => ownIds.has(id) && !otherIds.has(id))).toBe(true);
+    }
   }, 120_000);
 });
