@@ -147,6 +147,11 @@ A pull request that changes code merges only when all of these hold (a docs-only
 - the spec's tasks are all checked;
 - the staging deploy that follows is green.
 
+**Validation time** (the founder, 2026-12-14: «Sí, aplícalos todos»; from #106's merge on). These change how the checks run, not the rule above:
+- **One full run, CI's.** Before a push, the implementer runs only the fast gates (format, lint, typecheck, unit tests, build, bundle size) and the integration and e2e specs for the areas the change touches. CI is the full run, so the whole API, worker and e2e suites are not rerun locally.
+- **Docs before review.** Tasks are ticked and docs logged before the pull request goes to the auditor. If the only commits after an `APPROVED <sha>` head change docs (every file listed by `git diff --name-only <sha>..HEAD` is under `docs/` or is a `specs/**/*.md`), no new approval is needed: the pull request merges on the new head with `--match-head-commit` once CI is green. Any code file means a new approval.
+- **One review pass.** The auditor sends all findings in one pass. NITs don't block; they go to a follow-up list in the spec's `tasks.md`.
+
 ## 3. Phase 0: foundations
 
 Phase 0 writes no product code. It lines up the documents and the gates the specs depend on.
@@ -186,7 +191,7 @@ The order follows the UI plan §8.1, which the founder approved with the pages. 
 | 6 | **030 WhatsApp bookings** (n11) | G9, the booking rows of G7, P6, the A2 booking fields, the A4 audit line | 029 | — |
 | 7 | **031 Earnings and payouts** (n6) | H12, A5, A6 | 029 | The accounting advisor's review of the statement and payout flow. Real electronic invoices wait for OQ-01; until then statements carry a simulated invoice reference |
 | H1 | **031 hardening** (from the review of PR #97 on 2026-12-11) | A6 and the money emails and alerts (no new pages) | 031, its staging check T039 | — (its own PR right after 031, before 032; S2 and S3 first. Must merge before Guidesk pays real money, which also waits for the advisor's review and OQ-01) |
-| D1 | **Demo network data** (moved out of 031 T036 on 2026-12-10) | Demo data for G4–G9, H12, P1–P6, A2–A6 in the demo workspace | 031 | — (goes wherever it fits; must merge before V1, which takes its screenshots from the demo workspace on staging) |
+| D1 | **Demo network data** (moved out of 031 T036 on 2026-12-10) | Demo data for G4–G9, H12, P1–P6, A2–A6 in the demo workspace | 031 | — (next, before 033, by the founder's choice of 2026-12-14; must merge before V1, which takes its screenshots from the demo workspace on staging) |
 | 8 | **032 Host portal v2** (n7; may split into a and b) | H2–H7, H9, H10, H13, H14, the final host menu | 026, 028, 031 | — |
 | 9 | **033 Admin, the rest** (n5b) | A1, A4 | 029, 030, 031 | — |
 | 10 | **034 Plans and billing** (n8) | The plan and card parts of H3 and H14; A7 volume pricing | 032 | OQ-01 and a gateway account (OQ-13, OQ-37). Until then the existing simulated payments adapter charges nothing |
@@ -200,7 +205,9 @@ The order follows the UI plan §8.1, which the founder approved with the pages. 
 - Phase 2 is 026.
 - Phase 3 is 027–030.
 - Phase 4 is 031, then its staging check (T039) and H1, in that order (the coordinator's order of
-  2026-12-11). D1 merges wherever it fits before V1.
+  2026-12-11). D1 merges wherever it fits before V1; on 2026-12-14 the founder put it next, after
+  #106 and a small tooling pull request (a lint rule for super-linear regexes, and the
+  layout-sensitive e2e specs run in CI's Linux image and fonts), before 033.
 - Phase 5 is 032–033, closed by the visual review V1.
 - Phase 6 is 034.
 
@@ -336,6 +343,7 @@ Moved out of 031 (T036) on 2026-12-10: the demo workspace had no network data fr
 - **No real phone numbers.** A demo business never produces a `wa.me` link. Chosen: seeded bookings show in P6 and G7, while the demo businesses' «Reservar por WhatsApp» button is disabled with a «Demo» note and the API refuses a new booking for them. Their WhatsApp number stays empty.
 - **Synthetic only.** Synthetic names and photos, no paid or partner API calls, refused on production, a security event per run, like the 014 command.
 - **Idempotent on staging.** Running the command again doesn't duplicate the demo network.
+- **A complete test house** (the founder, 2026-12-14), so each staging check runs in one pass. In the demo workspace it has a pin, a cover photo, Wi-Fi, a synthetic keybox or door code, a published shared block in Spanish and English, a current stay link and an ended one, and a question history. The same rules apply: marked demo, synthetic only, no real phone numbers.
 
 ### H1 031 hardening
 
@@ -547,11 +555,11 @@ These go into `docs/architecture/security.md` with their retention:
 - the **auditor** reviews.
 
 **The loop for each spec:**
-1. Run the Spec Kit phases on branch `NNN-name`, committing after each phase and each user story.
-2. Push and open the pull request.
+1. Run the Spec Kit phases on branch `NNN-name`, committing after each phase and each user story. Locally, run only the fast gates and the specs for the areas changed (§2.8).
+2. Tick the tasks and log the docs, then push and open the pull request.
 3. Wait for CI to go green, then send the branch to the auditor.
-4. Fix BLOCKING findings until the auditor replies `APPROVED <sha>`.
-5. Merge, and wait for the staging deploy to go green.
+4. The auditor sends all findings in one pass. Fix BLOCKING findings until the auditor replies `APPROVED <sha>`; NITs go to the follow-up list in `tasks.md`.
+5. Merge (after an approval, docs-only commits need no new one; §2.8), and wait for the staging deploy to go green.
 6. Run the staging smoke test.
 7. Send a push notification («Spec 0NN fusionada; sigue 0MM»).
 8. Start the next spec in §4.
@@ -572,6 +580,7 @@ While one spec waits, work continues on any spec whose dependencies are met.
 **Notifications:**
 - when a phase is done, a spec merges, or something blocks;
 - never for routine progress.
+- The coordinator writes to the founder only at milestones: a pull request opened or merged, a staging result, or a decision (2026-12-14).
 
 ## 11. Founder gates
 
