@@ -575,7 +575,7 @@ While one spec waits, work continues on any spec whose dependencies are met.
 | Merge autonomy: merge each approved pull request to `main` (which deploys staging), including migrations that drop removed features' data in staging | 0.1, 025 | Decided 2026-12-08: yes |
 | Disclosure line in Benefits | 0.2 | Decided 2026-12-08: the rule is removed |
 | Budget for paid eval runs | Specs that change prompts | Decided 2026-12-08: USD 20 in total |
-| Google Cloud project with billing and a budget alert, the Maps Embed and Maps JavaScript APIs, and two restricted keys stored as SST secrets for staging | 026 | Pending |
+| Google Cloud project with billing and a budget alert, the Maps Embed and Maps JavaScript APIs, and two restricted keys stored as SST secrets for staging | 026 | Staging done 2026-12-14: one key restricted to the staging portal and guide hosts and to the Embed and JavaScript APIs, with a daily quota and a budget alert; the H5 picker and G1 «Cómo llegar» map passed on staging. Production waits for a second key |
 | The accounting advisor's review of statements, collections and payouts | 031 | Pending |
 | OQ-01 legal entity and an electronic-invoicing provider | Real invoices in 031; 034 | Open |
 | Gateway account (OQ-13, OQ-37) | 034 | Open |
