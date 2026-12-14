@@ -30,7 +30,8 @@ interface LocalPhoto {
  * Manuals and photos (screen H-15, feature 003 US6, FR-039 to FR-041): PDFs and photos go to the
  * uploads bucket through presigned forms, the worker reads their text in the sandbox and deletes
  * them, and suggestions arrive as unreviewed items to accept, edit, or discard. A photo uploaded in
- * this visit can also be added to a section as an image.
+ * this visit can also be added to a section as an image. Since spec 032b it opens as a sheet from
+ * «Ayuda con IA» («Leer un manual ›»), which holds its title.
  */
 export function Uploads({ locale, propertyId }: { locale: string; propertyId: string }) {
   const t = useTranslations("guide");
@@ -223,13 +224,7 @@ export function Uploads({ locale, propertyId }: { locale: string; propertyId: st
   const sections = view?.sections.filter((section) => !section.hidden) ?? [];
 
   return (
-    <section aria-labelledby="uploads-title">
-      <p>
-        <Link className="back-link" href={`/${locale}${base}`}>
-          {t("editor.backToGuide")}
-        </Link>
-      </p>
-      <h1 id="uploads-title">{t("uploads.title")}</h1>
+    <div className="uploads">
       <p className="muted">{t("uploads.intro")}</p>
       <p className="field-hint">{t("uploads.reminder")}</p>
       {error && (
@@ -366,6 +361,6 @@ export function Uploads({ locale, propertyId }: { locale: string; propertyId: st
           );
         })}
       </ul>
-    </section>
+    </div>
   );
 }

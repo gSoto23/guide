@@ -56,24 +56,23 @@ export function GuideBuilder({
   useEffect(() => {
     if (!workspace) return;
     const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const load = () =>
-      workspace.api
-        .get<GuideView>(`/properties/${propertyId}/guide`, controller.signal)
-        .then((loaded) => {
-          setView(loaded);
-          // While the draft is being prepared, look again every few seconds (feature 003 R16).
-          if (loaded.draftState === "drafting") timer = setTimeout(load, 3000);
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) setFailed(true);
-        });
-    void load();
-    return () => {
-      controller.abort();
-      if (timer) clearTimeout(timer);
-    };
+    workspace.api
+      .get<GuideView>(`/properties/${propertyId}/guide`, controller.signal)
+      .then(setView)
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
+      });
+    return () => controller.abort();
   }, [workspace, propertyId]);
+
+  // While the draft is being prepared, look again every few seconds (feature 003 R16); reading the
+  // listing from the builder starts a new draft too (spec 032b R5).
+  const drafting = view?.draftState === "drafting";
+  useEffect(() => {
+    if (!drafting) return;
+    const timer = setTimeout(() => void refresh().catch(() => undefined), 3000);
+    return () => clearTimeout(timer);
+  }, [drafting, view, refresh]);
 
   /** A block write's answer: the block and the guide's summary change, nothing else. */
   const onWrite = useCallback((result: SectionWriteResult) => {

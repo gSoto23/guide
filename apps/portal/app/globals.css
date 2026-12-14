@@ -6036,3 +6036,44 @@ div.segmented > .button[aria-pressed="true"]:hover {
   align-items: center;
   min-height: 44px;
 }
+
+/* Spec 032b US4: «Ayuda con IA» in the open block. */
+.ai-help-card {
+  margin: var(--space-4) 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.ai-help-head {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ai-help-head h3 {
+  margin: 0;
+}
+
+.ai-help-actions {
+  margin: var(--space-2) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ai-help-action {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  background: none;
+  color: var(--color-link);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}

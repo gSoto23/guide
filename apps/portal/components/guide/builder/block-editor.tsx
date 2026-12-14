@@ -26,6 +26,7 @@ import { inOrder, useSortable } from "@/lib/use-sortable";
 import { useWorkspace } from "@/lib/use-workspace";
 import { ItemCard, type ItemActions } from "../item-card";
 import { AddToBlock, CoverUpload } from "./add-to-block";
+import { AiHelpCard } from "./ai-help-card";
 import { FIXED_KIND } from "./block-list";
 import { SharedBlockControl, sharedBlockOf } from "./shared-block-control";
 
@@ -362,6 +363,8 @@ export function BlockEditor({
     try {
       await workspace!.api.post(`${sectionPath}/redraft`);
       setNotice(t("editor.redraftQueued"));
+      // The card's count moves on.
+      await onReload();
     } catch (caught) {
       const problem = problemOf(caught);
       const limit = aiHelpLimit(problem, locale);
@@ -595,6 +598,15 @@ export function BlockEditor({
             onRecommendation={() => setAddingRecommendation(true)}
           />
 
+          <AiHelpCard
+            locale={locale}
+            propertyId={propertyId}
+            view={view}
+            section={section}
+            onRedraft={redraft}
+            onReload={onReload}
+          />
+
           <div className="actions block-actions">
             {section.items.some((item) => !item.reviewed) && (
               <button
@@ -603,15 +615,6 @@ export function BlockEditor({
                 onClick={() => void approveAll()}
               >
                 {t("editor.approveAll")}
-              </button>
-            )}
-            {section.kind !== "custom" && (
-              <button
-                type="button"
-                className="button button-secondary"
-                onClick={() => void redraft()}
-              >
-                {t("editor.redraft")}
               </button>
             )}
             {section.kind !== "custom" && !fixed && (

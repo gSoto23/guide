@@ -319,6 +319,7 @@ export function ListingFlow({
           }}
           onPasteInstead={pasteInstead}
           onContinue={() => setStage("confirm")}
+          startBlankHref={`/${locale}/properties/new/blank`}
           online={online}
         />
       ) : null}

@@ -131,7 +131,7 @@ publish in the header.
   - refuses another workspace's or a used extraction;
   - role matrix.
 - [x] T022 [US4] API: `POST /properties/{pid}/listing-content/apply` in `apps/api/src/listing-content/`.
-- [ ] T023 [US4] Portal:
+- [x] T023 [US4] Portal:
   - `components/guide/builder/ai-help-card.tsx`;
   - `components/properties/listing-reader.tsx`, taken from `listing-flow.tsx`, whose paste, screenshots and review steps stay;
   - the manual reader from `uploads.tsx` in a sheet.

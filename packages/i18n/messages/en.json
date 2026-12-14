@@ -1243,7 +1243,6 @@
       "offline": "Offline: your text stays on this device.",
       "conflict": "Someone changed this section while you were editing it. Reload to see the current version; your text stays on this device.",
       "reload": "Reload",
-      "redraft": "Draft again from the listing",
       "redraftQueued": "We asked for a new draft; it will appear as content to review.",
       "codeWarning": "This looks like a code or a password. Keep it in a locked field.",
       "keepAsText": "Keep as text",
@@ -1520,7 +1519,6 @@
       "reload": "Reload"
     },
     "uploads": {
-      "link": "Manuals and photos",
       "title": "Manuals and photos",
       "intro": "Upload PDF manuals or photos of appliances, the entrance, or instructions. We read the text, delete the file, and suggest content for you to review.",
       "reminder": "Don't upload photos of codes or passwords: keep them in a locked field.",
@@ -1635,6 +1633,23 @@
       "ownCopy": "This house uses its own copy of “{name}”.",
       "lockedField": "This block holds protected data, so it can't be shared.",
       "limit": "You've reached the limit of {limit} shared blocks."
+    },
+    "aiHelp": {
+      "title": "AI help",
+      "count": "{used} of {cap} this month",
+      "interview": "Interview ›",
+      "listing": "Read the listing ›",
+      "draft": "Draft ›",
+      "manual": "Read a manual ›",
+      "notCounted": "Doesn't count against the chat's replies.",
+      "close": "Close",
+      "listingTitle": "Read the listing",
+      "listingIntro": "Paste the listing's text or add screenshots. What we find fills this house's guide as a draft to review. It uses one AI help.",
+      "listingIntroTextOnly": "Paste the listing's text. What we find fills this house's guide as a draft to review. It uses one AI help.",
+      "apply": "Fill the guide",
+      "applying": "Filling the guide…",
+      "applied": "We read the listing. The new content shows in the blocks for review; nothing was published.",
+      "manualTitle": "Read a manual"
     }
   },
   "share": {

@@ -1243,7 +1243,6 @@
       "offline": "Sin conexión: tu texto queda en este dispositivo.",
       "conflict": "Alguien cambió esta sección mientras la editabas. Recarga para ver la versión actual; tu texto sigue en este dispositivo.",
       "reload": "Recargar",
-      "redraft": "Redactar de nuevo desde el anuncio",
       "redraftQueued": "Pedimos un borrador nuevo; aparecerá como contenido por revisar.",
       "codeWarning": "Esto parece un código o una contraseña. Guárdalo en un campo protegido.",
       "keepAsText": "Dejar como texto",
@@ -1520,7 +1519,6 @@
       "reload": "Recargar"
     },
     "uploads": {
-      "link": "Manuales y fotos",
       "title": "Manuales y fotos",
       "intro": "Sube manuales en PDF o fotos de electrodomésticos, del acceso o de instrucciones. Leemos el texto, borramos el archivo y te sugerimos contenido para revisar.",
       "reminder": "No subas fotos de códigos ni contraseñas: guárdalos en un campo protegido.",
@@ -1635,6 +1633,23 @@
       "ownCopy": "Esta casa usa su propia copia de «{name}».",
       "lockedField": "Este bloque tiene datos protegidos, así que no se puede compartir.",
       "limit": "Llegaste al límite de {limit} bloques compartidos."
+    },
+    "aiHelp": {
+      "title": "Ayuda con IA",
+      "count": "{used} de {cap} este mes",
+      "interview": "Entrevista ›",
+      "listing": "Leer el anuncio ›",
+      "draft": "Borrador ›",
+      "manual": "Leer un manual ›",
+      "notCounted": "No se descuenta de las respuestas del chat.",
+      "close": "Cerrar",
+      "listingTitle": "Leer el anuncio",
+      "listingIntro": "Pega el texto del anuncio o agrega capturas. Lo que encontremos llena la guía de esta casa como borrador para revisar. Usa una ayuda de IA.",
+      "listingIntroTextOnly": "Pega el texto del anuncio. Lo que encontremos llena la guía de esta casa como borrador para revisar. Usa una ayuda de IA.",
+      "apply": "Llenar la guía",
+      "applying": "Llenando la guía…",
+      "applied": "Leímos el anuncio. Lo nuevo aparece en los bloques para revisar; no se publicó nada.",
+      "manualTitle": "Leer un manual"
     }
   },
   "share": {
