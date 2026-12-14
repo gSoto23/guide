@@ -338,9 +338,6 @@ Non-blocking findings from the audits (plan §2.8). They are not tasks of 032c.
   have no fixed order, so the draft and published copies could compare as different and flip
   «cambios sin publicar». Add the item ID as a tie-break in each, as T058 did for blocks. This was
   already the case before #106.
-- From #107 (NIT): `scripts/e2e-linux.sh` pulls `mcr.microsoft.com/playwright:v<version>-noble`
-  by tag. Pin it by digest, or print the pulled digest, so a re-tagged image can't change it
-  unnoticed.
 - From staging Day 3: the publish dialog names a shared block by its library name, which the host
   typed («Test» on staging), with no hint of where it shows. Name its section with it, for example
   «Test» (Parqueo y transporte), using the builder's block names.
