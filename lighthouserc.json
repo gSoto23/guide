@@ -11,6 +11,7 @@
         "http://localhost:3000/en/sign-in",
         "http://localhost:3000/es/provider/sign-in",
         "http://localhost:3000/es/onboarding",
+        "http://localhost:3000/es/home",
         "http://localhost:3000/es/properties",
         "http://localhost:3000/es/properties/new",
         "http://localhost:3000/es/properties/new/listing",

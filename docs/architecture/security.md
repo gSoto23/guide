@@ -54,6 +54,19 @@ document describes the target state.
 | **Admin audit log** (`admin_action`) | Confidential | Staff | Append-only (SEC-27); before and after values never hold restricted values in clear | The same as the security log (SEC-16) |
 
 
+### 1.2 Host screens (spec 032a)
+
+| Data | Class | Who sees it | Storage and handling | Retention (initial proposal) |
+|---|---|---|---|---|
+| **Question resolutions** (`question_resolution`: how the host resolved an unanswered question) | Confidential | The workspace's members | One row per question: saved into a guide block or discarded, by whom and when. Append-only: the application role has no UPDATE or DELETE grant, so a resolved question never returns to pending and the row is its own record of who resolved it. Saving an answer goes through the guide's access-code check (`contains_access_code`) before it reaches the guide | Deleted with its agent trace (`cascade`), so it follows the chat traces' retention |
+| **A house's extras contact** (`property_extras_contact`: a WhatsApp number and an email that replace the workspace's for that house) | Confidential | The workspace's members; the guest sees only which channels exist, never the values, until they open WhatsApp or email | The same checks as the workspace contact; read through `coalesce` with the workspace's enabled values | Deleted with the property or workspace (`cascade`), or when both fields are cleared |
+
+Both are workspace tables with forced RLS (SEC-14, SEC-28), covered by `pnpm lint:rls` and the RLS
+tests in `packages/db/test/integration/host-screens.test.ts`. Writes follow §5: any member may
+discard a question, only owners and admins save an answer into the guide or change a house's extras
+contact (`app_can_manage_assistant`). Neither holds a restricted value, so neither goes to the
+security log (SEC-16).
+
 **Retention of the ledger tables, as built (spec 031, audit item of 2026-12-10).** No retention job
 deletes any of these yet. Their periods above are proposals until the accounting advisor and the
 legal review (OQ-35) confirm them; the job that applies them is a later spec. What deleting a stay,
@@ -176,7 +189,7 @@ role at the API.
 | **Guest with the stay link** | The stay-link exchange (SEC-01, SEC-02) | Their stay's guide, access codes (gated, SEC-03), Benefits code, points, requests and bookings | Extras requests, bookings, missing-purchase reports | Other stays; business data beyond the public listing |
 | **Guest with the property link** | Nothing | The guide without access codes; the Benefits code only during an active stay | Nothing that needs a stay | Access codes |
 | **Host owner or admin** | Passwordless sign-in, MFA by rule (SEC-05) | Their workspace: properties, stays, guide, questions, extras, analytics, earnings, payout details (masked), plans | All of the above; payout details after step-up (SEC-26) | Other workspaces; invoice photos and purchase locations |
-| **Host invitado** (role value `agent`) | Passwordless sign-in | The workspace without earnings, payout details or access codes | Guides, stays, extras approvals | Earnings, payout details, access codes |
+| **Host invitado** (role value `agent`) | Passwordless sign-in | The workspace without earnings, payout details or access codes | Guides, stays, extras approvals, discarding unanswered questions | Earnings, payout details, access codes; saving an answer from Preguntas into the guide and a house's extras contact (spec 032a) |
 | **Provider owner** | Passwordless sign-in, only for accesses created by staff | Their business: validations, purchases and their invoice photos, bookings, statements (every month) | Validate, register, correct within 30 minutes, redeem, answer bookings | Guest names, guide links, access codes; other businesses; host data |
 | **Provider cashier** | The same | The same, with the current month's statement only (Q7) | The same | The same, plus past statements |
 | **Guidesk staff** | Passkey, short sessions (SEC-27) | What is needed to run the network; payout details masked except in the logged export; invoice photos through signed URLs | Businesses, offers, accesses, souvenirs, statements, payouts, top-ups, audits; every write logged | Access codes and a host's guide chat without the host's consent (SEC-15) |

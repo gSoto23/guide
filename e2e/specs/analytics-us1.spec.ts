@@ -13,8 +13,8 @@ import { stayLinkFor } from "../helpers/extras";
 /**
  * Feature 010 US1 and US2 (quickstart 1 and 2, T015): guests open the guide from the property link
  * and a stay link and ask two questions; the property's Analytics shows the views, the stay that
- * opened the guide, the questions by outcome with the rate, and the unanswered question with a link to
- * its property's guide, where the host adds the answer (spec 025 FR-008). Fake model; fictional data.
+ * opened the guide, the questions by outcome with the rate, and how many went unanswered, with a link
+ * to them in Preguntas (spec 032a research R9). Fake model; fictional data.
  */
 test("quickstart 1 and 2: a property's analytics", async ({ page, browser }) => {
   test.setTimeout(240_000);
@@ -68,18 +68,13 @@ test("quickstart 1 and 2: a property's analytics", async ({ page, browser }) => 
   await expect(outcomes.locator(".bar-row").filter({ hasText: "Respondidas automáticamente" })).toContainText("1");
   await expect(outcomes.locator(".bar-row").filter({ hasText: "Enviadas a ti" })).toContainText("1");
 
-  const unanswered = page.locator(".unanswered-item").filter({ hasText: "¿Venden helados de mango?" });
-  await expect(unanswered).toBeVisible();
+  await expect(page.getByText("1 pregunta quedó sin respuesta en este periodo.")).toBeVisible();
   await page.getByLabel("7 días").check();
   await expect(card("Preguntas de huéspedes").locator(".metric-value")).toHaveText("2");
-  // The "needs the host" alerts link to the unanswered questions (spec 025 research R3).
-  await page.goto("/es/analytics#unanswered");
-  await expect(page.locator("#unanswered")).toHaveText(
-    "Preguntas que el asistente no supo responder",
-  );
-  await expect(page.locator(".unanswered-item").filter({ hasText: "¿Venden helados de mango?" })).toBeVisible();
-  await page.goto(`/es/properties/${guide.propertyId}/analytics`);
-  await unanswered.getByRole("link", { name: "Abrir la guía" }).click();
-  await expect(page).toHaveURL(new RegExp(`/es/properties/${guide.propertyId}/guide$`));
-  await expect(page.getByRole("heading", { name: "Guía de Casa Colibrí" })).toBeVisible();
+  // Spec 032a: the questions themselves live in Preguntas, filtered to this house.
+  await page.getByRole("link", { name: "Ver en Preguntas" }).click();
+  await expect(page).toHaveURL(new RegExp(`/es/questions\\?propertyId=${guide.propertyId}$`));
+  await expect(
+    page.locator(".question-card").filter({ hasText: "¿Venden helados de mango?" }),
+  ).toBeVisible();
 });
