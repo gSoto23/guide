@@ -120,6 +120,8 @@ export type ProblemCode =
   | "too_late"
   | "not_over"
   | "code_ended"
+  // Spec 031b FR-005: a demo business takes no bookings.
+  | "demo_business"
   // Spec 031 (contracts/money-api.md).
   | "already_paid"
   | "not_paid"

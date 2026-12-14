@@ -38,18 +38,18 @@ data side by side before its change.
 **Independent test**: a demo stay sees only demo businesses and can't book; a real stay never sees
 them.
 
-- [ ] T009 [US1] Tests first: demo and real stays side by side for the list (every radius and the
+- [x] T009 [US1] Tests first: demo and real stays side by side for the list (every radius and the
   country-wide list), a business page, the sheet businesses and `countryHasOffers`, in
   `apps/api/test/integration/demo-guest.test.ts`
-- [ ] T010 [US1] Filter by kind in `apps/api/src/benefits/benefits-read.service.ts`
+- [x] T010 [US1] Filter by kind in `apps/api/src/benefits/benefits-read.service.ts`
   (`networkBusinesses`, `countryHasOffers`); add `demo` to the guest business view in
   `packages/contracts`
-- [ ] T011 [US1] Tests then code: a demo code at a real business and a real code at a demo
-  business answer `not_valid`, in `apps/api/test/integration/demo-guest.test.ts` and
-  `apps/api/src/provider/validations.service.ts`
-- [ ] T012 [US1] Tests then code: `POST v1/guest/bookings` for a demo business answers
+- [x] T011 [US1] Tests then code: a demo code at a real business and a real code at a demo
+  business answer as an unknown code (the lookup finds only the business's kind), in
+  `apps/api/test/integration/demo-guest.test.ts` and `provider_code_lookup` in migration 0063
+- [x] T012 [US1] Tests then code: `POST v1/guest/bookings` for a demo business answers
   `409 demo_business` and builds no link, in `apps/api/src/bookings/guest-bookings.service.ts`
-- [ ] T013 [P] [US1] Guide: «Reservar por WhatsApp» disabled with the «Demo» note on G5 and G9, es
+- [x] T013 [P] [US1] Guide: «Reservar por WhatsApp» disabled with the «Demo» note on G5 and G9, es
   and en strings, unit tests, in `apps/guide/src/pages/benefits-pages.tsx`,
   `apps/guide/src/pages/booking-page.tsx` and `packages/i18n`
 - [ ] T014 [US1] Seed the shared network once (advisory lock; zone «Zona Demo», six businesses,

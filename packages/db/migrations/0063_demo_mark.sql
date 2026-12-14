@@ -114,8 +114,9 @@ REVOKE ALL ON FUNCTION demo_mark_from_purchase() FROM PUBLIC;
 CREATE TRIGGER host_earning_demo_mark BEFORE INSERT ON host_earning
   FOR EACH ROW EXECUTE FUNCTION demo_mark_from_purchase();
 --> statement-breakpoint
--- FR-004: a code validates only at a business of its own kind. The API answers not_valid first;
--- this keeps a valid validation, and so a purchase, from ever crossing the two.
+-- FR-004: a code validates only at a business of its own kind. The lookup below finds no code of
+-- the other kind, so the panel answers as for an unknown code; this keeps a valid validation, and
+-- so a purchase, from ever crossing the two.
 CREATE OR REPLACE FUNCTION code_validation_same_kind() RETURNS trigger
   LANGUAGE plpgsql SECURITY DEFINER
   SET search_path = pg_catalog, public
@@ -204,6 +205,29 @@ CREATE OR REPLACE FUNCTION zone_circle_changed() RETURNS trigger
       );
     RETURN NULL;
   END;
+  $$;
+--> statement-breakpoint
+-- FR-004: the validation's read across tenants finds only codes of the calling business's kind,
+-- so a real business never learns that a demo code exists, nor a demo business a real one.
+CREATE OR REPLACE FUNCTION provider_code_lookup(p_code text)
+  RETURNS TABLE (
+    benefit_code_id uuid, workspace_id uuid, code text, revoked_at timestamptz,
+    check_in_date date, checkout_date date, extended_until date, time_zone text,
+    country text, zone_name text, balance integer
+  )
+  LANGUAGE sql STABLE SECURITY DEFINER
+  SET search_path = pg_catalog, public
+  AS $$
+    SELECT c.id, c.workspace_id, c.code, c.revoked_at, s.check_in_date, s.checkout_date,
+      c.extended_until, p.time_zone, p.country::text, z.name,
+      (SELECT coalesce(sum(e.points), 0)::integer FROM public.points_entry e WHERE e.benefit_code_id = c.id)
+    FROM public.benefit_code c
+    JOIN public.stay s ON s.id = c.stay_id
+    JOIN public.property p ON p.id = s.property_id
+    LEFT JOIN public.zone z ON z.id = c.zone_id
+    WHERE c.code = p_code AND public.app_business_role() IS NOT NULL
+      AND c.demo = coalesce(
+        (SELECT b.demo FROM public.business b WHERE b.id = public.app_current_business_id()), false)
   $$;
 --> statement-breakpoint
 DROP FUNCTION zone_for_point(double precision, double precision);

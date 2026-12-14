@@ -176,11 +176,13 @@ describe("the business detail (T025)", () => {
       asksTime: true,
       asksParty: true,
       timeZone: TZ,
+      demo: false,
     });
     expect((await detail(dateOnly)).booking).toEqual({
       asksTime: false,
       asksParty: false,
       timeZone: TZ,
+      demo: false,
     });
     expect((await detail(bookingsOff)).booking).toBeNull();
   });

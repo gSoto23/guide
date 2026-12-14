@@ -44,9 +44,12 @@ the demo zone sits.
 the stay's property; its workspace's `demo` joins the `place`. Every caller (`list`, `business`,
 `sheetBusinesses`, `isReportable`) goes through these two functions.
 
-`ValidationsService.validate` (provider/validations.service.ts:121) answers `not_valid` when the
-code's `demo` differs from the business's, before any other check, and records the attempt like
-any not-valid code.
+`provider_code_lookup` (migration 0052, redefined in 0063), the validation's only read across
+tenants, finds only codes of the calling business's kind. A code of the other kind is then an
+unknown code to `ValidationsService.validate`: the panel answers «No es válido · No encontramos
+ese código», and the attempt is recorded and counted like any unknown code. The other kind's code
+never shows, not even its existence. A trigger also refuses a valid or booking validation whose
+code's kind differs.
 
 **Rationale**: the guest list filters by country, not zone (benefits-read.service.ts:422), so the
 plan's fictional zone alone would show demo businesses to every real guest in the country-wide
