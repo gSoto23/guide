@@ -11,7 +11,7 @@ The demo command (spec 014, admin endpoint from spec 027) gains the commission n
 - a shared demo network made once (a demo zone, six businesses, offers, photos, souvenirs);
 - per demo workspace, codes, purchases with drawn invoice photos, bookings, statements, earnings
   and a paid payout;
-- a third, complete house, «Casa Prueba»;
+- a third, complete house, «Casa Demo Completa»;
 - 45 photos stored and processed through the host upload path.
 
 A stored `demo` mark on ten tables keeps all of it out of real guests, real money, emails and
@@ -99,7 +99,7 @@ packages/integrations/src/storage/                # ObjectStoragePort.put (S3 + 
 packages/domain/src/money/demo-history.ts         # picks purchase days for each earning state
 apps/api/src/demo/
 ├── seed.ts            # orchestrates; gains upload storage and job queue deps
-├── content.ts         # + Casa Prueba, shared block, photo slots
+├── content.ts         # + Casa Demo Completa, shared block, photo slots
 ├── network.ts         # the shared demo network, made once (advisory lock)
 ├── network-content.ts # the demo zone, six businesses, offers and souvenirs
 ├── benefits-history.ts # codes, validations, purchases with drawn invoices

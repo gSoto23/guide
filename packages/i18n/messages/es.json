@@ -2751,7 +2751,7 @@
         "capSaved": "Ayuda con IA: {cap} al mes por propiedad.",
         "saving": "Guardando…",
         "demo": "Cuenta de demostración: correo de la cuenta",
-        "demoHelp": "Crea un espacio de demostración con dos casas de ejemplo para una cuenta existente con el correo verificado.",
+        "demoHelp": "Crea un espacio de demostración con tres casas de ejemplo para una cuenta existente con el correo verificado.",
         "demoEmailRule": "Escribe un correo válido.",
         "demoCreate": "Crear",
         "demoCreating": "Creando…",

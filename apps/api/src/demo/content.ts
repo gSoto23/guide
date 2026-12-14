@@ -37,7 +37,7 @@ interface DemoExtra {
 }
 
 export interface DemoProperty {
-  key: "brisa" | "loft" | "prueba";
+  key: "brisa" | "loft" | "completa";
   name: string;
   addressLine1: string;
   city: string;
@@ -473,8 +473,8 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
   {
     // Spec 031b US4: the test house staging checks start from. Every part a guest or the builder
     // shows is filled in: pin, keybox, Wi-Fi, a guide in both languages and a shared block.
-    key: "prueba",
-    name: "Casa Prueba",
+    key: "completa",
+    name: "Casa Demo Completa",
     addressLine1: "Calle a Playa Hermosa, 300 m oeste de la escuela, casa celeste",
     city: "Santa Teresa",
     region: "Puntarenas",
@@ -489,7 +489,7 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
       method: "keybox",
       note: "La caja de llaves está a la izquierda de la puerta, detrás de la maceta grande.",
     },
-    wifiNetwork: "CasaPrueba",
+    wifiNetwork: "CasaDemoCompleta",
     wifiShown: "DEMO-3333",
     questionsPerDay: 2,
     cover: "cover-test-house.webp",
@@ -519,8 +519,8 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
         {
           topics: ["wifi"],
           texts: {
-            es: ["Red: CasaPrueba", "Contraseña: {wifi}", "El router está en el pasillo."],
-            en: ["Network: CasaPrueba", "Password: {wifi}", "The router is in the hallway."],
+            es: ["Red: CasaDemoCompleta", "Contraseña: {wifi}", "El router está en el pasillo."],
+            en: ["Network: CasaDemoCompleta", "Password: {wifi}", "The router is in the hallway."],
           },
         },
       ],
@@ -630,12 +630,12 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
 
 /**
  * Spec 031b FR-010: «Parqueo y transporte», a shared block published in both languages and used by
- * Casa Brisa and Casa Prueba; Loft Escazú leaves it out.
+ * Casa Brisa and Casa Demo Completa; Loft Escazú leaves it out.
  */
 export const DEMO_SHARED_BLOCK = {
   name: "Parqueo y transporte",
   sectionKind: "parking",
-  houses: ["brisa", "prueba"] as readonly DemoProperty["key"][],
+  houses: ["brisa", "completa"] as readonly DemoProperty["key"][],
   items: [
     {
       topics: ["parking", "transport"],

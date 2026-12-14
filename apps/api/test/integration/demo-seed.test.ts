@@ -122,7 +122,7 @@ describe("demo workspace (feature 014 US3)", () => {
     const rows = await properties();
     expect(rows.map((row) => [row.name, row.setup_status, row.time_zone])).toEqual([
       ["Casa Brisa", "ready", "America/Costa_Rica"],
-      ["Casa Prueba", "ready", "America/Costa_Rica"],
+      ["Casa Demo Completa", "ready", "America/Costa_Rica"],
       ["Loft Escazú", "ready", "America/Costa_Rica"],
     ]);
     const guides = await db.query<{ status: string; languages: string[]; sections: number }>(
@@ -158,7 +158,7 @@ describe("demo workspace (feature 014 US3)", () => {
       `SELECT count(*)::int AS n FROM stay_link WHERE workspace_id = $1 AND status = 'active'`,
       [result.workspaceId],
     );
-    // Current and upcoming in each house, and Casa Prueba's last ended stay (spec 031b US4).
+    // Current and upcoming in each house, and Casa Demo Completa's last ended stay (spec 031b US4).
     expect(links.rows[0]!.n).toBe(7);
   });
 
@@ -376,8 +376,9 @@ async function purchasesOf(workspaceId: string) {
   return rows;
 }
 
-describe("Casa Prueba, the test house (spec 031b US4, T027)", () => {
-  const prueba = async () => (await properties()).find((row) => row.name === "Casa Prueba")!;
+describe("Casa Demo Completa, the test house (spec 031b US4, T027)", () => {
+  const completa = async () =>
+    (await properties()).find((row) => row.name === "Casa Demo Completa")!;
 
   /** A stay link's token, copied from the portal as staff would. */
   async function copiedToken(propertyId: string, stayId: string): Promise<string> {
@@ -393,7 +394,7 @@ describe("Casa Prueba, the test house (spec 031b US4, T027)", () => {
   }
 
   it("has a pin, a keybox with its code sealed, Wi-Fi and a check-in note", async () => {
-    const house = await prueba();
+    const house = await completa();
     const { rows } = await db.query<{
       access_method: string;
       check_in_note: string;
@@ -415,7 +416,7 @@ describe("Casa Prueba, the test house (spec 031b US4, T027)", () => {
     );
     expect(rows[0]).toMatchObject({
       access_method: "keybox",
-      wifi_network: "CasaPrueba",
+      wifi_network: "CasaDemoCompleta",
       lockbox_kind: "lockbox_code",
       lockbox_public: null,
       wifi_public: "DEMO-3333",
@@ -452,7 +453,10 @@ describe("Casa Prueba, the test house (spec 031b US4, T027)", () => {
     );
     expect(used.statusCode, used.body).toBe(200);
     const houses = used.json() as SharedBlockProperties;
-    expect(houses.inherit.map((house) => house.name).sort()).toEqual(["Casa Brisa", "Casa Prueba"]);
+    expect(houses.inherit.map((house) => house.name).sort()).toEqual([
+      "Casa Brisa",
+      "Casa Demo Completa",
+    ]);
     expect(houses.exclude.map((house) => house.name)).toEqual(["Loft Escazú"]);
     // Each published guide carries the block's items only where the house uses it.
     const guides = await db.query<{ name: string; items: number }>(
@@ -468,13 +472,13 @@ describe("Casa Prueba, the test house (spec 031b US4, T027)", () => {
     const count = block.published_snapshot.items.length;
     expect(guides.rows).toEqual([
       { name: "Casa Brisa", items: count },
-      { name: "Casa Prueba", items: count },
+      { name: "Casa Demo Completa", items: count },
       { name: "Loft Escazú", items: 0 },
     ]);
   });
 
   it("opens its current stay link with the keybox code, and its ended one as ended", async () => {
-    const house = await prueba();
+    const house = await completa();
     const { rows } = await db.query<{
       stay_id: string;
       ended: boolean;
@@ -518,7 +522,7 @@ describe("Casa Prueba, the test house (spec 031b US4, T027)", () => {
   });
 
   it("has answered questions and questions without an answer", async () => {
-    const house = await prueba();
+    const house = await completa();
     const { rows } = await db.query<{ decision: string }>(
       `SELECT DISTINCT t.decision FROM agent_trace t
          JOIN conversation c ON c.id = t.conversation_id
@@ -575,7 +579,7 @@ describe("the demo's photos (spec 031b US5, T029)", () => {
                 WHERE workspace_id = $1) AS blocks,
               (SELECT count(*)::int FROM guide_item i JOIN guide_section s ON s.id = i.section_id
                 JOIN guide g ON g.id = s.guide_id JOIN property p ON p.id = g.property_id
-                WHERE p.workspace_id = $1 AND p.name = 'Casa Prueba' AND i.kind = 'image'
+                WHERE p.workspace_id = $1 AND p.name = 'Casa Demo Completa' AND i.kind = 'image'
                   AND i.media_id IS NOT NULL) AS images,
               (SELECT count(*)::int FROM extra WHERE workspace_id = $1
                 AND media_id IS NOT NULL) AS extras`,
@@ -590,7 +594,7 @@ describe("the demo's photos (spec 031b US5, T029)", () => {
          FROM property p JOIN guide g ON g.property_id = p.id
          JOIN guide_version v ON v.id = g.published_version_id,
               jsonb_array_elements(v.snapshot->'sections') sec
-        WHERE p.workspace_id = $1 AND p.name = 'Casa Prueba'`,
+        WHERE p.workspace_id = $1 AND p.name = 'Casa Demo Completa'`,
       [result.workspaceId],
     );
     expect(snapshot.rows[0]!.covers).toBeGreaterThanOrEqual(8);

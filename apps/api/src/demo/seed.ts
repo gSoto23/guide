@@ -133,7 +133,7 @@ const DEMO_NAME = "Demo · Guidesk";
 const STAY_GUESTS: Record<DemoProperty["key"], readonly [string, string]> = {
   brisa: ["Emily", "Sofía"],
   loft: ["Lucas", "Daniel"],
-  prueba: ["Valeria", "Mateo"],
+  completa: ["Valeria", "Mateo"],
 };
 
 /** A day in the property's time zone, as YYYY-MM-DD, `offset` days from `now`. */
@@ -268,7 +268,7 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
     const photo = guidePhotos(tx, deps.storage, photos, { workspaceId, ownerId: owner.id });
 
     const results: DemoSeedResult["properties"] = [];
-    // The houses near the network's businesses; Casa Prueba keeps no purchase history.
+    // The houses near the network's businesses; Casa Demo Completa keeps no purchase history.
     const houses: { id: string; key: "brisa" | "loft" }[] = [];
     let stayCount = 0;
 
@@ -285,7 +285,7 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
         photo,
       });
       stayCount += built.stays;
-      if (content.key !== "prueba") houses.push({ id: built.propertyId, key: content.key });
+      if (content.key !== "completa") houses.push({ id: built.propertyId, key: content.key });
       results.push({ name: content.name, guideUrl: `${guideUrl}/g/${built.publicId}` });
     }
     await seedStayCodes(tx, workspaceId);
@@ -789,13 +789,13 @@ async function buildProperty(
 
   // Stay links for the current and upcoming stays: the token is generated, hashed, and encrypted
   // here, then dropped; staff copy the link from the portal (FR-028, AC-SEC-003).
-  // Casa Prueba also gets one for its last ended stay, so staging can open an ended stay's page.
+  // Casa Demo Completa also gets one for its last ended stay, so staging can open an ended stay's page.
   const ended = stays
     .map((entry, index) => ({ checkout: entry.checkout, index }))
     .filter((entry, index) => stays[index]!.role === "past" && entry.checkout <= day(0))
     .sort((a, b) => b.checkout.localeCompare(a.checkout))[0];
   const linked = [currentStayId, stayRows[stays.length - 1]!.id];
-  if (content.key === "prueba" && ended) linked.push(stayRows[ended.index]!.id);
+  if (content.key === "completa" && ended) linked.push(stayRows[ended.index]!.id);
   for (const stayId of linked) {
     const id = randomUUID();
     const token = encodeStayToken(randomBytes(STAY_TOKEN_BYTES));

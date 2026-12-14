@@ -126,6 +126,11 @@ pnpm dev
   so run `pnpm --filter @guidesk/guide build` after changing it. `GUIDE_FIXTURES=true` serves a
   fictional guide at `/g/demoguidedemoguidedemoguid/es` for design and Lighthouse work.
 - Emails, including sign-in codes: Mailpit at `http://localhost:8025`.
+- Demo data: staff make a demo workspace for a verified account in the admin portal («Cuentas»).
+  It has three houses (Casa Demo Completa is the complete test house), the shared demo network of six
+  businesses with purchases, bookings, statements and a paid payout, and 45 photos processed like
+  a host's, so the worker must be running. Demo rows carry a `demo` mark and stay out of real
+  totals, billing, payouts and emails (spec 031b); production refuses the command.
 - Google sign-in needs a development OAuth client in `GOOGLE_CLIENT_ID` and
   `GOOGLE_CLIENT_SECRET`; email codes and passkeys work without it.
 

@@ -98,7 +98,7 @@ panel shows purchases, bookings and statements.
 
 ## Phase 6: User Story 4 - A complete test house (P2)
 
-- [X] T026 [US4] Add «Casa Prueba» to `apps/api/src/demo/content.ts`: pin, Wi-Fi, keybox code,
+- [X] T026 [US4] Add «Casa Demo Completa» to `apps/api/src/demo/content.ts`: pin, Wi-Fi, keybox code,
   guide in es and en, the shared block «Parqueo y transporte» linked to Casa Brisa and published,
   a current and an ended stay, answered and unanswered questions
 - [X] T027 [US4] Seed it in `apps/api/src/demo/seed.ts` and test each part in
@@ -124,8 +124,11 @@ panel shows purchases, bookings and statements.
 
 ## Phase 9: Polish
 
-- [ ] T032 [P] e2e: a demo stay's Benefits pages and the disabled booking button, in
-  `apps/guide/e2e/demo-network.spec.ts`
+- [X] T032 [P] e2e: a demo stay's Benefits pages and the disabled booking button, in
+  `e2e/specs/demo-network.spec.ts` (built 2026-12-14: a demo house in a country no other spec uses
+  sees the demo soda and not the real one, the business and booking pages show «Reservar por
+  WhatsApp» turned off with the Demo note, nothing is booked, and a real house there sees only the
+  real soda; axe at both sizes)
 - [ ] T033 Update the plan (§5 D1 as built), the README's demo note, and memory-free docs;
   run format, lint, typecheck, unit, build, bundle size, knip and the changed areas' integration
   and e2e specs
@@ -142,3 +145,7 @@ panel shows purchases, bookings and statements.
 - US3 can run in parallel with US2 once T004–T005 are done.
 
 ## Follow-ups (NITs)
+
+- `e2e/specs/admin-accounts.spec.ts` (from 027) failed once locally on 2026-12-14 and passed alone:
+  «Corregir» moves focus to «Quedan» one frame later (`focusSoon`), so the note typed right after
+  can land in «Quedan». The spec could wait for «Quedan» to have focus before filling.

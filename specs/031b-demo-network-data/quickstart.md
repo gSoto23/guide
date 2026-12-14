@@ -32,7 +32,7 @@ beyond the admin door).
    in several states, statements paid, sent and overdue.
 7. Admin «Cobros» and «Pagos». Expected: totals without demo; «Incluir demo» shows demo rows
    labelled «Demo».
-8. «Casa Prueba». Expected: pin, cover, Wi-Fi, keybox, the shared block published in es and en,
+8. «Casa Demo Completa». Expected: pin, cover, Wi-Fi, keybox, the shared block published in es and en,
    a current stay link that shows the keybox code, answered and unanswered questions. The portal
    copies no ended stay's link, so the ended view is checked by `demo-seed.test.ts` (research R10).
 9. Make a second demo workspace. Expected: still six demo businesses.

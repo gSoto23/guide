@@ -42,15 +42,17 @@ real messages.
 ### Session 2026-12-14
 
 Questions for the founder, each with a recommendation (sent through the coordinator with the photo
-list on 2026-12-14; answers pending):
+list on 2026-12-14). The founder answered «Sí, todo» on 2026-12-14: each recommendation stands, and
+the test house is named «Casa Demo Completa» instead of «Casa Prueba», because «Casa Prueba La
+Fortuna» already exists in the same workspace and the two would get mixed up.
 
 - Q1: Which businesses do a demo house's guests see, and which do real guests see? → Recommended:
   a demo house's guests see only demo businesses, and a real house's guests never see a demo
   business, in every radius and in the country-wide list. A demo house's code is refused at a real
   business, and a real code at a demo business.
 - Q2: Is the test house a third house or one of the two demo houses made complete? →
-  Recommended: a third house, «Casa Prueba», so the two existing houses keep showing a lived-in
-  account and the checks always use the same house.
+  Recommended: a third house, so the two existing houses keep showing a lived-in account and the
+  checks always use the same house. Answer: yes, named «Casa Demo Completa».
 - Q3: Does the account the demo is made for get into the demo businesses' provider panel? →
   Recommended: yes. It gets owner access to the six demo businesses, labelled «Demo», so the
   provider panel (validate, purchases, bookings, statement) can be checked in the same pass. No
@@ -168,7 +170,7 @@ and screen and compare it with the same run without the demo.
 
 ### User Story 4 - A complete test house (Priority: P2)
 
-A staff member opens «Casa Prueba» (Q2) in the demo workspace. It has a pin, a cover photo, Wi-Fi,
+A staff member opens «Casa Demo Completa» (Q2) in the demo workspace. It has a pin, a cover photo, Wi-Fi,
 a keybox code, a shared block published in Spanish and English and used by another demo house, a
 current stay link, an ended one and a history of questions, some answered and some not. Each
 staging check of the guide, the builder, the preview and the guest page can start from it.
@@ -176,20 +178,20 @@ staging check of the guide, the builder, the preview and the guest page can star
 **Why this priority**: it saves the setup time of every staging check, but the checks can still
 run without it.
 
-**Independent Test**: Make a demo workspace and check each listed part on «Casa Prueba» in the
+**Independent Test**: Make a demo workspace and check each listed part on «Casa Demo Completa» in the
 portal and on its two stay links.
 
 **Acceptance Scenarios**:
 
-1. **Given** a new demo workspace, **When** staff open «Casa Prueba», **Then** it shows its cover
+1. **Given** a new demo workspace, **When** staff open «Casa Demo Completa», **Then** it shows its cover
    photo, its pin, Wi-Fi, a keybox access method and a published guide in Spanish and English.
-2. **Given** «Casa Prueba», **When** staff open its shared block in the builder, **Then** the
+2. **Given** «Casa Demo Completa», **When** staff open its shared block in the builder, **Then** the
    block is published in both languages and listed as used by another demo house.
 3. **Given** its current stay link, **When** a guest opens it, **Then** the check-in card shows
    the keybox code, and the guide shows the cover, Wi-Fi, the map and the Benefits card.
 4. **Given** its ended stay link, **When** a guest opens it, **Then** it shows what an ended stay
    shows today, with no code.
-5. **Given** «Preguntas», **When** staff open it, **Then** «Casa Prueba» has answered questions
+5. **Given** «Preguntas», **When** staff open it, **Then** «Casa Demo Completa» has answered questions
    and questions without an answer.
 
 ---
@@ -289,7 +291,7 @@ businesses and break the counts.
   payout in a closed batch. It MUST NOT make a pending payout batch: only one can exist at a time
   and it belongs to the real payout run, so «frozen» is not seeded. «Undated» shows only when a
   year's holiday list is missing, so it is not seeded either.
-- **FR-010**: The command MUST add «Casa Prueba» (Q2) with a pin, a cover photo, Wi-Fi, a keybox
+- **FR-010**: The command MUST add «Casa Demo Completa» (Q2) with a pin, a cover photo, Wi-Fi, a keybox
   access method with a synthetic code, a published guide in Spanish and English with a shared
   block also used by another demo house, a current stay link, an ended stay link, and answered
   and unanswered questions.
@@ -332,14 +334,14 @@ businesses and break the counts.
   demo workspace.
 - **Demo history**: per demo workspace, the codes, purchases, invoice photos, bookings, earnings
   and payout; plus the statements of the demo businesses.
-- **Casa Prueba**: the third demo house, complete for staging checks.
+- **Casa Demo Completa**: the third demo house, complete for staging checks.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
 - **SC-001**: A staff member walks the guest Benefits pages, «Ganancias», Analítica's network
-  numbers, the provider panel and «Casa Prueba» on a new demo workspace with 0 manual setup.
+  numbers, the provider panel and «Casa Demo Completa» on a new demo workspace with 0 manual setup.
 - **SC-002**: 0 demo businesses reach a real guest, and 0 real businesses reach a demo guest,
   across every radius and the country-wide list.
 - **SC-003**: 0 demo rows in the statement close, the collections job, the payout export, the bank

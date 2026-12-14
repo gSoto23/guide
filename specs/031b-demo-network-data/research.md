@@ -97,7 +97,7 @@ them at run time through `import.meta.url`. They are encoded once, before commit
 sandbox's existing `sharp`: no new dependency.
 
 **As built (T028–T030)**: `apps/api/src/demo/photos.ts`. A run stores each guide photo once for its
-workspace (3 covers, 9 block photos used by every house, 6 image items in Casa Prueba, 3 extras'
+workspace (3 covers, 9 block photos used by every house, 6 image items in Casa Demo Completa, 3 extras'
 photos) as `GuideMediaService.create` does: `media_object` and `upload` rows in `uploading`, the
 file under `uploads/{workspace_id}/{upload_id}`. The run that makes the network also stores each
 business's three photos and each souvenir's one as `network_image` rows. After the commit each row
@@ -209,7 +209,7 @@ workspace with a `came` booking, not only the demo (found by US3 scenario 7). Th
 `code_validation_booking_id_booking_id_fk` is checked at commit instead (`DEFERRABLE INITIALLY
 DEFERRED`, migration 0063); `code_validation_booking_check` still checks the booking on insert.
 
-**Casa Prueba (US4).** A third house in `content.ts`, near Santa Teresa inside the demo zone, with
+**Casa Demo Completa (US4).** A third house in `content.ts`, near Santa Teresa inside the demo zone, with
 `checkIn` set: its door code is stored as a `lockbox_code` field and the house data sets
 `access_method = 'keybox'`, a check-in note without the code, the Wi-Fi network and both field
 links, so the guest's check-in and Wi-Fi cards read the same columns a host fills in. Brisa and
@@ -217,7 +217,7 @@ Loft keep feature 014's door code. «Parqueo y transporte» is made before the h
 (`allProperties` false), its items written like a house's (Spanish source, English reviewed) and
 published with `publishBlockDraft`; Brisa and Prueba drop the `exclude` link
 `createGuideForProperty` adds, so they inherit it, and every house's published snapshot is built
-with the block and its link. Casa Prueba has no purchase history (the network's businesses are
+with the block and its link. Casa Demo Completa has no purchase history (the network's businesses are
 near Brisa and Loft), so it is left out of the purchase and booking planners. Its last ended stay
 gets a stay link besides the current and upcoming ones. The portal copies no link of a stay past
 its window (`stay_not_eligible`) and the seed keeps no token (AC-SEC-003), so the ended view is
