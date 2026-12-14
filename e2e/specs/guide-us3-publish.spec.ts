@@ -83,7 +83,11 @@ test("quickstart 4: publish, edit, preview, restore, and unpublish", async ({ pa
   await addText(page, guideUrl, "Salida", "Deja las llaves sobre la mesa del comedor.");
   await page.goto(guideUrl);
   await expect(page.getByText("Publicada · cambios sin publicar")).toBeVisible();
-  await page.getByRole("link", { name: "Vista previa" }).click();
+  // Spec 032a: the house's «Vista previa» tab.
+  await page
+    .getByRole("navigation", { name: "Secciones de la propiedad" })
+    .getByRole("link", { name: "Vista previa" })
+    .click();
   await expect(page.getByRole("heading", { name: "Vista previa" })).toBeVisible();
   await expect(page.getByText("Deja las llaves sobre la mesa del comedor.")).toBeVisible();
   await page.getByRole("link", { name: "Publicada", exact: true }).click();
