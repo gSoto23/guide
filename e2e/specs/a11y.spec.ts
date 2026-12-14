@@ -302,7 +302,7 @@ test("guest guide and Share screens have no WCAG A/AA violations (feature 004 T0
     // Spec 026: the home lists the blocks as tiles; the arrival block holds a locked field.
     await guest
       .locator(".tiles a.tile")
-      .filter({ hasText: /Llegada|Arrival/ })
+      .filter({ hasText: /Bienvenida|Welcome/ })
       .first()
       .click();
     await expect(guest.locator(".locked-show").first()).toBeVisible();
