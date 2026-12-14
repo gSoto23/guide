@@ -55,6 +55,8 @@ How to check 032c locally and on staging. Use synthetic data only.
    - stay: masked codes and sample dates;
    - property: the stay-link message;
    - outside: the ended message and the out-of-stay note.
+   - «Cómo llegar» shows the Google map (staging has the Maps key since 2026-12-14), with the
+     Google Maps, Waze and «Pedir Uber» pills below; Waze opens in a new tab.
    Then:
    - Open «Electrodomésticos y cómo usarlos» from the tiles and come back.
    - Read the house's opens before and after: unchanged.
@@ -71,7 +73,8 @@ How to check 032c locally and on staging. Use synthetic data only.
 ## Staging
 
 After merge and deploy:
-- the coordinator runs scenarios 1–8 on staging with the founder's account and synthetic houses;
+- the coordinator runs scenarios 1–8 on staging, read and write halves, with the founder's
+  account and synthetic houses, and restores what it changes;
 - results are logged below as Day 1.
 
 ## Paid evals
