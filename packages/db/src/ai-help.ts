@@ -37,3 +37,24 @@ export async function consumeAiHelp(
   if (row.used === null) return { ok: false, cap, renewsAt: resetsAt };
   return { ok: true, used: Number(row.used), cap };
 }
+
+/**
+ * A property's AI help this month (spec 032b R5): the actions used, the network's cap and when the
+ * month renews. Read in the request's RLS transaction, like `consumeAiHelp`.
+ */
+export async function aiHelpThisMonth(
+  tx: Transaction,
+  propertyId: string,
+  now: Date = new Date(),
+): Promise<{ used: number; cap: number; renewsAt: Date }> {
+  const { start, resetsAt } = monthBounds(now);
+  const month = start.toISOString().slice(0, 10);
+  const result = await tx.execute<{ cap: number; used: number | null }>(sql`
+    SELECT s.ai_help_monthly_cap AS cap,
+           (SELECT u.used FROM ai_help_usage u
+             WHERE u.property_id = ${propertyId}::uuid AND u.month = ${month}::date) AS used
+      FROM network_setting s WHERE s.id = 1`);
+  const row = result.rows[0];
+  if (!row) throw new Error("network_setting has no row 1");
+  return { used: Number(row.used ?? 0), cap: Number(row.cap), renewsAt: resetsAt };
+}

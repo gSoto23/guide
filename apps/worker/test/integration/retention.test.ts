@@ -670,6 +670,56 @@ describe("retention.daily for the guide builder (feature 003 T120)", () => {
     await handle.db.delete(extra).where(eq(extra.id, created!.id));
   });
 
+  it("keeps a block's photo while a draft or a published version uses it (spec 032b)", async () => {
+    const inDraft = randomUUID();
+    const inVersion = randomUUID();
+    await handle.db.insert(mediaObject).values(
+      [inDraft, inVersion].map((id) => ({
+        id,
+        workspaceId,
+        kind: "image" as const,
+        status: "ready" as const,
+        objectPrefix: `media/${workspaceId}/${id}/`,
+        createdAt: daysAgo(3),
+        unreferencedSince: daysAgo(2),
+      })),
+    );
+    const [section] = await handle.db
+      .select({ id: guideSection.id })
+      .from(guideSection)
+      .where(eq(guideSection.guideId, guideId))
+      .limit(1);
+    await handle.db
+      .update(guideSection)
+      .set({ coverMediaId: inDraft })
+      .where(eq(guideSection.id, section!.id));
+    await handle.db.insert(guideVersion).values({
+      workspaceId,
+      guideId,
+      number: 900,
+      cause: "publish",
+      snapshot: {
+        schema: 1,
+        languages: ["es"],
+        sections: [{ id: section!.id, kind: "arrival", coverMediaId: inVersion, items: [] }],
+      },
+      snapshotSchema: 1,
+      languages: ["es"],
+    });
+    const result = await runAll();
+    expect(result.deletedMedia).toBe(0);
+    const rows = await handle.db
+      .select({ since: mediaObject.unreferencedSince })
+      .from(mediaObject)
+      .where(inArray(mediaObject.id, [inDraft, inVersion]));
+    expect(rows.every((row) => row.since === null)).toBe(true);
+    await handle.db
+      .update(guideSection)
+      .set({ coverMediaId: null })
+      .where(eq(guideSection.id, section!.id));
+    await handle.db.delete(guideVersion).where(eq(guideVersion.number, 900));
+  });
+
   it("deletes AI usage rows after 12 months", async () => {
     await handle.db.insert(guideAiRequest).values([
       {

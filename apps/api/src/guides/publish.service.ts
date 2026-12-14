@@ -25,11 +25,13 @@ import {
   workspace,
 } from "@guidesk/db";
 import {
+  LOCKED_FIELD_LABELS,
   SNAPSHOT_SCHEMA,
   buildSnapshot,
   canonicalJson,
   checkPublish,
   mainLanguage,
+  requiredCodes,
   type DraftSection,
   type GuideLanguage,
   type GuideSnapshot,
@@ -72,6 +74,7 @@ export class PublishService {
       title: section.title,
       position: section.position,
       hidden: section.hidden,
+      coverMediaId: section.coverMediaId,
       items: ctx.items
         .filter((item) => item.sectionId === section.id)
         .map((item) => ({
@@ -140,6 +143,7 @@ export class PublishService {
     return {
       ...result,
       warnings: result.warnings as PublishCheck["warnings"],
+      sharedHouses: [],
       revisionHash: this.hashOf(this.draftSnapshot(ctx)),
     };
   }
@@ -475,7 +479,7 @@ export class PublishService {
   async preview(
     workspaceId: string,
     propertyId: string,
-    query: PreviewQuery,
+    query: Omit<PreviewQuery, "view"> & { view?: PreviewQuery["view"] },
   ): Promise<GuidePreview> {
     const ctx = await this.views.load(workspaceId, propertyId);
     let snapshot: GuideSnapshot;
@@ -555,6 +559,43 @@ export class PublishService {
         kind: field.kind,
         label: field.label,
       })),
+      view: query.view ?? "property",
+      checkIn: await this.previewCheckIn(ctx, query.view ?? "property", language),
+    };
+  }
+
+  /**
+   * The check-in card as the chosen guest sees it (spec 032b R7). Only the stay link shows codes,
+   * and the preview lists where they appear without ever reading a value.
+   */
+  private async previewCheckIn(
+    ctx: GuideContext,
+    view: NonNullable<PreviewQuery["view"]>,
+    language: GuideLanguage,
+  ): Promise<GuidePreview["checkIn"]> {
+    const [house] = await this.tx
+      .select({
+        method: property.accessMethod,
+        gate: property.gateCodeFieldId,
+        lockbox: property.lockboxCodeFieldId,
+      })
+      .from(property)
+      .where(eq(property.id, ctx.property.id))
+      .limit(1);
+    const codes =
+      view === "stay"
+        ? requiredCodes(house?.method)
+            .filter((code) => (code === "gate" ? house?.gate : house?.lockbox))
+            .map((code) => ({
+              label: LOCKED_FIELD_LABELS[code === "gate" ? "gate_code" : "lockbox_code"]![language],
+              masked: true as const,
+            }))
+        : [];
+    return {
+      method: house?.method ?? null,
+      checkInTime: ctx.property.checkInTime,
+      checkoutTime: ctx.property.checkoutTime,
+      codes,
     };
   }
 

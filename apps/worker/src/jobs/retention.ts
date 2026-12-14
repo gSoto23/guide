@@ -323,10 +323,12 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
     -- Feature 016: property covers and extras photos are in use too.
     OR EXISTS (SELECT 1 FROM property p WHERE p.cover_media_id = ${mediaObject.id})
     OR EXISTS (SELECT 1 FROM extra x WHERE x.media_id = ${mediaObject.id})
+    -- Spec 032b: a block's photo, in the draft and in published versions.
+    OR EXISTS (SELECT 1 FROM guide_section s WHERE s.cover_media_id = ${mediaObject.id})
     OR EXISTS (
       SELECT 1 FROM guide_version v
       WHERE v.workspace_id = ${mediaObject.workspaceId}
-        AND jsonb_path_exists(v.snapshot, '$.** ? (@.mediaId == $id)', jsonb_build_object('id', ${mediaObject.id}::text))
+        AND jsonb_path_exists(v.snapshot, '$.** ? (@.mediaId == $id || @.coverMediaId == $id)', jsonb_build_object('id', ${mediaObject.id}::text))
     )
     OR EXISTS (
       SELECT 1 FROM shared_block b

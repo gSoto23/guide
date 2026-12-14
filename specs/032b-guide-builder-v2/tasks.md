@@ -44,12 +44,12 @@ publish in the header.
 
 **Independent Test**: quickstart scenarios 1 and 2.
 
-- [ ] T006 [US1] API tests in `apps/api/test/integration/guide-builder.test.ts`:
+- [x] T006 [US1] API tests in `apps/api/test/integration/guide-builder.test.ts`:
   - setting and clearing `coverMediaId` (refuses another property's media or a non-image);
   - the order refuses moving `arrival`, and hiding `arrival` is refused;
   - `aiHelp` in the guide view;
   - role matrix (owner, invitado, other workspace).
-- [ ] T007 [US1] API: cover, order guard and `aiHelp` in `apps/api/src/guides/guides.service.ts` and `apps/api/src/guides/guide-view.service.ts`. The snapshot carries `coverMediaId` (`packages/domain/src/guides/snapshot.ts`).
+- [x] T007 [US1] API: cover, order guard and `aiHelp` in `apps/api/src/guides/guides.service.ts` and `apps/api/src/guides/guide-view.service.ts`. The snapshot carries `coverMediaId` (`packages/domain/src/guides/snapshot.ts`).
 - [ ] T008 [P] [US1] Guest block page cover in `apps/guide/src/pages/guide-pages.tsx` (`SectionPage` hero with the small variant), with a test in `apps/guide/test/guide-pages.test.tsx`.
 - [ ] T009 [US1] Portal tests in `apps/portal/test/guide-builder.test.ts`:
   - the list puts «Bienvenida y check-in» first with no handle;

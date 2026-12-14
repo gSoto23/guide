@@ -1,6 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { printHouseAddress } from "@guidesk/domain/cr-divisions";
-import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import type {
   GuideView,
   ItemText,
@@ -22,6 +22,7 @@ import {
   property,
   restrictedValuePublic,
   sharedBlock,
+  aiHelpThisMonth,
   type Transaction,
 } from "@guidesk/db";
 import {
@@ -78,7 +79,6 @@ export interface GuideContext {
   links: Record<string, SharedLinkMode>;
   /** Names of the published shared blocks, and the revision each override was copied from. */
   blockNames: Record<string, string>;
-  linkRevisions: Record<string, number | null>;
   publishedVersion: number | null;
 }
 
@@ -205,7 +205,6 @@ export class GuideViewService {
       .select({
         blockId: guideSharedLink.sharedBlockId,
         mode: guideSharedLink.mode,
-        basedOnRevision: guideSharedLink.basedOnRevision,
       })
       .from(guideSharedLink)
       .where(eq(guideSharedLink.guideId, row.id));
@@ -247,9 +246,6 @@ export class GuideViewService {
       })),
       links: Object.fromEntries(linkRows.map((link) => [link.blockId, link.mode])),
       blockNames: Object.fromEntries(blockRows.map((block) => [block.id, block.name])),
-      linkRevisions: Object.fromEntries(
-        linkRows.map((link) => [link.blockId, link.basedOnRevision]),
-      ),
       publishedVersion,
     };
   }
@@ -425,8 +421,40 @@ export class GuideViewService {
         section.kind === "custom" || section.hidden
           ? null
           : (completeness.sections[section.kind]?.score ?? null),
+      coverMediaId: section.coverMediaId ?? null,
       items: [...own, ...inherited],
     };
+  }
+
+  /**
+   * Every shared block of the workspace, published or not, with how this guide uses it and how many
+   * active houses show it (spec 032b R4: «Compartido · N casas»). One query.
+   */
+  private async sharedBlockViews(ctx: GuideContext): Promise<GuideView["sharedBlocks"]> {
+    const tx = this.requestDb.current();
+    const rows = await tx
+      .select({
+        id: sharedBlock.id,
+        name: sharedBlock.name,
+        sectionKind: sharedBlock.sectionKind,
+        allProperties: sharedBlock.allProperties,
+        published: sql<boolean>`${sharedBlock.publishedSnapshot} IS NOT NULL`,
+        hasUnpublishedChanges: sharedBlock.hasUnpublishedChanges,
+        // Qualified by hand: inside a subquery drizzle leaves the outer columns unqualified.
+        houses: sql<number>`(
+          SELECT count(*)::int FROM guide g JOIN property p ON p.id = g.property_id
+           WHERE g.workspace_id = shared_block.workspace_id AND p.status = 'active'
+             AND NOT EXISTS (SELECT 1 FROM guide_shared_link l
+                              WHERE l.guide_id = g.id AND l.shared_block_id = shared_block.id))`,
+      })
+      .from(sharedBlock)
+      .where(eq(sharedBlock.workspaceId, ctx.workspaceId))
+      .orderBy(asc(sharedBlock.sectionKind), asc(sharedBlock.position));
+    return rows.map((row) => ({
+      ...row,
+      houses: Number(row.houses),
+      mode: ctx.links[row.id] ?? "inherit",
+    }));
   }
 
   private lockedFieldViews(ctx: GuideContext, caller: Caller): LockedFieldView[] {
@@ -446,6 +474,11 @@ export class GuideViewService {
           }
         : { id: field.id, kind: field.kind, label: field.label, locked: true as const },
     );
+  }
+
+  private async aiHelp(propertyId: string): Promise<GuideView["aiHelp"]> {
+    const usage = await aiHelpThisMonth(this.requestDb.current(), propertyId);
+    return { used: usage.used, cap: usage.cap, renewsAt: usage.renewsAt.toISOString() };
   }
 
   async view(ctx: GuideContext, caller: Caller): Promise<GuideView> {
@@ -475,17 +508,8 @@ export class GuideViewService {
       lockedFields: this.lockedFieldViews(ctx, caller),
       missingTopics: completeness.missing,
       topicMarks: ctx.marks,
-      sharedBlocks: ctx.sharedBlocks.map((block) => {
-        const mode = ctx.links[block.blockId] ?? "inherit";
-        const basedOn = ctx.linkRevisions[block.blockId] ?? null;
-        return {
-          id: block.blockId,
-          name: ctx.blockNames[block.blockId] ?? "",
-          sectionKind: block.sectionKind,
-          mode,
-          behind: mode === "override" && basedOn !== null && basedOn < block.revision,
-        };
-      }),
+      sharedBlocks: await this.sharedBlockViews(ctx),
+      aiHelp: await this.aiHelp(ctx.property.id),
       canEdit: caller.role === "owner" || caller.role === "admin",
     };
   }

@@ -32,9 +32,11 @@ import {
   afterTranslateAgain,
   docBlockTexts,
   docPlainText,
+  FIXED_BLOCK_KIND,
   isGuideTopicId,
   itemTextFits,
   JOB_QUEUES,
+  keepsFixedFirst,
   MAX_CUSTOM_SECTIONS,
   MAX_IMAGES_PER_SECTION,
   MAX_SECTION_TEXT_LENGTH,
@@ -156,11 +158,32 @@ export class GuidesService {
         fields: { hidden: ["Only default sections can be hidden"] },
       });
     }
+    // Spec 032b R3: «Bienvenida y check-in» is always shown.
+    if (body.hidden && section.kind === FIXED_BLOCK_KIND) {
+      throw new ApiProblem(422, "fixed_block");
+    }
+    if (body.coverMediaId) await this.assertCover(body.coverMediaId);
     await this.bump(caller, sectionId, body.revision, {
       ...(body.title ? { title: body.title } : {}),
       ...(body.hidden !== undefined ? { hidden: body.hidden } : {}),
+      ...(body.coverMediaId !== undefined ? { coverMediaId: body.coverMediaId } : {}),
     });
     return this.finish(workspaceId, propertyId, sectionId);
+  }
+
+  /**
+   * A block photo is a ready image the workspace uploaded (spec 032b R2). The read runs under the
+   * caller's row-level security, so another workspace's media is simply not found.
+   */
+  private async assertCover(mediaId: string): Promise<void> {
+    const [media] = await this.tx
+      .select({ kind: mediaObject.kind, status: mediaObject.status })
+      .from(mediaObject)
+      .where(eq(mediaObject.id, mediaId))
+      .limit(1);
+    if (media?.kind !== "image" || media.status !== "ready") {
+      throw new ApiProblem(422, "invalid_media");
+    }
   }
 
   async orderSections(
@@ -175,6 +198,9 @@ export class GuidesService {
       throw new ApiProblem(422, "validation_failed", "List every section of the guide once.", {
         fields: { sectionIds: ["List every section of the guide once"] },
       });
+    }
+    if (!keepsFixedFirst(body.sectionIds, ctx.sections)) {
+      throw new ApiProblem(422, "fixed_block");
     }
     for (const [position, id] of body.sectionIds.entries()) {
       await this.tx

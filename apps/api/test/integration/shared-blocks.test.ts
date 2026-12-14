@@ -185,7 +185,7 @@ describe("shared content (US7)", () => {
       const items = checkout(view).items.filter((item) => item.sharedBlockId === blockId);
       expect(items).toHaveLength(1);
       expect(view.sharedBlocks).toContainEqual(
-        expect.objectContaining({ id: blockId, mode: "inherit", behind: false }),
+        expect.objectContaining({ id: blockId, mode: "inherit", allProperties: true }),
       );
     }
     // Inherited content goes into the next publish.
@@ -210,7 +210,7 @@ describe("shared content (US7)", () => {
     expect(JSON.stringify(snapshot[0]?.snapshot)).toContain(blockId);
   });
 
-  it("overrides a block with reviewed copies, then shows when the shared version changed (FR-059, FR-061)", async () => {
+  it("overrides a block with reviewed copies that later shared changes leave alone (FR-059; spec 032b R4)", async () => {
     const overridden = await wsApi(
       ctx,
       team.owner,
@@ -224,10 +224,10 @@ describe("shared content (US7)", () => {
     const copy = section.items.find((item) => item.source === "copy")!;
     expect(copy).toMatchObject({ reviewed: true, sourceDetail: "Pasos de salida" });
     expect((await guideOf(second)).sharedBlocks).toContainEqual(
-      expect.objectContaining({ id: blockId, mode: "override", behind: false }),
+      expect.objectContaining({ id: blockId, mode: "override" }),
     );
 
-    // The block changes and is published again: the override is behind.
+    // The block changes and is published again: the copy keeps its own items.
     const current = await block();
     await wsApi(
       ctx,
@@ -243,15 +243,16 @@ describe("shared content (US7)", () => {
     );
     expect((await block()).hasUnpublishedChanges).toBe(true);
     await wsApi(ctx, team.owner, "POST", team.workspaceId, blocks(`/${blockId}/publish`));
-    expect((await guideOf(second)).sharedBlocks).toContainEqual(
-      expect.objectContaining({ id: blockId, mode: "override", behind: true }),
+    const after = await guideOf(second);
+    expect(after.sharedBlocks).toContainEqual(
+      expect.objectContaining({ id: blockId, mode: "override" }),
     );
+    expect(checkout(after).items.some((item) => item.sharedBlockId === blockId)).toBe(false);
     const properties = (
       await wsApi(ctx, team.owner, "GET", team.workspaceId, blocks(`/${blockId}/properties`))
     ).json() as SharedBlockProperties;
-    expect(properties.override).toEqual([
-      expect.objectContaining({ propertyId: second, behind: true }),
-    ]);
+    expect(properties.override).toEqual([{ propertyId: second, name: expect.any(String) }]);
+    expect(properties.allProperties).toBe(true);
     expect(properties.inherit.map((entry) => entry.propertyId)).toContain(first);
   });
 

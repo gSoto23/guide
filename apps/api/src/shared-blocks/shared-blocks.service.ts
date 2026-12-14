@@ -360,7 +360,7 @@ export class SharedBlocksService {
     });
   }
 
-  /** Which properties inherit, override (and whether they are behind), or exclude it (FR-062). */
+  /** Which properties inherit, override (a copy) or exclude it, and whether new ones get it (FR-062). */
   async properties(workspaceId: string, blockId: string): Promise<SharedBlockProperties> {
     const row = await this.load(workspaceId, blockId);
     const rows = await this.tx
@@ -368,7 +368,6 @@ export class SharedBlocksService {
         propertyId: property.id,
         name: property.name,
         mode: guideSharedLink.mode,
-        basedOnRevision: guideSharedLink.basedOnRevision,
       })
       .from(property)
       .innerJoin(guide, eq(guide.propertyId, property.id))
@@ -384,17 +383,11 @@ export class SharedBlocksService {
         .map((entry) => ({ propertyId: entry.propertyId, name: entry.name })),
       override: rows
         .filter((entry) => entry.mode === "override")
-        .map((entry) => ({
-          propertyId: entry.propertyId,
-          name: entry.name,
-          behind:
-            row.publishedRevision !== null &&
-            entry.basedOnRevision !== null &&
-            entry.basedOnRevision < row.publishedRevision,
-        })),
+        .map((entry) => ({ propertyId: entry.propertyId, name: entry.name })),
       exclude: rows
         .filter((entry) => entry.mode === "exclude")
         .map((entry) => ({ propertyId: entry.propertyId, name: entry.name })),
+      allProperties: row.allProperties,
     };
   }
 
