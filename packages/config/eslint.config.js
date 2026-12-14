@@ -1,5 +1,6 @@
 // Shared ESLint flat config for Guidesk packages and apps.
 import js from "@eslint/js";
+import regexp from "eslint-plugin-regexp";
 import tseslint from "typescript-eslint";
 
 // Only the worker, the locked-field reveal service, the stay link secrets and the bank list
@@ -27,6 +28,23 @@ export default tseslint.config(
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
+  {
+    // Regexes that take super-linear time on some input, which CodeQL reports only in CI
+    // (js/polynomial-redos, as #33 on #104 was). `no-super-linear-move` is the one CodeQL's
+    // polynomial check matches: a pattern retried from every start of a long run.
+    plugins: { regexp },
+    rules: {
+      "regexp/no-super-linear-backtracking": "error",
+      "regexp/no-super-linear-move": "error",
+    },
+  },
+  {
+    // These files trigger the paid evals (plan §8), so their trailing-run regexes, which read
+    // bounded host text, are made linear the next time either file changes for its own reasons
+    // (follow-up in specs/032c-host-portal-v2-finish/tasks.md).
+    files: ["packages/domain/src/properties/restricted-values.ts", "evals/agent/src/cases.ts"],
+    rules: { "regexp/no-super-linear-move": "off" },
+  },
   {
     rules: {
       "@typescript-eslint/no-unused-vars": [

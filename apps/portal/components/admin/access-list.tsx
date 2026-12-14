@@ -81,7 +81,7 @@ export function AccessList({
 
   async function add(event: FormEvent) {
     event.preventDefault();
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+    if (!/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email.trim())) {
       setEmailError(t("invalidEmail"));
       return;
     }

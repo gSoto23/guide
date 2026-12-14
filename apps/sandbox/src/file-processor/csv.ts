@@ -60,7 +60,7 @@ function decode(bytes: Buffer): string {
   }
 }
 
-const COMMENT_LINE = /^\s*"?\s*#/;
+const COMMENT_LINE = /^\s*(?:"\s*)?#/;
 /** A line with something besides separators, quotes, and spaces. */
 const CONTENT_LINE = /[^\s,;"]/;
 

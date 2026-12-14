@@ -89,7 +89,9 @@ export async function readPdf(bytes: Buffer, options: PdfOptions): Promise<FileP
       const text = content.items
         .map((item) => ("str" in item ? item.str + (item.hasEOL ? "\n" : " ") : ""))
         .join("")
-        .replace(/[ \t]+\n/g, "\n")
+        .split("\n")
+        .map(trimTrailingBlanks)
+        .join("\n")
         .trim();
       if (text.replace(/\s/g, "").length >= SCANNED_PAGE_CHARS) {
         pages.push(text);
@@ -135,4 +137,14 @@ async function renderPage(page: PDFPageProxy): Promise<Buffer> {
     viewport,
   }).promise;
   return canvas.toBuffer("image/png");
+}
+
+/**
+ * A line without the spaces and tabs at its end. A loop, because a regex ending in `[ \t]+` would
+ * scan a long run of blanks again from every start (quadratic) on an uploaded file's text.
+ */
+function trimTrailingBlanks(line: string): string {
+  let end = line.length;
+  while (end > 0 && (line[end - 1] === " " || line[end - 1] === "\t")) end -= 1;
+  return line.slice(0, end);
 }

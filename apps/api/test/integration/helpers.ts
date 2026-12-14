@@ -55,7 +55,8 @@ export function uniqueEmail(prefix: string): string {
 /** Decodes RFC 4648 base32 (TOTP secrets in otpauth:// URIs). */
 function base32Decode(input: string): Buffer {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-  const clean = input.replace(/=+$/, "").toUpperCase();
+  // Padding only ever ends the string.
+  const clean = input.replace(/=/g, "").toUpperCase();
   let bits = "";
   for (const char of clean) {
     const index = alphabet.indexOf(char);

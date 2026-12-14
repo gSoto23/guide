@@ -11,7 +11,8 @@ export interface ReadPin {
 }
 
 const NUMBER = String.raw`-?\d{1,3}(?:\.\d+)?`;
-const PAIR = new RegExp(String.raw`^\s*(${NUMBER})\s*(?:,|\s)\s*(${NUMBER})\s*$`);
+// A comma with any spaces around it, or spaces alone, between the two numbers.
+const PAIR = new RegExp(String.raw`^\s*(${NUMBER})(?:\s*,\s*|\s+)(${NUMBER})\s*$`);
 
 function valid(latitude: number, longitude: number): boolean {
   return (
