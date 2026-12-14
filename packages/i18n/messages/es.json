@@ -1397,7 +1397,6 @@
       "cancel": "Cancelar",
       "published": "Publicaste la versión {number}. Los huéspedes ya la ven.",
       "changed": "La guía cambió mientras revisabas. Revisa de nuevo antes de publicar.",
-      "liveVersion": "Los huéspedes ven la versión {number}.",
       "alsoPublishes": "«{block}» también se publica en {houses}."
     },
     "versions": {
@@ -1439,7 +1438,6 @@
       "codesDuringStay": "Los códigos se muestran durante la estadía."
     },
     "interview": {
-      "start": "Empezar la entrevista",
       "answerInInterview": "Responder en la entrevista",
       "notApplicable": "No aplica",
       "undoMark": "Quitar marca",

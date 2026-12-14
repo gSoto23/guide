@@ -14,8 +14,8 @@
         "http://localhost:3000/es/home",
         "http://localhost:3000/es/properties",
         "http://localhost:3000/es/properties/new",
-        "http://localhost:3000/es/properties/new/listing",
-        "http://localhost:3000/es/properties/new/blank"
+        "http://localhost:3000/es/properties/new/blank",
+        "http://localhost:3000/es/properties/00000000-0000-4000-8000-000000000000/guide"
       ],
       "numberOfRuns": 3,
       "settings": {

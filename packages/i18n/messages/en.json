@@ -1397,7 +1397,6 @@
       "cancel": "Cancel",
       "published": "You published version {number}. Guests see it now.",
       "changed": "The guide changed while you were reviewing. Check it again before publishing.",
-      "liveVersion": "Guests see version {number}.",
       "alsoPublishes": "“{block}” is also published in {houses}."
     },
     "versions": {
@@ -1439,7 +1438,6 @@
       "codesDuringStay": "Codes show during the stay."
     },
     "interview": {
-      "start": "Start the interview",
       "answerInInterview": "Answer in the interview",
       "notApplicable": "Doesn't apply",
       "undoMark": "Remove mark",
