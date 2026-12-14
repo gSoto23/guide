@@ -81,15 +81,18 @@ panel shows purchases, bookings and statements.
 - [x] T021 [P] [US3] Worker tests then code: statement close, collections tick, money emails and
   booking tick skip demo, in `apps/worker/test/integration/demo-jobs.test.ts` and
   `apps/worker/src/jobs/{statement-close,collections-tick,money-emails,booking-tick}.ts`
-- [ ] T022 [US3] API tests then code: payout plan, freeze, export, bank list and payout emails
+- [x] T022 [US3] API tests then code: payout plan, freeze, export, bank list and payout emails
   exclude demo (also after a purge), in `apps/api/test/integration/demo-exclusions.test.ts`,
   `apps/api/src/admin/payouts.service.ts` and `apps/api/src/admin/bank-list.ts`
-- [ ] T023 [US3] API tests then code: A5 and A6 totals without demo, lists with `includeDemo`,
+- [x] T023 [US3] API tests then code: A5 and A6 totals without demo, lists with `includeDemo`,
   businesses and souvenirs with `demo`, counts without demo, in
-  `apps/api/src/admin/{collections,payouts,businesses,souvenirs}.service.ts` and contracts
+  `apps/api/src/admin/{collections,payouts,businesses,souvenirs}.service.ts` and contracts; zones
+  with `demo` in `apps/api/src/admin/admin.controller.ts`; the purge fix in migration 0063
+  (research R10)
 - [ ] T024 [P] [US3] Portal: «Incluir demo» on «Cobros» and «Pagos», «Demo» labels on rows,
-  businesses and souvenirs, es and en, unit tests, in
-  `apps/portal/app/[locale]/(admin)/admin/{collections,payouts,businesses,souvenirs}/`
+  businesses and souvenirs, the pin preview's zone of the business's kind, es and en, unit tests,
+  in `apps/portal/app/[locale]/(admin)/admin/{collections,payouts,businesses,souvenirs}/` and
+  `apps/portal/lib/admin/businesses.ts`
 - [ ] T025 [P] [US3] Pilot report test: equal with and without a demo network, in
   `packages/db/test/integration/pilot-report.test.ts`
 

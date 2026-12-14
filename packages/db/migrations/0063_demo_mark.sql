@@ -231,3 +231,10 @@ CREATE OR REPLACE FUNCTION provider_code_lookup(p_code text)
   $$;
 --> statement-breakpoint
 DROP FUNCTION zone_for_point(double precision, double precision);
+--> statement-breakpoint
+-- A purge deletes a workspace, its codes and their bookings in one statement. The cascades first
+-- set a validation's workspace and code to null; Postgres then rechecks the booking key of that
+-- row, which this transaction already changed, before the booking's own SET NULL has run, and the
+-- purge fails (spec 031b US3 scenario 7, for any workspace with a booking tied to a validation).
+-- Checked at commit instead, when the booking key is null too.
+ALTER TABLE "code_validation" ALTER CONSTRAINT "code_validation_booking_id_booking_id_fk" DEFERRABLE INITIALLY DEFERRED;

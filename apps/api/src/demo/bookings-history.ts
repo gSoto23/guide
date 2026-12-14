@@ -116,7 +116,7 @@ type Wanted =
   "pending" | "confirmed" | "proposed" | "declined" | "cancelled" | "unconfirmed" | "no_show";
 
 /**
- * Spec 031b T018 (FR-007, research R8): the current stays' bookings at the demo network, one in
+ * Spec 031b T018 (FR-008, research R8): the current stays' bookings at the demo network, one in
  * each state a booking can rest in; `came` comes from a purchase (`seedPurchases`). Upcoming ones
  * fall in the next two days, past ones yesterday, so each reads as it should on any day.
  */

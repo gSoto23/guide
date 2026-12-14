@@ -174,18 +174,27 @@ details' own security event is kept.
 
 | Path | File | Change |
 |---|---|---|
-| Statement close tick and email | `apps/worker/src/jobs/statement-close.ts:67-191` | `NOT b.demo` |
+| Statement close tick and email | `apps/worker/src/jobs/statement-close.ts:67-191` | `NOT b.demo`; a demo business's close is `empty` |
 | Overdue moves and reminders | `apps/worker/src/jobs/collections-tick.ts:56-131` | `NOT s.demo` |
 | Money email recipients | `apps/worker/src/jobs/money-emails.ts:23-40` | refuse a demo business |
-| Payout plan and freeze | `apps/api/src/admin/payouts.service.ts:352-466` | `NOT he.demo` |
-| Batches list | `payouts.service.ts:469-485` | `NOT pb.demo` unless «Incluir demo» |
-| Bank list | `apps/api/src/admin/bank-list.ts:52-63` | `NOT p.demo` |
-| Payout emails | `payouts.service.ts:198, 334-345` | never for `demo` |
+| Payout plan and freeze | `apps/api/src/admin/payouts.service.ts` `plan()` | `NOT he.demo` unless the list asks for «Incluir demo»; the tiles count real hosts only |
+| Batches list | `payouts.service.ts` `batches()` | `NOT demo` unless «Incluir demo» |
+| Bank list | `payouts.service.ts` `batchPayouts()` and `apps/api/src/admin/bank-list.ts` | `NOT p.demo` on the payouts; `NOT w.demo` on the details |
+| Payout emails | `payouts.service.ts` `requestDetails()`, `markPaid()` | never for `demo`: both read the plan or `batchPayouts()` |
 | A5 list, tiles, CSV | `apps/api/src/admin/collections.service.ts:105-147, 250` | totals `NOT demo`; list `includeDemo` |
 | Admin businesses, counts | `apps/api/src/admin/businesses.service.ts:80-119` | `demo` in the row; counts `NOT demo` |
-| Souvenir shops | `apps/api/src/admin/souvenirs.service.ts:80-84` | `demo` in the row |
+| Souvenir shops | `apps/api/src/admin/souvenirs.service.ts` | `demo` in the row's shop |
+| Admin zones and the pin preview | `apps/api/src/admin/admin.controller.ts`, `apps/portal/lib/admin/businesses.ts` `zoneOfPin` | `demo` in the row; the preview matches zones of the business's kind, as `zone_for_point` does (R2) |
 | Booking tick | `apps/worker/src/jobs/booking-tick.ts:32-58` | `NOT b.demo` |
 | Pilot report | `packages/db/src/reports/pilot.ts:55+` | already `NOT w.demo`; network metrics added later must filter `demo` |
+
+**A purge with a booking tied to a validation.** Deleting a workspace cascades to its codes and
+their bookings in one statement. The cascades set a validation's `workspace_id` and
+`benefit_code_id` to null first; Postgres then rechecks the booking key of a row the transaction
+already changed, before the booking's own `SET NULL` has run, and the purge fails. This hit any
+workspace with a `came` booking, not only the demo (found by US3 scenario 7). The key
+`code_validation_booking_id_booking_id_fk` is checked at commit instead (`DEFERRABLE INITIALLY
+DEFERRED`, migration 0063); `code_validation_booking_check` still checks the booking on insert.
 
 ## R11. The shared network is made once
 

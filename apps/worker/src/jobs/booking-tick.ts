@@ -32,7 +32,7 @@ export interface BookingTickReport {
 export async function runBookingTick(deps: BookingTickDeps): Promise<BookingTickReport> {
   const now = deps.now?.() ?? new Date();
   const batchSize = deps.batchSize ?? BATCH_SIZE;
-  // Demo bookings keep the state the demo gave them (spec 031b FR-010).
+  // Demo bookings keep the state the demo gave them (spec 031b FR-020).
   const late = and(
     inArray(booking.status, movableFrom("unconfirmed", "system")),
     lte(booking.answerBy, now),

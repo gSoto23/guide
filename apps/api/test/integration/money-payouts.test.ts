@@ -225,6 +225,7 @@ describe("GET /v1/admin/payouts (US5 acceptance 1 and 2; FR-031, FR-032)", () =>
       waitingFor: null,
       rollsTo: null,
       detailsRequestedAt: null,
+      demo: false,
     });
     expect(lineOf(body, hosts.e)).toMatchObject({
       status: "ready",

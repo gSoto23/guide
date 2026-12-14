@@ -25,7 +25,7 @@ import type { DemoPurchaseHistory } from "./benefits-history.js";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
-/** Synthetic SINPE Móvil details. A demo payout never reaches a bank list (FR-010). */
+/** Synthetic SINPE Móvil details. A demo payout never reaches a bank list (FR-018). */
 const DEMO_PAYOUT_DETAILS = {
   method: "sinpe_movil" as const,
   number: "88880000",

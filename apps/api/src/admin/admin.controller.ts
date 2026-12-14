@@ -43,6 +43,7 @@ export class AdminController {
         latitude: zone.centerLatitude,
         longitude: zone.centerLongitude,
         radiusKm: zone.radiusKm,
+        demo: zone.demo,
       })
       .from(zone)
       .orderBy(asc(zone.name));

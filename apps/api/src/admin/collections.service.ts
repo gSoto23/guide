@@ -34,6 +34,7 @@ type StatementRow = {
   called_by: string | null;
   call_note: string | null;
   issued_at: Date;
+  demo: boolean;
   has_owner_email: boolean;
 };
 
@@ -65,7 +66,7 @@ const STATEMENT_COLUMNS = sql`
   s.id, s.business_id, b.name AS business_name, s.month, s.commission_crc, s.credits_crc,
   s.total_crc, s.status, s.invoice_reference, s.due_on::text AS due_on, s.paid_on::text AS paid_on,
   s.paid_method, s.reminder_1_at, s.reminder_2_at, s.called_at, s.called_by,
-  s.call_note, s.issued_at,
+  s.call_note, s.issued_at, s.demo,
   EXISTS (SELECT 1 FROM business_access a WHERE a.business_id = s.business_id
     AND a.role = 'owner' AND a.status = 'active') AS has_owner_email`;
 
@@ -101,14 +102,18 @@ export class CollectionsService {
     return this.requestDb.current();
   }
 
-  /** `GET v1/admin/collections?month=`: the last closed month by default, in Costa Rica. */
-  async list(month?: string): Promise<AdminCollections> {
+  /**
+   * `GET v1/admin/collections?month=`: the last closed month by default, in Costa Rica. The tiles
+   * and the export count real statements only; with `includeDemo` the list shows the demo ones
+   * too (spec 031b FR-021).
+   */
+  async list(month?: string, includeDemo = false): Promise<AdminCollections> {
     const theMonth = month ?? previousMonthOf(costaRicaDate(new Date()).slice(0, 7));
     const { rows } = await this.tx.execute<StatementRow>(sql`
       SELECT ${STATEMENT_COLUMNS}
       FROM business_statement s
       JOIN business b ON b.id = s.business_id
-      WHERE s.month = ${theMonth}
+      WHERE s.month = ${theMonth} ${includeDemo ? sql`` : sql`AND NOT s.demo`}
     `);
     const names = await this.staffNames(rows);
     const statements = rows
@@ -122,13 +127,14 @@ export class CollectionsService {
       amountCrc: list.reduce((sum, row) => sum + amount(row), 0),
       count: list.length,
     });
-    const owed = statements.filter((row) => row.totalCrc > 0);
-    const issued = rows.map((row) => new Date(row.issued_at).getTime());
+    const real = statements.filter((row) => !row.demo);
+    const owed = real.filter((row) => row.totalCrc > 0);
+    const issued = rows.flatMap((row) => (row.demo ? [] : [new Date(row.issued_at).getTime()]));
     return {
       month: theMonth,
       issuedOn: issued.length > 0 ? costaRicaDate(new Date(Math.min(...issued))) : null,
       tiles: {
-        commissions: tile(statements, (row) => row.commissionCrc),
+        commissions: tile(real, (row) => row.commissionCrc),
         collected: tile(
           owed.filter((row) => row.status === "paid"),
           (row) => row.totalCrc,
@@ -336,6 +342,7 @@ export class CollectionsService {
           }
         : null,
       hasOwnerEmail: row.has_owner_email,
+      demo: row.demo,
     };
   }
 }

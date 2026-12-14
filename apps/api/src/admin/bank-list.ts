@@ -47,7 +47,7 @@ export class BankList {
    * Each workspace's account, by workspace id, when its details are still the ones frozen with
    * its payout (`changed_at`, review S2); a workspace whose details changed or are gone is
    * missing. One query for the details and one for their keys, then a few decryptions at a time
-   * (review S5).
+   * (review S5). A demo workspace's synthetic details are never listed (spec 031b FR-018).
    */
   async accounts(
     frozen: readonly { workspaceId: string; changedAt: string }[],
@@ -61,6 +61,7 @@ export class BankList {
         ${`{${frozen.map((row) => `"${row.changedAt}"`).join(",")}}`}::timestamptz[])
         AS f(workspace_id, changed_at)
         ON f.workspace_id = d.workspace_id AND f.changed_at = d.changed_at
+      JOIN workspace w ON w.id = d.workspace_id AND NOT w.demo
     `);
     const store = await preloadedDataKeyStore(
       this.handle.db,

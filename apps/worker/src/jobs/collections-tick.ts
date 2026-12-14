@@ -63,7 +63,7 @@ export async function runCollectionsTick(
   const [first, second] = await deps.db.transaction(async (tx) => {
     // A statement whose payment was undone after its reminders went out is overdue again,
     // quietly. Demo statements keep the status the demo gave them, with no reminder (spec 031b
-    // FR-010).
+    // FR-017).
     await tx.execute(sql`
       UPDATE business_statement SET status = 'overdue'
       WHERE status = 'sent' AND total_crc > 0 AND due_on < ${today} AND reminder_1_at IS NOT NULL

@@ -15,7 +15,7 @@ import {
 import { seed, useChatDb } from "./chat-helpers.js";
 
 /**
- * Spec 031b US3 (T021, FR-010): the monthly close, the collections tick, money mail and the booking
+ * Spec 031b US3 (T021, FR-016, FR-017, FR-019, FR-020): the monthly close, the collections tick, money mail and the booking
  * tick leave the demo network alone. A demo business is never billed or reminded, its owners get
  * no money mail, and its bookings keep the state the demo gave them. Fictional data.
  */

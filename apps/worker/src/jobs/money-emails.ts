@@ -19,7 +19,7 @@ export type QueueEmail = (message: EmailMessage, tx?: Database | Transaction) =>
 /**
  * Each business's active owner accesses (FR-007), in one query: a pending invite is not an owner
  * yet, and its address may be mistyped. A demo business has none: it never gets money mail (spec
- * 031b FR-010).
+ * 031b FR-019).
  */
 export async function businessOwners(
   db: Database | Transaction,

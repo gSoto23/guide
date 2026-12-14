@@ -76,7 +76,7 @@ export async function runStatementCloseTick(deps: StatementCloseTickDeps): Promi
     const monthEnd = zonedTimeToInstant(`${nextMonthOf(month)}-01`, "00:00", timeZone);
     // Something to bill: an unbilled live purchase, an uncredited redemption, or a corrected or
     // cancelled purchase whose lines no longer add up to its commission (research D1).
-    // Demo businesses are never billed (spec 031b FR-010): the demo seeds their statements.
+    // Demo businesses are never billed (spec 031b FR-016): the demo seeds their statements.
     const { rows } = await deps.db.execute<{ id: string }>(sql`
       SELECT b.id FROM business b
       WHERE b.country::text = ${country} AND NOT b.demo
