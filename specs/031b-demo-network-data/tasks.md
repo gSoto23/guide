@@ -29,7 +29,7 @@ data side by side before its change.
   a workspace purge; zones match by kind, in `packages/db/test/integration/demo-mark.test.ts`
 - [x] T007 [P] Add `put(key, bytes, contentType)` to `ObjectStoragePort` with the S3 and local
   adapters and a contract test, in `packages/integrations/src/storage/`
-- [ ] T008 [P] Domain: pick purchase days for each earning state on any given day, with tests for
+- [x] T008 [P] Domain: pick purchase days for each earning state on any given day, with tests for
   the first, middle and last day of a month and across a year end, in
   `packages/domain/src/money/demo-history.ts` and `packages/domain/test/money/demo-history.test.ts`
 
