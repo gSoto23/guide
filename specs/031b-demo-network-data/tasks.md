@@ -93,7 +93,7 @@ panel shows purchases, bookings and statements.
   businesses and souvenirs, the pin preview's zone of the business's kind, es and en, unit tests,
   in `apps/portal/app/[locale]/(admin)/admin/{collections,payouts,businesses,souvenirs}/` and
   `apps/portal/lib/admin/businesses.ts`
-- [ ] T025 [P] [US3] Pilot report test: equal with and without a demo network, in
+- [x] T025 [P] [US3] Pilot report test: equal with and without a demo network, in
   `packages/db/test/integration/pilot-report.test.ts`
 
 ## Phase 6: User Story 4 - A complete test house (P2)

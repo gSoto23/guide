@@ -15,6 +15,8 @@ const TO = "2025-03-04";
 const NOW = new Date("2025-06-30T12:00:00Z");
 const names: string[] = [];
 const ids: string[] = [];
+/** The cohort account that owns only a demo workspace (feature 014). */
+let demoOnlyWorkspace = "";
 
 interface Host {
   userId: string;
@@ -92,6 +94,72 @@ async function stays(h: Host, opened: number, withRequest: number): Promise<void
   }
 }
 
+/**
+ * Spec 031b: what the demo seed adds around a demo workspace: a demo business with an owner, a stay
+ * whose Benefits code is a demo code, a purchase with its invoice photo, a booking and a statement.
+ */
+async function demoNetworkActivity(workspaceId: string): Promise<void> {
+  const db = handle.db;
+  const day = (offset: number) =>
+    new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+  const owner = await db.execute<{ created_by: string }>(
+    sql`SELECT created_by FROM workspace WHERE id = ${workspaceId}`,
+  );
+  const property = await db.execute<{ id: string }>(sql`
+    INSERT INTO property (workspace_id, name, guide_languages, setup_status, source, created_by,
+      country, time_zone, latitude, longitude)
+    VALUES (${workspaceId}, 'Casa Brisa Piloto', ARRAY['es'], 'ready', 'manual',
+      ${owner.rows[0]!.created_by}, 'CR', 'America/Costa_Rica', 10.4755, -84.6185)
+    RETURNING id`);
+  const stay = await db.execute<{ id: string }>(sql`
+    INSERT INTO stay (workspace_id, property_id, source, check_in_date, checkout_date, channel)
+    VALUES (${workspaceId}, ${property.rows[0]!.id}, 'manual', ${day(-1)}, ${day(3)}, 'Directo')
+    RETURNING id`);
+  const code = await db.execute<{ id: string; code: string; demo: boolean }>(
+    sql`SELECT id, code, demo FROM benefit_code WHERE stay_id = ${stay.rows[0]!.id}`,
+  );
+  expect(code.rows[0]!.demo).toBe(true);
+  const shop = await db.execute<{ id: string }>(sql`
+    INSERT INTO business (name, category, demo, booking_enabled)
+    VALUES ('Soda Piloto Demo', 'food', true, true) RETURNING id`);
+  const shopId = shop.rows[0]!.id;
+  const offer = await db.execute<{ id: string }>(sql`
+    INSERT INTO business_offer (business_id, guest_discount_bp, guidesk_commission_bp,
+      host_commission_bp, condition_es, condition_en, valid_from)
+    VALUES (${shopId}, 1000, 700, 500, 'En el local', 'In store', now() - interval '1 day')
+    RETURNING id`);
+  const access = await db.execute<{ id: string }>(sql`
+    INSERT INTO business_access (business_id, email, role, status, activated_at)
+    VALUES (${shopId}, ${`dueno-${randomUUID()}@example.com`}, 'owner', 'active', now())
+    RETURNING id`);
+  const validation = await db.execute<{ id: string }>(sql`
+    INSERT INTO code_validation (business_id, business_access_id, benefit_code_id, workspace_id,
+      code, result, offer_id)
+    VALUES (${shopId}, ${access.rows[0]!.id}, ${code.rows[0]!.id}, ${workspaceId},
+      ${code.rows[0]!.code}, 'valid', ${offer.rows[0]!.id})
+    RETURNING id`);
+  const photoId = randomUUID();
+  await db.execute(sql`
+    INSERT INTO invoice_photo (id, business_id, validation_id, business_access_id, declared_type,
+      declared_size, upload_key)
+    VALUES (${photoId}, ${shopId}, ${validation.rows[0]!.id}, ${access.rows[0]!.id}, 'image/jpeg',
+      100, ${`uploads/${shopId}/${photoId}`})`);
+  await db.execute(sql`
+    INSERT INTO purchase (business_id, validation_id, send_id, total_crc, invoice_photo_id,
+      latitude, longitude, accuracy_m, device_time, registered_by)
+    VALUES (${shopId}, ${validation.rows[0]!.id}, gen_random_uuid(), 20000, ${photoId}, 10.4755,
+      -84.6185, 10, now(), ${access.rows[0]!.id})`);
+  await db.execute(sql`
+    INSERT INTO booking (business_id, code_id, local_date, language, answer_by, over_at)
+    VALUES (${shopId}, ${code.rows[0]!.id}, ${day(1)}, 'es', now() + interval '1 hour',
+      now() + interval '1 day')`);
+  await db.execute(sql`
+    INSERT INTO business_statement (business_id, month, purchases_count, sales_crc, commission_crc,
+      credits_crc, total_crc, invoice_reference, status, due_on)
+    VALUES (${shopId}, '2025-03', 1, 20000, 2400, 0, 2400, 'DEMO-202503-000001', 'sent',
+      '2025-04-10')`);
+}
+
 beforeAll(async () => {
   handle = createDb(inject("databaseUrl"), { max: 2 });
   // Activated: published after 20 minutes, opened on day 2; retained by a sign-in on day 55.
@@ -124,6 +192,7 @@ beforeAll(async () => {
   // workspace with full activity, and ana also owns a demo workspace with activity.
   const demoOnly = await host(5, "2025-03-03T18:00:00Z", { publishAfterMinutes: 1, openOnDay: 0 });
   await handle.db.execute(sql`UPDATE workspace SET demo = true WHERE id = ${demoOnly.workspaceId}`);
+  demoOnlyWorkspace = demoOnly.workspaceId;
   await questions(demoOnly, ["answered", "answered"], 90_000);
   await stays(demoOnly, 3, 3);
   const anaDemoId = randomUUID();
@@ -203,6 +272,12 @@ describe("pilot metrics (feature 010 US5)", () => {
     expect(formatPilotMetrics(m)).toContain(
       "free: 40 replies (30 + 10); US$1.20; US$0.0300 per reply",
     );
+  });
+
+  it("leaves the demo network's purchases, bookings and statements out (spec 031b FR-023)", async () => {
+    const before = await pilotMetrics(handle.db, { from: FROM, to: TO }, NOW);
+    await demoNetworkActivity(demoOnlyWorkspace);
+    expect(await pilotMetrics(handle.db, { from: FROM, to: TO }, NOW)).toEqual(before);
   });
 
   it("counts nobody as retained before day 60 has passed", async () => {
