@@ -30,6 +30,17 @@ test("the preview's three guest views keep the codes hidden", async ({ page }) =
   await expect(page).toHaveURL(/view=outside/);
   await expect(page.getByText("Los códigos se muestran durante la estadía.")).toBeVisible();
 
+  // Staging, 2026-12-14: in English the guest's labels stayed Spanish. The host's screen stays in
+  // Spanish; the guide reads as the guest gets it.
+  await page.getByRole("group", { name: "Idioma" }).getByRole("link", { name: "Inglés" }).click();
+  await expect(page).toHaveURL(/lang=en/);
+  const article = page.getByRole("article");
+  await expect(article).toHaveAttribute("lang", "en");
+  await expect(article.getByRole("heading", { name: "Arrival", exact: true })).toBeVisible();
+  await expect(article.getByText("Codes show during the stay.")).toBeVisible();
+  await expect(article).not.toContainText("Llegada");
+  await expect(page.getByRole("heading", { name: "Casa Colibrí · Vista previa" })).toBeVisible();
+
   // No view, language or content choice ever shows a code's value.
   for (const view of ["property", "stay", "outside"]) {
     await page.goto(`/es/properties/${guide.propertyId}/guide/preview?view=${view}`);

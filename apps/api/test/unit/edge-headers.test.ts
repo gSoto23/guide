@@ -1,6 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { describe, expect, it } from "vitest";
-import { createEdgeHook, readEdgeInfo } from "../../src/common/edge-headers.js";
+import { createEdgeHook, decodeEdgeValue, readEdgeInfo } from "../../src/common/edge-headers.js";
 
 function request(headers: Record<string, string>, url = "/api/v1/me"): FastifyRequest {
   return { headers, url } as unknown as FastifyRequest;
@@ -38,6 +38,19 @@ describe("edge headers (T027, research R7)", () => {
       readEdgeInfo(request({ ...headers, "x-guidesk-edge": "wrong" }), secret),
     ).toBeUndefined();
     expect(readEdgeInfo(request(headers), undefined)).toBeUndefined();
+  });
+
+  // Staging, 2026-12-14: «Dispositivos con sesión abierta» showed «San Jos%C3%A9».
+  it("decodes the URL-encoded city CloudFront sends", () => {
+    const headers = {
+      "x-guidesk-edge": secret,
+      "cloudfront-viewer-country": "CR",
+      "cloudfront-viewer-city": "San%20Jos%C3%A9",
+    };
+    expect(readEdgeInfo(request(headers), secret)).toEqual({ country: "CR", city: "San José" });
+    expect(decodeEdgeValue("San Jos%C3%A9")).toBe("San José");
+    expect(decodeEdgeValue("Lim%ón")).toBe("Lim%ón");
+    expect(decodeEdgeValue(null)).toBeUndefined();
   });
 
   it("refuses requests that bypass CloudFront when enforced, except the health check", async () => {

@@ -49,3 +49,52 @@ E2E_SPECS="specs/guide-builder.spec.ts specs/guide-preview.spec.ts specs/shared-
 
 Run scenarios 1–7 on a test workspace with synthetic data, and leave the data as found. The
 «Leer el anuncio» check and one test question call the AI.
+
+### Day 1 (2026-12-14), read-only half
+
+The coordinator checked `0d9931c` in the founder's account at desktop width (1243 px), together
+with 032a's T036.
+
+| # | Result |
+|---|---|
+| 1 | Pass: two panes, «Bienvenida y check-in» first, marked fija, with no handle. Dragging: see the write half |
+| 2 | Pass: no handle on the fixed block. Fail, fixed in the follow-up PR: its «Lo que los huéspedes preguntan y aún falta aquí» listed ids such as `arrival.access_steps` (see below) |
+| 3 | Pass: a shared block shows «Compartido · 5 casas». New houses D and E and «Hacer una copia» are left to `shared-blocks-houses.test.ts` (US3 #4, US3 #5, «Todas las casas») and `guide-us7-shared.spec.ts`, to keep staging data as it is |
+| 4 | Pass: «0 de 30 este mes» with Entrevista, Leer el anuncio, Borrador and «Leer un manual», and «No se descuenta de las respuestas del chat». «Leer el anuncio»: see the write half |
+| 5 | Pass: Versiones, Traducciones, «Datos protegidos (0)» and Despublicar; `/guide/uploads` lands on the builder |
+| 6 | The stay view hides «Los códigos solo se ven con el enlace de estadía»; «••••» not checkable (the house has no access code). Fail, fixed in the follow-up PR: «Inglés» set `lang=en` but every label stayed Spanish («Llegada», «Esta sección aún no tiene contenido revisado.», «Salida antes de las 11:00»). The guest's labels now follow the preview's language; block text follows the guide's English translation where there is one. The test question: see the write half |
+| 7 | Pass: two options, «A mano» and «Con la plantilla»; `/es/properties/new/listing` lands on `/es/properties/new`. The three-house import is left to `properties-us5-csv.spec.ts` and the CSV integration tests |
+
+The ids came from the catalogs: topic keys such as `"arrival.access_steps"` held a dot, and the
+portal's build (next-intl precompile) splits keys on dots, so a lookup by the whole id found
+nothing. Unit tests read the JSON as written and passed. The topics now nest, a catalog test
+refuses a key with a dot, and the house Resumen's «Falta:» and the publish warnings had the same
+fault.
+
+The preview shows the check-in card and the blocks. It has no «Cómo llegar», maps, Uber, Benefits
+card or «Tu guía» list: H7 shows the guide's content as each guest gets it, not the guest guide's
+whole page.
+
+### Day 1 (2026-12-14), write half
+
+The coordinator ran the write checks on `0d9931c` in the founder's account, house «Casa Prueba La
+Fortuna», and restored what they changed.
+
+| # | Result |
+|---|---|
+| 1 | Pass: dragging Wi-Fi below «Normas de la casa» by mouse set «cambios sin publicar»; with focus on «Mover: Wi-Fi», ArrowUp put it back, announced as «Movido a la posición 1 de 8.» |
+| 4 | Pass: «Leer el anuncio» filled Descripción, «Reglas de la casa» and Amenidades, each with «Guardar esta parte»; saving Reglas took the card to «1 de 30 este mes», Normas to «por revisar» and the guide to 12 %. «Quitar» on the item put Normas back to «faltan 5 datos» and the guide to 10 % |
+| 5 | Pass at 570 px (Chrome's narrowest window): the list first, the builder's «Más» opens upward without covering «Publicar», and the bottom bar's «Más» lists Preguntas, Extras, Ganancias, Analítica and Ajustes |
+| 6 | Fail, fixed in the follow-up PR: «¿A qué hora es el check-in?» got the hand-off with no source, though the guide shows «Entrada desde las 15:00». A new guide's arrival holds only house facts, and the assistant's knowledge left fact items out of their sections, so an answer from the check-in time had no section to cite and failed the citation check. Guest chat and test chat share this path. Fact items now carry the house's current value in their section |
+| 6 | Not reproduced: «Respuestas: 7 de 1500 este mes» read 8 right after the test question. Since `7ea8265` (in `0d9931c`) the test job writes no reply count (`assistant-test.test.ts` checks it), and the counter sums guest replies only. The property link's chat answers without a stay, so a guest reply in the same minutes is the likely source. To confirm, read the counter, ask one test question, and reload |
+
+Nits:
+- The «Leer el anuncio» sheet crowded its title against «Cerrar»; the title now takes the
+  room left of the button (fixed in the follow-up PR).
+- «Quitar» asks with the browser's own confirm, as four other guide actions do (versions, locked
+  fields), not the app's dialog. Left for 032c.
+- Moving a block back to where it was still shows «cambios sin publicar»: the flag records an
+  edit, not a difference from the published guide. Left for 032c.
+
+Left on staging: the draft shows «cambios sin publicar» with the published content, one AI help
+(1 de 30) and one test question used today.

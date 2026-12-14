@@ -38,8 +38,12 @@ export type AnalyticsReasonKey =
   | "monthly_limit"
   | "unavailable";
 
+/**
+ * Where requests went in the period. Requests made are counted apart (`made`), so «Por estado»
+ * never counts a request twice (staging, 2026-12-14).
+ */
 export type AnalyticsRequestStatus =
-  "waiting" | "confirmed" | "declined" | "cancelled" | "host_cancelled" | "expired";
+  "confirmed" | "declined" | "cancelled" | "host_cancelled" | "expired";
 
 /** A count in the current period and the previous one of the same length. */
 export interface PeriodCount {

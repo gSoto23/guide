@@ -78,6 +78,7 @@ import { SecurityLogService } from "../security-log/security-log.service.js";
 import { CrossTenantService } from "../tenancy/cross-tenant.js";
 import { PropertyLimitService } from "./property-limit.service.js";
 import { PhotosService } from "../photos/photos.service.js";
+import { GuideViewService } from "../guides/guide-view.service.js";
 import { toDetail, toSummary, toTimeOfDay, zoneOf, type PropertyRow } from "./property-mapper.js";
 
 /** A removed property can be restored for 30 days, then it is purged (FR-045). */
@@ -158,6 +159,7 @@ export class PropertiesService {
     @Inject(API_CONFIG) private readonly config: ApiConfig,
     private readonly jobs: JobQueueService,
     private readonly photos: PhotosService,
+    private readonly guideViews: GuideViewService,
   ) {}
 
   /** Feature 016: set or remove a property's cover photo (FR-001 to FR-003). */
@@ -777,7 +779,13 @@ export class PropertiesService {
         ? {
             status: guideRow.status,
             hasUnpublishedChanges: guideRow.hasUnpublishedChanges,
-            completeness: guideRow.completeness ?? 0,
+            // The score now, as the guide card beside it shows: the stored one lags behind
+            // shared blocks and house facts (staging, 2026-12-14). Only an active house has a
+            // live view; a removed one keeps the stored score.
+            completeness:
+              row.status === "active"
+                ? await this.guideViews.liveCompleteness(row.workspaceId, row.id)
+                : (guideRow.completeness ?? 0),
           }
         : null,
       cover: await this.coverOf(row.coverMediaId, row.coverAlt ?? row.name),

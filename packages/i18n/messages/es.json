@@ -1077,153 +1077,171 @@
       "other": "Otro código"
     },
     "topics": {
-      "arrival.check_in_time": {
-        "name": "Hora de entrada",
-        "question": "¿A qué hora pueden entrar los huéspedes?"
+      "arrival": {
+        "check_in_time": {
+          "name": "Hora de entrada",
+          "question": "¿A qué hora pueden entrar los huéspedes?"
+        },
+        "access_steps": {
+          "name": "Cómo entrar",
+          "question": "¿Cómo entran los huéspedes a la propiedad, paso a paso?"
+        },
+        "access_code": {
+          "name": "Código de acceso",
+          "question": "Agrega el código de la puerta, el portón o la caja de llaves en un campo protegido."
+        },
+        "access_photo": {
+          "name": "Foto de la entrada",
+          "question": "¿Puedes agregar una foto de la entrada o de la caja de llaves?"
+        },
+        "directions": {
+          "name": "Cómo llegar",
+          "question": "¿Cómo se llega a la propiedad? Puntos de referencia, Waze o Google Maps."
+        },
+        "early_check_in": {
+          "name": "Entrada temprana y maletas",
+          "question": "¿Pueden llegar antes o dejar las maletas?"
+        }
       },
-      "arrival.access_steps": {
-        "name": "Cómo entrar",
-        "question": "¿Cómo entran los huéspedes a la propiedad, paso a paso?"
+      "wifi": {
+        "network": {
+          "name": "Nombre de la red",
+          "question": "¿Cómo se llama la red de Wi-Fi?"
+        },
+        "password": {
+          "name": "Contraseña de Wi-Fi",
+          "question": "Agrega la contraseña del Wi-Fi en un campo protegido."
+        },
+        "troubleshooting": {
+          "name": "Si el Wi-Fi falla",
+          "question": "¿Qué deben hacer los huéspedes si el Wi-Fi no funciona?"
+        }
       },
-      "arrival.access_code": {
-        "name": "Código de acceso",
-        "question": "Agrega el código de la puerta, el portón o la caja de llaves en un campo protegido."
+      "house_rules": {
+        "quiet_hours": {
+          "name": "Horas de silencio",
+          "question": "¿Hay horas de silencio o reglas sobre el ruido?"
+        },
+        "smoking": {
+          "name": "Fumar",
+          "question": "¿Se puede fumar? ¿Dónde?"
+        },
+        "pets": {
+          "name": "Mascotas",
+          "question": "¿Se permiten mascotas?"
+        },
+        "parties": {
+          "name": "Fiestas y visitas",
+          "question": "¿Se permiten fiestas o visitas?"
+        },
+        "max_guests": {
+          "name": "Máximo de huéspedes",
+          "question": "¿Cuántos huéspedes como máximo?"
+        },
+        "trash": {
+          "name": "Basura y reciclaje",
+          "question": "¿Qué hacen los huéspedes con la basura y el reciclaje?"
+        }
       },
-      "arrival.access_photo": {
-        "name": "Foto de la entrada",
-        "question": "¿Puedes agregar una foto de la entrada o de la caja de llaves?"
+      "appliances": {
+        "ac_heating": {
+          "name": "Aire acondicionado",
+          "question": "¿Cómo funciona el aire acondicionado o la calefacción?"
+        },
+        "hot_water": {
+          "name": "Agua caliente",
+          "question": "¿Cómo funciona el agua caliente?"
+        },
+        "kitchen": {
+          "name": "Cocina",
+          "question": "¿Hay algo que saber de la cocina, la cafetera o la estufa?"
+        },
+        "laundry": {
+          "name": "Lavadora y secadora",
+          "question": "¿Cómo se usan la lavadora y la secadora?"
+        },
+        "tv": {
+          "name": "Televisor",
+          "question": "¿Cómo se usa el televisor o el streaming?"
+        },
+        "how_to_media": {
+          "name": "Foto o video de cómo usar",
+          "question": "¿Puedes agregar una foto o un video corto de cómo usar un aparato?"
+        }
       },
-      "arrival.directions": {
-        "name": "Cómo llegar",
-        "question": "¿Cómo se llega a la propiedad? Puntos de referencia, Waze o Google Maps."
+      "amenities": {
+        "list": {
+          "name": "Lista de amenidades",
+          "question": "¿Qué amenidades tiene la propiedad?"
+        },
+        "pool_beach": {
+          "name": "Piscina y playa",
+          "question": "¿Hay piscina, toallas de playa o sombrillas?"
+        }
       },
-      "arrival.early_check_in": {
-        "name": "Entrada temprana y maletas",
-        "question": "¿Pueden llegar antes o dejar las maletas?"
+      "parking": {
+        "where": {
+          "name": "Dónde parquear",
+          "question": "¿Dónde pueden parquear los huéspedes?"
+        },
+        "transport": {
+          "name": "Transporte",
+          "question": "¿Cómo se mueven sin carro? Taxi, bus o traslado."
+        }
       },
-      "wifi.network": {
-        "name": "Nombre de la red",
-        "question": "¿Cómo se llama la red de Wi-Fi?"
+      "local": {
+        "groceries": {
+          "name": "Supermercado",
+          "question": "¿Dónde compran comida los huéspedes?"
+        },
+        "restaurants": {
+          "name": "Restaurantes",
+          "question": "¿Qué restaurantes recomiendas cerca?"
+        },
+        "activities": {
+          "name": "Actividades",
+          "question": "¿Qué pueden hacer cerca? Playas, tours o caminatas."
+        },
+        "recommendations": {
+          "name": "Al menos tres recomendaciones",
+          "question": "Agrega al menos tres lugares que recomiendas."
+        },
+        "personal_tip": {
+          "name": "Tu consejo personal",
+          "question": "¿Cuál es tu lugar favorito que pocos turistas conocen?"
+        }
       },
-      "wifi.password": {
-        "name": "Contraseña de Wi-Fi",
-        "question": "Agrega la contraseña del Wi-Fi en un campo protegido."
+      "emergency": {
+        "contacts": {
+          "name": "Cómo contactarte",
+          "question": "¿Cómo te contactan los huéspedes si necesitan ayuda?"
+        },
+        "number": {
+          "name": "Número de emergencias",
+          "question": "¿Cuál es el número de emergencias del país?"
+        },
+        "medical": {
+          "name": "Hospital y farmacia",
+          "question": "¿Dónde está el hospital, la clínica o la farmacia más cercana?"
+        },
+        "safety_equipment": {
+          "name": "Extintor y botiquín",
+          "question": "¿Dónde están el extintor y el botiquín?"
+        }
       },
-      "wifi.troubleshooting": {
-        "name": "Si el Wi-Fi falla",
-        "question": "¿Qué deben hacer los huéspedes si el Wi-Fi no funciona?"
-      },
-      "house_rules.quiet_hours": {
-        "name": "Horas de silencio",
-        "question": "¿Hay horas de silencio o reglas sobre el ruido?"
-      },
-      "house_rules.smoking": {
-        "name": "Fumar",
-        "question": "¿Se puede fumar? ¿Dónde?"
-      },
-      "house_rules.pets": {
-        "name": "Mascotas",
-        "question": "¿Se permiten mascotas?"
-      },
-      "house_rules.parties": {
-        "name": "Fiestas y visitas",
-        "question": "¿Se permiten fiestas o visitas?"
-      },
-      "house_rules.max_guests": {
-        "name": "Máximo de huéspedes",
-        "question": "¿Cuántos huéspedes como máximo?"
-      },
-      "house_rules.trash": {
-        "name": "Basura y reciclaje",
-        "question": "¿Qué hacen los huéspedes con la basura y el reciclaje?"
-      },
-      "appliances.ac_heating": {
-        "name": "Aire acondicionado",
-        "question": "¿Cómo funciona el aire acondicionado o la calefacción?"
-      },
-      "appliances.hot_water": {
-        "name": "Agua caliente",
-        "question": "¿Cómo funciona el agua caliente?"
-      },
-      "appliances.kitchen": {
-        "name": "Cocina",
-        "question": "¿Hay algo que saber de la cocina, la cafetera o la estufa?"
-      },
-      "appliances.laundry": {
-        "name": "Lavadora y secadora",
-        "question": "¿Cómo se usan la lavadora y la secadora?"
-      },
-      "appliances.tv": {
-        "name": "Televisor",
-        "question": "¿Cómo se usa el televisor o el streaming?"
-      },
-      "appliances.how_to_media": {
-        "name": "Foto o video de cómo usar",
-        "question": "¿Puedes agregar una foto o un video corto de cómo usar un aparato?"
-      },
-      "amenities.list": {
-        "name": "Lista de amenidades",
-        "question": "¿Qué amenidades tiene la propiedad?"
-      },
-      "amenities.pool_beach": {
-        "name": "Piscina y playa",
-        "question": "¿Hay piscina, toallas de playa o sombrillas?"
-      },
-      "parking.where": {
-        "name": "Dónde parquear",
-        "question": "¿Dónde pueden parquear los huéspedes?"
-      },
-      "parking.transport": {
-        "name": "Transporte",
-        "question": "¿Cómo se mueven sin carro? Taxi, bus o traslado."
-      },
-      "local.groceries": {
-        "name": "Supermercado",
-        "question": "¿Dónde compran comida los huéspedes?"
-      },
-      "local.restaurants": {
-        "name": "Restaurantes",
-        "question": "¿Qué restaurantes recomiendas cerca?"
-      },
-      "local.activities": {
-        "name": "Actividades",
-        "question": "¿Qué pueden hacer cerca? Playas, tours o caminatas."
-      },
-      "local.recommendations": {
-        "name": "Al menos tres recomendaciones",
-        "question": "Agrega al menos tres lugares que recomiendas."
-      },
-      "local.personal_tip": {
-        "name": "Tu consejo personal",
-        "question": "¿Cuál es tu lugar favorito que pocos turistas conocen?"
-      },
-      "emergency.contacts": {
-        "name": "Cómo contactarte",
-        "question": "¿Cómo te contactan los huéspedes si necesitan ayuda?"
-      },
-      "emergency.number": {
-        "name": "Número de emergencias",
-        "question": "¿Cuál es el número de emergencias del país?"
-      },
-      "emergency.medical": {
-        "name": "Hospital y farmacia",
-        "question": "¿Dónde está el hospital, la clínica o la farmacia más cercana?"
-      },
-      "emergency.safety_equipment": {
-        "name": "Extintor y botiquín",
-        "question": "¿Dónde están el extintor y el botiquín?"
-      },
-      "checkout.time": {
-        "name": "Hora de salida",
-        "question": "¿A qué hora deben salir los huéspedes?"
-      },
-      "checkout.steps": {
-        "name": "Pasos de salida",
-        "question": "¿Qué deben hacer los huéspedes antes de salir? Llaves, basura, platos."
-      },
-      "checkout.late_checkout": {
-        "name": "Salida tardía",
-        "question": "¿Se puede salir más tarde?"
+      "checkout": {
+        "time": {
+          "name": "Hora de salida",
+          "question": "¿A qué hora deben salir los huéspedes?"
+        },
+        "steps": {
+          "name": "Pasos de salida",
+          "question": "¿Qué deben hacer los huéspedes antes de salir? Llaves, basura, platos."
+        },
+        "late_checkout": {
+          "name": "Salida tardía",
+          "question": "¿Se puede salir más tarde?"
+        }
       }
     },
     "keepCodesOut": "No escribas códigos de puertas aquí. Agrégalos en los campos protegidos.",
@@ -2120,7 +2138,6 @@
       "unavailable": "Asistente no disponible"
     },
     "statuses": {
-      "waiting": "En espera",
       "confirmed": "Confirmadas",
       "declined": "Rechazadas",
       "cancelled": "Canceladas por el huésped",

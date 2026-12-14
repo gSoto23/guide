@@ -18,7 +18,7 @@ import type {
 import { aiHelpLimit } from "@/lib/guide/ai-help";
 import { createWriteQueue } from "@/lib/guide/autosave";
 import { paragraphs } from "@/lib/guide/docs";
-import { sectionTitle } from "@/lib/guide/labels";
+import { sectionTitle, topicName } from "@/lib/guide/labels";
 import { problemOf } from "@/lib/properties-api";
 import { useOnline } from "@/lib/use-online";
 import { useStepUp } from "@/lib/use-step-up";
@@ -262,8 +262,6 @@ export function BlockEditor({
     ? []
     : view.missingTopics.filter((topic) => topic.sectionKind === section.kind);
   const cover = section.cover?.urls.large ?? section.cover?.urls.small ?? null;
-  // Topic IDs hold a dot, so their names are read from the raw messages.
-  const topicNames = t.raw("topics") as Record<string, { name: string } | undefined>;
 
   /** Adds content to the block; a shared block's goes into the shared block. */
   async function add(body: object): Promise<boolean> {
@@ -500,9 +498,7 @@ export function BlockEditor({
           <ul className="issue-list">
             {missing.map((topic) => (
               <li key={topic.topicId} className="checklist-row">
-                <span className="topic-name">
-                  {topicNames[topic.topicId]?.name ?? topic.topicId}
-                </span>
+                <span className="topic-name">{topicName(t, topic.topicId)}</span>
                 {canEdit && (
                   <span className="actions">
                     {/* A full page load, so the interview's microphone policy applies (FR-037). */}

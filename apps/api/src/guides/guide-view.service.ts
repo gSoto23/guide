@@ -305,6 +305,14 @@ export class GuideViewService {
     };
   }
 
+  /**
+   * A guide's completeness now. The stored score is refreshed by the guide's own edits, so it lags
+   * when a shared block or the house's facts change.
+   */
+  async liveCompleteness(workspaceId: string, propertyId: string): Promise<number> {
+    return this.completeness(await this.load(workspaceId, propertyId)).guide;
+  }
+
   /** The completeness of a loaded guide (FR-030), with inherited shared blocks (FR-062). */
   completeness(ctx: GuideContext): CompletenessResult {
     const textsOf = (itemId: string) =>

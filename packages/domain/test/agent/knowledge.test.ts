@@ -111,6 +111,44 @@ describe("knowledge renderer (feature 005 research R4)", () => {
     ]);
   });
 
+  it("puts a fact item's current value in its section, so a facts-only section can be cited", () => {
+    const factsOnly = {
+      ...snapshot,
+      sections: [
+        {
+          id: "s-in",
+          kind: "arrival",
+          items: [
+            { id: "f-in", kind: "fact", factKey: "check_in_time", sourceLanguage: "es", texts: {} },
+            { id: "f-at", kind: "fact", factKey: "address", sourceLanguage: "es", texts: {} },
+          ],
+        },
+        {
+          id: "s-out",
+          kind: "checkout",
+          items: [
+            {
+              id: "f-out",
+              kind: "fact",
+              factKey: "checkout_time",
+              sourceLanguage: "es",
+              texts: {},
+            },
+          ],
+        },
+      ],
+    } as unknown as GuideSnapshot;
+    const knowledge = renderKnowledge({
+      ...input,
+      snapshot: factsOnly,
+      facts: { ...input.facts, address: null },
+    });
+    expect(knowledge.sections.map((section) => section.id)).toEqual(["s-in", "s-out"]);
+    expect(knowledge.text).toContain("[section s-in] ARRIVAL\nCheck-in: from 15:00");
+    expect(knowledge.text).toContain("[section s-out] CHECKOUT\nCheckout: by 11:00");
+    expect(knowledge.text).not.toContain("Address:");
+  });
+
   it("is deterministic and falls back to the source language", () => {
     expect(renderKnowledge(input).text).toBe(renderKnowledge(input).text);
     expect(renderKnowledge({ ...input, language: "es" }).text).toContain("Abre la caja con");

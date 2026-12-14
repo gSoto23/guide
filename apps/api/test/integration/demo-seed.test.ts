@@ -219,9 +219,9 @@ describe("demo workspace (feature 014 US3)", () => {
     expect(s.topics.length).toBeGreaterThanOrEqual(5);
     expect(s.escalations.length).toBeGreaterThanOrEqual(4);
     expect(s.unanswered).toBeGreaterThan(0);
-    expect(s.requests.byStatus.map((entry) => entry.status)).toEqual(
-      expect.arrayContaining(["waiting", "confirmed"]),
-    );
+    const statuses = s.requests.byStatus.map((entry) => entry.status);
+    expect(statuses).toContain("confirmed");
+    expect(statuses).not.toContain("waiting");
     // AI replies stay under the Pro pool for two properties (600 a month).
     const usage = await db.query<{ replies: number }>(
       `SELECT coalesce(sum(replies), 0)::int AS replies FROM chat_usage_daily

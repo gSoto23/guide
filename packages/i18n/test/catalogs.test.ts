@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { messageAt } from "../src/index.js";
 
 type Catalog = Record<string, unknown>;
 
@@ -92,5 +93,34 @@ describe("message catalogs (constitution, Principle IX)", () => {
     ];
     const errorKeys = keys(load("es")).filter((k) => k.startsWith("errors."));
     for (const code of codes) expect(errorKeys).toContain(`errors.${code}`);
+  });
+
+  // The portal's build (next-intl precompile) splits keys on dots, so a key like «wifi.password»
+  // would no longer be found by its name: topics nest instead (staging, 2026-12-14).
+  it("hold no dot inside a key", () => {
+    for (const locale of ["es", "en", "guest.es", "guest.en"]) {
+      const dotted: string[] = [];
+      const walk = (catalog: Catalog, prefix: string) => {
+        for (const [key, value] of Object.entries(catalog)) {
+          if (key.includes(".")) dotted.push(`${prefix}${key}`);
+          if (typeof value === "object" && value !== null)
+            walk(value as Catalog, `${prefix}${key}/`);
+        }
+      };
+      walk(load(locale), "");
+      expect(dotted, locale).toEqual([]);
+    }
+  });
+
+  // The worker and the guide evals read a topic's question by its dotted id (feature 021 R11).
+  it("give a topic's question by its dotted id", () => {
+    expect(messageAt(load("es"), "guide.topics.appliances.ac_heating.question")).toBe(
+      "¿Cómo funciona el aire acondicionado o la calefacción?",
+    );
+    expect(messageAt(load("en"), "guide.topics.appliances.ac_heating.question")).toBe(
+      "How does the air conditioning or heating work?",
+    );
+    expect(messageAt(load("es"), "guide.topics.appliances")).toBeUndefined();
+    expect(messageAt(load("es"), "guide.topics.unknown.topic.question")).toBeUndefined();
   });
 });

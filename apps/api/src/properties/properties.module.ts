@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { GuidesModule } from "../guides/guides.module.js";
 import { MoneyModule } from "../money/money.module.js";
 import { PhotosModule } from "../photos/photos.module.js";
 import { TenancyModule } from "../tenancy/tenancy.module.js";
@@ -11,7 +12,7 @@ import { PropertyMonthService } from "./property-month.service.js";
 
 /** Properties (feature 002): creation, confirmation, limits, remove, and restore. */
 @Module({
-  imports: [TenancyModule, PhotosModule, MoneyModule],
+  imports: [TenancyModule, PhotosModule, MoneyModule, GuidesModule],
   controllers: [PropertiesController, TimeZonesController, PropertyMonthController],
   providers: [PropertyLimitService, PropertiesService, PropertyMonthService],
   exports: [PropertyLimitService, PropertiesService],

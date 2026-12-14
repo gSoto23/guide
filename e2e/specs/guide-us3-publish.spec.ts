@@ -78,6 +78,10 @@ test("quickstart 4: publish, edit, preview, restore, and unpublish", async ({ pa
   const dialog = page.getByRole("dialog", { name: "Publicar la guía" });
   await expect(dialog.getByText(/pide reservar o pagar fuera de la plataforma/)).toBeVisible();
   await expect(dialog.getByText(/^Falta: /).first()).toBeVisible();
+  // Staging, 2026-12-14: the built app named topics by id («Falta: arrival.access_steps»).
+  for (const warning of await dialog.getByText(/^Falta: /).allTextContents()) {
+    expect(warning).not.toMatch(/\b[a-z]+(?:_[a-z]+)*\.[a-z]+(?:_[a-z]+)*\b/);
+  }
   await expect(dialog.getByText("Todo el contenido está revisado.")).toBeVisible();
   await dialog.getByRole("button", { name: "Publicar ahora" }).click();
   await expect(page.getByText("Publicaste la versión 1. Los huéspedes ya la ven.")).toBeVisible();

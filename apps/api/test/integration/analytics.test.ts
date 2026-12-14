@@ -292,10 +292,8 @@ describe("add-ons (feature 010 US4)", () => {
     const s = await summaryOf(`period=7&propertyId=${casa}`);
     expect(s.requests).toEqual({
       made: { current: 2, previous: 1 },
-      byStatus: [
-        { status: "waiting", count: 2 },
-        { status: "confirmed", count: 1 },
-      ],
+      // Staging, 2026-12-14: the made requests aren't a status as well.
+      byStatus: [{ status: "confirmed", count: 1 }],
       staysWithRequest: 2,
     });
     expect(JSON.stringify(s)).not.toMatch(/commission|amount|price/i);

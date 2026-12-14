@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
 import es from "@guidesk/i18n/messages/es.json";
+import en from "@guidesk/i18n/messages/en.json";
 import type { GuidePreview } from "@guidesk/contracts";
 
 vi.mock("next/link", () => ({
@@ -26,6 +27,8 @@ vi.mock("@/lib/use-workspace", () => ({
 const { PreviewModes, PreviewCheckIn, previewHref } =
   await import("../components/guide/preview/preview-modes");
 const { TestChat } = await import("../components/guide/preview/test-chat");
+const { PreviewArticle } = await import("../components/guide/preview/preview-article");
+const { previewArticleMessages } = await import("../lib/guide/preview-messages");
 
 /**
  * Spec 032b US2 (T015): the preview's «Ver como» and languages, the check-in card per guest, and
@@ -102,6 +105,52 @@ describe("the check-in card (spec 032b FR-024)", () => {
       createElement(PreviewCheckIn, { checkIn: { ...CHECK_IN, codes: [] }, view: "outside" }),
     );
     expect(outside).toContain("Los códigos se muestran durante la estadía.");
+  });
+});
+
+describe("the guide in the preview's language (spec 032b FR-023)", () => {
+  // Staging, 2026-12-14: «Inglés» kept «Llegada» and «Esta sección aún no tiene contenido
+  // revisado.» while the guest guide in English read «Arrival».
+  it("labels an English preview in English inside the Spanish portal", () => {
+    const preview = {
+      ...PREVIEW,
+      language: "en",
+      propertyName: "Casa Prueba",
+      view: "property",
+      checkIn: { ...CHECK_IN, codes: [] },
+      lockedFields: [],
+      sections: [{ id: "s1", kind: "wifi", title: null, cover: null, items: [] }],
+    } as unknown as GuidePreview;
+    const html = render(
+      createElement(NextIntlClientProvider, {
+        locale: "en",
+        messages: previewArticleMessages(en),
+        timeZone: "America/Costa_Rica",
+        children: createElement(PreviewArticle, { preview }),
+      }),
+    );
+    expect(html).toContain('lang="en"');
+    for (const label of [
+      "Arrival",
+      "Check-in 15:00 · Check-out 11:00",
+      "Access: Lockbox",
+      "Codes only show with the stay link.",
+      "Wi-Fi",
+      "This section has no reviewed content yet.",
+    ]) {
+      expect(html).toContain(label);
+    }
+    expect(html).not.toContain("Llegada");
+  });
+
+  it("carries the same article messages in both languages", () => {
+    const keys = (value: unknown, prefix = ""): string[] =>
+      typeof value === "object" && value !== null
+        ? Object.entries(value).flatMap(([key, inner]) => keys(inner, `${prefix}${key}.`))
+        : [prefix];
+    expect(keys(previewArticleMessages(en)).sort()).toEqual(
+      keys(previewArticleMessages(es)).sort(),
+    );
   });
 });
 

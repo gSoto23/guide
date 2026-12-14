@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { SecurityEventPage, SecurityEventView } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
+import { displayLocation } from "@/lib/location";
 import { useMeContext } from "@/lib/me-context";
 
 /** Events written by Guidesk staff (the admin portal, spec 027), shown as made by Guidesk. */
@@ -98,7 +99,7 @@ export function SecurityLog({ locale }: { locale: string }) {
                     }`
                   : ""}
                 {event.userAgentFamily ? ` · ${event.userAgentFamily}` : ""}
-                {event.approxLocation ? ` · ${event.approxLocation}` : ""}
+                {event.approxLocation ? ` · ${displayLocation(event.approxLocation)}` : ""}
               </span>
             </li>
           ))}

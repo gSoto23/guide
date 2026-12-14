@@ -87,13 +87,22 @@ export class GuidesService {
     return this.requestDb.current();
   }
 
-  /** The guide screen. Starts the AI part of the draft the first time a manager opens it (R16). */
+  /**
+   * The guide screen. Starts the AI part of the draft the first time a manager opens it (R16), and
+   * brings the stored score up to date for the property grid, since a shared block or the house's
+   * facts can change it without an edit here.
+   */
   async get(caller: Caller, workspaceId: string, propertyId: string): Promise<GuideView> {
     const ctx = await this.views.load(workspaceId, propertyId);
-    if (
-      ctx.guide.draftState === "pending" &&
-      (caller.role === "owner" || caller.role === "admin")
-    ) {
+    const manager = caller.role === "owner" || caller.role === "admin";
+    if (manager) {
+      const score = this.views.completeness(ctx).guide;
+      if (ctx.guide.completeness !== score) {
+        await this.tx.update(guide).set({ completeness: score }).where(eq(guide.id, ctx.guide.id));
+        ctx.guide.completeness = score;
+      }
+    }
+    if (ctx.guide.draftState === "pending" && manager) {
       await this.tx.update(guide).set({ draftState: "drafting" }).where(eq(guide.id, ctx.guide.id));
       await this.jobs.send(
         JOB_QUEUES.guideDraft,

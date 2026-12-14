@@ -322,3 +322,29 @@ describe("sharing a block with other houses (spec 032b US3)", () => {
     expect(await modeIn(away, onlyBlock)).toBe("inherit");
   });
 });
+
+// Staging, 2026-12-14: the house summary said «0% completa» beside the guide card's «10 %
+// completa», because the stored score only moves with the guide's own edits.
+describe("the house's score (staging check of 032b)", () => {
+  it("shows the score now on the house, and opening the guide refreshes the stored one", async () => {
+    await db.query(`UPDATE guide SET completeness = 0 WHERE property_id = $1`, [ceiba.propertyId]);
+    const detail = await wsApi(
+      ctx,
+      team.owner,
+      "GET",
+      team.workspaceId,
+      `/properties/${ceiba.propertyId}`,
+    );
+    expect(detail.statusCode, detail.body).toBe(200);
+    const live = (detail.json() as PropertyDetail).guide!.completeness;
+    expect(live).toBeGreaterThan(0);
+
+    const guideView = await view(ceiba.propertyId);
+    expect(guideView.completeness).toBe(live);
+    const stored = await db.query<{ completeness: number }>(
+      `SELECT completeness FROM guide WHERE property_id = $1`,
+      [ceiba.propertyId],
+    );
+    expect(stored.rows[0]?.completeness).toBe(live);
+  });
+});

@@ -24,7 +24,7 @@ import {
   type SpeechToTextPort,
 } from "@guidesk/integrations";
 import { createFileProcessor } from "@guidesk/sandbox/in-process";
-import { catalogQuestion, runInterviewAnswer } from "../../src/jobs/interview-answer.js";
+import { runInterviewAnswer } from "../../src/jobs/interview-answer.js";
 import { withoutGeneratedIds } from "@guidesk/testing/text";
 
 /**
@@ -180,7 +180,8 @@ describe("the interview answer job (T081)", () => {
       language: "es",
       topicId: "appliances.ac_heating",
       sectionKind: "appliances",
-      question: catalogQuestion("appliances.ac_heating", "es"),
+      // The catalog's question as the host saw it (R11), never the topic id.
+      question: "¿Cómo funciona el aire acondicionado o la calefacción?",
     });
   });
 

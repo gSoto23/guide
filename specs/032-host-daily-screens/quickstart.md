@@ -35,3 +35,27 @@ E2E_SPECS="specs/host-home.spec.ts specs/host-questions.spec.ts specs/host-extra
 
 Run scenarios 1–7 on the staging demo or a test workspace, synthetic data only, and leave the
 data as found.
+
+### Day 1 (2026-12-14), read-only half
+
+The coordinator checked `0d9931c` in the founder's account at desktop width (1243 px), together
+with 032b's T033.
+
+| # | Result |
+|---|---|
+| 1 | Pass: eight entries, Inicio, Propiedades, Estadías, Preguntas, Extras, Ganancias, Analítica, Ajustes. Invitado and 320 px not checked (covered by `shell-nav.test.ts` and `brand-shell.spec.ts`) |
+| 2 | Pass: `/es/requests` lands on `/es/extras` |
+| 3 | Pass: the four tiles, «Llegadas y salidas», «Por hacer» and «Primeros pasos 4 de 5» |
+| 4 | Pass: five cards, «Todas (5)» and «Guía sin terminar (1)» |
+| 5 | Pass: seven tabs. Fail, fixed in the follow-up PR: the Resumen said «Arma tu guía · Listo — 0% completa» beside the guide card's «10 % completa». The house now shows the score as it is, and opening the guide refreshes the stored one the grid reads. It had lagged because a shared block changed it without an edit in this house |
+| 6 | Not run (write check) |
+| 7 | Pass: «Pedidos» and «Catálogo por propiedad». Write steps not run |
+
+Also seen on the way:
+- Analítica: «Ver en Preguntas» links to `/es/questions` (pass).
+- Analítica (30 days, all houses) showed «Solicitudes hechas 2» beside «Por estado» En espera 2 and
+  Vencidas 2. «En espera» was the count of requests made, so each request counted twice. «Por
+  estado» now lists only where requests went (fixed in the follow-up PR).
+- From T039 (031): «Dispositivos con sesión abierta» showed «San Jos%C3%A9», because CloudFront
+  sends the city URL-encoded; it is decoded at sign-in and on display. The P5 purchase day wrapped
+  to «10 / dic»; it now keeps one line.

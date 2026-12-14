@@ -1,5 +1,6 @@
 import type { GuideLanguage } from "../properties/core-facts.js";
 import type { GuideSnapshot, SnapshotItem } from "../guides/snapshot.js";
+import { FACT_KEYS, type FactKey } from "../guides/template.js";
 import { documentText } from "../guest/messages.js";
 
 /**
@@ -55,6 +56,20 @@ export function lockedPlaceholder(label: string): string {
   return `«${label}: shown to verified guests in the guide»`;
 }
 
+/** A house fact as one line of knowledge, current at reply time; null when it isn't set. */
+function factLine(key: FactKey, facts: KnowledgeFacts): string | null {
+  switch (key) {
+    case "check_in_time":
+      return facts.checkInTime ? `Check-in: from ${facts.checkInTime}` : null;
+    case "checkout_time":
+      return facts.checkoutTime ? `Checkout: by ${facts.checkoutTime}` : null;
+    case "max_guests":
+      return facts.maxGuests !== null ? `Maximum guests: ${facts.maxGuests}` : null;
+    case "address":
+      return facts.address ? `Address: ${facts.address}` : null;
+  }
+}
+
 function itemText(item: SnapshotItem, input: KnowledgeInput): string | null {
   const doc = item.texts[input.language] ?? item.texts[item.sourceLanguage];
   const field = (id: string) =>
@@ -72,7 +87,10 @@ function itemText(item: SnapshotItem, input: KnowledgeInput): string | null {
     const note = doc ? documentText(doc, field) : "";
     return `${parts.join("; ")}${note ? `\n${note}` : ""}`;
   }
-  if (item.kind === "fact" || item.kind === "image" || item.kind === "video") return null;
+  // A fact item shows the house's fact in its section, so an answer from it can cite the section
+  // (staging, 2026-12-14: a new guide's arrival holds only facts, and check-in went unanswered).
+  if (item.kind === "fact") return item.factKey ? factLine(item.factKey, input.facts) : null;
+  if (item.kind === "image" || item.kind === "video") return null;
   if (!doc) return null;
   const text = documentText(doc, field).trim();
   return text || null;
@@ -80,11 +98,10 @@ function itemText(item: SnapshotItem, input: KnowledgeInput): string | null {
 
 export function renderKnowledge(input: KnowledgeInput): Knowledge {
   const lines: string[] = [`# Property: ${input.propertyName}`, "", "## Core facts"];
-  const { facts } = input;
-  if (facts.checkInTime) lines.push(`Check-in: from ${facts.checkInTime}`);
-  if (facts.checkoutTime) lines.push(`Checkout: by ${facts.checkoutTime}`);
-  if (facts.maxGuests !== null) lines.push(`Maximum guests: ${facts.maxGuests}`);
-  if (facts.address) lines.push(`Address: ${facts.address}`);
+  for (const key of FACT_KEYS) {
+    const line = factLine(key, input.facts);
+    if (line) lines.push(line);
+  }
   if (input.emergencyNumber) lines.push(`Local emergency number: ${input.emergencyNumber}`);
   if (input.extras && input.extras.length > 0 && input.extrasUrl) {
     lines.push(
