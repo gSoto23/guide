@@ -185,6 +185,45 @@ describe("the shared-block fan-out (T112)", () => {
     ).toEqual({ guidesUpdated: 0 });
   });
 
+  it("puts a section's shared blocks in position order, whatever order they're published in (032c F3)", async () => {
+    const guideId = await publishedGuide("Salida a las 11.");
+    // A second block at a later position, published first.
+    const [later] = await handle.db
+      .insert(sharedBlock)
+      .values({
+        workspaceId,
+        sectionKind: "checkout",
+        name: "Basura",
+        position: 1,
+        status: "published",
+        revision: 1,
+        publishedRevision: 1,
+        publishedSnapshot: {
+          items: [
+            {
+              id: randomUUID(),
+              kind: "text",
+              texts: { es: paragraph("Saquen la basura.") },
+              sourceLanguage: "es",
+            },
+          ],
+        },
+      })
+      .returning({ id: sharedBlock.id });
+    for (const sharedBlockId of [later!.id, blockId]) {
+      await runSharedBlockPublish(
+        { db: handle.db },
+        { workspaceId, sharedBlockId, change: "published" },
+      );
+    }
+    const snapshot = (await latest(guideId)).snapshot as GuideSnapshot;
+    expect(snapshot.sections[0]?.items.map((item) => item.sharedBlockId ?? "own")).toEqual([
+      "own",
+      blockId,
+      later!.id,
+    ]);
+  });
+
   it("leaves overriding, excluding, and unpublished guides alone", async () => {
     const overriding = await publishedGuide("Mi salida propia.");
     const excluding = await publishedGuide("Sin bloque.");

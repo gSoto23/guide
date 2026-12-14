@@ -47,6 +47,12 @@ export function viewState(preview: GuidePreview, now = new Date()): GuestViewSta
 }
 
 /**
+ * The frame's document. A `srcdoc` document sends the portal's origin as the referrer, as the Maps
+ * key's referrer rule needs; a frame without `src` sends none (032c staging F1).
+ */
+const FRAME_DOCUMENT = "<!doctype html><html><head></head><body></body></html>";
+
+/**
  * The guest page inside the preview (spec 032c R1, FR-019): a blank same-origin frame with the
  * guest stylesheet, so the guest page's own rules and phone layout apply and the portal's stay
  * out. The guest page's parts render into it through a portal. Links follow `previewTarget`:
@@ -90,8 +96,8 @@ export function GuestPreviewFrame({
       event.preventDefault();
       const href = anchor.getAttribute("href") ?? "";
       if (href.startsWith("#")) {
-        // The skip link: the frame's blank document would resolve `#main` against the portal's
-        // address and leave, so it moves focus to the target itself.
+        // The skip link: the frame's document would resolve `#main` against the portal's address
+        // and leave, so it moves focus to the target itself.
         const into = anchor.ownerDocument.getElementById(decodeURIComponent(href.slice(1)));
         if (into && !into.hasAttribute("tabindex")) into.setAttribute("tabindex", "-1");
         into?.focus();
@@ -103,7 +109,8 @@ export function GuestPreviewFrame({
     };
     const setUp = () => {
       const doc = element.contentDocument;
-      if (!doc?.body || doc === current) return;
+      // The browser's first blank document comes before the `srcdoc` one; only the latter is used.
+      if (!doc?.body || doc === current || doc.URL !== "about:srcdoc") return;
       current?.removeEventListener("click", onClick);
       current = doc;
       const link = doc.createElement("link");
@@ -114,7 +121,7 @@ export function GuestPreviewFrame({
       doc.addEventListener("click", onClick);
       setBody(doc.body);
     };
-    // A frame without `src` has its blank document at once; some browsers replace it on load.
+    // The `srcdoc` document may already be loaded when this runs; otherwise `load` follows.
     if (element.contentDocument?.readyState === "complete") setUp();
     element.addEventListener("load", setUp);
     return () => {
@@ -165,7 +172,7 @@ export function GuestPreviewFrame({
 
   return (
     <>
-      <iframe ref={frame} className="guest-frame" title={t("frameTitle")} />
+      <iframe ref={frame} className="guest-frame" title={t("frameTitle")} srcDoc={FRAME_DOCUMENT} />
       {body ? createPortal(content, body) : null}
     </>
   );

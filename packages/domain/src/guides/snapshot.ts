@@ -130,7 +130,36 @@ export function inheritedBlocks(
 ): SharedBlockSnapshot[] {
   return blocks
     .filter((block) => block.sectionKind === sectionKind && links[block.blockId] === undefined)
-    .sort((a, b) => a.position - b.position);
+    .sort((a, b) =>
+      blockOrder(a.blockId, b.blockId, { [a.blockId]: a.position, [b.blockId]: b.position }),
+    );
+}
+
+/** Shared blocks by position, then by ID, so two blocks at one position keep a fixed order. */
+function blockOrder(a: string, b: string, positions: Readonly<Record<string, number>>): number {
+  const byPosition =
+    (positions[a] ?? Number.MAX_SAFE_INTEGER) - (positions[b] ?? Number.MAX_SAFE_INTEGER);
+  return byPosition !== 0 ? byPosition : a < b ? -1 : a > b ? 1 : 0;
+}
+
+/**
+ * A section's items in `buildSnapshot`'s order: its own items, then each shared block's, by the
+ * blocks' positions (032c staging F3: the fan-out used to add a block where it was published).
+ */
+function inheritedLast(
+  items: readonly SnapshotItem[],
+  positions: Readonly<Record<string, number>>,
+): SnapshotItem[] {
+  const own = items.filter((item) => item.sharedBlockId === undefined);
+  const blocks = new Map<string, SnapshotItem[]>();
+  for (const item of items) {
+    if (item.sharedBlockId === undefined) continue;
+    const list = blocks.get(item.sharedBlockId);
+    if (list) list.push(item);
+    else blocks.set(item.sharedBlockId, [item]);
+  }
+  const order = [...blocks.keys()].sort((a, b) => blockOrder(a, b, positions));
+  return [...own, ...order.flatMap((blockId) => blocks.get(blockId) ?? [])];
 }
 
 /** Tags a block's items with its ID, for later fan-out (research R14). */
@@ -171,24 +200,24 @@ export function buildSnapshot(input: BuildSnapshotInput): GuideSnapshot {
 
 /**
  * A shared block published or deleted, applied to an existing snapshot (FR-060, research R14):
- * the block's items are replaced, added after the section's own items, or removed. Nothing else
- * changes, so a guide's unpublished draft edits never go live this way. `block` is null when the
- * block was deleted; `mode` is the guide's link to it, if any.
+ * the block's items are replaced, added, or removed, and the section's shared blocks follow
+ * `positions` (every block's position, by ID) after its own items, as `buildSnapshot` orders them.
+ * Nothing else changes, so a guide's unpublished draft edits never go live this way. `block` is
+ * null when the block was deleted; `mode` is the guide's link to it, if any.
  */
 export function applySharedBlock(
   snapshot: GuideSnapshot,
   blockId: string,
   block: SharedBlockSnapshot | null,
   mode: SharedLinkMode | undefined,
+  positions: Readonly<Record<string, number>>,
 ): GuideSnapshot {
   const sections = snapshot.sections.map((section) => {
-    const firstOld = section.items.findIndex((item) => item.sharedBlockId === blockId);
+    const had = section.items.some((item) => item.sharedBlockId === blockId);
     const kept = section.items.filter((item) => item.sharedBlockId !== blockId);
     const inherits = block !== null && mode === undefined && block.sectionKind === section.kind;
-    if (!inherits) return firstOld === -1 ? section : { ...section, items: kept };
-    const fresh = blockItems(block);
-    const at = firstOld === -1 ? kept.length : firstOld;
-    return { ...section, items: [...kept.slice(0, at), ...fresh, ...kept.slice(at)] };
+    if (!inherits) return had ? { ...section, items: kept } : section;
+    return { ...section, items: inheritedLast([...kept, ...blockItems(block)], positions) };
   });
   return { ...snapshot, sections };
 }

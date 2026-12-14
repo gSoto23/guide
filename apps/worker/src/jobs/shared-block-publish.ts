@@ -57,6 +57,13 @@ export async function runSharedBlockPublish(
     };
   }
 
+  // Every block's position: a section's shared blocks follow them, as in a publish (032c F3).
+  const positionRows = await db
+    .select({ id: sharedBlock.id, position: sharedBlock.position })
+    .from(sharedBlock)
+    .where(eq(sharedBlock.workspaceId, job.workspaceId));
+  const positions = Object.fromEntries(positionRows.map((row) => [row.id, row.position]));
+
   const guides = await db
     .select({ id: guide.id, versionId: guide.publishedVersionId })
     .from(guide)
@@ -98,7 +105,7 @@ export async function runSharedBlockPublish(
         )
         .limit(1);
       const previous = version.snapshot as GuideSnapshot;
-      const next = applySharedBlock(previous, job.sharedBlockId, block, link?.mode);
+      const next = applySharedBlock(previous, job.sharedBlockId, block, link?.mode, positions);
       if (!snapshotsDiffer(previous, next)) return false;
       const [last] = await tx
         .select({ number: sql<number>`coalesce(max(${guideVersion.number}), 0)::int` })

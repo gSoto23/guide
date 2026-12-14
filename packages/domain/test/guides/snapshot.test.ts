@@ -3,6 +3,7 @@ import {
   applySharedBlock,
   buildSnapshot,
   snapshotLockedFieldIds,
+  snapshotsDiffer,
   type DraftItem,
   type DraftSection,
   type SharedBlockSnapshot,
@@ -193,16 +194,17 @@ describe("applySharedBlock (fan-out)", () => {
       "block-1",
       { ...block, revision: 2, items: [{ ...block.items[0]!, id: "shared-new" }] },
       undefined,
+      {},
     );
     expect(next.sections[0]?.items.map((i) => i.id)).toEqual(["c1", "c2", "shared-new"]);
   });
 
   it("removes a deleted block and leaves overriding guides alone", () => {
     expect(
-      applySharedBlock(base, "block-1", null, undefined).sections[0]?.items.map((i) => i.id),
+      applySharedBlock(base, "block-1", null, undefined, {}).sections[0]?.items.map((i) => i.id),
     ).toEqual(["c1", "c2"]);
-    const withoutBlock = applySharedBlock(base, "block-1", null, undefined);
-    expect(applySharedBlock(withoutBlock, "block-1", block, "override")).toEqual(withoutBlock);
+    const withoutBlock = applySharedBlock(base, "block-1", null, undefined, {});
+    expect(applySharedBlock(withoutBlock, "block-1", block, "override", {})).toEqual(withoutBlock);
   });
 
   it("adds a newly published block after the section's own items", () => {
@@ -213,7 +215,45 @@ describe("applySharedBlock (fan-out)", () => {
       links: {},
     });
     expect(
-      applySharedBlock(empty, "block-1", block, undefined).sections[0]?.items.map((i) => i.id),
+      applySharedBlock(empty, "block-1", block, undefined, {}).sections[0]?.items.map((i) => i.id),
     ).toEqual(["c1", "shared-item"]);
+  });
+
+  it("orders blocks as the draft does, whatever order they were published in (032c F3)", () => {
+    const first = {
+      ...block,
+      blockId: "block-a",
+      position: 0,
+      items: [{ ...block.items[0]!, id: "a1" }],
+    };
+    const second = {
+      ...block,
+      blockId: "block-b",
+      position: 1,
+      items: [{ ...block.items[0]!, id: "b1" }],
+    };
+    const positions = { "block-a": 0, "block-b": 1 };
+    const sections = [section("s9", "checkout", [item("c1")])];
+    let live = buildSnapshot({ languages: ["es"], sections, sharedBlocks: [], links: {} });
+    live = applySharedBlock(live, "block-b", second, undefined, positions);
+    live = applySharedBlock(live, "block-a", first, undefined, positions);
+    const draft = buildSnapshot({
+      languages: ["es"],
+      sections,
+      sharedBlocks: [second, first],
+      links: {},
+    });
+    expect(live.sections[0]?.items.map((i) => i.id)).toEqual(["c1", "a1", "b1"]);
+    expect(snapshotsDiffer(live, draft)).toBe(false);
+    // Two blocks at one position keep a fixed order, by ID, on both sides.
+    const tied = { "block-a": 0, "block-b": 0 };
+    const again = applySharedBlock(live, "block-b", second, undefined, tied);
+    const tiedDraft = buildSnapshot({
+      languages: ["es"],
+      sections,
+      sharedBlocks: [{ ...second, position: 0 }, first],
+      links: {},
+    });
+    expect(snapshotsDiffer(again, tiedDraft)).toBe(false);
   });
 });
