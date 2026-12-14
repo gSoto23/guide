@@ -148,7 +148,7 @@ A pull request that changes code merges only when all of these hold (a docs-only
 - the staging deploy that follows is green.
 
 **Validation time** (the founder, 2026-12-14: «Sí, aplícalos todos»; from #106's merge on). These change how the checks run, not the rule above:
-- **One full run, CI's.** Before a push, the implementer runs only the fast gates (format, lint, typecheck, unit tests, build, bundle size) and the integration and e2e specs for the areas the change touches. CI is the full run, so the whole API, worker and e2e suites are not rerun locally.
+- **One full run, CI's.** Before a push, the implementer runs only the fast gates (format, lint, typecheck, unit tests, build, bundle size) and the integration and e2e specs for the areas the change touches. CI is the full run, so the whole API, worker and e2e suites are not rerun locally. A change to layout or text runs its specs with `scripts/e2e-linux.sh`, in CI's Linux browser and fonts, and a new regex passes the `regexp/no-super-linear-*` lint rules, which match CodeQL's polynomial check.
 - **Docs before review.** Tasks are ticked and docs logged before the pull request goes to the auditor. If the only commits after an `APPROVED <sha>` head change docs (every file listed by `git diff --name-only <sha>..HEAD` is under `docs/` or is a `specs/**/*.md`), no new approval is needed: the pull request merges on the new head with `--match-head-commit` once CI is green. Any code file means a new approval.
 - **One review pass.** The auditor sends all findings in one pass. NITs don't block; they go to a follow-up list in the spec's `tasks.md`.
 

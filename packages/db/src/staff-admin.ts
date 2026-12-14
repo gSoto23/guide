@@ -24,7 +24,7 @@ export interface StaffChange {
 
 export async function setStaff(db: Database, email: string, staff: boolean): Promise<StaffChange> {
   const address = email.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) || address.length > 254) {
+  if (!/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(address) || address.length > 254) {
     throw new StaffAdminError("--email must be an email address.", 1);
   }
   return db.transaction(async (tx) => {

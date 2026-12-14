@@ -40,7 +40,8 @@ function fileSlug(name: string): string {
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
+    // The step above leaves no two hyphens in a row, so one at each end is all there is to trim.
+    .replace(/^-|-$/g, "")
     .slice(0, 40);
   return slug || "guide";
 }

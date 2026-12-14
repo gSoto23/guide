@@ -338,6 +338,24 @@ Non-blocking findings from the audits (plan §2.8). They are not tasks of 032c.
   have no fixed order, so the draft and published copies could compare as different and flip
   «cambios sin publicar». Add the item ID as a tie-break in each, as T058 did for blocks. This was
   already the case before #106.
+- From #107 (SHOULD, pre-existing): `regexp/no-super-linear-move` is off for
+  `packages/domain/src/properties/restricted-values.ts` (lines 317, 352 and 753) and
+  `evals/agent/src/cases.ts` (line 103), because editing either file runs the paid evals. The
+  `restricted-values.ts` regexes are not bounded host text: `redactRestrictedValues` runs in the
+  API on uploaded-file text (`apps/api/src/extractions/extractions.service.ts:144`), up to
+  `FILE_MAX_TEXT_LENGTH` = 200,000 characters. Measured with synthetic input, a 20,000-character
+  run of dots, spaces or «!» between letters takes about 0.2 s, so 200,000 characters block the
+  event loop for about 20 s per upload. Only an authenticated host can send it; question text
+  (2,000 characters at most) doesn't matter. Fix it in a small pull request of its own (the
+  coordinator picks when): trim the three trailing runs with a loop, as `trimTrailingBlanks` in
+  `apps/sandbox/src/file-processor/pdf.ts` does, remove the override and its comment in
+  `packages/config/eslint.config.js`, and log the guide evals it triggers.
+- From #107 (NIT): `scripts/e2e-linux.sh` pulls `mcr.microsoft.com/playwright:v<version>-noble`
+  by tag. Pin it by digest, or print the pulled digest, so a re-tagged image can't change it
+  unnoticed.
+- From staging Day 3: the publish dialog names a shared block by its library name, which the host
+  typed («Test» on staging), with no hint of where it shows. Name its section with it, for example
+  «Test» (Parqueo y transporte), using the builder's block names.
 
 ---
 
