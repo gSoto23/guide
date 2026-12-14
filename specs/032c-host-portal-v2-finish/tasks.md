@@ -311,6 +311,18 @@ carries no code values and no live Benefits code, and it records nothing.
 
 ---
 
+## Phase 9: Staging fixes (Day 1)
+
+Found by the coordinator on staging on 2026-12-14 (quickstart, Day 1).
+
+- [x] T056 [US3] F1: give the preview's frame a `srcdoc` document in `apps/portal/components/guide/preview/guest-frame.tsx`, so the map's request carries the portal's origin as the referrer; assert the frame in `e2e/specs/guide-preview.spec.ts`.
+- [x] T057 [US3] F2: show the ended-stay-link banner in the «Fuera de una estadía» view, in `packages/guest-ui/src/frame.tsx`; assert it in `e2e/specs/guide-preview.spec.ts`.
+- [x] T058 [US4] F3: order a section's shared blocks by position, then ID, in the fan-out as in a publish (`packages/domain/src/guides/snapshot.ts`, `apps/worker/src/jobs/shared-block-publish.ts`), with tests in `packages/domain/test/guides/snapshot.test.ts` and `apps/worker/test/integration/shared-block-publish.test.ts`.
+- [x] T059 [US4] F3: a manager's open sets «cambios sin publicar» both ways in `apps/api/src/guides/guides.service.ts`, tested in `apps/api/test/integration/guide-unpublished.test.ts`.
+- [x] T060 Log Day 1 and the answers to Q1 and Q2 in `quickstart.md`.
+
+---
+
 ## Dependencies & Execution Order
 
 - **Setup (T001)** comes first.

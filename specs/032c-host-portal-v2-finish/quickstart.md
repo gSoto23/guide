@@ -77,6 +77,61 @@ After merge and deploy:
   account and synthetic houses, and restores what it changes;
 - results are logged below as Day 1.
 
+### Day 1 (2026-12-14)
+
+The coordinator checked `4256341` (deploy run 49364343770) on 14 Dec, 18:55–19:35 UTC, in the
+founder's account, as owner of the test workspace, with synthetic data only. It ran the read and
+write halves.
+
+| # | Result |
+|---|---|
+| 1 | Pass: «Todas, 30 días» shows «Aperturas por reserva 25,3 · 3 de 6 estadías abrieron la guía», «72 % · 70 de 97», «Sin respuesta 14», «Compras 2 · Ventas ₡59 000 · Ahorraron ₡5 900 · Tus ganancias ₡1 475», one business in the bars, topics with «Bienvenida y check-in 19», and extras «2 · 67 %» |
+| 2 | Not run: no invitado account. `analytics-*` integration tests cover the hidden earnings |
+| 3 | Pass: the house and 7 days go in the URL (`?period=7&propertyId=…`), and a reload keeps them; `/es/properties/{id}/analytics` lands on `/es/analytics` with the house chosen. Question Q1 below |
+| 4 | Pass: Formal, instructions and a synthetic urgent phone saved («Ajustes guardados.»), kept after a reload, and the guest emergency page showed «Llamar a tu anfitrión» with that number; then restored. `/settings/plan`, `/assistant`, `/members` and `/workspace` land on `#plan`, `#asistente`, `#equipo` and `/settings/account#espacio`. The invite was not run: it needs a real email and a passkey step-up (`settings-*` e2e cover it) |
+| 5 | Not run: no invitado account. Extras' «Cambiar en Ajustes» goes to `/es/settings#asistente` |
+| 6 | Pass: sample dates, the Benefits sample «EJEMPLO» with a masked code, Google Maps, Waze and «Pedir Uber» in new tabs, «Electrodomésticos y cómo usarlos» opens and comes back, and opens stay 3 before and after. Fail F1: the map showed Google's «not authorized … with empty referer». Fail F2: «Fuera de una estadía» looked like the property view. The keybox search was not run (no house has a keybox code). Question Q2 below |
+| 7 | Pass: «Quitar» opens the app's dialog with focus inside, and Escape keeps the item. Fail F3: on Casa Brisa, a block moved down and back left «cambios sin publicar» on, and «Publicar» made version 4; Casa Prueba La Fortuna keeps the flag after an owner's open. The shared-block publish was not run, so five houses' live guides stay as they are |
+| 8 | Pass: «Bienvenida y check-in» / «Welcome and check-in» in the builder, the preview and the guest tile, in es and en; the chat chip reads «De la guía: Bienvenida y check-in» |
+
+Left on staging: Casa Brisa republished as version 4 with the same content, one guest chat reply
+used, and everything else restored.
+
+**F1, the map in the preview.** The preview's frame had no `src`, so its document was
+`about:blank`, and Chrome sends no Referer from it; the key allows only the staging hosts as
+referrers. The frame now uses `srcdoc`, whose requests carry the portal's origin (checked in
+Chromium against a stand-in host: none before, `https://<portal>/` after). The key's rules stay
+as they are.
+
+**F2, «Fuera de una estadía».** The view differed from the property view only in the code slots
+(«Tu estadía terminó.»), and the test houses have no codes. It now also shows the banner a guest
+gets from an ended stay link, «Este enlace de estadía terminó. Esta es la guía pública de la
+casa.».
+
+**F3, «cambios sin publicar».** A read-only look at Casa Prueba La Fortuna (19:50 UTC) found one
+version, 1 of 9 Dec, and one shared block, «Parqueo y transporte», whose only item «Piscina» is in
+the draft. The live version predates it, so the flag is right there: publishing would add that
+item. The check compared the home and «Normas de la casa», not that block. Casa Brisa's flag was
+off before the move although its draft differed. The flag was last written before 032c: 032b's
+code didn't set it when a block's houses changed, and the fan-out never touches it. The move made
+the guide compare again, and version 4 published the difference. Two fixes follow:
+- opening the builder now sets the flag both ways, so an old «off» corrects itself;
+- the fan-out now puts a section's shared blocks after its own items, by position and then ID, as
+  a publish does. It used to add a block where it was published, so two blocks in one section
+  published in the other order left a live guide that differed from its draft. Staging has one
+  shared block, so this didn't cause Day 1's results; it is fixed with them.
+
+**Q1, «0 % · 0 de 1» with «Sin respuesta 0».** As specified (Q4): «respondidas» divides the
+answered questions by every guest question, and «Sin respuesta» counts only Preguntas' reasons
+(no information in the guide, or the monthly reply limit). The question counted was the older
+reply «I can't confirm this from the guide.»: the chat drafted an answer that failed its checks
+and handed the guest off. Preguntas doesn't list those, since the guide has the information. If the
+check-in answer came after this read (scenario 8 ran later), a reload should read «50 % · 1 de 2».
+
+**Q2, the Wi-Fi password in every view.** As on the guest page: a Wi-Fi password the host made
+public goes to every link (feature 004 FR-018, spec 032c FR-021), so the property link shows
+«DEMO-1111» too.
+
 ## Paid evals
 
 | Date | Run | Suite | Cost (USD) | Result |

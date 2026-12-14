@@ -389,6 +389,13 @@ Cuenta absorbs the workspace name and logo (Q6). The `/shared-content` redirect 
 The founder added it on 2026-12-10. Each spec checks its own pages; this pass checks all of them together, once they all exist.
 
 - **When:** after 032 and 033 merge, before the Phase 5 audit closes. P2 and P3 are included if they have merged by then; if not, their pages get the same check when they merge.
+- **First step, palette check** (founder, 2026-12-14: «Si es necesario evaluemos la paleta de colores»), done before the screenshot set:
+  - the AA contrast of every token pair in use;
+  - the accent and the status tones (UI plan §5.3) against the 023 Apple/iOS baseline;
+  - how the palette reads on the demo pages at phone and desktop widths;
+  - output: the current palette and one or two alternatives on a private page, each with a recommendation.
+
+  The founder decides before any V1 fix starts, because a token change touches every page. The palette stays light only (no dark mode, spec 024) and keeps brand direction A «Bienvenida», unless the founder chooses otherwise.
 - **What:** every page of the live pages doc, on staging with the demo workspace, at phone (390 px) and desktop (1280 px) widths, as each role: guest, host, business (Dueño and Caja) and staff. States that matter are included: empty, loading, error and the offline queue.
 - **Compared against:**
   - the approved mockup, for structure: sections, order, navigation and actions (UI plan §3);

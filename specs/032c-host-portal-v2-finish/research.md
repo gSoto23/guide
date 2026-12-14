@@ -308,6 +308,11 @@ a11y e2e.
   equals the published version, and so does a publish of the same content. This covers a block
   whose fan-out has since run, and flags from older writes. The AI jobs no longer set the flag:
   they add only unreviewed items, which never reach the snapshot.
+- *After staging Day 1 (F3):* a manager's open now sets the flag both ways, so a flag that older
+  code left off corrects itself. The fan-out puts a section's shared blocks after its own items,
+  by position and then ID, as `buildSnapshot` does; it used to add a block where it was
+  published, so blocks published in the other order left a live guide that differed from its
+  draft.
 
 **Rationale**:
 - The house grid and «Guía sin terminar» read the stored value. Refreshing it at write time
