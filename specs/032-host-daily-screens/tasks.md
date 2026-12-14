@@ -75,8 +75,9 @@ per-house extras contact, confirmed by the founder on 2026-12-11.
 - [X] T033 [P] e2e: `e2e/specs/host-home.spec.ts` (landing, tiles, axe at 375 and 1280 px; the invitado view is in the API and unit tests), `e2e/specs/host-questions.spec.ts` (save, warning path, discard), `e2e/specs/host-extras.spec.ts` (catalog, `/requests` redirect, side cards; approve and reject stay in `extras-us3`); update `brand-shell.spec.ts` and any spec that used the old menu, the old summary or `/requests`
 - [X] T034 [P] Docs: the host menu and a house's tabs in `docs/architecture/overview.md`; §1.2 in `docs/architecture/security.md` for `question_resolution` and `property_extras_contact` (SEC-14, SEC-16, SEC-28, retention) and the invitado row of §5; the plan's §5 032 entry notes the split
 - [X] T035 Full gates once before the PR (typecheck, lint, format, unit, int-db, int-api, int-worker, build, knip, lint:rls, and all 80 e2e specs)
-- [ ] T036 Staging check with the coordinator after merge (quickstart «Staging»), synthetic data only
-  - Day 1 (2026-12-14), read-only half, in quickstart.md: one fail (the Resumen's guide score) and two from T039, fixed in the follow-up PR. Write checks are still to do.
+- [X] T036 Staging check with the coordinator after merge (quickstart «Staging»), synthetic data only
+  - Day 1 (2026-12-14), read-only half, in quickstart.md: one fail (the Resumen's guide score) and two from T039, fixed in #102.
+  - Day 2 (2026-12-14), write half and re-check on 56acf5f: all pass.
 
 ## Dependencies
 

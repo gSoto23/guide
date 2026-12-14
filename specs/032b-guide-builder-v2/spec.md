@@ -81,6 +81,8 @@ Spec 032c therefore holds:
   block back clears it.
 - The stored guide score the house grid and «Guía sin terminar» read, refreshed when a shared
   block or a house fact changes it (audit note on #102).
+- One name for the arrival block: the chat's source chip says «Llegada y acceso» while the
+  builder says «Bienvenida y check-in» (staging day 2).
 
 ## User Scenarios & Testing *(mandatory)*
 

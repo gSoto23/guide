@@ -112,3 +112,22 @@ Nits:
 
 Left on staging: the draft shows «cambios sin publicar» with the published content, one AI help
 (1 de 30) and one test question used today.
+
+### Day 2 (2026-12-14), re-check of #102
+
+The coordinator checked `56acf5f` (#102 deployed) in the founder's account, 14:50–14:53 UTC. All
+pass.
+
+| Fail | Result |
+|---|---|
+| Topic ids | Pass: the house Resumen reads «Falta: Cómo entrar, Contraseña de Wi-Fi, Aire acondicionado» |
+| «Inglés» | Pass: with `lang=en` the preview shows «Arrival», «Check-in 15:00 · Check-out 11:00», «Welcome and check-in», «This section has no reviewed content yet.», «House rules» and «Up to 4 guests» |
+| Score | Pass: «Arma tu guía» reads «10% completa», as the guide card does |
+| Check-in answer | Pass: the test chat answers «¡Hola! El check-in es a partir de las 15:00. ¡Te esperamos!» with the chip «Bloque: Llegada y acceso» (Casa Prueba La Fortuna) |
+| Reply counter | Closed, not reproduced: «Respuestas: 8 de 1500 este mes» before the test question (14:50:05), after it (14:50:31) and at 14:52:59 |
+
+Nit for 032c: the answer's chip names the block «Llegada y acceso» (the guest catalog), while the
+builder calls it «Bienvenida y check-in».
+
+Left on staging: Casa Prueba La Fortuna's draft still shows «cambios sin publicar» from the
+reorder (the 032c nit above).
