@@ -10,7 +10,8 @@
 # runs the playwright-core server from node_modules, read-only, so nothing is installed in it.
 #
 # Needs what scripts/e2e-ci.sh needs, plus a container engine (DOCKER_HOST may point at
-# OrbStack's socket). The first run pulls the image (about 1 GB). E2E_SPECS overrides the specs;
+# OrbStack's socket). The first run pulls the image (about 984 MB compressed for arm64, 1 GB for
+# amd64), and the engine keeps it cached. E2E_SPECS overrides the specs;
 # E2E_BROWSER_PORT (default 3900) is the browser server's port on 127.0.0.1;
 # E2E_BROWSER_PLATFORM (for example linux/amd64, CI's) overrides the image's platform.
 set -euo pipefail
