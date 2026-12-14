@@ -13,6 +13,7 @@ import type {
   Recommendation,
   SectionView,
   SectionWriteResult,
+  SharedBlockView,
 } from "@guidesk/contracts";
 import { aiHelpLimit } from "@/lib/guide/ai-help";
 import { createWriteQueue } from "@/lib/guide/autosave";
@@ -26,6 +27,7 @@ import { useWorkspace } from "@/lib/use-workspace";
 import { ItemCard, type ItemActions } from "../item-card";
 import { AddToBlock, CoverUpload } from "./add-to-block";
 import { FIXED_KIND } from "./block-list";
+import { SharedBlockControl, sharedBlockOf } from "./shared-block-control";
 
 /** Blocks where a photo answers guests' questions better than text (feature 016 FR-011). */
 const PHOTO_PROMPT_KINDS = ["arrival", "parking", "wifi", "appliances", "checkout"] as const;
@@ -87,11 +89,18 @@ export function BlockEditor({
   const language = view.mainLanguage;
   const base = `/properties/${propertyId}/guide`;
   const sectionPath = `${base}/sections/${section.id}`;
+  // Spec 032b R4: a shared block's items are written through the shared block, in every house.
+  const shared = sharedBlockOf(view, section);
+  const sharedId = shared?.id ?? null;
+  const blockRevisionRef = useRef(shared?.revision ?? 0);
 
   // A reload after a conflict brings the block's current revision.
   useEffect(() => {
     revisionRef.current = section.revision;
   }, [section.revision]);
+  useEffect(() => {
+    if (shared) blockRevisionRef.current = shared.revision;
+  }, [shared]);
 
   /** Runs one block write with the latest revision and hands the answer to the builder. */
   const write = useCallback(
@@ -118,9 +127,42 @@ export function BlockEditor({
     [enqueue, errors, onWrite],
   );
 
+  /** Runs one shared block write with its latest revision, then reloads the guide. */
+  const blockWrite = useCallback(
+    async (run: (revision: number) => Promise<SharedBlockView>): Promise<boolean> => {
+      setError(null);
+      try {
+        await enqueue(async () => {
+          const answer = await run(blockRevisionRef.current);
+          blockRevisionRef.current = answer.revision;
+          return answer;
+        });
+        await onReload();
+        return true;
+      } catch (caught) {
+        const code = problemOf(caught)?.code ?? "internal_error";
+        if (code === "section_changed") setConflict(true);
+        else setError(errors.has(code) ? errors(code) : errors("internal_error"));
+        return false;
+      }
+    },
+    [enqueue, errors, onReload],
+  );
+
   const actions: ItemActions = useMemo(
     () => ({
       save: async (item, body) => {
+        if (item.sharedBlockId) {
+          await blockWrite((revision) =>
+            workspace!.api.patch<SharedBlockView>(`/shared-blocks/items/${item.id}`, {
+              revision,
+              language,
+              ...(body.doc ? { doc: body.doc } : {}),
+              ...(body.recommendation ? { recommendation: body.recommendation } : {}),
+            }),
+          );
+          return [];
+        }
         const result = await write((revision) =>
           workspace!.api.patch<SectionWriteResult>(`${base}/items/${item.id}`, {
             revision,
@@ -131,6 +173,14 @@ export function BlockEditor({
         return result?.warnings ?? [];
       },
       approve: async (item) => {
+        if (item.sharedBlockId) {
+          await blockWrite((revision) =>
+            workspace!.api.post<SharedBlockView>(`/shared-blocks/items/${item.id}/approve`, {
+              revision,
+            }),
+          );
+          return;
+        }
         await write((revision) =>
           workspace!.api.post<SectionWriteResult>(`${base}/items/${item.id}/approve`, { revision }),
         );
@@ -157,12 +207,20 @@ export function BlockEditor({
         return true;
       },
       remove: async (item) => {
+        if (item.sharedBlockId) {
+          await blockWrite((revision) =>
+            workspace!.api.delete<SharedBlockView>(`/shared-blocks/items/${item.id}`, {
+              revision,
+            }),
+          );
+          return;
+        }
         await write((revision) =>
           workspace!.api.delete<SectionWriteResult>(`${base}/items/${item.id}`, { revision }),
         );
       },
     }),
-    [write, workspace, base, language, withStepUp, onReload],
+    [write, blockWrite, workspace, base, language, withStepUp, onReload],
   );
 
   // Feature 022 FR-007: the block's own items are ordered by dragging or with the keyboard;
@@ -206,6 +264,20 @@ export function BlockEditor({
   // Topic IDs hold a dot, so their names are read from the raw messages.
   const topicNames = t.raw("topics") as Record<string, { name: string } | undefined>;
 
+  /** Adds content to the block; a shared block's goes into the shared block. */
+  async function add(body: object): Promise<boolean> {
+    if (sharedId) {
+      return blockWrite((revision) =>
+        workspace!.api.post<SharedBlockView>(`/shared-blocks/${sharedId}/items`, {
+          revision,
+          language,
+          ...body,
+        }),
+      );
+    }
+    return Boolean(await post(body).catch(() => null));
+  }
+
   function post(body: object) {
     return write((revision) =>
       workspace!.api.post<SectionWriteResult>(
@@ -227,9 +299,7 @@ export function BlockEditor({
               .slice(0, 80) || t("editor.documentDefault"),
           )
         : undefined;
-    await post({ kind: media.kind, mediaId: media.id, ...(doc ? { doc } : {}) }).catch(
-      () => undefined,
-    );
+    await add({ kind: media.kind, mediaId: media.id, ...(doc ? { doc } : {}) });
   }
 
   // write() shows a failure; the form then stays open with the host's text.
@@ -247,8 +317,19 @@ export function BlockEditor({
     const doc: GuideDocument = tip
       ? { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: tip }] }] }
       : { type: "doc", content: [] };
-    const result = await post({ kind: "recommendation", recommendation, doc }).catch(() => null);
-    if (result) setAddingRecommendation(false);
+    if (await add({ kind: "recommendation", recommendation, doc })) setAddingRecommendation(false);
+  }
+
+  /** «Aprobar todo»: the block's own items at once, then a shared block's one by one. */
+  async function approveAll() {
+    if (own.some((item) => !item.reviewed)) {
+      await write((revision) =>
+        workspace!.api.post<SectionWriteResult>(`${sectionPath}/approve`, { revision }),
+      ).catch(() => undefined);
+    }
+    for (const item of section.items.filter((entry) => entry.sharedBlockId && !entry.reviewed)) {
+      await actions.approve(item);
+    }
   }
 
   function patch(body: object) {
@@ -379,6 +460,13 @@ export function BlockEditor({
           </Link>
         </p>
       )}
+      <SharedBlockControl
+        propertyId={propertyId}
+        view={view}
+        section={section}
+        onWrite={onWrite}
+        onReload={onReload}
+      />
       {section.hidden && <p className="alert alert-info">{t("builder.hiddenNotice")}</p>}
       {conflict && (
         <div className="alert alert-error" role="alert">
@@ -500,9 +588,8 @@ export function BlockEditor({
             propertyId={propertyId}
             recommendations={section.kind === "local_recommendations"}
             disabled={!online}
-            onText={() =>
-              void post({ kind: "text", doc: { type: "doc", content: [] } }).catch(() => undefined)
-            }
+            onText={() => void add({ kind: "text", doc: { type: "doc", content: [] } })}
+            shared={Boolean(shared)}
             onMedia={addMedia}
             onStep={() => setAddingStep(true)}
             onRecommendation={() => setAddingRecommendation(true)}
@@ -513,11 +600,7 @@ export function BlockEditor({
               <button
                 type="button"
                 className="button button-primary"
-                onClick={() =>
-                  void write((revision) =>
-                    workspace.api.post<SectionWriteResult>(`${sectionPath}/approve`, { revision }),
-                  ).catch(() => undefined)
-                }
+                onClick={() => void approveAll()}
               >
                 {t("editor.approveAll")}
               </button>

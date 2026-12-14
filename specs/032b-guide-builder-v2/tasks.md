@@ -112,8 +112,8 @@ publish in the header.
   - publish with shared blocks;
   - remove the guide-side `DELETE …/shared-blocks/{bid}/link` and `POST …/exclude` (controller, service, tests);
   - audit log entries for share, houses and shared publish.
-- [ ] T019 [US3] Portal: `components/guide/builder/shared-block-control.tsx` (switch, house list, «Todas las casas, también las nuevas», «Hacer una copia solo para esta casa», the shared line), and the house names in `publish-dialog.tsx`. Test in `apps/portal/test/shared-block-control.test.ts`.
-- [ ] T020 [US3] Delete `components/guide/shared-blocks-panel.tsx`, «La versión compartida cambió» and the reset strings.
+- [x] T019 [US3] Portal: `components/guide/builder/shared-block-control.tsx` (switch, house list, «Todas las casas, también las nuevas», «Hacer una copia solo para esta casa», the shared line), and the house names in `publish-dialog.tsx`. Test in `apps/portal/test/shared-block-control.test.ts`.
+- [x] T020 [US3] Delete `components/guide/shared-blocks-panel.tsx`, «La versión compartida cambió» and the reset strings.
 
 **Checkpoint**: one block edited in one house reaches the chosen houses only.
 

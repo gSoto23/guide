@@ -6010,3 +6010,29 @@ div.segmented > .button[aria-pressed="true"]:hover {
     border-radius: 2rem;
   }
 }
+
+/* Spec 032b US3: «Compartir con otras propiedades» in the open block. */
+.shared-control {
+  margin: var(--space-3) 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.shared-control fieldset {
+  margin: var(--space-2) 0;
+  padding: 0;
+  border: 0;
+}
+
+.shared-line {
+  margin: 0;
+}
+
+.shared-control .switch-row,
+.shared-control .check-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 44px;
+}

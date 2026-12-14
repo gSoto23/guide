@@ -1389,7 +1389,8 @@
       "cancel": "Cancel",
       "published": "You published version {number}. Guests see it now.",
       "changed": "The guide changed while you were reviewing. Check it again before publishing.",
-      "liveVersion": "Guests see version {number}."
+      "liveVersion": "Guests see version {number}.",
+      "alsoPublishes": "“{block}” is also published in {houses}."
     },
     "versions": {
       "title": "Published versions",
@@ -1553,17 +1554,6 @@
       "empty": "You haven't uploaded files yet.",
       "photoUnreadable": "We couldn't open the photo {name}. Try another photo."
     },
-    "shared": {
-      "badge": "Shared: {name}",
-      "override": "Override for this property",
-      "exclude": "Exclude from this property",
-      "overridden": "You use your own copy of “{name}”.",
-      "behind": "The shared version changed since you made your copy.",
-      "reset": "Reset to shared",
-      "excluded": "You excluded “{name}” from this property.",
-      "include": "Include again",
-      "resetConfirm": "Your copy of “{name}” will be replaced with the shared version. Continue?"
-    },
     "photoPrompt": {
       "arrival": "A photo of the door or the lockbox helps guests arrive without calling you.",
       "parking": "A photo of the parking spot avoids doubts on arrival.",
@@ -1629,6 +1619,22 @@
       "timeout": "The test is taking longer than usual. Try again in a moment.",
       "paused": "You've reached today's 30 tests. They open again at {time}.",
       "notCounted": "Up to 30 tests a day per account. They don't count against the chat's replies."
+    },
+    "sharing": {
+      "toggle": "Share with other properties",
+      "houses": "Houses",
+      "loading": "Loading the houses…",
+      "thisHouse": "{name} (this house)",
+      "allHouses": "All houses, new ones too",
+      "share": "Share",
+      "saveHouses": "Save houses",
+      "cancel": "Cancel",
+      "sharedWith": "{count, plural, one {Shared with # house} other {Shared with # houses}}: changes show in all of them.",
+      "chooseHouses": "Choose houses",
+      "makeCopy": "Make a copy for this house only",
+      "ownCopy": "This house uses its own copy of “{name}”.",
+      "lockedField": "This block holds protected data, so it can't be shared.",
+      "limit": "You've reached the limit of {limit} shared blocks."
     }
   },
   "share": {

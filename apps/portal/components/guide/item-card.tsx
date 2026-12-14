@@ -109,7 +109,8 @@ export function ItemCard({
   const t = useTranslations("guide");
   const online = useOnline();
   const shared = item.sharedBlockId !== null;
-  const editable = canEdit && !shared && item.kind !== "fact";
+  // Spec 032b R4: a shared block's items are edited here too, through the shared block.
+  const editable = canEdit && item.kind !== "fact";
   const text = item.texts[language] ?? item.texts[item.sourceLanguage];
   const key = draftKey(item.id, language);
   const [state, setState] = useState<"saved" | "saving" | "unsaved">("saved");
@@ -196,13 +197,6 @@ export function ItemCard({
         {label && (
           <span className={item.reviewed ? "badge badge-ready" : "badge badge-warning"}>
             {item.reviewed ? label : `${label} · ${t("editor.needsReview")}`}
-          </span>
-        )}
-        {shared && (
-          <span className="badge">
-            {t("shared.badge", {
-              name: view.sharedBlocks.find((block) => block.id === item.sharedBlockId)?.name ?? "",
-            })}
           </span>
         )}
         {editable && state !== "saved" && (

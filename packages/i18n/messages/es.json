@@ -1389,7 +1389,8 @@
       "cancel": "Cancelar",
       "published": "Publicaste la versión {number}. Los huéspedes ya la ven.",
       "changed": "La guía cambió mientras revisabas. Revisa de nuevo antes de publicar.",
-      "liveVersion": "Los huéspedes ven la versión {number}."
+      "liveVersion": "Los huéspedes ven la versión {number}.",
+      "alsoPublishes": "«{block}» también se publica en {houses}."
     },
     "versions": {
       "title": "Versiones publicadas",
@@ -1553,17 +1554,6 @@
       "empty": "Todavía no has subido archivos.",
       "photoUnreadable": "No pudimos abrir la foto {name}. Prueba con otra foto."
     },
-    "shared": {
-      "badge": "Compartido: {name}",
-      "override": "Sobrescribir para esta propiedad",
-      "exclude": "Excluir de esta propiedad",
-      "overridden": "Usas una copia propia de «{name}».",
-      "behind": "La versión compartida cambió desde que hiciste tu copia.",
-      "reset": "Restablecer al compartido",
-      "excluded": "Excluiste «{name}» de esta propiedad.",
-      "include": "Incluir de nuevo",
-      "resetConfirm": "Tu copia de «{name}» se reemplazará por la versión compartida. ¿Continuar?"
-    },
     "photoPrompt": {
       "arrival": "Una foto de la puerta o de la caja de llaves ayuda a llegar sin llamarte.",
       "parking": "Una foto del espacio de parqueo evita dudas al llegar.",
@@ -1629,6 +1619,22 @@
       "timeout": "La prueba tarda más de lo normal. Inténtalo de nuevo en un momento.",
       "paused": "Llegaste a las 30 pruebas de hoy. Vuelven a las {time}.",
       "notCounted": "Hasta 30 pruebas al día por cuenta. No se descuentan de las respuestas del chat."
+    },
+    "sharing": {
+      "toggle": "Compartir con otras propiedades",
+      "houses": "Casas",
+      "loading": "Cargando las casas…",
+      "thisHouse": "{name} (esta casa)",
+      "allHouses": "Todas las casas, también las nuevas",
+      "share": "Compartir",
+      "saveHouses": "Guardar casas",
+      "cancel": "Cancelar",
+      "sharedWith": "{count, plural, one {Compartido con # casa} other {Compartido con # casas}}: los cambios se ven en todas.",
+      "chooseHouses": "Elegir casas",
+      "makeCopy": "Hacer una copia solo para esta casa",
+      "ownCopy": "Esta casa usa su propia copia de «{name}».",
+      "lockedField": "Este bloque tiene datos protegidos, así que no se puede compartir.",
+      "limit": "Llegaste al límite de {limit} bloques compartidos."
     }
   },
   "share": {

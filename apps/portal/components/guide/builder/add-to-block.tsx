@@ -18,7 +18,8 @@ const MediaUploadButton = dynamic(
 
 /**
  * «Agregar al bloque» (spec 032b FR-005): text, a video, steps, photos or a PDF, plus a
- * recommendation in «Recomendaciones locales». Each goes through today's editors and limits.
+ * recommendation in «Recomendaciones locales». Each goes through today's editors and limits. A
+ * shared block holds text, videos, photos and recommendations only (spec 032b R4).
  */
 export function AddToBlock({
   propertyId,
@@ -28,6 +29,7 @@ export function AddToBlock({
   onMedia,
   onStep,
   onRecommendation,
+  shared = false,
 }: {
   propertyId: string;
   recommendations: boolean;
@@ -36,6 +38,7 @@ export function AddToBlock({
   onMedia: (media: MediaView, fileName: string) => Promise<void>;
   onStep: () => void;
   onRecommendation: () => void;
+  shared?: boolean;
 }) {
   const t = useTranslations("guide.builder");
   return (
@@ -59,14 +62,16 @@ export function AddToBlock({
           onReady={onMedia}
           disabled={disabled}
         />
-        <button
-          type="button"
-          className="button button-secondary"
-          onClick={onStep}
-          disabled={disabled}
-        >
-          {t("steps")}
-        </button>
+        {!shared && (
+          <button
+            type="button"
+            className="button button-secondary"
+            onClick={onStep}
+            disabled={disabled}
+          >
+            {t("steps")}
+          </button>
+        )}
         <MediaUploadButton
           propertyId={propertyId}
           kind="image"
@@ -74,13 +79,15 @@ export function AddToBlock({
           onReady={onMedia}
           disabled={disabled}
         />
-        <MediaUploadButton
-          propertyId={propertyId}
-          kind="document"
-          label={t("document")}
-          onReady={onMedia}
-          disabled={disabled}
-        />
+        {!shared && (
+          <MediaUploadButton
+            propertyId={propertyId}
+            kind="document"
+            label={t("document")}
+            onReady={onMedia}
+            disabled={disabled}
+          />
+        )}
         {recommendations && (
           <button
             type="button"
