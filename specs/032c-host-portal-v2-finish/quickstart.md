@@ -132,10 +132,39 @@ check-in answer came after this read (scenario 8 ran later), a reload should rea
 public goes to every link (feature 004 FR-018, spec 032c FR-021), so the property link shows
 «DEMO-1111» too.
 
+### Day 2 (2026-12-14), re-check of #105
+
+The coordinator re-checked `90455a8` (deploy run 49377092807) read-only, 19:55–20:05 UTC.
+
+| Check | Result |
+|---|---|
+| F1 | Pass: Casa Prueba La Fortuna's stay view shows the Google map with its pin, and the Google Maps, Waze and «Pedir Uber» pills below. Casa Brisa has no pin, so it shows only the Google Maps and Waze pills, as expected |
+| F2 | Pass: «Fuera de una estadía» starts with «Este enlace de estadía terminó. Esta es la guía pública de la casa.» |
+| F3 | Pass: Casa Prueba keeps «cambios sin publicar»; «Piscina» is in both previews, and only Publicada adds «Todavía no está traducido.» (below). Casa Brisa shows no flag |
+| Q1 | Pass: Casa Prueba, «Últimos 7 días»: «Preguntas respondidas 50 % · 1 de 2 preguntas de huéspedes», «Preguntas sin respuesta 0» |
+| New | Fail: the live Spanish guest page shows the shared item «Piscina» with «Todavía no está traducido.» |
+
+**The «Piscina» note.** The live copy of the shared item has no Spanish text, so the guest page
+shows the source-language text with the note; the draft has a current Spanish text. A machine
+translation is stored as current and goes into the draft, but the worker never refreshed the
+shared block's «cambios sin publicar». A block published before its translation arrived kept
+reading as published: the builder showed no change, and a house's publish didn't publish the
+block again. Three fixes:
+- the translation job refreshes the block's flag after it stores a translation;
+- a house's publish compares each block's draft with its published copy, rather than reading
+  the stored flag;
+- opening the builder corrects the blocks' stored flags, so the existing block on staging shows
+  «cambios sin publicar» after the deploy.
+
+Casa Prueba is not republished. Publishing it, or any house that shows the block, publishes the
+block's Spanish text to every house that inherits it; that waits for the founder.
+
 ## Paid evals
 
 | Date | Run | Suite | Cost (USD) | Result |
 |---|---|---|---|---|
-| — | — | — | — | — |
+| 2026-12-14 | #105 CI (run 49371296383) | guide | 0.47 | Pass: every target met |
 
-032c changes no eval path (research R11). Any CI-triggered run is logged here.
+032c changes no eval path (research R11). Any CI-triggered run is logged here. #105's fan-out fix
+changed `packages/domain/src/guides/`, which triggers the guide evals. The integration total is
+now about USD 7.99 of the USD 20 budget.

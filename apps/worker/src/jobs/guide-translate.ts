@@ -5,6 +5,7 @@ import {
   guideItemText,
   guideSection,
   property,
+  refreshSharedBlockFlag,
   sharedBlock,
   type Database,
 } from "@guidesk/db";
@@ -118,9 +119,15 @@ export async function runGuideTranslate(
     const group = candidates.filter((candidate) => candidate.sourceLanguage === from);
     if (group.length === 0 || from === job.language) continue;
     const result = await translateGroup(deps, job, guideId, from, group);
-    if (result === "ai_unavailable") return "ai_unavailable";
+    if (result === "ai_unavailable") {
+      outcome = result;
+      break;
+    }
     if (result !== "translated") outcome = result;
   }
+  // A published block's translation is a change to publish (032c staging Day 2): without this,
+  // the block read as published and its houses kept the copy without it.
+  if ("sharedBlockId" in owner) await refreshSharedBlockFlag(db, owner.sharedBlockId);
   return outcome;
 }
 

@@ -23,6 +23,8 @@ import {
   restrictedValuePublic,
   sharedBlock,
   aiHelpThisMonth,
+  blockSnapshotItems,
+  publishedBlockDiffers,
   type Transaction,
 } from "@guidesk/db";
 import {
@@ -41,7 +43,6 @@ import {
 } from "@guidesk/domain";
 import type { MediaStoragePort } from "@guidesk/integrations";
 import { RequestDb } from "../database/request-db.js";
-import { blockSnapshotItems } from "./block-drafts.js";
 import { CrossTenantService } from "../tenancy/cross-tenant.js";
 import { MEDIA_STORAGE } from "../uploads/media.provider.js";
 
@@ -98,6 +99,8 @@ export interface BlockState {
   revision: number;
   status: "draft" | "published";
   hasUnpublishedChanges: boolean;
+  /** What went live at the block's last publish (research R14). */
+  publishedSnapshot: unknown;
 }
 
 /** The shared blocks this guide shows: one of its sections' kind, and neither copied nor left out. */
@@ -106,11 +109,20 @@ function blocksInUse(ctx: GuideContext): BlockState[] {
   return ctx.blocks.filter((block) => kinds.has(block.sectionKind) && !ctx.links[block.id]);
 }
 
-/** The shared blocks in use whose draft is not live yet: publishing the guide publishes them. */
+/**
+ * The shared blocks in use whose draft is not live yet: publishing the guide publishes them. It
+ * compares the drafts, not the stored flag, which a translation that lands later leaves as it was
+ * (032c staging Day 2).
+ */
 export function unpublishedBlocks(ctx: GuideContext): BlockState[] {
-  return blocksInUse(ctx).filter(
-    (block) => block.status !== "published" || block.hasUnpublishedChanges,
-  );
+  return blocksInUse(ctx).filter((block) => blockDiffers(ctx, block));
+}
+
+/** Whether a shared block's draft differs from what went live, or it was never published. */
+export function blockDiffers(ctx: GuideContext, block: BlockState): boolean {
+  if (block.status !== "published") return true;
+  const items = ctx.sharedBlocks.find((entry) => entry.blockId === block.id)?.items ?? [];
+  return publishedBlockDiffers(items, block.publishedSnapshot);
 }
 
 const MEDIA_TYPES: Record<string, string> = {
@@ -211,6 +223,7 @@ export class GuideViewService {
         revision: sharedBlock.revision,
         status: sharedBlock.status,
         hasUnpublishedChanges: sharedBlock.hasUnpublishedChanges,
+        publishedSnapshot: sharedBlock.publishedSnapshot,
       })
       .from(sharedBlock)
       .where(eq(sharedBlock.workspaceId, workspaceId))

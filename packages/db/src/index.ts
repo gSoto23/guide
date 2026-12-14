@@ -14,6 +14,7 @@ export * from "./admin/accounts.js";
 export * from "./listing-content.js";
 export * from "./guide-factory.js";
 export * from "./guide-limits.js";
+export * from "./shared-block-state.js";
 export * from "./ai-help.js";
 export * from "./assistant-settings.js";
 export * from "./money.js";

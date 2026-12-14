@@ -320,6 +320,24 @@ Found by the coordinator on staging on 2026-12-14 (quickstart, Day 1).
 - [x] T058 [US4] F3: order a section's shared blocks by position, then ID, in the fan-out as in a publish (`packages/domain/src/guides/snapshot.ts`, `apps/worker/src/jobs/shared-block-publish.ts`), with tests in `packages/domain/test/guides/snapshot.test.ts` and `apps/worker/test/integration/shared-block-publish.test.ts`.
 - [x] T059 [US4] F3: a manager's open sets «cambios sin publicar» both ways in `apps/api/src/guides/guides.service.ts`, tested in `apps/api/test/integration/guide-unpublished.test.ts`.
 - [x] T060 Log Day 1 and the answers to Q1 and Q2 in `quickstart.md`.
+- [x] T061 [US4] Day 2: a shared block's translation that lands after its publish sets the block's «cambios sin publicar»: `refreshSharedBlockFlag` and `blockSnapshotItems` in `packages/db/src/shared-block-state.ts`, called by `apps/worker/src/jobs/guide-translate.ts`, with a test in `apps/worker/test/integration/guide-translate.test.ts`.
+- [x] T062 [US4] Day 2: a house's publish compares each block's draft with its published copy (`unpublishedBlocks` in `apps/api/src/guides/guide-view.service.ts`), and a manager's open corrects the blocks' stored flags (`apps/api/src/guides/guides.service.ts`), tested in `apps/api/test/integration/guide-unpublished.test.ts`.
+- [x] T063 Log Day 2 in `quickstart.md`.
+
+---
+
+## Follow-ups (NITs)
+
+Non-blocking findings from the audits (plan §2.8). They are not tasks of 032c.
+
+- From #104: a host's custom title with a long hyphenated word can overflow its tile, because the
+  tile word doesn't wrap and custom titles run up to 80 characters.
+- From #106: a shared block's draft items are ordered by position only, in
+  `apps/api/src/guides/guide-view.service.ts`, `packages/db/src/shared-block-state.ts` and
+  `draftItems` in `apps/api/src/shared-blocks/shared-blocks.service.ts`. Two items at one position
+  have no fixed order, so the draft and published copies could compare as different and flip
+  «cambios sin publicar». Add the item ID as a tie-break in each, as T058 did for blocks. This was
+  already the case before #106.
 
 ---
 

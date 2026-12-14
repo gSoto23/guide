@@ -21,6 +21,9 @@ import {
   mediaObject,
   property,
   sharedBlock,
+  BLOCK_LANGUAGES,
+  blockSnapshotItems,
+  refreshSharedBlockFlag,
 } from "@guidesk/db";
 import {
   JOB_QUEUES,
@@ -31,10 +34,9 @@ import {
 } from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
 import { RequestDb } from "../database/request-db.js";
-import { BLOCK_LANGUAGES, blockSnapshotItems, publishBlockDraft } from "../guides/block-drafts.js";
+import { publishBlockDraft } from "../guides/block-drafts.js";
 import { GuideViewService, type Caller } from "../guides/guide-view.service.js";
 import { GuidesService } from "../guides/guides.service.js";
-import { hashOf } from "../guides/snapshot-hash.js";
 import { JobQueueService } from "../jobs/job-queue.service.js";
 import { SecurityLogService } from "../security-log/security-log.service.js";
 import { CrossTenantService } from "../tenancy/cross-tenant.js";
@@ -566,13 +568,7 @@ export class SharedBlocksService {
    * its published snapshot, so an edit undone by hand clears it.
    */
   private async refreshUnpublished(row: BlockRow): Promise<void> {
-    if (row.status !== "published") return;
-    const published = (row.publishedSnapshot as { items?: unknown } | null)?.items ?? null;
-    const hasUnpublishedChanges = hashOf(await this.draftItems(row)) !== hashOf(published);
-    await this.tx
-      .update(sharedBlock)
-      .set({ hasUnpublishedChanges })
-      .where(eq(sharedBlock.id, row.id));
+    await refreshSharedBlockFlag(this.tx, row.id);
   }
 
   private async bump(
