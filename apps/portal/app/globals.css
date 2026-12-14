@@ -6077,3 +6077,20 @@ div.segmented > .button[aria-pressed="true"]:hover {
   text-decoration: none;
   cursor: pointer;
 }
+
+/* Spec 032b US6: the hub's cards hold their own buttons, so the card itself is not a link. */
+.option-card-static {
+  padding-right: var(--space-4);
+}
+
+.option-card-static::after {
+  content: none;
+}
+
+.option-card-static:hover {
+  box-shadow: none;
+}
+
+.option-card-static .actions {
+  margin-top: var(--space-2);
+}

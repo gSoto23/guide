@@ -93,7 +93,8 @@ export function ImportRunView({ locale, importRunId }: { locale: string; importR
           className={`alert ${run.status === "failed" ? "alert-error" : "alert-info"}`}
           role="status"
         >
-          {t(run.status === "failed" ? "finishedFailed" : "finished")}
+          {t(run.status === "failed" ? "finishedFailed" : "finished")}{" "}
+          {run.status === "failed" ? null : t("laterInGuide")}
         </p>
       )}
       <dl className="facts-list">

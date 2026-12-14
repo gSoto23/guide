@@ -190,6 +190,9 @@ describe("the template (FR-037, US5 scenario 1)", () => {
         "Método de acceso",
         "Código de portón",
         "Código de caja",
+        "Red Wi-Fi",
+        "Contraseña de Wi-Fi",
+        "Normas de la casa",
         "Enlace del mapa o coordenadas",
         "Enlace del calendario (iCal)",
       ].join(";"),
@@ -225,6 +228,9 @@ describe("the template (FR-037, US5 scenario 1)", () => {
         "Access method",
         "Gate code",
         "Lockbox code",
+        "Wi-Fi network",
+        "Wi-Fi password",
+        "House rules",
         "Map link or coordinates",
         "Calendar link (iCal)",
       ].join(","),
@@ -349,6 +355,39 @@ describe("uploading and validating a file (FR-038, FR-039)", () => {
     ]);
     // The API never returns the codes, nor anything about their ciphertext.
     expect(response.body).not.toMatch(/ciphertext/i);
+  });
+
+  it("gives the review its Wi-Fi and times (spec 032b US6)", async () => {
+    const runId = await seedRun(team.workspaceId, [
+      {
+        rowNumber: 2,
+        values: { wifiNetwork: "CasaColibri", checkInTime: "15:00", checkoutTime: "11:00" },
+      },
+      {
+        rowNumber: 3,
+        values: { wifiNetwork: "x".repeat(65), checkInTime: "15:00" },
+        errors: [{ column: "wifiNetwork", code: "too_long" }],
+      },
+    ]);
+    const response = await wsApi(
+      ctx,
+      team.owner,
+      "GET",
+      team.workspaceId,
+      `/imports/${runId}/items`,
+    );
+    expect(response.statusCode, response.body).toBe(200);
+    const { items } = response.json() as ImportItemList;
+    expect(
+      items.map(({ wifiNetwork, checkInTime, checkoutTime }) => [
+        wifiNetwork,
+        checkInTime,
+        checkoutTime,
+      ]),
+    ).toEqual([
+      ["CasaColibri", "15:00", "11:00"],
+      [null, "15:00", null],
+    ]);
   });
 });
 

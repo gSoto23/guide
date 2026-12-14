@@ -10,6 +10,7 @@ import {
   restrictedValue,
   stay,
   upload,
+  upsertListingContent,
   type Database,
 } from "@guidesk/db";
 import {
@@ -58,6 +59,10 @@ import { runInJobSpan, type JobSpan, type JobSpanDeps } from "./span.js";
  *
  * Spec 026 (research R13): the gate and keybox codes are encrypted the same way at validation,
  * become the house's locked values at import, and are cleared from the item either way.
+ *
+ * Spec 032b (research R10): so is the Wi-Fi password, which becomes the house's Wi-Fi field. The
+ * network is a house fact, and the house rules become listing content, which the guide's draft
+ * places without AI.
  */
 export interface CsvJob {
   importRunId: string;
@@ -90,6 +95,34 @@ const CODE_FIELDS = {
   gate: { column: "gate_code_ciphertext", kind: "gate_code" },
   lockbox: { column: "lockbox_code_ciphertext", kind: "lockbox_code" },
 } as const satisfies Record<CardCode, { column: string; kind: string }>;
+
+/** The row's encrypted values that become the house's protected fields at import. */
+const SECRET_FIELDS = [
+  {
+    column: CODE_FIELDS.gate.column,
+    kind: CODE_FIELDS.gate.kind,
+    csvColumn: "gateCode",
+    sectionKind: "arrival",
+    designation: "gateCodeFieldId",
+    ciphertext: (item: ItemRow) => item.gateCodeCiphertext,
+  },
+  {
+    column: CODE_FIELDS.lockbox.column,
+    kind: CODE_FIELDS.lockbox.kind,
+    csvColumn: "lockboxCode",
+    sectionKind: "arrival",
+    designation: "lockboxCodeFieldId",
+    ciphertext: (item: ItemRow) => item.lockboxCodeCiphertext,
+  },
+  {
+    column: "wifi_password_ciphertext",
+    kind: "wifi_password",
+    csvColumn: "wifiPassword",
+    sectionKind: "wifi",
+    designation: "wifiPasswordFieldId",
+    ciphertext: (item: ItemRow) => item.wifiPasswordCiphertext,
+  },
+] as const;
 /** Items inserted per statement. */
 const INSERT_CHUNK = 100;
 
@@ -183,10 +216,11 @@ export async function runCsvValidate(deps: CsvJobDeps, job: CsvJob): Promise<Csv
       const link = await encrypt("calendar_url_ciphertext", row.calendarUrl);
       const gate = await encrypt(CODE_FIELDS.gate.column, row.codes.gate);
       const lockbox = await encrypt(CODE_FIELDS.lockbox.column, row.codes.lockbox);
+      const wifi = await encrypt("wifi_password_ciphertext", row.wifiPassword);
       // The row keeps one data key for its ciphertexts. A rotation between the calls would leave
       // one unreadable, so the run fails here and pg-boss retries it with the new key.
       const rowKeys = new Set(
-        [link, gate, lockbox].flatMap((part) => (part ? [part.dataKeyId] : [])),
+        [link, gate, lockbox, wifi].flatMap((part) => (part ? [part.dataKeyId] : [])),
       );
       if (rowKeys.size > 1) throw new Error("data key changed while encrypting one row");
       values.push({
@@ -204,7 +238,8 @@ export async function runCsvValidate(deps: CsvJobDeps, job: CsvJob): Promise<Csv
         calendarUrlCiphertext: link?.ciphertext ?? null,
         gateCodeCiphertext: gate?.ciphertext ?? null,
         lockboxCodeCiphertext: lockbox?.ciphertext ?? null,
-        dataKeyId: (link ?? gate ?? lockbox)?.dataKeyId ?? null,
+        wifiPasswordCiphertext: wifi?.ciphertext ?? null,
+        dataKeyId: (link ?? gate ?? lockbox ?? wifi)?.dataKeyId ?? null,
       });
     }
     for (let start = 0; start < values.length; start += INSERT_CHUNK) {
@@ -260,6 +295,10 @@ async function createRow(
     const facts = row.facts;
     const { house } = row;
     const setupStatus = initialSetupStatus("csv", facts);
+    // A value that failed its check is left out, as the review said (spec 032b).
+    const kept = (column: "wifiNetwork" | "houseRules") =>
+      row.errors.some((issue) => issue.column === column) ? null : (row.values[column] ?? null);
+    const language = mainLanguage(facts.guideLanguages ?? ["es", "en"]);
     const [created] = await tx
       .insert(property)
       .values({
@@ -286,8 +325,24 @@ async function createRow(
         districtCode: house.districtCode,
         latitude: house.pin?.latitude ?? null,
         longitude: house.pin?.longitude ?? null,
+        wifiNetwork: kept("wifiNetwork"),
       })
       .returning({ id: property.id });
+    const rules = kept("houseRules");
+    if (rules) {
+      // The host wrote them, so they count as reviewed listing content; the draft places them
+      // in «Normas de la casa» without AI (feature 003 FR-004).
+      await upsertListingContent(tx, {
+        workspaceId: input.workspaceId,
+        propertyId: created!.id,
+        kind: "house_rules",
+        body: rules,
+        items: null,
+        language,
+        source: "listing_text",
+        editedBy: input.startedBy,
+      });
+    }
     // Feature 003: the guide and its sections exist from the start (FR-001); the AI part of the
     // draft runs the first time the guide is opened (research R16).
     await createGuideForProperty(tx, {
@@ -299,17 +354,18 @@ async function createRow(
       outcome: setupStatus === "needs_details" ? "needs_details" : "created",
       propertyId: created!.id,
       timeZone: facts.timeZone ?? null,
-      language: mainLanguage(facts.guideLanguages ?? ["es", "en"]),
+      language,
     };
   });
 }
 
 /**
  * Spec 026 (R13): the row's codes become the house's locked values, listed in Llegada, and the
- * property designates them for the check-in card. A code is decrypted from the item and
- * encrypted again for its locked value; neither is ever logged. It runs in its own transaction
- * after the house is created (audit S4), so a code that fails to save leaves the house without
- * it, as R13 says, instead of failing the row.
+ * property designates them for the check-in card; spec 032b adds the Wi-Fi password, listed in
+ * Wi-Fi and kept protected. A value is decrypted from the item and encrypted again for its locked
+ * value; neither is ever logged. It runs in its own transaction after the house is created (audit
+ * S4), so a value that fails to save leaves the house without it, as R13 says, instead of failing
+ * the row.
  */
 async function saveCodes(
   deps: CsvJobDeps,
@@ -325,11 +381,14 @@ async function saveCodes(
   const { item } = input;
   if (!item.dataKeyId) return;
   const keys = createDataKeyStore(tx);
-  const designations: { gateCodeFieldId?: string; lockboxCodeFieldId?: string } = {};
-  for (const code of ["gate", "lockbox"] as const) {
-    const ciphertext = code === "gate" ? item.gateCodeCiphertext : item.lockboxCodeCiphertext;
+  const designations: {
+    gateCodeFieldId?: string;
+    lockboxCodeFieldId?: string;
+    wifiPasswordFieldId?: string;
+  } = {};
+  for (const field of SECRET_FIELDS) {
+    const ciphertext = field.ciphertext(item);
     if (!ciphertext) continue;
-    const field = CODE_FIELDS[code];
     const value = await deps.decrypter.decryptText(
       keys,
       {
@@ -361,7 +420,7 @@ async function saveCodes(
       valueCiphertext: encrypted.ciphertext,
       dataKeyId: encrypted.dataKeyId,
       source: "host",
-      sectionKind: "arrival",
+      sectionKind: field.sectionKind,
       valueSetAt: new Date(),
       updatedBy: input.startedBy,
     });
@@ -373,7 +432,7 @@ async function saveCodes(
       targetId: id,
       metadata: { propertyId: input.propertyId, fieldId: id, kind: field.kind },
     });
-    designations[code === "gate" ? "gateCodeFieldId" : "lockboxCodeFieldId"] = id;
+    designations[field.designation] = id;
   }
   if (Object.keys(designations).length > 0) {
     await tx
@@ -510,6 +569,7 @@ async function finishItem(
       calendarUrlCiphertext: null,
       gateCodeCiphertext: null,
       lockboxCodeCiphertext: null,
+      wifiPasswordCiphertext: null,
       dataKeyId: null,
     })
     .where(eq(importItem.id, item.id));
@@ -578,10 +638,10 @@ export async function runCsvImport(
       } catch {
         // Unread for the same reason; the house stays, without the codes (R13).
         span?.recordFailure("code_not_saved");
-        if (item.gateCodeCiphertext)
-          extraErrors.push({ column: "gateCode", code: "code_not_saved" });
-        if (item.lockboxCodeCiphertext) {
-          extraErrors.push({ column: "lockboxCode", code: "code_not_saved" });
+        for (const field of SECRET_FIELDS) {
+          if (field.ciphertext(item)) {
+            extraErrors.push({ column: field.csvColumn, code: "code_not_saved" });
+          }
         }
       }
     }

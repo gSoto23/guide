@@ -23,7 +23,7 @@ export const PMS_VALUES = [
 export const GUIDE_LANGUAGE_VALUES = ["es", "en"] as const;
 export const SETUP_STATUS_VALUES = ["needs_details", "to_confirm", "ready"] as const;
 export const PROPERTY_SOURCE_VALUES = ["manual", "listing_text", "csv"] as const;
-export const START_OPTION_VALUES = ["listing", "csv", "blank"] as const;
+export const START_OPTION_VALUES = ["blank", "csv"] as const;
 export const LISTING_CONTENT_KIND_VALUES = [
   "title",
   "description",

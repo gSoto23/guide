@@ -101,6 +101,8 @@ export const importItem = pgTable(
     /** Spec 026: the CSV access codes, encrypted at validation with the same data key. */
     gateCodeCiphertext: bytea("gate_code_ciphertext"),
     lockboxCodeCiphertext: bytea("lockbox_code_ciphertext"),
+    /** Spec 032b: the CSV Wi-Fi password, encrypted at validation like the codes. */
+    wifiPasswordCiphertext: bytea("wifi_password_ciphertext"),
     dataKeyId: uuid("data_key_id").references(() => workspaceDataKey.id),
     propertyId: uuid("property_id").references((): AnyPgColumn => property.id, {
       onDelete: "set null",
@@ -118,7 +120,8 @@ export const importItem = pgTable(
     check(
       "import_item_ciphertext_key",
       sql`(${t.calendarUrlCiphertext} IS NULL AND ${t.gateCodeCiphertext} IS NULL
-        AND ${t.lockboxCodeCiphertext} IS NULL) OR ${t.dataKeyId} IS NOT NULL`,
+        AND ${t.lockboxCodeCiphertext} IS NULL AND ${t.wifiPasswordCiphertext} IS NULL)
+        OR ${t.dataKeyId} IS NOT NULL`,
     ),
   ],
 );

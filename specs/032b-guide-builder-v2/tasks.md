@@ -161,15 +161,16 @@ publish in the header.
 
 **Independent Test**: quickstart scenario 7.
 
-- [ ] T026 [US6] Domain tests and code in `packages/domain/src/properties/csv.ts` and `packages/domain/test/csv.test.ts`:
+- [x] T026 [US6] Domain tests and code in `packages/domain/src/properties/csv.ts` and `packages/domain/test/properties/csv.test.ts`:
   - `wifiNetwork`, `wifiPassword` (restricted) and `houseRules`, with their headers in es and en;
   - the row review summary (wifi, times, code ready or missing);
   - the error file without `wifiPassword`.
-- [ ] T027 [US6] Worker and API:
+- [x] T027 [US6] Worker and API:
   - the import stores the Wi-Fi network, the password as the property's Wi-Fi field, and the rules as listing content (`apps/worker/src/jobs/csv.ts`);
   - start options without `listing` (`apps/api/src/properties/properties.service.ts`);
-  - tests in `apps/worker/test/csv.test.ts` and `apps/api/test/integration/start-options.test.ts`.
-- [ ] T028 [US6] Portal:
+  - tests in `apps/worker/test/integration/csv-jobs.test.ts`, `apps/api/test/integration/csv-import.test.ts` and `apps/api/test/contract/properties.contract.test.ts`;
+  - `import_item.wifi_password_ciphertext` in migration 0062, cleared like the codes.
+- [x] T028 [US6] Portal:
   - the hub with two options and the more-than-10 note (`components/properties/start-options.tsx`);
   - the review columns (`components/properties/csv-review.tsx`);
   - the template download.

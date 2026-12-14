@@ -1,10 +1,11 @@
 import type { OnboardingPath } from "../onboarding.js";
 
 /**
- * "Add property" starting options (FR-008). The onboarding answers from spec 001 decide which one
- * is recommended and shown first.
+ * "Add property" starting options (FR-008): «A mano» and «Con la plantilla» since spec 032b, which
+ * moved reading the listing into the guide builder. The onboarding answers from spec 001 decide
+ * which one is recommended.
  */
-export const START_OPTIONS = ["listing", "csv", "blank"] as const;
+export const START_OPTIONS = ["blank", "csv"] as const;
 export type StartOption = (typeof START_OPTIONS)[number];
 
 export interface StartOptionsInput {
@@ -17,12 +18,8 @@ export interface OrderedStartOption {
   recommended: boolean;
 }
 
-/**
- * Orders the options with the recommended one first: CSV for managers, listing text for
- * individual hosts. Blank is always last.
- */
+/** Both options in a fixed order; the template is recommended to managers, by hand to the rest. */
 export function orderStartOptions(input: StartOptionsInput): OrderedStartOption[] {
-  const order: StartOption[] =
-    input.path === "manager" ? ["csv", "listing", "blank"] : ["listing", "csv", "blank"];
-  return order.map((option, index) => ({ option, recommended: index === 0 }));
+  const recommended: StartOption = input.path === "manager" ? "csv" : "blank";
+  return START_OPTIONS.map((option) => ({ option, recommended: option === recommended }));
 }

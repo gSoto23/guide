@@ -85,7 +85,9 @@ describe("property endpoints contract (T035)", () => {
       "/properties/start-options",
     );
     expect(options.statusCode).toBe(200);
-    startOptionsSchema.strict().parse(options.json());
+    // Spec 032b US6: by hand or with the template; the listing is read in the builder.
+    const started = startOptionsSchema.strict().parse(options.json());
+    expect(started.options.map((entry) => entry.option)).toEqual(["blank", "csv"]);
 
     const check = await wsApi(
       ctx,

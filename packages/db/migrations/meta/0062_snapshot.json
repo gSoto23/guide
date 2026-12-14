@@ -1,5 +1,5 @@
 {
-  "id": "003056ea-1be0-4702-b240-28c28e55287f",
+  "id": "18852698-bc08-4629-8edd-26120641c4be",
   "prevId": "462b4ae8-bcfd-49ce-95fd-fb154848be4b",
   "version": "7",
   "dialect": "postgresql",
@@ -8602,6 +8602,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "wifi_password_ciphertext": {
+          "name": "wifi_password_ciphertext",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": false
+        },
         "data_key_id": {
           "name": "data_key_id",
           "type": "uuid",
@@ -8725,7 +8731,7 @@
         },
         "import_item_ciphertext_key": {
           "name": "import_item_ciphertext_key",
-          "value": "(\"import_item\".\"calendar_url_ciphertext\" IS NULL AND \"import_item\".\"gate_code_ciphertext\" IS NULL\n        AND \"import_item\".\"lockbox_code_ciphertext\" IS NULL) OR \"import_item\".\"data_key_id\" IS NOT NULL"
+          "value": "(\"import_item\".\"calendar_url_ciphertext\" IS NULL AND \"import_item\".\"gate_code_ciphertext\" IS NULL\n        AND \"import_item\".\"lockbox_code_ciphertext\" IS NULL AND \"import_item\".\"wifi_password_ciphertext\" IS NULL)\n        OR \"import_item\".\"data_key_id\" IS NOT NULL"
         }
       },
       "isRLSEnabled": false

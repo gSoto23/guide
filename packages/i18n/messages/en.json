@@ -152,17 +152,15 @@
     "individualSubtitle": "Start from what you already wrote in your listing.",
     "options": {
       "csv": {
-        "title": "Import a CSV file",
-        "body": "Create many properties at once from a template."
-      },
-      "paste": {
-        "title": "Paste your listing",
-        "body": "Paste the text or upload screenshots of your listing, and AI drafts the guide.",
-        "bodyTextOnly": "Paste the text of your listing, and AI drafts the guide."
+        "title": "With the template",
+        "body": "One row per house with Wi-Fi, times, access, address and rules.",
+        "template": "Download template",
+        "upload": "Upload file"
       },
       "manual": {
-        "title": "Start from scratch",
-        "body": "Enter the basics and complete the guide step by step."
+        "title": "By hand",
+        "body": "Type the basics and finish the guide in the editor.",
+        "start": "Start"
       }
     },
     "setupStatus": {
@@ -213,9 +211,11 @@
       "reached": "You've reached your plan's limit of {limit} properties. Remove a property, or contact us to raise the limit."
     },
     "start": {
-      "title": "Add a property",
+      "title": "New property",
       "recommended": "Recommended",
-      "notAllowed": "Only owners and admins can add properties."
+      "notAllowed": "Only owners and admins can add properties.",
+      "back": "Properties",
+      "manyHouses": "Have more than 10 houses? The Guidesk team helps you load them."
     },
     "facts": {
       "title": "Confirm the property's details",
@@ -283,9 +283,6 @@
       "stillMissing": "Some details are still missing."
     },
     "listing": {
-      "title": "Paste your listing",
-      "intro": "Copy and paste everything from your listing or your current guide here: description, rules, check-in, Wi-Fi name, and amenities. You can also add screenshots. Guidesk sorts it into the right sections for you to review.",
-      "introTextOnly": "Copy and paste everything from your listing or your current guide here: description, rules, check-in, Wi-Fi name, and amenities. Guidesk sorts it into the right sections for you to review.",
       "noCodes": "Don't include door codes, Wi-Fi passwords, or other codes. You'll add them to the guide's locked fields, which only guests with a booking can open.",
       "noCodesShort": "Hide codes and passwords before you take them.",
       "textLabel": "Listing text",
@@ -325,7 +322,6 @@
       "tryAgain": "Try again",
       "nothingFound": "We didn't find listing details in what you sent.",
       "editInput": "Change what I sent",
-      "startBlank": "Start from scratch",
       "reviewTitle": "Review your listing",
       "reviewIntro": "Check each part. Fix anything that's wrong and uncheck what you don't want to keep. Nothing is published.",
       "kinds": {
@@ -340,9 +336,6 @@
       "approved": "Approved",
       "containsLink": "This part has a link. Check that it's yours before you keep it.",
       "keep": "Keep this",
-      "continue": "Continue",
-      "proposedNote": "We filled in what we found in your listing. Check it and complete the rest.",
-      "backToReview": "Back to the review",
       "restrictedItem": "{kind} looks like it has a code. Remove it and try again. Codes belong in the guide's locked fields.",
       "alreadyUsed": "This listing was already used to create a property.",
       "panelTitle": "Listing content",
@@ -513,10 +506,25 @@
         "cancelled": "You cancelled this file. Nothing was created.",
         "noneValid": "No row can be created. Fix the file and upload it again.",
         "limitReached": "You've reached your plan's limit of {limit} properties.",
-        "codeTitle": "Access codes",
         "codeIntro": "Codes are stored encrypted with each house and never shown here again.",
         "codeReady": "Ready",
-        "codeMissing": "Created without a code"
+        "codeMissing": "Created without a code",
+        "rowsTitle": "Houses to create",
+        "columns": {
+          "house": "House",
+          "wifi": "Wi-Fi",
+          "times": "Times",
+          "code": "Code",
+          "status": "Status"
+        },
+        "missing": "Missing",
+        "times": "{checkIn} – {checkout}",
+        "code": {
+          "ready": "Ready",
+          "created_without_code": "Missing",
+          "not_needed": "Not needed"
+        },
+        "laterInGuide": "Anything missing is filled in later in the guide."
       },
       "columns": {
         "name": "Name",
@@ -622,7 +630,8 @@
       },
       "toProperties": "Go to properties",
       "row": "Row {row}",
-      "errorFile": "Download the error file"
+      "errorFile": "Download the error file",
+      "laterInGuide": "Anything missing is filled in later in the guide."
     },
     "cover": {
       "title": "Cover photo",
@@ -1226,7 +1235,7 @@
       "open": "Open the guide"
     },
     "editor": {
-      "backToGuide": "‹ Guide",
+      "backToGuide": "Guide",
       "approve": "Approve",
       "approveAll": "Approve all",
       "approved": "Approved",

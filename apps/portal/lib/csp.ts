@@ -41,11 +41,12 @@ export function contentSecurityPolicy(
 const MAPS_ORIGINS = "https://maps.googleapis.com https://maps.gstatic.com";
 
 /**
- * The pages with the pin picker (spec 026, research R10): house data, «A mano», from a listing
- * (spec 028 FR-008a), and the admin business pages, «Nuevo comercio» included (spec 027).
+ * The pages with the pin picker (spec 026, research R10): house data, «A mano» (spec 028
+ * FR-008a), and the admin business pages, «Nuevo comercio» included (spec 027). Spec 032b removed
+ * the add-from-listing page.
  */
 export function isPickerPath(pathname: string): boolean {
-  return /^(?:\/[a-z]{2})?\/(?:properties\/(?:[^/]+\/details|new\/(?:blank|listing))|admin\/businesses\/[^/]+)\/?$/.test(
+  return /^(?:\/[a-z]{2})?\/(?:properties\/(?:[^/]+\/details|new\/blank)|admin\/businesses\/[^/]+)\/?$/.test(
     pathname,
   );
 }

@@ -246,6 +246,7 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
       calendarUrlCiphertext: null,
       gateCodeCiphertext: null,
       lockboxCodeCiphertext: null,
+      wifiPasswordCiphertext: null,
       dataKeyId: null,
     })
     .where(
@@ -254,6 +255,7 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
           isNotNull(importItem.calendarUrlCiphertext),
           isNotNull(importItem.gateCodeCiphertext),
           isNotNull(importItem.lockboxCodeCiphertext),
+          isNotNull(importItem.wifiPasswordCiphertext),
         ),
         sql`${importItem.importRunId} IN (
           SELECT id FROM import_run WHERE status IN ('completed', 'failed', 'cancelled')

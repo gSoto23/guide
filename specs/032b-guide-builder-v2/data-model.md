@@ -1,8 +1,8 @@
 # Data Model: Guide builder v2 (032b)
 
-Migration `0062_guide_builder_v2.sql` adds two columns and drops nothing. Both tables already
-have forced row-level security scoped to the workspace (spec 003), so no policy changes are
-needed.
+Migration `0062_guide_builder_v2.sql` adds three columns and drops nothing. The tables already
+have forced row-level security scoped to the workspace (spec 003, feature 002), so no policy
+changes are needed.
 
 ## guide_section (changed)
 
@@ -24,6 +24,12 @@ needed.
 - Houses are chosen through `guide_shared_link` (`exclude` for a house left out, `override` for
   «Hacer una copia»), as in spec 003.
 - `section_kind` is any standard kind except `arrival` (domain check `canShareKind`).
+
+## import_item (changed)
+
+| Column | Type | Rule |
+|---|---|---|
+| `wifi_password_ciphertext` | bytea, null | The template's Wi-Fi password, encrypted at validation with the row's data key, like the codes. Cleared once the house is created, the run is cancelled, or retention runs. The `import_item_ciphertext_key` check now covers it. |
 
 ## Unchanged, reused
 

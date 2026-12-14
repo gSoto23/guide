@@ -6,6 +6,7 @@ import {
   csvCodeStatus,
   csvErrorFileRows,
   csvIssueText,
+  csvRowSummary,
   csvTemplateRows,
   flagCsvDuplicates,
   isBlankCsvRow,
@@ -571,5 +572,120 @@ describe("access, address and map columns (spec 026 T082, research R13)", () => 
     expect(data[header.indexOf("Código de portón")]).toBe("");
     expect(data[header.indexOf("Código de caja")]).toBe("");
     expect(file.flat().join(" ")).not.toMatch(/4417|2580/);
+  });
+});
+
+/** Spec 032b US6 (T026): Wi-Fi and house rules in the template, the review and the error file. */
+describe("Wi-Fi and house rules (spec 032b)", () => {
+  it("reads the new headers in Spanish and English, with their aliases", () => {
+    for (const language of ["es", "en"] as const) {
+      const result = readCsvHeader([
+        CSV_HEADERS[language].name,
+        CSV_HEADERS[language].wifiNetwork,
+        CSV_HEADERS[language].wifiPassword,
+        CSV_HEADERS[language].houseRules,
+      ]);
+      expect(result).toMatchObject({
+        ok: true,
+        columns: ["name", "wifiNetwork", "wifiPassword", "houseRules"],
+      });
+    }
+    expect(readCsvHeader(["Nombre", "WiFi", "Clave WiFi", "Reglas"])).toMatchObject({
+      columns: ["name", "wifiNetwork", "wifiPassword", "houseRules"],
+    });
+  });
+
+  it("keeps the network and the rules, and the password apart from the values", () => {
+    const row = validateCsvRow(
+      2,
+      {
+        ...complete,
+        wifiNetwork: "CasaColibri",
+        wifiPassword: "playa-azul-77",
+        houseRules: "No se permiten fiestas.",
+      },
+      "es",
+    );
+    expect(row.errors).toEqual([]);
+    expect(row.creatable).toBe(true);
+    expect(row.values.wifiNetwork).toBe("CasaColibri");
+    expect(row.values.houseRules).toBe("No se permiten fiestas.");
+    expect(row.wifiPassword).toBe("playa-azul-77");
+    expect(JSON.stringify(row.values)).not.toContain("playa-azul-77");
+  });
+
+  it("creates the house without a value that fails, and says why", () => {
+    const row = validateCsvRow(
+      3,
+      {
+        ...complete,
+        wifiNetwork: "x".repeat(65),
+        wifiPassword: "y".repeat(201),
+        houseRules: "El código de la caja es 4417.",
+      },
+      "es",
+    );
+    expect(row.creatable).toBe(true);
+    expect(row.wifiPassword).toBeNull();
+    expect(codes(row.errors)).toEqual([
+      "wifiNetwork:too_long",
+      "wifiPassword:too_long",
+      "houseRules:rules_have_code",
+    ]);
+    expect(csvIssueText(row.errors[2]!, "es")).toMatch(
+      /^Normas de la casa: parece tener un código/,
+    );
+  });
+
+  it("sums up a row for the review: Wi-Fi, times and the code", () => {
+    const ready = validateCsvRow(
+      2,
+      { ...complete, wifiNetwork: "CasaColibri", accessMethod: "caja", lockboxCode: "2580" },
+      "es",
+    );
+    expect(csvRowSummary(ready)).toEqual({
+      wifiNetwork: "CasaColibri",
+      checkInTime: "15:00",
+      checkoutTime: "11:00",
+      code: "ready",
+    });
+    const missing = validateCsvRow(3, { ...complete, accessMethod: "caja" }, "es");
+    expect(csvRowSummary(missing)).toEqual({
+      wifiNetwork: null,
+      checkInTime: "15:00",
+      checkoutTime: "11:00",
+      code: "created_without_code",
+    });
+    const wrong = validateCsvRow(4, { ...complete, checkInTime: "tarde" }, "es");
+    expect(csvRowSummary(wrong).checkInTime).toBeNull();
+  });
+
+  it("never writes a Wi-Fi password in the error file", () => {
+    const row = validateCsvRow(
+      7,
+      { wifiNetwork: "CasaColibri", wifiPassword: "playa-azul-77" },
+      "es",
+    );
+    expect(row.creatable).toBe(false);
+    const file = csvErrorFileRows(
+      [
+        {
+          rowNumber: 7,
+          values: { ...row.values, wifiPassword: "playa-azul-77" } as never,
+          errors: row.errors,
+        },
+      ],
+      "es",
+    );
+    const header = file.find((line) => line[0] === "Fila")!;
+    const data = file.at(-1)!;
+    expect(data[header.indexOf("Red Wi-Fi")]).toBe("CasaColibri");
+    expect(data[header.indexOf("Contraseña de Wi-Fi")]).toBe("");
+    expect(file.flat().join(" ")).not.toContain("playa-azul-77");
+  });
+
+  it("explains the new columns in the template", () => {
+    expect(csvTemplateRows("es").flat().join(" ")).toMatch(/La contraseña se guarda cifrada/);
+    expect(csvTemplateRows("en").flat().join(" ")).toMatch(/The password is stored encrypted/);
   });
 });
