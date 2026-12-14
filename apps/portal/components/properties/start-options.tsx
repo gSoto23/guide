@@ -63,7 +63,7 @@ export function StartOptionsPanel({
 
   return (
     <>
-      <p className="block-back">
+      <p>
         <Link className="back-link" href={`/${locale}/properties`}>
           {t("start.back")}
         </Link>

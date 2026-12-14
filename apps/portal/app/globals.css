@@ -5610,11 +5610,11 @@ div.segmented > .button[aria-pressed="true"]:hover {
   }
 }
 
-.more-menu {
+.guide-more {
   position: relative;
 }
 
-.more-menu-panel {
+.guide-more-panel {
   position: absolute;
   inset-inline-end: 0;
   bottom: auto;
@@ -5629,20 +5629,20 @@ div.segmented > .button[aria-pressed="true"]:hover {
 }
 
 @media (max-width: 1023px) {
-  .more-menu-panel {
+  .guide-more-panel {
     top: auto;
     bottom: calc(100% + var(--space-1));
   }
 }
 
-.more-menu-panel ul {
+.guide-more-panel ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.more-menu-panel li > a,
-.more-menu-panel li > .button-link {
+.guide-more-panel li > a,
+.guide-more-panel li > .button-link {
   display: flex;
   align-items: center;
   width: 100%;
@@ -5655,8 +5655,8 @@ div.segmented > .button[aria-pressed="true"]:hover {
   text-align: start;
 }
 
-.more-menu-panel li > a:hover,
-.more-menu-panel li > .button-link:hover {
+.guide-more-panel li > a:hover,
+.guide-more-panel li > .button-link:hover {
   background: var(--color-surface);
 }
 

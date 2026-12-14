@@ -66,7 +66,7 @@ export function MoreMenu({
 
   const base = `/${locale}/properties/${propertyId}/guide`;
   return (
-    <div className="more-menu">
+    <div className="guide-more">
       <button
         ref={button}
         type="button"
@@ -77,7 +77,7 @@ export function MoreMenu({
       >
         {t("builder.more")}
       </button>
-      <div ref={panel} id={id} className="more-menu-panel" hidden={!open}>
+      <div ref={panel} id={id} className="guide-more-panel" hidden={!open}>
         <ul>
           <li>
             <Link href={`${base}/versions`}>{t("publish.versions")}</Link>
