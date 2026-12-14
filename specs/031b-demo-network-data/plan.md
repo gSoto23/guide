@@ -101,13 +101,14 @@ apps/api/src/demo/
 ├── seed.ts            # orchestrates; gains upload storage and job queue deps
 ├── content.ts         # + Casa Prueba, shared block, photo slots
 ├── network.ts         # the shared demo network, made once (advisory lock)
-├── history.ts         # codes, validations, purchases, bookings
+├── network-content.ts # the demo zone, six businesses, offers and souvenirs
+├── benefits-history.ts # codes, validations, purchases, bookings
 ├── money.ts           # statements, payout details, closed batch, paid payout
 ├── photos.ts          # stores assets as uploads, queues processing after commit
-├── invoice-image.ts   # draws the «DEMO» invoice PNG
+├── invoice-image.ts   # draws the «DEMO» invoice JPEG
 └── assets/            # 45 WebP + CREDITS.md
 apps/api/src/benefits/benefits-read.service.ts    # same-kind businesses
-apps/api/src/provider/validations.service.ts      # same-kind codes
+packages/db/migrations/0063_demo_mark.sql        # provider_code_lookup: same-kind codes
 apps/api/src/bookings/guest-bookings.service.ts   # refuse demo businesses
 apps/api/src/admin/{payouts,bank-list,collections,businesses,souvenirs}*.ts   # exclusions, labels
 apps/worker/src/jobs/{statement-close,collections-tick,money-emails,booking-tick}.ts
@@ -122,4 +123,4 @@ packages/i18n/messages/{es,en}/*.json                       # new strings
 |---|---|---|
 | A stored `demo` column on ten tables | Purging a workspace nulls `workspace_id` on earnings and payouts, so a joined mark would vanish (R1) | Joining `workspace.demo` loses the mark on purge and lets demo earnings into a real payout |
 | `ObjectStoragePort.put` | The founder asked for the host upload path; the API can write uploads but not media (R5) | Writing the media bucket needs an IAM change and skips the scan and processing |
-| A small PNG writer | Invoice images drawn by the seed, with no dependency (R6) | `sharp` in the API adds a dependency; a stored sample isn't drawn |
+| A small JPEG writer | Invoice images drawn by the seed, with no dependency (R6) | `sharp` in the API adds a dependency; a stored sample isn't drawn |
