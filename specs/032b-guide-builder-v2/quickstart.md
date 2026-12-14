@@ -45,6 +45,20 @@ E2E_SPECS="specs/guide-builder.spec.ts specs/guide-preview.spec.ts specs/shared-
    - The error file has empty code and Wi-Fi password columns.
    - `/es/properties/new/listing` lands on `/es/properties/new`.
 
+## Paid evals
+
+The staging fixes (#102) changed the assistant's knowledge and the guide evals' runner, so CI
+ran those suites on the real model. Extraction ran on the fake model (USD 0).
+
+| Date | Suite | Model | Cases | Cost (USD) | Result |
+|---|---|---|---|---|---|
+| 2026-12-14 | agent | `claude-opus-5-5` (CI run 49308214700, 051a9e4; cancelled by the next push after the evals) | 50 | 0.23 | Passed: every target at 100% |
+| 2026-12-14 | agent | `claude-opus-5-5` (CI run 49309325046, 1d23d4e, the approved head) | 50 | 0.20 | Passed: every target at 100% |
+| 2026-12-14 | guide | `claude-opus-5-5` (same run) | 106 | 0.46 | Passed: drafting placement 95.7%, interview placement 100%, no invented facts, no translation issues |
+
+The push to main (56acf5f) skips the eval jobs. Integration total so far: about USD 7.52 of 20
+(6.63 before #102, then 0.89).
+
 ## Staging (after merge, with the coordinator)
 
 Run scenarios 1–7 on a test workspace with synthetic data, and leave the data as found. The

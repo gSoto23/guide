@@ -62,6 +62,26 @@ every recommendation («todas como recomienda»).
 - Q: Where does today's manual reader go when the uploads page goes? → A: A «Leer un
   manual ›» row in «Ayuda con IA», spending no AI help, as today.
 
+### Session 2026-12-14
+
+After the staging check (quickstart «Staging», day 1), the coordinator asked whether the preview
+should show the whole guest page. H7 as built shows the check-in card and the blocks.
+
+- Q: Should the preview show the guest page as a whole, with «Cómo llegar» (Maps and Uber), the
+  Benefits card and «Tu guía»? → A: Yes, in 032c («agregamos a 032c»). 032b's preview stays as
+  built.
+
+Spec 032c therefore holds:
+- H13 Analítica and H14 Ajustes.
+- A preview of the whole guest page for the stay, property-link and outside-a-stay views,
+  including «Cómo llegar» with Maps and Uber, the Benefits card and «Tu guía».
+- The app's own dialog instead of the browser's confirm for «Quitar» and the other guide
+  actions that use it (versions, protected fields).
+- «Cambios sin publicar» only while the draft differs from the published guide, so moving a
+  block back clears it.
+- The stored guide score the house grid and «Guía sin terminar» read, refreshed when a shared
+  block or a house fact changes it (audit note on #102).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Build the guide block by block (Priority: P1)
