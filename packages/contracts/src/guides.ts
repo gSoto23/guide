@@ -705,6 +705,8 @@ export interface GuideSharedBlock {
   allProperties: boolean;
   published: boolean;
   hasUnpublishedChanges: boolean;
+  /** The block's revision, which its item writes send (spec 032b R4). */
+  revision: number;
 }
 
 /** Spec 032b R4: turn a standard block into a block shared with chosen houses. */

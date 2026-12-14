@@ -10,12 +10,13 @@ import type {
   OrderItemsBody,
   OrderSectionsBody,
   SectionWriteResult,
+  ShareSectionBody,
   TopicMarkBody,
   TranslationActionBody,
   UpdateItemBody,
   UpdateSectionBody,
 } from "@guidesk/contracts";
-import { documentPlainText, documentTextLength } from "@guidesk/contracts";
+import { documentLockedFieldIds, documentPlainText, documentTextLength } from "@guidesk/contracts";
 import {
   guide,
   guideItem,
@@ -24,6 +25,8 @@ import {
   guideSharedLink,
   guideTopicMark,
   mediaObject,
+  property,
+  sharedBlock,
 } from "@guidesk/db";
 import {
   afterHostReview,
@@ -40,6 +43,7 @@ import {
   MAX_CUSTOM_SECTIONS,
   MAX_IMAGES_PER_SECTION,
   MAX_SECTION_TEXT_LENGTH,
+  MAX_SHARED_BLOCKS,
   MAX_VIDEOS_PER_SECTION,
   redactRestrictedValues,
   textHash,
@@ -52,7 +56,10 @@ import {
 import { ApiProblem } from "../common/problem.js";
 import { RequestDb } from "../database/request-db.js";
 import { JobQueueService } from "../jobs/job-queue.service.js";
+import { SecurityLogService } from "../security-log/security-log.service.js";
 import { CrossTenantService } from "../tenancy/cross-tenant.js";
+import { BLOCK_LANGUAGES } from "./block-drafts.js";
+import { SECTION_TITLES } from "./section-titles.js";
 import { GuideLimitsService } from "./guide-limits.service.js";
 import { GuideViewService, type Caller, type GuideContext } from "./guide-view.service.js";
 
@@ -72,6 +79,7 @@ export class GuidesService {
     private readonly crossTenant: CrossTenantService,
     private readonly jobs: JobQueueService,
     private readonly limits: GuideLimitsService,
+    private readonly securityLog: SecurityLogService,
   ) {}
 
   private get tx() {
@@ -743,6 +751,145 @@ export class GuidesService {
     return this.finish(workspaceId, propertyId, item.sectionId!, item.id);
   }
 
+  /**
+   * «Compartir con otras propiedades» (spec 032b R4, FR-011 to FR-015): the block's own items move
+   * into a new shared block. The chosen houses show it, and with `allProperties` so do new ones;
+   * the account's other houses get an exclude link. Facts stay with the house. The block goes
+   * live when any of its houses publishes.
+   */
+  async shareSection(
+    caller: Caller,
+    workspaceId: string,
+    propertyId: string,
+    sectionId: string,
+    body: ShareSectionBody,
+  ): Promise<SectionWriteResult> {
+    const { ctx, section } = await this.sectionOf(workspaceId, propertyId, sectionId);
+    if (section.kind === "custom" || section.kind === FIXED_BLOCK_KIND) {
+      throw new ApiProblem(422, "not_shareable", undefined, {
+        details: { reason: section.kind === "custom" ? "custom" : "fixed_block" },
+      });
+    }
+    const moving = ctx.items.filter(
+      (item) => item.sectionId === section.id && item.kind !== "fact",
+    );
+    const locked = ctx.texts.some(
+      (text) =>
+        moving.some((item) => item.id === text.itemId) &&
+        text.doc !== null &&
+        documentLockedFieldIds(text.doc as GuideDocument).length > 0,
+    );
+    if (locked) {
+      throw new ApiProblem(422, "not_shareable", undefined, {
+        details: { reason: "locked_field" },
+      });
+    }
+    const [{ count } = { count: 0 }] = await this.tx
+      .select({ count: sql<number>`count(*)::int` })
+      .from(sharedBlock)
+      .where(eq(sharedBlock.workspaceId, workspaceId));
+    if (count >= MAX_SHARED_BLOCKS) {
+      throw new ApiProblem(422, "shared_block_limit", undefined, {
+        details: { limit: MAX_SHARED_BLOCKS },
+      });
+    }
+    const houses = await this.tx
+      .select({ guideId: guide.id, propertyId: property.id })
+      .from(guide)
+      .innerJoin(property, eq(property.id, guide.propertyId))
+      .where(and(eq(guide.workspaceId, workspaceId), eq(property.status, "active")));
+    const chosen = new Set([...body.propertyIds, propertyId]);
+    if ([...chosen].some((id) => !houses.some((house) => house.propertyId === id))) {
+      throw new ApiProblem(404, "not_found");
+    }
+    await this.bump(caller, section.id, body.revision);
+    const [{ position } = { position: 0 }] = await this.tx
+      .select({ position: sql<number>`coalesce(max(${sharedBlock.position}) + 1, 0)::int` })
+      .from(sharedBlock)
+      .where(
+        and(eq(sharedBlock.workspaceId, workspaceId), eq(sharedBlock.sectionKind, section.kind)),
+      );
+    const mainLanguage = ctx.property.guideLanguages[0] ?? "es";
+    const [block] = await this.tx
+      .insert(sharedBlock)
+      .values({
+        workspaceId,
+        sectionKind: section.kind,
+        // Standard blocks carry no title of their own: the block takes the guests' name for it.
+        name: (SECTION_TITLES[mainLanguage][section.kind] ?? section.kind).slice(0, 120),
+        position,
+        allProperties: body.allProperties,
+        createdBy: caller.userId,
+      })
+      .returning({ id: sharedBlock.id });
+    if (moving.length > 0) {
+      const ids = moving.map((item) => item.id);
+      await this.tx
+        .update(guideItem)
+        .set({ sectionId: null, sharedBlockId: block!.id })
+        .where(inArray(guideItem.id, ids));
+      // A shared block is written in both languages; a missing one is translated (research R14).
+      const missing = BLOCK_LANGUAGES.filter((language) =>
+        moving.some(
+          (item) =>
+            !ctx.texts.some((text) => text.itemId === item.id && text.language === language),
+        ),
+      );
+      for (const language of missing) {
+        await this.tx
+          .insert(guideItemText)
+          .values(
+            moving.map((item) => ({
+              itemId: item.id,
+              language,
+              workspaceId,
+              doc: null,
+              origin: "machine" as const,
+              state: "stale" as const,
+            })),
+          )
+          .onConflictDoNothing();
+        await this.jobs.send(
+          JOB_QUEUES.guideTranslate,
+          { workspaceId, sharedBlockId: block!.id, language } satisfies GuideTranslateJob,
+          {
+            startAfter: TRANSLATE_DEBOUNCE_SECONDS,
+            singletonKey: `${block!.id}:${language}`,
+            retryLimit: 3,
+            retryBackoff: true,
+          },
+        );
+      }
+    }
+    const others = houses.filter((house) => !chosen.has(house.propertyId));
+    if (others.length > 0) {
+      await this.tx.insert(guideSharedLink).values(
+        others.map((house) => ({
+          guideId: house.guideId,
+          sharedBlockId: block!.id,
+          workspaceId,
+          mode: "exclude" as const,
+          createdBy: caller.userId,
+        })),
+      );
+    }
+    await this.securityLog.record({
+      type: "shared_block.shared",
+      outcome: "success",
+      actorUserId: caller.userId,
+      workspaceId,
+      targetType: "shared_block",
+      targetId: block!.id,
+      metadata: {
+        sharedBlockId: block!.id,
+        sectionKind: section.kind,
+        houses: chosen.size,
+        allProperties: body.allProperties,
+      },
+    });
+    return this.finish(workspaceId, propertyId, section.id);
+  }
+
   /** The section a published shared block belongs to in this guide, or 404. */
   private blockTarget(ctx: GuideContext, blockId: string) {
     const block = ctx.sharedBlocks.find((candidate) => candidate.blockId === blockId);
@@ -832,52 +979,6 @@ export class GuidesService {
         target: [guideSharedLink.guideId, guideSharedLink.sharedBlockId],
         set: { mode: "override", basedOnRevision: block.revision },
       });
-    return this.finish(workspaceId, propertyId, section.id);
-  }
-
-  /** "Exclude": the property stops showing the block (FR-059). */
-  async excludeBlock(
-    caller: Caller,
-    workspaceId: string,
-    propertyId: string,
-    blockId: string,
-  ): Promise<SectionWriteResult> {
-    const ctx = await this.views.load(workspaceId, propertyId);
-    const { section } = this.blockTarget(ctx, blockId);
-    await this.deleteCopies(ctx, blockId);
-    await this.bump(caller, section.id, section.revision);
-    await this.tx
-      .insert(guideSharedLink)
-      .values({
-        guideId: ctx.guide.id,
-        sharedBlockId: blockId,
-        workspaceId,
-        mode: "exclude",
-        createdBy: caller.userId,
-      })
-      .onConflictDoUpdate({
-        target: [guideSharedLink.guideId, guideSharedLink.sharedBlockId],
-        set: { mode: "exclude", basedOnRevision: null },
-      });
-    return this.finish(workspaceId, propertyId, section.id);
-  }
-
-  /** "Reset to shared" or include again: the override's copies go, inheritance returns. */
-  async resetBlock(
-    caller: Caller,
-    workspaceId: string,
-    propertyId: string,
-    blockId: string,
-  ): Promise<SectionWriteResult> {
-    const ctx = await this.views.load(workspaceId, propertyId);
-    const { section } = this.blockTarget(ctx, blockId);
-    await this.deleteCopies(ctx, blockId);
-    await this.bump(caller, section.id, section.revision);
-    await this.tx
-      .delete(guideSharedLink)
-      .where(
-        and(eq(guideSharedLink.guideId, ctx.guide.id), eq(guideSharedLink.sharedBlockId, blockId)),
-      );
     return this.finish(workspaceId, propertyId, section.id);
   }
 

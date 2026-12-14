@@ -1,15 +1,28 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Req } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Put,
+  Req,
+} from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
 import {
   createBlockItemSchema,
   createSharedBlockSchema,
   revisionBodySchema,
+  sharedBlockHousesSchema,
   updateBlockItemSchema,
   updateSharedBlockSchema,
   type CreateBlockItemBody,
   type CreateSharedBlockBody,
   type RevisionBody,
   type SharedBlockList,
+  type SharedBlockHousesBody,
   type SharedBlockProperties,
   type SharedBlockPublishResult,
   type SharedBlockView,
@@ -152,5 +165,18 @@ export class SharedBlocksController {
   ): Promise<SharedBlockProperties> {
     assertUuid(blockId);
     return this.blocks.properties(workspaceId, blockId);
+  }
+
+  /** Spec 032b R4: the houses the block reaches, and whether new houses get it. */
+  @Put(":blockId/properties")
+  @WorkspaceAction(MANAGE)
+  setHouses(
+    @Req() request: FastifyRequest,
+    @Param("workspaceId") workspaceId: string,
+    @Param("blockId") blockId: string,
+    @Body(new ZodValidationPipe(sharedBlockHousesSchema)) body: SharedBlockHousesBody,
+  ): Promise<SharedBlockProperties> {
+    assertUuid(blockId);
+    return this.blocks.setHouses(callerOf(request), workspaceId, blockId, body);
   }
 }

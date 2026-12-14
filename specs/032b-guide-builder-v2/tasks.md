@@ -98,7 +98,7 @@ publish in the header.
 
 **Independent Test**: quickstart scenario 3.
 
-- [ ] T017 [US3] API tests in `apps/api/test/integration/shared-blocks-houses.test.ts`:
+- [x] T017 [US3] API tests in `apps/api/test/integration/shared-blocks-houses.test.ts`:
   - share moves the items and adds excludes;
   - share refuses `arrival`, `custom`, protected fields and the limit of 50;
   - PUT houses rewrites excludes;
@@ -106,11 +106,11 @@ publish in the header.
   - `sharedHouses` in the publish check;
   - a copy keeps its text;
   - role matrix and other workspace.
-- [ ] T018 [US3] API:
+- [x] T018 [US3] API:
   - share in `apps/api/src/guides/guides.service.ts`;
   - houses in `apps/api/src/shared-blocks/shared-blocks.service.ts`;
   - publish with shared blocks;
-  - remove the guide-side `DELETE …/shared-blocks/{bid}/link` (controller, service, tests);
+  - remove the guide-side `DELETE …/shared-blocks/{bid}/link` and `POST …/exclude` (controller, service, tests);
   - audit log entries for share, houses and shared publish.
 - [ ] T019 [US3] Portal: `components/guide/builder/shared-block-control.tsx` (switch, house list, «Todas las casas, también las nuevas», «Hacer una copia solo para esta casa», the shared line), and the house names in `publish-dialog.tsx`. Test in `apps/portal/test/shared-block-control.test.ts`.
 - [ ] T020 [US3] Delete `components/guide/shared-blocks-panel.tsx`, «La versión compartida cambió» and the reset strings.

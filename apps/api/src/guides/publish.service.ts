@@ -18,6 +18,7 @@ import {
   guideItem,
   guideItemText,
   guideSection,
+  guideSharedLink,
   guideVersion,
   mediaObject,
   property,
@@ -25,6 +26,7 @@ import {
   workspace,
 } from "@guidesk/db";
 import {
+  JOB_QUEUES,
   LOCKED_FIELD_LABELS,
   SNAPSHOT_SCHEMA,
   buildSnapshot,
@@ -36,12 +38,20 @@ import {
   type GuideLanguage,
   type GuideSnapshot,
   type SegDocument,
+  type SharedBlockPublishJob,
   type SnapshotItem,
 } from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
 import { RequestDb } from "../database/request-db.js";
+import { JobQueueService } from "../jobs/job-queue.service.js";
 import { SecurityLogService } from "../security-log/security-log.service.js";
-import { GuideViewService, type Caller, type GuideContext } from "./guide-view.service.js";
+import { publishBlockDraft } from "./block-drafts.js";
+import {
+  GuideViewService,
+  unpublishedBlocks,
+  type Caller,
+  type GuideContext,
+} from "./guide-view.service.js";
 import { GuidesService } from "./guides.service.js";
 
 /** The number of versions listed and kept per guide (FR-055). */
@@ -60,6 +70,7 @@ export class PublishService {
     private readonly views: GuideViewService,
     private readonly guides: GuidesService,
     private readonly securityLog: SecurityLogService,
+    private readonly jobs: JobQueueService,
   ) {}
 
   private get tx() {
@@ -151,7 +162,81 @@ export class PublishService {
   /** What blocks publishing, what is left out, and the warnings (FR-049, FR-050). */
   async check(workspaceId: string, propertyId: string): Promise<PublishCheck> {
     const ctx = await this.views.load(workspaceId, propertyId);
-    return this.checkOf(ctx, await this.workspaceActive(workspaceId));
+    return {
+      ...this.checkOf(ctx, await this.workspaceActive(workspaceId)),
+      sharedHouses: await this.sharedHouses(ctx),
+    };
+  }
+
+  /**
+   * Spec 032b R4: the other published houses each unpublished shared block reaches, which the
+   * publish dialog names («También se publica en …»).
+   */
+  private async sharedHouses(ctx: GuideContext): Promise<PublishCheck["sharedHouses"]> {
+    const blocks = unpublishedBlocks(ctx);
+    if (blocks.length === 0) return [];
+    const houses = await this.tx
+      .select({ guideId: guide.id, name: property.name })
+      .from(guide)
+      .innerJoin(property, eq(property.id, guide.propertyId))
+      .where(
+        and(
+          eq(guide.workspaceId, ctx.workspaceId),
+          eq(guide.status, "published"),
+          eq(property.status, "active"),
+          sql`${guide.propertyId} <> ${ctx.property.id}`,
+        ),
+      )
+      .orderBy(property.name);
+    const links = await this.tx
+      .select({ guideId: guideSharedLink.guideId, blockId: guideSharedLink.sharedBlockId })
+      .from(guideSharedLink)
+      .where(
+        inArray(
+          guideSharedLink.sharedBlockId,
+          blocks.map((block) => block.id),
+        ),
+      );
+    return blocks.map((block) => ({
+      blockId: block.id,
+      name: block.name,
+      houses: houses
+        .filter(
+          (house) =>
+            !links.some((link) => link.blockId === block.id && link.guideId === house.guideId),
+        )
+        .map((house) => house.name),
+    }));
+  }
+
+  /**
+   * Spec 032b R4: publishing a guide first publishes the shared blocks it shows with changes, in
+   * the same transaction, so the snapshot holds exactly the drafts the host checked; the fan-out
+   * then updates the other houses' published guides.
+   */
+  private async publishBlocks(ctx: GuideContext, caller: Caller, now: Date): Promise<void> {
+    for (const block of unpublishedBlocks(ctx)) {
+      const items = ctx.sharedBlocks.find((entry) => entry.blockId === block.id)?.items ?? [];
+      await publishBlockDraft(this.tx, block, items, caller.userId, now);
+      await this.jobs.send(
+        JOB_QUEUES.sharedBlockPublish,
+        {
+          workspaceId: ctx.workspaceId,
+          sharedBlockId: block.id,
+          change: "published",
+        } satisfies SharedBlockPublishJob,
+        { retryLimit: 3, retryBackoff: true },
+      );
+      await this.securityLog.record({
+        type: "shared_block.published",
+        outcome: "success",
+        actorUserId: caller.userId,
+        workspaceId: ctx.workspaceId,
+        targetType: "shared_block",
+        targetId: block.id,
+        metadata: { sharedBlockId: block.id, sectionKind: block.sectionKind, guidesUpdated: 0 },
+      });
+    }
   }
 
   /** Publishes the reviewed draft as version N (FR-051). */
@@ -192,6 +277,7 @@ export class PublishService {
       .where(eq(guideVersion.guideId, ctx.guide.id));
     const number = (last?.number ?? 0) + 1;
     const now = new Date();
+    await this.publishBlocks(ctx, caller, now);
     const [version] = await this.tx
       .insert(guideVersion)
       .values({

@@ -1,4 +1,3 @@
-import { createRequire } from "node:module";
 import { Inject, Injectable } from "@nestjs/common";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type {
@@ -38,6 +37,7 @@ import {
   type Role,
 } from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
+import { SECTION_TITLES } from "../guides/section-titles.js";
 import { DB_HANDLE } from "../database/database.module.js";
 import { RequestDb } from "../database/request-db.js";
 import { JobQueueService } from "../jobs/job-queue.service.js";
@@ -48,13 +48,6 @@ export interface AssistantCaller {
   userId: string;
   role: Role;
 }
-
-const require = createRequire(import.meta.url);
-type GuestCatalog = { sections: Record<string, string> };
-const SECTION_TITLES: Record<"es" | "en", Record<string, string>> = {
-  es: (require("@guidesk/i18n/messages/guest.es.json") as GuestCatalog).sections,
-  en: (require("@guidesk/i18n/messages/guest.en.json") as GuestCatalog).sections,
-};
 
 const DEFAULT_GROUPS: AssistantGroups = {
   tone: "casual",
