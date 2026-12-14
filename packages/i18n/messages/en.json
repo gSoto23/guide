@@ -1371,7 +1371,6 @@
       "open": "Publish",
       "preview": "Preview",
       "versions": "Versions",
-      "unpublish": "Unpublish",
       "unpublishConfirm": "Guests will stop seeing the guide until you publish it again. Unpublish?",
       "unpublished": "The guide is no longer published.",
       "title": "Publish the guide",

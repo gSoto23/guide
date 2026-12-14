@@ -171,7 +171,7 @@ export function SharedBlockControl({
             type="checkbox"
             role="switch"
             checked={open}
-            aria-controls={`${id}-houses`}
+            aria-controls={open ? `${id}-houses` : undefined}
             onChange={(event) => setOpen(event.target.checked)}
           />
           {t("toggle")}
