@@ -74,6 +74,7 @@ export function fixtureGuide(publicId: string, language: "es" | "en"): GuestGuid
         id: "00000000-0000-4000-8000-000000000001",
         kind: "arrival",
         title: null,
+        cover: null,
         items: [
           text("00000000-0000-4000-8000-000000000101", copy.arrival),
           {
@@ -103,18 +104,21 @@ export function fixtureGuide(publicId: string, language: "es" | "en"): GuestGuid
         id: "00000000-0000-4000-8000-000000000002",
         kind: "wifi",
         title: null,
+        cover: null,
         items: [text("00000000-0000-4000-8000-000000000201", copy.wifi)],
       },
       {
         id: "00000000-0000-4000-8000-000000000003",
         kind: "house_rules",
         title: null,
+        cover: null,
         items: [text("00000000-0000-4000-8000-000000000301", copy.rules)],
       },
       {
         id: "00000000-0000-4000-8000-000000000004",
         kind: "appliances",
         title: null,
+        cover: null,
         items: [text("00000000-0000-4000-8000-000000000401", copy.appliances)],
       },
       {
@@ -122,6 +126,7 @@ export function fixtureGuide(publicId: string, language: "es" | "en"): GuestGuid
         id: "00000000-0000-4000-8000-000000000007",
         kind: "local_recommendations",
         title: null,
+        cover: null,
         items: [
           {
             id: "00000000-0000-4000-8000-000000000701",
@@ -145,12 +150,14 @@ export function fixtureGuide(publicId: string, language: "es" | "en"): GuestGuid
         id: "00000000-0000-4000-8000-000000000005",
         kind: "emergency",
         title: null,
+        cover: null,
         items: [text("00000000-0000-4000-8000-000000000501", copy.emergency)],
       },
       {
         id: "00000000-0000-4000-8000-000000000006",
         kind: "checkout",
         title: null,
+        cover: null,
         items: [text("00000000-0000-4000-8000-000000000601", copy.checkout)],
       },
     ],

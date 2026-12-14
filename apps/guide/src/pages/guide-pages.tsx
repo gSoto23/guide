@@ -221,21 +221,7 @@ export function HomePage(input: GuidePageInput) {
       {guide.cover ? (
         // Feature 016 FR-004 and 023: the cover fills the width, the name sits on a dark gradient.
         <div className="hero">
-          <img
-            className="cover"
-            src={guide.cover.smallUrl ?? guide.cover.url}
-            srcSet={
-              guide.cover.smallUrl
-                ? `${guide.cover.smallUrl} 640w, ${guide.cover.url} 1600w`
-                : undefined
-            }
-            sizes="(max-width: 48rem) 100vw, 48rem"
-            alt={guide.cover.alt}
-            width={guide.cover.width ?? 1600}
-            height={guide.cover.height ?? 900}
-            fetchPriority="high"
-            decoding="async"
-          />
+          <HeroImage photo={guide.cover} alt={guide.cover.alt} />
           <hgroup className="hero-text">
             <h1 className="title hero-title" id="page-title">
               {guide.propertyName}
@@ -286,6 +272,29 @@ export function HomePage(input: GuidePageInput) {
 }
 
 /** G-02 and G-03: one section, with a large title and the host's items as cards. */
+/** A full-width photo under a hero title: the small variant first, the large one on wide screens. */
+function HeroImage({
+  photo,
+  alt,
+}: {
+  photo: { url: string; smallUrl: string | null; width: number | null; height: number | null };
+  alt: string;
+}) {
+  return (
+    <img
+      className="cover"
+      src={photo.smallUrl ?? photo.url}
+      srcSet={photo.smallUrl ? `${photo.smallUrl} 640w, ${photo.url} 1600w` : undefined}
+      sizes="(max-width: 48rem) 100vw, 48rem"
+      alt={alt}
+      width={photo.width ?? 1600}
+      height={photo.height ?? 900}
+      fetchPriority="high"
+      decoding="async"
+    />
+  );
+}
+
 export function SectionPage(input: GuidePageInput & { sectionId: string }) {
   const { guide, t } = input;
   const section = guide.sections.find((candidate) => candidate.id === input.sectionId)!;
@@ -296,12 +305,23 @@ export function SectionPage(input: GuidePageInput & { sectionId: string }) {
       title={`${title} · ${guide.propertyName}`}
       guide={guideChrome(input, `/${section.id}`)}
       back={{ href: `/g/${guide.publicId}/${input.locale}`, label: t("nav.home") }}
+      hero={Boolean(section.cover)}
       clientTexts={clientTexts(t)}
       credit={guide.credit}
     >
-      <h1 className="title" id="page-title">
-        {title}
-      </h1>
+      {section.cover ? (
+        // Spec 032b R2: the block's photo, decorative (the title names the block).
+        <div className="hero">
+          <HeroImage photo={section.cover} alt="" />
+          <h1 className="title hero-text hero-title" id="page-title">
+            {title}
+          </h1>
+        </div>
+      ) : (
+        <h1 className="title" id="page-title">
+          {title}
+        </h1>
+      )}
       {section.kind === "wifi" && guide.wifi.password ? (
         <CopyPassword password={guide.wifi.password} t={t} />
       ) : null}

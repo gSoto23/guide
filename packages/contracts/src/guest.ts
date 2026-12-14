@@ -66,6 +66,8 @@ export interface GuestSection {
   id: string;
   kind: (typeof SECTION_KIND_VALUES)[number];
   title: string | null;
+  /** Spec 032b R2: the block's background photo, an image. */
+  cover: GuestMedia | null;
   items: GuestItem[];
 }
 

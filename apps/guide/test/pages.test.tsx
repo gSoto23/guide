@@ -25,6 +25,29 @@ function render(guide: GuestGuide, sectionId?: string, mapsKey: string | null = 
 const base = fixtureGuide(FIXTURE_PUBLIC_ID, "es")!;
 
 describe("guide pages", () => {
+  it("shows a block's photo under its title on the block page (spec 032b R2)", () => {
+    const wifi = base.sections.find((section) => section.kind === "wifi")!;
+    const photo = {
+      kind: "image" as const,
+      url: "/api/v1/guest/media/x/m/large",
+      smallUrl: "/api/v1/guest/media/x/m/small",
+      width: 1600,
+      height: 1200,
+    };
+    const guide: GuestGuide = {
+      ...base,
+      sections: base.sections.map((section) =>
+        section.id === wifi.id ? { ...section, cover: photo } : section,
+      ),
+    };
+    const html = render(guide, wifi.id);
+    expect(html).toContain('class="hero"');
+    expect(html).toContain('src="/api/v1/guest/media/x/m/small"');
+    expect(html).toMatch(/<img[^>]*alt=""/);
+    expect(html).toMatch(/<h1 class="title hero-text hero-title" id="page-title">/);
+    expect(render(base, wifi.id)).not.toContain('class="hero"');
+  });
+
   it("shows the home in the FR-001 order: card, Wi-Fi, «Cómo llegar», tiles, install (spec 026)", async () => {
     const html = await (await fixtureHandler()(get(`/g/${FIXTURE_PUBLIC_ID}/es`))).text();
     const order = [
@@ -303,6 +326,7 @@ describe("guide pages", () => {
           id: sectionId,
           kind: "arrival",
           title: null,
+          cover: null,
           items: [
             {
               ...item("10", "video"),
@@ -425,6 +449,7 @@ describe("guide pages", () => {
           id: "00000000-0000-4000-8000-000000000009",
           kind: "local_recommendations",
           title: null,
+          cover: null,
           items: [
             {
               id: "00000000-0000-4000-8000-000000000901",

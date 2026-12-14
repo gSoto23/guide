@@ -139,9 +139,7 @@ export type ProblemCode =
   | "section_gone"
   // Spec 032b: the guide builder.
   | "fixed_block"
-  | "invalid_media"
-  | "not_shareable"
-  | "shared_block_limit";
+  | "not_shareable";
 
 /**
  * Extra members of a problem body, such as `{limit, used}` or `{reason}`. Plain values only, and

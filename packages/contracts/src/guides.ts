@@ -445,6 +445,8 @@ export interface GuidePreview {
     id: string;
     kind: (typeof SECTION_KIND_VALUES)[number];
     title: string | null;
+    /** Spec 032b R2: the block's background photo. */
+    cover: MediaView | null;
     items: PreviewItem[];
   }[];
   /** Labels for the placeholders; never values. */

@@ -50,7 +50,7 @@ publish in the header.
   - `aiHelp` in the guide view;
   - role matrix (owner, invitado, other workspace).
 - [x] T007 [US1] API: cover, order guard and `aiHelp` in `apps/api/src/guides/guides.service.ts` and `apps/api/src/guides/guide-view.service.ts`. The snapshot carries `coverMediaId` (`packages/domain/src/guides/snapshot.ts`).
-- [ ] T008 [P] [US1] Guest block page cover in `apps/guide/src/pages/guide-pages.tsx` (`SectionPage` hero with the small variant), with a test in `apps/guide/test/guide-pages.test.tsx`.
+- [x] T008 [P] [US1] Guest block page cover in `apps/guide/src/pages/guide-pages.tsx` (`SectionPage` hero with the small variant), with a test in `apps/guide/test/pages.test.tsx`.
 - [ ] T009 [US1] Portal tests in `apps/portal/test/guide-builder.test.ts`:
   - the list puts «Bienvenida y check-in» first with no handle;
   - the hints and the shared label;

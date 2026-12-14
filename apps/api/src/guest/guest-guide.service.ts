@@ -136,7 +136,9 @@ export class GuestGuideService {
       .where(
         and(
           eq(guide.id, target.guideId),
-          sql`jsonb_path_exists(${guideVersion.snapshot}, '$.sections[*].items[*] ? (@.mediaId == $id)', jsonb_build_object('id', ${mediaId}::text))`,
+          // Spec 032b: a block's photo is published media too.
+          sql`(jsonb_path_exists(${guideVersion.snapshot}, '$.sections[*].items[*] ? (@.mediaId == $id)', jsonb_build_object('id', ${mediaId}::text))
+            OR jsonb_path_exists(${guideVersion.snapshot}, '$.sections[*] ? (@.coverMediaId == $id)', jsonb_build_object('id', ${mediaId}::text)))`,
         ),
       )
       .limit(1);
@@ -253,6 +255,8 @@ export class GuestGuideService {
         id: section.id,
         kind: section.kind,
         title: section.title,
+        cover:
+          section.cover?.kind === "image" ? this.guestMedia(target.publicId, section.cover) : null,
         items: section.items
           .map((item) => this.item(target, preview.language as GuideLanguage, item))
           .filter((item): item is GuestItem => item !== null),
@@ -311,7 +315,9 @@ export class GuestGuideService {
       blocks: sections
         .filter((section) => section.kind !== "emergency")
         .map((section) => {
-          const photo = section.items.find((item) => item.kind === "image")?.media;
+          // Spec 032b R2: the block's own photo first, else its first photo.
+          const photo =
+            section.cover ?? section.items.find((item) => item.kind === "image")?.media;
           return {
             id: section.id,
             kind: section.kind,

@@ -504,9 +504,10 @@ export class PublishService {
     const language =
       query.lang && languages.includes(query.lang) ? query.lang : mainLanguage(languages);
 
-    const mediaIds = snapshot.sections.flatMap((section) =>
-      section.items.map((item) => item.mediaId).filter((id): id is string => !!id),
-    );
+    const mediaIds = snapshot.sections.flatMap((section) => [
+      ...(section.coverMediaId ? [section.coverMediaId] : []),
+      ...section.items.map((item) => item.mediaId).filter((id): id is string => !!id),
+    ]);
     const mediaRows = mediaIds.length
       ? await this.tx.select().from(mediaObject).where(inArray(mediaObject.id, mediaIds))
       : [];
@@ -539,6 +540,7 @@ export class PublishService {
           section.kind === "custom"
             ? (section.title?.[language] ?? Object.values(section.title ?? {})[0] ?? null)
             : null,
+        cover: section.coverMediaId ? (media.get(section.coverMediaId) ?? null) : null,
         items: section.items.map((item): PreviewItem => ({
           id: item.id,
           kind: item.kind,
