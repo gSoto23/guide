@@ -31,7 +31,7 @@
 
 ## Notes
 
-- The five open product questions are recorded as proposed answers in Clarifications; the spec
-  changes if the founder answers differently.
+- The seven product questions are answered in Clarifications: on 2026-12-13 the founder accepted
+  every recommendation.
 - Route addresses and today's component names appear only where the UI plan fixes them (kept
   addresses, redirects); they describe what the host reaches, not how it is built.

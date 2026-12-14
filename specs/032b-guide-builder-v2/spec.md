@@ -35,32 +35,32 @@ This spec builds:
 - **H4 Nueva propiedad**: two ways in, «A mano» and «Con la plantilla», whose file review shows
   the guide basics (Q5).
 
-H13 Analítica and H14 Ajustes move to a later part (032c) if the founder accepts the proposed
-split (question 1 below).
+H13 Analítica and H14 Ajustes move to spec 032c (question 1 below).
 
 ## Clarifications
 
 ### Session 2026-12-13
 
-Seven questions went to the coordinator with recommendations. Until answers arrive, this spec uses
-the recommendations.
+Seven questions went to the coordinator with recommendations. On 2026-12-13 the founder accepted
+every recommendation («todas como recomienda»).
 
-- Q: Does 032b hold H4, H6 and H7, with H13 and H14 in a 032c? → A (proposed): Yes.
-- Q: Does H4 take .xlsx files? → A (proposed): No. The template stays CSV, which Excel, Numbers
+- Q: Does 032b hold H4, H6 and H7, with H13 and H14 in a 032c? → A: Yes. H13 and H14 are spec 032c.
+- Q: Does H4 take .xlsx files? → A: No. The template stays CSV, which Excel, Numbers
   and Google Sheets open. No new library is added.
-- Q: What does the H7 test chat answer from? → A (proposed): The published guide, as today's
-  test does. It says so, and before the first publish it asks the host to publish.
-- Q: Does a block shared with chosen houses reach a new house? → A (proposed): Only when the block
+- Q: What does the H7 test chat answer from? → A: The published guide, as today's test does.
+  It says so, and before the first publish it asks the host to publish. Tests are capped at 30 a
+  day per account and never count in analytics or the month's replies.
+- Q: Does a block shared with chosen houses reach a new house? → A: Only when the block
   is shared with «Todas las casas, también las nuevas». Today's compare view and «volver a la
   versión compartida» are dropped.
-- Q: What does «Leer el anuncio» do inside H6? → A (proposed): The host pastes the listing or adds
-  screenshots. Today's listing reader fills this house's guide as a draft for the host to review,
+- Q: What does «Leer el anuncio» do inside H6? → A: It lives in «Ayuda con IA». The host pastes
+  the listing or adds screenshots. Today's listing reader fills this house's guide as a draft for the host to review,
   and the action spends one AI help.
-- Q: Which blocks can be shared? → A (proposed): The standard blocks except «Bienvenida y
+- Q: Which blocks can be shared? → A: Only standard blocks in v1, except «Bienvenida y
   check-in», because today's shared blocks belong to a standard block. Blocks the host adds show
   no switch yet.
-- Q: Where does today's manual reader go when the uploads page goes? → A (proposed): «Leer un
-  manual ›» in «Ayuda con IA», spending no AI help, as today.
+- Q: Where does today's manual reader go when the uploads page goes? → A: A «Leer un
+  manual ›» row in «Ayuda con IA», spending no AI help, as today.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -471,7 +471,7 @@ código»). Create the three houses.
 
 ## Assumptions
 
-The defaults below follow the recommendations sent on 2026-12-13 (see Clarifications):
+The decisions below are the founder's answers of 2026-12-13 (see Clarifications):
 
 - **Split**: 032b is H4 cleanup, H6 and H7. H13 Analítica and H14 Ajustes are spec 032c.
 - **Template**: CSV only; the copy says it opens in Excel or Google Sheets.

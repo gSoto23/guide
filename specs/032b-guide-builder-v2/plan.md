@@ -69,7 +69,7 @@ per workspace
 
 | Principle (Guidesk constitution) | Check | Status |
 |---|---|---|
-| I. Spec-First | Seven product questions are with the founder, and the spec uses the recommendations. Answers that differ change the spec before the code. No `[NEEDS CLARIFICATION]` | [x] |
+| I. Spec-First | The founder accepted all seven recommendations on 2026-12-13; they are in the spec's Clarifications. No `[NEEDS CLARIFICATION]` | [x] |
 | II. Official Channels and Optional Guide | No platform integration. The guest's access is unchanged | [x] |
 | III. Guest Trust and Human-in-the-Loop | AI help only adds unreviewed drafts. The test chat answers only from the published guide and never reaches guests | [x] |
 | IV. Channel-Agnostic Core | Pure rules live in `packages/domain`: the block order with a fixed first block, the share eligibility and the template row checks | [x] |
