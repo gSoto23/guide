@@ -250,8 +250,9 @@ text above, this section wins.
 
 Spec 032c shows the host the guest page itself in H7 «Vista previa»
 ([research R1 and R3](../../../specs/032c-host-portal-v2-finish/research.md)), so G1's «Cómo
-llegar» map appears there too. The founder's answer to question 1 (show the real map, and list the
-preview here) is pending; the build follows that recommendation.
+llegar» map appears there too. The founder approved this on 2026-12-14 (032c question 1: show
+the real map, and list the preview here). The Maps keys are still a founder gate; until they exist,
+the preview falls back as the guide does, to the address and the map pills.
 
 - **The same frame.** The preview renders the guide's own G1 markup, with the same Embed URL and
   `referrerpolicy="strict-origin-when-cross-origin"`. Google gets only the portal's origin, which

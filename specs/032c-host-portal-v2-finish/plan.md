@@ -75,7 +75,7 @@ the guide app already uses. The guide app keeps `esbuild` for its assets.
 
 | Principle (Guidesk constitution) | Check | Status |
 |---|---|---|
-| I. Spec-First | The scope is recorded in 032b's Clarifications (2026-12-14). Q1–Q10 went to the founder with recommendations; the spec follows them and marks them pending. No `[NEEDS CLARIFICATION]` | [x] |
+| I. Spec-First | The scope is recorded in 032b's Clarifications (2026-12-14). Q1–Q10 went to the founder with recommendations; the founder took all of them on 2026-12-14. No `[NEEDS CLARIFICATION]` | [x] |
 | II. Official Channels and Optional Guide | No platform integration. Guest access is unchanged | [x] |
 | III. Guest Trust and Human-in-the-Loop | The chat still answers only from the published guide. The preview's test chat keeps its cap and sends nothing to guests | [x] |
 | IV. Channel-Agnostic Core | Money rules stay in `packages/domain` (savings). Snapshot normalization lives in the API's guide module and is not provider-specific | [x] |

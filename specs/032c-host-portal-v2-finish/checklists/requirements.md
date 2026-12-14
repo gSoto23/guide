@@ -34,5 +34,5 @@
 - The spec names the server, the page address, the content policy and ADR-0011 only where a
   security control or a recorded exception needs them. This follows the project's spec
   convention (Principle VI asks for testable abuse cases).
-- The founder questions Q1–Q10 (Clarifications, Session 2026-12-14) are pending. The spec builds
-  on the recommendations, so there are no open markers. Update the spec if an answer differs.
+- The founder answered Q1–Q10 (Clarifications, Session 2026-12-14) on 2026-12-14: all as
+  recommended. There are no open markers.

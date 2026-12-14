@@ -298,7 +298,7 @@ carries no code values and no live Benefits code, and it records nothing.
 - [ ] T051 Run the whole API integration suite, then the worker integration suite (one heavy suite at a time).
 - [ ] T052 Fake evals: `EVAL_LLM=fake` agent and guide suites pass and are unchanged. Confirm that no paid-eval path changed (research R11).
 - [ ] T053 e2e: run every spec touched in T014, T027, T039, T040 and T049, plus `a11y.spec.ts`, `desktop-layout.spec.ts` and `brand-shell.spec.ts`.
-- [ ] T054 Record the founder's answers to Q1–Q10 in spec.md (Clarifications), and adjust any task whose answer differs from the recommendation.
+- [x] T054 Record the founder's answers to Q1–Q10 in spec.md (Clarifications), and adjust any task whose answer differs from the recommendation.
 - [ ] T055 Open the PR, update the implementer status note, and ask the auditor for a review.
 
 ---

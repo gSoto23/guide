@@ -127,7 +127,7 @@ It keeps `source`, `version`, `guidePublished`, `languages` and `view`, and drop
 - The portal CSP gains `frame-src https://www.google.com` on the preview route only, through a
   new `isMapFramePath()` next to `isPickerPath()`. Unlike the pickers, this route gets no Maps
   script origins.
-- ADR-0011 and security.md SEC-29 add the preview route to the exception (founder Q1, pending).
+- ADR-0011 and security.md SEC-29 add the preview route to the exception (founder Q1, approved 2026-12-14).
 
 **Rationale**:
 - The blank frame inherits the page's policy, so the map frame needs `frame-src` there.

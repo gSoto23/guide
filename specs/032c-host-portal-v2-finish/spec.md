@@ -45,44 +45,46 @@ It is the last part of n7 (spec 032, host portal v2).
 
 ### Session 2026-12-14
 
-Ten questions went to the coordinator for the founder, each with a recommendation. The spec
-builds on the recommendations until the answers come back; any change will be recorded here.
+Ten questions went to the coordinator for the founder, each with a recommendation. The founder
+answered on 2026-12-14: «todas como recomienda». Every question below is decided as recommended.
 
 - Q1: Does the preview show the real Google map? → Recommended: yes. The preview page joins the
-  recorded Maps exception (ADR-0011), and nothing else changes about Maps. *(pending)*
+  recorded Maps exception (ADR-0011), and nothing else changes about Maps. *(founder: as recommended)*
+  The Google Maps keys are still a founder gate. Until they exist, the preview degrades as the
+  guest page does: the address and the map pills, with no map frame.
 - Q2: Which names do the blocks keep? → Recommended: the builder's names everywhere: on guest
   tiles, block pages, the chat's source chip and analytics. These are «Bienvenida y check-in»,
   «Electrodomésticos y cómo usarlos», «Recomendaciones locales» and «Emergencias y contactos»,
-  as the approved UI plan names them. English names change to match. *(pending)*
+  as the approved UI plan names them. English names change to match. *(founder: as recommended)*
 - Q3: What is «Aperturas por reserva»? → Recommended: opens of stay links in the period ÷ stays
-  that checked in during the period, with «X de Y estadías abrieron la guía» under it. *(pending)*
+  that checked in during the period, with «X de Y estadías abrieron la guía» under it. *(founder: as recommended)*
 - Q4: What do «Preguntas sin respuesta» and «respondidas %» count? → Recommended: Preguntas'
   rule for "couldn't answer", over the period; respondidas % is the share of all guest questions
-  in the period that the chat answered. *(pending)*
+  in the period that the chat answered. *(founder: as recommended)*
 - Q5: What happens to the sections the design doesn't list? → Recommended:
   - «Sobre qué preguntaron» and «Solicitudes de extras» stay, below «Red de comercios».
   - The table per house goes, because the house filter replaces it.
   - The house analytics page redirects to Analítica with that house chosen.
   - Escalation reasons and the automatic rate go, as designed.
-  *(pending)*
+  *(founder: as recommended)*
 - Q6: What do the Asistente card's «Contactos» hold? → Recommended: the account's urgent phone,
   WhatsApp number and email for orders, plus «A quién avisar». Extras keeps a summary with a
-  link to Ajustes. *(pending)*
+  link to Ajustes. *(founder: as recommended)*
 - Q7: Where are «Idiomas de la guía» set? → Recommended: per house, in «Editar datos de la casa»,
-  as today; Ajustes shows no languages field. *(pending)*
+  as today; Ajustes shows no languages field. *(founder: as recommended)*
 - Q8: Is there a workspace logo? → Recommended: not yet. Cuenta gets the workspace name; a logo
-  waits for a later spec. *(pending)*
+  waits for a later spec. *(founder: as recommended)*
 - Q9: Where do the workspace page's other actions go? → Recommended: into Cuenta, under «Espacio
   de trabajo». These are ownership transfer, leaving, deleting and restoring, with the same roles
-  and confirmations as today. *(pending)*
+  and confirmations as today. *(founder: as recommended)*
 - Q10: What does the Plan card show before spec 034? → Recommended:
   - The account's plan, «Respuestas de IA: X de Y este mes» with a bar, and the top-ups.
   - Plans per house and the card on file come with 034.
   - The plan, assistant and members pages redirect to their cards.
   - An invitado sees Asistente read-only, and no Plan or Equipo, as today.
-  *(pending)*
+  *(founder: as recommended)*
 
-Decided without a founder question:
+Decided without a founder question (the coordinator confirmed these on 2026-12-14):
 - The preview's Benefits card shows a sample code and never a guest's live code.
 - Codes stay masked.
 - The preview never records opens or counts chat replies.
