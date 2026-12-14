@@ -22,12 +22,7 @@ export interface AssistantTestDeps extends PipelineDeps {
 }
 
 export type AssistantTestRunOutcome =
-  | "sent"
-  | "held"
-  | "pointer"
-  | "greeting"
-  | "unavailable"
-  | "skipped";
+  "sent" | "held" | "pointer" | "greeting" | "unavailable" | "skipped";
 
 function outcomeOf(outcome: Outcome): Exclude<AssistantTestRunOutcome, "skipped"> {
   switch (outcome.decision) {

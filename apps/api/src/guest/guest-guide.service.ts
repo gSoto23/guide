@@ -316,8 +316,7 @@ export class GuestGuideService {
         .filter((section) => section.kind !== "emergency")
         .map((section) => {
           // Spec 032b R2: the block's own photo first, else its first photo.
-          const photo =
-            section.cover ?? section.items.find((item) => item.kind === "image")?.media;
+          const photo = section.cover ?? section.items.find((item) => item.kind === "image")?.media;
           return {
             id: section.id,
             kind: section.kind,
