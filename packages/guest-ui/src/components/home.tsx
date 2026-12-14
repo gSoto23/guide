@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { GuestGuide } from "@guidesk/contracts";
 import {
   clock,
@@ -299,14 +300,24 @@ export function InstallCard({ t }: { t: Translate }) {
  * a hyphen, and CI's wider Linux fonts did at 375 px (#104 audit B2). The text stays as it is, so
  * the link's name doesn't change.
  */
-function wholeWords(title: string) {
-  return title.split(/(\S+-\S+)/).map((part, index) =>
-    index % 2 === 1 ? (
+function wholeWords(title: string): ReactNode[] {
+  const nodes: ReactNode[] = [];
+  let text = "";
+  // A linear split on spaces, kept in the parts (#104 audit B3: no backtracking pattern). Plain
+  // words stay one text node, so the markup has no `<!-- -->` between them.
+  title.split(/(\s+)/).forEach((part, index) => {
+    if (!part.includes("-")) {
+      text += part;
+      return;
+    }
+    if (text) nodes.push(text);
+    text = "";
+    nodes.push(
       <span key={index} className="tile-word">
         {part}
-      </span>
-    ) : (
-      part
-    ),
-  );
+      </span>,
+    );
+  });
+  if (text) nodes.push(text);
+  return nodes;
 }
