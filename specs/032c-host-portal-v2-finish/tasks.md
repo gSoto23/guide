@@ -338,6 +338,11 @@ Non-blocking findings from the audits (plan §2.8). They are not tasks of 032c.
   have no fixed order, so the draft and published copies could compare as different and flip
   «cambios sin publicar». Add the item ID as a tie-break in each, as T058 did for blocks. This was
   already the case before #106.
+- From the tooling pull request after #106: `regexp/no-super-linear-move` is off for
+  `packages/domain/src/properties/restricted-values.ts` (lines 317, 352 and 753) and
+  `evals/agent/src/cases.ts` (line 103), because editing either file runs the paid evals. Each
+  regex trims or splits a trailing run of bounded text. Make them linear the next time either file
+  changes for its own reasons, and remove the override in `packages/config/eslint.config.js`.
 
 ---
 
