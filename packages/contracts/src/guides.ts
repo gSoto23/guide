@@ -17,6 +17,7 @@ import {
   LOCKED_FIELD_KIND_VALUES,
   MEDIA_KIND_VALUES,
   MEDIA_STATUS_VALUES,
+  PREVIEW_VIEW_VALUES,
   RECOMMENDATION_CATEGORY_VALUES,
   SECTION_KIND_VALUES,
   SECTION_STATUS_VALUES,
@@ -407,9 +408,6 @@ export interface GuideVersionList {
   items: GuideVersionSummary[];
 }
 
-/** Spec 032b R7: the guest the preview stands for. */
-export const PREVIEW_VIEW_VALUES = ["stay", "property", "outside"] as const;
-
 export const previewQuerySchema = z
   .object({
     source: z
@@ -462,6 +460,8 @@ export interface GuidePreview {
     checkoutTime: string | null;
     codes: { label: string; masked: true }[];
   };
+  /** Spec 032b R6: whether guests read a published guide now, which the test chat answers from. */
+  guidePublished: boolean;
 }
 
 // Interview (feature 003 contract "Interview") -----------------------------------------------------

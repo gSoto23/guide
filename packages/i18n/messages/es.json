@@ -1406,14 +1406,28 @@
     },
     "preview": {
       "title": "Vista previa",
-      "intro": "Así verán la guía tus huéspedes. Los campos protegidos se muestran como marcadores.",
       "draft": "Borrador",
       "published": "Publicada",
       "version": "Versión {number}",
       "language": "Idioma",
       "notPublished": "Esta guía no está publicada.",
       "empty": "Esta sección aún no tiene contenido revisado.",
-      "personalTip": "Recomendación personal"
+      "personalTip": "Recomendación personal",
+      "titleFor": "{name} · Vista previa",
+      "showsDraft": "Muestra los cambios sin publicar.",
+      "viewAs": "Ver como",
+      "views": {
+        "stay": "Huésped con enlace de estadía",
+        "property": "Enlace de la propiedad",
+        "outside": "Fuera de una estadía"
+      },
+      "content": "Contenido",
+      "checkInTitle": "Llegada",
+      "times": "Check-in {checkIn} · Salida {checkOut}",
+      "method": "Acceso: {method}",
+      "codeHidden": "código oculto",
+      "codesOnStay": "Los códigos solo se ven con el enlace de estadía.",
+      "codesDuringStay": "Los códigos se muestran durante la estadía."
     },
     "interview": {
       "start": "Empezar la entrevista",
@@ -1600,6 +1614,21 @@
       "more": "Más",
       "lockedFields": "Datos protegidos ({count})",
       "unpublish": "Despublicar"
+    },
+    "testChat": {
+      "title": "Probar el chat",
+      "open": "Probar el chat",
+      "close": "Cerrar",
+      "fromPublished": "Responde con la guía publicada. Nadie recibe nada.",
+      "publishFirst": "Publica la guía para probar el chat.",
+      "label": "Escribe una pregunta de prueba",
+      "send": "Enviar",
+      "thinking": "Escribiendo…",
+      "noReply": "El chat no respondería esta pregunta: le pediría al huésped escribirte.",
+      "source": "Bloque: {block}",
+      "timeout": "La prueba tarda más de lo normal. Inténtalo de nuevo en un momento.",
+      "paused": "Llegaste a las 30 pruebas de hoy. Vuelven a las {time}.",
+      "notCounted": "Hasta 30 pruebas al día por cuenta. No se descuentan de las respuestas del chat."
     }
   },
   "share": {
@@ -1744,39 +1773,7 @@
       "tone": "Tono: {tone}",
       "contactsAll": "Avisa a todo el equipo",
       "contactsSelected": "{count, plural, one {Avisa a # persona} other {Avisa a # personas}}",
-      "test": "Probar el asistente con esta propiedad"
-    },
-    "test": {
-      "title": "Probar el asistente",
-      "body": "Escribe una pregunta como la haría un huésped. Verás qué pasaría con los ajustes guardados; nadie recibe nada. Cada prueba cuenta para el límite diario.",
-      "property": "Propiedad",
-      "noProperties": "Agrega una propiedad y publica su guía para probar el asistente.",
-      "label": "Pregunta",
-      "submit": "Probar",
-      "running": "Probando…",
-      "outcome": "Resultado: {outcome}",
-      "outcomes": {
-        "sent": "Se enviaría al huésped",
-        "held": "No responde: le pide al huésped escribirte por la plataforma de su reserva",
-        "pointer": "Indica la sección del dato protegido",
-        "greeting": "Saludo",
-        "limited": "Límite diario alcanzado",
-        "monthly_limited": "Se acabaron las respuestas de IA del mes",
-        "unavailable": "Asistente no disponible"
-      },
-      "topic": "Tema: {topic}",
-      "reason": "Motivo: {reason}",
-      "kind": "Tipo de respuesta: {kind}",
-      "reply": "Texto",
-      "sources": "Fuentes:",
-      "timeout": "La prueba tarda más de lo normal. Inténtalo de nuevo en un momento.",
-      "paused": "Hiciste muchas pruebas. Inténtalo de nuevo en {minutes} min.",
-      "notPublished": "Publica la guía para probar el asistente."
-    },
-    "kinds": {
-      "grounded": "De la guía",
-      "general": "Información general",
-      "clarify": "Pregunta para aclarar"
+      "test": "Probar el chat de esta propiedad"
     }
   },
   "alerts": {

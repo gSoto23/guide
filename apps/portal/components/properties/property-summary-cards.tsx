@@ -2,7 +2,6 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { GuideView, PropertyBenefits, PropertyMonth, ShareOverview } from "@guidesk/contracts";
 import { BenefitCodeValue } from "@/components/calendar/benefit-code-block";
-import { ASSISTANT_TEST_ANCHOR } from "@/lib/assistant";
 import { formatColones, formatShortDay } from "@/lib/provider/format";
 import { CopyButton } from "../share/copy-button";
 
@@ -60,10 +59,8 @@ export function GuideStatusCard({
       )}
       <p className="actions">
         <Link href={`/${locale}/properties/${propertyId}/guide`}>{g("review.open")}</Link>
-        {/* Spec 025 FR-009: try the chat on this house, as the old assistant card did. */}
-        <Link
-          href={`/${locale}/settings/assistant?property=${encodeURIComponent(propertyId)}#${ASSISTANT_TEST_ANCHOR}`}
-        >
+        {/* Spec 032b FR-028: the test chat lives in the guide's preview. */}
+        <Link href={`/${locale}/properties/${propertyId}/guide/preview#test-chat`}>
           {assistant("summary.test")}
         </Link>
       </p>

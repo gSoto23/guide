@@ -1,60 +1,86 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import type { GuidePreview, PreviewItem } from "@guidesk/contracts";
 import { GuideDocumentView, type RenderableDocument } from "@guidesk/ui";
+import { Modal } from "@/components/modal";
 import { problemOf } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
+import { PreviewCheckIn, PreviewModes, type PreviewViewValue } from "./preview/preview-modes";
+import { TestChat } from "./preview/test-chat";
+
+const WIDE = "(min-width: 1024px)";
+const CHAT_TITLE = "test-chat-title";
+
+function subscribeWide(onChange: () => void): () => void {
+  const query = window.matchMedia(WIDE);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+/** True on a desktop width; the server render assumes a phone (controls first). */
+function useWide(): boolean {
+  return useSyncExternalStore(
+    subscribeWide,
+    () => window.matchMedia(WIDE).matches,
+    () => false,
+  );
+}
 
 /**
- * The guide as guests will see it (feature 003 US3, FR-054): the draft, the published version, or
- * a numbered one, in each guide language, with locked fields as placeholders and facts current at
- * view time.
+ * «Vista previa» (feature 003 US3, FR-054; spec 032b US2, screen H7): the guide as a chosen guest
+ * sees it («Ver como»), in each guide language, from the draft, the published guide or a version,
+ * with locked fields as placeholders and facts current at view time. Beside it, the test chat
+ * answers from the published guide; on a phone it opens in a sheet.
  */
 export function GuidePreviewView({
   locale,
   propertyId,
   source,
+  view,
   lang,
 }: {
   locale: string;
   propertyId: string;
   source: string;
+  view: PreviewViewValue;
   lang?: "es" | "en";
 }) {
   const t = useTranslations("guide");
-  const languageNames = useTranslations("properties.facts.languages");
   const errors = useTranslations("errors");
   const workspace = useWorkspace();
+  const wide = useWide();
   const [preview, setPreview] = useState<GuidePreview | null>(null);
   const [missing, setMissing] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const base = `/${locale}/properties/${propertyId}/guide`;
 
   useEffect(() => {
     if (!workspace) return;
-    const query = new URLSearchParams({ source, ...(lang ? { lang } : {}) });
+    const query = new URLSearchParams({ source, view, ...(lang ? { lang } : {}) });
     setPreview(null);
     setMissing(false);
+    setFailed(false);
     workspace.api
       .get<GuidePreview>(`/properties/${propertyId}/guide/preview?${query.toString()}`)
       .then(setPreview, (caught: unknown) => {
         if (problemOf(caught)?.code === "not_found") setMissing(true);
         else setFailed(true);
       });
-  }, [workspace, propertyId, source, lang]);
+  }, [workspace, propertyId, source, view, lang]);
+
+  // The house page links to `#test-chat`: on a phone it opens the sheet.
+  useEffect(() => {
+    if (window.location.hash === "#test-chat" && !window.matchMedia(WIDE).matches) {
+      setChatOpen(true);
+    }
+  }, []);
 
   if (!workspace) return null;
 
-  const href = (next: { source?: string; lang?: string }) => {
-    const query = new URLSearchParams({
-      source: next.source ?? source,
-      ...((next.lang ?? lang) ? { lang: next.lang ?? lang! } : {}),
-    });
-    return `${base}/preview?${query.toString()}`;
-  };
   const labelFor = (fieldId: string) =>
     preview?.lockedFields.find((field) => field.id === fieldId)?.label ?? t("editor.lockedField");
 
@@ -137,71 +163,96 @@ export function GuidePreviewView({
     }
   }
 
-  const sourceLabel = (value: string) =>
-    value === "draft"
-      ? t("preview.draft")
-      : value === "published"
-        ? t("preview.published")
-        : t("preview.version", { number: Number(value) });
+  const published = Boolean(preview?.guidePublished);
+  const language = preview?.language ?? lang ?? (locale === "en" ? "en" : "es");
+  const chat = (
+    <TestChat
+      key={`${propertyId}-${language}`}
+      titleId={CHAT_TITLE}
+      propertyId={propertyId}
+      language={language}
+      published={published}
+    />
+  );
 
   return (
-    <section aria-labelledby="preview-title">
+    <section className="preview-page" aria-labelledby="preview-title">
       <p>
         <Link className="back-link" href={base}>
           {t("editor.backToGuide")}
         </Link>
       </p>
-      <h1 id="preview-title">{t("preview.title")}</h1>
-      <p className="muted">{t("preview.intro")}</p>
-      <nav className="actions" aria-label={t("preview.title")}>
-        {["draft", "published", ...(/^\d+$/.test(source) ? [source] : [])].map((value) => (
-          <Link
-            key={value}
-            href={href({ source: value })}
-            className={value === source ? "button button-primary" : "button button-secondary"}
-            aria-current={value === source ? "page" : undefined}
-          >
-            {sourceLabel(value)}
-          </Link>
-        ))}
-      </nav>
-      {preview && preview.languages.length > 1 && (
-        <nav className="actions" aria-label={t("preview.language")}>
-          {preview.languages.map((language) => (
-            <Link
-              key={language}
-              href={href({ lang: language })}
-              lang={language}
-              className={
-                language === preview.language ? "button button-primary" : "button button-secondary"
-              }
-              aria-current={language === preview.language ? "true" : undefined}
+      <h1 id="preview-title">
+        {preview ? t("preview.titleFor", { name: preview.propertyName }) : t("preview.title")}
+      </h1>
+      {source === "draft" && <p className="muted">{t("preview.showsDraft")}</p>}
+      <div className="preview-layout">
+        <div className="preview-controls">
+          <PreviewModes base={base} source={source} view={view} lang={lang} preview={preview} />
+          {wide ? (
+            <div id="test-chat">{chat}</div>
+          ) : (
+            (preview || missing) && (
+              <p className="actions">
+                <button
+                  type="button"
+                  className="button button-secondary"
+                  onClick={() => setChatOpen(true)}
+                >
+                  {t("testChat.open")}
+                </button>
+              </p>
+            )
+          )}
+        </div>
+        <div className="preview-phone">
+          {failed && <p className="alert alert-error">{errors("internal_error")}</p>}
+          {missing && <p className="alert alert-info">{t("preview.notPublished")}</p>}
+          {preview && (
+            <article className="guide-preview" lang={preview.language}>
+              <h2>{preview.propertyName}</h2>
+              <PreviewCheckIn checkIn={preview.checkIn} view={preview.view} />
+              {preview.sections.map((section) => (
+                <section key={section.id} className="card" aria-label={section.title ?? undefined}>
+                  {section.cover?.urls.small && (
+                    <img
+                      className="preview-cover"
+                      src={section.cover.urls.small}
+                      alt=""
+                      width={section.cover.width ?? undefined}
+                      height={section.cover.height ?? undefined}
+                      loading="lazy"
+                    />
+                  )}
+                  <h3>{section.title ?? t(`sections.${section.kind}`)}</h3>
+                  {section.items.length === 0 ? (
+                    <p className="muted">{t("preview.empty")}</p>
+                  ) : (
+                    section.items.map((entry) => (
+                      <div key={entry.id} className="content-item">
+                        {item(entry)}
+                      </div>
+                    ))
+                  )}
+                </section>
+              ))}
+            </article>
+          )}
+        </div>
+      </div>
+      {!wide && chatOpen && (
+        <Modal titleId={CHAT_TITLE} className="sheet" onClose={() => setChatOpen(false)}>
+          <div className="sheet-head">
+            <button
+              type="button"
+              className="button button-secondary"
+              onClick={() => setChatOpen(false)}
             >
-              {languageNames(language)}
-            </Link>
-          ))}
-        </nav>
-      )}
-      {failed && <p className="alert alert-error">{errors("internal_error")}</p>}
-      {missing && <p className="alert alert-info">{t("preview.notPublished")}</p>}
-      {preview && (
-        <article className="guide-preview" lang={preview.language}>
-          <h2>{preview.propertyName}</h2>
-          {preview.sections.map((section) => (
-            <section key={section.id} className="card" aria-label={section.title ?? undefined}>
-              <h3>{section.title ?? t(`sections.${section.kind}`)}</h3>
-              {section.items.length === 0 ? (
-                <p className="muted">{t("preview.empty")}</p>
-              ) : (
-                section.items.map((entry) => (
-                  <div key={entry.id} className="content-item">
-                    {item(entry)}
-                  </div>
-                ))
-              )}
-            </section>
-          ))}
-        </article>
+              {t("testChat.close")}
+            </button>
+          </div>
+          {chat}
+        </Modal>
       )}
     </section>
   );

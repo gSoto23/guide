@@ -11,7 +11,6 @@ import type {
 import { INSTRUCTIONS_MAX as INSTRUCTIONS_MAX_LENGTH } from "@/lib/assistant";
 import { problemOf } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
-import { AssistantTestPanel } from "./assistant-test-panel";
 
 interface FormState {
   version: number;
@@ -34,17 +33,11 @@ function fromWorkspace(data: WorkspaceAssistant): FormState {
 }
 
 /**
- * The assistant's settings (feature 007 US3, US4, spec 025 FR-009): tone, escalation contacts and
- * custom instructions for the whole workspace, then "test the assistant" on one property. Owners
- * and admins save; members read. A save based on old values reloads them (FR-016).
+ * The assistant's settings (feature 007 US3, US4): tone, escalation contacts and custom
+ * instructions for the whole workspace. Owners and admins save; members read. A save based on old
+ * values reloads them (FR-016). The test chat lives in each guide's preview (spec 032b FR-028).
  */
-export function AssistantSettingsForm({
-  locale,
-  testPropertyId,
-}: {
-  locale: string;
-  testPropertyId?: string;
-}) {
+export function AssistantSettingsForm({ locale }: { locale: string }) {
   const t = useTranslations("assistant");
   const errors = useTranslations("errors");
   const workspace = useWorkspace();
@@ -250,7 +243,6 @@ export function AssistantSettingsForm({
           </div>
         )}
       </form>
-      <AssistantTestPanel locale={locale} initialPropertyId={testPropertyId} />
     </>
   );
 }

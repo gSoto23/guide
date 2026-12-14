@@ -74,19 +74,19 @@ publish in the header.
 
 **Independent Test**: quickstart scenario 6.
 
-- [ ] T012 [US2] API tests in `apps/api/test/integration/guide-preview-views.test.ts` and `apps/api/test/integration/assistant-tests-cap.test.ts`:
+- [x] T012 [US2] API tests in `apps/api/test/integration/guide-preview-views.test.ts` and `apps/api/test/integration/assistant-tests.test.ts`:
   - `view=stay` returns masked code slots and never a value;
   - the other views return none;
   - the 31st test of the day gets 429;
   - a test leaves `chat_usage_daily` unchanged;
   - role matrix.
-- [ ] T013 [US2] API: the preview `view` and `checkIn` (`apps/api/src/guides/guide-view.service.ts`), and the test cap per workspace per day (`apps/api/src/assistant/assistant.service.ts`).
-- [ ] T014 [US2] Worker: tests skip the budget stop and `recordUsage` (`apps/worker/src/jobs/assistant-test.ts`), with a test in `apps/worker/test/assistant-test.test.ts`.
-- [ ] T015 [US2] Portal in `apps/portal/components/guide/preview/`:
+- [x] T013 [US2] API: the preview `view`, `checkIn` and `guidePublished` (`apps/api/src/guides/publish.service.ts`), and the test cap per workspace per day (`apps/api/src/assistant/assistant.service.ts`).
+- [x] T014 [US2] Worker: tests skip the budget stop and `recordUsage` (`apps/worker/src/jobs/assistant-test.ts`), with tests in `apps/worker/test/integration/assistant-test.test.ts` and `plan-limits.test.ts`.
+- [x] T015 [US2] Portal in `apps/portal/components/guide/preview/`:
   - `preview-modes.tsx` («Ver como», language);
   - `test-chat.tsx` (bubbles, source chip, sheet on phones).
   `guide-preview.tsx` is reworked, and there is a test in `apps/portal/test/guide-preview.test.ts`.
-- [ ] T016 [US2] Delete `components/assistant/assistant-test-panel.tsx` and its use in `assistant-settings-form.tsx`, along with its i18n keys.
+- [x] T016 [US2] Delete `components/assistant/assistant-test-panel.tsx` and its use in `assistant-settings-form.tsx`, along with its i18n keys.
 
 **Checkpoint**: the preview shows the three views, and test questions do not count as replies.
 

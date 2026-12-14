@@ -5860,3 +5860,153 @@ div.segmented > .button[aria-pressed="true"]:hover {
     display: none;
   }
 }
+
+/* Spec 032b US2, screen H7: «Vista previa» with «Ver como» and the test chat. */
+.preview-modes fieldset {
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  border: 0;
+}
+
+.preview-modes legend {
+  margin-bottom: var(--space-1);
+  font-weight: 650;
+}
+
+.preview-modes .segmented {
+  flex-wrap: wrap;
+}
+
+.preview-modes .button {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.preview-modes .button[aria-current="true"] {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.preview-checkin {
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-tint);
+}
+
+.preview-checkin h3 {
+  margin-top: 0;
+}
+
+.preview-codes {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.preview-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 10rem;
+  margin-bottom: var(--space-2);
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.test-chat .chat-log {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-turn {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.bubble {
+  max-width: 85%;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  overflow-wrap: anywhere;
+}
+
+.bubble p {
+  margin: 0;
+}
+
+.bubble-question {
+  justify-self: end;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.bubble-answer {
+  justify-self: start;
+  background: var(--color-surface);
+}
+
+.bubble-failed {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.bubble .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.bubble .chip {
+  padding: 2px var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  font-size: 0.875rem;
+}
+
+.chat-form .input-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.chat-form .input-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.modal.sheet {
+  width: 100vw;
+  max-height: 85dvh;
+  margin: auto 0 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.sheet-head {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (min-width: 1024px) {
+  .preview-layout {
+    display: grid;
+    grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr);
+    gap: var(--space-6);
+    align-items: start;
+  }
+
+  .preview-controls {
+    position: sticky;
+    top: var(--space-4);
+  }
+
+  .preview-phone {
+    max-width: 26rem;
+    padding: var(--space-4);
+    border: 8px solid var(--color-text);
+    border-radius: 2rem;
+  }
+}

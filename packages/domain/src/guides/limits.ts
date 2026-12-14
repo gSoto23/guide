@@ -13,6 +13,14 @@ export function guideAiLimitKey(workspaceId: string, now: Date): string {
   return `guide-ai:${workspaceId}:${now.toISOString().slice(0, 10)}`;
 }
 
+/** Spec 032b R6 (Q10): test chat questions a workspace may ask per UTC day. */
+export const ASSISTANT_TESTS_PER_DAY = 30;
+
+/** The daily test chat count's key: one per workspace and UTC day, like the guide AI count. */
+export function assistantTestLimitKey(workspaceId: string, now: Date): string {
+  return `assistant-test:${workspaceId}:${now.toISOString().slice(0, 10)}`;
+}
+
 /** When the daily guide AI count starts again: the next UTC midnight. */
 export function guideAiLimitResetsAt(now: Date): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));

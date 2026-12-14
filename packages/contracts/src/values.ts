@@ -116,3 +116,6 @@ export const LOCKED_FIELD_KIND_VALUES = [
   "other",
 ] as const;
 export const TOPIC_MARK_VALUES = ["covered", "not_applicable"] as const;
+
+/** Spec 032b R7: the guest the preview stands for. */
+export const PREVIEW_VIEW_VALUES = ["stay", "property", "outside"] as const;

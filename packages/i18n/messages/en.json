@@ -1406,14 +1406,28 @@
     },
     "preview": {
       "title": "Preview",
-      "intro": "This is how guests will see the guide. Locked fields show as placeholders.",
       "draft": "Draft",
       "published": "Published",
       "version": "Version {number}",
       "language": "Language",
       "notPublished": "This guide isn't published.",
       "empty": "This section has no reviewed content yet.",
-      "personalTip": "Personal recommendation"
+      "personalTip": "Personal recommendation",
+      "titleFor": "{name} · Preview",
+      "showsDraft": "Shows unpublished changes.",
+      "viewAs": "View as",
+      "views": {
+        "stay": "Guest with a stay link",
+        "property": "Property link",
+        "outside": "Outside a stay"
+      },
+      "content": "Content",
+      "checkInTitle": "Arrival",
+      "times": "Check-in {checkIn} · Check-out {checkOut}",
+      "method": "Access: {method}",
+      "codeHidden": "hidden code",
+      "codesOnStay": "Codes only show with the stay link.",
+      "codesDuringStay": "Codes show during the stay."
     },
     "interview": {
       "start": "Start the interview",
@@ -1600,6 +1614,21 @@
       "more": "More",
       "lockedFields": "Protected details ({count})",
       "unpublish": "Unpublish"
+    },
+    "testChat": {
+      "title": "Test the chat",
+      "open": "Test the chat",
+      "close": "Close",
+      "fromPublished": "Answers from the published guide. Nobody receives anything.",
+      "publishFirst": "Publish the guide to test the chat.",
+      "label": "Write a test question",
+      "send": "Send",
+      "thinking": "Typing…",
+      "noReply": "The chat wouldn't answer this question: it would ask the guest to write to you.",
+      "source": "Block: {block}",
+      "timeout": "The test is taking longer than usual. Try again in a moment.",
+      "paused": "You've reached today's 30 tests. They open again at {time}.",
+      "notCounted": "Up to 30 tests a day per account. They don't count against the chat's replies."
     }
   },
   "share": {
@@ -1744,39 +1773,7 @@
       "tone": "Tone: {tone}",
       "contactsAll": "Alerts the whole team",
       "contactsSelected": "{count, plural, one {Alerts # person} other {Alerts # people}}",
-      "test": "Test the assistant on this property"
-    },
-    "test": {
-      "title": "Test the assistant",
-      "body": "Write a question the way a guest would. You'll see what would happen with the saved settings; nobody receives anything. Each test counts toward the daily limit.",
-      "property": "Property",
-      "noProperties": "Add a property and publish its guide to test the assistant.",
-      "label": "Question",
-      "submit": "Test",
-      "running": "Testing…",
-      "outcome": "Result: {outcome}",
-      "outcomes": {
-        "sent": "Would be sent to the guest",
-        "held": "Doesn't answer: asks the guest to message you through their booking platform",
-        "pointer": "Points to the protected section",
-        "greeting": "Greeting",
-        "limited": "Daily limit reached",
-        "monthly_limited": "AI replies for this month are used up",
-        "unavailable": "Assistant unavailable"
-      },
-      "topic": "Topic: {topic}",
-      "reason": "Reason: {reason}",
-      "kind": "Kind of reply: {kind}",
-      "reply": "Text",
-      "sources": "Sources:",
-      "timeout": "The test is taking longer than usual. Try again in a moment.",
-      "paused": "You ran many tests. Try again in {minutes} min.",
-      "notPublished": "Publish the guide to test the assistant."
-    },
-    "kinds": {
-      "grounded": "From the guide",
-      "general": "General information",
-      "clarify": "Clarifying question"
+      "test": "Test this property's chat"
     }
   },
   "alerts": {

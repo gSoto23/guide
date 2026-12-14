@@ -5,7 +5,6 @@ import {
   decideReply,
   loadPropertyContext,
   loadSettings,
-  recordUsage,
   traceSettings,
   type Outcome,
   type PipelineDeps,
@@ -13,9 +12,10 @@ import {
 import { runInJobSpan, type JobSpanDeps } from "./span.js";
 
 /**
- * "Test the assistant" (feature 007 research R12, FR-018, FR-019): runs one member question through
- * the reply pipeline with the saved settings, in dry-run mode. It writes the result, a trace marked
- * with the test, and the usage; never a conversation, message, or email.
+ * "Test the assistant" (feature 007 research R12, FR-018; spec 032b R6): runs one member question
+ * through the reply pipeline with the saved settings, in dry-run mode. It writes the result and a
+ * trace marked with the test, whose cost staff still see. A test is not a guest reply: it neither
+ * stops at the house's budgets nor counts in them (Q10). Never a conversation, message, or email.
  */
 export interface AssistantTestDeps extends PipelineDeps {
   span?: JobSpanDeps;
@@ -26,8 +26,6 @@ export type AssistantTestRunOutcome =
   | "held"
   | "pointer"
   | "greeting"
-  | "limited"
-  | "monthly_limited"
   | "unavailable"
   | "skipped";
 
@@ -40,8 +38,6 @@ function outcomeOf(outcome: Outcome): Exclude<AssistantTestRunOutcome, "skipped"
     case "greeting":
       return "greeting";
     default:
-      if (outcome.reason === "limit") return "limited";
-      if (outcome.reason === "monthly_limit") return "monthly_limited";
       if (outcome.reason === "unavailable") return "unavailable";
       return "held";
   }
@@ -85,30 +81,25 @@ export async function runAssistantTest(
     history: [],
     message: test.question,
     previousWasClarify: false,
+    test: true,
   });
   const result = outcomeOf(outcome);
-  await db.transaction(async (tx) => {
-    await tx.insert(agentTrace).values({
-      workspaceId: job.workspaceId,
-      assistantTestId: test.id,
-      classification: outcome.classification as Record<string, unknown> | null,
-      decision: outcome.decision,
-      reason: outcome.reason,
-      ...traceSettings(outcome, settings),
-      guideVersionId: context.publishedVersionId,
-      sectionIds: outcome.sectionIds,
-      checks: outcome.checks,
-      model: outcome.model,
-      inputTokens: outcome.usage.inputTokens,
-      outputTokens: outcome.usage.outputTokens,
-      cacheReadTokens: outcome.usage.cacheReadTokens,
-      cacheWriteTokens: outcome.usage.cacheWriteTokens,
-      costUsdMicros: outcome.usage.costUsdMicros,
-    });
-    // Tests spend the property's daily budget like guest replies (FR-019, SEC-07).
-    if (outcome.usedModel) {
-      await recordUsage(tx, job.workspaceId, test.propertyId, outcome.usage);
-    }
+  await db.insert(agentTrace).values({
+    workspaceId: job.workspaceId,
+    assistantTestId: test.id,
+    classification: outcome.classification as Record<string, unknown> | null,
+    decision: outcome.decision,
+    reason: outcome.reason,
+    ...traceSettings(outcome, settings),
+    guideVersionId: context.publishedVersionId,
+    sectionIds: outcome.sectionIds,
+    checks: outcome.checks,
+    model: outcome.model,
+    inputTokens: outcome.usage.inputTokens,
+    outputTokens: outcome.usage.outputTokens,
+    cacheReadTokens: outcome.usage.cacheReadTokens,
+    cacheWriteTokens: outcome.usage.cacheWriteTokens,
+    costUsdMicros: outcome.usage.costUsdMicros,
   });
   await finish({
     outcome: result,

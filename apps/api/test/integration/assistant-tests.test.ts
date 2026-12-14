@@ -6,10 +6,10 @@ import { seedTeam, wsApi, type Member, type TeamWorkspace } from "./property-hel
 import { createTestApp } from "./test-app.js";
 
 /**
- * "Test the assistant" routes (feature 007 US5, T036): the question is stored and the dry run is
- * queued, the result reads back with section titles, an unpublished guide is refused, members are
- * limited to 30 tests an hour, and another workspace's test is not found. The worker's result is
- * written with SQL. Fictional data only.
+ * "Test the assistant" routes (feature 007 US5, T036; spec 032b T012): the question is stored and
+ * the dry run is queued, the result reads back with section titles, an unpublished guide is
+ * refused, a workspace has 30 tests a UTC day, and another workspace's test is not found. The
+ * worker's result is written with SQL. Fictional data only.
  */
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
@@ -94,20 +94,31 @@ describe("assistant tests (feature 007 US5)", () => {
     ]);
   });
 
-  it("pauses a member after 30 tests in an hour", async () => {
-    let last = 0;
-    for (let index = 0; index < 31; index += 1) {
-      const response = await call(team.admin, "POST", tests(), { question: `Pregunta ${index}` });
-      last = response.statusCode;
-      if (index < 30) expect(response.statusCode, `test ${index}`).toBe(202);
-      else {
-        expect(response.json()).toMatchObject({ code: "tests_paused" });
-        expect(
-          (response.json() as { retryAfterSeconds: number }).retryAfterSeconds,
-        ).toBeGreaterThan(0);
-      }
+  it("pauses the workspace after 30 tests in a UTC day, whoever asks (spec 032b R6)", async () => {
+    const clear = () =>
+      db.query(`DELETE FROM rate_limit_bucket WHERE key LIKE $1`, [
+        `assistant-test:${team.workspaceId}:%`,
+      ]);
+    await clear();
+    const members = [team.owner, team.admin, team.agent];
+    for (let index = 0; index < 30; index += 1) {
+      const response = await call(members[index % 3]!, "POST", tests(), {
+        question: `Pregunta ${index}`,
+      });
+      expect(response.statusCode, `test ${index}`).toBe(202);
     }
-    expect(last).toBe(429);
+    const refused = await call(team.owner, "POST", tests(), { question: "Una más" });
+    expect(refused.statusCode).toBe(429);
+    const problem = refused.json() as { code: string; limit: number; resetsAt: string };
+    expect(problem).toMatchObject({ code: "tests_paused", limit: 30 });
+    expect(Number(refused.headers["retry-after"])).toBeGreaterThan(0);
+    expect(new Date(problem.resetsAt).getUTCHours()).toBe(0);
+    // Test questions count apart from guest replies (Q10).
+    const usage = await db.query(`SELECT 1 FROM chat_usage_daily WHERE property_id = $1`, [
+      published.propertyId,
+    ]);
+    expect(usage.rows).toEqual([]);
+    await clear();
   });
 
   it("never shows another workspace's test", async () => {

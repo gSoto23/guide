@@ -563,6 +563,7 @@ export class PublishService {
       })),
       view: query.view ?? "property",
       checkIn: await this.previewCheckIn(ctx, query.view ?? "property", language),
+      guidePublished: ctx.guide.status === "published" && ctx.guide.publishedVersionId !== null,
     };
   }
 
@@ -584,10 +585,12 @@ export class PublishService {
       .from(property)
       .where(eq(property.id, ctx.property.id))
       .limit(1);
+    const isSet = (fieldId: string | null | undefined) =>
+      ctx.lockedFields.some((field) => field.id === fieldId && field.isSet);
     const codes =
       view === "stay"
         ? requiredCodes(house?.method)
-            .filter((code) => (code === "gate" ? house?.gate : house?.lockbox))
+            .filter((code) => isSet(code === "gate" ? house?.gate : house?.lockbox))
             .map((code) => ({
               label: LOCKED_FIELD_LABELS[code === "gate" ? "gate_code" : "lockbox_code"]![language],
               masked: true as const,
