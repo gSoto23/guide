@@ -774,6 +774,11 @@ a.menu-item:hover {
   overflow-wrap: break-word;
 }
 
+/* A hyphenated word such as «check-in» never breaks at its hyphen (#104 audit B2). */
+.tile-word {
+  white-space: nowrap;
+}
+
 /* Below 375 px two columns split those names in wider fonts (Samsung's, Linux's DejaVu Sans), so
    the tiles stack in one column. */
 @media (max-width: 23.375rem) {

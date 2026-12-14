@@ -267,7 +267,7 @@ export function BlockTiles({
                   <Icon data={sectionIcon(block.kind)} size={28} />
                 </span>
               )}
-              <span className="tile-title">{sectionTitle(block, t)}</span>
+              <span className="tile-title">{wholeWords(sectionTitle(block, t))}</span>
             </a>
           </li>
         ))}
@@ -291,5 +291,22 @@ export function InstallCard({ t }: { t: Translate }) {
         {t("install.ios")}
       </p>
     </section>
+  );
+}
+
+/**
+ * A tile's title with each hyphenated word kept on one line («check-in»): browsers may break after
+ * a hyphen, and CI's wider Linux fonts did at 375 px (#104 audit B2). The text stays as it is, so
+ * the link's name doesn't change.
+ */
+function wholeWords(title: string) {
+  return title.split(/(\S+-\S+)/).map((part, index) =>
+    index % 2 === 1 ? (
+      <span key={index} className="tile-word">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
   );
 }
