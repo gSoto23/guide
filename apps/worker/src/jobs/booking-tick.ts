@@ -1,4 +1,4 @@
-import { and, asc, inArray, lte } from "drizzle-orm";
+import { and, asc, eq, inArray, lte } from "drizzle-orm";
 import { booking, type Database } from "@guidesk/db";
 import { JOB_QUEUES, movableFrom } from "@guidesk/domain";
 import { runInJobSpan, type JobSpanDeps } from "./span.js";
@@ -32,9 +32,11 @@ export interface BookingTickReport {
 export async function runBookingTick(deps: BookingTickDeps): Promise<BookingTickReport> {
   const now = deps.now?.() ?? new Date();
   const batchSize = deps.batchSize ?? BATCH_SIZE;
+  // Demo bookings keep the state the demo gave them (spec 031b FR-010).
   const late = and(
     inArray(booking.status, movableFrom("unconfirmed", "system")),
     lte(booking.answerBy, now),
+    eq(booking.demo, false),
   );
   let unconfirmed = 0;
   for (let batch = 0; batch < MAX_BATCHES; batch += 1) {

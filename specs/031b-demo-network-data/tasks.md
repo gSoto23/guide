@@ -78,7 +78,7 @@ panel shows purchases, bookings and statements.
 
 **Independent test**: each job and screen gives the same result with and without the demo.
 
-- [ ] T021 [P] [US3] Worker tests then code: statement close, collections tick, money emails and
+- [x] T021 [P] [US3] Worker tests then code: statement close, collections tick, money emails and
   booking tick skip demo, in `apps/worker/test/integration/demo-jobs.test.ts` and
   `apps/worker/src/jobs/{statement-close,collections-tick,money-emails,booking-tick}.ts`
 - [ ] T022 [US3] API tests then code: payout plan, freeze, export, bank list and payout emails
