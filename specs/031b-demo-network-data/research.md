@@ -98,13 +98,17 @@ sandbox's existing `sharp`: no new dependency.
 
 ## R6. Invoice photos drawn by the seed
 
-**Decision**: a small PNG writer (`node:zlib` deflate, CRC32, one IHDR/IDAT/IEND) draws a white
-receipt 600 × 900 px with a 5 × 7 bitmap font: «DEMO» in large type across the top, the business,
-a date, three lines and the total. About 120 lines with no dependency. The PNG then goes through
-`invoice-photo.process` like a cashier's photo.
+**Decision**: the seed draws a white receipt, 600 × 896 px, with a 5 × 7 bitmap font: «DEMO» in
+large type across the top, the business, the date and time, a reference, three lines, the total,
+and «Documento de prueba · Sin valor fiscal». It writes it as a baseline grayscale JPEG (ITU T.81
+with its example quantization and Huffman tables), about 70 KB, in some 250 lines with no
+dependency. The JPEG then goes through `invoice-photo.process` like a cashier's photo.
+
+A JPEG, not a PNG: `invoice_photo.declared_type` accepts only `image/jpeg` and `image/webp`, the
+types a cashier's phone sends (`INVOICE_UPLOAD_TYPES`), and the demo shouldn't widen them.
 
 **Alternatives rejected**: a stored sample invoice (the founder asked for the seed to draw them);
-`sharp` in the API (a new dependency for the API).
+`sharp` in the API (a new dependency for the API); a PNG declared as JPEG (a false declared type).
 
 ## R7. Purchases in the past
 

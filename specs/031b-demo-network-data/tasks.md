@@ -63,7 +63,7 @@ them.
 **Independent test**: «Ganancias» shows waiting, scheduled, rolling over and paid; the provider
 panel shows purchases, bookings and statements.
 
-- [ ] T016 [US2] Draw the «DEMO» invoice PNG with a unit test (valid PNG, size, the mark) in
+- [x] T016 [US2] Draw the «DEMO» invoice JPEG with a unit test (valid JPEG, size, the mark) in
   `apps/api/src/demo/invoice-image.ts` and `apps/api/test/unit/demo-invoice-image.test.ts`
 - [ ] T017 [US2] Seed validations and purchases over four months with invoice photos, using T008's
   days, in `apps/api/src/demo/history.ts`
