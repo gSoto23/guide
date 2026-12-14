@@ -104,16 +104,16 @@ export class GuidesService {
         await this.tx.update(guide).set({ completeness: score }).where(eq(guide.id, ctx.guide.id));
         ctx.guide.completeness = score;
       }
-      if (
-        ctx.guide.hasUnpublishedChanges &&
-        ctx.guide.publishedVersionId &&
-        !(await this.differsFromPublished(ctx))
-      ) {
-        await this.tx
-          .update(guide)
-          .set({ hasUnpublishedChanges: false })
-          .where(eq(guide.id, ctx.guide.id));
-        ctx.guide.hasUnpublishedChanges = false;
+      // Both ways (032c staging F3): a fan-out or a block's change can leave it on or off.
+      if (ctx.guide.publishedVersionId) {
+        const differs = await this.differsFromPublished(ctx);
+        if (ctx.guide.hasUnpublishedChanges !== differs) {
+          await this.tx
+            .update(guide)
+            .set({ hasUnpublishedChanges: differs })
+            .where(eq(guide.id, ctx.guide.id));
+          ctx.guide.hasUnpublishedChanges = differs;
+        }
       }
     }
     if (ctx.guide.draftState === "pending" && manager) {

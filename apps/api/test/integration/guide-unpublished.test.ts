@@ -186,6 +186,17 @@ describe("«Cambios sin publicar» from a real difference (spec 032c R8)", () =>
     expect(await flag()).toBe(false);
   });
 
+  it("sets a stale cleared flag when a manager opens a guide that differs (032c F3)", async () => {
+    await setHidden("wifi", true);
+    await db.query(`UPDATE guide SET has_unpublished_changes = false WHERE property_id = $1`, [
+      propertyId,
+    ]);
+    expect((await view()).hasUnpublishedChanges).toBe(true);
+    expect(await flag()).toBe(true);
+    await setHidden("wifi", false);
+    expect(await flag()).toBe(false);
+  });
+
   it("clears a stale flag when the same content is published again", async () => {
     await db.query(`UPDATE guide SET has_unpublished_changes = true WHERE property_id = $1`, [
       propertyId,

@@ -30,6 +30,9 @@ test("the preview shows the guest page for each guest, codes hidden", async ({ p
   );
   const guest = guestPage(page);
   await expect(guest.getByRole("heading", { name: "Casa Colibrí", level: 1 })).toBeVisible();
+  // 032c staging F1: a `srcdoc` document, so the map's request carries the portal's origin as
+  // the referrer that the Maps key allows (a frame without `src` sends none).
+  expect(page.frames().some((frame) => frame.url() === "about:srcdoc")).toBe(true);
   await expect(guest.getByText("Entrada desde las 15:00")).toBeVisible();
   await expect(guest.getByRole("heading", { name: "Cómo llegar" })).toBeVisible();
   await expect(guest.getByText("Calle Ficticia 123")).toBeVisible();
@@ -64,6 +67,10 @@ test("the preview shows the guest page for each guest, codes hidden", async ({ p
   await views.getByRole("link", { name: "Fuera de una estadía" }).click();
   await expect(page).toHaveURL(/view=outside/);
   await expect(guest.getByText("Tu estadía terminó.").first()).toBeVisible();
+  // 032c staging F2: the banner a guest gets from an ended stay link, with or without codes.
+  await expect(
+    guest.getByRole("status").filter({ hasText: "Este enlace de estadía terminó." }),
+  ).toBeVisible();
 
   // In English the guest's labels are English; the host's screen stays in Spanish.
   await page.getByRole("group", { name: "Idioma" }).getByRole("link", { name: "Inglés" }).click();

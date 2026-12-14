@@ -246,6 +246,7 @@ export function GuestFrame({
   footer,
   children,
 }: GuestFrameProps) {
+  const ended = useGuestView()?.state === "ended";
   return (
     <>
       <a className="skip" href="#main">
@@ -253,7 +254,11 @@ export function GuestFrame({
       </a>
       {guide ? <Bar guide={guide} back={back} hero={hero} t={t} /> : null}
       <div id="offline-banner" className="banner" role="status" hidden />
-      <div id="notice" className="banner banner-notice" role="status" hidden />
+      {/* The guide's script fills the notice. The preview's view outside a stay shows the one an
+          ended stay link gives (032c staging F2). */}
+      <div id="notice" className="banner banner-notice" role="status" hidden={!ended}>
+        {ended ? t("notice.ended") : null}
+      </div>
       {/* Spec 026 SC-006: Copiar announces «Copiado» here. */}
       <p id="copy-status" className="visually-hidden" aria-live="polite" />
       <main id="main" className={hero ? "main main-hero" : "main"}>
