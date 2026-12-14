@@ -1,7 +1,7 @@
 import { setRequestLocale } from "next-intl/server";
-import { GuideReview } from "@/components/guide/guide-review";
+import { GuideBuilder } from "@/components/guide/builder/guide-builder";
 
-/** The guide draft review (screen H-12, feature 003 US1) and its publishing actions (US3). */
+/** The guide builder (spec 032b US1, screen H6): the block list, and the first block on desktop. */
 export default async function GuidePage({
   params,
   searchParams,
@@ -15,7 +15,7 @@ export default async function GuidePage({
   const restoredVersion = restored && /^[1-9]\d{0,5}$/.test(restored) ? Number(restored) : null;
   return (
     <main>
-      <GuideReview locale={locale} propertyId={propertyId} restoredVersion={restoredVersion} />
+      <GuideBuilder locale={locale} propertyId={propertyId} restoredVersion={restoredVersion} />
     </main>
   );
 }

@@ -55,7 +55,7 @@ test("quickstart 5: the interview by text and voice, with codes kept out", async
   await signIn(page, uniqueEmail("guide-us4"));
 
   await page.goto("/es/properties/new");
-  await page.getByRole("link", { name: /Empezar desde cero/ }).click();
+  await page.getByRole("link", { name: "Empezar", exact: true }).click();
   await page.getByLabel(/^Nombre de la propiedad/).fill("Casa Tortuga");
   await page.getByLabel(/^País/).selectOption("CR");
   await fillCostaRicaAddress(page, "Calle Ficticia 321", "Puerto Viejo");
@@ -65,13 +65,20 @@ test("quickstart 5: the interview by text and voice, with codes kept out", async
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
   await expect(page.getByRole("heading", { name: "Casa Tortuga" })).toBeVisible();
   await page.getByRole("link", { name: "Abrir la guía" }).click();
-  await expect(page.getByRole("heading", { name: "Guía de Casa Tortuga" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Casa Tortuga · Guía" })).toBeVisible();
   const guideUrl = page.url();
 
-  // The heaviest missing topic first (FR-034): how to get in.
-  await page.getByRole("link", { name: "Empezar la entrevista" }).click();
+  // A block's «Entrevista ›» asks about that block only.
+  await page.getByRole("link", { name: /^Wi-Fi/ }).click();
+  await expect(page.getByRole("link", { name: "Entrevista ›" })).toHaveAttribute(
+    "href",
+    /\/guide\/interview\?section=wifi$/,
+  );
+
+  // The whole guide's interview asks the heaviest missing topic first (FR-034): how to get in.
+  await page.goto(`${guideUrl}/interview`);
   await expect(page.getByRole("heading", { name: "Entrevista", level: 1 })).toBeVisible();
-  await expect(page.getByText("Para la sección Llegada y acceso")).toBeVisible();
+  await expect(page.getByText("Para la sección Bienvenida y check-in")).toBeVisible();
   await expect(page.getByText(/No incluyas códigos ni contraseñas/)).toBeVisible();
   await answer(page, "Al llegar, abran el portón con el control que está en el buzón.");
 
@@ -109,11 +116,11 @@ test("quickstart 5: the interview by text and voice, with codes kept out", async
 
   // Drafts wait for review, labeled with their source (FR-005); the code stayed out.
   await page.goto(guideUrl);
-  await page.getByRole("link", { name: "Electrodomésticos y cómo usarlos", exact: true }).click();
+  await page.getByRole("link", { name: /^Electrodomésticos y cómo usarlos/ }).click();
   await expect(page.getByText("De tu entrevista · Por revisar").first()).toBeVisible();
   await expect(page.getByText(/control remoto que está en la mesa de noche/).first()).toBeVisible();
   await page.goto(guideUrl);
-  await page.getByRole("link", { name: "Emergencias y contactos", exact: true }).click();
+  await page.getByRole("link", { name: /^Emergencias y contactos/ }).click();
   await expect(page.getByText(/Marta, la vecina/).first()).toBeVisible();
   await expect(page.getByText(/4821/)).toHaveCount(0);
 });

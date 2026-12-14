@@ -8,6 +8,7 @@ import {
 } from "./core-facts.js";
 import { readMapLink } from "../maps/read-link.js";
 import { ACCESS_METHODS, requiredCodes, type AccessMethod, type CardCode } from "./house-data.js";
+import { containsRestrictedValue } from "./restricted-values.js";
 import { COUNTRY_ZONES } from "./time-zone-data.js";
 import { isKnownTimeZone, suggestTimeZone, timeZoneMatchesCountry } from "./time-zones.js";
 
@@ -22,6 +23,9 @@ import { isKnownTimeZone, suggestTimeZone, timeZoneMatchesCountry } from "./time
  * Spec 026 (research R13): the Costa Rica address reuses `region` (provincia), `city` (cantón)
  * and `addressLine1` (otras señas), and adds the distrito; the access method, its codes and a
  * map link or coordinates for the pin are new columns.
+ *
+ * Spec 032b (research R10): the Wi-Fi network, its password (restricted, like the codes) and the
+ * house rules are new columns, so a house starts with its guide's basics.
  */
 export const CSV_COLUMNS = [
   "name",
@@ -40,12 +44,15 @@ export const CSV_COLUMNS = [
   "accessMethod",
   "gateCode",
   "lockboxCode",
+  "wifiNetwork",
+  "wifiPassword",
+  "houseRules",
   "mapLink",
   "calendarUrl",
 ] as const;
 export type CsvColumn = (typeof CSV_COLUMNS)[number];
 /** The columns never kept with a row's values. */
-type CsvRestrictedColumn = "calendarUrl" | "gateCode" | "lockboxCode";
+type CsvRestrictedColumn = "calendarUrl" | "gateCode" | "lockboxCode" | "wifiPassword";
 export type CsvValueColumn = Exclude<CsvColumn, CsvRestrictedColumn>;
 export type CsvLanguage = "es" | "en";
 
@@ -81,6 +88,9 @@ export const CSV_HEADERS: Record<CsvLanguage, Record<CsvColumn, string>> = {
     accessMethod: "Método de acceso",
     gateCode: "Código de portón",
     lockboxCode: "Código de caja",
+    wifiNetwork: "Red Wi-Fi",
+    wifiPassword: "Contraseña de Wi-Fi",
+    houseRules: "Normas de la casa",
     mapLink: "Enlace del mapa o coordenadas",
     calendarUrl: "Enlace del calendario (iCal)",
   },
@@ -101,6 +111,9 @@ export const CSV_HEADERS: Record<CsvLanguage, Record<CsvColumn, string>> = {
     accessMethod: "Access method",
     gateCode: "Gate code",
     lockboxCode: "Lockbox code",
+    wifiNetwork: "Wi-Fi network",
+    wifiPassword: "Wi-Fi password",
+    houseRules: "House rules",
     mapLink: "Map link or coordinates",
     calendarUrl: "Calendar link (iCal)",
   },
@@ -144,6 +157,18 @@ const MORE_ALIASES: Record<CsvColumn, Record<CsvLanguage, readonly string[]>> = 
   lockboxCode: {
     es: ["codigo de caja de llaves", "codigo de la caja"],
     en: ["keybox code", "key box code"],
+  },
+  wifiNetwork: {
+    es: ["wifi", "red wifi", "red", "nombre de la red", "ssid"],
+    en: ["wifi", "wifi name", "network", "network name", "ssid"],
+  },
+  wifiPassword: {
+    es: ["clave wifi", "clave de wifi", "contrasena wifi", "contrasena"],
+    en: ["wifi key", "password"],
+  },
+  houseRules: {
+    es: ["normas", "reglas", "reglas de la casa"],
+    en: ["rules"],
   },
   mapLink: {
     es: ["enlace del mapa", "mapa", "coordenadas", "ubicacion"],
@@ -242,6 +267,9 @@ const MAX_LENGTHS: Partial<Record<CsvColumn, number>> = {
   city: 120,
   region: 120,
   postalCode: 20,
+  // The property's Wi-Fi network (spec 026) and listing content's text (spec 025).
+  wifiNetwork: 64,
+  houseRules: 20_000,
 };
 
 /** Country names in Spanish and English → ISO code, built on first use. */
@@ -409,6 +437,9 @@ const NON_BLOCKING = new Set<CsvColumn | undefined>([
   "accessMethod",
   "gateCode",
   "lockboxCode",
+  "wifiNetwork",
+  "wifiPassword",
+  "houseRules",
 ]);
 
 const CODE_COLUMNS: readonly [CardCode, "gateCode" | "lockboxCode"][] = [
@@ -432,6 +463,8 @@ export interface CsvRow {
   calendarUrl: string | null;
   /** The codes the access method uses; stored encrypted apart from the values (R13). */
   codes: Record<CardCode, string | null>;
+  /** Spec 032b: the Wi-Fi password; stored encrypted apart from the values, like the codes. */
+  wifiPassword: string | null;
   /** Spec 026: the house data the row sets besides the facts. */
   house: {
     accessMethod: AccessMethod | null;
@@ -611,6 +644,29 @@ export function validateCsvRow(
     }
   }
 
+  // Spec 032b (R10): the Wi-Fi and the rules; each one failing leaves the house without it.
+  const network = cell("wifiNetwork");
+  if (network) {
+    values.wifiNetwork = network;
+    if (network.length > MAX_LENGTHS.wifiNetwork!) fail("wifiNetwork", "too_long");
+  }
+  const password = cell("wifiPassword");
+  let wifiPassword: string | null = null;
+  if (password) {
+    if (password.length > CODE_MAX_LENGTH) fail("wifiPassword", "too_long");
+    else wifiPassword = password;
+  }
+  const rules = cell("houseRules");
+  if (rules) {
+    // Codes belong in protected fields, never in listing content (spec 025 FR-013). Flagged text
+    // is not kept, so it reaches neither the row's stored values nor the error file.
+    if (containsRestrictedValue(rules)) fail("houseRules", "rules_have_code");
+    else {
+      values.houseRules = rules.slice(0, MAX_LENGTHS.houseRules!);
+      if (rules.length > MAX_LENGTHS.houseRules!) fail("houseRules", "too_long");
+    }
+  }
+
   const mapLink = cell("mapLink");
   let pin: CsvRow["house"]["pin"] = null;
   if (mapLink) {
@@ -636,6 +692,7 @@ export function validateCsvRow(
     values,
     calendarUrl,
     codes,
+    wifiPassword,
     house: { accessMethod, districtCode, pin },
     facts,
     errors,
@@ -666,6 +723,33 @@ export function csvCodeStatus(item: {
         issue.code === "code_not_saved"),
   );
   return missing ? "created_without_code" : "ready";
+}
+
+/**
+ * One row of the file review (spec 032b US6): Wi-Fi (the network, or null for «Falta»), the
+ * times and the «Código» column, from the stored values and issues.
+ */
+export interface CsvRowSummary {
+  wifiNetwork: string | null;
+  checkInTime: string | null;
+  checkoutTime: string | null;
+  code: CsvCodeStatus;
+}
+
+export function csvRowSummary(item: {
+  values: Partial<Record<string, string>> | null;
+  errors: readonly CsvIssue[];
+  warnings: readonly CsvIssue[];
+}): CsvRowSummary {
+  const failed = (column: CsvColumn) => item.errors.some((issue) => issue.column === column);
+  const kept = (column: "wifiNetwork" | "checkInTime" | "checkoutTime") =>
+    failed(column) ? null : (item.values?.[column] ?? null);
+  return {
+    wifiNetwork: kept("wifiNetwork"),
+    checkInTime: kept("checkInTime"),
+    checkoutTime: kept("checkoutTime"),
+    code: csvCodeStatus(item),
+  };
 }
 
 /** What makes two rows the same property: the address when known, else the name. */
@@ -728,6 +812,7 @@ const TEMPLATE_INSTRUCTIONS: Record<CsvLanguage, readonly string[]> = {
     "# Obligatorios: el nombre y la ubicación (enlace del mapa o coordenadas). Si falta otro dato, la propiedad queda con datos pendientes y lo completas después.",
     "# Dirección: provincia, cantón y distrito como en la lista oficial; el código postal sale del distrito si lo dejas vacío.",
     "# Método de acceso: caja de llaves, portón, portón y caja, en persona o recepción. Los códigos se guardan cifrados y solo se ven en la casa, tras confirmar que eres tú. En Excel, formatea las columnas de códigos como texto para no perder un cero inicial (0458).",
+    "# Wi-Fi: el nombre de la red y su contraseña. La contraseña se guarda cifrada, como los códigos. Normas de la casa: el texto que verán los huéspedes, sin códigos.",
     "# Enlace del mapa: el enlace completo de Google Maps o Waze, o las coordenadas (9.87, -85.55).",
     "# País: código de 2 letras (CR) o nombre. Horas: 15:00. Idiomas: es, en o ambos. Zona horaria: por ejemplo America/Costa_Rica; si la dejas vacía, la sugerimos.",
     "# Enlace del calendario (opcional): el enlace https para exportar el calendario (iCal) de tu canal.",
@@ -739,6 +824,7 @@ const TEMPLATE_INSTRUCTIONS: Record<CsvLanguage, readonly string[]> = {
     "# Required: the name and the location (map link or coordinates). If anything else is missing, the property is created needing details, which you fill in later.",
     "# Costa Rica address: province, canton and district as in the official list; a blank postal code comes from the district.",
     "# Access method: keybox, gate, gate and keybox, in person, or reception. Codes are stored encrypted and shown only on the house, after you confirm it's you. In Excel, format the code columns as text so a leading zero (0458) isn't lost.",
+    "# Wi-Fi: the network's name and its password. The password is stored encrypted, like the codes. House rules: the text guests will read, without codes.",
     "# Map link: the full Google Maps or Waze link, or the coordinates (9.87, -85.55).",
     "# Country: 2-letter code (US) or name. Times: 15:00. Languages: en, es, or both. Time zone: for example America/New_York; leave it blank and we suggest one.",
     "# Calendar link (optional): your channel's https calendar export (iCal) link.",
@@ -764,6 +850,9 @@ const TEMPLATE_EXAMPLES: Record<CsvLanguage, Record<CsvColumn, string>> = {
     accessMethod: "caja de llaves",
     gateCode: "",
     lockboxCode: "",
+    wifiNetwork: "CasaColibri",
+    wifiPassword: "",
+    houseRules: "No se permiten fiestas. Silencio después de las 10 p. m.",
     mapLink: "9.8800, -85.5300",
     calendarUrl: "",
   },
@@ -784,6 +873,9 @@ const TEMPLATE_EXAMPLES: Record<CsvLanguage, Record<CsvColumn, string>> = {
     accessMethod: "keybox",
     gateCode: "",
     lockboxCode: "",
+    wifiNetwork: "Hummingbird",
+    wifiPassword: "",
+    houseRules: "No parties. Quiet hours after 10 p.m.",
     mapLink: "9.8800, -85.5300",
     calendarUrl: "",
   },
@@ -824,6 +916,8 @@ const REASONS: Record<CsvLanguage, Record<string, string>> = {
     district_not_used: "el distrito solo se usa en Costa Rica, no se guarda",
     link_not_understood: "pega el enlace completo de Google Maps o Waze, o las coordenadas",
     pin_required: "falta la ubicación: pega el enlace del mapa o las coordenadas de la casa",
+    rules_have_code:
+      "parece tener un código: guárdalo en los datos protegidos. Las normas no se guardan",
     other: "revisa este dato",
   },
   en: {
@@ -848,6 +942,8 @@ const REASONS: Record<CsvLanguage, Record<string, string>> = {
     district_not_used: "a district is only used in Costa Rica, so it isn't saved",
     link_not_understood: "paste the full Google Maps or Waze link, or the coordinates",
     pin_required: "the location is missing: paste the house's map link or coordinates",
+    rules_have_code:
+      "it seems to hold a code: keep it in the protected data. The rules aren't saved",
     other: "check this value",
   },
 };
@@ -861,7 +957,12 @@ export function csvIssueText(issue: CsvIssue, language: CsvLanguage): string {
   return issue.column ? `${CSV_HEADERS[language][issue.column]}: ${reason}` : reason;
 }
 
-const RESTRICTED_COLUMNS = new Set<CsvColumn>(["calendarUrl", "gateCode", "lockboxCode"]);
+const RESTRICTED_COLUMNS = new Set<CsvColumn>([
+  "calendarUrl",
+  "gateCode",
+  "lockboxCode",
+  "wifiPassword",
+]);
 
 const ERROR_FILE_TEXT: Record<CsvLanguage, { row: string; errors: string; notes: string[] }> = {
   es: {
@@ -869,7 +970,7 @@ const ERROR_FILE_TEXT: Record<CsvLanguage, { row: string; errors: string; notes:
     errors: "Errores",
     notes: [
       "# Guidesk: filas con errores. Corrígelas aquí y sube este archivo de nuevo; las columnas Fila y Errores se ignoran.",
-      "# Por seguridad, los enlaces del calendario y los códigos no se incluyen: vuelve a escribirlos.",
+      "# Por seguridad, los enlaces del calendario, los códigos y las contraseñas de Wi-Fi no se incluyen: vuelve a escribirlos.",
     ],
   },
   en: {
@@ -877,7 +978,7 @@ const ERROR_FILE_TEXT: Record<CsvLanguage, { row: string; errors: string; notes:
     errors: "Errors",
     notes: [
       "# Guidesk: rows with errors. Fix them here and upload this file again; the Row and Errors columns are ignored.",
-      "# For your security, calendar links and codes are not included: type them again.",
+      "# For your security, calendar links, codes and Wi-Fi passwords are not included: type them again.",
     ],
   },
 };

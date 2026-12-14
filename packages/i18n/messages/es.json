@@ -152,17 +152,15 @@
     "individualSubtitle": "Empieza con lo que ya escribiste en tu anuncio.",
     "options": {
       "csv": {
-        "title": "Importar un archivo CSV",
-        "body": "Crea muchas propiedades a la vez con una plantilla."
-      },
-      "paste": {
-        "title": "Pegar tu anuncio",
-        "body": "Pega el texto o sube capturas de tu anuncio y la IA arma el borrador.",
-        "bodyTextOnly": "Pega el texto de tu anuncio y la IA arma el borrador."
+        "title": "Con la plantilla",
+        "body": "Una fila por casa con Wi-Fi, horarios, acceso, dirección y normas.",
+        "template": "Descargar plantilla",
+        "upload": "Subir archivo"
       },
       "manual": {
-        "title": "Empezar desde cero",
-        "body": "Escribe los datos básicos y completa la guía paso a paso."
+        "title": "A mano",
+        "body": "Escribe los datos básicos y completa la guía en el editor.",
+        "start": "Empezar"
       }
     },
     "setupStatus": {
@@ -213,9 +211,11 @@
       "reached": "Llegaste al límite de {limit} propiedades de tu plan. Quita una propiedad o escríbenos para ampliar el límite."
     },
     "start": {
-      "title": "Agregar una propiedad",
+      "title": "Nueva propiedad",
       "recommended": "Recomendado",
-      "notAllowed": "Solo dueños y administradores pueden agregar propiedades."
+      "notAllowed": "Solo dueños y administradores pueden agregar propiedades.",
+      "back": "Propiedades",
+      "manyHouses": "¿Tienes más de 10 casas? El equipo de Guidesk te ayuda a cargarlas."
     },
     "facts": {
       "title": "Confirma los datos de la propiedad",
@@ -283,9 +283,6 @@
       "stillMissing": "Todavía faltan algunos datos."
     },
     "listing": {
-      "title": "Pegar tu anuncio",
-      "intro": "Copia y pega aquí toda la información de tu anuncio o de tu guía actual: descripción, reglas, check-in, nombre del Wi-Fi y amenidades. También puedes agregar capturas. Guidesk la ordena en las secciones correctas para que la revises.",
-      "introTextOnly": "Copia y pega aquí toda la información de tu anuncio o de tu guía actual: descripción, reglas, check-in, nombre del Wi-Fi y amenidades. Guidesk la ordena en las secciones correctas para que la revises.",
       "noCodes": "No incluyas códigos de puerta, contraseñas de Wi-Fi ni otros códigos. Los agregarás en los campos protegidos de la guía, que solo abren los huéspedes con reserva.",
       "noCodesShort": "Oculta códigos y contraseñas antes de tomarlas.",
       "textLabel": "Texto del anuncio",
@@ -325,7 +322,6 @@
       "tryAgain": "Intentar de nuevo",
       "nothingFound": "No encontramos datos de anuncio en lo que enviaste.",
       "editInput": "Cambiar lo que envié",
-      "startBlank": "Empezar desde cero",
       "reviewTitle": "Revisa tu anuncio",
       "reviewIntro": "Revisa cada parte. Corrige lo que esté mal y desmarca lo que no quieras guardar. Nada se publica.",
       "kinds": {
@@ -340,9 +336,6 @@
       "approved": "Aprobado",
       "containsLink": "Esta parte tiene un enlace. Revisa que sea tuyo antes de guardarla.",
       "keep": "Guardar esta parte",
-      "continue": "Continuar",
-      "proposedNote": "Completamos lo que encontramos en tu anuncio. Revísalo y completa el resto.",
-      "backToReview": "Volver a la revisión",
       "restrictedItem": "{kind} parece tener un código. Quítalo e inténtalo de nuevo. Los códigos van en los campos protegidos de la guía.",
       "alreadyUsed": "Este anuncio ya se usó para crear una propiedad.",
       "panelTitle": "Contenido del anuncio",
@@ -513,10 +506,25 @@
         "cancelled": "Cancelaste este archivo. No se creó nada.",
         "noneValid": "Ninguna fila se puede crear. Corrige el archivo y súbelo de nuevo.",
         "limitReached": "Llegaste al límite de {limit} propiedades de tu plan.",
-        "codeTitle": "Códigos de acceso",
         "codeIntro": "Los códigos se guardan cifrados en cada casa y no se vuelven a mostrar aquí.",
         "codeReady": "Lista",
-        "codeMissing": "Se crea sin código"
+        "codeMissing": "Se crea sin código",
+        "rowsTitle": "Casas por crear",
+        "columns": {
+          "house": "Casa",
+          "wifi": "Wi-Fi",
+          "times": "Horarios",
+          "code": "Código",
+          "status": "Estado"
+        },
+        "missing": "Falta",
+        "times": "{checkIn} – {checkout}",
+        "code": {
+          "ready": "Listo",
+          "created_without_code": "Falta",
+          "not_needed": "No hace falta"
+        },
+        "laterInGuide": "Lo que falte se completa después en la guía."
       },
       "columns": {
         "name": "Nombre",
@@ -622,7 +630,8 @@
       },
       "toProperties": "Ir a las propiedades",
       "row": "Fila {row}",
-      "errorFile": "Descargar el archivo de errores"
+      "errorFile": "Descargar el archivo de errores",
+      "laterInGuide": "Lo que falte se completa después en la guía."
     },
     "cover": {
       "title": "Foto de portada",
@@ -1023,7 +1032,7 @@
   "guide": {
     "title": "Guía",
     "sections": {
-      "arrival": "Llegada y acceso",
+      "arrival": "Bienvenida y check-in",
       "wifi": "Wi-Fi",
       "house_rules": "Normas de la casa",
       "appliances": "Electrodomésticos y cómo usarlos",
@@ -1222,25 +1231,11 @@
     "loading": "Cargando la guía…",
     "draftWaiting": "El borrador sigue a las {time}, cuando se renueva el límite diario de IA.",
     "review": {
-      "title": "Guía de {name}",
-      "completeness": "Completa al {score} %",
-      "completenessHint": "Lo que los huéspedes más preguntan y aún falta:",
-      "noMissing": "La guía cubre lo que los huéspedes más preguntan.",
-      "editSection": "Editar sección",
-      "items": "{count, plural, =0 {Sin contenido} one {# elemento} other {# elementos}}",
-      "hidden": "Oculta",
-      "readOnly": "Puedes leer la guía, pero solo los propietarios y administradores la editan.",
-      "draftFailed": "No pudimos preparar el borrador desde tu anuncio. Puedes escribir la guía a mano o intentarlo de nuevo desde una sección.",
-      "backToProperty": "Volver a la propiedad",
-      "addSection": "Agregar sección propia",
-      "sectionTitle": "Nombre de la sección",
-      "create": "Crear",
       "cancel": "Cancelar",
-      "open": "Abrir la guía",
-      "notReady": "Confirma los datos de la propiedad para poder publicar la guía."
+      "open": "Abrir la guía"
     },
     "editor": {
-      "backToGuide": "Volver a la guía",
+      "backToGuide": "Guía",
       "approve": "Aprobar",
       "approveAll": "Aprobar todo",
       "approved": "Aprobado",
@@ -1249,22 +1244,14 @@
       "deleteConfirm": "¿Quitar este elemento?",
       "moveUp": "Subir",
       "moveDown": "Bajar",
-      "hide": "Ocultar sección",
-      "show": "Mostrar sección",
-      "hiddenNotice": "Esta sección está oculta: no se publica ni cuenta en la completitud.",
-      "rename": "Cambiar nombre",
-      "deleteSection": "Eliminar sección",
-      "addText": "Agregar texto",
       "addPhoto": "Agregar foto",
       "addVideo": "Agregar video",
-      "addRecommendation": "Agregar recomendación",
       "saving": "Guardando…",
       "saved": "Guardado",
       "unsaved": "Sin guardar: se enviará al volver la conexión.",
       "offline": "Sin conexión: tu texto queda en este dispositivo.",
       "conflict": "Alguien cambió esta sección mientras la editabas. Recarga para ver la versión actual; tu texto sigue en este dispositivo.",
       "reload": "Recargar",
-      "redraft": "Redactar de nuevo desde el anuncio",
       "redraftQueued": "Pedimos un borrador nuevo; aparecerá como contenido por revisar.",
       "codeWarning": "Esto parece un código o una contraseña. Guárdalo en un campo protegido.",
       "keepAsText": "Dejar como texto",
@@ -1276,7 +1263,6 @@
       "linkPrompt": "Dirección del enlace (https://…)",
       "heading": "Subtítulo",
       "lockedField": "Campo protegido",
-      "empty": "Esta sección todavía no tiene contenido.",
       "caption": "Descripción para quien no puede ver la imagen",
       "textPlaceholder": "Escribe para tus huéspedes…",
       "edit": "Editar",
@@ -1285,8 +1271,6 @@
       "dragHelp": "Arrastra para cambiar el orden. Con el teclado, usa las flechas arriba y abajo, Inicio o Fin.",
       "movedTo": "Movido a la posición {position} de {total}.",
       "moveCancelled": "Orden sin cambios.",
-      "addStep": "Agregar un paso",
-      "addDocument": "Agregar un PDF",
       "stepTitle": "Título del paso",
       "stepLine": "Detalle (opcional)",
       "charactersLeft": "Quedan {count} de {limit} caracteres",
@@ -1387,7 +1371,6 @@
       "open": "Publicar",
       "preview": "Vista previa",
       "versions": "Versiones",
-      "unpublish": "Dejar de publicar",
       "unpublishConfirm": "Los huéspedes dejarán de ver la guía hasta que la publiques de nuevo. ¿Dejar de publicar?",
       "unpublished": "La guía ya no está publicada.",
       "title": "Publicar la guía",
@@ -1413,7 +1396,7 @@
       "cancel": "Cancelar",
       "published": "Publicaste la versión {number}. Los huéspedes ya la ven.",
       "changed": "La guía cambió mientras revisabas. Revisa de nuevo antes de publicar.",
-      "liveVersion": "Los huéspedes ven la versión {number}."
+      "alsoPublishes": "«{block}» también se publica en {houses}."
     },
     "versions": {
       "title": "Versiones publicadas",
@@ -1430,17 +1413,30 @@
     },
     "preview": {
       "title": "Vista previa",
-      "intro": "Así verán la guía tus huéspedes. Los campos protegidos se muestran como marcadores.",
       "draft": "Borrador",
       "published": "Publicada",
       "version": "Versión {number}",
       "language": "Idioma",
       "notPublished": "Esta guía no está publicada.",
       "empty": "Esta sección aún no tiene contenido revisado.",
-      "personalTip": "Recomendación personal"
+      "personalTip": "Recomendación personal",
+      "titleFor": "{name} · Vista previa",
+      "showsDraft": "Muestra los cambios sin publicar.",
+      "viewAs": "Ver como",
+      "views": {
+        "stay": "Huésped con enlace de estadía",
+        "property": "Enlace de la propiedad",
+        "outside": "Fuera de una estadía"
+      },
+      "content": "Contenido",
+      "checkInTitle": "Llegada",
+      "times": "Check-in {checkIn} · Salida {checkOut}",
+      "method": "Acceso: {method}",
+      "codeHidden": "código oculto",
+      "codesOnStay": "Los códigos solo se ven con el enlace de estadía.",
+      "codesDuringStay": "Los códigos se muestran durante la estadía."
     },
     "interview": {
-      "start": "Empezar la entrevista",
       "answerInInterview": "Responder en la entrevista",
       "notApplicable": "No aplica",
       "undoMark": "Quitar marca",
@@ -1529,7 +1525,6 @@
       "reload": "Recargar"
     },
     "uploads": {
-      "link": "Manuales y fotos",
       "title": "Manuales y fotos",
       "intro": "Sube manuales en PDF o fotos de electrodomésticos, del acceso o de instrucciones. Leemos el texto, borramos el archivo y te sugerimos contenido para revisar.",
       "reminder": "No subas fotos de códigos ni contraseñas: guárdalos en un campo protegido.",
@@ -1563,17 +1558,6 @@
       "empty": "Todavía no has subido archivos.",
       "photoUnreadable": "No pudimos abrir la foto {name}. Prueba con otra foto."
     },
-    "shared": {
-      "badge": "Compartido: {name}",
-      "override": "Sobrescribir para esta propiedad",
-      "exclude": "Excluir de esta propiedad",
-      "overridden": "Usas una copia propia de «{name}».",
-      "behind": "La versión compartida cambió desde que hiciste tu copia.",
-      "reset": "Restablecer al compartido",
-      "excluded": "Excluiste «{name}» de esta propiedad.",
-      "include": "Incluir de nuevo",
-      "resetConfirm": "Tu copia de «{name}» se reemplazará por la versión compartida. ¿Continuar?"
-    },
     "photoPrompt": {
       "arrival": "Una foto de la puerta o de la caja de llaves ayuda a llegar sin llamarte.",
       "parking": "Una foto del espacio de parqueo evita dudas al llegar.",
@@ -1581,7 +1565,98 @@
       "appliances": "Fotos de los controles (aire, lavadora, cocina) responden preguntas antes de que lleguen.",
       "checkout": "Una foto de cómo dejar las llaves o la basura hace más fácil la salida."
     },
-    "aiHelpLimit": "{cap, plural, one {Esta propiedad usó su ayuda de IA de este mes. Se renueva el {date}.} other {Esta propiedad usó sus # ayudas de IA de este mes. Se renuevan el {date}.}}"
+    "aiHelpLimit": "{cap, plural, one {Esta propiedad usó su ayuda de IA de este mes. Se renueva el {date}.} other {Esta propiedad usó sus # ayudas de IA de este mes. Se renuevan el {date}.}}",
+    "builder": {
+      "title": "{name} · Guía",
+      "completeness": "{score} % completa",
+      "unpublished": "cambios sin publicar",
+      "readOnly": "Puedes ver la guía, pero solo los propietarios y administradores la editan.",
+      "draftFailed": "No pudimos preparar el borrador desde tu anuncio. Puedes escribir la guía a mano o pedir un borrador desde un bloque.",
+      "notReady": "Confirma los datos de la casa para poder publicar la guía.",
+      "blocks": "Bloques",
+      "dragToOrder": "arrastra para ordenar",
+      "fixed": "fija",
+      "hidden": "oculto",
+      "missing": "{count, plural, one {falta # dato} other {faltan # datos}}",
+      "needsReview": "por revisar",
+      "shared": "Compartido · {count, plural, one {# casa} other {# casas}}",
+      "addBlock": "+ Agregar bloque",
+      "blockName": "Nombre del bloque",
+      "create": "Crear",
+      "cancel": "Cancelar",
+      "backToBlocks": "Bloques",
+      "changePhoto": "Cambiar",
+      "addPhoto": "Agregar foto de fondo",
+      "removePhoto": "Quitar foto",
+      "name": "Nombre",
+      "houseDataHint": "Los horarios, el método de acceso, los códigos y la nota de llegada están en los datos de la casa.",
+      "editHouseData": "Editar datos de la casa",
+      "hiddenNotice": "Este bloque está oculto: no se publica ni cuenta en la completitud.",
+      "missingTitle": "Lo que los huéspedes preguntan y aún falta aquí",
+      "emptyBlock": "Este bloque todavía no tiene contenido.",
+      "addToBlock": "Agregar al bloque",
+      "text": "Texto",
+      "video": "Video",
+      "steps": "Pasos",
+      "photos": "Fotos",
+      "document": "Documento",
+      "recommendation": "Recomendación",
+      "hide": "Ocultar bloque",
+      "show": "Mostrar bloque",
+      "deleteBlock": "Eliminar bloque",
+      "deleteConfirm": "¿Eliminar este bloque y su contenido?",
+      "more": "Más",
+      "lockedFields": "Datos protegidos ({count})",
+      "unpublish": "Despublicar"
+    },
+    "testChat": {
+      "title": "Probar el chat",
+      "open": "Probar el chat",
+      "close": "Cerrar",
+      "fromPublished": "Responde con la guía publicada. Nadie recibe nada.",
+      "publishFirst": "Publica la guía para probar el chat.",
+      "label": "Escribe una pregunta de prueba",
+      "send": "Enviar",
+      "thinking": "Escribiendo…",
+      "noReply": "El chat no respondería esta pregunta: le pediría al huésped escribirte.",
+      "source": "Bloque: {block}",
+      "timeout": "La prueba tarda más de lo normal. Inténtalo de nuevo en un momento.",
+      "paused": "Llegaste a las 30 pruebas de hoy. Vuelven a las {time}.",
+      "notCounted": "Hasta 30 pruebas al día por cuenta. No se descuentan de las respuestas del chat."
+    },
+    "sharing": {
+      "toggle": "Compartir con otras propiedades",
+      "houses": "Casas",
+      "loading": "Cargando las casas…",
+      "thisHouse": "{name} (esta casa)",
+      "allHouses": "Todas las casas, también las nuevas",
+      "share": "Compartir",
+      "saveHouses": "Guardar casas",
+      "cancel": "Cancelar",
+      "sharedWith": "{count, plural, one {Compartido con # casa} other {Compartido con # casas}}: los cambios se ven en todas.",
+      "chooseHouses": "Elegir casas",
+      "makeCopy": "Hacer una copia solo para esta casa",
+      "ownCopy": "Esta casa usa su propia copia de «{name}».",
+      "lockedField": "Este bloque tiene datos protegidos, así que no se puede compartir.",
+      "limit": "Llegaste al límite de {limit} bloques compartidos."
+    },
+    "aiHelp": {
+      "title": "Ayuda con IA",
+      "count": "{used} de {cap} este mes",
+      "interview": "Entrevista ›",
+      "listing": "Leer el anuncio ›",
+      "draft": "Borrador ›",
+      "manual": "Leer un manual ›",
+      "notCounted": "No se descuenta de las respuestas del chat.",
+      "close": "Cerrar",
+      "listingTitle": "Leer el anuncio",
+      "listingIntro": "Pega el texto del anuncio o agrega capturas. Lo que encontremos llena la guía de esta casa como borrador para revisar. Usa una ayuda de IA.",
+      "listingIntroTextOnly": "Pega el texto del anuncio. Lo que encontremos llena la guía de esta casa como borrador para revisar. Usa una ayuda de IA.",
+      "apply": "Llenar la guía",
+      "applying": "Llenando la guía…",
+      "applied": "Leímos el anuncio. Lo nuevo aparece en los bloques para revisar; no se publicó nada.",
+      "manualTitle": "Leer un manual"
+    }
   },
   "share": {
     "link": "Compartir",
@@ -1725,39 +1800,7 @@
       "tone": "Tono: {tone}",
       "contactsAll": "Avisa a todo el equipo",
       "contactsSelected": "{count, plural, one {Avisa a # persona} other {Avisa a # personas}}",
-      "test": "Probar el asistente con esta propiedad"
-    },
-    "test": {
-      "title": "Probar el asistente",
-      "body": "Escribe una pregunta como la haría un huésped. Verás qué pasaría con los ajustes guardados; nadie recibe nada. Cada prueba cuenta para el límite diario.",
-      "property": "Propiedad",
-      "noProperties": "Agrega una propiedad y publica su guía para probar el asistente.",
-      "label": "Pregunta",
-      "submit": "Probar",
-      "running": "Probando…",
-      "outcome": "Resultado: {outcome}",
-      "outcomes": {
-        "sent": "Se enviaría al huésped",
-        "held": "No responde: le pide al huésped escribirte por la plataforma de su reserva",
-        "pointer": "Indica la sección del dato protegido",
-        "greeting": "Saludo",
-        "limited": "Límite diario alcanzado",
-        "monthly_limited": "Se acabaron las respuestas de IA del mes",
-        "unavailable": "Asistente no disponible"
-      },
-      "topic": "Tema: {topic}",
-      "reason": "Motivo: {reason}",
-      "kind": "Tipo de respuesta: {kind}",
-      "reply": "Texto",
-      "sources": "Fuentes:",
-      "timeout": "La prueba tarda más de lo normal. Inténtalo de nuevo en un momento.",
-      "paused": "Hiciste muchas pruebas. Inténtalo de nuevo en {minutes} min.",
-      "notPublished": "Publica la guía para probar el asistente."
-    },
-    "kinds": {
-      "grounded": "De la guía",
-      "general": "Información general",
-      "clarify": "Pregunta para aclarar"
+      "test": "Probar el chat de esta propiedad"
     }
   },
   "alerts": {

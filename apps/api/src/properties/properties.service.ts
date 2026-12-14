@@ -698,6 +698,19 @@ export class PropertiesService {
       .where(and(eq(property.id, propertyId), eq(property.status, "removed")))
       .returning();
     if (!row) throw new ApiProblem(409, "conflict", "This property is not removed.");
+    // Blocks shared with chosen houses while this one was removed don't reach it (spec 032b
+    // FR-013); blocks for all houses do, as for a new house. Links it had before stay.
+    if (current.removedAt) {
+      await tx.execute(sql`
+        INSERT INTO guide_shared_link (guide_id, shared_block_id, workspace_id, mode, created_by)
+        SELECT g.id, b.id, b.workspace_id, 'exclude', ${caller.userId}
+          FROM guide g
+          JOIN shared_block b ON b.workspace_id = g.workspace_id
+         WHERE g.property_id = ${propertyId}
+           AND NOT b.all_properties
+           AND b.created_at > ${current.removedAt.toISOString()}::timestamptz
+        ON CONFLICT DO NOTHING`);
+    }
     await this.securityLog.record({
       type: "property.restored",
       outcome: "success",

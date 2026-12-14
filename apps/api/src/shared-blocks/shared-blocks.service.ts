@@ -7,6 +7,7 @@ import type {
   SharedBlockProperties,
   SharedBlockPublishResult,
   SharedBlockSummary,
+  SharedBlockHousesBody,
   SharedBlockView,
   UpdateBlockItemBody,
   UpdateSharedBlockBody,
@@ -20,19 +21,18 @@ import {
   mediaObject,
   property,
   sharedBlock,
+  type Transaction,
 } from "@guidesk/db";
 import {
   JOB_QUEUES,
   MAX_SHARED_BLOCKS,
-  snapshotItem,
   TRANSLATE_DEBOUNCE_SECONDS,
-  type DraftItem,
   type GuideTranslateJob,
-  type SegDocument,
   type SharedBlockPublishJob,
 } from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
 import { RequestDb } from "../database/request-db.js";
+import { BLOCK_LANGUAGES, blockSnapshotItems, publishBlockDraft } from "../guides/block-drafts.js";
 import { GuideViewService, type Caller } from "../guides/guide-view.service.js";
 import { JobQueueService } from "../jobs/job-queue.service.js";
 import { SecurityLogService } from "../security-log/security-log.service.js";
@@ -41,15 +41,22 @@ import { CrossTenantService } from "../tenancy/cross-tenant.js";
 type BlockRow = typeof sharedBlock.$inferSelect;
 type Language = "es" | "en";
 
-/** Shared blocks are written in, and published to, both guide languages (research R14). */
-const BLOCK_LANGUAGES: readonly Language[] = ["es", "en"];
-
 /**
  * Workspace shared content (feature 003 US7, research R14, FR-057 to FR-062): blocks with their own
  * items and draft, a published snapshot with a revision, and the `shared-block.publish` fan-out
  * that updates every inheriting published guide. Locked-field references are refused in blocks
  * (the contract's schema), because a block belongs to no property.
  */
+/**
+ * Serializes the 50-block check per account: two shares or creates at once can't both pass it at
+ * 49 (032b audit). Held until the request's transaction ends.
+ */
+export async function lockSharedBlockCount(tx: Transaction, workspaceId: string): Promise<void> {
+  await tx.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtext(${`shared_block.count:${workspaceId}`}))`,
+  );
+}
+
 @Injectable()
 export class SharedBlocksService {
   constructor(
@@ -113,6 +120,7 @@ export class SharedBlocksService {
     workspaceId: string,
     body: CreateSharedBlockBody,
   ): Promise<SharedBlockView> {
+    await lockSharedBlockCount(this.tx, workspaceId);
     const [{ count } = { count: 0 }] = await this.tx
       .select({ count: sql<number>`count(*)::int` })
       .from(sharedBlock)
@@ -277,42 +285,13 @@ export class SharedBlocksService {
             ),
           )
       : [];
-    const snapshotItems = items
-      .filter((item) => item.reviewedAt !== null)
-      .map((item) => {
-        const draft: DraftItem = {
-          id: item.id,
-          kind: item.kind,
-          position: item.position,
-          source: item.source,
-          reviewed: true,
-          sourceLanguage: item.sourceLanguage,
-          topics: item.topics,
-          mediaId: item.mediaId,
-          recommendation: item.recommendation,
-          texts: Object.fromEntries(
-            texts
-              .filter((text) => text.itemId === item.id)
-              .map((text) => [
-                text.language,
-                { doc: text.doc as SegDocument | null, origin: text.origin, state: text.state },
-              ]),
-          ),
-        };
-        return snapshotItem(draft, BLOCK_LANGUAGES);
-      });
-    const now = new Date();
-    await this.tx
-      .update(sharedBlock)
-      .set({
-        status: "published",
-        hasUnpublishedChanges: false,
-        publishedRevision: row.revision,
-        publishedSnapshot: { items: snapshotItems },
-        publishedAt: now,
-        publishedBy: caller.userId,
-      })
-      .where(eq(sharedBlock.id, row.id));
+    await publishBlockDraft(
+      this.tx,
+      row,
+      blockSnapshotItems(items, texts),
+      caller.userId,
+      new Date(),
+    );
     const guidesToUpdate = await this.inheritingPublishedGuides(workspaceId, row.id);
     await this.jobs.send(
       JOB_QUEUES.sharedBlockPublish,
@@ -360,7 +339,7 @@ export class SharedBlocksService {
     });
   }
 
-  /** Which properties inherit, override (and whether they are behind), or exclude it (FR-062). */
+  /** Which properties inherit, override (a copy) or exclude it, and whether new ones get it (FR-062). */
   async properties(workspaceId: string, blockId: string): Promise<SharedBlockProperties> {
     const row = await this.load(workspaceId, blockId);
     const rows = await this.tx
@@ -368,7 +347,6 @@ export class SharedBlocksService {
         propertyId: property.id,
         name: property.name,
         mode: guideSharedLink.mode,
-        basedOnRevision: guideSharedLink.basedOnRevision,
       })
       .from(property)
       .innerJoin(guide, eq(guide.propertyId, property.id))
@@ -384,18 +362,97 @@ export class SharedBlocksService {
         .map((entry) => ({ propertyId: entry.propertyId, name: entry.name })),
       override: rows
         .filter((entry) => entry.mode === "override")
-        .map((entry) => ({
-          propertyId: entry.propertyId,
-          name: entry.name,
-          behind:
-            row.publishedRevision !== null &&
-            entry.basedOnRevision !== null &&
-            entry.basedOnRevision < row.publishedRevision,
-        })),
+        .map((entry) => ({ propertyId: entry.propertyId, name: entry.name })),
       exclude: rows
         .filter((entry) => entry.mode === "exclude")
         .map((entry) => ({ propertyId: entry.propertyId, name: entry.name })),
+      allProperties: row.allProperties,
     };
+  }
+
+  /**
+   * Spec 032b R4: the houses a block reaches. A ticked house shows it again, and its own copy, if
+   * it made one, gives way; an unticked house gets an exclude link, and a copy stays. Changes reach
+   * published guides when the block is next published.
+   */
+  async setHouses(
+    caller: Caller,
+    workspaceId: string,
+    blockId: string,
+    body: SharedBlockHousesBody,
+  ): Promise<SharedBlockProperties> {
+    const row = await this.load(workspaceId, blockId);
+    const houses = await this.tx
+      .select({ guideId: guide.id, propertyId: property.id, mode: guideSharedLink.mode })
+      .from(guide)
+      .innerJoin(property, eq(property.id, guide.propertyId))
+      .leftJoin(
+        guideSharedLink,
+        and(eq(guideSharedLink.guideId, guide.id), eq(guideSharedLink.sharedBlockId, row.id)),
+      )
+      .where(and(eq(guide.workspaceId, workspaceId), eq(property.status, "active")));
+    if (body.propertyIds.some((id) => !houses.some((house) => house.propertyId === id))) {
+      throw new ApiProblem(404, "not_found");
+    }
+    // «Todas las casas, también las nuevas» reaches every house, whatever was ticked (032b audit).
+    const chosen = new Set(
+      body.allProperties ? houses.map((house) => house.propertyId) : body.propertyIds,
+    );
+    const ticked = houses.filter((house) => chosen.has(house.propertyId) && house.mode);
+    if (ticked.length > 0) {
+      const guideIds = ticked.map((house) => house.guideId);
+      await this.tx
+        .delete(guideSharedLink)
+        .where(
+          and(
+            eq(guideSharedLink.sharedBlockId, row.id),
+            inArray(guideSharedLink.guideId, guideIds),
+          ),
+        );
+      // A house's copy gives way to the shared block again.
+      await this.tx.execute(sql`
+        DELETE FROM guide_item i USING guide_section s
+         WHERE i.section_id = s.id AND i.copied_from_block_id = ${row.id}
+           AND s.guide_id IN (${sql.join(
+             guideIds.map((id) => sql`${id}::uuid`),
+             sql`, `,
+           )})`);
+    }
+    const unticked = houses.filter((house) => !chosen.has(house.propertyId) && !house.mode);
+    if (unticked.length > 0) {
+      // Two saves at once may add the same link; the second one keeps the first.
+      await this.tx
+        .insert(guideSharedLink)
+        .values(
+          unticked.map((house) => ({
+            guideId: house.guideId,
+            sharedBlockId: row.id,
+            workspaceId,
+            mode: "exclude" as const,
+            createdBy: caller.userId,
+          })),
+        )
+        .onConflictDoNothing();
+    }
+    await this.tx
+      .update(sharedBlock)
+      .set({ allProperties: body.allProperties })
+      .where(eq(sharedBlock.id, row.id));
+    await this.securityLog.record({
+      type: "shared_block.houses_changed",
+      outcome: "success",
+      actorUserId: caller.userId,
+      workspaceId,
+      targetType: "shared_block",
+      targetId: row.id,
+      metadata: {
+        sharedBlockId: row.id,
+        sectionKind: row.sectionKind,
+        houses: chosen.size,
+        allProperties: body.allProperties,
+      },
+    });
+    return this.properties(workspaceId, blockId);
   }
 
   private async inheritingPublishedGuides(workspaceId: string, blockId: string): Promise<number> {

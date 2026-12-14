@@ -70,6 +70,10 @@ export const importItemSchema = z.object({
   warnings: z.array(csvIssueSchema),
   /** Spec 026 (R13): the review's «Código» column, from the row's method and code issues. */
   code: z.enum(["ready", "created_without_code", "not_needed"]),
+  /** Spec 032b US6: the review's Wi-Fi (null reads «Falta») and Horarios columns. */
+  wifiNetwork: z.string().nullable(),
+  checkInTime: z.string().nullable(),
+  checkoutTime: z.string().nullable(),
 });
 export type ImportItem = z.infer<typeof importItemSchema>;
 

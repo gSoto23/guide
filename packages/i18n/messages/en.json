@@ -152,17 +152,15 @@
     "individualSubtitle": "Start from what you already wrote in your listing.",
     "options": {
       "csv": {
-        "title": "Import a CSV file",
-        "body": "Create many properties at once from a template."
-      },
-      "paste": {
-        "title": "Paste your listing",
-        "body": "Paste the text or upload screenshots of your listing, and AI drafts the guide.",
-        "bodyTextOnly": "Paste the text of your listing, and AI drafts the guide."
+        "title": "With the template",
+        "body": "One row per house with Wi-Fi, times, access, address and rules.",
+        "template": "Download template",
+        "upload": "Upload file"
       },
       "manual": {
-        "title": "Start from scratch",
-        "body": "Enter the basics and complete the guide step by step."
+        "title": "By hand",
+        "body": "Type the basics and finish the guide in the editor.",
+        "start": "Start"
       }
     },
     "setupStatus": {
@@ -213,9 +211,11 @@
       "reached": "You've reached your plan's limit of {limit} properties. Remove a property, or contact us to raise the limit."
     },
     "start": {
-      "title": "Add a property",
+      "title": "New property",
       "recommended": "Recommended",
-      "notAllowed": "Only owners and admins can add properties."
+      "notAllowed": "Only owners and admins can add properties.",
+      "back": "Properties",
+      "manyHouses": "Have more than 10 houses? The Guidesk team helps you load them."
     },
     "facts": {
       "title": "Confirm the property's details",
@@ -283,9 +283,6 @@
       "stillMissing": "Some details are still missing."
     },
     "listing": {
-      "title": "Paste your listing",
-      "intro": "Copy and paste everything from your listing or your current guide here: description, rules, check-in, Wi-Fi name, and amenities. You can also add screenshots. Guidesk sorts it into the right sections for you to review.",
-      "introTextOnly": "Copy and paste everything from your listing or your current guide here: description, rules, check-in, Wi-Fi name, and amenities. Guidesk sorts it into the right sections for you to review.",
       "noCodes": "Don't include door codes, Wi-Fi passwords, or other codes. You'll add them to the guide's locked fields, which only guests with a booking can open.",
       "noCodesShort": "Hide codes and passwords before you take them.",
       "textLabel": "Listing text",
@@ -325,7 +322,6 @@
       "tryAgain": "Try again",
       "nothingFound": "We didn't find listing details in what you sent.",
       "editInput": "Change what I sent",
-      "startBlank": "Start from scratch",
       "reviewTitle": "Review your listing",
       "reviewIntro": "Check each part. Fix anything that's wrong and uncheck what you don't want to keep. Nothing is published.",
       "kinds": {
@@ -340,9 +336,6 @@
       "approved": "Approved",
       "containsLink": "This part has a link. Check that it's yours before you keep it.",
       "keep": "Keep this",
-      "continue": "Continue",
-      "proposedNote": "We filled in what we found in your listing. Check it and complete the rest.",
-      "backToReview": "Back to the review",
       "restrictedItem": "{kind} looks like it has a code. Remove it and try again. Codes belong in the guide's locked fields.",
       "alreadyUsed": "This listing was already used to create a property.",
       "panelTitle": "Listing content",
@@ -513,10 +506,25 @@
         "cancelled": "You cancelled this file. Nothing was created.",
         "noneValid": "No row can be created. Fix the file and upload it again.",
         "limitReached": "You've reached your plan's limit of {limit} properties.",
-        "codeTitle": "Access codes",
         "codeIntro": "Codes are stored encrypted with each house and never shown here again.",
         "codeReady": "Ready",
-        "codeMissing": "Created without a code"
+        "codeMissing": "Created without a code",
+        "rowsTitle": "Houses to create",
+        "columns": {
+          "house": "House",
+          "wifi": "Wi-Fi",
+          "times": "Times",
+          "code": "Code",
+          "status": "Status"
+        },
+        "missing": "Missing",
+        "times": "{checkIn} – {checkout}",
+        "code": {
+          "ready": "Ready",
+          "created_without_code": "Missing",
+          "not_needed": "Not needed"
+        },
+        "laterInGuide": "Anything missing is filled in later in the guide."
       },
       "columns": {
         "name": "Name",
@@ -622,7 +630,8 @@
       },
       "toProperties": "Go to properties",
       "row": "Row {row}",
-      "errorFile": "Download the error file"
+      "errorFile": "Download the error file",
+      "laterInGuide": "Anything missing is filled in later in the guide."
     },
     "cover": {
       "title": "Cover photo",
@@ -1023,7 +1032,7 @@
   "guide": {
     "title": "Guide",
     "sections": {
-      "arrival": "Arrival and access",
+      "arrival": "Welcome and check-in",
       "wifi": "Wi-Fi",
       "house_rules": "House rules",
       "appliances": "Appliances and how-tos",
@@ -1222,25 +1231,11 @@
     "loading": "Loading the guide…",
     "draftWaiting": "Drafting continues at {time}, when the daily AI limit resets.",
     "review": {
-      "title": "{name} guide",
-      "completeness": "{score}% complete",
-      "completenessHint": "What guests ask about most and is still missing:",
-      "noMissing": "The guide covers what guests ask about most.",
-      "editSection": "Edit section",
-      "items": "{count, plural, =0 {No content} one {# item} other {# items}}",
-      "hidden": "Hidden",
-      "readOnly": "You can read the guide, but only owners and admins edit it.",
-      "draftFailed": "We could not draft the guide from your listing. You can write it by hand or try again from a section.",
-      "backToProperty": "Back to the property",
-      "addSection": "Add a section of your own",
-      "sectionTitle": "Section name",
-      "create": "Create",
       "cancel": "Cancel",
-      "open": "Open the guide",
-      "notReady": "Confirm the property's details to be able to publish the guide."
+      "open": "Open the guide"
     },
     "editor": {
-      "backToGuide": "Back to the guide",
+      "backToGuide": "Guide",
       "approve": "Approve",
       "approveAll": "Approve all",
       "approved": "Approved",
@@ -1249,22 +1244,14 @@
       "deleteConfirm": "Remove this item?",
       "moveUp": "Move up",
       "moveDown": "Move down",
-      "hide": "Hide section",
-      "show": "Show section",
-      "hiddenNotice": "This section is hidden: it is not published and does not count toward completeness.",
-      "rename": "Rename",
-      "deleteSection": "Delete section",
-      "addText": "Add text",
       "addPhoto": "Add photo",
       "addVideo": "Add video",
-      "addRecommendation": "Add recommendation",
       "saving": "Saving…",
       "saved": "Saved",
       "unsaved": "Not saved: it will be sent when the connection returns.",
       "offline": "Offline: your text stays on this device.",
       "conflict": "Someone changed this section while you were editing it. Reload to see the current version; your text stays on this device.",
       "reload": "Reload",
-      "redraft": "Draft again from the listing",
       "redraftQueued": "We asked for a new draft; it will appear as content to review.",
       "codeWarning": "This looks like a code or a password. Keep it in a locked field.",
       "keepAsText": "Keep as text",
@@ -1276,7 +1263,6 @@
       "linkPrompt": "Link address (https://…)",
       "heading": "Subheading",
       "lockedField": "Locked field",
-      "empty": "This section has no content yet.",
       "caption": "Description for people who cannot see the image",
       "textPlaceholder": "Write for your guests…",
       "edit": "Edit",
@@ -1285,8 +1271,6 @@
       "dragHelp": "Drag to change the order. With the keyboard, use the up and down arrows, Home, or End.",
       "movedTo": "Moved to position {position} of {total}.",
       "moveCancelled": "Order unchanged.",
-      "addStep": "Add a step",
-      "addDocument": "Add a PDF",
       "stepTitle": "Step title",
       "stepLine": "Detail (optional)",
       "charactersLeft": "{count} of {limit} characters left",
@@ -1387,7 +1371,6 @@
       "open": "Publish",
       "preview": "Preview",
       "versions": "Versions",
-      "unpublish": "Unpublish",
       "unpublishConfirm": "Guests will stop seeing the guide until you publish it again. Unpublish?",
       "unpublished": "The guide is no longer published.",
       "title": "Publish the guide",
@@ -1413,7 +1396,7 @@
       "cancel": "Cancel",
       "published": "You published version {number}. Guests see it now.",
       "changed": "The guide changed while you were reviewing. Check it again before publishing.",
-      "liveVersion": "Guests see version {number}."
+      "alsoPublishes": "“{block}” is also published in {houses}."
     },
     "versions": {
       "title": "Published versions",
@@ -1430,17 +1413,30 @@
     },
     "preview": {
       "title": "Preview",
-      "intro": "This is how guests will see the guide. Locked fields show as placeholders.",
       "draft": "Draft",
       "published": "Published",
       "version": "Version {number}",
       "language": "Language",
       "notPublished": "This guide isn't published.",
       "empty": "This section has no reviewed content yet.",
-      "personalTip": "Personal recommendation"
+      "personalTip": "Personal recommendation",
+      "titleFor": "{name} · Preview",
+      "showsDraft": "Shows unpublished changes.",
+      "viewAs": "View as",
+      "views": {
+        "stay": "Guest with a stay link",
+        "property": "Property link",
+        "outside": "Outside a stay"
+      },
+      "content": "Content",
+      "checkInTitle": "Arrival",
+      "times": "Check-in {checkIn} · Check-out {checkOut}",
+      "method": "Access: {method}",
+      "codeHidden": "hidden code",
+      "codesOnStay": "Codes only show with the stay link.",
+      "codesDuringStay": "Codes show during the stay."
     },
     "interview": {
-      "start": "Start the interview",
       "answerInInterview": "Answer in the interview",
       "notApplicable": "Doesn't apply",
       "undoMark": "Remove mark",
@@ -1529,7 +1525,6 @@
       "reload": "Reload"
     },
     "uploads": {
-      "link": "Manuals and photos",
       "title": "Manuals and photos",
       "intro": "Upload PDF manuals or photos of appliances, the entrance, or instructions. We read the text, delete the file, and suggest content for you to review.",
       "reminder": "Don't upload photos of codes or passwords: keep them in a locked field.",
@@ -1563,17 +1558,6 @@
       "empty": "You haven't uploaded files yet.",
       "photoUnreadable": "We couldn't open the photo {name}. Try another photo."
     },
-    "shared": {
-      "badge": "Shared: {name}",
-      "override": "Override for this property",
-      "exclude": "Exclude from this property",
-      "overridden": "You use your own copy of “{name}”.",
-      "behind": "The shared version changed since you made your copy.",
-      "reset": "Reset to shared",
-      "excluded": "You excluded “{name}” from this property.",
-      "include": "Include again",
-      "resetConfirm": "Your copy of “{name}” will be replaced with the shared version. Continue?"
-    },
     "photoPrompt": {
       "arrival": "A photo of the door or the lockbox helps guests arrive without calling you.",
       "parking": "A photo of the parking spot avoids doubts on arrival.",
@@ -1581,7 +1565,98 @@
       "appliances": "Photos of the controls (AC, washer, stove) answer questions before they come.",
       "checkout": "A photo of where to leave the keys or the trash makes checkout easier."
     },
-    "aiHelpLimit": "{cap, plural, one {This property used its AI help for this month. It renews on {date}.} other {This property used its # AI help requests for this month. They renew on {date}.}}"
+    "aiHelpLimit": "{cap, plural, one {This property used its AI help for this month. It renews on {date}.} other {This property used its # AI help requests for this month. They renew on {date}.}}",
+    "builder": {
+      "title": "{name} · Guide",
+      "completeness": "{score}% complete",
+      "unpublished": "unpublished changes",
+      "readOnly": "You can view the guide, but only owners and admins edit it.",
+      "draftFailed": "We couldn't prepare the draft from your listing. You can write the guide yourself or ask for a draft from a block.",
+      "notReady": "Confirm the house details to publish the guide.",
+      "blocks": "Blocks",
+      "dragToOrder": "drag to reorder",
+      "fixed": "fixed",
+      "hidden": "hidden",
+      "missing": "{count, plural, one {# detail missing} other {# details missing}}",
+      "needsReview": "to review",
+      "shared": "Shared · {count, plural, one {# house} other {# houses}}",
+      "addBlock": "+ Add block",
+      "blockName": "Block name",
+      "create": "Create",
+      "cancel": "Cancel",
+      "backToBlocks": "Blocks",
+      "changePhoto": "Change",
+      "addPhoto": "Add a background photo",
+      "removePhoto": "Remove photo",
+      "name": "Name",
+      "houseDataHint": "The times, the access method, the codes and the check-in note are in the house details.",
+      "editHouseData": "Edit house details",
+      "hiddenNotice": "This block is hidden: it is not published and does not count toward completeness.",
+      "missingTitle": "What guests ask that is still missing here",
+      "emptyBlock": "This block has no content yet.",
+      "addToBlock": "Add to block",
+      "text": "Text",
+      "video": "Video",
+      "steps": "Steps",
+      "photos": "Photos",
+      "document": "Document",
+      "recommendation": "Recommendation",
+      "hide": "Hide block",
+      "show": "Show block",
+      "deleteBlock": "Delete block",
+      "deleteConfirm": "Delete this block and its content?",
+      "more": "More",
+      "lockedFields": "Protected details ({count})",
+      "unpublish": "Unpublish"
+    },
+    "testChat": {
+      "title": "Test the chat",
+      "open": "Test the chat",
+      "close": "Close",
+      "fromPublished": "Answers from the published guide. Nobody receives anything.",
+      "publishFirst": "Publish the guide to test the chat.",
+      "label": "Write a test question",
+      "send": "Send",
+      "thinking": "Typing…",
+      "noReply": "The chat wouldn't answer this question: it would ask the guest to write to you.",
+      "source": "Block: {block}",
+      "timeout": "The test is taking longer than usual. Try again in a moment.",
+      "paused": "You've reached today's 30 tests. They open again at {time}.",
+      "notCounted": "Up to 30 tests a day per account. They don't count against the chat's replies."
+    },
+    "sharing": {
+      "toggle": "Share with other properties",
+      "houses": "Houses",
+      "loading": "Loading the houses…",
+      "thisHouse": "{name} (this house)",
+      "allHouses": "All houses, new ones too",
+      "share": "Share",
+      "saveHouses": "Save houses",
+      "cancel": "Cancel",
+      "sharedWith": "{count, plural, one {Shared with # house} other {Shared with # houses}}: changes show in all of them.",
+      "chooseHouses": "Choose houses",
+      "makeCopy": "Make a copy for this house only",
+      "ownCopy": "This house uses its own copy of “{name}”.",
+      "lockedField": "This block holds protected data, so it can't be shared.",
+      "limit": "You've reached the limit of {limit} shared blocks."
+    },
+    "aiHelp": {
+      "title": "AI help",
+      "count": "{used} of {cap} this month",
+      "interview": "Interview ›",
+      "listing": "Read the listing ›",
+      "draft": "Draft ›",
+      "manual": "Read a manual ›",
+      "notCounted": "Doesn't count against the chat's replies.",
+      "close": "Close",
+      "listingTitle": "Read the listing",
+      "listingIntro": "Paste the listing's text or add screenshots. What we find fills this house's guide as a draft to review. It uses one AI help.",
+      "listingIntroTextOnly": "Paste the listing's text. What we find fills this house's guide as a draft to review. It uses one AI help.",
+      "apply": "Fill the guide",
+      "applying": "Filling the guide…",
+      "applied": "We read the listing. The new content shows in the blocks for review; nothing was published.",
+      "manualTitle": "Read a manual"
+    }
   },
   "share": {
     "link": "Share",
@@ -1725,39 +1800,7 @@
       "tone": "Tone: {tone}",
       "contactsAll": "Alerts the whole team",
       "contactsSelected": "{count, plural, one {Alerts # person} other {Alerts # people}}",
-      "test": "Test the assistant on this property"
-    },
-    "test": {
-      "title": "Test the assistant",
-      "body": "Write a question the way a guest would. You'll see what would happen with the saved settings; nobody receives anything. Each test counts toward the daily limit.",
-      "property": "Property",
-      "noProperties": "Add a property and publish its guide to test the assistant.",
-      "label": "Question",
-      "submit": "Test",
-      "running": "Testing…",
-      "outcome": "Result: {outcome}",
-      "outcomes": {
-        "sent": "Would be sent to the guest",
-        "held": "Doesn't answer: asks the guest to message you through their booking platform",
-        "pointer": "Points to the protected section",
-        "greeting": "Greeting",
-        "limited": "Daily limit reached",
-        "monthly_limited": "AI replies for this month are used up",
-        "unavailable": "Assistant unavailable"
-      },
-      "topic": "Topic: {topic}",
-      "reason": "Reason: {reason}",
-      "kind": "Kind of reply: {kind}",
-      "reply": "Text",
-      "sources": "Sources:",
-      "timeout": "The test is taking longer than usual. Try again in a moment.",
-      "paused": "You ran many tests. Try again in {minutes} min.",
-      "notPublished": "Publish the guide to test the assistant."
-    },
-    "kinds": {
-      "grounded": "From the guide",
-      "general": "General information",
-      "clarify": "Clarifying question"
+      "test": "Test this property's chat"
     }
   },
   "alerts": {

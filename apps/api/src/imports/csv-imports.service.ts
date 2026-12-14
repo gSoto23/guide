@@ -42,6 +42,7 @@ const NO_SECRETS = {
   calendarUrlCiphertext: null,
   gateCodeCiphertext: null,
   lockboxCodeCiphertext: null,
+  wifiPasswordCiphertext: null,
   dataKeyId: null,
 };
 

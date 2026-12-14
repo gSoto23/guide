@@ -34,7 +34,7 @@ test("quickstart 6: machine translation, review, out of date, keep, and translat
   await signIn(page, uniqueEmail("guide-us5"));
 
   await page.goto("/es/properties/new");
-  await page.getByRole("link", { name: /Empezar desde cero/ }).click();
+  await page.getByRole("link", { name: "Empezar", exact: true }).click();
   await page.getByLabel(/^Nombre de la propiedad/).fill("Casa Pelícano");
   await page.getByLabel(/^País/).selectOption("CR");
   await fillCostaRicaAddress(page, "Calle Ficticia 654", "Jacó");
@@ -44,16 +44,20 @@ test("quickstart 6: machine translation, review, out of date, keep, and translat
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
   await expect(page.getByRole("heading", { name: "Casa Pelícano" })).toBeVisible();
   await page.getByRole("link", { name: "Abrir la guía" }).click();
-  await expect(page.getByRole("heading", { name: "Guía de Casa Pelícano" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Casa Pelícano · Guía" })).toBeVisible();
   const guideUrl = page.url();
 
   // A Spanish text.
-  await page.getByRole("link", { name: "Electrodomésticos y cómo usarlos", exact: true }).click();
-  await page.getByRole("button", { name: "Agregar texto" }).click();
+  await page.getByRole("link", { name: /^Electrodomésticos y cómo usarlos/ }).click();
+  await page
+    .getByRole("group", { name: "Agregar al bloque" })
+    .getByRole("button", { name: "Texto", exact: true })
+    .click();
   const editor = page.getByRole("textbox", { name: "Escribe para tus huéspedes…" });
   await editor.click();
   const firstSave = page.waitForResponse(
-    (response) => response.request().method() === "PATCH" && response.url().includes("/guide/items/"),
+    (response) =>
+      response.request().method() === "PATCH" && response.url().includes("/guide/items/"),
   );
   await editor.pressSequentially(ORIGINAL);
   expect((await firstSave).ok()).toBe(true);
@@ -62,6 +66,7 @@ test("quickstart 6: machine translation, review, out of date, keep, and translat
 
   // Translated within 2 minutes of the last save (SC-005).
   await page.goto(guideUrl);
+  await page.getByRole("main").getByRole("button", { name: "Más", exact: true }).click();
   await page.getByRole("link", { name: "Traducciones" }).click();
   await expect(page.getByRole("heading", { name: "Traducciones" })).toBeVisible();
   const row = page.locator(".translation-row").filter({ hasText: "El aire acondicionado" });
@@ -75,17 +80,19 @@ test("quickstart 6: machine translation, review, out of date, keep, and translat
 
   // The original changes: the reviewed translation is out of date, never retranslated (FR-046).
   await page.goto(guideUrl);
-  await page.getByRole("link", { name: "Electrodomésticos y cómo usarlos", exact: true }).click();
+  await page.getByRole("link", { name: /^Electrodomésticos y cómo usarlos/ }).click();
   const source = page.getByRole("textbox", { name: "Escribe para tus huéspedes…" });
   await source.click();
   await page.keyboard.press("ControlOrMeta+a");
   const changeSaved = page.waitForResponse(
-    (response) => response.request().method() === "PATCH" && response.url().includes("/guide/items/"),
+    (response) =>
+      response.request().method() === "PATCH" && response.url().includes("/guide/items/"),
   );
   await source.pressSequentially(CHANGED);
   expect((await changeSaved).ok()).toBe(true);
   await expect(page.getByText("Guardando…")).toHaveCount(0, { timeout: 10_000 });
   await page.goto(guideUrl);
+  await page.getByRole("main").getByRole("button", { name: "Más", exact: true }).click();
   await page.getByRole("link", { name: "Traducciones" }).click();
   const changed = page.locator(".translation-row").filter({ hasText: CHANGED });
   await expect(changed.getByText(/Desactualizada/)).toBeVisible();

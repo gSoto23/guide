@@ -78,5 +78,7 @@ describe("the file processor in audio mode", () => {
     const reject = createFileProcessor({ storage: bad.storage, recognizer });
     expect(await reject({ objectKey, purpose: "audio" })).toEqual({ error: "unsupported_type" });
     expect(bad.deleted).toEqual([objectKey]);
-  });
+    // The first import of the file processor loads its parsers, which can pass vitest's 5 s
+    // default when CI runs every package's tests at once.
+  }, 30_000);
 });

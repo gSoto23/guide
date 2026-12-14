@@ -14,6 +14,7 @@ import { useOnline } from "@/lib/use-online";
  * and column with the error file, the warnings, and, when the rows are more than the plan's free
  * slots, the choice of which to create (US5 scenario 5). Creating continues on the run's page.
  * Spec 026 (R13): rows whose access method uses a code say whether it came in the file.
+ * Spec 032b US6: a table of the rows to create, with Casa, Wi-Fi, Horarios, Código and Estado.
  */
 export function CsvReview({
   locale,
@@ -40,8 +41,6 @@ export function CsvReview({
   const valid = items.filter((item) => item.outcome === "pending");
   const withErrors = items.filter((item) => item.errors.length > 0);
   const warned = valid.filter((item) => item.warnings.length > 0);
-  // Spec 026 (R13): the rows whose access method uses a code.
-  const coded = valid.filter((item) => item.code !== "not_needed");
   const free = roomFor(limits);
   const mustChoose = valid.length > free;
   const [selected, setSelected] = useState<Set<number>>(
@@ -149,21 +148,45 @@ export function CsvReview({
         </details>
       ) : null}
 
-      {coded.length > 0 ? (
-        <section aria-labelledby="csv-codes">
-          <h2 id="csv-codes">{t("codeTitle")}</h2>
+      {valid.length > 0 ? (
+        <section aria-labelledby="csv-rows">
+          <h2 id="csv-rows">{t("rowsTitle")}</h2>
           <p className="muted">{t("codeIntro")}</p>
-          <ul className="issue-list">
-            {coded.map((item) => (
-              <li key={item.id}>
-                <strong>{rowTitle(item)}</strong>
-                {" · "}
-                <span className={item.code === "ready" ? undefined : "muted"}>
-                  {item.code === "ready" ? t("codeReady") : t("codeMissing")}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <div className="table-scroll">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">{t("columns.house")}</th>
+                  <th scope="col">{t("columns.wifi")}</th>
+                  <th scope="col">{t("columns.times")}</th>
+                  <th scope="col">{t("columns.code")}</th>
+                  <th scope="col">{t("columns.status")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {valid.map((item) => (
+                  <tr key={item.id}>
+                    <th scope="row">{rowTitle(item)}</th>
+                    <td className={item.wifiNetwork ? undefined : "muted"}>
+                      {item.wifiNetwork ?? t("missing")}
+                    </td>
+                    <td className={item.checkInTime && item.checkoutTime ? undefined : "muted"}>
+                      {item.checkInTime && item.checkoutTime
+                        ? t("times", { checkIn: item.checkInTime, checkout: item.checkoutTime })
+                        : t("missing")}
+                    </td>
+                    <td className={item.code === "ready" ? undefined : "muted"}>
+                      {t(`code.${item.code}`)}
+                    </td>
+                    <td>
+                      {item.code === "created_without_code" ? t("codeMissing") : t("codeReady")}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="field-hint">{t("laterInGuide")}</p>
         </section>
       ) : null}
 

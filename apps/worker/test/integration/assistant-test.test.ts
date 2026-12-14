@@ -14,9 +14,9 @@ import { runAssistantTest } from "../../src/jobs/assistant-test.js";
 import { deps, methods, seed, setSettings, useChatDb, type Seeded } from "./chat-helpers.js";
 
 /**
- * "Test the assistant" (feature 007 US5, T037): every outcome under the saved settings, no
- * conversation, message, or email, a trace marked with the test, the usage counted, and the
- * 15-second budget with simulated model latency. Fictional data only.
+ * "Test the assistant" (feature 007 US5, T037; spec 032b R6): every outcome under the saved
+ * settings, no conversation, message, or email, a trace marked with the test, no reply counted,
+ * and the 15-second budget with simulated model latency. Fictional data only.
  */
 let handle: DbHandle;
 
@@ -49,7 +49,7 @@ async function result(id: string) {
 }
 
 describe("assistant.test (feature 007 US5)", () => {
-  it("predicts a sent answer and writes only the test, its trace, and the usage", async () => {
+  it("predicts a sent answer and writes only the test and its trace, with no reply counted", async () => {
     const s = await seed();
     const id = await ask(s, "¿A qué hora es la salida?");
     const { deps: d, emails } = deps();
@@ -79,11 +79,12 @@ describe("assistant.test (feature 007 US5)", () => {
       .where(eq(conversation.id, s.conversationId));
     expect(conv!.status).toBe("open");
     expect(emails).toEqual([]);
-    const [usage] = await handle.db
+    // Spec 032b Q10: a test is not a guest reply; its cost stays on the trace.
+    const usage = await handle.db
       .select({ replies: chatUsageDaily.replies })
       .from(chatUsageDaily)
       .where(eq(chatUsageDaily.propertyId, s.propertyId));
-    expect(usage?.replies).toBe(1);
+    expect(usage).toEqual([]);
   });
 
   // Spec 025: no drafts; a question the guide doesn't cover is held with a hand-off.
@@ -115,14 +116,14 @@ describe("assistant.test (feature 007 US5)", () => {
     expect(emails).toEqual([]);
   });
 
-  it("makes no model call over the budget, and reports an unpublished guide", async () => {
+  it("answers over the house's budget (spec 032b Q10), and reports an unpublished guide", async () => {
     const limited = await seed({ propertyLimit: 0 });
     const { deps: d, llm } = deps();
     const id = await ask(limited, "¿A qué hora es la salida?");
     expect(await runAssistantTest(d, { testId: id, workspaceId: limited.workspaceId })).toBe(
-      "limited",
+      "sent",
     );
-    expect(methods(llm)).toEqual([]);
+    expect(methods(llm).length).toBeGreaterThan(0);
 
     const closed = await seed();
     await handle.db

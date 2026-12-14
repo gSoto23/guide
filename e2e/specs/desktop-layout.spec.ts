@@ -37,11 +37,12 @@ test("wide screens get label-sized buttons, toolbars, and icon cards (US1, US3)"
   await expect(next).toBeVisible();
   expect((await box(next)).width).toBeLessThan(320);
 
-  // Add property: icon cards in two columns, the recommended pill no wider than its text (FR-015).
+  // Add property: its two icon cards side by side, the recommended pill no wider than its text
+  // (FR-015; spec 032b keeps «A mano» and «Con la plantilla»).
   await page.goto("/es/properties/new");
   const cards = page.locator(".option-card");
   await expect(cards.first()).toBeVisible();
-  expect(await cards.count()).toBeGreaterThanOrEqual(3);
+  await expect(cards).toHaveCount(2);
   await expect(cards.first().locator(".option-icon svg")).toHaveCount(1);
   const [first, second] = [await box(cards.nth(0)), await box(cards.nth(1))];
   expect(Math.abs(first.y - second.y)).toBeLessThan(2);
@@ -88,7 +89,8 @@ test("the editor toolbar is a compact row and phones keep full-width buttons (US
   for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`/es/properties/${guide.propertyId}/guide`);
-    await page.locator(".section-link").first().click();
+    // Spec 032b: the builder's first block, whose text items show the editor.
+    await page.locator(".block-link").first().click();
     const toolbar = page.getByRole("toolbar").first();
     await expect(toolbar).toBeVisible();
     const bold = await box(toolbar.getByRole("button", { name: "Negrita" }));

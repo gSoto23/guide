@@ -1,5 +1,4 @@
-import { createRequire } from "node:module";
-import { Injectable } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type {
   AssistantGroups,
@@ -16,16 +15,21 @@ import {
   assistantInstructionVersion,
   assistantSettings,
   assistantTest,
+  consumeDailyCount,
   guide,
   guideVersion,
   loadAssistantSettings,
   membership,
   property,
   user,
+  type DbHandle,
   type StoredAssistantSettings,
 } from "@guidesk/db";
 import {
+  ASSISTANT_TESTS_PER_DAY,
+  assistantTestLimitKey,
   can,
+  guideAiLimitResetsAt,
   instructionIssues,
   JOB_QUEUES,
   type AssistantTestJob,
@@ -33,7 +37,8 @@ import {
   type Role,
 } from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
-import { RateLimitService } from "../common/rate-limit.service.js";
+import { SECTION_TITLES } from "../guides/section-titles.js";
+import { DB_HANDLE } from "../database/database.module.js";
 import { RequestDb } from "../database/request-db.js";
 import { JobQueueService } from "../jobs/job-queue.service.js";
 import { SecurityLogService } from "../security-log/security-log.service.js";
@@ -43,16 +48,6 @@ export interface AssistantCaller {
   userId: string;
   role: Role;
 }
-
-/** Feature 007 research R12: 30 tests per member per hour. */
-const TESTS_PER_HOUR = 30;
-
-const require = createRequire(import.meta.url);
-type GuestCatalog = { sections: Record<string, string> };
-const SECTION_TITLES: Record<"es" | "en", Record<string, string>> = {
-  es: (require("@guidesk/i18n/messages/guest.es.json") as GuestCatalog).sections,
-  en: (require("@guidesk/i18n/messages/guest.en.json") as GuestCatalog).sections,
-};
 
 const DEFAULT_GROUPS: AssistantGroups = {
   tone: "casual",
@@ -91,7 +86,7 @@ export class AssistantService {
     private readonly crossTenant: CrossTenantService,
     private readonly securityLog: SecurityLogService,
     private readonly jobs: JobQueueService,
-    private readonly rateLimit: RateLimitService,
+    @Inject(DB_HANDLE) private readonly handle: DbHandle,
   ) {}
 
   private get tx() {
@@ -276,15 +271,19 @@ export class AssistantService {
     if (prop.guideStatus !== "published" || !prop.publishedVersionId) {
       throw new ApiProblem(409, "guide_not_published");
     }
-    const limit = await this.rateLimit.consume(
-      `assistant-test:user:${caller.userId}`,
-      TESTS_PER_HOUR,
-      3600,
+    // Spec 032b R6 (Q10): 30 test questions per workspace per UTC day, apart from guest replies.
+    const now = new Date();
+    const limit = await consumeDailyCount(
+      this.handle.db,
+      assistantTestLimitKey(workspaceId, now),
+      ASSISTANT_TESTS_PER_DAY,
     );
     if (!limit.allowed) {
+      const resetsAt = guideAiLimitResetsAt(now);
+      const retryAfterSeconds = Math.ceil((resetsAt.getTime() - now.getTime()) / 1000);
       throw new ApiProblem(429, "tests_paused", undefined, {
-        retryAfterSeconds: limit.retryAfterSeconds,
-        details: { retryAfterSeconds: limit.retryAfterSeconds },
+        retryAfterSeconds,
+        details: { limit: ASSISTANT_TESTS_PER_DAY, resetsAt: resetsAt.toISOString() },
       });
     }
     const [row] = await this.tx

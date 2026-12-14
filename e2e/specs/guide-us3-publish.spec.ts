@@ -26,12 +26,16 @@ async function signIn(page: Page, email: string) {
 
 async function addText(page: Page, guideUrl: string, section: string, text: string) {
   await page.goto(guideUrl);
-  await page.getByRole("link", { name: section, exact: true }).click();
-  await page.getByRole("button", { name: "Agregar texto" }).click();
+  await page.getByRole("link", { name: new RegExp(`^${section}`) }).click();
+  await page
+    .getByRole("group", { name: "Agregar al bloque" })
+    .getByRole("button", { name: "Texto", exact: true })
+    .click();
   const editor = page.getByRole("textbox", { name: "Escribe para tus huéspedes…" }).last();
   await editor.click();
   const saved = page.waitForResponse(
-    (response) => response.request().method() === "PATCH" && response.url().includes("/guide/items/"),
+    (response) =>
+      response.request().method() === "PATCH" && response.url().includes("/guide/items/"),
   );
   await editor.pressSequentially(text);
   expect((await saved).ok()).toBe(true);
@@ -43,8 +47,9 @@ async function publish(page: Page, guideUrl: string, number: number) {
   await page.goto(guideUrl);
   await page.getByRole("button", { name: "Publicar", exact: true }).click();
   await page.getByRole("button", { name: "Publicar ahora" }).click();
-  await expect(page.getByText(`Publicaste la versión ${number}.`)).toBeVisible();
-  await expect(page.getByText(`Los huéspedes ven la versión ${number}.`)).toBeVisible();
+  await expect(
+    page.getByText(`Publicaste la versión ${number}. Los huéspedes ya la ven.`),
+  ).toBeVisible();
 }
 
 test("quickstart 4: publish, edit, preview, restore, and unpublish", async ({ page }) => {
@@ -53,7 +58,7 @@ test("quickstart 4: publish, edit, preview, restore, and unpublish", async ({ pa
   await signIn(page, uniqueEmail("guide-us3"));
 
   await page.goto("/es/properties/new");
-  await page.getByRole("link", { name: /Empezar desde cero/ }).click();
+  await page.getByRole("link", { name: "Empezar", exact: true }).click();
   await page.getByLabel(/^Nombre de la propiedad/).fill("Casa Garza");
   await page.getByLabel(/^País/).selectOption("CR");
   await fillCostaRicaAddress(page, "Calle Ficticia 789", "Tamarindo");
@@ -63,9 +68,8 @@ test("quickstart 4: publish, edit, preview, restore, and unpublish", async ({ pa
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
   await expect(page.getByRole("heading", { name: "Casa Garza" })).toBeVisible();
   await page.getByRole("link", { name: "Abrir la guía" }).click();
-  await expect(page.getByRole("heading", { name: "Guía de Casa Garza" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Casa Garza · Guía" })).toBeVisible();
   const guideUrl = page.url();
-  await expect(page.getByText("Borrador", { exact: true })).toBeVisible();
 
   // The check warns about missing essentials and off-platform booking, without blocking (FR-050).
   await addText(page, guideUrl, "Normas de la casa", "Reserva directo conmigo por WhatsApp.");
@@ -76,19 +80,18 @@ test("quickstart 4: publish, edit, preview, restore, and unpublish", async ({ pa
   await expect(dialog.getByText(/^Falta: /).first()).toBeVisible();
   await expect(dialog.getByText("Todo el contenido está revisado.")).toBeVisible();
   await dialog.getByRole("button", { name: "Publicar ahora" }).click();
-  await expect(page.getByText("Publicaste la versión 1.")).toBeVisible();
-  await expect(page.getByText("Publicada", { exact: true })).toBeVisible();
+  await expect(page.getByText("Publicaste la versión 1. Los huéspedes ya la ven.")).toBeVisible();
 
   // A draft edit never reaches guests (FR-052, SC-009).
   await addText(page, guideUrl, "Salida", "Deja las llaves sobre la mesa del comedor.");
   await page.goto(guideUrl);
-  await expect(page.getByText("Publicada · cambios sin publicar")).toBeVisible();
+  await expect(page.getByText(/ · cambios sin publicar$/)).toBeVisible();
   // Spec 032a: the house's «Vista previa» tab.
   await page
     .getByRole("navigation", { name: "Secciones de la propiedad" })
     .getByRole("link", { name: "Vista previa" })
     .click();
-  await expect(page.getByRole("heading", { name: "Vista previa" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Casa Garza · Vista previa" })).toBeVisible();
   await expect(page.getByText("Deja las llaves sobre la mesa del comedor.")).toBeVisible();
   await page.getByRole("link", { name: "Publicada", exact: true }).click();
   await expect(page.getByText("Reserva directo conmigo por WhatsApp.")).toBeVisible();
@@ -99,6 +102,7 @@ test("quickstart 4: publish, edit, preview, restore, and unpublish", async ({ pa
 
   // Version 2, restore version 1, publish it as version 3 (FR-055).
   await publish(page, guideUrl, 2);
+  await page.getByRole("main").getByRole("button", { name: "Más", exact: true }).click();
   await page.getByRole("link", { name: "Versiones" }).click();
   await expect(page.getByRole("heading", { name: "Versiones publicadas" })).toBeVisible();
   const second = page.getByRole("listitem").filter({ hasText: "Versión 2" });
@@ -108,14 +112,14 @@ test("quickstart 4: publish, edit, preview, restore, and unpublish", async ({ pa
     .filter({ hasText: "Versión 1" })
     .getByRole("button", { name: "Restaurar como borrador" })
     .click();
-  await expect(page.getByText("Restauraste la versión 1 como borrador.")).toBeVisible();
-  await expect(page.getByText("Publicada · cambios sin publicar")).toBeVisible();
-  await page.getByRole("link", { name: "Salida", exact: true }).click();
+  await expect(page.getByText(/^Restauraste la versión 1 como borrador\./)).toBeVisible();
+  await expect(page.getByText(/ · cambios sin publicar$/)).toBeVisible();
+  await page.getByRole("link", { name: /^Salida/ }).click();
   await expect(page.getByText("Deja las llaves sobre la mesa del comedor.")).toHaveCount(0);
   await publish(page, guideUrl, 3);
 
-  // Unpublish (FR-056).
-  await page.getByRole("button", { name: "Dejar de publicar" }).click();
+  // Unpublish (FR-056), from «Más».
+  await page.getByRole("main").getByRole("button", { name: "Más", exact: true }).click();
+  await page.getByRole("button", { name: "Despublicar" }).click();
   await expect(page.getByText("La guía ya no está publicada.")).toBeVisible();
-  await expect(page.getByText("No publicada", { exact: true })).toBeVisible();
 });

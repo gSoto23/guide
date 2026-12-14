@@ -97,12 +97,6 @@ export function isEmpty(item: ReviewItem): boolean {
   return item.text.trim() === "";
 }
 
-/** "15:00" from the model's "15:00" or "15:00:00"; anything else is dropped. */
-export function toTimeValue(value: string | null): string | undefined {
-  const match = value?.match(/^([01]\d|2[0-3]):([0-5]\d)/);
-  return match ? `${match[1]}:${match[2]}` : undefined;
-}
-
 /** When the daily extraction limit resets, in the host's locale and time zone (FR-017). */
 export function formatResetTime(resetsAt: string | undefined, locale: string): string {
   const date = resetsAt ? new Date(resetsAt) : null;

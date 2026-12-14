@@ -132,6 +132,8 @@ const TITLES: Record<ProblemCode, string> = {
   already_resolved: "This question was already answered or discarded",
   contains_access_code: "The answer contains what looks like an access code",
   section_gone: "That part of the guide no longer exists",
+  fixed_block: "«Bienvenida y check-in» stays first and cannot be hidden, deleted or shared",
+  not_shareable: "This block cannot be shared",
 };
 
 const CODE_BY_STATUS: Record<number, ProblemCode> = {

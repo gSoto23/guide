@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { and, desc, eq } from "drizzle-orm";
 import type { ImportItemList, ImportRun, ImportRunList } from "@guidesk/contracts";
 import { importItem, importRun, upload } from "@guidesk/db";
-import { csvCodeStatus, type CsvIssue } from "@guidesk/domain";
+import { csvRowSummary, type CsvIssue } from "@guidesk/domain";
 import { assertUuid } from "../common/ids.js";
 import { RequestDb } from "../database/request-db.js";
 import { CrossTenantService } from "../tenancy/cross-tenant.js";
@@ -108,7 +108,7 @@ export class ImportRunsService {
     return {
       items: rows.map(({ values, ...item }) => ({
         ...item,
-        code: csvCodeStatus({
+        ...csvRowSummary({
           values,
           errors: item.errors as CsvIssue[],
           warnings: item.warnings as CsvIssue[],

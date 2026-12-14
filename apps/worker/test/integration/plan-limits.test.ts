@@ -138,8 +138,8 @@ describe("guide chat at the monthly limit (FR-007)", () => {
   });
 });
 
-describe("assistant tests at the monthly limit (FR-007)", () => {
-  it("ends a test without a model call", async () => {
+describe("assistant tests at the monthly limit (spec 032b Q10)", () => {
+  it("still answers a test and counts no reply", async () => {
     const s = await seed();
     await used(s, 500);
     const { deps: d, llm } = deps();
@@ -154,9 +154,14 @@ describe("assistant tests at the monthly limit (FR-007)", () => {
       })
       .returning({ id: assistantTest.id });
     expect(await runAssistantTest(d, { testId: test!.id, workspaceId: s.workspaceId })).toBe(
-      "monthly_limited",
+      "sent",
     );
-    expect(methods(llm)).toEqual([]);
+    expect(methods(llm).length).toBeGreaterThan(0);
+    const [usage] = await handle.db
+      .select({ replies: chatUsageDaily.replies })
+      .from(chatUsageDaily)
+      .where(eq(chatUsageDaily.propertyId, s.propertyId));
+    expect(usage?.replies).toBe(500);
   });
 });
 
@@ -230,7 +235,7 @@ describe("top-ups after the month's allowance (feature 019 US3)", () => {
     expect(await topUpUsed(expired)).toBe(0);
   });
 
-  it("lets assistant tests draw from a top-up", async () => {
+  it("never draws assistant tests from a top-up (spec 032b Q10)", async () => {
     const s = await seed();
     await used(s, 500);
     const id = await topUp(s, 2);
@@ -245,9 +250,9 @@ describe("top-ups after the month's allowance (feature 019 US3)", () => {
         language: "es",
       })
       .returning({ id: assistantTest.id });
-    expect(await runAssistantTest(d, { testId: test!.id, workspaceId: s.workspaceId })).not.toBe(
-      "monthly_limited",
+    expect(await runAssistantTest(d, { testId: test!.id, workspaceId: s.workspaceId })).toBe(
+      "sent",
     );
-    expect(await topUpUsed(id)).toBe(1);
+    expect(await topUpUsed(id)).toBe(0);
   });
 });

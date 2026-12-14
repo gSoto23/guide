@@ -7,6 +7,7 @@ import {
   createDb,
   importItem,
   importRun,
+  listingContent,
   membership,
   property,
   restrictedValue,
@@ -739,5 +740,78 @@ describe("access codes, distrito and pin in the file (spec 026 T083, research R1
       ]),
     );
     expect(failures).toEqual(["code_not_saved"]);
+  });
+});
+
+/** Spec 032b US6 (T027): the template's Wi-Fi and house rules. Fictional data only. */
+describe("Wi-Fi and house rules in the file (spec 032b, research R10)", () => {
+  const WIFI_HEADER = [...HEADER, "Red Wi-Fi", "Contraseña de Wi-Fi", "Normas de la casa"];
+  const PASSWORD = "playa-azul-77";
+  const wifiRow = (fileRow: number, extra: [string, string, string]) => [...row(fileRow), ...extra];
+
+  it("keeps the password encrypted, then stores the network, the protected password and the rules", async () => {
+    const { runId } = await uploadedRun(
+      spanishFile(
+        [
+          wifiRow(2, ["CasaColibri", PASSWORD, "No se permiten fiestas."]),
+          wifiRow(3, ["", "", "El código de la caja es 4417."]),
+        ],
+        WIFI_HEADER,
+      ),
+    );
+    await runCsvValidate(deps(), { importRunId: runId, workspaceId });
+    const [withWifi, withCode] = await itemsOf(runId);
+    expect(withWifi!.wifiPasswordCiphertext).toBeInstanceOf(Buffer);
+    expect(withWifi!.rowValues).toMatchObject({
+      wifiNetwork: "CasaColibri",
+      houseRules: "No se permiten fiestas.",
+    });
+    expect(JSON.stringify(withWifi!.rowValues)).not.toContain(PASSWORD);
+    expect(withCode!.errors).toEqual([{ column: "houseRules", code: "rules_have_code" }]);
+    expect(withCode!.rowValues).not.toHaveProperty("houseRules");
+    expect(withCode!.selected).toBe(true);
+
+    await confirm(runId);
+    expect(await runCsvImport(deps(), { importRunId: runId, workspaceId })).toBe("completed");
+    const [first, second] = await propertiesOf();
+    expect(first).toMatchObject({ name: "Casa Ficticia 2", wifiNetwork: "CasaColibri" });
+    expect(second).toMatchObject({ wifiNetwork: null, wifiPasswordFieldId: null });
+
+    const [field] = await handle.db
+      .select()
+      .from(restrictedValue)
+      .where(eq(restrictedValue.propertyId, first!.id));
+    expect(field).toMatchObject({
+      id: first!.wifiPasswordFieldId,
+      kind: "wifi_password",
+      sectionKind: "wifi",
+      publicValue: null,
+    });
+    const value = await new VaultDecrypter(kms).decryptText(
+      createDataKeyStore(handle.db),
+      {
+        workspaceId,
+        table: "restricted_value",
+        column: "value_ciphertext",
+        rowId: field!.id,
+        dataKeyId: field!.dataKeyId!,
+      },
+      field!.valueCiphertext!,
+    );
+    expect(value).toBe(PASSWORD);
+
+    const rules = await handle.db
+      .select()
+      .from(listingContent)
+      .where(inArray(listingContent.propertyId, [first!.id, second!.id]));
+    expect(rules).toHaveLength(1);
+    expect(rules[0]).toMatchObject({
+      propertyId: first!.id,
+      kind: "house_rules",
+      body: "No se permiten fiestas.",
+      reviewState: "edited",
+    });
+    // Saved, the password is no longer kept on the item.
+    expect((await itemsOf(runId)).every((item) => item.wifiPasswordCiphertext === null)).toBe(true);
   });
 });

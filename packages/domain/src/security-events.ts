@@ -63,6 +63,9 @@ export const SECURITY_EVENT_TYPES = [
   "guide.version_restored",
   "shared_block.published",
   "shared_block.deleted",
+  // Spec 032b R4: sharing a block from a house, and the houses it reaches.
+  "shared_block.shared",
+  "shared_block.houses_changed",
   // Feature 004 (data model §5).
   "guide.property_link_regenerated",
   "guide.stay_link_copied",
@@ -123,6 +126,8 @@ const STAY_DATES = ["stayId", "checkInDate", "checkoutDate"];
 const LOCKED_FIELD = ["propertyId", "fieldId", "kind"];
 const GUIDE_VERSION = ["propertyId", "versionNumber"];
 const SHARED_BLOCK = ["sharedBlockId", "sectionKind", "guidesUpdated"];
+/** Spec 032b R4: how many houses a shared block reaches; never their names. */
+const SHARED_BLOCK_HOUSES = ["sharedBlockId", "sectionKind", "houses", "allProperties"];
 /** Stay link events name the property and stay, never the link, token, or code (feature 004). */
 const STAY_LINK = ["propertyId", "stayId"];
 
@@ -159,6 +164,8 @@ const METADATA_ALLOWLIST: Partial<Record<SecurityEventType, readonly string[]>> 
   "guide.version_restored": GUIDE_VERSION,
   "shared_block.published": SHARED_BLOCK,
   "shared_block.deleted": SHARED_BLOCK,
+  "shared_block.shared": SHARED_BLOCK_HOUSES,
+  "shared_block.houses_changed": SHARED_BLOCK_HOUSES,
   "guide.property_link_regenerated": ["propertyId"],
   "guide.stay_link_copied": STAY_LINK,
   "guide.stay_link_regenerated": STAY_LINK,

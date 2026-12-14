@@ -4,10 +4,10 @@ import { latestCodeFor, waitForSubject } from "../helpers/mailpit";
 import { fillCostaRicaAddress, placePin } from "../helpers/address";
 
 /**
- * Feature 002 US2 on a phone viewport with the fake model (LLM_MODE=fake, T053): a URL alone asks
- * for text, a pasted code is removed before the AI, the review labels each part "From your
- * listing" until the host edits it, and the confirmed property keeps those labels. All data is
- * fictional.
+ * Feature 002 US2 on a phone viewport with the fake model (LLM_MODE=fake, T053), in the spec
+ * 032b builder's «Leer el anuncio» sheet: a URL alone asks for text, a pasted code is removed
+ * before the AI, the review labels each part "From your listing" until the host edits it, and the
+ * house keeps those labels. All data is fictional.
  */
 const LISTING = [
   "Casa Colibrí frente al mar",
@@ -43,7 +43,7 @@ async function signInWithEmail(page: Page, email: string) {
   await page.getByRole("button", { name: "Entrar" }).click();
 }
 
-test("quickstart 4 to 6: paste a listing, review it, and confirm the property", async ({
+test("quickstart 4 to 6: paste a listing, review it, and fill the guide", async ({
   browser,
 }) => {
   test.setTimeout(180_000);
@@ -57,51 +57,53 @@ test("quickstart 4 to 6: paste a listing, review it, and confirm the property", 
   await signInWithEmail(page, uniqueEmail("us2-owner"));
   await expect(page).toHaveURL(/\/es\/onboarding/);
 
+  // Spec 032b: a house starts by hand; its guide reads the listing from «Ayuda con IA».
   await page.goto("/es/properties/new");
-  await page.getByRole("link", { name: /Pegar tu anuncio/ }).click();
-  await expect(page.getByRole("heading", { name: "Pegar tu anuncio" })).toBeVisible();
-  await expect(page.getByText(/No incluyas códigos de puerta/)).toBeVisible();
-
-  // A URL alone is never opened: the host is asked for the text (FR-011).
-  const box = page.getByRole("textbox", { name: "Texto del anuncio" });
-  await box.fill("https://www.airbnb.com/rooms/12345678");
-  await page.getByRole("button", { name: "Leer mi anuncio" }).click();
-  await expect(page.getByText(/No abrimos enlaces/)).toBeVisible();
-
-  // The door code is removed before the AI reads the text, and the host is told (FR-012).
-  await box.fill(LISTING);
-  await page.getByRole("button", { name: "Leer mi anuncio" }).click();
-  await expect(page.getByText(/Quitamos 1 código de puerta/)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Revisa tu anuncio" })).toBeVisible({
-    timeout: 60_000,
-  });
-  await expect(page.getByText("De tu anuncio")).toHaveCount(4);
-  await expect(page.getByText(/3907/)).toHaveCount(0);
-
-  // Editing a part changes its label (US2 scenario 7).
-  const description = page.getByRole("textbox", { name: "Descripción" });
-  await description.fill(`${await description.inputValue()} Ideal para familias.`);
-  await expect(page.getByText("Editado por ti")).toBeVisible();
-  await expect(page.getByText("De tu anuncio")).toHaveCount(3);
-
-  // The confirmation step starts from what the listing said.
-  await page.getByRole("button", { name: "Continuar" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Confirma los datos de la propiedad" }),
-  ).toBeVisible();
-  await expect(page.getByLabel(/^Nombre de la propiedad/)).toHaveValue(
-    "Casa Colibrí frente al mar",
-  );
-  await expect(page.getByLabel(/^Hora de entrada/)).toHaveValue("15:00");
-  await expect(page.getByLabel(/^Máximo de huéspedes/)).toHaveValue("4");
+  await page.getByRole("link", { name: "Empezar", exact: true }).click();
+  await page.getByLabel(/^Nombre de la propiedad/).fill("Casa Colibrí frente al mar");
   await page.getByLabel(/^País/).selectOption("CR");
   await fillCostaRicaAddress(page, "Calle Ficticia 123", "Sámara");
   await placePin(page, "Sámara");
+  await page.getByLabel(/^Máximo de huéspedes/).fill("4");
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
-
-  // The property keeps each part with its label; nothing is published (FR-018).
   await expect(page.getByRole("heading", { name: "Casa Colibrí frente al mar" })).toBeVisible();
+  const propertyUrl = page.url();
+  await page.getByRole("link", { name: "Abrir la guía" }).click();
+  await page.getByRole("link", { name: /^Normas de la casa/ }).click();
+  await page.getByRole("button", { name: "Leer el anuncio ›" }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("heading", { name: "Leer el anuncio" })).toBeVisible();
+  await expect(sheet.getByText(/No incluyas códigos de puerta/)).toBeVisible();
+
+  // A URL alone is never opened: the host is asked for the text (FR-011).
+  const box = sheet.getByRole("textbox", { name: "Texto del anuncio" });
+  await box.fill("https://www.airbnb.com/rooms/12345678");
+  await sheet.getByRole("button", { name: "Leer mi anuncio" }).click();
+  await expect(sheet.getByText(/No abrimos enlaces/)).toBeVisible();
+
+  // The door code is removed before the AI reads the text, and the host is told (FR-012).
+  await box.fill(LISTING);
+  await sheet.getByRole("button", { name: "Leer mi anuncio" }).click();
+  await expect(sheet.getByText(/Quitamos 1 código de puerta/)).toBeVisible();
+  await expect(sheet.getByRole("heading", { name: "Revisa tu anuncio" })).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(sheet.getByText("De tu anuncio")).toHaveCount(4);
+  await expect(page.getByText(/3907/)).toHaveCount(0);
+
+  // Editing a part changes its label (US2 scenario 7).
+  const description = sheet.getByRole("textbox", { name: "Descripción" });
+  await description.fill(`${await description.inputValue()} Ideal para familias.`);
+  await expect(sheet.getByText("Editado por ti")).toBeVisible();
+  await expect(sheet.getByText("De tu anuncio")).toHaveCount(3);
+
+  // The guide fills as a draft; nothing is published (FR-018).
+  await sheet.getByRole("button", { name: "Llenar la guía" }).click();
+  await expect(page.getByText(/^Leímos el anuncio/)).toBeVisible();
+
+  // The house keeps each part with its label.
+  await page.goto(propertyUrl);
   await expect(page.getByRole("heading", { name: "Contenido del anuncio" })).toBeVisible();
   await expect(page.getByText("Editado por ti")).toBeVisible();
   await expect(page.getByText(/Ideal para familias/)).toBeVisible();

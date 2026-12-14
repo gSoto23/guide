@@ -6,7 +6,6 @@ const ALLOWED_PARAMS: Record<string, string> = {
   locale: "(es|en)",
   propertyId: "([0-9a-f-]{36})",
   conversationId: "([0-9a-f-]{36})",
-  blockId: "([0-9a-f-]{36})",
 };
 
 const PROPERTY = "3f6c2a1e-8b7d-4c2e-9f1a-0d5e6b7c8a91";
@@ -26,8 +25,8 @@ const FR_012: readonly [string, string][] = [
   ["/settings/integrations", "/settings"],
   ["/properties/new/duplicate", "/properties/new"],
   ["/properties/new/pms", "/properties/new"],
-  ["/shared-content", "/properties"],
-  [`/shared-content/${OTHER}`, "/properties"],
+  [`/properties/${PROPERTY}/guide/uploads`, `/properties/${PROPERTY}/guide`],
+  ["/properties/new/listing", "/properties/new"],
 ];
 
 /** Next's source syntax, enough for these entries: `:name(pattern)` captures, the rest is literal. */

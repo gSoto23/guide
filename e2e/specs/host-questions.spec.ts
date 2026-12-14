@@ -35,7 +35,13 @@ test("Preguntas: turning unanswered questions into guide content", async ({ page
   }
   await visitor.close();
 
-  await page.goto("/es/questions");
+  // The worker writes each question's trace after its reply: wait for both (032a audit).
+  await expect(async () => {
+    await page.goto("/es/questions");
+    await expect(page.getByRole("button", { name: "Pendientes (2)" })).toBeVisible({
+      timeout: 2_000,
+    });
+  }).toPass({ timeout: 30_000 });
   await expect(page.getByRole("button", { name: "Pendientes (2)" })).toHaveAttribute(
     "aria-pressed",
     "true",

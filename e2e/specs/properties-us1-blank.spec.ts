@@ -56,7 +56,7 @@ test("quickstart 1 and 2: blank property, zone choice, agent view, and the limit
   // No properties yet: the list shows the starting options, and Blank leads to the form.
   await owner.goto("/es/properties");
   await expect(owner.getByRole("heading", { name: "Crea tu primera propiedad" })).toBeVisible();
-  await owner.getByRole("link", { name: /Empezar desde cero/ }).click();
+  await owner.getByRole("link", { name: "Empezar", exact: true }).click();
   await expect(
     owner.getByRole("heading", { name: "Confirma los datos de la propiedad" }),
   ).toBeVisible();

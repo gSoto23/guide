@@ -27,6 +27,8 @@ export interface ExtractionReviewProps {
   onRetried: (extractionId: string) => void;
   onPasteInstead: () => void;
   onContinue: () => void;
+  /** The confirm button's text. */
+  continueLabel: string;
   online: boolean;
 }
 
@@ -167,10 +169,6 @@ export function ExtractionReview(props: ExtractionReviewProps) {
         <button type="button" className="button button-secondary" onClick={props.onPasteInstead}>
           {t("editInput")}
         </button>
-        {/* A full load: the pin picker page needs its own headers (spec 026, research R10). */}
-        <a className="button button-secondary" href={`/${props.locale}/properties/new/blank`}>
-          {t("startBlank")}
-        </a>
       </>
     );
   }
@@ -192,7 +190,7 @@ export function ExtractionReview(props: ExtractionReviewProps) {
         />
       ))}
       <button type="button" className="button button-primary" onClick={props.onContinue}>
-        {t("continue")}
+        {props.continueLabel}
       </button>
     </>
   );

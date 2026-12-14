@@ -136,7 +136,10 @@ export type ProblemCode =
   // Spec 032a: Preguntas.
   | "already_resolved"
   | "contains_access_code"
-  | "section_gone";
+  | "section_gone"
+  // Spec 032b: the guide builder.
+  | "fixed_block"
+  | "not_shareable";
 
 /**
  * Extra members of a problem body, such as `{limit, used}` or `{reason}`. Plain values only, and

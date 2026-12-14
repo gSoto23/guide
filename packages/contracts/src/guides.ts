@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { AccessMethod } from "./properties.js";
 import {
   guideDocumentSchema,
   sharedBlockDocumentSchema,
@@ -16,6 +17,7 @@ import {
   LOCKED_FIELD_KIND_VALUES,
   MEDIA_KIND_VALUES,
   MEDIA_STATUS_VALUES,
+  PREVIEW_VIEW_VALUES,
   RECOMMENDATION_CATEGORY_VALUES,
   SECTION_KIND_VALUES,
   SECTION_STATUS_VALUES,
@@ -72,7 +74,13 @@ export const createSectionSchema = z
 export type CreateSectionBody = z.infer<typeof createSectionSchema>;
 
 export const updateSectionSchema = z
-  .object({ revision, title: customTitle.optional(), hidden: z.boolean().optional() })
+  .object({
+    revision,
+    title: customTitle.optional(),
+    hidden: z.boolean().optional(),
+    // Spec 032b R2: the block's photo, a ready image of the same property, or null to clear it.
+    coverMediaId: z.uuid().nullable().optional(),
+  })
   .strict();
 export type UpdateSectionBody = z.infer<typeof updateSectionSchema>;
 
@@ -193,6 +201,8 @@ export interface SectionView {
   revision: number;
   status: (typeof SECTION_STATUS_VALUES)[number];
   completeness: number | null;
+  /** The block's background photo (spec 032b R2). */
+  cover: MediaView | null;
   items: ItemView[];
 }
 
@@ -239,8 +249,10 @@ export interface GuideView {
   lockedFields: LockedFieldView[];
   missingTopics: MissingTopic[];
   topicMarks: Record<string, (typeof TOPIC_MARK_VALUES)[number]>;
-  /** The workspace's published shared blocks and how this guide uses each (US7). */
+  /** The workspace's shared blocks and how this guide uses each (US7, spec 032b R4). */
   sharedBlocks: GuideSharedBlock[];
+  /** The house's monthly AI help (spec 027 FR-037, spec 032b R5). */
+  aiHelp: { used: number; cap: number; renewsAt: string };
   canEdit: boolean;
 }
 
@@ -366,6 +378,11 @@ export interface PublishCheck {
     | { kind: "unreviewed_translations"; count: number }
     | { kind: "out_of_date_translations"; count: number }
   )[];
+  /**
+   * Spec 032b FR-011: the shared blocks this publish also publishes, with the other published
+   * houses each one reaches.
+   */
+  sharedHouses: { blockId: string; name: string; houses: string[] }[];
   /** Sent back with the publish, so the host publishes what they reviewed (FR-051). */
   revisionHash: string;
 }
@@ -397,6 +414,7 @@ export const previewQuerySchema = z
       .union([z.enum(["draft", "published"]), z.string().regex(/^[1-9]\d{0,5}$/)])
       .default("draft"),
     lang: language.optional(),
+    view: z.enum(PREVIEW_VIEW_VALUES).default("property"),
   })
   .strict();
 export type PreviewQuery = z.infer<typeof previewQuerySchema>;
@@ -425,10 +443,25 @@ export interface GuidePreview {
     id: string;
     kind: (typeof SECTION_KIND_VALUES)[number];
     title: string | null;
+    /** Spec 032b R2: the block's background photo. */
+    cover: MediaView | null;
     items: PreviewItem[];
   }[];
   /** Labels for the placeholders; never values. */
   lockedFields: { id: string; kind: (typeof LOCKED_FIELD_KIND_VALUES)[number]; label: string }[];
+  /**
+   * Spec 032b R7: the check-in card as the chosen guest sees it. Codes are listed only for the
+   * stay-link view, always masked: the preview never carries a value.
+   */
+  view: (typeof PREVIEW_VIEW_VALUES)[number];
+  checkIn: {
+    method: AccessMethod | null;
+    checkInTime: string | null;
+    checkoutTime: string | null;
+    codes: { label: string; masked: true }[];
+  };
+  /** Spec 032b R6: whether guests read a published guide now, which the test chat answers from. */
+  guidePublished: boolean;
 }
 
 // Interview (feature 003 contract "Interview") -----------------------------------------------------
@@ -655,16 +688,42 @@ export interface SharedBlockPublishResult {
 
 export interface SharedBlockProperties {
   inherit: { propertyId: string; name: string }[];
-  override: { propertyId: string; name: string; behind: boolean }[];
+  override: { propertyId: string; name: string }[];
   exclude: { propertyId: string; name: string }[];
+  allProperties: boolean;
 }
 
-/** A published shared block as one property's guide sees it (FR-058, FR-059, FR-061). */
+/** A shared block as one property's guide sees it (FR-058, FR-059, spec 032b R4). */
 export interface GuideSharedBlock {
   id: string;
   name: string;
   sectionKind: (typeof DEFAULT_SECTION_KIND_VALUES)[number];
   mode: "inherit" | "override" | "exclude";
-  /** An override made from an older published revision: "The shared version changed". */
-  behind: boolean;
+  /** The houses whose guides show it («Compartido · N casas»). */
+  houses: number;
+  /** «Todas las casas, también las nuevas». */
+  allProperties: boolean;
+  published: boolean;
+  hasUnpublishedChanges: boolean;
+  /** The block's revision, which its item writes send (spec 032b R4). */
+  revision: number;
 }
+
+/** Spec 032b R4: turn a standard block into a block shared with chosen houses. */
+export const shareSectionSchema = z
+  .object({
+    revision,
+    propertyIds: z.array(z.uuid()).max(500),
+    allProperties: z.boolean(),
+  })
+  .strict();
+export type ShareSectionBody = z.infer<typeof shareSectionSchema>;
+
+/** Spec 032b R4: the houses a shared block reaches, and whether new houses get it. */
+export const sharedBlockHousesSchema = z
+  .object({
+    propertyIds: z.array(z.uuid()).max(500),
+    allProperties: z.boolean(),
+  })
+  .strict();
+export type SharedBlockHousesBody = z.infer<typeof sharedBlockHousesSchema>;

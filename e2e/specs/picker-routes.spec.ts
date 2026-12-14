@@ -46,7 +46,7 @@ test("«A mano» from the start options: location, Costa Rica errors and the dup
       new URL(response.url()).pathname === "/es/properties/new/blank" &&
       response.request().resourceType() === "document",
   );
-  await page.getByRole("link", { name: /Empezar desde cero/ }).click();
+  await page.getByRole("link", { name: "Empezar", exact: true }).click();
   expect((await load).headers()["permissions-policy"]).toContain("geolocation=(self)");
   await expect(
     page.getByRole("heading", { name: "Confirma los datos de la propiedad" }),
@@ -94,8 +94,6 @@ test("only the picker routes allow location and the Maps hosts (AC-SEC-003)", as
 
   for (const path of [
     "/es/properties/new/blank",
-    // Spec 028 FR-008a: from a listing, the last step has the picker too.
-    "/es/properties/new/listing",
     `/es/properties/${id}/details`,
   ]) {
     const response = await page.request.get(path);

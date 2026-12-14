@@ -16,8 +16,8 @@ import { createTestApp } from "./test-app.js";
 /**
  * Shared content (feature 003 T112, research R14, FR-057 to FR-062): blocks with their own items,
  * locked fields refused, the 50-block limit, publishing with the fan-out job queued, inherited
- * items in drafts marked shared, override with its revision and "The shared version changed",
- * exclude and reset, delete, the security log, other workspaces, and agents reading only.
+ * items in drafts marked shared, override with its revision, the houses a block reaches (spec
+ * 032b R4), delete, the security log, other workspaces, and agents reading only.
  * Fictional text only.
  */
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
@@ -158,8 +158,8 @@ describe("shared content (US7)", () => {
   });
 
   it("shows a published block in every draft, marked shared, and queues the fan-out (FR-058, FR-060)", async () => {
-    // Not inherited while it is a draft.
-    expect(JSON.stringify(checkout(await guideOf(first)))).not.toContain("Dejen las llaves");
+    // Spec 032b R4: every house's draft shows the block's draft.
+    expect(JSON.stringify(checkout(await guideOf(first)))).toContain("Dejen las llaves");
     const before = await events("shared_block.published");
     const published = await wsApi(
       ctx,
@@ -185,7 +185,7 @@ describe("shared content (US7)", () => {
       const items = checkout(view).items.filter((item) => item.sharedBlockId === blockId);
       expect(items).toHaveLength(1);
       expect(view.sharedBlocks).toContainEqual(
-        expect.objectContaining({ id: blockId, mode: "inherit", behind: false }),
+        expect.objectContaining({ id: blockId, mode: "inherit", allProperties: true }),
       );
     }
     // Inherited content goes into the next publish.
@@ -210,7 +210,7 @@ describe("shared content (US7)", () => {
     expect(JSON.stringify(snapshot[0]?.snapshot)).toContain(blockId);
   });
 
-  it("overrides a block with reviewed copies, then shows when the shared version changed (FR-059, FR-061)", async () => {
+  it("overrides a block with reviewed copies that later shared changes leave alone (FR-059; spec 032b R4)", async () => {
     const overridden = await wsApi(
       ctx,
       team.owner,
@@ -224,10 +224,10 @@ describe("shared content (US7)", () => {
     const copy = section.items.find((item) => item.source === "copy")!;
     expect(copy).toMatchObject({ reviewed: true, sourceDetail: "Pasos de salida" });
     expect((await guideOf(second)).sharedBlocks).toContainEqual(
-      expect.objectContaining({ id: blockId, mode: "override", behind: false }),
+      expect.objectContaining({ id: blockId, mode: "override" }),
     );
 
-    // The block changes and is published again: the override is behind.
+    // The block changes and is published again: the copy keeps its own items.
     const current = await block();
     await wsApi(
       ctx,
@@ -243,52 +243,57 @@ describe("shared content (US7)", () => {
     );
     expect((await block()).hasUnpublishedChanges).toBe(true);
     await wsApi(ctx, team.owner, "POST", team.workspaceId, blocks(`/${blockId}/publish`));
-    expect((await guideOf(second)).sharedBlocks).toContainEqual(
-      expect.objectContaining({ id: blockId, mode: "override", behind: true }),
+    const after = await guideOf(second);
+    expect(after.sharedBlocks).toContainEqual(
+      expect.objectContaining({ id: blockId, mode: "override" }),
     );
+    expect(checkout(after).items.some((item) => item.sharedBlockId === blockId)).toBe(false);
     const properties = (
       await wsApi(ctx, team.owner, "GET", team.workspaceId, blocks(`/${blockId}/properties`))
     ).json() as SharedBlockProperties;
-    expect(properties.override).toEqual([
-      expect.objectContaining({ propertyId: second, behind: true }),
-    ]);
+    expect(properties.override).toEqual([{ propertyId: second, name: expect.any(String) }]);
+    expect(properties.allProperties).toBe(true);
     expect(properties.inherit.map((entry) => entry.propertyId)).toContain(first);
   });
 
-  it("excludes a block and resets it to shared", async () => {
-    const excluded = await wsApi(
-      ctx,
-      team.owner,
-      "POST",
-      team.workspaceId,
-      guidePath(second, `/shared-blocks/${blockId}/exclude`),
-    );
-    expect(excluded.statusCode, excluded.body).toBe(200);
-    const section = (excluded.json() as SectionWriteResult).section;
-    expect(section.items.some((item) => item.source === "copy")).toBe(false);
-    expect(section.items.some((item) => item.sharedBlockId === blockId)).toBe(false);
+  it("rewrites the houses: a copy stays until its house is ticked again (spec 032b R4)", async () => {
+    const before = await events("shared_block.houses_changed");
+    const houses = (propertyIds: string[], allProperties = true) =>
+      wsApi(ctx, team.owner, "PUT", team.workspaceId, blocks(`/${blockId}/properties`), {
+        propertyIds,
+        allProperties,
+      });
+    const unticked = await houses([first], false);
+    expect(unticked.statusCode, unticked.body).toBe(200);
+    expect(unticked.json() as SharedBlockProperties).toMatchObject({
+      override: [{ propertyId: second }],
+      exclude: [],
+      allProperties: false,
+    });
 
-    const reset = await wsApi(
-      ctx,
-      team.owner,
-      "DELETE",
-      team.workspaceId,
-      guidePath(second, `/shared-blocks/${blockId}/link`),
-    );
-    expect(reset.statusCode, reset.body).toBe(200);
+    const ticked = (await houses([first, second])).json() as SharedBlockProperties;
+    expect(ticked.inherit.map((entry) => entry.propertyId).sort()).toEqual([first, second].sort());
+    const back = checkout(await guideOf(second));
+    expect(back.items.some((item) => item.source === "copy")).toBe(false);
+    expect(back.items.filter((item) => item.sharedBlockId === blockId)).toHaveLength(1);
+
+    // Not «Todas»: with it every house is chosen, whatever was ticked (032b audit).
+    await houses([second], false);
     expect(
-      (reset.json() as SectionWriteResult).section.items.filter(
-        (item) => item.sharedBlockId === blockId,
-      ),
-    ).toHaveLength(1);
+      checkout(await guideOf(first)).items.some((item) => item.sharedBlockId === blockId),
+    ).toBe(false);
     const list = (
       await wsApi(ctx, team.owner, "GET", team.workspaceId, blocks())
     ).json() as SharedBlockList;
     expect(list.items.find((item) => item.id === blockId)?.counts).toEqual({
-      inherit: 2,
+      inherit: 1,
       override: 0,
-      exclude: 0,
+      exclude: 1,
     });
+    await houses([first, second]);
+    expect(await events("shared_block.houses_changed")).toBe(before + 4);
+    const outside = await houses([first, other.workspaceId]);
+    expect(outside.statusCode).toBe(404);
   });
 
   it("keeps other workspaces out and lets agents read only (AC-SEC-001)", async () => {
@@ -299,7 +304,7 @@ describe("shared content (US7)", () => {
     for (const [method, suffix] of [
       ["POST", blocks(`/${blockId}/publish`)],
       ["DELETE", blocks(`/${blockId}`)],
-      ["POST", guidePath(first, `/shared-blocks/${blockId}/exclude`)],
+      ["PUT", blocks(`/${blockId}/properties`)],
     ] as const) {
       const denied = await wsApi(ctx, team.agent, method, team.workspaceId, suffix);
       expect(denied.statusCode, `${method} ${suffix}`).toBe(403);

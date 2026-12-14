@@ -113,11 +113,10 @@ test("property screens have no WCAG A/AA violations", async ({ browser }) => {
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page).toHaveURL(/\/es\/onboarding/);
 
-  // The starting options, the listing flow, CSV, and the confirmation step.
+  // The starting options, CSV, and the confirmation step.
   for (const path of [
     "/es/properties",
     "/es/properties/new",
-    "/es/properties/new/listing",
     "/es/properties/new/csv",
     "/es/properties/new/blank",
   ]) {
@@ -158,7 +157,7 @@ test("property screens have no WCAG A/AA violations", async ({ browser }) => {
     name: "propiedades.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(
-      // Headers from before spec 026 still read; the access columns show «Códigos de acceso».
+      // Headers from before spec 026 still read; each row shows whether its code is ready.
       // Every row has its location (spec 028 FR-008a).
       "﻿Nombre;País;Ciudad;Calle y número;Zona horaria;Método de acceso;Código de caja;Enlace del mapa o coordenadas\r\n" +
         "Cabina Norte;CR;Sámara;Calle Ficticia 9;America/Costa_Rica;Caja de llaves;2580;9.8800, -85.5300\r\n" +
@@ -170,7 +169,7 @@ test("property screens have no WCAG A/AA violations", async ({ browser }) => {
   await expect(page.getByRole("heading", { name: "Revisa el archivo" })).toBeVisible({
     timeout: 60_000,
   });
-  await expect(page.getByRole("region", { name: "Códigos de acceso" })).toContainText("Lista");
+  await expect(page.getByRole("region", { name: "Casas por crear" })).toContainText("Lista");
   await settled("CSV review");
   await page.getByRole("button", { name: "Crear 1 propiedad" }).click();
   await expect(page.getByText("La importación terminó")).toBeVisible({ timeout: 60_000 });
@@ -204,7 +203,7 @@ test("guide builder screens have no WCAG A/AA violations (feature 003 T123)", as
   await expect(page).toHaveURL(/\/es\/onboarding/);
 
   await page.goto("/es/properties/new");
-  await page.getByRole("link", { name: /Empezar desde cero/ }).click();
+  await page.getByRole("link", { name: "Empezar", exact: true }).click();
   await page.getByLabel(/^Nombre de la propiedad/).fill("Casa Accesible");
   await page.getByLabel(/^País/).selectOption("CR");
   await fillCostaRicaAddress(page, "Calle Ficticia 222", "Sámara");
@@ -214,9 +213,9 @@ test("guide builder screens have no WCAG A/AA violations (feature 003 T123)", as
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
   await expect(page.getByRole("heading", { name: "Casa Accesible" })).toBeVisible();
   await page.getByRole("link", { name: "Abrir la guía" }).click();
-  await expect(page.getByRole("heading", { name: "Guía de Casa Accesible" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Casa Accesible · Guía" })).toBeVisible();
   const guide = page.url();
-  await expectNoViolations(page, "guide review");
+  await expectNoViolations(page, "guide builder");
 
   // The publish dialog open over the review.
   await page.getByRole("button", { name: "Publicar", exact: true }).click();
@@ -226,26 +225,40 @@ test("guide builder screens have no WCAG A/AA violations (feature 003 T123)", as
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  await page.getByRole("link", { name: "Llegada y acceso", exact: true }).click();
-  await page.getByRole("button", { name: "Agregar texto" }).click();
+  // Spec 032b: the open block, with «Agregar al bloque» and «Ayuda con IA».
+  await page.getByRole("link", { name: /^Normas de la casa/ }).click();
+  await page
+    .getByRole("group", { name: "Agregar al bloque" })
+    .getByRole("button", { name: "Texto", exact: true })
+    .click();
   await expect(page.getByRole("textbox", { name: "Escribe para tus huéspedes…" })).toBeVisible();
-  await expectNoViolations(page, "section editor");
+  await expectNoViolations(page, "block editor");
+  // The manual reader and the listing reader open as sheets over the builder.
+  for (const [action, heading] of [
+    ["Leer un manual ›", "Leer un manual"],
+    ["Leer el anuncio ›", "Leer el anuncio"],
+  ] as const) {
+    await page.getByRole("button", { name: action }).click();
+    await expect(page.getByRole("dialog").getByRole("heading", { name: heading })).toBeVisible();
+    await expectNoViolations(page, `${heading} sheet`);
+    await page.getByRole("dialog").getByRole("button", { name: "Cerrar" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
 
   for (const [suffix, heading] of [
     ["/locked-fields", "Campos protegidos"],
     ["/interview", "Entrevista"],
-    ["/uploads", "Manuales y fotos"],
     ["/translations", "Traducciones"],
     ["/versions", "Versiones publicadas"],
-    ["/preview", "Vista previa"],
+    ["/preview", "Casa Accesible · Vista previa"],
   ] as const) {
     await page.goto(`${guide}${suffix}`);
     await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
     await expectNoViolations(page, suffix);
   }
-  // Spec 025 removed this screen (FR-012): an old link opens the properties.
-  await page.goto("/es/shared-content");
-  await expect(page).toHaveURL(/\/es\/properties$/);
+  // Spec 032b: the uploads page is gone; an old link opens the builder.
+  await page.goto(`${guide}/uploads`);
+  await expect(page.getByRole("heading", { name: "Casa Accesible · Guía" })).toBeVisible();
 });
 
 test("guest guide and Share screens have no WCAG A/AA violations (feature 004 T067)", async ({
@@ -327,11 +340,9 @@ test("guide chat and the property's summary have no WCAG A/AA violations (featur
     await context.close();
   }
 
-  // Spec 032a: the guide card on Resumen links to the assistant test.
+  // Spec 032b: the guide card on Resumen links to the test chat beside the preview.
   await host.goto(`/es/properties/${guide.propertyId}`);
-  await expect(
-    host.getByRole("link", { name: "Probar el asistente con esta propiedad" }),
-  ).toBeVisible();
+  await expect(host.getByRole("link", { name: "Probar el chat de esta propiedad" })).toBeVisible();
   await expectNoViolations(host, "property summary with the guide card");
 });
 
@@ -349,15 +360,17 @@ test("assistant settings screens have no WCAG A/AA violations (feature 007 T047)
   await host.getByRole("radio", { name: "Solo a estas personas" }).check();
   await expectNoViolations(host, "workspace assistant settings");
 
-  // Spec 025 FR-009: the test panel lives on the settings screen, with the property chosen.
-  await host.goto(`/en/settings/assistant?property=${guide.propertyId}`);
-  await expect(host.getByRole("heading", { name: "Chat assistant", level: 1 })).toBeVisible();
-  const panel = host.locator("section.card", { hasText: "Test the assistant" });
-  await expect(panel.getByLabel("Property")).toHaveValue(guide.propertyId);
-  await panel.getByLabel("Question").fill("How do I open the lockbox?");
-  await panel.getByRole("button", { name: "Test" }).click();
-  await expect(panel.getByText(/^Result:/)).toBeVisible({ timeout: 20_000 });
-  await expectNoViolations(host, "assistant settings with a test result");
+  // Spec 032b: the test chat sits beside the preview; on a phone it opens as a sheet.
+  await host.goto(`/en/properties/${guide.propertyId}/guide/preview`);
+  await expect(host.getByRole("heading", { name: "Casa Colibrí · Preview", level: 1 })).toBeVisible();
+  await host.getByRole("button", { name: "Test the chat" }).click();
+  const chat = host.getByRole("dialog");
+  await chat.getByLabel("Write a test question").fill("How do I open the lockbox?");
+  await chat.getByRole("button", { name: "Send" }).click();
+  await expect(chat.locator(".bubble-answer").last()).toContainText("lockbox", {
+    timeout: 20_000,
+  });
+  await expectNoViolations(host, "preview with a test chat reply");
 });
 
 test("the alerts card has no WCAG A/AA violations and removed screens redirect (feature 006 T039)", async ({
@@ -388,8 +401,14 @@ test("Extras, extra detail with requests, the catalog, and Requests have no WCAG
 }) => {
   test.setTimeout(240_000);
   const { addStay, publishGuide, signIn } = await import("../helpers/guest");
-  const { addExtra, costaRicaDay, enableRequestChannels, openRequestSheet, requestByWhatsApp, stayLinkFor } =
-    await import("../helpers/extras");
+  const {
+    addExtra,
+    costaRicaDay,
+    enableRequestChannels,
+    openRequestSheet,
+    requestByWhatsApp,
+    stayLinkFor,
+  } = await import("../helpers/extras");
   const host = await newPage(browser);
   await signIn(host, uniqueEmail("a11y-extras"));
   const guide = await publishGuide(host);

@@ -366,6 +366,8 @@ Cuenta absorbs the workspace name and logo (Q6). The `/shared-content` redirect 
 
 *Split on 2026-12-11 (founder's answer to question 1 of the spec): 032a builds the final host menu, H2 Inicio, H3 Propiedades, H5 a house's tabs (with its own extras contact in «Ajustes», question 6), H9 Preguntas and H10 Extras, and removes `/requests` (redirected to Extras) and the analytics list of unanswered questions (Analítica links to Preguntas). 032b keeps H4, H6, H7, H13 and H14. H3 shows the workspace plan and the month's replies until 034 brings per-property plans (question 2).*
 
+*032b as built (2026-12-13): H4 adds a house by hand or with the CSV template (now with the Wi-Fi network, its password and the house rules); H6 is the two-pane builder with per-block sharing, «Ayuda con IA» (interview, «Leer el anuncio», draft, «Leer un manual») and «Más»; H7 shows the three guest views and the test chat (30 a day per account). The uploads page, the add-from-listing page and the `/shared-content` redirect are gone; old uploads and listing addresses redirect to the builder and the hub. H13 and H14 move to a 032c (the spec's proposed answer to question 1, waiting for the founder).*
+
 ### 033 Admin, the rest (n5b)
 
 - **A1 resumen.**

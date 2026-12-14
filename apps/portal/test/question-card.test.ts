@@ -77,7 +77,7 @@ describe("a question card (spec 032a US4, T028)", () => {
 
   it("offers the house's blocks, and saving that publishes", () => {
     const html = form(DETAIL);
-    expect(html).toContain(">Llegada y acceso</option>");
+    expect(html).toContain(">Bienvenida y check-in</option>");
     expect(html).toContain(">Playas</option>");
     expect(html).toContain("Guardar en la guía");
     expect(html).not.toContain("Guardar sin publicar");

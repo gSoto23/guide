@@ -28,6 +28,7 @@ import {
   orderItemsSchema,
   orderSectionsSchema,
   revisionBodySchema,
+  shareSectionSchema,
   topicMarkSchema,
   updateItemSchema,
   updateSectionSchema,
@@ -38,6 +39,7 @@ import {
   type OrderSectionsBody,
   type RevisionBody,
   type SectionWriteResult,
+  type ShareSectionBody,
   type TopicMarkBody,
   translationActionSchema,
   type TranslationActionBody,
@@ -302,29 +304,18 @@ export class GuidesController {
     return this.guides.overrideBlock(callerOf(request), workspaceId, propertyId, blockId);
   }
 
-  @Post("shared-blocks/:blockId/exclude")
-  @HttpCode(200)
+  /** Spec 032b R4: «Compartir con otras propiedades». */
+  @Post("sections/:sectionId/share")
   @WorkspaceAction(MANAGE)
-  excludeBlock(
+  shareSection(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
     @Param("propertyId") propertyId: string,
-    @Param("blockId") blockId: string,
+    @Param("sectionId") sectionId: string,
+    @Body(new ZodValidationPipe(shareSectionSchema)) body: ShareSectionBody,
   ): Promise<SectionWriteResult> {
-    assertUuid(blockId);
-    return this.guides.excludeBlock(callerOf(request), workspaceId, propertyId, blockId);
-  }
-
-  @Delete("shared-blocks/:blockId/link")
-  @WorkspaceAction(MANAGE)
-  resetBlock(
-    @Req() request: FastifyRequest,
-    @Param("workspaceId") workspaceId: string,
-    @Param("propertyId") propertyId: string,
-    @Param("blockId") blockId: string,
-  ): Promise<SectionWriteResult> {
-    assertUuid(blockId);
-    return this.guides.resetBlock(callerOf(request), workspaceId, propertyId, blockId);
+    assertUuid(sectionId);
+    return this.guides.shareSection(callerOf(request), workspaceId, propertyId, sectionId, body);
   }
 
   @Post("items/:itemId/translations/:language")

@@ -72,7 +72,7 @@ describe("the Resumen cards (spec 032a US3, T021)", () => {
     expect(html).toContain("3 bloques · 80 % completa");
     expect(html).toContain("Falta: Foto de la entrada, Cómo llegar");
     expect(html).toContain(`href="/es/properties/${ID}/guide"`);
-    expect(html).toContain("Probar el asistente con esta propiedad");
+    expect(html).toContain("Probar el chat de esta propiedad");
     const none = render(
       createElement(GuideStatusCard, { locale: "es", propertyId: ID, guide: null }),
     );

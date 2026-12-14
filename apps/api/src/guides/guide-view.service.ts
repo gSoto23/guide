@@ -1,6 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { printHouseAddress } from "@guidesk/domain/cr-divisions";
-import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type {
   GuideView,
   ItemText,
@@ -22,6 +22,7 @@ import {
   property,
   restrictedValuePublic,
   sharedBlock,
+  aiHelpThisMonth,
   type Transaction,
 } from "@guidesk/db";
 import {
@@ -40,6 +41,7 @@ import {
 } from "@guidesk/domain";
 import type { MediaStoragePort } from "@guidesk/integrations";
 import { RequestDb } from "../database/request-db.js";
+import { blockSnapshotItems } from "./block-drafts.js";
 import { CrossTenantService } from "../tenancy/cross-tenant.js";
 import { MEDIA_STORAGE } from "../uploads/media.provider.js";
 
@@ -74,12 +76,41 @@ export interface GuideContext {
   media: MediaRow[];
   lockedFields: (typeof restrictedValuePublic.$inferSelect)[];
   marks: Record<string, "covered" | "not_applicable">;
+  /**
+   * Spec 032b R4: every shared block of the workspace as its draft stands (reviewed items), which
+   * the guide's draft, completeness and publish use; publishing a guide publishes these drafts.
+   */
   sharedBlocks: SharedBlockSnapshot[];
+  /** The shared blocks' rows and their draft items, which the builder edits in place. */
+  blocks: BlockState[];
+  blockItems: ItemRow[];
   links: Record<string, SharedLinkMode>;
-  /** Names of the published shared blocks, and the revision each override was copied from. */
+  /** Names of the shared blocks. */
   blockNames: Record<string, string>;
-  linkRevisions: Record<string, number | null>;
   publishedVersion: number | null;
+}
+
+export interface BlockState {
+  id: string;
+  name: string;
+  sectionKind: SharedBlockSnapshot["sectionKind"];
+  position: number;
+  revision: number;
+  status: "draft" | "published";
+  hasUnpublishedChanges: boolean;
+}
+
+/** The shared blocks this guide shows: one of its sections' kind, and neither copied nor left out. */
+function blocksInUse(ctx: GuideContext): BlockState[] {
+  const kinds = new Set(ctx.sections.map((section) => section.kind));
+  return ctx.blocks.filter((block) => kinds.has(block.sectionKind) && !ctx.links[block.id]);
+}
+
+/** The shared blocks in use whose draft is not live yet: publishing the guide publishes them. */
+export function unpublishedBlocks(ctx: GuideContext): BlockState[] {
+  return blocksInUse(ctx).filter(
+    (block) => block.status !== "published" || block.hasUnpublishedChanges,
+  );
 }
 
 const MEDIA_TYPES: Record<string, string> = {
@@ -171,11 +202,40 @@ export class GuideViewService {
           .where(inArray(guideItem.sectionId, sectionIds))
           .orderBy(asc(guideItem.position))
       : [];
-    const itemIds = items.map((item) => item.id);
+    const blockRows = await tx
+      .select({
+        id: sharedBlock.id,
+        name: sharedBlock.name,
+        sectionKind: sharedBlock.sectionKind,
+        position: sharedBlock.position,
+        revision: sharedBlock.revision,
+        status: sharedBlock.status,
+        hasUnpublishedChanges: sharedBlock.hasUnpublishedChanges,
+      })
+      .from(sharedBlock)
+      .where(eq(sharedBlock.workspaceId, workspaceId))
+      .orderBy(asc(sharedBlock.sectionKind), asc(sharedBlock.position));
+    const blockItems = blockRows.length
+      ? await tx
+          .select()
+          .from(guideItem)
+          .where(
+            inArray(
+              guideItem.sharedBlockId,
+              blockRows.map((block) => block.id),
+            ),
+          )
+          .orderBy(asc(guideItem.position))
+      : [];
+    const itemIds = [...items, ...blockItems].map((item) => item.id);
     const texts = itemIds.length
       ? await tx.select().from(guideItemText).where(inArray(guideItemText.itemId, itemIds))
       : [];
-    const mediaIds = items.map((item) => item.mediaId).filter((id): id is string => !!id);
+    const mediaIds = [
+      ...items.map((item) => item.mediaId),
+      ...blockItems.map((item) => item.mediaId),
+      ...sections.map((section) => section.coverMediaId),
+    ].filter((id): id is string => !!id);
     const media = mediaIds.length
       ? await tx.select().from(mediaObject).where(inArray(mediaObject.id, mediaIds))
       : [];
@@ -188,24 +248,10 @@ export class GuideViewService {
       .select({ topicId: guideTopicMark.topicId, mark: guideTopicMark.mark })
       .from(guideTopicMark)
       .where(eq(guideTopicMark.guideId, row.id));
-    const blockRows = await tx
-      .select({
-        id: sharedBlock.id,
-        name: sharedBlock.name,
-        sectionKind: sharedBlock.sectionKind,
-        position: sharedBlock.position,
-        revision: sharedBlock.publishedRevision,
-        snapshot: sharedBlock.publishedSnapshot,
-      })
-      .from(sharedBlock)
-      .where(
-        and(eq(sharedBlock.workspaceId, workspaceId), isNotNull(sharedBlock.publishedSnapshot)),
-      );
     const linkRows = await tx
       .select({
         blockId: guideSharedLink.sharedBlockId,
         mode: guideSharedLink.mode,
-        basedOnRevision: guideSharedLink.basedOnRevision,
       })
       .from(guideSharedLink)
       .where(eq(guideSharedLink.guideId, row.id));
@@ -238,18 +284,23 @@ export class GuideViewService {
       media,
       lockedFields,
       marks: Object.fromEntries(markRows.map((mark) => [mark.topicId, mark.mark])),
-      sharedBlocks: blockRows.map((block) => ({
-        blockId: block.id,
-        sectionKind: block.sectionKind,
-        position: block.position,
-        revision: block.revision ?? 0,
-        items: (block.snapshot as { items?: SharedBlockSnapshot["items"] } | null)?.items ?? [],
-      })),
+      sharedBlocks: blockRows.map((block) => {
+        const own = blockItems.filter((item) => item.sharedBlockId === block.id);
+        return {
+          blockId: block.id,
+          sectionKind: block.sectionKind,
+          position: block.position,
+          revision: block.revision,
+          items: blockSnapshotItems(
+            own,
+            texts.filter((text) => own.some((item) => item.id === text.itemId)),
+          ),
+        };
+      }),
+      blocks: blockRows,
+      blockItems,
       links: Object.fromEntries(linkRows.map((link) => [link.blockId, link.mode])),
       blockNames: Object.fromEntries(blockRows.map((block) => [block.id, block.name])),
-      linkRevisions: Object.fromEntries(
-        linkRows.map((link) => [link.blockId, link.basedOnRevision]),
-      ),
       publishedVersion,
     };
   }
@@ -382,37 +433,19 @@ export class GuideViewService {
         .filter((item) => item.sectionId === section.id)
         .map((item) => this.itemView(ctx, item)),
     );
-    const inherited: ItemView[] = inheritedBlocks(
-      section.kind,
-      ctx.sharedBlocks,
-      ctx.links,
-    ).flatMap((block) =>
-      block.items.map((item, index) => ({
-        id: item.id,
-        kind: item.kind,
-        position: own.length + index,
-        source: "host" as const,
-        sourceDetail: null,
-        reviewed: true,
-        sourceLanguage: item.sourceLanguage,
-        topics: [],
-        factKey: item.factKey ?? null,
-        media: null,
-        recommendation: (item.recommendation as Recommendation | undefined) ?? null,
-        texts: Object.fromEntries(
-          Object.entries(item.texts).map(([language, doc]) => [
-            language,
-            {
-              doc: doc as ItemText["doc"],
-              origin: "source" as const,
-              state: "current" as const,
-              pendingReason: null,
-            },
-          ]),
-        ),
-        sharedBlockId: block.blockId,
-      })),
+    // Spec 032b R4: a shared block's draft items, edited here as in every house that shows it.
+    const blockIds = new Set(
+      blocksInUse(ctx)
+        .filter((block) => block.sectionKind === section.kind)
+        .map((block) => block.id),
     );
+    const inherited = (
+      await Promise.all(
+        ctx.blockItems
+          .filter((item) => item.sharedBlockId !== null && blockIds.has(item.sharedBlockId))
+          .map((item) => this.itemView(ctx, item)),
+      )
+    ).map((item, index) => ({ ...item, position: own.length + index }));
     return {
       id: section.id,
       kind: section.kind,
@@ -425,8 +458,46 @@ export class GuideViewService {
         section.kind === "custom" || section.hidden
           ? null
           : (completeness.sections[section.kind]?.score ?? null),
+      cover: await this.coverView(ctx, section.coverMediaId),
       items: [...own, ...inherited],
     };
+  }
+
+  private async coverView(ctx: GuideContext, mediaId: string | null): Promise<MediaView | null> {
+    const row = mediaId ? ctx.media.find((candidate) => candidate.id === mediaId) : undefined;
+    return row ? this.mediaView(row) : null;
+  }
+
+  /**
+   * Every shared block of the workspace, published or not, with how this guide uses it and how many
+   * active houses show it (spec 032b R4: «Compartido · N casas»). One query.
+   */
+  private async sharedBlockViews(ctx: GuideContext): Promise<GuideView["sharedBlocks"]> {
+    const tx = this.requestDb.current();
+    const rows = await tx
+      .select({
+        id: sharedBlock.id,
+        name: sharedBlock.name,
+        sectionKind: sharedBlock.sectionKind,
+        allProperties: sharedBlock.allProperties,
+        published: sql<boolean>`${sharedBlock.publishedSnapshot} IS NOT NULL`,
+        hasUnpublishedChanges: sharedBlock.hasUnpublishedChanges,
+        revision: sharedBlock.revision,
+        // Qualified by hand: inside a subquery drizzle leaves the outer columns unqualified.
+        houses: sql<number>`(
+          SELECT count(*)::int FROM guide g JOIN property p ON p.id = g.property_id
+           WHERE g.workspace_id = shared_block.workspace_id AND p.status = 'active'
+             AND NOT EXISTS (SELECT 1 FROM guide_shared_link l
+                              WHERE l.guide_id = g.id AND l.shared_block_id = shared_block.id))`,
+      })
+      .from(sharedBlock)
+      .where(eq(sharedBlock.workspaceId, ctx.workspaceId))
+      .orderBy(asc(sharedBlock.sectionKind), asc(sharedBlock.position));
+    return rows.map((row) => ({
+      ...row,
+      houses: Number(row.houses),
+      mode: ctx.links[row.id] ?? "inherit",
+    }));
   }
 
   private lockedFieldViews(ctx: GuideContext, caller: Caller): LockedFieldView[] {
@@ -448,6 +519,11 @@ export class GuideViewService {
     );
   }
 
+  private async aiHelp(propertyId: string): Promise<GuideView["aiHelp"]> {
+    const usage = await aiHelpThisMonth(this.requestDb.current(), propertyId);
+    return { used: usage.used, cap: usage.cap, renewsAt: usage.renewsAt.toISOString() };
+  }
+
   async view(ctx: GuideContext, caller: Caller): Promise<GuideView> {
     const completeness = this.completeness(ctx);
     const sections = await Promise.all(
@@ -458,7 +534,7 @@ export class GuideViewService {
       propertyId: ctx.property.id,
       propertyName: ctx.property.name,
       status: ctx.guide.status,
-      hasUnpublishedChanges: ctx.guide.hasUnpublishedChanges,
+      hasUnpublishedChanges: ctx.guide.hasUnpublishedChanges || unpublishedBlocks(ctx).length > 0,
       publishedVersion: ctx.publishedVersion,
       draftState: ctx.guide.draftState,
       completeness: completeness.guide,
@@ -475,17 +551,8 @@ export class GuideViewService {
       lockedFields: this.lockedFieldViews(ctx, caller),
       missingTopics: completeness.missing,
       topicMarks: ctx.marks,
-      sharedBlocks: ctx.sharedBlocks.map((block) => {
-        const mode = ctx.links[block.blockId] ?? "inherit";
-        const basedOn = ctx.linkRevisions[block.blockId] ?? null;
-        return {
-          id: block.blockId,
-          name: ctx.blockNames[block.blockId] ?? "",
-          sectionKind: block.sectionKind,
-          mode,
-          behind: mode === "override" && basedOn !== null && basedOn < block.revision,
-        };
-      }),
+      sharedBlocks: await this.sharedBlockViews(ctx),
+      aiHelp: await this.aiHelp(ctx.property.id),
       canEdit: caller.role === "owner" || caller.role === "admin",
     };
   }

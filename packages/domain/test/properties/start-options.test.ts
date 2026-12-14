@@ -1,23 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { orderStartOptions } from "../../src/properties/start-options.js";
 
-const options = (input: Parameters<typeof orderStartOptions>[0]) =>
-  orderStartOptions(input).map((option) => option.option);
-
-describe("starting options (FR-008)", () => {
-  it("puts listing text first for individual hosts", () => {
-    const result = orderStartOptions({ path: "individual" });
-    expect(result[0]).toEqual({ option: "listing", recommended: true });
-    expect(result.slice(1).every((option) => !option.recommended)).toBe(true);
+describe("starting options (FR-008, spec 032b US6)", () => {
+  it("offers «A mano» and «Con la plantilla», never the listing", () => {
+    for (const path of ["individual", "manager"] as const) {
+      expect(orderStartOptions({ path }).map((entry) => entry.option)).toEqual(["blank", "csv"]);
+    }
   });
 
-  it("puts CSV first for managers", () => {
-    expect(options({ path: "manager" })[0]).toBe("csv");
-  });
-
-  it("offers every path, with a blank start last", () => {
-    expect(options({ path: "manager" })).toEqual(["csv", "listing", "blank"]);
-    expect(options({ path: "individual" }).at(-1)).toBe("blank");
-    expect(options({ path: "manager" }).at(-1)).toBe("blank");
+  it("recommends the template to managers and starting by hand to the rest", () => {
+    expect(orderStartOptions({ path: "manager" })).toEqual([
+      { option: "blank", recommended: false },
+      { option: "csv", recommended: true },
+    ]);
+    expect(orderStartOptions({ path: "individual" })).toEqual([
+      { option: "blank", recommended: true },
+      { option: "csv", recommended: false },
+    ]);
   });
 });

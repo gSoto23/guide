@@ -1884,12 +1884,6 @@ button {
   }
 }
 
-.section-link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
 .section-icon {
   display: inline-grid;
   place-items: center;
@@ -2759,10 +2753,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
   background: var(--color-surface);
 }
 
-.guide-actions {
-  margin: var(--space-4) 0;
-}
-
 .issue-list .checklist-row {
   display: flex;
   flex-wrap: wrap;
@@ -2803,13 +2793,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 0.15em;
-}
-
-@media (min-width: 1024px) {
-  .section-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
-  }
 }
 
 /* Settings index: grouped icon cards (FR-018). ----------------------------------------------- */
@@ -5582,4 +5565,532 @@ div.segmented > .button[aria-pressed="true"]:hover {
   .extras-aside > :first-child {
     margin-top: 0;
   }
+}
+
+/* Guide builder (spec 032b US1, screen H6, research R1) ------------------------------------- */
+
+.builder-header {
+  align-items: center;
+}
+
+.builder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.builder-actions .button {
+  width: auto;
+  margin-top: 0;
+}
+
+/* On a phone, Publicar and the others sit in one row within thumb reach (spec 032b US1 #8). */
+@media (max-width: 1023px) {
+  .builder-actions {
+    position: sticky;
+    bottom: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom));
+    z-index: 2;
+    order: 2;
+    width: calc(100% + var(--space) * 2);
+    margin-inline: calc(var(--space) * -1);
+    padding: var(--space-3) var(--space);
+    border-top: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  .builder-actions .button-primary {
+    flex: 1 1 auto;
+  }
+
+  /* A phone shows the list, or one block with a way back. */
+  .builder[data-open] > .block-pane,
+  .builder:not([data-open]) > .block-editor {
+    display: none;
+  }
+}
+
+.guide-more {
+  position: relative;
+}
+
+.guide-more-panel {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: auto;
+  z-index: 5;
+  min-width: 14rem;
+  margin-top: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+}
+
+@media (max-width: 1023px) {
+  .guide-more-panel {
+    top: auto;
+    bottom: calc(100% + var(--space-1));
+  }
+}
+
+.guide-more-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-more-panel li > a,
+.guide-more-panel li > .button-link {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  text-align: start;
+}
+
+.guide-more-panel li > a:hover,
+.guide-more-panel li > .button-link:hover {
+  background: var(--color-surface);
+}
+
+.block-pane-title {
+  margin: 0 0 var(--space-3);
+  font-size: 1.0625rem;
+}
+
+.block-list {
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.block-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-1) 0;
+}
+
+.block-row + .block-row {
+  border-top: 1px solid var(--color-border);
+}
+
+.block-row .drag-handle {
+  display: inline-grid;
+  flex: 0 0 44px;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  color: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: grab;
+  touch-action: none;
+}
+
+.block-row.is-dragging {
+  position: relative;
+  z-index: 3;
+  outline: 2px solid var(--color-focus);
+  background: var(--color-bg);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+}
+
+.block-link {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--space-3);
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-2);
+  border-radius: var(--radius);
+  color: inherit;
+  text-decoration: none;
+}
+
+.block-link:hover {
+  background: var(--color-surface);
+}
+
+.block-link[aria-current="true"] {
+  background: var(--color-primary-tint);
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.block-thumb {
+  display: inline-grid;
+  flex: 0 0 3rem;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--color-primary-tint);
+  color: var(--color-primary);
+}
+
+.block-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.block-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.block-hint {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.block-add {
+  width: 100%;
+}
+
+.block-add-form {
+  margin-top: var(--space-3);
+}
+
+.block-back {
+  margin: 0 0 var(--space-3);
+}
+
+.block-cover {
+  position: relative;
+  margin: 0 0 var(--space-4);
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.block-cover img,
+.block-cover-empty {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.block-cover-empty {
+  max-height: 8rem;
+  aspect-ratio: auto;
+  min-height: 6rem;
+  background: var(--color-primary-tint);
+}
+
+.block-cover-actions {
+  position: absolute;
+  inset-inline-end: var(--space-3);
+  bottom: var(--space-3);
+  display: flex;
+  gap: var(--space-2);
+}
+
+.block-cover-actions .button {
+  width: auto;
+  margin-top: 0;
+}
+
+.block-title {
+  margin: 0 0 var(--space-1);
+}
+
+.block-name {
+  margin: 0 0 var(--space-1);
+}
+
+.block-house-data,
+.block-missing {
+  margin: var(--space-3) 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.block-missing h3 {
+  margin: 0 0 var(--space-2);
+  font-size: 1rem;
+}
+
+.add-to-block {
+  margin: var(--space-5) 0 var(--space-3);
+}
+
+.add-to-block-title {
+  margin: 0 0 var(--space-2);
+  font-size: 1rem;
+}
+
+.block-actions {
+  margin-top: var(--space-4);
+}
+
+@media (min-width: 1024px) {
+  .builder {
+    display: grid;
+    grid-template-columns: 22rem minmax(0, 1fr);
+    gap: 0 var(--space-6);
+    align-items: start;
+  }
+
+  .block-pane {
+    position: sticky;
+    top: var(--space-4);
+  }
+
+  /* The list is beside the editor: no way back is needed. */
+  .block-back {
+    display: none;
+  }
+}
+
+/* Spec 032b US2, screen H7: «Vista previa» with «Ver como» and the test chat. */
+.preview-modes fieldset {
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  border: 0;
+}
+
+.preview-modes legend {
+  margin-bottom: var(--space-1);
+  font-weight: 650;
+}
+
+.preview-modes .segmented {
+  flex-wrap: wrap;
+}
+
+.preview-modes .button {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.preview-modes .button[aria-current="true"] {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.preview-checkin {
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-tint);
+}
+
+.preview-checkin h3 {
+  margin-top: 0;
+}
+
+.preview-codes {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.preview-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 10rem;
+  margin-bottom: var(--space-2);
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.test-chat .chat-log {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-turn {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.bubble {
+  max-width: 85%;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  overflow-wrap: anywhere;
+}
+
+.bubble p {
+  margin: 0;
+}
+
+.bubble-question {
+  justify-self: end;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.bubble-answer {
+  justify-self: start;
+  background: var(--color-surface);
+}
+
+.bubble-failed {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.bubble .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.bubble .chip {
+  padding: 2px var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  font-size: 0.875rem;
+}
+
+.chat-form .input-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.chat-form .input-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.modal.sheet {
+  width: 100vw;
+  max-height: 85dvh;
+  margin: auto 0 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.sheet-head {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (min-width: 1024px) {
+  .preview-layout {
+    display: grid;
+    grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr);
+    gap: var(--space-6);
+    align-items: start;
+  }
+
+  .preview-controls {
+    position: sticky;
+    top: var(--space-4);
+  }
+
+  .preview-phone {
+    max-width: 26rem;
+    padding: var(--space-4);
+    border: 8px solid var(--color-text);
+    border-radius: 2rem;
+  }
+}
+
+/* Spec 032b US3: «Compartir con otras propiedades» in the open block. */
+.shared-control {
+  margin: var(--space-3) 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.shared-control fieldset {
+  margin: var(--space-2) 0;
+  padding: 0;
+  border: 0;
+}
+
+.shared-line {
+  margin: 0;
+}
+
+.shared-control .switch-row,
+.shared-control .check-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 44px;
+}
+
+/* Spec 032b US4: «Ayuda con IA» in the open block. */
+.ai-help-card {
+  margin: var(--space-4) 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.ai-help-head {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ai-help-head h3 {
+  margin: 0;
+}
+
+.ai-help-actions {
+  margin: var(--space-2) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ai-help-action {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  background: none;
+  color: var(--color-link);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* Spec 032b US6: the hub's cards hold their own buttons, so the card itself is not a link. */
+.option-card-static {
+  padding-right: var(--space-4);
+}
+
+.option-card-static::after {
+  content: none;
+}
+
+.option-card-static:hover {
+  box-shadow: none;
+}
+
+.option-card-static .actions {
+  margin-top: var(--space-2);
 }

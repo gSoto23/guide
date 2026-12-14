@@ -1,7 +1,9 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Put, Req } from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
 import {
+  applyListingSchema,
   listingContentKindSchema,
+  type ApplyListingBody,
   updateListingContentSchema,
   type ListingContentItem,
   type ListingContentKind,
@@ -28,6 +30,19 @@ export class ListingContentController {
     @Param("propertyId") propertyId: string,
   ): Promise<ListingContentList> {
     return this.content.list(callerOf(request), workspaceId, propertyId);
+  }
+
+  /** Spec 032b R5: «Leer el anuncio» from the builder. */
+  @Post("apply")
+  @HttpCode(202)
+  @WorkspaceAction({ capability: "properties.manage" })
+  async apply(
+    @Req() request: FastifyRequest,
+    @Param("workspaceId") workspaceId: string,
+    @Param("propertyId") propertyId: string,
+    @Body(new ZodValidationPipe(applyListingSchema)) body: ApplyListingBody,
+  ): Promise<void> {
+    await this.content.apply(callerOf(request), workspaceId, propertyId, body);
   }
 
   @Put(":kind")

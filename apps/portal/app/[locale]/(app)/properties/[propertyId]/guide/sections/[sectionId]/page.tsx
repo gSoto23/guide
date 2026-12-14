@@ -1,7 +1,7 @@
 import { setRequestLocale } from "next-intl/server";
-import { SectionEditor } from "@/components/guide/section-editor";
+import { GuideBuilder } from "@/components/guide/builder/guide-builder";
 
-/** The section editor (screen H-13, feature 003 US1). */
+/** The guide builder with one block open (spec 032b US1): its own page on a phone. */
 export default async function GuideSectionPage({
   params,
 }: {
@@ -11,7 +11,7 @@ export default async function GuideSectionPage({
   setRequestLocale(locale);
   return (
     <main>
-      <SectionEditor locale={locale} propertyId={propertyId} sectionId={sectionId} />
+      <GuideBuilder locale={locale} propertyId={propertyId} sectionId={sectionId} />
     </main>
   );
 }

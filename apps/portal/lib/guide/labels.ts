@@ -30,10 +30,6 @@ export function sourceLabel(
   }
 }
 
-export function guideStatusKey(status: string, hasUnpublishedChanges: boolean): string {
-  return status === "published" && hasUnpublishedChanges ? "published_changes" : status;
-}
-
 /**
  * Whether a document has any text, without loading the contracts package's schemas into the
  * page (bundle budget).

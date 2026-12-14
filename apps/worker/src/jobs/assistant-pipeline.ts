@@ -379,6 +379,8 @@ export interface DecideInput {
   previousWasClarify: boolean;
   /** Spec 026 (R3): where the conversation's stay was booked; none without a stay. */
   channel?: HandoffChannel | null;
+  /** Spec 032b R6 (Q10): a host's test question, capped on its own and outside the budgets. */
+  test?: boolean;
 }
 
 /** Runs the model calls and the policy; writes nothing (feature 005 R5, feature 007 R2). */
@@ -409,7 +411,9 @@ export async function decideReply(deps: PipelineDeps, input: DecideInput): Promi
     ...extra,
   });
 
-  const stop = budgetStop(await usageToday(db, context.workspaceId, context.propertyId), context);
+  const stop = input.test
+    ? null
+    : budgetStop(await usageToday(db, context.workspaceId, context.propertyId), context);
   if (stop) {
     // Over a budget: a holding reply without any model call (feature 005 FR-028, feature 011).
     return held(stop === "monthly" ? "monthly_limit" : "limit");

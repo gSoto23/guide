@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import {
   documentPlainText,
   type GuideView,
@@ -47,6 +47,9 @@ export default function PublishDialog({
 }) {
   const t = useTranslations("guide");
   const errors = useTranslations("errors");
+  const format = useFormatter();
+  // Topic IDs hold a dot, so their names are read from the raw messages.
+  const topicNames = t.raw("topics") as Record<string, { name: string } | undefined>;
   const workspace = useWorkspace();
   const [check, setCheck] = useState<PublishCheck | null>(null);
   const [busy, setBusy] = useState(false);
@@ -186,7 +189,7 @@ export default function PublishDialog({
                   <li key={`${warning.kind}-${index}`}>
                     {warning.kind === "missing_essential"
                       ? t("publish.warning_missing_essential", {
-                          topic: t(`topics.${warning.topicId}.name`),
+                          topic: topicNames[warning.topicId]?.name ?? warning.topicId,
                         })
                       : warning.kind === "unset_locked_field"
                         ? t("publish.warning_unset_locked_field", {
@@ -202,6 +205,18 @@ export default function PublishDialog({
               </ul>
             </>
           )}
+
+          {/* Spec 032b US3 #3: a shared block goes live in its other published houses too. */}
+          {check.sharedHouses
+            .filter((block) => block.houses.length > 0)
+            .map((block) => (
+              <p key={block.blockId} className="alert alert-info">
+                {t("publish.alsoPublishes", {
+                  block: block.name,
+                  houses: format.list(block.houses, { type: "conjunction" }),
+                })}
+              </p>
+            ))}
 
           <div className="actions">
             <button
