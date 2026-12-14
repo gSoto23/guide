@@ -106,8 +106,12 @@ moves to `processing` (and the upload to `received`) and gets the job and option
 `../../src/demo/assets/` from its module, which is the same folder from `src/demo/` in tests and
 from `dist/demo/` in the image (`npm pack --dry-run` lists the 45 files). The souvenirs were
 renamed to match the photo list (a mug, wooden bowls, a cart wheel and a hammock at Artesanía El
-Guayabo; coffee and chocolate at Café y Cacao La Loma). Until T002, each file is a gradient drawn
-locally.
+Guayabo; coffee and chocolate at Café y Cacao La Loma). T002 (2026-12-14) put in the approved
+photos: the founder approved the list with two swaps (#1, a rental villa's own photo, and #33, a
+real resort's hot springs), downloaded once at 1600 px and re-encoded with the sandbox's `sharp` to
+≤135 KB each, 4.91 MiB in all. Three were edited after a full-size check: #19's number plate, the
+surfboards' maker names and logos (fins cropped off), and the router's embossed maker name, all
+blurred. `assets/CREDITS.md` lists each photo's source, photographer, license, size and edits.
 
 ## R6. Invoice photos drawn by the seed
 

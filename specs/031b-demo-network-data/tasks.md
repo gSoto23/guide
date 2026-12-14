@@ -10,7 +10,7 @@ data side by side before its change.
 
 - [x] T001 Build the Linux e2e browser image with DejaVu Sans so its fonts match CI's (founder's
   download approval of 2026-12-14) in `scripts/e2e-linux.sh` and `README.md`
-- [ ] T002 After the founder approves the photo list: download the 45 photos into the scratchpad,
+- [X] T002 After the founder approves the photo list: download the 45 photos into the scratchpad,
   encode each to WebP ≤150 KB with the sandbox's `sharp`, check each at full size for people,
   text, logos and plates, and write them with `CREDITS.md` (photographer, URL, license, KB, total)
   to `apps/api/src/demo/assets/`
@@ -139,7 +139,8 @@ panel shows purchases, bookings and statements.
 
 - T002 waits for the founder's approval of the photo list; T003, T028–T030 wait for T002 (they can
   be built with generated images first). Built on 2026-12-14 with 45 gradients drawn locally under
-  the slots' names; T002 swaps each file and fills in `CREDITS.md`.
+  the slots' names; T002 swapped each file and filled in `CREDITS.md` the same day, after the
+  founder approved the list with two swaps.
 - T004–T005 block every story. T007 blocks T028. T008 blocks T017 and T019.
 - US1's T014 blocks T017–T019 (the network must exist).
 - US3 can run in parallel with US2 once T004–T005 are done.
