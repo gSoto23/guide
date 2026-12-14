@@ -82,6 +82,20 @@ describe("buildSnapshot", () => {
     expect(snapshot.sections[0]?.items.map((i) => i.id)).toEqual(["a1", "a2"]);
   });
 
+  it("carries a block's photo when it has one (spec 032b R2)", () => {
+    const snapshot = buildSnapshot({
+      languages: ["es"],
+      sections: [
+        section("s1", "arrival", [item("a1")], { coverMediaId: "media-1" }),
+        section("s2", "wifi", [item("w1")], { position: 1, coverMediaId: null }),
+      ],
+      sharedBlocks: [],
+      links: {},
+    });
+    expect(snapshot.sections[0]?.coverMediaId).toBe("media-1");
+    expect(snapshot.sections[1]).not.toHaveProperty("coverMediaId");
+  });
+
   it("publishes current texts and out-of-date reviewed ones, never stale or failed ones", () => {
     const snapshot = buildSnapshot({
       languages: ["es", "en"],

@@ -152,10 +152,17 @@ export const guideSection = pgTable(
     revision: integer("revision").notNull().default(0),
     status: text("status", { enum: SECTION_STATUSES }).notNull().default("missing"),
     completeness: smallint("completeness"),
+    /** The block's photo (spec 032b R2): a ready image of the same property, checked by the API. */
+    coverMediaId: uuid("cover_media_id").references((): AnyPgColumn => mediaObject.id, {
+      onDelete: "set null",
+    }),
     updatedAt: updatedAt(),
     updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
   },
   (t) => [
+    index("guide_section_cover_idx")
+      .on(t.coverMediaId)
+      .where(sql`${t.coverMediaId} IS NOT NULL`),
     uniqueIndex("guide_section_kind_uq")
       .on(t.guideId, t.kind)
       .where(sql`${t.kind} <> 'custom'`),
@@ -367,6 +374,11 @@ export const sharedBlock = pgTable(
     revision: integer("revision").notNull().default(0),
     status: text("status", { enum: SHARED_BLOCK_STATUSES }).notNull().default("draft"),
     hasUnpublishedChanges: boolean("has_unpublished_changes").notNull().default(false),
+    /**
+     * Spec 032b R4: whether houses added later inherit the block. When false, a new house starts
+     * with an `exclude` link (`createGuideForProperty`). True keeps spec 003's behaviour.
+     */
+    allProperties: boolean("all_properties").notNull().default(true),
     publishedRevision: integer("published_revision"),
     /** Reviewed items in every workspace language, as in a version snapshot (research R14). */
     publishedSnapshot: jsonb("published_snapshot"),

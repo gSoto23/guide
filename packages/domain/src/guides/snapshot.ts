@@ -52,6 +52,8 @@ export interface DraftSection {
   title?: Partial<Record<GuideLanguage, string>> | null;
   position: number;
   hidden: boolean;
+  /** The block's photo (spec 032b R2). */
+  coverMediaId?: string | null;
   items: readonly DraftItem[];
 }
 
@@ -71,6 +73,8 @@ export interface SnapshotSection {
   id: string;
   kind: SectionKind;
   title?: Partial<Record<GuideLanguage, string>>;
+  /** The block's photo (spec 032b R2); snapshots published before it have none. */
+  coverMediaId?: string;
   items: SnapshotItem[];
 }
 
@@ -158,6 +162,7 @@ export function buildSnapshot(input: BuildSnapshotInput): GuideSnapshot {
         id: section.id,
         kind: section.kind,
         ...(section.title ? { title: { ...section.title } } : {}),
+        ...(section.coverMediaId ? { coverMediaId: section.coverMediaId } : {}),
         items: [...own, ...inherited],
       };
     });

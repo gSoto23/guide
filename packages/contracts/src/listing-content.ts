@@ -54,3 +54,15 @@ export const updateListingContentSchema = z
     message: "Provide the text or the items",
   });
 export type UpdateListingContentBody = z.infer<typeof updateListingContentSchema>;
+
+/**
+ * Spec 032b R5: «Leer el anuncio» inside the builder applies a finished extraction to an existing
+ * house: its content becomes listing content and the guide gets an unreviewed draft.
+ */
+export const applyListingSchema = z
+  .object({
+    extractionRequestId: z.uuid(),
+    contentItems: z.array(contentItemInputSchema).min(1).max(4),
+  })
+  .strict();
+export type ApplyListingBody = z.infer<typeof applyListingSchema>;

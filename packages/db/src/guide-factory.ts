@@ -1,7 +1,14 @@
 import { sql } from "drizzle-orm";
 import type { Database } from "./client.js";
 import type { Transaction } from "./rls.js";
-import { DEFAULT_SECTION_KINDS, guide, guideItem, guideSection } from "./schema/guides.js";
+import {
+  DEFAULT_SECTION_KINDS,
+  guide,
+  guideItem,
+  guideSection,
+  guideSharedLink,
+  sharedBlock,
+} from "./schema/guides.js";
 
 /** The fact items every guide starts with (feature 003 research R16, FR-006). */
 const DEFAULT_FACT_ITEMS = [
@@ -23,6 +30,9 @@ export interface NewGuideInput {
  * FR-001, research R16), in the caller's transaction. Every property creation path calls it, so a
  * property never exists without its guide. Idempotent: a property that already has a guide keeps
  * it. Works in the request context (owners and admins) and in the worker's system context.
+ *
+ * Spec 032b R4: a block shared with chosen houses only (`all_properties = false`) does not reach a
+ * new house, so the new guide starts with an `exclude` link to it.
  */
 export async function createGuideForProperty(
   db: Database | Transaction,
@@ -68,5 +78,11 @@ export async function createGuideForProperty(
       factKey: fact.factKey,
     })),
   );
+  await db.execute(sql`
+    INSERT INTO ${guideSharedLink} (guide_id, shared_block_id, workspace_id, mode)
+    SELECT ${guideId}, ${sharedBlock.id}, ${sharedBlock.workspaceId}, 'exclude'
+      FROM ${sharedBlock}
+     WHERE ${sharedBlock.workspaceId} = ${input.workspaceId} AND NOT ${sharedBlock.allProperties}
+  `);
   return { guideId, created: true };
 }
