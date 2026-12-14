@@ -326,6 +326,21 @@ Found by the coordinator on staging on 2026-12-14 (quickstart, Day 1).
 
 ---
 
+## Follow-ups (NITs)
+
+Non-blocking findings from the audits (plan §2.8). They are not tasks of 032c.
+
+- From #104: a host's custom title with a long hyphenated word can overflow its tile, because the
+  tile word doesn't wrap and custom titles run up to 80 characters.
+- From #106: a shared block's draft items are ordered by position only, in
+  `apps/api/src/guides/guide-view.service.ts`, `packages/db/src/shared-block-state.ts` and
+  `draftItems` in `apps/api/src/shared-blocks/shared-blocks.service.ts`. Two items at one position
+  have no fixed order, so the draft and published copies could compare as different and flip
+  «cambios sin publicar». Add the item ID as a tie-break in each, as T058 did for blocks. This was
+  already the case before #106.
+
+---
+
 ## Dependencies & Execution Order
 
 - **Setup (T001)** comes first.
