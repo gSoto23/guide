@@ -103,6 +103,13 @@ export class LocalObjectStorage implements ObjectStoragePort {
     return { ok: true, key };
   }
 
+  async put(key: string, bytes: Buffer, _contentType: string): Promise<void> {
+    if (!KEY_PATTERN.test(key)) throw new Error("Invalid upload key");
+    const path = this.pathFor(key);
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, bytes);
+  }
+
   async get(key: string): Promise<Buffer | null> {
     try {
       return await readFile(this.pathFor(key));

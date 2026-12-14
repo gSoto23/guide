@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { HeadObjectCommand, NotFound, S3Client } from "@aws-sdk/client-s3";
+import { HeadObjectCommand, NotFound, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { LocalObjectStorage } from "../src/storage/local.adapter.js";
 import { LocalMediaStorage, S3MediaStorage } from "../src/storage/media.js";
@@ -79,6 +79,31 @@ describe("S3 existence check (spec 029, O-03)", () => {
   });
 });
 
+describe("server-side upload puts (spec 031b, research R5)", () => {
+  it("sends one PutObject with the key, type and bytes, and only under uploads/", async () => {
+    const sent: unknown[] = [];
+    const client = {
+      send: async (command: unknown) => {
+        sent.push(command);
+        return {};
+      },
+    } as unknown as S3Client;
+    const storage = new S3ObjectStorage({ bucket: "guidesk-uploads-test", client });
+    await storage.put(key, Buffer.from("webp"), "image/webp");
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toBeInstanceOf(PutObjectCommand);
+    expect((sent[0] as PutObjectCommand).input).toMatchObject({
+      Bucket: "guidesk-uploads-test",
+      Key: key,
+      ContentType: "image/webp",
+    });
+    await expect(storage.put("media/x/y", Buffer.from("x"), "image/webp")).rejects.toThrow(
+      "Invalid upload key",
+    );
+    expect(sent).toHaveLength(1);
+  });
+});
+
 describe("local storage stand-in (T021, development and test only)", () => {
   let dir: string;
   let clock = now;
@@ -101,6 +126,15 @@ describe("local storage stand-in (T021, development and test only)", () => {
     clock = now;
     return storage.createPresignedPost({ key, contentType, maxBytes });
   }
+
+  it("stores bytes put by the server under an upload key, and refuses other keys", async () => {
+    await storage.put(key, Buffer.from("demo"), "image/webp");
+    expect((await storage.get(key))?.toString()).toBe("demo");
+    await storage.delete(key);
+    await expect(storage.put("uploads/../x", Buffer.from("x"), "image/webp")).rejects.toThrow(
+      "Invalid upload key",
+    );
+  });
 
   it("stores a file that matches its signed form, then reads and deletes it", async () => {
     const post = await form();

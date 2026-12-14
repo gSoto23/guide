@@ -5,6 +5,7 @@ import {
   HeadObjectCommand,
   NoSuchKey,
   NotFound,
+  PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
 import { createPresignedPost } from "@aws-sdk/s3-presigned-post";
@@ -46,6 +47,19 @@ export class S3ObjectStorage implements ObjectStoragePort {
       Expires: PRESIGNED_POST_TTL_SECONDS,
     });
     return { url: post.url, fields: post.fields, expiresAt };
+  }
+
+  async put(key: string, bytes: Buffer, contentType: string): Promise<void> {
+    // The API's role may write only under uploads/ (infra/services.ts).
+    if (!key.startsWith("uploads/")) throw new Error("Invalid upload key");
+    await this.client.send(
+      new PutObjectCommand({
+        Bucket: this.options.bucket,
+        Key: key,
+        Body: bytes,
+        ContentType: contentType,
+      }),
+    );
   }
 
   async get(key: string): Promise<Buffer | null> {

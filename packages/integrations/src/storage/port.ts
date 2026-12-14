@@ -21,6 +21,11 @@ export const PRESIGNED_POST_TTL_SECONDS = 600;
 export interface ObjectStoragePort {
   /** A form that only accepts this key, this content type, and at most `maxBytes`. */
   createPresignedPost(input: PresignedPostInput): Promise<PresignedPost>;
+  /**
+   * Stores bytes the server itself holds under an upload key, so they get the same malware scan
+   * and processing as a browser upload (spec 031b research R5: the demo command's photos).
+   */
+  put(key: string, bytes: Buffer, contentType: string): Promise<void>;
   /** The object's bytes, or null when it does not exist. */
   get(key: string): Promise<Buffer | null>;
   /** Whether the object exists, without reading it (a HEAD request on S3). */
