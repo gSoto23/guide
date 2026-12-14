@@ -21,10 +21,12 @@ export const DEMO_RATES = {
   hostCommissionBp: 500,
 } as const;
 
-export interface DemoSouvenir {
+interface DemoSouvenir {
   name: string;
   points: number;
   costCrc: number;
+  /** Its photo in `assets/` (spec 031b US5). */
+  photo: string;
 }
 
 export interface DemoBusiness {
@@ -39,6 +41,8 @@ export interface DemoBusiness {
   conditionEn: string;
   /** Takes bookings: the guide shows «Reservar por WhatsApp» disabled with the Demo note. */
   bookings: { asksTime: boolean; asksParty: boolean } | null;
+  /** Its three photos in `assets/`, in order (spec 031b US5). */
+  photos: readonly [string, string, string];
   souvenirs: DemoSouvenir[];
 }
 
@@ -69,6 +73,7 @@ export const DEMO_BUSINESSES: readonly DemoBusiness[] = [
     conditionEs: "En consumo en el local",
     conditionEn: "Dine-in only",
     bookings: { asksTime: true, asksParty: true },
+    photos: ["food-mar-1.webp", "food-mar-2.webp", "food-mar-3.webp"],
     souvenirs: [],
   },
   {
@@ -81,6 +86,7 @@ export const DEMO_BUSINESSES: readonly DemoBusiness[] = [
     conditionEs: "En tours de medio día",
     conditionEn: "On half-day tours",
     bookings: { asksTime: false, asksParty: true },
+    photos: ["tour-volcan-1.webp", "tour-volcan-2.webp", "tour-volcan-3.webp"],
     souvenirs: [],
   },
   {
@@ -93,10 +99,17 @@ export const DEMO_BUSINESSES: readonly DemoBusiness[] = [
     conditionEs: "En toda la tienda",
     conditionEn: "Across the shop",
     bookings: null,
+    photos: ["shop-artesania-1.webp", "shop-artesania-2.webp", "shop-artesania-3.webp"],
     souvenirs: [
-      { name: "Taza pintada a mano", points: 40, costCrc: 3_500 },
-      { name: "Bolsa de tela tejida", points: 80, costCrc: 6_000 },
-      { name: "Pulsera de semillas", points: 25, costCrc: 2_000 },
+      { name: "Taza pintada a mano", points: 40, costCrc: 3_500, photo: "souv-mug.webp" },
+      { name: "Juego de cuencos de madera", points: 80, costCrc: 6_000, photo: "souv-bowl.webp" },
+      {
+        name: "Rueda de carreta decorativa",
+        points: 25,
+        costCrc: 2_000,
+        photo: "souv-oxcart.webp",
+      },
+      { name: "Hamaca de cuerda", points: 150, costCrc: 12_000, photo: "souv-hammock.webp" },
     ],
   },
   {
@@ -109,6 +122,7 @@ export const DEMO_BUSINESSES: readonly DemoBusiness[] = [
     conditionEs: "En consumo en el local",
     conditionEn: "Dine-in only",
     bookings: { asksTime: true, asksParty: true },
+    photos: ["food-soda-1.webp", "food-soda-2.webp", "food-soda-3.webp"],
     souvenirs: [],
   },
   {
@@ -121,6 +135,7 @@ export const DEMO_BUSINESSES: readonly DemoBusiness[] = [
     conditionEs: "En tours de día completo",
     conditionEn: "On full-day tours",
     bookings: { asksTime: false, asksParty: true },
+    photos: ["tour-bosque-1.webp", "tour-bosque-2.webp", "tour-bosque-3.webp"],
     souvenirs: [],
   },
   {
@@ -133,10 +148,15 @@ export const DEMO_BUSINESSES: readonly DemoBusiness[] = [
     conditionEs: "En café en grano y chocolate",
     conditionEn: "On coffee beans and chocolate",
     bookings: null,
+    photos: ["shop-cafe-1.webp", "shop-cafe-2.webp", "shop-cafe-3.webp"],
     souvenirs: [
-      { name: "Café tostado, 250 g", points: 60, costCrc: 4_500 },
-      { name: "Barra de chocolate al 70 %", points: 30, costCrc: 2_500 },
-      { name: "Caja de regalo de café y cacao", points: 150, costCrc: 12_000 },
+      { name: "Café tostado, 250 g", points: 60, costCrc: 4_500, photo: "souv-coffee.webp" },
+      {
+        name: "Barra de chocolate al 70 %",
+        points: 30,
+        costCrc: 2_500,
+        photo: "souv-chocolate.webp",
+      },
     ],
   },
 ];

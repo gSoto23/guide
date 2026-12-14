@@ -96,6 +96,19 @@ rule deletes them after a day (infra/storage.ts:19).
 them at run time through `import.meta.url`. They are encoded once, before commit, with the
 sandbox's existing `sharp`: no new dependency.
 
+**As built (T028–T030)**: `apps/api/src/demo/photos.ts`. A run stores each guide photo once for its
+workspace (3 covers, 9 block photos used by every house, 6 image items in Casa Prueba, 3 extras'
+photos) as `GuideMediaService.create` does: `media_object` and `upload` rows in `uploading`, the
+file under `uploads/{workspace_id}/{upload_id}`. The run that makes the network also stores each
+business's three photos and each souvenir's one as `network_image` rows. After the commit each row
+moves to `processing` (and the upload to `received`) and gets the job and options of
+`GuideMediaService.complete` or `NetworkImagesService.complete`. The seed finds the files at
+`../../src/demo/assets/` from its module, which is the same folder from `src/demo/` in tests and
+from `dist/demo/` in the image (`npm pack --dry-run` lists the 45 files). The souvenirs were
+renamed to match the photo list (a mug, wooden bowls, a cart wheel and a hammock at Artesanía El
+Guayabo; coffee and chocolate at Café y Cacao La Loma). Until T002, each file is a gradient drawn
+locally.
+
 ## R6. Invoice photos drawn by the seed
 
 **Decision**: the seed draws a white receipt, 600 × 896 px, with a 5 × 7 bitmap font: «DEMO» in

@@ -529,6 +529,122 @@ describe("Casa Prueba, the test house (spec 031b US4, T027)", () => {
   });
 });
 
+describe("the demo's photos (spec 031b US5, T029)", () => {
+  it("stores each guide photo as an upload sent for processing, and places it", async () => {
+    const storage = ctx.app.get<ObjectStoragePort>(OBJECT_STORAGE);
+    const media = await db.query<{
+      id: string;
+      kind: string;
+      status: string;
+      upload_status: string;
+      object_key: string;
+      declared_type: string;
+    }>(
+      `SELECT m.id, m.kind, m.status, u.status AS upload_status, u.object_key, u.declared_type
+         FROM media_object m JOIN upload u ON u.id = m.upload_id
+        WHERE m.workspace_id = $1`,
+      [result.workspaceId],
+    );
+    // 3 covers, 9 block photos, 6 image items and 3 extras' photos, each stored once.
+    expect(media.rows).toHaveLength(21);
+    for (const row of media.rows) {
+      expect(row).toMatchObject({
+        kind: "image",
+        status: "processing",
+        upload_status: "received",
+        declared_type: "image/webp",
+      });
+      expect(row.object_key.startsWith(`uploads/${result.workspaceId}/`)).toBe(true);
+      expect(await storage.exists(row.object_key)).toBe(true);
+    }
+    const jobs = await db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM pgboss.job WHERE name = $1 AND data->>'mediaId' = ANY($2)`,
+      [JOB_QUEUES.mediaProcess, media.rows.map((row) => row.id)],
+    );
+    expect(jobs.rows[0]!.n).toBe(media.rows.length);
+
+    const placed = await db.query<{
+      covers: number;
+      blocks: number;
+      images: number;
+      extras: number;
+    }>(
+      `SELECT (SELECT count(*)::int FROM property WHERE workspace_id = $1
+                AND cover_media_id IS NOT NULL) AS covers,
+              (SELECT count(DISTINCT cover_media_id)::int FROM guide_section
+                WHERE workspace_id = $1) AS blocks,
+              (SELECT count(*)::int FROM guide_item i JOIN guide_section s ON s.id = i.section_id
+                JOIN guide g ON g.id = s.guide_id JOIN property p ON p.id = g.property_id
+                WHERE p.workspace_id = $1 AND p.name = 'Casa Prueba' AND i.kind = 'image'
+                  AND i.media_id IS NOT NULL) AS images,
+              (SELECT count(*)::int FROM extra WHERE workspace_id = $1
+                AND media_id IS NOT NULL) AS extras`,
+      [result.workspaceId],
+    );
+    expect(placed.rows[0]).toEqual({ covers: 3, blocks: 9, images: 6, extras: 7 });
+    // The published guide carries the block photos and the image items.
+    const snapshot = await db.query<{ covers: number; images: number }>(
+      `SELECT count(sec->>'coverMediaId')::int AS covers,
+              sum((SELECT count(*) FROM jsonb_array_elements(sec->'items') it
+                    WHERE it->>'kind' = 'image' AND it ? 'mediaId'))::int AS images
+         FROM property p JOIN guide g ON g.property_id = p.id
+         JOIN guide_version v ON v.id = g.published_version_id,
+              jsonb_array_elements(v.snapshot->'sections') sec
+        WHERE p.workspace_id = $1 AND p.name = 'Casa Prueba'`,
+      [result.workspaceId],
+    );
+    expect(snapshot.rows[0]!.covers).toBeGreaterThanOrEqual(8);
+    expect(snapshot.rows[0]!.images).toBe(6);
+  });
+
+  it("gives each network business three photos and each souvenir one, sent for processing", async () => {
+    const storage = ctx.app.get<ObjectStoragePort>(OBJECT_STORAGE);
+    const images = await db.query<{
+      id: string;
+      business: string | null;
+      position: number | null;
+      status: string;
+      upload_key: string;
+      declared_type: string;
+    }>(
+      `SELECT i.id, b.name AS business, i.position, i.status, i.upload_key, i.declared_type
+         FROM network_image i
+         LEFT JOIN business b ON b.id = i.business_id
+         LEFT JOIN souvenir s ON s.image_id = i.id
+         LEFT JOIN business shop ON shop.id = s.shop_id
+        WHERE (b.demo AND b.name = ANY($1)) OR (shop.demo AND shop.name = ANY($1))`,
+      [NETWORK_NAMES],
+    );
+    expect(images.rows).toHaveLength(
+      DEMO_NETWORK_COUNTS.businesses * 3 + DEMO_NETWORK_COUNTS.souvenirs,
+    );
+    for (const name of NETWORK_NAMES) {
+      expect(
+        images.rows
+          .filter((row) => row.business === name)
+          .map((row) => row.position)
+          .sort(),
+      ).toEqual([0, 1, 2]);
+    }
+    for (const row of images.rows) {
+      expect(row.status).toBe("processing");
+      expect(row.declared_type).toBe("image/webp");
+      expect(await storage.exists(row.upload_key)).toBe(true);
+    }
+    const unpictured = await db.query(
+      `SELECT s.id FROM souvenir s JOIN business b ON b.id = s.shop_id
+        WHERE b.demo AND b.name = ANY($1) AND s.image_id IS NULL`,
+      [NETWORK_NAMES],
+    );
+    expect(unpictured.rows).toEqual([]);
+    const jobs = await db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM pgboss.job WHERE name = $1 AND data->>'imageId' = ANY($2)`,
+      [JOB_QUEUES.networkImageProcess, images.rows.map((row) => row.id)],
+    );
+    expect(jobs.rows[0]!.n).toBe(images.rows.length);
+  });
+});
+
 describe("the demo's money and bookings (spec 031b US2, T020)", () => {
   it("records purchases over four months, each with a drawn invoice photo sent for processing", async () => {
     const rows = await purchasesOf(result.workspaceId);
@@ -738,8 +854,20 @@ describe("demo refusals (AC-SEC-001, AC-SEC-002, AC-SEC-008)", () => {
       [result.workspaceId],
     );
     expect(first.rows[0]!.n).toBe(3);
-    // The network is made once (research R11): the second run finds it and adds nothing.
+    // The network is made once (research R11): the second run finds it and adds nothing, photos
+    // included.
     expect((await networkCounts()).rows[0]).toEqual(DEMO_NETWORK_COUNTS);
+    const photos = await db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM network_image i JOIN business b ON b.id = i.business_id
+        WHERE b.demo AND b.name = ANY($1)`,
+      [NETWORK_NAMES],
+    );
+    expect(photos.rows[0]!.n).toBe(DEMO_NETWORK_COUNTS.businesses * 3);
+    const guidePhotos = await db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM media_object WHERE workspace_id = $1`,
+      [second.workspaceId],
+    );
+    expect(guidePhotos.rows[0]!.n).toBe(21);
     const owners = await db.query<{ n: number }>(
       `SELECT count(*)::int AS n FROM business_access a JOIN business b ON b.id = a.business_id
         WHERE b.demo AND a.email = lower($1)`,

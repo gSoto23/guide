@@ -14,7 +14,7 @@ data side by side before its change.
   encode each to WebP ≤150 KB with the sandbox's `sharp`, check each at full size for people,
   text, logos and plates, and write them with `CREDITS.md` (photographer, URL, license, KB, total)
   to `apps/api/src/demo/assets/`
-- [ ] T003 [P] Add an asset test: 45 files, each ≤150 KB, ≤6.6 MB in all, every file in
+- [X] T003 [P] Add an asset test: 45 files, each ≤150 KB, ≤6.6 MB in all, every file in
   `CREDITS.md` and the reverse, in `apps/api/test/unit/demo-assets.test.ts`
 
 ## Phase 2: Foundational
@@ -107,13 +107,13 @@ panel shows purchases, bookings and statements.
 
 ## Phase 7: User Story 5 - Photos (P2)
 
-- [ ] T028 [US5] Store each photo as an upload and queue its processing after the commit, with the
+- [X] T028 [US5] Store each photo as an upload and queue its processing after the commit, with the
   same job options as host uploads, in `apps/api/src/demo/photos.ts`; pass the upload storage port
   and job queue from `apps/api/src/admin/accounts.service.ts`
-- [ ] T029 [US5] Map the 45 slots (house and block covers, image items, extras, business photos,
+- [X] T029 [US5] Map the 45 slots (house and block covers, image items, extras, business photos,
   souvenirs) in `apps/api/src/demo/content.ts`, and test that each row is `processing` with its
   upload stored and one job queued, in `apps/api/test/integration/demo-seed.test.ts`
-- [ ] T030 [US5] Worker integration: a demo photo processed by the real jobs ends `ready` without
+- [X] T030 [US5] Worker integration: a demo photo processed by the real jobs ends `ready` without
   metadata, in `apps/worker/test/integration/demo-jobs.test.ts`
 
 ## Phase 8: User Story 6 - Running again (P2)
@@ -135,7 +135,8 @@ panel shows purchases, bookings and statements.
 ## Dependencies
 
 - T002 waits for the founder's approval of the photo list; T003, T028–T030 wait for T002 (they can
-  be built with generated images first).
+  be built with generated images first). Built on 2026-12-14 with 45 gradients drawn locally under
+  the slots' names; T002 swaps each file and fills in `CREDITS.md`.
 - T004–T005 block every story. T007 blocks T028. T008 blocks T017 and T019.
 - US1's T014 blocks T017–T019 (the network must exist).
 - US3 can run in parallel with US2 once T004–T005 are done.

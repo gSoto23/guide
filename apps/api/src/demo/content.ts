@@ -32,6 +32,8 @@ interface DemoExtra {
   /** Per day for rentals; per stay otherwise. */
   needsDate: boolean;
   maxPerStay: number;
+  /** Its photo in `assets/` (spec 031b US5). */
+  photo: string;
 }
 
 export interface DemoProperty {
@@ -61,6 +63,9 @@ export interface DemoProperty {
    */
   wifiShown: string;
   sections: Partial<Record<DemoSectionKind, DemoItem[]>>;
+  /** Spec 031b US5: the cover, and image items after a block's texts, from `assets/`. */
+  cover: string;
+  images?: Partial<Record<DemoSectionKind, readonly string[]>>;
   extras: DemoExtra[];
   /** Busier properties get more guest questions a day. */
   questionsPerDay: number;
@@ -104,6 +109,7 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
     wifiNetwork: "CasaBrisa-5G",
     wifiShown: "DEMO-1111",
     questionsPerDay: 4,
+    cover: "cover-casa-brisa.webp",
     sections: {
       arrival: [
         {
@@ -285,6 +291,7 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
         price: 85,
         needsDate: true,
         maxPerStay: 2,
+        photo: "extra-pickup.webp",
       },
       {
         name: CLEANING,
@@ -295,6 +302,7 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
         price: 35,
         needsDate: true,
         maxPerStay: 3,
+        photo: "extra-cleaning.webp",
       },
       {
         name: { es: "Alquiler de tabla de surf", en: "Surfboard rental" },
@@ -305,6 +313,7 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
         price: 15,
         needsDate: true,
         maxPerStay: 7,
+        photo: "extra-surf.webp",
       },
     ],
   },
@@ -324,6 +333,7 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
     wifiNetwork: "LoftEscazu",
     wifiShown: "DEMO-2222",
     questionsPerDay: 2,
+    cover: "cover-loft-escazu.webp",
     sections: {
       arrival: [
         {
@@ -445,6 +455,7 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
         price: 40,
         needsDate: true,
         maxPerStay: 2,
+        photo: "extra-pickup.webp",
       },
       {
         name: CLEANING,
@@ -455,6 +466,7 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
         price: 35,
         needsDate: true,
         maxPerStay: 3,
+        photo: "extra-cleaning.webp",
       },
     ],
   },
@@ -480,6 +492,13 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
     wifiNetwork: "CasaPrueba",
     wifiShown: "DEMO-3333",
     questionsPerDay: 2,
+    cover: "cover-test-house.webp",
+    images: {
+      arrival: ["item-keybox.webp"],
+      wifi: ["item-router.webp"],
+      appliances: ["item-coffee.webp", "item-washer.webp"],
+      amenities: ["item-pool.webp", "item-bbq.webp"],
+    },
     sections: {
       arrival: [
         {
@@ -592,6 +611,7 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
         price: 85,
         needsDate: true,
         maxPerStay: 2,
+        photo: "extra-pickup.webp",
       },
       {
         name: CLEANING,
@@ -602,6 +622,7 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
         price: 30,
         needsDate: true,
         maxPerStay: 2,
+        photo: "extra-cleaning.webp",
       },
     ],
   },
@@ -631,6 +652,19 @@ export const DEMO_SHARED_BLOCK = {
     },
   ] as readonly DemoItem[],
 } as const;
+
+/** Spec 031b US5: each block's photo, the same in every house. */
+export const DEMO_BLOCK_PHOTOS: Record<DemoSectionKind, string> = {
+  arrival: "block-arrival.webp",
+  wifi: "block-wifi.webp",
+  house_rules: "block-house-rules.webp",
+  appliances: "block-appliances.webp",
+  amenities: "block-amenities.webp",
+  parking: "block-parking.webp",
+  local_recommendations: "block-local.webp",
+  emergency: "block-emergency.webp",
+  checkout: "block-checkout.webp",
+};
 
 /**
  * Guest questions by scenario, in both languages, with what the assistant did (the analytics

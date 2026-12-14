@@ -49,6 +49,7 @@ import {
   DEMO_GUEST_NAMES,
   DEMO_PROPERTIES,
   DEMO_QUESTIONS,
+  DEMO_BLOCK_PHOTOS,
   DEMO_SHARED_BLOCK,
   type DemoBlock,
   type DemoItem,
@@ -66,6 +67,7 @@ import { aiReplies, planHistory, type PlannedQuestion } from "./history.js";
 import { seedBookings } from "./bookings-history.js";
 import { seedPaidPayout, seedStatements } from "./money.js";
 import { ensureDemoNetwork } from "./network.js";
+import { addNetworkPhotos, guidePhotos, queueDemoPhotos, type DemoPhotos } from "./photos.js";
 
 /**
  * The demo workspace (feature 014 US3, research R9 to R17): one transaction that builds a lived-in
@@ -107,9 +109,9 @@ export interface DemoSeedResult {
 export interface DemoSeedDeps {
   db: Database;
   vault: Vault;
-  /** The uploads bucket: the demo's invoice photos go there like a cashier's (spec 031b R5). */
+  /** The uploads bucket: the demo's photos go there like a host's or a cashier's (spec 031b R5). */
   storage: Pick<ObjectStoragePort, "put">;
-  /** Queues each invoice photo's processing once the demo is committed. */
+  /** Queues each photo's processing once the demo is committed. */
   jobs: PhotoQueue;
 }
 
@@ -217,6 +219,7 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
   const createdAt = new Date(now.getTime() - 75 * DAY_MS);
   const guideUrl = input.guideUrl.replace(/\/$/, "");
   const photoIds: string[] = [];
+  const photos: DemoPhotos = { media: [], network: [] };
 
   const result = await deps.db.transaction(async (tx) => {
     const store = createDataKeyStore(tx);
@@ -261,6 +264,8 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
       staffUserId: input.staffUserId,
       now,
     });
+    await addNetworkPhotos(tx, deps.storage, photos, { network, staffUserId: input.staffUserId });
+    const photo = guidePhotos(tx, deps.storage, photos, { workspaceId, ownerId: owner.id });
 
     const results: DemoSeedResult["properties"] = [];
     // The houses near the network's businesses; Casa Prueba keeps no purchase history.
@@ -277,6 +282,7 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
         now,
         createdAt,
         shared: { block: shared, inherits: DEMO_SHARED_BLOCK.houses.includes(content.key) },
+        photo,
       });
       stayCount += built.stays;
       if (content.key !== "prueba") houses.push({ id: built.propertyId, key: content.key });
@@ -329,8 +335,9 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
 
     return { workspaceId, workspaceName, properties: results, stays: stayCount };
   });
-  // After the commit, as for a cashier's photo: the worker scans and processes each one.
+  // After the commit, as for a host's or a cashier's photo: the worker scans and processes each one.
   await queueInvoicePhotos(deps.db, deps.jobs, photoIds);
+  await queueDemoPhotos(deps.db, deps.jobs, photos);
   return result;
 }
 
@@ -438,9 +445,11 @@ async function buildProperty(
     createdAt: Date;
     /** The workspace's shared block, and whether this house inherits it. */
     shared: { block: SharedBlockSnapshot; inherits: boolean };
+    /** Stores a guide photo once for the workspace and returns its media (spec 031b US5). */
+    photo: (file: string) => Promise<string>;
   },
 ): Promise<{ publicId: string; propertyId: string; stays: number }> {
-  const { content, workspaceId, ownerId, now, createdAt, shared } = input;
+  const { content, workspaceId, ownerId, now, createdAt, shared, photo } = input;
   const offset = zoneOffset(now, content.timeZone);
   const day = (offsetDays: number) => localDate(now, content.timeZone, offsetDays);
 
@@ -463,6 +472,7 @@ async function buildProperty(
       guideLanguages: ["es", "en"],
       setupStatus: "ready",
       source: "manual",
+      coverMediaId: await photo(content.cover),
       createdBy: ownerId,
       createdAt,
     })
@@ -560,6 +570,12 @@ async function buildProperty(
   const reviewedAt = new Date(createdAt.getTime() + DAY_MS);
   const draft: DraftSection[] = [];
   for (const section of sections) {
+    const kind = section.kind as keyof DemoProperty["sections"];
+    const blockPhoto = DEMO_BLOCK_PHOTOS[kind];
+    const coverMediaId = blockPhoto ? await photo(blockPhoto) : null;
+    if (coverMediaId) {
+      await tx.update(guideSection).set({ coverMediaId }).where(eq(guideSection.id, section.id));
+    }
     const items: DraftSection["items"][number][] = facts
       .filter((fact) => fact.sectionId === section.id)
       .map((fact) => ({
@@ -573,7 +589,7 @@ async function buildProperty(
         factKey: fact.factKey as never,
         texts: {},
       }));
-    const entries = content.sections[section.kind as keyof DemoProperty["sections"]] ?? [];
+    const entries = content.sections[kind] ?? [];
     for (const [index, entry] of entries.entries()) {
       const itemId = randomUUID();
       const position = 10 + index;
@@ -607,11 +623,41 @@ async function buildProperty(
         },
       });
     }
+    // Image items after the block's texts, as a host adds a photo to a block.
+    for (const [index, file] of (content.images?.[kind] ?? []).entries()) {
+      const itemId = randomUUID();
+      const position = 30 + index;
+      const mediaId = await photo(file);
+      await tx.insert(guideItem).values({
+        id: itemId,
+        workspaceId,
+        sectionId: section.id,
+        kind: "image",
+        position,
+        source: "host",
+        reviewedAt,
+        reviewedBy: ownerId,
+        sourceLanguage: "es",
+        mediaId,
+      });
+      items.push({
+        id: itemId,
+        kind: "image",
+        position,
+        source: "host",
+        reviewed: true,
+        sourceLanguage: "es",
+        topics: [],
+        mediaId,
+        texts: {},
+      });
+    }
     draft.push({
       id: section.id,
       kind: section.kind as DraftSection["kind"],
       position: section.position,
       hidden: false,
+      coverMediaId,
       items,
     });
   }
@@ -652,6 +698,8 @@ async function buildProperty(
   const publicId = encodePropertyLinkId(randomBytes(17));
   await tx.insert(guideLink).values({ workspaceId, propertyId, publicId, createdBy: ownerId });
 
+  const extraPhotos: string[] = [];
+  for (const entry of content.extras) extraPhotos.push(await photo(entry.photo));
   const extras = await tx
     .insert(extra)
     .values(
@@ -666,6 +714,7 @@ async function buildProperty(
         needsDate: entry.needsDate,
         maxPerStay: entry.maxPerStay,
         position,
+        mediaId: extraPhotos[position]!,
         updatedBy: ownerId,
       })),
     )

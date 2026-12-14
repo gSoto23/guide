@@ -260,7 +260,7 @@ function segment(marker: number, body: readonly number[]): number[] {
 }
 
 /** A baseline JPEG of `raster`, whose sides are multiples of 8. */
-export function encodeGrayJpeg(raster: GrayRaster, quality = 90): Buffer {
+function encodeGrayJpeg(raster: GrayRaster, quality = 90): Buffer {
   const { width, height, pixels } = raster;
   if (width % 8 !== 0 || height % 8 !== 0) throw new Error("Sides must be multiples of 8");
   const scale = quality < 50 ? 5000 / quality : 200 - quality * 2;

@@ -63,7 +63,7 @@ export async function seedStayCodes(tx: Tx, workspaceId: string): Promise<void> 
 }
 
 /** Where a purchase's share should land on «Ganancias» the day the demo is made (research R9). */
-export type DemoShareState = "paid" | "rollsOver" | "scheduled" | "sent" | "overdue" | "thisMonth";
+type DemoShareState = "paid" | "rollsOver" | "scheduled" | "sent" | "overdue" | "thisMonth";
 const PLAN_ORDER: readonly DemoShareState[] = [
   "overdue",
   "sent",
@@ -82,7 +82,7 @@ const STATEMENT_FOR: Record<DemoShareState, "paid" | "sent" | "overdue" | null> 
   thisMonth: null,
 };
 
-export interface DemoPurchase {
+interface DemoPurchase {
   id: string;
   businessId: string;
   state: DemoShareState;
