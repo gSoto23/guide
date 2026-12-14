@@ -28,6 +28,7 @@ import {
   mediaObject,
   property,
   sharedBlock,
+  BLOCK_LANGUAGES,
 } from "@guidesk/db";
 import {
   afterHostReview,
@@ -59,10 +60,14 @@ import { RequestDb } from "../database/request-db.js";
 import { JobQueueService } from "../jobs/job-queue.service.js";
 import { SecurityLogService } from "../security-log/security-log.service.js";
 import { CrossTenantService } from "../tenancy/cross-tenant.js";
-import { BLOCK_LANGUAGES } from "./block-drafts.js";
 import { SECTION_TITLES } from "./section-titles.js";
 import { GuideLimitsService } from "./guide-limits.service.js";
-import { GuideViewService, type Caller, type GuideContext } from "./guide-view.service.js";
+import {
+  blockDiffers,
+  GuideViewService,
+  type Caller,
+  type GuideContext,
+} from "./guide-view.service.js";
 import { draftSnapshot, hashOf } from "./snapshot-hash.js";
 import { lockSharedBlockCount } from "../shared-blocks/block-count-lock.js";
 
@@ -103,6 +108,19 @@ export class GuidesService {
       if (ctx.guide.completeness !== score) {
         await this.tx.update(guide).set({ completeness: score }).where(eq(guide.id, ctx.guide.id));
         ctx.guide.completeness = score;
+      }
+      // 032c staging Day 2: a shared block's translation that lands after its publish changes
+      // its draft with no write here, so the blocks' flags are brought up to date too.
+      for (const block of ctx.blocks) {
+        if (block.status !== "published") continue;
+        const differs = blockDiffers(ctx, block);
+        if (differs !== block.hasUnpublishedChanges) {
+          await this.tx
+            .update(sharedBlock)
+            .set({ hasUnpublishedChanges: differs })
+            .where(eq(sharedBlock.id, block.id));
+          block.hasUnpublishedChanges = differs;
+        }
       }
       // Both ways (032c staging F3): a fan-out or a block's change can leave it on or off.
       if (ctx.guide.publishedVersionId) {

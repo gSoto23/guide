@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from "vitest";
 import { and, eq, sql } from "drizzle-orm";
 import {
+  blockSnapshotItems,
   createDb,
   createGuideForProperty,
   guideItem,
@@ -9,6 +10,7 @@ import {
   guideSection,
   membership,
   property,
+  sharedBlock,
   user,
   workspace,
   type DbHandle,
@@ -155,6 +157,60 @@ describe("the translation job (T094)", () => {
     const source = (await textOf(bold, "es"))!;
     expect(first?.sourceHash).toBe(sourceHashOf(source.doc));
     expect((await textOf(stale))?.state).toBe("current");
+  });
+
+  it("marks a published shared block as changed when its translation lands (032c Day 2)", async () => {
+    const [block] = await handle.db
+      .insert(sharedBlock)
+      .values({ workspaceId, sectionKind: "parking", name: "Parqueo", status: "published" })
+      .returning({ id: sharedBlock.id });
+    const [item] = await handle.db
+      .insert(guideItem)
+      .values({
+        workspaceId,
+        sharedBlockId: block!.id,
+        kind: "text",
+        position: 0,
+        source: "host",
+        reviewedAt: new Date(),
+        sourceLanguage: "es",
+      })
+      .returning();
+    const [source] = await handle.db
+      .insert(guideItemText)
+      .values({
+        itemId: item!.id,
+        language: "es",
+        workspaceId,
+        doc: paragraph(text("Piscina")),
+        textLength: 7,
+        origin: "source",
+        state: "current",
+      })
+      .returning();
+    // Published before the translation arrived: Spanish only.
+    await handle.db
+      .update(sharedBlock)
+      .set({
+        publishedRevision: 0,
+        publishedSnapshot: { items: blockSnapshotItems([item!], [source!]) },
+        hasUnpublishedChanges: false,
+      })
+      .where(eq(sharedBlock.id, block!.id));
+
+    const llm = new FakeLlmAdapter();
+    expect(
+      await runGuideTranslate(
+        { db: handle.db, llm },
+        { workspaceId, sharedBlockId: block!.id, language: "en" },
+      ),
+    ).toBe("translated");
+    expect((await textOf(item!.id))?.state).toBe("current");
+    const [row] = await handle.db
+      .select({ flag: sharedBlock.hasUnpublishedChanges })
+      .from(sharedBlock)
+      .where(eq(sharedBlock.id, block!.id));
+    expect(row?.flag).toBe(true);
   });
 
   it("restores masked codes unchanged and never sends them (FR-025)", async () => {

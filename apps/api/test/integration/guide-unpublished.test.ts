@@ -262,4 +262,30 @@ describe("a shared block's «cambios sin publicar» (spec 032c R8)", () => {
     expect(removed.statusCode, removed.body).toBe(200);
     expect((await block()).hasUnpublishedChanges).toBe(false);
   });
+
+  it("counts a translation that lands after the publish as a change to publish (032c Day 2)", async () => {
+    // The worker stores a machine translation as current, with no write through the API.
+    await db.query(
+      `INSERT INTO guide_item_text (item_id, language, workspace_id, doc, text_length, origin, state)
+       VALUES ($1, 'en', $2, $3, 25, 'machine', 'current')
+       ON CONFLICT (item_id, language)
+       DO UPDATE SET doc = EXCLUDED.doc, origin = 'machine', state = 'current', pending_reason = NULL`,
+      [itemId, team.workspaceId, JSON.stringify(doc("Parking in front of the house."))],
+    );
+    const shared = (await view()).sharedBlocks.find((entry) => entry.id === blockId);
+    expect(shared?.hasUnpublishedChanges).toBe(true);
+    expect((await block()).hasUnpublishedChanges).toBe(true);
+    const check = (await api("GET", "/publish-check")).json() as PublishCheck;
+    expect(check.sharedHouses.map((entry) => entry.blockId)).toContain(blockId);
+
+    // Publishing the house publishes the block with its translation.
+    const published = await api("POST", "/publish", { expectedRevisionHash: check.revisionHash });
+    expect(published.statusCode, published.body).toBe(201);
+    expect((await block()).hasUnpublishedChanges).toBe(false);
+    const live = await db.query<{ snapshot: unknown }>(
+      `SELECT published_snapshot AS snapshot FROM shared_block WHERE id = $1`,
+      [blockId],
+    );
+    expect(JSON.stringify(live.rows[0]?.snapshot)).toContain("Parking in front of the house.");
+  });
 });
