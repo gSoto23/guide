@@ -237,3 +237,26 @@ describe("feature 003 extensions (T009, research R5)", () => {
     }
   });
 });
+
+describe("long runs in uploaded-file text (#107 follow-up)", () => {
+  // Uploaded files reach redaction with up to 200,000 characters (FILE_MAX_TEXT_LENGTH). The
+  // old trailing-run regexes took about 20 s on these; a single pass takes milliseconds.
+  const RUN = 200_000;
+  const cases: [string, string][] = [
+    ["dots inside a piece", "clave a" + ".".repeat(RUN) + "b"],
+    ["exclamation marks inside a piece", "clave a" + "!".repeat(RUN) + "b"],
+    ["spaces before a code on the next line", "a" + " ".repeat(RUN) + "b\n4821"],
+  ];
+
+  it.each(cases)("redacts %s in linear time", (_label, text) => {
+    const started = performance.now();
+    redactRestrictedValues(text);
+    expect(performance.now() - started).toBeLessThan(1_000);
+  });
+
+  it("keeps a code's trailing punctuation and emoji out of the value", () => {
+    const { text } = redactRestrictedValues("Código de la puerta: 4821!!! 🔑\nGracias");
+    expect(text).not.toContain("4821");
+    expect(text).toContain("🔑");
+  });
+});

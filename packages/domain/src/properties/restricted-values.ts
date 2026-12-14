@@ -313,8 +313,30 @@ function shapeOf(core: string, folded: string, prefix: string, suffix: string): 
 
 const COMBINING_MARKS = /\p{M}/gu;
 
+/**
+ * `value` without the run at its end of characters that `kept` doesn't match. It scans back once,
+ * one code point at a time: a `[...]+$` regex retries from every start of a long run, which is
+ * quadratic on an uploaded file's text (up to 200,000 characters).
+ */
+function trimEnd(value: string, kept: RegExp): string {
+  let end = value.length;
+  while (end > 0) {
+    let start = end - 1;
+    const code = value.charCodeAt(start);
+    if (code >= 0xdc00 && code <= 0xdfff && start > 0) {
+      const high = value.charCodeAt(start - 1);
+      if (high >= 0xd800 && high <= 0xdbff) start -= 1;
+    }
+    if (kept.test(value.slice(start, end))) break;
+    end = start;
+  }
+  return value.slice(0, end);
+}
+
+const NOT_BANG = /^[^!]$/u;
+
 function foldWord(value: string): string {
-  return value.normalize("NFD").replace(COMBINING_MARKS, "").toLowerCase().replace(/!+$/u, "");
+  return trimEnd(value.normalize("NFD").replace(COMBINING_MARKS, "").toLowerCase(), NOT_BANG);
 }
 
 /** Lowercase, accent-free text, with the original offset of every folded character. */
@@ -349,7 +371,9 @@ const MARKER_KINDS = new Map<string, RestrictedValueKind>(
 /** Splits words; colons, equals signs, bars, semicolons, commas, and slashes separate them. */
 const PIECE = /[^\s:=|;,/]+/gu;
 const LEADING_NOISE = /^[^\p{L}\p{N}#*]+/u;
-const TRAILING_NOISE = /[^\p{L}\p{N}#*!]+$/u;
+/** What ends a piece's core; the noise after it is trimmed by `trimEnd`. */
+const CORE_END = /^[\p{L}\p{N}#*!]$/u;
+const WORD_OR_COLON = /^[\p{L}\p{N}:]$/u;
 const CLAUSE_BREAK = /[.;!?|\n\u2026]/u;
 /** Like {@link CLAUSE_BREAK} without "|", which separates table columns ("Door code | 4821"). */
 const SENTENCE_BREAK = /[.;!?\n\u2026]/u;
@@ -748,10 +772,7 @@ class Detector {
       return false;
     }
     const end = this.lineStarts[line + 1] ?? this.text.length + 1;
-    return this.text
-      .slice(start, end - 1)
-      .replace(/[^\p{L}\p{N}:]+$/u, "")
-      .endsWith(":");
+    return trimEnd(this.text.slice(start, end - 1), WORD_OR_COLON).endsWith(":");
   }
 
   private lineOf(offset: number): number {
@@ -820,7 +841,7 @@ class Detector {
     const addPiece = (rawStart: number, rawEnd: number): void => {
       const raw = text.slice(rawStart, rawEnd);
       const rest = raw.replace(LEADING_NOISE, "");
-      const coreLength = rest.replace(TRAILING_NOISE, "").length;
+      const coreLength = trimEnd(rest, CORE_END).length;
       const start = rawStart + raw.length - rest.length;
       const end = start + coreLength;
       const core = text.slice(start, end);

@@ -178,7 +178,9 @@ published Casa Prueba La Fortuna at about 20:55 UTC with the founder's approval.
 | Date | Run | Suite | Cost (USD) | Result |
 |---|---|---|---|---|
 | 2026-12-14 | #105 CI (run 49371296383) | guide | 0.47 | Pass: every target met |
+| 2026-12-14 | #108 CI (run 49397553228) | guide | 0.47 | Pass: every target met (drafting placement 94.6%) |
 
 032c changes no eval path (research R11). Any CI-triggered run is logged here. #105's fan-out fix
-changed `packages/domain/src/guides/`, which triggers the guide evals. The integration total is
-now about USD 7.99 of the USD 20 budget.
+changed `packages/domain/src/guides/`, which triggers the guide evals; #108's redaction fix
+changed `packages/domain/src/properties/restricted-values.ts`, which does too. The integration
+total is now about USD 8.46 of the USD 20 budget.
