@@ -125,12 +125,12 @@ publish in the header.
 
 **Independent Test**: quickstart scenario 4.
 
-- [ ] T021 [US4] API tests in `apps/api/test/integration/listing-apply.test.ts`:
+- [x] T021 [US4] API tests in `apps/api/test/integration/listing-apply.test.ts`:
   - apply spends one AI help, upserts the content, replaces the unreviewed listing items and enqueues the draft;
   - 429 at the cap with nothing changed;
   - refuses another workspace's or a used extraction;
   - role matrix.
-- [ ] T022 [US4] API: `POST /properties/{pid}/listing-content/apply` in `apps/api/src/listing-content/`.
+- [x] T022 [US4] API: `POST /properties/{pid}/listing-content/apply` in `apps/api/src/listing-content/`.
 - [ ] T023 [US4] Portal:
   - `components/guide/builder/ai-help-card.tsx`;
   - `components/properties/listing-reader.tsx`, taken from `listing-flow.tsx`, whose paste, screenshots and review steps stay;

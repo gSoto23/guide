@@ -1,16 +1,32 @@
 import { Injectable } from "@nestjs/common";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import type {
+  ApplyListingBody,
   ListingContentItem,
   ListingContentKind,
   ListingContentList,
   UpdateListingContentBody,
 } from "@guidesk/contracts";
-import { listingContent } from "@guidesk/db";
-import { containsRestrictedValue, type Role } from "@guidesk/domain";
+import {
+  extractionRequest,
+  guide,
+  guideItem,
+  guideSection,
+  listingContent,
+  upsertListingContent,
+} from "@guidesk/db";
+import {
+  containsRestrictedValue,
+  JOB_QUEUES,
+  type GuideDraftJob,
+  type Role,
+} from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
 import { RequestDb } from "../database/request-db.js";
+import { GuideLimitsService } from "../guides/guide-limits.service.js";
+import { JobQueueService } from "../jobs/job-queue.service.js";
 import { PropertiesService } from "../properties/properties.service.js";
+import { CrossTenantService } from "../tenancy/cross-tenant.js";
 
 interface Caller {
   userId: string;
@@ -47,7 +63,105 @@ export class ListingContentService {
   constructor(
     private readonly requestDb: RequestDb,
     private readonly properties: PropertiesService,
+    private readonly limits: GuideLimitsService,
+    private readonly jobs: JobQueueService,
+    private readonly crossTenant: CrossTenantService,
   ) {}
+
+  /**
+   * «Leer el anuncio» in the builder (spec 032b R5, FR-019, FR-020): a finished extraction fills
+   * this house's listing content, its input text is cleared, the guide's unreviewed listing items
+   * give way, and the draft job places the new ones unreviewed. Reviewed content is never touched.
+   * It spends one AI help; a refusal spends nothing.
+   */
+  async apply(
+    caller: Caller,
+    workspaceId: string,
+    propertyId: string,
+    body: ApplyListingBody,
+  ): Promise<void> {
+    await this.properties.load(caller, workspaceId, propertyId);
+    const tx = this.requestDb.current();
+    const [extraction] = await tx
+      .select({
+        id: extractionRequest.id,
+        status: extractionRequest.status,
+        propertyId: extractionRequest.propertyId,
+        inputText: extractionRequest.inputText,
+      })
+      .from(extractionRequest)
+      .where(
+        and(
+          eq(extractionRequest.id, body.extractionRequestId),
+          eq(extractionRequest.workspaceId, workspaceId),
+        ),
+      )
+      .limit(1);
+    if (!extraction) {
+      throw await this.crossTenant.notFound(
+        caller.userId,
+        workspaceId,
+        "extraction_request",
+        body.extractionRequestId,
+      );
+    }
+    if (extraction.status !== "succeeded" || extraction.propertyId) {
+      throw new ApiProblem(409, "conflict", "This extraction was already used.");
+    }
+    for (const [index, item] of body.contentItems.entries()) {
+      if (containsRestrictedValue([item.body ?? "", ...(item.items ?? [])].join("\n"))) {
+        throw new ApiProblem(
+          422,
+          "validation_failed",
+          "This looks like a code. Add codes in the guide's locked fields instead.",
+          { fields: { [`contentItems.${index}`]: ["restricted_value"] } },
+        );
+      }
+    }
+    await this.limits.consumeAiHelp(workspaceId, propertyId);
+    const source = extraction.inputText ? "listing_text" : "screenshot";
+    for (const item of body.contentItems) {
+      await upsertListingContent(tx, {
+        workspaceId,
+        propertyId,
+        kind: item.kind,
+        body: item.body ?? null,
+        items: item.items ?? null,
+        language: item.language ?? null,
+        source,
+        extractionRequestId: extraction.id,
+        editedBy: item.edited ? caller.userId : null,
+      });
+    }
+    await tx
+      .update(extractionRequest)
+      .set({ propertyId, inputText: null, recognizedText: null, inputDeletedAt: new Date() })
+      .where(eq(extractionRequest.id, extraction.id));
+    const [row] = await tx
+      .select({ id: guide.id })
+      .from(guide)
+      .where(eq(guide.propertyId, propertyId))
+      .limit(1);
+    const sections = tx
+      .select({ id: guideSection.id })
+      .from(guideSection)
+      .where(eq(guideSection.guideId, row!.id));
+    await tx
+      .delete(guideItem)
+      .where(
+        and(
+          inArray(guideItem.sectionId, sections),
+          eq(guideItem.source, "listing"),
+          isNull(guideItem.reviewedAt),
+        ),
+      );
+    await tx.update(guide).set({ draftState: "drafting" }).where(eq(guide.id, row!.id));
+    await this.jobs.send(
+      JOB_QUEUES.guideDraft,
+      { guideId: row!.id, workspaceId } satisfies GuideDraftJob,
+      { startAfter: 2, retryLimit: 3, retryBackoff: true, singletonKey: row!.id },
+    );
+  }
 
   async list(caller: Caller, workspaceId: string, propertyId: string): Promise<ListingContentList> {
     await this.properties.load(caller, workspaceId, propertyId);
