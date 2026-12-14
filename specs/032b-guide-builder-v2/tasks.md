@@ -192,7 +192,7 @@ publish in the header.
   - `docs/architecture/security.md` §1.3 (preview views, test cap, shared block houses, the listing reader, the CSV Wi-Fi password);
   - `docs/architecture/overview.md`;
   - the 032 entry of `docs/plans/commission-network-implementation.md`.
-- [ ] T032 Full gates once before the PR: typecheck, lint, format, unit, int-db, int-api, int-worker, build, knip, `lint:rls` and all e2e specs.
+- [x] T032 Full gates once before the PR: typecheck, lint, format, unit, int-db, int-api, int-worker, build, knip, `lint:rls` and all e2e specs. Run on 2026-12-13: all green after fixes (the format of four files; desktop-layout updated). The known sandbox audio unit test failed under load and passes alone; one admin-accounts e2e timing miss passes on rerun; knip reports only local Finder copies. Bundle: builder 158.5 KB, on-demand editor 123.8 KB.
 - [ ] T033 Staging check with the coordinator after merge (quickstart «Staging»), with synthetic data only.
 
 ## Dependencies
