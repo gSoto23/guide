@@ -28,7 +28,7 @@ Every mark is copied at insert and never updated: an `UPDATE` that changes `demo
 - `zone_for_point(lat, lng)` → `zone_for_point(lat, lng, demo)`: only zones with `z.demo = demo`.
 - `located_zone()`: passes `NEW.demo` for a business, and the workspace's `demo` for a property.
 - `zone_circle_changed()`: re-zones only properties and businesses of the zone's kind.
-- `business_booking_shape`: `NOT booking_enabled OR demo OR booking_whatsapp IS NOT NULL`.
+- `business_booking_enabled`: `NOT booking_enabled OR demo OR booking_whatsapp IS NOT NULL`.
 - A new check `business_demo_no_whatsapp`: `NOT demo OR booking_whatsapp IS NULL`.
 
 ## Demo content (synthetic, in `apps/api/src/demo/`)

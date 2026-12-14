@@ -8,6 +8,7 @@ import {
 } from "@guidesk/domain";
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   date,
   index,
@@ -67,6 +68,8 @@ export const booking = pgTable(
     /** Purchases are never deleted; a `came` booking must keep its purchase. */
     purchaseId: uuid("purchase_id").references(() => purchase.id, { onDelete: "restrict" }),
     createdAt: createdAt(),
+    // Spec 031b (D1, research R1): made by the demo command; copied at insert, fixed after.
+    demo: boolean("demo").notNull().default(false),
   },
   (t) => [
     index("booking_business_status_idx").on(t.businessId, t.status, t.answerBy),

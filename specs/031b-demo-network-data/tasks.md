@@ -19,13 +19,13 @@ data side by side before its change.
 
 ## Phase 2: Foundational
 
-- [ ] T004 Write `packages/db/migrations/0063_demo_mark.sql`: `demo` on the ten tables, copied by
+- [x] T004 Write `packages/db/migrations/0063_demo_mark.sql`: `demo` on the ten tables, copied by
   the triggers listed in data-model.md, fixed after insert (`demo_mark_fixed`);
   `zone_for_point(lat, lng, demo)`, `located_zone()` and `zone_circle_changed()` by kind;
   `business_booking_shape` and `business_demo_no_whatsapp`
-- [ ] T005 Add the `demo` columns to `packages/db/src/schema/{network,benefits,provider,bookings,money}.ts`
+- [x] T005 Add the `demo` columns to `packages/db/src/schema/{network,benefits,provider,bookings,money}.ts`
   and the migration journal in `packages/db/migrations/meta/`
-- [ ] T006 [P] DB integration tests for the marks: copied from parents, fixed on update, kept after
+- [x] T006 [P] DB integration tests for the marks: copied from parents, fixed on update, kept after
   a workspace purge; zones match by kind, in `packages/db/test/integration/demo-mark.test.ts`
 - [ ] T007 [P] Add `put(key, bytes, contentType)` to `ObjectStoragePort` with the S3 and local
   adapters and a contract test, in `packages/integrations/src/storage/`

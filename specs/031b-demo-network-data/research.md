@@ -55,7 +55,7 @@ list.
 ## R4. Demo businesses don't book
 
 **Decision**:
-- `business_booking_shape` (network.ts:448) becomes «booking enabled and not demo needs a number»,
+- `business_booking_enabled` (network.ts:448) becomes «booking enabled and not demo needs a number»,
   so a demo business can show bookings enabled with an empty number.
 - `GuestBookingsService.bookable()` (guest-bookings.service.ts:225-259) refuses a demo business
   with `409 demo_business` before building any link.
