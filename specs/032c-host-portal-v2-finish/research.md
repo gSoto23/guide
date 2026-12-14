@@ -313,6 +313,11 @@ a11y e2e.
   by position and then ID, as `buildSnapshot` does; it used to add a block where it was
   published, so blocks published in the other order left a live guide that differed from its
   draft.
+- *After staging Day 2:* a shared block's flag follows the same rule as a guide's. The translation
+  job refreshes it after storing a translation; a house's publish compares each block's draft with
+  its published copy; and a manager's open corrects the stored flags. A translation stored after
+  the block's publish used to leave the block reading as published, so houses kept the copy
+  without it.
 
 **Rationale**:
 - The house grid and «Guía sin terminar» read the stored value. Refreshing it at write time
