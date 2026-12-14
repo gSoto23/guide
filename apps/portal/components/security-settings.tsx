@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { loadAuthClient, usePreloadAuthClient } from "@/lib/auth-client";
@@ -141,6 +142,13 @@ export function SecuritySettings({ locale }: { locale: string }) {
   return (
     <>
       <h1>{t("title")}</h1>
+      {/* The log had its own card in the old settings hub (spec 032c FR-018). */}
+      <p>
+        <Link href={`/${locale}/settings/security-log`}>
+          {t("logLink")}
+          <span aria-hidden="true"> ›</span>
+        </Link>
+      </p>
       {me.requiresMfaIn.length > 0 && !me.mfa.enabled ? (
         <p className="alert alert-error" role="alert">
           {t("mfaRequired")}

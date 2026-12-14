@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { bag, calendar, chart, chat, gauge, house, Icon, layers, more, sliders } from "@guidesk/ui";
 import { AppHeader, type ShellIcons } from "@/components/app-header";
+import { ConfirmProvider } from "@/components/confirm-dialog";
 import { PlanUsageBannerLoader } from "@/components/plan/plan-usage-banner-loader";
 import { ImportProgressBanner } from "@/components/properties/import-progress-banner";
 import { MeProvider } from "@/lib/me-context";
@@ -29,14 +30,16 @@ export default async function AppLayout({
   const { locale } = await params;
   return (
     <MeProvider locale={locale}>
-      <div className="app-shell">
-        <AppHeader locale={locale} icons={ICONS} />
-        <div className="app-content">
-          <ImportProgressBanner locale={locale} />
-          <PlanUsageBannerLoader locale={locale} />
-          {children}
+      <ConfirmProvider>
+        <div className="app-shell">
+          <AppHeader locale={locale} icons={ICONS} />
+          <div className="app-content">
+            <ImportProgressBanner locale={locale} />
+            <PlanUsageBannerLoader locale={locale} />
+            {children}
+          </div>
         </div>
-      </div>
+      </ConfirmProvider>
     </MeProvider>
   );
 }

@@ -13,6 +13,7 @@ import { bookingRefusal, bookingStatusClass, bookingStatusText, bookingWhen } fr
 import { ProposeSheet } from "./propose-sheet";
 import { useProvider } from "./provider-context";
 import { purchaseHref } from "./validation-result";
+import { useConfirm } from "@/components/confirm-dialog";
 
 type State =
   | { kind: "loading" }
@@ -36,6 +37,7 @@ export function BookingDetail({
   onAnswered: () => void;
 }) {
   const t = useTranslations("provider.bookings");
+  const ask = useConfirm();
   const { locale, business, refresh } = useProvider();
   const titleId = useId();
   const [state, setState] = useState<State>({ kind: "loading" });
@@ -77,7 +79,12 @@ export function BookingDetail({
 
   async function answer(action: "confirm" | "decline" | "no-show") {
     if (busy) return;
-    if (action === "no-show" && !window.confirm(t("noShowConfirm"))) return;
+    if (
+      action === "no-show" &&
+      !(await ask({ title: t("noShowConfirm"), action: t("actions.noShow") }))
+    ) {
+      return;
+    }
     setBusy(true);
     setNotice(null);
     try {

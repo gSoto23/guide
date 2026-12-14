@@ -11,8 +11,8 @@ import type {
 import { apiFetch } from "@/lib/api";
 import { useMeContext } from "@/lib/me-context";
 import { formatColones } from "@/lib/provider/format";
+import { useHashTarget } from "@/lib/use-hash-target";
 import { errorKey, useStepUp } from "@/lib/use-step-up";
-import { AssistantCard } from "./assistant/assistant-card";
 
 const KNOWN = [
   "forbidden",
@@ -27,7 +27,10 @@ const KNOWN = [
   "workspace_pending_deletion",
 ] as const;
 
-/** Workspace settings (FR-026, FR-027, T099): rename, transfer, leave, delete, restore. */
+/**
+ * «Espacio de trabajo» in Cuenta (FR-026, FR-027, T099; spec 032c FR-015): rename, transfer, leave,
+ * delete and restore, each with today's step-ups and warnings. `/settings/workspace` lands here.
+ */
 export function WorkspaceSettings({ locale }: { locale: string }) {
   const t = useTranslations("settings.workspace");
   const errors = useTranslations("errors");
@@ -69,7 +72,17 @@ export function WorkspaceSettings({ locale }: { locale: string }) {
     };
   }, [workspaceId]);
 
-  if (!me || !workspace || !workspaceId) return <p className="muted">{t("title")}…</p>;
+  useHashTarget(Boolean(workspace));
+  // Someone who left every workspace has no section here.
+  if (me && !workspaceId) return null;
+  if (!me || !workspace || !workspaceId) {
+    return (
+      <section id="espacio" className="workspace-section" aria-labelledby="espacio-title">
+        <h2 id="espacio-title">{t("title")}</h2>
+        <p className="muted">{t("loading")}</p>
+      </section>
+    );
+  }
   const base = `/api/v1/workspaces/${workspaceId}`;
   const isOwner = workspace.role === "owner";
   const canEdit = workspace.role !== "agent";
@@ -139,8 +152,8 @@ export function WorkspaceSettings({ locale }: { locale: string }) {
     });
 
   return (
-    <>
-      <h1>{t("title")}</h1>
+    <section id="espacio" className="workspace-section" aria-labelledby="espacio-title">
+      <h2 id="espacio-title">{t("title")}</h2>
       {message ? (
         <p
           className={`alert ${message.kind === "error" ? "alert-error" : "alert-info"}`}
@@ -152,7 +165,7 @@ export function WorkspaceSettings({ locale }: { locale: string }) {
 
       {workspace.status === "pending_deletion" ? (
         <section className="card danger-zone" aria-labelledby="pending-title">
-          <h2 id="pending-title">{t("pendingTitle")}</h2>
+          <h3 id="pending-title">{t("pendingTitle")}</h3>
           <p>
             {t("pendingBody", { date: workspace.purgeAfter ? dateOf(workspace.purgeAfter) : "—" })}
           </p>
@@ -163,7 +176,7 @@ export function WorkspaceSettings({ locale }: { locale: string }) {
       ) : (
         <>
           <section className="card" aria-labelledby="name-title">
-            <h2 id="name-title">{t("renameTitle")}</h2>
+            <h3 id="name-title">{t("renameTitle")}</h3>
             {canEdit ? (
               <form onSubmit={rename} noValidate>
                 <label htmlFor="workspace-name">{t("nameLabel")}</label>
@@ -184,11 +197,9 @@ export function WorkspaceSettings({ locale }: { locale: string }) {
             )}
           </section>
 
-          <AssistantCard locale={locale} />
-
           {isOwner ? (
             <section className="card" aria-labelledby="transfer-title">
-              <h2 id="transfer-title">{t("transferTitle")}</h2>
+              <h3 id="transfer-title">{t("transferTitle")}</h3>
               <p className="muted">{t("transferBody")}</p>
               {admins.length === 0 ? (
                 <p>{t("transferNone")}</p>
@@ -216,7 +227,7 @@ export function WorkspaceSettings({ locale }: { locale: string }) {
           ) : null}
 
           <section className="card" aria-labelledby="leave-title">
-            <h2 id="leave-title">{t("leaveTitle")}</h2>
+            <h3 id="leave-title">{t("leaveTitle")}</h3>
             <p className="muted">{isOwner ? t("leaveOwner") : t("leaveBody")}</p>
             <button
               type="button"
@@ -230,7 +241,7 @@ export function WorkspaceSettings({ locale }: { locale: string }) {
 
           {isOwner ? (
             <section className="card danger-zone" aria-labelledby="delete-title">
-              <h2 id="delete-title">{t("deleteTitle")}</h2>
+              <h3 id="delete-title">{t("deleteTitle")}</h3>
               <p className="muted">{t("deleteBody")}</p>
               {unpaidCrc > 0 ? (
                 <p className="alert alert-warning">
@@ -258,6 +269,6 @@ export function WorkspaceSettings({ locale }: { locale: string }) {
         </>
       )}
       {dialog}
-    </>
+    </section>
   );
 }

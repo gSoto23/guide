@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { GuideVersionList, GuideView } from "@guidesk/contracts";
 import { useWorkspace } from "@/lib/use-workspace";
+import { useConfirm } from "@/components/confirm-dialog";
 
 /**
  * Published versions (feature 003 US3, FR-055): the latest 20 with who published them and when,
@@ -14,6 +15,7 @@ import { useWorkspace } from "@/lib/use-workspace";
 export function GuideVersions({ locale, propertyId }: { locale: string; propertyId: string }) {
   const t = useTranslations("guide");
   const errors = useTranslations("errors");
+  const ask = useConfirm();
   const workspace = useWorkspace();
   const router = useRouter();
   const [list, setList] = useState<GuideVersionList | null>(null);
@@ -37,7 +39,12 @@ export function GuideVersions({ locale, propertyId }: { locale: string; property
     );
 
   async function restore(number: number) {
-    if (!workspace || !window.confirm(t("versions.restoreConfirm", { number }))) return;
+    if (!workspace) return;
+    const confirmed = await ask({
+      title: t("versions.restoreConfirm", { number }),
+      action: t("versions.restore"),
+    });
+    if (!confirmed) return;
     setError(null);
     try {
       await workspace.api.post<GuideView>(`${base}/versions/${number}/restore`);

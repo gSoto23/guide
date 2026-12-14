@@ -140,7 +140,7 @@ export function PropertyListView({ locale }: { locale: string }) {
       {workspace.canManage && limits.limit !== null && limits.used >= limits.limit ? (
         <p className="alert alert-info" role="status">
           {t("limits.reached", { limit: limits.limit })}{" "}
-          <Link href={`/${locale}/settings/plan`}>{plan("link")}</Link>
+          <Link href={`/${locale}/settings#plan`}>{plan("link")}</Link>
         </p>
       ) : null}
       {workspace.canManage && toConfirm.length > 0 ? (

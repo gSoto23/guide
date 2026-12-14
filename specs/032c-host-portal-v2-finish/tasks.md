@@ -104,19 +104,19 @@ rows. The workspace actions are in Cuenta, and the old routes redirect.
 
 ### Tests for User Story 2
 
-- [ ] T015 [P] [US2] API role matrix in `apps/api/test/integration/settings-roles.test.ts`:
+- [x] T015 [P] [US2] API role matrix in `apps/api/test/integration/settings-roles.test.ts`:
   - an agent gets 403 on `PUT /assistant`, `PUT /contact`, `PATCH/DELETE /members/:id` and `POST/DELETE /invitations…`, and on `GET /plan`;
   - an agent may `GET /assistant` and `GET /contact`;
   - an admin gets 403 on ownership transfer, workspace delete and restore.
   This pins today's rules for the merged page (AC-SEC-007, AC-SEC-008).
-- [ ] T016 [P] [US2] Portal tests:
+- [x] T016 [P] [US2] Portal tests:
   - `apps/portal/test/redirects.test.ts`: the four settings redirects with their hash destinations;
   - `apps/portal/test/shell-nav.test.ts`: `/settings` and `/settings/account` still resolve to «Ajustes».
-- [ ] T017 [P] [US2] Update the email-link expectations in `apps/api/test/integration/locked-fields*.test.ts`: the security-log link stays, and the members link becomes `/settings#equipo`.
+- [x] T017 [P] [US2] Update the email-link expectations in `apps/api/test/integration/locked-fields*.test.ts`: the security-log link stays, and the members link becomes `/settings#equipo`.
 
 ### Implementation for User Story 2
 
-- [ ] T018 [US2] `apps/portal/components/settings/assistant-settings-card.tsx`, from `assistant/assistant-settings-form.tsx` and the fields of `extras/channel-settings-card.tsx`:
+- [x] T018 [US2] `apps/portal/components/settings/assistant-settings-card.tsx`, from `assistant/assistant-settings-form.tsx` and the fields of `extras/channel-settings-card.tsx`:
   - «Tono» as a radio group styled as a two-option segmented control;
   - «Instrucciones» with today's limit, counter and issues;
   - «Contactos»: urgent phone, WhatsApp and email with their switches;
@@ -124,28 +124,28 @@ rows. The workspace actions are in Cuenta, and the old routes redirect.
   - the note;
   - one «Guardar» that sends `PUT /assistant`, then `PUT /contact`. Each conflict or validation error is shown at its fields, and the input is kept.
   It is read-only when `!canManage`.
-- [ ] T019 [P] [US2] `apps/portal/components/settings/plan-card.tsx`, from `plan/plan-view.tsx`:
+- [x] T019 [P] [US2] `apps/portal/components/settings/plan-card.tsx`, from `plan/plan-view.tsx`:
   - the plan name, the AI-replies bar, houses and seats, top-ups and the renewal date;
   - «Detalles del plan» as `<details>`, with what counts as a reply and how to change the plan.
   Owners and admins only.
-- [ ] T020 [P] [US2] `apps/portal/components/settings/team-card.tsx`, from `members-settings.tsx`: invite, members, invitations and step-ups as today, plus the invitado note. Owners and admins only.
-- [ ] T021 [US2] `apps/portal/components/settings/settings-view.tsx` and `apps/portal/app/[locale]/(app)/settings/page.tsx`:
+- [x] T020 [P] [US2] `apps/portal/components/settings/team-card.tsx`, from `members-settings.tsx`: invite, members, invitations and step-ups as today, plus the invitado note. Owners and admins only.
+- [x] T021 [US2] `apps/portal/components/settings/settings-view.tsx` and `apps/portal/app/[locale]/(app)/settings/page.tsx`:
   - the header, the three cards with ids `asistente`, `plan` and `equipo` (two columns on a desktop, stacked on a phone), and the «Cuenta ›» and «Seguridad ›» rows;
   - a pending-deletion banner that links to `/settings/account#espacio`.
   Add the styles to `globals.css`.
-- [ ] T022 [US2] «Espacio de trabajo» in `apps/portal/app/[locale]/(app)/settings/account/page.tsx`: render today's `WorkspaceSettings` (without `AssistantCard`) in a section with `id="espacio"`, under `AccountSettings`. Keep its roles, step-ups and the unpaid-earnings warning.
-- [ ] T023 [US2] Delete:
+- [x] T022 [US2] «Espacio de trabajo» in `apps/portal/app/[locale]/(app)/settings/account/page.tsx`: render today's `WorkspaceSettings` (without `AssistantCard`) in a section with `id="espacio"`, under `AccountSettings`. Keep its roles, step-ups and the unpaid-earnings warning.
+- [x] T023 [US2] Delete:
   - the pages `settings/assistant/page.tsx`, `settings/plan/page.tsx`, `settings/members/page.tsx` and `settings/workspace/page.tsx`;
   - `apps/portal/components/assistant/assistant-card.tsx`, `assistant/assistant-settings-form.tsx`, `plan/plan-view.tsx` and `members-settings.tsx` (moved in T018–T020);
   - the hub's icon-card markup and its strings.
   Update `apps/portal/bundle-budget.json`.
-- [ ] T024 [US2] Redirects and links:
+- [x] T024 [US2] Redirects and links:
   - add `/settings/assistant` → `/settings#asistente`, `/settings/plan` → `/settings#plan`, `/settings/members` → `/settings#equipo` and `/settings/workspace` → `/settings/account#espacio` in `apps/portal/lib/redirects.ts`;
   - update the links in `plan/plan-usage-banner.tsx`, `plan/plan-link.tsx`, `properties/plan-summary-card.tsx`, `properties/property-list.tsx`, `invitation-accept.tsx` and `security-settings.tsx`, and every other `"/settings/(plan|assistant|members|workspace)"` in `apps/portal`;
   - update the email links in `apps/api/src/locked-fields/locked-fields.service.ts`.
-- [ ] T025 [US2] Extras: `apps/portal/components/extras/channel-settings-card.tsx` becomes a read-only summary (which channels are on) with «Cambiar en Ajustes ›» to `/settings#asistente`.
-- [ ] T026 [P] [US2] Strings in `es.json` and `en.json` (`settings.*`, `team.*`, `assistant.*`, `extras.*`): the page subtitle, the card titles, «Cercano»/«Formal», «Contactos», «Detalles del plan», the invitado note, «Espacio de trabajo» and «Cambiar en Ajustes ›». Remove the hub descriptions and sections that are no longer used.
-- [ ] T027 [US2] e2e:
+- [x] T025 [US2] Extras: `apps/portal/components/extras/channel-settings-card.tsx` becomes a read-only summary (which channels are on) with «Cambiar en Ajustes ›» to `/settings#asistente`.
+- [x] T026 [P] [US2] Strings in `es.json` and `en.json` (`settings.*`, `team.*`, `assistant.*`, `extras.*`): the page subtitle, the card titles, «Cercano»/«Formal», «Contactos», «Detalles del plan», the invitado note, «Espacio de trabajo» and «Cambiar en Ajustes ›». Remove the hub descriptions and sections that are no longer used.
+- [x] T027 [US2] e2e:
   - add `e2e/specs/settings.spec.ts` for quickstart scenarios 4–5: the owner's save, invite and redirects; the invitado's read-only view;
   - update `a11y.spec.ts`, `desktop-layout.spec.ts`, `plan-us1.spec.ts`, `plan-us4.spec.ts`, `settings-us3.spec.ts`, `settings-us4.spec.ts`, `chat-us4.spec.ts`, `brand-shell.spec.ts`, `earnings.spec.ts`, `us5-lifecycle.spec.ts`, `us3-invitations.spec.ts`, `us4-switching.spec.ts`, `requests-channel-settings.spec.ts`, and the team-setup steps in `guide-us2-locked.spec.ts`, `photos.spec.ts`, `properties-us1-blank.spec.ts` and `house-data.spec.ts`.
 
@@ -249,8 +249,8 @@ carries no code values and no live Benefits code, and it records nothing.
 
 ### Implementation for User Story 4
 
-- [ ] T043 [US4] `apps/portal/components/confirm-dialog.tsx`: `ConfirmDialog` on `Modal` (title, body, «Cancelar», a named action, a danger tone) and the `useConfirm()` provider and hook. Mount the provider in the app layout. Add `no-restricted-globals`/`no-restricted-properties` for `confirm` in `apps/portal/eslint.config.js`.
-- [ ] T044 [US4] Replace the nine `window.confirm` calls with `useConfirm`, with strings in es and en:
+- [x] T043 [US4] `apps/portal/components/confirm-dialog.tsx`: `ConfirmDialog` on `Modal` (title, body, «Cancelar», a named action, a danger tone) and the `useConfirm()` provider and hook. Mount the provider in the app layout. Add `no-restricted-globals`/`no-restricted-properties` for `confirm` in `apps/portal/eslint.config.js`.
+- [x] T044 [US4] Replace the nine `window.confirm` calls with `useConfirm`, with strings in es and en:
   - `members` (now `settings/team-card.tsx`)
   - `account-settings.tsx`
   - `guide/guide-versions.tsx`

@@ -72,10 +72,17 @@ test("wide screens get label-sized buttons, toolbars, and icon cards (US1, US3)"
   );
   expect(topmost).toBe(true);
 
-  // Settings: grouped icon cards with descriptions (FR-018).
+  // «Ajustes» (spec 032c FR-011): the Asistente card fills the first column, Plan and Equipo stack
+  // in the second, then the Cuenta and Seguridad rows.
   await page.goto("/es/settings");
-  await expect(page.locator(".settings-card")).toHaveCount(7);
-  await expect(page.getByRole("link", { name: /Plan y límites/ })).toContainText("límites");
+  await expect(page.getByRole("button", { name: "Enviar invitación" })).toBeVisible();
+  const assistantCard = await box(page.locator("#asistente"));
+  const planCard = await box(page.locator("#plan"));
+  const teamCard = await box(page.locator("#equipo"));
+  expect(planCard.x).toBeGreaterThanOrEqual(assistantCard.x + assistantCard.width);
+  expect(Math.abs(teamCard.x - planCard.x)).toBeLessThan(2);
+  expect(teamCard.y).toBeGreaterThan(planCard.y);
+  await expect(page.locator(".settings-row")).toHaveText([/Cuenta/, /Seguridad/]);
   await expectNoViolations(page, "settings at 1280px");
 });
 

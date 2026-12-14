@@ -84,7 +84,6 @@ test("quickstart 8: share a block, publish it in both houses, and keep a copy", 
   page,
 }) => {
   test.setTimeout(300_000);
-  page.on("dialog", (dialog) => void dialog.accept());
   await signIn(page, uniqueEmail("guide-us7"));
   const north = await publishedProperty(page, "Casa Norte", "Liberia");
   const south = await publishedProperty(page, "Casa Sur", "Golfito");

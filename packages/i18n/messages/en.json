@@ -847,12 +847,11 @@
       "passkey": "Use my passkey",
       "totp": "Use my authenticator app",
       "email_otp": "Email me a code"
-    }
+    },
+    "logLink": "See the security log"
   },
   "team": {
     "title": "Team",
-    "loading": "Loading…",
-    "notAllowed": "Only the owner and admins can see and manage the team.",
     "membersTitle": "Members",
     "you": "you",
     "roles": {
@@ -891,7 +890,8 @@
     "remove": "Remove",
     "removeConfirm": "Remove {name} from the workspace? They lose access right away.",
     "removed": "{name} is no longer in the workspace.",
-    "roleChanged": "{name} is now {role}."
+    "roleChanged": "{name} is now {role}.",
+    "agentNote": "A guest member looks after guests and sees analytics. They don't see access codes or Earnings, and can't change the plan or the team."
   },
   "invite": {
     "loading": "Loading invitation…",
@@ -948,30 +948,7 @@
   "settings": {
     "title": "Settings",
     "loading": "Loading…",
-    "sections": {
-      "workspace": "Workspace",
-      "plan": "Plan and limits",
-      "team": "Team",
-      "account": "Your account",
-      "security": "Security",
-      "log": "Security log",
-      "assistant": "Chat assistant"
-    },
-    "help": "Everything that sets up your workspace, your properties, and your account.",
-    "groups": {
-      "workspace": "Workspace",
-      "guests": "Guest experience",
-      "you": "Your account"
-    },
-    "descriptions": {
-      "workspace": "Its name, who owns it, and leaving it.",
-      "plan": "Your plan, this month’s usage, and the limits.",
-      "team": "Invite your team and choose what each person can do.",
-      "assistant": "The assistant's tone, who gets notified, and your instructions.",
-      "account": "Your email, your data, and deleting your account.",
-      "security": "Passkeys, authenticator app, and recovery codes.",
-      "log": "Sign-ins, changes, and revealed codes."
-    },
+    "help": "Assistant, plan, team, account and security",
     "workspace": {
       "title": "Workspace",
       "nameLabel": "Name",
@@ -998,7 +975,8 @@
       "restored": "Workspace restored.",
       "readOnly": "Only the owner and admins can change the workspace.",
       "renameTitle": "Rename",
-      "deleteUnpaid": "Your earnings have {amount} unpaid. If you delete the workspace, they won't be paid."
+      "deleteUnpaid": "Your earnings have {amount} unpaid. If you delete the workspace, they won't be paid.",
+      "loading": "Loading…"
     },
     "account": {
       "title": "Your account",
@@ -1027,6 +1005,18 @@
       "noAccess": "Only the owner and admins see the workspace log.",
       "unknownActor": "System or deleted account",
       "guidesk": "Guidesk"
+    },
+    "pending": "This workspace is going to be deleted.",
+    "pendingLink": "Restore it in Account",
+    "rows": {
+      "account": {
+        "title": "Account",
+        "body": "Your email, your data, the workspace, and deleting your account."
+      },
+      "security": {
+        "title": "Security",
+        "body": "Passkeys, authenticator app, sessions, and the security log."
+      }
     }
   },
   "guide": {
@@ -1769,13 +1759,17 @@
     }
   },
   "assistant": {
-    "title": "Chat assistant",
+    "title": "Assistant",
     "workspaceBody": "These settings apply to every property in the workspace.",
     "tone": {
       "title": "Tone",
       "body": "How the assistant writes to guests, including holding replies.",
       "casual": "Friendly",
-      "formal": "Formal, without exclamation marks or emoji"
+      "formal": "Formal",
+      "hint": {
+        "casual": "Talks to guests in a warm, casual voice.",
+        "formal": "Talks to guests formally, with no exclamation marks or emojis."
+      }
     },
     "contacts": {
       "title": "Who to alert",
@@ -1791,7 +1785,6 @@
       }
     },
     "instructions": {
-      "title": "Instructions for the assistant",
       "body": "Style preferences or what to highlight. They don't change the rules: for emergencies, payments, and reservation changes the assistant always asks the guest to message you, and codes are only shown in the guide.",
       "label": "Instructions",
       "placeholder": "For example: Suggest walking to the beach; parking there is hard.",
@@ -1811,15 +1804,17 @@
     "save": "Save settings",
     "saving": "Saving…",
     "saved": "Settings saved.",
-    "conflict": "Someone changed these settings while you were editing. We loaded the current values; review them and save again.",
+    "conflict": "Someone else saved changes while you were editing. Your changes are still here: check them and save again.",
     "readOnly": "Only owners and admins can change these settings.",
     "summary": {
-      "configure": "Set up the assistant",
-      "tone": "Tone: {tone}",
-      "contactsAll": "Alerts the whole team",
-      "contactsSelected": "{count, plural, one {Alerts # person} other {Alerts # people}}",
       "test": "Test this property's chat"
-    }
+    },
+    "loading": "Loading…",
+    "channels": {
+      "title": "Contacts",
+      "body": "The urgent phone shows on the guide’s emergency page. Extras requests arrive on the channels you turn on."
+    },
+    "guideOnly": "The chat answers only from what is in the guide. What it doesn't know comes to you in Questions."
   },
   "alerts": {
     "title": "Alerts on this device",
@@ -2011,23 +2006,26 @@
     "notConfirmed": "This request isn't confirmed any more. We reloaded the list.",
     "contact": {
       "title": "How requests reach you",
-      "intro": "Guests pick one of the channels you turn on. The request shows as Pending here, and a prewritten message opens for them to send you.",
-      "readOnly": "Only the owner or an admin changes these details.",
       "whatsappNumber": "WhatsApp number",
       "whatsappHint": "With the country code, or the 8 digits of a Costa Rica number.",
       "whatsappEnabled": "Get requests on WhatsApp",
-      "email": "Email",
+      "email": "Email for requests",
       "emailEnabled": "Get requests by email",
       "urgentPhone": "Urgent phone",
       "urgentHint": "Shown on the guide’s emergency page. If you leave it empty, guests see the WhatsApp number there, even if you don’t take requests by WhatsApp.",
-      "save": "Save",
-      "saved": "Saved.",
-      "conflict": "Someone else changed these details. Here is the latest saved version.",
       "invalid": "Check the marked fields.",
       "errors": {
         "invalid_phone": "Check the number: include the country code or use 8 Costa Rica digits.",
         "channel_without_value": "Fill this in to turn the channel on.",
         "invalid_email": "Check the email."
+      },
+      "summary": {
+        "whatsapp": "WhatsApp",
+        "email": "Email",
+        "on": "On: {value}",
+        "off": "Off",
+        "noUrgent": "No number: the emergency page shows the WhatsApp number.",
+        "change": "Change in Settings"
       }
     },
     "tabs": {
@@ -2136,10 +2134,8 @@
     "byStatus": "By status"
   },
   "plan": {
-    "title": "Plan and limits",
-    "intro": "Your plan sets how many properties, AI replies, and seats this workspace can use.",
+    "title": "Plan",
     "loading": "Loading…",
-    "noAccess": "Only the owner and admins see the workspace's plan.",
     "names": {
       "free": "Free",
       "pro": "Pro",
@@ -2149,7 +2145,7 @@
     "since": "Since {date}",
     "limits": {
       "properties": "Active properties",
-      "aiReplies": "AI replies this month",
+      "aiReplies": "AI replies",
       "seats": "Seats"
     },
     "seatsHint": "Members and pending invitations: {members} {members, plural, one {member} other {members}} and {pending} {pending, plural, one {invitation} other {invitations}}.",
@@ -2178,7 +2174,9 @@
     "askMore": "Ask for more replies",
     "askMoreBody": "During the pilot, Guidesk adds top-ups at no cost. Write to us and include your workspace ID.",
     "askMoreSubject": "More AI replies for workspace {workspaceId}",
-    "bannerTopUp": "This month's AI replies are used up; your top-up keeps answering ({left} left)."
+    "bannerTopUp": "This month's AI replies are used up; your top-up keeps answering ({left} left).",
+    "details": "Plan details",
+    "aiUsage": "{used} of {limit} this month"
   },
   "calendar": {
     "title": "Calendar",

@@ -19,9 +19,9 @@ describe("currentDestination", () => {
     ["/es/earnings", "earnings"],
     ["/es/calendar", "calendar"],
     ["/es/calendar/stays/abc", "calendar"],
-    ["/es/settings/members", "settings"],
     ["/es/settings", "settings"],
-    ["/es/settings/plan", "settings"],
+    ["/es/settings/account", "settings"],
+    ["/es/settings/security", "settings"],
   ])("%s belongs to %s", (path, expected) => {
     expect(currentDestination(path)).toBe(expected);
   });

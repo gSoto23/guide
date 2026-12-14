@@ -10,9 +10,7 @@ function uniqueEmail(prefix: string): string {
 
 async function newPage(browser: Browser): Promise<Page> {
   const context = await browser.newContext({ baseURL: PORTAL_URL, locale: "es-CR" });
-  const page = await context.newPage();
-  page.on("dialog", (dialog) => void dialog.accept());
-  return page;
+  return context.newPage();
 }
 
 async function signIn(page: Page, email: string, from = "/es/sign-in") {
@@ -34,8 +32,9 @@ test("V15–V17: removal, the owner leaving, and deletion with restore", async (
   await signIn(owner, ownerEmail);
   await expect(owner).toHaveURL(/\/es\/onboarding/);
 
-  // Rename the workspace so it can be typed later.
+  // Rename the workspace so it can be typed later (spec 032c: «Espacio de trabajo» in «Cuenta»).
   await owner.goto("/es/settings/workspace");
+  await expect(owner).toHaveURL(/\/es\/settings\/account#espacio$/);
   await owner.getByLabel("Nombre", { exact: true }).fill(workspaceName);
   await owner.getByRole("button", { name: "Guardar" }).click();
   await expect(owner.getByText("Nombre guardado.")).toBeVisible();
@@ -43,7 +42,7 @@ test("V15–V17: removal, the owner leaving, and deletion with restore", async (
   // Invite an agent, who joins from the link.
   // Free has one seat (feature 011): team tests get 10 seats as a custom limit.
   await roomForTeam(owner);
-  await owner.goto("/es/settings/members");
+  await owner.goto("/es/settings#equipo");
   await owner.getByLabel("Email", { exact: true }).fill(agentEmail);
   await owner.getByRole("button", { name: "Enviar invitación" }).click();
   await expect(owner.getByText(`Invitación enviada a ${agentEmail}`)).toBeVisible();
@@ -60,13 +59,15 @@ test("V15–V17: removal, the owner leaving, and deletion with restore", async (
   // V15: the owner removes the agent, who loses access on the next request.
   await owner.reload();
   await owner.getByRole("button", { name: "Quitar" }).click();
+  // The app's own confirmation (spec 032c FR-026).
+  await owner.getByRole("dialog").getByRole("button", { name: "Quitar" }).click();
   await expect(owner.getByText("ya no forma parte del workspace")).toBeVisible();
   expect((await agent.request.get(`/api/v1/workspaces/${me.lastWorkspaceId}`)).status()).toBe(404);
-  await agent.goto("/es/settings/members");
+  await agent.goto("/es/settings");
   await expect(agent.getByTestId("current-workspace")).toHaveText("Sin workspace: crea uno");
 
   // V16: the owner can't leave before transferring ownership.
-  await owner.goto("/es/settings/workspace");
+  await owner.goto("/es/settings/account#espacio");
   await expect(owner.getByText("Como dueño, primero transfiere la propiedad")).toBeVisible();
   await expect(owner.getByRole("button", { name: "Salir", exact: true })).toBeDisabled();
   const leave = await owner.request.post(`/api/v1/workspaces/${me.lastWorkspaceId}/leave`);

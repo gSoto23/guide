@@ -9,6 +9,7 @@ import { useWorkspace } from "@/lib/use-workspace";
 import { CopyButton } from "./copy-button";
 import { StayMessageDialog } from "./stay-message-dialog";
 import { StaysCard } from "./stays-card";
+import { useConfirm } from "@/components/confirm-dialog";
 
 /**
  * The Share screen (feature 004 H-16, FR-037 to FR-044): the property link and QR code, the
@@ -17,6 +18,7 @@ import { StaysCard } from "./stays-card";
 export function ShareScreen({ locale, propertyId }: { locale: string; propertyId: string }) {
   const t = useTranslations("share");
   const errors = useTranslations("errors");
+  const ask = useConfirm();
   const workspace = useWorkspace();
   const [overview, setOverview] = useState<ShareOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +48,13 @@ export function ShareScreen({ locale, propertyId }: { locale: string; propertyId
   }
 
   async function regenerate() {
-    if (!workspace || !window.confirm(t("regenerate.confirm"))) return;
+    if (!workspace) return;
+    const confirmed = await ask({
+      title: t("regenerate.confirm"),
+      action: t("regenerate.action"),
+      danger: true,
+    });
+    if (!confirmed) return;
     setError(null);
     try {
       await workspace.api.post(`${base}/property-link/regenerate`, { confirm: true });

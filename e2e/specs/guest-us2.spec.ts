@@ -51,8 +51,8 @@ test("quickstart 2: stay link", async ({ page, browser }) => {
   await expect(future.getByText(/^Available from /).first()).toBeVisible();
   await futureContext.close();
 
-  page.on("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: "Revocar" }).first().click();
+  await page.getByRole("dialog").getByRole("button", { name: "Revocar" }).click();
   await expect(page.getByText("Revocado").first()).toBeVisible();
   await guest.reload();
   await expect(guest.getByText("Your stay has ended.").first()).toBeVisible();

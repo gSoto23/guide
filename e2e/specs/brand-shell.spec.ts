@@ -75,7 +75,7 @@ test("the shell changes with the width and marks the current page (US1)", async 
 
   // Wide screens get the sidebar with every destination.
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/es/settings/members");
+  await page.goto("/es/settings/account");
   const side = page.locator(".side-nav");
   await expect(side).toBeVisible();
   await expect(page.locator(".bottom-bar")).toBeHidden();

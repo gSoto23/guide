@@ -241,11 +241,14 @@ describe("locked fields", () => {
     expect(blocked.json()).toMatchObject({ code: "reveal_limit_reached" });
     await wsApi(ctx, team.admin, "POST", team.workspaceId, path(`/${field.id}/reveal`));
     expect(await count("restricted_value.reveal_limited")).toBe(2);
-    const { rows } = await db.query<{ count: number }>(
-      `SELECT count(*)::int AS count FROM pgboss.job WHERE name = 'email.send' AND data->>'template' = 'guides.reveal_limit' AND data->>'to' = $1`,
+    const { rows } = await db.query<{ text: string }>(
+      `SELECT data->>'text' AS text FROM pgboss.job WHERE name = 'email.send' AND data->>'template' = 'guides.reveal_limit' AND data->>'to' = $1`,
       [team.owner.email],
     );
-    expect(rows[0]?.count).toBe(1);
+    expect(rows).toHaveLength(1);
+    // Spec 032c FR-016: the team link lands on «Equipo» in «Ajustes»; the security log stays.
+    expect(rows[0]?.text).toContain("/settings#equipo");
+    expect(rows[0]?.text).toContain("/settings/security-log");
   });
 
   it("asks before deleting a field a published version uses (FR-024)", async () => {

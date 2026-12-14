@@ -6,6 +6,7 @@ import type { ShareStay, StayLinkCopy } from "@guidesk/contracts";
 import { problemOf } from "@/lib/properties-api";
 import { useStepUp } from "@/lib/use-step-up";
 import { useWorkspace } from "@/lib/use-workspace";
+import { useConfirm } from "@/components/confirm-dialog";
 
 /**
  * Upcoming stays with their stay links (feature 004 US2, FR-041, FR-042): copy (after a recent
@@ -27,6 +28,7 @@ export function StaysCard({
 }) {
   const t = useTranslations("share");
   const errors = useTranslations("errors");
+  const ask = useConfirm();
   const workspace = useWorkspace();
   const { run, dialog } = useStepUp();
   const [copied, setCopied] = useState<Record<string, StayLinkCopy>>({});
@@ -49,8 +51,14 @@ export function StaysCard({
 
   async function act(stay: ShareStay, action: "copy" | "regenerate" | "revoke") {
     if (!workspace) return;
-    if (action === "regenerate" && !window.confirm(t("stays.regenerateConfirm"))) return;
-    if (action === "revoke" && !window.confirm(t("stays.revokeConfirm"))) return;
+    if (action !== "copy") {
+      const confirmed = await ask({
+        title: t(action === "revoke" ? "stays.revokeConfirm" : "stays.regenerateConfirm"),
+        action: t(action === "revoke" ? "stays.revoke" : "stays.regenerate"),
+        danger: true,
+      });
+      if (!confirmed) return;
+    }
     setError(null);
     try {
       if (action === "revoke") {

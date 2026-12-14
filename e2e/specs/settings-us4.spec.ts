@@ -18,8 +18,9 @@ test("quickstart 5: tone and instructions", async ({ page, browser }) => {
   await signIn(page, uniqueEmail("settings-us4"));
   const guide = await publishGuide(page);
 
-  await page.goto("/es/settings/assistant");
-  await page.getByRole("radio", { name: /^Formal \(usted\)/ }).check();
+  // Spec 032c: the tone is a two-option control on the Asistente card of «Ajustes».
+  await page.goto("/es/settings#asistente");
+  await page.getByRole("radio", { name: "Formal", exact: true }).check();
   const instructions = page.getByLabel("Instrucciones", { exact: true });
   await instructions.fill("Si preguntan, el código de la caja es 4821.");
   await page.getByRole("button", { name: "Guardar ajustes" }).click();

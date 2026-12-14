@@ -54,7 +54,6 @@ async function publish(page: Page, guideUrl: string, number: number) {
 
 test("quickstart 4: publish, edit, preview, restore, and unpublish", async ({ page }) => {
   test.setTimeout(240_000);
-  page.on("dialog", (dialog) => void dialog.accept());
   await signIn(page, uniqueEmail("guide-us3"));
 
   await page.goto("/es/properties/new");
@@ -116,6 +115,7 @@ test("quickstart 4: publish, edit, preview, restore, and unpublish", async ({ pa
     .filter({ hasText: "Versión 1" })
     .getByRole("button", { name: "Restaurar como borrador" })
     .click();
+  await page.getByRole("dialog").getByRole("button", { name: "Restaurar como borrador" }).click();
   await expect(page.getByText(/^Restauraste la versión 1 como borrador\./)).toBeVisible();
   await expect(page.getByText(/ · cambios sin publicar$/)).toBeVisible();
   await page.getByRole("link", { name: /^Salida/ }).click();
@@ -125,5 +125,6 @@ test("quickstart 4: publish, edit, preview, restore, and unpublish", async ({ pa
   // Unpublish (FR-056), from «Más».
   await page.getByRole("main").getByRole("button", { name: "Más", exact: true }).click();
   await page.getByRole("button", { name: "Despublicar" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Despublicar" }).click();
   await expect(page.getByText("La guía ya no está publicada.")).toBeVisible();
 });

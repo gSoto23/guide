@@ -72,6 +72,6 @@ describe("the property grid (spec 032a US2, T015)", () => {
     const html = render(createElement(PlanSummaryCard, { locale: "es", summary }));
     expect(html).toContain("Plan Pro");
     expect(html).toContain("Respuestas: 120 de 500 este mes");
-    expect(html).toContain('href="/es/settings/plan"');
+    expect(html).toContain('href="/es/settings#plan"');
   });
 });

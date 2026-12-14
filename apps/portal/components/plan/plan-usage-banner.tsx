@@ -50,7 +50,7 @@ export function PlanUsageBanner({ locale }: { locale: string }) {
         : state === "topUp"
           ? t("bannerTopUp", { left: ai.topUpBalance })
           : t("bannerWarning", { left: ai.limit - ai.used, limit: ai.limit })}{" "}
-      <Link href={`/${locale}/settings/plan`}>{t("link")}</Link>
+      <Link href={`/${locale}/settings#plan`}>{t("link")}</Link>
     </p>
   );
 }

@@ -332,21 +332,6 @@ legend {
   outline-offset: 2px;
 }
 
-/* Settings index (US5). */
-.settings-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.settings-link {
-  display: block;
-  min-height: 48px;
-  color: var(--color-text);
-  font-weight: 600;
-  text-decoration: none;
-}
-
 .danger-zone {
   border: 1px solid var(--color-danger);
 }
@@ -2784,37 +2769,172 @@ div.segmented > .button[aria-pressed="true"]:hover {
   text-underline-offset: 0.15em;
 }
 
-/* Settings index: grouped icon cards (FR-018). ----------------------------------------------- */
+/* «Ajustes» (spec 032c H14): three cards in two columns on a desktop, then Cuenta and Seguridad. */
 
-.settings-group + .settings-group {
-  margin-top: var(--space-6);
+.settings-cards {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
 }
 
-.settings-group h2 {
-  margin: 0 0 var(--space-3);
+.settings-card-panel,
+.workspace-section {
+  scroll-margin-top: var(--space-6);
+}
+
+.settings-card-panel > h2 {
+  margin-top: 0;
+}
+
+.settings-card-panel h3 {
+  margin: var(--space-5) 0 var(--space-2);
   font-size: 1rem;
+}
+
+.settings-fields,
+.settings-fields fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.settings-fields > * + * {
+  margin-top: var(--space-5);
+}
+
+.settings-fields legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.settings-note {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
   color: var(--color-text-muted);
 }
 
-.settings-grid {
+.team-list {
+  padding: 0;
+  list-style: none;
+}
+
+.plan-details {
+  margin-top: var(--space-4);
+}
+
+.plan-details > summary {
+  min-height: var(--tap-min);
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-rows {
   display: grid;
+  gap: var(--space-2);
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--space-3);
+  min-height: var(--tap-min);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  text-decoration: none;
 }
 
-.settings-card {
-  min-height: 100%;
+.settings-row > span:first-child {
+  display: grid;
+  gap: var(--space-1);
 }
 
-@media (min-width: 600px) {
-  .settings-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.settings-row:hover {
+  border-color: var(--color-primary);
+}
+
+.workspace-section {
+  margin-top: var(--space-6);
 }
 
 @media (min-width: 1024px) {
-  .settings-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .settings-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  /* The Asistente card is the tallest: it fills the first column, Plan and Equipo the second. */
+  .settings-cards > #asistente {
+    grid-row: span 2;
+  }
+
+  .settings-cards-single {
+    grid-template-columns: minmax(0, 40rem);
+  }
+}
+
+/* A two-option segmented control made of radios, so arrows move between the options (FR-012). */
+.segmented-choice .segmented {
+  margin: var(--space-2) 0;
+}
+
+.segmented-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.segmented-option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.segmented-option:has(input:checked) {
+  background: var(--color-bg);
+  color: var(--color-primary-strong);
+  box-shadow:
+    inset 0 0 0 1px var(--color-primary),
+    0 1px 2px rgb(43 33 28 / 0.12);
+}
+
+.segmented-option:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Extras: the contact channels, read-only (spec 032c FR-017). */
+.channel-summary {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0 0 var(--space-3);
+}
+
+.channel-summary dt {
+  font-weight: 600;
+}
+
+.channel-summary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 /* Share: two columns from 1024 px (FR-019). -------------------------------------------------- */
@@ -2906,13 +3026,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
 @media (min-width: 600px) {
   .list-search {
     max-width: 24rem;
-  }
-}
-
-@media (min-width: 1024px) {
-  /* A group of four reads as two by two, never three and an orphan. */
-  .settings-grid:has(> li:nth-child(4):last-child) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

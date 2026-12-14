@@ -29,6 +29,11 @@ const FR_012: readonly [string, string][] = [
   ["/properties/new/listing", "/properties/new"],
   // Spec 032c FR-009.
   [`/properties/${PROPERTY}/analytics`, `/analytics?propertyId=${PROPERTY}`],
+  // Spec 032c FR-016.
+  ["/settings/assistant", "/settings#asistente"],
+  ["/settings/plan", "/settings#plan"],
+  ["/settings/members", "/settings#equipo"],
+  ["/settings/workspace", "/settings/account#espacio"],
 ];
 
 /** Next's source syntax, enough for these entries: `:name(pattern)` captures, the rest is literal. */

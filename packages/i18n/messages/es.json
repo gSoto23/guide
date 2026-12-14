@@ -847,12 +847,11 @@
       "passkey": "Usar mi passkey",
       "totp": "Usar mi app de autenticación",
       "email_otp": "Enviarme un código por email"
-    }
+    },
+    "logLink": "Ver el registro de seguridad"
   },
   "team": {
     "title": "Equipo",
-    "loading": "Cargando…",
-    "notAllowed": "Solo el dueño y los administradores pueden ver y gestionar el equipo.",
     "membersTitle": "Miembros",
     "you": "tú",
     "roles": {
@@ -891,7 +890,8 @@
     "remove": "Quitar",
     "removeConfirm": "¿Quitar a {name} del workspace? Pierde el acceso de inmediato.",
     "removed": "{name} ya no forma parte del workspace.",
-    "roleChanged": "Ahora {name} es {role}."
+    "roleChanged": "Ahora {name} es {role}.",
+    "agentNote": "Un invitado atiende a los huéspedes y ve la analítica. No ve los códigos de acceso ni Ganancias, y no cambia el plan ni el equipo."
   },
   "invite": {
     "loading": "Cargando invitación…",
@@ -948,32 +948,9 @@
   "settings": {
     "title": "Ajustes",
     "loading": "Cargando…",
-    "sections": {
-      "workspace": "Workspace",
-      "plan": "Plan y límites",
-      "team": "Equipo",
-      "account": "Tu cuenta",
-      "security": "Seguridad",
-      "log": "Registro de seguridad",
-      "assistant": "Asistente del chat"
-    },
-    "help": "Todo lo que configura tu workspace, tus propiedades y tu cuenta.",
-    "groups": {
-      "workspace": "Workspace",
-      "guests": "Experiencia del huésped",
-      "you": "Tu cuenta"
-    },
-    "descriptions": {
-      "workspace": "Su nombre, quién es dueño y salir del workspace.",
-      "plan": "Tu plan, el uso del mes y los límites.",
-      "team": "Invita a tu equipo y define qué puede hacer cada uno.",
-      "assistant": "El tono del asistente, a quién avisar y tus instrucciones.",
-      "account": "Tu email, tus datos y eliminar tu cuenta.",
-      "security": "Passkeys, app de autenticación y códigos de recuperación.",
-      "log": "Inicios de sesión, cambios y códigos revelados."
-    },
+    "help": "Asistente, plan, equipo, cuenta y seguridad",
     "workspace": {
-      "title": "Workspace",
+      "title": "Espacio de trabajo",
       "nameLabel": "Nombre",
       "save": "Guardar",
       "saved": "Nombre guardado.",
@@ -998,7 +975,8 @@
       "restored": "Workspace restaurado.",
       "readOnly": "Solo el dueño y los administradores pueden cambiar el workspace.",
       "renameTitle": "Cambiar el nombre",
-      "deleteUnpaid": "Tus ganancias tienen {amount} sin pagar. Si eliminas el workspace, no se pagarán."
+      "deleteUnpaid": "Tus ganancias tienen {amount} sin pagar. Si eliminas el workspace, no se pagarán.",
+      "loading": "Cargando…"
     },
     "account": {
       "title": "Tu cuenta",
@@ -1027,6 +1005,18 @@
       "noAccess": "Solo el dueño y los administradores ven el registro del workspace.",
       "unknownActor": "Sistema o cuenta eliminada",
       "guidesk": "Guidesk"
+    },
+    "pending": "Este espacio de trabajo se va a eliminar.",
+    "pendingLink": "Restaurarlo en Cuenta",
+    "rows": {
+      "account": {
+        "title": "Cuenta",
+        "body": "Tu correo, tus datos, el espacio de trabajo y eliminar tu cuenta."
+      },
+      "security": {
+        "title": "Seguridad",
+        "body": "Passkeys, app de autenticación, sesiones y el registro de seguridad."
+      }
     }
   },
   "guide": {
@@ -1769,13 +1759,17 @@
     }
   },
   "assistant": {
-    "title": "Asistente del chat",
+    "title": "Asistente",
     "workspaceBody": "Estos ajustes se aplican a todas las propiedades del espacio.",
     "tone": {
       "title": "Tono",
       "body": "Cómo escribe el asistente a los huéspedes, incluidas las respuestas de espera.",
-      "casual": "Cercano (tú)",
-      "formal": "Formal (usted), sin exclamaciones ni emojis"
+      "casual": "Cercano",
+      "formal": "Formal",
+      "hint": {
+        "casual": "Le habla de tú al huésped.",
+        "formal": "Le habla de usted, sin exclamaciones ni emojis."
+      }
     },
     "contacts": {
       "title": "A quién avisar",
@@ -1791,7 +1785,6 @@
       }
     },
     "instructions": {
-      "title": "Instrucciones para el asistente",
       "body": "Preferencias de estilo o qué destacar. No cambian las reglas: en emergencias, pagos y cambios de reserva el asistente siempre le pide al huésped que te escriba, y los códigos solo se ven en la guía.",
       "label": "Instrucciones",
       "placeholder": "Ej.: Sugiere caminar a la playa; el parqueo allá es difícil.",
@@ -1811,15 +1804,17 @@
     "save": "Guardar ajustes",
     "saving": "Guardando…",
     "saved": "Ajustes guardados.",
-    "conflict": "Alguien cambió estos ajustes mientras los editabas. Cargamos los valores actuales; revisa y vuelve a guardar.",
+    "conflict": "Alguien más guardó cambios mientras editabas. Tus cambios siguen aquí: revísalos y vuelve a guardar.",
     "readOnly": "Solo propietarios y administradores pueden cambiar estos ajustes.",
     "summary": {
-      "configure": "Configurar el asistente",
-      "tone": "Tono: {tone}",
-      "contactsAll": "Avisa a todo el equipo",
-      "contactsSelected": "{count, plural, one {Avisa a # persona} other {Avisa a # personas}}",
       "test": "Probar el chat de esta propiedad"
-    }
+    },
+    "loading": "Cargando…",
+    "channels": {
+      "title": "Contactos",
+      "body": "El teléfono para urgencias sale en la página de emergencias de la guía. Los pedidos de extras llegan por los canales que actives."
+    },
+    "guideOnly": "El chat responde solo con lo que está en la guía. Lo que no sabe te llega a Preguntas."
   },
   "alerts": {
     "title": "Alertas en este dispositivo",
@@ -2011,23 +2006,26 @@
     "notConfirmed": "Esta solicitud ya no está confirmada. Recargamos la lista.",
     "contact": {
       "title": "Cómo te llegan los pedidos",
-      "intro": "Tus huéspedes eligen uno de los canales que actives. El pedido queda Pendiente aquí y se les abre un mensaje ya escrito para enviártelo.",
-      "readOnly": "Solo el dueño o un administrador cambia estos datos.",
       "whatsappNumber": "Número de WhatsApp",
       "whatsappHint": "Con el código de país, o los 8 dígitos de Costa Rica.",
       "whatsappEnabled": "Recibir pedidos por WhatsApp",
-      "email": "Email",
+      "email": "Email para pedidos",
       "emailEnabled": "Recibir pedidos por email",
       "urgentPhone": "Teléfono para urgencias",
       "urgentHint": "Sale en la página de emergencias de la guía. Si lo dejas vacío, tus huéspedes ven ahí el número de WhatsApp, aunque no recibas pedidos por WhatsApp.",
-      "save": "Guardar",
-      "saved": "Guardado.",
-      "conflict": "Alguien más cambió estos datos. Te mostramos lo último guardado.",
       "invalid": "Revisa los campos marcados.",
       "errors": {
         "invalid_phone": "Revisa el número: incluye el código de país o usa 8 dígitos de Costa Rica.",
         "channel_without_value": "Escribe el dato para activar este canal.",
         "invalid_email": "Revisa el email."
+      },
+      "summary": {
+        "whatsapp": "WhatsApp",
+        "email": "Email",
+        "on": "Activo: {value}",
+        "off": "Desactivado",
+        "noUrgent": "Sin número: la página de emergencias muestra el de WhatsApp.",
+        "change": "Cambiar en Ajustes"
       }
     },
     "tabs": {
@@ -2136,10 +2134,8 @@
     "byStatus": "Por estado"
   },
   "plan": {
-    "title": "Plan y límites",
-    "intro": "Tu plan define cuántas propiedades, respuestas de IA y asientos puede usar este workspace.",
+    "title": "Plan",
     "loading": "Cargando…",
-    "noAccess": "Solo el dueño y los administradores ven el plan del workspace.",
     "names": {
       "free": "Free",
       "pro": "Pro",
@@ -2149,7 +2145,7 @@
     "since": "Desde el {date}",
     "limits": {
       "properties": "Propiedades activas",
-      "aiReplies": "Respuestas de IA este mes",
+      "aiReplies": "Respuestas de IA",
       "seats": "Asientos"
     },
     "seatsHint": "Miembros e invitaciones pendientes: {members} {members, plural, one {miembro} other {miembros}} y {pending} {pending, plural, one {invitación} other {invitaciones}}.",
@@ -2178,7 +2174,9 @@
     "askMore": "Pedir más respuestas",
     "askMoreBody": "Durante el piloto, Guidesk agrega recargas sin costo. Escríbenos e incluye el ID de tu workspace.",
     "askMoreSubject": "Más respuestas de IA para el workspace {workspaceId}",
-    "bannerTopUp": "Se acabaron las respuestas de IA del mes; tu recarga sigue respondiendo (quedan {left})."
+    "bannerTopUp": "Se acabaron las respuestas de IA del mes; tu recarga sigue respondiendo (quedan {left}).",
+    "details": "Detalles del plan",
+    "aiUsage": "{used} de {limit} este mes"
   },
   "calendar": {
     "title": "Calendario",

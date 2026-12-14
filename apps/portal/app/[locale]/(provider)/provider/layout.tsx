@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { ConfirmProvider } from "@/components/confirm-dialog";
 import { ProviderGate } from "@/components/provider/provider-gate";
 
 export async function generateMetadata({
@@ -24,5 +25,9 @@ export default async function ProviderLayout({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  return <ProviderGate locale={locale}>{children}</ProviderGate>;
+  return (
+    <ProviderGate locale={locale}>
+      <ConfirmProvider>{children}</ConfirmProvider>
+    </ProviderGate>
+  );
 }
