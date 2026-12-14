@@ -136,6 +136,8 @@ public goes to every link (feature 004 FR-018, spec 032c FR-021), so the propert
 
 | Date | Run | Suite | Cost (USD) | Result |
 |---|---|---|---|---|
-| — | — | — | — | — |
+| 2026-12-14 | #105 CI (run 49371296383) | guide | 0.47 | Pass: every target met |
 
-032c changes no eval path (research R11). Any CI-triggered run is logged here.
+032c changes no eval path (research R11). Any CI-triggered run is logged here. #105's fan-out fix
+changed `packages/domain/src/guides/`, which triggers the guide evals. The integration total is
+now about USD 7.99 of the USD 20 budget.
