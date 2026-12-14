@@ -147,8 +147,8 @@ publish in the header.
 
 **Independent Test**: quickstart scenario 5.
 
-- [ ] T024 [US5] Portal: `components/guide/builder/more-menu.tsx` (disclosure, focus return, «Despublicar» for owners and admins). Add the back links in `guide-versions.tsx`, `translations.tsx` and `locked-fields.tsx`. Delete the uploads page route.
-- [ ] T025 [US5] Redirects in `apps/portal/lib/redirects.ts`:
+- [x] T024 [US5] Portal: `components/guide/builder/more-menu.tsx` (disclosure, focus return, «Despublicar» for owners and admins). Add the back links in `guide-versions.tsx`, `translations.tsx` and `locked-fields.tsx`. Delete the uploads page route.
+- [x] T025 [US5] Redirects in `apps/portal/lib/redirects.ts`:
   - add `/properties/{id}/guide/uploads` → `/properties/{id}/guide` and `/properties/new/listing` → `/properties/new`;
   - remove both `/shared-content` entries;
   - update `apps/portal/test/redirects.test.ts`.

@@ -58,10 +58,15 @@ export const REMOVED_ROUTE_REDIRECTS: readonly RemovedRouteRedirect[] = [
     destination: "/:locale/properties/new",
     until: UNTIL,
   },
-  { source: "/:locale(es|en)/shared-content", destination: "/:locale/properties", until: UNTIL },
+  // Spec 032b: manuals open from «Ayuda con IA», and the listing is read inside the builder.
   {
-    source: `/:locale(es|en)/shared-content/:blockId${ID}`,
-    destination: "/:locale/properties",
+    source: `/:locale(es|en)/properties/:propertyId${ID}/guide/uploads`,
+    destination: "/:locale/properties/:propertyId/guide",
+    until: UNTIL,
+  },
+  {
+    source: "/:locale(es|en)/properties/new/listing",
+    destination: "/:locale/properties/new",
     until: UNTIL,
   },
 ];
