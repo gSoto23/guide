@@ -300,9 +300,14 @@ carries no code values and no live Benefits code, and it records nothing.
 - [x] T050 Gates: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm format:check` (prettier from the repo root), `pnpm knip` (Finder copies only), the portal `bundle:check`, and the guide `size:check`.
 - [x] T051 Run the whole API integration suite, then the worker integration suite (one heavy suite at a time).
 - [x] T052 Fake evals: `EVAL_LLM=fake` agent and guide suites pass and are unchanged. Confirm that no paid-eval path changed (research R11).
-- [ ] T053 e2e: run every spec touched in T014, T027, T039, T040 and T049, plus `a11y.spec.ts`, `desktop-layout.spec.ts` and `brand-shell.spec.ts`.
+- [x] T053 e2e: run every spec touched in T014, T027, T039, T040 and T049, plus `a11y.spec.ts`, `desktop-layout.spec.ts` and `brand-shell.spec.ts`.
 - [x] T054 Record the founder's answers to Q1–Q10 in spec.md (Clarifications), and adjust any task whose answer differs from the recommendation.
-- [ ] T055 Open the PR, update the implementer status note, and ask the auditor for a review.
+- [x] T055 Open the PR, update the implementer status note, and ask the auditor for a review.
+  *As built:* gSoto23/guide#104. The audit found B1 (a stale «cambios sin publicar»), B2 (CI's
+  fonts split «check-in» on a tile), B3 (CodeQL #33), S1 and N1; all were fixed, and
+  c555fc2 was APPROVED. Deferred nit: a host's custom title with a long hyphenated word can
+  overflow its tile, because the tile word doesn't wrap and custom titles run up to 80
+  characters.
 
 ---
 
