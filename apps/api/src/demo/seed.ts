@@ -48,7 +48,9 @@ import {
   type DemoLanguage,
   type DemoProperty,
 } from "./content.js";
+import { seedStayCodes } from "./benefits-history.js";
 import { aiReplies, planHistory, type PlannedQuestion } from "./history.js";
+import { ensureDemoNetwork } from "./network.js";
 
 /**
  * The demo workspace (feature 014 US3, research R9 to R17): one transaction that builds a lived-in
@@ -226,6 +228,14 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
       updatedBy: owner.id,
     });
 
+    // Spec 031b: the shared network first, so the houses fall in the demo zone and their codes
+    // get its prefix.
+    const network = await ensureDemoNetwork(tx, {
+      email,
+      staffUserId: input.staffUserId,
+      now,
+    });
+
     const results: DemoSeedResult["properties"] = [];
     let stayCount = 0;
 
@@ -240,13 +250,19 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
       stayCount += built.stays;
       results.push({ name: content.name, guideUrl: `${guideUrl}/g/${built.publicId}` });
     }
+    await seedStayCodes(tx, workspaceId);
 
     await tx.insert(adminAction).values({
       staffUserId: input.staffUserId,
       action: "account.demo_created",
       targetKind: "workspace",
       targetId: workspaceId,
-      after: { workspaceName, properties: results.length, stays: stayCount },
+      after: {
+        workspaceName,
+        properties: results.length,
+        stays: stayCount,
+        businesses: network.businesses.length,
+      },
     });
     await tx.insert(securityEvent).values({
       type: "workspace.demo_seeded",

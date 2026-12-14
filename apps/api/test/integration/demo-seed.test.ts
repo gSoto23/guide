@@ -54,6 +54,18 @@ beforeAll(async () => {
   expect(Date.now() - started).toBeLessThan(60_000);
 }, 120_000);
 
+const DEMO_NETWORK_COUNTS = { zones: 1, businesses: 6, souvenirs: 6, numbers: 0 };
+
+const networkCounts = () =>
+  db.query<typeof DEMO_NETWORK_COUNTS>(
+    `SELECT (SELECT count(*)::int FROM zone WHERE demo) AS zones,
+            (SELECT count(*)::int FROM business WHERE demo) AS businesses,
+            (SELECT count(*)::int FROM souvenir s JOIN business b ON b.id = s.shop_id
+              WHERE b.demo) AS souvenirs,
+            (SELECT count(*)::int FROM business WHERE demo AND booking_whatsapp IS NOT NULL)
+              AS numbers`,
+  );
+
 afterAll(async () => {
   await db.close();
   await ctx.app.close();
@@ -124,19 +136,49 @@ describe("demo workspace (feature 014 US3)", () => {
     expect(links.rows[0]!.n).toBe(4);
   });
 
-  it("gives demo houses their pins, and their current stays codes with the country prefix (spec 028 T018)", async () => {
-    const { rows } = await db.query<{ latitude: number | null; zone_id: string | null }>(
-      `SELECT latitude, zone_id FROM property WHERE workspace_id = $1`,
+  it("puts demo houses in the demo zone, and gives every stay a DEM code (spec 031b T015)", async () => {
+    const { rows } = await db.query<{ latitude: number | null; slug: string | null }>(
+      `SELECT p.latitude, z.slug FROM property p LEFT JOIN zone z ON z.id = p.zone_id
+        WHERE p.workspace_id = $1`,
       [result.workspaceId],
     );
     expect(rows).toHaveLength(2);
-    expect(rows.every((row) => row.latitude !== null && row.zone_id === null)).toBe(true);
-    const codes = await db.query<{ code: string }>(
-      `SELECT code FROM benefit_code WHERE workspace_id = $1 AND revoked_at IS NULL`,
+    expect(rows.every((row) => row.latitude !== null && row.slug === "demo")).toBe(true);
+    const codes = await db.query<{ code: string; demo: boolean; stays: number }>(
+      `SELECT c.code, c.demo,
+              (SELECT count(*)::int FROM stay s WHERE s.workspace_id = $1) AS stays
+         FROM benefit_code c WHERE c.workspace_id = $1 AND c.revoked_at IS NULL`,
       [result.workspaceId],
     );
-    expect(codes.rows.length).toBeGreaterThan(0);
-    expect(codes.rows.every((row) => row.code.startsWith("CR-"))).toBe(true);
+    expect(codes.rows).toHaveLength(codes.rows[0]!.stays);
+    expect(codes.rows.every((row) => /^DEM-[0-9A-Z]{4}-[0-9A-Z]{4}$/.test(row.code))).toBe(true);
+    expect(codes.rows.every((row) => row.demo)).toBe(true);
+  });
+
+  it("makes the demo network and gives the account owner access (spec 031b T014)", async () => {
+    const { rows } = await db.query<{ name: string; zone: string; offers: number; owners: number }>(
+      `SELECT b.name, z.slug AS zone,
+              (SELECT count(*)::int FROM business_offer o WHERE o.business_id = b.id) AS offers,
+              (SELECT count(*)::int FROM business_access a
+                WHERE a.business_id = b.id AND a.email = lower($1) AND a.role = 'owner'
+                  AND a.status = 'active') AS owners
+         FROM business b JOIN zone z ON z.id = b.zone_id
+        WHERE b.demo ORDER BY b.name`,
+      [owner.email],
+    );
+    expect(rows.map((row) => row.name)).toEqual([
+      "Artesanía El Guayabo",
+      "Bosque Nuboso Tours",
+      "Café y Cacao La Loma",
+      "Marisquería Brisa",
+      "Soda La Ceiba",
+      "Volcán y Río Aventura",
+    ]);
+    expect(rows.every((row) => row.zone === "demo" && row.offers === 1 && row.owners === 1)).toBe(
+      true,
+    );
+    const network = await networkCounts();
+    expect(network.rows[0]).toEqual(DEMO_NETWORK_COUNTS);
   });
 
   it("lets a guest with the current stay link see the door code (copied from the portal)", async () => {
@@ -255,7 +297,12 @@ describe("demo workspace (feature 014 US3)", () => {
     expect(records.rows).toEqual([
       {
         staff_user_id: staffUserId,
-        after: { workspaceName: "Demo · Guidesk", properties: 2, stays: result.stays },
+        after: {
+          workspaceName: "Demo · Guidesk",
+          properties: 2,
+          stays: result.stays,
+          businesses: 6,
+        },
       },
     ]);
   });
@@ -331,5 +378,13 @@ describe("demo refusals (AC-SEC-001, AC-SEC-002, AC-SEC-008)", () => {
       [result.workspaceId],
     );
     expect(first.rows[0]!.n).toBe(2);
+    // The network is made once (research R11): the second run finds it and adds nothing.
+    expect((await networkCounts()).rows[0]).toEqual(DEMO_NETWORK_COUNTS);
+    const owners = await db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM business_access a JOIN business b ON b.id = a.business_id
+        WHERE b.demo AND a.email = lower($1)`,
+      [owner.email],
+    );
+    expect(owners.rows[0]!.n).toBe(6);
   }, 120_000);
 });

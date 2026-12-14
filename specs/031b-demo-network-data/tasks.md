@@ -52,11 +52,11 @@ them.
 - [x] T013 [P] [US1] Guide: «Reservar por WhatsApp» disabled with the «Demo» note on G5 and G9, es
   and en strings, unit tests, in `apps/guide/src/pages/benefits-pages.tsx`,
   `apps/guide/src/pages/booking-page.tsx` and `packages/i18n`
-- [ ] T014 [US1] Seed the shared network once (advisory lock; zone «Zona Demo», six businesses,
+- [x] T014 [US1] Seed the shared network once (advisory lock; zone «Zona Demo», six businesses,
   offers, souvenirs, owner access for the requesting account) in `apps/api/src/demo/network.ts`
-  and `apps/api/src/demo/content.ts`
-- [ ] T015 [US1] Seed codes for every stay of the demo workspace (past ones drawn with `DEM`) in
-  `apps/api/src/demo/history.ts`
+  and `apps/api/src/demo/network-content.ts`
+- [x] T015 [US1] Seed codes for every stay of the demo workspace (past ones drawn with `DEM`) in
+  `apps/api/src/demo/benefits-history.ts`
 
 ## Phase 4: User Story 2 - Money side on demo data (P1)
 
