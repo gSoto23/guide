@@ -9,7 +9,7 @@ export type DemoLanguage = "es" | "en";
 /** A text block: a paragraph, or a bulleted list. `{door}` and `{wifi}` mark the locked fields. */
 export type DemoBlock = string | { list: string[] };
 
-interface DemoItem {
+export interface DemoItem {
   topics?: string[];
   texts: Record<DemoLanguage, DemoBlock[]>;
 }
@@ -35,7 +35,7 @@ interface DemoExtra {
 }
 
 export interface DemoProperty {
-  key: "brisa" | "loft";
+  key: "brisa" | "loft" | "prueba";
   name: string;
   addressLine1: string;
   city: string;
@@ -49,6 +49,11 @@ export interface DemoProperty {
   maxGuests: number;
   /** Fictional; stored only as vault ciphertext. */
   doorCode: string;
+  /**
+   * Spec 031b FR-010: the house data's check-in card. A keybox house stores `doorCode` as its
+   * keybox code, and the card shows its Wi-Fi; without it the house keeps feature 014's door code.
+   */
+  checkIn?: { method: "keybox"; note: string };
   wifiNetwork: string;
   /**
    * Shown to every guest by design (the schema allows a public Wi-Fi value). A neutral placeholder,
@@ -453,7 +458,179 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
       },
     ],
   },
+  {
+    // Spec 031b US4: the test house staging checks start from. Every part a guest or the builder
+    // shows is filled in: pin, keybox, Wi-Fi, a guide in both languages and a shared block.
+    key: "prueba",
+    name: "Casa Prueba",
+    addressLine1: "Calle a Playa Hermosa, 300 m oeste de la escuela, casa celeste",
+    city: "Santa Teresa",
+    region: "Puntarenas",
+    postalCode: "60111",
+    pin: { latitude: 9.6503, longitude: -85.1611 },
+    timeZone: "America/Costa_Rica",
+    checkInTime: "15:00",
+    checkoutTime: "10:00",
+    maxGuests: 4,
+    doorCode: "2580",
+    checkIn: {
+      method: "keybox",
+      note: "La caja de llaves está a la izquierda de la puerta, detrás de la maceta grande.",
+    },
+    wifiNetwork: "CasaPrueba",
+    wifiShown: "DEMO-3333",
+    questionsPerDay: 2,
+    sections: {
+      arrival: [
+        {
+          topics: ["arrival", "access"],
+          texts: {
+            es: [
+              "La casa es la celeste, 300 m al oeste de la escuela, en la calle a Playa Hermosa.",
+              "Las llaves están en la caja de llaves junto a la puerta. El código es {door}.",
+            ],
+            en: [
+              "It's the light-blue house, 300 m west of the school, on the road to Playa Hermosa.",
+              "The keys are in the keybox next to the door. The code is {door}.",
+            ],
+          },
+        },
+      ],
+      wifi: [
+        {
+          topics: ["wifi"],
+          texts: {
+            es: ["Red: CasaPrueba", "Contraseña: {wifi}", "El router está en el pasillo."],
+            en: ["Network: CasaPrueba", "Password: {wifi}", "The router is in the hallway."],
+          },
+        },
+      ],
+      house_rules: [
+        {
+          topics: ["parties", "quiet_hours", "smoking"],
+          texts: {
+            es: [
+              {
+                list: [
+                  "No se permiten fiestas.",
+                  "Horas de silencio de 22:00 a 7:00.",
+                  "No se fuma dentro de la casa.",
+                ],
+              },
+            ],
+            en: [
+              {
+                list: [
+                  "No parties.",
+                  "Quiet hours from 10 p.m. to 7 a.m.",
+                  "No smoking inside the house.",
+                ],
+              },
+            ],
+          },
+        },
+      ],
+      appliances: [
+        {
+          topics: ["washing_machine", "coffee"],
+          texts: {
+            es: [
+              "La lavadora está en la pila de atrás; el detergente está en el estante de arriba.",
+              "Hay café molido y un chorreador en la cocina.",
+            ],
+            en: [
+              "The washing machine is by the back sink; detergent is on the shelf above it.",
+              "There's ground coffee and a pour-over stand in the kitchen.",
+            ],
+          },
+        },
+      ],
+      amenities: [
+        {
+          topics: ["pool", "towels"],
+          texts: {
+            es: [{ list: ["Piscina pequeña, sin salvavidas.", "Toallas de playa en el baño."] }],
+            en: [{ list: ["Small pool, no lifeguard.", "Beach towels in the bathroom."] }],
+          },
+        },
+      ],
+      local_recommendations: [
+        {
+          topics: ["beach"],
+          texts: {
+            es: ["Playa Hermosa está a 5 minutos caminando; al atardecer hay buenas olas."],
+            en: ["Playa Hermosa is a 5-minute walk; the waves are good at sunset."],
+          },
+        },
+      ],
+      emergency: [
+        {
+          topics: ["emergency_number", "medical"],
+          texts: {
+            es: ["En una emergencia llama al 911.", "El centro de salud está en Cóbano."],
+            en: ["In an emergency, call 911.", "The health center is in Cóbano."],
+          },
+        },
+      ],
+      checkout: [
+        {
+          topics: ["checkout_steps"],
+          texts: {
+            es: [{ list: ["Salida hasta las 10:00.", "Deja las llaves en la caja."] }],
+            en: [{ list: ["Checkout by 10 a.m.", "Leave the keys in the keybox."] }],
+          },
+        },
+      ],
+    },
+    extras: [
+      {
+        name: PICKUP,
+        description: {
+          es: "Te recogemos en el aeropuerto y te traemos a la casa.",
+          en: "We pick you up at the airport and bring you to the house.",
+        },
+        price: 85,
+        needsDate: true,
+        maxPerStay: 2,
+      },
+      {
+        name: CLEANING,
+        description: {
+          es: "Una limpieza completa durante tu estadía.",
+          en: "A full cleaning during your stay.",
+        },
+        price: 30,
+        needsDate: true,
+        maxPerStay: 2,
+      },
+    ],
+  },
 ];
+
+/**
+ * Spec 031b FR-010: «Parqueo y transporte», a shared block published in both languages and used by
+ * Casa Brisa and Casa Prueba; Loft Escazú leaves it out.
+ */
+export const DEMO_SHARED_BLOCK = {
+  name: "Parqueo y transporte",
+  sectionKind: "parking",
+  houses: ["brisa", "prueba"] as readonly DemoProperty["key"][],
+  items: [
+    {
+      topics: ["parking", "transport"],
+      texts: {
+        es: [
+          "Desde el aeropuerto de Liberia son unas 3 horas y media en carro.",
+          "En el pueblo hay taxis, y un bus a Cóbano sale cada hora desde la parada de la escuela.",
+        ],
+        en: [
+          "From Liberia airport it's about three and a half hours by car.",
+          "There are taxis in the village, and a bus to Cóbano leaves hourly from the school stop.",
+        ],
+      },
+    },
+  ] as readonly DemoItem[],
+} as const;
 
 /**
  * Guest questions by scenario, in both languages, with what the assistant did (the analytics

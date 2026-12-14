@@ -177,17 +177,22 @@ describe("the demo network in the admin lists (FR-022)", () => {
       counts.all += row.n;
     }
     expect(body.counts).toEqual(counts);
+    // Other files' demo businesses may share this database; the network's six are among them.
     const demoItems = body.items.filter((item) => item.demo);
-    expect(demoItems.map((item) => item.name).sort()).toEqual(
-      [
+    expect(demoItems.map((item) => item.name)).toEqual(
+      expect.arrayContaining([
         "Artesanía El Guayabo",
         "Bosque Nuboso Tours",
         "Café y Cacao La Loma",
         "Marisquería Brisa",
         "Soda La Ceiba",
         "Volcán y Río Aventura",
-      ].sort(),
+      ]),
     );
+    const { rows: demoRows } = await db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM business WHERE demo`,
+    );
+    expect(demoItems).toHaveLength(demoRows[0]!.n);
     const detail = await get<BusinessDetail>(`/businesses/${demoItems[0]!.id}`);
     expect(detail.demo).toBe(true);
   });
@@ -195,9 +200,17 @@ describe("the demo network in the admin lists (FR-022)", () => {
   it("labels the demo shops' souvenirs and the demo zone", async () => {
     const souvenirs = await get<SouvenirList>("/souvenirs");
     const demoShops = souvenirs.items.filter((item) => item.shop.demo);
-    expect(demoShops.length).toBe(6);
+    const { rows } = await db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM souvenir s JOIN business b ON b.id = s.shop_id WHERE b.demo`,
+    );
+    expect(demoShops.length).toBe(rows[0]!.n);
+    expect(demoShops.length).toBeGreaterThanOrEqual(6);
     const zones = await get<AdminZone[]>("/zones");
-    expect(zones.filter((zone) => zone.demo)).toHaveLength(1);
+    const { rows: demoZones } = await db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM zone WHERE demo`,
+    );
+    expect(zones.filter((zone) => zone.demo)).toHaveLength(demoZones[0]!.n);
+    expect(zones.find((zone) => zone.slug === "demo")?.demo).toBe(true);
   });
 });
 

@@ -98,11 +98,12 @@ panel shows purchases, bookings and statements.
 
 ## Phase 6: User Story 4 - A complete test house (P2)
 
-- [ ] T026 [US4] Add «Casa Prueba» to `apps/api/src/demo/content.ts`: pin, Wi-Fi, keybox code,
+- [X] T026 [US4] Add «Casa Prueba» to `apps/api/src/demo/content.ts`: pin, Wi-Fi, keybox code,
   guide in es and en, the shared block «Parqueo y transporte» linked to Casa Brisa and published,
   a current and an ended stay, answered and unanswered questions
-- [ ] T027 [US4] Seed it in `apps/api/src/demo/seed.ts` and test each part in
-  `apps/api/test/integration/demo-seed.test.ts`
+- [X] T027 [US4] Seed it in `apps/api/src/demo/seed.ts` and test each part in
+  `apps/api/test/integration/demo-seed.test.ts` (the cover waits for T029; the ended stay's link is
+  checked by the test only, research R10)
 
 ## Phase 7: User Story 5 - Photos (P2)
 

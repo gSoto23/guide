@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import type {
   AnalyticsSummary,
   HostEarnings,
+  SharedBlockProperties,
   ProviderBookingList,
   ProviderPurchases,
   ProviderStatementMonths,
@@ -11,7 +12,9 @@ import type { DbHandle } from "@guidesk/db";
 import type { ObjectStoragePort } from "@guidesk/integrations";
 import type { Vault } from "@guidesk/vault";
 import { DB_HANDLE } from "../../src/database/database.module.js";
+import { StayLinkSecrets } from "../../src/guest/stay-link-secrets.js";
 import { DEMO_HOLDING } from "../../src/demo/content.js";
+import { DEMO_BUSINESSES } from "../../src/demo/network-content.js";
 import {
   assertDemoAllowed,
   DemoSeedError,
@@ -72,14 +75,18 @@ beforeAll(async () => {
 
 const DEMO_NETWORK_COUNTS = { zones: 1, businesses: 6, souvenirs: 6, numbers: 0 };
 
+/** The network's own names: other files may add demo rows to the same database. */
+const NETWORK_NAMES = DEMO_BUSINESSES.map((business) => business.name);
+
 const networkCounts = () =>
   db.query<typeof DEMO_NETWORK_COUNTS>(
-    `SELECT (SELECT count(*)::int FROM zone WHERE demo) AS zones,
-            (SELECT count(*)::int FROM business WHERE demo) AS businesses,
+    `SELECT (SELECT count(*)::int FROM zone WHERE demo AND slug = 'demo') AS zones,
+            (SELECT count(*)::int FROM business WHERE demo AND name = ANY($1)) AS businesses,
             (SELECT count(*)::int FROM souvenir s JOIN business b ON b.id = s.shop_id
-              WHERE b.demo) AS souvenirs,
-            (SELECT count(*)::int FROM business WHERE demo AND booking_whatsapp IS NOT NULL)
-              AS numbers`,
+              WHERE b.demo AND b.name = ANY($1)) AS souvenirs,
+            (SELECT count(*)::int FROM business
+              WHERE demo AND name = ANY($1) AND booking_whatsapp IS NOT NULL) AS numbers`,
+    [NETWORK_NAMES],
   );
 
 afterAll(async () => {
@@ -111,10 +118,11 @@ describe("demo workspace (feature 014 US3)", () => {
     expect(members.rows).toEqual([{ user_id: owner.userId, role: "owner" }]);
   });
 
-  it("has two ready properties in Costa Rica with published bilingual guides and links", async () => {
+  it("has three ready properties in Costa Rica with published bilingual guides and links", async () => {
     const rows = await properties();
     expect(rows.map((row) => [row.name, row.setup_status, row.time_zone])).toEqual([
       ["Casa Brisa", "ready", "America/Costa_Rica"],
+      ["Casa Prueba", "ready", "America/Costa_Rica"],
       ["Loft Escazú", "ready", "America/Costa_Rica"],
     ]);
     const guides = await db.query<{ status: string; languages: string[]; sections: number }>(
@@ -123,12 +131,13 @@ describe("demo workspace (feature 014 US3)", () => {
         WHERE g.workspace_id = $1`,
       [result.workspaceId],
     );
-    expect(guides.rows).toHaveLength(2);
+    expect(guides.rows).toHaveLength(3);
     for (const row of guides.rows) {
       expect(row).toMatchObject({ status: "published", languages: ["es", "en"] });
       expect(row.sections).toBe(9);
     }
     expect(result.properties.map((entry) => entry.guideUrl)).toEqual([
+      expect.stringMatching(/^http:\/\/127\.0\.0\.1:3001\/g\/[a-z2-7]{26}$/),
       expect.stringMatching(/^http:\/\/127\.0\.0\.1:3001\/g\/[a-z2-7]{26}$/),
       expect.stringMatching(/^http:\/\/127\.0\.0\.1:3001\/g\/[a-z2-7]{26}$/),
     ]);
@@ -143,13 +152,14 @@ describe("demo workspace (feature 014 US3)", () => {
       [result.workspaceId],
     );
     expect(rows[0]!.past).toBeGreaterThanOrEqual(6);
-    expect(rows[0]!.current).toBe(2);
-    expect(rows[0]!.upcoming).toBe(2);
+    expect(rows[0]!.current).toBe(3);
+    expect(rows[0]!.upcoming).toBe(3);
     const links = await db.query<{ n: number }>(
       `SELECT count(*)::int AS n FROM stay_link WHERE workspace_id = $1 AND status = 'active'`,
       [result.workspaceId],
     );
-    expect(links.rows[0]!.n).toBe(4);
+    // Current and upcoming in each house, and Casa Prueba's last ended stay (spec 031b US4).
+    expect(links.rows[0]!.n).toBe(7);
   });
 
   it("puts demo houses in the demo zone, and gives every stay a DEM code (spec 031b T015)", async () => {
@@ -158,7 +168,7 @@ describe("demo workspace (feature 014 US3)", () => {
         WHERE p.workspace_id = $1`,
       [result.workspaceId],
     );
-    expect(rows).toHaveLength(2);
+    expect(rows).toHaveLength(3);
     expect(rows.every((row) => row.latitude !== null && row.slug === "demo")).toBe(true);
     const codes = await db.query<{ code: string; demo: boolean; stays: number }>(
       `SELECT c.code, c.demo,
@@ -179,8 +189,8 @@ describe("demo workspace (feature 014 US3)", () => {
                 WHERE a.business_id = b.id AND a.email = lower($1) AND a.role = 'owner'
                   AND a.status = 'active') AS owners
          FROM business b JOIN zone z ON z.id = b.zone_id
-        WHERE b.demo ORDER BY b.name`,
-      [owner.email],
+        WHERE b.demo AND b.name = ANY($2) ORDER BY b.name`,
+      [owner.email, NETWORK_NAMES],
     );
     expect(rows.map((row) => row.name)).toEqual([
       "Artesanía El Guayabo",
@@ -285,7 +295,7 @@ describe("demo workspace (feature 014 US3)", () => {
       `SELECT count(*)::int AS n FROM extra WHERE workspace_id = $1`,
       [result.workspaceId],
     );
-    expect(extras.rows[0]!.n).toBe(5);
+    expect(extras.rows[0]!.n).toBe(7);
     const statuses = await db.query<{ status: string }>(
       `SELECT DISTINCT status FROM service_request WHERE workspace_id = $1`,
       [result.workspaceId],
@@ -303,7 +313,7 @@ describe("demo workspace (feature 014 US3)", () => {
     expect(events.rows).toHaveLength(1);
     expect(events.rows[0]).toMatchObject({
       actor: staffUserId,
-      metadata: { properties: 2, stays: result.stays },
+      metadata: { properties: 3, stays: result.stays },
     });
     const records = await db.query<{ staff_user_id: string; after: Record<string, unknown> }>(
       `SELECT staff_user_id, after FROM admin_action
@@ -315,7 +325,7 @@ describe("demo workspace (feature 014 US3)", () => {
         staff_user_id: staffUserId,
         after: {
           workspaceName: "Demo · Guidesk",
-          properties: 2,
+          properties: 3,
           stays: result.stays,
           businesses: 6,
           purchases: (await purchasesOf(result.workspaceId)).length,
@@ -365,6 +375,159 @@ async function purchasesOf(workspaceId: string) {
   );
   return rows;
 }
+
+describe("Casa Prueba, the test house (spec 031b US4, T027)", () => {
+  const prueba = async () => (await properties()).find((row) => row.name === "Casa Prueba")!;
+
+  /** A stay link's token, copied from the portal as staff would. */
+  async function copiedToken(propertyId: string, stayId: string): Promise<string> {
+    const copy = await wsApi(
+      ctx,
+      owner,
+      "POST",
+      result.workspaceId,
+      `/properties/${propertyId}/share/stays/${stayId}/link`,
+    );
+    expect(copy.statusCode, copy.body).toBe(200);
+    return (copy.json() as { url: string }).url.split("/s/")[1]!;
+  }
+
+  it("has a pin, a keybox with its code sealed, Wi-Fi and a check-in note", async () => {
+    const house = await prueba();
+    const { rows } = await db.query<{
+      access_method: string;
+      check_in_note: string;
+      wifi_network: string;
+      latitude: number | null;
+      lockbox_kind: string;
+      lockbox_public: string | null;
+      lockbox_sealed: Buffer;
+      wifi_public: string;
+    }>(
+      `SELECT p.access_method, p.check_in_note, p.wifi_network, p.latitude,
+              l.kind AS lockbox_kind, l.public_value AS lockbox_public,
+              l.value_ciphertext AS lockbox_sealed, w.public_value AS wifi_public
+         FROM property p
+         JOIN restricted_value l ON l.id = p.lockbox_code_field_id
+         JOIN restricted_value w ON w.id = p.wifi_password_field_id
+        WHERE p.id = $1`,
+      [house.id],
+    );
+    expect(rows[0]).toMatchObject({
+      access_method: "keybox",
+      wifi_network: "CasaPrueba",
+      lockbox_kind: "lockbox_code",
+      lockbox_public: null,
+      wifi_public: "DEMO-3333",
+    });
+    expect(rows[0]!.latitude).not.toBeNull();
+    expect(rows[0]!.check_in_note).not.toContain("2580");
+    expect(rows[0]!.lockbox_sealed.includes(Buffer.from("2580"))).toBe(false);
+  });
+
+  it("uses «Parqueo y transporte», published in both languages, with Casa Brisa", async () => {
+    const blocks = await db.query<{
+      id: string;
+      status: string;
+      has_unpublished_changes: boolean;
+      published_snapshot: { items: { texts: Record<string, unknown> }[] };
+    }>(
+      `SELECT id, status, has_unpublished_changes, published_snapshot FROM shared_block
+        WHERE workspace_id = $1`,
+      [result.workspaceId],
+    );
+    expect(blocks.rows).toHaveLength(1);
+    const block = blocks.rows[0]!;
+    expect(block).toMatchObject({ status: "published", has_unpublished_changes: false });
+    expect(block.published_snapshot.items.length).toBeGreaterThan(0);
+    for (const item of block.published_snapshot.items) {
+      expect(Object.keys(item.texts).sort()).toEqual(["en", "es"]);
+    }
+    const used = await wsApi(
+      ctx,
+      owner,
+      "GET",
+      result.workspaceId,
+      `/shared-blocks/${block.id}/properties`,
+    );
+    expect(used.statusCode, used.body).toBe(200);
+    const houses = used.json() as SharedBlockProperties;
+    expect(houses.inherit.map((house) => house.name).sort()).toEqual(["Casa Brisa", "Casa Prueba"]);
+    expect(houses.exclude.map((house) => house.name)).toEqual(["Loft Escazú"]);
+    // Each published guide carries the block's items only where the house uses it.
+    const guides = await db.query<{ name: string; items: number }>(
+      `SELECT p.name,
+              (SELECT count(*)::int FROM jsonb_array_elements(v.snapshot->'sections') sec,
+                      jsonb_array_elements(sec->'items') it
+                WHERE it->>'sharedBlockId' = $2) AS items
+         FROM property p JOIN guide g ON g.property_id = p.id
+         JOIN guide_version v ON v.id = g.published_version_id
+        WHERE p.workspace_id = $1 ORDER BY p.name`,
+      [result.workspaceId, block.id],
+    );
+    const count = block.published_snapshot.items.length;
+    expect(guides.rows).toEqual([
+      { name: "Casa Brisa", items: count },
+      { name: "Casa Prueba", items: count },
+      { name: "Loft Escazú", items: 0 },
+    ]);
+  });
+
+  it("opens its current stay link with the keybox code, and its ended one as ended", async () => {
+    const house = await prueba();
+    const { rows } = await db.query<{
+      stay_id: string;
+      ended: boolean;
+      link_id: string;
+      data_key_id: string;
+      token_ciphertext: Buffer;
+    }>(
+      `SELECT s.id AS stay_id, s.checkout_date <= current_date AS ended, l.id AS link_id,
+              l.data_key_id, l.token_ciphertext
+         FROM stay_link l JOIN stay s ON s.id = l.stay_id
+        WHERE l.property_id = $1 AND l.status = 'active'
+          AND s.check_in_date <= current_date`,
+      [house.id],
+    );
+    const current = rows.find((row) => !row.ended)!;
+    const ended = rows.find((row) => row.ended)!;
+    const lockbox = await db.query<{ id: string; public_id: string }>(
+      `SELECT p.lockbox_code_field_id AS id, gl.public_id
+         FROM property p JOIN guide_link gl ON gl.property_id = p.id AND gl.status = 'active'
+        WHERE p.id = $1`,
+      [house.id],
+    );
+    const session = await exchange(ctx, await copiedToken(house.id, current.stay_id));
+    expect(session.response.statusCode, session.response.body).toBe(200);
+    const reveal = await guest(ctx, "POST", "/api/v1/guest/reveals", {
+      payload: { publicId: lockbox.rows[0]!.public_id, fieldId: lockbox.rows[0]!.id },
+      cookie: session.cookie!,
+    });
+    expect(reveal.statusCode, reveal.body).toBe(200);
+    expect(reveal.json()).toEqual({ value: "2580" });
+
+    // The portal copies no ended stay's link (stay_not_eligible): the guest still has the one
+    // they were sent, unsealed here as the service does.
+    const token = await ctx.app
+      .get(StayLinkSecrets)
+      .token(result.workspaceId, ended.link_id, ended.data_key_id, ended.token_ciphertext);
+    const over = await exchange(ctx, token);
+    expect(over.response.statusCode, over.response.body).toBe(200);
+    expect(over.body.notice).toBe("ended");
+    expect(over.setCookie).toBeNull();
+  });
+
+  it("has answered questions and questions without an answer", async () => {
+    const house = await prueba();
+    const { rows } = await db.query<{ decision: string }>(
+      `SELECT DISTINCT t.decision FROM agent_trace t
+         JOIN conversation c ON c.id = t.conversation_id
+        WHERE c.property_id = $1`,
+      [house.id],
+    );
+    expect(rows.map((row) => row.decision).sort()).toEqual(["answered", "held"]);
+  });
+});
 
 describe("the demo's money and bookings (spec 031b US2, T020)", () => {
   it("records purchases over four months, each with a drawn invoice photo sent for processing", async () => {
@@ -574,7 +737,7 @@ describe("demo refusals (AC-SEC-001, AC-SEC-002, AC-SEC-008)", () => {
       `SELECT count(*)::int AS n FROM property WHERE workspace_id = $1`,
       [result.workspaceId],
     );
-    expect(first.rows[0]!.n).toBe(2);
+    expect(first.rows[0]!.n).toBe(3);
     // The network is made once (research R11): the second run finds it and adds nothing.
     expect((await networkCounts()).rows[0]).toEqual(DEMO_NETWORK_COUNTS);
     const owners = await db.query<{ n: number }>(

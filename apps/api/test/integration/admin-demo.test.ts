@@ -34,7 +34,7 @@ describe("admin demo accounts (T048)", () => {
     expect(response.statusCode, response.body).toBe(201);
     const result = response.json<DemoAccountResult>();
     expect(result.workspaceName).toBe("Demo · Guidesk");
-    expect(result.guides).toHaveLength(2);
+    expect(result.guides).toHaveLength(3);
     expect(result.guides[0]!.url).toContain("/g/");
     expect(response.body).not.toContain("/s/");
     expect(Object.keys(result).sort()).toEqual(["guides", "workspaceId", "workspaceName"]);
