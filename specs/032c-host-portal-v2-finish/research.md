@@ -304,6 +304,10 @@ a11y e2e.
   reach published guides through the fan-out, so comparing at once would flag every house until
   the worker runs, and nothing would clear it after. A change of a block's houses changes only
   their drafts, so it recomputes with `draftChanged: true`.
+- *After the #104 audit (B1):* a manager's open of the guide clears a stored flag when the draft
+  equals the published version, and so does a publish of the same content. This covers a block
+  whose fan-out has since run, and flags from older writes. The AI jobs no longer set the flag:
+  they add only unreviewed items, which never reach the snapshot.
 
 **Rationale**:
 - The house grid and «Guía sin terminar» read the stored value. Refreshing it at write time

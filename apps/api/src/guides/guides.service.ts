@@ -90,9 +90,10 @@ export class GuidesService {
   }
 
   /**
-   * The guide screen. Starts the AI part of the draft the first time a manager opens it (R16), and
-   * brings the stored score up to date for the property grid, since a shared block or the house's
-   * facts can change it without an edit here.
+   * The guide screen. Starts the AI part of the draft the first time a manager opens it (R16). It
+   * also brings the stored score and «cambios sin publicar» up to date for the property grid. A
+   * shared block, its publish fan-out or the house's facts can change them without an edit here
+   * (spec 032c FR-027, R9).
    */
   async get(caller: Caller, workspaceId: string, propertyId: string): Promise<GuideView> {
     const ctx = await this.views.load(workspaceId, propertyId);
@@ -102,6 +103,17 @@ export class GuidesService {
       if (ctx.guide.completeness !== score) {
         await this.tx.update(guide).set({ completeness: score }).where(eq(guide.id, ctx.guide.id));
         ctx.guide.completeness = score;
+      }
+      if (
+        ctx.guide.hasUnpublishedChanges &&
+        ctx.guide.publishedVersionId &&
+        !(await this.differsFromPublished(ctx))
+      ) {
+        await this.tx
+          .update(guide)
+          .set({ hasUnpublishedChanges: false })
+          .where(eq(guide.id, ctx.guide.id));
+        ctx.guide.hasUnpublishedChanges = false;
       }
     }
     if (ctx.guide.draftState === "pending" && manager) {

@@ -209,10 +209,19 @@ export class PublishService {
     if (hash !== body.expectedRevisionHash) {
       throw new ApiProblem(409, "section_changed");
     }
-    // A repeated publish of the same content keeps the current version (a double tap, a retry).
+    // A repeated publish of the same content keeps the current version (a double tap, a retry),
+    // and clears «cambios sin publicar» if an older write left it on (spec 032c FR-027).
     if (ctx.guide.status === "published" && ctx.publishedVersion !== null) {
       const current = await this.versionRow(ctx, ctx.publishedVersion);
-      if (hashOf(current.snapshot) === hash) return { versionNumber: ctx.publishedVersion };
+      if (hashOf(current.snapshot) === hash) {
+        if (ctx.guide.hasUnpublishedChanges) {
+          await this.tx
+            .update(guide)
+            .set({ hasUnpublishedChanges: false })
+            .where(eq(guide.id, ctx.guide.id));
+        }
+        return { versionNumber: ctx.publishedVersion };
+      }
     }
     const [last] = await this.tx
       .select({ number: sql<number>`coalesce(max(${guideVersion.number}), 0)::int` })

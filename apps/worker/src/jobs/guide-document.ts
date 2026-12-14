@@ -237,10 +237,7 @@ export async function runGuideDocument(
         .set({ revision: sql`${guideSection.revision} + 1` })
         .where(eq(guideSection.id, section.id));
     }
-    await tx
-      .update(guide)
-      .set({ hasUnpublishedChanges: sql`${guide.status} <> 'draft'` })
-      .where(eq(guide.id, row.guideId));
+    // Suggestions are unreviewed, so «cambios sin publicar» stays as it is (spec 032c FR-027).
     await tx
       .update(guideDocument)
       .set({ status: "done", rejectReason: null, suggestionCount: count })

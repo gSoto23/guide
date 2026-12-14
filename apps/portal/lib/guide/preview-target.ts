@@ -14,14 +14,8 @@ export type PreviewTarget =
 const GUIDE_PATH =
   /^\/g\/[^/]+\/([a-z]{2})(?:\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}))?\/?$/;
 
-const EXTERNAL_HOSTS = [
-  /^(?:www\.)?google\.[a-z.]+$/,
-  /^maps\.google\.[a-z.]+$/,
-  /^maps\.app\.goo\.gl$/,
-  /^(?:www\.)?waze\.com$/,
-  /^(?:m\.)?uber\.com$/,
-  /^wa\.me$/,
-];
+/** The exact hosts the guest page links to (#104 audit N1: no suffix matches). */
+const EXTERNAL_HOSTS = new Set(["www.google.com", "waze.com", "m.uber.com", "wa.me"]);
 
 export function previewTarget(href: string): PreviewTarget {
   let url: URL;
@@ -39,10 +33,10 @@ export function previewTarget(href: string): PreviewTarget {
       : { kind: "home", language: language! };
   }
   if (url.protocol !== "https:") return { kind: "inert" };
-  const external = EXTERNAL_HOSTS.some((host) => host.test(url.hostname));
+  if (!EXTERNAL_HOSTS.has(url.hostname)) return { kind: "inert" };
   // A Google link opens only Maps, never another Google page.
-  if (external && /google\./.test(url.hostname) && !url.pathname.startsWith("/maps")) {
-    return url.hostname.startsWith("maps.") ? { kind: "external" } : { kind: "inert" };
+  if (url.hostname === "www.google.com" && !url.pathname.startsWith("/maps/")) {
+    return { kind: "inert" };
   }
-  return external ? { kind: "external" } : { kind: "inert" };
+  return { kind: "external" };
 }

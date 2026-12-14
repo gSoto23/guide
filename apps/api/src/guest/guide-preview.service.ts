@@ -43,6 +43,10 @@ export class GuidePreviewService {
     // The member's read: `404` for removed houses, other workspaces and missing versions.
     const content = await this.publish.content(workspaceId, propertyId, query);
     const target = await this.target(workspaceId, propertyId);
+    // The system handle, as the guest route uses it (#104 audit S1, T-02). The guest builder reads
+    // restricted_value's set state and the guest route's columns, which the member's RLS role
+    // doesn't grant. It is safe here because the member's read above already passed for this
+    // workspace and property, and every query below is scoped by both ids.
     const db = this.context.db;
     const guestGuide = await buildGuestGuide(db, target, content, {
       // The portal's signed addresses: drafts have media the guest route never serves.

@@ -270,11 +270,8 @@ export async function runInterviewAnswer(
       .update(guideSection)
       .set({ revision: sql`${guideSection.revision} + 1` })
       .where(eq(guideSection.id, section.id));
-    // A guide that was ever published now differs from what guests read (FR-053).
-    await tx
-      .update(guide)
-      .set({ hasUnpublishedChanges: sql`${guide.status} <> 'draft'` })
-      .where(eq(guide.id, row.guideId));
+    // Unreviewed items never reach what guests read, so «cambios sin publicar» stays as it is
+    // (spec 032c FR-027).
     await tx
       .update(interviewTurn)
       .set({ status: "done", followUp, errorCode: null, completedAt: new Date() })

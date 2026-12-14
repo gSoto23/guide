@@ -175,6 +175,27 @@ describe("«Cambios sin publicar» from a real difference (spec 032c R8)", () =>
     expect(await publish()).toBe(version + 1);
     await expectFlag(false);
   });
+
+  // #104 audit B1: an older write (the AI jobs before 032c, or a shared block whose publish
+  // fan-out has since run) can leave the stored flag on while the draft equals what guests read.
+  it("clears a stale flag when a manager opens the guide", async () => {
+    await db.query(`UPDATE guide SET has_unpublished_changes = true WHERE property_id = $1`, [
+      propertyId,
+    ]);
+    expect((await view()).hasUnpublishedChanges).toBe(false);
+    expect(await flag()).toBe(false);
+  });
+
+  it("clears a stale flag when the same content is published again", async () => {
+    await db.query(`UPDATE guide SET has_unpublished_changes = true WHERE property_id = $1`, [
+      propertyId,
+    ]);
+    const check = (await api("GET", "/publish-check")).json() as PublishCheck;
+    const published = await api("POST", "/publish", { expectedRevisionHash: check.revisionHash });
+    expect(published.statusCode, published.body).toBe(201);
+    expect((published.json() as { versionNumber: number }).versionNumber).toBe(version + 1);
+    expect(await flag()).toBe(false);
+  });
 });
 
 describe("a shared block's «cambios sin publicar» (spec 032c R8)", () => {
