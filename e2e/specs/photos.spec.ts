@@ -71,6 +71,6 @@ test("sections suggest photos and the team shows initials (US3, US4)", async ({ 
     .click();
   await expect(page.locator(".photo-prompt")).toContainText("Una foto de la puerta");
 
-  await page.goto("/es/settings/members");
+  await page.goto("/es/settings#equipo");
   await expect(page.locator(".member-row .avatar")).toHaveCount(1);
 });

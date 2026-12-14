@@ -200,25 +200,16 @@ describe("demo workspace (feature 014 US3)", () => {
     expect(authors.rows.map((row) => row.author).sort()).toEqual(["assistant", "guest"]);
   });
 
-  it("fills every Analytics block for 30 days, with a comparison", async () => {
+  it("fills every Analytics block for 30 days", async () => {
     const response = await wsApi(ctx, owner, "GET", result.workspaceId, "/analytics?period=30");
     expect(response.statusCode, response.body).toBe(200);
     const s = response.json() as AnalyticsSummary;
-    expect(s.comparable).toBe(true);
-    for (const count of [
-      s.views.property,
-      s.views.stay,
-      s.questions.total,
-      s.questions.automatic,
-      s.questions.escalated,
-    ]) {
-      expect(count.current).toBeGreaterThan(0);
-      expect(count.previous).toBeGreaterThan(0);
+    for (const [key, count] of Object.entries(s.guideValue)) {
+      expect(count, key).toBeGreaterThan(0);
     }
-    expect(s.staysOpened.current).toBeGreaterThan(0);
+    expect(s.opensByDay).toHaveLength(30);
+    expect(s.opensByDay.some((day) => day.opens > 0)).toBe(true);
     expect(s.topics.length).toBeGreaterThanOrEqual(5);
-    expect(s.escalations.length).toBeGreaterThanOrEqual(4);
-    expect(s.unanswered).toBeGreaterThan(0);
     const statuses = s.requests.byStatus.map((entry) => entry.status);
     expect(statuses).toContain("confirmed");
     expect(statuses).not.toContain("waiting");

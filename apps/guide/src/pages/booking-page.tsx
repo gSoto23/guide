@@ -1,6 +1,6 @@
 import type { GuestBenefitsBusiness } from "@guidesk/contracts";
 import { BookingForm } from "../components/booking.js";
-import { BenefitsCode } from "../components/benefits.js";
+import { BenefitsCode } from "@guidesk/guest-ui";
 import { Layout } from "../components/layout.js";
 import { bookingErrorText } from "../client/bookings.js";
 import { benefitsBase, chrome } from "./benefits-pages.js";

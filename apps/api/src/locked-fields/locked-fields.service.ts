@@ -319,7 +319,7 @@ export class LockedFieldsService {
         propertyNames: names,
         at: new Date(),
         securityLogLink: `${portal}/${locale}/settings/security-log`,
-        sessionsLink: `${portal}/${locale}/settings/members`,
+        sessionsLink: `${portal}/${locale}/settings#equipo`,
       }),
     );
   }

@@ -151,7 +151,7 @@ export function InvitationAccept({ locale, token }: { locale: string; token: str
             type="button"
             className="button button-primary"
             onClick={() =>
-              router.push(view.role === "agent" ? `/${locale}` : `/${locale}/settings/members`)
+              router.push(view.role === "agent" ? `/${locale}` : `/${locale}/settings#equipo`)
             }
           >
             {view.role === "agent" ? t("goHome") : t("goToTeam")}

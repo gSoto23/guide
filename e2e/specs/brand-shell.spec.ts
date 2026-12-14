@@ -75,7 +75,7 @@ test("the shell changes with the width and marks the current page (US1)", async 
 
   // Wide screens get the sidebar with every destination.
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/es/settings/members");
+  await page.goto("/es/settings/account");
   const side = page.locator(".side-nav");
   await expect(side).toBeVisible();
   await expect(page.locator(".bottom-bar")).toBeHidden();
@@ -160,19 +160,25 @@ test("guide tiles keep every title whole at 320 and 360 px, with icons, light in
   // 13 px titles up to 479 px. CI's Linux fonts are the reference (wider than SF and Roboto).
   for (const width of [320, 360, 375, 390]) {
     await guest.setViewportSize({ width, height: 700 });
+    // Every text node of a title: a hyphenated word sits in its own span (#104 audit B2).
     const split = await guest.locator(".tile-title").evaluateAll((titles) =>
       titles.flatMap((title) => {
-        const text = title.firstChild;
-        if (!text) return [];
-        return [...(text.textContent ?? "").matchAll(/\S+/g)]
-          .filter((word) => {
-            const range = document.createRange();
-            range.setStart(text, word.index);
-            range.setEnd(text, word.index + word[0].length);
-            const lines = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
-            return lines.size > 1;
-          })
-          .map((word) => word[0]);
+        const texts: Text[] = [];
+        const walker = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) texts.push(node as Text);
+        return texts.flatMap((text) =>
+          [...(text.textContent ?? "").matchAll(/\S+/g)]
+            .filter((word) => {
+              const range = document.createRange();
+              range.setStart(text, word.index);
+              range.setEnd(text, word.index + word[0].length);
+              const lines = new Set(
+                [...range.getClientRects()].map((rect) => Math.round(rect.top)),
+              );
+              return lines.size > 1;
+            })
+            .map((word) => word[0]),
+        );
       }),
     );
     expect(split, `split words at ${width} px`).toEqual([]);

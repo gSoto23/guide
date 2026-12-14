@@ -4,8 +4,8 @@ import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 import { addExtra, costaRicaDay, HOST_WHATSAPP, requestByWhatsApp, stayLinkFor } from "../helpers/extras";
 
 /**
- * Spec 026 US3 (T055, quickstart 7 and 8): the host turns WhatsApp on in «Cómo te llegan los
- * pedidos»; a guest in a stay asks for an extra, the request is saved as Pendiente and wa.me opens
+ * Spec 026 US3 (T055, quickstart 7 and 8): the host turns WhatsApp on in the Asistente card of
+ * «Ajustes» (spec 032c), and Extras' «Cómo te llegan los pedidos» shows it; a guest in a stay asks for an extra, the request is saved as Pendiente and wa.me opens
  * with the prefilled text; the host rejects it with a reason and the guest sees Rechazado and the
  * reason. All data is fictional.
  */
@@ -34,15 +34,18 @@ test("requests by WhatsApp: Pendiente, wa.me, Rechazado with the reason", async 
   const stayLink = await stayLinkFor(page, guide, stay.id);
 
   // The host turns WhatsApp on; without a number the switch is refused.
-  await page.goto("/es/extras");
-  const card = page.getByRole("region", { name: "Cómo te llegan los pedidos" });
+  await page.goto("/es/settings#asistente");
+  const card = page.getByRole("region", { name: "Asistente", exact: true });
   await card.getByLabel("Recibir pedidos por WhatsApp").check();
-  await card.getByRole("button", { name: "Guardar" }).click();
+  await card.getByRole("button", { name: "Guardar ajustes" }).click();
   await expect(card.getByText("Escribe el dato para activar este canal.")).toBeVisible();
   await card.getByLabel("Número de WhatsApp").fill("8888 7777");
-  await card.getByRole("button", { name: "Guardar" }).click();
-  await expect(card.getByText("Guardado.")).toBeVisible();
+  await card.getByRole("button", { name: "Guardar ajustes" }).click();
+  await expect(card.getByText("Ajustes guardados.")).toBeVisible();
   await expect(card.getByLabel("Número de WhatsApp")).toHaveValue(`+${HOST_WHATSAPP}`);
+  await page.goto("/es/extras");
+  const summary = page.getByRole("region", { name: "Cómo te llegan los pedidos" });
+  await expect(summary).toContainText(`Activo: +${HOST_WHATSAPP}`);
   await expectNoViolations(page, "Requests with «Cómo te llegan los pedidos»");
 
   const context = await browser.newContext({ locale: "es-CR", viewport: { width: 390, height: 844 } });

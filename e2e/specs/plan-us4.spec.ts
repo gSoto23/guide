@@ -6,7 +6,7 @@ import { signInAsStaff } from "../helpers/staff";
 
 /**
  * Feature 011 US3 and US4 (quickstart 3 and 4, T019): staff move a Free workspace to Business from
- * «Cuentas y planes» (spec 027 US6, which replaced the founder's tool); Plan and limits shows the
+ * «Cuentas y planes» (spec 027 US6, which replaced the founder's tool); the Plan card shows the
  * plan, unlimited properties and seats, the AI allowance with its renewal, the workspace ID, and the
  * security log shows the change by Guidesk; an agent can't open the screen. Fictional data.
  */
@@ -19,15 +19,16 @@ test("quickstart 3 and 4: the plan set by staff and the Plan and limits screen",
   await publishGuide(page);
   const workspaceId = await workspaceIdOf(page);
 
+  // Spec 032c: the Plan card of «Ajustes».
   await page.goto("/es/settings");
-  await page.getByRole("link", { name: "Plan y límites" }).click();
-  await expect(page.getByRole("heading", { name: "Plan y límites", level: 1 })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Plan Free" })).toBeVisible();
+  const card = page.getByRole("region", { name: "Plan", exact: true });
+  await expect(card.getByText("Plan Free")).toBeVisible();
   await expect(page.locator(".bar-row").filter({ hasText: "Propiedades activas" })).toContainText(
     "1 de 2",
   );
   await expect(page.locator(".bar-row").filter({ hasText: "Asientos" })).toContainText("1 de 1");
-  await expect(page.getByText(workspaceId)).toBeVisible();
+  await card.getByText("Detalles del plan").click();
+  await expect(card.getByText(workspaceId)).toBeVisible();
 
   const staffContext = await browser.newContext({ locale: "es-CR" });
   const staff = await staffContext.newPage();
@@ -43,13 +44,13 @@ test("quickstart 3 and 4: the plan set by staff and the Plan and limits screen",
   expect(changed.status(), await changed.text()).toBe(200);
   await staffContext.close();
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Plan Business" })).toBeVisible();
+  await expect(card.getByText("Plan Business")).toBeVisible();
   await expect(page.locator(".bar-row").filter({ hasText: "Propiedades activas" })).toContainText(
     "1 · sin límite",
   );
   // Business: 300 replies per active property, at least 1,000 (feature 019).
   await expect(page.locator(".bar-row").filter({ hasText: "Respuestas de IA" })).toContainText(
-    "0 de 1000",
+    "0 de 1000 este mes",
   );
   await expect(page.getByText(/300 por propiedad activa/)).toBeVisible();
   await expect(page.getByText(/Se renuevan el/)).toBeVisible();
@@ -60,7 +61,7 @@ test("quickstart 3 and 4: the plan set by staff and the Plan and limits screen",
 
   // An agent joins (Business has room) and can't see the plan.
   const agentEmail = uniqueEmail("plan-us4-agent");
-  await page.goto("/es/settings/members");
+  await page.goto("/es/settings#equipo");
   await page.getByLabel("Email", { exact: true }).fill(agentEmail);
   await page.getByRole("radio", { name: /Invitado/ }).check();
   await page.getByRole("button", { name: "Enviar invitación" }).click();
@@ -81,10 +82,14 @@ test("quickstart 3 and 4: the plan set by staff and the Plan and limits screen",
   await agent.getByRole("button", { name: "Entrar" }).click();
   await agent.getByRole("button", { name: "Aceptar invitación" }).click();
   await expect(agent.getByText(/Ya formas parte de/)).toBeVisible();
+  // An invitado reads the Asistente card and gets no Plan or Equipo, even from the old address.
   await agent.goto("/es/settings/plan");
+  await expect(agent).toHaveURL(/\/es\/settings#plan$/);
   await expect(
-    agent.getByText("Solo el dueño y los administradores ven el plan del workspace."),
+    agent.getByText("Solo propietarios y administradores pueden cambiar estos ajustes."),
   ).toBeVisible();
+  await expect(agent.getByRole("region", { name: "Plan", exact: true })).toHaveCount(0);
+  await expect(agent.getByRole("region", { name: "Equipo", exact: true })).toHaveCount(0);
   await expect(agent.locator(".plan-banner")).toHaveCount(0);
   await context.close();
 });

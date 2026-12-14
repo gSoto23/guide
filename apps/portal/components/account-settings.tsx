@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useMeContext } from "@/lib/me-context";
 import { errorKey, useStepUp } from "@/lib/use-step-up";
+import { useConfirm } from "@/components/confirm-dialog";
 
 const KNOWN = [
   "forbidden",
@@ -19,6 +20,7 @@ const KNOWN = [
 /** Account settings (FR-028, FR-029, T099): email change, data export, account deletion. */
 export function AccountSettings({ locale }: { locale: string }) {
   const t = useTranslations("settings.account");
+  const ask = useConfirm();
   const errors = useTranslations("errors");
   const router = useRouter();
   const context = useMeContext();
@@ -81,8 +83,13 @@ export function AccountSettings({ locale }: { locale: string }) {
     });
 
   const remove = () => {
-    if (!window.confirm(t("deleteConfirm"))) return;
     void attempt(async () => {
+      const confirmed = await ask({
+        title: t("deleteConfirm"),
+        action: t("delete"),
+        danger: true,
+      });
+      if (!confirmed) return;
       try {
         const scheduled = await run(() => apiFetch("/api/v1/me", { method: "DELETE" }));
         if (scheduled === undefined) return;

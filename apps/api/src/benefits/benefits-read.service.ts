@@ -198,8 +198,18 @@ export class BenefitsReadService {
     now = new Date(),
   ): Promise<{ propertyLinkCode: CodeState } | null> {
     const place = await this.placeOf(workspaceId, propertyId);
-    if (!isListed(place) || !(await this.countryHasOffers(place.country))) return null;
+    if (!(await this.cardShows(place))) return null;
     return { propertyLinkCode: await this.propertyLinkCode(place, now) };
+  }
+
+  /** Spec 032c R2: whether the guest page shows the Benefits card, which the preview mirrors. */
+  async showsCard(workspaceId: string, propertyId: string): Promise<boolean> {
+    return this.cardShows(await this.placeOf(workspaceId, propertyId));
+  }
+
+  /** Listed, in a country with offers (Q12). */
+  private async cardShows(place: BenefitsPlace): Promise<boolean> {
+    return isListed(place) && (await this.countryHasOffers(place.country));
   }
 
   /**

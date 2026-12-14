@@ -86,7 +86,7 @@ test("quickstart 1 and 2: blank property, zone choice, agent view, and the limit
   const agentEmail = uniqueEmail("us1-agent");
   // Free has one seat (feature 011): team tests get 10 seats as a custom limit.
   await roomForTeam(owner);
-  await owner.goto("/es/settings/members");
+  await owner.goto("/es/settings#equipo");
   await owner.getByLabel("Email", { exact: true }).fill(agentEmail);
   await owner.getByRole("radio", { name: /Invitado/ }).check();
   await owner.getByRole("button", { name: "Enviar invitación" }).click();

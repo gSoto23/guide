@@ -119,3 +119,9 @@ export const TOPIC_MARK_VALUES = ["covered", "not_applicable"] as const;
 
 /** Spec 032b R7: the guest the preview stands for. */
 export const PREVIEW_VIEW_VALUES = ["stay", "property", "outside"] as const;
+
+/** What a QR path may contain; anything else is not drawn. */
+export const QR_PATH_PATTERN = /^[MhvVHz0-9 ]+$/;
+
+/** The distance chips (spec 028 FR-011a), in km; `@guidesk/domain` has the same list. */
+export const BENEFITS_RADIUS_VALUES = [10, 25, 50, 100] as const;

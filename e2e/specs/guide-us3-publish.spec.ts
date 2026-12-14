@@ -54,7 +54,6 @@ async function publish(page: Page, guideUrl: string, number: number) {
 
 test("quickstart 4: publish, edit, preview, restore, and unpublish", async ({ page }) => {
   test.setTimeout(240_000);
-  page.on("dialog", (dialog) => void dialog.accept());
   await signIn(page, uniqueEmail("guide-us3"));
 
   await page.goto("/es/properties/new");
@@ -96,13 +95,20 @@ test("quickstart 4: publish, edit, preview, restore, and unpublish", async ({ pa
     .getByRole("link", { name: "Vista previa" })
     .click();
   await expect(page.getByRole("heading", { name: "Casa Garza · Vista previa" })).toBeVisible();
-  await expect(page.getByText("Deja las llaves sobre la mesa del comedor.")).toBeVisible();
+  // Spec 032c: the preview is the guest page, in a frame; a tile opens its block.
+  const guest = page.frameLocator('iframe[title="Vista previa de la guía"]');
+  await guest.getByRole("link", { name: /^Salida/ }).click();
+  await expect(guest.getByText("Deja las llaves sobre la mesa del comedor.")).toBeVisible();
+  // The published guide has the same block without the draft's text.
   await page.getByRole("link", { name: "Publicada", exact: true }).click();
-  await expect(page.getByText("Reserva directo conmigo por WhatsApp.")).toBeVisible();
-  await expect(page.getByText("Deja las llaves sobre la mesa del comedor.")).toHaveCount(0);
+  await expect(guest.getByRole("heading", { name: "Salida", level: 1 })).toBeVisible();
+  await expect(guest.getByText("Deja las llaves sobre la mesa del comedor.")).toHaveCount(0);
+  await guest.getByRole("banner").getByRole("link", { name: "Inicio" }).click();
+  await guest.getByRole("link", { name: /^Normas de la casa/ }).click();
+  await expect(guest.getByText("Reserva directo conmigo por WhatsApp.")).toBeVisible();
   await page.getByRole("link", { name: "Inglés" }).click();
   await expect(page).toHaveURL(/lang=en/);
-  await expect(page.getByRole("article")).toHaveAttribute("lang", "en");
+  await expect(guest.locator("html")).toHaveAttribute("lang", "en");
 
   // Version 2, restore version 1, publish it as version 3 (FR-055).
   await publish(page, guideUrl, 2);
@@ -116,6 +122,7 @@ test("quickstart 4: publish, edit, preview, restore, and unpublish", async ({ pa
     .filter({ hasText: "Versión 1" })
     .getByRole("button", { name: "Restaurar como borrador" })
     .click();
+  await page.getByRole("dialog").getByRole("button", { name: "Restaurar como borrador" }).click();
   await expect(page.getByText(/^Restauraste la versión 1 como borrador\./)).toBeVisible();
   await expect(page.getByText(/ · cambios sin publicar$/)).toBeVisible();
   await page.getByRole("link", { name: /^Salida/ }).click();
@@ -125,5 +132,6 @@ test("quickstart 4: publish, edit, preview, restore, and unpublish", async ({ pa
   // Unpublish (FR-056), from «Más».
   await page.getByRole("main").getByRole("button", { name: "Más", exact: true }).click();
   await page.getByRole("button", { name: "Despublicar" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Despublicar" }).click();
   await expect(page.getByText("La guía ya no está publicada.")).toBeVisible();
 });

@@ -7,6 +7,7 @@ import { problemOf } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
 import { blankExtra, ExtraForm, WEEKDAYS } from "./extra-form";
 import { formatPrice, SUGGESTIONS } from "@/lib/extras";
+import { useConfirm } from "@/components/confirm-dialog";
 
 type Suggestion = (typeof SUGGESTIONS)[number];
 
@@ -49,6 +50,7 @@ export function PropertyExtras({
 }) {
   const t = useTranslations("extras");
   const errors = useTranslations("errors");
+  const ask = useConfirm();
   const workspace = useWorkspace();
   const id = useId();
   const [data, setData] = useState<MemberExtras | null>(null);
@@ -147,8 +149,13 @@ export function PropertyExtras({
       return null;
     });
 
-  const remove = (extra: MemberExtra) => {
-    if (!window.confirm(t("deleteConfirm", { name: nameOf(extra, locale) }))) return;
+  const remove = async (extra: MemberExtra) => {
+    const confirmed = await ask({
+      title: t("deleteConfirm", { name: nameOf(extra, locale) }),
+      action: t("delete"),
+      danger: true,
+    });
+    if (!confirmed) return;
     void act(async () => {
       await workspace.api.delete(`/properties/${propertyId}/extras/${extra.id}`);
       await load();

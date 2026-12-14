@@ -1,15 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { NextIntlClientProvider, useTimeZone, useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useTranslations } from "next-intl";
 import type { GuidePreview } from "@guidesk/contracts";
 import { Modal } from "@/components/modal";
-import type { PreviewArticleMessages } from "@/lib/guide/preview-messages";
+import type { PreviewTarget } from "@/lib/guide/preview-target";
 import { problemOf } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
-import { PreviewArticle } from "./preview/preview-article";
-import { PreviewModes, type PreviewViewValue } from "./preview/preview-modes";
+import { GuestPreviewFrame, type GuestPage } from "./preview/guest-frame";
+import { PreviewModes, previewHref, type PreviewViewValue } from "./preview/preview-modes";
 import { TestChat } from "./preview/test-chat";
 
 const WIDE = "(min-width: 1024px)";
@@ -31,10 +32,10 @@ function useWide(): boolean {
 }
 
 /**
- * «Vista previa» (feature 003 US3, FR-054; spec 032b US2, screen H7): the guide as a chosen guest
- * sees it («Ver como»), in each guide language, from the draft, the published guide or a version,
- * with locked fields as placeholders and facts current at view time. Beside it, the test chat
- * answers from the published guide; on a phone it opens in a sheet.
+ * «Vista previa» (feature 003 US3, FR-054; spec 032b US2, screen H7; spec 032c US3): the guest
+ * page itself as a chosen guest sees it («Ver como»), in each guide language, from the draft,
+ * the published guide or a version, with codes masked and facts current at view time. Beside it,
+ * the test chat answers from the published guide; on a phone it opens in a sheet.
  */
 export function GuidePreviewView({
   locale,
@@ -42,25 +43,51 @@ export function GuidePreviewView({
   source,
   view,
   lang,
-  articleMessages,
+  catalogs,
+  mapsKey,
+  stylesheet,
 }: {
   locale: string;
   propertyId: string;
   source: string;
   view: PreviewViewValue;
   lang?: "es" | "en";
-  articleMessages: PreviewArticleMessages;
+  /** The guest catalogs of both guide languages (the guest's labels, not the host's). */
+  catalogs: Record<"es" | "en", object>;
+  mapsKey: string | null;
+  stylesheet: string;
 }) {
   const t = useTranslations("guide");
   const errors = useTranslations("errors");
-  const timeZone = useTimeZone();
+  const router = useRouter();
   const workspace = useWorkspace();
   const wide = useWide();
   const [preview, setPreview] = useState<GuidePreview | null>(null);
   const [missing, setMissing] = useState(false);
   const [failed, setFailed] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const [page, setPage] = useState<GuestPage>({ kind: "home" });
   const base = `/${locale}/properties/${propertyId}/guide`;
+
+  // A tile, «Volver» or the bar's language menu inside the guest page (spec 032c FR-020).
+  const onNavigate = useCallback(
+    (target: Exclude<PreviewTarget, { kind: "external" | "inert" }>) => {
+      setPage(
+        target.kind === "section"
+          ? { kind: "section", sectionId: target.sectionId }
+          : { kind: "home" },
+      );
+      if (target.language !== (preview?.language ?? lang)) {
+        router.replace(
+          previewHref(base, { source, view, ...(lang ? { lang } : {}) }, { lang: target.language }),
+          {
+            scroll: false,
+          },
+        );
+      }
+    },
+    [base, lang, preview?.language, router, source, view],
+  );
 
   useEffect(() => {
     if (!workspace) return;
@@ -105,7 +132,7 @@ export function GuidePreviewView({
         </Link>
       </p>
       <h1 id="preview-title">
-        {preview ? t("preview.titleFor", { name: preview.propertyName }) : t("preview.title")}
+        {preview ? t("preview.titleFor", { name: preview.guide.propertyName }) : t("preview.title")}
       </h1>
       {source === "draft" && <p className="muted">{t("preview.showsDraft")}</p>}
       <div className="preview-layout">
@@ -132,13 +159,14 @@ export function GuidePreviewView({
           {missing && <p className="alert alert-info">{t("preview.notPublished")}</p>}
           {preview && (
             // The guest's labels follow the preview's language, not the host's (FR-023).
-            <NextIntlClientProvider
-              locale={preview.language}
-              messages={articleMessages[preview.language]}
-              timeZone={timeZone}
-            >
-              <PreviewArticle preview={preview} />
-            </NextIntlClientProvider>
+            <GuestPreviewFrame
+              preview={preview}
+              page={page}
+              catalog={catalogs[preview.language]}
+              mapsKey={mapsKey}
+              stylesheet={stylesheet}
+              onNavigate={onNavigate}
+            />
           )}
         </div>
       </div>

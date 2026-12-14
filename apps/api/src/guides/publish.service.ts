@@ -1,12 +1,9 @@
-import { createHash } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import { and, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import type {
-  GuidePreview,
   GuideVersionList,
   GuideView,
   MediaView,
-  PreviewItem,
   PreviewQuery,
   PublishBody,
   PublishCheck,
@@ -27,17 +24,11 @@ import {
 } from "@guidesk/db";
 import {
   JOB_QUEUES,
-  LOCKED_FIELD_LABELS,
   SNAPSHOT_SCHEMA,
-  buildSnapshot,
-  canonicalJson,
   checkPublish,
   mainLanguage,
-  requiredCodes,
-  type DraftSection,
   type GuideLanguage,
   type GuideSnapshot,
-  type SegDocument,
   type SharedBlockPublishJob,
   type SnapshotItem,
 } from "@guidesk/domain";
@@ -46,6 +37,8 @@ import { RequestDb } from "../database/request-db.js";
 import { JobQueueService } from "../jobs/job-queue.service.js";
 import { SecurityLogService } from "../security-log/security-log.service.js";
 import { publishBlockDraft } from "./block-drafts.js";
+import type { ContentItem, GuideContent } from "./guide-content.js";
+import { draftSections, draftSnapshot, hashOf } from "./snapshot-hash.js";
 import {
   GuideViewService,
   unpublishedBlocks,
@@ -77,56 +70,6 @@ export class PublishService {
     return this.requestDb.current();
   }
 
-  /** The draft in the domain's shape. */
-  private draftSections(ctx: GuideContext): DraftSection[] {
-    return ctx.sections.map((section) => ({
-      id: section.id,
-      kind: section.kind,
-      title: section.title,
-      position: section.position,
-      hidden: section.hidden,
-      coverMediaId: section.coverMediaId,
-      items: ctx.items
-        .filter((item) => item.sectionId === section.id)
-        .map((item) => ({
-          id: item.id,
-          kind: item.kind,
-          position: item.position,
-          source: item.source,
-          sourceDetail: item.sourceDetail,
-          reviewed: item.reviewedAt !== null,
-          sourceLanguage: item.sourceLanguage,
-          topics: item.topics,
-          factKey: item.factKey,
-          mediaId: item.mediaId,
-          recommendation: item.recommendation,
-          texts: Object.fromEntries(
-            ctx.texts
-              .filter((text) => text.itemId === item.id)
-              .map((text) => [
-                text.language,
-                { doc: text.doc as SegDocument | null, origin: text.origin, state: text.state },
-              ]),
-          ),
-        })),
-    }));
-  }
-
-  /** The snapshot a publish would store now. */
-  private draftSnapshot(ctx: GuideContext): GuideSnapshot {
-    return buildSnapshot({
-      languages: ctx.property.guideLanguages,
-      sections: this.draftSections(ctx),
-      sharedBlocks: ctx.sharedBlocks,
-      links: ctx.links,
-    });
-  }
-
-  /** A hash of the snapshot with sorted keys, so a stored (jsonb) copy hashes the same. */
-  private hashOf(snapshot: GuideSnapshot): string {
-    return createHash("sha256").update(canonicalJson(snapshot)).digest("hex");
-  }
-
   private async workspaceActive(workspaceId: string): Promise<boolean> {
     const [row] = await this.tx
       .select({ status: workspace.status })
@@ -146,7 +89,7 @@ export class PublishService {
       setupReady: ctx.property.setupReady,
       workspaceActive,
       languages: ctx.property.guideLanguages,
-      sections: this.draftSections(ctx),
+      sections: draftSections(ctx),
       completeness: this.views.completeness(ctx),
       lockedFields: ctx.lockedFields.map((field) => ({ id: field.id, isSet: field.isSet })),
       codeWarningAcks: Object.fromEntries(ctx.items.map((item) => [item.id, item.codeWarningAck])),
@@ -155,7 +98,7 @@ export class PublishService {
       ...result,
       warnings: result.warnings as PublishCheck["warnings"],
       sharedHouses: [],
-      revisionHash: this.hashOf(this.draftSnapshot(ctx)),
+      revisionHash: hashOf(draftSnapshot(ctx)),
     };
   }
 
@@ -261,15 +204,24 @@ export class PublishService {
     if (!(await this.workspaceActive(workspaceId))) {
       throw new ApiProblem(409, "workspace_pending_deletion");
     }
-    const snapshot = this.draftSnapshot(ctx);
-    const hash = this.hashOf(snapshot);
+    const snapshot = draftSnapshot(ctx);
+    const hash = hashOf(snapshot);
     if (hash !== body.expectedRevisionHash) {
       throw new ApiProblem(409, "section_changed");
     }
-    // A repeated publish of the same content keeps the current version (a double tap, a retry).
+    // A repeated publish of the same content keeps the current version (a double tap, a retry),
+    // and clears «cambios sin publicar» if an older write left it on (spec 032c FR-027).
     if (ctx.guide.status === "published" && ctx.publishedVersion !== null) {
       const current = await this.versionRow(ctx, ctx.publishedVersion);
-      if (this.hashOf(current.snapshot) === hash) return { versionNumber: ctx.publishedVersion };
+      if (hashOf(current.snapshot) === hash) {
+        if (ctx.guide.hasUnpublishedChanges) {
+          await this.tx
+            .update(guide)
+            .set({ hasUnpublishedChanges: false })
+            .where(eq(guide.id, ctx.guide.id));
+        }
+        return { versionNumber: ctx.publishedVersion };
+      }
     }
     const [last] = await this.tx
       .select({ number: sql<number>`coalesce(max(${guideVersion.number}), 0)::int` })
@@ -561,18 +513,22 @@ export class PublishService {
     }
   }
 
-  /** The guide as guests will see it, in one language, locked fields as placeholders (FR-054). */
-  async preview(
+  /**
+   * The guide's content in one language, as guests will read it (FR-054): the draft, the
+   * published guide or a version. The guest route and the host's preview build the guest page
+   * from it (spec 032c R2); `404` for removed properties and other workspaces.
+   */
+  async content(
     workspaceId: string,
     propertyId: string,
-    query: Omit<PreviewQuery, "view"> & { view?: PreviewQuery["view"] },
-  ): Promise<GuidePreview> {
+    query: Pick<PreviewQuery, "source" | "lang">,
+  ): Promise<GuideContent> {
     const ctx = await this.views.load(workspaceId, propertyId);
     let snapshot: GuideSnapshot;
-    let source: GuidePreview["source"];
+    let source: GuideContent["source"];
     let versionNumber: number | null = null;
     if (query.source === "draft") {
-      snapshot = this.draftSnapshot(ctx);
+      snapshot = draftSnapshot(ctx);
       source = "draft";
     } else if (query.source === "published") {
       if (!ctx.guide.publishedVersionId || ctx.publishedVersion === null) {
@@ -598,7 +554,7 @@ export class PublishService {
       ? await this.tx.select().from(mediaObject).where(inArray(mediaObject.id, mediaIds))
       : [];
     const media = new Map<string, MediaView>();
-    for (const row of mediaRows) media.set(row.id, await this.views.mediaViewOf(ctx, row));
+    for (const row of mediaRows) media.set(row.id, await this.views.mediaView(row));
 
     const factValue = (key: NonNullable<SnapshotItem["factKey"]>): string | null => {
       switch (key) {
@@ -627,10 +583,9 @@ export class PublishService {
             ? (section.title?.[language] ?? Object.values(section.title ?? {})[0] ?? null)
             : null,
         cover: section.coverMediaId ? (media.get(section.coverMediaId) ?? null) : null,
-        items: section.items.map((item): PreviewItem => ({
+        items: section.items.map((item): ContentItem => ({
           id: item.id,
           kind: item.kind,
-          shared: Boolean(item.sharedBlockId),
           doc: (item.texts[language] ??
             item.texts[item.sourceLanguage] ??
             null) as GuideDocument | null,
@@ -638,55 +593,11 @@ export class PublishService {
           ...(item.factKey ? { fact: { key: item.factKey, value: factValue(item.factKey) } } : {}),
           ...(item.mediaId ? { media: media.get(item.mediaId) ?? null } : {}),
           ...(item.recommendation
-            ? { recommendation: item.recommendation as PreviewItem["recommendation"] }
+            ? { recommendation: item.recommendation as ContentItem["recommendation"] }
             : {}),
         })),
       })),
-      lockedFields: ctx.lockedFields.map((field) => ({
-        id: field.id,
-        kind: field.kind,
-        label: field.label,
-      })),
-      view: query.view ?? "property",
-      checkIn: await this.previewCheckIn(ctx, query.view ?? "property", language),
       guidePublished: ctx.guide.status === "published" && ctx.guide.publishedVersionId !== null,
-    };
-  }
-
-  /**
-   * The check-in card as the chosen guest sees it (spec 032b R7). Only the stay link shows codes,
-   * and the preview lists where they appear without ever reading a value.
-   */
-  private async previewCheckIn(
-    ctx: GuideContext,
-    view: NonNullable<PreviewQuery["view"]>,
-    language: GuideLanguage,
-  ): Promise<GuidePreview["checkIn"]> {
-    const [house] = await this.tx
-      .select({
-        method: property.accessMethod,
-        gate: property.gateCodeFieldId,
-        lockbox: property.lockboxCodeFieldId,
-      })
-      .from(property)
-      .where(eq(property.id, ctx.property.id))
-      .limit(1);
-    const isSet = (fieldId: string | null | undefined) =>
-      ctx.lockedFields.some((field) => field.id === fieldId && field.isSet);
-    const codes =
-      view === "stay"
-        ? requiredCodes(house?.method)
-            .filter((code) => isSet(code === "gate" ? house?.gate : house?.lockbox))
-            .map((code) => ({
-              label: LOCKED_FIELD_LABELS[code === "gate" ? "gate_code" : "lockbox_code"]![language],
-              masked: true as const,
-            }))
-        : [];
-    return {
-      method: house?.method ?? null,
-      checkInTime: ctx.property.checkInTime,
-      checkoutTime: ctx.property.checkoutTime,
-      codes,
     };
   }
 

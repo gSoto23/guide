@@ -25,7 +25,7 @@ test("quickstart 3: confirmation code", async ({ page, browser }) => {
   const guestContext = await browser.newContext({ locale: "en-US", viewport: { width: 390, height: 844 } });
   const guest = await guestContext.newPage();
   await guest.goto(stayLink);
-  await guest.getByRole("link", { name: "Arrival and access" }).click();
+  await guest.getByRole("link", { name: "Welcome and check-in" }).click();
   await guest.getByRole("button", { name: "Show code" }).first().click();
   const dialog = guest.getByRole("dialog", { name: "Confirm your booking" });
   await expect(dialog).toBeVisible();

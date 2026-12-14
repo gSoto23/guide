@@ -89,9 +89,10 @@ export class GuideMediaService {
   }
 
   async view(workspaceId: string, propertyId: string, mediaId: string): Promise<MediaView> {
-    const ctx = await this.views.load(workspaceId, propertyId);
+    // The guide's read checks the house is the member's: `404` otherwise.
+    await this.views.load(workspaceId, propertyId);
     const row = await this.load(workspaceId, mediaId);
-    return this.views.mediaViewOf({ ...ctx, media: [row] }, row);
+    return this.views.mediaView(row);
   }
 
   private async load(workspaceId: string, mediaId: string) {

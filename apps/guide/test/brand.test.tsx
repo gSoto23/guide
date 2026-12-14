@@ -47,8 +47,12 @@ describe("guide rows and tiles (feature 015 FR-010, FR-014; spec 026 FR-007)", (
     for (const tile of tiles) {
       expect(tile).toContain('class="tile-icon"');
       expect(tile).toContain('aria-hidden="true"');
-      expect(tile).toMatch(/<span class="tile-title">[^<]+<\/span>/);
+      expect(tile).toMatch(
+        /<span class="tile-title">(?:[^<]|<span class="tile-word">[^<]+<\/span>)+<\/span>/,
+      );
     }
+    // #104 audit B2: a hyphenated word stays on one line.
+    expect(html).toContain('Bienvenida y <span class="tile-word">check-in</span>');
   });
 
   it("reaches emergency from the bar on the home", () => {

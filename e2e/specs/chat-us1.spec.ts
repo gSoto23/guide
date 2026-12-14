@@ -37,11 +37,11 @@ test("quickstart 1: ask the guide", async ({ page, browser }) => {
   await sendChatMessage(guest, "¿Cómo abro la caja de llaves?");
   const answer = dialog.locator(".chat-msg-assistant").last();
   await expect(answer).toContainText("Abre la caja de llaves", { timeout: 15_000 });
-  await expect(answer.getByRole("link", { name: "Llegada y acceso" })).toBeVisible();
+  await expect(answer.getByRole("link", { name: "Bienvenida y check-in" })).toBeVisible();
 
   await sendChatMessage(guest, "¿Cuál es el código de la caja?");
   const pointer = dialog.locator(".chat-msg-assistant").last();
-  await expect(pointer).toContainText("«Llegada y acceso»", { timeout: 15_000 });
+  await expect(pointer).toContainText("«Bienvenida y check-in»", { timeout: 15_000 });
 
   await sendChatMessage(guest, "Hola");
   await expect(dialog.locator(".chat-msg-assistant").last()).toContainText(

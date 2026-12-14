@@ -30,7 +30,7 @@ test("quickstart 1: property link and QR", async ({ page, browser }) => {
   await guest.goto(link);
   await expect(guest).toHaveURL(/\/en$/);
   await expect(guest.getByRole("heading", { name: "Casa Colibrí", level: 1 })).toBeVisible();
-  await guest.getByRole("link", { name: "Arrival and access" }).click();
+  await guest.getByRole("link", { name: "Welcome and check-in" }).click();
   // The Spanish item shows untranslated next to the English one: both carry the placeholder.
   await expect(guest.getByText("The code shows with your stay link.").first()).toBeVisible();
   await expect(
@@ -43,7 +43,7 @@ test("quickstart 1: property link and QR", async ({ page, browser }) => {
   await expect(guest.getByText(WIFI_PASSWORD).first()).toBeVisible();
   await expect(guest.getByText("Not translated yet.").first()).toBeVisible();
   await guest.goto(link);
-  await guest.getByRole("link", { name: "Recommendations" }).click();
+  await guest.getByRole("link", { name: "Local recommendations" }).click();
   await expect(guest.getByText("Your host may receive a commission or other benefit from this business.")).toBeVisible();
 
   await guest.getByRole("button", { name: /^Language: English/ }).click();
@@ -51,7 +51,7 @@ test("quickstart 1: property link and QR", async ({ page, browser }) => {
   await expect(guest).toHaveURL(/\/es\/[0-9a-f-]{36}$/);
   await guest.goto(link);
   await expect(guest).toHaveURL(/\/es$/);
-  await expect(guest.getByRole("link", { name: "Llegada y acceso" })).toBeVisible();
+  await expect(guest.getByRole("link", { name: "Bienvenida y check-in" })).toBeVisible();
 
   const unpublished = await page.request.post(`${guide.base}/guide/unpublish`, { data: {} });
   expect(unpublished.ok()).toBe(true);

@@ -273,7 +273,7 @@ export function ExtrasScreen({ locale }: { locale: string }) {
           ) : null}
         </div>
         <aside className="extras-aside" aria-label={t("asideLabel")}>
-          <ChannelSettingsCard workspace={workspace} />
+          <ChannelSettingsCard locale={locale} workspace={workspace} />
           <RequestsMonthCard locale={locale} workspace={workspace} version={version} />
           <p className="card muted">{t("noCommission")}</p>
         </aside>

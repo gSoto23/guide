@@ -1,15 +1,19 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import { systemQuery } from "./helpers.js";
+import { insertBusiness } from "./benefits-helpers.js";
+import { systemQuery, uniqueEmail } from "./helpers.js";
 import { seedTeam, wsApi, type TeamWorkspace } from "./property-helpers.js";
 import { createTestApp } from "./test-app.js";
 
 /**
- * Analytics timings (feature 010 T022, plan Performance Budget): a workspace with 50 properties and
- * 180 days of opens, questions (3 a day per property, 27,000 traces), stays, and request counts.
- * The 90-day summary for the workspace and a property answers within p95 ≤ 500 ms, and the
- * questions list (spec 032a) within p95 ≤ 300 ms, over 20 requests each. Synthetic data only.
+ * Analytics timings (feature 010 T022, spec 032c T004, plan Performance Budget): a workspace with
+ * 50 properties and 180 days of opens, questions (3 a day per property, 27,000 traces), stays,
+ * request counts, and 5,000 network purchases with their earnings. The 90-day summary for the
+ * workspace and a property answers within p95 ≤ 500 ms, and the questions list (spec 032a) within
+ * p95 ≤ 300 ms, over 20 requests each. Fictional businesses in the Bahamas, where no other test file puts any; synthetic data only.
  */
 const RUNS = 20;
+const PURCHASES = 5_000;
+const NASSAU = { latitude: 25.06, longitude: -77.345 };
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
 let team: TeamWorkspace;
@@ -75,8 +79,79 @@ beforeAll(async () => {
       WHERE p.workspace_id = $1`,
     [ws],
   );
+  await seedPurchases(ws);
   await db.query(`ANALYZE`);
 });
+
+/**
+ * 5,000 purchases at two businesses over 180 days, made with the codes of ten houses' current
+ * stays, as the register makes them (validation, photo, purchase): the triggers credit each share.
+ */
+async function seedPurchases(ws: string): Promise<void> {
+  await db.query(
+    `UPDATE property SET latitude = $2, longitude = $3, country = 'BS'
+      WHERE id IN (SELECT id FROM property WHERE workspace_id = $1 ORDER BY name LIMIT 10)`,
+    [ws, NASSAU.latitude, NASSAU.longitude],
+  );
+  await db.query(
+    `INSERT INTO stay (workspace_id, property_id, source, check_in_date, checkout_date, channel)
+     SELECT $1, id, 'manual', current_date, current_date + 3, 'Directo'
+       FROM property WHERE workspace_id = $1 AND latitude IS NOT NULL`,
+    [ws],
+  );
+  const businesses = [
+    await insertBusiness(db, { name: "Soda Nassau Rendimiento", country: "BS", ...NASSAU }),
+    await insertBusiness(db, { name: "Café Nassau Rendimiento", country: "BS", ...NASSAU }),
+  ];
+  for (const [index, businessId] of businesses.entries()) {
+    await db.query(
+      `WITH access AS (
+         INSERT INTO business_access (business_id, email, role) VALUES ($2, $3, 'cashier')
+         RETURNING id),
+       codes AS (
+         SELECT c.id, c.code, row_number() OVER (ORDER BY c.id) - 1 AS n
+           FROM benefit_code c WHERE c.workspace_id = $1 AND c.revoked_at IS NULL),
+       slots AS (
+         SELECT g AS n, codes.id AS code_id, codes.code
+           FROM generate_series(0, $4::int - 1) AS g
+           JOIN codes ON codes.n = g % (SELECT count(*) FROM codes)),
+       validations AS (
+         INSERT INTO code_validation (business_id, business_access_id, result, code,
+           benefit_code_id, workspace_id, offer_id)
+         SELECT $2, access.id, 'valid', slots.code, slots.code_id, $1, o.id
+           FROM slots, access, business_offer o WHERE o.business_id = $2
+         RETURNING id, business_access_id)
+       INSERT INTO invoice_photo (id, business_id, validation_id, business_access_id,
+         declared_type, declared_size, upload_key)
+       SELECT gen_random_uuid(), $2, v.id, v.business_access_id, 'image/jpeg', 1000,
+              'uploads/' || $2 || '/' || gen_random_uuid()
+         FROM validations v`,
+      [ws, businessId, uniqueEmail(`caja-rendimiento-${index}`), PURCHASES / 2],
+    );
+    await db.query(
+      `INSERT INTO purchase (business_id, validation_id, send_id, total_crc, invoice_photo_id,
+         latitude, longitude, accuracy_m, device_time, registered_by)
+       SELECT $1, p.validation_id, gen_random_uuid(), 5000 + (row_number() OVER () % 40) * 1000,
+              p.id, $2, $3, 10, now(), p.business_access_id
+         FROM invoice_photo p WHERE p.business_id = $1`,
+      [businessId, NASSAU.latitude, NASSAU.longitude],
+    );
+  }
+  // Spread the purchases and their shares over 180 days, as the system role may.
+  await db.query(
+    `WITH spread AS (
+       SELECT id, now() - make_interval(days => (row_number() OVER (ORDER BY id) % 180)::int) AS at
+         FROM purchase WHERE workspace_id = $1)
+     UPDATE purchase pu SET received_at = spread.at, device_time = spread.at
+       FROM spread WHERE pu.id = spread.id`,
+    [ws],
+  );
+  await db.query(
+    `UPDATE host_earning e SET earned_at = pu.received_at
+       FROM purchase pu WHERE pu.id = e.purchase_id AND e.workspace_id = $1`,
+    [ws],
+  );
+}
 
 afterAll(async () => {
   await db.close();
@@ -106,6 +181,12 @@ describe("Analytics timings (feature 010 plan)", () => {
       [team.workspaceId],
     );
     expect(traces.rows[0]!.n).toBe(27_000);
+    const purchases = await db.query<{ n: number; earned: number }>(
+      `SELECT count(*)::int AS n, (SELECT count(*)::int FROM host_earning WHERE workspace_id = $1) AS earned
+         FROM purchase WHERE workspace_id = $1`,
+      [team.workspaceId],
+    );
+    expect(purchases.rows[0]).toEqual({ n: PURCHASES, earned: PURCHASES });
     const workspace = await time("/analytics?period=90");
     const property = await time(`/analytics?period=90&propertyId=${firstProperty}`);
     const unanswered = await time("/questions?status=pending");

@@ -36,7 +36,6 @@ test("quickstart 3: locked fields, references, code warnings, and the agent view
 }) => {
   test.setTimeout(240_000);
   const owner = await newPage(browser);
-  owner.on("dialog", (dialog) => void dialog.accept());
   await owner.goto("/es/sign-in");
   await signInWithEmail(owner, uniqueEmail("guide-us2"));
   await expect(owner).toHaveURL(/\/es\/onboarding/);
@@ -87,6 +86,7 @@ test("quickstart 3: locked fields, references, code warnings, and the agent view
   await expect(wifi.getByText(/^Protegido ·/)).toBeVisible();
   // The switch follows the saved state, so it changes once the API answers.
   await wifi.getByLabel("Mostrar a cualquiera con el enlace de la guía").click();
+  await owner.getByRole("dialog").getByRole("button", { name: "Mostrar" }).click();
   await expect(wifi.getByText(/^Pública ·/)).toBeVisible();
   await wifi.getByLabel("Mostrar a cualquiera con el enlace de la guía").click();
   await expect(wifi.getByText(/^Protegido ·/)).toBeVisible();
@@ -127,7 +127,7 @@ test("quickstart 3: locked fields, references, code warnings, and the agent view
   // An agent sees only that the fields exist (FR-063, AC-SEC-001).
   // Free has one seat (feature 011): team tests get 10 seats as a custom limit.
   await roomForTeam(owner);
-  await owner.goto("/es/settings/members");
+  await owner.goto("/es/settings#equipo");
   const agentEmail = uniqueEmail("guide-us2-agent");
   await owner.getByLabel("Email", { exact: true }).fill(agentEmail);
   await owner.getByRole("radio", { name: /Invitado/ }).check();

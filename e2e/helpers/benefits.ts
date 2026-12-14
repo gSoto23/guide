@@ -43,6 +43,14 @@ export const POINTS_PLACE: BenefitsPlace = {
   zone: { slug: "prueba-e2e-suchitoto", name: "Prueba Suchitoto", prefix: "ESU" },
 };
 
+/** Mérida, Mexico: Analítica's house and businesses (spec 032c T014). */
+export const ANALYTICS_PLACE: BenefitsPlace = {
+  country: "MX",
+  timeZone: "America/Merida",
+  pin: { latitude: 20.9674, longitude: -89.5926 },
+  zone: { slug: "prueba-e2e-merida", name: "Prueba Mérida", prefix: "EMR" },
+};
+
 /** Belize: no spec adds a business there, so a house there has no Benefits (Q12). */
 export const EMPTY_PLACE = {
   country: "BZ",

@@ -1,0 +1,169 @@
+import { expect, test, type Page } from "@playwright/test";
+import { addMember, ANALYTICS_PLACE, readyPlace, seedBusiness } from "../helpers/benefits";
+import { querySql, runSql } from "../helpers/db";
+import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
+import { businessIdOf, seedPurchase } from "../helpers/provider";
+import { PORTAL_URL } from "../helpers/urls";
+
+/**
+ * Spec 032c US1 (T014; quickstart scenarios 1–3): «Analítica». A house in Mérida with three
+ * stays, stay-link opens, four guest questions and four purchases at two businesses (one
+ * cancelled), written straight to the e2e database. The owner reads every number; the filters
+ * live in the address and survive a reload; the old house address lands on Analítica with the
+ * house chosen; an invitado gets no «Tus ganancias», on the page or in the response. All data is
+ * fictional.
+ */
+const day = (offset: number) => {
+  const date = new Date(Date.now() - 6 * 3_600_000);
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+};
+
+const tile = (page: Page, label: string) =>
+  page
+    .locator(".metric")
+    .filter({ has: page.locator(".metric-label").getByText(label, { exact: true }) });
+
+test("Analítica: the guide's value and the network, filters and roles (T014)", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const tag = Date.now() % 1_000_000;
+  const soda = `Soda Analítica ${tag}`;
+  const cafe = `Café Analítica ${tag}`;
+  readyPlace(ANALYTICS_PLACE);
+  for (const name of [soda, cafe]) {
+    seedBusiness(ANALYTICS_PLACE, { name, category: "food", discount: 10, conditionEs: "En el local" });
+  }
+
+  await signIn(page, uniqueEmail("analitica-anfitrion"));
+  const guide = await publishGuide(page, { name: "Casa Colibrí", place: ANALYTICS_PLACE });
+  const ws = guide.workspaceId;
+
+  // Stays: two checked in 3 days ago (one opened its link), one 10 days ago that opened it.
+  const opened = await addStay(page, guide, -3, 5);
+  await addStay(page, guide, -3, 5);
+  const older = await addStay(page, guide, -10, 3);
+  runSql(
+    `UPDATE stay SET guide_opened_at = CASE WHEN id = $1 THEN now() - interval '2 days'
+       ELSE now() - interval '9 days' END WHERE id IN ($1, $2)`,
+    [opened.id, older.id],
+  );
+  // Stay-link opens: 3 two days ago, 2 nine days ago.
+  for (const [offset, opens] of [
+    [-2, 3],
+    [-9, 2],
+  ] as const) {
+    runSql(
+      `INSERT INTO guide_open_daily (workspace_id, property_id, day, link_kind, opens)
+       VALUES ($1, $2, $3, 'stay', $4)`,
+      [ws, guide.propertyId, day(offset), opens],
+    );
+  }
+  // Questions yesterday: three answered, one the chat couldn't answer.
+  const [conversation] = querySql<{ id: string }>(
+    `INSERT INTO conversation (workspace_id, property_id, cookie_hash, language)
+     VALUES ($1, $2, md5(random()::text) || md5(random()::text), 'es') RETURNING id`,
+    [ws, guide.propertyId],
+  );
+  for (let seq = 1; seq <= 4; seq += 1) {
+    const [message] = querySql<{ id: string }>(
+      `INSERT INTO chat_message (workspace_id, conversation_id, seq, author, body, created_at)
+       VALUES ($1, $2, $3, 'guest', $4, now() - interval '1 day') RETURNING id`,
+      [ws, conversation!.id, seq, `¿Pregunta de prueba ${seq}?`],
+    );
+    runSql(
+      `INSERT INTO agent_trace (workspace_id, conversation_id, guest_message_id, classification,
+         decision, reason, created_at)
+       VALUES ($1, $2, $3, '{"topic": "wifi"}', $4, $5, now() - interval '1 day')`,
+      [
+        ws,
+        conversation!.id,
+        message!.id,
+        seq === 4 ? "held" : "answered",
+        seq === 4 ? "not_confident" : null,
+      ],
+    );
+  }
+  // Purchases with the opened stay's code: 2 × ₡6 000 at the soda, ₡8 000 at the café, and a
+  // cancelled ₡5 000 there. Guests saved 10 %: ₡2 000.
+  seedPurchase(opened.id, businessIdOf(soda), 6_000);
+  seedPurchase(opened.id, businessIdOf(soda), 6_000);
+  seedPurchase(opened.id, businessIdOf(cafe), 8_000);
+  seedPurchase(opened.id, businessIdOf(cafe), 5_000, { cancelled: true });
+  const [earned] = querySql<{ crc: number }>(
+    `SELECT coalesce(sum(amount_crc), 0)::int AS crc FROM host_earning WHERE workspace_id = $1`,
+    [ws],
+  );
+  expect(earned!.crc).toBe(600);
+
+  // Scenario 1: the owner, every house, the last 30 days.
+  await page.goto("/es/analytics");
+  await expect(page.getByRole("heading", { name: "Analítica", level: 1 })).toBeVisible();
+  await expect(page.getByLabel("Propiedad")).toHaveValue("");
+  await expect(page.getByLabel("Periodo")).toHaveValue("30");
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText([
+    "Valor de la guía",
+    "Aperturas de la guía por día",
+    "Red de comercios",
+    "Comercios donde más compran tus huéspedes",
+    "Sobre qué preguntaron",
+    "Solicitudes de extras",
+  ]);
+  await expect(tile(page, "Aperturas por reserva").locator(".metric-value")).toHaveText("1,7");
+  await expect(tile(page, "Aperturas por reserva")).toContainText(
+    "2 de 3 estadías abrieron la guía",
+  );
+  await expect(tile(page, "Preguntas respondidas").locator(".metric-value")).toHaveText(/^75\s?%$/);
+  await expect(tile(page, "Preguntas sin respuesta").locator(".metric-value")).toHaveText("1");
+  await expect(
+    tile(page, "Preguntas sin respuesta").getByRole("link", { name: "Ver en Preguntas ›" }),
+  ).toHaveAttribute("href", "/es/questions");
+  await expect(page.locator(".line-chart figcaption")).toHaveText(/^5 aperturas en el periodo\./);
+  await expect(page.getByRole("table", { name: "Aperturas de la guía por día" })).toBeAttached();
+  await expect(tile(page, "Compras").locator(".metric-value")).toHaveText("3");
+  await expect(tile(page, "Ventas en la red").locator(".metric-value")).toHaveText(/^₡20\s000$/);
+  await expect(tile(page, "Ahorraron").locator(".metric-value")).toHaveText(/^₡2\s000$/);
+  await expect(tile(page, "Tus ganancias").locator(".metric-value")).toHaveText("₡600");
+  const businesses = page.getByRole("list", { name: "Comercios donde más compran tus huéspedes" });
+  await expect(businesses.locator(".bar-row")).toHaveCount(2);
+  await expect(businesses.locator(".bar-row").first()).toContainText(soda);
+  await expect(businesses.locator(".bar-row").first()).toContainText("2 compras");
+
+  // Scenario 3: the house and 7 days, kept in the address and through a reload.
+  await page.getByLabel("Propiedad").selectOption({ label: "Casa Colibrí" });
+  await page.getByLabel("Periodo").selectOption({ label: "Últimos 7 días" });
+  await expect(page).toHaveURL(
+    new RegExp(`/es/analytics\\?period=7&propertyId=${guide.propertyId}$`),
+  );
+  await page.reload();
+  await expect(page.getByLabel("Propiedad")).toHaveValue(guide.propertyId);
+  await expect(page.getByLabel("Periodo")).toHaveValue("7");
+  await expect(tile(page, "Aperturas por reserva").locator(".metric-value")).toHaveText("1,5");
+  await expect(tile(page, "Aperturas por reserva")).toContainText(
+    "1 de 2 estadías abrieron la guía",
+  );
+  await expect(
+    tile(page, "Preguntas sin respuesta").getByRole("link", { name: "Ver en Preguntas ›" }),
+  ).toHaveAttribute("href", `/es/questions?propertyId=${guide.propertyId}`);
+  await expect(tile(page, "Compras").locator(".metric-value")).toHaveText("3");
+
+  await page.goto(`/es/properties/${guide.propertyId}/analytics`);
+  await expect(page).toHaveURL(new RegExp(`/es/analytics\\?propertyId=${guide.propertyId}$`));
+  await expect(page.getByLabel("Propiedad")).toHaveValue(guide.propertyId);
+
+  // Scenario 2: an invitado sees the network without «Tus ganancias», and isn't sent it.
+  const agentEmail = uniqueEmail("analitica-invitado");
+  const agentContext = await browser.newContext({ baseURL: PORTAL_URL, locale: "es-CR" });
+  const agent = await agentContext.newPage();
+  await signIn(agent, agentEmail);
+  addMember(ws, agentEmail, "agent");
+  await agent.goto("/es/analytics");
+  await expect(tile(agent, "Compras").locator(".metric-value")).toHaveText("3");
+  await expect(tile(agent, "Tus ganancias")).toHaveCount(0);
+  const response = await agent.request.get(`/api/v1/workspaces/${ws}/analytics?period=30`);
+  expect(response.ok()).toBe(true);
+  expect(await response.text()).not.toContain("earningsCrc");
+  await agentContext.close();
+});

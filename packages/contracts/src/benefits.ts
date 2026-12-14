@@ -1,5 +1,8 @@
 import { z } from "zod";
 import type { businessCategorySchema, businessHoursSchema } from "./admin.js";
+import { BENEFITS_RADIUS_VALUES, QR_PATH_PATTERN } from "./values.js";
+
+export { BENEFITS_RADIUS_VALUES, QR_PATH_PATTERN };
 
 type BusinessCategory = z.infer<typeof businessCategorySchema>;
 type BusinessHours = z.infer<typeof businessHoursSchema>;
@@ -14,8 +17,6 @@ export interface QrData {
   size: number;
   path: string;
 }
-/** What a QR path may contain; anything else is not drawn. */
-export const QR_PATH_PATTERN = /^[MhvVHz0-9 ]+$/;
 
 export type CodeState =
   | { state: "active"; code: string; validUntil: string; qr: QrData }
@@ -43,8 +44,6 @@ export interface BenefitsBusinessCard {
   photo: GuestPhoto | null;
 }
 
-/** The distance chips (spec 028 FR-011a), in km; `@guidesk/domain` has the same list. */
-export const BENEFITS_RADIUS_VALUES = [10, 25, 50, 100] as const;
 /** A distance chip, or «Todo el país». */
 export type BenefitsScope = (typeof BENEFITS_RADIUS_VALUES)[number] | "country";
 

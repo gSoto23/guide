@@ -39,7 +39,8 @@ const script = await bundle("src/client/guide.ts");
 manifest["guide.js"] = `assets/guide.${hash(script)}.js`;
 writeFileSync(join(out, manifest["guide.js"]), script);
 
-const css = readFileSync(join(root, "styles", "guide.css"), "utf8");
+// Spec 032c R1: the guest stylesheet lives with the guest page's parts, which the portal shares.
+const css = readFileSync(fileURLToPath(import.meta.resolve("@guidesk/guest-ui/guide.css")), "utf8");
 const minified = (
   await build({
     stdin: { contents: css, loader: "css" },

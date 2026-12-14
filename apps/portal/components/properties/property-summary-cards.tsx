@@ -210,7 +210,7 @@ export function PropertyMonthCard({
           </div>
         ))}
       </dl>
-      <Link href={`/${locale}/properties/${propertyId}/analytics`}>{analytics("open")}</Link>
+      <Link href={`/${locale}/analytics?propertyId=${propertyId}`}>{analytics("open")}</Link>
     </section>
   );
 }

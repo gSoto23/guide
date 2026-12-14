@@ -29,7 +29,7 @@ async function expectNoViolations(page: Page, screen: string) {
 async function inviteAgent(browser: Browser, owner: Page): Promise<Page> {
   const email = uniqueEmail("house-agent");
   await roomForTeam(owner);
-  await owner.goto("/es/settings/members");
+  await owner.goto("/es/settings#equipo");
   await owner.getByLabel("Email", { exact: true }).fill(email);
   await owner.getByRole("radio", { name: /Invitado/ }).check();
   await owner.getByRole("button", { name: "Enviar invitación" }).click();

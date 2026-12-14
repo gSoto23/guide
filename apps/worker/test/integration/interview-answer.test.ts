@@ -185,6 +185,32 @@ describe("the interview answer job (T081)", () => {
     });
   });
 
+  it("leaves «cambios sin publicar» alone on a published guide (spec 032c FR-027)", async () => {
+    // Unreviewed items never reach what guests read, so the flag must not turn on.
+    const flag = async () =>
+      (
+        await handle.db.execute<{ changes: boolean }>(
+          sql`SELECT has_unpublished_changes AS changes FROM guide WHERE id = ${guideId}`,
+        )
+      ).rows[0]?.changes;
+    await handle.db.execute(
+      sql`UPDATE guide SET status = 'published', has_unpublished_changes = false WHERE id = ${guideId}`,
+    );
+    try {
+      const turnId = await textTurn(
+        "parking.where",
+        "hay parqueo para dos carros frente a la casa",
+      );
+      expect(await runInterviewAnswer(deps(new FakeLlmAdapter()), { workspaceId, turnId })).toBe(
+        "drafted",
+      );
+      expect(await itemsOf(turnId)).toHaveLength(1);
+      expect(await flag()).toBe(false);
+    } finally {
+      await handle.db.execute(sql`UPDATE guide SET status = 'draft' WHERE id = ${guideId}`);
+    }
+  });
+
   it("drafts one item when the model splits an answer on one topic (feature 021 FR-007)", async () => {
     const llm = new FakeLlmAdapter();
     const turnId = await textTurn(

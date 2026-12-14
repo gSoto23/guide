@@ -112,13 +112,11 @@ test("after the time: they came, or they did not (spec 030 US4)", async ({ page,
   await registerHere(caja, "15000");
   expect(statusOf(came.id)).toBe("came");
 
-  // «No llegaron» asks first.
+  // «No llegaron» asks first, with the app's dialog (spec 032c FR-026).
   await caja.goto(`/es/provider/bookings/${missed.id}`);
-  caja.once("dialog", (dialog) => {
-    expect(dialog.message()).toContain("¿Marcar que no llegaron?");
-    void dialog.accept();
-  });
   await detail.getByRole("button", { name: "No llegaron" }).click();
+  const ask = caja.getByRole("dialog", { name: /¿Marcar que no llegaron\?/ });
+  await ask.getByRole("button", { name: "No llegaron" }).click();
   await expect(detail.getByRole("button")).toHaveCount(0);
   await expect(detail.getByText("No llegaron", { exact: true })).toBeVisible();
   expect(statusOf(missed.id)).toBe("no_show");

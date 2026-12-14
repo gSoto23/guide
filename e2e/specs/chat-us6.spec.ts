@@ -44,7 +44,7 @@ test("quickstart 6: why this reply", async ({ page, browser }) => {
   await expect(chat.locator(".bubble-answer").last()).toContainText("Abre la caja de llaves", {
     timeout: 20_000,
   });
-  await expect(chat.getByText("Bloque: Llegada y acceso")).toBeVisible();
+  await expect(chat.getByText("Bloque: Bienvenida y check-in")).toBeVisible();
   const text = (await page.locator("main").textContent()) ?? "";
   expect(text).not.toMatch(/claude|token|costo|cost|\$/i);
 });

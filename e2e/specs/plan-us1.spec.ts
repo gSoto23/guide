@@ -51,11 +51,16 @@ test("quickstart 1 and 2: AI replies, properties, and seats follow the plan", as
   await page.goto("/es/properties");
   await expect(page.getByText("2 de 2 propiedades")).toBeVisible();
   await expect(page.getByText("Llegaste al límite de 2 propiedades de tu plan.")).toBeVisible();
-  await page.goto("/es/settings/members");
+  // Spec 032c: «Equipo» and «Plan» are cards of «Ajustes».
+  await page.goto("/es/settings#equipo");
   await expect(page.getByText("1 de 1 asientos en uso")).toBeVisible();
   await page.getByLabel("Email", { exact: true }).fill(uniqueEmail("plan-us1-agent"));
   await page.getByRole("button", { name: "Enviar invitación" }).click();
   await expect(page.getByText(/Ya usaste todos los asientos de tu plan/)).toBeVisible();
-  await page.getByRole("main").getByRole("link", { name: "Ver plan y límites" }).click();
-  await expect(page.getByRole("heading", { name: "Plan y límites", level: 1 })).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Plan", exact: true })
+      .locator(".bar-row")
+      .filter({ hasText: "Asientos" }),
+  ).toContainText("1 de 1");
 });

@@ -30,7 +30,6 @@ test("quickstart 6: machine translation, review, out of date, keep, and translat
   page,
 }) => {
   test.setTimeout(300_000);
-  page.on("dialog", (dialog) => void dialog.accept());
   await signIn(page, uniqueEmail("guide-us5"));
 
   await page.goto("/es/properties/new");

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
 import es from "@guidesk/i18n/messages/es.json";
 import type { GuideView, SectionView } from "@guidesk/contracts";
+import { ConfirmProvider } from "../components/confirm-dialog";
 
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: ReactNode }) =>
@@ -92,7 +93,7 @@ function render(element: ReturnType<typeof createElement>): string {
       locale: "es",
       messages: es,
       timeZone: "America/Costa_Rica",
-      children: element,
+      children: createElement(ConfirmProvider, null, element),
     }),
   );
 }

@@ -14,7 +14,7 @@ export function PlanSummaryCard({ locale, summary }: { locale: string; summary: 
     <section className="card plan-summary-card" aria-labelledby="plan-summary-title">
       <h2 id="plan-summary-title">{t("title", { plan: plan(`names.${summary.plan}`) })}</h2>
       <p>{t("replies", { used: replies.used, limit: replies.limit })}</p>
-      <Link href={`/${locale}/settings/plan`}>{plan("link")}</Link>
+      <Link href={`/${locale}/settings#plan`}>{plan("link")}</Link>
     </section>
   );
 }

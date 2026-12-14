@@ -16,6 +16,7 @@
     "@better-auth/passkey": "1.7.21",
     "@guidesk/contracts": "workspace:*",
     "@guidesk/domain": "workspace:*",
+    "@guidesk/guest-ui": "workspace:*",
     "@guidesk/i18n": "workspace:*",
     "@guidesk/ui": "workspace:*",
     "@tiptap/pm": "3.34.0",

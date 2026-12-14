@@ -2,7 +2,7 @@ import type { GuestBenefitsBusiness } from "@guidesk/contracts";
 import { addDays, bookingDays, bookingTimes, todayIn, type BookingWindow } from "@guidesk/domain";
 import { bookingDayLabel, type BookingFormData } from "../client/bookings.js";
 import type { GuestLocale, Translate } from "../i18n.js";
-import { WhatsAppButton } from "./content.js";
+import { WhatsAppButton } from "@guidesk/guest-ui";
 
 type Booking = NonNullable<GuestBenefitsBusiness["booking"]>;
 

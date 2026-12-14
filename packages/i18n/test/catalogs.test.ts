@@ -124,3 +124,32 @@ describe("message catalogs (constitution, Principle IX)", () => {
     expect(messageAt(load("es"), "guide.topics.unknown.topic.question")).toBeUndefined();
   });
 });
+
+// Spec 032c US5 (T047, research R10): one name per block in the builder, the guest page, the
+// chat's source and Analítica.
+describe("block names", () => {
+  const KINDS = [
+    "arrival",
+    "wifi",
+    "house_rules",
+    "appliances",
+    "amenities",
+    "parking",
+    "local_recommendations",
+    "emergency",
+    "checkout",
+  ];
+  const at = (catalog: Catalog, path: string[]) =>
+    path.reduce<unknown>((value, key) => (value as Catalog | undefined)?.[key], catalog);
+
+  it.each(["es", "en"])("are the builder's names everywhere in %s", (locale) => {
+    const portal = load(locale);
+    const guest = load(`guest.${locale}`);
+    for (const kind of KINDS) {
+      const builder = at(portal, ["guide", "sections", kind]);
+      expect(builder, kind).toEqual(expect.any(String));
+      expect(at(guest, ["sections", kind]), kind).toBe(builder);
+      expect(at(portal, ["analytics", "topics", kind]), kind).toBe(builder);
+    }
+  });
+});

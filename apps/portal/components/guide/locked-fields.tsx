@@ -8,6 +8,7 @@ import { LOCKED_FIELD_KINDS } from "@/lib/guide/values";
 import { problemOf } from "@/lib/properties-api";
 import { useStepUp } from "@/lib/use-step-up";
 import { useWorkspace } from "@/lib/use-workspace";
+import { useConfirm } from "@/components/confirm-dialog";
 
 type ManagedField = Extract<LockedFieldView, { isSet: boolean }>;
 
@@ -73,6 +74,7 @@ function SecretInput({
 export function LockedFields({ locale, propertyId }: { locale: string; propertyId: string }) {
   const t = useTranslations("guide.locked");
   const guide = useTranslations("guide");
+  const ask = useConfirm();
   const errors = useTranslations("errors");
   const workspace = useWorkspace();
   const { run, dialog } = useStepUp();
@@ -178,14 +180,15 @@ export function LockedFields({ locale, propertyId }: { locale: string; propertyI
   }
 
   async function remove(field: ManagedField) {
-    if (!workspace || !window.confirm(t("deleteConfirm"))) return;
+    if (!workspace) return;
+    if (!(await ask({ title: t("deleteConfirm"), action: t("delete"), danger: true }))) return;
     try {
       await run(() => workspace.api.delete(`${base}/${field.id}`));
       await refresh();
     } catch (caught) {
       if (
         problemOf(caught)?.code === "locked_field_referenced" &&
-        window.confirm(t("referenced"))
+        (await ask({ title: t("referenced"), action: t("delete"), danger: true }))
       ) {
         await run(() => workspace.api.delete(`${base}/${field.id}?confirm=true`)).catch(failure);
         await refresh();
@@ -197,7 +200,9 @@ export function LockedFields({ locale, propertyId }: { locale: string; propertyI
 
   async function togglePublic(field: ManagedField) {
     if (!workspace) return;
-    if (!field.isPublic && !window.confirm(t("publicWifiWarning"))) return;
+    if (!field.isPublic && !(await ask({ title: t("publicWifiWarning"), action: t("show") }))) {
+      return;
+    }
     try {
       await run(() =>
         workspace.api.put<LockedFieldView>(`${base}/${field.id}/visibility`, {

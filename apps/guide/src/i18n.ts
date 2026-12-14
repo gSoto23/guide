@@ -1,17 +1,14 @@
-import { createTranslator } from "use-intl/core";
+import { createGuestTranslator, type GuestLocale, type Translate } from "@guidesk/guest-ui";
 import en from "@guidesk/i18n/messages/guest.en.json" with { type: "json" };
 import es from "@guidesk/i18n/messages/guest.es.json" with { type: "json" };
 
-/** Guest texts (feature 004 research R10): their own catalogs, so portal pages never carry them. */
-export type GuestLocale = "es" | "en";
+export type { GuestLocale, Translate };
 
+/** Guest texts (feature 004 research R10): their own catalogs, so portal pages never carry them. */
 const catalogs = { es, en } as const;
 
-export type Translate = (key: string, values?: Record<string, string | number>) => string;
-
 export function translator(locale: GuestLocale): Translate {
-  const t = createTranslator({ locale, messages: catalogs[locale] });
-  return (key, values) => (t as unknown as (k: string, v?: object) => string)(key, values);
+  return createGuestTranslator(locale, catalogs[locale]);
 }
 
 export function isGuestLocale(value: string | undefined): value is GuestLocale {

@@ -332,21 +332,6 @@ legend {
   outline-offset: 2px;
 }
 
-/* Settings index (US5). */
-.settings-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.settings-link {
-  display: block;
-  min-height: 48px;
-  color: var(--color-text);
-  font-weight: 600;
-  text-decoration: none;
-}
-
 .danger-zone {
   border: 1px solid var(--color-danger);
 }
@@ -1105,26 +1090,6 @@ input[type="radio"] {
   margin-top: var(--space);
 }
 
-.tab {
-  /* Feature 015 FR-012: tabs size to their label instead of sharing the row width. */
-  flex: 0 1 auto;
-  width: auto;
-  margin-top: 0;
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.tab-active {
-  font-weight: 600;
-  border-width: 2px;
-}
-
 .link-button {
   background: none;
   border: 0;
@@ -1140,28 +1105,8 @@ input[type="radio"] {
   color: var(--color-warning);
 }
 
-/* Feature 010: analytics (screen H-34). Bars are decoration next to text numbers (FR-014). */
-.analytics fieldset.segmented {
-  border: 0;
-  padding: 0;
-  flex-wrap: wrap;
-}
-
-.analytics fieldset.segmented legend {
-  width: 100%;
-  margin-bottom: 4px;
-}
-
-.analytics .tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.analytics .tab input {
-  margin: 0;
-}
-
+/* Feature 010 and H13 (spec 032c): analytics. Bars and the line are decoration next to text
+   numbers, which a table repeats for assistive technology. */
 .metric-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -1186,15 +1131,58 @@ input[type="radio"] {
   font-variant-numeric: tabular-nums;
 }
 
-.metric-change {
-  margin: 0;
-  font-size: 0.85rem;
+.line-chart {
+  margin: 8px 0 16px;
+}
+
+.line-chart-drawing {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.line-chart-base {
+  stroke: var(--color-border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.line-chart-line {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.line-chart-point {
+  fill: var(--color-primary);
+}
+
+.line-chart-ticks {
+  position: relative;
+  height: 1.5em;
+  margin-top: 4px;
+  font-size: 0.8rem;
   color: var(--color-text-muted);
 }
 
-.metric-up,
-.metric-down {
-  color: var(--color-text);
+.line-chart-ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.line-chart-ticks span:first-child {
+  transform: none;
+}
+
+.line-chart-ticks span:last-child {
+  transform: translateX(-100%);
+}
+
+.line-chart figcaption {
+  margin-top: 4px;
 }
 
 .bar-list {
@@ -2290,7 +2278,6 @@ div.segmented {
   background: var(--color-surface);
 }
 
-.tab,
 div.segmented > .button {
   flex: 0 1 auto;
   width: auto;
@@ -2304,14 +2291,11 @@ div.segmented > .button {
   font-weight: 600;
 }
 
-.tab:hover,
 div.segmented > .button:hover {
   background: transparent;
   color: var(--color-text);
 }
 
-.tab-active,
-.tab[aria-selected="true"],
 div.segmented > .button[aria-pressed="true"] {
   border-width: 0;
   background: var(--color-bg);
@@ -2324,16 +2308,6 @@ div.segmented > .button[aria-pressed="true"] {
 div.segmented > .button[aria-pressed="true"]:hover {
   background: var(--color-bg);
   color: var(--color-primary-strong);
-}
-
-/* Analytics' period choice keeps its radios; each option is a pill of the same family. */
-.analytics fieldset.segmented {
-  gap: var(--space-1);
-}
-
-.analytics .tab {
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
 }
 
 /* Filter toolbar (FR-004). -------------------------------------------------------------------- */
@@ -2795,37 +2769,172 @@ div.segmented > .button[aria-pressed="true"]:hover {
   text-underline-offset: 0.15em;
 }
 
-/* Settings index: grouped icon cards (FR-018). ----------------------------------------------- */
+/* «Ajustes» (spec 032c H14): three cards in two columns on a desktop, then Cuenta and Seguridad. */
 
-.settings-group + .settings-group {
-  margin-top: var(--space-6);
+.settings-cards {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
 }
 
-.settings-group h2 {
-  margin: 0 0 var(--space-3);
+.settings-card-panel,
+.workspace-section {
+  scroll-margin-top: var(--space-6);
+}
+
+.settings-card-panel > h2 {
+  margin-top: 0;
+}
+
+.settings-card-panel h3 {
+  margin: var(--space-5) 0 var(--space-2);
   font-size: 1rem;
+}
+
+.settings-fields,
+.settings-fields fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.settings-fields > * + * {
+  margin-top: var(--space-5);
+}
+
+.settings-fields legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.settings-note {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
   color: var(--color-text-muted);
 }
 
-.settings-grid {
+.team-list {
+  padding: 0;
+  list-style: none;
+}
+
+.plan-details {
+  margin-top: var(--space-4);
+}
+
+.plan-details > summary {
+  min-height: var(--tap-min);
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-rows {
   display: grid;
+  gap: var(--space-2);
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--space-3);
+  min-height: var(--tap-min);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  text-decoration: none;
 }
 
-.settings-card {
-  min-height: 100%;
+.settings-row > span:first-child {
+  display: grid;
+  gap: var(--space-1);
 }
 
-@media (min-width: 600px) {
-  .settings-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.settings-row:hover {
+  border-color: var(--color-primary);
+}
+
+.workspace-section {
+  margin-top: var(--space-6);
 }
 
 @media (min-width: 1024px) {
-  .settings-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .settings-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  /* The Asistente card is the tallest: it fills the first column, Plan and Equipo the second. */
+  .settings-cards > #asistente {
+    grid-row: span 2;
+  }
+
+  .settings-cards-single {
+    grid-template-columns: minmax(0, 40rem);
+  }
+}
+
+/* A two-option segmented control made of radios, so arrows move between the options (FR-012). */
+.segmented-choice .segmented {
+  margin: var(--space-2) 0;
+}
+
+.segmented-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.segmented-option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.segmented-option:has(input:checked) {
+  background: var(--color-bg);
+  color: var(--color-primary-strong);
+  box-shadow:
+    inset 0 0 0 1px var(--color-primary),
+    0 1px 2px rgb(43 33 28 / 0.12);
+}
+
+.segmented-option:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Extras: the contact channels, read-only (spec 032c FR-017). */
+.channel-summary {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0 0 var(--space-3);
+}
+
+.channel-summary dt {
+  font-weight: 600;
+}
+
+.channel-summary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 /* Share: two columns from 1024 px (FR-019). -------------------------------------------------- */
@@ -2917,13 +3026,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
 @media (min-width: 600px) {
   .list-search {
     max-width: 24rem;
-  }
-}
-
-@media (min-width: 1024px) {
-  /* A group of four reads as two by two, never three and an orphan. */
-  .settings-grid:has(> li:nth-child(4):last-child) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -5892,30 +5994,16 @@ div.segmented > .button[aria-pressed="true"]:hover {
   color: var(--color-on-primary);
 }
 
-.preview-checkin {
-  margin-bottom: var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-primary-tint);
-}
-
-.preview-checkin h3 {
-  margin-top: 0;
-}
-
-.preview-codes {
-  margin: 0;
-  padding-left: var(--space-4);
-}
-
-.preview-cover {
+/* Spec 032c R1: the guest page itself, in a frame with the guest stylesheet. A phone's width on
+   a phone; on a desktop, a 390 px phone (below). */
+.guest-frame {
   display: block;
   width: 100%;
-  height: auto;
-  max-height: 10rem;
-  margin-bottom: var(--space-2);
-  border-radius: var(--radius-sm);
-  object-fit: cover;
+  height: 75dvh;
+  min-height: 28rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: #f5f4f2;
 }
 
 .test-chat .chat-log {
@@ -6017,10 +6105,20 @@ div.segmented > .button[aria-pressed="true"]:hover {
   }
 
   .preview-phone {
-    max-width: 26rem;
-    padding: var(--space-4);
+    width: calc(390px + 16px);
     border: 8px solid var(--color-text);
     border-radius: 2rem;
+    overflow: hidden;
+  }
+
+  .preview-phone .guest-frame {
+    height: min(844px, 80vh);
+    border: 0;
+    border-radius: 0;
+  }
+
+  .preview-phone > .alert {
+    margin: var(--space-4);
   }
 }
 

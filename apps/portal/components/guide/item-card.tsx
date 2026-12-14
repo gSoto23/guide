@@ -23,6 +23,7 @@ import { sourceLabel } from "@/lib/guide/labels";
 import { useOnline } from "@/lib/use-online";
 import type { SortableHandleProps } from "@/lib/use-sortable";
 import type { TextItemEditorProps } from "./text-item-editor";
+import { useConfirm } from "@/components/confirm-dialog";
 
 // Opened only when adding or editing a recommendation (Performance Budget, 150 KB per route).
 const RecommendationForm = dynamic(
@@ -107,6 +108,7 @@ export function ItemCard({
   initialWarnings?: CodeWarning[];
 }) {
   const t = useTranslations("guide");
+  const ask = useConfirm();
   const online = useOnline();
   const shared = item.sharedBlockId !== null;
   // Spec 032b R4: a shared block's items are edited here too, through the shared block.
@@ -455,9 +457,15 @@ export function ItemCard({
           <button
             type="button"
             className="button button-danger item-actions-delete"
-            onClick={() => {
-              if (window.confirm(t("editor.deleteConfirm"))) void actions.remove(item);
-            }}
+            onClick={() =>
+              void ask({
+                title: t("editor.deleteConfirm"),
+                action: t("editor.delete"),
+                danger: true,
+              }).then((confirmed) => {
+                if (confirmed) void actions.remove(item);
+              })
+            }
           >
             {t("editor.delete")}
           </button>

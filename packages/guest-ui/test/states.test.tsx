@@ -1,0 +1,137 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { GuestGuide } from "@guidesk/contracts";
+import guestEs from "@guidesk/i18n/messages/guest.es.json";
+import {
+  createGuestTranslator,
+  GuestHome,
+  GuestSection,
+  GuestViewContext,
+  type GuestViewState,
+} from "../src/index.js";
+
+/**
+ * Spec 032c R2 (T029): the guest page's parts as each guest sees them in the host's preview. The
+ * stay link shows a sample stay and every code masked behind an inert «Mostrar código»; the
+ * property link and a stay that ended show their notes. Without a state (the guide itself), the
+ * markup is the one the guide's script fills in. Fictional data.
+ */
+const t = createGuestTranslator("es", guestEs);
+const LOCKBOX = "00000000-0000-4000-8000-0000000000f1";
+const doc = (text: string, fieldId?: string) => ({
+  type: "doc" as const,
+  content: [
+    {
+      type: "paragraph" as const,
+      content: [
+        { type: "text" as const, text },
+        ...(fieldId ? [{ type: "lockedField" as const, attrs: { fieldId } }] : []),
+      ],
+    },
+  ],
+});
+const arrival = {
+  id: "00000000-0000-4000-8000-000000000001",
+  kind: "arrival" as const,
+  title: null,
+  cover: null,
+  items: [
+    {
+      id: "00000000-0000-4000-8000-000000000101",
+      kind: "text" as const,
+      language: "es" as const,
+      translated: true,
+      doc: doc("Abre la caja de llaves con ", LOCKBOX),
+    },
+  ],
+};
+const guide = {
+  publicId: "preview",
+  language: "es",
+  languages: ["es", "en"],
+  primaryLanguage: "es",
+  propertyName: "Casa Prueba",
+  zone: null,
+  timeZone: "America/Costa_Rica",
+  country: "CR",
+  emergencyNumber: "911",
+  facts: { checkInTime: "15:00", checkoutTime: "11:00", maxGuests: 4, address: null },
+  publishedAt: null,
+  sections: [arrival],
+  lockedFields: [{ id: LOCKBOX, kind: "lockbox_code", label: "Caja de llaves", set: true }],
+  wifi: { network: "CasaPrueba", fieldId: null, password: "ClaveDePrueba" },
+  checkIn: { rows: [{ method: "keybox", fieldId: LOCKBOX }], note: null, stepsSectionId: null },
+  benefits: null,
+  address: null,
+  map: null,
+  healthCenter: null,
+  contact: { whatsapp: null, email: null, urgentPhone: null },
+  extrasChannels: { whatsapp: false, email: false },
+  blocks: [{ id: arrival.id, kind: "arrival", title: null, photo: null }],
+  extras: { visible: false },
+  credit: false,
+  cover: null,
+} as GuestGuide;
+
+function home(state: GuestViewState | null): string {
+  return renderToStaticMarkup(
+    <GuestViewContext value={state}>
+      <GuestHome guide={guide} locale="es" t={t} mapsKey={null} />
+    </GuestViewContext>,
+  );
+}
+
+function block(state: GuestViewState | null): string {
+  return renderToStaticMarkup(
+    <GuestViewContext value={state}>
+      <GuestSection guide={guide} locale="es" t={t} section={arrival} />
+    </GuestViewContext>,
+  );
+}
+
+const INSIDE: GuestViewState = {
+  state: "inside",
+  stay: { checkIn: "lun, 14 dic, 15:00", checkout: "jue, 17 dic, 11:00" },
+};
+
+describe("the guest page for each guest in the preview (spec 032c R2)", () => {
+  it("shows the stay link's sample stay and masks every code behind «Mostrar código»", () => {
+    const html = home(INSIDE);
+    expect(html).toContain("Tu estadía");
+    expect(html).toContain("lun, 14 dic, 15:00 → jue, 17 dic, 11:00");
+    expect(html).toContain('data-state="inside"');
+    expect(html).toContain("••••");
+    expect(html).toContain("Mostrar código");
+    expect(html).toMatch(/<p id="out-of-stay"[^>]*hidden=""/);
+    expect(block(INSIDE)).toContain("Mostrar código");
+  });
+
+  it("says the property link needs the stay link, and that a stay ended", () => {
+    const property = home({ state: "public" });
+    expect(property).not.toContain("Tu estadía</");
+    expect(property).toContain("El código se ve con tu enlace de estadía.");
+    expect(property).not.toContain("Mostrar código");
+    expect(property).toMatch(/<p id="out-of-stay"[^>]*>Los bloques/);
+    const ended = block({ state: "ended" });
+    expect(ended).toContain("Tu estadía terminó.");
+    expect(ended).not.toContain("••••");
+  });
+
+  it("shows the copy buttons and the block's ask link, which the guide's script shows", () => {
+    const copy = /<button[^>]*data-copy="ClaveDePrueba"[^>]*>/;
+    const ask = /<p class="section-ask"[^>]*>/;
+    expect(home(INSIDE).match(copy)?.[0]).not.toContain("hidden");
+    expect(block(INSIDE).match(ask)?.[0]).not.toContain("hidden");
+    // The guide itself: hidden until its script runs.
+    expect(home(null).match(copy)?.[0]).toContain('hidden=""');
+    expect(block(null).match(ask)?.[0]).toContain('hidden=""');
+    expect(home(null)).toMatch(/<section id="stay-card"[^>]*hidden=""/);
+  });
+
+  it("never carries a code's value", () => {
+    for (const state of [INSIDE, { state: "public" } as const, { state: "ended" } as const, null]) {
+      expect(home(state)).not.toContain("846251");
+      expect(block(state)).not.toContain("846251");
+    }
+  });
+});

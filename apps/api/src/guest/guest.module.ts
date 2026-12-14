@@ -6,6 +6,8 @@ import { TenancyModule } from "../tenancy/tenancy.module.js";
 import { GuestExtrasService } from "./extras.service.js";
 import { GuestContext } from "./guest-context.js";
 import { GuestGuideService } from "./guest-guide.service.js";
+import { GuidePreviewController } from "./guide-preview.controller.js";
+import { GuidePreviewService } from "./guide-preview.service.js";
 import { GuestBenefitsController } from "./benefits.controller.js";
 import { GuestController } from "./guest.controller.js";
 import { GuestInterceptor } from "./guest.interceptor.js";
@@ -19,10 +21,11 @@ import { GuestVerification } from "./verification.service.js";
 /** The guest guide's public routes (feature 004 research R1, R12). */
 @Module({
   imports: [TenancyModule, GuidesModule, LockedFieldsModule, BenefitsModule],
-  controllers: [GuestController, GuestBenefitsController],
+  controllers: [GuestController, GuestBenefitsController, GuidePreviewController],
   providers: [
     GuestContext,
     GuestGuideService,
+    GuidePreviewService,
     GuestInterceptor,
     GuestReveals,
     GuestSessions,

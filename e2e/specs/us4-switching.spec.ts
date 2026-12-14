@@ -52,7 +52,7 @@ test("V13: a co-host switches between workspaces in under 2 s, seeing only each 
   await renameCurrentWorkspace(marco, marcoWorkspace);
   // Free has one seat (feature 011): team tests get 10 seats as a custom limit.
   await roomForTeam(marco);
-  await marco.goto("/es/settings/members");
+  await marco.goto("/es/settings#equipo");
   await marco.getByLabel("Email", { exact: true }).fill(luisaEmail);
   await marco.getByRole("button", { name: "Enviar invitación" }).click();
   await expect(marco.getByText(`Invitación enviada a ${luisaEmail}`)).toBeVisible();
@@ -63,10 +63,11 @@ test("V13: a co-host switches between workspaces in under 2 s, seeing only each 
   await expect(luisa.getByText(/Ya formas parte de/)).toBeVisible();
 
   // In Marco's workspace she is an agent: the current workspace shows, and only agent actions.
-  await luisa.goto("/es/settings/members");
+  await luisa.goto("/es/settings");
   const current = luisa.getByTestId("current-workspace");
   await expect(current).toHaveText(marcoWorkspace);
-  await expect(luisa.getByText("Solo el dueño y los administradores")).toBeVisible();
+  await expect(luisa.getByRole("region", { name: "Asistente", exact: true })).toBeVisible();
+  await expect(luisa.getByRole("region", { name: "Equipo", exact: true })).toHaveCount(0);
 
   // Two taps to switch to her own workspace, in under 2 s.
   const started = Date.now();
@@ -77,13 +78,13 @@ test("V13: a co-host switches between workspaces in under 2 s, seeing only each 
   expect(Date.now() - started).toBeLessThan(2000);
 
   // Her own team shows only her, never Marco (no data mixing).
-  const members = luisa.getByRole("region", { name: "Miembros" });
+  const members = luisa.getByRole("region", { name: "Equipo", exact: true });
   await expect(members).toContainText(luisaEmail);
   await expect(members).not.toContainText(marcoEmail);
 
   // The next sign-in reopens the workspace she used last (FR-024).
   const again = await newPage(browser);
   await signIn(again, luisaEmail);
-  await again.goto("/es/settings/members");
+  await again.goto("/es/settings");
   await expect(again.getByTestId("current-workspace")).toHaveText(luisaWorkspace);
 });

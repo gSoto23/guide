@@ -25,7 +25,7 @@ test("quickstart 4: contacts", async ({ page, browser }) => {
     contacts: { mode: "selected", memberIds: [owner.id] },
   });
 
-  await page.goto("/es/settings/assistant");
+  await page.goto("/es/settings#asistente");
   await expect(page.getByRole("radio", { name: "Solo a estas personas" })).toBeChecked();
   await expect(page.getByLabel("Activar horas de silencio")).toHaveCount(0);
 

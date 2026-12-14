@@ -29,6 +29,7 @@ import { AddToBlock, CoverUpload } from "./add-to-block";
 import { AiHelpCard } from "./ai-help-card";
 import { FIXED_KIND } from "./block-list";
 import { SharedBlockControl, sharedBlockOf } from "./shared-block-control";
+import { useConfirm } from "@/components/confirm-dialog";
 
 /** Blocks where a photo answers guests' questions better than text (feature 016 FR-011). */
 const PHOTO_PROMPT_KINDS = ["arrival", "parking", "wifi", "appliances", "checkout"] as const;
@@ -68,6 +69,7 @@ export function BlockEditor({
 }) {
   const t = useTranslations("guide");
   const errors = useTranslations("errors");
+  const ask = useConfirm();
   const workspace = useWorkspace();
   const online = useOnline();
   const { run: withStepUp, dialog } = useStepUp();
@@ -378,7 +380,12 @@ export function BlockEditor({
   }
 
   async function deleteBlock() {
-    if (!window.confirm(t("builder.deleteConfirm"))) return;
+    const confirmed = await ask({
+      title: t("builder.deleteConfirm"),
+      action: t("builder.deleteBlock"),
+      danger: true,
+    });
+    if (!confirmed) return;
     setError(null);
     try {
       await workspace!.api.delete(sectionPath);

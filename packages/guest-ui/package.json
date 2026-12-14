@@ -1,0 +1,47 @@
+{
+  "name": "@guidesk/guest-ui",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The guest page's parts, shared by the guide and the host's preview (spec 032c).",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./styles": {
+      "types": "./dist/styles.d.ts",
+      "default": "./dist/styles.js"
+    },
+    "./guide.css": "./styles/guide.css"
+  },
+  "files": [
+    "dist",
+    "styles"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/build-styles.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src test scripts",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@guidesk/contracts": "workspace:*",
+    "@guidesk/domain": "workspace:*",
+    "@guidesk/ui": "workspace:*",
+    "use-intl": "^4.15.0"
+  },
+  "devDependencies": {
+    "@guidesk/config": "workspace:*",
+    "@guidesk/i18n": "workspace:*",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vitest": "^5.1.0"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1"
+  },
+  "sideEffects": false
+}

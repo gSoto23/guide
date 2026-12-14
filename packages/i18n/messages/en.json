@@ -847,12 +847,11 @@
       "passkey": "Use my passkey",
       "totp": "Use my authenticator app",
       "email_otp": "Email me a code"
-    }
+    },
+    "logLink": "See the security log"
   },
   "team": {
     "title": "Team",
-    "loading": "Loading…",
-    "notAllowed": "Only the owner and admins can see and manage the team.",
     "membersTitle": "Members",
     "you": "you",
     "roles": {
@@ -891,7 +890,8 @@
     "remove": "Remove",
     "removeConfirm": "Remove {name} from the workspace? They lose access right away.",
     "removed": "{name} is no longer in the workspace.",
-    "roleChanged": "{name} is now {role}."
+    "roleChanged": "{name} is now {role}.",
+    "agentNote": "A guest member looks after guests and sees analytics. They don't see access codes or Earnings, and can't change the plan or the team."
   },
   "invite": {
     "loading": "Loading invitation…",
@@ -948,30 +948,7 @@
   "settings": {
     "title": "Settings",
     "loading": "Loading…",
-    "sections": {
-      "workspace": "Workspace",
-      "plan": "Plan and limits",
-      "team": "Team",
-      "account": "Your account",
-      "security": "Security",
-      "log": "Security log",
-      "assistant": "Chat assistant"
-    },
-    "help": "Everything that sets up your workspace, your properties, and your account.",
-    "groups": {
-      "workspace": "Workspace",
-      "guests": "Guest experience",
-      "you": "Your account"
-    },
-    "descriptions": {
-      "workspace": "Its name, who owns it, and leaving it.",
-      "plan": "Your plan, this month’s usage, and the limits.",
-      "team": "Invite your team and choose what each person can do.",
-      "assistant": "The assistant's tone, who gets notified, and your instructions.",
-      "account": "Your email, your data, and deleting your account.",
-      "security": "Passkeys, authenticator app, and recovery codes.",
-      "log": "Sign-ins, changes, and revealed codes."
-    },
+    "help": "Assistant, plan, team, account and security",
     "workspace": {
       "title": "Workspace",
       "nameLabel": "Name",
@@ -998,7 +975,8 @@
       "restored": "Workspace restored.",
       "readOnly": "Only the owner and admins can change the workspace.",
       "renameTitle": "Rename",
-      "deleteUnpaid": "Your earnings have {amount} unpaid. If you delete the workspace, they won't be paid."
+      "deleteUnpaid": "Your earnings have {amount} unpaid. If you delete the workspace, they won't be paid.",
+      "loading": "Loading…"
     },
     "account": {
       "title": "Your account",
@@ -1027,6 +1005,18 @@
       "noAccess": "Only the owner and admins see the workspace log.",
       "unknownActor": "System or deleted account",
       "guidesk": "Guidesk"
+    },
+    "pending": "This workspace is going to be deleted.",
+    "pendingLink": "Restore it in Account",
+    "rows": {
+      "account": {
+        "title": "Account",
+        "body": "Your email, your data, the workspace, and deleting your account."
+      },
+      "security": {
+        "title": "Security",
+        "body": "Passkeys, authenticator app, sessions, and the security log."
+      }
     }
   },
   "guide": {
@@ -1436,8 +1426,6 @@
       "version": "Version {number}",
       "language": "Language",
       "notPublished": "This guide isn't published.",
-      "empty": "This section has no reviewed content yet.",
-      "personalTip": "Personal recommendation",
       "titleFor": "{name} · Preview",
       "showsDraft": "Shows unpublished changes.",
       "viewAs": "View as",
@@ -1447,12 +1435,7 @@
         "outside": "Outside a stay"
       },
       "content": "Content",
-      "checkInTitle": "Arrival",
-      "times": "Check-in {checkIn} · Check-out {checkOut}",
-      "method": "Access: {method}",
-      "codeHidden": "hidden code",
-      "codesOnStay": "Codes only show with the stay link.",
-      "codesDuringStay": "Codes show during the stay."
+      "frameTitle": "Guide preview"
     },
     "interview": {
       "answerInInterview": "Answer in the interview",
@@ -1769,13 +1752,17 @@
     }
   },
   "assistant": {
-    "title": "Chat assistant",
+    "title": "Assistant",
     "workspaceBody": "These settings apply to every property in the workspace.",
     "tone": {
       "title": "Tone",
       "body": "How the assistant writes to guests, including holding replies.",
       "casual": "Friendly",
-      "formal": "Formal, without exclamation marks or emoji"
+      "formal": "Formal",
+      "hint": {
+        "casual": "Talks to guests in a warm, casual voice.",
+        "formal": "Talks to guests formally, with no exclamation marks or emojis."
+      }
     },
     "contacts": {
       "title": "Who to alert",
@@ -1791,7 +1778,6 @@
       }
     },
     "instructions": {
-      "title": "Instructions for the assistant",
       "body": "Style preferences or what to highlight. They don't change the rules: for emergencies, payments, and reservation changes the assistant always asks the guest to message you, and codes are only shown in the guide.",
       "label": "Instructions",
       "placeholder": "For example: Suggest walking to the beach; parking there is hard.",
@@ -1811,15 +1797,17 @@
     "save": "Save settings",
     "saving": "Saving…",
     "saved": "Settings saved.",
-    "conflict": "Someone changed these settings while you were editing. We loaded the current values; review them and save again.",
+    "conflict": "Someone else saved changes while you were editing. Your changes are still here: check them and save again.",
     "readOnly": "Only owners and admins can change these settings.",
     "summary": {
-      "configure": "Set up the assistant",
-      "tone": "Tone: {tone}",
-      "contactsAll": "Alerts the whole team",
-      "contactsSelected": "{count, plural, one {Alerts # person} other {Alerts # people}}",
       "test": "Test this property's chat"
-    }
+    },
+    "loading": "Loading…",
+    "channels": {
+      "title": "Contacts",
+      "body": "The urgent phone shows on the guide’s emergency page. Extras requests arrive on the channels you turn on."
+    },
+    "guideOnly": "The chat answers only from what is in the guide. What it doesn't know comes to you in Questions."
   },
   "alerts": {
     "title": "Alerts on this device",
@@ -2011,23 +1999,26 @@
     "notConfirmed": "This request isn't confirmed any more. We reloaded the list.",
     "contact": {
       "title": "How requests reach you",
-      "intro": "Guests pick one of the channels you turn on. The request shows as Pending here, and a prewritten message opens for them to send you.",
-      "readOnly": "Only the owner or an admin changes these details.",
       "whatsappNumber": "WhatsApp number",
       "whatsappHint": "With the country code, or the 8 digits of a Costa Rica number.",
       "whatsappEnabled": "Get requests on WhatsApp",
-      "email": "Email",
+      "email": "Email for requests",
       "emailEnabled": "Get requests by email",
       "urgentPhone": "Urgent phone",
       "urgentHint": "Shown on the guide’s emergency page. If you leave it empty, guests see the WhatsApp number there, even if you don’t take requests by WhatsApp.",
-      "save": "Save",
-      "saved": "Saved.",
-      "conflict": "Someone else changed these details. Here is the latest saved version.",
       "invalid": "Check the marked fields.",
       "errors": {
         "invalid_phone": "Check the number: include the country code or use 8 Costa Rica digits.",
         "channel_without_value": "Fill this in to turn the channel on.",
         "invalid_email": "Check the email."
+      },
+      "summary": {
+        "whatsapp": "WhatsApp",
+        "email": "Email",
+        "on": "On: {value}",
+        "off": "Off",
+        "noUrgent": "No number: the emergency page shows the WhatsApp number.",
+        "change": "Change in Settings"
       }
     },
     "tabs": {
@@ -2060,82 +2051,71 @@
   },
   "analytics": {
     "title": "Analytics",
-    "workspaceTitle": "Analytics: all properties",
-    "propertyTitle": "Analytics: {name}",
-    "intro": "How guests use your guides, from the visits and questions Guidesk already counts. No guest is tracked.",
-    "backToProperty": "Back to the property",
-    "allProperties": "See all properties",
+    "intro": "How guests use your guides and what they buy in the network, from what Guidesk already counts. No guest is tracked.",
     "open": "Open analytics",
-    "periodLegend": "Period",
+    "propertyLabel": "Property",
+    "allProperties": "All properties",
+    "removedProperty": "{name} (removed)",
+    "periodLabel": "Period",
     "periods": {
-      "7": "7 days",
-      "30": "30 days",
-      "90": "90 days"
+      "7": "Last 7 days",
+      "30": "Last 30 days",
+      "90": "Last 90 days"
     },
     "utcNote": "A property has no time zone, so its days are counted in UTC.",
-    "removedNote": "This property was removed; its numbers stay in the workspace totals until it's deleted.",
+    "removedNote": "This property was removed; its numbers stay in the totals until it's deleted.",
     "loading": "Loading…",
-    "empty": "Nothing in this period yet. Share the guide link with your next guests to start seeing numbers.",
-    "change": {
-      "same": "Same as the previous {days} days",
-      "up": "+{abs} ({rel}) vs. the previous {days} days",
-      "down": "−{abs} ({rel}) vs. the previous {days} days",
-      "upNoRate": "+{abs} vs. the previous {days} days",
-      "downNoRate": "−{abs} vs. the previous {days} days",
-      "none": "No comparison yet: the previous {days} days started before this was set up."
-    },
-    "noRate": "—",
-    "noRateHint": "No questions in this period.",
-    "noAttachHint": "No stay opened the guide in this period.",
+    "noValue": "—",
     "sections": {
-      "guide": "Guide",
-      "chat": "Questions in the guide chat",
+      "guideValue": "Guide value",
+      "opens": "Guide opens per day",
+      "network": "Business network",
+      "businesses": "Businesses where your guests buy most",
       "topics": "What guests asked about",
-      "escalations": "Sent to you, by reason",
-      "unanswered": "Questions the assistant couldn't answer",
-      "requests": "Add-on requests",
-      "properties": "By property"
+      "requests": "Add-on requests"
     },
     "metrics": {
-      "views": "Guide views",
-      "viewsSplit": "{property} from the property link, {stay} from stay links",
-      "staysOpened": "Stays that opened the guide",
-      "questions": "Guest questions",
-      "automatic": "Answered automatically",
-      "escalated": "Sent to you",
-      "resolution": "Automated resolution rate",
-      "resolutionHint": "Answered automatically ÷ all guest questions",
+      "opensPerStay": "Opens per booking",
+      "staysOpened": "{opened} of {stays, plural, one {# stay} other {# stays}} opened the guide",
+      "noStays": "No stays in this period",
+      "answered": "Questions answered",
+      "answeredHint": "{answered} of {questions, plural, one {# guest question} other {# guest questions}}",
+      "noQuestions": "No questions in this period",
+      "unanswered": "Unanswered questions",
+      "unansweredLink": "See in Questions ›",
+      "purchases": "Purchases",
+      "sales": "Network sales",
+      "saved": "Guests saved",
+      "earnings": "Your earnings",
       "requestsMade": "Requests made",
-      "attach": "Attach rate",
-      "attachHint": "Stays with a request ÷ stays that opened the guide"
+      "attach": "Request rate",
+      "attachHint": "Stays with a request ÷ stays that opened the guide",
+      "noAttach": "No stay opened the guide in this period"
     },
-    "outcomesLabel": "Questions by outcome",
-    "share": "{share} of questions",
-    "noneYet": "None in this period.",
+    "networkNote": "Purchases made with your guests' codes, by the purchase day in Costa Rica time.",
+    "chart": {
+      "summary": "{total, plural, one {# open} other {# opens}} in the period. Busiest day: {day}, with {opens}.",
+      "caption": "Guide opens per day",
+      "day": "Day",
+      "opens": "Opens"
+    },
+    "empty": {
+      "opens": "Nobody opened the guide in this period.",
+      "network": "No purchases with your guests' codes in this period yet.",
+      "list": "None in this period."
+    },
+    "businessPurchases": "{count, plural, one {# purchase} other {# purchases}}",
     "topics": {
-      "arrival": "Arrival and access",
+      "arrival": "Welcome and check-in",
       "wifi": "Wi-Fi",
       "house_rules": "House rules",
-      "appliances": "Appliances",
+      "appliances": "Appliances and how-tos",
       "amenities": "Amenities",
-      "parking": "Parking",
+      "parking": "Parking and transport",
       "local_recommendations": "Local recommendations",
-      "emergency": "Emergencies",
+      "emergency": "Emergency and contacts",
       "checkout": "Checkout",
       "other": "Other"
-    },
-    "reasons": {
-      "emergency": "Emergency",
-      "malfunction": "Something broken",
-      "complaint": "Complaint",
-      "money": "Money or refunds",
-      "reservation_change": "Reservation change",
-      "legal": "Legal",
-      "not_confident": "The assistant didn't know",
-      "check_failed": "Answer failed a check",
-      "limit": "Daily limit reached",
-      "monthly_limit": "Monthly AI limit",
-      "unavailable": "Assistant unavailable"
     },
     "statuses": {
       "confirmed": "Confirmed",
@@ -2144,33 +2124,11 @@
       "host_cancelled": "Cancelled by the host",
       "expired": "Expired"
     },
-    "unansweredCount": "{count, plural, =0 {The assistant answered everything in this period.} one {# question went unanswered in this period.} other {# questions went unanswered in this period.}}",
-    "unansweredLink": "See them in Questions",
-    "openGuide": "Open the guide",
-    "removedText": "The message is no longer available.",
-    "more": "Show more",
-    "table": {
-      "caption": "Properties in this period",
-      "name": "Property",
-      "views": "Views",
-      "questions": "Questions",
-      "automatic": "Automatic",
-      "rate": "Rate",
-      "escalated": "Sent to you",
-      "requests": "Requests",
-      "removed": "Removed",
-      "showAll": "Show all {count} properties",
-      "sorted": "Sorted by {column}, {direction}",
-      "ascending": "ascending",
-      "descending": "descending"
-    },
     "byStatus": "By status"
   },
   "plan": {
-    "title": "Plan and limits",
-    "intro": "Your plan sets how many properties, AI replies, and seats this workspace can use.",
+    "title": "Plan",
     "loading": "Loading…",
-    "noAccess": "Only the owner and admins see the workspace's plan.",
     "names": {
       "free": "Free",
       "pro": "Pro",
@@ -2180,7 +2138,7 @@
     "since": "Since {date}",
     "limits": {
       "properties": "Active properties",
-      "aiReplies": "AI replies this month",
+      "aiReplies": "AI replies",
       "seats": "Seats"
     },
     "seatsHint": "Members and pending invitations: {members} {members, plural, one {member} other {members}} and {pending} {pending, plural, one {invitation} other {invitations}}.",
@@ -2209,7 +2167,9 @@
     "askMore": "Ask for more replies",
     "askMoreBody": "During the pilot, Guidesk adds top-ups at no cost. Write to us and include your workspace ID.",
     "askMoreSubject": "More AI replies for workspace {workspaceId}",
-    "bannerTopUp": "This month's AI replies are used up; your top-up keeps answering ({left} left)."
+    "bannerTopUp": "This month's AI replies are used up; your top-up keeps answering ({left} left).",
+    "details": "Plan details",
+    "aiUsage": "{used} of {limit} this month"
   },
   "calendar": {
     "title": "Calendar",

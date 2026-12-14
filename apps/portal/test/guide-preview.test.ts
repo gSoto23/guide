@@ -3,8 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
 import es from "@guidesk/i18n/messages/es.json";
-import en from "@guidesk/i18n/messages/en.json";
 import type { GuidePreview } from "@guidesk/contracts";
+import { guestCss } from "@guidesk/guest-ui/styles";
 
 vi.mock("next/link", () => ({
   default: ({
@@ -24,15 +24,16 @@ vi.mock("@/lib/use-workspace", () => ({
   useWorkspace: () => ({ workspaceId: "w1", role: "owner", canManage: true, api: {} }),
 }));
 
-const { PreviewModes, PreviewCheckIn, previewHref } =
-  await import("../components/guide/preview/preview-modes");
+const { PreviewModes, previewHref } = await import("../components/guide/preview/preview-modes");
 const { TestChat } = await import("../components/guide/preview/test-chat");
-const { PreviewArticle } = await import("../components/guide/preview/preview-article");
-const { previewArticleMessages } = await import("../lib/guide/preview-messages");
+const { viewState } = await import("../components/guide/preview/guest-frame");
+const { previewTarget } = await import("../lib/guide/preview-target");
+const { GET: guestStylesheet } = await import("../app/[locale]/guest-ui.css/route");
 
 /**
- * Spec 032b US2 (T015): the preview's «Ver como» and languages, the check-in card per guest, and
- * the test chat before and after the first publish.
+ * Spec 032b US2 (T015) and 032c US3 (T030): the preview's «Ver como» and languages, the guest's
+ * state per view, where a click inside the guest page goes, the guest stylesheet, and the test
+ * chat before and after the first publish.
  */
 function render(element: ReturnType<typeof createElement>): string {
   return renderToStaticMarkup(
@@ -50,13 +51,6 @@ const PREVIEW = {
   language: "es",
   languages: ["es", "en"],
 } as unknown as GuidePreview;
-const CHECK_IN: GuidePreview["checkIn"] = {
-  method: "keybox",
-  checkInTime: "15:00",
-  checkoutTime: "11:00",
-  codes: [{ label: "Código de caja de llaves", masked: true }],
-};
-
 describe("the preview controls (spec 032b FR-023)", () => {
   it("offers the three guests and the languages, keeping the other choices", () => {
     const html = render(
@@ -87,70 +81,85 @@ describe("the preview controls (spec 032b FR-023)", () => {
   });
 });
 
-describe("the check-in card (spec 032b FR-024)", () => {
-  it("shows the stay link's codes masked, never a value", () => {
-    const html = render(createElement(PreviewCheckIn, { checkIn: CHECK_IN, view: "stay" }));
-    expect(html).toContain("Código de caja de llaves");
-    expect(html).toContain("••••");
-    expect(html).toContain("Acceso: Caja de llaves");
+describe("the guest's state per view (spec 032c R2)", () => {
+  const preview = (view: string, language = "es") =>
+    ({
+      ...PREVIEW,
+      language,
+      view,
+      guide: { facts: { checkInTime: "15:00", checkoutTime: "11:00" } },
+    }) as unknown as GuidePreview;
+  const monday = new Date(2026, 11, 14, 9, 0);
+
+  it("puts the stay link inside a sample stay of three nights from today", () => {
+    expect(viewState(preview("stay"), monday)).toEqual({
+      state: "inside",
+      stay: { checkIn: "lun, 14 dic, 15:00", checkout: "jue, 17 dic, 11:00" },
+    });
+    expect(viewState(preview("stay", "en"), monday)).toEqual({
+      state: "inside",
+      stay: { checkIn: "Mon, Dec 14, 15:00", checkout: "Thu, Dec 17, 11:00" },
+    });
   });
 
-  it("shows only the access method for the house link and outside a stay", () => {
-    const property = render(
-      createElement(PreviewCheckIn, { checkIn: { ...CHECK_IN, codes: [] }, view: "property" }),
-    );
-    expect(property).not.toContain("••••");
-    expect(property).toContain("Los códigos solo se ven con el enlace de estadía.");
-    const outside = render(
-      createElement(PreviewCheckIn, { checkIn: { ...CHECK_IN, codes: [] }, view: "outside" }),
-    );
-    expect(outside).toContain("Los códigos se muestran durante la estadía.");
+  it("shows the property link and a stay that ended as the guest page does", () => {
+    expect(viewState(preview("property"))).toEqual({ state: "public" });
+    expect(viewState(preview("outside"))).toEqual({ state: "ended" });
   });
 });
 
-describe("the guide in the preview's language (spec 032b FR-023)", () => {
-  // Staging, 2026-12-14: «Inglés» kept «Llegada» and «Esta sección aún no tiene contenido
-  // revisado.» while the guest guide in English read «Arrival».
-  it("labels an English preview in English inside the Spanish portal", () => {
-    const preview = {
-      ...PREVIEW,
-      language: "en",
-      propertyName: "Casa Prueba",
-      view: "property",
-      checkIn: { ...CHECK_IN, codes: [] },
-      lockedFields: [],
-      sections: [{ id: "s1", kind: "wifi", title: null, cover: null, items: [] }],
-    } as unknown as GuidePreview;
-    const html = render(
-      createElement(NextIntlClientProvider, {
-        locale: "en",
-        messages: previewArticleMessages(en),
-        timeZone: "America/Costa_Rica",
-        children: createElement(PreviewArticle, { preview }),
-      }),
-    );
-    expect(html).toContain('lang="en"');
-    for (const label of [
-      "Arrival",
-      "Check-in 15:00 · Check-out 11:00",
-      "Access: Lockbox",
-      "Codes only show with the stay link.",
-      "Wi-Fi",
-      "This section has no reviewed content yet.",
-    ]) {
-      expect(html).toContain(label);
-    }
-    expect(html).not.toContain("Llegada");
+describe("clicks inside the preview's guest page (spec 032c R1)", () => {
+  const block = "0b5ae0f4-7a8e-4a4e-9b55-2d4a9b6c1f10";
+
+  it("opens a block's page and goes back home, in the link's language", () => {
+    expect(previewTarget(`/g/preview/es/${block}`)).toEqual({
+      kind: "section",
+      language: "es",
+      sectionId: block,
+    });
+    expect(previewTarget("/g/preview/en")).toEqual({ kind: "home", language: "en" });
   });
 
-  it("carries the same article messages in both languages", () => {
-    const keys = (value: unknown, prefix = ""): string[] =>
-      typeof value === "object" && value !== null
-        ? Object.entries(value).flatMap(([key, inner]) => keys(inner, `${prefix}${key}.`))
-        : [prefix];
-    expect(keys(previewArticleMessages(en)).sort()).toEqual(
-      keys(previewArticleMessages(es)).sort(),
-    );
+  it("opens Google Maps, Waze, Uber and WhatsApp in a new tab", () => {
+    for (const href of [
+      "https://www.google.com/maps/search/?api=1&query=9.9%2C-84.1",
+      "https://waze.com/ul?ll=9.9,-84.1&navigate=yes",
+      "https://m.uber.com/looking?pickup=my_location&drop[0]=x",
+      "https://wa.me/50688887777",
+    ]) {
+      expect(previewTarget(href), href).toEqual({ kind: "external" });
+    }
+  });
+
+  it("does nothing for everything else", () => {
+    for (const href of [
+      "/g/preview/es/extras",
+      "/g/preview/es/benefits",
+      "/g/preview/es/emergency",
+      "/es/privacy",
+      "tel:+50688887777",
+      "https://www.google.com/search?q=casa",
+      "https://google.evil.com/maps/x",
+      "https://www.google.com.evil.com/maps/x",
+      "https://maps.google.evil.com/x",
+      "https://evilwaze.com/ul",
+      "http://wa.me/50688887777",
+      "https://example.com/menu.pdf",
+      "javascript:alert(1)",
+    ]) {
+      expect(previewTarget(href), href).toEqual({ kind: "inert" });
+    }
+  });
+});
+
+describe("the guest stylesheet in the portal (spec 032c R1)", () => {
+  it("serves the guide's own stylesheet as CSS, cached for a year", async () => {
+    const response = guestStylesheet();
+    expect(response.headers.get("content-type")).toBe("text/css; charset=utf-8");
+    expect(response.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+    const css = await response.text();
+    expect(css).toBe(guestCss);
+    expect(css).toContain(".tabbar");
   });
 });
 

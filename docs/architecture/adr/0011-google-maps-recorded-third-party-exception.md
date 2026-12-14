@@ -53,6 +53,7 @@ portal pickers.
 | Surface | API | Pages and routes |
 |---|---|---|
 | Guest guide | Maps Embed API, an `<iframe>` | G1 «Cómo llegar» and G5 business detail only |
+| Portal guide preview | Maps Embed API, the same `<iframe>` | H7 «Vista previa», which shows G1 (amendment 2026-12-14) |
 | Portal pin pickers | Maps JavaScript API | H4 manual property entry, H5 «Editar datos de la casa», A2 business form only |
 
 Nothing else may load Google Maps. G4 stays a list with distances, and G6 and G8 keep links.
@@ -245,6 +246,25 @@ text above, this section wins.
   the link pills with no frame, and the pickers set the pin from «Pegar enlace», «Usar mi
   ubicación» or typed coordinates.
 
+## Amendment 2026-12-14: the host's guide preview (spec 032c)
+
+Spec 032c shows the host the guest page itself in H7 «Vista previa»
+([research R1 and R3](../../../specs/032c-host-portal-v2-finish/research.md)), so G1's «Cómo
+llegar» map appears there too. The founder approved this on 2026-12-14 (032c question 1: show
+the real map, and list the preview here). The Maps keys are still a founder gate; until they exist,
+the preview falls back as the guide does, to the address and the map pills.
+
+- **The same frame.** The preview renders the guide's own G1 markup, with the same Embed URL and
+  `referrerpolicy="strict-origin-when-cross-origin"`. Google gets only the portal's origin, which
+  the key's referrer restriction already lists. The preview's addresses hold a property ID and no
+  token.
+- **CSP.** The portal adds `frame-src https://www.google.com` on
+  `/{locale}/properties/{id}/guide/preview` only (`isMapFramePath` in `apps/portal/lib/csp.ts`),
+  with no Maps script, font or image host. Every other portal route keeps its policy; the picker
+  routes keep theirs.
+- **Cost.** Embed loads are free, so a host's previews add no billed use.
+- **No key:** the preview shows the written address and the link pills, as the guide does.
+
 ## Pros and cons of the options
 
 | Option | Pros | Cons |
@@ -259,3 +279,4 @@ text above, this section wins.
 - 2026-12-08: first version, for the commission network.
 - 2026-12-09: amendment for spec 026 as built (Embed URL, referrer policy, narrowed picker hosts,
   no Uber logo).
+- 2026-12-14: amendment for spec 032c: the map frame in the host's guide preview.

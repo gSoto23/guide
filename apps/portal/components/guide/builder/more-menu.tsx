@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { GuideView } from "@guidesk/contracts";
 import { useWorkspace } from "@/lib/use-workspace";
+import { useConfirm } from "@/components/confirm-dialog";
 
 /**
  * «Más» in the builder's header (spec 032b US5): Versiones, Traducciones, Datos protegidos and,
@@ -24,6 +25,7 @@ export function MoreMenu({
 }) {
   const t = useTranslations("guide");
   const errors = useTranslations("errors");
+  const ask = useConfirm();
   const workspace = useWorkspace();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +55,13 @@ export function MoreMenu({
   }, [open]);
 
   async function unpublish() {
-    if (!workspace || !window.confirm(t("publish.unpublishConfirm"))) return;
+    if (!workspace) return;
+    const confirmed = await ask({
+      title: t("publish.unpublishConfirm"),
+      action: t("builder.unpublish"),
+      danger: true,
+    });
+    if (!confirmed) return;
     setOpen(false);
     setError(null);
     try {

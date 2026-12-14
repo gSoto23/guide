@@ -10,6 +10,7 @@ export function contentSecurityPolicy(
   mediaOrigin: string | null = null,
   uploadOrigins: readonly string[] = [],
   picker = false,
+  mapFrame = false,
 ): string {
   // Feature 016 (research R5): signed media URLs live on the media bucket's origin in AWS.
   const media = mediaOrigin ? ` ${mediaOrigin}` : "";
@@ -29,7 +30,8 @@ export function contentSecurityPolicy(
     // Feature 006: the push service worker and the web app manifest (research R7).
     `worker-src 'self'${picker ? " blob:" : ""}`,
     "manifest-src 'self'",
-    ...(picker ? ["frame-src https://www.google.com"] : []),
+    // Spec 032c R3: the guest page's Maps Embed frame inside the preview (ADR-0011), no scripts.
+    ...(picker || mapFrame ? ["frame-src https://www.google.com"] : []),
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",
@@ -49,6 +51,14 @@ export function isPickerPath(pathname: string): boolean {
   return /^(?:\/[a-z]{2})?\/(?:properties\/(?:[^/]+\/details|new\/blank)|admin\/businesses\/[^/]+)\/?$/.test(
     pathname,
   );
+}
+
+/**
+ * The guide preview (spec 032c R3, ADR-0011): the guest page's «Cómo llegar» shows the Maps
+ * Embed frame there, as guests see it. Only the frame: no Maps script origins.
+ */
+export function isMapFramePath(pathname: string): boolean {
+  return /^(?:\/[a-z]{2})?\/properties\/[^/]+\/guide\/preview\/?$/.test(pathname);
 }
 
 /** The media origin from the stage, only as a valid https origin (feature 016). */

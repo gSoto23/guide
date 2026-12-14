@@ -1,0 +1,2056 @@
+/*
+ * Guest guide styles (feature 004, redesigned in feature 023 in the iOS style): system font,
+ * grouped lists on the piedra background, a translucent bar and tab bar, and bottom sheets. Light
+ * theme only (feature 024). Brand palette (docs/brand), WCAG 2.2 AA contrast.
+ * No web fonts, no images in CSS, no inline styles (CSP).
+ */
+@property --bar-tint {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #8e3420;
+}
+
+@property --bar-ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #2b211c;
+}
+
+@property --bar-fill {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgb(120 100 90 / 0.12);
+}
+
+:root {
+  /* Grouped background (piedra) with white cells, like iPhone Settings (founder 2026-12-07). */
+  --bg: #f5f4f2;
+  --cell: #ffffff;
+  --label: #2b211c;
+  --label-2: #5e5049;
+  --label-3: #a39890;
+  --separator: #e3ded8;
+  --field-line: #8c7b70;
+  --fill: rgb(120 100 90 / 0.12);
+  --fill-hover: rgb(120 100 90 / 0.07);
+  --glass: rgb(245 244 242 / 0.78);
+  --primary: #b4452a;
+  --primary-strong: #8e3420;
+  --link: #8e3420;
+  --danger: #a0153e;
+  --danger-tint: #fbe4ea;
+  --focus: #1e5bd6;
+  --notice: #fdf1d8;
+  --primary-tint: #f6e3db;
+  --on-primary: #ffffff;
+  --shadow: 0 10px 40px rgb(43 33 28 / 0.16);
+  /* Feature 015: illustration colors (brand guide §6). */
+  --il-bg: #ffffff;
+  --il-arena: #efe4d8;
+  --il-terra: #b4452a;
+  --il-terra-soft: #f3d3c7;
+  --il-sol: #f5bc4c;
+  --il-line: #8c7b70;
+  --radius: 12px;
+  --bar-height: 2.75rem;
+  --font-sans:
+    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+  /* Light theme only (feature 024): no dark mode, and forced dark themes leave the page alone. */
+  color-scheme: only light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--label);
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  line-height: 1.47;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--link);
+  text-underline-offset: 0.15em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.skip {
+  position: absolute;
+  left: -999px;
+  top: 0;
+}
+
+.skip:focus {
+  left: 1rem;
+  top: 1rem;
+  background: var(--cell);
+  padding: 0.5rem 0.75rem;
+  z-index: 40;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.icon,
+.illustration,
+.brand-mark {
+  display: block;
+  flex-shrink: 0;
+}
+
+.icon {
+  stroke-width: 1.75;
+}
+
+/* Bar (FR-003, FR-004) ----------------------------------------------------------------------- */
+
+.bar {
+  --bar-tint: var(--link);
+  --bar-ink: var(--label);
+  --bar-fill: var(--fill);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding-top: env(safe-area-inset-top);
+  background-color: var(--glass);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 0.5px solid var(--separator);
+  color: var(--bar-ink);
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, max-content) 1fr;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 46rem;
+  min-height: var(--bar-height);
+  margin: 0 auto;
+  padding: 0 max(0.5rem, env(safe-area-inset-right)) 0 max(0.5rem, env(safe-area-inset-left));
+}
+
+.bar-back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--bar-height);
+  padding-right: 0.5rem;
+  color: var(--bar-tint);
+  font-size: 1.0625rem;
+  text-decoration: none;
+}
+
+.bar-back .icon {
+  margin-right: 0.125rem;
+}
+
+.bar-name {
+  display: block;
+  color: var(--bar-ink);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+/* Names in compact chrome stay on one line, as in the portal (spec 023 edge cases): the header's
+   property name ends a long name in an ellipsis, and the full name stays in the large title, the
+   accessible name and the page title. Titles, rows and labels never truncate. */
+.truncate-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bar-actions {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* A 44 px target (FR-013) around a smaller pill or circle. */
+.bar-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3125rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bar-tint);
+  isolation: isolate;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.bar-button::before {
+  content: "";
+  position: absolute;
+  inset: 0.25rem;
+  z-index: -1;
+  border-radius: 999px;
+  background: var(--bar-fill);
+}
+
+.bar-button:focus-visible {
+  outline-offset: -2px;
+  border-radius: 999px;
+}
+
+.bar-lang {
+  padding: 0 0.75rem;
+}
+
+.bar-lang::before {
+  inset: 0.25rem 0;
+}
+
+.bar-caret {
+  opacity: 0.7;
+}
+
+.bar-emergency {
+  color: var(--danger);
+}
+
+/* The compact name and the bar's edge appear as the large title scrolls away (CSS only, no
+   script); browsers without scroll-driven animations show both from the start. */
+@supports (animation-timeline: scroll()) {
+  .bar {
+    animation: bar-edge linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 2.5rem;
+  }
+
+  .bar-name {
+    animation: bar-name linear both;
+    animation-timeline: scroll(root);
+    animation-range: 1.5rem 3.5rem;
+  }
+
+  /* The home's cover runs under a see-through bar with white controls. */
+  .bar-hero {
+    animation-name: bar-hero;
+    animation-range: 7rem 10rem;
+  }
+
+  .bar-hero .bar-name {
+    animation-range: 9rem 12rem;
+  }
+
+  .bar-hero ~ .main-hero {
+    margin-top: calc(-1 * (var(--bar-height) + env(safe-area-inset-top) + 0.5px));
+  }
+
+  body:has(.banner:not([hidden])) .main-hero {
+    margin-top: 0;
+  }
+}
+
+@keyframes bar-edge {
+  from {
+    border-bottom-color: transparent;
+  }
+  to {
+    border-bottom-color: var(--separator);
+  }
+}
+
+@keyframes bar-name {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+  to {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+@keyframes bar-hero {
+  from {
+    --bar-tint: #ffffff;
+    --bar-ink: #ffffff;
+    --bar-fill: rgb(0 0 0 / 0.32);
+    background-color: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-bottom-color: transparent;
+  }
+  to {
+    --bar-tint: var(--link);
+    --bar-ink: var(--label);
+    --bar-fill: var(--fill);
+    background-color: var(--glass);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+    border-bottom-color: var(--separator);
+  }
+}
+
+/* Language menu (popover, FR-004) ------------------------------------------------------------ */
+
+.menu {
+  position: fixed;
+  inset: auto;
+  top: calc(env(safe-area-inset-top) + var(--bar-height) + 0.25rem);
+  right: max(0.75rem, calc((100vw - 46rem) / 2 + 0.5rem));
+  min-width: 14rem;
+  margin: 0;
+  padding: 0.375rem;
+  border: 0;
+  border-radius: 14px;
+  background: var(--cell);
+  color: var(--label);
+  box-shadow: var(--shadow);
+}
+
+.menu:popover-open {
+  animation: menu-in 0.18s ease-out;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+}
+
+.menu-title {
+  margin: 0;
+  padding: 0.375rem 0.75rem 0.25rem;
+  color: var(--label-2);
+  font-size: 0.8125rem;
+}
+
+.menu ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border-radius: 8px;
+  color: var(--label);
+  text-decoration: none;
+}
+
+a.menu-item:hover {
+  background: var(--fill-hover);
+}
+
+.menu-item[aria-current="true"] {
+  font-weight: 600;
+}
+
+.menu-check {
+  color: var(--link);
+}
+
+/* Page ------------------------------------------------------------------------------------------ */
+
+.main {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 0.5rem max(1rem, env(safe-area-inset-right)) 3rem max(1rem, env(safe-area-inset-left));
+  padding-bottom: max(3rem, env(safe-area-inset-bottom));
+}
+
+.guide-page .main {
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+
+.main-hero {
+  padding-top: 0;
+}
+
+.title {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 2.125rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: break-word;
+}
+
+.subtitle,
+.group-title {
+  margin: 1.75rem 0 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.group-title {
+  padding: 0 0.25rem;
+}
+
+.lead {
+  margin: 0 0 1.25rem;
+  color: var(--label-2);
+}
+
+.muted {
+  color: var(--label-2);
+  font-size: 0.9375rem;
+}
+
+.banner {
+  max-width: 42rem;
+  margin: 0.75rem max(1rem, calc((100vw - 42rem) / 2)) 0;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: var(--cell);
+}
+
+.banner-notice {
+  background: var(--notice);
+}
+
+.card {
+  margin: 1rem 0;
+  padding: 1rem;
+  border-radius: var(--radius);
+  background: var(--cell);
+}
+
+.card-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+/* Home: hero and times (feature 023) -------------------------------------------------------- */
+
+.hero {
+  position: relative;
+  margin: 0 calc(-1 * max(1rem, env(safe-area-inset-left))) 1rem;
+  overflow: hidden;
+  background: var(--fill);
+}
+
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 0.38),
+    rgb(0 0 0 / 0) 30%,
+    rgb(0 0 0 / 0) 45%,
+    rgb(0 0 0 / 0.62)
+  );
+  pointer-events: none;
+}
+
+.cover,
+.extra-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--fill);
+}
+
+.hero .cover {
+  aspect-ratio: 4 / 3;
+}
+
+/* The name and the zone (spec 026 FR-001) sit on the cover's dark gradient. */
+.hero-text {
+  position: absolute;
+  right: 1rem;
+  bottom: 0.875rem;
+  left: 1rem;
+  z-index: 1;
+  margin: 0;
+  color: #ffffff;
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.45);
+}
+
+.hero-title {
+  margin: 0;
+}
+
+.page-head .title:not(:last-child) {
+  margin-bottom: 0.125rem;
+}
+
+.zone {
+  margin: 0 0 0.75rem;
+  color: var(--label-2);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+
+.hero-text .zone {
+  margin: 0.125rem 0 0;
+  color: inherit;
+}
+
+.times {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  margin: 0 0 1.25rem;
+  border-radius: var(--radius);
+  background: var(--cell);
+}
+
+.times div {
+  padding: 0.75rem 1rem;
+}
+
+.times div + div {
+  border-left: 0.5px solid var(--separator);
+}
+
+.times dt {
+  color: var(--label-2);
+  font-size: 0.8125rem;
+}
+
+.times dd {
+  margin: 0.125rem 0 0;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Home v2 (spec 026, FR-001 to FR-008): check-in card, Wi-Fi, «Cómo llegar», tiles, install ---- */
+
+.cell-icon {
+  flex-shrink: 0;
+  color: var(--primary-strong);
+}
+
+.checkin-times,
+.access-row,
+.value-cell {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.checkin-times {
+  align-items: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.access-body,
+.value-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.access-method {
+  font-weight: 600;
+}
+
+.checkin-note q {
+  color: var(--label-2);
+  font-style: italic;
+}
+
+.value-cell {
+  align-items: center;
+}
+
+.value-label {
+  display: block;
+  color: var(--label-2);
+  font-size: 0.8125rem;
+}
+
+.value-body .value {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.copy-inline {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.address-card {
+  margin-top: 0;
+}
+
+.address-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.address-text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.address-part {
+  display: block;
+}
+
+.address-hint {
+  display: block;
+  margin-top: 0.25rem;
+}
+
+/* The box reserves the frame's final size, so the page never shifts when it loads (FR-006). The
+   placeholder fills it under the frame; a frame without an address (offline) is left out. */
+.map-box {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  margin: 0.875rem 0 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--fill);
+}
+
+.map-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 1rem;
+  color: var(--label-2);
+  font-size: 0.9375rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.map-placeholder .icon {
+  margin-bottom: 0.25rem;
+  color: var(--primary-strong);
+}
+
+.map-box iframe {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.map-box iframe:not([src]) {
+  display: none;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.875rem 0 0;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--link);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tiles {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1.25rem;
+  padding: 0;
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  aspect-ratio: 4 / 3;
+  padding: 0.75rem 0.625rem;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--cell);
+  color: var(--label);
+  text-decoration: none;
+}
+
+.tile-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tile-with-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0) 40%, rgb(0 0 0 / 0.65));
+}
+
+.tile-icon {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: auto;
+  border-radius: 10px;
+  background: var(--primary-tint);
+  color: var(--primary-strong);
+}
+
+/* 15 px keeps the longest built-in names («Electrodomésticos», "Recommendations") whole in two
+   columns from 480 px (spec 023's whole titles); narrower phones get the sizes below. */
+.tile-title {
+  position: relative;
+  z-index: 1;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+
+/* A hyphenated word such as «check-in» never breaks at its hyphen (#104 audit B2). */
+.tile-word {
+  white-space: nowrap;
+}
+
+/* Below 375 px two columns split those names in wider fonts (Samsung's, Linux's DejaVu Sans), so
+   the tiles stack in one column. */
+@media (max-width: 23.375rem) {
+  .tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tile {
+    aspect-ratio: auto;
+    min-height: 5rem;
+  }
+}
+
+/* Two columns on phones from 375 to 479 px: a 13 px title and 8 px side padding keep those names
+   whole in wide fonts too (about 10.4 em in DejaVu Sans Bold, 135 px of the 149 px at 375 px). */
+@media (min-width: 23.4375rem) and (max-width: 29.9375rem) {
+  .tile {
+    padding-inline: 0.5rem;
+  }
+
+  .tile-title {
+    font-size: 0.8125rem;
+  }
+}
+
+.tile-with-photo .tile-title {
+  color: #ffffff;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.45);
+}
+
+.tile:focus-visible {
+  outline-offset: 2px;
+}
+
+.out-of-stay {
+  margin: 1.25rem 0.25rem 0;
+}
+
+.install-card .button-secondary {
+  margin-top: 0.25rem;
+}
+
+/* Grouped lists (FR-002) --------------------------------------------------------------------- */
+
+.group {
+  list-style: none;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--cell);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  min-height: 2.75rem;
+  padding-left: 1rem;
+  color: var(--label);
+  text-decoration: none;
+}
+
+.row:focus-visible {
+  outline-offset: -3px;
+}
+
+.row:active {
+  background: var(--fill);
+}
+
+@media (hover: hover) {
+  .row:hover {
+    background: var(--fill-hover);
+  }
+}
+
+.row-icon {
+  width: 1.875rem;
+  height: 1.875rem;
+  padding: 0.3125rem;
+  border-radius: 8px;
+  background: var(--primary-tint);
+  color: var(--primary-strong);
+}
+
+.row-body {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.6875rem 1rem 0.6875rem 0;
+}
+
+.group > li + li > .row .row-body,
+.group > li + .cell,
+.group > .cell + li > .row .row-body {
+  border-top: 0.5px solid var(--separator);
+}
+
+.row-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: break-word;
+  hyphens: manual;
+  line-height: 1.3;
+}
+
+.row-chevron {
+  color: var(--label-3);
+}
+
+.cell {
+  padding: 0.6875rem 1rem;
+  overflow-wrap: anywhere;
+}
+
+/* Sections: the host's items as cards ------------------------------------------------------- */
+
+.items > * + * {
+  margin-top: 0.75rem;
+}
+
+.item {
+  padding: 1rem;
+  border-radius: var(--radius);
+  background: var(--cell);
+  overflow-wrap: break-word;
+}
+
+.item p {
+  margin: 0 0 0.75rem;
+}
+
+.item > :last-child,
+.guide-document > :last-child {
+  margin-bottom: 0;
+}
+
+.item .card {
+  margin: 0.5rem 0;
+  background: var(--bg);
+}
+
+.media {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  background: var(--fill);
+}
+
+/* Spec 026 (R14): video with its caption, numbered steps, PDF rows, and the ask footer. */
+.video {
+  margin: 0;
+}
+
+.video figcaption {
+  margin-top: 0.375rem;
+  color: var(--label-2);
+  font-size: 0.9375rem;
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps > .step + .step {
+  margin-top: 0.75rem;
+}
+
+.step {
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius);
+  background: var(--cell);
+  overflow-wrap: break-word;
+}
+
+.step-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 0.75rem;
+  border-radius: 8px;
+  background: var(--fill);
+}
+
+.step-text {
+  display: grid;
+  grid-template-columns: 1.75rem 1fr;
+  column-gap: 0.625rem;
+}
+
+.step-number {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--primary-tint);
+  color: var(--primary-strong);
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+
+.step-text .guide-document > p {
+  margin: 0;
+}
+
+.step-text .guide-document > p:first-child {
+  font-weight: 600;
+}
+
+.step-text .guide-document > p + p {
+  margin-top: 0.25rem;
+  color: var(--label-2);
+}
+
+.document-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: var(--cell);
+  color: inherit;
+  text-decoration: none;
+}
+
+.document-text {
+  display: grid;
+  flex: 1;
+  gap: 0.125rem;
+  overflow-wrap: anywhere;
+}
+
+.document-title {
+  font-weight: 600;
+}
+
+.document-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--link);
+  font-weight: 600;
+}
+
+.section-ask {
+  margin: 1.5rem 0 0;
+  text-align: center;
+}
+
+.fact {
+  margin: 0 0 0.5rem;
+}
+
+.untranslated {
+  font-style: italic;
+}
+
+.recommendation-name {
+  margin: 0 0 0.25rem;
+  font-size: 1.0625rem;
+}
+
+.disclosure {
+  margin: 0.75rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background: var(--notice);
+  font-size: 0.9375rem;
+}
+
+/* Buttons --------------------------------------------------------------------------------------- */
+
+.button-primary,
+.button-secondary,
+.button-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button-primary {
+  border: 0;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.button-primary:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.button-secondary {
+  border: 0;
+  background: var(--fill);
+  color: var(--label);
+}
+
+.button-danger {
+  border: 0;
+  background: var(--danger);
+  color: var(--on-primary);
+}
+
+.button-block {
+  display: flex;
+  width: 100%;
+  min-height: 3.125rem;
+}
+
+.copy {
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--link);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.copy-password {
+  margin: 0 0 1rem;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 1.0625rem;
+}
+
+.copy-value .value {
+  margin-right: 0.5rem;
+  font-weight: 600;
+}
+
+/* Locked fields (feature 004 FR-008), restyled without the emoji ----------------------------- */
+
+.locked {
+  display: block;
+  margin: 0.5rem 0;
+  padding: 0.875rem 1rem;
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.locked-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+
+.locked-label .icon {
+  color: var(--primary-strong);
+}
+
+.locked-status,
+.locked-fallback,
+.locked-note {
+  display: block;
+  font-size: 0.9375rem;
+}
+
+.locked-fallback,
+.locked-note {
+  color: var(--label-2);
+}
+
+.locked-show {
+  margin: 0.5rem 0;
+}
+
+.locked-reveal {
+  display: block;
+  margin: 0.5rem 0;
+}
+
+.locked-value {
+  display: inline-block;
+  margin-right: 0.75rem;
+  font-size: 2.25rem;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bottom sheets (FR-006, FR-007) ------------------------------------------------------------- */
+
+dialog.sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: min(34rem, 100%);
+  max-height: calc(100dvh - 2.5rem);
+  margin: 0 auto;
+  padding: 0 0 env(safe-area-inset-bottom);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 14px 14px 0 0;
+  background: var(--bg);
+  color: var(--label);
+}
+
+dialog.sheet[open] {
+  animation: sheet-up 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+dialog.sheet::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+.sheet-grabber {
+  width: 2.25rem;
+  height: 0.3125rem;
+  margin: 0.375rem auto 0;
+  border-radius: 999px;
+  background: var(--label-3);
+  opacity: 0.6;
+}
+
+.sheet-head {
+  display: grid;
+  grid-template-columns: 2.75rem 1fr 2.75rem;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.5rem 0.5rem;
+}
+
+.sheet-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.sheet-close {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--label-2);
+  cursor: pointer;
+  isolation: isolate;
+}
+
+.sheet-close::before {
+  content: "";
+  position: absolute;
+  inset: 0.4375rem;
+  z-index: -1;
+  border-radius: 999px;
+  background: var(--fill);
+}
+
+.sheet-body {
+  padding: 0 1rem 1.5rem;
+}
+
+.sheet-body .group {
+  margin-bottom: 0;
+}
+
+.sheet-lead {
+  margin: 0 0 0.75rem;
+  color: var(--label-2);
+  text-align: center;
+}
+
+/* The confirmation code sheet the page script builds (G-04). */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.4);
+}
+
+.overlay-panel {
+  display: grid;
+  gap: 0.625rem;
+  width: 100%;
+  max-width: 34rem;
+  padding: 1.25rem 1rem;
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+  border-radius: 14px 14px 0 0;
+  background: var(--bg);
+  animation: sheet-up 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Forms ------------------------------------------------------------------------------------------ */
+
+.label {
+  font-weight: 600;
+}
+
+.input,
+.field-input {
+  min-height: 3rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--field-line);
+  border-radius: 10px;
+  background: var(--cell);
+  color: var(--label);
+  font: inherit;
+}
+
+.input {
+  font-size: 1.25rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.error {
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--danger);
+}
+
+/* Kept in the layout (never display: none) so screen readers announce what is written into it. */
+.success {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Tab bar (FR-005) ------------------------------------------------------------------------------ */
+
+.tabbar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: space-around;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background-color: var(--glass);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-top: 0.5px solid var(--separator);
+}
+
+.tab {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  max-width: 7rem;
+  min-height: 3.125rem;
+  padding: 0.25rem 0 0.125rem;
+  border: 0;
+  background: none;
+  color: var(--label-2);
+  font: inherit;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.1;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.tab[aria-current="page"] {
+  color: var(--primary);
+}
+
+.tab:focus-visible {
+  outline-offset: -3px;
+  border-radius: 10px;
+}
+
+/* Footer, status pages, illustrations ------------------------------------------------------------ */
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 0.5rem;
+  margin: 2rem 0 0;
+  color: var(--label-2);
+  font-size: 0.8125rem;
+}
+
+.foot a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  color: var(--label-2);
+}
+
+.status-art {
+  margin: 1rem 0 0.5rem;
+}
+
+.status-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  margin: 2rem 0 0;
+  color: var(--label-2);
+  font-size: 0.9375rem;
+}
+
+.illustration {
+  max-width: 100%;
+  height: auto;
+}
+
+.il-bg {
+  fill: var(--il-bg);
+}
+.il-arena {
+  fill: var(--il-arena);
+}
+.il-terra {
+  fill: var(--il-terra);
+}
+.il-terra-soft {
+  fill: var(--il-terra-soft);
+}
+.il-sol {
+  fill: var(--il-sol);
+}
+.il-line {
+  fill: none;
+  stroke: var(--il-line);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.il-dash {
+  fill: none;
+  stroke: var(--il-terra);
+  stroke-width: 3;
+  stroke-dasharray: 6 8;
+  stroke-linecap: round;
+}
+.il-cut,
+.il-stroke {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.il-cut {
+  stroke: var(--il-bg);
+}
+.il-stroke {
+  stroke: var(--il-terra);
+}
+
+/* Feature 008: Extras (screens G-08, G-09). */
+
+.extras,
+.requests,
+.extra-rules {
+  margin: 0;
+  padding: 0;
+}
+
+.extras,
+.requests {
+  list-style: none;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.extras {
+  margin-top: 1rem;
+}
+
+.extras .card {
+  margin: 0;
+}
+
+.extra-rules {
+  padding-left: 1.25rem;
+}
+
+.extra-name,
+.request-name {
+  margin: 0 0 0.25rem;
+  font-size: 1.0625rem;
+}
+
+.extra-name a {
+  color: var(--label);
+  text-decoration: none;
+}
+
+.extra-price {
+  margin: 0 0 0.25rem;
+  font-weight: 600;
+}
+
+.extra p,
+.request p {
+  margin: 0 0 0.25rem;
+}
+
+.extra-description {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.extra-image {
+  margin-bottom: 0.75rem;
+  border-radius: 8px;
+}
+
+.extra-request {
+  margin-top: 1.5rem;
+}
+
+.extra-form,
+.field {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.extra-form {
+  gap: 0.875rem;
+  margin: 0.5rem 0;
+}
+
+.field-hint {
+  margin: 0;
+  color: var(--label-2);
+  font-size: 0.9375rem;
+}
+
+/* Spec 026 FR-012: the status as a chip, Pendiente, Aprobado or Rechazado. */
+.request-status {
+  display: inline-block;
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  background: var(--fill);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.request p.request-status {
+  margin-bottom: 0.375rem;
+}
+
+.request[data-status="confirmed"] .request-status {
+  background: var(--primary-tint);
+  color: var(--primary-strong);
+}
+
+.request[data-status="declined"] .request-status,
+.request[data-status="host_cancelled"] .request-status {
+  background: var(--danger-tint);
+  color: var(--danger);
+}
+
+.request-reopen {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--link);
+  font-weight: 600;
+}
+
+.extra-ask {
+  margin-top: 0.5rem;
+}
+
+.channel-buttons {
+  display: grid;
+  gap: 0.625rem;
+}
+
+/* Spec 026 Q19: the one WhatsApp button, white on WhatsApp's dark green (AA), darker when pressed
+   or hovered. */
+.button-whatsapp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: #008069;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button-whatsapp:active {
+  background: #075e54;
+}
+
+/* Meta's white glyph, unchanged, beside the label: 20 px, and the button's gap and padding leave
+   more than a quarter of its size clear on every side. */
+.whatsapp-glyph {
+  flex: none;
+}
+
+@media (hover: hover) {
+  .button-whatsapp:hover:not(:disabled) {
+    background: #075e54;
+  }
+}
+
+.button-whatsapp:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* Extra detail pages: the photo is a rounded card under the bar. */
+.main > .cover {
+  margin: 0.5rem 0 1rem;
+  border-radius: var(--radius);
+}
+
+/* Guidesk Benefits (spec 028): code card, QR, chips, business cards and points ------------------ */
+
+.benefit-code-card {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  text-align: center;
+}
+
+.qr {
+  width: min(12rem, 60vw);
+  height: auto;
+  padding: 0.5rem;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.benefit-code {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+
+.benefit-code-large {
+  font-size: 2rem;
+}
+
+.benefit-valid {
+  margin: 0;
+  color: var(--label-2);
+}
+
+.benefit-notes {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--label-2);
+  font-size: 0.9375rem;
+}
+
+.how-steps {
+  margin: 0;
+  padding-left: 1.5rem;
+}
+
+.how-steps > li + li {
+  margin-top: 0.5rem;
+}
+
+.row-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+  color: var(--link);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.chips {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0 0 0.875rem;
+  overflow-x: auto;
+}
+
+.chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--label);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.chip[aria-current="page"] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.business-list,
+.souvenir-grid {
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.business-list > li + li {
+  margin-top: 0.75rem;
+}
+
+.business-card {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.75rem;
+  border-radius: var(--radius);
+  background: var(--cell);
+  color: var(--label);
+  text-decoration: none;
+}
+
+.business-photo,
+.souvenir-photo {
+  flex: none;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--primary-tint);
+}
+
+.business-photo {
+  width: 5rem;
+  height: 3.75rem;
+}
+
+.business-photo img,
+.souvenir-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.business-body {
+  display: grid;
+  flex: 1;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.business-name {
+  font-weight: 600;
+}
+
+.business-offer {
+  margin: 0;
+  color: var(--primary-strong);
+  font-weight: 600;
+}
+
+.business-photos {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.5rem 0 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+.business-photos img {
+  flex: none;
+  width: min(20rem, 85%);
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius);
+  scroll-snap-align: start;
+}
+
+.offer-callout .business-offer {
+  font-size: 1.25rem;
+}
+
+.offer-callout .button-block {
+  margin-top: 0.75rem;
+}
+
+/* Spec 030 G5 and G9: «Reservar por WhatsApp» under the offer, and the booking form's − / +
+   stepper (the buttons show with the script; the number field works without it). */
+.booking-callout {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.stepper .field-input {
+  width: 5rem;
+  text-align: center;
+}
+
+.stepper-button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--separator);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--label);
+  font: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.hours {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.hours > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.hours dd {
+  margin: 0;
+  color: var(--label-2);
+}
+
+.souvenir-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.souvenir {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  border-radius: var(--radius);
+  background: var(--cell);
+}
+
+.souvenir-photo {
+  aspect-ratio: 1;
+}
+
+.souvenir-name {
+  font-weight: 600;
+}
+
+.souvenir-missing {
+  color: var(--label-2);
+  font-size: 0.875rem;
+}
+
+.points-balance {
+  margin: 0 0 0.25rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.points-entry {
+  padding: 0.6875rem 1rem;
+  flex-wrap: wrap;
+}
+
+.points-amount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.group > .points-entry + .points-entry {
+  border-top: 0.5px solid var(--separator);
+}
+
+/* Laptop (spec 017 FR-023, feature 023): no box; the column sits on the piedra background, the
+   cover is a rounded card, and the tab bar floats as a pill. */
+@media (min-width: 48rem) {
+  .main {
+    padding-top: 1.5rem;
+  }
+
+  .title {
+    font-size: 2.5rem;
+  }
+
+  .hero {
+    margin: 0 0 1.25rem;
+    border-radius: 1.25rem;
+  }
+
+  .hero .cover {
+    aspect-ratio: 16 / 9;
+  }
+
+  .hero-text {
+    right: 1.5rem;
+    bottom: 1.25rem;
+    left: 1.5rem;
+  }
+
+  .bar-hero ~ .main-hero {
+    margin-top: 0;
+  }
+
+  .tabbar {
+    right: auto;
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    left: 50%;
+    gap: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    transform: translateX(-50%);
+    border: 0.5px solid var(--separator);
+    border-radius: 999px;
+    box-shadow: var(--shadow);
+  }
+
+  .tab {
+    width: 5.5rem;
+    border-radius: 999px;
+  }
+
+  dialog.sheet {
+    inset: 0;
+    margin: auto;
+    max-height: 80vh;
+    border-radius: 14px;
+  }
+
+  dialog.sheet[open] {
+    animation-name: sheet-in;
+  }
+
+  .sheet-grabber {
+    visibility: hidden;
+  }
+}
+
+/* UI plan G1 on a laptop: two columns, the check-in card on the left and Wi-Fi with «Cómo llegar»
+   on the right; a missing side gives the other the whole width. Tiles in three columns from 64rem. */
+@media (min-width: 48rem) {
+  .arrival {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    column-gap: 1.25rem;
+    align-items: start;
+  }
+
+  .arrival-side:empty {
+    display: none;
+  }
+}
+
+@media (min-width: 64rem) {
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 48rem) and (prefers-reduced-motion: no-preference) {
+  @keyframes sheet-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+}
+
+@media (min-width: 48rem) {
+  @supports (animation-timeline: scroll()) {
+    .bar-hero {
+      animation-name: bar-edge;
+      animation-range: 0 2.5rem;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+  }
+
+  dialog.sheet[open],
+  .overlay-panel,
+  .menu:popover-open {
+    animation: none;
+  }
+}
+
+/* Spec 026 (FR-015): the emergency page's address, health center and urgent contact. */
+.emergency-card {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.emergency-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.health-center-name {
+  font-weight: 600;
+}
+
+/* Spec 030 C3: a booking's status by meaning (waiting, done, closed); a decline is never red. */
+.booking[data-tone="waiting"] .request-status {
+  background: var(--notice);
+  color: var(--label);
+}
+
+.booking[data-tone="done"] .request-status {
+  background: var(--primary-tint);
+  color: var(--primary-strong);
+}
+
+.booking[data-tone="closed"] .request-status {
+  color: var(--label-2);
+}
+
+.booking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.booking-ask {
+  flex-basis: 100%;
+}

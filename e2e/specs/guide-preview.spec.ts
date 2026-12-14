@@ -1,51 +1,83 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { LOCKBOX, WIFI_PASSWORD, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 
 /**
- * Spec 032b US2 (FR-023, FR-024): the preview shows the guide as each guest would, and never a code
- * value. The property link says the codes need the stay link; the stay link shows where the codes
- * go; outside a stay, the guest learns when they appear. The test chat answers from the published
- * guide (its replies are covered by chat-us6 and settings-us5). Fake model; fictional data.
+ * Spec 032b US2 and 032c US3 (quickstart 6): the preview is the guest page itself, as each guest
+ * sees it, and never a code's value. The stay link shows a sample stay and the codes masked behind
+ * an inert «Mostrar código»; the property link says the codes need the stay link; outside a stay,
+ * the guest learns the stay ended. Blocks open inside the preview, the guide's language follows
+ * the «Idioma» choice, and the host's screen stays in Spanish. The test chat answers from the
+ * published guide (its replies are covered by chat-us6 and settings-us5). Fake model; fictional
+ * data.
  */
-test("the preview's three guest views keep the codes hidden", async ({ page }) => {
+const guestPage = (page: Page) => page.frameLocator('iframe[title="Vista previa de la guía"]');
+
+test("the preview shows the guest page for each guest, codes hidden", async ({ page }) => {
   test.setTimeout(120_000);
   await signIn(page, uniqueEmail("guide-preview"));
   const guide = await publishGuide(page);
 
-  await page.goto(`/es/properties/${guide.propertyId}/guide/preview`);
+  const response = await page.goto(`/es/properties/${guide.propertyId}/guide/preview`);
+  // Spec 032c R3: the map frame is allowed here, with no Maps script (ADR-0011).
+  const csp = response?.headers()["content-security-policy"] ?? "";
+  expect(csp).toContain("frame-src https://www.google.com");
+  expect(csp).not.toContain("maps.googleapis.com");
   await expect(page.getByRole("heading", { name: "Casa Colibrí · Vista previa" })).toBeVisible();
   const views = page.getByRole("group", { name: "Ver como" });
   await expect(views.getByRole("link", { name: "Enlace de la propiedad" })).toHaveAttribute(
     "aria-current",
     "true",
   );
-  await expect(page.getByText("Los códigos solo se ven con el enlace de estadía.")).toBeVisible();
-  await expect(page.getByRole("article")).toContainText("Abre la caja de llaves");
+  const guest = guestPage(page);
+  await expect(guest.getByRole("heading", { name: "Casa Colibrí", level: 1 })).toBeVisible();
+  await expect(guest.getByText("Entrada desde las 15:00")).toBeVisible();
+  await expect(guest.getByRole("heading", { name: "Cómo llegar" })).toBeVisible();
+  await expect(guest.getByText("Calle Ficticia 123")).toBeVisible();
+  await expect(guest.getByRole("link", { name: "Waze" })).toBeVisible();
+  await expect(guest.getByRole("navigation", { name: "Secciones de la guía" })).toBeVisible();
+  await expect(
+    guest.getByText("Los bloques y el chat se ven igual que durante la estadía."),
+  ).toBeVisible();
 
+  // A tile opens the block inside the preview; the code is the property link's note.
+  await guest.getByRole("link", { name: /Bienvenida y check-in/ }).click();
+  await expect(guest.getByRole("heading", { name: "Bienvenida y check-in", level: 1 })).toBeVisible();
+  await expect(guest.getByText(/Abre la caja de llaves con/)).toBeVisible();
+  await expect(guest.getByText("El código se ve con tu enlace de estadía.").first()).toBeVisible();
+  await guest.getByRole("banner").getByRole("link", { name: "Inicio" }).click();
+  await expect(guest.getByRole("heading", { name: "Casa Colibrí", level: 1 })).toBeVisible();
+
+  // The skip link stays inside the frame.
+  await guest.getByRole("link", { name: "Inicio" }).first().focus();
+  await page.keyboard.press("Enter");
+  await expect(guest.locator("main")).toBeFocused();
+
+  // With the stay link: a sample stay, and the code masked behind an inert «Mostrar código».
   await views.getByRole("link", { name: "Huésped con enlace de estadía" }).click();
   await expect(page).toHaveURL(/view=stay/);
-  await expect(page.getByText(/^Check-in .+ · Salida .+$/)).toBeVisible();
+  await expect(guest.getByRole("heading", { name: "Tu estadía" })).toBeVisible();
+  await guest.getByRole("link", { name: /Bienvenida y check-in/ }).click();
+  await expect(guest.getByText("••••").first()).toBeVisible();
+  await guest.getByRole("button", { name: "Mostrar código" }).first().click();
+  await expect(guest.getByText("••••").first()).toBeVisible();
 
   await views.getByRole("link", { name: "Fuera de una estadía" }).click();
   await expect(page).toHaveURL(/view=outside/);
-  await expect(page.getByText("Los códigos se muestran durante la estadía.")).toBeVisible();
+  await expect(guest.getByText("Tu estadía terminó.").first()).toBeVisible();
 
-  // Staging, 2026-12-14: in English the guest's labels stayed Spanish. The host's screen stays in
-  // Spanish; the guide reads as the guest gets it.
+  // In English the guest's labels are English; the host's screen stays in Spanish.
   await page.getByRole("group", { name: "Idioma" }).getByRole("link", { name: "Inglés" }).click();
   await expect(page).toHaveURL(/lang=en/);
-  const article = page.getByRole("article");
-  await expect(article).toHaveAttribute("lang", "en");
-  await expect(article.getByRole("heading", { name: "Arrival", exact: true })).toBeVisible();
-  await expect(article.getByText("Codes show during the stay.")).toBeVisible();
-  await expect(article).not.toContainText("Llegada");
+  await expect(guest.locator("html")).toHaveAttribute("lang", "en");
+  await expect(guest.getByRole("navigation", { name: "Guide sections" })).toBeVisible();
+  await expect(guest.getByText("Bienvenida y check-in")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Casa Colibrí · Vista previa" })).toBeVisible();
 
-  // No view, language or content choice ever shows a code's value.
+  // No view ever shows a code's value.
   for (const view of ["property", "stay", "outside"]) {
     await page.goto(`/es/properties/${guide.propertyId}/guide/preview?view=${view}`);
-    await expect(page.getByRole("article")).toBeVisible();
-    const text = (await page.locator("main").textContent()) ?? "";
+    await expect(guest.getByRole("heading", { name: "Casa Colibrí", level: 1 })).toBeVisible();
+    const text = (await guest.locator("body").textContent()) ?? "";
     expect(text, view).not.toContain(LOCKBOX);
     expect(text, view).not.toContain(WIFI_PASSWORD);
   }
@@ -57,4 +89,30 @@ test("the preview's three guest views keep the codes hidden", async ({ page }) =
   await expect(chat.getByText(/^Hasta 30 pruebas al día por cuenta\./)).toBeVisible();
   await chat.getByRole("button", { name: "Cerrar" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("on a desktop the guest page is a phone beside the controls", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signIn(page, uniqueEmail("guide-preview-desktop"));
+  const guide = await publishGuide(page);
+  await page.goto(`/es/properties/${guide.propertyId}/guide/preview?view=stay`);
+  const guest = guestPage(page);
+  await expect(guest.getByRole("heading", { name: "Tu estadía" })).toBeVisible();
+  const box = await page.locator('iframe[title="Vista previa de la guía"]').boundingBox();
+  expect(box?.width).toBe(390);
+  // Emergency, Benefits and Extras do nothing in the preview; Waze opens in a new tab.
+  const before = page.url();
+  await guest.getByRole("link", { name: "Emergencia" }).first().click();
+  expect(page.url()).toBe(before);
+  await expect(guest.getByRole("heading", { name: "Tu estadía" })).toBeVisible();
+  // No request leaves the machine: the new tab gets an empty page.
+  await page.context().route(/^https:\/\/(www\.)?waze\.com\//, (route) =>
+    route.fulfill({ contentType: "text/html", body: "" }),
+  );
+  const popup = page.waitForEvent("popup");
+  await guest.getByRole("link", { name: "Waze" }).click();
+  const waze = await popup;
+  expect(waze.url()).toMatch(/^https:\/\/(www\.)?waze\.com\//);
+  await waze.close();
 });
