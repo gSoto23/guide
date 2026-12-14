@@ -180,16 +180,16 @@ publish in the header.
 
 ## Phase 9: Polish and cross-cutting
 
-- [ ] T029 [P] e2e:
-  - `e2e/specs/guide-builder.spec.ts`;
-  - `e2e/specs/guide-preview.spec.ts`;
-  - `e2e/specs/shared-blocks.spec.ts`;
-  - `e2e/specs/add-property.spec.ts`;
-  - every older spec that used the guide page, the section grid, the uploads page, the listing option or the old test panel, updated;
-  - axe on phone and desktop.
-- [ ] T030 [P] Budgets: `bundle-budget.json` gets the builder routes at 130 KB and the preview and hub routes at 175 KB, and the uploads and listing routes come out. `lighthouserc.json` gets the builder.
-- [ ] T031 [P] Docs:
-  - `docs/architecture/security.md` (preview masking, test cap, shared block houses);
+- [x] T029 [P] e2e:
+  - the builder in `e2e/specs/guide-us1-draft.spec.ts` (a blank house reads its listing into the guide, then text, photo, approval, hiding and a block of its own);
+  - `e2e/specs/guide-preview.spec.ts` (the three guest views, no code value, the test chat sheet);
+  - shared blocks in `e2e/specs/guide-us7-shared.spec.ts` (share from the block, publish in both houses, own copy);
+  - adding a house in `e2e/specs/properties-us1-blank.spec.ts` and `e2e/specs/properties-us5-csv.spec.ts`, and the listing reader in `e2e/specs/properties-us2-listing.spec.ts`;
+  - every older spec that used the guide page, the section grid, the uploads page, the listing option or the old test panel, updated (a11y, chat-us6, guide-us2 to us6, guide-steps-documents, photos, picker-routes, settings-us5 and us6);
+  - axe on the builder, the open block, both AI help sheets and the sub-pages, on a phone (`a11y.spec.ts`).
+- [x] T030 [P] Budgets: the uploads and listing routes come out of `bundle-budget.json` and the listing route out of `lighthouserc.json`, which gets the builder. The builder routes stay under the shared 175 KB route budget, and the text editor's on-demand chunk under 130 KB (`editorBudgetKb`): React and Next.js alone take about 133 KB, so a 130 KB first load is not reachable.
+- [x] T031 [P] Docs:
+  - `docs/architecture/security.md` §1.3 (preview views, test cap, shared block houses, the listing reader, the CSV Wi-Fi password);
   - `docs/architecture/overview.md`;
   - the 032 entry of `docs/plans/commission-network-implementation.md`.
 - [ ] T032 Full gates once before the PR: typecheck, lint, format, unit, int-db, int-api, int-worker, build, knip, `lint:rls` and all e2e specs.

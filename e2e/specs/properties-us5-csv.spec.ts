@@ -42,9 +42,11 @@ async function textOf(download: Download): Promise<string> {
 /**
  * Row `fileRow` of the file (the header is row 1): a complete property unless overridden, in the
  * template's columns (spec 026, research R13): the distrito sets the postal code, the keybox code
- * is typed, and the house's coordinates are its pin (spec 028 FR-008a).
+ * is typed, the Wi-Fi and house rules are filled (spec 032b US6), and the house's coordinates are
+ * its pin (spec 028 FR-008a).
  */
-const COLUMN = { timeZone: 8, maxGuests: 11, lockboxCode: 15, calendarUrl: 17 } as const;
+const WIFI_PASSWORD = "PalmeraAzul77";
+const COLUMN = { timeZone: 8, maxGuests: 11, lockboxCode: 15, calendarUrl: 20 } as const;
 function row(fileRow: number, overrides: Record<number, string> = {}): string[] {
   const cells = [
     `Casa Ficticia ${fileRow}`,
@@ -63,6 +65,9 @@ function row(fileRow: number, overrides: Record<number, string> = {}): string[] 
     "Caja de llaves",
     "",
     "2580",
+    `Wi-Fi Casa ${fileRow}`,
+    WIFI_PASSWORD,
+    "No fumar adentro. Silencio después de las 10 pm.",
     "9.8800, -85.5300",
     "",
   ];
@@ -88,7 +93,7 @@ test("quickstart 10: a CSV with errors, the error file, and the rows that fit", 
   await expect(page).toHaveURL(/\/es\/onboarding/);
 
   await page.goto("/es/properties/new");
-  await page.getByRole("link", { name: /Importar un archivo CSV/ }).click();
+  await page.getByRole("link", { name: "Subir archivo" }).click();
   await expect(page.getByRole("heading", { name: "Importar un archivo CSV" })).toBeVisible();
   await expect(page.getByText(/da formato de texto a las columnas de códigos/)).toBeVisible();
 
@@ -147,6 +152,7 @@ test("quickstart 10: a CSV with errors, the error file, and the rows that fit", 
   expect(errorFile).not.toMatch(/(^|[;\n])=HYPERLINK/);
   expect(errorFile).not.toContain("169.254.169.254");
   expect(errorFile).not.toContain("2580");
+  expect(errorFile).not.toContain(WIFI_PASSWORD);
   const errorLines = errorFile.slice(1).split("\r\n").filter(Boolean);
   const errorHeader = errorLines.findIndex((line) => line.startsWith("Fila;Errores;Nombre;"));
   expect(errorLines.slice(errorHeader + 1).map((line) => line.split(";")[0])).toEqual([
@@ -154,14 +160,20 @@ test("quickstart 10: a CSV with errors, the error file, and the rows that fit", 
     "19",
   ]);
 
-  // Each row says whether its house gets the code (spec 026, R13); the code is never shown.
-  const codes = page.getByRole("region", { name: "Códigos de acceso" });
-  await expect(codes.getByText("Fila 2 · Casa Ficticia 2")).toBeVisible();
-  await expect(codes.locator("li", { hasText: "Fila 2 · Casa" }).getByText("Lista")).toBeVisible();
+  // Each row shows its Wi-Fi, times and whether its house gets the code (spec 026 R13, spec 032b
+  // US6); the code and the Wi-Fi password are never shown.
+  const houses = page.getByRole("region", { name: "Casas por crear" });
+  const second = houses.getByRole("row", { name: /^Fila 2 · Casa Ficticia 2 / });
+  await expect(second.getByRole("cell", { name: "Wi-Fi Casa 2" })).toBeVisible();
+  await expect(second.getByRole("cell", { name: "15:00 – 11:00" })).toBeVisible();
+  await expect(second.getByRole("cell", { name: "Lista" })).toBeVisible();
   await expect(
-    codes.locator("li", { hasText: "Fila 3 · Casa" }).getByText("Se crea sin código"),
+    houses.getByRole("row", { name: /^Fila 3 · Casa Ficticia 3 / }).getByRole("cell", {
+      name: "Se crea sin código",
+    }),
   ).toBeVisible();
   await expect(page.getByText("2580")).toHaveCount(0);
+  await expect(page.getByText(WIFI_PASSWORD)).toHaveCount(0);
 
   // The Free plan has 2 slots: the host chooses which rows to create (US5 scenario 5).
   await expect(page.getByRole("heading", { name: "Elige qué filas crear" })).toBeVisible();

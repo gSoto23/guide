@@ -3,9 +3,9 @@ import { signIn, uniqueEmail } from "../helpers/guest";
 import { pdf } from "../helpers/pdf";
 
 /**
- * Spec 026 US4 in the block editor (FR-009, FR-019, research R14): «Agregar un paso» saves a step
+ * Spec 026 US4 in the block editor (FR-009, FR-019, research R14): «Pasos» saves a step
  * and, when it holds a code, warns on that first save (US4 scenario 4); the step edits in place;
- * «Agregar un PDF» adds a document titled from its file name, which the host renames. The PDF is
+ * «Documento» adds a document titled from its file name, which the host renames. The PDF is
  * built by the test from synthetic text.
  */
 test("block editor: a new step warns about a code at once, steps edit, a PDF becomes a document", async ({
@@ -39,7 +39,10 @@ test("block editor: a new step warns about a code at once, steps edit, a PDF bec
   await page.goto(`/es/properties/${id}/guide/sections/${arrival!.id}`);
 
   // A new step with a code: the warning shows on its first save (B5).
-  await page.getByRole("button", { name: "Agregar un paso" }).click();
+  await page
+    .getByRole("group", { name: "Agregar al bloque" })
+    .getByRole("button", { name: "Pasos", exact: true })
+    .click();
   await page.getByLabel("Título del paso").fill("Abre el portón");
   await page.getByLabel("Detalle (opcional)").fill("El código del portón es 4821.");
   await page.getByRole("button", { name: "Guardar paso" }).click();
@@ -59,7 +62,7 @@ test("block editor: a new step warns about a code at once, steps edit, a PDF bec
   await expect(edited.getByText("Empuja fuerte al final.")).toBeVisible();
   await expect(edited.getByText(/Esto parece un código/)).toHaveCount(0);
 
-  // «Agregar un PDF»: checked by the worker, then a document titled from the file's name.
+  // «Documento»: checked by the worker, then a document titled from the file's name.
   await page
     .locator('input[type="file"][accept="application/pdf"]')
     .setInputFiles({

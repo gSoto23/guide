@@ -43,7 +43,7 @@ test("quickstart 3: locked fields, references, code warnings, and the agent view
 
   // A blank property; its guide starts empty.
   await owner.goto("/es/properties/new");
-  await owner.getByRole("link", { name: /Empezar desde cero/ }).click();
+  await owner.getByRole("link", { name: "Empezar", exact: true }).click();
   await owner.getByLabel(/^Nombre de la propiedad/).fill("Casa Tucán");
   await owner.getByLabel(/^País/).selectOption("CR");
   await fillCostaRicaAddress(owner, "Calle Ficticia 456", "Nosara");
@@ -53,11 +53,12 @@ test("quickstart 3: locked fields, references, code warnings, and the agent view
   await owner.getByRole("button", { name: "Guardar propiedad" }).click();
   await expect(owner.getByRole("heading", { name: "Casa Tucán" })).toBeVisible();
   await owner.getByRole("link", { name: "Abrir la guía" }).click();
-  await expect(owner.getByRole("heading", { name: "Guía de Casa Tucán" })).toBeVisible();
+  await expect(owner.getByRole("heading", { name: "Casa Tucán · Guía" })).toBeVisible();
   const guideUrl = owner.url();
 
   // Add a lockbox code with a masked input (FR-015, FR-016).
-  await owner.getByRole("link", { name: /Campos protegidos/ }).click();
+  await owner.getByRole("main").getByRole("button", { name: "Más", exact: true }).click();
+  await owner.getByRole("link", { name: /^Datos protegidos/ }).click();
   await expect(owner.getByRole("heading", { name: "Campos protegidos" })).toBeVisible();
   await owner.getByRole("button", { name: "Agregar campo protegido" }).click();
   await owner.getByLabel("Tipo").selectOption("lockbox_code");
@@ -92,8 +93,11 @@ test("quickstart 3: locked fields, references, code warnings, and the agent view
 
   // Insert the lockbox code into Arrival's text: the editor shows its label (FR-019).
   await owner.goto(guideUrl);
-  await owner.getByRole("link", { name: "Llegada y acceso", exact: true }).click();
-  await owner.getByRole("button", { name: "Agregar texto" }).click();
+  await owner.getByRole("link", { name: /^Bienvenida y check-in/ }).click();
+  await owner
+    .getByRole("group", { name: "Agregar al bloque" })
+    .getByRole("button", { name: "Texto", exact: true })
+    .click();
   const editor = owner.getByRole("textbox", { name: "Escribe para tus huéspedes…" });
   await editor.click();
   await editor.pressSequentially("La llave está en la caja: ");
@@ -105,8 +109,11 @@ test("quickstart 3: locked fields, references, code warnings, and the agent view
 
   // A code typed as text is caught and moved into a new locked field (FR-023).
   await owner.goto(guideUrl);
-  await owner.getByRole("link", { name: "Normas de la casa", exact: true }).click();
-  await owner.getByRole("button", { name: "Agregar texto" }).click();
+  await owner.getByRole("link", { name: /^Normas de la casa/ }).click();
+  await owner
+    .getByRole("group", { name: "Agregar al bloque" })
+    .getByRole("button", { name: "Texto", exact: true })
+    .click();
   const rules = owner.getByRole("textbox", { name: "Escribe para tus huéspedes…" });
   await rules.click();
   await rules.pressSequentially("El código de la puerta es 4821");
@@ -140,7 +147,9 @@ test("quickstart 3: locked fields, references, code warnings, and the agent view
 
   const lockedPath = new URL(guideUrl).pathname + "/locked-fields";
   await agent.goto(lockedPath);
-  await expect(agent.getByText("Los campos protegidos solo los ven propietarios y administradores.")).toBeVisible();
+  await expect(
+    agent.getByText("Los campos protegidos solo los ven propietarios y administradores."),
+  ).toBeVisible();
   await expect(agent.getByRole("listitem").filter({ hasText: "Caja de llaves" })).toBeVisible();
   await expect(agent.getByRole("button", { name: "Ver" })).toHaveCount(0);
   await expect(agent.getByRole("button", { name: "Agregar campo protegido" })).toHaveCount(0);

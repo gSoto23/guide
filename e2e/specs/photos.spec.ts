@@ -11,7 +11,10 @@ const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 async function expectNoViolations(page: Page, screen: string) {
   const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   expect(
-    violations.map((v) => ({ rule: v.id, targets: v.nodes.slice(0, 5).map((n) => n.target.join(" ")) })),
+    violations.map((v) => ({
+      rule: v.id,
+      targets: v.nodes.slice(0, 5).map((n) => n.target.join(" ")),
+    })),
     `axe violations on ${screen}`,
   ).toEqual([]);
 }
@@ -42,7 +45,10 @@ test("a cover photo shows on the property, the list, and the guest guide (US1)",
 
   await page.goto(`/es/properties/${guide.propertyId}/share`);
   const link = (await page.locator(".share-url code").textContent()) ?? "";
-  const context = await browser.newContext({ locale: "es-CR", viewport: { width: 390, height: 844 } });
+  const context = await browser.newContext({
+    locale: "es-CR",
+    viewport: { width: 390, height: 844 },
+  });
   const guest = await context.newPage();
   await guest.goto(`${link}/es`);
   const cover = guest.locator("img.cover");
@@ -59,7 +65,10 @@ test("sections suggest photos and the team shows initials (US3, US4)", async ({ 
   await signIn(page, uniqueEmail("photos-prompt"));
   const guide = await publishGuide(page);
   await page.goto(`/es/properties/${guide.propertyId}/guide`);
-  await page.getByRole("link", { name: "Llegada y acceso" }).first().click();
+  await page
+    .getByRole("link", { name: /^Bienvenida y check-in/ })
+    .first()
+    .click();
   await expect(page.locator(".photo-prompt")).toContainText("Una foto de la puerta");
 
   await page.goto("/es/settings/members");
