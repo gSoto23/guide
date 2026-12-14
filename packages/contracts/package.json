@@ -12,6 +12,10 @@
     "./values": {
       "types": "./dist/values.d.ts",
       "default": "./dist/values.js"
+    },
+    "./document-text": {
+      "types": "./dist/document-text.d.ts",
+      "default": "./dist/document-text.js"
     }
   },
   "files": [

@@ -1,12 +1,11 @@
-import {
-  BENEFITS_RADIUS_VALUES,
-  QR_PATH_PATTERN,
-  type BenefitsBusinessCard,
-  type BenefitsScope,
-  type CodeState,
-  type GuestGuide,
-  type QrData,
+import type {
+  BenefitsBusinessCard,
+  BenefitsScope,
+  CodeState,
+  GuestGuide,
+  QrData,
 } from "@guidesk/contracts";
+import { BENEFITS_RADIUS_VALUES, QR_PATH_PATTERN } from "@guidesk/contracts/values";
 import { formatBenefitCodeForSpeech, formatDistance } from "@guidesk/domain";
 import { chevron, Icon } from "@guidesk/ui";
 import type { GuestLocale, Translate } from "../i18n.js";

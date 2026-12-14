@@ -227,7 +227,10 @@ carries no code values and no live Benefits code, and it records nothing.
   Also run axe on the preview in `a11y.spec.ts`. Check the portal bundle budget for the preview route.
   *As built:* CI and e2e have no Maps key, so the spec checks the preview's CSP header and the
   no-key fallback (address and pills); the guide's page test covers the frame with a key. That
-  looking records no open is checked at the API (T028).
+  looking records no open is checked at the API (T028). The preview route first measured 201 KB
+  gzip: guest-ui pulled zod in through the contracts index. The document text helpers moved to
+  `@guidesk/contracts/document-text` and the two Benefits constants to `@guidesk/contracts/values`,
+  and the route is 160.9 KB.
 
 **Checkpoint**: the preview shows the guest page itself and is safe.
 
@@ -294,9 +297,9 @@ carries no code values and no live Benefits code, and it records nothing.
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T050 Gates: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm format:check` (prettier from the repo root), `pnpm knip` (Finder copies only), the portal `bundle:check`, and the guide `size:check`.
-- [ ] T051 Run the whole API integration suite, then the worker integration suite (one heavy suite at a time).
-- [ ] T052 Fake evals: `EVAL_LLM=fake` agent and guide suites pass and are unchanged. Confirm that no paid-eval path changed (research R11).
+- [x] T050 Gates: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm format:check` (prettier from the repo root), `pnpm knip` (Finder copies only), the portal `bundle:check`, and the guide `size:check`.
+- [x] T051 Run the whole API integration suite, then the worker integration suite (one heavy suite at a time).
+- [x] T052 Fake evals: `EVAL_LLM=fake` agent and guide suites pass and are unchanged. Confirm that no paid-eval path changed (research R11).
 - [ ] T053 e2e: run every spec touched in T014, T027, T039, T040 and T049, plus `a11y.spec.ts`, `desktop-layout.spec.ts` and `brand-shell.spec.ts`.
 - [x] T054 Record the founder's answers to Q1–Q10 in spec.md (Clarifications), and adjust any task whose answer differs from the recommendation.
 - [ ] T055 Open the PR, update the implementer status note, and ask the auditor for a review.

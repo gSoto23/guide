@@ -4,7 +4,8 @@ import type {
   GuestLockedField,
   GuestRecommendation,
 } from "@guidesk/contracts";
-import { documentPlainText, type GuideDocument } from "@guidesk/contracts";
+import type { GuideDocument } from "@guidesk/contracts";
+import { documentPlainText } from "@guidesk/contracts/document-text";
 import {
   external,
   GuideDocumentView,
