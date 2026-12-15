@@ -63,6 +63,11 @@ describe("guest app routes", () => {
     expect(sw.status).toBe(200);
     expect(sw.headers.get("cache-control")).toBe("no-cache");
     expect(sw.headers.get("content-type")).toContain("javascript");
+    // The worker's own policy governs its fetches: photos it re-fetches follow the redirect to the
+    // media bucket under connect-src (031b T034 recheck, 2026-12-15).
+    expect(sw.headers.get("content-security-policy")).toContain(
+      "connect-src 'self' https://media.example.com;",
+    );
     const manifest = await handle(get("/manifest.webmanifest"));
     expect(((await manifest.json()) as { start_url: string }).start_url).toBe("/");
     expect((await handle(get("/offline"))).status).toBe(200);
