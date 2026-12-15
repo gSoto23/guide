@@ -112,7 +112,7 @@ test("empty states and sign-in carry the brand (US4, US5)", async ({ page, brows
     const visitor = await context.newPage();
     await visitor.goto("/es/sign-in");
     await expect(visitor.getByRole("link", { name: "Guidesk, inicio" })).toBeVisible();
-    await expect(visitor.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(visitor.locator("body")).toHaveCSS("background-color", "rgb(242, 242, 247)");
     await expect(visitor.locator("img.brand-logo")).toHaveAttribute("src", "/brand/guidesk-logo.svg");
     await expect(visitor.locator(".auth-brand-panel")).toContainText(
       "Tu casa, siempre lista para responder.",
@@ -147,8 +147,8 @@ test("guide tiles keep every title whole at 320 and 360 px, with icons, light in
   });
   const guest = await context.newPage();
   await guest.goto(`${link}/es`);
-  await expect(guest.locator("body")).toHaveCSS("background-color", "rgb(245, 244, 242)");
-  await expect(guest.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#F5F4F2");
+  await expect(guest.locator("body")).toHaveCSS("background-color", "rgb(242, 242, 247)");
+  await expect(guest.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#F2F2F7");
   // Spec 026: the home lists the blocks as tiles, each with its icon (no photo in this guide).
   const tiles = guest.locator("#blocks-title + .tiles a.tile");
   await expect(tiles.first()).toBeVisible();

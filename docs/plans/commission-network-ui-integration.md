@@ -88,26 +88,33 @@ names and numbers (Casa Colibrí, Soda La Choza, LF-7K3Q) come from the mockups.
 
 ### 1.1 Tokens
 
-The guide and the portal share values but not CSS. The guide (`apps/guide/styles/guide.css`) uses
-iOS-style role names; the portal (`apps/portal/app/globals.css`) uses `--color-*` names. Light theme
-only (spec 024): `color-scheme: only light` in both.
+The guide and the portal share values but not CSS. The guide
+(`packages/guest-ui/styles/guide.css`) uses iOS-style role names; the portal
+(`apps/portal/app/globals.css`) uses `--color-*` names. Light theme only (spec 024):
+`color-scheme: only light` in both. Palette D «Selva» since 2026-12-14 (V1-03, the founder's
+choice; that day it replaced option 3 and then B «Grafito»); every pair and ratio is in design
+system §2.1.
 
 | Role | Portal token | Guide token | Value | Used for |
 |---|---|---|---|---|
-| Page background | `--color-bg` | `--cell` (cells) | `#FFFFFF` blanco | Portal pages; guide cells |
-| Surface | `--color-surface` | `--bg` (page) | `#F5F4F2` piedra | Portal tracks, sidebar hover; guide page |
-| Text | `--color-text` | `--label` | `#2B211C` carbón | Body |
-| Muted text | `--color-text-muted` | `--label-2` | `#66574D` / `#5E5049` | Captions |
-| Action | `--color-primary`, `--color-primary-strong`, `--color-on-primary` | `--primary`, `--primary-strong`, `--on-primary` | `#B4452A` terracota, `#8E3420` | The only color on actions (023) |
-| Tint | `--color-primary-tint` | `--primary-tint` | `#F6E3DB` | Current item, chosen option |
-| Link | `--color-link` | `--link` | `#8E3420`, underlined | Links |
+| Page background | `--color-bg` | `--bg` | `#F2F2F7` gris | Pages; gray boxes inside cards |
+| Surface | `--color-surface` | `--cell` | `#FFFFFF` blanco | Cards, cells, inputs, menus |
+| Fill | `--color-fill` | `--fill` | `#E9E9EE` | Unselected chips, segmented tracks, placeholders, hovers; never under muted text |
+| Bar | `--color-bar` | `--glass` | `rgb(249 249 249 / 0.96)` | Phone header and tab bar |
+| Text | `--color-text` | `--label` | `#1C1C1E` grafito | Body |
+| Muted text | `--color-text-muted` | `--label-2` | `#6C6C70` | Captions, inactive tabs |
+| Action | `--color-primary`, `--color-primary-strong`, `--color-on-primary` | `--primary`, `--on-primary` | `#0B7A62` selva, `#095F4C` pressed, white (5.28:1) | One filled button per screen, the selected chip and segment, the active tab, G4's code card |
+| Soft green | `--color-primary-tint` | `--tint-soft` | `#E3F3EE` selva suave | Current navigation entry, chosen option, calendar stay bars, icon tiles |
+| Green text | `--color-tint` | `--tint` | `#0B6E58` selva oscuro | Offers, today, the current entry, icons on their soft tile |
+| Link | `--color-link` | `--link` | `#0B6E58`, underlined in running text | Links, «Ver todas» |
 | Focus | `--color-focus` | `--focus` | `#1E5BD6` | Focus ring only (blue on purpose) |
-| Danger | `--color-danger`, `--color-danger-bg` | `--danger`, `--danger-tint` | `#A0153E`, `#FCEBEF` | Errors; the emergency surface |
-| Warning | `--color-warning`, `--color-warning-bg` | `--notice` (bg only) | `#7A4D00`, `#FFF3DC` | Waiting states, notices |
-| Success | `--color-success`, `--color-success-bg` | — (missing) | `#1B6E3A`, `#E7F5EC` | Done states |
-| Info | `--color-info`, `--color-info-bg` | — | `#1F5AA6`, `#E8F0FB` | Info banners |
-| Neutral fill | — | `--fill`, `--fill-hover`, `--separator`, `--glass` | translucent carbón, `#E3DED8` | Pressed rows, hairlines, glass bars |
-| Accent | `--color-accent` | `--il-sol` | `#F5BC4C` sol | Decoration only, never text |
+| Danger | `--color-danger`, `--color-danger-bg` | `--danger` | `#C3151B`, `#FDE8E8` | Errors; the emergency surface |
+| Warning | `--color-warning`, `--color-warning-bg` | `--waiting`, `--waiting-tint`, `--notice` | `#8A5200`, `#FFF2D9` | Waiting states, notices |
+| Success | `--color-success`, `--color-success-bg` | `--success`, `--success-tint` | `#1E7B3A`, `#E4F5E9` | Done states |
+| Info | `--color-info`, `--color-info-bg` | — | `#0B5CC7`, `#E6EFFD` | Info banners |
+| Neutral status | `--color-disclosure`, `--color-disclosure-bg` | `--neutral`, `--neutral-tint` | `#55555A`, `#EEEEF1` | The neutral pill |
+| Hairlines | `--color-border`, `--color-border-strong` | `--separator`, `--field-line` | `#E5E5EA`, `#7C7C80` | Dividers; control borders |
+| Accent | `--color-accent` | `--sol`, `--il-sol` | `#F5BC4C` sol | Decoration on light; «Tu código» on the dark code card |
 
 - **Type:** the system font stack. Scale 34 px large titles in the guide (portal desktop h1
   34 px), 20 px section headers, 17 px body, 13 px captions. `--text-code` (40 px mono) for codes.
@@ -1547,6 +1554,11 @@ listed so each can be tested and drawn.
 | Guide state (H3, H5) | Guía al N % | Guía publicada | — | — |
 | Unanswered reason (H9) | Tope de respuestas | — | Sin información | — |
 | Souvenirs (A3) | — | Activo | Pausado | — |
+
+Tones in palette D «Selva» (V1-03), the same pairs in both apps: waiting `#8A5200` on `#FFF2D9` (5.77:1),
+success `#1E7B3A` on `#E4F5E9` (4.69:1), neutral `#55555A` on `#EEEEF1` (6.40:1), danger `#C3151B`
+on `#FDE8E8` (5.19:1), and info `#0B5CC7` on `#E6EFFD` (5.38:1) for banners. The success green is
+not the brand green: it is always a soft pill, never a filled button.
 
 ### 5.4 Google Maps (C16, decided 2026-12-08)
 

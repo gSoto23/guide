@@ -18,7 +18,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   colorScheme: "only light",
-  themeColor: "#ffffff",
+  themeColor: "#f2f2f7",
 };
 
 export default async function LocaleLayout({
