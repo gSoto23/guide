@@ -4,10 +4,12 @@ The visual review V1 of [the implementation plan](../plans/commission-network-im
 (§5, V1). Each finding is classed as *fix* (the build differs from the mockup or the style),
 *founder decision* (a new conflict between them) or *accepted*.
 
-- **Status:** the palette check is done and decided. V1-01 (#113), V1-02 (#115), V1-03 (#116,
-  palette D «Selva») and V1-05 to V1-07 (#118) are merged, and V1-08 (the logo in Selva colours) is
-  in review. The information-order notes (§3) and the coverage of the 39 pages (§4) are written.
-  The final screenshot set is taken after V1-08 merges, so it shows the final brand.
+- **Status:** done. V1-01 (#113), V1-02 (#115), V1-03 (#116, palette D «Selva»), V1-05 to V1-07
+  (#118) and V1-08 (#119, the logo in Selva colours) are merged. The information-order notes (§3)
+  and the coverage of the 39 pages (§4) are written. The final screenshot set was taken on `main`
+  at `a3347a8` on 2026-12-15 (46 screens at 390 and 1280 px, axe and contrast clean) and shared
+  with the founder, with the notes and the G4 proposal, as a private page. Still open: V1-04 (the
+  status wording) and the G4 order, both founder decisions.
 - **Started:** 2026-12-14, on `main` at `d901841` (after the media CSP fix, #110).
 
 ## 1. Palette check
@@ -84,7 +86,7 @@ palette and two alternatives, each with screenshots of 10 pages (host, admin and
 | V1-05 | G5 | Two greens stack: the Selva filled button «Mostrar mi código» sits right above «Reservar por WhatsApp» in WhatsApp's green (`#008069`), so the page has two filled green buttons that read as one family. Proposed: «Mostrar mi código» becomes a secondary button (the soft green fill with the darker green text), so WhatsApp stays the only filled one. | founder decision (approved 2026-12-14: «sí, ambos») | merged in #118: a tinted `.button-tinted` in the guide |
 | V1-06 | H3, H5, A2 and every icon tile | The soft green `#E3F3EE` (icon tiles, photo placeholders, selected entries) is nearly the success pill's background `#E4F5E9`, so «Guía publicada», «Lista para la guía», «Listo» and «Activo» read like the tiles beside them. Proposed: icon tiles and placeholders take the neutral fill `#EEEEF1` with green icons, and the soft green stays only for selected states. | founder decision (approved 2026-12-14) | merged in #118: `--color-tile` · `--tile`; the calendar's stay bars keep the soft green (outlined badges, and a neutral bar would vanish on the white grid) |
 | V1-07 | P4 | The souvenir rows on «Canjear puntos» are cramped: the catalog has two columns inside the form's two-thirds column from 768 px, and each row puts the checkbox, the photo, the name, the points and «No alcanza» on one line, so names wrap to three to five lines and the pill spills out of its card at 1280 and squeezes the name at 390. Hidden until now because the screenshot set opened the page without its validation. | fix | merged in #118: one souvenir per row, the points and «No alcanza» on a second line |
-| V1-08 | Every page with the logo, the icons or an illustration | The logo stays terracota and sol while the apps are green: the founder wants it «verde con blanco en lugar de terracota con amarillo», part of the Selva brand (2026-12-15, the recommended variants of the «Logo en Selva» board). | founder decision | `v1-selva-logo`: the same shapes in selva and white through `docs/brand/build`: logo, mark, wordmark, app icons, favicon, link-preview images; illustrations in the selva greens with white doors; terracota and sol retired, `--color-accent` removed; the public home's guide screenshots retaken |
+| V1-08 | Every page with the logo, the icons or an illustration | The logo stays terracota and sol while the apps are green: the founder wants it «verde con blanco en lugar de terracota con amarillo», part of the Selva brand (2026-12-15, the recommended variants of the «Logo en Selva» board). | founder decision | merged in #119: the same shapes in selva and white through `docs/brand/build`: logo, mark, wordmark, app icons, favicon, link-preview images; illustrations in the selva greens with white doors; terracota and sol retired, `--color-accent` removed; the public home's guide screenshots retaken |
 
 ## 3. Information order
 
@@ -398,7 +400,9 @@ or tile on every list page.
 - **Form, 390:** the code card, «Monto total, antes del descuento», «Tomar la foto», «Guidesk
   guarda la hora y la ubicación», and the location banner at the fold line.
 - **Form, 1280:** the same, a little further down.
-- **Compras, 390 and 1280 (Dueño and Caja):** «Validados sin registrar» with a bare «—», then
+- **Compras, 390 and 1280 (Dueño and Caja):** «Validados sin registrar» first (in the final set
+  the owner has two validated codes, each with «Sin registrar» and «Registrar», and the till a bare
+  «—»), then
   «Registradas hoy · 0» and «Total de hoy ₡0».
 - **Why:** «Registrar compra», the till's main action, is below the fold at both widths. Compras is
   clear: pending items come first, which is right for a till.
@@ -413,18 +417,15 @@ or tile on every list page.
 
   FD 31 covers the saved page.
 
-#### P4 Canjear puntos · needs reorder
-- **390:** title and code, «Puntos disponibles 60 puntos», «Catálogo acordado con Guidesk» and the
-  first three souvenirs; the selection line and «Canjear N puntos» are about one and a half screens
-  down.
-- **1280:** the balance card, then the catalog in two narrow columns beside the summary card with
-  «Canjear N puntos», all above the fold.
-- **Why:** the order is right (balance, catalog, summary and action), but the souvenir rows are
-  cramped: names wrap to three to five lines, and the «No alcanza» pill squeezes the name on the
-  phone and spills out of its card at 1280 (V1-07, *fix*). On the phone the summary is below the
-  catalog, which is fine for a short catalog.
-- **Orden propuesto** (*fix*): one souvenir per row; the name on the first line, the points and «No
-  alcanza» on a second line.
+#### P4 Canjear puntos · ok with notes
+- **390:** title and code, «Puntos disponibles 60 puntos · Vale hasta el 17 dic», and «Catálogo
+  acordado con Guidesk» with the four souvenirs, one per row; the summary, «Canjear N puntos» and
+  «Al confirmar, entrega los souvenirs» are about one screen down.
+- **1280:** the balance card, the catalog on the left and the summary with «Canjear N puntos» on
+  the right, all above the fold.
+- **Why:** the order is right (balance, catalog, summary and action). The cramped rows found in
+  this review (names on three to five lines, «No alcanza» spilling out of its card) are fixed by
+  V1-07 (#118). On the phone the summary is below the catalog, which is fine for a short catalog.
 
 #### P5 Estado de cuenta · ok with notes
 - **390:** title, «diciembre de 2026», «Total a pagar del mes, hasta hoy ₡3 480» with «Compras» and
@@ -508,8 +509,8 @@ draft marker is not on the first screen (in the notes).
 | Verdict | Pages |
 |---|---|
 | clear (11) | G3, G5, G6, H1, H4, H12, P1, P2, P6, A3, A7 |
-| ok with notes (12) | G1, G2, G8, H3, H6, H7, H9, H13, H14, P5, A5, A6 |
-| needs reorder (11) | G4, G7, G9, H2, H5, H8, H10, H11, P3, P4, A2 |
+| ok with notes (13) | G1, G2, G8, H3, H6, H7, H9, H13, H14, P4, P5, A5, A6 |
+| needs reorder (10) | G4, G7, G9, H2, H5, H8, H10, H11, P3, A2 |
 | deferred (2) | W1, W3 |
 | not built (3) | A1, A4, W2 |
 
@@ -577,7 +578,7 @@ Every page ID of the UI plan §3 (39: G1–G9, H1–H14, P1–P6, A1–A7, W1–
 | P1 | Entrada | checked 390 + 1280 | matches with variants | fix: «o»/«Tu email» vs «correo», host tagline on desktop; shell fix (all P): tab order must be Validar · Reservas · Compras · Estado, no visible account menu/«Salir», spacing; FD: door illustration, welcome order |
 | P2 | Validar código | checked 390 + 1280 | matches with variants | fix: pill alignment on invalid results, «No existe» omits typed code |
 | P3 | Registrar compra | checked 390 + 1280 | matches with variants | fix: no back link, «Registrar compra» below fold (compact form), bare «—», correction window missing, «con factura» clipped at 390, «12 puntos» copy, not-found copy; FD: saved-page order |
-| P4 | Canjear puntos | checked 390 + 1280 | differs | fix (V1-07): souvenir rows cramped, «No alcanza» squeezes the name at 390 and spills out of its card at 1280; one souvenir per row with points and «No alcanza» on a second line |
+| P4 | Canjear puntos | checked 390 + 1280 | differs | fix (V1-07): souvenir rows cramped, «No alcanza» squeezes the name at 390 and spills out of its card at 1280; one souvenir per row with points and «No alcanza» on a second line (merged in #118) |
 | P5 | Estado de cuenta | checked 390 + 1280 | matches with variants | fix: «¿Una compra mal registrada?» lead-in, desktop two-column layout, amount to pay not the headline figure; Caja without Estado accepted |
 | P6 | Reservas | checked, shots missing: booking detail and rows with data («Marisquería Brisa») | matches with variants | fix: page opens for a business without bookings, «Elige una reserva» shown on empty list |
 | A1 | Resumen | not built (planned in spec 033); no section in notes | n/a | none |
