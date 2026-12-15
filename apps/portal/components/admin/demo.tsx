@@ -9,13 +9,18 @@ export function DemoBadge() {
   return <span className="badge">{t("label")}</span>;
 }
 
-/** «Incluir demo» (spec 031b FR-021): lists the demo rows too; the totals never count them. */
+/**
+ * «Incluir demo» (spec 031b FR-021): lists the demo rows too; in Cobros and Pagos the totals never
+ * count them. In Resumen and Compras the figures count them too (spec 033 FR-007): `counted`.
+ */
 export function IncludeDemo({
   checked,
   onChange,
+  counted = false,
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
+  counted?: boolean;
 }) {
   const t = useTranslations("admin.demo");
   const help = useId();
@@ -31,7 +36,7 @@ export function IncludeDemo({
         {t("include")}
       </label>
       <p id={help} className="muted">
-        {t("totals")}
+        {counted ? t("counted") : t("totals")}
       </p>
     </div>
   );

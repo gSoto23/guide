@@ -1,0 +1,252 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import type { AuditPurchaseDetail } from "@guidesk/contracts";
+import { apiFetch } from "@/lib/api";
+import { formatMoment } from "@/lib/admin/audit";
+import { formatColones } from "@/lib/provider/format";
+import { Modal } from "../../modal";
+import { useAdminAccessCheck, useAdminWrite } from "../admin-actions";
+import { DemoBadge } from "../demo";
+import { TextDialog, useAuditProblemText } from "./audit-dialogs";
+
+/**
+ * One purchase for staff (spec 033 FR-018, FR-019, FR-021 to FR-023, UI plan A4
+ * `InvoiceReviewPanel`): the photo through a short-lived link, viewable full size; the amount to
+ * compare with it; each check paired with text; both times; and «Factura correcta» or «Pedir
+ * aclaración», which reaches the business's owners by email.
+ */
+export function InvoiceReviewPanel({
+  locale,
+  purchaseId,
+  backHref,
+  onChanged,
+}: {
+  locale: string;
+  purchaseId: string;
+  backHref: string;
+  onChanged: () => void;
+}) {
+  const t = useTranslations("admin.audit");
+  const write = useAdminWrite();
+  const checkAccess = useAdminAccessCheck();
+  const problemText = useAuditProblemText();
+  const [detail, setDetail] = useState<AuditPurchaseDetail | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [zoom, setZoom] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const money = (amount: number) => formatColones(locale, amount);
+
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      try {
+        const next = await apiFetch<AuditPurchaseDetail>(`/api/v1/admin/purchases/${purchaseId}`, {
+          signal,
+        });
+        if (signal?.aborted) return;
+        setDetail(next);
+        setFailed(false);
+      } catch (caught) {
+        if (signal?.aborted) return;
+        setFailed(true);
+        await checkAccess(caught);
+      }
+    },
+    [purchaseId, checkAccess],
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setDetail(null);
+    setMessage(null);
+    void load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
+
+  async function review(
+    body: { outcome: "correct" } | { outcome: "clarification"; question: string },
+  ) {
+    const next = await write(() =>
+      apiFetch<AuditPurchaseDetail>(`/api/v1/admin/purchases/${purchaseId}/review`, {
+        method: "POST",
+        body,
+      }),
+    );
+    if (!next) return;
+    setDetail(next);
+    setAsking(false);
+    onChanged();
+  }
+
+  async function markCorrect() {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await review({ outcome: "correct" });
+    } catch (caught) {
+      setMessage(problemText(caught));
+      await load();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const back = (
+    <Link href={backHref} className="business-detail-back">
+      {t("panel.back")}
+    </Link>
+  );
+  if (failed) {
+    return (
+      <section className="card">
+        {back}
+        <p className="alert alert-error">{t("panel.loadFailed")}</p>
+      </section>
+    );
+  }
+  if (!detail) {
+    return (
+      <section className="card">
+        {back}
+        <p className="muted" role="status">
+          {t("loading")}
+        </p>
+      </section>
+    );
+  }
+
+  const name = detail.business.name;
+  const open = detail.state !== "cancelled" && detail.review !== "correct";
+  return (
+    <section className="card invoice-panel" aria-labelledby="invoice-panel-title">
+      {back}
+      <h2 id="invoice-panel-title">{t("panel.title")}</h2>
+      <p>
+        <strong>{name}</strong>
+        {detail.business.demo ? <DemoBadge /> : null} · {t("code", { code: detail.code.masked })}
+      </p>
+      <p className="muted">
+        {formatMoment(locale, detail.deviceTime)} · {money(detail.totalCrc)}
+      </p>
+      {detail.photo ? (
+        <div className="invoice-photo">
+          <img src={detail.photo.url} alt={t("panel.photoAlt", { name })} />
+          <button type="button" className="button button-quiet" onClick={() => setZoom(true)}>
+            {t("panel.zoom")}
+          </button>
+        </div>
+      ) : (
+        <p className="muted">{t("panel.photoMissing")}</p>
+      )}
+      <ul className="invoice-checks">
+        <li>
+          <strong>{t("panel.amount", { amount: money(detail.totalCrc) })}</strong>{" "}
+          <span className="muted">{t("panel.compare")}</span>
+        </li>
+        <li>
+          {t("location.label")}:{" "}
+          <span className={detail.location.kind === "away" ? "badge badge-waiting" : undefined}>
+            {t(`location.${detail.location.kind}`, {
+              meters: detail.location.kind === "away" ? detail.location.meters : 0,
+            })}
+          </span>
+        </li>
+        <li>
+          {t("panel.times", {
+            made: formatMoment(locale, detail.deviceTime),
+            arrived: formatMoment(locale, detail.receivedAt),
+          })}
+          {detail.late ? <span className="badge badge-waiting">{t("flags.late")}</span> : null}
+        </li>
+        <li className="muted">
+          {t("panel.validated", { time: formatMoment(locale, detail.validatedAt) })}
+        </li>
+        {detail.oddTime ? <li>{t("panel.oddTime")}</li> : null}
+        {detail.codeWarned ? <li>{t("panel.codeWarned")}</li> : null}
+        <li className="muted">{t("panel.commission", { amount: money(detail.commissionCrc) })}</li>
+        {detail.state !== "registered" ? <li>{t(`states.${detail.state}`)}</li> : null}
+      </ul>
+      {detail.reviewDetail ? (
+        <p className="audit-review">
+          <span className="badge">{t(`review.${detail.review}`)}</span>{" "}
+          {t("reviewedBy", {
+            name: detail.reviewDetail.by ?? t("someone"),
+            date: formatMoment(locale, detail.reviewDetail.at),
+          })}
+          {detail.reviewDetail.question ? (
+            <span className="muted">
+              {" "}
+              {t("panel.question", { question: detail.reviewDetail.question })}
+            </span>
+          ) : null}
+        </p>
+      ) : null}
+      {message ? (
+        <p className="alert alert-error" role="alert">
+          {message}
+        </p>
+      ) : null}
+      {open ? (
+        <>
+          <div className="row-actions">
+            <button
+              type="button"
+              className="button"
+              disabled={busy}
+              onClick={() => void markCorrect()}
+            >
+              {t("panel.correct")}
+            </button>
+            {detail.review === "pending" ? (
+              <button
+                type="button"
+                className="button button-secondary"
+                disabled={busy || !detail.businessContact}
+                onClick={() => setAsking(true)}
+              >
+                {t("panel.clarify")}
+              </button>
+            ) : null}
+          </div>
+          {detail.review === "pending" ? (
+            <p className="muted">
+              {detail.businessContact ? t("panel.byEmail") : t("panel.noOwner")}
+            </p>
+          ) : null}
+        </>
+      ) : null}
+      {zoom && detail.photo ? (
+        <Modal titleId="invoice-zoom-title" onClose={() => setZoom(false)} className="invoice-zoom">
+          <h2 id="invoice-zoom-title" tabIndex={-1}>
+            {t("panel.zoomTitle", { name })}
+          </h2>
+          <img src={detail.photo.url} alt={t("panel.photoAlt", { name })} />
+          <div className="actions">
+            <button
+              type="button"
+              className="button button-secondary"
+              onClick={() => setZoom(false)}
+            >
+              {t("panel.close")}
+            </button>
+          </div>
+        </Modal>
+      ) : null}
+      {asking ? (
+        <TextDialog
+          title={t("question.title", { name })}
+          label={t("question.label")}
+          help={t("question.help")}
+          confirm={t("question.confirm")}
+          cancel={t("question.cancel")}
+          onSubmit={(question) => review({ outcome: "clarification", question })}
+          onCancel={() => setAsking(false)}
+        />
+      ) : null}
+    </section>
+  );
+}

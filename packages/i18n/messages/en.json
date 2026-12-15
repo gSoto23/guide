@@ -2257,7 +2257,8 @@
     "demo": {
       "label": "Demo",
       "include": "Include demo",
-      "totals": "Totals never count the demo."
+      "totals": "Totals never count the demo.",
+      "counted": "With demo ticked, the figures count it too."
     },
     "frame": {
       "home": "Guidesk Admin, home",
@@ -2270,7 +2271,10 @@
         "souvenirs": "Souvenirs",
         "accounts": "Accounts",
         "collections": "Collections",
-        "payouts": "Payouts"
+        "payouts": "Payouts",
+        "summary": "Summary",
+        "purchases": "Purchases",
+        "more": "More"
       },
       "linkTitle": "Guidesk Admin",
       "linkBody": "The network's businesses, souvenirs and accounts.",
@@ -2285,6 +2289,44 @@
       "addPasskey": "Add a passkey",
       "error": "We couldn't open the admin portal.",
       "retry": "Try again"
+    },
+    "summary": {
+      "title": "Summary",
+      "subtitle": "The network · {month}",
+      "subtitleToday": "The network · {month}, as of day {day}",
+      "month": "Month",
+      "loading": "Loading the summary…",
+      "loadFailed": "We couldn't load the summary.",
+      "tiles": {
+        "label": "The month in numbers",
+        "purchases": "Purchases this month",
+        "sales": "Sales in the network",
+        "commission": "Commissions",
+        "businesses": "Businesses in the network",
+        "businessesValue": "{active} of {total}"
+      },
+      "pending": {
+        "title": "Waiting for you",
+        "help": "As of today, whatever the month.",
+        "none": "Nothing waiting",
+        "overdue": "Overdue statements",
+        "overdueDetail": "{count, plural, one {# business} other {# businesses}} · {total}",
+        "warnings": "Code warnings",
+        "warningsDetail": "{count, plural, one {# open warning} other {# open warnings}}",
+        "invoices": "Invoices to review",
+        "invoicesDetail": "{count, plural, one {# invoice} other {# invoices}}, {flagged, plural, =0 {none flagged} other {# flagged}}",
+        "missing": "Missing a purchase?",
+        "missingDetail": "{count, plural, one {# guest report} other {# guest reports}}",
+        "notRegistering": "Businesses that don't register",
+        "notRegisteringDetail": "{count, plural, one {# business this month} other {# businesses this month}}"
+      },
+      "sales": {
+        "title": "Sales by business · {month}",
+        "others": "{count, plural, one {One other business} other {# other businesses}}",
+        "emptyCurrent": "No purchases this month yet.",
+        "emptyPast": "There were no purchases this month."
+      },
+      "split": "For hosts {host} · Guidesk {guidesk} before the cost of redemptions"
     },
     "businesses": {
       "title": "Businesses and offers",
@@ -2663,6 +2705,163 @@
       "cancel": "Cancel",
       "created": "{name} added to the catalog.",
       "saved": "Changes to {name} saved."
+    },
+    "audit": {
+      "title": "Purchases and audit",
+      "loading": "Loading…",
+      "loadFailed": "We couldn't load this list.",
+      "loadMore": "Load more",
+      "tabs": {
+        "label": "Purchases and audit sections",
+        "warnings": "Warnings ({count})",
+        "invoices": "Invoices to review ({count})",
+        "missing": "Missing a purchase? ({count})",
+        "all": "All purchases"
+      },
+      "filters": {
+        "label": "Show",
+        "open": "Open",
+        "pending": "Pending",
+        "reviewed": "Reviewed"
+      },
+      "code": "Code {code}",
+      "noCode": "No code",
+      "reviewedNote": "Reviewed: {note}",
+      "reviewedBy": "{name} · {date}",
+      "someone": "someone else on the team",
+      "warnings": {
+        "title": "Code warnings",
+        "help": "They only warn: nobody suspends the code.",
+        "empty": "No open warnings.",
+        "emptyReviewed": "No reviewed warnings yet.",
+        "rules": {
+          "heavy_day": "{count} purchases in one day · {day}",
+          "heavy_validity": "{count} purchases in the validity",
+          "heavy_same_business": "2 purchases at the same business within {minutes, plural, one {# minute} other {# minutes}} · {day}",
+          "business_paused": "Business paused",
+          "access_locked": "Panel access locked",
+          "points_shortfall": "{count, plural, one {# point} other {# points}} short when a purchase was cancelled",
+          "device_time_odd": "The phone's time doesn't add up"
+        },
+        "viewPurchases": "See purchases ›",
+        "review": "Mark reviewed",
+        "paused": "Paused",
+        "lift": "Lift pause",
+        "liftTitle": "Lift {name}'s pause?",
+        "liftBody": "The business can validate codes again right away. We'll ask you to confirm with your passkey.",
+        "lifted": "Pause lifted. The warning stays open until you mark it reviewed."
+      },
+      "notRegistering": {
+        "title": "Businesses that don't register",
+        "help": "This month: 3 or more validations with no purchase within 24 hours, or bookings over with no purchase.",
+        "row": "{name}: {validations, plural, one {# validated} other {# validated}} and {bookings, plural, one {# booking} other {# bookings}} with no purchase ›",
+        "empty": "None this month."
+      },
+      "note": {
+        "title": "Mark reviewed",
+        "label": "Note",
+        "help": "What you checked and what you found, up to 500 characters. It stays in the admin log.",
+        "confirm": "Mark reviewed",
+        "cancel": "Cancel"
+      },
+      "problems": {
+        "already_reviewed": "Already reviewed by {name}.",
+        "not_paused": "The business is no longer paused.",
+        "no_recipients": "This business has no one to write to.",
+        "purchase_cancelled": "The purchase was cancelled."
+      },
+      "review": {
+        "pending": "To review",
+        "correct": "Invoice correct",
+        "clarification": "Clarification asked"
+      },
+      "states": {
+        "registered": "Registered",
+        "corrected": "Corrected",
+        "cancelled": "Cancelled"
+      },
+      "location": {
+        "label": "Location",
+        "at_business": "At the business ✓",
+        "away": "Away from the business ({meters} m)",
+        "no_business_pin": "The business has no location",
+        "purged": "Location deleted (over 12 months)"
+      },
+      "flags": {
+        "late": "Arrived late",
+        "oddTime": "Odd time",
+        "codeWarned": "Code with a warning",
+        "away": "Away"
+      },
+      "invoices": {
+        "title": "Invoices to review",
+        "help": "Flagged ones first: away from the business, arrived late, odd time or a code with a warning.",
+        "empty": "No invoices to review."
+      },
+      "panel": {
+        "title": "Invoice to review",
+        "back": "‹ Back to the list",
+        "select": "Choose a purchase to see its invoice.",
+        "amount": "Amount registered {amount}",
+        "compare": "Compare it with the amount in the photo.",
+        "commission": "Commission {amount}",
+        "photoAlt": "Photo of {name}'s invoice",
+        "photoMissing": "The photo isn't available.",
+        "zoom": "See the photo full size",
+        "zoomTitle": "{name}'s invoice",
+        "close": "Close",
+        "times": "Made {made} · Arrived {arrived}",
+        "validated": "Code validated {time}",
+        "oddTime": "The phone's time doesn't match the validation or the arrival.",
+        "codeWarned": "The code has an open warning.",
+        "correct": "Invoice correct",
+        "clarify": "Ask for clarification",
+        "byEmail": "The business gets it by email.",
+        "noOwner": "This business has no one to write to.",
+        "question": "Question: {question}",
+        "loadFailed": "We couldn't load this purchase."
+      },
+      "question": {
+        "title": "Ask {name} for clarification",
+        "label": "Question for the business",
+        "help": "Up to 500 characters. The owners get it by email with the date, the amount and the masked code.",
+        "confirm": "Send question",
+        "cancel": "Cancel"
+      },
+      "missing": {
+        "title": "Missing a purchase?",
+        "help": "Guests who say a purchase doesn't show. They only see that we reviewed it, never the note.",
+        "empty": "No pending reports.",
+        "emptyReviewed": "No reviewed reports yet.",
+        "row": "{date} · about {amount}",
+        "note": "Guest's note: {note}",
+        "noNote": "No note from the guest.",
+        "reported": "Reported {date}",
+        "viewPurchases": "See the code's purchases ›"
+      },
+      "all": {
+        "title": "All purchases",
+        "month": "Month",
+        "business": "Business",
+        "allBusinesses": "All businesses",
+        "code": "Code",
+        "codeHelp": "Searches every month.",
+        "find": "Search",
+        "clearCode": "Clear the code",
+        "codeNotFound": "We couldn't find that code.",
+        "forCode": "Purchases with code {code}",
+        "empty": "No purchases with these filters.",
+        "columns": {
+          "business": "Business",
+          "code": "Code",
+          "amount": "Amount",
+          "commission": "Commission",
+          "made": "Made",
+          "state": "State",
+          "review": "Review"
+        },
+        "open": "Open {name}'s purchase"
+      }
     },
     "accounts": {
       "title": "Accounts and plans",
