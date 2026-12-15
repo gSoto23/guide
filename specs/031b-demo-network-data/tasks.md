@@ -136,12 +136,12 @@ panel shows purchases, bookings and statements.
   admin-accounts passing on a second run, see the follow-ups)
 - [ ] T034 Staging: after merge and deploy, the coordinator runs quickstart.md's checks; log the
   results here and in quickstart.md. Run on 2026-12-15 (8ba64fd): steps 1, 4, 5 and 7 pass; 2, 6
-  and 8 pass except photos; 3 not checkable; 9 skipped (quickstart.md, «Staging results»). No
-  photo rendered because the CSPs lacked the media bucket's regional host, fixed in #110. The
-  recheck on d901841 loaded photos until the guide's service worker took over, then none: its
-  `fetch()` falls under `connect-src`, which lacked the media hosts (quickstart.md); fixed in the
-  guide's `connect-src`. Stays open until the coordinator rechecks Chrome and Safari on an iPhone
-  after that fix deploys.
+  and 8 pass except photos; 3 passes on a recheck with a real house; 9 skipped (quickstart.md,
+  «Staging results»). No photo rendered because the CSPs lacked the media bucket's regional host,
+  fixed in #110. The recheck on d901841 loaded photos until the guide's service worker took over,
+  then none: its `fetch()` falls under `connect-src`, which lacked the media hosts (quickstart.md);
+  fixed in the guide's `connect-src` (#112). Stays open until the coordinator rechecks Chrome and
+  Safari on an iPhone after that fix deploys.
 
 ## Dependencies
 
@@ -169,11 +169,25 @@ panel shows purchases, bookings and statements.
   Dec) still reads «Por pagar · vence el 10 dic», because the overdue job skips demo rows. The
   seed could mark it overdue when its due date has passed.
 
-- Staging T034 (2026-12-14), not confirmed: twice the step-up dialog closed as cancelled, with no
-  error, when the founder answered through a password manager's in-page passkey popup (the
-  extension also typed "Passkey" into the focused email field). The third try, with the system
-  passkey prompt, worked. Guess: the popup counts as a click outside the Modal, and its `onClose`
-  cancels the step-up. Check whether the step-up Modal should close on an outside click.
+- Staging T034 (2026-12-14), fixed in #111: the owner's step-up failed three ways.
+  (a) Passkey: LastPass draws its «Log in with a passkey» picker into the page, not in the
+  browser's own window, and the modal dialog makes the page inert, so the picker couldn't be
+  clicked; the prompt failed («No pudimos confirmar tu identidad») or the step-up closed as
+  cancelled. The founder confirmed it by closing the dialog, which made the picker work. The
+  system prompt and iCloud Keychain draw outside the page, so they worked. Now the dialog isn't
+  modal while the passkey request waits, and closing the picker says so. (b) Email code: every
+  refusal, the 15-minute lockout included, read as the generic error, a code sent again silently
+  replaced the earlier one, and a failed send showed nothing; the owner kept retrying into the
+  lockout. Now each refusal says why («usa el del último correo», how many minutes to wait), the
+  dialog says only the newest code works and offers «Enviar otro código», and an earlier or used
+  code doesn't count toward the lockout. (c) Its buttons stayed enabled during a check, so a
+  double tap sent two requests; they now wait.
+- Audit of #111 (NIT): the uncounted «expired» and «replaced» step-up refusals write no security-log
+  entry. Record `step_up.refused` with the reason (uncounted), so probes from a stolen session leave
+  a trace.
+- Audit of #111 (NIT): `passkeyStepUp` maps every `ERROR_*` code to «cancelled», so a real passkey
+  failure reads as a closed prompt. Map only `AUTH_CANCELLED` and the browser's `NotAllowedError`
+  to «cancelled».
 
 - Audit of #109 (853d67d): `packages/db/src/schema/provider.ts`'s `bookingId` foreign key doesn't
   say that 0063 made it `DEFERRABLE INITIALLY DEFERRED`. Drizzle can't express that, so a later
