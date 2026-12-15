@@ -11,11 +11,15 @@ import {
   requestEmailStepUp,
   totpStepUp,
   type StepUpMethod,
+  type StepUpResult,
 } from "@/lib/step-up";
 
 /**
  * Re-authentication for sensitive actions (FR-011, T063), as a modal: it opens over the page at
- * any scroll position, and Escape or «Cancelar» cancel the action.
+ * any scroll position, and Escape or «Cancelar» cancel the action. While a passkey prompt or a
+ * check is under way, its buttons wait and Escape is ignored, so a second tap can't count twice;
+ * during the passkey prompt it isn't modal, so a password manager's picker drawn into the page
+ * (LastPass) can be clicked. Each failure says what to do next (staging, 2026-12-14).
  */
 export function StepUpDialog({
   methods,
@@ -41,29 +45,69 @@ export function StepUpDialog({
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const working = useRef(false);
 
-  async function choose(next: StepUpMethod) {
-    setError(null);
-    setMethod(next);
-    if (next === "passkey") {
-      if (await passkeyStepUp(userId.current)) onDone();
-      else setError(t("stepUpFailed"));
-    }
-    if (next === "email_otp" && !sent) {
-      await requestEmailStepUp();
-      setSent(true);
+  function messageFor(result: Exclude<StepUpResult, { ok: true }>): string {
+    switch (result.reason) {
+      case "too_many":
+        return result.retryAfterSeconds
+          ? t("stepUpTooMany", { minutes: Math.ceil(result.retryAfterSeconds / 60) })
+          : t("stepUpTooManyLater");
+      case "wrong":
+        return t("stepUpCodeWrong");
+      case "replaced":
+        return t("stepUpCodeReplaced");
+      case "expired":
+        return t("stepUpCodeExpired");
+      case "cancelled":
+        return t("stepUpPasskeyCancelled");
+      default:
+        return t("stepUpFailed");
     }
   }
+
+  /** Runs one try at a time; a tap while one is under way does nothing. */
+  async function attempt(work: () => Promise<StepUpResult>): Promise<boolean> {
+    if (working.current) return false;
+    working.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await work();
+      if (!result.ok) setError(messageFor(result));
+      return result.ok;
+    } finally {
+      working.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function send() {
+    if (await attempt(requestEmailStepUp)) {
+      setSent(true);
+      setCode("");
+    }
+  }
+
+  async function choose(next: StepUpMethod) {
+    setMethod(next);
+    if (next === "passkey") {
+      if (await attempt(() => passkeyStepUp(userId.current))) onDone();
+    }
+    if (next === "email_otp" && !sent) await send();
+  }
+
+  const waitingForPasskey = busy && method === "passkey";
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const ok = method === "totp" ? await totpStepUp(code) : await emailStepUp(code);
+    const ok = await attempt(() => (method === "totp" ? totpStepUp(code) : emailStepUp(code)));
     if (ok) onDone();
-    else setError(t("stepUpFailed"));
   }
 
   return (
-    <Modal titleId="step-up-title" onClose={onCancel}>
+    <Modal titleId="step-up-title" onClose={onCancel} busy={busy} modal={!waitingForPasskey}>
       <h2 id="step-up-title" tabIndex={-1}>
         {t("stepUpTitle")}
       </h2>
@@ -73,11 +117,30 @@ export function StepUpDialog({
           key={m}
           type="button"
           className="button button-secondary"
+          disabled={busy}
           onClick={() => void choose(m)}
         >
           {t(`methods.${m}`)}
         </button>
       ))}
+      {waitingForPasskey ? (
+        <p className="muted" role="status">
+          {t("stepUpPasskeyWaiting")}
+        </p>
+      ) : null}
+      {method === "email_otp" && sent ? (
+        <p className="muted" role="status">
+          {t("stepUpCodeSent")}{" "}
+          <button
+            type="button"
+            className="button button-link"
+            disabled={busy}
+            onClick={() => void send()}
+          >
+            {t("stepUpResend")}
+          </button>
+        </p>
+      ) : null}
       {method === "totp" || (method === "email_otp" && sent) ? (
         <form onSubmit={submit}>
           <label htmlFor="step-up-code">{t("codeLabel")}</label>
@@ -89,7 +152,11 @@ export function StepUpDialog({
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
           />
-          <button type="submit" className="button button-primary" disabled={code.length !== 6}>
+          <button
+            type="submit"
+            className="button button-primary"
+            disabled={busy || code.length !== 6}
+          >
             {t("confirm")}
           </button>
         </form>
