@@ -44,8 +44,8 @@ Run by the coordinator on «Demo · Guidesk 2», made for the account that owns 
 
 1. Pass. Three houses with stays and a request each. The first two tries closed the step-up as
    cancelled; the third worked. Cause, found later: the password manager draws its passkey
-   picker into the page, under the modal dialog's inert page (tasks.md, follow-ups; fixed in the
-   step-up fix PR).
+   picker into the page, under the modal dialog's inert page (tasks.md, follow-ups; fixed in
+   #111).
 2. Fail on photos, pass otherwise. No photo rendered (covers, items, business galleries): the
    CSPs allowed only the media bucket's global host, and the SDK signs on the regional one. Fixed
    in #110; the coordinator rechecks photos after it deploys. Passed: a `DEM-` code on the
