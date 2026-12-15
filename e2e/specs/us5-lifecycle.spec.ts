@@ -1,7 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PORTAL_URL } from "../helpers/urls";
 import { latestCodeFor, latestMessageTo, waitForSubject } from "../helpers/mailpit";
-import { roomForTeam } from "../helpers/db";
 
 /** Quickstart V15, V16, and V17 (spec 001 US5, T091). */
 function uniqueEmail(prefix: string): string {
@@ -40,8 +39,6 @@ test("V15–V17: removal, the owner leaving, and deletion with restore", async (
   await expect(owner.getByText("Nombre guardado.")).toBeVisible();
 
   // Invite an agent, who joins from the link.
-  // Free has one seat (feature 011): team tests get 10 seats as a custom limit.
-  await roomForTeam(owner);
   await owner.goto("/es/settings#equipo");
   await owner.getByLabel("Email", { exact: true }).fill(agentEmail);
   await owner.getByRole("button", { name: "Enviar invitación" }).click();

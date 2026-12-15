@@ -7,22 +7,23 @@ import {
   signIn,
   uniqueEmail,
 } from "../helpers/guest";
-import { setPlan, workspaceIdOf } from "../helpers/db";
+import { setPlans, workspaceIdOf } from "../helpers/db";
 
 /**
- * Feature 011 US1 and US2 (quickstart 1 and 2, T019): with the month's AI replies used up, the guest
- * is sent to the host through the booking platform (spec 025 FR-002) and owners see the banner; on
- * Free, a third property and any invitation are refused with a link to Plan and limits. The
- * threshold emails are covered by the worker tests. Fake model; fictional data.
+ * Feature 011 US1 and US2 (quickstart 1 and 2, T019), with plans per property (spec 034a): with the
+ * month's AI replies used up, the guest is sent to the host through the booking platform (spec 025
+ * FR-002) and owners see the banner; a third Free house is refused with a link to the plan, and
+ * invitations have no seat limit. The threshold emails are covered by the worker tests. Fake
+ * model; fictional data.
  */
-test("quickstart 1 and 2: AI replies, properties, and seats follow the plan", async ({
+test("quickstart 1 and 2: AI replies and the Free houses follow the plans", async ({
   page,
   browser,
 }) => {
   test.setTimeout(240_000);
   await signIn(page, uniqueEmail("plan-us1"));
   const casa = await publishGuide(page);
-  setPlan(await workspaceIdOf(page), "free", { aiReplies: 1 });
+  setPlans(await workspaceIdOf(page), { aiReplies: 1 });
 
   const context = await browser.newContext({
     locale: "es-CR",
@@ -46,21 +47,21 @@ test("quickstart 1 and 2: AI replies, properties, and seats follow the plan", as
   // Since feature 019 the banner goes on to mention top-ups and the return date.
   await expect(banner).toContainText(/Se acabaron las respuestas de IA de este mes/);
 
-  // Free: 2 properties and 1 seat (the owner).
+  // At most 2 Free houses, and no plan for extra houses: the list says so.
   await publishGuide(page, { name: "Villa Mar" });
   await page.goto("/es/properties");
-  await expect(page.getByText("2 de 2 propiedades")).toBeVisible();
-  await expect(page.getByText("Llegaste al límite de 2 propiedades de tu plan.")).toBeVisible();
-  // Spec 032c: «Equipo» and «Plan» are cards of «Ajustes».
+  await expect(page.getByText("Propiedades Free: 2 de 2")).toBeVisible();
+  await expect(page.getByText(/Ya tienes 2 propiedades Free, el máximo por cuenta/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Agregar propiedad" })).toHaveCount(0);
+  const summary = page.locator(".plan-summary-card");
+  await expect(summary).toContainText("USD 0 al mes");
+  await expect(summary).toContainText("2 Free");
+  // Spec 032c: «Equipo» and «Plan» are cards of «Ajustes». No seat limit (spec 034a FR-005).
   await page.goto("/es/settings#equipo");
-  await expect(page.getByText("1 de 1 asientos en uso")).toBeVisible();
   await page.getByLabel("Email", { exact: true }).fill(uniqueEmail("plan-us1-agent"));
   await page.getByRole("button", { name: "Enviar invitación" }).click();
-  await expect(page.getByText(/Ya usaste todos los asientos de tu plan/)).toBeVisible();
-  await expect(
-    page
-      .getByRole("region", { name: "Plan", exact: true })
-      .locator(".bar-row")
-      .filter({ hasText: "Asientos" }),
-  ).toContainText("1 de 1");
+  await expect(page.getByText(/Invitación enviada/)).toBeVisible();
+  const plan = page.getByRole("region", { name: "Plan", exact: true });
+  await expect(plan.locator(".bar-row").filter({ hasText: "Free:" })).toContainText("Free: 2 de 2");
+  await expect(plan.getByText(/pide a Guidesk el plan Pro o Business/)).toBeVisible();
 });

@@ -113,11 +113,12 @@ async function seedRun(
 const rowsFrom = (count: number, overrides: (n: number) => Partial<SeedRow> = () => ({})) =>
   Array.from({ length: count }, (_, i) => ({ rowNumber: i + 2, ...overrides(i + 2) }));
 
-async function freshTeam(prefix: string, propertyLimit: number | null) {
+/** A new account; `extra` is its plan for houses after the 2 Free ones (spec 034a). */
+async function freshTeam(prefix: string, extra: "pro" | null) {
   const fresh = await seedTeam(ctx, db, prefix);
-  await db.query(`UPDATE workspace SET property_limit = $2 WHERE id = $1`, [
+  await db.query(`UPDATE workspace SET extra_property_plan = $2 WHERE id = $1`, [
     fresh.workspaceId,
-    propertyLimit,
+    extra,
   ]);
   return fresh;
 }
@@ -393,7 +394,7 @@ describe("uploading and validating a file (FR-038, FR-039)", () => {
 
 describe("confirming the valid rows (FR-040, US5 scenarios 3 and 5)", () => {
   it("creates every valid row when they fit, in the background", async () => {
-    const roomy = await freshTeam("csv-roomy", 30);
+    const roomy = await freshTeam("csv-roomy", "pro");
     const runId = await seedRun(
       roomy.workspaceId,
       rowsFrom(25, (n) => ({ valid: n !== 7 && n !== 19, link: n === 3 })),
@@ -428,8 +429,7 @@ describe("confirming the valid rows (FR-040, US5 scenarios 3 and 5)", () => {
   });
 
   it("asks which rows to create when they are more than the free slots", async () => {
-    const tight = await freshTeam("csv-tight", 3);
-    await insertProperty(db, tight.workspaceId);
+    const tight = await freshTeam("csv-tight", null);
     const runId = await seedRun(
       tight.workspaceId,
       rowsFrom(5, (n) => ({ valid: n !== 4, link: n !== 2, codes: n === 2 || n === 3 })),
@@ -442,7 +442,7 @@ describe("confirming the valid rows (FR-040, US5 scenarios 3 and 5)", () => {
       code: "validation_failed",
       fields: { rowNumbers: [expect.any(String)] },
       free: 2,
-      limit: 3,
+      limit: 2,
     });
     for (const rowNumbers of [
       [2, 3, 5],
@@ -491,7 +491,8 @@ describe("confirming the valid rows (FR-040, US5 scenarios 3 and 5)", () => {
   });
 
   it("refuses when no slot is free", async () => {
-    const full = await freshTeam("csv-full", 1);
+    const full = await freshTeam("csv-full", null);
+    await insertProperty(db, full.workspaceId);
     await insertProperty(db, full.workspaceId);
     const runId = await seedRun(full.workspaceId, rowsFrom(2));
     const response = await wsApi(
@@ -503,7 +504,7 @@ describe("confirming the valid rows (FR-040, US5 scenarios 3 and 5)", () => {
       {},
     );
     expect(response.statusCode).toBe(409);
-    expect(response.json()).toMatchObject({ code: "plan_limit_reached", limit: 1 });
+    expect(response.json()).toMatchObject({ code: "plan_limit_reached", limit: 2, used: 2 });
   });
 
   it("refuses a file with no valid row", async () => {

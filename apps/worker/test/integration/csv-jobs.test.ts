@@ -128,7 +128,7 @@ beforeEach(async () => {
   });
   await handle.db
     .insert(workspace)
-    .values({ id: workspaceId, name: "Espacio", createdBy: ownerId, propertyLimit: 30 });
+    .values({ id: workspaceId, name: "Espacio", createdBy: ownerId, extraPropertyPlan: "pro" });
   await handle.db.insert(membership).values({ workspaceId, userId: ownerId, role: "owner" });
   storage = new MemoryStorage();
   feedReads = [];
@@ -517,10 +517,11 @@ describe("csv.import (FR-040, FR-042)", () => {
     expect(JSON.stringify(await itemsOf(runId))).not.toContain("airbnb.com");
   });
 
-  it("stops at the plan limit, even when a property was added after confirming", async () => {
+  it("stops at the Free limit, even when a house was added after confirming", async () => {
+    // No plan for extra houses: at most 2 active Free houses (spec 034a FR-002).
     await handle.db
       .update(workspace)
-      .set({ propertyLimit: 2 })
+      .set({ extraPropertyPlan: null })
       .where(eq(workspace.id, workspaceId));
     const { runId } = await uploadedRun(spanishFile([row(2), row(3)]));
     await runCsvValidate(deps(), { importRunId: runId, workspaceId });

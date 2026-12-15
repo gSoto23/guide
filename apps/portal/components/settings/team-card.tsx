@@ -20,7 +20,6 @@ const KNOWN_ERRORS = new Set([
   "gone",
   "validation_failed",
   "rate_limited",
-  "seat_limit_reached",
   "already_member",
   "already_invited",
   "idempotency_conflict",
@@ -47,7 +46,6 @@ export function TeamCard({
   const id = useId();
   const [members, setMembers] = useState<MemberList["members"]>([]);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
-  const [seats, setSeats] = useState<InvitationList["seats"] | null>(null);
   const [email, setEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<"admin" | "agent">("agent");
   const [busy, setBusy] = useState(false);
@@ -63,7 +61,6 @@ export function TeamCard({
     ]);
     setMembers(memberList.members);
     setInvitations(invitationList.invitations);
-    setSeats(invitationList.seats);
   }, [base]);
 
   useEffect(() => {
@@ -171,13 +168,6 @@ export function TeamCard({
       <p className="settings-note">{t("agentNote")}</p>
 
       <h3 id={`${id}-invite`}>{t("inviteTitle")}</h3>
-      {seats ? (
-        <p className="muted">
-          {seats.limit === null
-            ? t("seatsUnlimited", { used: seats.used })
-            : t("seats", { used: seats.used, limit: seats.limit })}
-        </p>
-      ) : null}
       <form onSubmit={invite} noValidate aria-labelledby={`${id}-invite`}>
         <label htmlFor="invite-email">{t("emailLabel")}</label>
         <input

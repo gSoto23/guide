@@ -48,14 +48,15 @@ export type ReplyCapSource = "plan" | "custom";
 
 /**
  * The account's monthly reply cap (FR-006): the custom cap staff set, or 50 with a Free house plus
- * 100 per Pro house and 200 per Business house.
+ * 100 per Pro house and 200 per Business house. An account with no active house is a Free account,
+ * so it has the 50 too: a new account is never at its cap.
  */
 export function replyCap(
   mix: PlanMix,
   custom: number | null,
 ): { limit: number; source: ReplyCapSource } {
   if (custom !== null) return { limit: custom, source: "custom" };
-  const base = mix.free > 0 ? PLAN_REPLIES.freeBase : 0;
+  const base = mix.free > 0 || activeHouses(mix) === 0 ? PLAN_REPLIES.freeBase : 0;
   return {
     limit: base + mix.pro * PLAN_REPLIES.pro + mix.business * PLAN_REPLIES.business,
     source: "plan",
@@ -132,11 +133,6 @@ export function newPropertyPlans(
 export function limitBasis(mix: PlanMix): number {
   if (mix.pro + mix.business === 0) return FREE_PROPERTY_LIMIT;
   return Math.max(FREE_PROPERTY_LIMIT, activeHouses(mix) + 2);
-}
-
-/** How many more fit under a limit; Infinity when unlimited. */
-export function roomLeft(limit: number | null, used: number): number {
-  return limit === null ? Number.POSITIVE_INFINITY : Math.max(0, limit - used);
 }
 
 /** The UTC calendar month around `now`: its first moment and the next month's (the renewal). */

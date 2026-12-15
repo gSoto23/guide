@@ -46,7 +46,7 @@ export class PropertyLimitService {
 }
 
 /** `limit` and `used` are about Free houses, the only ones with a limit. */
-export function limitReached(slots: PropertySlots): ApiProblem {
+function limitReached(slots: PropertySlots): ApiProblem {
   return new ApiProblem(409, "plan_limit_reached", undefined, {
     details: { limit: FREE_PROPERTY_LIMIT, used: slots.freeActive },
   });

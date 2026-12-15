@@ -582,7 +582,8 @@ with the stay's data. Portal routes sit under `/{locale}`.
 #### H3 Propiedades
 - **Route:** `/{locale}/properties` (kept).
 - **Shell:** Host · **Today:** *Changed*. The list becomes a card grid with the guide state and the
-  plan.
+  plan. The grid was built in 032a; the plan pill and «Plan de este mes» with each house's plan in
+  034a ([specs/034-plans-billing](../../specs/034-plans-billing/spec.md)).
 - **Structure:**
   1. «Propiedades» and «Nueva propiedad».
   2. Search «Buscar por nombre o zona».
@@ -899,7 +900,8 @@ with the stay's data. Portal routes sit under `/{locale}`.
 - **Route:** `/{locale}/settings` (replaced). The sub-pages `/settings/account`, `/security` and
   `/security-log` are kept.
 - **Shell:** Host · **Today:** *Replaced*. The settings hub of icon cards becomes one page with
-  three cards; plan, assistant and members fold into it.
+  three cards; plan, assistant and members fold into it. Built in 032c; the plan per house, the
+  total and the reply cap of the mix in 034a. The card row waits for 034b and the gateway.
 - **Structure:**
   1. «Ajustes» and «Asistente, plan, equipo, cuenta y seguridad».
   2. Asistente:
@@ -1244,7 +1246,9 @@ All admin routes sit under `/{locale}/admin` and use the admin frame (§4.2).
 
 #### A7 Cuentas y planes
 - **Route:** `/{locale}/admin/accounts` · **Today:** *New*. It replaces the plan, top-up and demo
-  commands.
+  commands. Built in 027 (US6); 034a gives each house its plan, the volume prices per account
+  (Pro and Business), the plan for houses past the 2 Free ones and the custom reply cap, in one
+  save. «Tarjeta falló» waits for 034b.
 - **Structure:**
   1. «Cuentas y planes» and «42 cuentas · 118 propiedades»; «Buscar cuenta o correo».
   2. The table: Cuenta, Casas, Planes, Respuestas del mes, Estado (Al día / Llegó al tope / Tarjeta

@@ -103,7 +103,9 @@ beforeAll(async () => {
   ctx = await createTestApp(inject("databaseUrl"));
   db = systemQuery(inject("databaseUrl"));
   team = await seedTeam(ctx, db, "mes-casa");
-  await db.query(`UPDATE workspace SET plan = 'business' WHERE id = $1`, [team.workspaceId]);
+  await db.query(`UPDATE workspace SET extra_property_plan = 'business' WHERE id = $1`, [
+    team.workspaceId,
+  ]);
   house = await aGyHouse("Casa Demerara");
   quiet = await aGyHouse("Casa Tranquila");
 });

@@ -38,7 +38,9 @@ beforeAll(async () => {
   db = systemQuery(inject("databaseUrl"));
   team = await seedTeam(ctx, db, "shared-houses");
   other = await seedTeam(ctx, db, "shared-houses-otro");
-  await db.query(`UPDATE workspace SET property_limit = 10 WHERE id = $1`, [team.workspaceId]);
+  await db.query(`UPDATE workspace SET extra_property_plan = 'pro' WHERE id = $1`, [
+    team.workspaceId,
+  ]);
   mango = await publishedGuide(ctx, team, { name: "Casa Mango", skipShare: true });
   ceiba = await publishedGuide(ctx, team, { name: "Casa Ceiba", skipShare: true });
 });

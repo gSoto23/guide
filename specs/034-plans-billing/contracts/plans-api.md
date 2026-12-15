@@ -17,7 +17,7 @@ interface PlanSummary {
   prices: { proCents: number; businessCents: number; volume: boolean };
   totalCents: number;
   /** Free houses: at most 2 active. */
-  free: { used: number; limit: 2 };
+  free: { used: number; limit: number };
   /** The plan of houses added after the Free ones; null when none can be added. */
   extraPropertyPlan: "pro" | "business" | null;
   aiReplies: {
@@ -35,7 +35,8 @@ interface PlanSummary {
 ## GET /v1/workspaces/:workspaceId/properties/limits
 
 Unchanged shape `{ limit: number | null; used: number }`, now about Free houses: `used` is the
-active Free houses, `limit` is 2, or null when the account has an extra-house plan.
+active Free houses, `limit` is 2, or null when the account has an extra-house plan. The derived
+daily limits are sized by 2 houses on a Free-only account, else by the active houses plus 2.
 
 ## Problems
 
@@ -53,7 +54,7 @@ active Free houses, `limit` is 2, or null when the account has an extra-house pl
 ```ts
 interface AccountDetail extends AccountListItem {
   /** Every house, active first (oldest first), then removed. */
-  properties: { id: string; name: string; plan: Plan; status: "active" | "removed" }[];
+  houses: { id: string; name: string; plan: Plan; status: "active" | "removed" }[];
   custom: { aiReplies: number | null };
   prices: { proCents: number | null; businessCents: number | null };
   extraPropertyPlan: "pro" | "business" | null;
@@ -71,7 +72,7 @@ Staff, passkey step-up within 10 minutes.
 
 ```ts
 {
-  properties: { propertyId: string; plan: Plan }[]; // 0 to 500, the houses to change
+  properties: { propertyId: string; plan: Plan }[]; // 0 to 200, the houses to change
   aiReplies: number | null;                         // 1 to 1 000 000, null = by plans
   proPriceCents: number | null;                     // 0 to 100 000, null = list price
   businessPriceCents: number | null;
@@ -82,4 +83,7 @@ Staff, passkey step-up within 10 minutes.
 ```
 
 200 → `AccountDetail`. 404 unknown account or a house of another account; 409 `plan_changed`
-(stale page); 409 `free_limit_reached`; 422 invalid body.
+(stale page); 409 `free_limit_reached`; 422 invalid body. A save writes one `admin_action`
+(`account.plan_changed`, before and after: the changed houses' plans, the cap, both prices and the
+extra-house plan; the note after) and one `workspace.plan_changed` security event with the mix,
+the cap (`"plan"` when by plans) and the extra-house plan (`"none"` when none).

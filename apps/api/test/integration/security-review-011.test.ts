@@ -29,8 +29,17 @@ afterAll(async () => {
 });
 
 describe("feature 011 security review", () => {
-  it("AC-SEC-002: the app role cannot write a plan or a custom limit, even under RLS", async () => {
-    for (const column of ["plan", "seat_limit", "property_limit", "ai_reply_monthly_limit"]) {
+  it("AC-SEC-002: the app role cannot write plan settings or a custom cap, even under RLS", async () => {
+    // Spec 034a: the account's plan settings; each house's plan has its own guard
+    // (packages/db plans-per-property.test.ts).
+    for (const column of [
+      "ai_reply_monthly_limit",
+      "pro_price_cents",
+      "business_price_cents",
+      "extra_property_plan",
+      "plan_note",
+      "plan_changed_at",
+    ]) {
       const { rows } = await db.query<{ allowed: boolean }>(
         `SELECT has_column_privilege('guidesk_app', 'workspace', $1, 'UPDATE') AS allowed`,
         [column],

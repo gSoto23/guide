@@ -121,6 +121,7 @@ export function PropertyListView({ locale }: { locale: string }) {
   }
 
   const canAdd = workspace.canManage && (limits.limit === null || limits.used < limits.limit);
+  const plans = new Map(planSummary?.properties.map((house) => [house.id, house.plan]));
   const shown = filterProperties(items, query, filter);
   const counts: Record<GridFilter, number> = {
     all: items.length,
@@ -132,9 +133,10 @@ export function PropertyListView({ locale }: { locale: string }) {
       <PageHeader
         title={t("list.title")}
         help={
-          limits.limit === null
-            ? t("limits.usageUnlimited", { used: limits.used })
-            : t("limits.usage", { used: limits.used, limit: limits.limit })
+          // Spec 034a: the Free places are plan details, for those who manage the account only.
+          workspace.canManage && limits.limit !== null
+            ? t("limits.free", { used: limits.used, limit: limits.limit })
+            : t("limits.count", { count: items.length })
         }
       />
       {workspace.canManage && limits.limit !== null && limits.used >= limits.limit ? (
@@ -198,7 +200,7 @@ export function PropertyListView({ locale }: { locale: string }) {
         <ul className="property-list card-grid">
           {shown.map((item) => (
             <li key={item.id}>
-              <PropertyCard locale={locale} item={item} />
+              <PropertyCard locale={locale} item={item} plan={plans.get(item.id)} />
             </li>
           ))}
           {canAdd ? (

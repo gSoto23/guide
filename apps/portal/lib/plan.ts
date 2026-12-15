@@ -10,7 +10,7 @@ export function formatMoment(locale: string, moment: Date | string): string {
   );
 }
 
-/** Properties that still fit: unlimited plans have no cap (feature 011). */
+/** Houses that still fit: Free places left, or no cap with a plan for extra houses (spec 034a). */
 export function roomFor(limits: { limit: number | null; used: number }): number {
   return limits.limit === null ? Number.POSITIVE_INFINITY : Math.max(0, limits.limit - limits.used);
 }
@@ -35,6 +35,27 @@ export function aiState(ai: { used: number; limit: number }, topUpBalance: numbe
 /** A date without the time, for example "20 nov 2027". */
 export function formatDay(locale: string, moment: string): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(moment));
+}
+
+/**
+ * USD from whole cents for «USD {amount}» (spec 034a FR-012): "5" for 500 and "4.50" for 450, in
+ * the member's number format.
+ */
+export function usdAmount(locale: string, cents: number): string {
+  const whole = cents % 100 === 0;
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: whole ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(cents / 100);
+}
+
+type MixPlan = "pro" | "business" | "free";
+
+/** The plan mix for «2 Pro · 1 Business · 1 Free» (spec 034a FR-010), leaving out empty plans. */
+export function mixParts(mix: Record<MixPlan, number>): { plan: MixPlan; count: number }[] {
+  return (["pro", "business", "free"] as const)
+    .filter((plan) => mix[plan] > 0)
+    .map((plan) => ({ plan, count: mix[plan] }));
 }
 
 /** A mail link to Guidesk with a subject naming the workspace (feature 019 FR-012). */

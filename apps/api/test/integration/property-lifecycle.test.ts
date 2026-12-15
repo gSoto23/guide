@@ -24,7 +24,7 @@ beforeAll(async () => {
   ctx = await createTestApp(inject("databaseUrl"), {}, { propertyCount: 0 });
   db = systemQuery(inject("databaseUrl"));
   team = await seedTeam(ctx, db, "lifecycle");
-  await setLimit(team.workspaceId, 20);
+  await extraHouses(team.workspaceId, "pro");
 });
 
 afterAll(async () => {
@@ -35,8 +35,12 @@ afterAll(async () => {
 const day = (offset: number) =>
   new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 
-async function setLimit(workspaceId: string, limit: number | null) {
-  await db.query(`UPDATE workspace SET property_limit = $2 WHERE id = $1`, [workspaceId, limit]);
+/** Spec 034a: the plan of houses added after the 2 Free ones (null: none can be added). */
+async function extraHouses(workspaceId: string, plan: "pro" | "business" | null) {
+  await db.query(`UPDATE workspace SET extra_property_plan = $2 WHERE id = $1`, [
+    workspaceId,
+    plan,
+  ]);
 }
 
 async function countEvents(type: string, workspaceId = team.workspaceId) {
@@ -146,7 +150,6 @@ describe("removing (FR-044, US6 scenario 3)", () => {
 
   it("removes for 30 days, logs it, and frees the slot (FR-045, US6 scenario 5)", async () => {
     const small = await seedTeam(ctx, db, "lifecycle-remove");
-    await setLimit(small.workspaceId, 1);
     const propertyId = await insertProperty(db, small.workspaceId, { name: "Casa Garza" });
     const before = await countEvents("property.removed", small.workspaceId);
 
@@ -176,7 +179,8 @@ describe("removing (FR-044, US6 scenario 3)", () => {
       { status: "removed", removed_by: small.owner.userId, has_removed_at: true },
     ]);
     const limits = await wsApi(ctx, small.owner, "GET", small.workspaceId, "/properties/limits");
-    expect(limits.json()).toMatchObject({ limit: 1, used: 0 });
+    // Spec 034a: the limit counts active Free houses.
+    expect(limits.json()).toMatchObject({ limit: 2, used: 0 });
 
     // The active list leaves it out; the removed list shows it to owners and admins only.
     const active = (
@@ -260,18 +264,19 @@ describe("restoring (FR-045, US6 scenario 4)", () => {
   }
 
   it("restores within 30 days when a slot is free, and logs it", async () => {
-    const propertyId = await removedProperty(team.workspaceId);
-    const before = await countEvents("property.restored");
+    const fresh = await seedTeam(ctx, db, "lifecycle-restore");
+    const propertyId = await removedProperty(fresh.workspaceId);
+    const before = await countEvents("property.restored", fresh.workspaceId);
     const response = await wsApi(
       ctx,
-      team.admin,
+      fresh.admin,
       "POST",
-      team.workspaceId,
+      fresh.workspaceId,
       `/properties/${propertyId}/restore`,
     );
     expect(response.statusCode, response.body).toBe(200);
     expect(response.json()).toMatchObject({ id: propertyId, status: "active", purgeAfter: null });
-    expect(await countEvents("property.restored")).toBe(before + 1);
+    expect(await countEvents("property.restored", fresh.workspaceId)).toBe(before + 1);
     const { rows } = await db.query(
       `SELECT status, removed_at, removed_by, purge_after FROM property WHERE id = $1`,
       [propertyId],
@@ -281,9 +286,9 @@ describe("restoring (FR-045, US6 scenario 4)", () => {
     ]);
   });
 
-  it("needs a free slot", async () => {
+  it("needs a Free place for a Free house; a Pro house comes back on Pro (spec 034a FR-003)", async () => {
     const full = await seedTeam(ctx, db, "lifecycle-full");
-    await setLimit(full.workspaceId, 1);
+    await insertProperty(db, full.workspaceId);
     await insertProperty(db, full.workspaceId);
     const propertyId = await removedProperty(full.workspaceId);
     const response = await wsApi(
@@ -294,7 +299,19 @@ describe("restoring (FR-045, US6 scenario 4)", () => {
       `/properties/${propertyId}/restore`,
     );
     expect(response.statusCode).toBe(409);
-    expect(response.json()).toMatchObject({ code: "plan_limit_reached", limit: 1 });
+    expect(response.json()).toMatchObject({ code: "plan_limit_reached", limit: 2, used: 2 });
+    const pro = await removedProperty(full.workspaceId);
+    await db.query(`UPDATE property SET plan = 'pro' WHERE id = $1`, [pro]);
+    const restored = await wsApi(
+      ctx,
+      full.owner,
+      "POST",
+      full.workspaceId,
+      `/properties/${pro}/restore`,
+    );
+    expect(restored.statusCode, restored.body).toBe(200);
+    const { rows } = await db.query(`SELECT plan, status FROM property WHERE id = $1`, [pro]);
+    expect(rows).toEqual([{ plan: "pro", status: "active" }]);
   });
 
   it("cannot restore after 30 days, or an active property", async () => {

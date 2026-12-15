@@ -34,11 +34,11 @@ describe("several workspaces (US4, FR-022 to FR-024)", () => {
     const after = await me(owner.cookie);
     expect(after.lastWorkspaceId).toBe(workspace.id);
     expect(after.memberships.map((m) => m.role)).toEqual(["owner", "owner"]);
-    // Seat limits apply to each workspace separately.
-    const seats = (await api(ctx, "GET", invitationsUrl(workspace.id), owner.cookie)).json() as {
-      seats: { used: number };
+    // The new workspace starts with no invitations of its own.
+    const list = (await api(ctx, "GET", invitationsUrl(workspace.id), owner.cookie)).json() as {
+      invitations: unknown[];
     };
-    expect(seats.seats.used).toBe(1);
+    expect(list.invitations).toEqual([]);
   });
 
   it("switches the current workspace and reopens it at the next sign-in (FR-024)", async () => {

@@ -56,40 +56,36 @@ export async function workspaceIdOf(page: Page): Promise<string> {
   return me.lastWorkspaceId;
 }
 
-/** A custom limit: a number, the plan's own value ("plan"), or unchanged (undefined). */
-type LimitChange = number | "plan" | undefined;
-
-/** Sets a workspace's plan and, optionally, its custom AI reply and seat limits. */
-export function setPlan(
-  workspaceId: string,
-  plan: "free" | "pro" | "business",
-  options: { aiReplies?: LimitChange; seats?: LimitChange } = {},
-): void {
-  const params: unknown[] = [workspaceId, plan];
-  const limits = (
-    [
-      ["ai_reply_monthly_limit", options.aiReplies],
-      ["seat_limit", options.seats],
-    ] as const
-  )
-    .filter(([, change]) => change !== undefined)
-    .map(([column, change]) => {
-      params.push(change === "plan" ? null : change);
-      return `, ${column} = $${params.length}::int`;
-    })
-    .join("");
-  runSql(
-    `UPDATE workspace SET plan = $2, plan_changed_at = now(), plan_note = 'e2e'${limits},
-            updated_at = now()
-      WHERE id = $1`,
-    params,
-  );
-}
-
 /**
- * Free has one seat (the owner). Team tests give the signed-in workspace 10 seats as a custom limit,
- * like the pilot default before feature 011, so Free's other limits still apply.
+ * Spec 034a, as staff would in A7: every active house of a workspace on `houses`, the plan of houses
+ * added after the 2 Free ones (`extra`, null for none), and the custom AI reply cap (`aiReplies`, a
+ * number or "plan" for the plans' sum). Left out, a value stays as it is.
  */
-export async function roomForTeam(page: Page): Promise<void> {
-  setPlan(await workspaceIdOf(page), "free", { seats: 10 });
+export function setPlans(
+  workspaceId: string,
+  options: {
+    houses?: "free" | "pro" | "business";
+    extra?: "pro" | "business" | null;
+    aiReplies?: number | "plan";
+  },
+): void {
+  if (options.houses) {
+    runSql(
+      `UPDATE property SET plan = $2, updated_at = now()
+        WHERE workspace_id = $1 AND status = 'active'`,
+      [workspaceId, options.houses],
+    );
+  }
+  const params: unknown[] = [workspaceId];
+  const sets: string[] = [];
+  if (options.extra !== undefined) {
+    params.push(options.extra);
+    sets.push(`extra_property_plan = $${params.length}::text`);
+  }
+  if (options.aiReplies !== undefined) {
+    params.push(options.aiReplies === "plan" ? null : options.aiReplies);
+    sets.push(`ai_reply_monthly_limit = $${params.length}::int`);
+  }
+  sets.push("plan_changed_at = now()", "plan_note = 'e2e'", "updated_at = now()");
+  runSql(`UPDATE workspace SET ${sets.join(", ")} WHERE id = $1`, params);
 }

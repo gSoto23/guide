@@ -3,7 +3,6 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { fillCostaRicaAddress } from "../helpers/address";
 import { signIn, uniqueEmail } from "../helpers/guest";
 import { latestCodeFor, latestMessageTo, waitForSubject } from "../helpers/mailpit";
-import { roomForTeam } from "../helpers/db";
 import { PORTAL_URL } from "../helpers/urls";
 
 /**
@@ -28,7 +27,6 @@ async function expectNoViolations(page: Page, screen: string) {
 
 async function inviteAgent(browser: Browser, owner: Page): Promise<Page> {
   const email = uniqueEmail("house-agent");
-  await roomForTeam(owner);
   await owner.goto("/es/settings#equipo");
   await owner.getByLabel("Email", { exact: true }).fill(email);
   await owner.getByRole("radio", { name: /Invitado/ }).check();

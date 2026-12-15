@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import type { AccountDetail, AccountTopUp } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
 import {
-  LIMIT_KEYS,
+  EXTRA_CHOICES,
   PLAN_IDS,
   accountStatusClass,
   parseReplies,
@@ -16,6 +16,7 @@ import {
   type PlanFormState,
 } from "@/lib/admin/accounts";
 import { focusSoon } from "@/lib/admin/focus";
+import { mixParts, usdAmount } from "@/lib/plan";
 import { useSubmissionKey } from "@/lib/admin/submission-key";
 import { problemOf } from "@/lib/properties-api";
 import { useAdminAccessCheck, useAdminWrite } from "./admin-actions";
@@ -26,7 +27,11 @@ function useErrorText() {
     code && errorsT.has(code) ? errorsT(code) : errorsT("internal_error");
 }
 
-/** Plan and custom limits, with a note (spec 027 FR-033). Blank limits use the plan's value. */
+/**
+ * Plans and prices (spec 034a FR-015 to FR-017): each house's plan, the plan for houses after the
+ * 2 Free ones, the custom reply cap and the volume prices, with a note. Blank values use the
+ * plans' own. Several houses change in one save; at most 2 active houses stay Free.
+ */
 function PlanCard({
   account,
   onSaved,
@@ -34,7 +39,7 @@ function PlanCard({
 }: {
   account: AccountDetail;
   onSaved: (account: AccountDetail, message: string) => void;
-  /** Someone changed the plan or limits meanwhile: the panel reads the account again. */
+  /** Someone changed the plans or their settings meanwhile: the panel reads the account again. */
   onConflict: () => void;
 }) {
   const t = useTranslations("admin.accounts");
@@ -48,7 +53,7 @@ function PlanCard({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const found = planFormErrors(form);
+    const found = planFormErrors(form, account);
     setErrors(found);
     if (Object.keys(found).length > 0) {
       setMessage(t("fixErrors"));
@@ -65,7 +70,7 @@ function PlanCard({
       );
       if (!saved) return;
       setForm(planForm(saved));
-      onSaved(saved, t("plan.saved", { plan: t(`plans.${saved.plan}`) }));
+      onSaved(saved, t("plan.saved"));
     } catch (caught) {
       const problem = problemOf(caught);
       if (problem?.code === "plan_changed") onConflict();
@@ -77,23 +82,66 @@ function PlanCard({
 
   const described = (key: keyof PlanFormErrors) =>
     errors[key] ? { "aria-invalid": true as const, "aria-describedby": `${id}-${key}-error` } : {};
+  const fieldError = (key: keyof PlanFormErrors, text: string) =>
+    errors[key] ? (
+      <span className="field-error" id={`${id}-${key}-error`}>
+        {text}
+      </span>
+    ) : null;
+  const text = (key: "aiReplies" | "proPrice" | "businessPrice" | "note") => ({
+    value: form[key],
+    onChange: (event: { target: { value: string } }) =>
+      setForm((previous) => ({ ...previous, [key]: event.target.value })),
+    ...described(key),
+  });
 
   return (
     <section className="card" aria-labelledby={`${id}-title`}>
       <h3 id={`${id}-title`}>{t("plan.title")}</h3>
       <form className="offer-form" onSubmit={(event) => void submit(event)} noValidate>
+        <fieldset {...described("houses")}>
+          <legend>{t("plan.houses")}</legend>
+          <p className="muted">{t("plan.freeRule")}</p>
+          {account.houses.length === 0 ? <p className="muted">{t("plan.noHouses")}</p> : null}
+          <div className="field-row">
+            {account.houses.map((house) => (
+              <label key={house.id}>
+                {house.status === "removed"
+                  ? t("plan.removedHouse", { name: house.name })
+                  : house.name}
+                <select
+                  value={form.houses[house.id]}
+                  onChange={(event) => {
+                    const plan = event.target.value as PlanFormState["houses"][string];
+                    setForm((previous) => ({
+                      ...previous,
+                      houses: { ...previous.houses, [house.id]: plan },
+                    }));
+                  }}
+                >
+                  {PLAN_IDS.map((plan) => (
+                    <option key={plan} value={plan}>
+                      {t(`plans.${plan}`)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </div>
+          {fieldError("houses", t("plan.freeRule"))}
+        </fieldset>
         <fieldset>
-          <legend>{t("plan.plan")}</legend>
+          <legend>{t("plan.extra")}</legend>
           <div className="segmented">
-            {PLAN_IDS.map((plan) => (
-              <label key={plan} className="checkbox">
+            {EXTRA_CHOICES.map((choice) => (
+              <label key={choice} className="checkbox">
                 <input
                   type="radio"
-                  name={`${id}-plan`}
-                  checked={form.plan === plan}
-                  onChange={() => setForm((previous) => ({ ...previous, plan }))}
+                  name={`${id}-extra`}
+                  checked={form.extra === choice}
+                  onChange={() => setForm((previous) => ({ ...previous, extra: choice }))}
                 />
-                {t(`plans.${plan}`)}
+                {choice === "none" ? t("plan.extraNone") : t(`plans.${choice}`)}
               </label>
             ))}
           </div>
@@ -102,44 +150,37 @@ function PlanCard({
           <legend>{t("plan.custom")}</legend>
           <p className="muted">{t("plan.customHelp")}</p>
           <div className="field-row">
-            {LIMIT_KEYS.map((key) => (
-              <label key={key}>
-                {t(`limits.${key}`)}
-                <input
-                  inputMode="numeric"
-                  autoComplete="off"
-                  placeholder={t("plan.planValue")}
-                  value={form.custom[key]}
-                  onChange={(event) =>
-                    setForm((previous) => ({
-                      ...previous,
-                      custom: { ...previous.custom, [key]: event.target.value },
-                    }))
-                  }
-                  {...described(key)}
-                />
-                {errors[key] ? (
-                  <span className="field-error" id={`${id}-${key}-error`}>
-                    {t("plan.limitRule")}
-                  </span>
-                ) : null}
-              </label>
-            ))}
+            <label>
+              {t("plan.replies")}
+              <input
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder={t("plan.planValue")}
+                {...text("aiReplies")}
+              />
+              {fieldError("aiReplies", t("plan.limitRule"))}
+            </label>
+            <label>
+              {t("plan.proPrice")}
+              <input inputMode="decimal" autoComplete="off" placeholder="5" {...text("proPrice")} />
+              {fieldError("proPrice", t("plan.priceRule"))}
+            </label>
+            <label>
+              {t("plan.businessPrice")}
+              <input
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="10"
+                {...text("businessPrice")}
+              />
+              {fieldError("businessPrice", t("plan.priceRule"))}
+            </label>
           </div>
         </fieldset>
         <label>
           {t("note")}
-          <input
-            maxLength={200}
-            value={form.note}
-            onChange={(event) => setForm((previous) => ({ ...previous, note: event.target.value }))}
-            {...described("note")}
-          />
-          {errors.note ? (
-            <span className="field-error" id={`${id}-note-error`}>
-              {t("noteRule")}
-            </span>
-          ) : null}
+          <input maxLength={200} {...text("note")} />
+          {fieldError("note", t("noteRule"))}
         </label>
         {account.planNote ? (
           <p className="muted">{t("plan.lastNote", { note: account.planNote })}</p>
@@ -412,7 +453,7 @@ function TopUpCard({
   );
 }
 
-/** One account (spec 027 US6): its summary, plan and limits, and top-ups. */
+/** One account (spec 027 US6; spec 034a US2): its summary, plans and prices, and top-ups. */
 export function AccountPanel({
   workspaceId,
   locale,
@@ -470,7 +511,6 @@ export function AccountPanel({
     setNotice(message);
     onChanged();
   };
-  const limit = (value: number | null) => (value === null ? t("unlimited") : number.format(value));
 
   return (
     <section className="account-panel" aria-labelledby={`${id}-title`}>
@@ -496,17 +536,19 @@ export function AccountPanel({
               {t(`statuses.${account.status}`)}
             </span>{" "}
             {t("summary", {
-              plan: t(`plans.${account.plan}`),
-              properties: limit(account.limits.properties),
-              seats: limit(account.limits.seats),
+              mix:
+                mixParts(account.mix)
+                  .map(({ plan, count }) => `${count} ${t(`plans.${plan}`)}`)
+                  .join(" · ") || t("noActiveHouses"),
               replies: number.format(account.limits.aiReplies),
+              total: usdAmount(locale, account.totalCents),
             })}
           </p>
           <p role="status" className={notice ? "alert alert-success" : "visually-hidden"}>
             {notice}
           </p>
           <PlanCard
-            key={`${account.plan}-${account.planNote}-${JSON.stringify(account.custom)}`}
+            key={`${account.workspaceId}-${account.changedAt ?? "never"}`}
             account={account}
             onSaved={saved}
             onConflict={() => void reloadChanged()}

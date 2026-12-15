@@ -6,9 +6,10 @@ import { seedTeam, wsApi, type TeamWorkspace } from "./property-helpers.js";
 import { createTestApp } from "./test-app.js";
 
 /**
- * GET plan (feature 011 US4, T016): owners and admins read the plan, each limit with its source and
- * usage, the renewal moment, and the contact; agents are refused and logged; the query is strict;
- * there is no way to write a plan through the API. Synthetic data only.
+ * GET plan (spec 034a US1, FR-010 to FR-013; feature 011 US4, T016): owners and admins read each
+ * house's plan and price, the total, the Free houses, the reply cap with its source and usage, the
+ * renewal moment and the contact; agents are refused and logged; the query is strict; there is no
+ * way to write a plan through the API. Synthetic data only.
  */
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
@@ -26,11 +27,15 @@ afterAll(async () => {
   await ctx.app.close();
 });
 
-async function insertProperty(workspaceId: string): Promise<string> {
+async function insertProperty(
+  workspaceId: string,
+  plan: "free" | "pro" | "business" = "free",
+  name = `Casa ${randomUUID().slice(0, 8)}`,
+): Promise<string> {
   const { rows } = await db.query<{ id: string }>(
-    `INSERT INTO property (workspace_id, name, guide_languages, setup_status, source)
-     VALUES ($1, $2, '{es}', 'needs_details', 'manual') RETURNING id`,
-    [workspaceId, `Casa ${randomUUID().slice(0, 8)}`],
+    `INSERT INTO property (workspace_id, name, guide_languages, setup_status, source, plan)
+     VALUES ($1, $2, '{es}', 'needs_details', 'manual', $3) RETURNING id`,
+    [workspaceId, name, plan],
   );
   return rows[0]!.id;
 }
@@ -50,11 +55,10 @@ const read = async (member = team.owner) => {
   return response.json() as PlanSummary;
 };
 
-describe("GET plan (FR-014)", () => {
-  it("shows a Free workspace's limits, usage, renewal, and contact", async () => {
-    // seedTeam gave the workspace 10 team seats as a custom limit (test helper).
-    const propertyId = await insertProperty(team.workspaceId);
-    await usedThisMonth(team.workspaceId, propertyId, 85);
+describe("GET plan (spec 034a FR-010 to FR-013; feature 011 FR-014)", () => {
+  it("shows a Free account's house, its 50 replies, usage, renewal, and contact", async () => {
+    const propertyId = await insertProperty(team.workspaceId, "free", "Casa Almendro");
+    await usedThisMonth(team.workspaceId, propertyId, 35);
     // Usage of last month does not count.
     await db.query(
       `INSERT INTO chat_usage_daily (workspace_id, property_id, day, replies)
@@ -64,55 +68,90 @@ describe("GET plan (FR-014)", () => {
     const summary = await read();
     expect(summary).toMatchObject({
       workspaceId: team.workspaceId,
-      plan: "free",
       changedAt: null,
       contactEmail: "planes@example.com",
-      limits: {
-        properties: { limit: 2, used: 1, source: "plan" },
-        seats: { limit: 10, used: 3, members: 3, pending: 0, source: "custom" },
-        aiReplies: { limit: 500, used: 85, source: "plan", perProperty: null, minimum: null },
-      },
+      properties: [{ id: propertyId, name: "Casa Almendro", plan: "free", priceCents: 0 }],
+      mix: { free: 1, pro: 0, business: 0 },
+      prices: { proCents: 500, businessCents: 1000, volume: false },
+      totalCents: 0,
+      free: { used: 1, limit: 2 },
+      extraPropertyPlan: null,
+      aiReplies: { limit: 50, used: 35, source: "plan" },
       topUps: { balance: 0, items: [] },
     });
-    const start = new Date(summary.limits.aiReplies.monthStart);
-    const resets = new Date(summary.limits.aiReplies.resetsAt);
+    const start = new Date(summary.aiReplies.monthStart);
+    const resets = new Date(summary.aiReplies.resetsAt);
     expect(start.getUTCDate()).toBe(1);
     expect(resets.getUTCDate()).toBe(1);
     expect(resets.getTime()).toBeGreaterThan(Date.now());
-    expect((await read(team.admin)).plan).toBe("free");
+    expect((await read(team.admin)).mix.free).toBe(1);
   });
 
-  it("shows unlimited and pooled limits on Business, and custom AI limits", async () => {
+  it("adds 100 replies per Pro and 200 per Business house, at list or volume prices", async () => {
+    const pro = await insertProperty(team.workspaceId, "pro");
+    await insertProperty(team.workspaceId, "pro");
+    await insertProperty(team.workspaceId, "business");
+    // A removed house never counts.
+    const removed = await insertProperty(team.workspaceId, "business");
     await db.query(
-      `UPDATE workspace SET plan = 'business', seat_limit = NULL, plan_changed_at = now() WHERE id = $1`,
+      `UPDATE property SET status = 'removed', removed_at = now(),
+         purge_after = now() + interval '30 days' WHERE id = $1`,
+      [removed],
+    );
+    await db.query(
+      `UPDATE workspace SET extra_property_plan = 'pro', plan_changed_at = now() WHERE id = $1`,
       [team.workspaceId],
     );
-    await insertProperty(team.workspaceId);
-    const business = await read();
-    expect(business.plan).toBe("business");
-    expect(business.changedAt).not.toBeNull();
-    expect(business.limits.properties).toEqual({ limit: null, used: 2, source: "plan" });
-    expect(business.limits.seats).toMatchObject({ limit: null, used: 3 });
-    // Two properties × 300 is below Business's minimum of 1,000 (feature 019).
-    expect(business.limits.aiReplies).toMatchObject({
-      limit: 1000,
-      perProperty: 300,
-      minimum: 1000,
+    const mixed = await read();
+    // The business model's example: 2 Pro, 1 Business and 1 Free give 450 replies and USD 20.
+    expect(mixed).toMatchObject({
+      mix: { free: 1, pro: 2, business: 1 },
+      totalCents: 2000,
+      extraPropertyPlan: "pro",
+      aiReplies: { limit: 450, source: "plan" },
     });
+    expect(mixed.changedAt).not.toBeNull();
+    expect(mixed.properties.find((house) => house.id === pro)).toMatchObject({ priceCents: 500 });
+    expect(mixed.properties.map((house) => house.id)).not.toContain(removed);
 
-    await db.query(`UPDATE workspace SET ai_reply_monthly_limit = 50 WHERE id = $1`, [
+    await db.query(
+      `UPDATE workspace SET pro_price_cents = 400, ai_reply_monthly_limit = 2000 WHERE id = $1`,
+      [team.workspaceId],
+    );
+    const volume = await read();
+    expect(volume).toMatchObject({
+      prices: { proCents: 400, businessCents: 1000, volume: true },
+      totalCents: 1800,
+      aiReplies: { limit: 2000, source: "custom" },
+    });
+    expect(volume.properties.find((house) => house.id === pro)).toMatchObject({ priceCents: 400 });
+    await db.query(
+      `UPDATE workspace SET pro_price_cents = NULL, ai_reply_monthly_limit = NULL WHERE id = $1`,
+      [team.workspaceId],
+    );
+
+    // With no Free house left the account loses the Free 50: 3 Pro and 1 Business give 500.
+    await db.query(
+      `UPDATE property SET plan = 'pro' WHERE workspace_id = $1 AND plan = 'free'
+         AND status = 'active'`,
+      [team.workspaceId],
+    );
+    expect(await read()).toMatchObject({
+      mix: { free: 0, pro: 3, business: 1 },
+      totalCents: 2500,
+      aiReplies: { limit: 500, source: "plan" },
+    });
+    await db.query(
+      `UPDATE property SET plan = 'free' WHERE workspace_id = $1 AND status = 'active'
+         AND id <> ALL($2::uuid[])`,
+      [
+        team.workspaceId,
+        mixed.properties.filter((house) => house.plan !== "free").map((house) => house.id),
+      ],
+    );
+    await db.query(`UPDATE workspace SET extra_property_plan = NULL WHERE id = $1`, [
       team.workspaceId,
     ]);
-    expect((await read()).limits.aiReplies).toMatchObject({
-      limit: 50,
-      source: "custom",
-      perProperty: null,
-      minimum: null,
-    });
-    await db.query(
-      `UPDATE workspace SET plan = 'free', seat_limit = 10, ai_reply_monthly_limit = NULL WHERE id = $1`,
-      [team.workspaceId],
-    );
   });
 
   it("refuses agents with a logged denial, and any query parameter", async () => {
@@ -128,25 +167,30 @@ describe("GET plan (FR-014)", () => {
     expect(extra.statusCode).toBe(422);
   });
 
-  it("has no way to change the plan through the API (AC-SEC-002)", async () => {
+  it("has no way to change a plan through the API (AC-SEC-002)", async () => {
     for (const method of ["POST", "PUT", "PATCH", "DELETE"] as const) {
       const response = await wsApi(ctx, team.owner, method, team.workspaceId, "/plan", {
-        plan: "business",
-        seatLimit: 99,
+        extraPropertyPlan: "business",
+        proPriceCents: 0,
       });
       expect(response.statusCode, method).toBeGreaterThanOrEqual(400);
     }
     const renamed = await wsApi(ctx, team.owner, "PATCH", team.workspaceId, "", {
       name: "Hospedajes Plan",
-      plan: "business",
-      propertyLimit: 99,
+      extraPropertyPlan: "business",
     });
     expect(renamed.statusCode).toBeGreaterThanOrEqual(400);
-    const { rows } = await db.query<{ plan: string; property_limit: number | null }>(
-      `SELECT plan, property_limit FROM workspace WHERE id = $1`,
-      [team.workspaceId],
+    const house = await insertProperty(team.workspaceId);
+    const edited = await wsApi(ctx, team.owner, "PATCH", team.workspaceId, `/properties/${house}`, {
+      plan: "business",
+    });
+    expect(edited.statusCode).toBeGreaterThanOrEqual(400);
+    const { rows } = await db.query<{ extra: string | null; plan: string }>(
+      `SELECT w.extra_property_plan AS extra, p.plan FROM workspace w
+         JOIN property p ON p.workspace_id = w.id WHERE w.id = $1 AND p.id = $2`,
+      [team.workspaceId, house],
     );
-    expect(rows[0]).toEqual({ plan: "free", property_limit: null });
+    expect(rows[0]).toEqual({ extra: null, plan: "free" });
   });
 
   it("shows open top-ups oldest first, their balance, and no notes (feature 019 US4)", async () => {

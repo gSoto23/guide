@@ -126,7 +126,7 @@ beforeEach(async () => {
     .values({ id: ownerId, name: "Dueña", email: `${ownerId}@example.com` });
   await handle.db
     .insert(workspace)
-    .values({ id: workspaceId, name: "Espacio", createdBy: ownerId, propertyLimit: 60 });
+    .values({ id: workspaceId, name: "Espacio", createdBy: ownerId, extraPropertyPlan: "pro" });
   await handle.db.insert(membership).values({ workspaceId, userId: ownerId, role: "owner" });
   const [row] = await handle.db
     .insert(sharedBlock)

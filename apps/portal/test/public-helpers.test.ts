@@ -81,44 +81,38 @@ describe("public text helpers", () => {
   });
 });
 
-describe("plans on the home page (feature 014 FR-002, feature 023 compare grid)", () => {
+describe("plans on the home page (spec 034a FR-014; feature 014 FR-002, feature 023 grid)", () => {
   const values = (grid: ReturnType<typeof planGrid>, id: string) =>
     grid.rows.find((row) => row.id === id)!.cells.map((cell) => `${cell.value} ${cell.note}`);
 
-  it("come from the product's limits", () => {
+  it("come from the product's prices and replies", () => {
     const grid = planGrid("es", publicCatalog("es"));
     expect(grid.columns.map((column) => column.id)).toEqual(["free", "pro", "business"]);
-    expect(grid.columns.map((column) => column.price)).toEqual([
-      "USD 0",
-      "Precio por anunciar",
-      "Precio por anunciar",
+    expect(grid.columns.map((column) => `${column.price} ${column.priceNote}`)).toEqual([
+      "USD 0 al mes por propiedad",
+      "USD 5 al mes por propiedad",
+      "USD 10 al mes por propiedad",
     ]);
     expect(values(grid, "properties")).toEqual([
-      "2 propiedades activas",
-      "Sin límite propiedades activas",
-      "Sin límite propiedades activas",
+      "Hasta 2 propiedades por cuenta, sin tarjeta",
+      "Sin límite propiedades en este plan",
+      "Sin límite propiedades en este plan",
     ]);
-    // Feature 019: Pro and Business pool 300 per property with minimums of 500 and 1,000.
     expect(values(grid, "replies")).toEqual([
-      "500 al mes respuestas de IA",
-      "300 por propiedad respuestas de IA al mes, mínimo 500",
-      "300 por propiedad respuestas de IA al mes, mínimo 1000",
+      "50 al mes respuestas de IA por cuenta",
+      "100 al mes respuestas de IA por propiedad",
+      "200 al mes respuestas de IA por propiedad",
     ]);
-    expect(values(grid, "seats")).toEqual([
-      "1 puesto del equipo",
-      "3 puestos del equipo",
-      "Sin límite puestos del equipo",
-    ]);
-    // Spec 025: no platform fee on extras.
-    expect(grid.rows.map((row) => row.id)).toEqual(["properties", "replies", "seats"]);
+    // Spec 034a FR-005: no seats row.
+    expect(grid.rows.map((row) => row.id)).toEqual(["properties", "replies"]);
   });
 
   it("read in English", () => {
     const grid = planGrid("en", publicCatalog("en"));
-    expect(values(grid, "properties")[0]).toBe("2 active properties");
-    expect(values(grid, "replies")[2]).toBe("300 per property AI replies a month, at least 1,000");
-    expect(values(grid, "seats")[0]).toBe("1 team seat");
-    expect(grid.columns[1]?.price).toBe("Price to be announced");
+    expect(values(grid, "properties")[0]).toBe("Up to 2 properties per account, no card needed");
+    expect(values(grid, "replies")[2]).toBe("200 a month AI replies per property");
+    expect(grid.columns[1]?.price).toBe("USD 5");
+    expect(grid.columns[1]?.priceNote).toBe("a month per property");
   });
 });
 

@@ -8,10 +8,11 @@ import { createTestApp } from "./test-app.js";
 
 /**
  * Host accounts from the admin portal (spec 027 T047, FR-030 to FR-034, FR-036): totals and pages
- * of 25, search by name and member email with `%` and `_` taken literally, the statuses, plan and
- * custom limits with a note and the plan the staff member saw, top-ups and their correction (the
- * cases of the removed `plan-cli.test.ts`), each with an admin record and a security event carrying
- * the staff actor, and the AI-help cap setting. Fictional accounts only.
+ * of 25, search by name and member email with `%` and `_` taken literally, the statuses, each
+ * house's plan, the reply cap, volume prices and the plan for extra houses with a note and the
+ * moment the staff member saw (spec 034a US2), top-ups and their correction (the cases of the
+ * removed `plan-cli.test.ts`), each with an admin record and a security event carrying the staff
+ * actor, and the AI-help cap setting. Fictional accounts only.
  */
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
@@ -20,7 +21,6 @@ let staffUserId = "";
 let workspaceId = "";
 let ownerEmail = "";
 const tag = `acc${Date.now().toString(36)}`;
-const NO_CUSTOM = { properties: null, seats: null, aiReplies: null };
 
 async function account(id = workspaceId): Promise<AccountDetail> {
   const response = await adminCall(ctx, staff, "GET", `/accounts/${id}`);
@@ -60,8 +60,7 @@ beforeAll(async () => {
   const owner = await newOwner(ctx, `${tag}-owner`);
   ownerEmail = owner.email;
   workspaceId = owner.workspaceId;
-  // newOwner gives the workspace room for a team; this account starts on the plan's limits.
-  await db.query(`UPDATE workspace SET name = $1, seat_limit = NULL WHERE id = $2`, [
+  await db.query(`UPDATE workspace SET name = $1 WHERE id = $2`, [
     `Casa ${tag} 50%_off`,
     workspaceId,
   ]);
@@ -85,7 +84,7 @@ describe("admin accounts (T047)", () => {
     expect(byName.items.map((item) => item.workspaceId)).toEqual([workspaceId]);
     expect(byName.items[0]).toMatchObject({
       ownerEmail,
-      plan: "free",
+      mix: { free: 0, pro: 0, business: 0 },
       properties: 0,
       status: "ok",
       replies: { used: 0 },
@@ -125,75 +124,149 @@ describe("admin accounts (T047)", () => {
     expect((await account(capped)).status).toBe("demo");
   });
 
-  it("changes the plan and custom limits with a note, refusing a stale plan", async () => {
-    const changed = await adminCall(ctx, staff, "PUT", `/accounts/${workspaceId}/plan`, {
-      plan: "pro",
-      custom: { properties: null, seats: 10, aiReplies: 2000 },
-      note: "Socio piloto",
-      expected: { plan: "free", custom: NO_CUSTOM },
+  it("sets each house's plan, the cap, prices and extra houses, refusing a stale page", async () => {
+    const first = await insertProperty(db, workspaceId, { name: "Casa Uno" });
+    const second = await insertProperty(db, workspaceId, { name: "Casa Dos" });
+    const opened = await account();
+    expect(opened).toMatchObject({
+      houses: [
+        { id: first, name: "Casa Uno", plan: "free", status: "active" },
+        { id: second, name: "Casa Dos", plan: "free", status: "active" },
+      ],
+      custom: { aiReplies: null },
+      prices: { proCents: null, businessCents: null },
+      extraPropertyPlan: null,
+      limits: { aiReplies: 50 },
+      totalCents: 0,
+      changedAt: null,
     });
+    const body = {
+      properties: [{ propertyId: first, plan: "pro" }],
+      aiReplies: 2000,
+      proPriceCents: 400,
+      businessPriceCents: null,
+      extraPropertyPlan: "pro",
+      note: "Socio piloto",
+      expectedChangedAt: null,
+    };
+    const changed = await adminCall(ctx, staff, "PUT", `/accounts/${workspaceId}/plan`, body);
     expect(changed.statusCode, changed.body).toBe(200);
-    expect(changed.json<AccountDetail>()).toMatchObject({
-      plan: "pro",
-      custom: { properties: null, seats: 10, aiReplies: 2000 },
-      limits: { seats: 10, aiReplies: 2000 },
+    const saved = changed.json<AccountDetail>();
+    expect(saved).toMatchObject({
+      mix: { free: 1, pro: 1, business: 0 },
+      custom: { aiReplies: 2000 },
+      prices: { proCents: 400, businessCents: null },
+      extraPropertyPlan: "pro",
+      limits: { aiReplies: 2000 },
+      totalCents: 400,
       planNote: "Socio piloto",
     });
+    expect(saved.houses.find((house) => house.id === first)?.plan).toBe("pro");
+    expect(saved.changedAt).not.toBeNull();
+
+    // A page opened before that save is refused (FR-040).
     const stale = await adminCall(ctx, staff, "PUT", `/accounts/${workspaceId}/plan`, {
-      plan: "business",
-      custom: { properties: null, seats: null, aiReplies: null },
+      ...body,
       note: "Otro cambio",
-      expected: { plan: "free", custom: NO_CUSTOM },
     });
     expect(stale.statusCode).toBe(409);
     expect(stale.json()).toMatchObject({ code: "plan_changed" });
-    // Same plan, but the limits changed since the page was opened: refused too (FR-040).
-    const staleLimits = await adminCall(ctx, staff, "PUT", `/accounts/${workspaceId}/plan`, {
-      plan: "pro",
-      custom: { properties: 3, seats: 10, aiReplies: 2000 },
-      note: "Otro cambio",
-      expected: { plan: "pro", custom: NO_CUSTOM },
+
+    // A third active Free house is refused, and nothing of the save is kept.
+    const third = await insertProperty(db, workspaceId, { name: "Casa Tres" });
+    const crowded = await adminCall(ctx, staff, "PUT", `/accounts/${workspaceId}/plan`, {
+      ...body,
+      properties: [{ propertyId: first, plan: "free" }],
+      aiReplies: 10,
+      expectedChangedAt: saved.changedAt,
     });
-    expect(staleLimits.statusCode).toBe(409);
-    expect(staleLimits.json()).toMatchObject({ code: "plan_changed" });
+    expect(crowded.statusCode).toBe(409);
+    expect(crowded.json()).toMatchObject({ code: "free_limit_reached" });
+    expect((await account()).custom.aiReplies).toBe(2000);
+    await db.query(`DELETE FROM property WHERE id = $1`, [third]);
+
+    // A house of another account is not found, and changes nothing.
+    const other = await newOwner(ctx, `${tag}-other`);
+    const foreign = await insertProperty(db, other.workspaceId);
+    const notMine = await adminCall(ctx, staff, "PUT", `/accounts/${workspaceId}/plan`, {
+      ...body,
+      properties: [{ propertyId: foreign, plan: "business" }],
+      expectedChangedAt: saved.changedAt,
+    });
+    expect(notMine.statusCode).toBe(404);
+    const { rows: foreignRows } = await db.query(`SELECT plan FROM property WHERE id = $1`, [
+      foreign,
+    ]);
+    expect(foreignRows).toEqual([{ plan: "free" }]);
+
+    const tooMany = Array.from({ length: 201 }, () => ({
+      propertyId: "00000000-0000-4000-8000-000000000000",
+      plan: "pro",
+    }));
     for (const bad of [
       { note: "" },
       { note: "x".repeat(201) },
-      { custom: { properties: 0, seats: null, aiReplies: null } },
-      { plan: "enterprise" },
+      { aiReplies: 0 },
+      { proPriceCents: 100_001 },
+      { businessPriceCents: -1 },
+      { extraPropertyPlan: "free" },
+      { properties: [{ propertyId: first, plan: "enterprise" }] },
+      { properties: tooMany },
+      { expectedChangedAt: "ayer" },
+      { plan: "pro" },
     ]) {
       const refused = await adminCall(ctx, staff, "PUT", `/accounts/${workspaceId}/plan`, {
-        plan: "pro",
-        custom: { properties: null, seats: null, aiReplies: null },
-        note: "ok",
-        expected: { plan: "pro", custom: { properties: null, seats: 10, aiReplies: 2000 } },
+        ...body,
+        expectedChangedAt: saved.changedAt,
         ...bad,
       });
-      expect(refused.statusCode, JSON.stringify(bad)).toBe(422);
+      expect(refused.statusCode, JSON.stringify(bad).slice(0, 80)).toBe(422);
     }
     expect(await lastRecord("account.plan_changed")).toMatchObject({
       staff_user_id: staffUserId,
       target_id: workspaceId,
-      before: { plan: "free", seats: null, aiReplies: null },
-      after: { plan: "pro", seats: 10, aiReplies: 2000, note: "Socio piloto" },
+      before: {
+        plans: { [first]: "free" },
+        aiReplies: null,
+        proPriceCents: null,
+        businessPriceCents: null,
+        extraPropertyPlan: null,
+      },
+      after: {
+        plans: { [first]: "pro" },
+        aiReplies: 2000,
+        proPriceCents: 400,
+        businessPriceCents: null,
+        extraPropertyPlan: "pro",
+        note: "Socio piloto",
+      },
     });
     expect(await lastEvent("workspace.plan_changed")).toMatchObject({
       actor_user_id: staffUserId,
-      metadata: { from: "free", to: "pro", seats: 10, aiReplies: 2000, properties: "plan" },
+      metadata: { free: 1, pro: 1, business: 0, aiReplies: 2000, extra: "pro" },
     });
     const missing = await adminCall(
       ctx,
       staff,
       "PUT",
       "/accounts/00000000-0000-4000-8000-000000000000/plan",
-      {
-        plan: "pro",
-        custom: { properties: null, seats: null, aiReplies: null },
-        note: "x",
-        expected: { plan: "free", custom: NO_CUSTOM },
-      },
+      { ...body, properties: [] },
     );
     expect(missing.statusCode).toBe(404);
+
+    // A swap in one save commits: Pro to Free and Free to Pro never counts 3 Free on the way.
+    await insertProperty(db, workspaceId, { name: "Casa Cuatro" });
+    const swapped = await adminCall(ctx, staff, "PUT", `/accounts/${workspaceId}/plan`, {
+      ...body,
+      properties: [
+        { propertyId: first, plan: "free" },
+        { propertyId: second, plan: "pro" },
+      ],
+      note: "Cambio de casa",
+      expectedChangedAt: saved.changedAt,
+    });
+    expect(swapped.statusCode, swapped.body).toBe(200);
+    expect(swapped.json<AccountDetail>().mix).toEqual({ free: 2, pro: 1, business: 0 });
   });
 
   it("grants top-ups and lowers one, never raising it", async () => {

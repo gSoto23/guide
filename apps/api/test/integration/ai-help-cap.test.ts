@@ -27,7 +27,9 @@ beforeAll(async () => {
   ctx = await createTestApp(inject("databaseUrl"));
   db = systemQuery(inject("databaseUrl"));
   team = await seedTeam(ctx, db, "ai-help");
-  await db.query(`UPDATE workspace SET property_limit = 10 WHERE id = $1`, [team.workspaceId]);
+  await db.query(`UPDATE workspace SET extra_property_plan = 'pro' WHERE id = $1`, [
+    team.workspaceId,
+  ]);
   const { rows } = await db.query<{ cap: number }>(
     `SELECT ai_help_monthly_cap AS cap FROM network_setting WHERE id = 1`,
   );

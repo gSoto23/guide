@@ -241,7 +241,8 @@ succeeds; nothing else stops (question 8). Staff can retry or waive the month.
 
 - A house archived mid-month stops counting for the cap at once; restoring it is checked like a new
   house.
-- An account with no active houses has a cap of 0 and no total; the plan card says so.
+- An account with no active houses is a Free account: its cap is 50 and its total USD 0, so a new
+  account is never at its cap; the plan card says it has no active houses yet.
 - A Free house moved to Pro by staff in an account with a third house waiting: the host can add it.
 - Moving the last Free house to Pro removes the Free 50 from the cap at once; replies already used
   stay counted, so the account may be at the cap.
@@ -278,8 +279,8 @@ succeeds; nothing else stops (question 8). Staff can retry or waive the month.
 **Caps (034a)**
 
 - **FR-006**: The account's monthly reply cap MUST be its custom cap when staff set one; otherwise
-  50 if it has at least one active Free house, plus 100 per active Pro house and 200 per active
-  Business house. The month stays the UTC calendar month.
+  50 if it has at least one active Free house or no active house, plus 100 per active Pro house
+  and 200 per active Business house. The month stays the UTC calendar month.
 - **FR-007**: A plan change, a new house or an archived house MUST change the cap at once; replies
   already used this month stay counted.
 - **FR-008**: At the cap the chat MUST hand over to the host with `monthly_limit` as today; top-ups

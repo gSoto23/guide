@@ -23,10 +23,11 @@ import {
 } from "./chat-helpers.js";
 
 /**
- * Monthly AI replies (feature 011 US1, T006; feature 019): at the plan's limit the guide chat holds
- * with `monthly_limit`, assistant tests end `monthly_limited`, and no model call is made, unless a
- * top-up has replies left. Usage of earlier months does not count; Pro pools 300 per active
- * property (at least 500); custom limits replace the plan's. Fictional data only.
+ * Monthly AI replies (feature 011 US1, T006; feature 019; spec 034a FR-004): at the cap the guide
+ * chat holds with `monthly_limit` and no model call is made, unless a top-up has replies left;
+ * assistant tests still answer. Usage of earlier months does not count; the cap is 50 when any
+ * active house is Free, plus 100 per Pro and 200 per Business house; a custom cap replaces it.
+ * Fictional data only.
  */
 let handle: DbHandle;
 
@@ -58,9 +59,9 @@ async function onPlan(s: Seeded, values: Partial<typeof workspace.$inferInsert>)
 }
 
 describe("guide chat at the monthly limit (FR-007)", () => {
-  it("holds a Free workspace at 500 replies without a model call and names the monthly limit", async () => {
+  it("holds a Free account at 50 replies without a model call and names the monthly limit", async () => {
     const s = await seed();
-    await used(s, 500);
+    await used(s, 50);
     const id = await guestSays(s, "¿A qué hora es la salida?");
     const { deps: d, llm, emails } = deps();
     expect(await run(s, d, id)).toBe("held");
@@ -82,9 +83,9 @@ describe("guide chat at the monthly limit (FR-007)", () => {
     expect(needsHost.map((email) => email.text).join("\n")).not.toContain("undefined");
   });
 
-  it("answers at 499 replies and ignores earlier months", async () => {
+  it("answers at 49 replies and ignores earlier months", async () => {
     const s = await seed();
-    await used(s, 499);
+    await used(s, 49);
     await used(
       s,
       500,
@@ -96,27 +97,28 @@ describe("guide chat at the monthly limit (FR-007)", () => {
     expect(methods(llm).length).toBeGreaterThan(0);
   });
 
-  it("pools 300 replies per active property on Pro (at least 500) and applies custom limits", async () => {
+  it("adds 100 replies per Pro and 200 per Business house, and applies a custom cap", async () => {
     const pro = await seed();
-    await onPlan(pro, { plan: "pro" });
+    await handle.db.update(property).set({ plan: "pro" }).where(eq(property.id, pro.propertyId));
     await handle.db.insert(property).values({
       workspaceId: pro.workspaceId,
       name: "Casa Segunda",
       guideLanguages: ["es"],
       setupStatus: "ready",
       source: "manual",
+      plan: "business",
     });
-    await used(pro, 599);
+    await used(pro, 299);
     const first = await guestSays(pro, "¿A qué hora es la salida?");
     expect(await run(pro, deps().deps, first)).toBe("answered");
-    // The answer above was reply 600 of 2 × 300.
+    // The answer above was reply 300 of 100 + 200.
     const second = await guestSays(pro, "¿Hay parqueo?");
     const { deps: d, llm } = deps();
     expect(await run(pro, d, second)).toBe("held");
     expect(methods(llm)).toEqual([]);
 
     const custom = await seed();
-    await onPlan(custom, { plan: "business", aiReplyMonthlyLimit: 5 });
+    await onPlan(custom, { aiReplyMonthlyLimit: 5 });
     await used(custom, 5);
     const asked = await guestSays(custom, "¿A qué hora es la salida?");
     expect(await run(custom, deps().deps, asked)).toBe("held");
@@ -141,7 +143,7 @@ describe("guide chat at the monthly limit (FR-007)", () => {
 describe("assistant tests at the monthly limit (spec 032b Q10)", () => {
   it("still answers a test and counts no reply", async () => {
     const s = await seed();
-    await used(s, 500);
+    await used(s, 50);
     const { deps: d, llm } = deps();
     const [test] = await handle.db
       .insert(assistantTest)
@@ -161,7 +163,7 @@ describe("assistant tests at the monthly limit (spec 032b Q10)", () => {
       .select({ replies: chatUsageDaily.replies })
       .from(chatUsageDaily)
       .where(eq(chatUsageDaily.propertyId, s.propertyId));
-    expect(usage?.replies).toBe(500);
+    expect(usage?.replies).toBe(50);
   });
 });
 
@@ -196,7 +198,7 @@ async function topUpRepliesToday(s: Seeded): Promise<number> {
 describe("top-ups after the month's allowance (feature 019 US3)", () => {
   it("answers from a top-up, counts it, and pauses when it runs out", async () => {
     const s = await seed();
-    await used(s, 500);
+    await used(s, 50);
     const id = await topUp(s, 1);
     const first = await guestSays(s, "¿A qué hora es la salida?");
     expect(await run(s, deps().deps, first)).toBe("answered");
@@ -213,7 +215,7 @@ describe("top-ups after the month's allowance (feature 019 US3)", () => {
 
   it("uses the month first, then the oldest top-up, and ignores expired ones", async () => {
     const s = await seed();
-    await used(s, 499);
+    await used(s, 49);
     const expired = await topUp(s, 5, {
       createdAt: sql`now() - interval '13 months'`,
       expiresAt: sql`now() - interval '1 month'`,
@@ -223,7 +225,7 @@ describe("top-ups after the month's allowance (feature 019 US3)", () => {
 
     const first = await guestSays(s, "¿A qué hora es la salida?");
     expect(await run(s, deps().deps, first)).toBe("answered");
-    // Reply 500 of 500: still the month's allowance.
+    // Reply 50 of 50: still the month's allowance.
     expect([await topUpUsed(older), await topUpUsed(newer)]).toEqual([0, 0]);
 
     const second = await guestSays(s, "¿Y a qué hora es la entrada?");
@@ -237,7 +239,7 @@ describe("top-ups after the month's allowance (feature 019 US3)", () => {
 
   it("never draws assistant tests from a top-up (spec 032b Q10)", async () => {
     const s = await seed();
-    await used(s, 500);
+    await used(s, 50);
     const id = await topUp(s, 2);
     const { deps: d } = deps();
     const [test] = await handle.db

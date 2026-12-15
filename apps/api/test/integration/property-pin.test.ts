@@ -35,7 +35,9 @@ beforeAll(async () => {
   ctx = await createTestApp(inject("databaseUrl"), {}, { propertyCount: 1 });
   db = systemQuery(inject("databaseUrl"));
   team = await seedTeam(ctx, db, "propertypin");
-  await db.query(`UPDATE workspace SET plan = 'business' WHERE id = $1`, [team.workspaceId]);
+  await db.query(`UPDATE workspace SET extra_property_plan = 'business' WHERE id = $1`, [
+    team.workspaceId,
+  ]);
   const { rows } = await db.query<{ id: string }>(`SELECT id FROM zone WHERE slug = 'la-fortuna'`);
   laFortuna = rows[0]!.id;
 });

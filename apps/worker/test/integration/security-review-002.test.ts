@@ -196,7 +196,7 @@ beforeAll(async () => {
   });
   await handle.db
     .insert(workspace)
-    .values({ id: workspaceId, name: "Espacio", createdBy: ownerId, propertyLimit: 20 });
+    .values({ id: workspaceId, name: "Espacio", createdBy: ownerId, extraPropertyPlan: "pro" });
   await handle.db.insert(membership).values({ workspaceId, userId: ownerId, role: "owner" });
   const keys = createDataKeyStore(handle.db);
 

@@ -13,7 +13,6 @@ import {
   planPrices,
   priceCents,
   replyCap,
-  roomLeft,
 } from "../../src/plans/index.js";
 
 const mix = (free: number, pro: number, business: number) => ({ free, pro, business });
@@ -32,7 +31,8 @@ describe("plans per property (spec 034a FR-006, FR-012)", () => {
     expect(replyCap(mix(1, 2, 1), null)).toEqual({ limit: 450, source: "plan" });
     expect(replyCap(mix(2, 0, 0), null).limit).toBe(50);
     expect(replyCap(mix(0, 1, 0), null).limit).toBe(100);
-    expect(replyCap(mix(0, 0, 0), null).limit).toBe(0);
+    // No active house: a Free account, never at its cap.
+    expect(replyCap(mix(0, 0, 0), null).limit).toBe(50);
     expect(replyCap(mix(1, 2, 1), 2000)).toEqual({ limit: 2000, source: "custom" });
   });
 
@@ -76,12 +76,6 @@ describe("derived limit basis (spec 011 FR-005)", () => {
     expect(limitBasis(mix(2, 0, 0))).toBe(2);
     expect(limitBasis(mix(1, 1, 0))).toBe(4);
     expect(limitBasis(mix(0, 10, 2))).toBe(14);
-  });
-
-  it("counts room left, with no cap when unlimited", () => {
-    expect(roomLeft(2, 1)).toBe(1);
-    expect(roomLeft(2, 5)).toBe(0);
-    expect(roomLeft(null, 99)).toBe(Number.POSITIVE_INFINITY);
   });
 });
 

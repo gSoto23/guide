@@ -6,6 +6,7 @@ import type { AccountList, AccountListItem } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
 import { accountStatusClass } from "@/lib/admin/accounts";
 import { focusSoon } from "@/lib/admin/focus";
+import { mixParts } from "@/lib/plan";
 import { PageHeader } from "../shell/page-header";
 import { useAdminAccessCheck } from "./admin-actions";
 import { AccountPanel } from "./account-panel";
@@ -65,6 +66,11 @@ export function AccountsPage({ locale }: { locale: string }) {
   }, [load]);
 
   const pages = list ? Math.max(1, Math.ceil(list.totals.accounts / list.pageSize)) : 1;
+  /** Spec 034a FR-019: the plan mix, «2 Pro · 1 Free», or a dash with no active house. */
+  const mix = (item: AccountListItem) =>
+    mixParts(item.mix)
+      .map(({ plan, count }) => `${count} ${t(`plans.${plan}`)}`)
+      .join(" · ") || "—";
   const replies = (item: AccountListItem) =>
     t("repliesValue", {
       used: number.format(item.replies.used),
@@ -144,7 +150,7 @@ export function AccountsPage({ locale }: { locale: string }) {
                       <span className="muted">{item.ownerEmail ?? t("noOwner")}</span>
                     </th>
                     <td>{number.format(item.properties)}</td>
-                    <td>{t(`plans.${item.plan}`)}</td>
+                    <td>{mix(item)}</td>
                     <td>{replies(item)}</td>
                     <td>{status(item)}</td>
                     <td>{open(item)}</td>
@@ -162,7 +168,7 @@ export function AccountsPage({ locale }: { locale: string }) {
                   <p>
                     {t("rowSummary", {
                       properties: item.properties,
-                      plan: t(`plans.${item.plan}`),
+                      plan: mix(item),
                       replies: replies(item),
                     })}
                   </p>

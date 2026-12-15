@@ -25,7 +25,6 @@
     "rate_limited": "Too many attempts. Wait a moment and try again.",
     "internal_error": "Something went wrong. Please try again.",
     "network": "You're offline. Check your connection and try again.",
-    "seat_limit_reached": "All seats in your plan are taken. Remove someone, revoke an invitation, or change your plan in Plan and limits.",
     "already_member": "That person is already in the workspace.",
     "already_invited": "That email already has an open invitation.",
     "email_mismatch": "This invitation is for another email address.",
@@ -74,7 +73,8 @@
     "too_many_requests": "Too many requests for this stay.",
     "ai_help_limit_reached": "This property used all its AI help for this month. It renews on the 1st of next month.",
     "plan_changed": "The plan changed while you were editing it. Load the account again.",
-    "already_queued": "This block is already being drafted again. Wait for it to finish."
+    "already_queued": "This block is already being drafted again. Wait for it to finish.",
+    "free_limit_reached": "An account can hold at most 2 active Free homes. Change another home's plan."
   },
   "auth": {
     "signInCta": "Sign in or create an account",
@@ -201,14 +201,15 @@
       },
       "shown": "{count, plural, =0 {No properties} one {# property} other {# properties}}",
       "planCard": {
-        "title": "{plan} plan",
+        "title": "This month's plan",
+        "total": "USD {amount} a month",
         "replies": "Replies: {used} of {limit} this month"
       }
     },
     "limits": {
-      "usage": "{used} of {limit} properties",
-      "usageUnlimited": "{used} properties · unlimited",
-      "reached": "You've reached your plan's limit of {limit} properties. Remove a property, or contact us to raise the limit."
+      "free": "Free properties: {used} of {limit}",
+      "count": "{count, plural, one {# property} other {# properties}}",
+      "reached": "You already have {limit} Free properties, the most an account can hold. To add more, ask Guidesk for the Pro or Business plan for your new properties."
     },
     "start": {
       "title": "New property",
@@ -498,14 +499,14 @@
         "withoutLink": "This row is still created, without the value that has an error.",
         "row": "Row {row}",
         "chooseTitle": "Choose which rows to create",
-        "chooseIntro": "Your plan allows {free, plural, one {# more property} other {# more properties}} (limit of {limit}). Choose which to create now.",
+        "chooseIntro": "You have {free, plural, one {# Free property} other {# Free properties}} left (at most {limit} per account). Choose which to create now.",
         "overLimit": "Choose up to {free}.",
         "create": "{count, plural, one {Create # property} other {Create # properties}}",
         "creating": "Creating…",
         "cancel": "Cancel and upload another file",
         "cancelled": "You cancelled this file. Nothing was created.",
         "noneValid": "No row can be created. Fix the file and upload it again.",
-        "limitReached": "You've reached your plan's limit of {limit} properties.",
+        "limitReached": "You already have {limit} Free properties, the most an account can hold.",
         "codeIntro": "Codes are stored encrypted with each house and never shown here again.",
         "codeReady": "Ready",
         "codeMissing": "Created without a code",
@@ -595,7 +596,7 @@
       "restore": "Restore",
       "restoring": "Restoring…",
       "restored": "You restored “{name}”.",
-      "limitReached": "Your plan has no room. Remove another property or write to us to raise the limit.",
+      "limitReached": "You already have 2 active Free properties. Remove another Free one, or ask Guidesk for the Pro or Business plan.",
       "gone": "The 30 days are over: this property can't be restored.",
       "banner": "You removed this property. It is deleted for good on {date}."
     },
@@ -878,8 +879,6 @@
     "send": "Send invitation",
     "sending": "Sending…",
     "sent": "Invitation sent to {email}. The link expires in 7 days.",
-    "seats": "{used} of {limit} seats in use",
-    "seatsUnlimited": "{used} seats in use · unlimited",
     "invitationsTitle": "Invitations",
     "noInvitations": "No invitations yet.",
     "status": {
@@ -2143,28 +2142,15 @@
       "pro": "Pro",
       "business": "Business"
     },
-    "current": "{plan} plan",
-    "since": "Since {date}",
-    "limits": {
-      "properties": "Active properties",
-      "aiReplies": "AI replies",
-      "seats": "Seats"
-    },
-    "seatsHint": "Members and pending invitations: {members} {members, plural, one {member} other {members}} and {pending} {pending, plural, one {invitation} other {invitations}}.",
-    "usage": "{used} of {limit}",
-    "unlimited": "{used} · unlimited",
     "custom": "A limit agreed with Guidesk.",
-    "pooled": "{perProperty} per active property, shared across the workspace; at least {minimum}.",
     "resets": "They renew on {date}.",
-    "over": "You're above this limit. Nothing was removed; you can add more once usage is below the limit.",
     "whatCountsTitle": "What counts as an AI reply?",
     "whatCounts": "Every reply the assistant writes with AI: in the guide chat and in assistant tests. Fixed messages, like the reply that sends guests to you, don't count. When the month's replies are used up, the AI keeps going with your top-ups; without one, guests are asked to write to you on their booking platform. Your guides always keep working.",
-    "changeTitle": "Change your plan",
-    "changeBody": "During the pilot, Guidesk changes plans at no cost. Write to us and include your workspace ID.",
+    "changeBody": "During the pilot, Guidesk changes your properties' plans at no cost. Write to us and include your workspace ID.",
     "contact": "Write to {email}",
     "noContact": "Reply to any Guidesk email to ask.",
     "workspaceId": "Workspace ID",
-    "link": "See plan and limits",
+    "link": "See plan ›",
     "bannerWarning": "{left} of {limit} AI replies left this month.",
     "bannerReached": "This month's AI replies are used up and you have no top-ups. The AI is back on {date}; you can ask for more replies.",
     "fromTopUps": "{count, plural, one {# reply this month came from a top-up.} other {# replies this month came from top-ups.}}",
@@ -2178,7 +2164,21 @@
     "askMoreSubject": "More AI replies for workspace {workspaceId}",
     "bannerTopUp": "This month's AI replies are used up; your top-up keeps answering ({left} left).",
     "details": "Plan details",
-    "aiUsage": "{used} of {limit} this month"
+    "aiUsage": "{used} of {limit} this month",
+    "replies": "AI replies",
+    "perHouseTitle": "Plan per property",
+    "price": "USD {amount} a month",
+    "total": "Total: USD {amount} a month",
+    "volume": "Volume prices agreed with Guidesk.",
+    "free": "Free: {used} of {limit}",
+    "freeHint": "Each account has up to 2 Free properties, no card needed.",
+    "extra": "New properties after the 2 Free ones go on {plan}.",
+    "extraNone": "To have more than 2 properties, ask Guidesk for the Pro or Business plan.",
+    "noHouses": "No active properties yet.",
+    "repliesRule": "50 a month if you have any Free property, plus 100 per Pro and 200 per Business property.",
+    "changed": "Last changed: {date}",
+    "changePlan": "Change plan",
+    "changeSubject": "Plan change for workspace {workspaceId}"
   },
   "calendar": {
     "title": "Calendar",
@@ -2942,29 +2942,32 @@
       "previous": "Previous",
       "next": "Next",
       "pageOf": "Page {page} of {pages}",
-      "unlimited": "unlimited",
-      "summary": "{plan} plan · properties {properties} · seats {seats} · {replies} replies a month",
+      "summary": "{mix} · {replies} replies a month · USD {total} a month",
       "note": "Note (why)",
       "noteRule": "Write a note of 1 to 200 characters.",
       "fixErrors": "Check the marked fields.",
       "saving": "Saving…",
       "cancel": "Cancel",
-      "limits": {
-        "properties": "Properties",
-        "seats": "Seats",
-        "aiReplies": "AI replies a month"
-      },
       "plan": {
-        "title": "Plan and limits",
-        "plan": "Plan",
-        "custom": "Custom limits",
-        "customHelp": "Blank uses the plan's value.",
-        "planValue": "Plan's",
+        "title": "Plans and prices",
+        "houses": "Each home's plan",
+        "freeRule": "An account holds at most 2 active Free homes.",
+        "noHouses": "This account has no homes.",
+        "removedHouse": "{name} · archived",
+        "extra": "New homes after the 2 Free ones",
+        "extraNone": "None can be added",
+        "custom": "Own cap and prices",
+        "customHelp": "Blank uses the plans' sum and the list prices: USD 5 Pro and USD 10 Business a home a month.",
+        "replies": "AI replies a month",
+        "planValue": "Plans'",
         "limitRule": "Leave blank or write a whole number from 1 to 1,000,000.",
+        "proPrice": "Pro price a home (USD)",
+        "businessPrice": "Business price a home (USD)",
+        "priceRule": "Leave blank or write an amount from 0 to 1000, with up to 2 decimals.",
         "lastNote": "Last note: {note}",
-        "save": "Save plan",
-        "saved": "{plan} plan saved.",
-        "changed": "Someone changed this account's plan or limits while you were editing them. We loaded the current values."
+        "save": "Save plans",
+        "saved": "Plans saved.",
+        "changed": "Someone changed this account's plans or their settings while you were editing them. We loaded the current values."
       },
       "topUps": {
         "title": "Reply top-up",
@@ -3006,7 +3009,8 @@
           "unverified_account": "That account has not verified its email yet."
         },
         "replaces": "Replaces the founder's commands for plans, top-ups and demos."
-      }
+      },
+      "noActiveHouses": "no active homes"
     },
     "collections": {
       "title": "Collections from businesses",

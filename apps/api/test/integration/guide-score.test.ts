@@ -27,7 +27,9 @@ beforeAll(async () => {
   ctx = await createTestApp(inject("databaseUrl"));
   db = systemQuery(inject("databaseUrl"));
   team = await seedTeam(ctx, db, "guide-score");
-  await db.query(`UPDATE workspace SET property_limit = 10 WHERE id = $1`, [team.workspaceId]);
+  await db.query(`UPDATE workspace SET extra_property_plan = 'pro' WHERE id = $1`, [
+    team.workspaceId,
+  ]);
   almendro = await publishedGuide(ctx, team, { name: "Casa Almendro", skipShare: true });
   guayabo = await publishedGuide(ctx, team, { name: "Casa Guayabo", skipShare: true });
 });

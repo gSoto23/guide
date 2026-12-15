@@ -40,7 +40,9 @@ beforeAll(async () => {
   ctx = await createTestApp(inject("databaseUrl"), {}, { propertyCount: 1 });
   db = systemQuery(inject("databaseUrl"));
   team = await seedTeam(ctx, db, "staycode");
-  await db.query(`UPDATE workspace SET plan = 'business' WHERE id = $1`, [team.workspaceId]);
+  await db.query(`UPDATE workspace SET extra_property_plan = 'business' WHERE id = $1`, [
+    team.workspaceId,
+  ]);
   other = await seedTeam(ctx, db, "staycode-other");
   await insertZone(db, "prueba-caribe", "Prueba Caribe", "PRX", CARIBE, 3);
   zoned = await publishedGuide(ctx, team, { name: "Casa Caribe", place: IN_CARIBE });

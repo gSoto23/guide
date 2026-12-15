@@ -1,9 +1,11 @@
-import type { AccountDetail, AccountStatus } from "@guidesk/contracts";
+import type { AccountDetail, AccountStatus, PlanChangeBody } from "@guidesk/contracts";
 
-export type PlanId = AccountDetail["plan"];
+export type PlanId = AccountDetail["houses"][number]["plan"];
 export const PLAN_IDS: readonly PlanId[] = ["free", "pro", "business"];
-export const LIMIT_KEYS = ["properties", "seats", "aiReplies"] as const;
-export type LimitKey = (typeof LIMIT_KEYS)[number];
+export type ExtraChoice = "pro" | "business" | "none";
+export const EXTRA_CHOICES: readonly ExtraChoice[] = ["pro", "business", "none"];
+/** Spec 034a FR-002: an account holds at most 2 active Free houses. */
+const FREE_LIMIT = 2;
 
 /** Status pills by meaning (C3, UI plan §5.3): success, waiting, neutral for demo accounts. */
 export function accountStatusClass(status: AccountStatus): string {
@@ -12,22 +14,33 @@ export function accountStatusClass(status: AccountStatus): string {
   return "badge badge-success";
 }
 
-/** The plan form (spec 027 FR-033): custom limits as text, blank for the plan's own value. */
+/**
+ * The plans form (spec 034a FR-015, FR-017): each house's plan, the custom reply cap, the two
+ * volume prices in USD and the plan for extra houses, as text; a blank cap or price is the plans'
+ * own value.
+ */
 export interface PlanFormState {
-  plan: PlanId;
-  custom: Record<LimitKey, string>;
+  houses: Record<string, PlanId>;
+  aiReplies: string;
+  proPrice: string;
+  businessPrice: string;
+  extra: ExtraChoice;
   note: string;
 }
 
+/** Cents as a USD amount to edit, for example "5" or "4.50"; blank for the list price. */
+function priceText(cents: number | null): string {
+  if (cents === null) return "";
+  return cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2);
+}
+
 export function planForm(account: AccountDetail): PlanFormState {
-  const text = (value: number | null) => (value === null ? "" : String(value));
   return {
-    plan: account.plan,
-    custom: {
-      properties: text(account.custom.properties),
-      seats: text(account.custom.seats),
-      aiReplies: text(account.custom.aiReplies),
-    },
+    houses: Object.fromEntries(account.houses.map((house) => [house.id, house.plan])),
+    aiReplies: account.custom.aiReplies === null ? "" : String(account.custom.aiReplies),
+    proPrice: priceText(account.prices.proCents),
+    businessPrice: priceText(account.prices.businessCents),
+    extra: account.extraPropertyPlan ?? "none",
     note: "",
   };
 }
@@ -41,30 +54,52 @@ export function parseLimit(text: string): number | null | "invalid" {
   return number >= 1 && number <= 1_000_000 ? number : "invalid";
 }
 
-export type PlanFormErrors = Partial<Record<LimitKey | "note", string>>;
+/**
+ * A volume price in USD as whole cents (spec 034a FR-017): blank is the list price (null), else
+ * 0 to 1 000 with up to 2 decimals, a dot or a comma.
+ */
+export function parsePrice(text: string): number | null | "invalid" {
+  const value = text.trim().replace(/\s/g, "").replace(",", ".");
+  if (value === "") return null;
+  const match = /^(\d{1,4})(?:\.(\d{1,2}))?$/.exec(value);
+  if (!match) return "invalid";
+  const cents = Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
+  return cents <= 100_000 ? cents : "invalid";
+}
 
-export function planFormErrors(form: PlanFormState): PlanFormErrors {
+export type PlanFormErrors = Partial<
+  Record<"houses" | "aiReplies" | "proPrice" | "businessPrice" | "note", string>
+>;
+
+export function planFormErrors(form: PlanFormState, account: AccountDetail): PlanFormErrors {
   const errors: PlanFormErrors = {};
-  for (const key of LIMIT_KEYS) {
-    if (parseLimit(form.custom[key]) === "invalid") errors[key] = "limit";
-  }
+  const freeActive = account.houses.filter(
+    (house) => house.status === "active" && form.houses[house.id] === "free",
+  ).length;
+  if (freeActive > FREE_LIMIT) errors.houses = "free";
+  if (parseLimit(form.aiReplies) === "invalid") errors.aiReplies = "limit";
+  if (parsePrice(form.proPrice) === "invalid") errors.proPrice = "price";
+  if (parsePrice(form.businessPrice) === "invalid") errors.businessPrice = "price";
   const note = form.note.trim();
   if (note.length < 1 || note.length > 200) errors.note = "note";
   return errors;
 }
 
-/** The body of `PUT …/plan`; only when the form has no errors. */
-export function planBody(form: PlanFormState, seen: Pick<AccountDetail, "plan" | "custom">) {
-  const limit = (key: LimitKey) => parseLimit(form.custom[key]) as number | null;
+/**
+ * The body of `PUT …/plan`, only when the form has no errors: the houses whose plan changed, the
+ * account's settings, and the `changedAt` the page was opened with (FR-040).
+ */
+export function planBody(form: PlanFormState, seen: AccountDetail): PlanChangeBody {
   return {
-    plan: form.plan,
-    custom: {
-      properties: limit("properties"),
-      seats: limit("seats"),
-      aiReplies: limit("aiReplies"),
-    },
+    properties: seen.houses
+      .filter((house) => form.houses[house.id] !== house.plan)
+      .map((house) => ({ propertyId: house.id, plan: form.houses[house.id]! })),
+    aiReplies: parseLimit(form.aiReplies) as number | null,
+    proPriceCents: parsePrice(form.proPrice) as number | null,
+    businessPriceCents: parsePrice(form.businessPrice) as number | null,
+    extraPropertyPlan: form.extra === "none" ? null : form.extra,
     note: form.note.trim(),
-    expected: { plan: seen.plan, custom: seen.custom },
+    expectedChangedAt: seen.changedAt,
   };
 }
 
