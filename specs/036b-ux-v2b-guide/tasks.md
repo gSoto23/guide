@@ -11,14 +11,14 @@ guide's size gate runs at the end of every story.
 
 ## Phase 1: Setup
 
-- [ ] T001 Confirm the guide's size baseline with `pnpm --filter @guidesk/guide build && pnpm --filter @guidesk/guide size:check`, and record guide.js gzip bytes in the PR body as the starting point (R11)
-- [ ] T002 [P] Add fixture data for the new parts in `apps/guide/src/fixtures/guide.ts`: times, a keybox row, Wi-Fi with a long network name «CasaDemoCompleta», a pin and zone, an active house code, and businesses at 5, 30 and 80 km with one category empty under 10 km
+- [X] T001 Confirm the guide's size baseline with `pnpm --filter @guidesk/guide build && pnpm --filter @guidesk/guide size:check`, and record guide.js gzip bytes in the PR body as the starting point (R11)
+- [X] T002 [P] Add fixture data for the new parts in `apps/guide/src/fixtures/guide.ts`: times, a keybox row, Wi-Fi with a long network name «CasaDemoCompleta», a pin and zone, an active house code, and businesses at 5, 30 and 80 km with one category empty under 10 km
 
 ## Phase 2: Foundational (blocks the guide stories)
 
-- [ ] T003 Move `Sheet` from `apps/guide/src/pages/benefits-pages.tsx` to `packages/guest-ui/src/components/sheet.tsx`, export it from `packages/guest-ui/src/index.ts`, and update its uses (benefits-pages 156, 299, 491, 644); the guide copy is deleted (R2)
-- [ ] T004 [P] Move `wholeWords` from `packages/guest-ui/src/components/home.tsx` to `packages/guest-ui/src/components/text.tsx` and export it; keep `brand.test.tsx` passing (R3)
-- [ ] T005 [P] Write the e2e helper `expectWholeWords(page, selector)` in `e2e/helpers/text.ts`: per text node, a `Range` per word with exactly one client rect, and no element under the selector with content wider than its box (R3, SC-007)
+- [X] T003 Move `Sheet` from `apps/guide/src/pages/benefits-pages.tsx` to `packages/guest-ui/src/components/sheet.tsx`, export it from `packages/guest-ui/src/index.ts`, and update its uses (benefits-pages 156, 299, 491, 644); the guide copy is deleted (R2)
+- [X] T004 [P] Move `wholeWords` from `packages/guest-ui/src/components/home.tsx` to `packages/guest-ui/src/components/text.tsx` and export it; keep `brand.test.tsx` passing (R3)
+- [X] T005 [P] Write the e2e helper `expectWholeWords(page, selector)` in `e2e/helpers/text.ts`: per text node, a `Range` per word with exactly one client rect, and no element under the selector with content wider than its box (R3, SC-007)
 
 ## Phase 3: User Story 6 - Arrival and the code at a glance (Priority: P1, founder GH-1, GH-2, GH-5, GH-6)
 
@@ -28,19 +28,19 @@ guide's size gate runs at the end of every story.
 
 ### Tests for User Story 6
 
-- [ ] T006 [P] [US6] Unit tests in `packages/guest-ui/test/arrival.test.tsx`:
+- [X] T006 [P] [US6] Unit tests in `packages/guest-ui/test/arrival.test.tsx`:
   - `arrivalSummaries` (FR-033): times, method fallback, network, the «Contraseña» fallback, zone, the address-line fallback;
   - no code or password in any summary (AC-SEC-003);
   - rows left out when empty, and the block left out when all three are;
   - the `<details open>` markup, and each row's `href` and `data-sheet`.
-- [ ] T007 [P] [US6] Unit tests in `packages/guest-ui/test/benefits-code-card.test.tsx`: `BenefitsCodeCard` in its four states renders the label «Tu código de Beneficios», the code, «Válido hasta», the QR link with `data-sheet="code-sheet"`, the points line and its own sheet; there is no «Canjear puntos» without a stay
-- [ ] T008 [P] [US6] Unit tests in `apps/guide/test/pages.test.tsx` (update):
+- [X] T007 [P] [US6] Unit tests in `packages/guest-ui/test/benefits-code-card.test.tsx`: `BenefitsCodeCard` in its four states renders the label «Tu código de Beneficios», the code, «Válido hasta», the QR link with `data-sheet="code-sheet"`, the points line and its own sheet; there is no «Canjear puntos» without a stay
+- [X] T008 [P] [US6] Unit tests in `apps/guide/test/pages.test.tsx` (update):
   - the home renders `.home-top` with ArrivalBlock and BenefitsCodeCard, and the three sheets;
   - the map `iframe` in the «Cómo llegar» sheet has `data-src` and no `src`;
   - the «Llegada» page renders the three parts with the map `src`;
   - `CopyButton` is icon-only with its `aria-label`;
   - the old `.arrival` and BenefitsHomeCard assertions are removed.
-- [ ] T009 [P] [US6] e2e `e2e/specs/guide-home.spec.ts` (new):
+- [ ] T009 [P] [US6] e2e in `e2e/specs/guide-v2.spec.ts` (its home test rewritten, so no new house setup):
   - at 390 and 1440 px: the rows and summaries, each sheet's content, focus in, Esc and ✕ returning focus to the row, copying the Wi-Fi password, folding the block;
   - the code block and its QR sheet;
   - `expectWholeWords` on the home and each open sheet («CasaDemoCompleta», English «Check-out by 10:00»);
@@ -51,20 +51,20 @@ guide's size gate runs at the end of every story.
 
 ### Implementation for User Story 6
 
-- [ ] T010 [US6] `packages/guest-ui/src/components/arrival.tsx`:
+- [X] T010 [US6] `packages/guest-ui/src/components/arrival.tsx`:
   - `arrivalSummaries(guide, t)` and `ArrivalBlock` (`<details class="arrival" open>` with a `<summary>` h2 «Llegada» and the three row links);
   - `CheckInDetails`, `WifiDetails` and `DirectionsDetails`, reshaped from `CheckInCard`, `WifiCell` and `AddressCard` in `home.tsx`; the old three are deleted once nothing uses them;
   - `ArrivalSheets`, the three `Sheet`s with ids `arrival-checkin`, `arrival-wifi` and `arrival-directions`;
   - the map frame in the sheet takes `data-src` (R1).
-- [ ] T011 [US6] `packages/guest-ui/src/components/benefits.tsx`: `BenefitsCodeCard` from the «Beneficios» page's `.code-card` section, with its QR `Sheet`; delete `BenefitsHomeCard` (R2, FR-037)
-- [ ] T012 [US6] `packages/guest-ui/src/pages.tsx` `GuestHome`: the cover, `StayCard`, `div.home-top` (ArrivalBlock, then BenefitsCodeCard with «Ver comercios ›»), `ArrivalSheets`, the tiles, the extras row and install; delete the `.arrival` wrapper (FR-032, FR-038)
-- [ ] T013 [US6] `apps/guide/src/pages/benefits-pages.tsx`: «Beneficios» uses `BenefitsCodeCard`, and the inline code section and its sheet markup are deleted
-- [ ] T014 [US6] `apps/guide/src/handler.tsx` and `apps/guide/src/pages/guide-pages.tsx`: the «Llegada» page `GET /g/{id}/{lang}/arrival` (`ArrivalPage`), with the home's checks and cache header; it redirects home when the three parts are empty; add the route to `router.test.ts`
-- [ ] T015 [US6] `packages/guest-ui/src/components/home.tsx`: `CopyButton` becomes icon-only (`button.copy-icon`, 44×44 px, the same `aria-label`s); update `emergency.tsx`'s use (R3)
-- [ ] T016 [US6] `apps/guide/src/client/guide.ts`:
+- [X] T011 [US6] `packages/guest-ui/src/components/benefits.tsx`: `BenefitsCodeCard` from the «Beneficios» page's `.code-card` section, with its QR `Sheet`; delete `BenefitsHomeCard` (R2, FR-037)
+- [X] T012 [US6] `packages/guest-ui/src/pages.tsx` `GuestHome`: the cover, `StayCard`, `div.home-top` (ArrivalBlock, then BenefitsCodeCard with «Ver comercios ›»), `ArrivalSheets`, the tiles, the extras row and install; delete the `.arrival` wrapper (FR-032, FR-038)
+- [X] T013 [US6] `apps/guide/src/pages/benefits-pages.tsx`: «Beneficios» uses `BenefitsCodeCard`, and the inline code section and its sheet markup are deleted
+- [X] T014 [US6] `apps/guide/src/handler.tsx` and `apps/guide/src/pages/guide-pages.tsx`: the «Llegada» page `GET /g/{id}/{lang}/arrival` (`ArrivalPage`), with the home's checks and cache header; it redirects home when the three parts are empty; add the route to `router.test.ts`
+- [X] T015 [US6] `packages/guest-ui/src/components/home.tsx`: `CopyButton` becomes icon-only (`button.copy-icon`, 44×44 px, the same `aria-label`s); update `emergency.tsx`'s use (R3)
+- [X] T016 [US6] `apps/guide/src/client/guide.ts`:
   - on a sheet's first open, copy `data-src` to `src` for its iframe;
   - keep `wireSheets` for `a[data-sheet]` (`outOfStay()` goes in T050).
-- [ ] T017 [US6] `packages/guest-ui/styles/guide.css`:
+- [X] T017 [US6] `packages/guest-ui/styles/guide.css`:
   - `.home-top` (one column, two from 64rem);
   - `.arrival` (the summary as a 44 px heading button with a chevron that turns, `ul.group` rows);
   - the value row `grid-template-columns: minmax(0, 1fr) auto`;
@@ -72,8 +72,8 @@ guide's size gate runs at the end of every story.
   - `.copy-icon`;
   - `html:has(dialog.sheet[open]) { overflow: hidden }`;
   - delete the `.arrival` grid, `.arrival-side`, `.copy-inline` and the BenefitsHomeCard rules.
-- [ ] T018 [US6] Catalogs `packages/i18n/messages/guest.{es,en}.json`: `arrival.title` «Llegada»/«Arrival», `arrival.checkin`, `arrival.wifi`, `arrival.directions`, `arrival.network` «Red {name}»/«Network {name}», `arrival.password` «Contraseña»/«Password», `arrival.pageTitle`; remove unused keys (`checkIn.title` if unused)
-- [ ] T019 [US6] The host's preview: in `apps/portal/components/guide/preview/guest-frame.tsx` and `apps/portal/lib/guide/preview-target.ts`, a click on `[data-sheet]` opens that dialog inside the preview document and `[data-close]` closes it; update `apps/portal/test/guide-preview.test.ts` and `e2e/specs/guide-preview.spec.ts` (the «Llegada» rows open their sheets; the QR sheet shows the sample code)
+- [X] T018 [US6] Catalogs `packages/i18n/messages/guest.{es,en}.json`: `arrival.title` «Llegada»/«Arrival», `arrival.checkin`, `arrival.wifi`, `arrival.directions`, `arrival.network` «Red {name}»/«Network {name}», `arrival.password` «Contraseña»/«Password», `arrival.pageTitle`; remove unused keys (`checkIn.title` if unused)
+- [X] T019 [US6] The host's preview: in `apps/portal/components/guide/preview/guest-frame.tsx` and `apps/portal/lib/guide/preview-target.ts`, a click on `[data-sheet]` opens that dialog inside the preview document and `[data-close]` closes it; update `apps/portal/test/guide-preview.test.ts` and `e2e/specs/guide-preview.spec.ts` (the «Llegada» rows open their sheets; the QR sheet shows the sample code)
 - [ ] T020 [US6] Update the e2e specs that read the old home: `guide-v2.spec.ts` (the «Instrucciones de check-in» region, Copiar, pills), `guest-us1.spec.ts`, `brand-shell.spec.ts`; run the guide size gate
 
 **Checkpoint**: US6 is complete on its own; the home's first screen is the founder's.
@@ -88,21 +88,21 @@ guide's size gate runs at the end of every story.
 
 ### Tests for User Story 7
 
-- [ ] T021 [P] [US7] Unit tests in `packages/guest-ui/test/map-links.test.tsx`: three links with the spoken names, at least 44×44 px by class, `rel="noopener noreferrer"`, Uber only with `uberUrl`, and «Uber» as text while it has no mark
+- [X] T021 [P] [US7] Unit tests in `packages/guest-ui/test/map-links.test.tsx`: three links with the spoken names, at least 44×44 px by class, `rel="noopener noreferrer"`, Uber only with `uberUrl`, and «Uber» as text while it has no mark
 - [ ] T022 [P] [US7] Unit tests in `packages/ui/test/map-marks.test.tsx`: `GoogleMapsMark` and `WazeMark` draw the files' path data and viewBox unchanged, and the files hold only shapes (as the WhatsApp glyph test does); depends on T025
-- [ ] T023 [P] [US7] Unit tests in `apps/guide/test/router.test.ts` and `apps/guide/test/headers.test.ts`: the page head and the manifest point at hashed icon names that exist in the build; `/assets/*` icons are immutable; `/icons/*` is revalidated; `sw-rules` no longer marks `/icons/` static
+- [X] T023 [P] [US7] Unit tests in `apps/guide/test/router.test.ts` and `apps/guide/test/headers.test.ts`: the page head and the manifest point at hashed icon names that exist in the build; `/assets/*` icons are immutable; `/icons/*` is revalidated; `sw-rules` no longer marks `/icons/` static
 
 ### Implementation for User Story 7
 
-- [ ] T024 [US7] `packages/guest-ui/src/components/map-links.tsx`: `MapLinks` replaces `MapPills` in the «Cómo llegar» sheet, the «Llegada» page and the address fact (`content.tsx`); delete `MapPills` and the `.pills`/`.pill` CSS that only it used; catalogs `maps.google` «Abrir en Google Maps», `maps.waze` «Abrir en Waze», `maps.uber` «Pedir un Uber» (es and en) (R4, FR-040)
+- [X] T024 [US7] `packages/guest-ui/src/components/map-links.tsx`: `MapLinks` replaces `MapPills` in the «Cómo llegar» sheet, the «Llegada» page and the address fact (`content.tsx`); delete `MapPills` and the `.pills`/`.pill` CSS that only it used; catalogs `maps.google` «Abrir en Google Maps», `maps.waze` «Abrir en Waze», `maps.uber` «Pedir un Uber» (es and en) (R4, FR-040)
 - [ ] T025 [US7] **Waits for the founder's files (V2b-3 A):** add the official Google Maps and Waze icons byte for byte under `packages/ui/assets/maps/`, with `GoogleMapsMark` and `WazeMark` in `packages/ui/src/` drawn at 28 px, `aria-hidden`; until the files arrive, `MapLinks` shows each name as text in the same button
 - [ ] T026 [US7] `docs/architecture/adr/0011-google-maps-recorded-third-party-exception.md`: a dated amendment (GH-3, V2b-3) recording the marks, their source and terms (the founder's download), the Uber state, and that C23 is superseded
-- [ ] T027 [US7] `apps/guide/scripts/build-assets.ts`, `apps/guide/src/assets.ts`, `apps/guide/src/components/layout.tsx` and `apps/guide/src/handler.tsx`:
+- [X] T027 [US7] `apps/guide/scripts/build-assets.ts`, `apps/guide/src/assets.ts`, `apps/guide/src/components/layout.tsx` and `apps/guide/src/handler.tsx`:
   - hash the five icons into `assets/{name}.{hash}.{ext}` and the manifest, with `Assets.icons`;
   - link the hashed favicon and Apple touch icon, and list hashed icons in `manifest()`;
   - serve the fixed `/icons/*` with `CACHE.revalidate` (R5, FR-041).
-- [ ] T028 [US7] `apps/guide/src/client/sw-rules.ts` (drop `/icons/` from static) and `apps/guide/src/client/sw.ts` (VERSION `v5`, with the reason in its comment); update `apps/guide/test/sw.test.ts`
-- [ ] T029 [US7] e2e: in `guide-home.spec.ts`, the «Cómo llegar» sheet shows the logo buttons with their names and 44 px boxes; the page head's icon links match the manifest's names; run the guide size gate
+- [X] T028 [US7] `apps/guide/src/client/sw-rules.ts` (drop `/icons/` from static) and `apps/guide/src/client/sw.ts` (VERSION `v5`, with the reason in its comment); update `apps/guide/test/sw.test.ts`
+- [ ] T029 [US7] e2e: in `guide-v2.spec.ts`, the «Cómo llegar» sheet shows the logo buttons with their names and 44 px boxes; the page head's icon links match the manifest's names; run the guide size gate
 
 **Checkpoint**: US6 and US7 together cover all six founder decisions.
 
@@ -116,13 +116,13 @@ guide's size gate runs at the end of every story.
 
 ### Tests for User Story 1
 
-- [ ] T030 [P] [US1] Unit tests in `apps/guide/test/benefits-pages.test.tsx`:
+- [X] T030 [P] [US1] Unit tests in `apps/guide/test/benefits-pages.test.tsx`:
   - `DistanceSlider` markup: the five stop links, the range input `hidden` with its name and `aria-valuetext`, the count line from `groups[].total`;
   - the chips' visible label;
   - `part=list` returns only `section[data-benefits-list]`, with the same checks and cache header;
   - an unknown `part` returns the full page;
   - `r=999` and `c=<script>` fall back and are never echoed (AC-SEC-002).
-- [ ] T031 [P] [US1] Unit tests in `apps/guide/test/client-benefits.test.ts`: the swap keeps the latest answer only (abort), `replaceState` with `r` and `c`, the remembered radius, the offline retry line, and the empty stop's «Ver hasta» moving the slider
+- [X] T031 [P] [US1] Unit tests in `apps/guide/test/client-benefits-filters.test.ts`: the addresses the filters ask for and write (`r` and `c` kept or cleared, no page number, the list part); the swap itself (no reload, no new history entry, focus kept, the remembered radius, the empty stop's «Ver hasta» moving the slider) is covered in the e2e (T032)
 - [ ] T032 [P] [US1] e2e `e2e/specs/benefits-guide.spec.ts` (update):
   - slider by mouse, touch and keyboard at 390 and 1440 px: no navigation, scroll position kept, focus kept, count line, `r=50` in the address;
   - a vertical swipe doesn't change the value;
@@ -133,17 +133,17 @@ guide's size gate runs at the end of every story.
 
 ### Implementation for User Story 1
 
-- [ ] T033 [US1] `packages/guest-ui/src/components/benefits.tsx`: `DistanceSlider` replaces `DistanceChips` (deleted). `CategoryChips` gets a visible label «Categoría» and `aria-labelledby` (R6, FR-001 to FR-004, FR-007)
-- [ ] T034 [US1] `apps/guide/src/handler.tsx` and `apps/guide/src/pages/benefits-pages.tsx`: `part=list` renders only the list section (`BenefitsList`) with the full page's checks; `EmptyScope`'s button names the next stop; the count line sums `groups[].total` (FR-002, FR-005, FR-006)
-- [ ] T035 [US1] `apps/guide/src/client/benefits.ts`:
+- [X] T033 [US1] `packages/guest-ui/src/components/benefits.tsx`: `DistanceSlider` replaces `DistanceChips` (deleted). `CategoryChips` gets a visible label «Categoría» and `aria-labelledby` (R6, FR-001 to FR-004, FR-007)
+- [X] T034 [US1] `apps/guide/src/handler.tsx` and `apps/guide/src/pages/benefits-pages.tsx`: `part=list` renders only the list section (`BenefitsList`) with the full page's checks; `EmptyScope`'s button names the next stop; the count line sums `groups[].total` (FR-002, FR-005, FR-006)
+- [X] T035 [US1] `apps/guide/src/client/benefits-filters.ts` (its own module, imported by `guide.ts`):
   - reveal the range input;
   - `input` updates the value line, and `change` or a stop-link tap fetches `part=list` with an `AbortController`, parses with `DOMParser`, swaps the section and keeps scroll and focus;
   - `replaceState`; the retry line on failure;
   - the chips use the same path; `data-more` sets the chip fade.
 
   Delete the `location.replace` to the remembered radius in `guide.ts` if the swap now applies it in place.
-- [ ] T036 [US1] `packages/guest-ui/styles/guide.css`: `.distance` (the track, the 28 px thumb in a 44 px input, `touch-action: pan-y`, five evenly spaced labels, the unclipped focus ring), the chip label and the right-edge fade; delete the distance chip rules
-- [ ] T037 [US1] Catalogs `guest.{es,en}.json`: `benefits.distanceName` «Distancia desde la casa», `benefits.upTo` «Hasta {km} km · {count, plural, one {# comercio} other {# comercios}}», `benefits.countryCount`, `benefits.seeUpTo` «Ver hasta {km} km», `benefits.retry`, `benefits.categoryLabel`; remove `benefits.distanceChips` if unused; run the guide size gate (R11: if guide.js passes 14.5 KB, move the filter code into `benefits-filters.js`)
+- [X] T036 [US1] `packages/guest-ui/styles/guide.css`: `.distance` (the track, the 28 px thumb in a 44 px input, `touch-action: pan-y`, five evenly spaced labels, the unclipped focus ring), the chip label and the right-edge fade; delete the distance chip rules
+- [X] T037 [US1] Catalogs `guest.{es,en}.json`: `benefits.distanceName` «Distancia desde la casa», `benefits.upTo` «Hasta {km} km» with `benefits.businessesOne`/`businessesOther` (the guest catalogs have no plurals), `benefits.tryRadius` «Ver hasta {km} km», `benefits.retry`, `benefits.categoryLabel`; remove `benefits.distanceChips` if unused; run the guide size gate (R11: if guide.js passes 14.5 KB, move the filter code into `benefits-filters.js`)
 
 **Checkpoint**: «Beneficios» filters without reloading.
 
@@ -170,8 +170,8 @@ guide's size gate runs at the end of every story.
 
 ### Implementation for User Story 2
 
-- [ ] T041 [US2] `packages/guest-ui/src/frame.tsx`: `nav.topnav` in `Bar` (from 64rem), `[data-ask]` on both Chat buttons, the `#ask` id removed; `GuestTab` gains "chat" for the current mark where needed
-- [ ] T042 [US2] `apps/guide/src/client/guide.ts` `wireAsk` and `apps/guide/src/client/chat.ts`:
+- [X] T041 [US2] `packages/guest-ui/src/frame.tsx`: `nav.topnav` in `Bar` (from 64rem), `[data-ask]` on both Chat buttons, the `#ask` id removed; `GuestTab` gains "chat" for the current mark where needed
+- [X] T042 [US2] `apps/guide/src/client/guide.ts` `wireAsk` and `apps/guide/src/client/chat.ts`:
   - bind every `[data-ask]`, and focus returns to the opener;
   - from 64rem, open with `show()` as a side panel, with `html.chat-open` and Esc by `keydown`;
   - below 64rem it stays modal;

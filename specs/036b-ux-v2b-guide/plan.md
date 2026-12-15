@@ -67,8 +67,8 @@ fields and the district are already stored.
   - `apps/api`: the benefits read service's new fields.
   - The portal: sign-in validation, the legal header variant.
 - Playwright e2e with axe:
-  - a new `guide-home.spec.ts` (Llegada, the sheets, whole text, the code block, logos, the
-    no-JS page);
+  - `guide-v2.spec.ts`, its home test rewritten (Llegada, the sheets, whole text, the logos, the
+    no-JS page), so no new house setup; the code block in `benefits-guide.spec.ts`;
   - `benefits-guide.spec.ts` (the slider and in-page filters);
   - a new `guide-desktop.spec.ts` (top bar, columns, chat panel, gallery);
   - `guide-v2`, `benefits-points`, `public-pages`, `provider-validate`, `brand-shell`, `a11y` and

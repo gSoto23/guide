@@ -281,11 +281,21 @@
   },
   "maps": {
     "google": "Google Maps",
+    "openGoogle": "Abrir en Google Maps",
     "waze": "Waze",
-    "uber": "Pedir Uber"
+    "openWaze": "Abrir en Waze",
+    "uber": "Pedir un Uber",
+    "uberName": "Uber"
   },
   "sheet": {
     "close": "Cerrar"
+  },
+  "arrival": {
+    "title": "Llegada",
+    "checkin": "Check-in",
+    "in": "Entrada {time}",
+    "out": "Salida {time}",
+    "network": "Red {name}"
   },
   "wifi": {
     "copyPassword": "Copiar contraseña",
@@ -295,7 +305,6 @@
     "password": "Contraseña"
   },
   "checkIn": {
-    "title": "Instrucciones de check-in",
     "in": "Entrada desde las {time}",
     "out": "Salida hasta las {time}",
     "method": {
@@ -352,14 +361,13 @@
       "souvenirs": "Souvenirs"
     },
     "noneInCategory": "No hay comercios en esta categoría.",
-    "distanceChips": "Distancia",
     "radius": "{km} km",
     "wholeCountry": "Todo el país",
     "seeAllIn": "Ver los {count} de {category} ›",
     "more": "Ver más",
     "noneWithin": "No hay comercios a menos de {km} km de la casa.",
     "noneWithinCategory": "No hay comercios de {category} a menos de {km} km de la casa.",
-    "tryRadius": "Ver a {km} km",
+    "tryRadius": "Ver hasta {km} km",
     "tryCountry": "Ver todo el país",
     "distance": "a {distance}",
     "openNow": "Abierto ahora",
@@ -492,6 +500,13 @@
         "offline": "Necesitas conexión para reservar.",
         "generic": "No pudimos guardar la reserva. Inténtalo de nuevo."
       }
-    }
+    },
+    "distanceName": "Distancia desde la casa",
+    "upTo": "Hasta {km} km",
+    "businessesOne": "1 comercio",
+    "businessesOther": "{count} comercios",
+    "categoryLabel": "Categoría",
+    "retry": "No se pudo actualizar.",
+    "retryButton": "Reintentar"
   }
 }

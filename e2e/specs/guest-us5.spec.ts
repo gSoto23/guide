@@ -35,9 +35,11 @@ test("quickstart 5: offline", async ({ page, browser }) => {
   await expect(guest.getByText("Connect to the internet to show the code.").first()).toBeVisible();
   await guest.goto(home);
   await expect(guest.getByRole("heading", { name: "Casa Colibrí", level: 1 })).toBeVisible();
-  // Spec 026: Wi-Fi is a cell on the saved home page, so the public password shows offline.
-  await expect(guest.locator("#wifi-title")).toBeVisible();
-  await expect(guest.getByText(WIFI_PASSWORD)).toBeVisible();
+  // Spec 036b: Wi-Fi is a sheet on the saved home page, so the public password shows offline.
+  await guest.locator("details.arrival").getByRole("link", { name: /^Wi-Fi/ }).click();
+  const wifi = guest.getByRole("dialog", { name: "Wi-Fi" });
+  await expect(wifi.getByText(WIFI_PASSWORD)).toBeVisible();
+  await wifi.getByRole("button", { name: "Close" }).click();
   await guest.getByRole("link", { name: "Local recommendations" }).click();
   await expect(guest.getByText("This page isn't saved for offline use.")).toBeVisible();
 

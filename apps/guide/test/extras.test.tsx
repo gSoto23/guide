@@ -7,6 +7,7 @@ import { translator } from "../src/i18n.js";
 import { ExtraPage, ExtrasPage, extrasTexts } from "../src/pages/extras-pages.js";
 import { HomePage } from "../src/pages/guide-pages.js";
 import { fixtureHandler, FIXTURE_PUBLIC_ID, get } from "./helpers.js";
+import { FIXED_ICONS } from "../src/assets.js";
 
 /**
  * Extras pages (feature 008 T011, T013; spec 026 T054): the list with prices or "Free", "Offered by
@@ -19,6 +20,7 @@ const assets = {
   style: "/a.css",
   chatScript: "/c.js",
   chatStyle: "/c.css",
+  icons: FIXED_ICONS,
   publicDir: "/tmp",
 };
 

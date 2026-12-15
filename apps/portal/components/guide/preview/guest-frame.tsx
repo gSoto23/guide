@@ -91,9 +91,25 @@ export function GuestPreviewFrame({
     const onClick = (event: MouseEvent) => {
       // The frame's nodes come from another realm: no `instanceof Element` here.
       const origin = event.target as { closest?: (selector: string) => Element | null } | null;
+      // Spec 036b FR-035: the home's sheets («Llegada» rows, the QR) open and close in the frame
+      // as for a guest; the guide's own script doesn't run here.
+      const closer = origin?.closest?.("dialog.sheet [data-close]");
+      if (closer) {
+        (closer.closest("dialog") as HTMLDialogElement | null)?.close();
+        return;
+      }
       const anchor = origin?.closest?.("a[href]") as HTMLAnchorElement | null | undefined;
       if (!anchor) return;
       event.preventDefault();
+      const sheet = anchor.ownerDocument.getElementById(anchor.getAttribute("data-sheet") ?? "");
+      if (sheet && sheet.tagName === "DIALOG") {
+        const dialog = sheet as HTMLDialogElement;
+        dialog.querySelectorAll("iframe[data-src]:not([src])").forEach((map) => {
+          map.setAttribute("src", map.getAttribute("data-src") ?? "");
+        });
+        dialog.showModal();
+        return;
+      }
       const href = anchor.getAttribute("href") ?? "";
       if (href.startsWith("#")) {
         // The skip link: the frame's document would resolve `#main` against the portal's address

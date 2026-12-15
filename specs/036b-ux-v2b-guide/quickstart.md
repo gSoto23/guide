@@ -14,7 +14,7 @@ Run from the repo root with the local test database (never the shared one).
 3. **Builds and budgets**: build the guide and run `pnpm --filter @guidesk/guide size:check`; run
    `pnpm perf:lighthouse:guide`; build the portal and run `pnpm bundle:check` in `apps/portal`.
 4. **e2e**, in Linux Chromium (`scripts/e2e-linux.sh`) for every layout and text spec:
-   - new: `guide-home`, `guide-desktop`;
+   - new: `guide-desktop`; the home in `guide-v2`;
    - `benefits-guide`, `benefits-points`, `guide-v2`, `guest-us1`, `brand-shell`, `guide-preview`;
    - `public-pages`, `provider-validate`, `a11y`, `layout-sweep`.
 

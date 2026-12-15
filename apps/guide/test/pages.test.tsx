@@ -2,9 +2,10 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GuestGuide } from "@guidesk/contracts";
 import { fixtureGuide } from "../src/fixtures/guide.js";
-import { EmergencyPage, SectionPage, HomePage } from "../src/pages/guide-pages.js";
+import { ArrivalPage, EmergencyPage, SectionPage, HomePage } from "../src/pages/guide-pages.js";
 import { translator } from "../src/i18n.js";
 import { fixtureHandler, FIXTURE_PUBLIC_ID, get } from "./helpers.js";
+import { FIXED_ICONS } from "../src/assets.js";
 
 /** What guests see (feature 004 T022): order, facts, placeholders, disclosures, languages. */
 const assets = {
@@ -12,15 +13,21 @@ const assets = {
   style: "/a.css",
   chatScript: "/c.js",
   chatStyle: "/c.css",
+  icons: FIXED_ICONS,
   publicDir: "/tmp",
 };
 
 function render(guide: GuestGuide, sectionId?: string, mapsKey: string | null = null): string {
   const input = { t: translator(guide.language), locale: guide.language, assets, guide, mapsKey };
+  if (sectionId === "arrival") return renderToString(<ArrivalPage {...input} />);
   return renderToString(
     sectionId ? <SectionPage {...input} sectionId={sectionId} /> : <HomePage {...input} />,
   );
 }
+
+/** The home's «Llegada» block alone: its rows and summaries, without the sheets after it. */
+const arrivalBlock = (html: string) =>
+  /<details class="arrival".*?<\/details>/.exec(html)?.[0] ?? "";
 
 const base = fixtureGuide(FIXTURE_PUBLIC_ID, "es")!;
 
@@ -48,39 +55,93 @@ describe("guide pages", () => {
     expect(render(base, wifi.id)).not.toContain('class="hero"');
   });
 
-  it("shows the home in the FR-001 order: card, Wi-Fi, «Cómo llegar», tiles, install (spec 026)", async () => {
+  it("shows the home in the GH-1 order: «Llegada», the code card, tiles, install (spec 036b FR-032)", async () => {
     const html = await (await fixtureHandler()(get(`/g/${FIXTURE_PUBLIC_ID}/es`))).text();
     const order = [
       'id="page-title"',
-      'id="checkin-title"',
-      'id="wifi-title"',
-      'id="address-title"',
+      'id="arrival-title"',
+      'id="benefits-code"',
       'id="blocks-title"',
       'id="install"',
       'class="foot"',
     ].map((marker) => html.indexOf(marker));
     expect(order.every((position) => position > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    // The 023 quick actions, section rows and sheets are gone.
+    // The rows' sheets and the QR's, closed until the script opens them.
+    for (const id of ["arrival-checkin", "arrival-wifi", "arrival-directions", "code-sheet"]) {
+      expect(html).toContain(`<dialog class="sheet" id="${id}"`);
+    }
     expect(html).not.toContain("quick-action");
-    expect(html).not.toContain('<dialog class="sheet"');
     expect(html).toContain(`href="/g/${FIXTURE_PUBLIC_ID}/es/emergency"`);
     expect(html).toContain(`href="/g/${FIXTURE_PUBLIC_ID}/en"`);
   });
 
-  it("pairs the check-in card with Wi-Fi and «Cómo llegar» for the laptop's two columns (UI plan G1)", () => {
+  it("puts «Llegada» open with three rows that open sheets, beside the code card (GH-2, FR-032 to FR-036)", () => {
     const html = render(base);
-    expect(html).toMatch(
-      /<div class="arrival"><section class="checkin"[^>]*>.*?<\/section><div class="arrival-side"><section aria-labelledby="wifi-title">.*?<section id="address"/,
-    );
-    // Without Wi-Fi and address the side is empty, so the card takes the whole width.
+    expect(html).toMatch(/<div class="home-top"><details class="arrival" open="">/);
+    expect(html).toMatch(/<\/details><section class="card benefit-card code-card"/);
+    const block = arrivalBlock(html);
+    const home = `/g/${FIXTURE_PUBLIC_ID}/es`;
+    const rows = block.match(/<a class="row" href="[^"]+" data-sheet="[^"]+">/g) ?? [];
+    expect(rows).toEqual([
+      `<a class="row" href="${home}/arrival#checkin" data-sheet="arrival-checkin">`,
+      `<a class="row" href="${home}/arrival#wifi" data-sheet="arrival-wifi">`,
+      `<a class="row" href="${home}/arrival#directions" data-sheet="arrival-directions">`,
+    ]);
+    // FR-033: the times, the network and the zone; «Check-in» kept whole.
+    expect(block).toContain('<span class="whole-word">Check-in</span>');
+    expect(block).toContain('<span class="row-sub">Entrada 15:00 · Salida 11:00</span>');
+    expect(block).toContain('<span class="row-sub">Red CasaDemoCompleta</span>');
+    expect(block).toContain('<span class="row-sub">Sámara, Nicoya</span>');
+    // Rows with nothing to show are left out, and so is the block.
     const bare = render({
       ...base,
       wifi: { network: null, fieldId: null, password: null },
       address: null,
       map: null,
     });
-    expect(bare).toContain('<div class="arrival-side"></div>');
+    expect(arrivalBlock(bare).match(/data-sheet=/g)).toHaveLength(1);
+    expect(bare).not.toContain('id="arrival-wifi"');
+    const empty = render({
+      ...base,
+      facts: { ...base.facts, checkInTime: null, checkoutTime: null },
+      checkIn: { rows: [], note: null, stepsSectionId: null },
+      wifi: { network: null, fieldId: null, password: null },
+      address: null,
+      map: null,
+    });
+    expect(empty).not.toContain('class="arrival"');
+  });
+
+  it("never puts a code or a password in a summary (AC-SEC-003)", () => {
+    const html = render({
+      ...base,
+      wifi: { network: null, fieldId: null, password: "Palmera77" },
+      zone: null,
+    });
+    const block = arrivalBlock(html);
+    expect(block).not.toContain("Palmera77");
+    expect(block).toContain('<span class="row-sub">Contraseña</span>');
+    // No zone: the address's first line.
+    expect(block).toContain('<span class="row-sub">Calle Ficticia 1</span>');
+    // No times: the first access method; the code stays a placeholder in the sheet.
+    const method = arrivalBlock(
+      render({ ...base, facts: { ...base.facts, checkInTime: null, checkoutTime: null } }),
+    );
+    expect(method).toContain('<span class="row-sub">Acceso: caja de llaves</span>');
+    expect(method).not.toContain("data-field-id");
+  });
+
+  it("serves the «Llegada» page with the three parts, and sends the guest home when empty (FR-036)", async () => {
+    const page = render(base, "arrival");
+    const order = ['id="checkin"', 'id="wifi"', 'id="directions"'].map((marker) =>
+      page.indexOf(marker),
+    );
+    expect(order.every((position) => position > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(page).toContain("<title>Llegada · Casa Demo</title>");
+    const response = await fixtureHandler()(get(`/g/${FIXTURE_PUBLIC_ID}/es/arrival`));
+    expect(response.status).toBe(200);
   });
 
   it("has the out-of-stay note above the tiles, for the script to show (UI plan G8)", () => {
@@ -107,7 +168,8 @@ describe("guide pages", () => {
 
   it("builds the check-in card: times, method rows, codes as placeholders, the note (FR-002, FR-003)", () => {
     const html = render(base);
-    expect(html).toContain("Entrada desde las 15:00 · Salida hasta las 11:00");
+    expect(html).toContain("Entrada desde las 15:00");
+    expect(html).toContain("Salida hasta las 11:00");
     expect(html).toContain("Acceso: caja de llaves");
     expect(html).toContain('data-field-id="00000000-0000-4000-8000-0000000000f1"');
     expect(html).toContain("El código se ve con tu enlace de estadía.");
@@ -137,11 +199,10 @@ describe("guide pages", () => {
 
   it("shows the Wi-Fi network with Copiar, and the password public or as a placeholder", () => {
     const html = render(base);
-    expect(html).toContain('<span class="value">CasaDemo</span>');
-    expect(html).toContain('data-copy="CasaDemo"');
-    // Each Copiar names its field (WCAG 2.4.6); the label still reads «Copiar».
+    expect(html).toContain('<span class="value">CasaDemoCompleta</span>');
+    // FR-039: an icon-only copy button named by its field (WCAG 2.4.6), so the value keeps the row.
     expect(html).toMatch(
-      /data-copy="CasaDemo" aria-label="Copiar red del Wi-Fi" hidden="">.*?<span>Copiar<\/span><\/button>/,
+      /<button type="button" class="copy copy-icon" data-copy="CasaDemoCompleta" aria-label="Copiar red del Wi-Fi" hidden=""><svg[^>]*>.*?<\/svg><\/button>/,
     );
     const open = render({
       ...base,
@@ -158,10 +219,10 @@ describe("guide pages", () => {
     });
     expect(locked).toContain('data-field-id="00000000-0000-4000-8000-0000000000f3"');
     const none = render({ ...base, wifi: { network: null, fieldId: null, password: null } });
-    expect(none).not.toContain('id="wifi-title"');
+    expect(none).not.toContain('id="arrival-wifi"');
   });
 
-  it("prints the address with Copiar and the pills, never Apple Maps, and no frame without a key (FR-004, FR-027)", () => {
+  it("prints the address with copy and the map buttons, never Apple Maps, and no frame without a key (FR-004, FR-027, FR-040)", () => {
     const html = render(base);
     expect(html).toContain('<span class="address-part">Calle Ficticia 1</span>');
     expect(html).toContain('<span class="address-part">Sámara, Nicoya, Guanacaste, 50205</span>');
@@ -173,18 +234,22 @@ describe("guide pages", () => {
       'href="https://www.google.com/maps/search/?api=1&amp;query=9.87%2C-85.55"',
     );
     expect(html).toContain('href="https://waze.com/ul?ll=9.87%2C-85.55&amp;navigate=yes"');
-    // No Uber logo or black style (founder decision 2026-12-09, research R8).
-    expect(html).not.toContain("pill-uber");
+    // GH-3: buttons named «Abrir en Google Maps», «Abrir en Waze» and «Pedir un Uber»; Uber shows
+    // its name as text until its Brand Desk approves the mark (ADR-0011).
     expect(html).toMatch(
-      /<a class="pill" href="https:\/\/m\.uber\.com\/looking\?[^"]*"[^>]*>Pedir Uber<\/a>/,
+      /<a class="map-link map-link-uber" href="https:\/\/m\.uber\.com\/looking\?[^"]*"[^>]*aria-label="Pedir un Uber"><span class="map-link-name">Uber<\/span><\/a>/,
     );
-    expect(html).toContain("Pedir Uber");
     expect(html).not.toContain("maps.apple.com");
     expect(html).not.toContain("<iframe");
     expect(html).not.toContain("map-box");
-    const external = html.match(/<a class="pill[^"]*"[^>]*>/g) ?? [];
+    const external = html.match(/<a class="map-link[^"]*"[^>]*>/g) ?? [];
     expect(external).toHaveLength(3);
     for (const tag of external) expect(tag).toContain('rel="noopener noreferrer"');
+    expect(external.map((tag) => /aria-label="([^"]+)"/.exec(tag)?.[1])).toEqual([
+      "Abrir en Google Maps",
+      "Abrir en Waze",
+      "Pedir un Uber",
+    ]);
     const noPin = render(
       {
         ...base,
@@ -194,15 +259,20 @@ describe("guide pages", () => {
       "test-maps-key",
     );
     expect(noPin).not.toContain("<iframe");
-    expect(noPin).not.toContain("Pedir Uber");
+    expect(noPin).not.toContain("Pedir un Uber");
   });
 
-  it("draws the lazy map frame with a pin and a key (FR-006)", () => {
-    const html = render(base, undefined, "test-maps-key");
+  it("draws the map frame with a pin and a key, waiting in the home's sheet (FR-006, AC-SEC-004)", () => {
+    const url =
+      "https://www.google.com/maps/embed/v1/place?key=test-maps-key&amp;q=66XPVFC2%2B22&amp;zoom=16&amp;language=es";
+    // On the home the frame waits in `data-src` until «Cómo llegar» opens.
+    const home = /<iframe[^>]*>/.exec(render(base, undefined, "test-maps-key"))?.[0] ?? "";
+    expect(home).toContain(`data-src="${url}"`);
+    expect(home).not.toMatch(/ src=/);
+    // On the «Llegada» page it loads lazily as before.
+    const html = render(base, "arrival", "test-maps-key");
     const frame = /<iframe[^>]*>/.exec(html)?.[0] ?? "";
-    expect(frame).toContain(
-      'src="https://www.google.com/maps/embed/v1/place?key=test-maps-key&amp;q=66XPVFC2%2B22&amp;zoom=16&amp;language=es"',
-    );
+    expect(frame).toContain(`src="${url}"`);
     expect(frame).toContain('loading="lazy"');
     expect(frame).toContain('referrerPolicy="strict-origin-when-cross-origin"');
     expect(frame).toContain('title="Mapa de Casa Demo"');
@@ -222,7 +292,9 @@ describe("guide pages", () => {
       /<p class="map-placeholder"[^>]*><svg.*?<\/svg><span>Casa Demo<\/span><\/p>/,
     );
     // The links stay, whatever the frame does.
-    expect(pinOnly).toContain('<a class="pill" href="https://waze.com/ul?ll=9.87%2C-85.55');
+    expect(pinOnly).toContain(
+      '<a class="map-link map-link-waze" href="https://waze.com/ul?ll=9.87%2C-85.55',
+    );
   });
 
   it("lists every block but emergency as a tile link, with its photo when set (FR-007)", () => {
@@ -520,9 +592,16 @@ describe("guide pages", () => {
       expect(tabs[0]).toContain(`href="/g/${FIXTURE_PUBLIC_ID}/${locale}"`);
       expect(tabs[1]).toContain(`href="/g/${FIXTURE_PUBLIC_ID}/${locale}/benefits"`);
       expect(tabs[2]).toContain(`href="/g/${FIXTURE_PUBLIC_ID}/${locale}/extras"`);
-      expect(tabs[3]).toContain('id="ask"');
+      expect(tabs[3]).toContain("data-ask");
       expect(tabbar).not.toMatch(/Cerca|Nearby|Explor/);
       expect(html).not.toContain("/explore");
+      // Spec 036b FR-008: the top bar holds the same four, the current page marked.
+      const topnav = /<nav class="topnav"[^>]*>(.*?)<\/nav>/s.exec(html)?.[1] ?? "";
+      const links = topnav.match(/<(?:a|button)[^>]*class="topnav-link[^"]*"[^>]*>/g) ?? [];
+      expect(links).toHaveLength(4);
+      expect(links[0]).toContain('aria-current="page"');
+      expect(links[1]).toContain(`href="/g/${FIXTURE_PUBLIC_ID}/${locale}/benefits"`);
+      expect(links[3]).toContain("data-ask");
     }
   });
 

@@ -1,5 +1,6 @@
 import type { GuestGuide } from "@guidesk/contracts";
 import {
+  ArrivalParts,
   EmergencyAddress,
   GuestHome,
   GuestSection,
@@ -189,6 +190,34 @@ export function HomePage(input: GuidePageInput) {
       footer
     >
       <GuestHome guide={guide} locale={input.locale} t={t} mapsKey={input.mapsKey ?? null} />
+    </Layout>
+  );
+}
+
+/**
+ * Spec 036b FR-036: the «Llegada» page, where the home's rows lead without the script and offline:
+ * check-in, Wi-Fi and «Cómo llegar», with the same access rules as the home.
+ */
+export function ArrivalPage(input: GuidePageInput) {
+  const { guide, t } = input;
+  const home = `/g/${guide.publicId}/${input.locale}`;
+  return (
+    <Layout
+      {...input}
+      title={`${t("arrival.title")} · ${guide.propertyName}`}
+      guide={guideChrome(input, "/arrival")}
+      back={{ href: home, label: t("nav.home") }}
+      clientTexts={clientTexts(t)}
+    >
+      <h1 className="title" id="page-title">
+        {t("arrival.title")}
+      </h1>
+      <ArrivalParts
+        guide={guide}
+        stepsHref={guide.checkIn.stepsSectionId ? `${home}/${guide.checkIn.stepsSectionId}` : null}
+        mapsKey={input.mapsKey ?? null}
+        t={t}
+      />
     </Layout>
   );
 }

@@ -16,6 +16,7 @@ import {
 } from "@guidesk/ui";
 import type { Translate } from "../i18n.js";
 import { useGuestView } from "../view-state.js";
+import { MapLinks } from "./map-links.js";
 
 /**
  * Guide content as the guest sees it (feature 004 FR-003 to FR-010). Locked fields render as
@@ -134,29 +135,6 @@ function LockedField({ field, t }: { field: GuestLockedField | undefined; t: Tra
   return <CodePlaceholder fieldId={field.id} kind={field.kind} label={field.label} t={t} />;
 }
 
-/**
- * Google Maps, Waze and «Pedir Uber» (with a pin), each in a new tab (FR-005). «Pedir Uber» is a
- * plain pill like the others, with no Uber logo (founder decision 2026-12-09, research R8).
- */
-export function MapPills({ map, t }: { map: NonNullable<GuestGuide["map"]>; t: Translate }) {
-  const external = { target: "_blank", rel: "noopener noreferrer" } as const;
-  return (
-    <p className="pills">
-      <a className="pill" href={map.googleUrl} {...external}>
-        {t("maps.google")}
-      </a>
-      <a className="pill" href={map.wazeUrl} {...external}>
-        {t("maps.waze")}
-      </a>
-      {map.uberUrl ? (
-        <a className="pill" href={map.uberUrl} {...external}>
-          {t("maps.uber")}
-        </a>
-      ) : null}
-    </p>
-  );
-}
-
 function CopyValue({ value, t }: { value: string; t: Translate }) {
   // The page script shows «Copiar» where the clipboard works; the preview shows it as guests do.
   const view = useGuestView();
@@ -231,7 +209,7 @@ function Fact({ item, guide, t }: { item: GuestItem; guide: GuestGuide; t: Trans
           <p>
             <strong>{t("facts.address")}</strong> {fact.value}
           </p>
-          {guide.map ? <MapPills map={guide.map} t={t} /> : null}
+          {guide.map ? <MapLinks map={guide.map} t={t} /> : null}
         </div>
       );
   }

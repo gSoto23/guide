@@ -31,10 +31,15 @@ test("the preview shows the guest page for each guest, codes hidden", async ({ p
   // 032c staging F1: a `srcdoc` document, so the map's request carries the portal's origin as
   // the referrer that the Maps key allows (a frame without `src` sends none).
   expect(page.frames().some((frame) => frame.url() === "about:srcdoc")).toBe(true);
-  await expect(guest.getByText("Entrada desde las 15:00")).toBeVisible();
-  await expect(guest.getByRole("heading", { name: "Cómo llegar" })).toBeVisible();
-  await expect(guest.getByText("Calle Ficticia 123")).toBeVisible();
-  await expect(guest.getByRole("link", { name: "Waze" })).toBeVisible();
+  // Spec 036b: «Llegada»'s rows open their sheets inside the preview, as for a guest.
+  const arrival = guest.locator("details.arrival");
+  await expect(arrival.getByRole("link", { name: /^Check-in/ })).toContainText("Entrada 15:00");
+  await arrival.getByRole("link", { name: /^Cómo llegar/ }).click();
+  const directions = guest.getByRole("dialog", { name: "Cómo llegar" });
+  await expect(directions.getByText("Calle Ficticia 123")).toBeVisible();
+  await expect(directions.getByRole("link", { name: "Abrir en Waze" })).toBeVisible();
+  await directions.getByRole("button", { name: "Cerrar" }).click();
+  await expect(directions).toBeHidden();
   await expect(guest.getByRole("navigation", { name: "Secciones de la guía" })).toBeVisible();
   await expect(
     guest.getByText("Los bloques y el chat se ven igual que durante la estadía."),
@@ -106,7 +111,8 @@ test("on a desktop the guest page is a phone beside the controls", async ({ page
   await expect(guest.getByRole("heading", { name: "Tu estadía" })).toBeVisible();
   const box = await page.locator('iframe[title="Vista previa de la guía"]').boundingBox();
   expect(box?.width).toBe(390);
-  // Emergency, Benefits and Extras do nothing in the preview; Waze opens in a new tab.
+  // Emergency, Benefits and Extras do nothing in the preview; Waze, in «Cómo llegar», opens in a
+  // new tab.
   const before = page.url();
   await guest.getByRole("link", { name: "Emergencia" }).first().click();
   expect(page.url()).toBe(before);
@@ -115,8 +121,9 @@ test("on a desktop the guest page is a phone beside the controls", async ({ page
   await page.context().route(/^https:\/\/(www\.)?waze\.com\//, (route) =>
     route.fulfill({ contentType: "text/html", body: "" }),
   );
+  await guest.locator("details.arrival").getByRole("link", { name: /^Cómo llegar/ }).click();
   const popup = page.waitForEvent("popup");
-  await guest.getByRole("link", { name: "Waze" }).click();
+  await guest.getByRole("link", { name: "Abrir en Waze" }).click();
   const waze = await popup;
   expect(waze.url()).toMatch(/^https:\/\/(www\.)?waze\.com\//);
   await waze.close();

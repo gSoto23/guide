@@ -10,6 +10,7 @@ import {
   UnavailablePage,
 } from "../src/pages/simple-pages.js";
 import { FIXTURE_PUBLIC_ID } from "./helpers.js";
+import { FIXED_ICONS } from "../src/assets.js";
 
 /** Feature 015: icon tiles, the Free credit, link previews, and illustrated status pages. */
 const assets = {
@@ -17,6 +18,7 @@ const assets = {
   style: "/a.css",
   chatScript: "/c.js",
   chatStyle: "/c.css",
+  icons: FIXED_ICONS,
   publicDir: "/tmp",
 };
 const PORTAL = "https://app.example.com";
@@ -33,7 +35,8 @@ function home(locale: "es" | "en", credit: boolean) {
 describe("guide rows and tiles (feature 015 FR-010, FR-014; spec 026 FR-007)", () => {
   it("gives the extras row an icon, the whole title, and a chevron", () => {
     const { html } = home("es", false);
-    const rows = html.match(/<a class="row"[^>]*>.*?<\/a>/g) ?? [];
+    // The extras row; «Llegada»'s rows open sheets (spec 036b).
+    const rows = html.match(/<a class="row" href="[^"]*\/extras"[^>]*>.*?<\/a>/g) ?? [];
     expect(rows).toHaveLength(1);
     expect(rows[0]).toContain('class="icon row-icon"');
     expect(rows[0]).toMatch(/<span class="row-title">[^<]+<\/span>/);
@@ -48,11 +51,11 @@ describe("guide rows and tiles (feature 015 FR-010, FR-014; spec 026 FR-007)", (
       expect(tile).toContain('class="tile-icon"');
       expect(tile).toContain('aria-hidden="true"');
       expect(tile).toMatch(
-        /<span class="tile-title">(?:[^<]|<span class="tile-word">[^<]+<\/span>)+<\/span>/,
+        /<span class="tile-title">(?:[^<]|<span class="whole-word">[^<]+<\/span>)+<\/span>/,
       );
     }
     // #104 audit B2: a hyphenated word stays on one line.
-    expect(html).toContain('Bienvenida y <span class="tile-word">check-in</span>');
+    expect(html).toContain('Bienvenida y <span class="whole-word">check-in</span>');
   });
 
   it("reaches emergency from the bar on the home", () => {

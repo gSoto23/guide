@@ -169,7 +169,8 @@ export function fixtureGuide(publicId: string, language: "es" | "en"): GuestGuid
         set: true,
       },
     ],
-    wifi: { network: "CasaDemo", fieldId: null, password: null },
+    // Spec 036b: a long network name, so the whole-word checks and the size gate see one.
+    wifi: { network: "CasaDemoCompleta", fieldId: null, password: null },
     // Spec 026: the house data of the home (synthetic; the pin is in the sea off Sámara).
     checkIn: {
       rows: [{ method: "keybox", fieldId: "00000000-0000-4000-8000-0000000000f1" }],
@@ -259,6 +260,23 @@ const FIXTURE_BUSINESSES = [
     es: "5 % de descuento",
     en: "5% off",
     distanceMeters: 800,
+  },
+  // Spec 036b: one business past 25 km and one past 50 km, so each slider stop shows a change.
+  {
+    id: "00000000-0000-4000-8000-0000000000b4",
+    name: "Mariscos Ficticios",
+    category: "food" as const,
+    es: "10 % de descuento",
+    en: "10% off",
+    distanceMeters: 30000,
+  },
+  {
+    id: "00000000-0000-4000-8000-0000000000b5",
+    name: "Canopy de Prueba",
+    category: "tours" as const,
+    es: "20 % de descuento",
+    en: "20% off",
+    distanceMeters: 80000,
   },
 ];
 

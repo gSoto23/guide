@@ -1,18 +1,28 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { addStay, propertyLink, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
+import { expectWholeWords } from "../helpers/text";
 
 /**
- * Spec 026 US1 and US6 (T028, T079, quickstart 5–7 and 10): the guide home with the check-in card, Wi-Fi and «Cómo
- * llegar». The property link shows placeholders and no code in the HTML; the stay link shows the
- * card code; Copiar copies the address; with no Maps key there is no frame and no console error;
- * on a 390 × 844 phone the card, Wi-Fi and address start within two screens. All data is fictional.
+ * Spec 026 US1 and spec 036b US6 (T009, T020): the guide home's «Llegada» block, whose rows open
+ * the check-in, Wi-Fi and «Cómo llegar» sheets. The property link shows placeholders and no code
+ * in the HTML; the stay link shows the code; the copy buttons copy; with no Maps key there is no
+ * frame and no console error; nothing is cut at 390 or 1440 px; without the script each row opens
+ * the «Llegada» page. All data is fictional.
  */
 const CARD_CODE = "731904";
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const PHONE = { width: 390, height: 844 };
 
-test("guide v2: check-in card, Wi-Fi and «Cómo llegar»", async ({ page, browser }) => {
+async function expectNoViolations(page: Page, where: string): Promise<void> {
+  const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+  expect(
+    violations.map((v) => ({ rule: v.id, targets: v.nodes.slice(0, 5).map((n) => n.target) })),
+    `axe violations on the ${where}`,
+  ).toEqual([]);
+}
+
+test("guide v2: «Llegada» and its sheets (spec 036b US6)", async ({ page, browser }) => {
   test.setTimeout(180_000);
   await signIn(page, uniqueEmail("guide-v2"));
   const guide = await publishGuide(page);
@@ -61,57 +71,115 @@ test("guide v2: check-in card, Wi-Fi and «Cómo llegar»", async ({ page, brows
   await expect(guest).toHaveURL(/\/es$/);
   // FR-001: the zone under the name, from the house's distrito.
   await expect(guest.locator("hgroup .zone")).toHaveText("Sámara, Nicoya");
+  // GH-4 (FR-041): the tab icon has a hashed name that the build serves.
+  const favicon = (await guest.locator('link[rel="icon"]').getAttribute("href")) ?? "";
+  expect(favicon).toMatch(/^\/assets\/favicon\.[0-9a-f]{10}\.svg$/);
+  expect((await guest.request.get(new URL(favicon, guest.url()).href)).status()).toBe(200);
   // UI plan G8: outside a stay the home says blocks and the chat work the same.
   const outOfStay = guest.getByText("Los bloques y el chat se ven igual que durante la estadía.");
   await expect(outOfStay).toBeVisible();
-  const card = guest.getByRole("region", { name: "Instrucciones de check-in" });
-  await expect(card).toContainText("Entrada desde las 15:00");
-  await expect(card).toContainText("Acceso: caja de llaves");
-  await expect(card).toContainText("La caja está junto al portón verde.");
-  await expect(card.getByText("El código se ve con tu enlace de estadía.")).toBeVisible();
+
+  // Spec 036b GH-2: «Llegada», open, three one-line rows with their summaries (FR-032, FR-033).
+  const arrival = guest.locator("details.arrival");
+  await expect(arrival).toHaveAttribute("open", "");
+  const checkInRow = arrival.getByRole("link", { name: /^Check-in/ });
+  const wifiRow = arrival.getByRole("link", { name: /^Wi-Fi/ });
+  const directionsRow = arrival.getByRole("link", { name: /^Cómo llegar/ });
+  await expect(checkInRow).toContainText("Entrada 15:00 · Salida 11:00");
+  await expect(wifiRow).toContainText("Red CasaColibri");
+  await expect(directionsRow).toContainText("Sámara, Nicoya");
+  // SC-006: the block starts on the first screen.
+  const top = await arrival.boundingBox();
+  expect(top!.y, "«Llegada» starts on the first screen").toBeLessThan(PHONE.height);
+  await expectWholeWords(guest, "main", "home at 390 px");
+
+  // Check-in opens in a sheet: times, the method, the note, the code as the property link's note.
+  await checkInRow.click();
+  const checkIn = guest.getByRole("dialog", { name: "Check-in" });
+  await expect(checkIn).toBeVisible();
+  await expect(checkIn).toContainText("Entrada desde las 15:00");
+  await expect(checkIn).toContainText("Acceso: caja de llaves");
+  await expect(checkIn).toContainText("La caja está junto al portón verde.");
+  await expect(checkIn.getByText("El código se ve con tu enlace de estadía.")).toBeVisible();
   expect(await guest.content()).not.toContain(CARD_CODE);
-  await expect(guest.locator("#wifi-title")).toBeVisible();
-  await expect(guest.getByText("CasaColibri").first()).toBeVisible();
-  const address = guest.locator("#address");
-  await expect(address).toContainText("Sámara, Nicoya, Guanacaste, 50205");
-  await expect(address.getByRole("link", { name: /Google Maps/ })).toBeVisible();
-  await expect(address.getByRole("link", { name: /Waze/ })).toBeVisible();
-  await expect(address.getByRole("link", { name: "Pedir Uber" })).toBeVisible();
-  // FR-027: no key, so no map frame and nothing blocked by the CSP.
-  await expect(guest.locator("iframe")).toHaveCount(0);
+  await expectWholeWords(guest, "dialog[open]", "check-in sheet");
+  await expectNoViolations(guest, "check-in sheet");
+  // FR-036: Esc closes it and focus returns to its row.
+  await guest.keyboard.press("Escape");
+  await expect(checkIn).toBeHidden();
+  await expect(checkInRow).toBeFocused();
 
-  // SC-001: the card, Wi-Fi and address start within the first two screens.
-  for (const id of ["#checkin-title", "#wifi-title", "#address-title"]) {
-    const box = await guest.locator(id).boundingBox();
-    expect(box, id).not.toBeNull();
-    expect(box!.y, `${id} starts within two screens`).toBeLessThan(PHONE.height * 2);
+  // Wi-Fi: the network with an icon-only copy button named by its field (FR-039).
+  await wifiRow.click();
+  const wifi = guest.getByRole("dialog", { name: "Wi-Fi" });
+  await expect(wifi.getByText("CasaColibri")).toBeVisible();
+  await wifi.getByRole("button", { name: "Copiar red del Wi-Fi" }).click();
+  expect(await guest.evaluate(() => navigator.clipboard.readText())).toBe("CasaColibri");
+  await wifi.getByRole("button", { name: "Cerrar" }).click();
+  await expect(wifi).toBeHidden();
+  await expect(wifiRow).toBeFocused();
+
+  // «Cómo llegar»: the address, the map buttons, and no frame without a key (FR-027).
+  await directionsRow.click();
+  const directions = guest.getByRole("dialog", { name: "Cómo llegar" });
+  await expect(directions).toContainText("Sámara, Nicoya, Guanacaste, 50205");
+  // GH-3 (FR-040): the map apps as buttons with spoken names and 44 px targets.
+  for (const name of ["Abrir en Google Maps", "Abrir en Waze", "Pedir un Uber"]) {
+    const button = directions.getByRole("link", { name });
+    await expect(button).toBeVisible();
+    const box = await button.boundingBox();
+    expect(box!.width, name).toBeGreaterThanOrEqual(44);
+    expect(box!.height, name).toBeGreaterThanOrEqual(44);
   }
-
-  // Each Copiar is named by its field (WCAG 2.4.6).
-  await address.getByRole("button", { name: "Copiar dirección" }).click();
+  await expect(guest.locator("iframe")).toHaveCount(0);
+  await directions.getByRole("button", { name: "Copiar dirección" }).click();
   await expect(guest.locator("#copy-status")).toHaveText("Copiado");
-  // While it shows «Copiado», that is also its name (WCAG 2.5.3); then «Copiar dirección» again.
-  await expect(address.getByRole("button", { name: "Copiado" })).toBeVisible();
+  // While it shows «Copiado», that is also its name (WCAG 2.5.3).
+  await expect(directions.getByRole("button", { name: "Copiado" })).toBeVisible();
   expect(await guest.evaluate(() => navigator.clipboard.readText())).toBe(
     "Calle Ficticia 123; Sámara, Nicoya, Guanacaste, 50205",
   );
+  await expectWholeWords(guest, "dialog[open]", "«Cómo llegar» sheet");
+  await guest.keyboard.press("Escape");
 
-  const { violations } = await new AxeBuilder({ page: guest }).withTags(WCAG_TAGS).analyze();
-  expect(
-    violations.map((v) => ({ rule: v.id, targets: v.nodes.slice(0, 5).map((n) => n.target) })),
-    "axe violations on the guide home",
-  ).toEqual([]);
+  // FR-034: the heading folds and unfolds the rows.
+  await arrival.locator("summary").click();
+  await expect(checkInRow).toBeHidden();
+  await arrival.locator("summary").click();
+  await expect(checkInRow).toBeVisible();
+
+  await expectNoViolations(guest, "guide home");
   expect(errors, "console errors").toEqual([]);
 
-  // The stay link, inside the stay: the card's code shows.
+  // Nothing is cut at 1440 px either (FR-039); the side by side is in benefits-guide.
+  await guest.setViewportSize({ width: 1440, height: 900 });
+  await expectWholeWords(guest, "main", "home at 1440 px");
+  await guest.setViewportSize(PHONE);
+
+  // The stay link, inside the stay: the card's code shows in the check-in sheet.
   await guest.goto(stayLink);
   await expect(guest).toHaveURL(/\/es$/);
-  await card.getByRole("button", { name: "Mostrar código" }).click();
-  await expect(card).toContainText(CARD_CODE);
-  // Inside the stay the out-of-stay note stays hidden.
   await expect(outOfStay).toBeHidden();
-  await expect(card.getByRole("button", { name: "Copiar Código de la caja" })).toBeVisible();
+  await checkInRow.click();
+  await checkIn.getByRole("button", { name: "Mostrar código" }).click();
+  await expect(checkIn).toContainText(CARD_CODE);
+  await expect(checkIn.getByRole("button", { name: "Copiar Código de la caja" })).toBeVisible();
   await context.close();
+
+  // Without the script, a row is a link to the «Llegada» page at its part (FR-036).
+  const plain = await browser.newContext({
+    locale: "es-CR",
+    viewport: PHONE,
+    javaScriptEnabled: false,
+  });
+  const noScript = await plain.newPage();
+  await noScript.goto(link);
+  await noScript.locator("details.arrival").getByRole("link", { name: /^Wi-Fi/ }).click();
+  await expect(noScript).toHaveURL(/\/es\/arrival#wifi$/);
+  await expect(noScript.getByRole("heading", { name: "Llegada", level: 1 })).toBeVisible();
+  await expect(noScript.locator("#wifi")).toContainText("CasaColibri");
+  await expect(noScript.locator("#checkin")).toContainText("Acceso: caja de llaves");
+  await plain.close();
 });
 
 test("guide v2: the install card prompts where the browser can install, and shows iPhone steps (R16)", async ({

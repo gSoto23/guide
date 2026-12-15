@@ -5,6 +5,7 @@
  */
 import type { GuestBookingView } from "@guidesk/contracts";
 import { createBenefits, rememberedRadius } from "./benefits.js";
+import { wireFilters } from "./benefits-filters.js";
 import { createBookings } from "./bookings.js";
 import { createMyBookings } from "./my-bookings.js";
 import { channelTarget, requestCard, type ExtraRequest } from "./requests.js";
@@ -731,16 +732,17 @@ async function exchange(container: HTMLElement): Promise<void> {
 // The chat (feature 005 research R10): its script and styles load on the first tap ---------------------
 
 function wireAsk(): void {
-  const ask = document.getElementById("ask") as HTMLButtonElement | null;
-  if (!ask || !publicId) return;
-  ask.hidden = false;
-  // Spec 026: a block page's «Pregúntale al asistente» opens the same chat.
-  document.querySelectorAll<HTMLElement>("[data-ask-link]").forEach((link) => {
-    link.hidden = false;
-    link.querySelector("button")?.addEventListener("click", () => ask.click());
-  });
+  // Spec 036b FR-008: the tab bar's Chat and, from 1024 px, the top bar's.
+  const asks = Array.from(document.querySelectorAll<HTMLButtonElement>("button[data-ask]"));
+  const first = asks[0];
+  if (!first || !publicId) return;
   let loaded = false;
-  ask.addEventListener("click", () => {
+  // FR-011: the chat gives focus back to the control that opened it.
+  const openFrom = (opener: HTMLElement) => {
+    document
+      .querySelectorAll("[data-ask-opener]")
+      .forEach((marked) => marked.removeAttribute("data-ask-opener"));
+    opener.setAttribute("data-ask-opener", "");
     if (loaded) {
       document.dispatchEvent(new Event("guidesk:ask"));
       return;
@@ -748,13 +750,23 @@ function wireAsk(): void {
     loaded = true;
     const style = el("link");
     style.rel = "stylesheet";
-    style.href = ask.dataset.chatStyle ?? "";
+    style.href = first.dataset.chatStyle ?? "";
     document.head.append(style);
     const script = el("script");
-    script.src = ask.dataset.chatScript ?? "";
+    script.src = first.dataset.chatScript ?? "";
     script.defer = true;
     script.addEventListener("error", () => (loaded = false));
     document.head.append(script);
+  };
+  for (const ask of asks) {
+    ask.hidden = false;
+    ask.addEventListener("click", () => openFrom(ask));
+  }
+  // Spec 026: a block page's «Pregúntale al asistente» opens the same chat.
+  document.querySelectorAll<HTMLElement>("[data-ask-link]").forEach((link) => {
+    link.hidden = false;
+    const button = link.querySelector("button");
+    button?.addEventListener("click", () => openFrom(button));
   });
 }
 
@@ -767,10 +779,21 @@ function wireSheets(): void {
     link.addEventListener("click", (event) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
       event.preventDefault();
-      sheet.showModal();
+      openSheet(sheet);
     });
   });
   document.querySelectorAll<HTMLDialogElement>("dialog.sheet").forEach(wireSheet);
+}
+
+/** Spec 036b AC-SEC-004: a map frame in a sheet loads only once the sheet has been opened. */
+function openSheet(sheet: HTMLDialogElement): void {
+  sheet.dataset.opened = "";
+  if (navigator.onLine) {
+    sheet.querySelectorAll<HTMLIFrameElement>("iframe[data-src]:not([src])").forEach((frame) => {
+      frame.setAttribute("src", frame.dataset.src ?? "");
+    });
+  }
+  sheet.showModal();
 }
 
 /** A sheet closes from its ✕, the dimmed backdrop and a pull down from the top. */
@@ -828,6 +851,7 @@ function wireMap(): void {
   if (frames.length === 0) return;
   const set = (online: boolean) => {
     for (const frame of frames) {
+      if (frame.closest("dialog.sheet:not([data-opened])")) continue;
       const src = frame.getAttribute("src") ?? frame.dataset.src;
       if (!src) continue;
       frame.dataset.src = src;
@@ -917,14 +941,20 @@ function start(): void {
     setItem: (key: string, value: string) => localStorage.setItem(key, value),
     removeItem: (key: string) => localStorage.removeItem(key),
   };
-  // Spec 028 FR-011a: G4 opens at the distance the guest chose earlier in this browser session.
+  // Spec 028 FR-011a: G4 opens at the distance the guest chose earlier in this browser session;
+  // spec 036b FR-005: the filters apply in the page, and so does the remembered distance.
   if (document.querySelector("[data-benefits-list]")) {
-    try {
-      const to = rememberedRadius(location.href, publicId, sessionStorage);
-      if (to) location.replace(to);
-    } catch {
-      // No session storage (private mode): the page keeps the address's distance.
-    }
+    const remember = () => {
+      try {
+        return rememberedRadius(location.href, publicId, sessionStorage);
+      } catch {
+        // No session storage (private mode): the page keeps the address's distance.
+        return null;
+      }
+    };
+    const go = wireFilters(() => void remember());
+    const to = remember();
+    if (to) (go ?? ((href: string) => location.replace(href)))(to);
   }
   const benefits = createBenefits({ publicId, lang, text, api, storage, wireSheet });
   const bookings = createBookings({ lang, text, api });

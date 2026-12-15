@@ -4,6 +4,7 @@ import { fixtureGuide } from "../src/fixtures/guide.js";
 import { HomePage, clientTexts } from "../src/pages/guide-pages.js";
 import { translator } from "../src/i18n.js";
 import { fixtureHandler, FIXTURE_PUBLIC_ID, get } from "./helpers.js";
+import { FIXED_ICONS } from "../src/assets.js";
 
 /** Feature 014 FR-010: guests can read the privacy policy from the guide. */
 const assets = {
@@ -11,6 +12,7 @@ const assets = {
   style: "/a.css",
   chatScript: "/c.js",
   chatStyle: "/c.css",
+  icons: FIXED_ICONS,
   publicDir: "/tmp",
 };
 

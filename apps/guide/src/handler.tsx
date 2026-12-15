@@ -10,9 +10,11 @@ import type { GuideConfig } from "./config.js";
 import { bookingFormHeaders, CACHE, contentSecurityPolicy, securityHeaders } from "./headers.js";
 import { isGuestLocale, preferredLocale, translator, type GuestLocale } from "./i18n.js";
 import { ExtraPage, ExtrasPage, findExtra } from "./pages/extras-pages.js";
-import { drawsMap } from "@guidesk/guest-ui";
+import { drawsMap, hasArrival } from "@guidesk/guest-ui";
 import {
+  benefitsBase,
   BenefitsPage,
+  BenefitsResults,
   businessDrawsMap,
   BusinessPage,
   benefitsViewOf,
@@ -21,7 +23,13 @@ import {
   RedeemPage,
 } from "./pages/benefits-pages.js";
 import { BookingPage } from "./pages/booking-page.js";
-import { EmergencyPage, HomePage, SectionPage, type GuidePageInput } from "./pages/guide-pages.js";
+import {
+  ArrivalPage,
+  EmergencyPage,
+  HomePage,
+  SectionPage,
+  type GuidePageInput,
+} from "./pages/guide-pages.js";
 import {
   ExchangePage,
   OfflinePage,
@@ -164,10 +172,10 @@ export function createHandler({ config, assets }: HandlerDeps) {
         background_color: "#F2F2F7",
         theme_color: "#F2F2F7",
         icons: [
-          { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-          { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+          { src: assets.icons.icon192, sizes: "192x192", type: "image/png" },
+          { src: assets.icons.icon512, sizes: "512x512", type: "image/png" },
           {
-            src: "/icons/icon-maskable-512.png",
+            src: assets.icons.maskable512,
             sizes: "512x512",
             type: "image/png",
             purpose: "maskable",
@@ -268,6 +276,21 @@ export function createHandler({ config, assets }: HandlerDeps) {
     // The guide said Benefits but the list is gone (the last business left meanwhile): home.
     if (list.kind === "unavailable") return home;
     if (list.kind !== "ok") return failed(locale, list.kind);
+    if (!sub && params.get("part") === "list") {
+      // Spec 036b FR-005: the list alone, for the page script to swap in; same checks and cache.
+      return respond(
+        renderToString(
+          <BenefitsResults
+            benefits={list.data}
+            base={benefitsBase(guide, locale)}
+            t={input.t}
+            locale={locale}
+          />,
+        ),
+        200,
+        { "content-type": "text/html; charset=utf-8", "cache-control": CACHE.guide },
+      );
+    }
     if (!sub) return html(<BenefitsPage {...input} benefits={list.data} />, 200, CACHE.guide);
     if (sub === "code") {
       return html(<CodePage {...input} code={list.data.propertyLinkCode} />, 200, CACHE.guide);
@@ -378,6 +401,19 @@ export function createHandler({ config, assets }: HandlerDeps) {
       return html(<HomePage {...input} />, 200, CACHE.guide, frame);
     }
     if (rest === "emergency") return html(<EmergencyPage {...input} />, 200, CACHE.guide);
+    if (rest === "arrival") {
+      // Spec 036b FR-036: the rows' page; nothing to show sends the guest home.
+      if (!hasArrival(guide)) {
+        return respond(null, 302, {
+          location: `/g/${guide.publicId}/${lang}`,
+          "cache-control": CACHE.guide,
+        });
+      }
+      const frame: Record<string, string> = drawsMap(guide, config.mapsKey)
+        ? { "content-security-policy": contentSecurityPolicy(config, { mapFrame: true }) }
+        : {};
+      return html(<ArrivalPage {...input} />, 200, CACHE.guide, frame);
+    }
     if (UUID.test(rest) && guide.sections.some((section) => section.id === rest)) {
       return html(<SectionPage {...input} sectionId={rest} />, 200, CACHE.guide);
     }
@@ -402,7 +438,8 @@ export function createHandler({ config, assets }: HandlerDeps) {
       return staticFile(`assets/${parts[1]}`, CACHE.immutable);
     }
     if (parts[0] === "icons" && parts.length === 2)
-      return staticFile(`icons/${parts[1]}`, CACHE.day);
+      // Spec 036b FR-041: the old fixed names are checked on every use, so they never go stale.
+      return staticFile(`icons/${parts[1]}`, CACHE.revalidate);
     if (parts[0] === "s" && parts.length === 2) {
       return html(<ExchangePage {...chrome(requestLocale(request))} />, 200, CACHE.noStore);
     }

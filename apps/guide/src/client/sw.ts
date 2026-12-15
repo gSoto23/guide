@@ -23,8 +23,10 @@ const scope = globalThis as unknown as WorkerScope;
 // Bump to drop every cache of the previous worker (activate); spec 025 bumped it so no cached
 // Explore page outlives the removal, 031b T034 so guides installed under the old policy drop
 // their worker's caches too (the policy stamp in /sw.js ships the new worker), and V1-08 so the
-// /icons/ files, cached first under the same names, come back in the selva colors.
-const VERSION = "v4";
+// /icons/ files, cached first under the same names, come back in the selva colors. Spec 036b
+// bumped it once more: icons now have hashed names and the old ones go to the network, so no
+// saved copy of an old icon is left.
+const VERSION = "v5";
 const PAGES = `guidesk-pages-${VERSION}`;
 const STATIC = `guidesk-static-${VERSION}`;
 const MEDIA = `guidesk-media-${VERSION}`;

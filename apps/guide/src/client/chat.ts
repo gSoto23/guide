@@ -467,9 +467,15 @@ async function submit(value: string): Promise<void> {
   schedule();
 }
 
+/** Spec 036b FR-011: from 1024 px the chat is a side panel beside the page, which stays usable. */
+const SIDE = "(min-width: 64rem)";
+
 function open(): void {
   if (!dialog.open) {
-    if (typeof dialog.showModal === "function") dialog.showModal();
+    if (matchMedia(SIDE).matches) {
+      dialog.show();
+      document.documentElement.classList.add("chat-open");
+    } else if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute("open", "");
   }
   input.focus();
@@ -479,7 +485,13 @@ function open(): void {
 function shut(): void {
   clearTimeout(timer);
   if (dialog.open) dialog.close();
-  document.getElementById("ask")?.focus();
+  // The control that opened it, or the first Chat the page shows.
+  const opener =
+    document.querySelector<HTMLElement>("[data-ask-opener]") ??
+    Array.from(document.querySelectorAll<HTMLElement>("button[data-ask]")).find(
+      (ask) => ask.offsetParent !== null,
+    );
+  opener?.focus();
 }
 
 form.addEventListener("submit", (event) => {
@@ -521,7 +533,16 @@ head.addEventListener("touchend", (event) => {
   dialog.style.transform = "";
   if (pulled > 110) shut();
 });
-dialog.addEventListener("close", () => clearTimeout(timer));
+dialog.addEventListener("close", () => {
+  clearTimeout(timer);
+  document.documentElement.classList.remove("chat-open");
+});
+// Esc closes the panel as it closes the modal sheet, and both give focus back.
+dialog.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || event.isComposing) return;
+  event.preventDefault();
+  shut();
+});
 document.addEventListener("guidesk:ask", open);
 window.addEventListener("online", () => dialog.open && void poll());
 updateCounter();

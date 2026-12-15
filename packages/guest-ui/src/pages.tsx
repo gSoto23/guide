@@ -1,8 +1,9 @@
 import type { GuestGuide } from "@guidesk/contracts";
 import { chevron, copy, gift, Icon, type IconData } from "@guidesk/ui";
-import { BenefitsHomeCard } from "./components/benefits.js";
+import { ArrivalBlock, ArrivalSheets } from "./components/arrival.js";
+import { BenefitsCodeCard } from "./components/benefits.js";
 import { ItemList, sectionTitle } from "./components/content.js";
-import { AddressCard, BlockTiles, CheckInCard, InstallCard, WifiCell } from "./components/home.js";
+import { BlockTiles, InstallCard } from "./components/home.js";
 import type { GuestLocale, Translate } from "./i18n.js";
 import { useGuestView } from "./view-state.js";
 
@@ -86,12 +87,15 @@ function StayCard({ t }: { t: Translate }) {
 }
 
 /**
- * G1: the guide home (spec 026, FR-001): check-in card, Wi-Fi, «Cómo llegar», tiles, install. The
- * guide renders it in its document; the host's preview renders it in a frame (spec 032c R1).
+ * G1: the guide home (spec 036b GH-1, FR-032): the cover, the «Llegada» block and the code card
+ * (side by side from 64rem), the tiles, the extras row and install. The guide renders it in its
+ * document; the host's preview renders it in a frame (spec 032c R1).
  */
 export function GuestHome({ guide, locale, t, mapsKey }: GuestPageProps) {
   const view = useGuestView();
-  const href = (sectionId: string) => `/g/${guide.publicId}/${locale}/${sectionId}`;
+  const base = `/g/${guide.publicId}/${locale}`;
+  const href = (sectionId: string) => `${base}/${sectionId}`;
+  const stepsHref = guide.checkIn.stepsSectionId ? href(guide.checkIn.stepsSectionId) : null;
   // FR-001: the zone sits under the name, over the photo when there is one.
   const zone = guide.zone ? <p className="zone">{guide.zone}</p> : null;
   // UI plan G8: outside a stay (property link, or after it) the home says blocks and chat work.
@@ -118,23 +122,22 @@ export function GuestHome({ guide, locale, t, mapsKey }: GuestPageProps) {
         </hgroup>
       )}
       <StayCard t={t} />
-      {/* UI plan G1: from 48rem the check-in card is on the left, Wi-Fi and «Cómo llegar» on the
-          right (guide.css); on phones the three stack. */}
-      <div className="arrival">
-        <CheckInCard
-          guide={guide}
-          stepsHref={guide.checkIn.stepsSectionId ? href(guide.checkIn.stepsSectionId) : null}
-          t={t}
-        />
-        <div className="arrival-side">
-          <WifiCell guide={guide} t={t} />
-          <AddressCard guide={guide} mapsKey={mapsKey ?? null} t={t} />
-        </div>
-      </div>
       <p id="out-of-stay" className="muted out-of-stay" hidden={!outOfStay}>
         {t("home.outOfStay")}
       </p>
-      <BenefitsHomeCard guide={guide} t={t} locale={locale} />
+      <div className="home-top">
+        <ArrivalBlock guide={guide} pageHref={`${base}/arrival`} t={t} />
+        {guide.benefits ? (
+          <BenefitsCodeCard
+            code={guide.benefits.propertyLinkCode}
+            base={`${base}/benefits`}
+            t={t}
+            locale={locale}
+            seeBusinesses
+          />
+        ) : null}
+      </div>
+      <ArrivalSheets guide={guide} stepsHref={stepsHref} mapsKey={mapsKey ?? null} t={t} />
       <BlockTiles guide={guide} hrefOf={href} t={t} />
       {guide.extras.visible ? (
         <ul className="group">
