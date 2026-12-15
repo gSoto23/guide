@@ -15,7 +15,7 @@ export function DemoBadge() {
  * and its figures are real only; ticked, both include the demo, so the counts always match the
  * rows shown. Exports, the bank list and «Pagado» never include it (spec 031b).
  */
-export function IncludeDemo({
+function IncludeDemo({
   checked,
   onChange,
 }: {

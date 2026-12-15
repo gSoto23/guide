@@ -1,6 +1,6 @@
 # Design System Foundations
 
-> **Status:** v1.0, brand decided · **Owner:** Founder · **Last updated:** 2026-12-14 ·
+> **Status:** v1.0, brand decided · **Owner:** Founder · **Last updated:** 2026-12-15 ·
 > **Related:** [Brand guide](../brand/README.md) · [UX index](README.md) · [Principles and IA](principles-and-ia.md) · [Screens](screens.md) · [Wireframes](wireframes.html) · [Performance](../architecture/performance.md) · [ADR-0004 stack](../architecture/adr/0004-typescript-monorepo-stack.md)
 
 > **Removed on 2026-12-08 ([spec 025](../../specs/025-simplification/spec.md)):** the copilot for the
@@ -257,6 +257,25 @@ a shell that renders before the account loads.
 | **Empty state** | Nothing yet | With one primary action | Explains why it is empty. |
 | **Skeleton** | Loading | Shaped like the final content | Reserves the final size (CLS); announced as "Loading" once. |
 | **QR poster** | Printable property QR | A4 and letter, Spanish and English | States "Public guide. Codes are never shown here." |
+
+### 5.1 Shared patterns (spec 035, UX V2a)
+
+The UX review of 2026-12-15 found the same control drawn several ways. [Spec 035](../../specs/035-ux-v2a/spec.md)
+gives each one a single pattern; a page uses the pattern, not its own copy.
+
+| Pattern | Rule | Code |
+|---|---|---|
+| **Buttons** | One filled `.button-primary` per screen. A bare `button` or `.button` is secondary (white, border, green text). `.button-small` is 36 px for rows and toolbars. Page deletes use `.button-danger-quiet` (red text, no fill); the filled `.button-danger` is only the confirm dialog's confirm. Disabled is a flat gray. | `globals.css` |
+| **Row menu «…»** | Rare or destructive row actions go in one «Más acciones» menu: a `role="menu"` with arrow keys, Home and End, Escape and outside click; it flips up near the bottom; danger items ask through the app's confirm dialog. | `components/row-menu.tsx` |
+| **Segmented control** | Two to four short options on one line, 34 px, gray track, the chosen one a white pill. More or longer options become a select (phone) or radios (desktop), as in the guide preview's «Ver como». | `div.segmented` |
+| **Filter bar** | Every list's filters sit in one labelled group above the list (search, selects, segmented, «Incluir demo»). On admin pages «Incluir demo» means the same everywhere: ticked, the list and every count and total include the demo; exports and payouts never do. | `components/filter-bar.tsx`, `admin/demo.tsx` |
+| **Page header and back link** | One `PageHeader` (title, help line, one action, optional back link) and one `BackLink` («‹ Calendario») above sub-page titles. Property tabs keep the current tab in view and fade the cut edge. | `shell/page-header.tsx`, `shell/back-link.tsx` |
+| **Stat tile** | A label, the value, its period («últimos 30 días», the month) and an optional detail line; a tile that leads somewhere is a link. Earnings show «₡2 200 acumulados · se paga al llegar a ₡5 000» with a progress bar. | `components/stat-tile.tsx`, `earnings/next-payment.tsx` |
+| **Money** | Colones as «₡12 500» (`formatColones`), dollars as «USD 85» or «USD 8,23» (`formatUsd`); catalogs never write the currency themselves. | `lib/provider/format.ts` |
+| **Chart** | The opens chart has a y axis with round steps, gridlines, today's point dashed and labelled «Hoy (parcial)», and «Ver como tabla». | `analytics/daily-line-chart.tsx` |
+| **Tables** | From 1024 px a list is a table in a white card: 48 px rows, text left, numbers and dates right (`.num`), the row's actions at its end (`.row-actions`). A phone shows the same rows as stacked cards. | `.data-table`, `.ledger-table` |
+| **Dense rows** | Extras requests and Versiones are one row per item from 1024 px (`.row-list`); on a phone a request shows its facts as a label and value grid with «Vence» next to the status. | `.row-list`, `.request-facts` |
+| **List and detail** | Admin lists with a detail (Comercios, Compras) put the filters above both panes; from 1024 px the list and the detail sit side by side and both scroll on their own; a phone shows one at a time with «Volver a la lista». | `.list-detail` |
 
 ## 6. Accessibility rules (WCAG 2.2 AA)
 

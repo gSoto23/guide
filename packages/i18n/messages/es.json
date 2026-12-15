@@ -3766,6 +3766,22 @@
       "not_ready": "La guía aún no se puede publicar. Guarda la respuesta sin publicar y revisa la guía.",
       "already_resolved": "Alguien ya resolvió esta pregunta.",
       "failed": "No pudimos completar la acción. Intenta de nuevo."
+    },
+    "group": {
+      "meta": "{count, plural, one {# vez} other {# veces}} · {houses, plural, one {# casa} other {# casas}}",
+      "latest": "la última {at}",
+      "manyHouses": "La respuesta se agrega al bloque elegido en cada casa. Si una casa tiene otros cambios sin publicar, «Guardar en la guía» los publica junto con esta respuesta.",
+      "saved": "Respuesta agregada {count, plural, one {en # casa} other {en # casas}}.",
+      "skipped": "Sin ese bloque en: {houses}. Esas preguntas siguen pendientes."
+    },
+    "bulk": {
+      "label": "Preguntas seleccionadas",
+      "pick": "Seleccionar: {text}",
+      "selected": "{count, plural, one {# seleccionada} other {# seleccionadas}}",
+      "clear": "Quitar la selección",
+      "confirmTitle": "¿Descartar {count, plural, one {# pregunta} other {# preguntas}}?",
+      "confirmBody": "Salen de Pendientes y quedan en Resueltas como descartadas.",
+      "done": "{count, plural, one {# pregunta descartada} other {# preguntas descartadas}}."
     }
   }
 }

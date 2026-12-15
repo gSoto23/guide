@@ -3766,6 +3766,22 @@
       "not_ready": "The guide can't be published yet. Save the answer without publishing and review the guide.",
       "already_resolved": "Someone already resolved this question.",
       "failed": "We couldn't finish that. Try again."
+    },
+    "group": {
+      "meta": "{count, plural, one {# time} other {# times}} · {houses, plural, one {# house} other {# houses}}",
+      "latest": "latest {at}",
+      "manyHouses": "The answer goes into the chosen block in each house. If a house has other unpublished changes, «Save to the guide» publishes them with this answer.",
+      "saved": "Answer added {count, plural, one {in # house} other {in # houses}}.",
+      "skipped": "No such block in: {houses}. Those questions stay pending."
+    },
+    "bulk": {
+      "label": "Selected questions",
+      "pick": "Select: {text}",
+      "selected": "{count} selected",
+      "clear": "Clear the selection",
+      "confirmTitle": "Discard {count, plural, one {# question} other {# questions}}?",
+      "confirmBody": "They leave Pending and show under Resolved as discarded.",
+      "done": "{count, plural, one {# question discarded} other {# questions discarded}}."
     }
   }
 }

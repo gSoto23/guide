@@ -1,0 +1,118 @@
+import { expect, test, type Page } from "@playwright/test";
+import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
+import { openAdmin, signInAsStaff } from "../helpers/staff";
+
+/**
+ * Spec 035 (UX V2a) R13: every host and admin page at 390, 1280 and 1440 px keeps the shared
+ * rules: at most one filled button in view, no sideways scroll, segmented controls on one line
+ * and selects wide enough for their choice. Admin pages at 390 px are also saved as screenshots in
+ * the run's output for the phone pass (not committed).
+ */
+const WIDTHS = [390, 1280, 1440] as const;
+
+async function settle(page: Page, route: string): Promise<void> {
+  await page.goto(route);
+  await expect(page.locator("h1").first()).toBeVisible();
+  await expect(page.locator(".skeleton")).toHaveCount(0);
+}
+
+async function expectSharedRules(page: Page, where: string): Promise<void> {
+  const primaries = await page.locator(".button-primary:visible").count();
+  expect(primaries, `${where}: filled buttons in view`).toBeLessThanOrEqual(1);
+
+  const sideways = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(sideways, `${where}: sideways scroll`).toBeLessThanOrEqual(0);
+
+  const wrapped = await page
+    .locator("div.segmented:visible")
+    .evaluateAll((controls) =>
+      controls
+        .filter((control) => control.getBoundingClientRect().height >= 44)
+        .map((control) => control.textContent?.trim() ?? ""),
+    );
+  expect(wrapped, `${where}: segmented controls on two lines`).toEqual([]);
+
+  const cut = await page.locator("select:visible").evaluateAll((selects) =>
+    (selects as HTMLSelectElement[])
+      .filter((select) => {
+        const style = getComputedStyle(select);
+        const probe = document.createElement("span");
+        probe.style.font = style.font;
+        probe.style.position = "absolute";
+        probe.style.visibility = "hidden";
+        probe.style.whiteSpace = "nowrap";
+        probe.textContent = select.selectedOptions[0]?.textContent ?? "";
+        document.body.append(probe);
+        const needed = probe.getBoundingClientRect().width + parseFloat(style.paddingLeft);
+        probe.remove();
+        return select.getBoundingClientRect().width < needed;
+      })
+      .map((select) => select.selectedOptions[0]?.textContent ?? select.id),
+  );
+  expect(cut, `${where}: selects narrower than their choice`).toEqual([]);
+}
+
+test("host pages keep the shared layout rules at 390, 1280 and 1440 px", async ({ page }) => {
+  test.setTimeout(300_000);
+  await signIn(page, uniqueEmail("layout-host"));
+  await page.getByRole("button", { name: "Omitir por ahora" }).click();
+  const guide = await publishGuide(page);
+  await addStay(page, guide, 0, 3);
+  const house = `/es/properties/${guide.propertyId}`;
+  const routes = [
+    "/es/home",
+    "/es/properties",
+    house,
+    `${house}/details`,
+    `${house}/guide`,
+    `${house}/guide/preview`,
+    `${house}/extras`,
+    `${house}/share`,
+    `${house}/settings`,
+    "/es/calendar",
+    "/es/questions",
+    "/es/extras",
+    "/es/analytics",
+    "/es/earnings",
+    "/es/settings",
+    "/es/settings/account",
+    "/es/settings/security",
+  ];
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    for (const route of routes) {
+      await settle(page, route);
+      await expectSharedRules(page, `${route} at ${width} px`);
+    }
+  }
+});
+
+test("admin pages keep the shared layout rules at 390, 1280 and 1440 px", async ({ page }) => {
+  test.setTimeout(300_000);
+  await signInAsStaff(page, "layout-admin");
+  await openAdmin(page);
+  const routes = [
+    "/es/admin",
+    "/es/admin/businesses",
+    "/es/admin/souvenirs",
+    "/es/admin/purchases",
+    "/es/admin/purchases/invoices",
+    "/es/admin/purchases/all",
+    "/es/admin/collections",
+    "/es/admin/payouts",
+    "/es/admin/accounts",
+  ];
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    for (const route of routes) {
+      await settle(page, route);
+      await expectSharedRules(page, `${route} at ${width} px`);
+      if (width === 390) {
+        const name = route.replaceAll("/", "-").replace(/^-es-/, "");
+        await page.screenshot({ path: test.info().outputPath(`${name}-390.png`), fullPage: true });
+      }
+    }
+  }
+});
