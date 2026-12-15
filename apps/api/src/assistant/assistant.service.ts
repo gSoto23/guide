@@ -271,7 +271,8 @@ export class AssistantService {
     if (prop.guideStatus !== "published" || !prop.publishedVersionId) {
       throw new ApiProblem(409, "guide_not_published");
     }
-    // Spec 032b R6 (Q10): 30 test questions per workspace per UTC day, apart from guest replies.
+    // Spec 032b R6 (Q10): 30 test questions per workspace per Costa Rica day, apart from guest
+    // replies (spec 035 FR-038b).
     const now = new Date();
     const limit = await consumeDailyCount(
       this.handle.db,

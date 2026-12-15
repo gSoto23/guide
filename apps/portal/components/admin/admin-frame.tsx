@@ -8,6 +8,7 @@ import type { AdminMe } from "@guidesk/contracts";
 import { Avatar } from "../avatar";
 import { InlineBrandLogo } from "../brand-logo";
 import { MoreButton, NavLink } from "../shell/nav-link";
+import { SignOutButton } from "../shell/sign-out-button";
 import { ADMIN_DESTINATIONS, type AdminDestinationId } from "./destinations";
 
 const ICONS: Record<AdminDestinationId, ReactNode> = {
@@ -73,6 +74,7 @@ export function AdminFrame({
               <span className="side-account-hint">{t("team")}</span>
             </span>
           </div>
+          <SignOutButton locale={locale} className="side-item more-item-button" />
         </nav>
       </header>
       <nav aria-label={t("menu")} className="bottom-bar admin-bottom-bar">
@@ -112,6 +114,10 @@ export function AdminFrame({
                 </NavLink>
               </li>
             ))}
+            {/* Spec 035 FR-019: staff sign out from the phone too. */}
+            <li>
+              <SignOutButton locale={locale} className="more-item more-item-button" />
+            </li>
           </ul>
         </div>
       </nav>

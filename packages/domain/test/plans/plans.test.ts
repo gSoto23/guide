@@ -80,13 +80,30 @@ describe("derived limit basis (spec 011 FR-005)", () => {
 });
 
 describe("months and thresholds (FR-007, FR-009)", () => {
-  it("bounds the UTC calendar month", () => {
-    const bounds = monthBounds(new Date("2026-12-31T23:59:59.000Z"));
-    expect(bounds.start.toISOString()).toBe("2026-12-01T00:00:00.000Z");
-    expect(bounds.resetsAt.toISOString()).toBe("2027-01-01T00:00:00.000Z");
-    expect(monthBounds(new Date("2027-01-01T00:00:00.000Z")).start.toISOString()).toBe(
-      "2027-01-01T00:00:00.000Z",
-    );
+  it("bounds the Costa Rica calendar month, 1st 00:00 at UTC−6 (spec 035 FR-037)", () => {
+    const december = {
+      start: "2026-12-01T06:00:00.000Z",
+      resetsAt: "2027-01-01T06:00:00.000Z",
+      firstDay: "2026-12-01",
+    };
+    const iso = (bounds: ReturnType<typeof monthBounds>) => ({
+      start: bounds.start.toISOString(),
+      resetsAt: bounds.resetsAt.toISOString(),
+      firstDay: bounds.firstDay,
+    });
+    // 31 Dec 23:30 in Costa Rica is already 1 Jan in UTC.
+    expect(iso(monthBounds(new Date("2027-01-01T05:30:00.000Z")))).toEqual(december);
+    // 1 Jan 03:00 UTC is 31 Dec 21:00 in Costa Rica.
+    expect(iso(monthBounds(new Date("2027-01-01T03:00:00.000Z")))).toEqual(december);
+    // 1 Jan 00:30 in Costa Rica.
+    expect(iso(monthBounds(new Date("2027-01-01T06:30:00.000Z")))).toEqual({
+      start: "2027-01-01T06:00:00.000Z",
+      resetsAt: "2027-02-01T06:00:00.000Z",
+      firstDay: "2027-01-01",
+    });
+    // The first moment of the month belongs to it.
+    expect(monthBounds(new Date("2026-12-01T06:00:00.000Z")).firstDay).toBe("2026-12-01");
+    expect(monthBounds(new Date("2026-12-01T05:59:59.999Z")).firstDay).toBe("2026-11-01");
   });
 
   it("reports 80% and 100%", () => {

@@ -30,6 +30,7 @@ import { AiHelpCard } from "./ai-help-card";
 import { FIXED_KIND } from "./block-list";
 import { SharedBlockControl, sharedBlockOf } from "./shared-block-control";
 import { useConfirm } from "@/components/confirm-dialog";
+import { BackLink } from "../../shell/back-link";
 
 /** Blocks where a photo answers guests' questions better than text (feature 016 FR-011). */
 const PHOTO_PROMPT_KINDS = ["arrival", "parking", "wifi", "appliances", "checkout"] as const;
@@ -399,9 +400,7 @@ export function BlockEditor({
     <section className="block-editor" aria-labelledby="block-title">
       {dialog}
       <p className="block-back">
-        <Link className="back-link" href={`/${locale}${base}`}>
-          {t("builder.backToBlocks")}
-        </Link>
+        <BackLink href={`/${locale}${base}`} label={t("builder.backToBlocks")} />
       </p>
       <div className="block-cover">
         {cover ? (
@@ -614,7 +613,7 @@ export function BlockEditor({
             {section.items.some((item) => !item.reviewed) && (
               <button
                 type="button"
-                className="button button-primary"
+                className="button button-secondary"
                 onClick={() => void approveAll()}
               >
                 {t("editor.approveAll")}
@@ -630,9 +629,10 @@ export function BlockEditor({
               </button>
             )}
             {section.kind === "custom" && (
+              // Spec 035 R1: red text on the page; the dialog's confirm is the filled one.
               <button
                 type="button"
-                className="button button-danger"
+                className="button button-danger-quiet"
                 onClick={() => void deleteBlock()}
               >
                 {t("builder.deleteBlock")}

@@ -11,6 +11,7 @@ import { PageHeader } from "../shell/page-header";
 import { useAdminAccessCheck } from "./admin-actions";
 import { AccountPanel } from "./account-panel";
 import { AccountTools } from "./account-tools";
+import { AdminFilters } from "./demo";
 
 /**
  * «Cuentas y planes» (spec 027 US6, screen A7): totals, search by account name or member email,
@@ -23,6 +24,7 @@ export function AccountsPage({ locale }: { locale: string }) {
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [includeDemo, setIncludeDemo] = useState(false);
   const [list, setList] = useState<AccountList | null>(null);
   const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
@@ -47,6 +49,7 @@ export function AccountsPage({ locale }: { locale: string }) {
     try {
       const params = new URLSearchParams({ page: String(page) });
       if (search) params.set("q", search);
+      if (includeDemo) params.set("includeDemo", "true");
       const next = await apiFetch<AccountList>(`/api/v1/admin/accounts?${params.toString()}`, {
         signal: controller.signal,
       });
@@ -58,7 +61,7 @@ export function AccountsPage({ locale }: { locale: string }) {
       setFailed(true);
       await checkAccess(caught);
     }
-  }, [page, search, checkAccess]);
+  }, [page, search, includeDemo, checkAccess]);
 
   useEffect(() => {
     void load();
@@ -105,17 +108,25 @@ export function AccountsPage({ locale }: { locale: string }) {
           })}
         </p>
       ) : null}
-      <div className="account-search" role="search">
-        <label htmlFor={searchId}>{t("search")}</label>
-        <input
-          id={searchId}
-          type="search"
-          autoComplete="off"
-          maxLength={100}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-      </div>
+      <AdminFilters
+        includeDemo={includeDemo}
+        onIncludeDemo={(checked) => {
+          setIncludeDemo(checked);
+          setPage(1);
+        }}
+      >
+        <div className="field" role="search">
+          <label htmlFor={searchId}>{t("search")}</label>
+          <input
+            id={searchId}
+            type="search"
+            autoComplete="off"
+            maxLength={100}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </div>
+      </AdminFilters>
       {failed ? <p className="alert alert-error">{t("loadFailed")}</p> : null}
       {!list && !failed ? (
         <p className="muted" role="status">
@@ -133,11 +144,15 @@ export function AccountsPage({ locale }: { locale: string }) {
               <thead>
                 <tr>
                   <th scope="col">{t("columns.account")}</th>
-                  <th scope="col">{t("columns.properties")}</th>
+                  <th scope="col" className="num">
+                    {t("columns.properties")}
+                  </th>
                   <th scope="col">{t("columns.plan")}</th>
-                  <th scope="col">{t("columns.replies")}</th>
+                  <th scope="col" className="num">
+                    {t("columns.replies")}
+                  </th>
                   <th scope="col">{t("columns.status")}</th>
-                  <th scope="col">
+                  <th scope="col" className="row-actions">
                     <span className="visually-hidden">{t("columns.actions")}</span>
                   </th>
                 </tr>
@@ -149,11 +164,11 @@ export function AccountsPage({ locale }: { locale: string }) {
                       {item.name}
                       <span className="muted">{item.ownerEmail ?? t("noOwner")}</span>
                     </th>
-                    <td>{number.format(item.properties)}</td>
+                    <td className="num">{number.format(item.properties)}</td>
                     <td>{mix(item)}</td>
-                    <td>{replies(item)}</td>
+                    <td className="num">{replies(item)}</td>
                     <td>{status(item)}</td>
-                    <td>{open(item)}</td>
+                    <td className="row-actions">{open(item)}</td>
                   </tr>
                 ))}
               </tbody>

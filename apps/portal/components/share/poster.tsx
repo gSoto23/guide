@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { PropertyCover, PropertyDetail, ShareOverview } from "@guidesk/contracts";
 import { useWorkspace } from "@/lib/use-workspace";
+import { BackLink } from "../shell/back-link";
 
 /**
  * The printable QR poster (feature 004 FR-037): the QR code, the property name, an optional Wi-Fi
@@ -34,11 +34,7 @@ export function Poster({ locale, propertyId }: { locale: string; propertyId: str
   return (
     <section className="poster-page">
       <div className="poster-controls no-print">
-        <p>
-          <Link className="back-link" href={`/${locale}${base}`}>
-            {t("back")}
-          </Link>
-        </p>
+        <BackLink href={`/${locale}${base}`} label={t("back")} />
         <label htmlFor="poster-wifi">{t("poster.wifiLabel")}</label>
         <input
           id="poster-wifi"

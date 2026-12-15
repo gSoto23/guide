@@ -2,29 +2,60 @@
 
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import type { HostQuestion, HostQuestionPage, PropertyList } from "@guidesk/contracts";
+import type {
+  HostQuestion,
+  HostQuestionGroup,
+  HostQuestionGroupPage,
+  HostQuestionPage,
+  PropertyList,
+} from "@guidesk/contracts";
 import { useWorkspace } from "@/lib/use-workspace";
+import { useConfirm } from "../confirm-dialog";
+import { FilterBar } from "../filter-bar";
 import { LoadingSkeleton } from "../loading-skeleton";
 import { PageHeader } from "../shell/page-header";
 import { QuestionCard } from "./question-card";
+import { QuestionGroupCard } from "./question-group";
 
 type Status = "pending" | "resolved";
 
+/** A group's id in the list: its key, or its newest question for a question with no text. */
+const groupId = (group: HostQuestionGroup) => group.key ?? group.traceIds[0] ?? "";
+
+/** A group of one is that question, shown with the single-question card. */
+const onlyQuestion = (group: HostQuestionGroup): HostQuestion => ({
+  traceId: group.traceIds[0] ?? "",
+  propertyId: group.houses[0]?.id ?? "",
+  propertyName: group.houses[0]?.name ?? "",
+  at: group.latestAt,
+  text: group.text,
+  reason: group.reason,
+});
+
 /**
  * Preguntas (spec 032a US4, screen H9; FR-021 to FR-027): the guest questions the chat could not
- * answer, «Pendientes» and «Resueltas», filtered by house, newest first, 50 at a time. A pending
- * card opens a form that adds the answer to the guide, or discards the question.
+ * answer, «Pendientes» and «Resueltas», filtered by house, newest first. Pending questions with the
+ * same text are one group with one answer (spec 035 R11, FR-032 to FR-034); groups can be ticked
+ * and discarded together after one confirmation. Resolved ones stay one by one, 50 at a time.
  */
 export function QuestionsScreen({ locale }: { locale: string }) {
   const t = useTranslations("questions");
   const workspace = useWorkspace();
+  const ask = useConfirm();
   const filterId = useId();
   const [status, setStatus] = useState<Status>("pending");
   const [propertyId, setPropertyId] = useState<string | null>(null);
   const [houses, setHouses] = useState<{ id: string; name: string }[]>([]);
+  const [groups, setGroups] = useState<HostQuestionGroupPage | null>(null);
   const [page, setPage] = useState<HostQuestionPage | null>(null);
   const [failed, setFailed] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [reload, setReload] = useState(0);
+  const [note, setNote] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  // A single question answered or discarded here stays in place until the list reloads.
+  const [settled, setSettled] = useState<Record<string, HostQuestion>>({});
 
   // Alerts and Analítica link here with `?propertyId=` (FR-021).
   useEffect(() => {
@@ -45,47 +76,114 @@ export function QuestionsScreen({ locale }: { locale: string }) {
     if (!workspace || propertyId === null) return;
     const controller = new AbortController();
     setFailed(false);
+    setGroups(null);
     setPage(null);
-    workspace.api
-      .get<HostQuestionPage>(query(status, propertyId), controller.signal)
-      .then(setPage)
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
-      });
+    setSelected([]);
+    setSettled({});
+    const load =
+      status === "pending"
+        ? workspace.api
+            .get<HostQuestionGroupPage>(query(status, propertyId), controller.signal)
+            .then(setGroups)
+        : workspace.api
+            .get<HostQuestionPage>(query(status, propertyId), controller.signal)
+            .then(setPage);
+    load.catch(() => {
+      if (!controller.signal.aborted) setFailed(true);
+    });
     return () => controller.abort();
-  }, [workspace, status, propertyId]);
+  }, [workspace, status, propertyId, reload]);
 
   async function more() {
-    if (!workspace || !page?.next || propertyId === null) return;
+    if (!workspace || propertyId === null) return;
     setLoadingMore(true);
     try {
-      const next = await workspace.api.get<HostQuestionPage>(query(status, propertyId, page.next));
-      setPage({ ...next, items: [...page.items, ...next.items] });
+      if (status === "pending" && groups?.next) {
+        const next = await workspace.api.get<HostQuestionGroupPage>(
+          query(status, propertyId, groups.next),
+        );
+        setGroups({ ...next, groups: [...groups.groups, ...next.groups] });
+      } else if (page?.next) {
+        const next = await workspace.api.get<HostQuestionPage>(
+          query(status, propertyId, page.next),
+        );
+        setPage({ ...next, items: [...page.items, ...next.items] });
+      }
     } catch {
       setFailed(true);
     }
     setLoadingMore(false);
   }
 
-  /** A resolved card stays in place until the list reloads; the count drops at once. */
-  const resolved = (question: HostQuestion) =>
-    setPage((current) =>
+  /** A pending question answered or discarded on its own: the count drops at once. */
+  const settle = (question: HostQuestion) => {
+    setSettled((current) => ({ ...current, [question.traceId]: question }));
+    setGroups((current) =>
       current
-        ? {
-            ...current,
-            counts: { pending: Math.max(0, current.counts.pending - 1) },
-            items: current.items.map((item) =>
-              item.traceId === question.traceId ? question : item,
-            ),
-          }
+        ? { ...current, counts: { pending: Math.max(0, current.counts.pending - 1) } }
         : current,
     );
+  };
+
+  const done = (message: string) => {
+    setNote(message);
+    setReload((count) => count + 1);
+  };
+
+  const ticked = (groups?.groups ?? []).filter((group) => selected.includes(groupId(group)));
+  const tickedQuestions = ticked.reduce((sum, group) => sum + group.count, 0);
+
+  async function discardTicked() {
+    if (!workspace || ticked.length === 0) return;
+    const confirmed = await ask({
+      title: t("bulk.confirmTitle", { count: tickedQuestions }),
+      body: t("bulk.confirmBody"),
+      action: t("discard"),
+      danger: true,
+    });
+    if (!confirmed) return;
+    setBusy(true);
+    try {
+      await workspace.api.post(
+        "/questions/discard",
+        { traceIds: ticked.flatMap((group) => group.traceIds) },
+        { idempotent: true },
+      );
+      done(t("bulk.done", { count: tickedQuestions }));
+    } catch {
+      setFailed(true);
+    }
+    setBusy(false);
+  }
 
   if (!workspace) return <LoadingSkeleton label={t("loading")} />;
+  const pendingCount = (status === "pending" ? groups : page)?.counts.pending ?? 0;
+  const loaded = status === "pending" ? groups !== null : page !== null;
+  const empty =
+    status === "pending" ? groups?.groups.length === 0 : page !== null && page.items.length === 0;
+  const pick = (group: HostQuestionGroup) => {
+    const id = groupId(group);
+    return (
+      <label className="question-pick">
+        <input
+          type="checkbox"
+          checked={selected.includes(id)}
+          onChange={(event) =>
+            setSelected((current) =>
+              event.target.checked ? [...current, id] : current.filter((value) => value !== id),
+            )
+          }
+        />
+        <span className="visually-hidden">
+          {t("bulk.pick", { text: group.text ?? t("noText") })}
+        </span>
+      </label>
+    );
+  };
   return (
     <section aria-labelledby="questions-title">
       <PageHeader title={t("title")} titleId="questions-title" help={t("intro")} />
-      <div className="property-grid-tools">
+      <FilterBar label={t("filters")}>
         <div className="segmented" role="group" aria-label={t("statusLabel")}>
           {(["pending", "resolved"] as const).map((value) => (
             <button
@@ -93,11 +191,12 @@ export function QuestionsScreen({ locale }: { locale: string }) {
               type="button"
               className="button"
               aria-pressed={status === value}
-              onClick={() => setStatus(value)}
+              onClick={() => {
+                setNote(null);
+                setStatus(value);
+              }}
             >
-              {value === "pending"
-                ? t("pending", { count: page?.counts.pending ?? 0 })
-                : t("resolved")}
+              {value === "pending" ? t("pending", { count: pendingCount }) : t("resolved")}
             </button>
           ))}
         </div>
@@ -116,30 +215,74 @@ export function QuestionsScreen({ locale }: { locale: string }) {
             ))}
           </select>
         </div>
-      </div>
+      </FilterBar>
+      <p role="status" className={note ? "alert alert-success" : "visually-hidden"}>
+        {note}
+      </p>
       {failed ? (
         <p className="alert alert-error" role="alert">
           {t("loadFailed")}
         </p>
       ) : null}
-      {!page && !failed ? <LoadingSkeleton label={t("loading")} /> : null}
-      {page && page.items.length === 0 ? (
+      {!loaded && !failed ? <LoadingSkeleton label={t("loading")} /> : null}
+      {empty ? (
         <p className="muted">{t(status === "pending" ? "emptyPending" : "emptyResolved")}</p>
       ) : null}
-      {page && page.items.length > 0 ? (
-        <ul className="question-list">
+      {status === "pending" && selected.length > 0 ? (
+        <div className="question-bulk" role="group" aria-label={t("bulk.label")}>
+          <span>{t("bulk.selected", { count: ticked.length })}</span>
+          <button
+            type="button"
+            className="button button-danger-quiet button-small"
+            disabled={busy}
+            onClick={() => void discardTicked()}
+          >
+            {t("discard")}
+          </button>
+          <button type="button" className="button-link" onClick={() => setSelected([])}>
+            {t("bulk.clear")}
+          </button>
+        </div>
+      ) : null}
+      {status === "pending" && groups && groups.groups.length > 0 ? (
+        <ul className="question-list row-list">
+          {groups.groups.map((group) =>
+            group.count === 1 ? (
+              <QuestionCard
+                key={groupId(group)}
+                locale={locale}
+                workspace={workspace}
+                question={settled[group.traceIds[0] ?? ""] ?? onlyQuestion(group)}
+                onResolved={settle}
+                pick={settled[group.traceIds[0] ?? ""] ? undefined : pick(group)}
+              />
+            ) : (
+              <QuestionGroupCard
+                key={groupId(group)}
+                locale={locale}
+                workspace={workspace}
+                group={group}
+                pick={pick(group)}
+                onDone={done}
+              />
+            ),
+          )}
+        </ul>
+      ) : null}
+      {status === "resolved" && page && page.items.length > 0 ? (
+        <ul className="question-list row-list">
           {page.items.map((question) => (
             <QuestionCard
               key={question.traceId}
               locale={locale}
               workspace={workspace}
               question={question}
-              onResolved={resolved}
+              onResolved={() => undefined}
             />
           ))}
         </ul>
       ) : null}
-      {page?.next ? (
+      {(status === "pending" ? groups?.next : page?.next) ? (
         <button
           type="button"
           className="button button-secondary"
@@ -155,6 +298,7 @@ export function QuestionsScreen({ locale }: { locale: string }) {
 
 function query(status: Status, propertyId: string, cursor?: string): string {
   const params = new URLSearchParams({ status });
+  if (status === "pending") params.set("grouped", "true");
   if (propertyId) params.set("propertyId", propertyId);
   if (cursor) params.set("cursor", cursor);
   return `/questions?${params.toString()}`;

@@ -15,7 +15,9 @@ import {
   type PeriodValue,
 } from "@/lib/analytics";
 import { formatColones } from "@/lib/provider/format";
+import { FilterBar } from "@/components/filter-bar";
 import { PageHeader } from "@/components/shell/page-header";
+import { StatTile, StatTiles } from "@/components/stat-tile";
 import { useWorkspace } from "@/lib/use-workspace";
 import { BarList } from "./bar-list";
 import { DailyLineChart } from "./daily-line-chart";
@@ -86,12 +88,16 @@ export function AnalyticsView({ locale }: { locale: string }) {
     });
   }
 
-  const tile = (label: string, value: string, hint?: ReactNode) => (
-    <div className="metric card">
-      <p className="metric-label">{label}</p>
-      <p className="metric-value">{value}</p>
-      {hint ? <p className="field-hint">{hint}</p> : null}
-    </div>
+  // Spec 035 FR-023, FR-028: one tile per number, naming the period it covers.
+  const periodName = t(`periodShort.${filters.period}`);
+  const tile = (label: string, value: string, hint?: ReactNode, period = true) => (
+    <StatTile
+      key={label}
+      label={label}
+      value={value}
+      period={period ? periodName : undefined}
+      detail={hint}
+    />
   );
   const bars = (label: string, rows: { key: string; name: string; value: number }[]) => (
     <BarList
@@ -119,7 +125,7 @@ export function AnalyticsView({ locale }: { locale: string }) {
         ) : null}
 
         <h2>{t("sections.guideValue")}</h2>
-        <div className="metric-grid">
+        <StatTiles>
           {tile(
             t("metrics.opensPerStay"),
             perStay === null ? t("noValue") : format.decimal(perStay),
@@ -138,8 +144,9 @@ export function AnalyticsView({ locale }: { locale: string }) {
             t("metrics.unanswered"),
             format.number(value.unanswered),
             <Link href={questionsHref}>{t("metrics.unansweredLink")}</Link>,
+            false,
           )}
-        </div>
+        </StatTiles>
 
         <h2>{t("sections.opens")}</h2>
         <DailyLineChart locale={locale} days={data.opensByDay} format={format} />
@@ -149,14 +156,14 @@ export function AnalyticsView({ locale }: { locale: string }) {
         {network.purchases === 0 && !network.earningsCrc ? (
           <p className="muted">{t("empty.network")}</p>
         ) : (
-          <div className="metric-grid">
+          <StatTiles>
             {tile(t("metrics.purchases"), format.number(network.purchases))}
             {tile(t("metrics.sales"), money(network.salesCrc))}
             {tile(t("metrics.saved"), money(network.savedCrc))}
             {network.earningsCrc === undefined
               ? null
               : tile(t("metrics.earnings"), money(network.earningsCrc))}
-          </div>
+          </StatTiles>
         )}
 
         <h2>{t("sections.businesses")}</h2>
@@ -182,7 +189,7 @@ export function AnalyticsView({ locale }: { locale: string }) {
         )}
 
         <h2>{t("sections.requests")}</h2>
-        <div className="metric-grid">
+        <StatTiles>
           {tile(t("metrics.requestsMade"), format.number(data.requests.made))}
           {(() => {
             const share = rate(data.requests.staysWithRequest, value.staysOpened);
@@ -192,7 +199,7 @@ export function AnalyticsView({ locale }: { locale: string }) {
               share === null ? t("metrics.noAttach") : t("metrics.attachHint"),
             );
           })()}
-        </div>
+        </StatTiles>
         <h3>{t("byStatus")}</h3>
         {bars(
           t("byStatus"),
@@ -209,7 +216,7 @@ export function AnalyticsView({ locale }: { locale: string }) {
   return (
     <section aria-labelledby={`${id}-title`} className="analytics">
       <PageHeader title={t("title")} titleId={`${id}-title`} help={t("intro")} />
-      <div className="property-grid-tools">
+      <FilterBar label={t("filters")}>
         <div className="field">
           <label htmlFor={`${id}-property`}>{t("propertyLabel")}</label>
           <select
@@ -239,7 +246,7 @@ export function AnalyticsView({ locale }: { locale: string }) {
             ))}
           </select>
         </div>
-      </div>
+      </FilterBar>
       <div aria-live="polite" aria-busy={!data && !failed}>
         {body}
       </div>

@@ -654,7 +654,7 @@ export const aiHelpUsage = pgTable(
     propertyId: uuid("property_id")
       .notNull()
       .references(() => property.id, { onDelete: "cascade" }),
-    /** The first day of the month (UTC, `monthBounds`). */
+    /** The first day of the month (Costa Rica, `monthBounds`; spec 035 FR-037). */
     month: date("month").notNull(),
     used: integer("used").notNull().default(0),
   },

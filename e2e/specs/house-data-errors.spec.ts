@@ -111,7 +111,8 @@ test("house data: error summary, health center name, note limit, unused code, co
   await expect(page.getByText("Datos guardados.")).toBeVisible();
   await expect(page.getByText(/este método de acceso no lo usa/)).toHaveCount(0);
 
-  await page.getByRole("link", { name: "‹ Resumen" }).click();
+  // Spec 035 FR-016: the «Resumen» tab, not a back link to a sibling tab.
+  await page.locator(".property-tabs").getByRole("link", { name: "Resumen" }).click();
   const overview = page.locator(".house-summary");
   await expect(overview).toContainText("Código de portón");
   await expect(overview).toContainText("1 código guardado");

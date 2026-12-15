@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type {
   HostQuestion,
@@ -62,10 +62,29 @@ export function QuestionSummary({ locale, question }: { locale: string; question
 export type AnswerProblem =
   "contains_access_code" | "section_gone" | "not_ready" | "already_resolved" | "failed";
 
+/** The form's problem for an API error code; anything unknown is «failed». */
+export function answerProblem(code: string | undefined): AnswerProblem {
+  switch (code) {
+    case "already_resolved":
+    case "contains_access_code":
+    case "section_gone":
+      return code;
+    case "not_ready_to_publish":
+      return "not_ready";
+    default:
+      return "failed";
+  }
+}
+
+/** What the form offers: the blocks to pick from and what the account may do. */
+type AnswerTarget = Pick<HostQuestionDetail, "blocks" | "hasUnpublishedChanges" | "canSave">;
+
 /**
  * The answer form (FR-023 to FR-025a): a block of the house's guide and up to 2,000 characters.
  * With other unpublished changes it says so first, and offers «Guardar sin publicar»; a likely
- * access code asks before saving. Invitados see no save, only «Descartar».
+ * access code asks before saving. Invitados see no save, only «Descartar». For a group asked in
+ * several houses (spec 035 R11) the blocks are the template kinds, the answer goes into that block
+ * in each house, and «Guardar sin publicar» is always offered.
  */
 export function AnswerForm({
   locale,
@@ -75,14 +94,16 @@ export function AnswerForm({
   onSave,
   onDiscard,
   onCancel,
+  manyHouses = false,
 }: {
   locale: string;
-  detail: HostQuestionDetail;
+  detail: AnswerTarget;
   busy: boolean;
   problem: AnswerProblem | null;
   onSave: (body: QuestionSaveBody) => void;
   onDiscard: () => void;
   onCancel: () => void;
+  manyHouses?: boolean;
 }) {
   const t = useTranslations("questions");
   const guide = useTranslations("guide");
@@ -118,7 +139,7 @@ export function AnswerForm({
     );
   }
 
-  const offerDraft = detail.hasUnpublishedChanges || problem === "not_ready";
+  const offerDraft = manyHouses || detail.hasUnpublishedChanges || problem === "not_ready";
   return (
     <form className="question-form" onSubmit={submit} noValidate>
       <div className="field">
@@ -149,6 +170,7 @@ export function AnswerForm({
           onChange={(event) => setText(event.target.value)}
         />
       </div>
+      {manyHouses ? <p className="alert alert-info">{t("group.manyHouses")}</p> : null}
       {detail.hasUnpublishedChanges ? (
         <p className="alert alert-info">{t("otherChanges")}</p>
       ) : null}
@@ -195,17 +217,22 @@ export function AnswerForm({
   );
 }
 
-/** One question: closed, open with its form, saving, then saved or discarded (T028). */
+/**
+ * One question: closed, open with its form, saving, then saved or discarded (T028). On desktop it
+ * is one row (spec 035 FR-031); `pick` is its checkbox for «Descartar» on several at once.
+ */
 export function QuestionCard({
   locale,
   workspace,
   question,
   onResolved,
+  pick,
 }: {
   locale: string;
   workspace: CurrentWorkspace;
   question: HostQuestion;
   onResolved: (question: HostQuestion) => void;
+  pick?: ReactNode;
 }) {
   const t = useTranslations("questions");
   const [detail, setDetail] = useState<HostQuestionDetail | null>(null);
@@ -236,17 +263,9 @@ export function QuestionCard({
     try {
       await run();
     } catch (cause) {
-      const code = problemOf(cause)?.code;
-      if (code === "already_resolved") {
-        setProblem("already_resolved");
-      } else if (code === "contains_access_code" || code === "section_gone") {
-        setProblem(code);
-        if (code === "section_gone") await open();
-      } else if (code === "not_ready_to_publish") {
-        setProblem("not_ready");
-      } else {
-        setProblem("failed");
-      }
+      const found = answerProblem(problemOf(cause)?.code);
+      setProblem(found);
+      if (found === "section_gone") await open();
     }
     setBusy(false);
   }
@@ -267,7 +286,10 @@ export function QuestionCard({
 
   return (
     <li className="card question-card">
-      <QuestionSummary locale={locale} question={question} />
+      {pick}
+      <div className="row-main">
+        <QuestionSummary locale={locale} question={question} />
+      </div>
       {saved ? (
         <p role="status">
           {t("savedNote")}
@@ -298,12 +320,13 @@ export function QuestionCard({
         />
       ) : null}
       {pending && !detail ? (
-        <div className="actions">
+        <div className="actions row-actions">
           {/* FR-025a: invitados don't answer into the guide; they may discard. */}
           {workspace.canManage ? (
+            // Spec 035 R1: a row action is secondary; only the open answer form has a filled one.
             <button
               type="button"
-              className="button button-primary"
+              className="button button-secondary button-small"
               disabled={busy}
               onClick={() => void open()}
             >

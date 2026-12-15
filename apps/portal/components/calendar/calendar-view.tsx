@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PageHeader } from "../shell/page-header";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { CalendarResponse, CalendarStay } from "@guidesk/contracts";
@@ -58,7 +59,7 @@ export function CalendarView({ locale }: { locale: string }) {
   const [failed, setFailed] = useState(false);
   const api = workspace?.api;
 
-  // A house's «Estadías» tab opens the calendar filtered to it (spec 032a FR-014).
+  // A house’s «Calendario» tab opens the calendar filtered to it (spec 032a FR-014).
   useEffect(() => {
     const saved = loadFilters();
     const propertyId = new URLSearchParams(window.location.search).get("propertyId");
@@ -104,8 +105,7 @@ export function CalendarView({ locale }: { locale: string }) {
 
   return (
     <>
-      <h1>{t("title")}</h1>
-      <p className="muted">{t("intro")}</p>
+      <PageHeader title={t("title")} help={t("intro")} />
       <div className="toolbar calendar-toolbar">
         <div className="calendar-nav">
           <button

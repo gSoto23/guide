@@ -1,10 +1,16 @@
 import { Body, Controller, Get, Header, HttpCode, Param, Post, Query, Req } from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
 import {
+  questionDiscardManySchema,
+  questionGroupAnswerSchema,
   questionListQuerySchema,
   questionSaveSchema,
   type HostQuestionDetail,
+  type HostQuestionGroupPage,
   type HostQuestionPage,
+  type QuestionDiscardManyBody,
+  type QuestionGroupAnswerBody,
+  type QuestionGroupAnswerResult,
   type QuestionListQuery,
   type QuestionSaveBody,
   type QuestionSaveResult,
@@ -32,8 +38,37 @@ export class QuestionsController {
   list(
     @Param("workspaceId") workspaceId: string,
     @Query(new ZodValidationPipe(questionListQuerySchema)) query: QuestionListQuery,
-  ): Promise<HostQuestionPage> {
-    return this.questions.list(workspaceId, query);
+  ): Promise<HostQuestionPage | HostQuestionGroupPage> {
+    // Spec 035 R11: `grouped=true` lists the pending questions in groups of the same text.
+    return query.grouped === "true"
+      ? this.questions.groups(workspaceId, query)
+      : this.questions.list(workspaceId, query);
+  }
+
+  /** One answer for a group of questions, into each house's guide (spec 035 R11). */
+  @Post("groups/answer")
+  @WorkspaceAction(MANAGE)
+  @Idempotent()
+  @HttpCode(200)
+  answerGroup(
+    @Req() request: FastifyRequest,
+    @Param("workspaceId") workspaceId: string,
+    @Body(new ZodValidationPipe(questionGroupAnswerSchema)) body: QuestionGroupAnswerBody,
+  ): Promise<QuestionGroupAnswerResult> {
+    return this.questions.answerGroup(callerOf(request), workspaceId, body);
+  }
+
+  /** «Descartar» on many questions at once, by whoever may discard one (spec 035 R11). */
+  @Post("discard")
+  @WorkspaceAction(HANDLE)
+  @Idempotent()
+  @HttpCode(200)
+  discardMany(
+    @Req() request: FastifyRequest,
+    @Param("workspaceId") workspaceId: string,
+    @Body(new ZodValidationPipe(questionDiscardManySchema)) body: QuestionDiscardManyBody,
+  ): Promise<{ discarded: number }> {
+    return this.questions.discardMany(callerOf(request), workspaceId, body.traceIds);
   }
 
   @Get(":traceId")

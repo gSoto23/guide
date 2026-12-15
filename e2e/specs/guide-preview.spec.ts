@@ -23,11 +23,9 @@ test("the preview shows the guest page for each guest, codes hidden", async ({ p
   expect(csp).toContain("frame-src https://www.google.com");
   expect(csp).not.toContain("maps.googleapis.com");
   await expect(page.getByRole("heading", { name: "Casa Colibrí · Vista previa" })).toBeVisible();
-  const views = page.getByRole("group", { name: "Ver como" });
-  await expect(views.getByRole("link", { name: "Enlace de la propiedad" })).toHaveAttribute(
-    "aria-current",
-    "true",
-  );
+  // Spec 035 R3: on a phone «Ver como» is a select.
+  const views = page.getByLabel("Ver como");
+  await expect(views).toHaveValue("property");
   const guest = guestPage(page);
   await expect(guest.getByRole("heading", { name: "Casa Colibrí", level: 1 })).toBeVisible();
   // 032c staging F1: a `srcdoc` document, so the map's request carries the portal's origin as
@@ -56,7 +54,7 @@ test("the preview shows the guest page for each guest, codes hidden", async ({ p
   await expect(guest.locator("main")).toBeFocused();
 
   // With the stay link: a sample stay, and the code masked behind an inert «Mostrar código».
-  await views.getByRole("link", { name: "Huésped con enlace de estadía" }).click();
+  await views.selectOption({ label: "Huésped con enlace de estadía" });
   await expect(page).toHaveURL(/view=stay/);
   await expect(guest.getByRole("heading", { name: "Tu estadía" })).toBeVisible();
   await guest.getByRole("link", { name: /Bienvenida y check-in/ }).click();
@@ -64,7 +62,7 @@ test("the preview shows the guest page for each guest, codes hidden", async ({ p
   await guest.getByRole("button", { name: "Mostrar código" }).first().click();
   await expect(guest.getByText("••••").first()).toBeVisible();
 
-  await views.getByRole("link", { name: "Fuera de una estadía" }).click();
+  await views.selectOption({ label: "Fuera de una estadía" });
   await expect(page).toHaveURL(/view=outside/);
   await expect(guest.getByText("Tu estadía terminó.").first()).toBeVisible();
   // 032c staging F2: the banner a guest gets from an ended stay link, with or without codes.

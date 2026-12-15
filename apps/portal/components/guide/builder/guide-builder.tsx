@@ -114,7 +114,11 @@ export function GuideBuilder({
           <h1 id="guide-title">{t("builder.title", { name: view.propertyName })}</h1>
           <p className="page-header-help">
             {t("builder.completeness", { score: view.completeness })}
-            {view.hasUnpublishedChanges && ` · ${t("builder.unpublished")}`}
+            {view.hasUnpublishedChanges
+              ? ` · ${t("builder.unpublished")}`
+              : view.status === "published"
+                ? ` · ${t("builder.upToDate")}`
+                : ""}
           </p>
         </div>
         <div className="builder-actions">
@@ -122,9 +126,14 @@ export function GuideBuilder({
             {t("publish.preview")}
           </Link>
           {view.canEdit && (
+            // Spec 035 R1: filled only while there is something to publish.
             <button
               type="button"
-              className="button button-primary"
+              className={
+                view.status !== "published" || view.hasUnpublishedChanges
+                  ? "button button-primary"
+                  : "button button-secondary"
+              }
               onClick={() => {
                 setNotice(null);
                 setPublishing(true);

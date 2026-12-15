@@ -6,6 +6,7 @@ import type { SecurityEventPage, SecurityEventView } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
 import { displayLocation } from "@/lib/location";
 import { useMeContext } from "@/lib/me-context";
+import { PageHeader } from "./shell/page-header";
 
 /** Events written by Guidesk staff (the admin portal, spec 027), shown as made by Guidesk. */
 const GUIDESK_EVENTS = new Set([
@@ -58,7 +59,10 @@ export function SecurityLog({ locale }: { locale: string }) {
 
   return (
     <>
-      <h1>{t("title")}</h1>
+      <PageHeader
+        back={{ href: `/${locale}/settings/security`, label: t("back") }}
+        title={t("title")}
+      />
       <div role="tablist" className="choices">
         {(["workspace", "mine"] as const).map((option) => (
           <button

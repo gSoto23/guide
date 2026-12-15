@@ -122,6 +122,16 @@ describe("admin accounts (T047)", () => {
     expect((await account(capped)).status).toBe("at_cap");
     await db.query(`UPDATE workspace SET demo = true WHERE id = $1`, [capped]);
     expect((await account(capped)).status).toBe("demo");
+    // Spec 035 FR-012: the list and its totals leave demo out unless «Incluir demo» is ticked.
+    const q = encodeURIComponent(`${tag}-cap`);
+    const real = (await adminCall(ctx, staff, "GET", `/accounts?q=${q}`)).json<AccountList>();
+    expect(real.items.map((item) => item.workspaceId)).not.toContain(capped);
+    expect(real.totals.accounts).toBe(real.items.length);
+    const withDemo = (
+      await adminCall(ctx, staff, "GET", `/accounts?q=${q}&includeDemo=true`)
+    ).json<AccountList>();
+    expect(withDemo.items.map((item) => item.workspaceId)).toContain(capped);
+    expect(withDemo.totals.accounts).toBe(withDemo.items.length);
   });
 
   it("sets each house's plan, the cap, prices and extra houses, refusing a stale page", async () => {

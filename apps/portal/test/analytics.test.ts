@@ -3,6 +3,7 @@ import {
   busiestDay,
   CHART,
   chartGeometry,
+  niceMax,
   filtersQuery,
   formatters,
   parseFilters,
@@ -51,6 +52,24 @@ describe("the chart", () => {
     expect(points[6]!.x).toBe(CHART.width - CHART.side);
     expect(points[3]!.y).toBe(CHART.top);
     expect(points[5]!.y).toBe((CHART.top + CHART.height - CHART.bottom) / 2);
+  });
+
+  it("rounds the y axis to whole halves, with gridlines at 0, half and the top (spec 035 R9)", () => {
+    expect([0, 1, 3, 5, 10, 11, 25, 60, 101].map(niceMax)).toEqual([
+      2, 2, 4, 6, 10, 20, 50, 100, 200,
+    ]);
+    const { yTicks } = chartGeometry(daysOf(7, (i) => i));
+    expect(yTicks.map((tick) => tick.value)).toEqual([0, 3, 6]);
+    expect(yTicks[0]!.y).toBe(CHART.height - CHART.bottom);
+    expect(yTicks[2]!.y).toBe(CHART.top);
+    expect(yTicks[1]!.at).toBeCloseTo(yTicks[1]!.y / CHART.height);
+  });
+
+  it("marks the last day as partial only when it is today", () => {
+    const days = daysOf(7);
+    expect(chartGeometry(days, days.at(-1)!.day).partial).toBe(true);
+    expect(chartGeometry(days, "2030-01-01").partial).toBe(false);
+    expect(chartGeometry(days).partial).toBe(false);
   });
 
   it.each([

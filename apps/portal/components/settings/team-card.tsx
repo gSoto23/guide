@@ -196,9 +196,10 @@ export function TeamCard({
             </label>
           ))}
         </fieldset>
+        {/* Spec 035 R1: Ajustes has no filled button; each card's action is secondary. */}
         <button
           type="submit"
-          className="button button-primary"
+          className="button button-secondary"
           disabled={busy || !email.includes("@")}
         >
           {busy ? t("sending") : t("send")}

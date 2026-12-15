@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import type { AdminZone, BusinessDetail, BusinessInput, BusinessList } from "@guidesk/contracts";
 import { adminCall, staffAccount } from "./admin-helpers.js";
+import { insertBusiness } from "./benefits-helpers.js";
 import { systemQuery } from "./helpers.js";
 import { createTestApp } from "./test-app.js";
 
@@ -212,8 +213,8 @@ describe("admin businesses (T023)", () => {
       revision: 0,
     });
     const all = (await adminCall(ctx, staff, "GET", "/businesses")).json<BusinessList>();
-    // Demo businesses are listed, labelled, but not counted (spec 031b FR-022).
-    expect(all.counts.all).toBe(all.items.filter((item) => !item.demo).length);
+    // Spec 035 FR-012: without «Incluir demo» the list and the counts are real businesses only.
+    expect(all.counts.all).toBe(all.items.length);
     expect(all.counts.warned).toBeGreaterThanOrEqual(1);
     expect(all.counts.all).toBe(all.counts.active + all.counts.warned + all.counts.out);
     const names = all.items.map((item) => item.name);
@@ -229,6 +230,29 @@ describe("admin businesses (T023)", () => {
     });
     const bad = await adminCall(ctx, staff, "GET", "/businesses?status=closed");
     expect(bad.statusCode).toBe(422);
+  });
+
+  it("counts exactly the businesses it lists, with or without «Incluir demo» (spec 035 D-03)", async () => {
+    const demoId = await insertBusiness(db, { name: "AAA Demo Soda", country: "CR", demo: true });
+    const real = (await adminCall(ctx, staff, "GET", "/businesses")).json<BusinessList>();
+    expect(real.items.map((item) => item.id)).not.toContain(demoId);
+    expect(real.items.every((item) => !item.demo)).toBe(true);
+    expect(real.counts.all).toBe(real.items.length);
+    const withDemo = (
+      await adminCall(ctx, staff, "GET", "/businesses?includeDemo=true")
+    ).json<BusinessList>();
+    expect(withDemo.items.find((item) => item.id === demoId)).toMatchObject({ demo: true });
+    expect(withDemo.counts.all).toBe(withDemo.items.length);
+    // Other files' demo businesses may share this database.
+    const { rows } = await db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM business WHERE demo AND status = 'active'`,
+    );
+    expect(rows[0]!.n).toBeGreaterThanOrEqual(1);
+    expect(withDemo.counts.active).toBe(real.counts.active + rows[0]!.n);
+    const active = (
+      await adminCall(ctx, staff, "GET", "/businesses?status=active")
+    ).json<BusinessList>();
+    expect(active.items.length).toBe(real.counts.active);
   });
 
   it("follows the status rules, and asks for a fresh passkey to take a business out", async () => {

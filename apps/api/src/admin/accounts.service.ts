@@ -65,8 +65,8 @@ export class AccountsService {
     @Inject(API_CONFIG) private readonly config: ApiConfig,
   ) {}
 
-  list(q: string, page: number): Promise<AccountList> {
-    return listAccounts(this.handle.db, { q, page });
+  list(q: string, page: number, includeDemo = false): Promise<AccountList> {
+    return listAccounts(this.handle.db, { q, page, includeDemo });
   }
 
   async detail(workspaceId: string): Promise<AccountDetail> {

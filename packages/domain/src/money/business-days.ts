@@ -1,4 +1,5 @@
 import { addDays } from "../benefits/validity.js";
+import { zonedTimeToInstant } from "../guest/window.js";
 import { todayIn } from "../properties/stays.js";
 import { HOLIDAYS_CR } from "./holidays-cr.js";
 
@@ -64,4 +65,9 @@ export function lastBusinessDayOfMonth(month: string): string {
 /** An instant's date in Costa Rica. */
 export function costaRicaDate(instant: Date): string {
   return todayIn(COSTA_RICA_TIME_ZONE, instant);
+}
+
+/** The next midnight in Costa Rica after `instant`: when a Costa Rica day's limits start again. */
+export function nextCostaRicaMidnight(instant: Date): Date {
+  return zonedTimeToInstant(addDays(costaRicaDate(instant), 1), "00:00", COSTA_RICA_TIME_ZONE);
 }

@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import type { GuideVersionList, GuideView } from "@guidesk/contracts";
 import { useWorkspace } from "@/lib/use-workspace";
 import { useConfirm } from "@/components/confirm-dialog";
+import { PageHeader } from "../shell/page-header";
 
 /**
  * Published versions (feature 003 US3, FR-055): the latest 20 with who published them and when,
@@ -56,35 +57,37 @@ export function GuideVersions({ locale, propertyId }: { locale: string; property
 
   return (
     <section aria-labelledby="versions-title">
-      <p>
-        <Link className="back-link" href={`/${locale}${base}`}>
-          {t("editor.backToGuide")}
-        </Link>
-      </p>
-      <h1 id="versions-title">{t("versions.title")}</h1>
-      <p className="muted">{t("versions.intro")}</p>
+      <PageHeader
+        back={{ href: `/${locale}${base}`, label: t("editor.backToGuide") }}
+        title={t("versions.title")}
+        titleId="versions-title"
+        help={t("versions.intro")}
+      />
       {error && (
         <p className="alert alert-error" role="alert">
           {error}
         </p>
       )}
       {list && list.items.length === 0 && <p>{t("versions.empty")}</p>}
-      <ol className="property-list" aria-label={t("versions.title")}>
+      {/* Spec 035 FR-031: one row per version on desktop, cards on a phone. */}
+      <ol className="property-list row-list" aria-label={t("versions.title")}>
         {(list?.items ?? []).map((version) => (
           <li key={version.number} className="property-row">
-            <strong>{t("versions.version", { number: version.number })}</strong>{" "}
-            {version.current && (
-              <span className="badge badge-success">{t("versions.current")}</span>
-            )}
-            <span className="property-meta">
-              {version.cause === "publish"
-                ? t("versions.by", {
-                    date: dateOf(version.publishedAt),
-                    name: version.publishedBy ?? "—",
-                  })
-                : t("versions.byShared", { date: dateOf(version.publishedAt) })}
+            <span className="row-main">
+              <strong>{t("versions.version", { number: version.number })}</strong>
+              {version.current && (
+                <span className="badge badge-success">{t("versions.current")}</span>
+              )}
+              <span className="property-meta">
+                {version.cause === "publish"
+                  ? t("versions.by", {
+                      date: dateOf(version.publishedAt),
+                      name: version.publishedBy ?? "—",
+                    })
+                  : t("versions.byShared", { date: dateOf(version.publishedAt) })}
+              </span>
             </span>
-            <span className="actions">
+            <span className="actions row-actions">
               <Link
                 className="button-link"
                 href={`/${locale}${base}/preview?source=${version.number}`}

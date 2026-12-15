@@ -11,6 +11,7 @@ import type {
   PropertySummary,
 } from "@guidesk/contracts";
 import { Icon, plus } from "@guidesk/ui";
+import { FilterBar } from "@/components/filter-bar";
 import { PageHeader } from "@/components/shell/page-header";
 import { filterProperties, guideUnfinished, type GridFilter } from "@/lib/property-grid";
 import { useWorkspace } from "@/lib/use-workspace";
@@ -138,6 +139,15 @@ export function PropertyListView({ locale }: { locale: string }) {
             ? t("limits.free", { used: limits.used, limit: limits.limit })
             : t("limits.count", { count: items.length })
         }
+        action={
+          // Spec 035 FR-020: the page's one main action, at the top right.
+          canAdd ? (
+            <Link className="button button-primary" href={`/${locale}/properties/new`}>
+              <Icon data={plus} size={20} />
+              {t("list.add")}
+            </Link>
+          ) : undefined
+        }
       />
       {workspace.canManage && limits.limit !== null && limits.used >= limits.limit ? (
         <p className="alert alert-info" role="status">
@@ -163,7 +173,7 @@ export function PropertyListView({ locale }: { locale: string }) {
           {notice}
         </p>
       ) : null}
-      <div className="property-grid-tools">
+      <FilterBar label={t("list.toolsLabel")}>
         <form role="search" className="list-search" onSubmit={(event) => event.preventDefault()}>
           <label>
             {t("list.searchLabel")}
@@ -191,7 +201,7 @@ export function PropertyListView({ locale }: { locale: string }) {
             </button>
           ))}
         </div>
-      </div>
+      </FilterBar>
       <p className="visually-hidden" role="status">
         {t("list.shown", { count: shown.length })}
       </p>
@@ -203,14 +213,6 @@ export function PropertyListView({ locale }: { locale: string }) {
               <PropertyCard locale={locale} item={item} plan={plans.get(item.id)} />
             </li>
           ))}
-          {canAdd ? (
-            <li>
-              <Link className="property-add-tile" href={`/${locale}/properties/new`}>
-                <Icon data={plus} size={28} />
-                {t("list.add")}
-              </Link>
-            </li>
-          ) : null}
         </ul>
         {planSummary ? <PlanSummaryCard locale={locale} summary={planSummary} /> : null}
       </div>

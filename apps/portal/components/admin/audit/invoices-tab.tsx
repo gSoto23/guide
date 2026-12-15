@@ -64,8 +64,8 @@ export function InvoicesTab({
   const money = (amount: number) => formatColones(locale, amount);
 
   return (
-    <div className="audit-master" data-view={selected ? "detail" : "list"}>
-      <section className="audit-master-list" aria-labelledby="audit-invoices">
+    <div className="list-detail" data-view={selected ? "detail" : "list"}>
+      <section className="list-detail-list" aria-labelledby="audit-invoices">
         <h2 id="audit-invoices">{t("invoices.title")}</h2>
         <p className="muted">{t("invoices.help")}</p>
         {failed ? <p className="alert alert-error">{t("loadFailed")}</p> : null}
@@ -100,7 +100,7 @@ export function InvoicesTab({
           </button>
         ) : null}
       </section>
-      <div className="audit-master-detail">
+      <div className="list-detail-detail">
         {selected ? (
           <InvoiceReviewPanel
             locale={locale}
@@ -109,7 +109,7 @@ export function InvoicesTab({
             onChanged={() => void reload()}
           />
         ) : (
-          <p className="muted audit-master-empty">{t("panel.select")}</p>
+          <p className="muted list-detail-empty">{t("panel.select")}</p>
         )}
       </div>
     </div>

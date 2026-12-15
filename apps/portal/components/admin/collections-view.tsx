@@ -9,8 +9,9 @@ import { withDemo } from "@/lib/admin/demo";
 import { closedMonths, costaRicaToday } from "@/lib/money";
 import { formatColones, formatLongDay, formatMonth, formatShortDay } from "@/lib/provider/format";
 import { PageHeader } from "../shell/page-header";
+import { StatTile, StatTiles } from "../stat-tile";
 import { useAdminAccessCheck } from "./admin-actions";
-import { DemoBadge, IncludeDemo } from "./demo";
+import { AdminFilters, DemoBadge } from "./demo";
 import { CallDialog, MarkPaidDialog, UndoPaymentDialog } from "./statement-dialogs";
 
 type Dialog = { kind: "pay" | "undo" | "call"; row: AdminStatementRow } | null;
@@ -125,17 +126,18 @@ export function CollectionsPage({ locale }: { locale: string }) {
   return (
     <section aria-labelledby="collections-title">
       <PageHeader title={t("title")} titleId="collections-title" help={t("help")} />
-      <div className="account-search">
-        <label htmlFor={monthId}>{t("month")}</label>
-        <select id={monthId} value={month} onChange={(event) => setMonth(event.target.value)}>
-          {months.map((option) => (
-            <option key={option} value={option}>
-              {formatMonth(locale, option)}
-            </option>
-          ))}
-        </select>
-      </div>
-      <IncludeDemo checked={includeDemo} onChange={setIncludeDemo} />
+      <AdminFilters includeDemo={includeDemo} onIncludeDemo={setIncludeDemo}>
+        <div className="field">
+          <label htmlFor={monthId}>{t("month")}</label>
+          <select id={monthId} value={month} onChange={(event) => setMonth(event.target.value)}>
+            {months.map((option) => (
+              <option key={option} value={option}>
+                {formatMonth(locale, option)}
+              </option>
+            ))}
+          </select>
+        </div>
+      </AdminFilters>
       {failed ? <p className="alert alert-error">{t("loadFailed")}</p> : null}
       {!data && !failed ? (
         <p className="muted" role="status">
@@ -144,22 +146,25 @@ export function CollectionsPage({ locale }: { locale: string }) {
       ) : null}
       {data ? (
         <>
-          <p className="muted">
-            {data.issuedOn
-              ? t("issued", { date: formatLongDay(locale, data.issuedOn) })
-              : t("notIssued")}
-          </p>
-          <div className="metric-grid">
+          {/* Spec 035 (review D): one message for an empty month, not two. */}
+          {data.issuedOn ? (
+            <p className="muted">{t("issued", { date: formatLongDay(locale, data.issuedOn) })}</p>
+          ) : data.statements.length > 0 ? (
+            <p className="muted">{t("notIssued")}</p>
+          ) : null}
+          <StatTiles>
             {(["commissions", "collected", "overdue"] as const).map((key) => (
-              <div key={key} className="metric">
-                <p className="metric-label">
-                  {t(`tiles.${key}`, { count: data.tiles[key].count })}
-                </p>
-                <p className="metric-value">{money(data.tiles[key].amountCrc)}</p>
-              </div>
+              <StatTile
+                key={key}
+                label={t(`tiles.${key}`, { count: data.tiles[key].count })}
+                value={money(data.tiles[key].amountCrc)}
+                period={formatMonth(locale, data.month)}
+              />
             ))}
-          </div>
-          {data.statements.length === 0 ? <p className="muted">{t("empty")}</p> : null}
+          </StatTiles>
+          {data.statements.length === 0 ? (
+            <p className="muted">{data.issuedOn ? t("empty") : t("notIssued")}</p>
+          ) : null}
           {data.statements.length > 0 ? (
             <>
               <div className="table-scroll ledger-table">
@@ -168,11 +173,17 @@ export function CollectionsPage({ locale }: { locale: string }) {
                   <thead>
                     <tr>
                       <th scope="col">{t("columns.business")}</th>
-                      <th scope="col">{t("columns.commission")}</th>
-                      <th scope="col">{t("columns.credits")}</th>
-                      <th scope="col">{t("columns.total")}</th>
+                      <th scope="col" className="num">
+                        {t("columns.commission")}
+                      </th>
+                      <th scope="col" className="num">
+                        {t("columns.credits")}
+                      </th>
+                      <th scope="col" className="num">
+                        {t("columns.total")}
+                      </th>
                       <th scope="col">{t("columns.status")}</th>
-                      <th scope="col">
+                      <th scope="col" className="row-actions">
                         <span className="visually-hidden">{t("columns.actions")}</span>
                       </th>
                     </tr>
@@ -185,14 +196,16 @@ export function CollectionsPage({ locale }: { locale: string }) {
                           {row.demo ? <DemoBadge /> : null}
                           <span className="muted">{row.invoiceReference}</span>
                         </th>
-                        <td>{money(row.commissionCrc)}</td>
-                        <td>{row.creditsCrc > 0 ? money(-row.creditsCrc) : money(0)}</td>
-                        <td>{money(row.totalCrc)}</td>
+                        <td className="num">{money(row.commissionCrc)}</td>
+                        <td className="num">
+                          {row.creditsCrc > 0 ? money(-row.creditsCrc) : money(0)}
+                        </td>
+                        <td className="num">{money(row.totalCrc)}</td>
                         <td className="account-cell">
                           {status(row)}
                           {notes(row)}
                         </td>
-                        <td>{actions(row)}</td>
+                        <td className="row-actions">{actions(row)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -222,13 +235,20 @@ export function CollectionsPage({ locale }: { locale: string }) {
             </>
           ) : null}
           <div className="actions">
-            <a
-              className="button button-secondary"
-              href={`/api/v1/admin/collections/export?month=${data.month}`}
-              download
-            >
-              {t("export")}
-            </a>
+            {/* The export holds real statements only (spec 031b FR-021): none, nothing to export. */}
+            {data.statements.some((row) => !row.demo) ? (
+              <a
+                className="button button-secondary"
+                href={`/api/v1/admin/collections/export?month=${data.month}`}
+                download
+              >
+                {t("export")}
+              </a>
+            ) : (
+              <button type="button" className="button button-secondary" disabled>
+                {t("export")}
+              </button>
+            )}
           </div>
         </>
       ) : null}

@@ -8,9 +8,10 @@ export type AiHelpConsumption =
 /**
  * Takes one AI-help action from a property's monthly cap (spec 027 FR-037, research R13). One
  * statement reads the network's cap and counts the action only while the month's count is below
- * it, so concurrent requests never pass the cap. The month is the UTC calendar month the reply
- * caps use; a refusal says when the next one starts. Runs in the request's RLS transaction: the
- * row belongs to the caller's workspace, and every application session reads the cap.
+ * it, so concurrent requests never pass the cap. The month is the Costa Rica calendar month the
+ * reply caps use (spec 035 FR-037); a refusal says when the next one starts. Runs in the request's
+ * RLS transaction: the row belongs to the caller's workspace, and every application session reads
+ * the cap.
  */
 export async function consumeAiHelp(
   tx: Transaction,
@@ -18,8 +19,7 @@ export async function consumeAiHelp(
   propertyId: string,
   now: Date = new Date(),
 ): Promise<AiHelpConsumption> {
-  const { start, resetsAt } = monthBounds(now);
-  const month = start.toISOString().slice(0, 10);
+  const { firstDay: month, resetsAt } = monthBounds(now);
   const result = await tx.execute<{ cap: number; used: number | null }>(sql`
     WITH setting AS (
       SELECT ai_help_monthly_cap AS cap FROM network_setting WHERE id = 1
@@ -47,8 +47,7 @@ export async function aiHelpThisMonth(
   propertyId: string,
   now: Date = new Date(),
 ): Promise<{ used: number; cap: number; renewsAt: Date }> {
-  const { start, resetsAt } = monthBounds(now);
-  const month = start.toISOString().slice(0, 10);
+  const { firstDay: month, resetsAt } = monthBounds(now);
   const result = await tx.execute<{ cap: number; used: number | null }>(sql`
     SELECT s.ai_help_monthly_cap AS cap,
            (SELECT u.used FROM ai_help_usage u

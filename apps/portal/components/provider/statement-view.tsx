@@ -15,6 +15,7 @@ import { businessPath } from "@/lib/provider/api";
 import { formatColones, formatMonth, formatShortDay } from "@/lib/provider/format";
 import { useProvider } from "./provider-context";
 import { ReportLink } from "./report-link";
+import { StatTile, StatTiles } from "../stat-tile";
 
 type Load<T> = { kind: "loading" } | { kind: "error" } | { kind: "ready"; data: T };
 
@@ -175,22 +176,16 @@ export function StatementBody({
         <p className="muted">{formatMonth(locale, data.month)}</p>
       </header>
 
-      <section className="card" aria-labelledby="statement-total">
-        <p id="statement-total" className="metric-label">
-          {owed < 0 ? t("guideskPaysTitle") : data.current ? t("toPaySoFar") : t("toPay")}
-        </p>
-        <p className="metric-value">{money(Math.abs(owed))}</p>
-        {data.current && owed >= 0 ? <p className="muted">{t("charged")}</p> : null}
-        <div className="metric-grid">
-          <div className="metric">
-            <p className="metric-label">{t("purchasesTile")}</p>
-            <p className="metric-value">{data.totals.count}</p>
-          </div>
-          <div className="metric">
-            <p className="metric-label">{t("salesTile")}</p>
-            <p className="metric-value">{money(data.totals.salesCrc)}</p>
-          </div>
-        </div>
+      <section className="card" aria-label={t("title")}>
+        <StatTiles>
+          <StatTile
+            label={owed < 0 ? t("guideskPaysTitle") : data.current ? t("toPaySoFar") : t("toPay")}
+            value={money(Math.abs(owed))}
+            detail={data.current && owed >= 0 ? t("charged") : undefined}
+          />
+          <StatTile label={t("purchasesTile")} value={String(data.totals.count)} />
+          <StatTile label={t("salesTile")} value={money(data.totals.salesCrc)} />
+        </StatTiles>
         {data.issued && issued ? (
           <>
             <p>
@@ -215,7 +210,9 @@ export function StatementBody({
                   <tr>
                     <th scope="col">{t("date")}</th>
                     <th scope="col">{t("code")}</th>
-                    <th scope="col">{t("amount")}</th>
+                    <th scope="col" className="num">
+                      {t("amount")}
+                    </th>
                     <th scope="col">{t("invoice")}</th>
                     {data.contactEmail ? <th scope="col">{t("wrongHeader")}</th> : null}
                   </tr>
@@ -227,7 +224,7 @@ export function StatementBody({
                         {day(line.deviceTime)}
                       </th>
                       <td className="provider-result-code">{line.code}</td>
-                      <td>{money(line.totalCrc)}</td>
+                      <td className="num">{money(line.totalCrc)}</td>
                       <td>
                         {line.hasInvoice ? (
                           <a

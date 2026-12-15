@@ -56,7 +56,7 @@ test("quickstart 3: locked fields, references, code warnings, and the agent view
 
   // Add a lockbox code with a masked input (FR-015, FR-016).
   await owner.getByRole("main").getByRole("button", { name: "Más", exact: true }).click();
-  await owner.getByRole("link", { name: /^Datos protegidos/ }).click();
+  await owner.getByRole("menuitem", { name: /^Datos protegidos/ }).click();
   await expect(owner.getByRole("heading", { name: "Campos protegidos" })).toBeVisible();
   await owner.getByRole("button", { name: "Agregar campo protegido" }).click();
   await owner.getByLabel("Tipo").selectOption("lockbox_code");

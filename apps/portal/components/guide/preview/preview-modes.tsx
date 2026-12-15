@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useId } from "react";
 import { useTranslations } from "next-intl";
 import type { GuidePreview } from "@guidesk/contracts";
 import { PREVIEW_VIEW_VALUES } from "@guidesk/contracts/values";
@@ -54,6 +56,8 @@ export function PreviewModes({
   preview: GuidePreview | null;
 }) {
   const t = useTranslations("guide.preview");
+  const router = useRouter();
+  const viewId = useId();
   const languageNames = useTranslations("properties.facts.languages");
   const current = { source, view, ...(lang ? { lang } : {}) };
   const sources = ["draft", "published", ...(/^\d+$/.test(source) ? [source] : [])];
@@ -65,7 +69,9 @@ export function PreviewModes({
         : t("version", { number: Number(value) });
   return (
     <div className="preview-modes">
-      <fieldset>
+      {/* Spec 035 R3: three long names fit a segmented control on a wide screen; a phone gets a
+          select, so nothing is cut or wraps. */}
+      <fieldset className="preview-view-wide">
         <legend>{t("viewAs")}</legend>
         <div className="segmented">
           {PREVIEW_VIEW_VALUES.map((value) => (
@@ -79,6 +85,25 @@ export function PreviewModes({
           ))}
         </div>
       </fieldset>
+      <div className="field preview-view-narrow">
+        <label htmlFor={viewId}>{t("viewAs")}</label>
+        <select
+          id={viewId}
+          value={view}
+          onChange={(event) =>
+            router.replace(
+              previewHref(base, current, { view: event.target.value as PreviewViewValue }),
+              { scroll: false },
+            )
+          }
+        >
+          {PREVIEW_VIEW_VALUES.map((value) => (
+            <option key={value} value={value}>
+              {t(`views.${value}`)}
+            </option>
+          ))}
+        </select>
+      </div>
       {preview && preview.languages.length > 1 && (
         <fieldset>
           <legend>{t("language")}</legend>

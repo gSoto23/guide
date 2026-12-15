@@ -20,6 +20,7 @@ vi.mock("next/link", () => ({
     replace?: boolean;
   }) => createElement("a", { href, ...rest }, children),
 }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock("@/lib/use-workspace", () => ({
   useWorkspace: () => ({ workspaceId: "w1", role: "owner", canManage: true, api: {} }),
 }));

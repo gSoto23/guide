@@ -119,9 +119,12 @@ const OWNER_EMAIL = sql`(SELECT u.email FROM membership m JOIN "user" u ON u.id 
 /** A page of 25 accounts, newest first, with the totals of every match (FR-030, FR-032). */
 export async function listAccounts(
   db: Database,
-  options: { q?: string; page?: number; now?: Date } = {},
+  options: { q?: string; page?: number; now?: Date; includeDemo?: boolean } = {},
 ): Promise<AccountsPage> {
-  const where = matching(options.q ?? "");
+  // Spec 035 FR-012: demo accounts are listed and counted only with «Incluir demo».
+  const where = options.includeDemo
+    ? matching(options.q ?? "")
+    : sql`${matching(options.q ?? "")} AND NOT w.demo`;
   const page = Math.max(1, options.page ?? 1);
   const now = options.now ?? new Date();
   const totals = await db.execute<{ accounts: number; properties: number }>(sql`

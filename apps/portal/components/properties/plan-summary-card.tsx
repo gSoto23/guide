@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { PlanSummary } from "@guidesk/contracts";
-import { mixParts, usdAmount } from "@/lib/plan";
+import { mixParts } from "@/lib/plan";
+import { formatUsd } from "@/lib/provider/format";
 
 /**
  * «Plan de este mes» on H3 (spec 034a FR-010; spec 032a FR-013): the month's total in USD, the line
@@ -19,7 +20,7 @@ export function PlanSummaryCard({ locale, summary }: { locale: string; summary: 
     <section className="card plan-summary-card" aria-labelledby="plan-summary-title">
       <h2 id="plan-summary-title">{t("title")}</h2>
       <p>
-        <strong>{t("total", { amount: usdAmount(locale, summary.totalCents) })}</strong>
+        <strong>{t("total", { amount: formatUsd(locale, summary.totalCents) })}</strong>
       </p>
       <p className="muted">{plan("pilotNote")}</p>
       {mix ? <p className="muted">{mix}</p> : null}

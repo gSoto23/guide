@@ -17,7 +17,8 @@ import { apiFetch } from "@/lib/api";
 import { STATUS_FILTERS, statusBadgeClass, type StatusFilter } from "@/lib/admin/businesses";
 import { PageHeader } from "../shell/page-header";
 import { useAdminAccessCheck } from "./admin-actions";
-import { DemoBadge } from "./demo";
+import { withDemo } from "@/lib/admin/demo";
+import { AdminFilters, DemoBadge } from "./demo";
 
 const BusinessesContext = createContext<{ reload: () => void } | null>(null);
 
@@ -38,6 +39,7 @@ export function BusinessesShell({ locale, children }: { locale: string; children
   const checkAccess = useAdminAccessCheck();
   const selected = /\/admin\/businesses\/([^/]+)\/?$/.exec(pathname)?.[1] ?? null;
   const [filter, setFilter] = useState<StatusFilter>("all");
+  const [includeDemo, setIncludeDemo] = useState(false);
   const [list, setList] = useState<BusinessList | null>(null);
   const [failed, setFailed] = useState(false);
   const pending = useRef<AbortController | null>(null);
@@ -47,7 +49,7 @@ export function BusinessesShell({ locale, children }: { locale: string; children
     pending.current?.abort();
     const controller = new AbortController();
     pending.current = controller;
-    apiFetch<BusinessList>(`/api/v1/admin/businesses?status=${filter}`, {
+    apiFetch<BusinessList>(withDemo(`/api/v1/admin/businesses?status=${filter}`, includeDemo), {
       signal: controller.signal,
     }).then(
       (next) => {
@@ -61,7 +63,7 @@ export function BusinessesShell({ locale, children }: { locale: string; children
         void checkAccess(error);
       },
     );
-  }, [filter, checkAccess]);
+  }, [filter, includeDemo, checkAccess]);
 
   useEffect(() => {
     reload();
@@ -73,73 +75,79 @@ export function BusinessesShell({ locale, children }: { locale: string; children
 
   return (
     <BusinessesContext.Provider value={context}>
-      <div className="master-detail" data-view={selected ? "detail" : "list"}>
-        <section className="master-detail-list" aria-labelledby="businesses-title">
-          <PageHeader
-            title={t("title")}
-            titleId="businesses-title"
-            action={
-              <a className="button" href={`${base}/new`}>
-                {t("new")}
-              </a>
-            }
-          />
-          <div className="business-list-body">
-            <div className="segmented" role="group" aria-label={t("filterLabel")}>
-              {STATUS_FILTERS.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  className="button"
-                  aria-pressed={filter === value}
-                  onClick={() => setFilter(value)}
-                >
-                  {t(`filters.${value}`, { count: list?.counts[value] ?? 0 })}
-                </button>
-              ))}
-            </div>
-            {failed ? <p className="alert alert-error">{t("loadFailed")}</p> : null}
-            {!list && !failed ? (
-              <p className="muted" role="status">
-                {t("loading")}
-              </p>
-            ) : null}
-            {list && list.items.length === 0 ? (
-              <p className="muted">{filter === "all" ? t("empty") : t("emptyFilter")}</p>
-            ) : null}
-            {list?.truncated ? (
-              <p className="alert alert-info">{t("truncated", { count: list.items.length })}</p>
-            ) : null}
-            <ul className="business-list">
-              {list?.items.map((item) => (
-                <li key={item.id}>
-                  <a
-                    href={`${base}/${item.id}`}
-                    aria-current={item.id === selected ? "page" : undefined}
-                    className="business-row"
-                  >
-                    <span className="business-row-name">
-                      {item.name} {item.demo ? <DemoBadge /> : null}
-                    </span>
-                    <span className="muted">
-                      {t(`form.categories.${item.category}`)} ·{" "}
-                      {item.zone?.name ?? t("form.noZone")}
-                    </span>
-                    <span className="business-row-pills">
-                      <span className={statusBadgeClass(item.status)}>
-                        {t(`statuses.${item.status}`)}
-                      </span>
-                      {item.missing.length > 0 ? (
-                        <span className="badge badge-waiting">{t("missing.title")}</span>
-                      ) : null}
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
+      {/* Spec 035 R4, R10: the header and every filter above the split, on both views. */}
+      <PageHeader
+        title={t("title")}
+        titleId="businesses-title"
+        action={
+          <a className="button" href={`${base}/new`}>
+            {t("new")}
+          </a>
+        }
+      />
+      {/* A phone shows the filters with the list only, not above one business. */}
+      <div className={selected ? "list-detail-wide-only" : undefined}>
+        <AdminFilters includeDemo={includeDemo} onIncludeDemo={setIncludeDemo}>
+          <div className="segmented" role="group" aria-label={t("filterLabel")}>
+            {STATUS_FILTERS.map((value) => (
+              <button
+                key={value}
+                type="button"
+                className="button"
+                aria-pressed={filter === value}
+                onClick={() => setFilter(value)}
+              >
+                {t(`filters.${value}`, { count: list?.counts[value] ?? 0 })}
+              </button>
+            ))}
           </div>
+        </AdminFilters>
+      </div>
+      <div className="list-detail" data-view={selected ? "detail" : "list"}>
+        <section className="list-detail-list list-detail-body" aria-labelledby="businesses-title">
+          {failed ? <p className="alert alert-error">{t("loadFailed")}</p> : null}
+          {!list && !failed ? (
+            <p className="muted" role="status">
+              {t("loading")}
+            </p>
+          ) : null}
+          {list && list.items.length === 0 ? (
+            <p className="muted">{filter === "all" ? t("empty") : t("emptyFilter")}</p>
+          ) : null}
+          {list?.truncated ? (
+            <p className="alert alert-info">{t("truncated", { count: list.items.length })}</p>
+          ) : null}
+          <ul className="business-list">
+            {list?.items.map((item) => (
+              <li key={item.id}>
+                <a
+                  href={`${base}/${item.id}`}
+                  aria-current={item.id === selected ? "page" : undefined}
+                  className="business-row"
+                >
+                  <span className="business-row-name">
+                    {item.name} {item.demo ? <DemoBadge /> : null}
+                  </span>
+                  <span className="muted">
+                    {t(`form.categories.${item.category}`)} · {item.zone?.name ?? t("form.noZone")}
+                  </span>
+                  <span className="business-row-pills">
+                    <span className={statusBadgeClass(item.status)}>
+                      {t(`statuses.${item.status}`)}
+                    </span>
+                    {item.missing.length > 0 ? (
+                      <span className="badge badge-waiting">{t("missing.title")}</span>
+                    ) : null}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
         </section>
-        <div className="master-detail-detail">{children}</div>
+        {/* No empty placeholder beside an empty list (spec 035 FR-031). */}
+        {selected || !list || list.items.length > 0 ? (
+          <div className="list-detail-detail">{children}</div>
+        ) : null}
       </div>
     </BusinessesContext.Provider>
   );

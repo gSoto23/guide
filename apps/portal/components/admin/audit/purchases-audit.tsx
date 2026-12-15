@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import type { AuditCounts } from "@guidesk/contracts";
 import { AUDIT_TABS, auditHref, type AuditTab } from "@/lib/admin/audit";
 import { PageHeader } from "../../shell/page-header";
-import { IncludeDemo } from "../demo";
+import { AdminFilters } from "../demo";
 import { type AllPurchasesQuery } from "./all-filters";
 import { AllTab } from "./all-tab";
 import { InvoicesTab } from "./invoices-tab";
@@ -48,7 +48,7 @@ export function PurchasesAudit({
           ))}
         </div>
       </nav>
-      <IncludeDemo checked={includeDemo} onChange={setIncludeDemo} counted />
+      <AdminFilters includeDemo={includeDemo} onIncludeDemo={setIncludeDemo} />
       {tab === "warnings" ? (
         <WarningsTab locale={locale} includeDemo={includeDemo} onCounts={setCounts} />
       ) : null}

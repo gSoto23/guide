@@ -8,7 +8,7 @@ import { createTestApp } from "./test-app.js";
 /**
  * "Test the assistant" routes (feature 007 US5, T036; spec 032b T012): the question is stored and
  * the dry run is queued, the result reads back with section titles, an unpublished guide is
- * refused, a workspace has 30 tests a UTC day, and another workspace's test is not found. The
+ * refused, a workspace has 30 tests a Costa Rica day, and another workspace's test is not found. The
  * worker's result is written with SQL. Fictional data only.
  */
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
@@ -94,7 +94,7 @@ describe("assistant tests (feature 007 US5)", () => {
     ]);
   });
 
-  it("pauses the workspace after 30 tests in a UTC day, whoever asks (spec 032b R6)", async () => {
+  it("pauses the workspace after 30 tests in a Costa Rica day, whoever asks (spec 032b R6)", async () => {
     const clear = () =>
       db.query(`DELETE FROM rate_limit_bucket WHERE key LIKE $1`, [
         `assistant-test:${team.workspaceId}:%`,
@@ -112,7 +112,9 @@ describe("assistant tests (feature 007 US5)", () => {
     const problem = refused.json() as { code: string; limit: number; resetsAt: string };
     expect(problem).toMatchObject({ code: "tests_paused", limit: 30 });
     expect(Number(refused.headers["retry-after"])).toBeGreaterThan(0);
-    expect(new Date(problem.resetsAt).getUTCHours()).toBe(0);
+    // The next midnight in Costa Rica (UTC−6, spec 035 FR-038b), within a day.
+    expect(problem.resetsAt).toMatch(/T06:00:00\.000Z$/);
+    expect(Date.parse(problem.resetsAt) - Date.now()).toBeLessThanOrEqual(86_400_000);
     // Test questions count apart from guest replies (Q10).
     const usage = await db.query(`SELECT 1 FROM chat_usage_daily WHERE property_id = $1`, [
       published.propertyId,

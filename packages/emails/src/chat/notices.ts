@@ -126,7 +126,7 @@ export function renderChatLimitReached(
       heading: "Daily assistant limit reached",
       paragraphs: [
         `The assistant used its daily budget of ${details.limit} replies for ${where}.`,
-        "Until tomorrow (UTC), the assistant asks guests to message you through the booking platform.",
+        "Until midnight Costa Rica time, the assistant asks guests to message you through the booking platform.",
         `Your plan: ${details.planLink}`,
       ],
     });
@@ -137,7 +137,7 @@ export function renderChatLimitReached(
     heading: "Límite diario del asistente alcanzado",
     paragraphs: [
       `El asistente usó su presupuesto diario de ${details.limit} respuestas en ${where}.`,
-      "Hasta mañana (UTC), el asistente les pide a los huéspedes que te escriban por los mensajes de la plataforma de su reserva.",
+      "Hasta la medianoche (hora de Costa Rica), el asistente les pide a los huéspedes que te escriban por los mensajes de la plataforma de su reserva.",
       `Tu plan: ${details.planLink}`,
     ],
   });

@@ -129,8 +129,9 @@ export class PayoutsService {
   }
 
   /**
-   * `GET v1/admin/payouts`. The tiles count real hosts only; with `includeDemo` the lists show the
-   * demo hosts and batches too (spec 031b FR-021).
+   * `GET v1/admin/payouts`. With `includeDemo` the lists and the tiles count the demo hosts and
+   * batches too, so the numbers match the rows shown (spec 035 FR-012); the bank list and «Pagado»
+   * never include demo (spec 031b FR-021).
    */
   async list(includeDemo = false, now = new Date()): Promise<AdminPayouts> {
     const { payoutOn, hosts } = await this.plan(now, { includeDemo });
@@ -147,7 +148,6 @@ export class PayoutsService {
       detailsRequestedAt: host.requestedAt ? new Date(host.requestedAt).toISOString() : null,
       demo: host.demo,
     }));
-    const real = listed.filter((host) => !host.demo);
     const tile = (list: AdminPayoutHost[], amount: (host: AdminPayoutHost) => number) => ({
       amountCrc: list.reduce((sum, host) => sum + amount(host), 0),
       count: list.length,
@@ -155,17 +155,18 @@ export class PayoutsService {
     const batches = await this.batches(includeDemo ? sql`TRUE` : sql`NOT demo`, CLOSED_BATCHES + 1);
     return {
       payoutOn,
+      // `plan` already left demo hosts out unless they were asked for.
       tiles: {
         ready: tile(
-          real.filter((host) => host.status === "ready"),
+          listed.filter((host) => host.status === "ready"),
           (host) => host.amountCrc,
         ),
         waiting: tile(
-          real.filter((host) => host.waitingCrc !== 0),
+          listed.filter((host) => host.waitingCrc !== 0),
           (host) => host.waitingCrc,
         ),
         rollsOver: tile(
-          real.filter((host) => host.status === "rolls_over"),
+          listed.filter((host) => host.status === "rolls_over"),
           (host) => host.amountCrc,
         ),
       },

@@ -22,9 +22,9 @@ test("Inicio: the landing page with today's arrivals and the first steps", async
   await expect(page.getByRole("heading", { name: "Inicio", level: 1 })).toBeVisible();
   const tiles = page.getByRole("list", { name: "Resumen del día" });
   const tile = (label: string) => tiles.getByRole("link").filter({ hasText: label });
-  await expect(tile("Llegan hoy").locator(".metric-value")).toHaveText("1");
-  await expect(tile("Por aprobar").locator(".metric-value")).toHaveText("0");
-  await expect(tile("Sin respuesta").locator(".metric-value")).toHaveText("0");
+  await expect(tile("Llegan hoy").locator(".stat-tile-value")).toHaveText("1");
+  await expect(tile("Por aprobar").locator(".stat-tile-value")).toHaveText("0");
+  await expect(tile("Sin respuesta").locator(".stat-tile-value")).toHaveText("0");
   await expect(tile("Este mes")).toBeVisible();
 
   const movements = page.getByRole("region", { name: "Llegadas y salidas" });

@@ -175,10 +175,21 @@ button,
   background: var(--color-primary-strong);
 }
 
-.button-secondary {
+/* Spec 035 R1: a bare .button is a secondary button, never the browser's own look. */
+.button-secondary,
+.button:not([class*="button-"]) {
   background: var(--color-fill);
   color: var(--color-text);
   border-color: var(--color-border-strong);
+}
+
+/* Spec 035 R1: a compact row action. */
+.button-small {
+  width: auto;
+  min-height: 36px;
+  margin-top: 0;
+  padding: 6px 12px;
+  font-size: 0.9375rem;
 }
 
 .button-link {
@@ -365,9 +376,14 @@ legend {
   margin: var(--space) 0 0;
 }
 
-/* Disabled buttons must look disabled (for example "Leave" for the owner). */
-.button:disabled {
-  opacity: 0.5;
+/* Disabled buttons must look disabled (for example "Leave" for the owner) and stay legible
+   (spec 035, review D: Pagos' export): a flat gray fill with muted text, not a faded button. */
+:is(button, .button):disabled,
+:is(button, .button):disabled:hover {
+  border-color: var(--color-border);
+  background: var(--color-fill);
+  color: var(--color-text-muted);
+  box-shadow: none;
   cursor: not-allowed;
 }
 
@@ -781,13 +797,6 @@ input[type="radio"] {
   margin: 0;
 }
 
-.stay-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-}
-
-.stay-actions .button-link,
 .content-item > .button-link,
 .alert .button-link {
   min-height: 44px;
@@ -989,12 +998,6 @@ input[type="radio"] {
   margin: 0.75rem 0;
 }
 
-.segmented {
-  display: flex;
-  gap: 0.5rem;
-  margin: 0.5rem 0;
-}
-
 .alert-success {
   background: var(--color-success-bg);
   color: var(--color-success);
@@ -1114,38 +1117,62 @@ input[type="radio"] {
 
 /* Feature 010 and H13 (spec 032c): analytics. Bars and the line are decoration next to text
    numbers, which a table repeats for assistive technology. */
-.metric-grid {
+.line-chart {
+  margin: 8px 0 16px;
+}
+
+/* Spec 035 R9: the y labels in a narrow column left of the drawing, the dates under it. */
+.line-chart-plot {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 12px;
-  margin: 8px 0 12px;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-2);
 }
 
-.metric {
-  margin: 0;
-}
-
-.metric-label {
-  margin: 0;
+.line-chart-y {
+  position: relative;
+  min-width: 2ch;
+  font-size: 0.75rem;
   color: var(--color-text-muted);
-  font-size: 0.9rem;
-}
-
-.metric-value {
-  margin: 4px 0;
-  font-size: 1.75rem;
-  font-weight: 700;
+  text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-.line-chart {
-  margin: 8px 0 16px;
+.line-chart-y span {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+  white-space: nowrap;
 }
 
 .line-chart-drawing {
   display: block;
   width: 100%;
   height: auto;
+}
+
+.line-chart-ticks {
+  grid-column: 2;
+}
+
+.line-chart-grid {
+  stroke: var(--color-border);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.line-chart-partial {
+  stroke-dasharray: 6 5;
+}
+
+.line-chart-hit {
+  fill: transparent;
+}
+
+.line-chart figcaption .button-link {
+  display: inline;
+  min-height: 0;
+  padding: 0;
 }
 
 .line-chart-base {
@@ -1244,18 +1271,40 @@ input[type="radio"] {
   padding-bottom: 4px;
 }
 
+/* Spec 035 R10: text on the left, numbers and dates on the right (`.num`), headers aligned like
+   their cells, 48 px rows. */
 .data-table th,
 .data-table td {
-  padding: 8px;
+  height: 48px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.data-table .num {
   text-align: right;
   white-space: nowrap;
 }
 
-.data-table th:first-child,
-.data-table th[scope="row"] {
-  text-align: left;
-  white-space: normal;
+.data-table tr:last-child > * {
+  border-bottom: 0;
+}
+
+.data-table thead th {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.data-table .row-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.data-table .row-actions .button,
+.data-table .row-actions .row-menu-button {
+  margin: 0;
 }
 
 .data-table th[scope="row"] .badge {
@@ -1461,6 +1510,21 @@ main.public-main {
   margin-left: auto;
 }
 
+/* Spec 035 (review M-18): under 400 px the shell shows the logo mark only. */
+.brand-mark {
+  display: none;
+}
+
+@media (max-width: 399px) {
+  .app-header-brand .brand-mark {
+    display: block;
+  }
+
+  .app-header-brand .brand-logo {
+    display: none;
+  }
+}
+
 .side-nav {
   display: none;
 }
@@ -1565,6 +1629,18 @@ main.public-main {
   background: var(--color-fill);
 }
 
+/* «Cerrar sesión» in a «Más» list (spec 035 FR-019): a button that reads like the links. */
+.more-item-button {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
 .more-item.is-current,
 .side-item.is-current {
   position: relative;
@@ -1588,13 +1664,13 @@ main.public-main {
   padding-bottom: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom) + var(--space-4));
 }
 
-.app-content > main {
-  max-width: 52rem;
+/* Spec 035 R5: one content box for the host and the admin, left-aligned under the header, so a
+   page's left edge never moves; narrow forms keep their width but align left too. */
+.app-content > main,
+main.admin-content {
+  max-width: 70rem;
+  margin: 0;
   padding: var(--space-5) var(--space-4) var(--space-6);
-}
-
-.app-content > main.page-wide {
-  max-width: 75rem;
 }
 
 .app-content > main.page-narrow {
@@ -1606,7 +1682,6 @@ main.public-main {
    (staging, 2026-12-15: an admin business's detail got a 72 px column). The host's widths. */
 main.admin-content {
   width: 100%;
-  max-width: 75rem;
 }
 
 main.provider-content {
@@ -1620,7 +1695,8 @@ main.provider-content {
     padding-left: var(--space-5);
   }
 
-  .app-content > main {
+  .app-content > main,
+  main.admin-content {
     padding-right: var(--space-5);
     padding-left: var(--space-5);
   }
@@ -1689,7 +1765,8 @@ main.provider-content {
     padding-bottom: var(--space-6);
   }
 
-  .app-content > main {
+  .app-content > main,
+  main.admin-content {
     padding: var(--space-6) var(--space-6) var(--space-7);
   }
 }
@@ -2299,30 +2376,43 @@ div:not(.choices):not(.choice-list) > .choice + .choice {
   }
 }
 
-/* Segmented control for tabs (FR-005). ------------------------------------------------------- */
+/* Segmented control (spec 035 R3): one line that never wraps, equal segments, 36 px, and the
+   selected segment a white pill on the gray track (buttons, links and radios alike). A control
+   wider than the screen scrolls inside its own track. ------------------------------------------ */
 
 div.segmented {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
+  display: inline-grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 2px;
   max-width: 100%;
-  padding: var(--space-1);
-  border: 1px solid var(--color-border);
+  margin: var(--space-2) 0;
+  padding: 2px;
+  overflow-x: auto;
   border-radius: var(--radius-md);
   background: var(--color-fill);
+  scrollbar-width: none;
 }
 
-div.segmented > .button {
-  flex: 0 1 auto;
+div.segmented > .button,
+.segmented-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: auto;
-  min-height: var(--tap-min);
+  min-height: 34px;
   margin: 0;
-  padding: 8px 14px;
+  padding: 4px 14px;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: calc(var(--radius-md) - 2px);
   background: transparent;
   color: var(--color-text);
+  font-size: 0.9375rem;
   font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
 div.segmented > .button:hover {
@@ -2330,15 +2420,15 @@ div.segmented > .button:hover {
   color: var(--color-text);
 }
 
-div.segmented > .button[aria-pressed="true"] {
-  border-width: 0;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-
-div.segmented > .button[aria-pressed="true"]:hover {
-  background: var(--color-primary-strong);
-  color: var(--color-on-primary);
+div.segmented > .button[aria-pressed="true"],
+div.segmented > .button[aria-current="page"],
+div.segmented > .button[aria-current="true"],
+.segmented-option:has(input:checked) {
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 0.12),
+    0 0 0 0.5px rgb(0 0 0 / 0.04);
 }
 
 /* Filter toolbar (FR-004). -------------------------------------------------------------------- */
@@ -2489,7 +2579,8 @@ div.segmented > .button[aria-pressed="true"]:hover {
   }
 }
 
-/* Requests: compact cards in a grid (FR-012). ------------------------------------------------ */
+/* Requests (FR-012; spec 035 FR-031): on a phone a card with the facts as a label and value grid
+   and «Vence» next to the status; from 1024 px one row per request. --------------------------- */
 
 .request-list {
   display: grid;
@@ -2498,22 +2589,14 @@ div.segmented > .button[aria-pressed="true"]:hover {
 }
 
 .request-list > .request-row {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2) var(--space-3);
   margin-top: 0;
   min-width: 0;
 }
 
-.request-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-3);
-}
-
-.request-head h3 {
+.request-main h3 {
   margin: 0;
   font-size: 1.125rem;
 }
@@ -2522,15 +2605,46 @@ div.segmented > .button[aria-pressed="true"]:hover {
   margin: 0;
 }
 
+.request-state {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  margin: 0;
+  font-size: 0.8125rem;
+  text-align: right;
+}
+
+.request-facts,
+.request-extra,
+.request-row > .actions,
+.request-row > form {
+  grid-column: 1 / -1;
+}
+
 .request-facts {
   display: grid;
-  gap: 2px var(--space-4);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-4);
   margin: 0;
 }
 
-.request-row .actions {
-  margin: auto 0 0;
-  padding-top: var(--space-2);
+.request-facts dt {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.request-facts dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.request-extra {
+  margin: 0;
+}
+
+.request-row > .actions {
+  margin: 0;
 }
 
 .request-row h4 {
@@ -2538,26 +2652,26 @@ div.segmented > .button[aria-pressed="true"]:hover {
   font-size: 1rem;
 }
 
-@media (min-width: 600px) {
-  .request-facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (min-width: 1024px) {
-  .request-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: stretch;
+  .request-list > .request-row {
+    grid-template-columns: minmax(12rem, 1fr) minmax(0, 2.5fr) auto;
+    align-items: center;
   }
-}
 
-.request-facts .request-wide {
-  grid-column: 1 / -1;
-}
+  .request-facts {
+    grid-column: 2;
+    grid-row: 1;
+    grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  }
 
-.request-facts .request-wide.muted {
-  margin-top: var(--space-1);
-  font-size: 0.875rem;
+  .request-state {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .request-row > .actions {
+    justify-content: flex-end;
+  }
 }
 
 /* Option cards: add-property choices and similar hubs (FR-015). ------------------------------ */
@@ -2918,29 +3032,12 @@ div.segmented > .button[aria-pressed="true"]:hover {
   margin: var(--space-2) 0;
 }
 
-.segmented-option {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap-min);
-  padding: 8px 14px;
-  border-radius: var(--radius-sm);
-  color: var(--color-text);
-  font-weight: 600;
-  cursor: pointer;
-}
-
 .segmented-option input {
   position: absolute;
   inset: 0;
   margin: 0;
   opacity: 0;
   cursor: pointer;
-}
-
-.segmented-option:has(input:checked) {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
 }
 
 .segmented-option:has(input:focus-visible) {
@@ -3010,8 +3107,9 @@ div.segmented > .button[aria-pressed="true"]:hover {
   margin-left: var(--space-2);
 }
 
+/* Spec 035 R1: a destructive action on a page is red text; only a dialog's confirm is filled. */
 .button-danger-quiet {
-  border-color: var(--color-danger);
+  border-color: transparent;
   background: transparent;
   color: var(--color-danger);
 }
@@ -3474,6 +3572,20 @@ div.segmented > .button[aria-pressed="true"]:hover {
 .home-pill:hover {
   background: var(--color-primary-strong);
   color: var(--color-on-primary);
+}
+
+/* Spec 035 FR-007: the header's «Empieza gratis» is outlined and 44 px tall, so the hero's pill
+   is the page's one filled button. */
+.home-pill.public-start {
+  min-height: var(--tap-min);
+  border: 1.5px solid var(--color-tint);
+  background: transparent;
+  color: var(--color-tint);
+}
+
+.home-pill.public-start:hover {
+  background: var(--color-primary-tint);
+  color: var(--color-tint);
 }
 
 /* The bar's small pill keeps a 44 px target around its 30 px shape (FR-013). */
@@ -4266,6 +4378,16 @@ div.segmented > .button[aria-pressed="true"]:hover {
   color: var(--color-link);
   font-size: 0.875rem;
   font-weight: 600;
+  /* Spec 035 (review D): chrome links carry no underline until hovered. */
+  text-decoration: none;
+}
+
+.admin-back:hover {
+  text-decoration: underline;
+}
+
+.app-header-brand {
+  text-decoration: none;
 }
 
 .admin-bottom-bar > ul {
@@ -4285,22 +4407,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
 }
 
 /* «Comercios y ofertas» (spec 027 US2, screen A2) -------------------------------------------- */
-
-.master-detail {
-  display: grid;
-  gap: var(--space-5);
-}
-
-/* Under 1024 px the list and the business are separate pages; the header stays on both. */
-.master-detail[data-view="detail"] .business-list-body,
-.master-detail[data-view="list"] .master-detail-detail {
-  display: none;
-}
-
-.business-detail-back {
-  display: inline-block;
-  margin-bottom: var(--space-3);
-}
 
 .business-list {
   display: grid;
@@ -4481,27 +4587,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
 }
 
 @media (min-width: 1024px) {
-  .master-detail {
-    grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr);
-    align-items: start;
-  }
-
-  .master-detail[data-view="detail"] .business-list-body,
-  .master-detail[data-view="list"] .master-detail-detail {
-    display: block;
-  }
-
-  .business-detail-back {
-    display: none;
-  }
-
-  .master-detail-empty {
-    padding: var(--space-6) var(--space-4);
-    border: 1px dashed var(--color-border);
-    border-radius: var(--radius-md);
-    text-align: center;
-  }
-
   .hours-day {
     grid-template-columns: 7rem 1fr;
     align-items: start;
@@ -4639,19 +4724,18 @@ div.segmented > .button[aria-pressed="true"]:hover {
   gap: var(--space-3);
 }
 
-.ledger-table td.souvenir-shop {
-  text-align: left;
-  white-space: normal;
-}
-
 /* P5: a purchase's day stays on one line («10 dic», staging 2026-12-14). */
 .ledger-table .statement-day {
   white-space: nowrap;
 }
 
 @media (min-width: 1024px) {
+  /* Spec 035 FR-030: the one table style, inside a white card. */
   .ledger-table {
     display: block;
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius);
+    background: var(--color-surface);
   }
 
   .ledger-rows {
@@ -4660,13 +4744,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
 }
 
 /* «Cuentas y planes» (spec 027 US6, screen A7): stacked rows, a table from 1024 px ---------- */
-
-.account-search {
-  display: grid;
-  gap: var(--space-1);
-  max-width: 28rem;
-  margin: var(--space-3) 0;
-}
 
 .account-cell .muted {
   display: block;
@@ -5161,10 +5238,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
   margin: 0 auto;
 }
 
-.provider-statement .metric-value {
-  overflow-wrap: anywhere;
-}
-
 .provider-statement-row {
   grid-template-columns: 1fr auto;
 }
@@ -5491,23 +5564,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
 
 /* Host daily screens (spec 032a): Inicio ----------------------------------------------------- */
 
-.home-tiles {
-  padding: 0;
-  list-style: none;
-}
-
-.home-tile {
-  display: grid;
-  gap: var(--space-1);
-  min-height: var(--tap-min);
-  color: inherit;
-  text-decoration: none;
-}
-
-.home-tile:hover .metric-label {
-  color: var(--color-text);
-}
-
 .home-columns {
   display: grid;
   gap: var(--space-4);
@@ -5569,39 +5625,15 @@ div.segmented > .button[aria-pressed="true"]:hover {
 
 /* Host daily screens (spec 032a): Propiedades ------------------------------------------------ */
 
-.property-grid-tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  align-items: end;
-  justify-content: space-between;
-}
-
 .property-grid-layout {
   display: grid;
   gap: var(--space-4);
   align-items: start;
 }
 
-.property-add-tile {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  min-height: 160px;
-  border: 1px dashed var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.property-add-tile:hover {
-  border-color: var(--color-primary);
-  color: var(--color-tint);
+/* Spec 035 FR-020: three or more houses a row at 1440 px, beside the plan card. */
+.property-list.card-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
 }
 
 @media (min-width: 1024px) {
@@ -5626,6 +5658,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 }
 
 .property-tabs ul {
+  position: relative;
   display: flex;
   gap: var(--space-1);
   margin: 0;
@@ -5634,6 +5667,25 @@ div.segmented > .button[aria-pressed="true"]:hover {
   border-bottom: 1px solid var(--color-border);
   list-style: none;
   scrollbar-width: thin;
+}
+
+/* Spec 035 FR-017: the row's edges fade while more tabs hide there. */
+.property-tabs ul[data-hidden="end"] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+}
+
+.property-tabs ul[data-hidden="start"] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
+}
+
+.property-tabs ul[data-hidden="both"] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 2.5rem,
+    #000 calc(100% - 2.5rem),
+    transparent
+  );
 }
 
 .property-tabs a {
@@ -5689,19 +5741,77 @@ div.segmented > .button[aria-pressed="true"]:hover {
   width: 100%;
 }
 
+/* Spec 035 R11: a checkbox column for «Descartar» on several groups, and the bar it shows. On
+   desktop a question is one row; its open form takes the row's full width. */
+.question-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+}
+
+.question-card:has(> .question-pick) {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.question-card:has(> .question-pick) > :not(.question-pick) {
+  grid-column: 2;
+}
+
+.question-pick {
+  display: grid;
+  place-items: center;
+  grid-row: 1;
+  width: 44px;
+  height: 44px;
+  margin: -10px 0 0 -10px;
+}
+
+.question-pick input {
+  width: 20px;
+  height: 20px;
+}
+
+.question-card > .actions {
+  margin: var(--space-1) 0 0;
+}
+
+.question-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-fill);
+}
+
+@media (min-width: 1024px) {
+  .question-list.row-list > li:has(> .question-pick) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .question-list.row-list > li > .row-actions {
+    grid-column: -2;
+    grid-row: 1;
+    margin: 0;
+  }
+
+  .question-list.row-list > li > :not(.question-pick, .row-main, .row-actions) {
+    grid-column: 1 / -1;
+  }
+
+  .question-list.row-list
+    > li:has(> .question-pick)
+    > :not(.question-pick, .row-main, .row-actions) {
+    grid-column: 2 / -1;
+  }
+}
+
 /* Host daily screens (spec 032a): Extras ----------------------------------------------------- */
 
 .extras-tabs {
   margin: 0 0 var(--space-4);
-}
-
-.extras-tabs .segmented > .button {
-  text-decoration: none;
-}
-
-.extras-tabs .segmented > .button[aria-current="page"] {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
 }
 
 .extras-aside > * {
@@ -5762,56 +5872,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
   .builder:not([data-open]) > .block-editor {
     display: none;
   }
-}
-
-.guide-more {
-  position: relative;
-}
-
-.guide-more-panel {
-  position: absolute;
-  inset-inline-end: 0;
-  bottom: auto;
-  z-index: 5;
-  min-width: 14rem;
-  margin-top: var(--space-1);
-  padding: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
-}
-
-@media (max-width: 1023px) {
-  .guide-more-panel {
-    top: auto;
-    bottom: calc(100% + var(--space-1));
-  }
-}
-
-.guide-more-panel ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.guide-more-panel li > a,
-.guide-more-panel li > .button-link {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: inherit;
-  text-align: start;
-}
-
-.guide-more-panel li > a:hover,
-.guide-more-panel li > .button-link:hover {
-  background: var(--color-fill);
 }
 
 .block-pane-title {
@@ -6038,18 +6098,18 @@ div.segmented > .button[aria-pressed="true"]:hover {
   font-weight: 650;
 }
 
-.preview-modes .segmented {
-  flex-wrap: wrap;
+.preview-modes .preview-view-wide {
+  display: none;
 }
 
-.preview-modes .button {
-  background: var(--color-fill);
-  color: var(--color-text);
-}
+@media (min-width: 768px) {
+  .preview-modes .preview-view-wide {
+    display: block;
+  }
 
-.preview-modes .button[aria-current="true"] {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+  .preview-modes .preview-view-narrow {
+    display: none;
+  }
 }
 
 /* Spec 032c R1: the guest page itself, in a frame with the guest stylesheet. A phone's width on
@@ -6266,21 +6326,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
 
 /* «Resumen» (spec 033 US1, screen A1): tiles 2 × 2 on phones and in a row on desktop; Pendientes
    and the bars side by side from 1024 px. ---------------------------------------------------- */
-.summary-tiles {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  padding: 0;
-  list-style: none;
-}
-
-.summary-tiles .metric {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.summary-tiles .metric-value {
-  overflow-wrap: anywhere;
-}
-
 .summary-columns {
   display: grid;
   gap: var(--space-4);
@@ -6296,10 +6341,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
 }
 
 .summary-pending > li {
-  display: grid;
-  gap: 2px;
-  min-height: var(--tap-min);
-  padding-block: var(--space-1);
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -6307,25 +6348,43 @@ div.segmented > .button[aria-pressed="true"]:hover {
   border-bottom: 0;
 }
 
-/* «Compras y auditoría» (spec 033, screen A4): link tabs as a segmented control, cards for warnings
-   and reports, and the invoice panel beside its list from 1024 px. --------------------------- */
-div.segmented.audit-tabs > .button,
-div.segmented.audit-kinds > .button {
+.summary-pending-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+  margin-inline: calc(-1 * var(--space-2));
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  color: inherit;
   text-decoration: none;
 }
 
-div.segmented.audit-tabs > .button[aria-current="page"],
-div.segmented.audit-kinds > .button[aria-current="page"] {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+.summary-pending-row:hover {
+  background: var(--color-fill);
 }
 
-div.segmented.audit-tabs > .button[aria-current="page"]:hover,
-div.segmented.audit-kinds > .button[aria-current="page"]:hover {
-  background: var(--color-primary-strong);
-  color: var(--color-on-primary);
+.summary-pending-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
 }
 
+.summary-pending-name {
+  font-weight: 600;
+}
+
+.summary-pending > li:not(.is-due) .summary-pending-name {
+  color: var(--color-text-muted);
+}
+
+.summary-pending > li.is-due .summary-pending-name {
+  color: var(--color-link);
+}
+
+/* «Compras y auditoría» (spec 033, screen A4): link tabs as a segmented control, cards for warnings
+   and reports, and the invoice panel beside its list from 1024 px. --------------------------- */
 /* Spec 033b: «Compras · Canjes», the correction preview and Guidesk's changes on a purchase. */
 div.segmented.audit-kinds {
   margin-block: var(--space-2);
@@ -6389,16 +6448,6 @@ div.segmented.audit-kinds {
   border-left: 4px solid var(--color-warning);
 }
 
-.audit-filters {
-  display: grid;
-  gap: var(--space-3);
-  margin-block: var(--space-3);
-}
-
-.audit-filters .field {
-  margin: 0;
-}
-
 .audit-code-search {
   display: flex;
   gap: var(--space-2);
@@ -6408,17 +6457,6 @@ div.segmented.audit-kinds {
   flex: 1 1 auto;
   min-width: 0;
   text-transform: uppercase;
-}
-
-.audit-master {
-  display: grid;
-  gap: var(--space-5);
-  margin-top: var(--space-4);
-}
-
-.audit-master[data-view="detail"] .audit-master-list,
-.audit-master[data-view="list"] .audit-master-detail {
-  display: none;
 }
 
 .invoice-panel {
@@ -6467,41 +6505,358 @@ div.segmented.audit-kinds {
 }
 
 @media (min-width: 1024px) {
-  .summary-tiles {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
   .summary-columns {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
   }
+}
 
-  .audit-filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* ============================================================================================
+   Spec 035 (UX V2a): shared components. The «…» row menu, the filter bar, stat tiles, the
+   list-detail layout and dense rows on desktop.
+   ============================================================================================ */
+
+/* The «…» row menu (R2). */
+.row-menu {
+  position: relative;
+  display: inline-block;
+}
+
+.row-menu-button {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  margin: 0;
+  padding: 0 10px;
+}
+
+.row-menu-button > span[aria-hidden="true"] {
+  font-size: 1.375rem;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+
+.row-menu-list {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 14rem;
+  max-width: min(20rem, calc(100vw - 32px));
+  margin: 0;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow:
+    0 8px 28px rgb(0 0 0 / 0.16),
+    0 0 0 0.5px rgb(0 0 0 / 0.08);
+  list-style: none;
+}
+
+.row-menu-list.row-menu-up {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+.row-menu-list[hidden] {
+  display: none;
+}
+
+.row-menu-list [role="menuitem"] {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: var(--tap-min);
+  margin: 0;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+}
+
+.row-menu-list [role="menuitem"]:hover,
+.row-menu-list [role="menuitem"]:focus-visible {
+  background: var(--color-fill);
+  outline-offset: -2px;
+}
+
+.row-menu-list .is-danger {
+  color: var(--color-danger);
+}
+
+.row-menu-list [role="menuitem"]:disabled {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+/* The filter bar (R4): every filter of a list in one row that wraps only between controls. Selects
+   are as wide as their text, 180–280 px on desktop and full width on a phone. */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-4);
+  margin: 0 0 var(--space-4);
+}
+
+.filter-bar > * {
+  margin: 0;
+}
+
+.filter-bar label,
+.filter-bar .field {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.filter-bar select,
+.filter-bar input:not([type="checkbox"]) {
+  width: 100%;
+}
+
+.filter-bar .button {
+  margin: 0;
+}
+
+.filter-bar .list-search {
+  flex: 1 1 16rem;
+}
+
+.filter-bar .filter-demo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+  margin: 0;
+}
+
+/* «Incluir demo» and its one help line (spec 035 FR-012). */
+.filter-bar .filter-demo-field {
+  gap: 0;
+  max-width: 24rem;
+}
+
+.filter-demo-field .field-hint {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+@media (min-width: 600px) {
+  .filter-bar label,
+  .filter-bar .field {
+    flex: 0 0 auto;
   }
 
-  .audit-filters form {
-    grid-column: 1 / -1;
+  .filter-bar select {
+    width: auto;
+    min-width: 180px;
+    max-width: 280px;
   }
 
-  .audit-master {
+  .filter-bar input[type="search"],
+  .filter-bar input[type="text"] {
+    width: 16rem;
+  }
+
+  .filter-bar .filter-end {
+    margin-left: auto;
+  }
+}
+
+/* Stat tiles (R6): one compact tile for every number summary; two per row on a phone, four in a
+   row from 1024 px. A tile with a link is one link. */
+.stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.stat-tile {
+  min-width: 0;
+  margin: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.stat-tile > .stat-tile-body {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-height: 80px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: inherit;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.stat-tile-body:hover {
+  background: var(--color-fill);
+}
+
+.stat-tile-label {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.stat-tile-value {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.stat-tile-period {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.stat-tile-detail {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+/* Spec 035 FR-026: the bar towards the payout minimum under «Próximo pago». */
+.earnings-progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: var(--space-2);
+  accent-color: var(--color-primary);
+}
+
+@media (min-width: 1024px) {
+  .stat-tiles {
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  }
+
+  .stat-tile > .stat-tile-body {
+    min-height: 96px;
+  }
+}
+
+/* List-detail (R10): under 1024 px the list and the detail are separate views; from 1024 px both
+   fill the screen's height and scroll on their own. An empty list shows no detail pane. */
+.list-detail {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-4);
+}
+
+.list-detail[data-view="detail"] .list-detail-list,
+.list-detail[data-view="list"] .list-detail-detail {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .list-detail-wide-only {
+    display: none;
+  }
+}
+
+.list-detail-empty {
+  display: grid;
+  place-items: center;
+  min-height: 12rem;
+  padding: var(--space-6) var(--space-4);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+@media (min-width: 1024px) {
+  .list-detail {
     grid-template-columns: minmax(18rem, 26rem) minmax(0, 1fr);
-    align-items: start;
+    align-items: stretch;
   }
 
-  .audit-master[data-view="detail"] .audit-master-list,
-  .audit-master[data-view="list"] .audit-master-detail {
+  .list-detail[data-view="detail"] .list-detail-list,
+  .list-detail[data-view="list"] .list-detail-detail {
     display: block;
   }
 
-  .audit-master .business-detail-back {
-    display: none;
+  .list-detail-list,
+  .list-detail-detail {
+    position: sticky;
+    top: var(--space-4);
+    max-height: calc(100dvh - 2 * var(--space-4));
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
-  .audit-master-empty {
-    padding: var(--space-6) var(--space-4);
-    border: 1px dashed var(--color-border);
+  .list-detail-detail {
     border-radius: var(--radius-md);
-    text-align: center;
+    background: var(--color-surface);
+  }
+
+  .list-detail .list-detail-back {
+    display: none;
+  }
+}
+
+/* Dense rows on desktop (R10): Preguntas, Extras requests and Versiones are one line per item from
+   1024 px, inside one card; a phone keeps the cards. */
+@media (min-width: 1024px) {
+  .row-list {
+    display: block;
+    margin: 0;
+    padding: 0;
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    list-style: none;
+  }
+
+  .row-list > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2) var(--space-4);
+    align-items: center;
+    min-height: 56px;
+    margin: 0;
+    padding: var(--space-2) var(--space-4);
+    border: 0;
+    border-bottom: 1px solid var(--color-border);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .row-list > li:last-child {
+    border-bottom: 0;
+  }
+
+  .row-list .row-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-3);
+    min-width: 0;
+  }
+
+  .row-list .row-main > * {
+    margin: 0;
+  }
+
+  .row-list .row-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .row-list .row-actions .button {
+    margin: 0;
   }
 }

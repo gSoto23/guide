@@ -1,29 +1,34 @@
+import { costaRicaDate, nextCostaRicaMidnight } from "../money/business-days.js";
+
 /**
  * Guide builder limits (feature 003 FR-018, FR-064, FR-065, research R6, R9). The basis is the
  * plan's property limit, or for unlimited plans the active properties plus 2 (feature 011 FR-005).
  */
 
-/** Guide AI requests per workspace per UTC day: Guidesk's override, else 50 per basis property, at least 100. */
+/**
+ * Guide AI requests per workspace per Costa Rica day (spec 035 FR-038b): Guidesk's override, else
+ * 50 per basis property, at least 100.
+ */
 export function guideAiDailyLimit(basis: number, override?: number | null): number {
   return override ?? Math.max(100, 50 * basis);
 }
 
-/** The `rate_limit_bucket` key that counts a workspace's guide AI requests for one UTC day. */
+/** The `rate_limit_bucket` key counting a workspace's guide AI requests for one Costa Rica day. */
 export function guideAiLimitKey(workspaceId: string, now: Date): string {
-  return `guide-ai:${workspaceId}:${now.toISOString().slice(0, 10)}`;
+  return `guide-ai:${workspaceId}:${costaRicaDate(now)}`;
 }
 
-/** Spec 032b R6 (Q10): test chat questions a workspace may ask per UTC day. */
+/** Spec 032b R6 (Q10): test chat questions a workspace may ask per Costa Rica day. */
 export const ASSISTANT_TESTS_PER_DAY = 30;
 
-/** The daily test chat count's key: one per workspace and UTC day, like the guide AI count. */
+/** The daily test chat count's key: one per workspace and Costa Rica day, like guide AI help. */
 export function assistantTestLimitKey(workspaceId: string, now: Date): string {
-  return `assistant-test:${workspaceId}:${now.toISOString().slice(0, 10)}`;
+  return `assistant-test:${workspaceId}:${costaRicaDate(now)}`;
 }
 
-/** When the daily guide AI count starts again: the next UTC midnight. */
+/** When the daily guide AI and test chat counts start again: the next Costa Rica midnight. */
 export function guideAiLimitResetsAt(now: Date): Date {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
+  return nextCostaRicaMidnight(now);
 }
 
 const MEBIBYTE = 1024 * 1024;

@@ -68,7 +68,19 @@ test("quickstart 3 and 4: plans set by staff, the Plan card and the house pills"
   await expect(card.locator(".bar-row").filter({ hasText: "Respuestas de IA" })).toContainText(
     "0 de 200 este mes",
   );
-  await expect(card.getByText(/Se renuevan el/)).toBeVisible();
+  // The renewal is next month's 1st in Costa Rica, as a date only (spec 035 FR-038).
+  const [year, month] = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Costa_Rica",
+    year: "numeric",
+    month: "2-digit",
+  })
+    .format(new Date())
+    .split("-")
+    .map(Number) as [number, number];
+  const nextMonth = new Intl.DateTimeFormat("es", { month: "long", timeZone: "UTC" }).format(
+    new Date(Date.UTC(year, month, 1)),
+  );
+  await expect(card.getByText(`Se renuevan el 1 de ${nextMonth}.`)).toBeVisible();
   await expect(card.getByText(/después de las 2 Free quedan en Business/)).toBeVisible();
   await page.goto("/es/properties");
   await expect(page.locator(".property-card").filter({ hasText: house })).toContainText(

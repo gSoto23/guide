@@ -54,7 +54,7 @@
     "wifi_only": "Only the Wi-Fi password can be public.",
     "shared_block_limit": "You can have up to 50 shared blocks.",
     "storage_limit_reached": "You reached your photo and video storage limit.",
-    "ai_limit_reached": "You reached the daily AI limit. It resets at midnight (UTC).",
+    "ai_limit_reached": "You reached the daily AI limit. It resets at midnight, Costa Rica time.",
     "reveal_limit_reached": "You revealed too many locked fields in an hour. Try again later.",
     "guide_not_published": "Publish the guide first.",
     "stay_not_eligible": "That stay is no longer active.",
@@ -195,6 +195,7 @@
       },
       "searchHint": "Type to filter by name or area.",
       "filterLabel": "Filter properties",
+      "toolsLabel": "Search and filter",
       "filters": {
         "all": "All ({count})",
         "unfinished": "Guide unfinished ({count})"
@@ -202,7 +203,7 @@
       "shown": "{count, plural, =0 {No properties} one {# property} other {# properties}}",
       "planCard": {
         "title": "This month's plan",
-        "total": "USD {amount} a month",
+        "total": "{amount} a month",
         "replies": "Replies: {used} of {limit} this month"
       }
     },
@@ -432,11 +433,11 @@
       "hide": "Hide",
       "hidden": "Stay hidden. It won't come back when the calendar refreshes.",
       "edit": "Edit",
+      "more": "More actions for the stay {dates}",
       "cancelStay": "Cancel stay",
       "cancelConfirm": "Cancel this stay? It leaves the list of upcoming stays.",
       "cancelYes": "Cancel stay",
       "cancelled": "Stay cancelled.",
-      "keep": "Keep",
       "removeName": "Remove guest name",
       "removeNameConfirm": "Remove the guest's name from this stay? It can't be restored, and calendar refreshes won't bring it back.",
       "removeNameYes": "Remove name",
@@ -668,7 +669,6 @@
     },
     "house": {
       "title": "House details",
-      "back": "‹ Overview",
       "loading": "Loading the house details…",
       "readOnly": "You can see these details, but only the owner or an admin changes them.",
       "times": "Times",
@@ -766,7 +766,7 @@
       "summary": "Summary",
       "guide": "Guide",
       "preview": "Preview",
-      "stays": "Stays",
+      "stays": "Calendar",
       "extras": "Extras",
       "share": "Share",
       "settings": "Settings"
@@ -826,6 +826,7 @@
     "passkeyAdded": "Passkey added.",
     "passkeyAddFailed": "We couldn't add the passkey.",
     "remove": "Remove",
+    "removePasskeyConfirm": "Remove the passkey “{name}”? You won’t be able to sign in with it.",
     "totpTitle": "Authenticator app",
     "enableTotp": "Turn on an authenticator app",
     "totpSecret": "Add this key to your authenticator app:",
@@ -944,7 +945,7 @@
       "analytics": "Analytics",
       "more": "More",
       "account": "My account",
-      "calendar": "Stays",
+      "calendar": "Calendar",
       "earnings": "Earnings",
       "logo": "Guidesk, home",
       "questions": "Questions",
@@ -955,6 +956,7 @@
   },
   "settings": {
     "title": "Settings",
+    "back": "Settings",
     "loading": "Loading…",
     "help": "Assistant, plan, team, account and security",
     "workspace": {
@@ -1006,6 +1008,7 @@
     },
     "log": {
       "title": "Security log",
+      "back": "Security",
       "workspaceTab": "This workspace",
       "mineTab": "My account",
       "empty": "No events yet.",
@@ -1579,6 +1582,7 @@
       "title": "{name} · Guide",
       "completeness": "{score}% complete",
       "unpublished": "unpublished changes",
+      "upToDate": "published ✓",
       "readOnly": "You can view the guide, but only owners and admins edit it.",
       "draftFailed": "We couldn't prepare the draft from your listing. You can write the guide yourself or ask for a draft from a block.",
       "notReady": "Confirm the house details to publish the guide.",
@@ -1671,7 +1675,7 @@
     "link": "Share",
     "title": "Share the {property} guide",
     "intro": "Send the guide to your guests and download the QR code for the house.",
-    "back": "Back to the property",
+    "back": "Share",
     "reminder": "Keep your check-in instructions in your platform messages too. The guide is optional for guests.",
     "notPublished": "Publish the guide to share it. Guests only see the published version.",
     "openGuide": "Go to the guide",
@@ -1722,6 +1726,7 @@
       "dates": "{checkIn} → {checkout}",
       "mayBeBlock": "May be a block",
       "copy": "Copy stay link",
+      "more": "More link actions for {dates}",
       "copied": "Stay link copied",
       "regenerate": "Create a new link",
       "regenerateConfirm": "The current link will stop working on every device. Create a new one?",
@@ -1834,7 +1839,6 @@
   "extras": {
     "title": "Extras",
     "intro": "Optional services your guests can request from the guide, such as an airport pickup. You confirm each request and arrange payment with the guest; nothing is charged in the guide.",
-    "backToProperty": "Back to the property",
     "readOnly": "Only owners and admins can change the extras.",
     "empty": "No extras yet.",
     "suggestionsTitle": "Start from a suggestion",
@@ -1867,6 +1871,7 @@
     },
     "add": "Add an extra",
     "edit": "Edit",
+    "more": "More actions for “{name}”",
     "editTitle": "Edit “{name}”",
     "newTitle": "New extra",
     "hide": "Hide",
@@ -1976,17 +1981,21 @@
       "other": "Other",
       "stay": "The stay was cancelled"
     },
-    "stay": "Stay: {range}",
-    "guest": "Guest: {name}",
-    "channel": "Sent by {channel}",
     "channels": {
       "whatsapp": "WhatsApp",
       "email": "email"
     },
-    "when": "For {when}",
     "noDate": "No date",
-    "quantity": "Quantity: {count}",
-    "price": "Price: {price}",
+    "facts": {
+      "label": "Request details",
+      "when": "For",
+      "quantity": "Quantity",
+      "price": "Price",
+      "stay": "Stay",
+      "guest": "Guest",
+      "channel": "Channel",
+      "arrived": "Received"
+    },
     "free": "Free",
     "note": "Guest's note",
     "expires": "Expires {at}",
@@ -2040,7 +2049,6 @@
     "decidedHide": "Hide approved and rejected",
     "decidedTitle": "Approved and rejected",
     "emptyDecided": "No approved or rejected requests yet.",
-    "arrived": "Received {ago}",
     "asideLabel": "Channels and the month's numbers",
     "noCommission": "Guidesk doesn't charge or take a commission on extras: what you charge is yours.",
     "month": {
@@ -2065,6 +2073,12 @@
     "allProperties": "All properties",
     "removedProperty": "{name} (removed)",
     "periodLabel": "Period",
+    "filters": "Filters",
+    "periodShort": {
+      "7": "last 7 days",
+      "30": "last 30 days",
+      "90": "last 90 days"
+    },
     "periods": {
       "7": "Last 7 days",
       "30": "Last 30 days",
@@ -2105,7 +2119,11 @@
       "summary": "{total, plural, one {# open} other {# opens}} in the period. Busiest day: {day}, with {opens}.",
       "caption": "Guide opens per day",
       "day": "Day",
-      "opens": "Opens"
+      "opens": "Opens",
+      "today": "Today (partial)",
+      "point": "{day}: {count, plural, one {# open} other {# opens}}",
+      "showTable": "Show as a table",
+      "hideTable": "Hide the table"
     },
     "empty": {
       "opens": "Nobody opened the guide in this period.",
@@ -2167,8 +2185,8 @@
     "aiUsage": "{used} of {limit} this month",
     "replies": "AI replies",
     "perHouseTitle": "Plan per property",
-    "price": "USD {amount} a month",
-    "total": "Total: USD {amount} a month",
+    "price": "{amount} a month",
+    "total": "Total: {amount} a month",
     "pilotNote": "No charges during the pilot. We’ll tell you 30 days before charging starts.",
     "volume": "Volume prices agreed with Guidesk.",
     "free": "Free: {used} of {limit}",
@@ -2211,7 +2229,7 @@
     "readOnly": "Read-only: Guidesk never changes dates or availability on your platforms."
   },
   "stayView": {
-    "back": "Back to the calendar",
+    "back": "Calendar",
     "loading": "Loading stay…",
     "notFound": "We couldn't find that stay.",
     "dates": "Dates",
@@ -2258,8 +2276,8 @@
     "demo": {
       "label": "Demo",
       "include": "Include demo",
-      "totals": "Totals never count the demo.",
-      "counted": "With demo ticked, the figures count it too."
+      "help": "When ticked, the list and its figures include the demo. Exports and payouts never do.",
+      "filters": "Filters"
     },
     "frame": {
       "home": "Guidesk Admin, home",
@@ -2803,7 +2821,7 @@
       },
       "panel": {
         "title": "Invoice to review",
-        "back": "‹ Back to the list",
+        "back": "Back to the list",
         "select": "Choose a purchase to see its invoice.",
         "amount": "Amount registered {amount}",
         "compare": "Compare it with the amount in the photo.",
@@ -2943,7 +2961,7 @@
       "previous": "Previous",
       "next": "Next",
       "pageOf": "Page {page} of {pages}",
-      "summary": "{mix} · {replies} replies a month · USD {total} a month",
+      "summary": "{mix} · {replies} replies a month · {total} a month",
       "note": "Note (why)",
       "noteRule": "Write a note of 1 to 200 characters.",
       "fixErrors": "Check the marked fields.",
@@ -3599,7 +3617,8 @@
       "generatedSub": "{count, plural, =0 {No purchases} one {# purchase} other {# purchases}}",
       "next": "Next payment",
       "nextOn": "on {date}",
-      "nextRolls": "Moves to the next payout: under {minimum}",
+      "nextRolls": "built up · paid once it reaches {minimum}",
+      "progress": "Progress to the {minimum} payout minimum",
       "nextNone": "No payments scheduled yet",
       "paid": "Paid in {year}",
       "paidSub": "{count, plural, =0 {No payments} one {# payment} other {# payments}}"
@@ -3709,6 +3728,7 @@
     "loading": "Loading questions…",
     "loadFailed": "We couldn't load the questions. Try again.",
     "statusLabel": "Question status",
+    "filters": "Filters",
     "pending": "Pending ({count})",
     "resolved": "Resolved",
     "filterProperty": "Property",
@@ -3746,6 +3766,22 @@
       "not_ready": "The guide can't be published yet. Save the answer without publishing and review the guide.",
       "already_resolved": "Someone already resolved this question.",
       "failed": "We couldn't finish that. Try again."
+    },
+    "group": {
+      "meta": "{count, plural, one {# time} other {# times}} · {houses, plural, one {# house} other {# houses}}",
+      "latest": "latest {at}",
+      "manyHouses": "The answer goes into the chosen block in each house. If a house has other unpublished changes, «Save to the guide» publishes them with this answer.",
+      "saved": "Answer added {count, plural, one {in # house} other {in # houses}}.",
+      "skipped": "No such block in: {houses}. Those questions stay pending."
+    },
+    "bulk": {
+      "label": "Selected questions",
+      "pick": "Select: {text}",
+      "selected": "{count} selected",
+      "clear": "Clear the selection",
+      "confirmTitle": "Discard {count, plural, one {# question} other {# questions}}?",
+      "confirmBody": "They leave Pending and show under Resolved as discarded.",
+      "done": "{count, plural, one {# question discarded} other {# questions discarded}}."
     }
   }
 }

@@ -149,7 +149,7 @@
       "title": "Elige tu plan.",
       "lead": "Cada propiedad tiene su plan. Gratis hasta 2 propiedades, sin tarjeta.",
       "tableLabel": "Comparación de planes",
-      "price": "USD {amount}",
+      "price": "{amount}",
       "priceNote": "al mes por propiedad",
       "cta": "Empieza gratis",
       "unlimited": "Sin límite",

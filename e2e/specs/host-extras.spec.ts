@@ -33,7 +33,7 @@ test("Extras: Pedidos, the month and the catalog by property", async ({ page }) 
   );
   const house = page.getByLabel("Propiedad");
   await house.selectOption({ label: "Casa Tucán" });
-  await expect(page.getByText("Desayuno típico")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Desayuno típico" })).toBeVisible();
   await house.selectOption({ label: "Casa Colibrí" });
   await expect(page.getByText("Desayuno típico")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Agregar un extra" })).toBeVisible();

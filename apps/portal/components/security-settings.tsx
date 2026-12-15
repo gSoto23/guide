@@ -2,14 +2,17 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { PageHeader } from "./shell/page-header";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { loadAuthClient, usePreloadAuthClient } from "@/lib/auth-client";
 import { displayLocation } from "@/lib/location";
 import type { StepUpMethod } from "@/lib/step-up";
 import { useMe } from "@/lib/use-me";
+import { useConfirm } from "./confirm-dialog";
 import { StepUpDialog } from "./step-up-dialog";
 import { LoadingSkeleton } from "./loading-skeleton";
+import { SignOutButton } from "./shell/sign-out-button";
 
 interface PasskeyItem {
   id: string;
@@ -28,7 +31,9 @@ interface SessionItem {
 /** Passkeys, authenticator app, recovery codes, and sessions (FR-008 to FR-013, T062). */
 export function SecuritySettings({ locale }: { locale: string }) {
   const t = useTranslations("security");
+  const nav = useTranslations("settings");
   const router = useRouter();
+  const ask = useConfirm();
   const me = useMe(locale);
   usePreloadAuthClient();
   const [passkeys, setPasskeys] = useState<PasskeyItem[]>([]);
@@ -130,18 +135,13 @@ export function SecuritySettings({ locale }: { locale: string }) {
     router.refresh();
   }
 
-  async function signOut() {
-    await (await loadAuthClient()).signOut();
-    router.replace(`/${locale}/sign-in`);
-  }
-
   if (!me) {
     return <LoadingSkeleton label={t("loading")} />;
   }
 
   return (
     <>
-      <h1>{t("title")}</h1>
+      <PageHeader back={{ href: `/${locale}/settings`, label: nav("back") }} title={t("title")} />
       {/* The log had its own card in the old settings hub (spec 032c FR-018). */}
       <p>
         <Link href={`/${locale}/settings/security-log`}>
@@ -162,14 +162,23 @@ export function SecuritySettings({ locale }: { locale: string }) {
           {passkeys.map((key) => (
             <li key={key.id}>
               {key.name ?? t("passkeyDefaultName")}{" "}
+              {/* Spec 035 FR-003: removing a passkey is destructive, so it is red and confirmed. */}
               <button
                 type="button"
-                className="button button-link"
-                onClick={() =>
+                className="button button-danger-quiet button-small"
+                onClick={async () => {
+                  const confirmed = await ask({
+                    title: t("removePasskeyConfirm", {
+                      name: key.name ?? t("passkeyDefaultName"),
+                    }),
+                    action: t("remove"),
+                    danger: true,
+                  });
+                  if (!confirmed) return;
                   void withStepUp(async () =>
                     (await loadAuthClient()).passkey.deletePasskey({ id: key.id }),
-                  )
-                }
+                  );
+                }}
               >
                 {t("remove")}
               </button>
@@ -258,9 +267,7 @@ export function SecuritySettings({ locale }: { locale: string }) {
         </button>
       </section>
 
-      <button type="button" className="button button-link" onClick={() => void signOut()}>
-        {t("signOut")}
-      </button>
+      <SignOutButton locale={locale} className="button button-link" />
 
       {message ? (
         <p className="alert alert-info" role="status">

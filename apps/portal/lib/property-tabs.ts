@@ -10,7 +10,7 @@ export const PROPERTY_TABS = [
 ] as const;
 export type PropertyTab = (typeof PROPERTY_TABS)[number];
 
-/** Where each tab opens; «Estadías» is the calendar filtered to the house. */
+/** Where each tab opens; «Calendario» is the calendar filtered to the house. */
 export function propertyTabHref(locale: string, propertyId: string, tab: PropertyTab): string {
   const base = `/${locale}/properties/${propertyId}`;
   switch (tab) {
@@ -42,4 +42,28 @@ export function currentPropertyTab(pathname: string, propertyId: string): Proper
   if (rest.startsWith("/share")) return "share";
   if (rest.startsWith("/settings")) return "settings";
   return "summary";
+}
+
+/**
+ * Spec 035 FR-017: where the tab row scrolls so the current tab sits in the middle, kept inside
+ * the row's scroll range.
+ */
+export function centredScroll(
+  item: { left: number; width: number },
+  row: { width: number; scrollWidth: number },
+): number {
+  const max = Math.max(0, row.scrollWidth - row.width);
+  const target = item.left - (row.width - item.width) / 2;
+  return Math.min(max, Math.max(0, Math.round(target)));
+}
+
+/** Which edges of the tab row hide more tabs, for the edge fades (spec 035 FR-017). */
+export function hiddenEdges(row: {
+  scrollLeft: number;
+  width: number;
+  scrollWidth: number;
+}): "none" | "start" | "end" | "both" {
+  const start = row.scrollLeft > 1;
+  const end = row.scrollLeft + row.width < row.scrollWidth - 1;
+  return start && end ? "both" : start ? "start" : end ? "end" : "none";
 }

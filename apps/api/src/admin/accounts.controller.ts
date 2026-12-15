@@ -37,9 +37,14 @@ export class AccountsController {
 
   @Get("accounts")
   list(
-    @Query(new ZodValidationPipe(accountsQuerySchema)) query: { q: string; page: number },
+    @Query(new ZodValidationPipe(accountsQuerySchema))
+    query: {
+      q: string;
+      page: number;
+      includeDemo?: "true" | "false";
+    },
   ): Promise<AccountList> {
-    return this.accounts.list(query.q, query.page);
+    return this.accounts.list(query.q, query.page, query.includeDemo === "true");
   }
 
   @Post("accounts/demo")

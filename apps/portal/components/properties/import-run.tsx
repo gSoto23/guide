@@ -8,6 +8,7 @@ import { csvLanguage, useCsvIssueText } from "@/lib/csv";
 import { workspacePath } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
 import { LoadingSkeleton } from "../loading-skeleton";
+import { BackLink } from "../shell/back-link";
 
 const POLL_MS = 2000;
 /** Reason codes with their own message; anything else reads as an internal error. */
@@ -78,11 +79,7 @@ export function ImportRunView({ locale, importRunId }: { locale: string; importR
 
   return (
     <>
-      <p>
-        <Link className="back-link" href={`/${locale}/properties`}>
-          {t("back")}
-        </Link>
-      </p>
+      <BackLink href={`/${locale}/properties`} label={t("back")} />
       <h1>{t("title")}</h1>
       {running ? (
         <p className="working" role="status" aria-live="polite">

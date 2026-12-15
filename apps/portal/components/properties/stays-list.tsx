@@ -6,6 +6,7 @@ import type { Stay, StayList } from "@guidesk/contracts";
 import { problemOf } from "@/lib/properties-api";
 import { useOnline } from "@/lib/use-online";
 import { useWorkspace } from "@/lib/use-workspace";
+import { RowMenu, type RowMenuItem } from "@/components/row-menu";
 import { StayForm } from "./stay-form";
 import { LoadingSkeleton } from "../loading-skeleton";
 
@@ -50,9 +51,6 @@ export function StaysList(props: StaysListProps) {
   const [stays, setStays] = useState<Stay[] | null>(null);
   const [message, setMessage] = useState<{ kind: "info" | "error"; text: string } | null>(null);
   const [form, setForm] = useState<"new" | Stay | null>(null);
-  const [confirming, setConfirming] = useState<{ id: string; action: "cancel" | "name" } | null>(
-    null,
-  );
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   // A change can add or clear the overlap of other stays: the list is read again after each one.
@@ -105,7 +103,6 @@ export function StaysList(props: StaysListProps) {
     setMessage(null);
     try {
       replace(await request());
-      setConfirming(null);
       setMessage({ kind: "info", text: done });
     } catch (error) {
       const code = problemOf(error)?.code;
@@ -120,6 +117,41 @@ export function StaysList(props: StaysListProps) {
     } finally {
       setBusy(false);
     }
+  }
+
+  function stayActions(stay: Stay): RowMenuItem[] {
+    if (!api) return [];
+    const off = busy || !online;
+    const items: RowMenuItem[] = [];
+    if (stay.mayBeBlock && stay.source !== "manual") {
+      items.push({
+        label: t("hide"),
+        disabled: off,
+        onSelect: () =>
+          act(() => api.patch<Stay>(`/stays/${stay.id}`, { status: "hidden" }), t("hidden")),
+      });
+    }
+    if (stay.source === "manual") {
+      items.push({ label: t("edit"), disabled: !online, onSelect: () => setForm(stay) });
+      items.push({
+        label: t("cancelStay"),
+        danger: true,
+        disabled: off,
+        confirm: { title: t("cancelConfirm"), action: t("cancelYes") },
+        onSelect: () => act(() => api.post<Stay>(`/stays/${stay.id}/cancel`), t("cancelled")),
+      });
+    }
+    if (stay.guestName) {
+      items.push({
+        label: t("removeName"),
+        danger: true,
+        disabled: off,
+        confirm: { title: t("removeNameConfirm"), action: t("removeNameYes") },
+        onSelect: () =>
+          act(() => api.post<Stay>(`/stays/${stay.id}/remove-guest-name`), t("nameRemovedDone")),
+      });
+    }
+    return items;
   }
 
   const channelLabel = (stay: Stay) => (stay.channel === "Direct" ? t("direct") : stay.channel);
@@ -192,84 +224,18 @@ export function StaysList(props: StaysListProps) {
                   </button>
                 </div>
               ) : null}
-              {canManage && confirming?.id === stay.id ? (
-                <div className="confirm">
-                  <p>
-                    {confirming.action === "cancel" ? t("cancelConfirm") : t("removeNameConfirm")}
-                  </p>
-                  <div className="content-actions">
-                    <button
-                      type="button"
-                      className="button button-danger"
-                      disabled={busy || !online}
-                      onClick={() =>
-                        confirming.action === "cancel"
-                          ? act(() => api.post<Stay>(`/stays/${stay.id}/cancel`), t("cancelled"))
-                          : act(
-                              () => api.post<Stay>(`/stays/${stay.id}/remove-guest-name`),
-                              t("nameRemovedDone"),
-                            )
-                      }
-                    >
-                      {confirming.action === "cancel" ? t("cancelYes") : t("removeNameYes")}
-                    </button>
-                    <button
-                      type="button"
-                      className="button button-secondary"
-                      onClick={() => setConfirming(null)}
-                    >
-                      {t("keep")}
-                    </button>
-                  </div>
-                </div>
-              ) : canManage ? (
-                <div className="stay-actions">
-                  {stay.mayBeBlock && stay.source !== "manual" ? (
-                    <button
-                      type="button"
-                      className="button-link"
-                      disabled={busy || !online}
-                      onClick={() =>
-                        act(
-                          () => api.patch<Stay>(`/stays/${stay.id}`, { status: "hidden" }),
-                          t("hidden"),
-                        )
-                      }
-                    >
-                      {t("hide")}
-                    </button>
-                  ) : null}
-                  {stay.source === "manual" ? (
-                    <>
-                      <button
-                        type="button"
-                        className="button-link"
-                        disabled={!online}
-                        onClick={() => setForm(stay)}
-                      >
-                        {t("edit")}
-                      </button>
-                      <button
-                        type="button"
-                        className="button-link"
-                        disabled={!online}
-                        onClick={() => setConfirming({ id: stay.id, action: "cancel" })}
-                      >
-                        {t("cancelStay")}
-                      </button>
-                    </>
-                  ) : null}
-                  {stay.guestName ? (
-                    <button
-                      type="button"
-                      className="button-link"
-                      disabled={!online}
-                      onClick={() => setConfirming({ id: stay.id, action: "name" })}
-                    >
-                      {t("removeName")}
-                    </button>
-                  ) : null}
-                </div>
+              {canManage && stayActions(stay).length > 0 ? (
+                // Spec 035 R2: the stay's actions in one «…» menu, destructive ones confirmed with
+                // the app's dialog instead of an inline box.
+                <RowMenu
+                  label={t("more", {
+                    dates: t("dates", {
+                      checkIn: formatDay(stay.checkInDate),
+                      checkout: formatDay(stay.checkoutDate),
+                    }),
+                  })}
+                  items={stayActions(stay)}
+                />
               ) : null}
             </li>
           ))}

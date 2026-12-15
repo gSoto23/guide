@@ -1,8 +1,12 @@
 import type { ReactNode } from "react";
 import { setRequestLocale } from "next-intl/server";
 import { AdminGate } from "@/components/admin/admin-gate";
+import { ConfirmProvider } from "@/components/confirm-dialog";
 
-/** The admin portal (spec 027 US1): staff only, behind the gate, inside the admin frame. */
+/**
+ * The admin portal (spec 027 US1): staff only, behind the gate, inside the admin frame. The app's
+ * own confirmation is mounted here too (spec 035 R2), for the row menus' destructive actions.
+ */
 export default async function AdminLayout({
   children,
   params,
@@ -12,5 +16,9 @@ export default async function AdminLayout({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  return <AdminGate locale={locale}>{children}</AdminGate>;
+  return (
+    <ConfirmProvider>
+      <AdminGate locale={locale}>{children}</AdminGate>
+    </ConfirmProvider>
+  );
 }

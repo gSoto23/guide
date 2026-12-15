@@ -54,7 +54,7 @@
     "wifi_only": "Solo la contraseña de Wi-Fi puede ser pública.",
     "shared_block_limit": "Puedes tener hasta 50 bloques compartidos.",
     "storage_limit_reached": "Llegaste al límite de almacenamiento de fotos y videos.",
-    "ai_limit_reached": "Llegaste al límite diario de IA. Se renueva a medianoche (UTC).",
+    "ai_limit_reached": "Llegaste al límite diario de IA. Se renueva a medianoche, hora de Costa Rica.",
     "reveal_limit_reached": "Revelaste demasiados campos protegidos en una hora. Inténtalo más tarde.",
     "guide_not_published": "Primero publica la guía.",
     "stay_not_eligible": "Esa estadía ya no está activa.",
@@ -195,6 +195,7 @@
       },
       "searchHint": "Escribe para filtrar por nombre o zona.",
       "filterLabel": "Filtrar propiedades",
+      "toolsLabel": "Buscar y filtrar",
       "filters": {
         "all": "Todas ({count})",
         "unfinished": "Guía sin terminar ({count})"
@@ -202,7 +203,7 @@
       "shown": "{count, plural, =0 {Ninguna propiedad} one {# propiedad} other {# propiedades}}",
       "planCard": {
         "title": "Plan de este mes",
-        "total": "USD {amount} al mes",
+        "total": "{amount} al mes",
         "replies": "Respuestas: {used} de {limit} este mes"
       }
     },
@@ -432,11 +433,11 @@
       "hide": "Ocultar",
       "hidden": "Estadía oculta. No vuelve a aparecer cuando se actualice el calendario.",
       "edit": "Editar",
+      "more": "Más acciones de la estadía {dates}",
       "cancelStay": "Cancelar estadía",
       "cancelConfirm": "¿Cancelar esta estadía? Sale de la lista de próximas estadías.",
       "cancelYes": "Cancelar estadía",
       "cancelled": "Estadía cancelada.",
-      "keep": "Conservar",
       "removeName": "Quitar nombre del huésped",
       "removeNameConfirm": "¿Quitar el nombre del huésped de esta estadía? No se puede recuperar, y las actualizaciones del calendario no lo traerán de vuelta.",
       "removeNameYes": "Quitar nombre",
@@ -668,7 +669,6 @@
     },
     "house": {
       "title": "Datos de la casa",
-      "back": "‹ Resumen",
       "loading": "Cargando los datos de la casa…",
       "readOnly": "Puedes ver estos datos, pero solo el dueño o un administrador los cambia.",
       "times": "Horarios",
@@ -766,7 +766,7 @@
       "summary": "Resumen",
       "guide": "Guía",
       "preview": "Vista previa",
-      "stays": "Estadías",
+      "stays": "Calendario",
       "extras": "Extras",
       "share": "Compartir",
       "settings": "Ajustes"
@@ -826,6 +826,7 @@
     "passkeyAdded": "Passkey agregada.",
     "passkeyAddFailed": "No pudimos agregar la passkey.",
     "remove": "Quitar",
+    "removePasskeyConfirm": "¿Quitar la llave de acceso «{name}»? Ya no podrás entrar con ella.",
     "totpTitle": "App de autenticación",
     "enableTotp": "Activar app de autenticación",
     "totpSecret": "Agrega esta clave en tu app de autenticación:",
@@ -944,7 +945,7 @@
       "analytics": "Analítica",
       "more": "Más",
       "account": "Mi cuenta",
-      "calendar": "Estadías",
+      "calendar": "Calendario",
       "earnings": "Ganancias",
       "logo": "Guidesk, inicio",
       "questions": "Preguntas",
@@ -955,6 +956,7 @@
   },
   "settings": {
     "title": "Ajustes",
+    "back": "Ajustes",
     "loading": "Cargando…",
     "help": "Asistente, plan, equipo, cuenta y seguridad",
     "workspace": {
@@ -1006,6 +1008,7 @@
     },
     "log": {
       "title": "Registro de seguridad",
+      "back": "Seguridad",
       "workspaceTab": "Este workspace",
       "mineTab": "Mi cuenta",
       "empty": "Todavía no hay eventos.",
@@ -1579,6 +1582,7 @@
       "title": "{name} · Guía",
       "completeness": "{score} % completa",
       "unpublished": "cambios sin publicar",
+      "upToDate": "publicada ✓",
       "readOnly": "Puedes ver la guía, pero solo los propietarios y administradores la editan.",
       "draftFailed": "No pudimos preparar el borrador desde tu anuncio. Puedes escribir la guía a mano o pedir un borrador desde un bloque.",
       "notReady": "Confirma los datos de la casa para poder publicar la guía.",
@@ -1671,7 +1675,7 @@
     "link": "Compartir",
     "title": "Compartir la guía de {property}",
     "intro": "Envía la guía a tus huéspedes y descarga el código QR para la casa.",
-    "back": "Volver a la propiedad",
+    "back": "Compartir",
     "reminder": "Mantén también tus instrucciones de llegada en los mensajes de la plataforma. La guía es opcional para los huéspedes.",
     "notPublished": "Publica la guía para compartirla. Los huéspedes solo ven la versión publicada.",
     "openGuide": "Ir a la guía",
@@ -1722,6 +1726,7 @@
       "dates": "{checkIn} → {checkout}",
       "mayBeBlock": "Puede ser un bloqueo",
       "copy": "Copiar enlace de estadía",
+      "more": "Más acciones del enlace {dates}",
       "copied": "Enlace de estadía copiado",
       "regenerate": "Crear enlace nuevo",
       "regenerateConfirm": "El enlace actual dejará de funcionar en todos los dispositivos. ¿Crear uno nuevo?",
@@ -1834,7 +1839,6 @@
   "extras": {
     "title": "Extras",
     "intro": "Servicios opcionales que tus huéspedes pueden pedir desde la guía, como una recogida en el aeropuerto. Tú confirmas cada solicitud y acuerdas el pago con el huésped; en la guía no se cobra nada.",
-    "backToProperty": "Volver a la propiedad",
     "readOnly": "Solo propietarios y administradores pueden cambiar los extras.",
     "empty": "Todavía no hay extras.",
     "suggestionsTitle": "Empieza con una sugerencia",
@@ -1867,6 +1871,7 @@
     },
     "add": "Agregar un extra",
     "edit": "Editar",
+    "more": "Más acciones de “{name}”",
     "editTitle": "Editar “{name}”",
     "newTitle": "Nuevo extra",
     "hide": "Ocultar",
@@ -1976,17 +1981,21 @@
       "other": "Otro",
       "stay": "Se canceló la estadía"
     },
-    "stay": "Estadía: {range}",
-    "guest": "Huésped: {name}",
-    "channel": "Llegó por {channel}",
     "channels": {
       "whatsapp": "WhatsApp",
       "email": "email"
     },
-    "when": "Para {when}",
     "noDate": "Sin fecha",
-    "quantity": "Cantidad: {count}",
-    "price": "Precio: {price}",
+    "facts": {
+      "label": "Detalles del pedido",
+      "when": "Para",
+      "quantity": "Cantidad",
+      "price": "Precio",
+      "stay": "Estadía",
+      "guest": "Huésped",
+      "channel": "Canal",
+      "arrived": "Recibido"
+    },
     "free": "Gratis",
     "note": "Nota del huésped",
     "expires": "Vence {at}",
@@ -2040,7 +2049,6 @@
     "decidedHide": "Ocultar aprobados y rechazados",
     "decidedTitle": "Aprobados y rechazados",
     "emptyDecided": "Todavía no hay pedidos aprobados ni rechazados.",
-    "arrived": "Recibido {ago}",
     "asideLabel": "Canales y números del mes",
     "noCommission": "Guidesk no cobra ni se queda con una comisión de los extras: lo que cobras es tuyo.",
     "month": {
@@ -2065,6 +2073,12 @@
     "allProperties": "Todas las propiedades",
     "removedProperty": "{name} (retirada)",
     "periodLabel": "Periodo",
+    "filters": "Filtros",
+    "periodShort": {
+      "7": "últimos 7 días",
+      "30": "últimos 30 días",
+      "90": "últimos 90 días"
+    },
     "periods": {
       "7": "Últimos 7 días",
       "30": "Últimos 30 días",
@@ -2105,7 +2119,11 @@
       "summary": "{total, plural, one {# apertura} other {# aperturas}} en el periodo. El día con más: {day}, con {opens}.",
       "caption": "Aperturas de la guía por día",
       "day": "Día",
-      "opens": "Aperturas"
+      "opens": "Aperturas",
+      "today": "Hoy (parcial)",
+      "point": "{day}: {count, plural, one {# apertura} other {# aperturas}}",
+      "showTable": "Ver como tabla",
+      "hideTable": "Ocultar la tabla"
     },
     "empty": {
       "opens": "Nadie abrió la guía en este periodo.",
@@ -2167,8 +2185,8 @@
     "aiUsage": "{used} de {limit} este mes",
     "replies": "Respuestas de IA",
     "perHouseTitle": "Plan por propiedad",
-    "price": "USD {amount} al mes",
-    "total": "Total: USD {amount} al mes",
+    "price": "{amount} al mes",
+    "total": "Total: {amount} al mes",
     "pilotNote": "Durante el piloto no se cobra. Te avisamos 30 días antes de empezar a cobrar.",
     "volume": "Precios por volumen acordados con Guidesk.",
     "free": "Free: {used} de {limit}",
@@ -2211,7 +2229,7 @@
     "readOnly": "Solo lectura: Guidesk no cambia fechas ni disponibilidad en tus plataformas."
   },
   "stayView": {
-    "back": "Volver al calendario",
+    "back": "Calendario",
     "loading": "Cargando estadía…",
     "notFound": "No encontramos esa estadía.",
     "dates": "Fechas",
@@ -2258,8 +2276,8 @@
     "demo": {
       "label": "Demo",
       "include": "Incluir demo",
-      "totals": "Los totales nunca cuentan la demo.",
-      "counted": "Con la demo marcada, las cifras también la cuentan."
+      "help": "Marcada, la lista y sus cifras incluyen la demo. Las exportaciones y los pagos nunca la incluyen.",
+      "filters": "Filtros"
     },
     "frame": {
       "home": "Guidesk Admin, inicio",
@@ -2803,7 +2821,7 @@
       },
       "panel": {
         "title": "Factura por revisar",
-        "back": "‹ Volver a la lista",
+        "back": "Volver a la lista",
         "select": "Elige una compra para ver su factura.",
         "amount": "Monto registrado {amount}",
         "compare": "Compáralo con el monto en la foto.",
@@ -2943,7 +2961,7 @@
       "previous": "Anterior",
       "next": "Siguiente",
       "pageOf": "Página {page} de {pages}",
-      "summary": "{mix} · {replies} respuestas al mes · USD {total} al mes",
+      "summary": "{mix} · {replies} respuestas al mes · {total} al mes",
       "note": "Nota (por qué)",
       "noteRule": "Escribe una nota de 1 a 200 caracteres.",
       "fixErrors": "Revisa los campos marcados.",
@@ -3599,7 +3617,8 @@
       "generatedSub": "{count, plural, =0 {Sin compras} one {# compra} other {# compras}}",
       "next": "Próximo pago",
       "nextOn": "el {date}",
-      "nextRolls": "Pasa al próximo pago: menos de {minimum}",
+      "nextRolls": "acumulados · se paga al llegar a {minimum}",
+      "progress": "Avance hacia el pago mínimo de {minimum}",
       "nextNone": "Aún no hay pagos programados",
       "paid": "Pagado en {year}",
       "paidSub": "{count, plural, =0 {Sin pagos} one {# pago} other {# pagos}}"
@@ -3709,6 +3728,7 @@
     "loading": "Cargando preguntas…",
     "loadFailed": "No pudimos cargar las preguntas. Intenta de nuevo.",
     "statusLabel": "Estado de las preguntas",
+    "filters": "Filtros",
     "pending": "Pendientes ({count})",
     "resolved": "Resueltas",
     "filterProperty": "Propiedad",
@@ -3746,6 +3766,22 @@
       "not_ready": "La guía aún no se puede publicar. Guarda la respuesta sin publicar y revisa la guía.",
       "already_resolved": "Alguien ya resolvió esta pregunta.",
       "failed": "No pudimos completar la acción. Intenta de nuevo."
+    },
+    "group": {
+      "meta": "{count, plural, one {# vez} other {# veces}} · {houses, plural, one {# casa} other {# casas}}",
+      "latest": "la última {at}",
+      "manyHouses": "La respuesta se agrega al bloque elegido en cada casa. Si una casa tiene otros cambios sin publicar, «Guardar en la guía» los publica junto con esta respuesta.",
+      "saved": "Respuesta agregada {count, plural, one {en # casa} other {en # casas}}.",
+      "skipped": "Sin ese bloque en: {houses}. Esas preguntas siguen pendientes."
+    },
+    "bulk": {
+      "label": "Preguntas seleccionadas",
+      "pick": "Seleccionar: {text}",
+      "selected": "{count, plural, one {# seleccionada} other {# seleccionadas}}",
+      "clear": "Quitar la selección",
+      "confirmTitle": "¿Descartar {count, plural, one {# pregunta} other {# preguntas}}?",
+      "confirmBody": "Salen de Pendientes y quedan en Resueltas como descartadas.",
+      "done": "{count, plural, one {# pregunta descartada} other {# preguntas descartadas}}."
     }
   }
 }
