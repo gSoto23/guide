@@ -1,31 +1,41 @@
 /**
- * The admin portal's destinations (spec 027 FR-007, UI plan §4.2). Spec 027 built Comercios,
- * Souvenirs and Cuentas, and spec 031 adds Cobros and Pagos a hosts; Resumen and Compras join, in
- * the plan's order, with the specs that build them. Five fit the phone's bottom bar, so there is no
- * More list yet.
+ * The admin portal's destinations (spec 027 FR-007, spec 033 FR-029, UI plan §4.2), in the plan's
+ * order. Resumen, Comercios and Compras sit in the phone's bottom bar next to «Más»; the rest live
+ * under «Más» there, and all show in the wide-screen sidebar.
  */
 export type AdminDestinationId =
-  "businesses" | "souvenirs" | "collections" | "payouts" | "accounts";
+  "summary" | "businesses" | "souvenirs" | "purchases" | "collections" | "payouts" | "accounts";
 
 export interface AdminDestination {
   id: AdminDestinationId;
   /** Path after the locale. */
   path: string;
+  /** Shown in the phone's bottom bar; otherwise under «Más». */
+  inBar: boolean;
 }
 
 export const ADMIN_DESTINATIONS: readonly AdminDestination[] = [
-  { id: "businesses", path: "/admin/businesses" },
-  { id: "souvenirs", path: "/admin/souvenirs" },
-  { id: "collections", path: "/admin/collections" },
-  { id: "payouts", path: "/admin/payouts" },
-  { id: "accounts", path: "/admin/accounts" },
+  { id: "summary", path: "/admin", inBar: true },
+  { id: "businesses", path: "/admin/businesses", inBar: true },
+  { id: "souvenirs", path: "/admin/souvenirs", inBar: false },
+  { id: "purchases", path: "/admin/purchases", inBar: true },
+  { id: "collections", path: "/admin/collections", inBar: false },
+  { id: "payouts", path: "/admin/payouts", inBar: false },
+  { id: "accounts", path: "/admin/accounts", inBar: false },
 ];
 
-/** The admin destination a portal path belongs to, or null. */
+export const ADMIN_MORE_DESTINATIONS: readonly AdminDestinationId[] = ADMIN_DESTINATIONS.filter(
+  (destination) => !destination.inBar,
+).map((destination) => destination.id);
+
+/** The admin destination a portal path belongs to, or null. Resumen is `/admin` itself. */
 export function currentAdminDestination(pathname: string): AdminDestinationId | null {
   const path = pathname.replace(/^\/[a-z]{2}(?=\/|$)/, "") || "/";
+  if (path === "/admin" || path === "/admin/") return "summary";
   const found = ADMIN_DESTINATIONS.find(
-    (destination) => path === destination.path || path.startsWith(`${destination.path}/`),
+    (destination) =>
+      destination.id !== "summary" &&
+      (path === destination.path || path.startsWith(`${destination.path}/`)),
   );
   return found?.id ?? null;
 }

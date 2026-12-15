@@ -3,15 +3,17 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { bag, check, gift, house, Icon, layers, people } from "@guidesk/ui";
+import { bag, check, gauge, gift, house, Icon, layers, more, people, shield } from "@guidesk/ui";
 import type { AdminMe } from "@guidesk/contracts";
 import { Avatar } from "../avatar";
 import { InlineBrandLogo } from "../brand-logo";
-import { NavLink } from "../shell/nav-link";
+import { MoreButton, NavLink } from "../shell/nav-link";
 import { ADMIN_DESTINATIONS, type AdminDestinationId } from "./destinations";
 
 const ICONS: Record<AdminDestinationId, ReactNode> = {
+  summary: <Icon data={gauge} size={22} />,
   businesses: <Icon data={bag} size={22} />,
+  purchases: <Icon data={shield} size={22} />,
   souvenirs: <Icon data={gift} size={22} />,
   collections: <Icon data={layers} size={22} />,
   payouts: <Icon data={check} size={22} />,
@@ -21,7 +23,8 @@ const ICONS: Record<AdminDestinationId, ReactNode> = {
 /**
  * The admin frame (spec 027 FR-006, UI plan §4.2): the host shell's sidebar and bottom bar with
  * the admin menu, the logo with a neutral «Admin» pill, «Equipo Guidesk · Admin Guidesk» at the
- * foot, a link back to the host portal, and no workspace switcher.
+ * foot, a link back to the host portal, and no workspace switcher. The phone bar shows three
+ * destinations and «Más» with the other four (spec 033 FR-029).
  */
 export function AdminFrame({
   locale,
@@ -74,7 +77,7 @@ export function AdminFrame({
       </header>
       <nav aria-label={t("menu")} className="bottom-bar admin-bottom-bar">
         <ul>
-          {ADMIN_DESTINATIONS.map((destination) => (
+          {ADMIN_DESTINATIONS.filter((destination) => destination.inBar).map((destination) => (
             <li key={destination.id}>
               <NavLink
                 area="admin"
@@ -87,7 +90,30 @@ export function AdminFrame({
               </NavLink>
             </li>
           ))}
+          <li>
+            <MoreButton area="admin">
+              <Icon data={more} size={22} />
+              <span>{t("nav.more")}</span>
+            </MoreButton>
+          </li>
         </ul>
+        <div id="admin-more-menu" popover="auto" className="more-menu">
+          <ul>
+            {ADMIN_DESTINATIONS.filter((destination) => !destination.inBar).map((destination) => (
+              <li key={destination.id}>
+                <NavLink
+                  area="admin"
+                  id={destination.id}
+                  href={href(destination.path)}
+                  className="more-item"
+                >
+                  {ICONS[destination.id]}
+                  <span>{t(`nav.${destination.id}`)}</span>
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </div>
       </nav>
       <main className="app-content admin-content">{children}</main>
     </div>

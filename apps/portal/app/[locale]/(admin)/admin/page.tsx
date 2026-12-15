@@ -1,17 +1,9 @@
-"use client";
+import { setRequestLocale } from "next-intl/server";
+import { SummaryView } from "@/components/admin/summary-view";
 
-import { useEffect } from "react";
-import { useParams, useRouter } from "next/navigation";
-
-/**
- * `/{locale}/admin` opens «Comercios y ofertas» until Resumen exists (spec 027 FR-007). A client
- * redirect, so it runs only inside the admin gate and tells no one else the portal is here.
- */
-export default function AdminHome() {
-  const router = useRouter();
-  const { locale } = useParams<{ locale: string }>();
-  useEffect(() => {
-    router.replace(`/${locale}/admin/businesses`);
-  }, [locale, router]);
-  return null;
+/** «Resumen» (spec 033 US1, screen A1): the admin portal's home. */
+export default async function AdminHome({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  setRequestLocale(locale);
+  return <SummaryView locale={locale} />;
 }

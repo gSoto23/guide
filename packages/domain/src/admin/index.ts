@@ -29,6 +29,12 @@ export const ADMIN_ACTIONS = [
   "payout.details_requested",
   "payout.exported",
   "payout.paid",
+  // Spec 033: the audit (A4) and the pause lift.
+  "warning.reviewed",
+  "business.pause_lifted",
+  "purchase.invoice_correct",
+  "purchase.clarification_requested",
+  "missing_report.reviewed",
 ] as const;
 export type AdminActionType = (typeof ADMIN_ACTIONS)[number];
 
@@ -43,6 +49,9 @@ export const ADMIN_TARGET_KINDS = [
   "setting",
   "statement",
   "payout_batch",
+  "warning",
+  "purchase",
+  "missing_report",
 ] as const;
 export type AdminTargetKind = (typeof ADMIN_TARGET_KINDS)[number];
 

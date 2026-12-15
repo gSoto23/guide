@@ -1186,13 +1186,20 @@ describe("retention.daily for the provider panel (spec 029 T058)", () => {
     expect(deletedPrefixes).not.toContain(invoiceMediaPrefix(businessId, attached.photoId));
   });
 
-  it("purges a purchase's photo files 24 months after it arrived, unless an open warning names it", async () => {
+  it("purges a purchase's photo files 24 months after it arrived, unless an open warning or a clarification names it", async () => {
     const old = await purchaseWithPhoto(760);
     const warned = await purchaseWithPhoto(760);
+    const asked = await purchaseWithPhoto(760);
+    const answered = await purchaseWithPhoto(760);
     const recent = await purchaseWithPhoto(700);
     await handle.db.execute(sql`
       INSERT INTO audit_warning (rule, business_id, purchase_id, status)
       VALUES ('device_time_odd', ${businessId}, ${warned.purchaseId}, 'open')`);
+    // Spec 033 FR-024: staff wait for the business's answer about `asked`; `answered` was settled.
+    await handle.db.execute(sql`
+      INSERT INTO purchase_review (purchase_id, status, question)
+      VALUES (${asked.purchaseId}, 'clarification', '¿El monto?'),
+             (${answered.purchaseId}, 'correct', '¿El monto?')`);
 
     const counts = await runWithMedia();
     expect(counts.purgedInvoicePhotos).toBeGreaterThanOrEqual(1);
@@ -1200,6 +1207,8 @@ describe("retention.daily for the provider panel (spec 029 T058)", () => {
     expect(deletedObjects).toContain(invoiceUploadKey(businessId, old.photoId));
     expect(deletedPrefixes).toContain(invoiceMediaPrefix(businessId, old.photoId));
     expect(await photoState(warned.photoId)).toMatchObject({ status: "ready" });
+    expect(await photoState(asked.photoId)).toMatchObject({ status: "ready" });
+    expect(await photoState(answered.photoId)).toEqual({ status: "purged", objectKey: null });
     expect(await photoState(recent.photoId)).toMatchObject({ status: "ready" });
     // The purchase keeps its row and its photo row: the money record stays.
     const kept = await handle.db.execute<{ total: number }>(

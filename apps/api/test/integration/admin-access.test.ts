@@ -43,7 +43,14 @@ const STEP_UP_ROUTES = [
   "DELETE /api/v1/admin/statements/:statementId/payment",
   "POST /api/v1/admin/payouts/export",
   "POST /api/v1/admin/payouts/batches/:batchId/paid",
+  // Spec 033 (research R14): «Levantar pausa».
+  "POST /api/v1/admin/businesses/:businessId/pause/lift",
 ];
+
+/** Reads whose query has a required field (spec 033: the purchases list needs its tab). */
+const READ_QUERIES: Record<string, string> = {
+  "/api/v1/admin/purchases": "?tab=invoices",
+};
 
 function adminRoutes(): Route[] {
   const routes: Route[] = [];
@@ -116,7 +123,16 @@ afterAll(async () => {
 describe("admin access (T015)", () => {
   it("finds the admin routes", () => {
     expect(routes.map((route) => `${route.method} ${route.url}`)).toEqual(
-      expect.arrayContaining(["GET /api/v1/admin/me", "GET /api/v1/admin/zones"]),
+      expect.arrayContaining([
+        "GET /api/v1/admin/me",
+        "GET /api/v1/admin/zones",
+        // Spec 033: «Resumen» and «Compras y auditoría».
+        "GET /api/v1/admin/summary",
+        "GET /api/v1/admin/warnings",
+        "GET /api/v1/admin/purchases",
+        "GET /api/v1/admin/missing-reports",
+        "POST /api/v1/admin/codes/lookup",
+      ]),
     );
   });
 
@@ -161,7 +177,10 @@ describe("admin access (T015)", () => {
 
   it("lets staff with a recent passkey read every admin page's data", async () => {
     for (const route of routes.filter((r) => r.method === "GET" && !r.hasParams)) {
-      const response = await call(route, fresh);
+      const response = await call(
+        { ...route, url: route.url + (READ_QUERIES[route.url] ?? "") },
+        fresh,
+      );
       expect(response.statusCode, `${route.url} ${response.body}`).toBe(200);
     }
     const me = await call({ method: "GET", url: "/api/v1/admin/me", hasParams: false }, fresh);

@@ -3,7 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { MouseEvent, ReactNode } from "react";
-import { currentAdminDestination, type AdminDestinationId } from "../admin/destinations";
+import {
+  ADMIN_MORE_DESTINATIONS,
+  currentAdminDestination,
+  type AdminDestinationId,
+} from "../admin/destinations";
 import { currentProviderDestination, type ProviderDestinationId } from "../provider/destinations";
 import { useWorkspace } from "@/lib/use-workspace";
 import { currentDestination, MORE_DESTINATIONS, type DestinationId } from "./destinations";
@@ -61,15 +65,31 @@ export function ManagersOnly({ children }: { children: ReactNode }) {
   return workspace?.canManage ? children : null;
 }
 
-/** The More button of the bottom bar; marked when the current page lives under it. */
-export function MoreButton({ children }: { children: ReactNode }) {
-  const destination = currentDestination(usePathname());
-  const current = destination !== null && MORE_DESTINATIONS.includes(destination);
+/**
+ * The More button of the bottom bar; marked when the current page lives under it. The admin frame
+ * passes `area="admin"` (spec 033 FR-029) and opens its own list.
+ */
+export function MoreButton({
+  children,
+  area = "host",
+}: {
+  children: ReactNode;
+  area?: "host" | "admin";
+}) {
+  const pathname = usePathname();
+  let current: boolean;
+  if (area === "admin") {
+    const destination = currentAdminDestination(pathname);
+    current = destination !== null && ADMIN_MORE_DESTINATIONS.includes(destination);
+  } else {
+    const destination = currentDestination(pathname);
+    current = destination !== null && MORE_DESTINATIONS.includes(destination);
+  }
   return (
     <button
       type="button"
       className={current ? "bottom-item is-current" : "bottom-item"}
-      popoverTarget="more-menu"
+      popoverTarget={area === "admin" ? "admin-more-menu" : "more-menu"}
     >
       {children}
     </button>

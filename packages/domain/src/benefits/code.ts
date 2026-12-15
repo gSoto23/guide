@@ -43,3 +43,12 @@ export function formatBenefitCodeForSpeech(code: string): string {
     .map((group) => group.split("").join(" "))
     .join(", ");
 }
+
+/**
+ * The code as staff lists show it (spec 033 FR-032): the zone prefix and the last four symbols, so
+ * support can match it with the guest without the list holding usable codes.
+ */
+export function maskBenefitCode(code: string): string {
+  const match = /^([A-Z]{2,3})-[^-]{4}-([^-]{4})$/.exec(code);
+  return match ? `${match[1]}-••••-${match[2]}` : "••••";
+}

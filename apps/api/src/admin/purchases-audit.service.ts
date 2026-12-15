@@ -1,0 +1,290 @@
+import { Inject, Injectable } from "@nestjs/common";
+import { sql } from "drizzle-orm";
+import type {
+  AuditPage,
+  AuditPurchaseDetail,
+  AuditPurchaseRow,
+  CodeLookup,
+  PurchaseReviewInput,
+} from "@guidesk/contracts";
+import { businessOwnerAddresses, type DbHandle } from "@guidesk/db";
+import {
+  ADMIN_AUDIT_PAGE_SIZE,
+  COSTA_RICA_TIME_ZONE,
+  costaRicaDate,
+  formatColones,
+  isLateArrival,
+  locationVerdict,
+  maskBenefitCode,
+} from "@guidesk/domain";
+import { renderPurchaseClarification, toEmailLocale, type EmailLocale } from "@guidesk/emails";
+import type { MediaStoragePort } from "@guidesk/integrations";
+import { ApiProblem } from "../common/problem.js";
+import { API_CONFIG, type ApiConfig } from "../config/config.js";
+import { DB_HANDLE } from "../database/database.module.js";
+import { RequestDb } from "../database/request-db.js";
+import { OutboxService } from "../notifications/outbox.service.js";
+import { MEDIA_STORAGE } from "../uploads/media.provider.js";
+import { AdminLogService } from "./admin-log.service.js";
+import {
+  PURCHASE_FLAGGED,
+  PURCHASE_ROW_COLUMNS,
+  TO_REVIEW,
+  auditCounts,
+  iso,
+  monthBounds,
+  realOnly,
+  staffNames,
+  type PurchaseRowRecord,
+} from "./audit-reads.js";
+import type { StaffCaller } from "./businesses.service.js";
+
+type DetailRecord = PurchaseRowRecord & {
+  validated_at: Date | string;
+  photo_status: string;
+  photo_key: string | null;
+};
+
+const FROM_PURCHASES = sql`
+  FROM purchase p
+  JOIN business b ON b.id = p.business_id
+  LEFT JOIN purchase_review r ON r.purchase_id = p.id`;
+
+export interface PurchasesQuery {
+  tab: "invoices" | "all";
+  month?: string;
+  businessId?: string;
+  codeId?: string;
+  page: number;
+  includeDemo: boolean;
+}
+
+/** The time a purchase was made, for the business's email (Costa Rica time). */
+function madeAtLabel(locale: EmailLocale, deviceTime: Date | string): string {
+  return new Intl.DateTimeFormat(locale === "en" ? "en-US" : "es-CR", {
+    dateStyle: "long",
+    timeStyle: "short",
+    timeZone: COSTA_RICA_TIME_ZONE,
+  }).format(new Date(deviceTime));
+}
+
+/**
+ * «Facturas por revisar» and «Todas las compras» (A4; spec 033 US3, US5): purchases with their
+ * location verdict, both times and flags; the invoice photo through a short-lived link; «Factura
+ * correcta» and «Pedir aclaración», which emails the business's owners after the review commits.
+ * Responses never carry coordinates, and codes are masked unless staff looked one up (FR-032).
+ */
+@Injectable()
+export class PurchasesAuditService {
+  constructor(
+    private readonly requestDb: RequestDb,
+    private readonly log: AdminLogService,
+    private readonly outbox: OutboxService,
+    @Inject(DB_HANDLE) private readonly handle: DbHandle,
+    @Inject(MEDIA_STORAGE) private readonly media: MediaStoragePort,
+    @Inject(API_CONFIG) private readonly config: ApiConfig,
+  ) {}
+
+  private get tx() {
+    return this.requestDb.current();
+  }
+
+  /** `GET v1/admin/purchases` (FR-017, FR-027). */
+  async list(query: PurchasesQuery): Promise<AuditPage<AuditPurchaseRow>> {
+    const demo = realOnly(sql`p.demo`, query.includeDemo);
+    const business = query.businessId ? sql`AND p.business_id = ${query.businessId}` : sql``;
+    let where;
+    let order;
+    if (query.tab === "invoices") {
+      where = sql`${TO_REVIEW} ${business} ${demo}`;
+      order = sql`${PURCHASE_FLAGGED} DESC, p.device_time DESC, p.id`;
+    } else if (query.codeId) {
+      where = sql`p.benefit_code_id = ${query.codeId} ${business} ${demo}`;
+      order = sql`p.device_time DESC, p.id`;
+    } else {
+      const { from, to } = monthBounds(query.month ?? costaRicaDate(new Date()).slice(0, 7));
+      where = sql`p.device_time >= ${from} AND p.device_time < ${to} ${business} ${demo}`;
+      order = sql`p.device_time DESC, p.id`;
+    }
+    const { rows } = await this.tx.execute<PurchaseRowRecord>(sql`
+      SELECT ${PURCHASE_ROW_COLUMNS} ${FROM_PURCHASES}
+       WHERE ${where}
+       ORDER BY ${order}
+       LIMIT ${ADMIN_AUDIT_PAGE_SIZE + 1} OFFSET ${(query.page - 1) * ADMIN_AUDIT_PAGE_SIZE}
+    `);
+    const fullCode = query.tab === "all" && query.codeId !== undefined;
+    return {
+      items: rows.slice(0, ADMIN_AUDIT_PAGE_SIZE).map((row) => this.toRow(row, fullCode)),
+      page: query.page,
+      hasMore: rows.length > ADMIN_AUDIT_PAGE_SIZE,
+      counts: await auditCounts(this.tx, query.includeDemo),
+    };
+  }
+
+  /** `GET v1/admin/purchases/:id` (FR-021). */
+  async detail(purchaseId: string): Promise<AuditPurchaseDetail> {
+    const row = await this.record(purchaseId);
+    const [names, owners, photoUrl] = await Promise.all([
+      staffNames(this.handle.db, [row.review_by]),
+      businessOwnerAddresses(this.handle.db, [row.business_id]),
+      row.photo_status === "ready" && row.photo_key
+        ? this.media.signedUrl(row.photo_key, "image/webp")
+        : Promise.resolve(null),
+    ]);
+    return {
+      ...this.toRow(row, false),
+      photo: photoUrl ? { url: photoUrl } : null,
+      validatedAt: iso(row.validated_at),
+      businessContact: (owners.get(row.business_id) ?? []).length > 0,
+      reviewDetail:
+        row.review_status && row.review_at
+          ? {
+              by: row.review_by ? (names.get(row.review_by) ?? null) : null,
+              at: iso(row.review_at),
+              question: row.review_question,
+            }
+          : null,
+    };
+  }
+
+  /**
+   * `POST v1/admin/purchases/:id/review` (FR-022, FR-023). «Factura correcta» from «Por revisar» or
+   * «Aclaración pedida»; «Pedir aclaración» from «Por revisar» only, when the business has an owner
+   * to write to. The database refuses any other move (research R4).
+   */
+  async review(
+    caller: StaffCaller,
+    purchaseId: string,
+    input: PurchaseReviewInput,
+  ): Promise<AuditPurchaseDetail> {
+    const before = await this.record(purchaseId);
+    if (before.cancelled_at) throw new ApiProblem(409, "purchase_cancelled");
+    const owners =
+      input.outcome === "clarification"
+        ? ((await businessOwnerAddresses(this.handle.db, [before.business_id])).get(
+            before.business_id,
+          ) ?? [])
+        : [];
+    if (input.outcome === "clarification" && owners.length === 0) {
+      throw new ApiProblem(409, "no_recipients");
+    }
+    const changed =
+      input.outcome === "correct" && before.review_status === "clarification"
+        ? await this.tx.execute(sql`
+            UPDATE purchase_review
+               SET status = 'correct', reviewed_by = ${caller.userId}, reviewed_at = now()
+             WHERE purchase_id = ${purchaseId} AND status = 'clarification'
+            RETURNING purchase_id`)
+        : await this.tx.execute(sql`
+            INSERT INTO purchase_review (purchase_id, status, question, reviewed_by)
+            VALUES (${purchaseId}, ${input.outcome},
+                    ${input.outcome === "clarification" ? input.question : null}, ${caller.userId})
+            ON CONFLICT (purchase_id) DO NOTHING
+            RETURNING purchase_id`);
+    if (changed.rows.length === 0) {
+      const current = await this.record(purchaseId);
+      const names = await staffNames(this.handle.db, [current.review_by]);
+      throw new ApiProblem(409, "already_reviewed", undefined, {
+        details: {
+          by: current.review_by ? (names.get(current.review_by) ?? null) : null,
+          at: current.review_at ? iso(current.review_at) : null,
+        },
+      });
+    }
+    await this.log.record({
+      staffUserId: caller.userId,
+      action:
+        input.outcome === "correct"
+          ? "purchase.invoice_correct"
+          : "purchase.clarification_requested",
+      targetKind: "purchase",
+      targetId: purchaseId,
+      businessId: before.business_id,
+      before: { review: before.review_status },
+      after:
+        input.outcome === "correct"
+          ? { review: "correct" }
+          : { review: "clarification", question: input.question },
+    });
+    if (input.outcome === "clarification") {
+      const question = input.question;
+      this.requestDb.afterCommit(async () => {
+        for (const owner of owners) {
+          const locale = toEmailLocale(owner.preferredLanguage);
+          const rendered = await renderPurchaseClarification(locale, {
+            businessName: before.business_name,
+            madeAt: madeAtLabel(locale, before.device_time),
+            amount: formatColones(before.total_crc, locale),
+            maskedCode: maskBenefitCode(before.code),
+            question,
+            contactEmail: this.config.PLAN_CONTACT_EMAIL ?? null,
+          });
+          await this.outbox.enqueueEmail({
+            to: owner.email,
+            ...rendered,
+            template: "network.purchase_clarification",
+          });
+        }
+      });
+    }
+    return this.detail(purchaseId);
+  }
+
+  /** `POST v1/admin/codes/lookup` (research R12): a typed code to its id, never through a URL. */
+  async lookup(typed: string): Promise<CodeLookup> {
+    const compact = typed.replace(/[\s\-‐-―]+/g, "").toUpperCase();
+    const prefixLength = compact.length - 8;
+    if (prefixLength !== 2 && prefixLength !== 3) throw new ApiProblem(404, "not_found");
+    const random = compact.slice(prefixLength);
+    const code = `${compact.slice(0, prefixLength)}-${random.slice(0, 4)}-${random.slice(4)}`;
+    const { rows } = await this.tx.execute<{ id: string; code: string }>(
+      sql`SELECT id, code FROM benefit_code WHERE code = ${code}`,
+    );
+    if (!rows[0]) throw new ApiProblem(404, "not_found");
+    return { codeId: rows[0].id, code: rows[0].code };
+  }
+
+  private async record(purchaseId: string): Promise<DetailRecord> {
+    const { rows } = await this.tx.execute<DetailRecord>(sql`
+      SELECT ${PURCHASE_ROW_COLUMNS}, v.created_at AS validated_at,
+             f.status AS photo_status, f.object_key AS photo_key
+        ${FROM_PURCHASES}
+        JOIN code_validation v ON v.id = p.validation_id
+        JOIN invoice_photo f ON f.id = p.invoice_photo_id
+       WHERE p.id = ${purchaseId}
+    `);
+    if (!rows[0]) throw new ApiProblem(404, "not_found");
+    return rows[0];
+  }
+
+  private toRow(row: PurchaseRowRecord, fullCode: boolean): AuditPurchaseRow {
+    return {
+      id: row.id,
+      business: {
+        id: row.business_id,
+        name: row.business_name,
+        status: row.business_status,
+        demo: row.business_demo,
+      },
+      code: {
+        codeId: row.benefit_code_id,
+        masked: fullCode ? row.code : maskBenefitCode(row.code),
+      },
+      totalCrc: row.total_crc,
+      commissionCrc: row.commission_crc,
+      deviceTime: iso(row.device_time),
+      receivedAt: iso(row.received_at),
+      late: isLateArrival(new Date(row.device_time), new Date(row.received_at)),
+      location: locationVerdict({
+        businessPinned: row.business_pinned,
+        purged: row.purged,
+        distanceM: row.distance_m === null ? null : Number(row.distance_m),
+        accuracyM: row.accuracy_m === null ? null : Number(row.accuracy_m),
+      }),
+      oddTime: row.odd_time,
+      codeWarned: row.code_warned,
+      state: row.cancelled_at ? "cancelled" : row.corrected_at ? "corrected" : "registered",
+      review: row.review_status ?? "pending",
+    };
+  }
+}

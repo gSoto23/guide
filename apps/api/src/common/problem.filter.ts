@@ -135,6 +135,9 @@ const TITLES: Record<ProblemCode, string> = {
   section_gone: "That part of the guide no longer exists",
   fixed_block: "«Bienvenida y check-in» stays first and cannot be hidden, deleted or shared",
   not_shareable: "This block cannot be shared",
+  already_reviewed: "Another staff member already reviewed this",
+  not_paused: "This business is not paused",
+  no_recipients: "This business has no owner to write to",
 };
 
 const CODE_BY_STATUS: Record<number, ProblemCode> = {

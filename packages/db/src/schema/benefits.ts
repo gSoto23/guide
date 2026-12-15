@@ -13,6 +13,7 @@ import {
   uuid,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
+import { user } from "./auth.js";
 import { createdAt, inList } from "./columns.js";
 import { business, zone } from "./network.js";
 import { purchase, redemption } from "./provider.js";
@@ -132,9 +133,16 @@ export const missingPurchaseReport = pgTable(
     note: text("note"),
     status: text("status", { enum: MISSING_REPORT_STATUSES }).notNull().default("pending"),
     createdAt: createdAt(),
+    /** Spec 033 FR-026: who closed it, when and staff's note, which the guest never sees. */
+    reviewedBy: text("reviewed_by").references(() => user.id, { onDelete: "set null" }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewNote: text("review_note"),
   },
   (t) => [
     index("missing_purchase_report_code_idx").on(t.benefitCodeId, t.createdAt),
+    index("missing_purchase_report_reviewed_by_idx")
+      .on(t.reviewedBy)
+      .where(sql`${t.reviewedBy} IS NOT NULL`),
     index("missing_purchase_report_status_idx").on(t.status, t.createdAt),
     index("missing_purchase_report_workspace_idx").on(t.workspaceId),
     index("missing_purchase_report_business_idx").on(t.businessId),
@@ -144,5 +152,14 @@ export const missingPurchaseReport = pgTable(
       sql`${t.note} IS NULL OR char_length(${t.note}) BETWEEN 1 AND 500`,
     ),
     check("missing_purchase_report_status_valid", inList(t.status, MISSING_REPORT_STATUSES)),
+    check(
+      "missing_purchase_report_review_note_length",
+      sql`${t.reviewNote} IS NULL OR char_length(${t.reviewNote}) BETWEEN 1 AND 500`,
+    ),
+    check(
+      "missing_purchase_report_review_shape",
+      sql`(${t.status} = 'pending') = (${t.reviewedAt} IS NULL)
+        AND (${t.status} = 'pending') = (${t.reviewNote} IS NULL)`,
+    ),
   ],
 );

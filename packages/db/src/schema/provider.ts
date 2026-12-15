@@ -214,6 +214,10 @@ export const purchase = pgTable(
       .where(sql`${t.cancelledAt} IS NULL`),
     index("purchase_validation_idx").on(t.validationId),
     index("purchase_business_device_idx").on(t.businessId, t.deviceTime.desc()),
+    // Spec 033 (research R7): A1's month sums and A4's «Todas las compras».
+    index("purchase_device_idx")
+      .on(t.deviceTime)
+      .where(sql`${t.cancelledAt} IS NULL`),
     index("purchase_code_idx")
       .on(t.benefitCodeId)
       .where(sql`${t.benefitCodeId} IS NOT NULL`),
@@ -331,10 +335,18 @@ export const auditWarning = pgTable(
     reviewedBy: text("reviewed_by").references(() => user.id, { onDelete: "set null" }),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     note: text("note"),
+    /**
+     * Spec 033 (research R2): one warning per heavy-use pattern, e.g. `heavy_day:<code>:<day>`;
+     * null for the rules that may repeat.
+     */
+    dedupeKey: text("dedupe_key"),
     createdAt: createdAt(),
   },
   (t) => [
     index("audit_warning_status_idx").on(t.status, t.createdAt),
+    uniqueIndex("audit_warning_dedupe_uq")
+      .on(t.dedupeKey)
+      .where(sql`${t.dedupeKey} IS NOT NULL`),
     index("audit_warning_business_idx").on(t.businessId, t.rule, t.createdAt),
     index("audit_warning_access_idx")
       .on(t.businessAccessId)
@@ -354,6 +366,49 @@ export const auditWarning = pgTable(
     check(
       "audit_warning_note_length",
       sql`${t.note} IS NULL OR char_length(${t.note}) BETWEEN 1 AND 500`,
+    ),
+    check(
+      "audit_warning_dedupe_key_length",
+      sql`${t.dedupeKey} IS NULL OR char_length(${t.dedupeKey}) BETWEEN 1 AND 200`,
+    ),
+    // Spec 033 FR-015: a reviewed warning has its time and note; an open one has neither.
+    check(
+      "audit_warning_review_shape",
+      sql`(${t.status} = 'open') = (${t.reviewedAt} IS NULL)
+        AND (${t.status} = 'open') = (${t.note} IS NULL)`,
+    ),
+  ],
+);
+
+export const PURCHASE_REVIEW_STATUSES = ["correct", "clarification"] as const;
+
+/**
+ * Staff's invoice review (spec 033 FR-017, FR-022, FR-023; research R3). No row: «Por revisar».
+ * `clarification` keeps the question asked; the only change allowed after is to `correct`.
+ */
+export const purchaseReview = pgTable(
+  "purchase_review",
+  {
+    purchaseId: uuid("purchase_id")
+      .primaryKey()
+      .references(() => purchase.id, { onDelete: "restrict" }),
+    status: text("status", { enum: PURCHASE_REVIEW_STATUSES }).notNull(),
+    question: text("question"),
+    reviewedBy: text("reviewed_by").references(() => user.id, { onDelete: "set null" }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("purchase_review_reviewed_by_idx")
+      .on(t.reviewedBy)
+      .where(sql`${t.reviewedBy} IS NOT NULL`),
+    check("purchase_review_status_valid", inList(t.status, PURCHASE_REVIEW_STATUSES)),
+    check(
+      "purchase_review_question_length",
+      sql`${t.question} IS NULL OR char_length(${t.question}) BETWEEN 1 AND 500`,
+    ),
+    check(
+      "purchase_review_question_shape",
+      sql`${t.status} <> 'clarification' OR ${t.question} IS NOT NULL`,
     ),
   ],
 );

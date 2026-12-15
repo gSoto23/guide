@@ -81,10 +81,10 @@ export async function signInAsStaff(page: Page, prefix = "staff"): Promise<strin
   return email;
 }
 
-/** Opens the admin portal; it lands on «Comercios y ofertas» (spec 027 FR-007). */
+/** Opens the admin portal; it lands on «Resumen» (spec 033 FR-001). */
 export async function openAdmin(page: Page, path = ""): Promise<void> {
   await page.goto(`/es/admin${path}`);
-  if (!path) await expect(page).toHaveURL(/\/es\/admin\/businesses$/);
+  if (!path) await expect(page.getByRole("heading", { name: "Resumen", level: 1 })).toBeVisible();
 }
 
 /**

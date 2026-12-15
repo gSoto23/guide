@@ -27,22 +27,31 @@ function render(): string {
   );
 }
 
-/** The admin frame (spec 027 T016, FR-006, FR-007). */
+/** The admin frame (spec 027 T016, FR-006, FR-007; spec 033 T033, FR-029). */
 describe("admin frame", () => {
-  it("lists Comercios, Souvenirs, Cobros, Pagos and Cuentas in that order, in the sidebar and the bottom bar", () => {
+  it("lists the seven destinations in the plan's order in the sidebar, three in the bar and four under «Más»", () => {
     expect(ADMIN_DESTINATIONS.map((item) => item.id)).toEqual([
+      "summary",
       "businesses",
       "souvenirs",
+      "purchases",
       "collections",
       "payouts",
       "accounts",
     ]);
     const html = render();
     const labels = [
-      ...html.matchAll(/<span>(Comercios|Souvenirs|Cobros|Pagos|Cuentas)<\/span>/g),
+      ...html.matchAll(
+        /<span>(Resumen|Comercios|Souvenirs|Compras|Cobros|Pagos|Cuentas|Más)<\/span>/g,
+      ),
     ].map((m) => m[1]);
-    const order = ["Comercios", "Souvenirs", "Cobros", "Pagos", "Cuentas"];
-    expect(labels).toEqual([...order, ...order]);
+    expect(labels).toEqual([
+      ...["Resumen", "Comercios", "Souvenirs", "Compras", "Cobros", "Pagos", "Cuentas"],
+      ...["Resumen", "Comercios", "Compras", "Más"],
+      ...["Souvenirs", "Cobros", "Pagos", "Cuentas"],
+    ]);
+    expect(html).toMatch(/popovertarget="admin-more-menu"/i);
+    expect(html).toContain('id="admin-more-menu"');
   });
 
   it("shows the «Admin» pill, the team line and the link back, with no workspace switcher", () => {
@@ -61,16 +70,20 @@ describe("admin frame", () => {
       /href="\/es\/admin\/souvenirs"[^>]*aria-current="page"|aria-current="page"[^>]*href="\/es\/admin\/souvenirs"/,
     );
     expect(html.match(/aria-current="page"/g)).toHaveLength(2);
+    // Souvenirs lives under «Más» on phones, so «Más» is marked too.
+    expect(html).toMatch(/class="bottom-item is-current"[^>]*popovertarget="admin-more-menu"/i);
   });
 
   it.each([
+    ["/es/admin", "summary"],
+    ["/en/admin/", "summary"],
+    ["/es/admin/purchases/warnings", "purchases"],
     ["/es/admin/businesses", "businesses"],
     ["/en/admin/businesses/abc", "businesses"],
     ["/es/admin/souvenirs", "souvenirs"],
     ["/es/admin/accounts/abc", "accounts"],
     ["/es/admin/collections", "collections"],
     ["/es/admin/payouts", "payouts"],
-    ["/es/admin", null],
     ["/es/admin/businessesx", null],
     ["/es/properties", null],
   ])("%s belongs to %s", (path, expected) => {

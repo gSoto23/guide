@@ -2201,8 +2201,8 @@
     "cancelled": "Cancelada",
     "continues": "Continúa",
     "markLink": "Abrió el enlace",
-    "markWaiting": "{count, plural, one {# solicitud por responder} other {# solicitudes por responder}}",
-    "markExtras": "{count, plural, one {# extra confirmado} other {# extras confirmados}}",
+    "markWaiting": "{count, plural, one {# extra pendiente} other {# extras pendientes}}",
+    "markExtras": "{count, plural, one {# extra aprobado} other {# extras aprobados}}",
     "arrives": "Llega",
     "leaves": "Sale",
     "staying": "En curso",
@@ -2257,7 +2257,8 @@
     "demo": {
       "label": "Demo",
       "include": "Incluir demo",
-      "totals": "Los totales nunca cuentan la demo."
+      "totals": "Los totales nunca cuentan la demo.",
+      "counted": "Con la demo marcada, las cifras también la cuentan."
     },
     "frame": {
       "home": "Guidesk Admin, inicio",
@@ -2270,7 +2271,10 @@
         "souvenirs": "Souvenirs",
         "accounts": "Cuentas",
         "collections": "Cobros",
-        "payouts": "Pagos"
+        "payouts": "Pagos",
+        "summary": "Resumen",
+        "purchases": "Compras",
+        "more": "Más"
       },
       "linkTitle": "Admin Guidesk",
       "linkBody": "Comercios, souvenirs y cuentas de la red.",
@@ -2285,6 +2289,44 @@
       "addPasskey": "Agregar una passkey",
       "error": "No pudimos abrir el portal de admin.",
       "retry": "Reintentar"
+    },
+    "summary": {
+      "title": "Resumen",
+      "subtitle": "La red · {month}",
+      "subtitleToday": "La red · {month}, al día {day}",
+      "month": "Mes",
+      "loading": "Cargando el resumen…",
+      "loadFailed": "No pudimos cargar el resumen.",
+      "tiles": {
+        "label": "El mes en números",
+        "purchases": "Compras del mes",
+        "sales": "Ventas en la red",
+        "commission": "Comisiones",
+        "businesses": "Comercios en la red",
+        "businessesValue": "{active} de {total}"
+      },
+      "pending": {
+        "title": "Pendientes",
+        "help": "Al día de hoy, sea cual sea el mes.",
+        "none": "Nada pendiente",
+        "overdue": "Cobros vencidos",
+        "overdueDetail": "{count, plural, one {# comercio} other {# comercios}} · {total}",
+        "warnings": "Avisos de códigos",
+        "warningsDetail": "{count, plural, one {# aviso abierto} other {# avisos abiertos}}",
+        "invoices": "Facturas por revisar",
+        "invoicesDetail": "{count, plural, one {# factura} other {# facturas}}, {flagged, plural, =0 {ninguna marcada} one {# marcada} other {# marcadas}}",
+        "missing": "¿Falta una compra?",
+        "missingDetail": "{count, plural, one {# reporte de huésped} other {# reportes de huéspedes}}",
+        "notRegistering": "Comercios que no registran",
+        "notRegisteringDetail": "{count, plural, one {# comercio este mes} other {# comercios este mes}}"
+      },
+      "sales": {
+        "title": "Ventas por comercio · {month}",
+        "others": "{count, plural, one {Otro comercio} other {Otros # comercios}}",
+        "emptyCurrent": "Todavía no hay compras este mes.",
+        "emptyPast": "No hubo compras en este mes."
+      },
+      "split": "Para hosts {host} · Guidesk {guidesk} antes del costo de los canjes"
     },
     "businesses": {
       "title": "Comercios y ofertas",
@@ -2663,6 +2705,153 @@
       "cancel": "Cancelar",
       "created": "{name} agregado al catálogo.",
       "saved": "Cambios en {name} guardados."
+    },
+    "audit": {
+      "title": "Compras y auditoría",
+      "loading": "Cargando…",
+      "loadFailed": "No pudimos cargar esta lista.",
+      "loadMore": "Cargar más",
+      "tabs": {
+        "label": "Secciones de compras y auditoría",
+        "warnings": "Avisos ({count})",
+        "invoices": "Facturas por revisar ({count})",
+        "missing": "¿Falta una compra? ({count})",
+        "all": "Todas las compras"
+      },
+      "filters": {
+        "label": "Mostrar",
+        "open": "Abiertos",
+        "pending": "Pendientes",
+        "reviewed": "Revisados"
+      },
+      "code": "Código {code}",
+      "noCode": "Sin código",
+      "reviewedNote": "Revisado: {note}",
+      "reviewedBy": "{name} · {date}",
+      "someone": "otra persona del equipo",
+      "warnings": {
+        "title": "Avisos de códigos",
+        "help": "Solo avisan: nadie suspende el código.",
+        "empty": "No hay avisos abiertos.",
+        "emptyReviewed": "Todavía no hay avisos revisados.",
+        "rules": {
+          "heavy_day": "{count} compras en un día · {day}",
+          "heavy_validity": "{count} compras en la validez",
+          "heavy_same_business": "2 compras en el mismo comercio en {minutes, plural, one {# minuto} other {# minutos}} · {day}",
+          "business_paused": "Comercio en pausa",
+          "access_locked": "Acceso del panel bloqueado",
+          "points_shortfall": "Faltaron {count, plural, one {# punto} other {# puntos}} al anular una compra",
+          "device_time_odd": "La hora del teléfono no cuadra"
+        },
+        "viewPurchases": "Ver compras ›",
+        "review": "Marcar revisado",
+        "paused": "En pausa",
+        "lift": "Levantar pausa",
+        "liftTitle": "¿Levantar la pausa de {name}?",
+        "liftBody": "El comercio vuelve a validar códigos de inmediato. Te pedimos confirmar con tu passkey.",
+        "lifted": "Pausa levantada. El aviso sigue abierto hasta que lo marques revisado."
+      },
+      "notRegistering": {
+        "title": "Comercios que no registran",
+        "help": "Este mes: 3 o más validaciones sin compra en 24 horas, o reservas terminadas sin compra.",
+        "row": "{name}: {validations, plural, one {# validado} other {# validados}} y {bookings, plural, one {# reserva} other {# reservas}} sin compra ›",
+        "empty": "Ninguno este mes."
+      },
+      "note": {
+        "title": "Marcar revisado",
+        "label": "Nota",
+        "help": "Qué revisaste y qué encontraste, hasta 500 caracteres. Queda en el registro de admin.",
+        "confirm": "Marcar revisado",
+        "cancel": "Cancelar"
+      },
+      "problems": {
+        "already_reviewed": "Ya lo revisó {name}.",
+        "not_paused": "El comercio ya no está en pausa.",
+        "no_recipients": "Este comercio no tiene a quién escribir.",
+        "purchase_cancelled": "La compra fue anulada."
+      },
+      "review": {
+        "pending": "Por revisar",
+        "correct": "Factura correcta",
+        "clarification": "Aclaración pedida"
+      },
+      "states": {
+        "registered": "Registrada",
+        "corrected": "Corregida",
+        "cancelled": "Anulada"
+      },
+      "location": {
+        "label": "Ubicación",
+        "at_business": "En el comercio ✓",
+        "away": "Lejos del comercio ({meters} m)",
+        "no_business_pin": "El comercio no tiene ubicación",
+        "purged": "Ubicación borrada (más de 12 meses)"
+      },
+      "flags": {
+        "late": "Llegó tarde",
+        "oddTime": "Hora rara",
+        "codeWarned": "Código con aviso"
+      },
+      "invoices": {
+        "title": "Facturas por revisar",
+        "help": "Primero las marcadas: lejos del comercio, llegó tarde, hora rara o código con aviso.",
+        "empty": "No hay facturas por revisar."
+      },
+      "panel": {
+        "title": "Factura por revisar",
+        "back": "‹ Volver a la lista",
+        "select": "Elige una compra para ver su factura.",
+        "amount": "Monto registrado {amount}",
+        "compare": "Compáralo con el monto en la foto.",
+        "commission": "Comisión {amount}",
+        "photoAlt": "Foto de la factura de {name}",
+        "photoMissing": "La foto no está disponible.",
+        "zoom": "Ver la foto en grande",
+        "zoomTitle": "Factura de {name}",
+        "close": "Cerrar",
+        "times": "Hecha {made} · Llegó {arrived}",
+        "validated": "Código validado {time}",
+        "oddTime": "La hora del teléfono no cuadra con la validación o la llegada.",
+        "codeWarned": "El código tiene un aviso abierto.",
+        "correct": "Factura correcta",
+        "clarify": "Pedir aclaración",
+        "byEmail": "Le llega al comercio por correo.",
+        "noOwner": "Este comercio no tiene a quién escribir.",
+        "question": "Pregunta: {question}",
+        "loadFailed": "No pudimos cargar esta compra."
+      },
+      "question": {
+        "title": "Pedir aclaración a {name}",
+        "label": "Pregunta para el comercio",
+        "help": "Hasta 500 caracteres. Les llega por correo a los dueños con la fecha, el monto y el código enmascarado.",
+        "confirm": "Enviar pregunta",
+        "cancel": "Cancelar"
+      },
+      "missing": {
+        "title": "¿Falta una compra?",
+        "help": "Huéspedes que dicen que una compra no aparece. Solo ven que lo revisamos, nunca la nota.",
+        "empty": "No hay reportes pendientes.",
+        "emptyReviewed": "Todavía no hay reportes revisados.",
+        "row": "{date} · cerca de {amount}",
+        "note": "Nota del huésped: {note}",
+        "noNote": "Sin nota del huésped.",
+        "reported": "Reportado {date}",
+        "viewPurchases": "Ver compras del código ›"
+      },
+      "all": {
+        "title": "Todas las compras",
+        "month": "Mes",
+        "business": "Comercio",
+        "allBusinesses": "Todos los comercios",
+        "code": "Código",
+        "codeHelp": "Busca en todos los meses.",
+        "find": "Buscar",
+        "clearCode": "Quitar el código",
+        "codeNotFound": "No encontramos ese código.",
+        "forCode": "Compras del código {code}",
+        "empty": "No hay compras con estos filtros.",
+        "commission": "Comisión"
+      }
     },
     "accounts": {
       "title": "Cuentas y planes",
