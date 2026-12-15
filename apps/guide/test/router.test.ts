@@ -68,6 +68,16 @@ describe("guest app routes", () => {
     expect(sw.headers.get("content-security-policy")).toContain(
       "connect-src 'self' https://media.example.com;",
     );
+    // The script carries a stamp of that policy, so a policy change ships a new worker to guides
+    // that already installed one (031b T034, 2026-12-15).
+    const script = await sw.text();
+    expect(script).toMatch(/^\/\/ policy [0-9a-f]{16}\n/);
+    const otherHosts = fixtureHandler({
+      mediaOrigins: ["https://media.example.com", "https://b.example.com"],
+    });
+    const other = await (await otherHosts(get("/sw.js"))).text();
+    expect(other.split("\n")[0]).not.toBe(script.split("\n")[0]);
+    expect(other.slice(other.indexOf("\n"))).toBe(script.slice(script.indexOf("\n")));
     const manifest = await handle(get("/manifest.webmanifest"));
     expect(((await manifest.json()) as { start_url: string }).start_url).toBe("/");
     expect((await handle(get("/offline"))).status).toBe(200);
