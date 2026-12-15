@@ -4,10 +4,10 @@ The visual review V1 of [the implementation plan](../plans/commission-network-im
 (§5, V1). Each finding is classed as *fix* (the build differs from the mockup or the style),
 *founder decision* (a new conflict between them) or *accepted*.
 
-- **Status:** the palette check is done and decided. V1-01 (#113), V1-02 (#115) and V1-03 (#116,
-  palette D «Selva») are merged, and V1-05 to V1-07 are in review. The information-order notes (§3)
-  and the coverage of the 39 pages (§4) are written. The final screenshot set waits for the logo
-  change to Selva colours (founder decision, 2026-12-14), so it shows the final brand.
+- **Status:** the palette check is done and decided. V1-01 (#113), V1-02 (#115), V1-03 (#116,
+  palette D «Selva») and V1-05 to V1-07 (#118) are merged, and V1-08 (the logo in Selva colours) is
+  in review. The information-order notes (§3) and the coverage of the 39 pages (§4) are written.
+  The final screenshot set is taken after V1-08 merges, so it shows the final brand.
 - **Started:** 2026-12-14, on `main` at `d901841` (after the media CSP fix, #110).
 
 ## 1. Palette check
@@ -81,9 +81,10 @@ palette and two alternatives, each with screenshots of 10 pages (host, admin and
 | V1-02 | Portal and guide statuses | Status pills don't follow the four §5.3 tones (§1). The builder and setup statuses (reviewed, «Lista para la guía», «Listo», calendar feeds, imports, translations, versions) used terracota or blue outlines too. | fix (founder decision, option 3) | `fix-v1-status-pills`: four tone classes in the portal and two tone pairs in the guide; `badge-ready` and `badge-warning` are deleted, so terracota marks actions only |
 | V1-03 | Every page | The tokens move to palette D «Selva» (§1): the portal swaps to a gray page with white cards like the guide, selva replaces terracota on filled buttons, selected chips, segments and tabs, the darker green takes links, offers and icon tiles, G4's code card turns green with a visible «Tu código» label, the status pills take the new pairs, and the brand and token docs follow. An axe contrast pass over the 46 page shots at 390 and 1280 px in Selva finds no failures once six muted-on-fill spots are fixed (the calendar's guest count, the selected block's hint, two hovers, and from the audit the map's address placeholder and the current workspace's role line, which the shots cannot reach); the items axe cannot decide are text over photos and over the translucent bars. The focus ring keeps its 2 px offset on every green fill, so it is measured against the page or the card, never against the green (1.13:1). | fix (founder decision, palette D) | merged in #116 (built as B and then moved to D), after V1-02 |
 | V1-04 | H8, H9 | Some status labels differ from §5.3's wording (H8 «Por responder» and «Confirmada», H9's reason labels). The tones are right; the words are not renamed in V1-02. | founder decision | listed for the founder's screen review |
-| V1-05 | G5 | Two greens stack: the Selva filled button «Mostrar mi código» sits right above «Reservar por WhatsApp» in WhatsApp's green (`#008069`), so the page has two filled green buttons that read as one family. Proposed: «Mostrar mi código» becomes a secondary button (the soft green fill with the darker green text), so WhatsApp stays the only filled one. | founder decision (approved 2026-12-14: «sí, ambos») | `fix-v1-greens`: a tinted `.button-tinted` in the guide |
-| V1-06 | H3, H5, A2 and every icon tile | The soft green `#E3F3EE` (icon tiles, photo placeholders, selected entries) is nearly the success pill's background `#E4F5E9`, so «Guía publicada», «Lista para la guía», «Listo» and «Activo» read like the tiles beside them. Proposed: icon tiles and placeholders take the neutral fill `#EEEEF1` with green icons, and the soft green stays only for selected states. | founder decision (approved 2026-12-14) | `fix-v1-greens`: `--color-tile` · `--tile`; the calendar's stay bars keep the soft green (outlined badges, and a neutral bar would vanish on the white grid) |
-| V1-07 | P4 | The souvenir rows on «Canjear puntos» are cramped: the catalog has two columns inside the form's two-thirds column from 768 px, and each row puts the checkbox, the photo, the name, the points and «No alcanza» on one line, so names wrap to three to five lines and the pill spills out of its card at 1280 and squeezes the name at 390. Hidden until now because the screenshot set opened the page without its validation. | fix | `fix-v1-greens`: one souvenir per row, the points and «No alcanza» on a second line |
+| V1-05 | G5 | Two greens stack: the Selva filled button «Mostrar mi código» sits right above «Reservar por WhatsApp» in WhatsApp's green (`#008069`), so the page has two filled green buttons that read as one family. Proposed: «Mostrar mi código» becomes a secondary button (the soft green fill with the darker green text), so WhatsApp stays the only filled one. | founder decision (approved 2026-12-14: «sí, ambos») | merged in #118: a tinted `.button-tinted` in the guide |
+| V1-06 | H3, H5, A2 and every icon tile | The soft green `#E3F3EE` (icon tiles, photo placeholders, selected entries) is nearly the success pill's background `#E4F5E9`, so «Guía publicada», «Lista para la guía», «Listo» and «Activo» read like the tiles beside them. Proposed: icon tiles and placeholders take the neutral fill `#EEEEF1` with green icons, and the soft green stays only for selected states. | founder decision (approved 2026-12-14) | merged in #118: `--color-tile` · `--tile`; the calendar's stay bars keep the soft green (outlined badges, and a neutral bar would vanish on the white grid) |
+| V1-07 | P4 | The souvenir rows on «Canjear puntos» are cramped: the catalog has two columns inside the form's two-thirds column from 768 px, and each row puts the checkbox, the photo, the name, the points and «No alcanza» on one line, so names wrap to three to five lines and the pill spills out of its card at 1280 and squeezes the name at 390. Hidden until now because the screenshot set opened the page without its validation. | fix | merged in #118: one souvenir per row, the points and «No alcanza» on a second line |
+| V1-08 | Every page with the logo, the icons or an illustration | The logo stays terracota and sol while the apps are green: the founder wants it «verde con blanco en lugar de terracota con amarillo», part of the Selva brand (2026-12-15, the recommended variants of the «Logo en Selva» board). | founder decision | `v1-selva-logo`: the same shapes in selva and white through `docs/brand/build`: logo, mark, wordmark, app icons, favicon, link-preview images; illustrations in the selva greens with white doors; terracota and sol retired, `--color-accent` removed; the public home's guide screenshots retaken |
 
 ## 3. Information order
 
@@ -661,6 +662,5 @@ Admin and public
 
 ## 5. Follow-ups
 
-- `--color-accent` (the portal's sol) has no use in the portal stylesheet; it had none on `main`
-  before V1-03 either. Delete it, or use it, when the next portal style change lands (audit NIT on
-  #116).
+- ~~`--color-accent` (the portal's sol) has no use in the portal stylesheet.~~ Removed with sol in
+  V1-08 (audit NIT on #116).

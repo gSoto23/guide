@@ -39,8 +39,8 @@ describe("illustrations", () => {
   it("draws the brand mark with the brand classes", () => {
     const html = renderToStaticMarkup(<BrandMark size={20} />);
     expect(html).toContain('width="20"');
-    expect(html).toContain('class="il-terra"');
-    expect(html).toContain('class="il-sol"');
+    expect(html).toContain('class="il-main"');
+    expect(html).toContain('class="il-bg"');
     expect(html).toContain('aria-hidden="true"');
   });
 });

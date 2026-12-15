@@ -7,18 +7,18 @@ import sys
 
 from lib import contrast
 
-# Brand palette (names used in docs/brand/README.md). The logo keeps terracota, sol and carbón.
+# Brand palette (names used in docs/brand/README.md). Since 2026-12-15 the logo is selva and white
+# (founder decision, V1-08); terracota #B4452A and sol #F5BC4C are retired. Carbón stays only in
+# the one-colour black logo.
 BRAND = {
-    "terracota": "#B4452A",
-    "sol": "#F5BC4C",
-    "arena": "#F7F1EA",
-    "cal": "#FFFCF8",
+    "selva": "#0B7A62",
+    "selva-oscuro": "#0B6E58",
+    "selva-suave": "#E3F3EE",
+    "menta": "#9AD5BF",
+    "grafito": "#1C1C1E",
     "gris": "#F2F2F7",
     "blanco": "#FFFFFF",
-    "grafito": "#1C1C1E",
-    "selva": "#0B7A62",
     "carbon": "#2B211C",
-    "terracota-claro": "#F0906F",
     "noche": "#17120F",
 }
 
@@ -36,7 +36,6 @@ LIGHT = {
     "on-primary": "#FFFFFF",
     "tint": "#0B6E58",
     "link": "#0B6E58",
-    "accent": "#F5BC4C",
     "primary-tint": "#E3F3EE",
     "tile": "#EEEEF1",
     "border": "#E5E5EA",
@@ -124,12 +123,11 @@ if __name__ == "__main__":
         sys.exit(0)
     bad = check(LIGHT, "Light")
     print("\nLogo (graphic, WCAG 1.4.11 minimum 3:1)")
-    for fg, bg, use in (("sol", "terracota", "Sun door on the bubble"),
-                        ("terracota", "blanco", "Mark on the light page"),
-                        ("terracota", "gris", "Mark on the gray page"),
-                        ("terracota", "noche", "Mark on the dark page"),
-                        ("carbon", "blanco", "Wordmark on the light page"),
-                        ("cal", "noche", "Wordmark on the dark page")):
+    for fg, bg, use in (("blanco", "selva", "The white door on the bubble; the white bubble on the app icon"),
+                        ("selva", "blanco", "Mark on the light page"),
+                        ("selva", "gris", "Mark on the gray page"),
+                        ("grafito", "blanco", "Wordmark on the light page"),
+                        ("blanco", "noche", "Dark logo (all white) on the dark page")):
         ratio = contrast(BRAND[fg], BRAND[bg])
         bad += ratio < UI
         print(f"  {fg:15} on {bg:15} {BRAND[fg]} / {BRAND[bg]}  {ratio:5.2f}:1  {'ok' if ratio >= UI else 'FAIL'}  {use}")

@@ -13,6 +13,11 @@
 > history; the commission-network design is in the
 > [implementation plan](../../docs/plans/commission-network-implementation.md).
 
+> **Colors since 2026-12-15 (V1-08, founder decision):** the logo, the app icons and the
+> illustrations are selva green and white; terracota and sol are retired. The findings below
+> describe the terracota-era product and are kept as history; the colors in force are in the
+> [brand guide §3](README.md#3-color).
+
 How strongly the "Bienvenida" identity shows across the product today, and how to make it show
 more, including the use of images. The audit ran the product locally with a demo workspace
 (`demo:seed`), on a phone (390 px) and a desktop (1280 px) viewport, in light mode, and read the

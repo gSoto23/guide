@@ -115,7 +115,7 @@ system §2.1.
 | Info | `--color-info`, `--color-info-bg` | — | `#0B5CC7`, `#E6EFFD` | Info banners |
 | Neutral status | `--color-disclosure`, `--color-disclosure-bg` | `--neutral`, `--neutral-tint` | `#55555A`, `#EEEEF1` | The neutral pill |
 | Hairlines | `--color-border`, `--color-border-strong` | `--separator`, `--field-line` | `#E5E5EA`, `#7C7C80` | Dividers; control borders |
-| Accent | `--color-accent` | `--sol`, `--il-sol` | `#F5BC4C` sol | Decoration on light; «Tu código» on the dark code card |
+| Illustrations | `--il-*` | `--il-*` | `#0B7A62` selva, `#CDE9DE`, `#9AD5BF` menta, `#E5E5EA`, `#8E8E93`, white | The decorative illustrations and the small brand mark only (V1-08); terracota and sol, and with them `--color-accent`, were retired on 2026-12-15 |
 
 - **Type:** the system font stack. Scale 34 px large titles in the guide (portal desktop h1
   34 px), 20 px section headers, 17 px body, 13 px captions. `--text-code` (40 px mono) for codes.
@@ -217,7 +217,8 @@ system §2.1.
   - Links out to map apps, Uber, `wa.me`, `mailto:` and `tel:` are fine. Embeds are not, except
     the Google Maps Embed iframe (§5.4).
   - **Brand exceptions (the founder's decision, 2026-12-08).** These are the only two exceptions
-    to two rules: terracota as the single action color, and no third-party brand assets.
+    to two rules: the selva green as the single action color (terracota until V1-03), and no
+    third-party brand assets.
     - Buttons that open WhatsApp use WhatsApp's dark green `#008069` with a white label and
       logo, and `#075E54` when pressed (C4, Q19).
     - «Pedir Uber» keeps the Uber logo and black (C25).
@@ -471,7 +472,7 @@ with the stay's data. Portal routes sit under `/{locale}`.
   7. Outside a stay, «Pedir» is not offered (G8).
 - **Reuses:** `.extras`/`.extra` cards, the request script, `.sheet`, the `.requests` list.
 - **New:** `ActionSheetForm` (request variant), `ChannelChoice`, `MyRequestsList`, guide
-  `StatusPill`. «Enviar por WhatsApp» is a `WhatsAppButton` (C4, Q19); «Correo» stays a terracota or gray
+  `StatusPill`. «Enviar por WhatsApp» is a `WhatsAppButton` (C4, Q19); «Correo» stays a selva or gray
   pill.
 - **Phone:** as drawn; the form as a bottom sheet.
 - **Desktop:** extras in two columns; the form as a centered dialog; the list under the catalog.
@@ -1485,7 +1486,7 @@ listed so each can be tested and drawn.
 |---|---|---|
 | `BenefitsCode` | G1 (compact cell), G4 (full card), G5 `ShowCodeSheet` (cashier size), G8 (placeholder), G9 (inline line); H5, H8 portal display | **Active**: code, «Válido hasta…». **Extended**: new date. **Not during a stay**: «aparece durante tu estadía». **Expired**: «Venció el…». **Offline**: cached code with its SVG QR. The code is read character by character by screen readers and uses `--text-code` at cashier size. |
 | `QrImage` | G4, G5 sheet; H5, H11; printed PDF | An SVG rendered on the server (the existing API QR endpoints), with no client library. Two payloads: the validation URL `/v/{code}` (guest) and the property guide URL (printed). It always has a text alternative (the code or the link). |
-| `BlockTile` | G1 | **With photo**: white name over a dark gradient. **Without photo**: piedra tile, the section line icon in terracota and the name. The whole tile is one link, at least 44 px tall. |
+| `BlockTile` | G1 | **With photo**: white name over a dark gradient. **Without photo**: white tile, the section line icon in selva oscuro on a `--tile` gray square (V1-06), and the name. The whole tile is one link, at least 44 px tall. |
 | `CheckInCard` | G1; H7 preview | The times, the `AccessMethodRow`s, the host's note (the «Nota de check-in» house data field, Q14), and «Ver los pasos con fotos ›» (shown only when the fixed block has steps). **No method set**: times and note only. **No note**: the note line is left out. **Outside a stay**: G8 draws the times as a pair and the method as a muted row. |
 | `AccessMethodRow` | G1, G8; H7 preview | One row per method: «Caja de llaves», «Código de portón», «Llaves en persona», «Recepción». **Stay link, keybox or gate**: the code in `--text-code` style at row size, read character by character, with Copiar and the hint «El código solo se ve con el enlace de estadía». **Property link**: the method and «El código se ve con tu enlace de estadía», no code. **Method without code** (in person, reception): the method only. **Gate and keybox**: two rows, each with its own code. **Code missing**: the method only. The code comes from the `LockedField` reveal, never from block text. Copy feedback goes in a status region. |
 | `AddressCard` | G1; G8 (emergency variant) | The written address in Costa Rica order (otras señas; distrito, cantón, provincia, código postal), with Copiar. Copiar copies one line in the order of the migration form. **G1**: the hint «Para el formulario de migración». **G8**: «Abrir en el mapa» instead of the hint. **No address**: G1 hides the card and keeps the map pills. |
@@ -1515,7 +1516,7 @@ listed so each can be tested and drawn.
 | `AttentionList` | H2 «Por hacer», A1 «Pendientes» | Rows with a count, a sub-line and a chevron link. **Empty**: «Nada pendiente». |
 | `LedgerTable` (statement tables) | H4 review, H12; P3 (day list), P5; A3, A5, A6, A7 | A real `<table>` from 1024 px; stacked label and value rows below it. **Loading**, **empty**, **totals row**, **negative values** (A5), **row action** (Recordar, Pedir datos), **export**. Amounts use `Intl` colón format. |
 | `Notice` (extends `.alert`) | P1, P2, P3, P4, P6; A4; H6 (AI help) | Tones: warning, success, info, danger. A tinted fill with an icon, no colored border. Role `status` or `alert` by severity. |
-| `FilterChips` / segmented | H3, H9; A2; and `CategoryChips` in the guide | 017 segmented look: a piedra track, the current chip white with a terracota edge and text, and a count in the label. |
+| `FilterChips` / segmented | H3, H9; A2; and `CategoryChips` in the guide | The current chip filled selva with white text (V1-03), the others on `--color-fill`, and a count in the label. |
 | `PropertyTabs` (sub-navigation) | H5 (and the pages it links to) | Seven links with `aria-current` (C10). |
 | `ScanHint` + `CodeEntry` | P2 | **ScanHint**: «Escanea con la cámara del teléfono» and the two lines under it, with an inline SVG drawing. It never opens the camera, so there is no in-app scanner and no QR decoder (C17). **CodeEntry**: one field that accepts a typed or pasted code and normalizes case and dashes. States: **empty**, **typed**, **checking**, then `ValidationResult`. |
 | `ValidationResult` | P2, P3 (Compra registrada), P4 (Canje registrado) | **Valid**, **expired** (with the date), **not found**, **not yet valid**, **done**, **network error** (retry). Announced in a status region. |
@@ -1691,7 +1692,8 @@ question. The founder answered all 25 on 2026-12-08:
 - 19 cases are accepted as proposed. C3 got no answer, so its proposal stands.
 - C4, C16, C17, C18 and C25 were decided differently.
 
-The «Treatment» column is now what gets built.
+The «Treatment» column is now what gets built. Since V1-03 (palette D, 2026-12-14) and V1-08
+(2026-12-15), «terracota» in this table reads as the selva green and «piedra» as the grays of §1.1.
 
 | # | Pages | The mockup shows | The design system says | Treatment (as decided) | Decision, 2026-12-08 |
 |---|---|---|---|---|---|

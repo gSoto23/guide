@@ -14,9 +14,10 @@ The visual identity was decided on 2026-11-17: direction "Bienvenida" (terracota
 carbón; on 2026-11-24 the light backgrounds moved from cal and arena to blanco and piedra),
 described in the [brand guide](../brand/README.md). On 2026-12-14 the founder chose palette D
 «Selva» for the apps (V1-03): the iOS grouped gray page with white cards, near-black text, and a
-forest green for every action; terracota stays in the logo and the illustrations. That day it
-replaced option 3 (the iOS neutrals with terracota buttons) and then B «Grafito» (near-black
-buttons). This document turns it into
+forest green for every action. That day it replaced option 3 (the iOS neutrals with terracota
+buttons) and then B «Grafito» (near-black buttons). On 2026-12-15 the logo, the app icons and the
+illustrations moved to the same green and white, and terracota and sol were retired (V1-08). This
+document turns it into
 tokens, type, spacing, components, and rules that make the product accessible, bilingual, and
 fast. The portal uses Tailwind CSS and shadcn/ui (ADR-0004), so the tokens are CSS custom
 properties that map onto Tailwind's theme. The values live in `apps/portal/app/globals.css`;
@@ -62,7 +63,6 @@ Palette D «Selva» since 2026-12-14 (V1-03). The portal's token names, with the
 | `--color-tile` · `--tile` | `#EEEEF1` | Icon tiles (business categories, section icons, setup steps), avatars, photo placeholders, the provider's booking chip: neutral, so they never read as the success pill (V1-06) | 5.36:1 with tint | AA |
 | `--color-tint` · `--tint` | `#0B6E58` (selva oscuro) | Green text: offers, today in the calendar, the current entry, icons on their tiles | 6.20:1 on surface · 5.56:1 on bg · 5.41:1 on primary-tint · 5.36:1 on tile | AA |
 | `--color-link` · `--link` | `#0B6E58` | Links, always underlined in running text; «Ver todas» | 5.56:1 on bg · 6.20:1 on surface · 5.13:1 on fill · ≥ 5.28:1 on every banner background | AA |
-| `--color-accent` | `#F5BC4C` (sol) | Decoration on light backgrounds | 1.85:1 on white: **never text there** | — |
 | `--color-border-strong` · `--field-line` | `#7C7C80` | Input and control borders | 3.73:1 on bg · 4.16:1 on surface · 3.44:1 on fill | AA non-text |
 | `--color-border` · `--separator` | `#E5E5EA` | Decorative dividers only | — | Not for controls |
 | `--color-focus` · `--focus` | `#1E5BD6` | Focus ring, 2 px with 2 px offset | 5.34:1 on bg · 5.96:1 on surface | AA non-text |
@@ -91,7 +91,10 @@ backgrounds made by hand (decks, social images); see docs/brand/README.md.
 
 - **Never color alone.** Every status pairs color with text and, where useful, an icon: "Locked",
   "Paid", "Emergency" (WCAG 1.4.1).
-- **Sol is decoration on light backgrounds.** It never carries text, meaning, or focus.
+- **Illustration colors stay in illustrations.** The `--il-*` tokens (selva `#0B7A62`, its tint
+  `#CDE9DE`, menta `#9AD5BF`, the ground `#E5E5EA`, the line `#8E8E93`, white) paint only the
+  decorative illustrations and the small brand mark (brand guide §6); they never carry text,
+  meaning, or focus.
 - **One filled button per screen.** Selva marks the main action; everything else is a fill or a
   link. Green text uses selva oscuro (`--color-tint`), never the fill green.
 - **Green actions are not the success pill.** The success tone (`#1E7B3A` on `#E4F5E9`) is another
@@ -370,29 +373,38 @@ run `python3 docs/brand/build/tokens.py` to recheck every contrast pair.
 
 ```css
 :root {
-  --color-bg: #ffffff;
-  --color-surface: #f5f4f2;
-  --color-text: #2b211c;
-  --color-text-muted: #66574d;
-  --color-primary: #b4452a;
-  --color-primary-strong: #8e3420;
+  --color-bg: #f2f2f7;
+  --color-surface: #ffffff;
+  --color-fill: #e9e9ee;
+  --color-text: #1c1c1e;
+  --color-text-muted: #6c6c70;
+  --color-primary: #0b7a62;
+  --color-primary-strong: #095f4c;
   --color-on-primary: #ffffff;
-  --color-link: #8e3420;
-  --color-accent: #f5bc4c;
-  --color-border: #e6dcd1;
-  --color-border-strong: #8c7b70;
+  --color-tint: #0b6e58;
+  --color-link: #0b6e58;
+  --color-primary-tint: #e3f3ee;
+  --color-tile: #eeeef1;
+  --color-border: #e5e5ea;
+  --color-border-strong: #7c7c80;
   --color-focus: #1e5bd6;
-  --color-danger: #a0153e;
+  --color-danger: #c3151b;
   --color-on-danger: #ffffff;
-  --color-danger-bg: #fcebef;
-  --color-warning: #7a4d00;
-  --color-warning-bg: #fff3dc;
-  --color-success: #1b6e3a;
-  --color-success-bg: #e7f5ec;
-  --color-info: #1f5aa6;
-  --color-info-bg: #e8f0fb;
-  --color-disclosure: #4a3f38;
-  --color-disclosure-bg: #f1eae2;
+  --color-danger-bg: #fde8e8;
+  --color-warning: #8a5200;
+  --color-warning-bg: #fff2d9;
+  --color-success: #1e7b3a;
+  --color-success-bg: #e4f5e9;
+  --color-info: #0b5cc7;
+  --color-info-bg: #e6effd;
+  --color-disclosure: #55555a;
+  --color-disclosure-bg: #eeeef1;
+  --il-bg: #ffffff;
+  --il-ground: #e5e5ea;
+  --il-main: #0b7a62;
+  --il-soft: #cde9de;
+  --il-sun: #9ad5bf;
+  --il-line: #8e8e93;
   --font-sans:
     system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
   --font-mono:
@@ -409,7 +421,7 @@ run `python3 docs/brand/build/tokens.py` to recheck every contrast pair.
   --radius-lg: 16px;
   --radius-full: 999px;
   --tap-min: 44px;
-  --shadow-sheet: 0 8px 24px rgb(43 33 28 / 0.16);
+  --shadow-sheet: 0 8px 24px rgb(0 0 0 / 0.16);
   --radius: var(--radius-md);
   --space: var(--space-4);
   font-family: var(--font-sans);

@@ -1,5 +1,6 @@
-// The link-preview images (feature 015 research R12): 1200 × 630, the logo and the tagline on cal,
-// with the arch, bubble, and sun of the brand vocabulary. Rastered with sharp (librsvg).
+// The link-preview images (feature 015 research R12): 1200 × 630, the logo and the tagline on white,
+// with the arch, bubble, and sun of the brand vocabulary in the selva greens (V1-08, 2026-12-15): the
+// illustrations' colours (brand guide §6). Rastered with sharp (librsvg).
 // Usage, from the repository root: node docs/brand/build/og.mjs
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -36,20 +37,20 @@ function svg(lines) {
   const font = "Helvetica Neue, Helvetica, Arial, sans-serif";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <rect width="1200" height="630" fill="#FFFFFF"/>
-  <rect x="760" width="440" height="630" fill="#F5F4F2"/>
-  <circle cx="1060" cy="170" r="70" fill="#F5BC4C"/>
-  <path d="M880 520V330a100 100 0 0 1 200 0V520Z" fill="#B4452A"/>
-  <path d="M927 520V345a53 53 0 0 1 106 0V520Z" fill="#F5BC4C"/>
-  <path d="${bubble(800, 170, 150, 104, 30)}" fill="#F3D3C7"/>
+  <rect x="760" width="440" height="630" fill="#F2F2F7"/>
+  <circle cx="1060" cy="170" r="70" fill="#9AD5BF"/>
+  <path d="M880 520V330a100 100 0 0 1 200 0V520Z" fill="#0B7A62"/>
+  <path d="M927 520V345a53 53 0 0 1 106 0V520Z" fill="#FFFFFF"/>
+  <path d="${bubble(800, 170, 150, 104, 30)}" fill="#CDE9DE"/>
   <circle cx="846" cy="222" r="9" fill="#FFFFFF"/>
   <circle cx="875" cy="222" r="9" fill="#FFFFFF"/>
   <circle cx="904" cy="222" r="9" fill="#FFFFFF"/>
-  <path d="M790 520h380" stroke="#8C7B70" stroke-width="6" stroke-linecap="round"/>
+  <path d="M790 520h380" stroke="#8E8E93" stroke-width="6" stroke-linecap="round"/>
   <g transform="translate(80 110) scale(2.2)">${logo}</g>
-  <text x="80" y="330" font-family="${font}" font-size="58" font-weight="700" fill="#2B211C">
+  <text x="80" y="330" font-family="${font}" font-size="58" font-weight="700" fill="#1C1C1E">
     <tspan x="80">${lines[0]}</tspan><tspan x="80" dy="72">${lines[1]}</tspan>
   </text>
-  <rect x="80" y="470" width="96" height="10" rx="5" fill="#B4452A"/>
+  <rect x="80" y="470" width="96" height="10" rx="5" fill="#0B7A62"/>
 </svg>`;
 }
 

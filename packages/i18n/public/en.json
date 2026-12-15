@@ -46,14 +46,14 @@
       "lead": "Your property's guide and an assistant that answers your guests at any hour, in their language. Sensitive topics come to you.",
       "cta": "Start free",
       "demo": "See an example guide",
-      "shotAlt": "An example home's guide on a phone: check-in and checkout times, shortcuts, and the stay's sections."
+      "shotAlt": "An example home's guide on a phone: the check-in instructions with the access, the Wi-Fi network with a copy button, and how to get there."
     },
     "guide": {
       "title": "The guide.",
       "titleMore": "On any phone.",
       "text": "Wi-Fi, arrival, house rules, and checkout on one page that opens instantly, even with a weak signal. No app.",
-      "wifiAlt": "The Wi-Fi sheet open over the guide, with the network name.",
-      "sectionAlt": "The arrival and access section, with the lockbox code protected."
+      "wifiAlt": "Further down the guide: the Wi-Fi network with a copy button, the address with Google Maps, Waze, and Uber, and the Guidesk Benefits code.",
+      "sectionAlt": "The welcome and check-in section, with the lockbox code protected."
     },
     "assistant": {
       "title": "Ask anything.",

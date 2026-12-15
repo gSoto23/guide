@@ -30,7 +30,7 @@ export function EmailLayout({ locale, preview, children, security = false }: Ema
         }}
       >
         <Container style={{ maxWidth: "480px", padding: "24px 16px" }}>
-          {/* The brand mark as a bubble in the action color (no image, so nothing loads from outside). */}
+          {/* The brand mark as the logo's green bubble (no image, so nothing loads from outside). */}
           <Text style={{ fontSize: "18px", fontWeight: 700, color: BRAND.text }}>
             <span
               aria-hidden="true"
