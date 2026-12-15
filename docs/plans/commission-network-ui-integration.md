@@ -369,28 +369,30 @@ with the stay's data. Portal routes sit under `/{locale}`.
 #### G4 Guidesk Benefits
 - **Route:** `/g/{publicId}/{lang}/benefits`.
 - **Shell:** Guide · **Today:** *New*. It takes the tab slot of today's Nearby/Explore (`/explore`).
-- **Structure:**
+- **Structure** (the founder's variant B, approved 2026-12-15 for V1-09: the code first, then the
+  filter, then the businesses, which show on the first screen at 390 and 1280 px):
   1. «Guidesk Benefits» and «Descuentos en comercios de La Fortuna».
-  2. Code card: QR, «LF-7K3Q», «Válido hasta el 14 de diciembre», «Un solo código para todos los
-     comercios».
-  3. «Muéstralo en caja antes de pagar».
-  4. «Cómo funciona» in three steps.
-  5. «Tus puntos 120 puntos · Ver mis puntos ›».
-  6. «Baja para ver los comercios».
+  2. Compact code card: «Tu código Benefits», «LF-7K3Q», «Válido hasta el 14 de diciembre», and
+     «Mostrar el QR en caja». The button opens a sheet with the QR and the code at till size, «Un
+     solo código para todos los comercios» and «Muéstralo en caja antes de pagar» (without script,
+     the same on a code page). The card ends with «Tienes 120 puntos · Ver mis puntos» (the
+     property link: «Tus puntos se ven con tu enlace de estadía»).
+  3. «Comercios con descuento»: the distance chips (10, 25, 50, 100 km, Todo el país) and the
+     category chips (Todos, Comida, Tours, Souvenirs).
+  4. Business cards: photo, name, category · distance, offer.
+  5. «Cómo funciona» in three steps, folded.
+  6. «Mis reservas», in houses without extras (spec 030).
   7. When scrolled, the bar shows the code chip.
-  8. Category chips: Todos, Comida, Tours, Souvenirs.
-  9. Business cards: photo, name, category · distance, offer.
-  10. Outside a stay, the code area says it appears during the stay.
+  8. Outside a stay, the code area says it appears during the stay.
 - **Zone without businesses (Q12):** while the property's zone has no active businesses in the
   network, the Benefits tab does not appear and G1 hides its Benefits card. `/benefits` and its
   sub-pages then redirect to G1.
 - **Reuses:** bar, tab bar, grouped cells, the chat chip style.
-- **New:** `BenefitsCode` (full) with `QrImage`, `HowItWorksSteps`, `PointsSummaryRow`,
+- **New:** `BenefitsCode` (compact, and large in the sheet) with `QrImage`, `HowItWorksSteps`,
   `CategoryChips` (plain links with `?c=` so they work without script), `BusinessCard`. The bar's
   code chip reuses 023's scroll-driven name fade, so it needs no script.
-- **Phone:** as drawn.
-- **Desktop:** the code card and «Cómo funciona» side by side at the top, then the business list in
-  two columns.
+- **Phone:** the structure above.
+- **Desktop:** the same order, then the business list in two columns.
 - **Conflicts:** C1, C2, C11, C12, C16 · **Questions:** Q12.
 
 #### G5 Comercio

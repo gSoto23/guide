@@ -79,12 +79,37 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   const card = guest.locator("section.benefit-card");
   const code = (await card.locator(".benefit-code [translate=no]").textContent()) ?? "";
   expect(code).toMatch(CODE);
-  await expect(card.getByRole("img", { name: "Código QR de tu código Benefits" })).toBeVisible();
-  await expect(guest.getByText("Tus puntos se ven con tu enlace de estadía").first()).toBeVisible();
+  // V1-09 (variant B): the card is compact; the QR waits in a sheet behind «Mostrar el QR en caja».
+  await expect(card.getByRole("img", { name: "Código QR de tu código Benefits" })).toHaveCount(0);
+  await expect(card.getByText("Tus puntos se ven con tu enlace de estadía")).toBeVisible();
+  await card.getByRole("link", { name: "Mostrar el QR en caja" }).click();
+  const qrSheet = guest.getByRole("dialog", { name: "Tu código" });
+  await expect(qrSheet.getByRole("img", { name: "Código QR de tu código Benefits" })).toBeVisible();
+  await expect(qrSheet.locator(".benefit-code-large [translate=no]")).toHaveText(code);
+  await expect(qrSheet.getByText("Muéstralo en caja antes de pagar")).toBeVisible();
+  await expectNoViolations(guest, "Benefits QR sheet");
+  await qrSheet.getByRole("button", { name: "Cerrar" }).click();
+  await expect(qrSheet).toBeHidden();
   await expect(guest.getByRole("link", { name: new RegExp(soda) })).toBeVisible();
   await expect(guest.getByRole("link", { name: new RegExp(shop) })).toBeVisible();
   // The tour is 30 km away: not within the first 10 km.
   await expect(guest.getByRole("link", { name: new RegExp(tour) })).toHaveCount(0);
+  // The founder's criterion (V1-09): the businesses show on the first screen, above the tab bar,
+  // at 390 and 1280 px.
+  for (const size of [
+    { width: 390, height: 844 },
+    { width: 1280, height: 800 },
+  ]) {
+    await guest.setViewportSize(size);
+    await guest.evaluate(() => window.scrollTo(0, 0));
+    const first = await guest.locator(".business-card").first().boundingBox();
+    const bar = await tabs(guest).boundingBox();
+    expect(first, `first business at ${size.width} px`).not.toBeNull();
+    expect(first!.y + first!.height, `first business at ${size.width} px`).toBeLessThanOrEqual(
+      bar!.y,
+    );
+  }
+  await guest.setViewportSize({ width: 375, height: 812 });
   await expectNoViolations(guest, "Benefits list, 375 px");
   await guest.setViewportSize({ width: 1280, height: 900 });
   await expectNoViolations(guest, "Benefits list, 1280 px");

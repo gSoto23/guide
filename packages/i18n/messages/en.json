@@ -2248,18 +2248,10 @@
     "share": "Copy the link or message on Share",
     "services": "Services",
     "noServices": "No add-on requests. Share the stay link so the guest sees your extras.",
-    "totals": "Confirmed total: {confirmed}",
-    "requestStatus": {
-      "waiting": "To answer",
-      "confirmed": "Confirmed",
-      "declined": "Declined",
-      "cancelled": "Cancelled by the guest",
-      "host_cancelled": "Cancelled by you",
-      "expired": "Expired"
-    },
-    "confirm": "Confirm",
+    "totals": "Approved total: {confirmed}",
+    "confirm": "Approve",
     "decline": "Decline",
-    "openRequests": "Open in Requests"
+    "openRequests": "Open in Extras"
   },
   "admin": {
     "demo": {
@@ -3477,8 +3469,8 @@
     "more": "Show more",
     "noText": "(No text)",
     "reason": {
-      "no_info": "The guide doesn't have this",
-      "reply_cap": "The month's replies ran out"
+      "no_info": "No information",
+      "reply_cap": "Reply limit"
     },
     "outcome": {
       "saved": "Saved to the guide",

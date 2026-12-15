@@ -189,8 +189,8 @@ export function createHandler({ config, assets }: HandlerDeps) {
         );
 
   /**
-   * Spec 028: Benefits (G4), Mis puntos, Canjear puntos, one business (G5) and its code page.
-   * Shared-cacheable like every guide page; the stay link's script fills its own code and points.
+   * Spec 028: Benefits (G4) and its code page, Mis puntos, Canjear puntos, one business (G5) and its
+   * code page. Shared-cacheable like every guide page; the stay link's script fills its own code and points.
    */
   async function benefitsPage(
     request: Request,
@@ -207,7 +207,7 @@ export function createHandler({ config, assets }: HandlerDeps) {
     const forwardedFor = request.headers.get("x-forwarded-for") ?? undefined;
     const [sub, leaf] = parts;
     if (sub === "points" && !leaf) return html(<PointsPage {...input} />, 200, CACHE.guide);
-    if (sub && sub !== "redeem") {
+    if (sub && sub !== "redeem" && sub !== "code") {
       if (!UUID.test(sub) || (leaf && leaf !== "code" && leaf !== "book")) {
         return unavailable(locale);
       }
@@ -220,8 +220,13 @@ export function createHandler({ config, assets }: HandlerDeps) {
       }
       if (loaded.kind !== "ok") return failed(locale, loaded.kind);
       const business = loaded.data;
-      if (leaf === "code")
-        return html(<CodePage {...input} business={business} />, 200, CACHE.guide);
+      if (leaf === "code") {
+        return html(
+          <CodePage {...input} code={business.propertyLinkCode} business={business} />,
+          200,
+          CACHE.guide,
+        );
+      }
       if (leaf === "book") {
         const booking = business.booking;
         if (!booking) {
@@ -253,15 +258,20 @@ export function createHandler({ config, assets }: HandlerDeps) {
       return html(<BusinessPage {...input} business={business} />, 200, CACHE.guide, headers);
     }
     if (leaf) return unavailable(locale);
-    // Canjear puntos lists the nearest souvenir shops in the house's country.
-    const view = sub
-      ? { scope: "country" as const, category: "souvenirs" as const, page: 1 }
-      : benefitsViewOf(params);
+    // Canjear puntos lists the nearest souvenir shops in the house's country; G4's code page (V1-09,
+    // «Mostrar el QR en caja» without script) needs only the list's code.
+    const view =
+      sub === "redeem"
+        ? { scope: "country" as const, category: "souvenirs" as const, page: 1 }
+        : benefitsViewOf(params);
     const list = await fetchBenefits(config, guide.publicId, locale, view, forwardedFor);
     // The guide said Benefits but the list is gone (the last business left meanwhile): home.
     if (list.kind === "unavailable") return home;
     if (list.kind !== "ok") return failed(locale, list.kind);
     if (!sub) return html(<BenefitsPage {...input} benefits={list.data} />, 200, CACHE.guide);
+    if (sub === "code") {
+      return html(<CodePage {...input} code={list.data.propertyLinkCode} />, 200, CACHE.guide);
+    }
     const shops = await Promise.all(
       (list.data.groups[0]?.businesses ?? [])
         .slice(0, REDEEM_SHOPS)
@@ -411,7 +421,8 @@ export function createHandler({ config, assets }: HandlerDeps) {
         "cache-control": CACHE.guide,
       });
     }
-    // Spec 028: `/benefits`, `/benefits/{points|redeem|businessId}`, `/benefits/{businessId}/code`.
+    // Spec 028: `/benefits`, `/benefits/{points|redeem|code|businessId}` and a business's
+    // `/benefits/{businessId}/code`.
     if (parts[0] === "g" && parts[3] === "benefits" && parts.length <= 6) {
       return guidePage(
         request,

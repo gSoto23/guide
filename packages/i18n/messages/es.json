@@ -2248,18 +2248,10 @@
     "share": "Copiar enlace o mensaje en Compartir",
     "services": "Servicios",
     "noServices": "Sin solicitudes de extras. Comparte el enlace de estadía para que el huésped vea tus extras.",
-    "totals": "Total confirmado: {confirmed}",
-    "requestStatus": {
-      "waiting": "Por responder",
-      "confirmed": "Confirmada",
-      "declined": "Rechazada",
-      "cancelled": "Cancelada por el huésped",
-      "host_cancelled": "Cancelada por ti",
-      "expired": "Vencida"
-    },
-    "confirm": "Confirmar",
+    "totals": "Total aprobado: {confirmed}",
+    "confirm": "Aprobar",
     "decline": "Rechazar",
-    "openRequests": "Abrir en Solicitudes"
+    "openRequests": "Abrir en Extras"
   },
   "admin": {
     "demo": {
@@ -3477,8 +3469,8 @@
     "more": "Ver más",
     "noText": "(Sin texto)",
     "reason": {
-      "no_info": "La guía no tiene esa información",
-      "reply_cap": "Se acabaron las respuestas del mes"
+      "no_info": "Sin información",
+      "reply_cap": "Tope de respuestas"
     },
     "outcome": {
       "saved": "Guardada en la guía",

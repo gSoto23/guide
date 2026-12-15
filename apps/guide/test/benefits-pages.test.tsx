@@ -29,7 +29,8 @@ async function page(path: string, mapsKey: string | null = null) {
   return { response, html: await response.text() };
 }
 
-const code = (state: CodeState) => renderToString(<BenefitsCode code={state} t={t} locale="es" />);
+const code = (state: CodeState, variant: "compact" | "large" = "large") =>
+  renderToString(<BenefitsCode code={state} t={t} locale="es" variant={variant} />);
 
 const ACTIVE: CodeState = {
   state: "active",
@@ -65,9 +66,10 @@ describe("the code card (FR-012, FR-020)", () => {
   it("draws the four states", () => {
     const active = code(ACTIVE);
     expect(active).toContain('class="qr"');
+    expect(active).toContain("benefit-code-large");
     expect(active).toContain("Válido hasta el 14 de diciembre");
-    expect(active).toContain("Un solo código para todos los comercios");
-    expect(active).toContain("Muéstralo en caja antes de pagar");
+    // Compact (the home card and G4): no QR.
+    expect(code(ACTIVE, "compact")).not.toContain('class="qr"');
     expect(code({ state: "upcoming", validFrom: "2026-12-20" })).toContain(
       "Tu código aparece durante tu estadía",
     );
@@ -132,7 +134,7 @@ const g4 = (benefits: GuestBenefits) =>
   );
 
 describe("G4 Benefits (FR-011 to FR-013)", () => {
-  it("shows the code, the steps, the points and the businesses near the house in order", async () => {
+  it("shows the code, the points, the filters, the businesses and then the steps (V1-09)", async () => {
     const { response, html } = await page(`${base}/benefits`);
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe(
@@ -140,15 +142,34 @@ describe("G4 Benefits (FR-011 to FR-013)", () => {
     );
     const order = [
       "Descuentos en comercios cerca de la casa",
-      'class="qr"',
-      "Cómo funciona",
-      "Tus puntos",
-      "Ver comercios con descuento",
+      "SA-7Q4M-2HXP",
+      "Mostrar el QR en caja",
+      "Tus puntos se ven con tu enlace de estadía",
+      "Comercios con descuento",
+      ">10 km<",
       "Soda La Playa",
       "Recuerdos Sámara",
+      "Cómo funciona",
     ].map((text) => html.indexOf(text));
     expect(order.every((index) => index > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
+    // The card is compact: the QR and the till lines wait in the sheet, a page without script.
+    const card = /<section class="card benefit-card code-card"[^>]*>(.*?)<\/section>/s.exec(
+      html,
+    )?.[1];
+    expect(card).toBeDefined();
+    expect(card).not.toContain('class="qr"');
+    expect(card).toContain(`href="${base}/benefits/code" data-sheet="code-sheet"`);
+    const sheet = /<dialog class="sheet" id="code-sheet"[^>]*>(.*?)<\/dialog>/s.exec(html)?.[1];
+    expect(sheet).toContain('class="qr"');
+    expect(sheet).toContain("benefit-code-large");
+    expect(sheet).toContain("Un solo código para todos los comercios");
+    expect(sheet).toContain("Muéstralo en caja antes de pagar");
+    // The stay link's script shows the balance and «Ver mis puntos».
+    expect(card).toMatch(
+      /<span data-benefits-stay="true" hidden="">.*href="[^"]+\/benefits\/points"/s,
+    );
+    expect(html).toMatch(/<details class="card how-card"><summary>Cómo funciona<\/summary>/);
     expect(html).toContain("Comida · a 450 m");
     expect(html).toContain("10 % de descuento");
     // Tours del Río is 12.4 km away: not within the default 10 km.
@@ -269,6 +290,16 @@ describe("G5 one business and the code page (FR-014 to FR-016)", () => {
     expect(html).toContain("benefit-code-large");
     expect(html).toContain('class="qr"');
     expect(html).toContain(`href="${base}/benefits/${SODA}"`);
+    expect(html).not.toContain("Un solo código para todos los comercios");
+    // G4's own (V1-09): back to Benefits, with the till lines.
+    const g4Code = await page(`${base}/benefits/code`);
+    expect(g4Code.response.status).toBe(200);
+    expect(g4Code.html).toContain("benefit-code-large");
+    expect(g4Code.html).toContain('class="qr"');
+    expect(g4Code.html).toContain("Muéstralo en caja antes de pagar");
+    expect(g4Code.html).toMatch(
+      new RegExp(`href="${base}/benefits"[^>]*>[^<]*(<[^>]+>[^<]*)*Benefits`),
+    );
   });
 });
 

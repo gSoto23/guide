@@ -33,8 +33,6 @@ const BENEFITS_KEYS = [
   "benefits.duringStay",
   "benefits.codeSpelled",
   "benefits.qrLabel",
-  "benefits.oneCode",
-  "benefits.showAtTill",
   "benefits.redeemBefore",
   "benefits.pointsOne",
   "benefits.pointsOther",

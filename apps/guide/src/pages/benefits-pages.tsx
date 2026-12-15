@@ -20,7 +20,6 @@ import {
   guideChrome,
   HowItWorksSteps,
   mapEmbedUrl,
-  PointsRow,
   WhatsAppLink,
   type BenefitsView,
 } from "@guidesk/guest-ui";
@@ -89,13 +88,26 @@ function inactiveLine(code: CodeState, t: Translate, locale: GuestLocale): strin
     : t("benefits.duringStay");
 }
 
+/** The till lines under the large code, in G4's sheet and its code page. */
+function TillNotes({ t }: { t: Translate }) {
+  return (
+    <ul className="benefit-notes">
+      <li>{t("benefits.oneCode")}</li>
+      <li>{t("benefits.showAtTill")}</li>
+    </ul>
+  );
+}
+
 /**
- * G4 (FR-011 to FR-013): the code, «Cómo funciona», the points, the distance and category chips and
- * the businesses, grouped by category under «Todos» (six each) or one category in pages of 24.
+ * G4 (FR-011 to FR-013), in the founder's order (V1-09, variant B): the compact code card with its QR
+ * behind «Mostrar el QR en caja» and the points line, then the distance and category chips and the
+ * businesses, grouped by category under «Todos» (six each) or one category in pages of 24, then the
+ * folded «Cómo funciona».
  */
 export function BenefitsPage(input: GuidePageInput & { benefits: GuestBenefits }) {
   const { guide, t, locale, benefits } = input;
   const base = benefitsBase(guide, locale);
+  const code = benefits.propertyLinkCode;
   const view: BenefitsView = {
     scope: benefits.scope,
     category: benefits.category,
@@ -122,15 +134,32 @@ export function BenefitsPage(input: GuidePageInput & { benefits: GuestBenefits }
         <h2 className="code-label" id="benefits-code">
           {t("benefits.codeLabel")}
         </h2>
-        <BenefitsCode code={benefits.propertyLinkCode} t={t} locale={locale} />
+        <BenefitsCode code={code} t={t} locale={locale} variant="compact" />
+        <a
+          className="button-tinted code-qr"
+          href={`${base}/code`}
+          data-sheet="code-sheet"
+          data-benefits-active
+          hidden={code.state !== "active"}
+        >
+          {t("benefits.showQr")}
+        </a>
+        {/* The property link's notice; on the stay link the script fills the balance. */}
+        <p className="code-points">
+          <span data-benefits-points>{t("benefits.pointsStayLink")}</span>
+          <span data-benefits-stay hidden>
+            {" · "}
+            <a href={`${base}/points`}>{t("benefits.seePoints")}</a>
+          </span>
+        </p>
       </section>
-      <HowItWorksSteps t={t} />
-      <PointsRow t={t} pointsHref={`${base}/points`} />
-      {/* Spec 030 R5: houses with extras list bookings there, in «Mis pedidos y reservas». */}
-      {guide.extras.visible ? null : <MyBookings t={t} />}
+      <Sheet id="code-sheet" title={t("benefits.codePageTitle")} t={t}>
+        <BenefitsCode code={code} t={t} locale={locale} variant="large" />
+        <TillNotes t={t} />
+      </Sheet>
       <section aria-labelledby="benefits-list" data-benefits-list={guide.publicId}>
         <h2 className="group-title" id="benefits-list">
-          {t("benefits.seeBusinesses")}
+          {t("benefits.listTitle")}
         </h2>
         <DistanceChips base={base} view={view} t={t} />
         <CategoryChips base={base} view={view} t={t} />
@@ -167,6 +196,9 @@ export function BenefitsPage(input: GuidePageInput & { benefits: GuestBenefits }
           </>
         )}
       </section>
+      <HowItWorksSteps t={t} />
+      {/* Spec 030 R5: houses with extras list bookings there, in «Mis pedidos y reservas». */}
+      {guide.extras.visible ? null : <MyBookings t={t} />}
     </Layout>
   );
 }
@@ -533,19 +565,21 @@ function pointsLabel(count: number, t: Translate): string {
 }
 
 /** The code at cashier size (FR-016): the sheet's content as a page, for guests without script. */
-export function CodePage(input: GuidePageInput & { business: GuestBenefitsBusiness }) {
-  const { guide, t, locale, business } = input;
-  const back = `${benefitsBase(guide, locale)}/${business.id}`;
+export function CodePage(
+  input: GuidePageInput & { code: CodeState; business?: GuestBenefitsBusiness },
+) {
+  const { guide, t, locale, code, business } = input;
+  const base = benefitsBase(guide, locale);
+  const back = business ? `${base}/${business.id}` : base;
+  const path = business ? `/${business.id}/code` : "/code";
   return (
-    <Layout
-      {...chrome(input, `/${business.id}/code`, t("benefits.codePageTitle"), back)}
-      back={{ href: back, label: business.name }}
-    >
+    <Layout {...chrome(input, path, t("benefits.codePageTitle"), back, business?.name)}>
       <h1 className="title" id="page-title">
         {t("benefits.codePageTitle")}
       </h1>
       <section className="card benefit-card">
-        <BenefitsCode code={business.propertyLinkCode} t={t} locale={locale} variant="large" />
+        <BenefitsCode code={code} t={t} locale={locale} variant="large" />
+        {business ? null : <TillNotes t={t} />}
       </section>
     </Layout>
   );

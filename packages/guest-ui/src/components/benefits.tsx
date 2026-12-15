@@ -115,13 +115,13 @@ export function BenefitsCode({
   code,
   t,
   locale,
-  variant = "full",
+  variant,
 }: {
   code: CodeState;
   t: Translate;
   locale: GuestLocale;
-  /** `compact` on the home card, `large` at the till (code page and sheet). */
-  variant?: "full" | "compact" | "large";
+  /** `compact` on the home card and G4 (no QR), `large` at the till (code page and sheet). */
+  variant: "compact" | "large";
 }) {
   let body;
   if (code.state === "active") {
@@ -132,12 +132,6 @@ export function BenefitsCode({
         <p className="benefit-valid">
           {t("benefits.validUntil", { date: benefitsDay(locale, code.validUntil) })}
         </p>
-        {variant === "full" ? (
-          <ul className="benefit-notes">
-            <li>{t("benefits.oneCode")}</li>
-            <li>{t("benefits.showAtTill")}</li>
-          </ul>
-        ) : null}
       </>
     );
   } else if (code.state === "expired") {
@@ -156,40 +150,17 @@ export function BenefitsCode({
   );
 }
 
-/** «Cómo funciona» in three numbered steps. */
+/** «Cómo funciona» in three numbered steps, folded below G4's list (V1-09, variant B). */
 export function HowItWorksSteps({ t }: { t: Translate }) {
   return (
-    <section className="card" aria-labelledby="benefits-how">
-      <h2 className="card-title" id="benefits-how">
-        {t("benefits.howTitle")}
-      </h2>
+    <details className="card how-card">
+      <summary>{t("benefits.howTitle")}</summary>
       <ol className="how-steps">
         <li>{t("benefits.how1")}</li>
         <li>{t("benefits.how2")}</li>
         <li>{t("benefits.how3")}</li>
       </ol>
-    </section>
-  );
-}
-
-/**
- * «Tus puntos»: the property link's notice; on the stay link the script fills the balance and
- * shows «Ver mis puntos ›».
- */
-export function PointsRow({ t, pointsHref }: { t: Translate; pointsHref: string }) {
-  return (
-    <section className="card points-row" aria-labelledby="benefits-points">
-      <h2 className="card-title" id="benefits-points">
-        {t("benefits.pointsTitle")}
-      </h2>
-      <p className="muted" data-benefits-points>
-        {t("benefits.pointsStayLink")}
-      </p>
-      <a className="row-link" href={pointsHref} data-benefits-stay hidden>
-        {t("benefits.seePoints")}
-        <Icon data={chevron} size={16} />
-      </a>
-    </section>
+    </details>
   );
 }
 
