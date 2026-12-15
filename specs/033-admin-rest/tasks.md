@@ -84,7 +84,7 @@
 - [X] T034 e2e `e2e/specs/admin-summary.spec.ts` and `e2e/specs/admin-audit.spec.ts` (staff fixture; A1 numbers from a seed; a warning reviewed; an invoice marked correct and a clarification seen in the mailbox; a report reviewed; «Más» on phones) with axe at 390 and 1280 px
 - [X] T035 [P] Docs: `docs/operations/provider-panel.md` §2 → «Levantar pausa»; `docs/plans/commission-network-implementation.md` 033 row and section (033a built, 033b corrections); `docs/plans/commission-network-ui-integration.md` A1 and A4 «Today» lines; `docs/audit/visual-review.md` (033's pages await the V1 check)
 - [X] T036 Gates: typecheck, lint, prettier, knip, unit and integration tests for the changed packages, the portal bundle budget, the e2e specs above
-- [ ] T037 Commit, open the PR, send the auditor the head; merge under the rule
+- [X] T037 Commit, open the PR, send the auditor the head; merge under the rule
 
 ## Dependencies
 
