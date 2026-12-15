@@ -29,9 +29,10 @@ export class BusinessesController {
     @Query(new ZodValidationPipe(businessListQuerySchema))
     query: {
       status: "all" | BusinessStatus;
+      includeDemo?: "true" | "false";
     },
   ): Promise<BusinessList> {
-    return this.businesses.list(query.status);
+    return this.businesses.list(query.status, query.includeDemo === "true");
   }
 
   @Post()

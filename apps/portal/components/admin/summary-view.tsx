@@ -10,7 +10,7 @@ import { formatColones, formatMonth } from "@/lib/provider/format";
 import { BarList } from "../analytics/bar-list";
 import { PageHeader } from "../shell/page-header";
 import { useAdminAccessCheck } from "./admin-actions";
-import { IncludeDemo } from "./demo";
+import { AdminFilters } from "./demo";
 
 /**
  * «Resumen» (spec 033 US1, screen A1; FR-001 to FR-007): the month of the network by the
@@ -67,23 +67,24 @@ export function SummaryView({ locale }: { locale: string }) {
             : undefined
         }
       />
-      {data ? (
-        <div className="account-search">
-          <label htmlFor={monthId}>{t("month")}</label>
-          <select
-            id={monthId}
-            value={data.month}
-            onChange={(event) => setMonth(event.target.value)}
-          >
-            {data.months.map((option) => (
-              <option key={option} value={option}>
-                {formatMonth(locale, option)}
-              </option>
-            ))}
-          </select>
-        </div>
-      ) : null}
-      <IncludeDemo checked={includeDemo} onChange={setIncludeDemo} counted />
+      <AdminFilters includeDemo={includeDemo} onIncludeDemo={setIncludeDemo}>
+        {data ? (
+          <div className="field">
+            <label htmlFor={monthId}>{t("month")}</label>
+            <select
+              id={monthId}
+              value={data.month}
+              onChange={(event) => setMonth(event.target.value)}
+            >
+              {data.months.map((option) => (
+                <option key={option} value={option}>
+                  {formatMonth(locale, option)}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
+      </AdminFilters>
       {failed ? <p className="alert alert-error">{t("loadFailed")}</p> : null}
       {!data && !failed ? (
         <p className="muted" role="status">

@@ -2262,8 +2262,8 @@
     "demo": {
       "label": "Demo",
       "include": "Include demo",
-      "totals": "Totals never count the demo.",
-      "counted": "With demo ticked, the figures count it too."
+      "help": "When ticked, the list and its figures include the demo. Exports and payouts never do.",
+      "filters": "Filters"
     },
     "frame": {
       "home": "Guidesk Admin, home",

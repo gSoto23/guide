@@ -96,8 +96,14 @@ export const businessStatusChangeSchema = z
   })
   .strict();
 
+/** Spec 035 FR-012: demo rows are listed and counted only with «Incluir demo». */
+const includeDemoFlag = z.enum(["true", "false"]).optional();
+
 export const businessListQuerySchema = z
-  .object({ status: z.enum(["all", ...BUSINESS_STATUS_VALUES]).default("all") })
+  .object({
+    status: z.enum(["all", ...BUSINESS_STATUS_VALUES]).default("all"),
+    includeDemo: includeDemoFlag,
+  })
   .strict();
 
 export const offerInputSchema = z
@@ -153,6 +159,7 @@ export const accountsQuerySchema = z
   .object({
     q: z.string().trim().max(100).default(""),
     page: z.coerce.number().int().min(1).max(10_000).default(1),
+    includeDemo: includeDemoFlag,
   })
   .strict();
 

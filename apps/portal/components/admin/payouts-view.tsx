@@ -12,7 +12,7 @@ import { problemOf } from "@/lib/properties-api";
 import { formatColones, formatLongDay, formatMonth, formatShortDay } from "@/lib/provider/format";
 import { PageHeader } from "../shell/page-header";
 import { useAdminAccessCheck, useAdminWrite } from "./admin-actions";
-import { DemoBadge, IncludeDemo } from "./demo";
+import { AdminFilters, DemoBadge } from "./demo";
 import { MarkPayoutsPaidDialog, PAYOUT_PROBLEMS } from "./payout-dialogs";
 
 type Notice = { kind: "success" | "error"; text: string } | null;
@@ -139,7 +139,7 @@ export function PayoutsPage({ locale }: { locale: string }) {
   return (
     <section aria-labelledby="payouts-title">
       <PageHeader title={t("title")} titleId="payouts-title" help={t("help")} />
-      <IncludeDemo checked={includeDemo} onChange={setIncludeDemo} />
+      <AdminFilters includeDemo={includeDemo} onIncludeDemo={setIncludeDemo} />
       {failed ? <p className="alert alert-error">{t("loadFailed")}</p> : null}
       {notice ? (
         <p

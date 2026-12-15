@@ -109,7 +109,7 @@ test("staff correct, cancel and reverse in «Todas las compras» (033b T025)", a
   await page.getByLabel("Código", { exact: true }).fill(code.toLowerCase());
   await page.getByRole("button", { name: "Buscar" }).click();
   await expect(page).toHaveURL(/\/all\?codeId=[0-9a-f-]{36}$/);
-  const rows = page.locator(".audit-master-list .business-row");
+  const rows = page.locator(".list-detail-list .business-row");
   await expect(rows).toHaveCount(2);
   const panel = page.locator(".invoice-panel");
 
@@ -181,9 +181,9 @@ test("staff correct, cancel and reverse in «Todas las compras» (033b T025)", a
 
   // On a phone the panel is its own page, with a way back to the list.
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator(".audit-master-list")).toBeHidden();
+  await expect(page.locator(".list-detail-list")).toBeHidden();
   await expectNoViolations(page, "reversed redemption at 390 px");
   await panel.getByRole("link", { name: "‹ Volver a la lista" }).click();
-  await expect(page.locator(".audit-master-list")).toBeVisible();
+  await expect(page.locator(".list-detail-list")).toBeVisible();
   await expectNoViolations(page, "redemptions at 390 px");
 });

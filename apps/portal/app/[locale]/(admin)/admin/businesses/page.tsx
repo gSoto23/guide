@@ -5,5 +5,5 @@ export default async function BusinessesPage({ params }: { params: Promise<{ loc
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "admin.businesses" });
-  return <p className="master-detail-empty muted">{t("choose")}</p>;
+  return <p className="list-detail-empty muted">{t("choose")}</p>;
 }

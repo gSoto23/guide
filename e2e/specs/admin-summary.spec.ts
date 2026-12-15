@@ -73,7 +73,7 @@ test("staff read the month's network in «Resumen» and reach every destination 
   );
   // «Incluir demo» says the figures count the demo too.
   await page.getByRole("checkbox", { name: "Incluir demo" }).check();
-  await expect(page.getByText("Con la demo marcada, las cifras también la cuentan.")).toBeVisible();
+  await expect(page.getByText(/^Marcada, la lista y sus cifras incluyen la demo\./)).toBeVisible();
 
   // Pendientes leads into A4.
   await month.selectOption({ index: 0 });

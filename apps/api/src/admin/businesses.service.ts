@@ -77,12 +77,16 @@ export class BusinessesService {
     return this.requestDb.current();
   }
 
-  /** Spec 031b FR-022: the list labels demo businesses; the counts are real businesses only. */
-  async list(status: "all" | BusinessStatus): Promise<BusinessList> {
+  /**
+   * Spec 035 FR-012 (D-03): the list and its counts read the same rows, real businesses only
+   * unless «Incluir demo» is ticked; demo rows keep their label (spec 031b FR-022).
+   */
+  async list(status: "all" | BusinessStatus, includeDemo = false): Promise<BusinessList> {
+    const real = includeDemo ? undefined : eq(business.demo, false);
     const totals = await this.tx
       .select({ status: business.status, n: count() })
       .from(business)
-      .where(eq(business.demo, false))
+      .where(real)
       .groupBy(business.status);
     const counts = { all: 0, active: 0, warned: 0, out: 0 };
     for (const row of totals) {
@@ -94,7 +98,7 @@ export class BusinessesService {
       .from(business)
       // Spec 028 FR-008: the zone the pin gives, set by the database.
       .leftJoin(zone, eq(zone.id, business.zoneId))
-      .where(status === "all" ? undefined : eq(business.status, status))
+      .where(and(real, status === "all" ? undefined : eq(business.status, status)))
       .orderBy(asc(business.name), asc(business.id))
       .limit(ADMIN_LIST_MAX + 1);
     const shown = rows.slice(0, ADMIN_LIST_MAX);

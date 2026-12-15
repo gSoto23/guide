@@ -176,7 +176,7 @@ test("staff create a business, add its photo, offer and accesses, and change its
   await page.reload();
   await expect(detail.getByRole("heading", { name })).toBeVisible();
   // Under 1024 px the page header stays and the list body steps aside.
-  await expect(page.locator(".business-list-body")).toBeHidden();
+  await expect(page.locator(".list-detail-body")).toBeHidden();
   await expect(detail.getByRole("link", { name: "Todos los comercios" })).toBeVisible();
   await expectNoViolations(page, "business detail at 375 px");
 });

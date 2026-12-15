@@ -122,7 +122,7 @@ export function InvoiceReviewPanel({
   }
 
   const back = (
-    <Link href={backHref} className="business-detail-back">
+    <Link href={backHref} className="list-detail-back">
       {t("panel.back")}
     </Link>
   );

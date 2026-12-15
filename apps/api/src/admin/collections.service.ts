@@ -103,9 +103,9 @@ export class CollectionsService {
   }
 
   /**
-   * `GET v1/admin/collections?month=`: the last closed month by default, in Costa Rica. The tiles
-   * and the export count real statements only; with `includeDemo` the list shows the demo ones
-   * too (spec 031b FR-021).
+   * `GET v1/admin/collections?month=`: the last closed month by default, in Costa Rica. With
+   * `includeDemo` the list and its tiles count the demo statements too, so the numbers always
+   * match the rows shown (spec 035 FR-012); the export stays real only (spec 031b FR-021).
    */
   async list(month?: string, includeDemo = false): Promise<AdminCollections> {
     const theMonth = month ?? previousMonthOf(costaRicaDate(new Date()).slice(0, 7));
@@ -127,14 +127,14 @@ export class CollectionsService {
       amountCrc: list.reduce((sum, row) => sum + amount(row), 0),
       count: list.length,
     });
-    const real = statements.filter((row) => !row.demo);
-    const owed = real.filter((row) => row.totalCrc > 0);
-    const issued = rows.flatMap((row) => (row.demo ? [] : [new Date(row.issued_at).getTime()]));
+    // The query already left demo out unless it was asked for.
+    const owed = statements.filter((row) => row.totalCrc > 0);
+    const issued = rows.map((row) => new Date(row.issued_at).getTime());
     return {
       month: theMonth,
       issuedOn: issued.length > 0 ? costaRicaDate(new Date(Math.min(...issued))) : null,
       tiles: {
-        commissions: tile(real, (row) => row.commissionCrc),
+        commissions: tile(statements, (row) => row.commissionCrc),
         collected: tile(
           owed.filter((row) => row.status === "paid"),
           (row) => row.totalCrc,

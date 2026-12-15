@@ -2357,7 +2357,7 @@ div.segmented > .button,
   align-items: center;
   justify-content: center;
   width: auto;
-  min-height: 32px;
+  min-height: 34px;
   margin: 0;
   padding: 4px 14px;
   border: 0;
@@ -4330,22 +4330,6 @@ div.segmented > .button[aria-current="true"],
 
 /* «Comercios y ofertas» (spec 027 US2, screen A2) -------------------------------------------- */
 
-.master-detail {
-  display: grid;
-  gap: var(--space-5);
-}
-
-/* Under 1024 px the list and the business are separate pages; the header stays on both. */
-.master-detail[data-view="detail"] .business-list-body,
-.master-detail[data-view="list"] .master-detail-detail {
-  display: none;
-}
-
-.business-detail-back {
-  display: inline-block;
-  margin-bottom: var(--space-3);
-}
-
 .business-list {
   display: grid;
   gap: var(--space-2);
@@ -4525,27 +4509,6 @@ div.segmented > .button[aria-current="true"],
 }
 
 @media (min-width: 1024px) {
-  .master-detail {
-    grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr);
-    align-items: start;
-  }
-
-  .master-detail[data-view="detail"] .business-list-body,
-  .master-detail[data-view="list"] .master-detail-detail {
-    display: block;
-  }
-
-  .business-detail-back {
-    display: none;
-  }
-
-  .master-detail-empty {
-    padding: var(--space-6) var(--space-4);
-    border: 1px dashed var(--color-border);
-    border-radius: var(--radius-md);
-    text-align: center;
-  }
-
   .hours-day {
     grid-template-columns: 7rem 1fr;
     align-items: start;
@@ -6023,6 +5986,20 @@ div.segmented > .button[aria-current="true"],
   font-weight: 650;
 }
 
+.preview-modes .preview-view-wide {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .preview-modes .preview-view-wide {
+    display: block;
+  }
+
+  .preview-modes .preview-view-narrow {
+    display: none;
+  }
+}
+
 /* Spec 032c R1: the guest page itself, in a frame with the guest stylesheet. A phone's width on
    a phone; on a desktop, a 390 px phone (below). */
 .guest-frame {
@@ -6343,16 +6320,6 @@ div.segmented.audit-kinds {
   border-left: 4px solid var(--color-warning);
 }
 
-.audit-filters {
-  display: grid;
-  gap: var(--space-3);
-  margin-block: var(--space-3);
-}
-
-.audit-filters .field {
-  margin: 0;
-}
-
 .audit-code-search {
   display: flex;
   gap: var(--space-2);
@@ -6362,17 +6329,6 @@ div.segmented.audit-kinds {
   flex: 1 1 auto;
   min-width: 0;
   text-transform: uppercase;
-}
-
-.audit-master {
-  display: grid;
-  gap: var(--space-5);
-  margin-top: var(--space-4);
-}
-
-.audit-master[data-view="detail"] .audit-master-list,
-.audit-master[data-view="list"] .audit-master-detail {
-  display: none;
 }
 
 .invoice-panel {
@@ -6428,35 +6384,6 @@ div.segmented.audit-kinds {
   .summary-columns {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
-  }
-
-  .audit-filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .audit-filters form {
-    grid-column: 1 / -1;
-  }
-
-  .audit-master {
-    grid-template-columns: minmax(18rem, 26rem) minmax(0, 1fr);
-    align-items: start;
-  }
-
-  .audit-master[data-view="detail"] .audit-master-list,
-  .audit-master[data-view="list"] .audit-master-detail {
-    display: block;
-  }
-
-  .audit-master .business-detail-back {
-    display: none;
-  }
-
-  .audit-master-empty {
-    padding: var(--space-6) var(--space-4);
-    border: 1px dashed var(--color-border);
-    border-radius: var(--radius-md);
-    text-align: center;
   }
 }
 
@@ -6578,6 +6505,18 @@ div.segmented.audit-kinds {
   align-items: center;
   gap: var(--space-2);
   min-height: var(--tap-min);
+  margin: 0;
+}
+
+/* «Incluir demo» and its one help line (spec 035 FR-012). */
+.filter-bar .filter-demo-field {
+  gap: 0;
+  max-width: 24rem;
+}
+
+.filter-demo-field .field-hint {
+  margin: 0;
+  font-size: 0.8125rem;
 }
 
 @media (min-width: 600px) {
@@ -6678,6 +6617,12 @@ a.stat-tile-body:hover {
 .list-detail[data-view="detail"] .list-detail-list,
 .list-detail[data-view="list"] .list-detail-detail {
   display: none;
+}
+
+@media (max-width: 1023px) {
+  .list-detail-wide-only {
+    display: none;
+  }
 }
 
 .list-detail-empty {

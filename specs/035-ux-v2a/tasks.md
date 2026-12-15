@@ -21,21 +21,21 @@
 
 ## Phase 3: User Story 1 – one clear action per screen (P1)
 
-- [ ] T011 [US1] Compartir: `share/share-screen.tsx`, `share/stays-card.tsx` (one compact «Copiar enlace» + `RowMenu` with regenerate and «Revocar»), `share/stay-message-dialog.tsx`; language toggle off `button-primary`
-- [ ] T012 [US1] Preguntas row actions secondary in `questions/question-card.tsx` (the group row comes in T036)
-- [ ] T013 [US1] Extras: `extras/extras-screen.tsx` («Aprobar» secondary per row); `extras/property-extras.tsx` (card opens «Editar»; `RowMenu` with Ocultar, Mover arriba, Mover abajo, Copiar a otras propiedades, Eliminar)
-- [ ] T014 [US1] Guide editor: `guide/builder/guide-builder.tsx` («Publicar cambios» filled only with pending changes, else «Publicada ✓»), `guide/builder/more-menu.tsx` rewritten on `RowMenu` (opens downward, «Despublicar» red), `guide/builder/block-editor.tsx`, `guide/item-card.tsx` («Quitar» into the item's menu, red, confirmed), `guide/step-form.tsx`
-- [ ] T015 [US1] Ajustes, /properties/new, stays and security: `settings/team-card.tsx` («Enviar invitación» secondary), `properties/start-options.tsx` («Subir archivo» secondary), `properties/stays-list.tsx` (actions in `RowMenu`, the inline confirm replaced by `useConfirm`), `security-settings.tsx` (passkey «Quitar» confirmed, red)
-- [ ] T016 [US1] Admin: `admin/business-detail.tsx` («Sacar de la red» red text, last); every bare `className="button"` checked against the new base look; the public home header button (44 px, not filled) in `apps/portal/components/public/*`
-- [ ] T017 [US1] Catalog strings for the new menus and labels in `packages/i18n/messages/{es,en}.json`; update `apps/portal/test/{confirm-dialog,guide-builder,question-card,extras-screen}.test.ts` and the e2e specs that click moved actions (`modal-dialogs`, `us5-lifecycle`, `guest-us2`, `guide-us3-publish`, `guide-steps-documents`, `extras-us1`, `admin-businesses`)
+- [X] T011 [US1] Compartir: `share/share-screen.tsx`, `share/stays-card.tsx` (one compact «Copiar enlace» + `RowMenu` with regenerate and «Revocar»), `share/stay-message-dialog.tsx`; language toggle off `button-primary`
+- [X] T012 [US1] Preguntas row actions secondary in `questions/question-card.tsx` (the group row comes in T036)
+- [X] T013 [US1] Extras: `extras/extras-screen.tsx` («Aprobar» secondary per row); `extras/property-extras.tsx` (card opens «Editar»; `RowMenu` with Ocultar, Mover arriba, Mover abajo, Copiar a otras propiedades, Eliminar)
+- [X] T014 [US1] Guide editor (an item's «Quitar» is red text at the row's end rather than a menu, since it is its only secondary action): `guide/builder/guide-builder.tsx` («Publicar cambios» filled only with pending changes, else «Publicada ✓»), `guide/builder/more-menu.tsx` rewritten on `RowMenu` (opens downward, «Despublicar» red), `guide/builder/block-editor.tsx`, `guide/item-card.tsx` («Quitar» into the item's menu, red, confirmed), `guide/step-form.tsx`
+- [X] T015 [US1] Ajustes, /properties/new, stays and security: `settings/team-card.tsx` («Enviar invitación» secondary), `properties/start-options.tsx` («Subir archivo» secondary), `properties/stays-list.tsx` (actions in `RowMenu`, the inline confirm replaced by `useConfirm`), `security-settings.tsx` (passkey «Quitar» confirmed, red)
+- [X] T016 [US1] Admin: `admin/business-detail.tsx` («Sacar de la red» red text, last); every bare `className="button"` checked against the new base look; the public home header button (44 px, not filled) in `apps/portal/components/public/*`
+- [X] T017 [US1] Catalog strings for the new menus and labels in `packages/i18n/messages/{es,en}.json`; update `apps/portal/test/{confirm-dialog,guide-builder,question-card,extras-screen}.test.ts` and the e2e specs that click moved actions (`modal-dialogs`, `us5-lifecycle`, `guest-us2`, `guide-us3-publish`, `guide-steps-documents`, `extras-us1`, `admin-businesses`)
 
 ## Phase 4: User Story 2 – filters that fit, counts that match (P1)
 
-- [ ] T018 [US2] API tests first: `apps/api/test/integration/admin-businesses.test.ts` (counts equal the list with and without `includeDemo`), `admin-accounts`, `admin-collections`, `admin-payouts` (tiles follow the box; bank list, «Pagado» and export stay real only)
-- [ ] T019 [US2] API: `apps/api/src/admin/businesses.service.ts` and its controller take `includeDemo` for list and counts; `accounts.service.ts` / `packages/db/src/admin/accounts.ts` hide demo accounts unless asked; `collections.service.ts` and `payouts.service.ts` tiles follow it; contracts in `packages/contracts/src/admin.ts`
-- [ ] T020 [US2] Portal: `admin/demo.tsx` one control and one help text (`admin.demo.help`) in each page's `FilterBar`; Comercios (`admin/businesses-shell.tsx`, status filter in the bar), Cuentas (`admin/accounts-page.tsx`), Cobros, Pagos, Resumen, Compras; `lib/admin/demo.ts` used by all; the «Comercio» select asks with the same flag
-- [ ] T021 [US2] Compras y auditoría: page tabs in `admin/audit/purchases-audit.tsx`; «Mes», «Comercio», «Código» in the filter bar above the split (`admin/audit/all-filters.tsx`, `all-tab.tsx`)
-- [ ] T022 [US2] Guide preview «Ver como» as radios on desktop and a select on phone in `guide/preview/preview-modes.tsx`; Ajustes «Tono» at 34 px in `settings/assistant-settings-card.tsx`; update `e2e/specs/guide-preview.spec.ts`
+- [X] T018 [US2] API tests first: `apps/api/test/integration/admin-businesses.test.ts` (counts equal the list with and without `includeDemo`), `admin-accounts`, `admin-collections`, `admin-payouts` (tiles follow the box; bank list, «Pagado» and export stay real only)
+- [X] T019 [US2] API: `apps/api/src/admin/businesses.service.ts` and its controller take `includeDemo` for list and counts; `accounts.service.ts` / `packages/db/src/admin/accounts.ts` hide demo accounts unless asked; `collections.service.ts` and `payouts.service.ts` tiles follow it; contracts in `packages/contracts/src/admin.ts`
+- [X] T020 [US2] Portal: `admin/demo.tsx` one control and one help text (`admin.demo.help`) in each page's `FilterBar`; Comercios (`admin/businesses-shell.tsx`, status filter in the bar), Cuentas (`admin/accounts-page.tsx`), Cobros, Pagos, Resumen, Compras; `lib/admin/demo.ts` used by all; the «Comercio» select asks with the same flag
+- [X] T021 [US2] Compras y auditoría: page tabs in `admin/audit/purchases-audit.tsx`; «Mes», «Comercio», «Código» in the filter bar above the split (`admin/audit/all-filters.tsx`, `all-tab.tsx`)
+- [X] T022 [US2] Guide preview «Ver como» as radios on desktop and a select on phone in `guide/preview/preview-modes.tsx`; Ajustes «Tono» at 34 px in `settings/assistant-settings-card.tsx`; update `e2e/specs/guide-preview.spec.ts`
 
 ## Phase 5: User Story 3 – know where you are (P2)
 
@@ -57,15 +57,15 @@
 - [ ] T032 [US5] API tests first in `apps/api/test/integration/questions.test.ts`: groups (count, houses, order, paging), the group answer (block of the kind in each house, `skipped`, publish, 404 for another account's trace, 403 for an invitado, 409 when resolved meanwhile), bulk discard
 - [ ] T033 [US5] API: `questions.service.ts` grouped list (SQL key as in data-model.md), `answerGroup`, `discardMany`; controller routes; contracts in `packages/contracts/src/questions.ts`
 - [ ] T034 [US5] Tables on the one style: Ganancias (`earnings-view.tsx`), Souvenirs (`admin/souvenir-catalog.tsx`), Cuentas (`admin/accounts-page.tsx`), Cobros, Pagos, the provider statement
-- [ ] T035 [US5] List-detail on `.list-detail`: Comercios (`admin/businesses-shell.tsx`, the empty page), Facturas, Compras, Canjes (`admin/audit/{invoices-tab,all-tab,redemptions}.tsx`); no placeholder with an empty list
+- [X] T035 [US5] List-detail on `.list-detail`: Comercios (`admin/businesses-shell.tsx`, the empty page), Facturas, Compras, Canjes (`admin/audit/{invoices-tab,all-tab,redemptions}.tsx`); no placeholder with an empty list
 - [ ] T036 [US5] Preguntas grouped: `questions/questions-screen.tsx` and `questions/question-card.tsx` (group row, «N veces · M casas», checkboxes and «Descartar» with one confirmation, the answer form with a block-kind select); rows on desktop; `e2e/specs/host-questions.spec.ts` with a seeded repeated question
 - [ ] T037 [US5] Extras requests and Versiones as rows on desktop (`extras/extras-screen.tsx`, `guide/guide-versions.tsx`); Extras requests on phone as a `dl` grid with «Vence» next to the status
 
 ## Phase 8: User Story 6 – the reply month in Costa Rica time (P2)
 
-- [ ] T038 [US6] Domain tests first in `packages/domain/test/plans/plans.test.ts` and the limits tests: `monthBounds` at the Costa Rica edges; daily keys and resets in Costa Rica time; then `packages/domain/src/plans/index.ts`, `guides/limits.ts`, `properties/limits.ts`
-- [ ] T039 [US6] SQL in Costa Rica time: `apps/worker/src/jobs/assistant-pipeline.ts` (day and month), `packages/db/src/plan-limits.ts`, `packages/db/src/ai-help.ts`, `packages/db/src/reports/pilot.ts`; `plan-usage-tick.ts` emails without «UTC»; tests in the worker's assistant-pipeline and plan-usage-tick integration tests and `packages/db/test/integration/pilot-report.test.ts`
-- [ ] T040 [US6] H14 and the banner show the date only in Costa Rica time (`settings/plan-card.tsx`, `plan/plan-usage-banner.tsx`, `lib/plan.ts`); `apps/api/test/integration/plans.test.ts` (`resetsAt`); `e2e/specs/plan-us4.spec.ts` («Se renuevan el 1 de»)
+- [X] T038 [US6] Domain tests first in `packages/domain/test/plans/plans.test.ts` and the limits tests: `monthBounds` at the Costa Rica edges; daily keys and resets in Costa Rica time; then `packages/domain/src/plans/index.ts`, `guides/limits.ts`, `properties/limits.ts`
+- [X] T039 [US6] SQL in Costa Rica time: `apps/worker/src/jobs/assistant-pipeline.ts` (day and month), `packages/db/src/plan-limits.ts`, `packages/db/src/ai-help.ts`, `packages/db/src/reports/pilot.ts`; `plan-usage-tick.ts` emails without «UTC»; tests in the worker's assistant-pipeline and plan-usage-tick integration tests and `packages/db/test/integration/pilot-report.test.ts`
+- [X] T040 [US6] H14 and the banner show the date only in Costa Rica time (`settings/plan-card.tsx`, `plan/plan-usage-banner.tsx`, `lib/plan.ts`); `apps/api/test/integration/plans.test.ts` (`resetsAt`); `e2e/specs/plan-us4.spec.ts` («Se renuevan el 1 de»)
 
 ## Phase 9: User Story 7 – admin at 390 px, and the checks (P3)
 

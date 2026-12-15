@@ -136,7 +136,7 @@ export function BusinessDetailView({
 
   return (
     <article className="business-detail" aria-labelledby="business-title">
-      <Link className="back-link business-detail-back" href={`/${locale}/admin/businesses`}>
+      <Link className="back-link list-detail-back" href={`/${locale}/admin/businesses`}>
         {t("backToList")}
       </Link>
       <header className="business-detail-header">

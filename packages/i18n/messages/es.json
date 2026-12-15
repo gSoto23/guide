@@ -2262,8 +2262,8 @@
     "demo": {
       "label": "Demo",
       "include": "Incluir demo",
-      "totals": "Los totales nunca cuentan la demo.",
-      "counted": "Con la demo marcada, las cifras también la cuentan."
+      "help": "Marcada, la lista y sus cifras incluyen la demo. Las exportaciones y los pagos nunca la incluyen.",
+      "filters": "Filtros"
     },
     "frame": {
       "home": "Guidesk Admin, inicio",

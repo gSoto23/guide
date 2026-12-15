@@ -141,9 +141,9 @@ test("admin and the provider panel use the desktop width, not a phone column (st
 
   // A business beside the list: the detail column was 72 px when the 480 px phone column held.
   await openAdmin(page, `/businesses/${businessId}`);
-  await expect(page.locator(".master-detail-detail")).toBeVisible();
+  await expect(page.locator(".list-detail-detail")).toBeVisible();
   expect((await box(page.getByRole("main"))).width).toBeGreaterThan(900);
-  expect((await box(page.locator(".master-detail-detail"))).width).toBeGreaterThan(450);
+  expect((await box(page.locator(".list-detail-detail"))).width).toBeGreaterThan(450);
 
   const owner = uniqueEmail("wide-owner");
   createAccess(businessId, owner, "owner");

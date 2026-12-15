@@ -28,64 +28,69 @@ export function RedemptionsAll({ locale, query, includeDemo, onCounts }: AllTabP
   );
 
   return (
-    <div className="audit-master" data-view={query.id ? "detail" : "list"}>
-      <section className="audit-master-list" aria-labelledby="audit-redemptions">
-        <h2 id="audit-redemptions">
-          {query.codeId && items[0]
-            ? t("redemptions.forCode", { code: items[0].code.masked })
-            : t("redemptions.title")}
-        </h2>
-        <AllFilters locale={locale} query={query} />
-        {failed ? <p className="alert alert-error">{t("loadFailed")}</p> : null}
-        {!data && !failed ? (
-          <p className="muted" role="status">
-            {t("loading")}
-          </p>
-        ) : null}
-        {data && items.length === 0 ? <p className="muted">{t("redemptions.empty")}</p> : null}
-        <ul className="business-list">
-          {items.map((row) => (
-            <li key={row.id}>
-              <Link
-                href={auditHref(locale, "all", { ...filters, id: row.id })}
-                aria-current={row.id === query.id ? "page" : undefined}
-                className="business-row"
-              >
-                <span className="business-row-name">
-                  {row.business.name} {row.business.demo ? <DemoBadge /> : null}
-                </span>
-                <span className="muted">
-                  {formatMoment(locale, row.createdAt)} ·{" "}
-                  {t("redemptions.points", { count: row.points })} · {row.code.masked}
-                </span>
-                {row.reversed ? (
-                  <span className="business-row-pills">
-                    <span className="badge badge-waiting">{t("redemptions.reversed")}</span>
-                  </span>
-                ) : null}
-              </Link>
-            </li>
-          ))}
-        </ul>
-        {more ? (
-          <button type="button" className="button button-secondary" onClick={() => void more()}>
-            {t("loadMore")}
-          </button>
-        ) : null}
-      </section>
-      <div className="audit-master-detail">
-        {query.id ? (
-          <RedemptionPanel
-            locale={locale}
-            redemptionId={query.id}
-            backHref={auditHref(locale, "all", filters)}
-            onChanged={() => void reload()}
-          />
-        ) : (
-          <p className="muted audit-master-empty">{t("redemptions.select")}</p>
-        )}
+    <>
+      {/* Spec 035 R4: the filters above the split; a phone shows them with the list only. */}
+      <div className={query.id ? "list-detail-wide-only" : undefined}>
+        <AllFilters locale={locale} query={query} includeDemo={includeDemo} />
       </div>
-    </div>
+      <div className="list-detail" data-view={query.id ? "detail" : "list"}>
+        <section className="list-detail-list" aria-labelledby="audit-redemptions">
+          <h2 id="audit-redemptions">
+            {query.codeId && items[0]
+              ? t("redemptions.forCode", { code: items[0].code.masked })
+              : t("redemptions.title")}
+          </h2>
+          {failed ? <p className="alert alert-error">{t("loadFailed")}</p> : null}
+          {!data && !failed ? (
+            <p className="muted" role="status">
+              {t("loading")}
+            </p>
+          ) : null}
+          {data && items.length === 0 ? <p className="muted">{t("redemptions.empty")}</p> : null}
+          <ul className="business-list">
+            {items.map((row) => (
+              <li key={row.id}>
+                <Link
+                  href={auditHref(locale, "all", { ...filters, id: row.id })}
+                  aria-current={row.id === query.id ? "page" : undefined}
+                  className="business-row"
+                >
+                  <span className="business-row-name">
+                    {row.business.name} {row.business.demo ? <DemoBadge /> : null}
+                  </span>
+                  <span className="muted">
+                    {formatMoment(locale, row.createdAt)} ·{" "}
+                    {t("redemptions.points", { count: row.points })} · {row.code.masked}
+                  </span>
+                  {row.reversed ? (
+                    <span className="business-row-pills">
+                      <span className="badge badge-waiting">{t("redemptions.reversed")}</span>
+                    </span>
+                  ) : null}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {more ? (
+            <button type="button" className="button button-secondary" onClick={() => void more()}>
+              {t("loadMore")}
+            </button>
+          ) : null}
+        </section>
+        <div className="list-detail-detail">
+          {query.id ? (
+            <RedemptionPanel
+              locale={locale}
+              redemptionId={query.id}
+              backHref={auditHref(locale, "all", filters)}
+              onChanged={() => void reload()}
+            />
+          ) : (
+            <p className="muted list-detail-empty">{t("redemptions.select")}</p>
+          )}
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -156,7 +161,7 @@ function RedemptionPanel({
   }
 
   const back = (
-    <Link href={backHref} className="business-detail-back">
+    <Link href={backHref} className="list-detail-back">
       {t("panel.back")}
     </Link>
   );

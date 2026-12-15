@@ -10,7 +10,7 @@ import { closedMonths, costaRicaToday } from "@/lib/money";
 import { formatColones, formatLongDay, formatMonth, formatShortDay } from "@/lib/provider/format";
 import { PageHeader } from "../shell/page-header";
 import { useAdminAccessCheck } from "./admin-actions";
-import { DemoBadge, IncludeDemo } from "./demo";
+import { AdminFilters, DemoBadge } from "./demo";
 import { CallDialog, MarkPaidDialog, UndoPaymentDialog } from "./statement-dialogs";
 
 type Dialog = { kind: "pay" | "undo" | "call"; row: AdminStatementRow } | null;
@@ -125,17 +125,18 @@ export function CollectionsPage({ locale }: { locale: string }) {
   return (
     <section aria-labelledby="collections-title">
       <PageHeader title={t("title")} titleId="collections-title" help={t("help")} />
-      <div className="account-search">
-        <label htmlFor={monthId}>{t("month")}</label>
-        <select id={monthId} value={month} onChange={(event) => setMonth(event.target.value)}>
-          {months.map((option) => (
-            <option key={option} value={option}>
-              {formatMonth(locale, option)}
-            </option>
-          ))}
-        </select>
-      </div>
-      <IncludeDemo checked={includeDemo} onChange={setIncludeDemo} />
+      <AdminFilters includeDemo={includeDemo} onIncludeDemo={setIncludeDemo}>
+        <div className="field">
+          <label htmlFor={monthId}>{t("month")}</label>
+          <select id={monthId} value={month} onChange={(event) => setMonth(event.target.value)}>
+            {months.map((option) => (
+              <option key={option} value={option}>
+                {formatMonth(locale, option)}
+              </option>
+            ))}
+          </select>
+        </div>
+      </AdminFilters>
       {failed ? <p className="alert alert-error">{t("loadFailed")}</p> : null}
       {!data && !failed ? (
         <p className="muted" role="status">
