@@ -25,7 +25,7 @@ export function contentSecurityPolicy(
   config: GuideConfig,
   options: { mapFrame?: boolean; whatsAppForm?: boolean } = {},
 ): string {
-  const media = config.mediaOrigin ? ` ${config.mediaOrigin}` : "";
+  const media = config.mediaOrigins.map((origin) => ` ${origin}`).join("");
   return [
     "default-src 'none'",
     "script-src 'self'",

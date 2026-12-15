@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { loadConfig } from "../src/config.js";
 import { contentSecurityPolicy } from "../src/headers.js";
 import { fixtureHandler, FIXTURE_PUBLIC_ID, get } from "./helpers.js";
 
@@ -35,7 +36,7 @@ describe("guest app headers", () => {
   it("allows no media origin when none is configured", () => {
     const csp = contentSecurityPolicy({
       apiUrl: "http://api",
-      mediaOrigin: null,
+      mediaOrigins: [],
       secure: false,
       fixtures: false,
       edgeSecret: null,
@@ -44,6 +45,23 @@ describe("guest app headers", () => {
       mapsKey: null,
     });
     expect(csp).toContain("img-src 'self' data:;");
+  });
+
+  it("allows the media bucket's global and regional hosts for images and media (031b T034)", () => {
+    // As infra/storage.ts `bucketOrigins` sets GUIDE_MEDIA_ORIGINS. The SDK signs on the regional
+    // host: with the global host alone, staging showed no photo. The service worker re-fetches
+    // photos as images, so the same img-src covers it.
+    const both =
+      "https://media-bucket.s3.amazonaws.com https://media-bucket.s3.us-east-1.amazonaws.com";
+    const config = loadConfig({ GUIDE_MEDIA_ORIGINS: both, PORTAL_URL: "https://portal.example" });
+    expect(config.mediaOrigins).toEqual(both.split(" "));
+    const csp = contentSecurityPolicy(config);
+    expect(csp).toContain(`img-src 'self' data: ${both};`);
+    expect(csp).toContain(`media-src 'self' ${both};`);
+    // Locally the portal's origin serves media.
+    expect(loadConfig({ PORTAL_URL: "http://localhost:3290" }).mediaOrigins).toEqual([
+      "http://localhost:3290",
+    ]);
   });
 
   it("allows the map frame only on a home that draws it (spec 026, research R6)", async () => {

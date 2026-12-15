@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  contentSecurityPolicy,
-  isMapFramePath,
-  isPickerPath,
-  mediaOriginOf,
-  uploadOriginsOf,
-} from "../lib/csp";
+import { contentSecurityPolicy, isMapFramePath, isPickerPath, originsOf } from "../lib/csp";
 import {
   BOOKING_LINK_ROUTE,
   CODE_ROUTES,
@@ -14,12 +8,19 @@ import {
   PURCHASE_ROUTE,
 } from "../lib/permissions";
 
-/** Feature 016 (research R5): the portal allows photos from the stage's media origin. */
+/** Feature 016 (research R5): the portal allows photos from the stage's media origins. */
 describe("portal content security policy", () => {
-  it("adds the media origin to images and media", () => {
-    const csp = contentSecurityPolicy("n", false, true, "https://media.example.com");
-    expect(csp).toContain("img-src 'self' data: blob: https://media.example.com");
-    expect(csp).toContain("media-src 'self' blob: https://media.example.com");
+  it("adds the media bucket's global and regional hosts to images and media (031b T034)", () => {
+    // As infra/storage.ts `bucketOrigins` sets MEDIA_ORIGINS. The SDK signs on the regional host:
+    // with the global host alone, staging showed no photo.
+    const origins = originsOf(
+      "https://media-bucket.s3.amazonaws.com https://media-bucket.s3.us-east-1.amazonaws.com",
+    );
+    const csp = contentSecurityPolicy("n", false, true, origins);
+    const both =
+      "https://media-bucket.s3.amazonaws.com https://media-bucket.s3.us-east-1.amazonaws.com";
+    expect(csp).toContain(`img-src 'self' data: blob: ${both};`);
+    expect(csp).toContain(`media-src 'self' blob: ${both};`);
   });
 
   it("keeps images same-origin without a media origin", () => {
@@ -27,36 +28,36 @@ describe("portal content security policy", () => {
   });
 
   it.each([
-    ["https://bucket.s3.amazonaws.com/path", "https://bucket.s3.amazonaws.com"],
-    ["http://insecure.example.com", null],
-    ["not a url", null],
-    [undefined, null],
-  ])("reads %s as %s", (value, expected) => {
-    expect(mediaOriginOf(value)).toBe(expected);
+    ["https://bucket.s3.amazonaws.com/path", ["https://bucket.s3.amazonaws.com"]],
+    ["http://insecure.example.com", []],
+    ["not a url", []],
+    [undefined, []],
+  ])("reads %s as %j", (value, expected) => {
+    expect(originsOf(value)).toEqual(expected);
   });
 });
 
 describe("uploads in the portal CSP (feature 020, G-01)", () => {
   it("lets the browser post files to the uploads bucket origins, and nothing else", () => {
-    const origins = uploadOriginsOf(
+    const origins = originsOf(
       "https://up-bucket.s3.amazonaws.com https://up-bucket.s3.us-east-1.amazonaws.com javascript:alert(1) http://insecure.example.com",
     );
     expect(origins).toEqual([
       "https://up-bucket.s3.amazonaws.com",
       "https://up-bucket.s3.us-east-1.amazonaws.com",
     ]);
-    const csp = contentSecurityPolicy("n", false, true, null, origins);
+    const csp = contentSecurityPolicy("n", false, true, [], origins);
     expect(csp).toContain(
       "connect-src 'self' https://up-bucket.s3.amazonaws.com https://up-bucket.s3.us-east-1.amazonaws.com;",
     );
     expect(contentSecurityPolicy("n", false, true)).toContain("connect-src 'self';");
-    expect(uploadOriginsOf(undefined)).toEqual([]);
+    expect(originsOf(undefined)).toEqual([]);
   });
 });
 
 describe("pin picker CSP (spec 026, research R10)", () => {
   it("adds the Maps hosts, fonts, frame and blob workers on the picker routes only", () => {
-    const csp = contentSecurityPolicy("n", false, true, null, [], true);
+    const csp = contentSecurityPolicy("n", false, true, [], [], true);
     expect(csp).toContain(
       "script-src 'self' 'nonce-n' 'strict-dynamic' https://maps.googleapis.com https://maps.gstatic.com;",
     );
@@ -124,7 +125,7 @@ describe("Permissions-Policy (spec 026)", () => {
 
 describe("the map in the guide preview (spec 032c R3, ADR-0011)", () => {
   it("allows the Maps Embed frame and no Maps script on the preview route", () => {
-    const csp = contentSecurityPolicy("n", false, true, null, [], false, true);
+    const csp = contentSecurityPolicy("n", false, true, [], [], false, true);
     expect(csp).toContain("frame-src https://www.google.com");
     expect(csp).not.toContain("maps.googleapis.com");
     expect(csp).not.toContain("fonts.googleapis.com");

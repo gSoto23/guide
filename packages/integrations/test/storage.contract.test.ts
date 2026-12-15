@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { HeadObjectCommand, NotFound, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
@@ -241,7 +241,7 @@ describe("media storage (feature 003 T034, research R9)", () => {
       }),
     });
     const url = new URL(await s3.signedUrl(key, "image/webp"));
-    expect(url.hostname).toContain("guidesk-media-test");
+    expect(url.hostname).toBe("guidesk-media-test.s3.us-east-1.amazonaws.com");
     expect(url.searchParams.get("X-Amz-Expires")).toBe("900");
     expect(url.searchParams.get("response-content-type")).toBe("image/webp");
     expect(url.searchParams.get("response-content-disposition")).toBe("inline");
@@ -250,5 +250,39 @@ describe("media storage (feature 003 T034, research R9)", () => {
   it("reports local uploads as unscanned", async () => {
     const local = new LocalObjectStorage({ dir, uploadUrl: "http://localhost:4000/upload" });
     expect(await local.scanStatus()).toBe("unscanned");
+  });
+});
+
+/**
+ * Spec 031b T034: the SDK signs on the bucket's regional host, and the portal's and the guide's CSPs
+ * listed only the global one, so staging showed no photo. This ties the signed host to the list in
+ * infra/storage.ts, so an SDK change that moves it fails here rather than on staging.
+ */
+describe("signed hosts and the CSP origins in infra (spec 031b T034)", () => {
+  const client = new S3Client({
+    region: "us-east-1",
+    credentials: { accessKeyId: "AKIDTEST", secretAccessKey: "test-secret" },
+  });
+  const infra = (file: string) =>
+    readFile(new URL(`../../../infra/${file}`, import.meta.url), "utf8");
+
+  it("lists the host that media and upload URLs are signed on, for the portal and the guide", async () => {
+    const media = new S3MediaStorage({ bucket: "bucket", client });
+    const uploads = new S3ObjectStorage({ bucket: "bucket", client, now: () => now });
+    const get = new URL(
+      await media.signedUrl(`media/${randomUUID()}/${randomUUID()}/small.webp`, "image/webp"),
+    );
+    const post = new URL(
+      (await uploads.createPresignedPost({ key, contentType: "image/jpeg", maxBytes: 1 })).url,
+    );
+    expect(post.host).toBe(get.host);
+    // `bucketOrigins` writes the signed host with the bucket's name in it.
+    const listed = `https://${get.host.replace(/^bucket\./, `\${bucket.name}.`)}`;
+    expect(listed).toBe(`https://\${bucket.name}.s3.us-east-1.amazonaws.com`);
+    expect(await infra("storage.ts")).toContain(listed);
+    const web = await infra("web.ts");
+    expect(web).toContain("MEDIA_ORIGINS: bucketOrigins(media),");
+    expect(web).toContain("UPLOAD_ORIGINS: bucketOrigins(uploads),");
+    expect(await infra("guide.ts")).toContain("GUIDE_MEDIA_ORIGINS: bucketOrigins(media),");
   });
 });

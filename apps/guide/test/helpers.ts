@@ -10,7 +10,7 @@ export function fixtureHandler(overrides: { secure?: boolean; mapsKey?: string |
   return createHandler({
     config: {
       apiUrl: "http://api.invalid",
-      mediaOrigin: "https://media.example.com",
+      mediaOrigins: ["https://media.example.com"],
       secure: overrides.secure ?? false,
       fixtures: true,
       edgeSecret: null,
