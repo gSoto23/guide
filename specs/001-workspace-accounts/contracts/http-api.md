@@ -85,7 +85,7 @@ Guidesk hooks on these endpoints:
 | `PUT /me/onboarding` | any | — | `{ propertiesBucket?, pms?, pmsOther?, country?, skipped? }`; returns `path` (FR-005, FR-006) | 200, 422 |
 | `PUT /me/current-workspace` | any | must be a member | `{ workspaceId }`; records the last used workspace (FR-024) | 204, 404 |
 | `POST /me/step-up/challenge` | any | rate limit | `{ method: "email_otp" }`; emails a step-up code (passkey and TOTP step-up use `/api/auth/passkey/*` and `/api/auth/two-factor/verify-totp`) | 202, 429 |
-| `POST /me/step-up/verify` | any | rate limit, lockout | `{ method: "email_otp", code }`; returns `strongAuthAt` | 200, 403, 429 |
+| `POST /me/step-up/verify` | any | rate limit, lockout | `{ method: "email_otp", code }`; returns `strongAuthAt`. A refused code is 403; `reason: "expired"` when no code is waiting and `"replaced"` for an earlier code of the session, and neither counts toward the lockout (2026-12-14). Both step-up 429s carry `retryAfterSeconds` | 200, 403, 429 |
 | `POST /me/email-change` | any | SU2 | `{ newEmail }`; sends a code to the new address (5 per hour per user, 3 per hour per target address) | 202, 403, 422, 429 |
 | `POST /me/email-change/confirm` | any | lockout | `{ code }`; notifies the old address; revokes other sessions (FR-029). An address another account uses answers `409 email_in_use` only here, after its code | 200, 403, 409, 410 |
 | `GET /me/export` | any | SU | JSON download of personal account data (FR-028): profile, onboarding, memberships, passkey names, sessions, devices, and own security events; never secrets | 200 |

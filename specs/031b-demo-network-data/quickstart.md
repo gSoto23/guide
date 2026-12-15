@@ -43,18 +43,24 @@ writes access.
 Run by the coordinator on «Demo · Guidesk 2», made for the account that owns «Demo · Guidesk».
 
 1. Pass. Three houses with stays and a request each. The first two tries closed the step-up as
-   cancelled; the third worked (follow-up in tasks.md).
+   cancelled; the third worked. Cause, found later: the password manager draws its passkey
+   picker into the page, under the modal dialog's inert page (tasks.md, follow-ups; fixed in
+   #111).
 2. Fail on photos, pass otherwise. No photo rendered (covers, items, business galleries): the
    CSPs allowed only the media bucket's global host, and the SDK signs on the regional one. Fixed
    in #110; the coordinator rechecks photos after it deploys. Passed: a `DEM-` code on the
    Benefits card, only demo businesses in every radius (three up to 100 km, six country-wide;
    the text above was corrected), and «Reservar por WhatsApp» disabled with the note. Points read
    0 on all three current stays (follow-up).
-3. Not checkable: the founder's account has no house in a non-demo workspace;
-   `demo-exclusions.test.ts` covers it. Found: the original «Demo · Guidesk» (made by the 014/027
-   command) has `workspace.demo = true`, so Casa Prueba La Fortuna's guests see only the six demo
-   businesses and no longer «Prueba · Soda El Volcán». The coordinator took it to the founder
-   (it affects the R2 redo on 17 Dec).
+3. Pass on a recheck later that night. First not checkable: the founder's account had no house
+   in a non-demo workspace, and the original «Demo · Guidesk» (made by the 014/027 command) has
+   `workspace.demo = true`, so Casa Prueba La Fortuna's guests see only the six demo businesses
+   (the coordinator took it to the founder for the R2 redo on 17 Dec). The founder then made «Casa
+   Prueba Real · La Fortuna» in the account's non-demo workspace (guide v1 published, a manual stay
+   15–20 Dec): its Benefits list shows only «Prueba · Soda El Volcán» (140 m, 10% off) at 10 km
+   and at «Whole country», with no demo business (FR-010). Its stay link opens as a guest with
+   «Your stay», and the soda's page lists booking without asking for a stay link. Getting that
+   link took a step-up, which failed on passkey and email code (tasks.md, follow-ups).
 4. Pass. «Ganancias»: «Comercio aún no paga», «Por pagar el 29 ene», «Pasa al próximo pago»,
    «Pagado el 30 nov», and «Pagado en 2026 ₡7 125 · 1 pago».
 5. Pass. 90 days: 20 purchases, ₡402 500 in sales, ₡40 250 saved, ₡20 125 earned, top businesses.
@@ -80,8 +86,7 @@ Recheck on d901841 (#110 deployed, 2026-12-15, the coordinator, Chrome): the gui
 the worker: 0 of 6, each `/api/v1/guest/media/network/<id>/small` failing with `net::ERR_FAILED`
 and nothing in the console. The worker's `fetch()` follows the redirect to the regional host, and
 the worker's own policy (sent with /sw.js) allowed `connect-src 'self'` only, so every returning
-guest and every installed guide lost its photos. Fixed in the guide's `connect-src` (the PR after
-#111); the coordinator rechecks Chrome and Safari on an iPhone after it deploys. Portal photos load
+guest and every installed guide lost its photos. Fixed in the guide's `connect-src` (#112); the coordinator rechecks Chrome and Safari on an iPhone after it deploys. Portal photos load
 (the admin business page, 3 of 3, regional host; the portal's worker has no fetch handler).
 
 Left on staging: «Demo · Guidesk 2» (intended); three stay links opened once; the provider panel's

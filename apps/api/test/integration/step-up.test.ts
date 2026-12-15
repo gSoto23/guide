@@ -73,6 +73,72 @@ describe("step-up re-authentication (T049, FR-011)", () => {
     }
     expect(statuses.slice(0, 5).every((status) => status === 403)).toBe(true);
     expect(statuses[5]).toBe(429);
+    // The lock says how long it lasts, on both endpoints, so the dialog can tell the owner to wait.
+    const locked = await call("POST", "/api/v1/me/step-up/verify", cookie, {
+      method: "email_otp",
+      code: "000000",
+    });
+    expect(locked.json()).toMatchObject({ code: "rate_limited" });
+    const seconds = (locked.json() as { retryAfterSeconds: number }).retryAfterSeconds;
+    expect(seconds).toBeGreaterThan(14 * 60);
+    expect(seconds).toBeLessThanOrEqual(15 * 60);
+    expect(locked.headers["retry-after"]).toBe(String(seconds));
+    const send = await call("POST", "/api/v1/me/step-up/challenge", cookie, {
+      method: "email_otp",
+    });
+    expect(send.statusCode).toBe(429);
+    expect(send.json()).toHaveProperty("retryAfterSeconds");
+  });
+
+  it("doesn't count a code when no code is waiting, and says it expired (staging, 2026-12-14)", async () => {
+    const email = uniqueEmail("stepup-none");
+    const cookie = await signIn(ctx, email);
+    for (let i = 0; i < 7; i += 1) {
+      const verify = await call("POST", "/api/v1/me/step-up/verify", cookie, {
+        method: "email_otp",
+        code: "123456",
+      });
+      expect(verify.statusCode).toBe(403);
+      expect(verify.json()).toMatchObject({ code: "forbidden", reason: "expired" });
+    }
+    // Nothing was counted: a new code still works.
+    await call("POST", "/api/v1/me/step-up/challenge", cookie, { method: "email_otp" });
+    const verify = await call("POST", "/api/v1/me/step-up/verify", cookie, {
+      method: "email_otp",
+      code: ctx.email.lastCodeFor(email),
+    });
+    expect(verify.statusCode, verify.body).toBe(200);
+  });
+
+  it("refuses an earlier email's code as replaced, counts nothing, and takes the newest (staging, 2026-12-14)", async () => {
+    const email = uniqueEmail("stepup-replaced");
+    const cookie = await signIn(ctx, email);
+    await call("POST", "/api/v1/me/step-up/challenge", cookie, { method: "email_otp" });
+    const first = ctx.email.lastCodeFor(email);
+    await call("POST", "/api/v1/me/step-up/challenge", cookie, { method: "email_otp" });
+    const newest = ctx.email.lastCodeFor(email);
+    // Two sends can draw the same six digits; then the first code is the newest too.
+    if (first !== newest) {
+      for (let i = 0; i < 7; i += 1) {
+        const old = await call("POST", "/api/v1/me/step-up/verify", cookie, {
+          method: "email_otp",
+          code: first,
+        });
+        expect(old.statusCode).toBe(403);
+        expect(old.json()).toMatchObject({ code: "forbidden", reason: "replaced" });
+      }
+    }
+    const verify = await call("POST", "/api/v1/me/step-up/verify", cookie, {
+      method: "email_otp",
+      code: newest,
+    });
+    expect(verify.statusCode, verify.body).toBe(200);
+    // The code that worked is refused afterwards, still without counting.
+    const again = await call("POST", "/api/v1/me/step-up/verify", cookie, {
+      method: "email_otp",
+      code: newest,
+    });
+    expect(again.json()).toMatchObject({ code: "forbidden", reason: "expired" });
   });
 });
 

@@ -4440,6 +4440,16 @@ div.segmented > .button[aria-pressed="true"]:hover {
   background: rgb(43 33 28 / 0.4);
 }
 
+/* Open but not modal while a passkey prompt runs (components/modal.tsx): it stays in view, and a
+   picker a password manager draws into the page can be clicked (staging, 2026-12-14). */
+.modal[open]:not(:modal) {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  height: fit-content;
+  margin: auto;
+}
+
 .modal.danger-zone {
   border: 1px solid var(--color-danger);
 }
