@@ -5,8 +5,8 @@
 export interface GuideConfig {
   /** Where server-side rendering fetches guide data (the API, or the guide origin in AWS). */
   apiUrl: string;
-  /** Origin that serves media (signed URLs), allowed by the CSP. */
-  mediaOrigin: string | null;
+  /** Origins that serve media (signed URLs), allowed by the CSP. */
+  mediaOrigins: readonly string[];
   /** True on HTTPS deployments: HSTS. */
   secure: boolean;
   /** Fixture guide for Lighthouse CI only; never set in AWS (research R19). */
@@ -40,8 +40,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): GuideConfig {
   return {
     apiUrl: apiUrl.replace(/\/$/, ""),
     // In local mode the API signs media on the portal's origin (`/api/v1/local-media`), so the
-    // portal origin is the media origin there; AWS sets GUIDE_MEDIA_URL to the media bucket.
-    mediaOrigin: originOf(env.GUIDE_MEDIA_URL ?? env.LOCAL_MEDIA_URL ?? env.PORTAL_URL ?? apiUrl),
+    // portal origin is the media origin there; AWS lists the media bucket's global and regional
+    // hosts in GUIDE_MEDIA_ORIGINS (space-separated, infra/storage.ts `bucketOrigins`).
+    mediaOrigins: (env.GUIDE_MEDIA_ORIGINS ?? env.LOCAL_MEDIA_URL ?? env.PORTAL_URL ?? apiUrl)
+      .split(/\s+/)
+      .map((url) => originOf(url))
+      .filter((origin): origin is string => origin !== null),
     secure: (env.GUIDE_URL ?? "").startsWith("https://"),
     fixtures: env.GUIDE_FIXTURES === "true",
     edgeSecret: env.EDGE_SHARED_SECRET || null,

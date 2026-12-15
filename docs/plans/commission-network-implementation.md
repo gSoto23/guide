@@ -191,11 +191,11 @@ The order follows the UI plan §8.1, which the founder approved with the pages. 
 | 6 | **030 WhatsApp bookings** (n11) | G9, the booking rows of G7, P6, the A2 booking fields, the A4 audit line | 029 | — |
 | 7 | **031 Earnings and payouts** (n6) | H12, A5, A6 | 029 | The accounting advisor's review of the statement and payout flow. Real electronic invoices wait for OQ-01; until then statements carry a simulated invoice reference |
 | H1 | **031 hardening** (from the review of PR #97 on 2026-12-11) | A6 and the money emails and alerts (no new pages) | 031, its staging check T039 | — (its own PR right after 031, before 032; S2 and S3 first. Must merge before Guidesk pays real money, which also waits for the advisor's review and OQ-01) |
-| D1 | **Demo network data** (moved out of 031 T036 on 2026-12-10) | Demo data for G4–G9, H12, P1–P6, A2–A6 in the demo workspace | 031 | — (next, before 033, by the founder's choice of 2026-12-14; must merge before V1, which takes its screenshots from the demo workspace on staging) |
+| D1 | **Demo network data** (moved out of 031 T036 on 2026-12-10) | Demo data for G4–G9, H12, P1–P6, A2–A6 in the demo workspace | 031 | — (merged as #109 on 2026-12-14; V1 takes its screenshots from the demo workspace on staging) |
 | 8 | **032 Host portal v2** (n7; may split into a and b) | H2–H7, H9, H10, H13, H14, the final host menu | 026, 028, 031 | — |
 | 9 | **033 Admin, the rest** (n5b) | A1, A4 | 029, 030, 031 | — |
 | 10 | **034 Plans and billing** (n8) | The plan and card parts of H3 and H14; A7 volume pricing | 032 | OQ-01 and a gateway account (OQ-13, OQ-37). Until then the existing simulated payments adapter charges nothing |
-| V1 | **Visual review** (added by the founder on 2026-12-10) | All pages of the pages doc, on phone and desktop | 032, 033, D1 | — (the founder reviews the screenshot set) |
+| V1 | **Visual review** (added by the founder on 2026-12-10) | All pages of the pages doc, on phone and desktop | 032, D1, the media CSP fix (#110) | — (next after #110, before 033, by the founder's order of 2026-12-14; 033's pages get the same check when 033 merges; the founder reviews the screenshot set) |
 | P1 | **iCal export** (n9) | H8 «Calendarios iCal» | 025 | — |
 | P2 | **Printed material** (n10) | H11 | 026, 028 | — |
 | P3 | **Public pages** | W1, W2, W3 | 025; W1 screenshots after 028 | W3 needs the lawyer (OQ-35) before launch, not before merge |
@@ -208,7 +208,9 @@ The order follows the UI plan §8.1, which the founder approved with the pages. 
   2026-12-11). D1 merges wherever it fits before V1; on 2026-12-14 the founder put it next, after
   #106 and a small tooling pull request (a lint rule for super-linear regexes, and the
   layout-sensitive e2e specs run in CI's Linux image and fonts), before 033.
-- Phase 5 is 032–033, closed by the visual review V1.
+- Phase 5 is 032, D1, the media CSP fix (#110), the visual review V1, then 033. On 2026-12-14
+  the founder moved V1 before 033, right after #110, so that photos render in its screenshots.
+  033 starts only once V1 has merged; its pages (A1, A4) get V1's check when it merges.
 - Phase 6 is 034.
 
 **Parallel track.** P1–P3 can run while a main-line spec waits on a gate. They run in their own worktree and only when their files do not overlap the main-line spec in progress. At most two writers work at once (§10).
@@ -398,7 +400,7 @@ Cuenta absorbs the workspace name and logo (Q6). The `/shared-content` redirect 
 
 The founder added it on 2026-12-10. Each spec checks its own pages; this pass checks all of them together, once they all exist.
 
-- **When:** after 032 and 033 merge, before the Phase 5 audit closes. P2 and P3 are included if they have merged by then; if not, their pages get the same check when they merge.
+- **When:** after D1 and the media CSP fix (#110) merge and deploy, before 033 (the founder's order of 2026-12-14; it was after 033 before). 033's pages (A1, A4), and P2's and P3's if they have not merged by then, get the same check when they merge. The Phase 5 audit closes after 033.
 - **First step, palette check** (founder, 2026-12-14: «Si es necesario evaluemos la paleta de colores»), done before the screenshot set:
   - the AA contrast of every token pair in use;
   - the accent and the status tones (UI plan §5.3) against the 023 Apple/iOS baseline;

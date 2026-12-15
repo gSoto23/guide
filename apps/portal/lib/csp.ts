@@ -7,13 +7,13 @@ export function contentSecurityPolicy(
   nonce: string,
   development: boolean,
   https = true,
-  mediaOrigin: string | null = null,
+  mediaOrigins: readonly string[] = [],
   uploadOrigins: readonly string[] = [],
   picker = false,
   mapFrame = false,
 ): string {
-  // Feature 016 (research R5): signed media URLs live on the media bucket's origin in AWS.
-  const media = mediaOrigin ? ` ${mediaOrigin}` : "";
+  // Feature 016 (research R5): signed media URLs live on the media bucket's origins in AWS.
+  const media = mediaOrigins.length > 0 ? ` ${mediaOrigins.join(" ")}` : "";
   // Feature 020 (G-01): browsers post files straight to the uploads bucket in AWS, a different
   // origin, so `connect-src` must name it or the upload is blocked before it leaves.
   const uploads = uploadOrigins.length > 0 ? ` ${uploadOrigins.join(" ")}` : "";
@@ -61,22 +61,18 @@ export function isMapFramePath(pathname: string): boolean {
   return /^(?:\/[a-z]{2})?\/properties\/[^/]+\/guide\/preview\/?$/.test(pathname);
 }
 
-/** The media origin from the stage, only as a valid https origin (feature 016). */
-export function mediaOriginOf(value: string | undefined): string | null {
-  if (!value) return null;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" ? url.origin : null;
-  } catch {
-    return null;
-  }
-}
-
-/** The uploads bucket's origins from the stage (space-separated), only valid https origins. */
-export function uploadOriginsOf(value: string | undefined): string[] {
+/**
+ * A bucket's origins from the stage (space-separated, infra/storage.ts `bucketOrigins`), only
+ * valid https origins: the media bucket's (feature 016) and the uploads bucket's (feature 020).
+ */
+export function originsOf(value: string | undefined): string[] {
   if (!value) return [];
-  return value
-    .split(/[\s,]+/)
-    .map((entry) => mediaOriginOf(entry))
-    .filter((origin): origin is string => origin !== null);
+  return value.split(/[\s,]+/).flatMap((entry) => {
+    try {
+      const url = new URL(entry);
+      return url.protocol === "https:" ? [url.origin] : [];
+    } catch {
+      return [];
+    }
+  });
 }

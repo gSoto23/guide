@@ -182,3 +182,14 @@ new aws.s3.BucketServerSideEncryptionConfiguration("MediaEncryption", {
     },
   ],
 });
+
+/**
+ * A bucket's origins for the portal's and the guide's CSP. `domain` is the global host, but the
+ * AWS SDK signs URLs on the regional one (the S3 clients in packages/integrations run in
+ * us-east-1), so both are listed. With the global host alone, staging showed no photo (spec 031b
+ * T034). packages/integrations/test/storage.contract.test.ts checks this list against the signed
+ * host.
+ */
+export function bucketOrigins(bucket: sst.aws.Bucket) {
+  return $interpolate`https://${bucket.domain} https://${bucket.name}.s3.us-east-1.amazonaws.com`;
+}

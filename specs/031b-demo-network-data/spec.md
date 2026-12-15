@@ -84,10 +84,13 @@ Decided without a founder question (from the plan, §5 D1, and the coordinator's
 ### User Story 1 - Check the guest side of the network on a demo house (Priority: P1)
 
 A staff member makes a demo workspace and opens a current stay link of a demo house. The guide's
-Benefits card shows the stay's code. The businesses list shows the six demo businesses with their
-photos, offers and distance, in every radius. A business page shows its gallery, its offer and its
-souvenirs. The guest's points show the purchases of the stay. The bookings show a confirmed one, a
-proposed one and one that came. «Reservar por WhatsApp» is disabled with a «Demo» note.
+Benefits card shows the stay's code. The businesses list shows the demo businesses with their
+photos, offers and distance: the three near the house in every radius up to 100 km (the two groups
+of three are about 116 km apart), and all six in the country-wide list. A business page shows its
+gallery, its offer and its souvenirs. The points page shows the stay's points; the seeded purchases
+fall on earlier stays, so a current stay reads «No purchases registered yet» (staging T034; seeding
+one on the current stay is a follow-up). The bookings show a confirmed one, a proposed one and one
+that came. «Reservar por WhatsApp» is disabled with a «Demo» note.
 
 **Why this priority**: the guest side is what partners and hosts are shown first, and on staging
 it is empty today.
@@ -98,8 +101,8 @@ walk the Benefits card, the list, a business page, the points page and the booki
 **Acceptance Scenarios**:
 
 1. **Given** a new demo workspace, **When** a guest opens a current stay link of any demo house,
-   **Then** the Benefits card shows a code for the stay, and the list shows the six demo
-   businesses, each with a photo and an offer.
+   **Then** the Benefits card shows a code for the stay, and the list shows the demo businesses
+   (the three near the house up to 100 km, all six country-wide), each with a photo and an offer.
 2. **Given** the same stay, **When** the guest changes the radius to each choice and to the
    country-wide list, **Then** only demo businesses show, never a real one.
 3. **Given** a demo business page, **When** the guest opens it, **Then** it shows three photos, the

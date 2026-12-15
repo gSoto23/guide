@@ -1,13 +1,7 @@
 import createMiddleware from "next-intl/middleware";
 import { NextResponse, type NextRequest } from "next/server";
 import { adminPathLocale, hideAdminPage } from "./lib/admin-door";
-import {
-  contentSecurityPolicy,
-  isMapFramePath,
-  isPickerPath,
-  mediaOriginOf,
-  uploadOriginsOf,
-} from "./lib/csp";
+import { contentSecurityPolicy, isMapFramePath, isPickerPath, originsOf } from "./lib/csp";
 import { bookingLinkTarget, validateLinkTarget } from "./lib/provider/validate-link";
 import { routing } from "./i18n/routing";
 
@@ -36,8 +30,8 @@ export default async function proxy(request: NextRequest) {
     nonce,
     process.env.NODE_ENV === "development",
     https,
-    mediaOriginOf(process.env.MEDIA_ORIGIN),
-    uploadOriginsOf(process.env.UPLOAD_ORIGINS),
+    originsOf(process.env.MEDIA_ORIGINS),
+    originsOf(process.env.UPLOAD_ORIGINS),
     isPickerPath(request.nextUrl.pathname),
     isMapFramePath(request.nextUrl.pathname),
   );
