@@ -41,7 +41,7 @@ export interface PropertyHistory {
 }
 
 /** mulberry32: small, fast, and deterministic. */
-function generator(seed: string): () => number {
+export function generator(seed: string): () => number {
   let state = createHash("sha256").update(seed).digest().readUInt32LE(0);
   return () => {
     state = (state + 0x6d2b79f5) | 0;

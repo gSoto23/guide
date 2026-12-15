@@ -61,7 +61,12 @@ export class SouvenirsService {
     const rows = await this.tx
       .select({
         item: souvenir,
-        shop: { id: business.id, name: business.name, status: business.status },
+        shop: {
+          id: business.id,
+          name: business.name,
+          status: business.status,
+          demo: business.demo,
+        },
         image: { status: networkImage.status, variants: networkImage.variants },
       })
       .from(souvenir)
@@ -156,6 +161,7 @@ export class SouvenirsService {
         name: business.name,
         status: business.status,
         category: business.category,
+        demo: business.demo,
       })
       .from(business)
       .where(eq(business.id, body.shopId))
@@ -170,7 +176,7 @@ export class SouvenirsService {
     if (body.active && shop.status === "out") {
       throw new ApiProblem(409, "shop_out", "The shop is out of the network.");
     }
-    return { id: shop.id, name: shop.name, status: shop.status };
+    return { id: shop.id, name: shop.name, status: shop.status, demo: shop.demo };
   }
 
   /** A staff upload with no business, not rejected, and no other souvenir's photo. */

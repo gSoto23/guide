@@ -77,10 +77,12 @@ export class BusinessesService {
     return this.requestDb.current();
   }
 
+  /** Spec 031b FR-022: the list labels demo businesses; the counts are real businesses only. */
   async list(status: "all" | BusinessStatus): Promise<BusinessList> {
     const totals = await this.tx
       .select({ status: business.status, n: count() })
       .from(business)
+      .where(eq(business.demo, false))
       .groupBy(business.status);
     const counts = { all: 0, active: 0, warned: 0, out: 0 };
     for (const row of totals) {
@@ -114,6 +116,7 @@ export class BusinessesService {
           hasCurrentOffer: current.has(row.id),
           readyPhotos: ready.get(row.id) ?? 0,
         }),
+        demo: row.demo,
       })),
       truncated: rows.length > ADMIN_LIST_MAX,
     };
@@ -303,6 +306,7 @@ export class BusinessesService {
       status: row.status,
       statusReason: row.statusReason,
       statusChangedAt: row.statusChangedAt.toISOString(),
+      demo: row.demo,
       revision: row.revision,
       missing: missingBusinessData({
         hasPin: row.latitude !== null,

@@ -18,7 +18,8 @@ export type QueueEmail = (message: EmailMessage, tx?: Database | Transaction) =>
 
 /**
  * Each business's active owner accesses (FR-007), in one query: a pending invite is not an owner
- * yet, and its address may be mistyped.
+ * yet, and its address may be mistyped. A demo business has none: it never gets money mail (spec
+ * 031b FR-019).
  */
 export async function businessOwners(
   db: Database | Transaction,
@@ -33,6 +34,7 @@ export async function businessOwners(
   }>(sql`
     SELECT a.business_id, a.email, u.preferred_language
     FROM business_access a
+    JOIN business b ON b.id = a.business_id AND NOT b.demo
     LEFT JOIN "user" u ON lower(u.email) = lower(a.email)
     WHERE a.business_id = ANY(${`{${[...new Set(businessIds)].join(",")}}`}::uuid[])
       AND a.role = 'owner' AND a.status = 'active'

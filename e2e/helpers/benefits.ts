@@ -89,6 +89,8 @@ export interface BusinessSeed {
   conditionEs: string;
   /** A souvenir in the shop's catalog, with its price in points. */
   souvenir?: { name: string; points: number };
+  /** Part of the demo network (spec 031b): only demo workspaces' guests see it. */
+  demo?: boolean;
 }
 
 /**
@@ -99,8 +101,8 @@ export function seedBusiness(place: BenefitsPlace, seed: BusinessSeed, meters = 
   runSql(
     `WITH b AS (
        INSERT INTO business (name, category, country, latitude, longitude, hours, status,
-         address_line1)
-       VALUES ($1, $2, $3, $4, $5, $6::jsonb, 'active', 'Frente al parque')
+         address_line1, demo)
+       VALUES ($1, $2, $3, $4, $5, $6::jsonb, 'active', 'Frente al parque', $11::boolean)
        RETURNING id
      ), o AS (
        INSERT INTO business_offer (business_id, guest_discount_bp, guidesk_commission_bp,
@@ -121,6 +123,7 @@ export function seedBusiness(place: BenefitsPlace, seed: BusinessSeed, meters = 
       seed.conditionEs,
       seed.souvenir?.name ?? null,
       seed.souvenir?.points ?? 1,
+      seed.demo ?? false,
     ],
   );
 }

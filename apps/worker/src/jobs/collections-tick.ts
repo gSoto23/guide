@@ -62,10 +62,12 @@ export async function runCollectionsTick(
   // next tick tries again (review S3 of PR #97).
   const [first, second] = await deps.db.transaction(async (tx) => {
     // A statement whose payment was undone after its reminders went out is overdue again,
-    // quietly.
+    // quietly. Demo statements keep the status the demo gave them, with no reminder (spec 031b
+    // FR-017).
     await tx.execute(sql`
       UPDATE business_statement SET status = 'overdue'
       WHERE status = 'sent' AND total_crc > 0 AND due_on < ${today} AND reminder_1_at IS NOT NULL
+        AND NOT demo
     `);
     // An undo after the due date leaves a statement overdue without reminders; it gets them too
     // (audit S6).
@@ -73,7 +75,7 @@ export async function runCollectionsTick(
       UPDATE business_statement s SET status = 'overdue', reminder_1_at = ${now}
       FROM business b
       WHERE b.id = s.business_id AND s.status IN ('sent', 'overdue') AND s.total_crc > 0
-        AND s.due_on < ${today} AND s.reminder_1_at IS NULL
+        AND s.due_on < ${today} AND s.reminder_1_at IS NULL AND NOT s.demo
       RETURNING s.business_id, b.name AS business_name, s.month, s.total_crc,
         s.due_on::text AS due_on, s.invoice_reference
     `);
@@ -81,7 +83,7 @@ export async function runCollectionsTick(
     const { rows: secondRows } = await tx.execute<Reminded>(sql`
       UPDATE business_statement s SET reminder_2_at = ${now}
       FROM business b
-      WHERE b.id = s.business_id AND s.status = 'overdue' AND s.reminder_2_at IS NULL
+      WHERE b.id = s.business_id AND s.status = 'overdue' AND s.reminder_2_at IS NULL AND NOT s.demo
         AND s.reminder_1_at <= ${now}::timestamptz - interval '1 day'
         AND s.due_on + ${SECOND_REMINDER_AFTER_DAYS}::int <= ${today}::date
       RETURNING s.business_id, b.name AS business_name, s.month, s.total_crc,

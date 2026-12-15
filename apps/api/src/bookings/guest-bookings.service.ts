@@ -66,8 +66,14 @@ export class GuestBookingsService {
     );
 
     const place = await this.reads.placeOf(target.workspaceId, target.propertyId);
-    const shop = place.country ? await this.bookable(body.businessId, place.country) : undefined;
-    if (!shop) throw new ApiProblem(404, "not_found");
+    const found = place.country ? await this.bookable(body.businessId, place.country) : undefined;
+    // A guest sees only businesses of the house's kind (spec 031b FR-003); a demo business has no
+    // number and never gets a link (FR-005).
+    if (!found || found.demo !== place.demo) throw new ApiProblem(404, "not_found");
+    if (found.demo) throw new ApiProblem(409, "demo_business");
+    const { bookingWhatsapp } = found;
+    if (!bookingWhatsapp) throw new ApiProblem(404, "not_found");
+    const shop = { ...found, bookingWhatsapp };
 
     const code = await this.reads.latestCodeOf(stayRow.id);
     if (!code || code.revokedAt) throw new ApiProblem(409, "code_not_valid");
@@ -232,6 +238,7 @@ export class GuestBookingsService {
         bookingWhatsapp: business.bookingWhatsapp,
         bookingAsksTime: business.bookingAsksTime,
         bookingAsksParty: business.bookingAsksParty,
+        demo: business.demo,
       })
       .from(business)
       .where(
@@ -253,9 +260,7 @@ export class GuestBookingsService {
           ),
         ),
       );
-    return row && row.bookingWhatsapp
-      ? { ...row, bookingWhatsapp: row.bookingWhatsapp }
-      : undefined;
+    return row;
   }
 }
 

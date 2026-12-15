@@ -76,9 +76,10 @@ export async function runStatementCloseTick(deps: StatementCloseTickDeps): Promi
     const monthEnd = zonedTimeToInstant(`${nextMonthOf(month)}-01`, "00:00", timeZone);
     // Something to bill: an unbilled live purchase, an uncredited redemption, or a corrected or
     // cancelled purchase whose lines no longer add up to its commission (research D1).
+    // Demo businesses are never billed (spec 031b FR-016): the demo seeds their statements.
     const { rows } = await deps.db.execute<{ id: string }>(sql`
       SELECT b.id FROM business b
-      WHERE b.country::text = ${country}
+      WHERE b.country::text = ${country} AND NOT b.demo
         AND NOT EXISTS (SELECT 1 FROM business_statement s WHERE s.business_id = b.id AND s.month = ${month})
         AND (
           EXISTS (
@@ -120,12 +121,13 @@ export async function runStatementClose(
   const issued = await deps.db.transaction(async (tx) => {
     // The business row lock orders two closes of the same business (research D3). NO KEY UPDATE
     // lets purchases keep referencing the business meanwhile (review NIT 9).
-    const { rows } = await tx.execute<{ country: string; name: string }>(
-      sql`SELECT country::text AS country, name FROM business
+    const { rows } = await tx.execute<{ country: string; name: string; demo: boolean }>(
+      sql`SELECT country::text AS country, name, demo FROM business
         WHERE id = ${job.businessId} FOR NO KEY UPDATE`,
     );
     const theBusiness = rows[0];
     if (!theBusiness) return null;
+    if (theBusiness.demo) return "empty" as const;
     const timeZone = businessTimeZone(theBusiness.country);
     const monthEnd = zonedTimeToInstant(`${nextMonthOf(job.month)}-01`, "00:00", timeZone);
     if (monthEnd > now) return null;

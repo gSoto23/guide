@@ -212,7 +212,8 @@ describe("admin businesses (T023)", () => {
       revision: 0,
     });
     const all = (await adminCall(ctx, staff, "GET", "/businesses")).json<BusinessList>();
-    expect(all.counts.all).toBe(all.items.length);
+    // Demo businesses are listed, labelled, but not counted (spec 031b FR-022).
+    expect(all.counts.all).toBe(all.items.filter((item) => !item.demo).length);
     expect(all.counts.warned).toBeGreaterThanOrEqual(1);
     expect(all.counts.all).toBe(all.counts.active + all.counts.warned + all.counts.out);
     const names = all.items.map((item) => item.name);

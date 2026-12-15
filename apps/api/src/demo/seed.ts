@@ -1,8 +1,9 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import {
   agentTrace,
   assistantSettings,
+  blockSnapshotItems,
   chatMessage,
   chatUsageDaily,
   conversation,
@@ -14,6 +15,7 @@ import {
   guideLink,
   guideOpenDaily,
   guideSection,
+  guideSharedLink,
   guideVersion,
   membership,
   property,
@@ -22,6 +24,7 @@ import {
   securityEvent,
   serviceRequest,
   serviceRequestDaily,
+  sharedBlock,
   workspaceContact,
   stay,
   stayLink,
@@ -38,17 +41,33 @@ import {
   textHash,
   type DraftSection,
   type SegDocument,
+  type SharedBlockSnapshot,
 } from "@guidesk/domain";
+import type { ObjectStoragePort } from "@guidesk/integrations";
 import { createDataKeyStore, type Vault } from "@guidesk/vault";
 import {
   DEMO_GUEST_NAMES,
   DEMO_PROPERTIES,
   DEMO_QUESTIONS,
+  DEMO_BLOCK_PHOTOS,
+  DEMO_SHARED_BLOCK,
   type DemoBlock,
+  type DemoItem,
   type DemoLanguage,
   type DemoProperty,
 } from "./content.js";
+import { publishBlockDraft } from "../guides/block-drafts.js";
+import {
+  queueInvoicePhotos,
+  seedPurchases,
+  seedStayCodes,
+  type PhotoQueue,
+} from "./benefits-history.js";
 import { aiReplies, planHistory, type PlannedQuestion } from "./history.js";
+import { seedBookings } from "./bookings-history.js";
+import { seedPaidPayout, seedStatements } from "./money.js";
+import { ensureDemoNetwork } from "./network.js";
+import { addNetworkPhotos, guidePhotos, queueDemoPhotos, type DemoPhotos } from "./photos.js";
 
 /**
  * The demo workspace (feature 014 US3, research R9 to R17): one transaction that builds a lived-in
@@ -90,6 +109,10 @@ export interface DemoSeedResult {
 export interface DemoSeedDeps {
   db: Database;
   vault: Vault;
+  /** The uploads bucket: the demo's photos go there like a host's or a cashier's (spec 031b R5). */
+  storage: Pick<ObjectStoragePort, "put">;
+  /** Queues each photo's processing once the demo is committed. */
+  jobs: PhotoQueue;
 }
 
 export interface DemoSeedInput {
@@ -106,6 +129,12 @@ const DAY_MS = 86_400_000;
 const CHANNELS = ["Airbnb", "Booking.com", "Vrbo", "Directo"] as const;
 const LANGUAGES: readonly DemoLanguage[] = ["es", "en"];
 const DEMO_NAME = "Demo · Guidesk";
+/** Each house's current and upcoming guests. */
+const STAY_GUESTS: Record<DemoProperty["key"], readonly [string, string]> = {
+  brisa: ["Emily", "Sofía"],
+  loft: ["Lucas", "Daniel"],
+  completa: ["Valeria", "Mateo"],
+};
 
 /** A day in the property's time zone, as YYYY-MM-DD, `offset` days from `now`. */
 function localDate(now: Date, timeZone: string, offset: number): string {
@@ -189,8 +218,10 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
   const now = input.now ?? new Date();
   const createdAt = new Date(now.getTime() - 75 * DAY_MS);
   const guideUrl = input.guideUrl.replace(/\/$/, "");
+  const photoIds: string[] = [];
+  const photos: DemoPhotos = { media: [], network: [] };
 
-  return deps.db.transaction(async (tx) => {
+  const result = await deps.db.transaction(async (tx) => {
     const store = createDataKeyStore(tx);
     const workspaceId = randomUUID();
 
@@ -226,9 +257,23 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
       updatedBy: owner.id,
     });
 
+    // Spec 031b: the shared network first, so the houses fall in the demo zone and their codes
+    // get its prefix.
+    const network = await ensureDemoNetwork(tx, {
+      email,
+      staffUserId: input.staffUserId,
+      now,
+    });
+    await addNetworkPhotos(tx, deps.storage, photos, { network, staffUserId: input.staffUserId });
+    const photo = guidePhotos(tx, deps.storage, photos, { workspaceId, ownerId: owner.id });
+
     const results: DemoSeedResult["properties"] = [];
+    // The houses near the network's businesses; Casa Demo Completa keeps no purchase history.
+    const houses: { id: string; key: "brisa" | "loft" }[] = [];
     let stayCount = 0;
 
+    // Spec 031b FR-010: «Parqueo y transporte», published before the houses that inherit it.
+    const shared = await seedSharedBlock(tx, { workspaceId, ownerId: owner.id, createdAt });
     for (const content of DEMO_PROPERTIES) {
       const built = await buildProperty(tx, store, deps.vault, {
         content,
@@ -236,17 +281,47 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
         ownerId: owner.id,
         now,
         createdAt,
+        shared: { block: shared, inherits: DEMO_SHARED_BLOCK.houses.includes(content.key) },
+        photo,
       });
       stayCount += built.stays;
+      if (content.key !== "completa") houses.push({ id: built.propertyId, key: content.key });
       results.push({ name: content.name, guideUrl: `${guideUrl}/g/${built.publicId}` });
     }
+    await seedStayCodes(tx, workspaceId);
+
+    // Spec 031b US2: purchases over four months, their statements and the paid payout.
+    const history = await seedPurchases(tx, {
+      workspaceId,
+      ownerId: owner.id,
+      now,
+      network,
+      properties: houses,
+      storage: deps.storage,
+    });
+    stayCount += history.addedStays;
+    await seedBookings(tx, { workspaceId, ownerId: owner.id, now, network, properties: houses });
+    await seedStatements(tx, { history, now, staffUserId: input.staffUserId });
+    await seedPaidPayout(tx, deps.vault, {
+      workspaceId,
+      history,
+      ownerId: owner.id,
+      staffUserId: input.staffUserId,
+    });
+    photoIds.push(...history.purchases.map((item) => item.invoicePhotoId));
 
     await tx.insert(adminAction).values({
       staffUserId: input.staffUserId,
       action: "account.demo_created",
       targetKind: "workspace",
       targetId: workspaceId,
-      after: { workspaceName, properties: results.length, stays: stayCount },
+      after: {
+        workspaceName,
+        properties: results.length,
+        stays: stayCount,
+        businesses: network.businesses.length,
+        purchases: history.purchases.length,
+      },
     });
     await tx.insert(securityEvent).values({
       type: "workspace.demo_seeded",
@@ -260,10 +335,103 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
 
     return { workspaceId, workspaceName, properties: results, stays: stayCount };
   });
+  // After the commit, as for a host's or a cashier's photo: the worker scans and processes each one.
+  await queueInvoicePhotos(deps.db, deps.jobs, photoIds);
+  await queueDemoPhotos(deps.db, deps.jobs, photos);
+  return result;
 }
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type Store = ReturnType<typeof createDataKeyStore>;
+
+/** An item's Spanish source and reviewed English texts; returns the documents written. */
+async function writeItemTexts(
+  tx: Tx,
+  workspaceId: string,
+  itemId: string,
+  entry: DemoItem,
+  fields: Record<string, string>,
+): Promise<Record<DemoLanguage, SegDocument>> {
+  const docs = Object.fromEntries(
+    LANGUAGES.map((language) => [language, toDocument(entry.texts[language], fields)]),
+  ) as Record<DemoLanguage, SegDocument>;
+  await tx.insert(guideItemText).values(
+    LANGUAGES.map((language) => ({
+      itemId,
+      language,
+      workspaceId,
+      doc: docs[language],
+      textLength: plainLength(entry.texts[language]),
+      origin: language === "es" ? ("source" as const) : ("reviewed" as const),
+      state: "current" as const,
+      sourceHash: language === "es" ? null : textHash(JSON.stringify(docs.es)),
+    })),
+  );
+  return docs;
+}
+
+/**
+ * Spec 031b FR-010: «Parqueo y transporte», published in both languages as the builder publishes a
+ * block. Not for every house: each house that uses it inherits it (`buildProperty`).
+ */
+async function seedSharedBlock(
+  tx: Tx,
+  input: { workspaceId: string; ownerId: string; createdAt: Date },
+): Promise<SharedBlockSnapshot> {
+  const { workspaceId, ownerId, createdAt } = input;
+  const reviewedAt = new Date(createdAt.getTime() + DAY_MS);
+  const [block] = await tx
+    .insert(sharedBlock)
+    .values({
+      workspaceId,
+      sectionKind: DEMO_SHARED_BLOCK.sectionKind,
+      name: DEMO_SHARED_BLOCK.name,
+      allProperties: false,
+      createdBy: ownerId,
+      createdAt,
+    })
+    .returning({ id: sharedBlock.id, revision: sharedBlock.revision });
+  for (const [position, entry] of DEMO_SHARED_BLOCK.items.entries()) {
+    const itemId = randomUUID();
+    await tx.insert(guideItem).values({
+      id: itemId,
+      workspaceId,
+      sharedBlockId: block!.id,
+      kind: "text",
+      position,
+      source: "host",
+      reviewedAt,
+      reviewedBy: ownerId,
+      sourceLanguage: "es",
+      topics: [...(entry.topics ?? [])],
+      updatedBy: ownerId,
+    });
+    await writeItemTexts(tx, workspaceId, itemId, entry, {});
+  }
+  const items = await tx
+    .select()
+    .from(guideItem)
+    .where(eq(guideItem.sharedBlockId, block!.id))
+    .orderBy(asc(guideItem.position));
+  const texts = await tx
+    .select()
+    .from(guideItemText)
+    .where(
+      inArray(
+        guideItemText.itemId,
+        items.map((item) => item.id),
+      ),
+    );
+  const published = blockSnapshotItems(items, texts);
+  await publishBlockDraft(tx, block!, published, ownerId, reviewedAt);
+  return {
+    blockId: block!.id,
+    sectionKind: DEMO_SHARED_BLOCK.sectionKind,
+    position: 0,
+    revision: block!.revision,
+    items: published,
+  };
+}
 
 async function buildProperty(
   tx: Tx,
@@ -275,9 +443,13 @@ async function buildProperty(
     ownerId: string;
     now: Date;
     createdAt: Date;
+    /** The workspace's shared block, and whether this house inherits it. */
+    shared: { block: SharedBlockSnapshot; inherits: boolean };
+    /** Stores a guide photo once for the workspace and returns its media (spec 031b US5). */
+    photo: (file: string) => Promise<string>;
   },
-): Promise<{ publicId: string; stays: number }> {
-  const { content, workspaceId, ownerId, now, createdAt } = input;
+): Promise<{ publicId: string; propertyId: string; stays: number }> {
+  const { content, workspaceId, ownerId, now, createdAt, shared, photo } = input;
   const offset = zoneOffset(now, content.timeZone);
   const day = (offsetDays: number) => localDate(now, content.timeZone, offsetDays);
 
@@ -300,6 +472,7 @@ async function buildProperty(
       guideLanguages: ["es", "en"],
       setupStatus: "ready",
       source: "manual",
+      coverMediaId: await photo(content.cover),
       createdBy: ownerId,
       createdAt,
     })
@@ -312,9 +485,21 @@ async function buildProperty(
     propertyId,
     guideLanguages: ["es", "en"],
   });
+  // The block is not for every house, so the house starts with an `exclude` link (spec 032b R4);
+  // a house that uses it drops the link and inherits it.
+  if (shared.inherits) {
+    await tx
+      .delete(guideSharedLink)
+      .where(
+        and(
+          eq(guideSharedLink.guideId, guideId),
+          eq(guideSharedLink.sharedBlockId, shared.block.blockId),
+        ),
+      );
+  }
 
-  // Locked fields: the door code is vault ciphertext bound to its row (SEC-06); the Wi-Fi password
-  // is public by design.
+  // Locked fields: the door code (a keybox house's keybox code) is vault ciphertext bound to its
+  // row (SEC-06); the Wi-Fi password is public by design.
   const doorId = randomUUID();
   const door = await vault.encrypt(
     store,
@@ -327,8 +512,8 @@ async function buildProperty(
       id: doorId,
       workspaceId,
       propertyId,
-      kind: "door_code",
-      label: "Código de la puerta",
+      kind: content.checkIn ? "lockbox_code" : "door_code",
+      label: content.checkIn ? "Código de caja de llaves" : "Código de la puerta",
       valueCiphertext: door.ciphertext,
       dataKeyId: door.dataKeyId,
       source: "host",
@@ -349,6 +534,19 @@ async function buildProperty(
       updatedBy: ownerId,
     },
   ]);
+  // Spec 031b FR-010: the house data behind the guest's check-in and Wi-Fi cards.
+  if (content.checkIn) {
+    await tx
+      .update(property)
+      .set({
+        accessMethod: content.checkIn.method,
+        checkInNote: content.checkIn.note,
+        lockboxCodeFieldId: doorId,
+        wifiNetwork: content.wifiNetwork,
+        wifiPasswordFieldId: wifiId,
+      })
+      .where(eq(property.id, propertyId));
+  }
 
   // Section items in Spanish (the source) and English (reviewed).
   const sections = await tx
@@ -372,6 +570,12 @@ async function buildProperty(
   const reviewedAt = new Date(createdAt.getTime() + DAY_MS);
   const draft: DraftSection[] = [];
   for (const section of sections) {
+    const kind = section.kind as keyof DemoProperty["sections"];
+    const blockPhoto = DEMO_BLOCK_PHOTOS[kind];
+    const coverMediaId = blockPhoto ? await photo(blockPhoto) : null;
+    if (coverMediaId) {
+      await tx.update(guideSection).set({ coverMediaId }).where(eq(guideSection.id, section.id));
+    }
     const items: DraftSection["items"][number][] = facts
       .filter((fact) => fact.sectionId === section.id)
       .map((fact) => ({
@@ -385,7 +589,7 @@ async function buildProperty(
         factKey: fact.factKey as never,
         texts: {},
       }));
-    const entries = content.sections[section.kind as keyof DemoProperty["sections"]] ?? [];
+    const entries = content.sections[kind] ?? [];
     for (const [index, entry] of entries.entries()) {
       const itemId = randomUUID();
       const position = 10 + index;
@@ -401,24 +605,10 @@ async function buildProperty(
         sourceLanguage: "es",
         topics: entry.topics ?? [],
       });
-      const docs = Object.fromEntries(
-        LANGUAGES.map((language) => [
-          language,
-          toDocument(entry.texts[language], { door: doorId, wifi: wifiId }),
-        ]),
-      ) as Record<DemoLanguage, SegDocument>;
-      await tx.insert(guideItemText).values(
-        LANGUAGES.map((language) => ({
-          itemId,
-          language,
-          workspaceId,
-          doc: docs[language],
-          textLength: plainLength(entry.texts[language]),
-          origin: language === "es" ? ("source" as const) : ("reviewed" as const),
-          state: "current" as const,
-          sourceHash: language === "es" ? null : textHash(JSON.stringify(docs.es)),
-        })),
-      );
+      const docs = await writeItemTexts(tx, workspaceId, itemId, entry, {
+        door: doorId,
+        wifi: wifiId,
+      });
       items.push({
         id: itemId,
         kind: "text",
@@ -433,11 +623,41 @@ async function buildProperty(
         },
       });
     }
+    // Image items after the block's texts, as a host adds a photo to a block.
+    for (const [index, file] of (content.images?.[kind] ?? []).entries()) {
+      const itemId = randomUUID();
+      const position = 30 + index;
+      const mediaId = await photo(file);
+      await tx.insert(guideItem).values({
+        id: itemId,
+        workspaceId,
+        sectionId: section.id,
+        kind: "image",
+        position,
+        source: "host",
+        reviewedAt,
+        reviewedBy: ownerId,
+        sourceLanguage: "es",
+        mediaId,
+      });
+      items.push({
+        id: itemId,
+        kind: "image",
+        position,
+        source: "host",
+        reviewed: true,
+        sourceLanguage: "es",
+        topics: [],
+        mediaId,
+        texts: {},
+      });
+    }
     draft.push({
       id: section.id,
       kind: section.kind as DraftSection["kind"],
       position: section.position,
       hidden: false,
+      coverMediaId,
       items,
     });
   }
@@ -445,8 +665,8 @@ async function buildProperty(
   const snapshot = buildSnapshot({
     languages: ["es", "en"],
     sections: draft,
-    sharedBlocks: [],
-    links: {},
+    sharedBlocks: [shared.block],
+    links: shared.inherits ? {} : { [shared.block.blockId]: "exclude" },
   });
   const [version] = await tx
     .insert(guideVersion)
@@ -478,6 +698,8 @@ async function buildProperty(
   const publicId = encodePropertyLinkId(randomBytes(17));
   await tx.insert(guideLink).values({ workspaceId, propertyId, publicId, createdBy: ownerId });
 
+  const extraPhotos: string[] = [];
+  for (const entry of content.extras) extraPhotos.push(await photo(entry.photo));
   const extras = await tx
     .insert(extra)
     .values(
@@ -492,6 +714,7 @@ async function buildProperty(
         needsDate: entry.needsDate,
         maxPerStay: entry.maxPerStay,
         position,
+        mediaId: extraPhotos[position]!,
         updatedBy: ownerId,
       })),
     )
@@ -523,7 +746,7 @@ async function buildProperty(
     {
       checkIn: day(-1),
       checkout: day(3),
-      guestName: content.key === "brisa" ? "Emily" : "Lucas",
+      guestName: STAY_GUESTS[content.key][0],
       guestCount: Math.min(2, content.maxGuests),
       openedAt: new Date(now.getTime() - 20 * 3_600_000),
       requests: [] as { extra: number; status: "confirmed" | "declined" }[],
@@ -532,7 +755,7 @@ async function buildProperty(
     {
       checkIn: day(10),
       checkout: day(14),
-      guestName: content.key === "brisa" ? "Sofía" : "Daniel",
+      guestName: STAY_GUESTS[content.key][1],
       guestCount: Math.min(4, content.maxGuests),
       openedAt: null,
       requests: [] as { extra: number; status: "confirmed" | "declined" }[],
@@ -566,7 +789,14 @@ async function buildProperty(
 
   // Stay links for the current and upcoming stays: the token is generated, hashed, and encrypted
   // here, then dropped; staff copy the link from the portal (FR-028, AC-SEC-003).
-  for (const stayId of [currentStayId, stayRows[stays.length - 1]!.id]) {
+  // Casa Demo Completa also gets one for its last ended stay, so staging can open an ended stay's page.
+  const ended = stays
+    .map((entry, index) => ({ checkout: entry.checkout, index }))
+    .filter((entry, index) => stays[index]!.role === "past" && entry.checkout <= day(0))
+    .sort((a, b) => b.checkout.localeCompare(a.checkout))[0];
+  const linked = [currentStayId, stayRows[stays.length - 1]!.id];
+  if (content.key === "completa" && ended) linked.push(stayRows[ended.index]!.id);
+  for (const stayId of linked) {
     const id = randomUUID();
     const token = encodeStayToken(randomBytes(STAY_TOKEN_BYTES));
     const sealed = await vault.encrypt(
@@ -697,7 +927,7 @@ async function buildProperty(
     );
   }
 
-  return { publicId, stays: stays.length };
+  return { publicId, propertyId, stays: stays.length };
 }
 
 async function addQuestions(

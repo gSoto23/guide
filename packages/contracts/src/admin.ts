@@ -204,6 +204,8 @@ export interface AdminZone {
   codePrefix: string;
   center: { latitude: number; longitude: number };
   radiusKm: number;
+  /** Spec 031b: the demo network's zone; only demo businesses fall in it. */
+  demo: boolean;
 }
 
 export interface BusinessListItem {
@@ -214,12 +216,15 @@ export interface BusinessListItem {
   zone: { id: string; name: string } | null;
   status: z.infer<typeof businessStatusSchema>;
   missing: MissingBusinessItem[];
+  /** Spec 031b FR-022: a demo network business, labelled «Demo». */
+  demo: boolean;
 }
 
 /** The most rows an admin list returns (spec 027 review D-04); `truncated` says there are more. */
 export const ADMIN_LIST_MAX = 500;
 
 export interface BusinessList {
+  /** Real businesses only (spec 031b FR-022); the list itself shows demo ones, labelled. */
   counts: { all: number; active: number; warned: number; out: number };
   items: BusinessListItem[];
   truncated: boolean;
@@ -283,6 +288,8 @@ export interface BusinessDetail extends Omit<BusinessInput, "booking"> {
   statusChangedAt: string;
   revision: number;
   missing: MissingBusinessItem[];
+  /** Spec 031b FR-022: a demo network business, labelled «Demo»; its pin falls in demo zones. */
+  demo: boolean;
   photos: BusinessPhoto[];
   offers: OfferVersion[];
   accesses: BusinessAccess[];
@@ -304,7 +311,13 @@ export interface NetworkImageView {
 export interface SouvenirView {
   id: string;
   name: string;
-  shop: { id: string; name: string; status: z.infer<typeof businessStatusSchema> };
+  shop: {
+    id: string;
+    name: string;
+    status: z.infer<typeof businessStatusSchema>;
+    /** Spec 031b FR-022: a demo network shop, labelled «Demo». */
+    demo: boolean;
+  };
   points: number;
   costCrc: number;
   active: boolean;

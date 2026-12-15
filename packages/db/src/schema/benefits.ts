@@ -1,6 +1,7 @@
 import { BENEFIT_CODE_PATTERN } from "@guidesk/domain";
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   date,
   index,
@@ -43,6 +44,8 @@ export const benefitCode = pgTable(
     extendedUntil: date("extended_until"),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
     createdAt: createdAt(),
+    // Spec 031b (D1, research R1): made by the demo command; copied at insert, fixed after.
+    demo: boolean("demo").notNull().default(false),
   },
   (t) => [
     uniqueIndex("benefit_code_code_uq").on(t.code),

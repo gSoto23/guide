@@ -11,6 +11,16 @@ const daySchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])
 
 export const collectionsQuerySchema = z.object({ month: monthSchema.optional() });
 
+/** `GET v1/admin/collections` (spec 031b FR-021): the list shows demo statements too. */
+export const collectionsListQuerySchema = collectionsQuerySchema.extend({
+  includeDemo: z.enum(["true", "false"]).optional(),
+});
+
+/** `GET v1/admin/payouts` (spec 031b FR-021): the batches list shows demo batches too. */
+export const payoutsQuerySchema = z
+  .object({ includeDemo: z.enum(["true", "false"]).optional() })
+  .strict();
+
 /** «Marcar pagado»: the day the money arrived (or left, when Guidesk pays a shop) and how. */
 export const statementPaymentSchema = z
   .object({ paidOn: daySchema, method: z.enum(["transfer", "sinpe_movil"]) })
@@ -45,6 +55,8 @@ export interface AdminStatementRow {
   call: { at: string; by: string; note: string } | null;
   /** False when the business has no owner access to email. */
   hasOwnerEmail: boolean;
+  /** Spec 031b: a demo network statement, listed only with «Incluir demo». */
+  demo: boolean;
 }
 
 export interface AdminCollectionsTile {
@@ -154,6 +166,8 @@ export interface AdminPayoutHost {
   /** «2027-01», the month a total under ₡5,000 passes to. */
   rollsTo: string | null;
   detailsRequestedAt: string | null;
+  /** Spec 031b: a demo host, listed only with «Incluir demo» and never paid. */
+  demo: boolean;
 }
 
 export interface AdminPayoutRow {
@@ -180,6 +194,8 @@ export interface AdminPayoutBatch {
   lastExportedAt: string | null;
   closedAt: string | null;
   payouts: AdminPayoutRow[];
+  /** Spec 031b: a demo batch, listed only with «Incluir demo». */
+  demo: boolean;
 }
 
 export interface AdminPayouts {

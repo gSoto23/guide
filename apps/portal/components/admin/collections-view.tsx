@@ -5,10 +5,12 @@ import { useTranslations } from "next-intl";
 import type { AdminCollections, AdminStatementRow } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
 import { isUnpaid, statementDisplayClass } from "@/lib/admin/collections";
+import { withDemo } from "@/lib/admin/demo";
 import { closedMonths, costaRicaToday } from "@/lib/money";
 import { formatColones, formatLongDay, formatMonth, formatShortDay } from "@/lib/provider/format";
 import { PageHeader } from "../shell/page-header";
 import { useAdminAccessCheck } from "./admin-actions";
+import { DemoBadge, IncludeDemo } from "./demo";
 import { CallDialog, MarkPaidDialog, UndoPaymentDialog } from "./statement-dialogs";
 
 type Dialog = { kind: "pay" | "undo" | "call"; row: AdminStatementRow } | null;
@@ -24,6 +26,7 @@ export function CollectionsPage({ locale }: { locale: string }) {
   const monthId = useId();
   const months = closedMonths(costaRicaToday());
   const [month, setMonth] = useState(months[0]!);
+  const [includeDemo, setIncludeDemo] = useState(false);
   const [data, setData] = useState<AdminCollections | null>(null);
   const [failed, setFailed] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -36,9 +39,10 @@ export function CollectionsPage({ locale }: { locale: string }) {
     const controller = new AbortController();
     pending.current = controller;
     try {
-      const next = await apiFetch<AdminCollections>(`/api/v1/admin/collections?month=${month}`, {
-        signal: controller.signal,
-      });
+      const next = await apiFetch<AdminCollections>(
+        withDemo(`/api/v1/admin/collections?month=${month}`, includeDemo),
+        { signal: controller.signal },
+      );
       if (controller.signal.aborted) return;
       setData(next);
       setFailed(false);
@@ -47,7 +51,7 @@ export function CollectionsPage({ locale }: { locale: string }) {
       setFailed(true);
       await checkAccess(caught);
     }
-  }, [month, checkAccess]);
+  }, [month, includeDemo, checkAccess]);
 
   useEffect(() => {
     void load();
@@ -131,6 +135,7 @@ export function CollectionsPage({ locale }: { locale: string }) {
           ))}
         </select>
       </div>
+      <IncludeDemo checked={includeDemo} onChange={setIncludeDemo} />
       {failed ? <p className="alert alert-error">{t("loadFailed")}</p> : null}
       {!data && !failed ? (
         <p className="muted" role="status">
@@ -177,6 +182,7 @@ export function CollectionsPage({ locale }: { locale: string }) {
                       <tr key={row.id}>
                         <th scope="row" className="account-cell">
                           {row.business.name}
+                          {row.demo ? <DemoBadge /> : null}
                           <span className="muted">{row.invoiceReference}</span>
                         </th>
                         <td>{money(row.commissionCrc)}</td>
@@ -196,7 +202,9 @@ export function CollectionsPage({ locale }: { locale: string }) {
                 {data.statements.map((row) => (
                   <li key={row.id} className="ledger-row account-row">
                     <div>
-                      <p className="ledger-row-name">{row.business.name}</p>
+                      <p className="ledger-row-name">
+                        {row.business.name} {row.demo ? <DemoBadge /> : null}
+                      </p>
                       <p className="muted">
                         {t("rowSummary", {
                           commission: money(row.commissionCrc),

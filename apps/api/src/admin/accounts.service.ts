@@ -11,12 +11,15 @@ import {
   type DbHandle,
 } from "@guidesk/db";
 import type { Plan } from "@guidesk/domain";
+import type { ObjectStoragePort } from "@guidesk/integrations";
 import type { Vault } from "@guidesk/vault";
 import { ApiProblem } from "../common/problem.js";
 import { API_CONFIG, type ApiConfig } from "../config/config.js";
 import { DB_HANDLE } from "../database/database.module.js";
 import { assertDemoAllowed, DemoSeedError, seedDemo } from "../demo/seed.js";
 import { VAULT } from "../integrations/integrations.module.js";
+import { JobQueueService } from "../jobs/job-queue.service.js";
+import { OBJECT_STORAGE } from "../uploads/storage.provider.js";
 import type { StaffCaller } from "./businesses.service.js";
 
 /** Whether this stage may create demo accounts (feature 014 AC-SEC-001, spec 027 FR-035). */
@@ -55,6 +58,8 @@ export class AccountsService {
   constructor(
     @Inject(DB_HANDLE) private readonly handle: DbHandle,
     @Inject(VAULT) private readonly vault: Vault,
+    @Inject(OBJECT_STORAGE) private readonly storage: ObjectStoragePort,
+    private readonly jobs: JobQueueService,
     @Inject(API_CONFIG) private readonly config: ApiConfig,
   ) {}
 
@@ -108,7 +113,7 @@ export class AccountsService {
     }
     try {
       const result = await seedDemo(
-        { db: this.handle.db, vault: this.vault },
+        { db: this.handle.db, vault: this.vault, storage: this.storage, jobs: this.jobs },
         { email, guideUrl: this.config.GUIDE_URL, staffUserId: caller.userId },
       );
       return {

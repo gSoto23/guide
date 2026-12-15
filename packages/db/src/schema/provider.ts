@@ -11,6 +11,7 @@ import {
 } from "@guidesk/domain";
 import { sql, type SQL } from "drizzle-orm";
 import {
+  boolean,
   check,
   doublePrecision,
   index,
@@ -66,6 +67,8 @@ export const codeValidation = pgTable(
       onDelete: "set null",
     }),
     createdAt: createdAt(),
+    // Spec 031b (D1, research R1): made by the demo command; copied at insert, fixed after.
+    demo: boolean("demo").notNull().default(false),
   },
   (t) => [
     index("code_validation_business_idx").on(t.businessId, t.createdAt.desc()),
@@ -202,6 +205,8 @@ export const purchase = pgTable(
     correctedAt: timestamp("corrected_at", { withTimezone: true }),
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
     locationPurgedAt: timestamp("location_purged_at", { withTimezone: true }),
+    // Spec 031b (D1, research R1): made by the demo command; copied at insert, fixed after.
+    demo: boolean("demo").notNull().default(false),
   },
   (t) => [
     uniqueIndex("purchase_live_validation_uq")

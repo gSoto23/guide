@@ -159,10 +159,17 @@ export function missingLabels(missing: readonly MissingBusinessItem[]): MissingB
 /**
  * Spec 028 FR-007: the zone a pin gives, as the database stores it on save (`zone_for_point`): the
  * nearest center among the circles that contain the pin, then the code prefix; null is «Sin zona».
+ * Only zones of the business's kind count: a demo business gets demo zones, a real one real zones
+ * (spec 031b research R2).
  */
-export function zoneOfPin(zones: readonly AdminZone[], pin: Pin | null): AdminZone | null {
+export function zoneOfPin(
+  zones: readonly AdminZone[],
+  pin: Pin | null,
+  demo = false,
+): AdminZone | null {
   if (!pin) return null;
   const containing = zones
+    .filter((zone) => zone.demo === demo)
     .map((zone) => ({ zone, meters: distanceMeters(zone.center, pin) }))
     .filter(({ zone, meters }) => meters <= zone.radiusKm * 1000)
     .sort((a, b) => a.meters - b.meters || a.zone.codePrefix.localeCompare(b.zone.codePrefix));

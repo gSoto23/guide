@@ -20,6 +20,7 @@ import { useSubmissionKey } from "@/lib/admin/submission-key";
 import { problemOf } from "@/lib/properties-api";
 import { PageHeader } from "../shell/page-header";
 import { useAdminAccessCheck, useAdminWrite } from "./admin-actions";
+import { DemoBadge } from "./demo";
 
 type Editing = { kind: "new" } | { kind: "edit"; souvenir: SouvenirView };
 
@@ -346,6 +347,7 @@ export function SouvenirCatalog({ locale }: { locale: string }) {
     <>
       {item.shop.name}
       {item.shop.status === "out" ? <span className="badge"> {t("shopIsOut")}</span> : null}
+      {item.shop.demo ? <DemoBadge /> : null}
     </>
   );
   const edit = (item: SouvenirView) => (
