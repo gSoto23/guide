@@ -189,6 +189,9 @@ AWS_PROFILE=guidesk-staging GUIDESK_EMAIL_SENDER=<verified-sender-address> pnpm 
 - Staging's email sender is one address. SES emails it a verification link after the deploy that
   creates the identity, and the SES sandbox only delivers to verified recipients. An address sender
   gets no DMARC or DKIM records; those exist only for a domain sender (`infra/email.ts`).
+- `sst deploy` returns only once ECS runs the new API and worker tasks (`wait: true` in
+  `infra/services.ts`), which can take about 15 minutes. Before that, a finished deploy could still
+  serve the old code for that long.
 - After the deploy, run the migrations as a one-off task of the API (the deploy workflow does the
   same):
 

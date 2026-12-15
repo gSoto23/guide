@@ -2783,7 +2783,7 @@
       "location": {
         "label": "Location",
         "at_business": "At the business ✓",
-        "away": "Away from the business ({meters} m)",
+        "away": "Away from the business ({distance})",
         "no_business_pin": "The business has no location",
         "purged": "Location deleted (over 12 months)"
       },

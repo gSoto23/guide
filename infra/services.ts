@@ -92,6 +92,9 @@ export const api = new sst.aws.Service("Api", {
   cluster,
   image: { context: ".", dockerfile: "apps/api/Dockerfile", cache: imageCache },
   architecture: "arm64",
+  // `sst deploy` returns only once ECS runs the new tasks, so a green deploy means the new code
+  // is live (staging check of 033a, 2026-12-15: the API rolled out 14 minutes after the deploy).
+  wait: true,
   cpu: "0.25 vCPU",
   memory: "0.5 GB",
   scaling: stageConfig.apiScaling,
@@ -146,6 +149,8 @@ export const worker = new sst.aws.Service("Worker", {
   cluster,
   image: { context: ".", dockerfile: "apps/worker/Dockerfile", cache: imageCache },
   architecture: "arm64",
+  // Like the API: the deploy waits until the new tasks are running.
+  wait: true,
   cpu: "0.25 vCPU",
   memory: "0.5 GB",
   link: linked,

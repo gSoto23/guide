@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { AuditPurchaseDetail } from "@guidesk/contracts";
+import { formatDistance } from "@guidesk/domain";
 import { apiFetch } from "@/lib/api";
 import { formatMoment } from "@/lib/admin/audit";
 import { formatColones } from "@/lib/provider/format";
@@ -151,7 +152,10 @@ export function InvoiceReviewPanel({
           {t("location.label")}:{" "}
           <span className={detail.location.kind === "away" ? "badge badge-waiting" : undefined}>
             {t(`location.${detail.location.kind}`, {
-              meters: detail.location.kind === "away" ? detail.location.meters : 0,
+              distance:
+                detail.location.kind === "away"
+                  ? formatDistance(detail.location.meters, locale)
+                  : "",
             })}
           </span>
         </li>
