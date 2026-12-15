@@ -74,6 +74,16 @@ iPhone, and confirm that the photos load. The worker re-fetches photos as images
 should apply; if Safari blocks them anyway, add the media origins to the guide's `connect-src`
 (the audit of #110).
 
+Recheck on d901841 (#110 deployed, 2026-12-15, the coordinator, Chrome): the guide's and sw.js's
+`img-src` and the portal's list both bucket hosts. Casa Prueba La Fortuna's property link,
+`/benefits?r=country`, with the service worker unregistered: 6 of 6 photos. The next load, under
+the worker: 0 of 6, each `/api/v1/guest/media/network/<id>/small` failing with `net::ERR_FAILED`
+and nothing in the console. The worker's `fetch()` follows the redirect to the regional host, and
+the worker's own policy (sent with /sw.js) allowed `connect-src 'self'` only, so every returning
+guest and every installed guide lost its photos. Fixed in the guide's `connect-src` (the PR after
+#111); the coordinator rechecks Chrome and Safari on an iPhone after it deploys. Portal photos load
+(the admin business page, 3 of 3, regional host; the portal's worker has no fetch handler).
+
 Left on staging: «Demo · Guidesk 2» (intended); three stay links opened once; the provider panel's
 selected business is Volcán y Río Aventura; the portal workspace is back on «Demo · Guidesk».
 

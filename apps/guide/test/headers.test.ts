@@ -45,12 +45,12 @@ describe("guest app headers", () => {
       mapsKey: null,
     });
     expect(csp).toContain("img-src 'self' data:;");
+    expect(csp).toContain("connect-src 'self';");
   });
 
   it("allows the media bucket's global and regional hosts for images and media (031b T034)", () => {
     // As infra/storage.ts `bucketOrigins` sets GUIDE_MEDIA_ORIGINS. The SDK signs on the regional
-    // host: with the global host alone, staging showed no photo. The service worker re-fetches
-    // photos as images, so the same img-src covers it.
+    // host: with the global host alone, staging showed no photo.
     const both =
       "https://media-bucket.s3.amazonaws.com https://media-bucket.s3.us-east-1.amazonaws.com";
     const config = loadConfig({ GUIDE_MEDIA_ORIGINS: both, PORTAL_URL: "https://portal.example" });
@@ -58,6 +58,9 @@ describe("guest app headers", () => {
     const csp = contentSecurityPolicy(config);
     expect(csp).toContain(`img-src 'self' data: ${both};`);
     expect(csp).toContain(`media-src 'self' ${both};`);
+    // The service worker's `fetch()` of a photo follows the redirect to the bucket under
+    // connect-src: without both hosts, every page it controls showed no photo (T034 recheck).
+    expect(csp).toContain(`connect-src 'self' ${both};`);
     // Locally the portal's origin serves media.
     expect(loadConfig({ PORTAL_URL: "http://localhost:3290" }).mediaOrigins).toEqual([
       "http://localhost:3290",
