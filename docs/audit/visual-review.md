@@ -578,7 +578,7 @@ Every page ID of the UI plan §3 (39: G1–G9, H1–H14, P1–P6, A1–A7, W1–
 | P1 | Entrada | checked 390 + 1280 | matches with variants | fix: «o»/«Tu email» vs «correo», host tagline on desktop; shell fix (all P): tab order must be Validar · Reservas · Compras · Estado, no visible account menu/«Salir», spacing; FD: door illustration, welcome order |
 | P2 | Validar código | checked 390 + 1280 | matches with variants | fix: pill alignment on invalid results, «No existe» omits typed code |
 | P3 | Registrar compra | checked 390 + 1280 | matches with variants | fix: no back link, «Registrar compra» below fold (compact form), bare «—», correction window missing, «con factura» clipped at 390, «12 puntos» copy, not-found copy; FD: saved-page order |
-| P4 | Canjear puntos | checked 390 + 1280 | differs | fix (V1-07): souvenir rows cramped, «No alcanza» squeezes the name at 390 and spills out of its card at 1280; one souvenir per row with points and «No alcanza» on a second line (merged in #118) |
+| P4 | Canjear puntos | checked 390 + 1280 | matches with variants | fix (V1-07, merged in #118): one souvenir per row with the points and «No alcanza» on a second line, in place of the mockup's two-column grid on desktop |
 | P5 | Estado de cuenta | checked 390 + 1280 | matches with variants | fix: «¿Una compra mal registrada?» lead-in, desktop two-column layout, amount to pay not the headline figure; Caja without Estado accepted |
 | P6 | Reservas | checked, shots missing: booking detail and rows with data («Marisquería Brisa») | matches with variants | fix: page opens for a business without bookings, «Elige una reserva» shown on empty list |
 | A1 | Resumen | not built (planned in spec 033); no section in notes | n/a | none |
@@ -597,7 +597,7 @@ Admin frame (all A pages): fix: sidebar «Pagos» should read «Pagos a hosts»;
 ### Counts
 
 Status (39 pages): checked 390 + 1280: 18 · checked, shots missing: 16 · not built: 3 (A1, A4, W2) · deferred: 2 (W1, W3).
-Verdict (36 built pages): matches 3 (H7, H12, H13) · matches with variants 18 · differs 15.
+Verdict (36 built pages): matches 3 (H7, H12, H13) · matches with variants 19 · differs 14.
 Pages with no section in the notes: A1, A4, W2.
 
 Tags, counted as items in the notes (cross-page and frame items counted once; W1 and W3 deferred items counted per area; approximate for *accepted*, which the notes often bundle):
@@ -665,3 +665,9 @@ Admin and public
 
 - ~~`--color-accent` (the portal's sol) has no use in the portal stylesheet.~~ Removed with sol in
   V1-08 (audit NIT on #116).
+- After a brand change, a returning visitor can see the old logo once. The portal serves
+  `/brand/guidesk-logo.svg` (the header logo) with `max-age=0, s-maxage=86400,
+  stale-while-revalidate=86400`, so the CDN answers the first request with its stale copy, and the
+  guide serves `/icons/*` with `max-age=86400`. Seen once on staging after V1-08, gone on reload.
+  A versioned file name (or `?v=`) on the header logo and the guide icons would avoid it; worth
+  doing with the next change to those files.
