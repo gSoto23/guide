@@ -168,10 +168,10 @@ export function StaysList(props: StaysListProps) {
               {stay.guestNameRemoved ? <p className="muted">{t("nameRemoved")}</p> : null}
               <p className="property-meta">
                 {stay.mayBeBlock ? (
-                  <span className="badge badge-warning">{t("mayBeBlock")}</span>
+                  <span className="badge badge-waiting">{t("mayBeBlock")}</span>
                 ) : null}
                 {stay.possiblyOutdated ? (
-                  <span className="badge badge-warning">{t("possiblyOutdated")}</span>
+                  <span className="badge badge-waiting">{t("possiblyOutdated")}</span>
                 ) : null}
               </p>
               {stay.possiblyOutdated ? (

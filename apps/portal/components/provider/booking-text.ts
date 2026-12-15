@@ -26,12 +26,12 @@ export function bookingStatusText(
   return t(`status.${row.status}`);
 }
 
-/** The pill's class: green for a yes, amber while waiting, plain for the rest (C3). */
+/** The pill's class: green for a yes, amber while waiting, neutral for the rest (C3). */
 export function bookingStatusClass(row: Pick<ProviderBookingRow, "status" | "past">): string {
-  if (row.past) return "badge badge-warning-status";
+  if (row.past) return "badge badge-waiting";
   if (row.status === "confirmed" || row.status === "came") return "badge badge-success";
-  if (row.status === "pending" || row.status === "proposed") return "badge badge-warning-status";
-  return "badge";
+  if (row.status === "pending" || row.status === "proposed") return "badge badge-waiting";
+  return "badge badge-neutral";
 }
 
 /** What the panel says when an answer is refused (contracts/bookings-api.md). */

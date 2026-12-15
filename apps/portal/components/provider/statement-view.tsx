@@ -66,13 +66,13 @@ function useIssuedStatus() {
             className: "badge badge-success",
           };
     }
-    if (totalCrc < 0) return { label: t("statusGuideskPays"), className: "badge" };
+    if (totalCrc < 0) return { label: t("statusGuideskPays"), className: "badge badge-neutral" };
     return issued.status === "overdue"
       ? {
           label: t("statusOverdue", { date: day(issued.dueOn) }),
-          className: "badge badge-warning-status",
+          className: "badge badge-danger",
         }
-      : { label: t("statusDue", { date: day(issued.dueOn) }), className: "badge" };
+      : { label: t("statusDue", { date: day(issued.dueOn) }), className: "badge badge-waiting" };
   };
 }
 

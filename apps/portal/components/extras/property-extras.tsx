@@ -298,7 +298,7 @@ export function PropertyExtras({
                 <h2>{name}</h2>
                 <p>
                   {formatPrice(locale, extra.price, extra.currency, t("free"))}
-                  {!extra.visible && <span className="badge badge-warning">{t("hidden")}</span>}
+                  {!extra.visible && <span className="badge badge-neutral">{t("hidden")}</span>}
                 </p>
                 <p className="muted">{rules(extra)}</p>
                 {canEdit && (

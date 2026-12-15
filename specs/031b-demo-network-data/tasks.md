@@ -134,7 +134,7 @@ panel shows purchases, bookings and statements.
   and e2e specs (2026-12-14: all pass locally; format caught migration 0063's snapshot and the
   journal, now formatted; knip lists only untracked Finder copies; e2e as in T032, with 027's
   admin-accounts passing on a second run, see the follow-ups)
-- [ ] T034 Staging: after merge and deploy, the coordinator runs quickstart.md's checks; log the
+- [x] T034 Staging: after merge and deploy, the coordinator runs quickstart.md's checks; log the
   results here and in quickstart.md. Run on 2026-12-15 (8ba64fd): steps 1, 4, 5 and 7 pass; 2, 6
   and 8 pass except photos; 3 passes on a recheck with a real house; 9 skipped (quickstart.md,
   «Staging results»). No photo rendered because the CSPs lacked the media bucket's regional host,
@@ -144,8 +144,11 @@ panel shows purchases, bookings and statements.
   under the worker in a browser that had installed it before: #112 changed only the /sw.js header,
   so the installed worker kept its old policy. /sw.js now carries a stamp of its policy and the
   worker's VERSION is v3, so a policy change ships a new worker; a new e2e test
-  (`guest-sw-media.spec.ts`) fails on d901841 and passes after #112 on a fresh install. Stays open
-  until the coordinator rechecks Chrome and Safari on an iPhone after that fix deploys.
+  (`guest-sw-media.spec.ts`) fails on d901841 and passes after #112 on a fresh install (#114).
+  Closed on 2026-12-15: after #114 deployed (0fbaa8e, /sw.js stamped `d241d8465a4580fd`), the
+  coordinator's Chrome, which still had the pre-#112 worker, installed the v3 worker on the first
+  visit and showed 6 of 6 photos on the reload. Playwright WebKit passes the same test locally
+  before and after #112; a check on a real iPhone's Safari is optional for the founder.
 
 ## Dependencies
 
@@ -169,6 +172,10 @@ panel shows purchases, bookings and statements.
   month's seeded purchases fall on earlier stays (the 1st and 8th) and the current stays start
   yesterday. Seeding one purchase on each house's current stay would let the guest's points show
   purchases (US1 was reworded to what is built). Casa Demo Completa has no `near` business.
+- WebKit in CI: deferred by the founder on 2026-12-15 («No por ahora»). CI runs Chromium only;
+  the service worker bug (#114) was Chromium's, and WebKit passes `guest-sw-media.spec.ts`
+  locally. Revisit if the guide's offline or worker features grow: one more Playwright project for
+  that spec, about 1–2 minutes per e2e run to install WebKit.
 - Staging T034 (NIT): a sent statement past its due date (November's, due 10 Dec, demo made 14
   Dec) still reads «Por pagar · vence el 10 dic», because the overdue job skips demo rows. The
   seed could mark it overdue when its due date has passed.

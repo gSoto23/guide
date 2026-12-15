@@ -3077,6 +3077,13 @@
       "otherCountry": "Es de una casa en otro país: sin descuento aquí",
       "revoked": "Este código ya no vale: sin descuento",
       "unknown": "No encontramos ese código: sin descuento",
+      "state": {
+        "expired": "Vencido",
+        "not_yet_valid": "No válido aún",
+        "other_country": "De otro país",
+        "revoked": "Anulado",
+        "unknown": "No existe"
+      },
       "validUntil": "Vale hasta",
       "house": "Casa en",
       "noName": "Sin el nombre del huésped",
@@ -3153,6 +3160,7 @@
       "none": "Todavía no hay compras hoy.",
       "pending": "Validados sin registrar",
       "pendingRow": "Validado a las {time}",
+      "pendingStatus": "Sin registrar",
       "registerLink": "Registrar",
       "row": "{amount} · {time}",
       "withInvoice": "con factura",

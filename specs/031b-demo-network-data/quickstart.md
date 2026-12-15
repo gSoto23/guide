@@ -98,6 +98,14 @@ through the real cross-origin redirect) fails on d901841 and passes from 376280a
 run locally (its browser build is not installed); the coordinator rechecks Chrome and Safari on an
 iPhone after the fix deploys.
 
+Recheck on 0fbaa8e (#114 deployed, 2026-12-15, the coordinator, Chrome with the pre-#112 worker
+still installed): /sw.js starts with `// policy d241d8465a4580fd`. The first visit to Casa Prueba
+Real · La Fortuna /benefits?r=country installed the v3 worker; on the reload the page showed 6 of 6
+photos under it. **Photos pass.** After the founder approved the download, Playwright WebKit (27.2)
+ran `guest-sw-media.spec.ts`: it passes on d901841 and on 0fbaa8e, so the bug was Chromium's (it
+applies the worker's `connect-src` to the redirected fetch). Safari on a real iPhone was not
+checked (the simulator has no network); that check is optional for the founder.
+
 Left on staging: «Demo · Guidesk 2» (intended); three stay links opened once; the provider panel's
 selected business is Volcán y Río Aventura; the portal workspace is back on «Demo · Guidesk».
 

@@ -24,12 +24,12 @@ type ReasonBody = { reasonCode: ServiceRequestReason; reasonText?: string };
 
 const BADGE: Record<MemberServiceRequest["status"], string> = {
   // FR-035: status colors by meaning; the text always names the status.
-  waiting: "badge badge-warning-status",
+  waiting: "badge badge-waiting",
   confirmed: "badge badge-success",
-  declined: "badge",
-  cancelled: "badge",
-  host_cancelled: "badge",
-  expired: "badge",
+  declined: "badge badge-neutral",
+  cancelled: "badge badge-neutral",
+  host_cancelled: "badge badge-neutral",
+  expired: "badge badge-neutral",
 };
 
 /**

@@ -130,7 +130,7 @@ export function BusinessesShell({ locale, children }: { locale: string; children
                         {t(`statuses.${item.status}`)}
                       </span>
                       {item.missing.length > 0 ? (
-                        <span className="badge badge-warning-status">{t("missing.title")}</span>
+                        <span className="badge badge-waiting">{t("missing.title")}</span>
                       ) : null}
                     </span>
                   </a>

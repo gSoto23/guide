@@ -158,7 +158,7 @@ function ContentCard({
       <div className="content-item-head">
         <h3>{t(`kinds.${item.kind}`)}</h3>
         <span
-          className={`badge ${item.reviewState === "unreviewed" ? "badge-warning" : "badge-ready"}`}
+          className={`badge ${item.reviewState === "unreviewed" ? "badge-waiting" : "badge-success"}`}
         >
           {label}
         </span>

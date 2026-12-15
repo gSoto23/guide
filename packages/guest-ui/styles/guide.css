@@ -41,6 +41,11 @@
   --danger-tint: #fbe4ea;
   --focus: #1e5bd6;
   --notice: #fdf1d8;
+  /* Status tones (UI plan §5.3, V1-02), the portal's success and warning pairs. */
+  --success: #1b6e3a;
+  --success-tint: #e7f5ec;
+  --waiting: #7a4d00;
+  --waiting-tint: #fff3dc;
   --primary-tint: #f6e3db;
   --on-primary: #ffffff;
   --shadow: 0 10px 40px rgb(43 33 28 / 0.16);
@@ -1543,12 +1548,14 @@ dialog.sheet::backdrop {
   font-size: 0.9375rem;
 }
 
-/* Spec 026 FR-012: the status as a chip, Pendiente, Aprobado or Rechazado. */
+/* Spec 026 FR-012: the status as a chip, Pendiente, Aprobado or Rechazado. The tones of UI plan
+   §5.3 (V1-02): waiting amber, success green, the rest neutral. No red in front of the guest (C3). */
 .request-status {
   display: inline-block;
   padding: 0.125rem 0.625rem;
   border-radius: 999px;
   background: var(--fill);
+  color: var(--label-2);
   font-size: 0.9375rem;
   font-weight: 600;
 }
@@ -1557,15 +1564,16 @@ dialog.sheet::backdrop {
   margin-bottom: 0.375rem;
 }
 
-.request[data-status="confirmed"] .request-status {
-  background: var(--primary-tint);
-  color: var(--primary-strong);
+.request[data-status="waiting"] .request-status,
+.booking[data-tone="waiting"] .request-status {
+  background: var(--waiting-tint);
+  color: var(--waiting);
 }
 
-.request[data-status="declined"] .request-status,
-.request[data-status="host_cancelled"] .request-status {
-  background: var(--danger-tint);
-  color: var(--danger);
+.request[data-status="confirmed"] .request-status,
+.booking[data-tone="done"] .request-status {
+  background: var(--success-tint);
+  color: var(--success);
 }
 
 .request-reopen {
@@ -2028,20 +2036,8 @@ dialog.sheet::backdrop {
   font-weight: 600;
 }
 
-/* Spec 030 C3: a booking's status by meaning (waiting, done, closed); a decline is never red. */
-.booking[data-tone="waiting"] .request-status {
-  background: var(--notice);
-  color: var(--label);
-}
-
-.booking[data-tone="done"] .request-status {
-  background: var(--primary-tint);
-  color: var(--primary-strong);
-}
-
-.booking[data-tone="closed"] .request-status {
-  color: var(--label-2);
-}
+/* Spec 030 C3: a booking's status by meaning (waiting, done, closed) uses the request chip's tones
+   above; a decline is never red. */
 
 .booking-actions {
   display: flex;

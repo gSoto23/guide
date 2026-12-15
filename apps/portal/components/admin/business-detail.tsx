@@ -154,7 +154,7 @@ export function BusinessDetailView({
       ) : null}
       {missing.length > 0 ? (
         <p>
-          <span className="badge badge-warning-status">{t("missing.title")}</span>{" "}
+          <span className="badge badge-waiting">{t("missing.title")}</span>{" "}
           {missing.map((item) => t(`missing.${item}`)).join(", ")}
         </p>
       ) : null}

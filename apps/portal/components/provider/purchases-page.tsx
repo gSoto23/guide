@@ -89,6 +89,7 @@ export function PurchasesPage() {
                   <li key={item.validationId}>
                     <span className="provider-result-code">{item.code}</span>
                     <span className="muted">{t("pendingRow", { time: time(item.createdAt) })}</span>
+                    <span className="badge badge-waiting">{t("pendingStatus")}</span>
                     {/* A full page load, so the purchase page's geolocation policy applies (C18). */}
                     <a
                       href={`/${locale}/provider/validate/${encodeURIComponent(item.code)}/purchase?v=${item.validationId}`}
@@ -132,7 +133,7 @@ export function PurchasesPage() {
                     ) : null}
                   </span>
                   {item.cancelled ? (
-                    <span className="provider-badge">{t("cancelled")}</span>
+                    <span className="badge badge-neutral">{t("cancelled")}</span>
                   ) : (
                     <span className="muted">
                       {t("points", { points: provider("points", { count: item.points }) })}

@@ -99,7 +99,7 @@ export function RemovedProperties({ locale }: { locale: string }) {
           <li key={item.id} className="content-item">
             <div className="content-item-head">
               <h3>{item.name}</h3>
-              <span className="badge badge-warning">
+              <span className="badge badge-waiting">
                 {removedText("daysLeft", { days: daysLeft(item.purgeAfter, now) })}
               </span>
             </div>

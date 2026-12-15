@@ -93,6 +93,19 @@ describe("the validation result (spec 029 FR-011, FR-012)", () => {
     }
   });
 
+  it("names the refusal in a status pill: not yet valid waits, the rest are danger (UI plan §5.3)", () => {
+    const early = result(invalid({ result: "not_yet_valid", firstDay: "2026-12-20" }));
+    expect(early).toContain("provider-result is-waiting");
+    expect(early).toContain('<span class="badge badge-waiting">No válido aún</span>');
+    const expired = result(invalid({ result: "expired", lastDay: "2026-12-12" }));
+    expect(expired).toContain("provider-result is-invalid");
+    expect(expired).toContain('<span class="badge badge-danger">Vencido</span>');
+    expect(result(invalid({ result: "unknown", code: null }))).toContain(
+      '<span class="badge badge-danger">No existe</span>',
+    );
+    expect(result(VALID)).not.toContain("badge-");
+  });
+
   it("offers redeeming at a shop, and nothing once registered, out or after 24 hours", () => {
     const shop = { ...VALID, offer: null, balance: 120 };
     expect(result(shop)).toContain("Tiene 120 puntos");

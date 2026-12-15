@@ -5,8 +5,8 @@ import { payoutStatusClass } from "../lib/admin/payouts";
 describe("payouts helpers", () => {
   it("marks ready as good news, waiting and missing details as warnings, a roll-over as neutral", () => {
     expect(payoutStatusClass("ready")).toBe("badge badge-success");
-    expect(payoutStatusClass("waiting")).toBe("badge badge-warning-status");
-    expect(payoutStatusClass("missing_details")).toBe("badge badge-warning-status");
-    expect(payoutStatusClass("rolls_over")).toBe("badge");
+    expect(payoutStatusClass("waiting")).toBe("badge badge-waiting");
+    expect(payoutStatusClass("missing_details")).toBe("badge badge-waiting");
+    expect(payoutStatusClass("rolls_over")).toBe("badge badge-neutral");
   });
 });

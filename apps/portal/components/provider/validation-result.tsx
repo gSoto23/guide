@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import type { ProviderValidationView } from "@guidesk/contracts";
 import { isRegistrableResult, todayIn } from "@guidesk/domain";
-import { check, close, Icon } from "@guidesk/ui";
+import { check, clock, close, Icon } from "@guidesk/ui";
 import type { Problem } from "@/lib/api";
 import { formatClock, formatPercent, formatShortDay, formatTime } from "@/lib/provider/format";
 
@@ -83,18 +83,24 @@ export function ValidationResult({ view, locale, timeZone, out, now }: ResultPro
     unknown: t("unknown"),
   }[view.result];
 
+  // UI plan §5.3: a code that isn't valid yet waits; the other refusals are danger.
+  const waiting = view.result === "not_yet_valid";
+  const tone = registrable ? "is-valid" : waiting ? "is-waiting" : "is-invalid";
+
   return (
     <div className="provider-column">
-      <section
-        className={`card provider-result ${registrable ? "is-valid" : "is-invalid"}`}
-        aria-labelledby="provider-result-title"
-      >
+      <section className={`card provider-result ${tone}`} aria-labelledby="provider-result-title">
         <span className="provider-result-icon" aria-hidden="true">
-          <Icon data={registrable ? check : close} />
+          <Icon data={registrable ? check : waiting ? clock : close} />
         </span>
         <h1 id="provider-result-title" ref={heading} tabIndex={-1}>
           {valid ? t("valid") : registrable ? t("booking") : t("invalid")}
         </h1>
+        {registrable ? null : (
+          <span className={`badge ${waiting ? "badge-waiting" : "badge-danger"}`}>
+            {t(`state.${view.result}`)}
+          </span>
+        )}
         {view.code ? <p className="provider-result-code">{view.code}</p> : null}
         {reason ? <p>{reason}</p> : null}
         {view.booking ? (

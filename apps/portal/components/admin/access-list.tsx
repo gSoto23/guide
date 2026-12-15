@@ -173,10 +173,10 @@ export function AccessList({
             <span
               className={
                 access.blocked
-                  ? "badge"
+                  ? "badge badge-neutral"
                   : access.status === "active"
                     ? "badge badge-success"
-                    : "badge badge-warning-status"
+                    : "badge badge-waiting"
               }
             >
               {access.blocked

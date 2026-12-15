@@ -190,7 +190,9 @@ and a chevron.
 
 **Components added or reshaped:** segmented control for tabs (surface track, the current item on the page background
 with a terracota outline and text); filter toolbar (`.toolbar-field` keeps each label visible);
-status pills by meaning (waiting = warning, confirmed = success, closed = neutral); option cards with
+status pills by meaning in the four tones of the UI plan §5.3 (waiting = warning, done = success,
+closed = neutral, blocked or wrong = danger; V1-02, 2026-12-14), and a plain outline badge is a
+label, never a status; option cards with
 a chosen state (`:has(input:checked)`: terracota edge and tint) and the brand `accent-color`; quiet
 buttons for secondary actions next to one primary action; a quiet danger button for delete inside
 lists; a chevron back link above sub-page titles; a CSS-only loading placeholder for empty pages and

@@ -35,7 +35,9 @@ export function GuideStatusCard({
       {guide && state ? (
         <>
           <p>
-            <span className={`badge ${guide.status === "published" ? "badge-ready" : ""}`}>
+            <span
+              className={`badge ${guide.status === "published" ? "badge-success" : "badge-waiting"}`}
+            >
               {g(`guideStatus.${state}`)}
             </span>
           </p>

@@ -123,11 +123,13 @@ export function ImportRunView({ locale, importRunId }: { locale: string; importR
               </h3>
               <span
                 className={`badge ${
-                  item.outcome === "failed" || item.outcome === "skipped"
-                    ? "badge-warning"
-                    : item.outcome === "pending"
-                      ? ""
-                      : "badge-ready"
+                  item.outcome === "failed"
+                    ? "badge-danger"
+                    : item.outcome === "skipped"
+                      ? "badge-neutral"
+                      : item.outcome === "pending"
+                        ? ""
+                        : "badge-success"
                 }`}
               >
                 {t(`outcomes.${item.outcome}`)}

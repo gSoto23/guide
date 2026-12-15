@@ -3077,6 +3077,13 @@
       "otherCountry": "It belongs to a house in another country: no discount here",
       "revoked": "This code no longer works: no discount",
       "unknown": "We couldn't find that code: no discount",
+      "state": {
+        "expired": "Expired",
+        "not_yet_valid": "Not valid yet",
+        "other_country": "Other country",
+        "revoked": "Revoked",
+        "unknown": "Doesn't exist"
+      },
       "validUntil": "Valid until",
       "house": "House in",
       "noName": "Without the guest's name",
@@ -3153,6 +3160,7 @@
       "none": "No purchases yet today.",
       "pending": "Validated, not registered",
       "pendingRow": "Validated at {time}",
+      "pendingStatus": "Not registered",
       "registerLink": "Register",
       "row": "{amount} · {time}",
       "withInvoice": "with invoice",
