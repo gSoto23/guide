@@ -31,8 +31,8 @@
 
 ## Notes
 
-- The new founder questions (B1–B6) are recorded in Clarifications with recommendations; the spec
-  follows them until the answers arrive. Spec 034's Q1–Q12 are confirmed.
+- The new founder questions (B1–B6) are recorded in Clarifications; the founder confirmed all six
+  on 2026-12-15, as spec 034's Q1–Q12.
 - The gateway (Tilopay) is a founder decision, so it is named; its operation names appear only in
   the Assumptions and the checklist for the founder, as facts from its public documentation.
-- Building waits for the coordinator (the UX work may come first).
+- Building comes after the V2 UX stage (V2a, V2b), per the founder's order of 2026-12-15.

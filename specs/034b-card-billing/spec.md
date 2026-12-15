@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-15
 
-**Status**: Draft (spec only; building waits for the coordinator)
+**Status**: Draft, founder questions confirmed (built after V2b)
 
 **Input**: User description: "034b Card billing, the second half of spec 034
 ([specs/034-plans-billing](../034-plans-billing/spec.md), User Stories 5 to 7 and FR-030 to FR-035
@@ -67,35 +67,37 @@ before the first charge (Q11); in 034b the host chooses each new house's plan wi
 (Q12); Tilopay as the gateway.
 
 New questions for the founder, sent through the coordinator on 2026-12-15, each with a
-recommendation. The spec follows the recommendations until the answers arrive.
+recommendation. The founder approved all six on 2026-12-15 («Sí, a todo»). The order of work is the
+B6 copy change, then the V2 UX stage (V2a, V2b), then 034b.
 
-- B1: How does charging start? → A (recommended, pending): staff set the first billing month in the
-  admin portal («Cobros»: «Empezar a cobrar desde»), at least 30 days after that moment. Every owner
-  of an account with paid houses gets the notice email at once, and the plan card shows «Cobramos
-  desde el 1 de marzo». Until then nothing is charged, and turning it off again stops future
-  charges.
+- B1: How does charging start? → A (recommended; founder-confirmed 2026-12-15): staff set the first
+  billing month in the admin portal («Cobros»: «Empezar a cobrar desde»), at least 30 days after
+  that moment. Every owner of an account with paid houses gets the notice email at once, and the
+  plan card shows «Cobramos desde el 1 de marzo». Until then nothing is charged, and turning it off
+  again stops future charges.
 - B2: What happens to houses that staff put on Pro or Business in 034a, in accounts with no card,
-  once charging starts? → A (recommended, pending): an account whose monthly total is USD 0 (for
-  example a pilot partner with a price of 0 in A7, or a demo account) needs no card. The others get
-  the notice email asking for a card; if the first charge finds no card, it follows the declined
-  card path (emails, banner, «Sin tarjeta» in A7, retries on days 3 and 7, then the Free reply cap).
-  Their houses keep their plans; staff can set a price of 0 or move them.
-- B3: After the last retry fails, are the following days billed? → A (recommended, pending): no.
-  From the day the paid houses count as Free for the reply cap until a charge succeeds, those days
-  are not billed, because the account only gets Free replies. The failed month itself stays owed
-  until it is paid or staff waive it.
-- B4: Can the owner remove the card? → A (recommended, pending): only by replacing it while the
-  account has paid houses or an unpaid charge. With no paid house and nothing owed, the owner can
-  remove it, and Guidesk deletes the token at the gateway.
-- B5: What happens to the card when ownership moves to another member? → A (recommended, pending):
-  the card is removed at once (it is the former owner's), the new owner is asked to add one, and
-  until the next charge nothing else changes; a charge that finds no card follows the B2 path.
+  once charging starts? → A (recommended; founder-confirmed 2026-12-15): an account whose monthly
+  total is USD 0 (for example a pilot partner with a price of 0 in A7, or a demo account) needs no
+  card. The others get the notice email asking for a card; if the first charge finds no card, it
+  follows the declined card path (emails, banner, «Sin tarjeta» in A7, retries on days 3 and 7, then
+  the Free reply cap). Their houses keep their plans; staff can set a price of 0 or move them.
+- B3: After the last retry fails, are the following days billed? → A (recommended; founder-confirmed
+  2026-12-15): no. From the day the paid houses count as Free for the reply cap until a charge
+  succeeds, those days are not billed, because the account only gets Free replies. The failed month
+  itself stays owed until it is paid or staff waive it.
+- B4: Can the owner remove the card? → A (recommended; founder-confirmed 2026-12-15): only by
+  replacing it while the account has paid houses or an unpaid charge. With no paid house and nothing
+  owed, the owner can remove it, and Guidesk deletes the token at the gateway.
+- B5: What happens to the card when ownership moves to another member? → A (recommended;
+  founder-confirmed 2026-12-15): the card is removed at once (it is the former owner's), the new
+  owner is asked to add one, and until the next charge nothing else changes; a charge that finds no
+  card follows the B2 path.
 - B6 (from the 034a staging check): Hosts now see «Total: USD 15 al mes» with nothing saying they
-  are not charged. What should the plan cards say while the pilot is free? → A (recommended,
-  pending): «Durante el piloto no se cobra. Te avisamos 30 días antes de empezar a cobrar.» under
-  the total on H3's «Plan de este mes» and H14's Plan card, shipped as a small copy change now
-  rather than waiting for 034b. Once staff set the first billing month (B1), it becomes «Cobramos
-  desde el 1 de marzo» with the date.
+  are not charged. What should the plan cards say while the pilot is free? → A (recommended;
+  founder-confirmed 2026-12-15): «Durante el piloto no se cobra. Te avisamos 30 días antes de
+  empezar a cobrar.» under the total on H3's «Plan de este mes» and H14's Plan card, shipped as a
+  small copy change now rather than waiting for 034b. Once staff set the first billing month (B1),
+  it becomes «Cobramos desde el 1 de marzo» with the date.
 
 ## User Scenarios & Testing *(mandatory)*
 
