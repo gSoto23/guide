@@ -54,7 +54,7 @@
     "wifi_only": "Only the Wi-Fi password can be public.",
     "shared_block_limit": "You can have up to 50 shared blocks.",
     "storage_limit_reached": "You reached your photo and video storage limit.",
-    "ai_limit_reached": "You reached the daily AI limit. It resets at midnight (UTC).",
+    "ai_limit_reached": "You reached the daily AI limit. It resets at midnight, Costa Rica time.",
     "reveal_limit_reached": "You revealed too many locked fields in an hour. Try again later.",
     "guide_not_published": "Publish the guide first.",
     "stay_not_eligible": "That stay is no longer active.",

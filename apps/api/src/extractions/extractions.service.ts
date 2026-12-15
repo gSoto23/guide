@@ -6,7 +6,13 @@ import type {
   Extraction,
   ExtractionResult,
 } from "@guidesk/contracts";
-import { derivedBasis, extractionRequest, workspaceLimitInputs } from "@guidesk/db";
+import {
+  consumeDailyCount,
+  derivedBasis,
+  extractionRequest,
+  workspaceLimitInputs,
+  type DbHandle,
+} from "@guidesk/db";
 import {
   extractionLimit,
   extractionLimitKey,
@@ -18,8 +24,8 @@ import {
   type Role,
 } from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
-import { RateLimitService } from "../common/rate-limit.service.js";
 import { API_CONFIG, type ApiConfig } from "../config/config.js";
+import { DB_HANDLE } from "../database/database.module.js";
 import { RequestDb } from "../database/request-db.js";
 import { JobQueueService } from "../jobs/job-queue.service.js";
 import { CrossTenantService } from "../tenancy/cross-tenant.js";
@@ -53,7 +59,7 @@ function toExtraction(row: Row): Extraction {
 /**
  * Listing extraction requests (US2, T058). Text is redacted before it is stored or sent anywhere
  * (FR-012); a URL alone makes no request and no AI call (FR-011, PC-12); the daily limit is
- * counted per workspace and UTC day (FR-017).
+ * counted per workspace and Costa Rica day (FR-017; spec 035 FR-038b).
  */
 @Injectable()
 export class ExtractionsService {
@@ -61,7 +67,7 @@ export class ExtractionsService {
     private readonly requestDb: RequestDb,
     private readonly crossTenant: CrossTenantService,
     private readonly uploads: UploadsService,
-    private readonly rateLimit: RateLimitService,
+    @Inject(DB_HANDLE) private readonly handle: DbHandle,
     private readonly jobs: JobQueueService,
     @Inject(API_CONFIG) private readonly config: ApiConfig,
   ) {}
@@ -91,10 +97,10 @@ export class ExtractionsService {
     if (!inputs) throw new ApiProblem(404, "not_found");
     const now = new Date();
     const limit = extractionLimit(derivedBasis(inputs));
-    const result = await this.rateLimit.consume(
+    const result = await consumeDailyCount(
+      this.handle.db,
       extractionLimitKey(workspaceId, now),
       limit,
-      86_400,
     );
     if (!result.allowed) {
       const resetsAt = extractionLimitResetsAt(now);

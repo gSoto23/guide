@@ -7,7 +7,13 @@ import {
   workspaceLimitInputs,
   type Database,
 } from "@guidesk/db";
-import { aiUsageThreshold, JOB_QUEUES, monthBounds, type AiUsageThreshold } from "@guidesk/domain";
+import {
+  aiUsageThreshold,
+  COSTA_RICA_TIME_ZONE,
+  JOB_QUEUES,
+  monthBounds,
+  type AiUsageThreshold,
+} from "@guidesk/domain";
 import { renderPlanAiUsage, renderPlanTopUpUsedUp, type EmailLocale } from "@guidesk/emails";
 import type { EmailMessage } from "@guidesk/integrations";
 import { membersOf } from "./chat-reply.js";
@@ -15,11 +21,12 @@ import { runInJobSpan, type JobSpanDeps } from "./span.js";
 
 /**
  * AI usage emails, every 5 minutes (feature 011 research R5): for each workspace with AI replies
- * this UTC month, the highest threshold reached (80% or 100% of its limit) is claimed once in
- * `plan_usage_notice`, and only a new claim emails the owners, each in their language. Reaching
- * 100% first also claims 80%, so owners never get a late 80% email. Feature 019: the 100% email
- * says whether a top-up keeps the AI answering, and each top-up that reaches zero replies left is
- * claimed once (`exhausted_notified_at`) and emailed to the owners. Counts only.
+ * this month (the Costa Rica month, spec 035 FR-037), the highest threshold reached (80% or 100%
+ * of its limit) is claimed once in `plan_usage_notice`, and only a new claim emails the owners,
+ * each in their language. Reaching 100% first also claims 80%, so owners never get a late 80%
+ * email. Feature 019: the 100% email says whether a top-up keeps the AI answering, and each top-up
+ * that reaches zero replies left is claimed once (`exhausted_notified_at`) and emailed to the
+ * owners. Counts only.
  */
 export const PLAN_USAGE_TICK_CRON = "*/5 * * * *";
 
@@ -38,13 +45,12 @@ export interface PlanUsageTickReport {
   topUpsNotified: number;
 }
 
+/** The renewal as a date in Costa Rica time (spec 035 FR-038), for example "1 de enero de 2027". */
 function formatResetsAt(locale: EmailLocale, resetsAt: Date): string {
-  const text = new Intl.DateTimeFormat(locale === "en" ? "en-US" : "es-CR", {
+  return new Intl.DateTimeFormat(locale === "en" ? "en-US" : "es-CR", {
     dateStyle: "long",
-    timeStyle: "short",
-    timeZone: "UTC",
+    timeZone: COSTA_RICA_TIME_ZONE,
   }).format(resetsAt);
-  return `${text} UTC`;
 }
 
 /** Claims the thresholds up to `reached` for the month; true when `reached` itself is new. */
@@ -66,8 +72,7 @@ async function claim(
 export async function runPlanUsageTick(deps: PlanUsageTickDeps): Promise<PlanUsageTickReport> {
   const { db } = deps;
   const now = deps.now?.() ?? new Date();
-  const { start, resetsAt } = monthBounds(now);
-  const month = start.toISOString().slice(0, 10);
+  const { firstDay: month, resetsAt } = monthBounds(now);
   const report: PlanUsageTickReport = { checked: 0, notified: 0, topUpsNotified: 0 };
   // Workspaces with replies this month and no 100% notice yet; the sum uses (workspace_id, day).
   const rows = await db.execute<{ workspace_id: string; name: string; used: number }>(sql`

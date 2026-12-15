@@ -11,7 +11,7 @@ export interface PlanAiUsageDetails {
   threshold: 80 | 100;
   used: number;
   limit: number;
-  /** The renewal moment, already formatted for the owner (for example "1 Dec 2026, 00:00 UTC"). */
+  /** The renewal day, already formatted for the owner in Costa Rica time («1 de enero de 2027»). */
   resetsAt: string;
   planLink: string;
   /** Feature 019: AI replies left in the workspace's top-ups (0 when none). */

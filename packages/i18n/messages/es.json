@@ -54,7 +54,7 @@
     "wifi_only": "Solo la contraseña de Wi-Fi puede ser pública.",
     "shared_block_limit": "Puedes tener hasta 50 bloques compartidos.",
     "storage_limit_reached": "Llegaste al límite de almacenamiento de fotos y videos.",
-    "ai_limit_reached": "Llegaste al límite diario de IA. Se renueva a medianoche (UTC).",
+    "ai_limit_reached": "Llegaste al límite diario de IA. Se renueva a medianoche, hora de Costa Rica.",
     "reveal_limit_reached": "Revelaste demasiados campos protegidos en una hora. Inténtalo más tarde.",
     "guide_not_published": "Primero publica la guía.",
     "stay_not_eligible": "Esa estadía ya no está activa.",

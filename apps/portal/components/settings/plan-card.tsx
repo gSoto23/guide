@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { PlanSummary } from "@guidesk/contracts";
-import { askMoreHref, formatDay, formatMoment, share, usdAmount } from "@/lib/plan";
+import { askMoreHref, formatDay, formatMoment, formatRenewal, share, usdAmount } from "@/lib/plan";
 import type { CurrentWorkspace } from "@/lib/use-workspace";
 
 /**
@@ -48,7 +48,7 @@ export function PlanCard({ locale, workspace }: { locale: string; workspace: Cur
     const replyNotes = [
       aiReplies.source === "custom" ? t("custom") : t("repliesRule"),
       ...(fromTopUps > 0 ? [t("fromTopUps", { count: fromTopUps })] : []),
-      t("resets", { date: formatMoment(locale, aiReplies.resetsAt) }),
+      t("resets", { date: formatRenewal(locale, aiReplies.resetsAt) }),
     ];
     body = (
       <>

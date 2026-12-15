@@ -309,7 +309,7 @@ describe("chat.reply budgets (feature 005 US5)", () => {
     await handle.db.insert(chatUsageDaily).values({
       workspaceId: s.workspaceId,
       propertyId: s.propertyId,
-      day: sql`(now() AT TIME ZONE 'utc')::date`,
+      day: sql`(now() AT TIME ZONE 'America/Costa_Rica')::date`,
       replies: 2,
     });
     const id = await guestSays(s, "¿A qué hora es la salida?");

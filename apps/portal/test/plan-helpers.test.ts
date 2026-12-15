@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aiState, askMoreHref, mixParts, share, usdAmount } from "../lib/plan";
+import { aiState, askMoreHref, formatRenewal, mixParts, share, usdAmount } from "../lib/plan";
 
 /** Plan helpers (feature 011; top-ups from feature 019 US4). */
 describe("AI reply state", () => {
@@ -28,6 +28,13 @@ describe("AI reply state", () => {
     expect(usdAmount("en", 450)).toBe("4.50");
     expect(usdAmount("es", 450)).toBe("4,50");
     expect(usdAmount("en", 0)).toBe("0");
+  });
+
+  it("dates the renewal in Costa Rica time, with no time of day (spec 035 FR-038)", () => {
+    expect(formatRenewal("es", "2027-01-01T06:00:00.000Z")).toBe("1 de enero");
+    expect(formatRenewal("en", "2027-01-01T06:00:00.000Z")).toBe("January 1");
+    // Midnight UTC on the 1st is still the 31st in Costa Rica.
+    expect(formatRenewal("es", "2027-01-01T00:00:00.000Z")).toBe("31 de diciembre");
   });
 
   it("lists the plan mix Pro first, leaving out plans with no house (spec 034a FR-010)", () => {

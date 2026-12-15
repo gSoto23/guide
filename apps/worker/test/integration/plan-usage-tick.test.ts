@@ -190,4 +190,21 @@ describe("plan-usage.tick (FR-009)", () => {
     await again.run();
     expect(again.topUpEmails.filter((email) => email.to === s.ownerEmail)).toEqual([]);
   });
+
+  it("counts the Costa Rica month and dates the renewal without UTC (spec 035 FR-037, FR-038)", async () => {
+    const s = await seed();
+    await handle.db.update(user).set({ preferredLanguage: "en" }).where(eq(user.id, s.ownerId));
+    // 30 Nov 21:00 in Costa Rica is 1 Dec 03:00 UTC: still November.
+    await used(s, "2031-11-30", 45);
+    const late = tick("2031-12-01T03:00:00Z");
+    await late.run();
+    expect(late.emails.map((email) => email.to)).toEqual([s.ownerEmail]);
+    expect(late.emails[0]!.text).toContain("45 of its 50");
+    expect(late.emails[0]!.text).toContain("They renew on December 1, 2031.");
+    expect(late.emails[0]!.text).not.toContain("UTC");
+    // 1 Dec 00:30 in Costa Rica: a new month with no replies yet.
+    const december = tick("2031-12-01T06:30:00Z");
+    await december.run();
+    expect(december.emails).toEqual([]);
+  });
 });

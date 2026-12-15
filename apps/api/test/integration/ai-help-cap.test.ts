@@ -79,7 +79,7 @@ async function setUsed(property: string, count: number): Promise<void> {
   await db.query(
     `INSERT INTO ai_help_usage (workspace_id, property_id, month, used) VALUES ($1, $2, $3, $4)
      ON CONFLICT (property_id, month) DO UPDATE SET used = EXCLUDED.used`,
-    [team.workspaceId, property, monthBounds(new Date()).start.toISOString().slice(0, 10), count],
+    [team.workspaceId, property, monthBounds(new Date()).firstDay, count],
   );
 }
 

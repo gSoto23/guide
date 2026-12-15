@@ -88,7 +88,7 @@ describe("alert links (spec 025 research R3)", () => {
     await handle.db.insert(chatUsageDaily).values({
       workspaceId: s.workspaceId,
       propertyId: s.propertyId,
-      day: sql`(now() AT TIME ZONE 'utc')::date`,
+      day: sql`(now() AT TIME ZONE 'America/Costa_Rica')::date`,
       replies: 1,
     });
     const { deps: d, emails } = deps();

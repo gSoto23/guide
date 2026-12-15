@@ -1,19 +1,22 @@
+import { costaRicaDate, nextCostaRicaMidnight } from "../money/business-days.js";
+
 /**
  * Extraction and refresh limits (feature 002 FR-017, FR-023, FR-035). The property limit itself
  * comes from the workspace's plan (feature 011, `plans/`).
  */
 
 /**
- * Extractions per workspace per UTC day: twice the limit basis (the property limit, or for
- * unlimited plans the active properties plus 2), at least 10 (FR-017, feature 011 FR-005).
+ * Extractions per workspace per Costa Rica day (spec 035 FR-038b): twice the limit basis (the
+ * property limit, or for unlimited plans the active properties plus 2), at least 10 (FR-017,
+ * feature 011 FR-005).
  */
 export function extractionLimit(basis: number): number {
   return Math.max(10, 2 * basis);
 }
 
-/** When the daily extraction count starts again: the next UTC midnight. */
+/** When the daily extraction count starts again: the next Costa Rica midnight. */
 export function extractionLimitResetsAt(now: Date): Date {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
+  return nextCostaRicaMidnight(now);
 }
 
 /** "Refresh now" runs at most once every 5 minutes per property feed set. */
@@ -29,7 +32,7 @@ export function nextRefreshAllowedAt(lastManualRefreshAt: Date): Date {
   return new Date(lastManualRefreshAt.getTime() + REFRESH_NOW_INTERVAL_MS);
 }
 
-/** The `rate_limit_bucket` key that counts a workspace's extractions for one UTC day (FR-017). */
+/** The `rate_limit_bucket` key counting a workspace's extractions per Costa Rica day (FR-017). */
 export function extractionLimitKey(workspaceId: string, now: Date): string {
-  return `extraction:${workspaceId}:${now.toISOString().slice(0, 10)}`;
+  return `extraction:${workspaceId}:${costaRicaDate(now)}`;
 }

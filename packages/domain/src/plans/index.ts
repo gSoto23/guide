@@ -1,3 +1,7 @@
+import { zonedTimeToInstant } from "../guest/window.js";
+import { COSTA_RICA_TIME_ZONE, costaRicaDate } from "../money/business-days.js";
+import { nextMonthOf } from "../money/statement-lines.js";
+
 /**
  * Plans per property (spec 034a; business model §2.1, founder decision of 2026-12-08). Each house
  * has a plan; an account can mix them. Plans differ only in houses and AI replies: Free holds up to
@@ -135,11 +139,18 @@ export function limitBasis(mix: PlanMix): number {
   return Math.max(FREE_PROPERTY_LIMIT, activeHouses(mix) + 2);
 }
 
-/** The UTC calendar month around `now`: its first moment and the next month's (the renewal). */
-export function monthBounds(now: Date): { start: Date; resetsAt: Date } {
+/**
+ * The month of AI replies around `now` (spec 035 FR-037): the Costa Rica calendar month, from the
+ * 1st at 00:00 in Costa Rica (06:00 UTC) to the next month's 1st (the renewal). `firstDay` is the
+ * 1st as `YYYY-MM-DD`, the first `chat_usage_daily.day` and the `ai_help_usage.month` of the month.
+ */
+export function monthBounds(now: Date): { start: Date; resetsAt: Date; firstDay: string } {
+  const month = costaRicaDate(now).slice(0, 7);
+  const firstDay = `${month}-01`;
   return {
-    start: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)),
-    resetsAt: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)),
+    start: zonedTimeToInstant(firstDay, "00:00", COSTA_RICA_TIME_ZONE),
+    resetsAt: zonedTimeToInstant(`${nextMonthOf(month)}-01`, "00:00", COSTA_RICA_TIME_ZONE),
+    firstDay,
   };
 }
 

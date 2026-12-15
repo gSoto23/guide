@@ -13,6 +13,7 @@ import {
   workspace,
   type DbHandle,
 } from "@guidesk/db";
+import { guideAiLimitKey } from "@guidesk/domain";
 import { FakeLlmAdapter } from "@guidesk/integrations";
 import { runGuideDraft } from "../../src/jobs/guide-draft.js";
 import { withoutGeneratedIds } from "@guidesk/testing/text";
@@ -157,7 +158,9 @@ describe("guide.draft", () => {
       .where(eq(workspace.id, workspaceId));
     await handle.db.execute(
       sql`INSERT INTO rate_limit_bucket (key, window_start, count)
-          VALUES (${`guide-ai:${workspaceId}:${new Date().toISOString().slice(0, 10)}`}, date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC', 1)`,
+          VALUES (${guideAiLimitKey(workspaceId, new Date())},
+                  date_trunc('day', now() AT TIME ZONE 'America/Costa_Rica')
+                    AT TIME ZONE 'America/Costa_Rica', 1)`,
     );
     const llm = new FakeLlmAdapter();
     expect(await runGuideDraft({ db: handle.db, llm }, { guideId, workspaceId })).toBe(

@@ -11,6 +11,7 @@ import {
   type Database,
 } from "@guidesk/db";
 import {
+  costaRicaDate,
   handoffChannelOf,
   JOB_QUEUES,
   type ChatReplyJob,
@@ -328,7 +329,7 @@ async function notifyNeedsHost(
   return recipients.length;
 }
 
-/** `chat.limit_reached` to owners, once per property and day (FR-028). */
+/** `chat.limit_reached` to owners, once per property and Costa Rica day (FR-028; spec 035). */
 async function notifyLimit(deps: ChatReplyDeps, loaded: Loaded): Promise<void> {
   const { db } = deps;
   const claimed = await db
@@ -336,7 +337,7 @@ async function notifyLimit(deps: ChatReplyDeps, loaded: Loaded): Promise<void> {
     .values({
       workspaceId: loaded.workspaceId,
       propertyId: loaded.propertyId,
-      day: sql`(now() AT TIME ZONE 'utc')::date`,
+      day: costaRicaDate(new Date()),
       limitNotifiedAt: sql`now()`,
     })
     .onConflictDoUpdate({

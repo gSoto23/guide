@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import {
   agentTrace,
   aiTopUp,
@@ -10,6 +10,7 @@ import {
   workspace,
   type DbHandle,
 } from "@guidesk/db";
+import { recordUsage, usageToday } from "../../src/jobs/assistant-pipeline.js";
 import { runAssistantTest } from "../../src/jobs/assistant-test.js";
 import {
   deps,
@@ -40,11 +41,11 @@ afterAll(async () => {
   await handle.pool.end();
 });
 
-/** Replies recorded on the first day of this UTC month (or `day` when given). */
+/** Replies recorded on the first day of this Costa Rica month (or `day` when given). */
 async function used(
   s: Seeded,
   replies: number,
-  day = sql`date_trunc('month', now() AT TIME ZONE 'utc')::date`,
+  day = sql`date_trunc('month', now() AT TIME ZONE 'America/Costa_Rica')::date`,
 ) {
   await handle.db.insert(chatUsageDaily).values({
     workspaceId: s.workspaceId,
@@ -89,7 +90,7 @@ describe("guide chat at the monthly limit (FR-007)", () => {
     await used(
       s,
       500,
-      sql`(date_trunc('month', now() AT TIME ZONE 'utc') - interval '1 day')::date`,
+      sql`(date_trunc('month', now() AT TIME ZONE 'America/Costa_Rica') - interval '1 day')::date`,
     );
     const id = await guestSays(s, "¿A qué hora es la salida?");
     const { deps: d, llm } = deps();
@@ -131,7 +132,7 @@ describe("guide chat at the monthly limit (FR-007)", () => {
     await handle.db.insert(chatUsageDaily).values({
       workspaceId: s.workspaceId,
       propertyId: s.propertyId,
-      day: sql`(now() AT TIME ZONE 'utc')::date`,
+      day: sql`(now() AT TIME ZONE 'America/Costa_Rica')::date`,
       replies: 1,
     });
     const id = await guestSays(s, "¿A qué hora es la salida?");
@@ -256,5 +257,36 @@ describe("top-ups after the month's allowance (feature 019 US3)", () => {
       "sent",
     );
     expect(await topUpUsed(id)).toBe(0);
+  });
+});
+
+describe("the reply month in Costa Rica time (spec 035 FR-037)", () => {
+  const usage = {
+    inputTokens: 0,
+    outputTokens: 0,
+    cacheReadTokens: 0,
+    cacheWriteTokens: 0,
+    costUsdMicros: 100,
+  };
+
+  it("counts a reply at 31 Dec 21:00 in Costa Rica (1 Jan 03:00 UTC) in December", async () => {
+    const s = await seed();
+    await used(s, 49, sql`'2026-12-01'::date`);
+    await recordUsage(handle.db, s.workspaceId, s.propertyId, usage, new Date("2027-01-01T03:00Z"));
+    const [row] = await handle.db
+      .select({ day: chatUsageDaily.day, replies: chatUsageDaily.replies })
+      .from(chatUsageDaily)
+      .where(
+        and(eq(chatUsageDaily.propertyId, s.propertyId), eq(chatUsageDaily.day, "2026-12-31")),
+      );
+    expect(row).toEqual({ day: "2026-12-31", replies: 1 });
+    // At 23:59 in Costa Rica the reply is today's and December is at its cap of 50.
+    expect(
+      await usageToday(handle.db, s.workspaceId, s.propertyId, new Date("2027-01-01T05:59Z")),
+    ).toMatchObject({ property: 1, workspace: 1, month: 50 });
+    // On 1 January at 00:30 in Costa Rica a new day and month start: the chat answers again.
+    expect(
+      await usageToday(handle.db, s.workspaceId, s.propertyId, new Date("2027-01-01T06:30Z")),
+    ).toMatchObject({ property: 0, workspace: 0, month: 0 });
   });
 });

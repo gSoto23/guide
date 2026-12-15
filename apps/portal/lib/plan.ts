@@ -10,6 +10,18 @@ export function formatMoment(locale: string, moment: Date | string): string {
   );
 }
 
+/**
+ * When the month's AI replies renew, as a date only (spec 035 FR-038): «1 de enero», "January 1".
+ * Read in Costa Rica time, where the month starts, whatever the member's own time zone.
+ */
+export function formatRenewal(locale: string, iso: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "long",
+    timeZone: "America/Costa_Rica",
+  }).format(new Date(iso));
+}
+
 /** Houses that still fit: Free places left, or no cap with a plan for extra houses (spec 034a). */
 export function roomFor(limits: { limit: number | null; used: number }): number {
   return limits.limit === null ? Number.POSITIVE_INFINITY : Math.max(0, limits.limit - limits.used);

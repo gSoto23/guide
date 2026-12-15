@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import type { CompletenessView, GuideView, PropertyDetail } from "@guidesk/contracts";
+import { guideAiLimitKey } from "@guidesk/domain";
 import { systemQuery } from "./helpers.js";
 import { READY_FACTS, seedTeam, wsApi, type TeamWorkspace } from "./property-helpers.js";
 import { createTestApp } from "./test-app.js";
@@ -108,9 +109,12 @@ describe("completeness (US4)", () => {
     ]);
     await db.query(
       `INSERT INTO rate_limit_bucket (key, window_start, count)
-       VALUES ($1, date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC', 5)
+       VALUES ($1,
+               date_trunc('day', now() AT TIME ZONE 'America/Costa_Rica')
+                 AT TIME ZONE 'America/Costa_Rica',
+               5)
        ON CONFLICT (key, window_start) DO UPDATE SET count = 5`,
-      [`guide-ai:${team.workspaceId}:${new Date().toISOString().slice(0, 10)}`],
+      [guideAiLimitKey(team.workspaceId, new Date())],
     );
     try {
       const view = (
