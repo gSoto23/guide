@@ -253,7 +253,7 @@ function ShowCode({
   return (
     <>
       <a
-        className="button-primary button-block"
+        className="button-tinted button-block"
         href={`${benefitsBase(guide, locale)}/${business.id}/code`}
         data-sheet="code-sheet"
         data-benefits-active
