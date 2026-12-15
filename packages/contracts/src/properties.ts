@@ -217,7 +217,10 @@ export const propertyDetailSchema = propertySummarySchema.extend({
 export type PropertyDetail = z.infer<typeof propertyDetailSchema>;
 
 export const propertyLimitsSchema = z.object({
-  /** The effective property limit (feature 011); null when the plan has none. */
+  /**
+   * Spec 034a: the Free houses an account may hold (2), or null when new houses can go on the
+   * account's plan for extra houses; `used` is the active Free houses.
+   */
   limit: z.number().int().nullable(),
   used: z.number().int(),
   extractionLimit: z.number().int(),

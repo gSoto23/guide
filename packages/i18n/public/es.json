@@ -147,25 +147,21 @@
     },
     "plans": {
       "title": "Elige tu plan.",
-      "lead": "Gratis durante el piloto. Los precios de Pro y Business se anuncian después.",
+      "lead": "Cada propiedad tiene su plan. Gratis hasta 2 propiedades, sin tarjeta.",
       "tableLabel": "Comparación de planes",
-      "tba": "Precio por anunciar",
-      "free": "USD 0",
+      "price": "USD {amount}",
+      "priceNote": "al mes por propiedad",
       "cta": "Empieza gratis",
       "unlimited": "Sin límite",
       "properties": {
-        "one": "propiedad activa",
-        "other": "propiedades activas"
+        "free": "Hasta {count}",
+        "freeNote": "propiedades por cuenta, sin tarjeta",
+        "paidNote": "propiedades en este plan"
       },
       "replies": {
-        "fixed": "{count} al mes",
-        "fixedNote": "respuestas de IA",
-        "pooled": "{count} por propiedad",
-        "pooledNote": "respuestas de IA al mes, mínimo {minimum}"
-      },
-      "seats": {
-        "one": "puesto del equipo",
-        "other": "puestos del equipo"
+        "value": "{count} al mes",
+        "account": "respuestas de IA por cuenta",
+        "property": "respuestas de IA por propiedad"
       },
       "items": [
         {

@@ -11,9 +11,8 @@ import {
   type AccountList,
   type AdminSettings,
   type DemoAccountResult,
+  type PlanChangeBody,
 } from "@guidesk/contracts";
-import type { CustomLimits } from "@guidesk/db";
-import type { Plan } from "@guidesk/domain";
 import { ZodValidationPipe } from "../common/zod.pipe.js";
 import { AccountsService } from "./accounts.service.js";
 import { AdminRoute, AdminStepUp } from "./admin.guard.js";
@@ -60,18 +59,12 @@ export class AccountsController {
 
   @Put("accounts/:workspaceId/plan")
   @AdminStepUp()
-  setPlan(
+  setPlans(
     @Req() request: FastifyRequest,
     @IdParam("workspaceId") workspaceId: string,
-    @Body(new ZodValidationPipe(planChangeSchema))
-    body: {
-      plan: Plan;
-      custom: CustomLimits;
-      note: string;
-      expected: { plan: Plan; custom: CustomLimits };
-    },
+    @Body(new ZodValidationPipe(planChangeSchema)) body: PlanChangeBody,
   ): Promise<AccountDetail> {
-    return this.accounts.setPlan(staffCaller(request), workspaceId, body);
+    return this.accounts.setPlans(staffCaller(request), workspaceId, body);
   }
 
   @Post("accounts/:workspaceId/top-ups")

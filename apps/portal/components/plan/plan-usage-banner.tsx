@@ -18,9 +18,7 @@ export function PlanUsageBanner({ locale }: { locale: string }) {
   const t = useTranslations("plan");
   const workspace = useWorkspace();
   const pathname = usePathname();
-  const [ai, setAi] = useState<
-    (PlanSummary["limits"]["aiReplies"] & { topUpBalance: number }) | null
-  >(null);
+  const [ai, setAi] = useState<(PlanSummary["aiReplies"] & { topUpBalance: number }) | null>(null);
   const api = workspace?.canManage ? workspace.api : null;
 
   useEffect(() => {
@@ -31,9 +29,7 @@ export function PlanUsageBanner({ locale }: { locale: string }) {
     const controller = new AbortController();
     api
       .get<PlanSummary>("/plan", controller.signal)
-      .then((summary) =>
-        setAi({ ...summary.limits.aiReplies, topUpBalance: summary.topUps.balance }),
-      )
+      .then((summary) => setAi({ ...summary.aiReplies, topUpBalance: summary.topUps.balance }))
       .catch(() => {
         // The banner is a convenience; Plan and limits shows the full state.
       });

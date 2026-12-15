@@ -1,107 +1,81 @@
 import { describe, expect, it } from "vitest";
 import {
   aiUsageThreshold,
-  effectiveLimits,
-  effectivePropertyLimit,
-  effectiveSeatLimit,
+  isPaidPlan,
   isPlan,
+  LIST_PRICE_CENTS,
   limitBasis,
   monthBounds,
-  PLAN_LIMITS,
-  roomLeft,
-  type WorkspacePlan,
+  monthlyTotalCents,
+  newPropertyPlan,
+  newPropertyPlans,
+  newPropertyRoom,
+  planPrices,
+  priceCents,
+  replyCap,
 } from "../../src/plans/index.js";
 
-const on = (plan: WorkspacePlan["plan"], custom: Partial<WorkspacePlan> = {}): WorkspacePlan => ({
-  plan,
-  propertyLimit: null,
-  seatLimit: null,
-  aiReplyMonthlyLimit: null,
-  ...custom,
-});
+const mix = (free: number, pro: number, business: number) => ({ free, pro, business });
 
-describe("plan catalog (feature 011 FR-002, feature 019 FR-001)", () => {
-  it("matches the founder's numbers", () => {
-    expect(PLAN_LIMITS.free).toEqual({
-      properties: 2,
-      seats: 1,
-      aiReplies: { kind: "fixed", perMonth: 500 },
-    });
-    expect(PLAN_LIMITS.pro.aiReplies).toEqual({ kind: "pooled", perProperty: 300, minimum: 500 });
-    expect(PLAN_LIMITS.business.aiReplies).toEqual({
-      kind: "pooled",
-      perProperty: 300,
-      minimum: 1000,
-    });
-    expect(PLAN_LIMITS.pro.properties).toBeNull();
-    expect(PLAN_LIMITS.pro.seats).toBe(3);
-    expect(PLAN_LIMITS.business.seats).toBeNull();
+describe("plans per property (spec 034a FR-006, FR-012)", () => {
+  it("knows the plans", () => {
     expect(isPlan("pro")).toBe(true);
     expect(isPlan("enterprise")).toBe(false);
+    expect(isPaidPlan("business")).toBe(true);
+    expect(isPaidPlan("free")).toBe(false);
+    expect(LIST_PRICE_CENTS).toEqual({ free: 0, pro: 500, business: 1000 });
+  });
+
+  it("caps replies at 50 with a Free house, plus 100 per Pro and 200 per Business", () => {
+    // The business model's example: 2 Pro, 1 Business and 1 Free give 450.
+    expect(replyCap(mix(1, 2, 1), null)).toEqual({ limit: 450, source: "plan" });
+    expect(replyCap(mix(2, 0, 0), null).limit).toBe(50);
+    expect(replyCap(mix(0, 1, 0), null).limit).toBe(100);
+    // No active house: a Free account, never at its cap.
+    expect(replyCap(mix(0, 0, 0), null).limit).toBe(50);
+    expect(replyCap(mix(1, 2, 1), 2000)).toEqual({ limit: 2000, source: "custom" });
+  });
+
+  it("prices houses at the list or the account's volume price", () => {
+    const list = planPrices({ proCents: null, businessCents: null });
+    expect(list).toEqual({ proCents: 500, businessCents: 1000, volume: false });
+    expect(monthlyTotalCents(mix(1, 2, 1), list)).toBe(2000);
+    const volume = planPrices({ proCents: 400, businessCents: null });
+    expect(volume).toEqual({ proCents: 400, businessCents: 1000, volume: true });
+    expect(priceCents("pro", volume)).toBe(400);
+    expect(priceCents("free", volume)).toBe(0);
+    expect(monthlyTotalCents(mix(0, 3, 0), planPrices({ proCents: 0, businessCents: 0 }))).toBe(0);
   });
 });
 
-describe("effective limits (FR-003, R2)", () => {
-  it("uses the plan's values with their source", () => {
-    const free = effectiveLimits(on("free"), 1);
-    expect(free.properties).toEqual({ limit: 2, source: "plan" });
-    expect(free.seats).toEqual({ limit: 1, source: "plan" });
-    expect(free.aiReplies).toEqual({
-      limit: 500,
-      source: "plan",
-      perProperty: null,
-      minimum: null,
-    });
+describe("new houses (spec 034a FR-002, FR-003)", () => {
+  it("is Free while there is room, then the extra plan, else none", () => {
+    expect(newPropertyPlan(0, null)).toBe("free");
+    expect(newPropertyPlan(1, null)).toBe("free");
+    expect(newPropertyPlan(2, null)).toBeNull();
+    expect(newPropertyPlan(2, "pro")).toBe("pro");
   });
 
-  it("pools 300 AI replies per active property, at least 500 on Pro and 1,000 on Business", () => {
-    expect(effectiveLimits(on("pro"), 1).aiReplies).toEqual({
-      limit: 500,
-      source: "plan",
-      perProperty: 300,
-      minimum: 500,
-    });
-    expect(effectiveLimits(on("pro"), 0).aiReplies.limit).toBe(500);
-    expect(effectiveLimits(on("pro"), 2).aiReplies.limit).toBe(600);
-    expect(effectiveLimits(on("pro"), 5).aiReplies.limit).toBe(1500);
-    expect(effectiveLimits(on("business"), 0).aiReplies.limit).toBe(1000);
-    expect(effectiveLimits(on("business"), 2).aiReplies.limit).toBe(1000);
-    expect(effectiveLimits(on("business"), 4).aiReplies).toEqual({
-      limit: 1200,
-      source: "plan",
-      perProperty: 300,
-      minimum: 1000,
-    });
+  it("counts the room for new houses", () => {
+    expect(newPropertyRoom(0, null)).toBe(2);
+    expect(newPropertyRoom(2, null)).toBe(0);
+    expect(newPropertyRoom(3, null)).toBe(0);
+    expect(newPropertyRoom(2, "pro")).toBe(Number.POSITIVE_INFINITY);
   });
 
-  it("lets a custom limit replace one value only", () => {
-    const limits = effectiveLimits(on("free", { propertyLimit: 5 }), 3);
-    expect(limits.properties).toEqual({ limit: 5, source: "custom" });
-    expect(limits.seats).toEqual({ limit: 1, source: "plan" });
-    expect(effectiveLimits(on("pro", { aiReplyMonthlyLimit: 50 }), 9).aiReplies).toEqual({
-      limit: 50,
-      source: "custom",
-      perProperty: null,
-      minimum: null,
-    });
-    expect(effectivePropertyLimit(on("pro"))).toBeNull();
-    expect(effectiveSeatLimit(on("pro", { seatLimit: 7 }))).toBe(7);
+  it("plans an import in order, taking what fits", () => {
+    expect(newPropertyPlans(1, null, 3)).toEqual(["free"]);
+    expect(newPropertyPlans(0, "business", 4)).toEqual(["free", "free", "business", "business"]);
+    expect(newPropertyPlans(2, null, 2)).toEqual([]);
   });
 });
 
-describe("derived limit basis (FR-005)", () => {
-  it("is the property limit, or the active properties plus 2 when unlimited, never below 2", () => {
-    expect(limitBasis(2, 1)).toBe(2);
-    expect(limitBasis(25, 1)).toBe(25);
-    expect(limitBasis(null, 0)).toBe(2);
-    expect(limitBasis(null, 10)).toBe(12);
-    expect(limitBasis(1, 0)).toBe(2);
-  });
-
-  it("counts room left, with no cap when unlimited", () => {
-    expect(roomLeft(2, 1)).toBe(1);
-    expect(roomLeft(2, 3)).toBe(0);
-    expect(roomLeft(null, 300)).toBe(Number.POSITIVE_INFINITY);
+describe("derived limit basis (spec 011 FR-005)", () => {
+  it("sizes a Free-only account for 2, any other by its houses plus 2", () => {
+    expect(limitBasis(mix(0, 0, 0))).toBe(2);
+    expect(limitBasis(mix(2, 0, 0))).toBe(2);
+    expect(limitBasis(mix(1, 1, 0))).toBe(4);
+    expect(limitBasis(mix(0, 10, 2))).toBe(14);
   });
 });
 

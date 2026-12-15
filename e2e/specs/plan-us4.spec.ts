@@ -5,61 +5,78 @@ import { workspaceIdOf } from "../helpers/db";
 import { signInAsStaff } from "../helpers/staff";
 
 /**
- * Feature 011 US3 and US4 (quickstart 3 and 4, T019): staff move a Free workspace to Business from
- * «Cuentas y planes» (spec 027 US6, which replaced the founder's tool); the Plan card shows the
- * plan, unlimited properties and seats, the AI allowance with its renewal, the workspace ID, and the
- * security log shows the change by Guidesk; an agent can't open the screen. Fictional data.
+ * Feature 011 US3 and US4 (quickstart 3 and 4, T019), with plans per property (spec 034a US1, US2):
+ * staff move a Free house to Business at a volume price from «Cuentas y planes»; the Plan card
+ * shows each house's plan and price, the total, the replies of the mix with their renewal, where
+ * new houses go and the workspace ID; the house grid shows the pill; the security log shows the
+ * change by Guidesk; an agent can't open the plan. Fictional data.
  */
-test("quickstart 3 and 4: the plan set by staff and the Plan and limits screen", async ({
+test("quickstart 3 and 4: plans set by staff, the Plan card and the house pills", async ({
   page,
   browser,
 }) => {
   test.setTimeout(240_000);
   await signIn(page, uniqueEmail("plan-us4"));
-  await publishGuide(page);
+  const house = "Casa Plan Cuatro";
+  await publishGuide(page, { name: house });
   const workspaceId = await workspaceIdOf(page);
 
   // Spec 032c: the Plan card of «Ajustes».
   await page.goto("/es/settings");
   const card = page.getByRole("region", { name: "Plan", exact: true });
-  await expect(card.getByText("Plan Free")).toBeVisible();
-  await expect(page.locator(".bar-row").filter({ hasText: "Propiedades activas" })).toContainText(
-    "1 de 2",
+  await expect(card.getByText("Plan por propiedad")).toBeVisible();
+  await expect(card.locator(".bar-row").filter({ hasText: house })).toContainText(
+    "Free USD 0 al mes",
   );
-  await expect(page.locator(".bar-row").filter({ hasText: "Asientos" })).toContainText("1 de 1");
+  await expect(card.getByText("Total: USD 0 al mes")).toBeVisible();
+  await expect(card.locator(".bar-row").filter({ hasText: "Respuestas de IA" })).toContainText(
+    "0 de 50 este mes",
+  );
+  await expect(card.locator(".bar-row").filter({ hasText: "Free:" })).toContainText("Free: 1 de 2");
   await card.getByText("Detalles del plan").click();
   await expect(card.getByText(workspaceId)).toBeVisible();
 
   const staffContext = await browser.newContext({ locale: "es-CR" });
   const staff = await staffContext.newPage();
   await signInAsStaff(staff, "plan-us4-staff");
+  const opened = await staff.request.get(`/api/v1/admin/accounts/${workspaceId}`);
+  const account = (await opened.json()) as { houses: { id: string }[]; changedAt: string | null };
   const changed = await staff.request.put(`/api/v1/admin/accounts/${workspaceId}/plan`, {
     data: {
-      plan: "business",
-      custom: { properties: null, seats: null, aiReplies: null },
+      properties: [{ propertyId: account.houses[0]!.id, plan: "business" }],
+      aiReplies: null,
+      proPriceCents: null,
+      businessPriceCents: 800,
+      extraPropertyPlan: "business",
       note: "e2e pilot partner",
-      expected: { plan: "free", custom: { properties: null, seats: null, aiReplies: null } },
+      expectedChangedAt: account.changedAt,
     },
   });
   expect(changed.status(), await changed.text()).toBe(200);
   await staffContext.close();
   await page.reload();
-  await expect(card.getByText("Plan Business")).toBeVisible();
-  await expect(page.locator(".bar-row").filter({ hasText: "Propiedades activas" })).toContainText(
-    "1 · sin límite",
+  await expect(card.locator(".bar-row").filter({ hasText: house })).toContainText(
+    "Business USD 8 al mes",
   );
-  // Business: 300 replies per active property, at least 1,000 (feature 019).
-  await expect(page.locator(".bar-row").filter({ hasText: "Respuestas de IA" })).toContainText(
-    "0 de 1000 este mes",
+  await expect(card.getByText("Total: USD 8 al mes")).toBeVisible();
+  await expect(card.getByText("Precios por volumen acordados con Guidesk.")).toBeVisible();
+  // One Business house: 200 replies, and no Free house so no Free 50 (spec 034a FR-006).
+  await expect(card.locator(".bar-row").filter({ hasText: "Respuestas de IA" })).toContainText(
+    "0 de 200 este mes",
   );
-  await expect(page.getByText(/300 por propiedad activa/)).toBeVisible();
-  await expect(page.getByText(/Se renuevan el/)).toBeVisible();
+  await expect(card.getByText(/Se renuevan el/)).toBeVisible();
+  await expect(card.getByText(/después de las 2 Free quedan en Business/)).toBeVisible();
+  await page.goto("/es/properties");
+  await expect(page.locator(".property-card").filter({ hasText: house })).toContainText(
+    "Business",
+  );
+  await expect(page.locator(".plan-summary-card")).toContainText("USD 8 al mes");
 
   await page.goto("/es/settings/security-log");
   await expect(page.getByText("workspace.plan_changed")).toBeVisible();
   await expect(page.getByText(/· Guidesk/).first()).toBeVisible();
 
-  // An agent joins (Business has room) and can't see the plan.
+  // An agent joins (no seat limit since spec 034a) and can't see the plans.
   const agentEmail = uniqueEmail("plan-us4-agent");
   await page.goto("/es/settings#equipo");
   await page.getByLabel("Email", { exact: true }).fill(agentEmail);

@@ -1,45 +1,53 @@
 import { Injectable } from "@nestjs/common";
-import { roomLeft } from "@guidesk/domain";
-import { lockPropertySlots, type Transaction } from "@guidesk/db";
+import { FREE_PROPERTY_LIMIT, newPropertyPlans, type Plan } from "@guidesk/domain";
+import { lockPropertySlots, type PropertySlots, type Transaction } from "@guidesk/db";
 import { ApiProblem } from "../common/problem.js";
 
-export interface CreationSlots {
-  /** Null when the plan has no property limit (feature 011). */
-  limit: number | null;
-  used: number;
-  /** Properties that can still be created; capped imports take at most this many. */
-  free: number;
-}
-
 /**
- * The property limit on every creation path (FR-047, FR-049, research R12). It locks the
- * workspace row inside the caller's transaction, so the count and the insert that follows are
- * atomic, and parallel creations cannot exceed the limit.
+ * The Free limit on every creation and restore path (spec 034a FR-002, FR-003; spec 003 FR-047,
+ * research R12). It locks the workspace row inside the caller's transaction, so the count and the
+ * write that follows are atomic and parallel requests cannot take the same Free place; the
+ * `property_free_limit` trigger checks again at commit.
  */
 @Injectable()
 export class PropertyLimitService {
   /**
-   * Reserves room for `count` new properties. With `capped`, an import takes what fits and only
-   * fails when nothing fits.
+   * The plans of `count` new houses, in order: Free while there is room, then the account's plan
+   * for extra houses. With `capped`, an import takes what fits and only fails when nothing fits.
    */
   async withCreationSlot(
     tx: Transaction,
     workspaceId: string,
     count: number,
     options: { capped?: boolean } = {},
-  ): Promise<CreationSlots> {
+  ): Promise<Plan[]> {
+    const slots = await this.lock(tx, workspaceId);
+    const plans = newPropertyPlans(slots.freeActive, slots.extraPlan, count);
+    if (plans.length === 0 || (!options.capped && plans.length < count)) {
+      throw limitReached(slots);
+    }
+    return plans;
+  }
+
+  /** A removed house comes back on its own plan; a Free one needs a Free place (FR-003). */
+  async withRestoreSlot(tx: Transaction, workspaceId: string, plan: Plan): Promise<void> {
+    const slots = await this.lock(tx, workspaceId);
+    if (plan === "free" && slots.freeActive >= FREE_PROPERTY_LIMIT) throw limitReached(slots);
+  }
+
+  private async lock(tx: Transaction, workspaceId: string): Promise<PropertySlots> {
     const slots = await lockPropertySlots(tx, workspaceId);
     if (!slots) throw new ApiProblem(404, "not_found");
     if (slots.workspaceStatus === "pending_deletion") {
       throw new ApiProblem(409, "workspace_pending_deletion");
     }
-    const limit = slots.limit;
-    const free = roomLeft(limit, slots.used);
-    if (free === 0 || (!options.capped && count > free)) {
-      throw new ApiProblem(409, "plan_limit_reached", undefined, {
-        details: { limit, used: slots.used },
-      });
-    }
-    return { limit, used: slots.used, free };
+    return slots;
   }
+}
+
+/** `limit` and `used` are about Free houses, the only ones with a limit. */
+function limitReached(slots: PropertySlots): ApiProblem {
+  return new ApiProblem(409, "plan_limit_reached", undefined, {
+    details: { limit: FREE_PROPERTY_LIMIT, used: slots.freeActive },
+  });
 }

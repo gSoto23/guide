@@ -25,7 +25,9 @@ beforeAll(async () => {
   db = systemQuery(inject("databaseUrl"));
   handle = createDb(inject("databaseUrl"), { max: 2 });
   team = await seedTeam(ctx, db, "guide-creation");
-  await db.query(`UPDATE workspace SET property_limit = 10 WHERE id = $1`, [team.workspaceId]);
+  await db.query(`UPDATE workspace SET extra_property_plan = 'pro' WHERE id = $1`, [
+    team.workspaceId,
+  ]);
 });
 
 afterAll(async () => {

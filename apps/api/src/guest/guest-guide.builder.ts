@@ -46,7 +46,7 @@ export interface GuestPageTarget {
   country: string | null;
   checkInTime: string | null;
   checkoutTime: string | null;
-  /** Feature 015: the workspace plan, for the Free-plan credit on the guide. */
+  /** The house's plan (spec 034a FR-023), for the Free-plan credit on the guide (feature 015). */
   plan: string;
 }
 

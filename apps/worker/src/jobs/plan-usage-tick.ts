@@ -1,8 +1,8 @@
 import { sql } from "drizzle-orm";
 import {
-  limitsFor,
   monthlyAiReplies,
   planUsageNotice,
+  replyLimit,
   topUpBalance,
   workspaceLimitInputs,
   type Database,
@@ -84,7 +84,7 @@ export async function runPlanUsageTick(deps: PlanUsageTickDeps): Promise<PlanUsa
     report.checked += 1;
     const inputs = await workspaceLimitInputs(db, row.workspace_id);
     if (!inputs) continue;
-    const limit = limitsFor(inputs).aiReplies.limit;
+    const limit = replyLimit(inputs).limit;
     const used = Number(row.used);
     const reached = aiUsageThreshold(used, limit);
     if (!reached || !(await claim(db, row.workspace_id, month, reached))) continue;
@@ -133,7 +133,7 @@ async function notifyUsedUpTopUps(
   for (const row of claimed.rows) {
     const inputs = await workspaceLimitInputs(db, row.workspace_id);
     if (!inputs) continue;
-    const limit = limitsFor(inputs).aiReplies.limit;
+    const limit = replyLimit(inputs).limit;
     const used = await monthlyAiReplies(db, row.workspace_id, now);
     const otherTopUpsLeft = await topUpBalance(db, row.workspace_id, now);
     for (const owner of await membersOf(db, row.workspace_id, ["owner"])) {

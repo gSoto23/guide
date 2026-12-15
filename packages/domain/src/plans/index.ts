@@ -1,132 +1,138 @@
 /**
- * Plans and their limits (feature 011 FR-001 to FR-005, research R1 and R2). The founder changes
- * the numbers here; the AI reply allowances are the founder's decision of 2026-11-24 (feature 019
- * FR-001). Unlimited is `null`.
+ * Plans per property (spec 034a; business model §2.1, founder decision of 2026-12-08). Each house
+ * has a plan; an account can mix them. Plans differ only in houses and AI replies: Free holds up to
+ * 2 houses per account and gives the account 50 replies a month; Pro and Business add 100 and 200
+ * replies per house. Replies pool across the account. Amounts are integer USD cents.
  */
 export const PLANS = ["free", "pro", "business"] as const;
 export type Plan = (typeof PLANS)[number];
+
+/** The plans a house can take after the account's Free houses (set by staff in A7). */
+export const PAID_PLANS = ["pro", "business"] as const;
+export type PaidPlan = (typeof PAID_PLANS)[number];
 
 export function isPlan(value: unknown): value is Plan {
   return typeof value === "string" && (PLANS as readonly string[]).includes(value);
 }
 
-/** AI replies per active property per month on Pro and Business, pooled across the workspace. */
-export const POOLED_AI_REPLIES_PER_PROPERTY = 300;
-
-/** Free's monthly AI replies while the pilot lasts (feature 019); revisited after the pilot. */
-export const FREE_AI_REPLIES_PER_MONTH = 500;
-
-export interface PlanLimits {
-  /** Active properties; null is unlimited. */
-  properties: number | null;
-  /** Members plus pending invitations; null is unlimited. */
-  seats: number | null;
-  /**
-   * A fixed number of AI replies per month, or a pooled allowance per active property with a
-   * minimum for the whole workspace.
-   */
-  aiReplies:
-    { kind: "fixed"; perMonth: number } | { kind: "pooled"; perProperty: number; minimum: number };
+export function isPaidPlan(value: unknown): value is PaidPlan {
+  return typeof value === "string" && (PAID_PLANS as readonly string[]).includes(value);
 }
 
-export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
-  free: {
-    properties: 2,
-    seats: 1,
-    aiReplies: { kind: "fixed", perMonth: FREE_AI_REPLIES_PER_MONTH },
-  },
-  pro: {
-    properties: null,
-    seats: 3,
-    aiReplies: { kind: "pooled", perProperty: POOLED_AI_REPLIES_PER_PROPERTY, minimum: 500 },
-  },
-  business: {
-    properties: null,
-    seats: null,
-    aiReplies: { kind: "pooled", perProperty: POOLED_AI_REPLIES_PER_PROPERTY, minimum: 1000 },
-  },
-};
+/** Active Free houses an account may hold (FR-002). */
+export const FREE_PROPERTY_LIMIT = 2;
 
-/** What the workspace row holds: its plan and the custom limits Guidesk set (null = the plan's). */
-export interface WorkspacePlan {
-  plan: Plan;
-  propertyLimit: number | null;
-  seatLimit: number | null;
-  aiReplyMonthlyLimit: number | null;
+/** Monthly AI replies: once per account with a Free house, and per Pro or Business house. */
+export const PLAN_REPLIES = { freeBase: 50, pro: 100, business: 200 } as const;
+
+/** List prices per house per month, in USD cents (FR-012). */
+export const LIST_PRICE_CENTS: Record<Plan, number> = { free: 0, pro: 500, business: 1000 };
+
+/** The highest volume price staff may set, per house per month (USD 1,000). */
+export const MAX_PRICE_CENTS = 100_000;
+
+/** Active houses per plan. */
+export interface PlanMix {
+  free: number;
+  pro: number;
+  business: number;
 }
 
-export type LimitSource = "plan" | "custom";
+export const EMPTY_MIX: PlanMix = { free: 0, pro: 0, business: 0 };
 
-export interface EffectiveLimits {
-  properties: { limit: number | null; source: LimitSource };
-  seats: { limit: number | null; source: LimitSource };
-  /** `perProperty` and `minimum` describe a pooled plan allowance; null otherwise. */
-  aiReplies: {
-    limit: number;
-    source: LimitSource;
-    perProperty: number | null;
-    minimum: number | null;
-  };
+export function activeHouses(mix: PlanMix): number {
+  return mix.free + mix.pro + mix.business;
 }
 
-/** The plan's limits with the custom ones applied (FR-003), for `activeProperties` right now. */
-export function effectiveLimits(
-  workspace: WorkspacePlan,
-  activeProperties: number,
-): EffectiveLimits {
-  const plan = PLAN_LIMITS[workspace.plan];
-  const ai = plan.aiReplies;
-  const planAi =
-    ai.kind === "fixed" ? ai.perMonth : Math.max(ai.minimum, ai.perProperty * activeProperties);
+export type ReplyCapSource = "plan" | "custom";
+
+/**
+ * The account's monthly reply cap (FR-006): the custom cap staff set, or 50 with a Free house plus
+ * 100 per Pro house and 200 per Business house. An account with no active house is a Free account,
+ * so it has the 50 too: a new account is never at its cap.
+ */
+export function replyCap(
+  mix: PlanMix,
+  custom: number | null,
+): { limit: number; source: ReplyCapSource } {
+  if (custom !== null) return { limit: custom, source: "custom" };
+  const base = mix.free > 0 || activeHouses(mix) === 0 ? PLAN_REPLIES.freeBase : 0;
   return {
-    properties:
-      workspace.propertyLimit === null
-        ? { limit: plan.properties, source: "plan" }
-        : { limit: workspace.propertyLimit, source: "custom" },
-    seats:
-      workspace.seatLimit === null
-        ? { limit: plan.seats, source: "plan" }
-        : { limit: workspace.seatLimit, source: "custom" },
-    aiReplies:
-      workspace.aiReplyMonthlyLimit === null
-        ? {
-            limit: planAi,
-            source: "plan",
-            perProperty: ai.kind === "pooled" ? ai.perProperty : null,
-            minimum: ai.kind === "pooled" ? ai.minimum : null,
-          }
-        : {
-            limit: workspace.aiReplyMonthlyLimit,
-            source: "custom",
-            perProperty: null,
-            minimum: null,
-          },
+    limit: base + mix.pro * PLAN_REPLIES.pro + mix.business * PLAN_REPLIES.business,
+    source: "plan",
   };
 }
 
-/** The effective property limit alone; null is unlimited. */
-export function effectivePropertyLimit(workspace: Pick<WorkspacePlan, "plan" | "propertyLimit">) {
-  return workspace.propertyLimit ?? PLAN_LIMITS[workspace.plan].properties;
+/** The account's prices per house per month: its volume prices, or the list prices. */
+export interface PlanPrices {
+  proCents: number;
+  businessCents: number;
+  /** True when staff set either price. */
+  volume: boolean;
 }
 
-/** The effective seat limit alone; null is unlimited. */
-export function effectiveSeatLimit(workspace: Pick<WorkspacePlan, "plan" | "seatLimit">) {
-  return workspace.seatLimit ?? PLAN_LIMITS[workspace.plan].seats;
+export function planPrices(volume: {
+  proCents: number | null;
+  businessCents: number | null;
+}): PlanPrices {
+  return {
+    proCents: volume.proCents ?? LIST_PRICE_CENTS.pro,
+    businessCents: volume.businessCents ?? LIST_PRICE_CENTS.business,
+    volume: volume.proCents !== null || volume.businessCents !== null,
+  };
+}
+
+export function priceCents(plan: Plan, prices: PlanPrices): number {
+  if (plan === "pro") return prices.proCents;
+  if (plan === "business") return prices.businessCents;
+  return 0;
+}
+
+/** What the account's active houses cost a month at its prices. */
+export function monthlyTotalCents(mix: PlanMix, prices: PlanPrices): number {
+  return mix.pro * prices.proCents + mix.business * prices.businessCents;
 }
 
 /**
- * The property count that sizes the derived daily limits (extractions, guide AI requests, media
- * storage; FR-005): the property limit, or for unlimited plans the active properties plus 2 (room
- * for the next ones). Never below Free's 2.
+ * The plan of the next new house (FR-003): Free while the account has room for Free houses, then
+ * the plan staff set for extra houses, or null when none can be added.
  */
-export function limitBasis(propertyLimit: number | null, activeProperties: number): number {
-  const free = PLAN_LIMITS.free.properties ?? 2;
-  return Math.max(free, propertyLimit ?? activeProperties + 2);
+export function newPropertyPlan(freeActive: number, extraPlan: PaidPlan | null): Plan | null {
+  if (freeActive < FREE_PROPERTY_LIMIT) return "free";
+  return extraPlan;
 }
 
-/** How many more fit under a limit; Infinity when unlimited. */
-export function roomLeft(limit: number | null, used: number): number {
-  return limit === null ? Number.POSITIVE_INFINITY : Math.max(0, limit - used);
+/** How many new houses fit: unlimited with a plan for extra houses, else the Free room left. */
+export function newPropertyRoom(freeActive: number, extraPlan: PaidPlan | null): number {
+  if (extraPlan !== null) return Number.POSITIVE_INFINITY;
+  return Math.max(0, FREE_PROPERTY_LIMIT - freeActive);
+}
+
+/** The plans of `count` new houses in order, as far as they fit (an import takes what fits). */
+export function newPropertyPlans(
+  freeActive: number,
+  extraPlan: PaidPlan | null,
+  count: number,
+): Plan[] {
+  const plans: Plan[] = [];
+  let free = freeActive;
+  for (let index = 0; index < count; index += 1) {
+    const plan = newPropertyPlan(free, extraPlan);
+    if (plan === null) break;
+    if (plan === "free") free += 1;
+    plans.push(plan);
+  }
+  return plans;
+}
+
+/**
+ * The house count that sizes the derived daily limits (extractions, guide AI requests, media
+ * storage; spec 011 FR-005): an account with only Free houses is sized for its 2; any other by its
+ * active houses plus 2 (room for the next ones). Never below 2.
+ */
+export function limitBasis(mix: PlanMix): number {
+  if (mix.pro + mix.business === 0) return FREE_PROPERTY_LIMIT;
+  return Math.max(FREE_PROPERTY_LIMIT, activeHouses(mix) + 2);
 }
 
 /** The UTC calendar month around `now`: its first moment and the next month's (the renewal). */
@@ -137,7 +143,7 @@ export function monthBounds(now: Date): { start: Date; resetsAt: Date } {
   };
 }
 
-/** Warning thresholds for the month's AI replies (FR-009, FR-015). */
+/** Warning thresholds for the month's AI replies (spec 011 FR-009, FR-015). */
 export const AI_USAGE_THRESHOLDS = [80, 100] as const;
 export type AiUsageThreshold = (typeof AI_USAGE_THRESHOLDS)[number];
 

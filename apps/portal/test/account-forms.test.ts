@@ -10,6 +10,7 @@ import { AdminMeContext } from "../components/admin/admin-gate";
 import {
   accountStatusClass,
   parseLimit,
+  parsePrice,
   parseReplies,
   planBody,
   planForm,
@@ -21,13 +22,22 @@ const ACCOUNT: AccountDetail = {
   name: "Casa Lapa",
   ownerEmail: "host@example.com",
   properties: 2,
-  plan: "free",
+  mix: { free: 2, pro: 0, business: 0 },
   replies: { used: 50, limit: 50 },
   status: "at_cap",
-  custom: { properties: null, seats: 10, aiReplies: null },
-  limits: { properties: 1, seats: 10, aiReplies: 50 },
+  houses: [
+    { id: "h1", name: "Casa Uno", plan: "free", status: "active" },
+    { id: "h2", name: "Casa Dos", plan: "free", status: "active" },
+    { id: "h3", name: "Casa Vieja", plan: "free", status: "removed" },
+  ],
+  custom: { aiReplies: null },
+  prices: { proCents: 450, businessCents: null },
+  extraPropertyPlan: null,
+  limits: { aiReplies: 50 },
+  totalCents: 0,
   topUps: [],
   planNote: null,
+  changedAt: "2026-12-01T12:00:00.000Z",
 };
 
 /** The account forms' rules and the page's first paint (spec 027 US6). */
@@ -47,26 +57,57 @@ describe("account forms", () => {
     expect(parseReplies("1,5")).toBeNull();
   });
 
-  it("needs a note and sends the plan the staff member saw", () => {
+  it("reads volume prices in USD: blank is the list price, else 0 to 1 000 with 2 decimals", () => {
+    expect(parsePrice("")).toBeNull();
+    expect(parsePrice("0")).toBe(0);
+    expect(parsePrice("4,5")).toBe(450);
+    expect(parsePrice(" 4.50 ")).toBe(450);
+    expect(parsePrice("1000")).toBe(100_000);
+    expect(parsePrice("1000.01")).toBe("invalid");
+    expect(parsePrice("4.555")).toBe("invalid");
+    expect(parsePrice("-1")).toBe("invalid");
+  });
+
+  it("needs a note, keeps 2 Free houses at most, and sends only the houses that changed", () => {
     const form = planForm(ACCOUNT);
-    expect(form.custom).toEqual({ properties: "", seats: "10", aiReplies: "" });
-    expect(planFormErrors(form)).toEqual({ note: "note" });
+    expect(form).toMatchObject({
+      houses: { h1: "free", h2: "free", h3: "free" },
+      aiReplies: "",
+      proPrice: "4.50",
+      businessPrice: "",
+      extra: "none",
+    });
+    expect(planFormErrors(form, ACCOUNT)).toEqual({ note: "note" });
     const ready = {
       ...form,
-      plan: "pro" as const,
+      houses: { ...form.houses, h2: "pro" as const },
+      aiReplies: "2000",
+      extra: "business" as const,
       note: " Socio piloto ",
-      custom: { ...form.custom, aiReplies: "2000" },
     };
-    expect(planFormErrors(ready)).toEqual({});
+    expect(planFormErrors(ready, ACCOUNT)).toEqual({});
     expect(planBody(ready, ACCOUNT)).toEqual({
-      plan: "pro",
-      custom: { properties: null, seats: 10, aiReplies: 2000 },
+      properties: [{ propertyId: "h2", plan: "pro" }],
+      aiReplies: 2000,
+      proPriceCents: 450,
+      businessPriceCents: null,
+      extraPropertyPlan: "business",
       note: "Socio piloto",
-      expected: { plan: "free", custom: ACCOUNT.custom },
+      expectedChangedAt: "2026-12-01T12:00:00.000Z",
     });
-    expect(planFormErrors({ ...ready, custom: { ...ready.custom, seats: "0" } })).toEqual({
-      seats: "limit",
+    // An archived house never counts toward the 2 Free; a third active one would.
+    const third = {
+      ...ACCOUNT,
+      houses: [...ACCOUNT.houses.slice(0, 2), { ...ACCOUNT.houses[2]!, status: "active" as const }],
+    };
+    expect(
+      planFormErrors({ ...ready, houses: { h1: "free", h2: "free", h3: "free" } }, third),
+    ).toEqual({
+      houses: "free",
     });
+    expect(
+      planFormErrors({ ...ready, aiReplies: "0", proPrice: "x", businessPrice: "1001" }, ACCOUNT),
+    ).toEqual({ aiReplies: "limit", proPrice: "price", businessPrice: "price" });
   });
 
   it("gives each status its pill", () => {

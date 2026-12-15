@@ -1,7 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { signIn, uniqueEmail } from "../helpers/guest";
-import { roomForTeam } from "../helpers/db";
 import { latestCodeFor, latestMessageTo, waitForSubject } from "../helpers/mailpit";
 
 /**
@@ -73,7 +72,6 @@ test("quickstart 4 and 5: «Ajustes» for an owner and an invitado", async ({ pa
 
   // «Equipo»: invite an invitado.
   const agentEmail = uniqueEmail("settings-agent");
-  await roomForTeam(page);
   await page.goto("/es/settings#equipo");
   const team = page.getByRole("region", { name: "Equipo", exact: true });
   await expect(team.getByText(/No ve los códigos de acceso ni Ganancias/)).toBeVisible();

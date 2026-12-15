@@ -213,9 +213,10 @@ beforeAll(async () => {
   await questions(anaDemo, ["held", "held", "held"], 70_000);
   await stays(anaDemo, 6, 6);
 
-  // Feature 019: daily AI replies by plan. ana (Free) 40 replies, 10 from a top-up; beto (Pro) 20;
-  // the demo workspaces' replies and other cohorts never count.
-  await handle.db.execute(sql`UPDATE workspace SET plan = 'pro' WHERE id = ${beto.workspaceId}`);
+  // Feature 019: daily AI replies by the house's plan (spec 034a). ana's house (Free) 40 replies,
+  // 10 from a top-up; beto's house (Pro) 20; the demo workspaces' replies and other cohorts never
+  // count.
+  await handle.db.execute(sql`UPDATE property SET plan = 'pro' WHERE id = ${beto.propertyId}`);
   for (const [h, replies, topUp, micros] of [
     [ana, 40, 10, 1_200_000],
     [beto, 20, 0, 400_000],
@@ -249,7 +250,7 @@ describe("pilot metrics (feature 010 US5)", () => {
     expect(m.aiCostPerStay.perStayUsd).toBeCloseTo(0.0036, 6);
   });
 
-  it("splits AI replies by plan into allowances and top-ups, with the cost per reply (019 FR-015)", async () => {
+  it("splits AI replies by the house's plan into allowances and top-ups, with the cost per reply (019 FR-015)", async () => {
     const m = await pilotMetrics(handle.db, { from: FROM, to: TO }, NOW);
     expect(m.aiRepliesByPlan).toEqual([
       {

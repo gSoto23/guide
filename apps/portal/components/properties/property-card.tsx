@@ -1,15 +1,25 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import type { PropertySummary } from "@guidesk/contracts";
+import type { PlanProperty, PropertySummary } from "@guidesk/contracts";
 import { house, Icon } from "@guidesk/ui";
 import { guideUnfinished } from "@/lib/property-grid";
 
 /**
  * One house in the grid (spec 032a FR-010): cover, name, zone and the guide's state, «Guía
- * publicada» or «Guía al N %»; houses still to confirm or with missing facts say so.
+ * publicada» or «Guía al N %»; houses still to confirm or with missing facts say so. Those who
+ * manage the account also see the house's plan as a pill (spec 034a FR-010).
  */
-export function PropertyCard({ locale, item }: { locale: string; item: PropertySummary }) {
+export function PropertyCard({
+  locale,
+  item,
+  plan,
+}: {
+  locale: string;
+  item: PropertySummary;
+  plan?: PlanProperty["plan"];
+}) {
   const t = useTranslations("properties");
+  const plans = useTranslations("plan");
   const unfinished = guideUnfinished(item);
   return (
     <Link className="property-row property-card" href={`/${locale}/properties/${item.id}`}>
@@ -35,6 +45,7 @@ export function PropertyCard({ locale, item }: { locale: string; item: PropertyS
             ? t("list.guide.progress", { score: item.guide?.completeness ?? 0 })
             : t("list.guide.published")}
         </span>
+        {plan ? <span className="badge badge-neutral">{plans(`names.${plan}`)}</span> : null}
         {item.setupStatus === "ready" ? null : (
           <span className="badge">{t(`setupStatus.${item.setupStatus}`)}</span>
         )}

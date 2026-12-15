@@ -4,7 +4,7 @@ import { seedTeam, wsApi, type TeamWorkspace } from "./property-helpers.js";
 import { createTestApp } from "./test-app.js";
 
 /**
- * Plan timing (feature 011 T022, plan Performance Budget): a Pro workspace with 50 properties, a
+ * Plan timing (feature 011 T022, plan Performance Budget): an account with 50 Pro houses, a
  * full month of daily AI usage per property (and the month before), members and invitations. GET
  * plan answers within p95 ≤ 300 ms over 20 requests. Synthetic data only.
  */
@@ -18,10 +18,10 @@ beforeAll(async () => {
   db = systemQuery(inject("databaseUrl"));
   team = await seedTeam(ctx, db, "plan-perf");
   const ws = team.workspaceId;
-  await db.query(`UPDATE workspace SET plan = 'pro' WHERE id = $1`, [ws]);
+  await db.query(`UPDATE workspace SET extra_property_plan = 'pro' WHERE id = $1`, [ws]);
   await db.query(
-    `INSERT INTO property (workspace_id, name, guide_languages, setup_status, source)
-     SELECT $1, 'Casa ' || n, ARRAY['es'], 'ready', 'manual' FROM generate_series(1, 50) AS n`,
+    `INSERT INTO property (workspace_id, name, guide_languages, setup_status, source, plan)
+     SELECT $1, 'Casa ' || n, ARRAY['es'], 'ready', 'manual', 'pro' FROM generate_series(1, 50) AS n`,
     [ws],
   );
   await db.query(
@@ -52,7 +52,8 @@ describe("Plan timing (feature 011 plan)", () => {
       const response = await wsApi(ctx, team.owner, "GET", team.workspaceId, "/plan");
       timings.push(performance.now() - started);
       expect(response.statusCode, response.body).toBe(200);
-      expect(response.json()).toMatchObject({ limits: { aiReplies: { limit: 15_000 } } });
+      // Spec 034a: 100 replies per Pro house.
+      expect(response.json()).toMatchObject({ aiReplies: { limit: 5_000 }, totalCents: 25_000 });
     }
     expect(p95(timings)).toBeLessThanOrEqual(300);
   });

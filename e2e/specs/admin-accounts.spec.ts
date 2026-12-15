@@ -1,16 +1,24 @@
 import { expect, test } from "@playwright/test";
+import { runSql, workspaceIdOf } from "../helpers/db";
 import { signIn, uniqueEmail } from "../helpers/guest";
 import { expectNoViolations, openAdmin, signInAsStaff } from "../helpers/staff";
 
 /**
  * Spec 027 US6 (T050, quickstart 7): find a host account by email, grant +50 replies with a note,
- * correct the top-up, change the plan and set the AI-help cap. Fictional accounts only.
+ * correct the top-up, change a house's plan and the plan for extra houses (spec 034a US2), and set
+ * the AI-help cap. Fictional accounts only.
  */
 test("staff look after a host account from «Cuentas y planes»", async ({ page, browser }) => {
   test.setTimeout(180_000);
   const hostEmail = uniqueEmail("admin-accounts-host");
   const host = await browser.newContext({ locale: "es-CR" });
-  await signIn(await host.newPage(), hostEmail);
+  const hostPage = await host.newPage();
+  await signIn(hostPage, hostEmail);
+  runSql(
+    `INSERT INTO property (workspace_id, name, guide_languages, setup_status, source)
+     VALUES ($1, 'Casa Planes', '{es}', 'needs_details', 'manual')`,
+    [await workspaceIdOf(hostPage)],
+  );
   await host.close();
 
   await signInAsStaff(page, "admin-accounts");
@@ -24,7 +32,7 @@ test("staff look after a host account from «Cuentas y planes»", async ({ page,
   const row = page.locator(".ledger-table tbody tr");
   await expect(row).toHaveCount(1);
   await expect(row).toContainText(hostEmail);
-  await expect(row).toContainText("Free");
+  await expect(row).toContainText("1 Free");
   await expect(row).toContainText("Al día");
   await row.getByRole("button", { name: /^Abrir/ }).click();
 
@@ -44,13 +52,16 @@ test("staff look after a host account from «Cuentas y planes»", async ({ page,
   await expect(panel.getByText("Recarga corregida: quedan 20.")).toBeVisible();
   await expect(topUp).toContainText("Quedan 20 de 20");
 
-  const plan = panel.locator("section").filter({ hasText: "Plan y límites" });
-  await plan.getByRole("radio", { name: "Pro" }).check();
+  const plan = panel.locator("section").filter({ hasText: "Planes y precios" });
+  await plan.getByLabel("Casa Planes").selectOption("pro");
+  await plan.getByRole("radio", { name: "Business" }).check();
   await plan.getByLabel("Respuestas de IA al mes").fill("2000");
+  await plan.getByLabel("Precio Pro por casa (USD)").fill("4,50");
   await plan.getByLabel("Nota (por qué)").fill("Socio piloto");
-  await plan.getByRole("button", { name: "Guardar plan" }).click();
-  await expect(panel.getByText("Plan Pro guardado.")).toBeVisible();
-  await expect(row).toContainText("Pro");
+  await plan.getByRole("button", { name: "Guardar planes" }).click();
+  await expect(panel.getByText("Planes guardados.")).toBeVisible();
+  await expect(panel).toContainText("1 Pro · 2000 respuestas al mes · USD 4,50 al mes");
+  await expect(row).toContainText("1 Pro");
   await expectNoViolations(page, "account panel");
 
   const cap = page.getByLabel("Ayuda con IA por propiedad (al mes)");

@@ -9,7 +9,6 @@ export * from "./security-policy.js";
 export * from "./property-count.js";
 export * from "./permissions.js";
 export * from "./invitation.js";
-export * from "./limits.js";
 export * from "./properties/limits.js";
 export * from "./properties/core-facts.js";
 export * from "./properties/start-options.js";

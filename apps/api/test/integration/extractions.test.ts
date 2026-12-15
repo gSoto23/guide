@@ -35,7 +35,9 @@ beforeAll(async () => {
   ctx = await createTestApp(inject("databaseUrl"));
   db = systemQuery(inject("databaseUrl"));
   team = await seedTeam(ctx, db, "extract");
-  await db.query(`UPDATE workspace SET property_limit = 10 WHERE id = $1`, [team.workspaceId]);
+  await db.query(`UPDATE workspace SET extra_property_plan = 'pro' WHERE id = $1`, [
+    team.workspaceId,
+  ]);
 });
 
 afterAll(async () => {
@@ -97,8 +99,8 @@ describe("screenshots and the daily limit (FR-009, FR-017, AC-SEC-010)", () => {
   });
 
   it("refuses the 11th extraction of the day with the limit and the reset time", async () => {
+    // A Free-only account is sized for its 2 houses (spec 034a research R5).
     const small = await seedTeam(ctx, db, "extract-limit");
-    await db.query(`UPDATE workspace SET property_limit = 2 WHERE id = $1`, [small.workspaceId]);
     for (let i = 0; i < 10; i += 1) {
       const ok = await create(
         { text: `Casa número ${i}\nUna casa tranquila.` },

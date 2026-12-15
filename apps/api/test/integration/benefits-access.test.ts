@@ -53,7 +53,7 @@ beforeAll(async () => {
   team = await seedTeam(ctx, db, "benefits-access");
   other = await seedTeam(ctx, db, "benefits-access-other");
   for (const id of [team.workspaceId, other.workspaceId]) {
-    await db.query(`UPDATE workspace SET plan = 'business' WHERE id = $1`, [id]);
+    await db.query(`UPDATE workspace SET extra_property_plan = 'business' WHERE id = $1`, [id]);
   }
   const s = await staffAccount(ctx, db, { passkey: true });
   staff = { email: s.email, cookie: s.cookie, userId: s.userId };

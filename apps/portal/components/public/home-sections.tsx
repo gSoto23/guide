@@ -224,6 +224,7 @@ export function HomeSections({
                     <span className="home-plan-name">{column.name}</span>
                     <span className="home-plan-audience">{column.audience}</span>
                     <span className="home-plan-price">{column.price}</span>
+                    <span className="home-plan-note">{column.priceNote}</span>
                     {column.id === "free" ? (
                       <Link href={`/${locale}/sign-in`} className="home-pill home-pill-small">
                         {home.plans.cta}

@@ -181,8 +181,9 @@ const METADATA_ALLOWLIST: Partial<Record<SecurityEventType, readonly string[]>> 
   "push.unsubscribed": ["device"],
   "extras.changed": ["propertyId", "action", "count"],
   "service_request.answered": ["propertyId", "requestId", "status"],
-  // The plans and custom limits (a number or "plan"); the staff note stays off the log.
-  "workspace.plan_changed": ["from", "to", "properties", "seats", "aiReplies"],
+  // Spec 034a: active houses per plan after the change, the reply cap (a number or "plan") and the
+  // plan for extra houses (or "none"); no names, prices or the staff note.
+  "workspace.plan_changed": ["free", "pro", "business", "aiReplies", "extra"],
   // Counts and a date only; the staff note stays on the top-up row (feature 019).
   "workspace.ai_top_up_added": ["replies", "expiresOn"],
   "workspace.ai_top_up_corrected": ["from", "to"],

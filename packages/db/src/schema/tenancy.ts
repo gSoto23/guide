@@ -16,10 +16,11 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { user } from "./auth.js";
-import { inList } from "./columns.js";
 
-/** The plans of feature 011 (kept in step with `PLANS` in @guidesk/domain by a test). */
+/** The plans (kept in step with `PLANS` in @guidesk/domain by a test). Spec 034a: one per house. */
 export const PLAN_VALUES = ["free", "pro", "business"] as const;
+/** The plans a house can take after the account's Free houses (spec 034a FR-003). */
+export const PAID_PLAN_VALUES = ["pro", "business"] as const;
 
 export const workspace = pgTable(
   "workspace",
@@ -33,15 +34,20 @@ export const workspace = pgTable(
       .default("active"),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     purgeAfter: timestamp("purge_after", { withTimezone: true }),
-    /** Feature 011: Free, Pro, or Business; only staff change it, in the admin portal (spec 027). */
-    plan: text("plan", { enum: PLAN_VALUES }).notNull().default("free"),
+    /**
+     * When staff last changed the houses' plans, the prices, the extra-house plan or the reply cap
+     * (spec 034a); the A7 save compares it to refuse a stale page.
+     */
     planChangedAt: timestamp("plan_changed_at", { withTimezone: true }),
-    /** Staff's last note about the plan; returned only by the admin API (spec 027). */
+    /** Staff's last note about the plans; returned only by the admin API (spec 027). */
     planNote: text("plan_note"),
-    /** Custom limits set by Guidesk (feature 011 FR-003); null uses the plan's value. */
-    seatLimit: integer("seat_limit"),
-    propertyLimit: integer("property_limit"),
+    /** A custom monthly AI reply cap set by Guidesk (feature 011 FR-003); null uses the plans. */
     aiReplyMonthlyLimit: integer("ai_reply_monthly_limit"),
+    /** Spec 034a: volume prices per house per month in USD cents; null is the list price. */
+    proPriceCents: integer("pro_price_cents"),
+    businessPriceCents: integer("business_price_cents"),
+    /** Spec 034a: the plan of houses added after the 2 Free ones; null when none can be added. */
+    extraPropertyPlan: text("extra_property_plan", { enum: PAID_PLAN_VALUES }),
     /** Feature 003 pilot overrides (data model §5): daily guide AI requests and media storage. */
     guideAiDailyLimit: integer("guide_ai_daily_limit"),
     mediaStorageLimitMb: integer("media_storage_limit_mb"),
@@ -62,7 +68,6 @@ export const workspace = pgTable(
   (t) => [
     check("workspace_name_length", sql`char_length(${t.name}) BETWEEN 1 AND 80`),
     check("workspace_status_valid", sql`${t.status} IN ('active', 'pending_deletion')`),
-    check("workspace_plan_valid", inList(t.plan, PLAN_VALUES)),
     check(
       "workspace_plan_note_length",
       sql`${t.planNote} IS NULL OR char_length(${t.planNote}) BETWEEN 1 AND 200`,
@@ -71,10 +76,17 @@ export const workspace = pgTable(
       "workspace_ai_reply_monthly_limit_positive",
       sql`${t.aiReplyMonthlyLimit} IS NULL OR ${t.aiReplyMonthlyLimit} > 0`,
     ),
-    check("workspace_seat_limit_positive", sql`${t.seatLimit} IS NULL OR ${t.seatLimit} > 0`),
     check(
-      "workspace_property_limit_positive",
-      sql`${t.propertyLimit} IS NULL OR ${t.propertyLimit} > 0`,
+      "workspace_pro_price_range",
+      sql`${t.proPriceCents} IS NULL OR ${t.proPriceCents} BETWEEN 0 AND 100000`,
+    ),
+    check(
+      "workspace_business_price_range",
+      sql`${t.businessPriceCents} IS NULL OR ${t.businessPriceCents} BETWEEN 0 AND 100000`,
+    ),
+    check(
+      "workspace_extra_property_plan_valid",
+      sql`${t.extraPropertyPlan} IS NULL OR ${t.extraPropertyPlan} IN ('pro', 'business')`,
     ),
     check(
       "workspace_guide_ai_daily_limit_positive",

@@ -33,7 +33,9 @@ beforeAll(async () => {
   });
   db = systemQuery(inject("databaseUrl"));
   team = await seedTeam(ctx, db, "feed-perf");
-  await db.query(`UPDATE workspace SET property_limit = 50 WHERE id = $1`, [team.workspaceId]);
+  await db.query(`UPDATE workspace SET extra_property_plan = 'pro' WHERE id = $1`, [
+    team.workspaceId,
+  ]);
 });
 
 afterAll(async () => {

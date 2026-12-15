@@ -41,17 +41,20 @@ test("the home page explains Guidesk, shows the plans, and starts free (US1)", a
   }
 
   const plans = page.locator("#plans");
-  await expect(plans.getByText(/^Gratis durante el piloto/)).toBeVisible();
+  // Spec 034a FR-014: a plan per property, with its price and replies; no seats row.
+  await expect(plans.getByText("Gratis hasta 2 propiedades, sin tarjeta.", { exact: false })).toBeVisible();
   const grid = plans.getByRole("table", { name: "Comparación de planes" });
   await expect(grid.getByRole("columnheader")).toHaveCount(3);
-  await expect(grid.getByText("USD 0")).toBeVisible();
-  await expect(grid.getByText("Precio por anunciar")).toHaveCount(2);
-  await expect(grid.getByRole("row").nth(1)).toContainText("propiedades activas");
-  await expect(grid.getByText("500 al mes")).toBeVisible();
-  await expect(grid.getByText("300 por propiedad")).toHaveCount(2);
-  await expect(grid.getByText("puesto del equipo", { exact: true })).toBeVisible();
+  for (const price of ["USD 0", "USD 5", "USD 10"]) {
+    await expect(grid.getByText(price, { exact: true })).toBeVisible();
+  }
+  await expect(grid.getByText("al mes por propiedad")).toHaveCount(3);
+  await expect(grid.getByRole("row").nth(1)).toContainText("Hasta 2");
+  await expect(grid.getByText("50 al mes")).toBeVisible();
+  await expect(grid.getByText("100 al mes")).toBeVisible();
+  await expect(grid.getByText("200 al mes")).toBeVisible();
   // Spec 025: no platform fee on extras.
-  await expect(grid.getByRole("row")).toHaveCount(4);
+  await expect(grid.getByRole("row")).toHaveCount(3);
   await expect(grid.getByText(/comisión/)).toHaveCount(0);
 
   const footer = page.locator(".public-footer");
@@ -68,7 +71,7 @@ test("the home page explains Guidesk, shows the plans, and starts free (US1)", a
   await page.getByRole("link", { name: "English" }).click();
   await expect(page).toHaveURL(/\/en$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your home answers for you.");
-  await expect(page.locator("#plans").getByText("Price to be announced")).toHaveCount(2);
+  await expect(page.locator("#plans").getByText("a month per property")).toHaveCount(3);
 
   await page.getByRole("link", { name: "Start free" }).first().click();
   await expect(page).toHaveURL(/\/en\/sign-in$/);

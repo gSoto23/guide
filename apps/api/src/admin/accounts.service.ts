@@ -6,11 +6,10 @@ import {
   correctTopUp,
   listAccounts,
   PlanAdminError,
-  setPlan,
-  type CustomLimits,
+  setPlans,
   type DbHandle,
+  type SetPlansInput,
 } from "@guidesk/db";
-import type { Plan } from "@guidesk/domain";
 import type { ObjectStoragePort } from "@guidesk/integrations";
 import type { Vault } from "@guidesk/vault";
 import { ApiProblem } from "../common/problem.js";
@@ -38,6 +37,9 @@ function problemOf(error: unknown): never {
     if (error.code === "plan_changed") {
       throw new ApiProblem(409, "plan_changed", "The plan changed since you opened the account.");
     }
+    if (error.code === "free_limit_reached") {
+      throw new ApiProblem(409, "free_limit_reached", "An account holds at most 2 Free houses.");
+    }
     if (error.code === "not_lower") {
       throw new ApiProblem(422, "validation_failed", error.message, {
         fields: { remaining: ["not_lower"] },
@@ -50,7 +52,7 @@ function problemOf(error: unknown): never {
 
 /**
  * Host accounts from the admin portal (spec 027 US6, FR-030 to FR-035): the list, one account,
- * plan and custom limits, top-ups, and demo accounts. On the owner handle: staff are not members
+ * the houses' plans and the account's plan settings (spec 034a), top-ups, and demo accounts. On the owner handle: staff are not members
  * of the workspaces, and every change writes its admin record in its own transaction.
  */
 @Injectable()
@@ -73,17 +75,15 @@ export class AccountsService {
     return found;
   }
 
-  async setPlan(
+  async setPlans(
     caller: StaffCaller,
     workspaceId: string,
-    body: {
-      plan: Plan;
-      custom: CustomLimits;
-      note: string;
-      expected: { plan: Plan; custom: CustomLimits };
+    body: Omit<SetPlansInput, "workspaceId" | "houses"> & {
+      properties: SetPlansInput["houses"];
     },
   ): Promise<AccountDetail> {
-    await setPlan(this.handle.db, caller, { workspaceId, ...body }).catch(problemOf);
+    const { properties: houses, ...settings } = body;
+    await setPlans(this.handle.db, caller, { workspaceId, houses, ...settings }).catch(problemOf);
     return this.detail(workspaceId);
   }
 

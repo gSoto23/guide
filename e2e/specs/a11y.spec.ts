@@ -2,7 +2,6 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PORTAL_URL } from "../helpers/urls";
 import { latestCodeFor, latestMessageTo, waitForSubject } from "../helpers/mailpit";
-import { roomForTeam } from "../helpers/db";
 import { fillCostaRicaAddress, placePin } from "../helpers/address";
 
 /**
@@ -71,8 +70,6 @@ test("auth, onboarding, settings, and invitation screens have no WCAG A/AA viola
 
   // The invitation page as the invitee sees it before signing in.
   const invitee = uniqueEmail("a11y-invitee");
-  // Free has one seat (feature 011): team tests get 10 seats as a custom limit.
-  await roomForTeam(page);
   await page.goto("/es/settings#equipo");
   await page.getByLabel("Email", { exact: true }).fill(invitee);
   await page.getByRole("button", { name: "Enviar invitación" }).click();
@@ -503,17 +500,17 @@ test("Analytics for a property and the workspace have no WCAG A/AA violations (f
   await expectNoViolations(host, "workspace analytics");
 });
 
-test("Plan and limits and the AI usage banner have no WCAG A/AA violations (feature 011 T023)", async ({
+test("the Plan card and the AI usage banner have no WCAG A/AA violations (feature 011 T023, spec 034a)", async ({
   browser,
 }) => {
   test.setTimeout(240_000);
   const { openChat, propertyLink, publishGuide, sendChatMessage, signIn } =
     await import("../helpers/guest");
-  const { setPlan, workspaceIdOf } = await import("../helpers/db");
+  const { setPlans, workspaceIdOf } = await import("../helpers/db");
   const host = await newPage(browser);
   await signIn(host, uniqueEmail("a11y-plan"));
   const guide = await publishGuide(host);
-  setPlan(await workspaceIdOf(host), "pro", { aiReplies: 1 });
+  setPlans(await workspaceIdOf(host), { houses: "pro", extra: "pro", aiReplies: 1 });
   const context = await browser.newContext({
     locale: "es-CR",
     viewport: { width: 390, height: 844 },
@@ -527,10 +524,18 @@ test("Plan and limits and the AI usage banner have no WCAG A/AA violations (feat
   });
   await context.close();
 
-  for (const locale of ["es", "en"]) {
+  // Spec 034a: H14 and H3 on a phone and on a desktop.
+  for (const [locale, width] of [
+    ["es", 390],
+    ["en", 1280],
+  ] as const) {
+    await host.setViewportSize({ width, height: 844 });
     await host.goto(`/${locale}/settings#plan`);
     await expect(host.locator(".bar-row").first()).toBeVisible();
     await expect(host.locator(".plan-banner")).toBeVisible();
-    await expectNoViolations(host, `Plan and limits with the banner (${locale})`);
+    await expectNoViolations(host, `the Plan card with the banner (${locale}, ${width} px)`);
+    await host.goto(`/${locale}/properties`);
+    await expect(host.locator(".plan-summary-card")).toBeVisible();
+    await expectNoViolations(host, `the houses with their plans (${locale}, ${width} px)`);
   }
 });

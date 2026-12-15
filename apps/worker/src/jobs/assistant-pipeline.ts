@@ -5,9 +5,9 @@ import {
   chatUsageDaily,
   guide,
   guideVersion,
-  limitsFor,
   loadAssistantSettings,
   property,
+  replyLimit,
   restrictedValue,
   takeTopUpReply,
   topUpBalance,
@@ -188,7 +188,7 @@ export async function loadPropertyContext(
     publishedVersionId: row.publishedVersionId,
     propertyLimit: row.propertyLimit,
     workspaceLimit: row.workspaceLimit,
-    monthlyLimit: inputs ? limitsFor(inputs).aiReplies.limit : 0,
+    monthlyLimit: inputs ? replyLimit(inputs).limit : 0,
     country: row.country,
     timeZone: row.timeZone,
     checkInTime: hhmm(row.checkInTime),
@@ -301,7 +301,7 @@ export async function recordUsage(
         sql`${chatUsageDaily.day} >= date_trunc('month', now() AT TIME ZONE 'utc')::date`,
       ),
     );
-  if (Number(month?.replies ?? 0) <= limitsFor(inputs).aiReplies.limit) return;
+  if (Number(month?.replies ?? 0) <= replyLimit(inputs).limit) return;
   if (!(await takeTopUpReply(db, workspaceId))) return;
   await db
     .update(chatUsageDaily)

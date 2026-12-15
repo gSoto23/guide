@@ -19,7 +19,9 @@ beforeAll(async () => {
   ctx = await createTestApp(inject("databaseUrl"));
   db = systemQuery(inject("databaseUrl"));
   team = await seedTeam(ctx, db, "us1");
-  await db.query(`UPDATE workspace SET property_limit = 10 WHERE id = $1`, [team.workspaceId]);
+  await db.query(`UPDATE workspace SET extra_property_plan = 'pro' WHERE id = $1`, [
+    team.workspaceId,
+  ]);
 });
 
 afterAll(async () => {
@@ -274,7 +276,9 @@ describe("limits, pending deletion, and duplicates (FR-007, FR-047 to FR-049)", 
 
   it("requires a second factor on creation once the workspace has 3 active properties (FR-048)", async () => {
     const big = await seedTeam(ctx, db, "us1-mfa");
-    await db.query(`UPDATE workspace SET property_limit = 10 WHERE id = $1`, [big.workspaceId]);
+    await db.query(`UPDATE workspace SET extra_property_plan = 'pro' WHERE id = $1`, [
+      big.workspaceId,
+    ]);
     for (let i = 0; i < 3; i += 1) await insertProperty(db, big.workspaceId);
     const response = await wsApi(
       ctx,

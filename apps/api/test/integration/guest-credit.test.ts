@@ -6,8 +6,8 @@ import { seedTeam, type TeamWorkspace } from "./property-helpers.js";
 import { createTestApp } from "./test-app.js";
 
 /**
- * The "Made with Guidesk" credit (feature 015 T025, FR-022): only guides of Free-plan workspaces
- * carry it, and it follows the current plan. All values are fictional.
+ * The "Made with Guidesk" credit (feature 015 T025, FR-022; spec 034a FR-023): only guides of
+ * Free houses carry it, and it follows the house's current plan. All values are fictional.
  */
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
@@ -32,14 +32,19 @@ async function credit(): Promise<boolean> {
   return (response.json() as GuestGuide).credit;
 }
 
-describe("guide credit by plan", () => {
-  it("is shown for a Free workspace", async () => {
-    await db.query(`UPDATE workspace SET plan = 'free' WHERE id = $1`, [team.workspaceId]);
+/** Spec 034a FR-023: the credit follows the house's own plan, not the account's. */
+async function housePlan(plan: string): Promise<void> {
+  await db.query(`UPDATE property SET plan = $2 WHERE id = $1`, [published.propertyId, plan]);
+}
+
+describe("guide credit by the house's plan", () => {
+  it("is shown for a Free house", async () => {
+    await housePlan("free");
     expect(await credit()).toBe(true);
   });
 
-  it.each(["pro", "business"])("is hidden for a %s workspace", async (plan) => {
-    await db.query(`UPDATE workspace SET plan = $2 WHERE id = $1`, [team.workspaceId, plan]);
+  it.each(["pro", "business"])("is hidden for a %s house", async (plan) => {
+    await housePlan(plan);
     expect(await credit()).toBe(false);
   });
 });

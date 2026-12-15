@@ -147,25 +147,21 @@
     },
     "plans": {
       "title": "Choose your plan.",
-      "lead": "Free during the pilot. Pro and Business prices will be announced later.",
+      "lead": "Each property has its own plan. Free for up to 2 properties, no card needed.",
       "tableLabel": "Plan comparison",
-      "tba": "Price to be announced",
-      "free": "USD 0",
+      "price": "USD {amount}",
+      "priceNote": "a month per property",
       "cta": "Start free",
       "unlimited": "Unlimited",
       "properties": {
-        "one": "active property",
-        "other": "active properties"
+        "free": "Up to {count}",
+        "freeNote": "properties per account, no card needed",
+        "paidNote": "properties on this plan"
       },
       "replies": {
-        "fixed": "{count} a month",
-        "fixedNote": "AI replies",
-        "pooled": "{count} per property",
-        "pooledNote": "AI replies a month, at least {minimum}"
-      },
-      "seats": {
-        "one": "team seat",
-        "other": "team seats"
+        "value": "{count} a month",
+        "account": "AI replies per account",
+        "property": "AI replies per property"
       },
       "items": [
         {

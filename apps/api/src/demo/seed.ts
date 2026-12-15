@@ -236,7 +236,8 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
       id: workspaceId,
       name: workspaceName,
       createdBy: owner.id,
-      plan: "pro",
+      // Spec 034a: the demo houses are Pro, and more can be added on Pro.
+      extraPropertyPlan: "pro",
       planChangedAt: createdAt,
       planNote: "demo",
       demo: true,
@@ -457,6 +458,7 @@ async function buildProperty(
     .insert(property)
     .values({
       workspaceId,
+      plan: "pro",
       name: content.name,
       addressLine1: content.addressLine1,
       city: content.city,

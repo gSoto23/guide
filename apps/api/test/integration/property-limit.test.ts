@@ -35,19 +35,23 @@ async function owner(prefix: string) {
   return { ...created, userId: rows[0]!.user_id };
 }
 
-async function insertProperty(workspaceId: string, status: "active" | "removed" = "active") {
+async function insertProperty(
+  workspaceId: string,
+  status: "active" | "removed" = "active",
+  plan: "free" | "pro" | "business" = "free",
+) {
   await db.query(
-    `INSERT INTO property (workspace_id, name, guide_languages, setup_status, source, status, removed_at, purge_after)
+    `INSERT INTO property (workspace_id, name, guide_languages, setup_status, source, status, removed_at, purge_after, plan)
      VALUES ($1, $2, '{es}', 'needs_details', 'manual', $3,
-       CASE WHEN $3 = 'removed' THEN now() END, CASE WHEN $3 = 'removed' THEN now() + interval '30 days' END)`,
-    [workspaceId, `Casa ${randomUUID().slice(0, 8)}`, status],
+       CASE WHEN $3 = 'removed' THEN now() END, CASE WHEN $3 = 'removed' THEN now() + interval '30 days' END, $4)`,
+    [workspaceId, `Casa ${randomUUID().slice(0, 8)}`, status, plan],
   );
 }
 
 /** Takes one slot and inserts a property in the owner's request context, as POST /properties does. */
 function createOne(userId: string, workspaceId: string) {
   return withRlsContext(requestDb.db, { userId, workspaceId }, async (tx) => {
-    await limits.withCreationSlot(tx, workspaceId, 1);
+    const [plan] = await limits.withCreationSlot(tx, workspaceId, 1);
     // Give the other transaction time to reach the lock while this one holds it.
     await new Promise((resolve) => setTimeout(resolve, 100));
     await tx.insert(property).values({
@@ -56,14 +60,14 @@ function createOne(userId: string, workspaceId: string) {
       guideLanguages: ["es"],
       setupStatus: "needs_details",
       source: "manual",
+      plan,
     });
   });
 }
 
-describe("property limit (T024, FR-047, R12)", () => {
-  it("creates exactly one property when two creations race for the last slot", async () => {
+describe("the Free limit on creation (spec 034a FR-002, FR-003; spec 003 FR-047, R12)", () => {
+  it("creates exactly one house when two creations race for the last Free place", async () => {
     const ana = await owner("limit-race");
-    await db.query(`UPDATE workspace SET property_limit = 2 WHERE id = $1`, [ana.workspaceId]);
     await insertProperty(ana.workspaceId);
 
     const results = await Promise.allSettled([
@@ -83,31 +87,47 @@ describe("property limit (T024, FR-047, R12)", () => {
     expect(rows[0]?.count).toBe(2);
   });
 
-  it("uses the Free plan's 2 when no pilot limit is set, and ignores removed properties", async () => {
+  it("counts only active Free houses: Pro and removed houses leave the Free places", async () => {
     const ana = await owner("limit-default");
     await insertProperty(ana.workspaceId);
     await insertProperty(ana.workspaceId, "removed");
-    const slots = await withRlsContext(
+    await insertProperty(ana.workspaceId, "active", "pro");
+    const plans = await withRlsContext(
       requestDb.db,
       { userId: ana.userId, workspaceId: ana.workspaceId },
       (tx) => limits.withCreationSlot(tx, ana.workspaceId, 1),
     );
-    expect(slots).toEqual({ limit: 2, used: 1, free: 1 });
+    expect(plans).toEqual(["free"]);
   });
 
-  it("caps an import at the free slots, and refuses when none are left", async () => {
+  it("caps an import at the Free places, and refuses when none are left", async () => {
     const ana = await owner("limit-capped");
-    await db.query(`UPDATE workspace SET property_limit = 3 WHERE id = $1`, [ana.workspaceId]);
     await insertProperty(ana.workspaceId);
     const run = (count: number, capped: boolean) =>
       withRlsContext(requestDb.db, { userId: ana.userId, workspaceId: ana.workspaceId }, (tx) =>
         limits.withCreationSlot(tx, ana.workspaceId, count, { capped }),
       );
-    await expect(run(5, true)).resolves.toEqual({ limit: 3, used: 1, free: 2 });
+    await expect(run(5, true)).resolves.toEqual(["free"]);
     await expect(run(5, false)).rejects.toMatchObject({ code: "plan_limit_reached" });
     await insertProperty(ana.workspaceId);
+    await expect(run(5, true)).rejects.toMatchObject({
+      code: "plan_limit_reached",
+      extra: { details: { limit: 2, used: 2 } },
+    });
+  });
+
+  it("puts houses after the Free ones on the account's plan for extra houses", async () => {
+    const ana = await owner("limit-extra");
     await insertProperty(ana.workspaceId);
-    await expect(run(5, true)).rejects.toMatchObject({ code: "plan_limit_reached" });
+    await db.query(`UPDATE workspace SET extra_property_plan = 'business' WHERE id = $1`, [
+      ana.workspaceId,
+    ]);
+    const plans = await withRlsContext(
+      requestDb.db,
+      { userId: ana.userId, workspaceId: ana.workspaceId },
+      (tx) => limits.withCreationSlot(tx, ana.workspaceId, 3),
+    );
+    expect(plans).toEqual(["free", "business", "business"]);
   });
 
   it("refuses creation in a workspace pending deletion (FR-049)", async () => {

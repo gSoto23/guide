@@ -1,7 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { PORTAL_URL } from "../helpers/urls";
 import { latestCodeFor, latestMessageTo, waitForSubject } from "../helpers/mailpit";
-import { roomForTeam } from "../helpers/db";
 import { fillCostaRicaAddress, placePin } from "../helpers/address";
 
 /**
@@ -84,8 +83,6 @@ test("quickstart 1 and 2: blank property, zone choice, agent view, and the limit
 
   // An agent of the same workspace views it, without edit controls.
   const agentEmail = uniqueEmail("us1-agent");
-  // Free has one seat (feature 011): team tests get 10 seats as a custom limit.
-  await roomForTeam(owner);
   await owner.goto("/es/settings#equipo");
   await owner.getByLabel("Email", { exact: true }).fill(agentEmail);
   await owner.getByRole("radio", { name: /Invitado/ }).check();
@@ -103,12 +100,12 @@ test("quickstart 1 and 2: blank property, zone choice, agent view, and the limit
   await expect(agent.getByText("Puedes ver esta propiedad")).toBeVisible();
   await expect(agent.getByRole("button", { name: "Editar datos" })).toHaveCount(0);
 
-  // A second property reaches the Free plan's limit of 2, and the list explains it.
+  // A second Free house reaches the limit of 2 Free houses (spec 034a), and the list explains it.
   await owner.goto("/es/properties/new/blank");
   await fillCostaRica(owner, "Casa Búho");
   await owner.getByRole("button", { name: "Guardar propiedad" }).click();
   await expect(owner.getByRole("heading", { name: "Casa Búho" })).toBeVisible();
   await owner.goto("/es/properties");
-  await expect(owner.getByText("2 de 2 propiedades")).toBeVisible();
-  await expect(owner.getByText(/Llegaste al límite de 2 propiedades/)).toBeVisible();
+  await expect(owner.getByText("Propiedades Free: 2 de 2")).toBeVisible();
+  await expect(owner.getByText(/Ya tienes 2 propiedades Free/)).toBeVisible();
 });

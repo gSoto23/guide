@@ -74,7 +74,9 @@ beforeAll(async () => {
   });
   db = systemQuery(inject("databaseUrl"));
   team = await seedTeam(ctx, db, "sweep");
-  await db.query(`UPDATE workspace SET property_limit = 10 WHERE id = $1`, [team.workspaceId]);
+  await db.query(`UPDATE workspace SET extra_property_plan = 'pro' WHERE id = $1`, [
+    team.workspaceId,
+  ]);
   for (const name of [FEED_TOKEN, SECOND_FEED_TOKEN]) {
     ical.setFeed(name, [
       { uid: `${name}-1@fixture.test`, start: day(3), end: day(6), summary: "Reserved" },

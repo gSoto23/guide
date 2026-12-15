@@ -103,13 +103,20 @@ const properties = async () =>
   ).rows;
 
 describe("demo workspace (feature 014 US3)", () => {
-  it("is a Pro workspace marked as demo, with the account as its only owner", async () => {
+  it("is a demo workspace of Pro houses, with the account as its only owner", async () => {
     expect(result.workspaceName).toBe("Demo · Guidesk");
-    const { rows } = await db.query<{ demo: boolean; plan: string; age: number }>(
-      `SELECT demo, plan, extract(day FROM now() - created_at)::int AS age FROM workspace WHERE id = $1`,
+    const { rows } = await db.query<{ demo: boolean; extra: string; age: number }>(
+      `SELECT demo, extra_property_plan AS extra, extract(day FROM now() - created_at)::int AS age
+         FROM workspace WHERE id = $1`,
       [result.workspaceId],
     );
-    expect(rows[0]).toMatchObject({ demo: true, plan: "pro" });
+    expect(rows[0]).toMatchObject({ demo: true, extra: "pro" });
+    // Spec 034a: every demo house is on Pro.
+    const plans = await db.query<{ plan: string }>(
+      `SELECT DISTINCT plan FROM property WHERE workspace_id = $1`,
+      [result.workspaceId],
+    );
+    expect(plans.rows).toEqual([{ plan: "pro" }]);
     expect(rows[0]!.age).toBeGreaterThanOrEqual(74);
     const members = await db.query<{ user_id: string; role: string }>(
       `SELECT user_id, role FROM membership WHERE workspace_id = $1`,

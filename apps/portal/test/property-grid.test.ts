@@ -62,16 +62,24 @@ describe("the property grid (spec 032a US2, T015)", () => {
     const draft = render(createElement(PropertyCard, { locale: "es", item: DRAFT }));
     expect(draft).toContain("Zapote, San José");
     expect(draft).toContain("Guía al 60 %");
+    expect(draft).not.toContain("badge-neutral");
+    // Spec 034a FR-010: those who manage the account see the house's plan as a pill.
+    const pro = render(createElement(PropertyCard, { locale: "es", item: BASE, plan: "pro" }));
+    expect(pro).toContain('<span class="badge badge-neutral">Pro</span>');
   });
 
-  it("shows the plan and the replies used this month, linking to the plan page", () => {
+  it("shows the month's total, the plan mix and the replies, linking to the plan (spec 034a)", () => {
     const summary = {
-      plan: "pro",
-      limits: { aiReplies: { used: 120, limit: 500 } },
+      mix: { free: 1, pro: 2, business: 1 },
+      totalCents: 2000,
+      aiReplies: { used: 120, limit: 450 },
     } as unknown as PlanSummary;
     const html = render(createElement(PlanSummaryCard, { locale: "es", summary }));
-    expect(html).toContain("Plan Pro");
-    expect(html).toContain("Respuestas: 120 de 500 este mes");
+    expect(html).toContain("Plan de este mes");
+    expect(html).toContain("USD 20 al mes");
+    expect(html).toContain("2 Pro · 1 Business · 1 Free");
+    expect(html).toContain("Respuestas: 120 de 450 este mes");
     expect(html).toContain('href="/es/settings#plan"');
+    expect(html).toContain("Ver plan ›");
   });
 });

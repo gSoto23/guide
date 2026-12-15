@@ -139,7 +139,9 @@ beforeAll(async () => {
   db = systemQuery(inject("databaseUrl"));
   team = await seedTeam(ctx, db, "preguntas");
   other = await seedTeam(ctx, db, "preguntas-otro");
-  await db.query(`UPDATE workspace SET plan = 'business' WHERE id = $1`, [team.workspaceId]);
+  await db.query(`UPDATE workspace SET extra_property_plan = 'business' WHERE id = $1`, [
+    team.workspaceId,
+  ]);
   casa = await aHouse(team, "Casa Colibrí");
   cerro = await aHouse(team, "Cabina del Cerro");
   unready = await aHouse(team, "Casa sin datos");

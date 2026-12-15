@@ -463,6 +463,13 @@
       "when": 1797345048411,
       "tag": "0065_staff_changes",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1797348807887,
+      "tag": "0066_plans_per_property",
+      "breakpoints": true
     }
   ]
 }

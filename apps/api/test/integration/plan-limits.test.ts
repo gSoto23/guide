@@ -9,10 +9,11 @@ import { READY_FACTS } from "./property-helpers.js";
 import { createTestApp } from "./test-app.js";
 
 /**
- * Properties and seats follow the plan (feature 011 US2, T011): Free refuses a third property and
- * any invitation with `{limit, used}`; Pro and Business allow them up to their limits; removed
- * properties don't count; racing requests never pass the limit; pending invitations survive a
- * downgrade; a workspace above a limit keeps everything. Synthetic data only.
+ * Houses follow their plans (spec 034a US3, FR-002, FR-003, FR-005; feature 011 US2, T011): at
+ * most 2 active Free houses, refused with `{limit, used}`; houses after the Free ones take the
+ * account's plan for extra houses, or none can be added; removed houses don't count; racing
+ * requests never pass the limit; an account that loses its extra-house plan keeps every house;
+ * invitations have no seat limit. Synthetic data only.
  */
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
@@ -20,7 +21,8 @@ let limits: PropertyLimitService;
 let requestDb: DbHandle;
 
 beforeAll(async () => {
-  ctx = await createTestApp(inject("databaseUrl"));
+  // The second-factor threshold (FR-048) is covered elsewhere; a fixed count keeps it out.
+  ctx = await createTestApp(inject("databaseUrl"), {}, { propertyCount: 0 });
   db = systemQuery(inject("databaseUrl"));
   limits = ctx.app.get(PropertyLimitService);
   requestDb = ctx.app.get<DbHandle>(REQUEST_DB_HANDLE);
@@ -31,13 +33,13 @@ afterAll(async () => {
   await ctx.app.close();
 });
 
-/** A new owner on `plan` with no custom limits (the helper's team seats removed). */
-async function ownerOn(prefix: string, plan: "free" | "pro" | "business" = "free") {
+/** A new owner whose account adds houses after the Free ones on `extra` (none by default). */
+async function ownerOn(prefix: string, extra: "pro" | "business" | null = null) {
   const created = await newOwner(ctx, prefix);
-  await db.query(
-    `UPDATE workspace SET plan = $2, seat_limit = NULL, property_limit = NULL WHERE id = $1`,
-    [created.workspaceId, plan],
-  );
+  await db.query(`UPDATE workspace SET extra_property_plan = $2 WHERE id = $1`, [
+    created.workspaceId,
+    extra,
+  ]);
   const { rows } = await db.query<{ user_id: string }>(
     `SELECT user_id FROM membership WHERE workspace_id = $1 AND role = 'owner'`,
     [created.workspaceId],
@@ -45,12 +47,16 @@ async function ownerOn(prefix: string, plan: "free" | "pro" | "business" = "free
   return { ...created, userId: rows[0]!.user_id };
 }
 
-async function insertProperty(workspaceId: string, status: "active" | "removed" = "active") {
+async function insertProperty(
+  workspaceId: string,
+  status: "active" | "removed" = "active",
+  plan: "free" | "pro" | "business" = "free",
+) {
   await db.query(
-    `INSERT INTO property (workspace_id, name, guide_languages, setup_status, source, status, removed_at, purge_after)
+    `INSERT INTO property (workspace_id, name, guide_languages, setup_status, source, status, removed_at, purge_after, plan)
      VALUES ($1, $2, '{es}', 'needs_details', 'manual', $3,
-       CASE WHEN $3 = 'removed' THEN now() END, CASE WHEN $3 = 'removed' THEN now() + interval '30 days' END)`,
-    [workspaceId, `Casa ${randomUUID().slice(0, 8)}`, status],
+       CASE WHEN $3 = 'removed' THEN now() END, CASE WHEN $3 = 'removed' THEN now() + interval '30 days' END, $4)`,
+    [workspaceId, `Casa ${randomUUID().slice(0, 8)}`, status, plan],
   );
 }
 
@@ -62,12 +68,18 @@ const slot = (owner: { userId: string; workspaceId: string }, count = 1, capped 
     limits.withCreationSlot(tx, owner.workspaceId, count, { capped }),
   );
 
-describe("properties follow the plan (FR-010)", () => {
-  it("refuses a third active property on Free with the limit and usage", async () => {
+const limitsOf = async (owner: { cookie: string; workspaceId: string }) =>
+  (
+    await api(ctx, "GET", `/api/v1/workspaces/${owner.workspaceId}/properties/limits`, owner.cookie)
+  ).json() as { limit: number | null; used: number; extractionLimit: number };
+
+describe("houses follow their plans (spec 034a FR-002, FR-003)", () => {
+  it("refuses a third active Free house with the limit and usage", async () => {
     const ana = await ownerOn("plan-free-props");
     await insertProperty(ana.workspaceId);
     await insertProperty(ana.workspaceId);
     await insertProperty(ana.workspaceId, "removed");
+    await insertProperty(ana.workspaceId, "active", "pro");
     const refused = await api(
       ctx,
       "POST",
@@ -77,35 +89,37 @@ describe("properties follow the plan (FR-010)", () => {
     );
     expect(refused.statusCode, refused.body).toBe(409);
     expect(refused.json()).toMatchObject({ code: "plan_limit_reached", limit: 2, used: 2 });
-    const limitsView = await api(
-      ctx,
-      "GET",
-      `/api/v1/workspaces/${ana.workspaceId}/properties/limits`,
-      ana.cookie,
-    );
-    expect(limitsView.json()).toMatchObject({ limit: 2, used: 2, extractionLimit: 10 });
+    // 2 Free and 1 Pro: sized by the active houses plus 2, so 2 × 5 = 10 extractions.
+    expect(await limitsOf(ana)).toMatchObject({ limit: 2, used: 2, extractionLimit: 10 });
   });
 
-  it("has no property cap on Pro and Business, and capped imports take everything", async () => {
+  it("adds houses after the Free ones on the plan for extra houses, imports included", async () => {
     const pro = await ownerOn("plan-pro-props", "pro");
-    for (let i = 0; i < 4; i += 1) await insertProperty(pro.workspaceId);
-    await expect(slot(pro, 30, true)).resolves.toEqual({
-      limit: null,
-      used: 4,
-      free: Number.POSITIVE_INFINITY,
-    });
-    await expect(slot(pro, 30)).resolves.toMatchObject({ limit: null });
-    const view = await api(
+    await insertProperty(pro.workspaceId);
+    await insertProperty(pro.workspaceId);
+    await insertProperty(pro.workspaceId, "active", "pro");
+    await insertProperty(pro.workspaceId, "active", "pro");
+    const capped = await slot(pro, 30, true);
+    expect(capped).toHaveLength(30);
+    expect(new Set(capped)).toEqual(new Set(["pro"]));
+    await expect(slot(pro, 30)).resolves.toHaveLength(30);
+    const created = await api(
       ctx,
-      "GET",
-      `/api/v1/workspaces/${pro.workspaceId}/properties/limits`,
+      "POST",
+      `/api/v1/workspaces/${pro.workspaceId}/properties`,
       pro.cookie,
+      { ...READY_FACTS, name: "Casa Quinta" },
     );
-    // Unlimited plans size derived limits by active properties plus 2: 2 × 6 = 12.
-    expect(view.json()).toMatchObject({ limit: null, used: 4, extractionLimit: 12 });
+    expect(created.statusCode, created.body).toBe(201);
+    const { rows } = await db.query<{ plan: string }>(`SELECT plan FROM property WHERE id = $1`, [
+      (created.json() as { id: string }).id,
+    ]);
+    expect(rows[0]!.plan).toBe("pro");
+    // No Free limit with extra houses; derived limits by active houses plus 2: 2 × 7 = 14.
+    expect(await limitsOf(pro)).toMatchObject({ limit: null, used: 2, extractionLimit: 14 });
   });
 
-  it("lets exactly one of 10 racing creations take the last Free slot", async () => {
+  it("lets exactly one of 10 racing creations take the last Free place", async () => {
     const ana = await ownerOn("plan-race");
     await insertProperty(ana.workspaceId);
     const results = await Promise.allSettled(
@@ -114,13 +128,14 @@ describe("properties follow the plan (FR-010)", () => {
           requestDb.db,
           { userId: ana.userId, workspaceId: ana.workspaceId },
           async (tx) => {
-            await limits.withCreationSlot(tx, ana.workspaceId, 1);
+            const [plan] = await limits.withCreationSlot(tx, ana.workspaceId, 1);
             await tx.insert(property).values({
               workspaceId: ana.workspaceId,
               name: "Casa carrera",
               guideLanguages: ["es"],
               setupStatus: "needs_details",
               source: "manual",
+              plan,
             });
           },
         ),
@@ -134,10 +149,15 @@ describe("properties follow the plan (FR-010)", () => {
     expect(rows[0]!.n).toBe(2);
   });
 
-  it("keeps every property above the limit after a downgrade, and adds none", async () => {
+  it("keeps every house when staff remove the plan for extra houses, and adds none", async () => {
     const ana = await ownerOn("plan-downgrade-props", "pro");
-    for (let i = 0; i < 4; i += 1) await insertProperty(ana.workspaceId);
-    await db.query(`UPDATE workspace SET plan = 'free' WHERE id = $1`, [ana.workspaceId]);
+    await insertProperty(ana.workspaceId);
+    await insertProperty(ana.workspaceId);
+    await insertProperty(ana.workspaceId, "active", "pro");
+    await insertProperty(ana.workspaceId, "active", "pro");
+    await db.query(`UPDATE workspace SET extra_property_plan = NULL WHERE id = $1`, [
+      ana.workspaceId,
+    ]);
     const list = await api(
       ctx,
       "GET",
@@ -149,50 +169,35 @@ describe("properties follow the plan (FR-010)", () => {
   });
 });
 
-describe("seats follow the plan (FR-011, FR-012)", () => {
-  it("refuses any invitation on Free, where the owner holds the only seat", async () => {
+describe("invitations have no seat limit (spec 034a FR-005)", () => {
+  it("lets a Free account invite a team", async () => {
     const ana = await ownerOn("plan-free-seats");
-    const refused = await invite(ana);
-    expect(refused.statusCode, refused.body).toBe(409);
-    expect(refused.json()).toMatchObject({ code: "seat_limit_reached", limit: 1, used: 1 });
+    for (let i = 0; i < 5; i += 1) expect((await invite(ana)).statusCode).toBe(201);
     const list = await api(ctx, "GET", invitationsUrl(ana.workspaceId), ana.cookie);
-    expect((list.json() as { seats: unknown }).seats).toEqual({ used: 1, limit: 1 });
+    expect(list.json()).toEqual({ invitations: expect.any(Array) });
+    expect((list.json() as { invitations: unknown[] }).invitations).toHaveLength(5);
   });
 
-  it("allows 3 seats on Pro and no limit on Business", async () => {
-    const pro = await ownerOn("plan-pro-seats", "pro");
-    expect((await invite(pro)).statusCode).toBe(201);
-    expect((await invite(pro)).statusCode).toBe(201);
-    expect((await invite(pro)).statusCode).toBe(409);
-
-    const business = await ownerOn("plan-biz-seats", "business");
-    for (let i = 0; i < 5; i += 1) expect((await invite(business)).statusCode).toBe(201);
-    const list = await api(ctx, "GET", invitationsUrl(business.workspaceId), business.cookie);
-    expect((list.json() as { seats: unknown }).seats).toEqual({ used: 6, limit: null });
-  });
-
-  it("lets exactly one of 10 racing invitations take the last seat", async () => {
-    const pro = await ownerOn("plan-seat-race", "pro");
-    expect((await invite(pro)).statusCode).toBe(201);
-    const results = await Promise.all(Array.from({ length: 10 }, () => invite(pro)));
+  it("still sends one invitation when 10 requests invite the same address at once", async () => {
+    const ana = await ownerOn("plan-invite-race");
+    const email = uniqueEmail("plan-same");
+    const results = await Promise.all(Array.from({ length: 10 }, () => invite(ana, email)));
     expect(results.filter((r) => r.statusCode === 201)).toHaveLength(1);
     expect(results.filter((r) => r.statusCode === 409)).toHaveLength(9);
   });
 
-  it("honors a pending invitation after a downgrade and refuses new ones", async () => {
-    const pro = await ownerOn("plan-seat-downgrade", "pro");
+  it("honors a pending invitation", async () => {
+    const ana = await ownerOn("plan-seat-kept");
     const email = uniqueEmail("plan-kept");
-    expect((await invite(pro, email)).statusCode).toBe(201);
-    await db.query(`UPDATE workspace SET plan = 'free' WHERE id = $1`, [pro.workspaceId]);
+    expect((await invite(ana, email)).statusCode).toBe(201);
     const token = invitationTokenFor(ctx, email);
     const cookie = await signIn(ctx, email, { cookie: `guidesk.invite=${token}` });
     const accepted = await api(ctx, "POST", `/api/v1/invitations/${token}/accept`, cookie);
     expect(accepted.statusCode, accepted.body).toBe(200);
     const members = await db.query<{ n: number }>(
       `SELECT count(*)::int AS n FROM membership WHERE workspace_id = $1`,
-      [pro.workspaceId],
+      [ana.workspaceId],
     );
     expect(members.rows[0]!.n).toBe(2);
-    expect((await invite(pro)).statusCode).toBe(409);
   });
 });

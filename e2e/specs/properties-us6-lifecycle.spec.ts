@@ -79,6 +79,6 @@ test("quickstart 11: remove with the typed name, and restore", async ({ browser 
   await expect(page.getByText("No tienes propiedades eliminadas.")).toBeVisible();
 
   await page.goto("/es/properties");
-  await expect(page.getByText("1 de 2 propiedades")).toBeVisible();
+  await expect(page.getByText("Propiedades Free: 1 de 2")).toBeVisible();
   await expect(page.getByRole("link", { name: /Torre Mar 4B/ })).toHaveCount(1);
 });

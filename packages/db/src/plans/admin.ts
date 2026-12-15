@@ -1,26 +1,32 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import {
   adminSnapshot,
   assertSafeMetadata,
+  FREE_PROPERTY_LIMIT,
+  isPaidPlan,
   isPlan,
+  MAX_PRICE_CENTS,
   type AdminActionType,
   type AdminTargetKind,
+  type PaidPlan,
   type Plan,
 } from "@guidesk/domain";
 import type { Database } from "../client.js";
 import type { Transaction } from "../rls.js";
 import { adminAction } from "../schema/admin.js";
+import { property } from "../schema/properties.js";
 import { aiTopUp, TOP_UP_MAX_REPLIES } from "../schema/plans.js";
 import { securityEvent } from "../security-event.js";
 
 /**
  * Plans and AI reply top-ups, changed by Guidesk staff from the admin portal (spec 027 US6,
- * FR-033, FR-034; they replace the founder's terminal tool of features 011 and 019). They run with
+ * FR-033, FR-034; spec 034a: a plan per house). They run with
  * the owner's privileges (the API's owner handle): staff are not members of the workspaces. Each
  * change is one transaction with the row, an `admin_action` record with the values before and
  * after, and a security event carrying the staff member as its actor, with short values only.
  */
-export type PlanAdminErrorCode = "not_found" | "plan_changed" | "invalid" | "not_lower";
+export type PlanAdminErrorCode =
+  "not_found" | "plan_changed" | "free_limit_reached" | "invalid" | "not_lower";
 
 export class PlanAdminError extends Error {
   constructor(
@@ -36,22 +42,26 @@ export interface StaffActor {
   userId: string;
 }
 
-export interface CustomLimits {
-  properties: number | null;
-  seats: number | null;
-  aiReplies: number | null;
-}
+/** Houses one save may change; the admin log keeps each side under 16 KB. */
+export const MAX_PLAN_CHANGES = 200;
 
-export interface SetPlanInput {
+export interface SetPlansInput {
   workspaceId: string;
-  plan: Plan;
-  custom: CustomLimits;
+  /** The houses whose plan changes; each must belong to the account. */
+  houses: { propertyId: string; plan: Plan }[];
+  /** The custom monthly reply cap; null uses the plans. */
+  aiReplies: number | null;
+  /** Volume prices per house per month in USD cents; null is the list price. */
+  proPriceCents: number | null;
+  businessPriceCents: number | null;
+  /** The plan of houses added after the 2 Free ones; null when none can be added. */
+  extraPropertyPlan: PaidPlan | null;
   note: string;
   /**
-   * The plan and custom limits the staff member saw; any difference means someone changed the
-   * account meanwhile (spec 027 FR-040).
+   * The account's last plan change the staff member saw; a different one means someone changed
+   * the account meanwhile (spec 027 FR-040).
    */
-  expected: { plan: Plan; custom: CustomLimits };
+  expectedChangedAt: string | null;
 }
 
 const MAX_LIMIT = 1_000_000;
@@ -67,6 +77,13 @@ function cleanNote(value: string): string {
 function checkLimit(value: number | null): number | null {
   if (value !== null && (!Number.isInteger(value) || value < 1 || value > MAX_LIMIT)) {
     throw new PlanAdminError("invalid", `Custom limits are whole numbers from 1 to ${MAX_LIMIT}.`);
+  }
+  return value;
+}
+
+function checkPrice(value: number | null): number | null {
+  if (value !== null && (!Number.isInteger(value) || value < 0 || value > MAX_PRICE_CENTS)) {
+    throw new PlanAdminError("invalid", "Prices are whole cents from 0 to 100000.");
   }
   return value;
 }
@@ -97,67 +114,122 @@ async function record(
 
 async function lockWorkspace(tx: Transaction, workspaceId: string) {
   const locked = await tx.execute<{
-    plan: string;
-    demo: boolean;
-    property_limit: number | null;
-    seat_limit: number | null;
+    plan_changed_at: Date | string | null;
     ai_reply_monthly_limit: number | null;
+    pro_price_cents: number | null;
+    business_price_cents: number | null;
+    extra_property_plan: string | null;
+    demo: boolean;
   }>(sql`
-    SELECT plan, demo, property_limit, seat_limit, ai_reply_monthly_limit
+    SELECT plan_changed_at, ai_reply_monthly_limit, pro_price_cents, business_price_cents,
+           extra_property_plan, demo
       FROM workspace WHERE id = ${workspaceId} FOR UPDATE`);
   const row = locked.rows[0];
   if (!row) throw new PlanAdminError("not_found", "No workspace with that ID.");
   return row;
 }
 
-/** Changes the plan and the custom limits (null uses the plan's value), with a note. */
-export async function setPlan(db: Database, actor: StaffActor, input: SetPlanInput): Promise<void> {
-  if (!isPlan(input.plan)) throw new PlanAdminError("invalid", "Unknown plan.");
+const millis = (value: Date | string | null): number | null =>
+  value === null ? null : new Date(value).getTime();
+
+const numberOrNull = (value: unknown): number | null =>
+  value === null || value === undefined ? null : Number(value);
+
+/**
+ * Changes the houses' plans and the account's reply cap, volume prices and plan for extra houses
+ * in one save, with a note (spec 034a FR-016 to FR-018). Refuses a stale page, a house of another
+ * account, and a save that leaves more than 2 active Free houses.
+ */
+export async function setPlans(
+  db: Database,
+  actor: StaffActor,
+  input: SetPlansInput,
+): Promise<void> {
   const note = cleanNote(input.note);
-  const custom = {
-    properties: checkLimit(input.custom.properties),
-    seats: checkLimit(input.custom.seats),
-    aiReplies: checkLimit(input.custom.aiReplies),
-  };
+  const aiReplies = checkLimit(input.aiReplies);
+  const proPriceCents = checkPrice(input.proPriceCents);
+  const businessPriceCents = checkPrice(input.businessPriceCents);
+  const extra = input.extraPropertyPlan;
+  if (extra !== null && !isPaidPlan(extra)) {
+    throw new PlanAdminError("invalid", "Extra houses take Pro or Business.");
+  }
+  const wanted = new Map<string, Plan>();
+  for (const house of input.houses) {
+    if (!isPlan(house.plan)) throw new PlanAdminError("invalid", "Unknown plan.");
+    wanted.set(house.propertyId, house.plan);
+  }
+  if (wanted.size !== input.houses.length || wanted.size > MAX_PLAN_CHANGES) {
+    throw new PlanAdminError("invalid", `Up to ${MAX_PLAN_CHANGES} different houses per save.`);
+  }
   await db.transaction(async (tx) => {
     const row = await lockWorkspace(tx, input.workspaceId);
-    const from: Plan = isPlan(row.plan) ? row.plan : "free";
-    const seen = input.expected;
-    if (
-      from !== seen.plan ||
-      row.property_limit !== seen.custom.properties ||
-      row.seat_limit !== seen.custom.seats ||
-      row.ai_reply_monthly_limit !== seen.custom.aiReplies
-    ) {
+    if (millis(row.plan_changed_at) !== millis(input.expectedChangedAt)) {
       throw new PlanAdminError(
         "plan_changed",
-        "The plan or its limits changed since the page was opened.",
+        "The plans or their settings changed since the page was opened.",
       );
+    }
+    const ids = [...wanted.keys()];
+    const current = ids.length
+      ? await tx
+          .select({ id: property.id, plan: property.plan })
+          .from(property)
+          .where(and(eq(property.workspaceId, input.workspaceId), inArray(property.id, ids)))
+      : [];
+    if (current.length !== ids.length) {
+      throw new PlanAdminError("not_found", "A house is not in this account.");
+    }
+    const before: Record<string, string> = {};
+    const after: Record<string, string> = {};
+    for (const house of current) {
+      const plan = wanted.get(house.id)!;
+      if (house.plan === plan) continue;
+      before[house.id] = house.plan;
+      after[house.id] = plan;
+      await tx
+        .update(property)
+        .set({ plan, updatedAt: new Date() })
+        .where(eq(property.id, house.id));
+    }
+    const counted = await tx.execute<{ plan: string; n: number }>(sql`
+      SELECT plan, count(*)::int AS n FROM property
+       WHERE workspace_id = ${input.workspaceId} AND status = 'active'
+       GROUP BY plan`);
+    const mix = { free: 0, pro: 0, business: 0 };
+    for (const { plan, n } of counted.rows) if (isPlan(plan)) mix[plan] = Number(n);
+    if (mix.free > FREE_PROPERTY_LIMIT) {
+      throw new PlanAdminError("free_limit_reached", "An account holds at most 2 Free houses.");
     }
     await tx.execute(sql`
       UPDATE workspace
-         SET plan = ${input.plan}, plan_changed_at = now(), plan_note = ${note},
-             property_limit = ${custom.properties}, seat_limit = ${custom.seats},
-             ai_reply_monthly_limit = ${custom.aiReplies}, updated_at = now()
+         SET ai_reply_monthly_limit = ${aiReplies}, pro_price_cents = ${proPriceCents},
+             business_price_cents = ${businessPriceCents}, extra_property_plan = ${extra},
+             plan_note = ${note}, plan_changed_at = now(), updated_at = now()
        WHERE id = ${input.workspaceId}`);
     await record(tx, actor, {
       action: "account.plan_changed",
       targetKind: "workspace",
       targetId: input.workspaceId,
       before: {
-        plan: from,
-        properties: row.property_limit,
-        seats: row.seat_limit,
-        aiReplies: row.ai_reply_monthly_limit,
+        plans: before,
+        aiReplies: numberOrNull(row.ai_reply_monthly_limit),
+        proPriceCents: numberOrNull(row.pro_price_cents),
+        businessPriceCents: numberOrNull(row.business_price_cents),
+        extraPropertyPlan: row.extra_property_plan,
       },
-      after: { plan: input.plan, ...custom, note },
+      after: {
+        plans: after,
+        aiReplies,
+        proPriceCents,
+        businessPriceCents,
+        extraPropertyPlan: extra,
+        note,
+      },
     });
     const metadata = {
-      from,
-      to: input.plan,
-      properties: custom.properties ?? "plan",
-      seats: custom.seats ?? "plan",
-      aiReplies: custom.aiReplies ?? "plan",
+      ...mix,
+      aiReplies: aiReplies ?? "plan",
+      extra: extra ?? "none",
     };
     assertSafeMetadata(metadata, "workspace.plan_changed");
     await tx.insert(securityEvent).values({
