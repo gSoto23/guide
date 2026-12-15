@@ -31,7 +31,7 @@
 
 ## Notes
 
-- The new founder questions (B1–B5) are recorded in Clarifications with recommendations; the spec
+- The new founder questions (B1–B6) are recorded in Clarifications with recommendations; the spec
   follows them until the answers arrive. Spec 034's Q1–Q12 are confirmed.
 - The gateway (Tilopay) is a founder decision, so it is named; its operation names appear only in
   the Assumptions and the checklist for the founder, as facts from its public documentation.

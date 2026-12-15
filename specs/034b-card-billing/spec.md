@@ -90,6 +90,12 @@ recommendation. The spec follows the recommendations until the answers arrive.
 - B5: What happens to the card when ownership moves to another member? → A (recommended, pending):
   the card is removed at once (it is the former owner's), the new owner is asked to add one, and
   until the next charge nothing else changes; a charge that finds no card follows the B2 path.
+- B6 (from the 034a staging check): Hosts now see «Total: USD 15 al mes» with nothing saying they
+  are not charged. What should the plan cards say while the pilot is free? → A (recommended,
+  pending): «Durante el piloto no se cobra. Te avisamos 30 días antes de empezar a cobrar.» under
+  the total on H3's «Plan de este mes» and H14's Plan card, shipped as a small copy change now
+  rather than waiting for 034b. Once staff set the first billing month (B1), it becomes «Cobramos
+  desde el 1 de marzo» with the date.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -421,7 +427,9 @@ house never depend on a card or a charge.
 
 ## Assumptions
 
-- Days and months are UTC, the same month as the reply cap (spec 011).
+- Days and months are UTC, the same month as the reply cap (spec 011). The 034a staging check found
+  that the reset shows as «31 dic, 18:00» in Costa Rica time; if that follow-up moves the reply
+  month to Costa Rica time, billing days follow the same clock.
 - Prices are in USD; the account's prices on a day are its volume prices, or the list prices.
 - Tilopay's public documentation (read 2026-12-15) describes a hosted tokenization form
   (`processTokenize`), a server-side charge of a saved token (`processRecurrentPayment`), a
