@@ -23,8 +23,8 @@ writes access.
    seconds and lists three houses.
 2. Wait about two minutes for the photos. Open each demo house's guest link (current stay).
    Expected: covers, block covers, image items, extras photos; the Benefits card shows a `DEM-`
-   code; the list shows six demo businesses in every radius; «Reservar por WhatsApp» is disabled
-   with the «Demo» note.
+   code; the list shows only demo businesses: the three near the house in every radius up to
+   100 km, all six country-wide; «Reservar por WhatsApp» is disabled with the «Demo» note.
 3. A real house's current stay on staging. Expected: no demo business in any radius.
 4. The demo workspace's «Ganancias». Expected: waiting, scheduled, rolling over and paid, and one
    paid payout.
@@ -37,6 +37,38 @@ writes access.
    a current stay link that shows the keybox code, answered and unanswered questions. The portal
    copies no ended stay's link, so the ended view is checked by `demo-seed.test.ts` (research R10).
 9. Make a second demo workspace. Expected: still six demo businesses.
+
+## Staging results (T034, 8ba64fd, 2026-12-15 00:30–01:10 UTC)
+
+Run by the coordinator on «Demo · Guidesk 2», made for the account that owns «Demo · Guidesk».
+
+1. Pass. Three houses with stays and a request each. The first two tries closed the step-up as
+   cancelled; the third worked (follow-up in tasks.md).
+2. Fail on photos, pass otherwise. No photo rendered (covers, items, business galleries): the
+   CSPs allowed only the media bucket's global host, and the SDK signs on the regional one. Fixed
+   in #110; the coordinator rechecks photos after it deploys. Passed: a `DEM-` code on the
+   Benefits card, only demo businesses in every radius (three up to 100 km, six country-wide;
+   the text above was corrected), and «Reservar por WhatsApp» disabled with the note. Points read
+   0 on all three current stays (follow-up).
+3. Not checkable: the founder's account has no house in a non-demo workspace;
+   `demo-exclusions.test.ts` covers it. Found: the original «Demo · Guidesk» (made by the 014/027
+   command) has `workspace.demo = true`, so Casa Prueba La Fortuna's guests see only the six demo
+   businesses and no longer «Prueba · Soda El Volcán». The coordinator took it to the founder
+   (it affects the R2 redo on 17 Dec).
+4. Pass. «Ganancias»: «Comercio aún no paga», «Por pagar el 29 ene», «Pasa al próximo pago»,
+   «Pagado el 30 nov», and «Pagado en 2026 ₡7 125 · 1 pago».
+5. Pass. 90 days: 20 purchases, ₡402 500 in sales, ₡40 250 saved, ₡20 125 earned, top businesses.
+6. Pass; invoice photos not viewed (same CSP gap). Statements with `DEM-` codes and «Factura ›»,
+   bookings in several states. NIT: the sent November statement, past its 10 Dec due date,
+   still reads «Por pagar · vence el 10 dic», because the overdue job skips demo rows (follow-up).
+7. Pass. Tiles ₡0 without demo; «Incluir demo» shows «Demo» rows; the 30 November payout batch,
+   one payment of ₡7 125, labelled Demo.
+8. Pass except the cover (CSP): the keybox code on the stay link, Wi-Fi, address, Maps, Waze and
+   Uber, the shared block in es and en, 19 pending questions across the three houses.
+9. Skipped: no third demo workspace on the founder's account; `demo-seed.test.ts` covers the reuse.
+
+Left on staging: «Demo · Guidesk 2» (intended); three stay links opened once; the provider panel's
+selected business is Volcán y Río Aventura; the portal workspace is back on «Demo · Guidesk».
 
 ## Paid evals
 

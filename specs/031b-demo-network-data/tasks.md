@@ -135,7 +135,10 @@ panel shows purchases, bookings and statements.
   journal, now formatted; knip lists only untracked Finder copies; e2e as in T032, with 027's
   admin-accounts passing on a second run, see the follow-ups)
 - [ ] T034 Staging: after merge and deploy, the coordinator runs quickstart.md's checks; log the
-  results here and in quickstart.md
+  results here and in quickstart.md. Run on 2026-12-15 (8ba64fd): steps 1, 4, 5 and 7 pass; 2, 6
+  and 8 pass except photos; 3 not checkable; 9 skipped (quickstart.md, «Staging results»). No
+  photo rendered because the CSPs lacked the media bucket's regional host, fixed in #110. Stays
+  open until the coordinator rechecks photos after #110 deploys.
 
 ## Dependencies
 
@@ -148,6 +151,14 @@ panel shows purchases, bookings and statements.
 - US3 can run in parallel with US2 once T004–T005 are done.
 
 ## Follow-ups (NITs)
+
+- Staging T034: every current stay's points page reads «No purchases registered yet», since this
+  month's seeded purchases fall on earlier stays (the 1st and 8th) and the current stays start
+  yesterday. Seeding one purchase on each house's current stay would let the guest's points show
+  purchases (US1 was reworded to what is built). Casa Demo Completa has no `near` business.
+- Staging T034 (NIT): a sent statement past its due date (November's, due 10 Dec, demo made 14
+  Dec) still reads «Por pagar · vence el 10 dic», because the overdue job skips demo rows. The
+  seed could mark it overdue when its due date has passed.
 
 - Staging T034 (2026-12-14), not confirmed: twice the step-up dialog closed as cancelled, with no
   error, when the founder answered through a password manager's in-page passkey popup (the
