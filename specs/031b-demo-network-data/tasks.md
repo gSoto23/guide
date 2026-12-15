@@ -180,6 +180,12 @@ panel shows purchases, bookings and statements.
   dialog says only the newest code works and offers «Enviar otro código», and an earlier or used
   code doesn't count toward the lockout. (c) Its buttons stayed enabled during a check, so a
   double tap sent two requests; they now wait.
+- Audit of #111 (NIT): the uncounted «expired» and «replaced» step-up refusals write no security-log
+  entry. Record `step_up.refused` with the reason (uncounted), so probes from a stolen session leave
+  a trace.
+- Audit of #111 (NIT): `passkeyStepUp` maps every `ERROR_*` code to «cancelled», so a real passkey
+  failure reads as a closed prompt. Map only `AUTH_CANCELLED` and the browser's `NotAllowedError`
+  to «cancelled».
 
 - Audit of #109 (853d67d): `packages/db/src/schema/provider.ts`'s `bookingId` foreign key doesn't
   say that 0063 made it `DEFERRABLE INITIALLY DEFERRED`. Drizzle can't express that, so a later
