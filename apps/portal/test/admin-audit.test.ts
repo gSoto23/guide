@@ -85,7 +85,8 @@ describe("audit helpers", () => {
 
   it("shows times in Costa Rica", () => {
     // 05:30 UTC on 1 December is 23:30 on 30 November in Costa Rica.
-    expect(formatMoment("es", "2026-12-01T05:30:00Z")).toMatch(/^30 nov, 11:30\sp\.\sm\.$/);
+    // ICU versions write the Spanish day period as «p. m.», «p m.» or «p.m.».
+    expect(formatMoment("es", "2026-12-01T05:30:00Z")).toMatch(/^30 nov, 11:30\sp\.?\s?m\.$/);
     expect(formatMoment("en", "2026-12-01T05:30:00Z")).toMatch(/^Nov 30, 11:30\sPM$/);
   });
 });
