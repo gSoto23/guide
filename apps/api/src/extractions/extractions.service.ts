@@ -67,6 +67,8 @@ export class ExtractionsService {
     private readonly requestDb: RequestDb,
     private readonly crossTenant: CrossTenantService,
     private readonly uploads: UploadsService,
+    // The system handle (T-02): the daily count lives in rate_limit_bucket, which only the system
+    // context may write (consumeDailyCount), as in GuideLimitsService and AssistantService.
     @Inject(DB_HANDLE) private readonly handle: DbHandle,
     private readonly jobs: JobQueueService,
     @Inject(API_CONFIG) private readonly config: ApiConfig,
