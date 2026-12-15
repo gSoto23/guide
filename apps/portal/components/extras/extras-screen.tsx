@@ -151,9 +151,10 @@ export function ExtrasScreen({ locale }: { locale: string }) {
         />
       ) : request.status === "waiting" ? (
         <div className="actions">
+          {/* Spec 035 R1: row actions are secondary, so a list of requests has no wall of green. */}
           <button
             type="button"
-            className="button button-primary"
+            className="button button-secondary button-small"
             disabled={busy}
             onClick={() => void answer(request, "confirm")}
           >
@@ -161,7 +162,7 @@ export function ExtrasScreen({ locale }: { locale: string }) {
           </button>
           <button
             type="button"
-            className="button button-secondary"
+            className="button button-secondary button-small"
             disabled={busy}
             onClick={() => setAnswering({ request, action: "decline" })}
           >
@@ -172,7 +173,7 @@ export function ExtrasScreen({ locale }: { locale: string }) {
         <div className="actions">
           <button
             type="button"
-            className="button button-secondary"
+            className="button button-secondary button-small"
             disabled={busy}
             onClick={() => setAnswering({ request, action: "cancel" })}
           >

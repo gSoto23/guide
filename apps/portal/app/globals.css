@@ -185,6 +185,7 @@ button,
 
 /* Spec 035 R1: a compact row action. */
 .button-small {
+  width: auto;
   min-height: 36px;
   margin-top: 0;
   padding: 6px 12px;
@@ -791,13 +792,6 @@ input[type="radio"] {
   margin: 0;
 }
 
-.stay-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-}
-
-.stay-actions .button-link,
 .content-item > .button-link,
 .alert .button-link {
   min-height: 44px;
@@ -3510,6 +3504,20 @@ div.segmented > .button[aria-current="true"],
 .home-pill:hover {
   background: var(--color-primary-strong);
   color: var(--color-on-primary);
+}
+
+/* Spec 035 FR-007: the header's «Empieza gratis» is outlined and 44 px tall, so the hero's pill
+   is the page's one filled button. */
+.home-pill.public-start {
+  min-height: var(--tap-min);
+  border: 1.5px solid var(--color-tint);
+  background: transparent;
+  color: var(--color-tint);
+}
+
+.home-pill.public-start:hover {
+  background: var(--color-primary-tint);
+  color: var(--color-tint);
 }
 
 /* The bar's small pill keeps a 44 px target around its 30 px shape (FR-013). */

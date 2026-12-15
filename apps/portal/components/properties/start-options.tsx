@@ -109,7 +109,10 @@ export function StartOptionsPanel({
                     >
                       {t("options.csv.template")}
                     </a>
-                    <Link className="button button-primary" href={`/${locale}/properties/new/csv`}>
+                    <Link
+                      className="button button-secondary"
+                      href={`/${locale}/properties/new/csv`}
+                    >
                       {t("options.csv.upload")}
                     </Link>
                   </>

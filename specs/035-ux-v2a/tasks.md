@@ -6,18 +6,18 @@
 ## Phase 1: Setup
 
 - [X] T001 Branch `035-ux-v2a` from `main` (958164e) and `.specify/feature.json` → `specs/035-ux-v2a`; spec with the packages, founder decisions 5 and 8, and questions V2a-1 to V2a-3; the V2 row and section in `docs/plans/commission-network-implementation.md`
-- [ ] T002 Merge `main` after the B6 copy change (#127) merges, before the build's first push
+- [X] T002 Merge `main` after the B6 copy change (#127) merges, before the build's first push
 
 ## Phase 2: Foundational (shared styles and components)
 
-- [ ] T003 Buttons in `apps/portal/app/globals.css` (R1): base `.button` gets the secondary look; `.button-danger-quiet` becomes red text with no fill; `.button-small` (36 px) defined; `.button-danger` kept for dialog confirms only
-- [ ] T004 [P] `apps/portal/components/row-menu.tsx` (R2) with its test in `apps/portal/test/row-menu.test.ts` (menu semantics, keys, Escape returns focus, danger items confirm); `ConfirmProvider` mounted in the admin layout `apps/portal/app/[locale]/(admin)/layout.tsx`
-- [ ] T005 Segmented controls in `globals.css` (R3): one no-wrap rule for `.segmented` and its link and radio variants, 34 px, white selected pill; delete the per-variant wrap rules (`.preview-modes .segmented`, `.audit-tabs`, `.audit-kinds` wraps)
-- [ ] T006 [P] `apps/portal/components/filter-bar.tsx` and `.filter-bar` CSS (R4): one wrapping toolbar row; selects 180–280 px on desktop and full width under 600 px
-- [ ] T007 [P] `shell/page-header.tsx` gains `back` and `actions`; new `shell/back-link.tsx` (R5); content box left-aligned at 70rem with 32/24/16 px padding for host and admin (`main.admin-content` included); test in `apps/portal/test/page-header.test.ts`
-- [ ] T008 [P] `apps/portal/components/stat-tile.tsx` (`StatTile`, `StatTiles`) and CSS (R6); test in `apps/portal/test/stat-tile.test.ts`
-- [ ] T009 [P] Money in `apps/portal/lib/money.ts` (R7): `formatColones`, `formatUsd`, `formatMoney`; tests in `apps/portal/test/money.test.ts` («₡4 475», «USD 85», «USD 8,23», en forms); move every caller of `lib/provider/format.ts`, `formatPrice`, the stay page's `money()`, `usdAmount` and `lib/public/plans.ts` `usd()`; delete them
-- [ ] T010 Tables and list-detail in `globals.css` (R10): one table rule (`.num` right, 48 px rows, in a card); one `.list-detail` layout replacing `.master-detail` and `.audit-master`; `.row-list` for desktop rows
+- [X] T003 Buttons in `apps/portal/app/globals.css` (R1): base `.button` gets the secondary look; `.button-danger-quiet` becomes red text with no fill; `.button-small` (36 px) defined; `.button-danger` kept for dialog confirms only
+- [X] T004 [P] `apps/portal/components/row-menu.tsx` (R2) with its test in `apps/portal/test/row-menu.test.ts` (menu semantics, keys, Escape returns focus, danger items confirm); `ConfirmProvider` mounted in the admin layout `apps/portal/app/[locale]/(admin)/layout.tsx`
+- [X] T005 Segmented controls in `globals.css` (R3): one no-wrap rule for `.segmented` and its link and radio variants, 34 px, white selected pill; delete the per-variant wrap rules (`.preview-modes .segmented`, `.audit-tabs`, `.audit-kinds` wraps)
+- [X] T006 [P] `apps/portal/components/filter-bar.tsx` and `.filter-bar` CSS (R4): one wrapping toolbar row; selects 180–280 px on desktop and full width under 600 px
+- [X] T007 [P] `shell/page-header.tsx` gains `back` and `actions`; new `shell/back-link.tsx` (R5); content box left-aligned at 70rem with 32/24/16 px padding for host and admin (`main.admin-content` included); test in `apps/portal/test/page-header.test.ts`
+- [X] T008 [P] `apps/portal/components/stat-tile.tsx` (`StatTile`, `StatTiles`) and CSS (R6); test in `apps/portal/test/stat-tile.test.ts`
+- [ ] T009 [P] Money in `apps/portal/lib/provider/format.ts`, already the home of `formatColones` and its 30 callers (R7): `formatColones`, `formatUsd`, `formatMoney`; tests in `apps/portal/test/money.test.ts` («₡4 475», «USD 85», «USD 8,23», en forms); move every caller of `lib/provider/format.ts`, `formatPrice`, the stay page's `money()`, `usdAmount` and `lib/public/plans.ts` `usd()`; delete them
+- [X] T010 Tables and list-detail in `globals.css` (R10): one table rule (`.num` right, 48 px rows, in a card); one `.list-detail` layout replacing `.master-detail` and `.audit-master`; `.row-list` for desktop rows
 
 ## Phase 3: User Story 1 – one clear action per screen (P1)
 

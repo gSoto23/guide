@@ -8,6 +8,7 @@ import { loadAuthClient, usePreloadAuthClient } from "@/lib/auth-client";
 import { displayLocation } from "@/lib/location";
 import type { StepUpMethod } from "@/lib/step-up";
 import { useMe } from "@/lib/use-me";
+import { useConfirm } from "./confirm-dialog";
 import { StepUpDialog } from "./step-up-dialog";
 import { LoadingSkeleton } from "./loading-skeleton";
 import { SignOutButton } from "./shell/sign-out-button";
@@ -30,6 +31,7 @@ interface SessionItem {
 export function SecuritySettings({ locale }: { locale: string }) {
   const t = useTranslations("security");
   const router = useRouter();
+  const ask = useConfirm();
   const me = useMe(locale);
   usePreloadAuthClient();
   const [passkeys, setPasskeys] = useState<PasskeyItem[]>([]);
@@ -158,14 +160,23 @@ export function SecuritySettings({ locale }: { locale: string }) {
           {passkeys.map((key) => (
             <li key={key.id}>
               {key.name ?? t("passkeyDefaultName")}{" "}
+              {/* Spec 035 FR-003: removing a passkey is destructive, so it is red and confirmed. */}
               <button
                 type="button"
-                className="button button-link"
-                onClick={() =>
+                className="button button-danger-quiet button-small"
+                onClick={async () => {
+                  const confirmed = await ask({
+                    title: t("removePasskeyConfirm", {
+                      name: key.name ?? t("passkeyDefaultName"),
+                    }),
+                    action: t("remove"),
+                    danger: true,
+                  });
+                  if (!confirmed) return;
                   void withStepUp(async () =>
                     (await loadAuthClient()).passkey.deletePasskey({ id: key.id }),
-                  )
-                }
+                  );
+                }}
               >
                 {t("remove")}
               </button>

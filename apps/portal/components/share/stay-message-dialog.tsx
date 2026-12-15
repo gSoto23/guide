@@ -51,7 +51,11 @@ export function StayMessageDialog({
 
   if (!open) {
     return (
-      <button type="button" className="button button-secondary" onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className="button button-secondary button-small"
+        onClick={() => setOpen(true)}
+      >
         {t("message.open")}
       </button>
     );

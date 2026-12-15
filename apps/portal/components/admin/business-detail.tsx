@@ -191,17 +191,22 @@ export function BusinessDetailView({
             >
               {t("edit")}
             </button>
-            {statusActions(detail.status).map((to) => (
-              <button
-                key={to}
-                type="button"
-                className={to === "out" ? "button button-danger" : "button button-secondary"}
-                data-focus={`business-status-${to}`}
-                onClick={() => setChanging(to)}
-              >
-                {t(`actions.${to}`)}
-              </button>
-            ))}
+            {/* Spec 035 R1: «Sacar de la red» is red text and comes last; its dialog confirms. */}
+            {[...statusActions(detail.status)]
+              .sort((a, b) => Number(a === "out") - Number(b === "out"))
+              .map((to) => (
+                <button
+                  key={to}
+                  type="button"
+                  className={
+                    to === "out" ? "button button-danger-quiet" : "button button-secondary"
+                  }
+                  data-focus={`business-status-${to}`}
+                  onClick={() => setChanging(to)}
+                >
+                  {t(`actions.${to}`)}
+                </button>
+              ))}
           </div>
           {changing ? (
             <StatusDialog

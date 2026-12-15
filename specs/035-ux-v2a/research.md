@@ -122,7 +122,7 @@ Facts below come from reading the code on main 958164e. Line numbers are approxi
   es-CR currency, «USD 85,00»), a local `money()` in `calendar/stay-view.tsx` («85,00 US$»),
   `usdAmount` (`lib/plan.ts`, a bare number for «USD {amount}» strings) and `usd()` in
   `lib/public/plans.ts`.
-- **Decision**: `lib/money.ts` exports `formatColones(locale, amount)` and `formatUsd(locale,
+- **Decision**: `lib/provider/format.ts` (already the home of `formatColones` and its 30 callers) exports `formatColones(locale, amount)` and `formatUsd(locale,
   cents)`; a `formatMoney(locale, amount, currency)` wraps them for extras prices, which carry a
   currency. Dollars read «USD 85» for whole amounts and «USD 8,23» otherwise; colones are whole.
   Catalog strings that wrapped `usdAmount` keep their text but take the formatted amount

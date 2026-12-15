@@ -614,7 +614,7 @@ export function BlockEditor({
             {section.items.some((item) => !item.reviewed) && (
               <button
                 type="button"
-                className="button button-primary"
+                className="button button-secondary"
                 onClick={() => void approveAll()}
               >
                 {t("editor.approveAll")}
@@ -630,9 +630,10 @@ export function BlockEditor({
               </button>
             )}
             {section.kind === "custom" && (
+              // Spec 035 R1: red text on the page; the dialog's confirm is the filled one.
               <button
                 type="button"
-                className="button button-danger"
+                className="button button-danger-quiet"
                 onClick={() => void deleteBlock()}
               >
                 {t("builder.deleteBlock")}

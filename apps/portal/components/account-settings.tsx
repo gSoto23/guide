@@ -167,7 +167,7 @@ export function AccountSettings({ locale }: { locale: string }) {
       <section className="card danger-zone" aria-labelledby="delete-account-title">
         <h2 id="delete-account-title">{t("deleteTitle")}</h2>
         <p className="muted">{t("deleteBody")}</p>
-        <button type="button" className="button button-danger" onClick={remove}>
+        <button type="button" className="button button-danger-quiet" onClick={remove}>
           {t("delete")}
         </button>
       </section>

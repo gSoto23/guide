@@ -59,15 +59,20 @@ test("quickstart 1: the extras catalog", async ({ page }) => {
   await expect(page.locator(".extra-row").nth(2)).toContainText("Salida tardía");
 
   // Order and hide.
-  await page.getByRole("button", { name: "Subir “Salida tardía”" }).click();
+  // Spec 035: the row's «…» menu holds the order, hide, copy and delete.
+  const late = page.locator(".extra-row").filter({ hasText: "Salida tardía" });
+  await late.getByRole("button", { name: "Más acciones de “Salida tardía”" }).click();
+  await late.getByRole("menuitem", { name: "Subir “Salida tardía”" }).click();
   await expect(page.locator(".extra-row").nth(1)).toContainText("Salida tardía");
-  await page.locator(".extra-row").filter({ hasText: "Salida tardía" }).getByRole("button", { name: "Ocultar" }).click();
+  await late.getByRole("button", { name: "Más acciones de “Salida tardía”" }).click();
+  await late.getByRole("menuitem", { name: "Ocultar" }).click();
   await expect(page.locator(".extra-row").filter({ hasText: "Salida tardía" })).toContainText(
     "Oculto para huéspedes",
   );
 
   // Copy the pickup to the other property.
-  await pickup.getByRole("button", { name: "Copiar a otras propiedades" }).click();
+  await pickup.getByRole("button", { name: /^Más acciones de/ }).click();
+  await pickup.getByRole("menuitem", { name: "Copiar a otras propiedades" }).click();
   await pickup.getByLabel("Casa Tucán").check();
   await pickup.getByRole("button", { name: "Copiar", exact: true }).click();
   await expect(page.getByText("Copiado a 1 propiedad.")).toBeVisible();

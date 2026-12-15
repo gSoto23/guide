@@ -8,6 +8,7 @@ import { useWorkspace } from "@/lib/use-workspace";
 import { blankExtra, ExtraForm, WEEKDAYS } from "./extra-form";
 import { SUGGESTIONS } from "@/lib/extras";
 import { formatMoney } from "@/lib/provider/format";
+import { RowMenu } from "@/components/row-menu";
 import { useConfirm } from "@/components/confirm-dialog";
 
 type Suggestion = (typeof SUGGESTIONS)[number];
@@ -303,57 +304,43 @@ export function PropertyExtras({
                 </p>
                 <p className="muted">{rules(extra)}</p>
                 {canEdit && (
+                  // Spec 035 R2: «Editar» on the card; the rest in its «…» menu.
                   <div className="actions">
                     <button
                       type="button"
-                      className="button button-secondary"
+                      className="button button-secondary button-small"
                       disabled={busy}
                       onClick={() => setEditing({ kind: "edit", extra })}
                     >
                       {t("edit")}
                     </button>
-                    <button
-                      type="button"
-                      className="button button-secondary"
-                      disabled={busy}
-                      onClick={() => void toggle(extra)}
-                    >
-                      {extra.visible ? t("hide") : t("show")}
-                    </button>
-                    <button
-                      type="button"
-                      className="button button-secondary"
-                      disabled={busy || index === 0}
-                      aria-label={t("moveUp", { name })}
-                      onClick={() => void move(index, -1)}
-                    >
-                      ↑
-                    </button>
-                    <button
-                      type="button"
-                      className="button button-secondary"
-                      disabled={busy || index === data.extras.length - 1}
-                      aria-label={t("moveDown", { name })}
-                      onClick={() => void move(index, 1)}
-                    >
-                      ↓
-                    </button>
-                    <button
-                      type="button"
-                      className="button button-secondary"
-                      disabled={busy}
-                      onClick={() => setCopying(extra)}
-                    >
-                      {t("copy")}
-                    </button>
-                    <button
-                      type="button"
-                      className="button button-danger-quiet"
-                      disabled={busy}
-                      onClick={() => remove(extra)}
-                    >
-                      {t("delete")}
-                    </button>
+                    <RowMenu
+                      label={t("more", { name })}
+                      items={[
+                        {
+                          label: extra.visible ? t("hide") : t("show"),
+                          disabled: busy,
+                          onSelect: () => toggle(extra),
+                        },
+                        {
+                          label: t("moveUp", { name }),
+                          disabled: busy || index === 0,
+                          onSelect: () => move(index, -1),
+                        },
+                        {
+                          label: t("moveDown", { name }),
+                          disabled: busy || index === data.extras.length - 1,
+                          onSelect: () => move(index, 1),
+                        },
+                        { label: t("copy"), disabled: busy, onSelect: () => setCopying(extra) },
+                        {
+                          label: t("delete"),
+                          danger: true,
+                          disabled: busy,
+                          onSelect: () => remove(extra),
+                        },
+                      ]}
+                    />
                   </div>
                 )}
                 {copying?.id === extra.id && (

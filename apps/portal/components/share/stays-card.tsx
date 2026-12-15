@@ -7,6 +7,7 @@ import { problemOf } from "@/lib/properties-api";
 import { useStepUp } from "@/lib/use-step-up";
 import { useWorkspace } from "@/lib/use-workspace";
 import { useConfirm } from "@/components/confirm-dialog";
+import { RowMenu, type RowMenuItem } from "@/components/row-menu";
 
 /**
  * Upcoming stays with their stay links (feature 004 US2, FR-041, FR-042): copy (after a recent
@@ -97,16 +98,23 @@ export function StaysCard({
           {stays.map((stay) => {
             const link = copied[stay.stayId];
             const canCopy = stay.link.status !== "ended";
+            const dates = t("stays.dates", {
+              checkIn: day(stay.checkInDate),
+              checkout: day(stay.checkoutDate),
+            });
+            // Spec 035 R1/R2: one compact copy button; the rarer actions in the row's menu.
+            const more: RowMenuItem[] = [
+              ...(canCopy && stay.link.status !== "not_created"
+                ? [{ label: t("stays.regenerate"), onSelect: () => act(stay, "regenerate") }]
+                : []),
+              ...(stay.link.status === "active" || stay.link.status === "device_limit"
+                ? [{ label: t("stays.revoke"), danger: true, onSelect: () => act(stay, "revoke") }]
+                : []),
+            ];
             return (
               <li key={stay.stayId} className="stay-row">
                 <p>
-                  <strong>
-                    {t("stays.dates", {
-                      checkIn: day(stay.checkInDate),
-                      checkout: day(stay.checkoutDate),
-                    })}
-                  </strong>{" "}
-                  · {stay.channel}
+                  <strong>{dates}</strong> · {stay.channel}
                   {stay.mayBeBlock ? ` · ${t("stays.mayBeBlock")}` : ""}
                 </p>
                 <p className="muted">
@@ -137,31 +145,14 @@ export function StaysCard({
                   {canCopy && (
                     <button
                       type="button"
-                      className="button button-primary"
+                      className="button button-secondary button-small"
                       onClick={() => void act(stay, "copy")}
                     >
                       {link ? t("stays.copied") : t("stays.copy")}
                     </button>
                   )}
                   {children?.(stay)}
-                  {canCopy && stay.link.status !== "not_created" && (
-                    <button
-                      type="button"
-                      className="button button-secondary"
-                      onClick={() => void act(stay, "regenerate")}
-                    >
-                      {t("stays.regenerate")}
-                    </button>
-                  )}
-                  {stay.link.status === "active" || stay.link.status === "device_limit" ? (
-                    <button
-                      type="button"
-                      className="button-link"
-                      onClick={() => void act(stay, "revoke")}
-                    >
-                      {t("stays.revoke")}
-                    </button>
-                  ) : null}
+                  {more.length > 0 && <RowMenu label={t("stays.more", { dates })} items={more} />}
                 </div>
               </li>
             );

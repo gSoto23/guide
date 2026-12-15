@@ -301,9 +301,10 @@ export function QuestionCard({
         <div className="actions">
           {/* FR-025a: invitados don't answer into the guide; they may discard. */}
           {workspace.canManage ? (
+            // Spec 035 R1: a row action is secondary; only the open answer form has a filled one.
             <button
               type="button"
-              className="button button-primary"
+              className="button button-secondary button-small"
               disabled={busy}
               onClick={() => void open()}
             >

@@ -24,7 +24,7 @@ demo» rule, question groups and the reply month.
   padding. Property pages share one header; the phone tab row keeps the active tab in view.
   «Cuenta» and «Cerrar sesión» join both «Más» menus. The stays page is «Calendario» (V2a-1).
 - **Stat tiles and money** (R6, R7, R8, R9): one `StatTile`/`StatTiles` for every number summary;
-  `lib/money.ts` holds the one colones and the one dollars formatter; Ganancias shows the
+  `lib/provider/format.ts` holds the one colones and the one dollars formatter; Ganancias shows the
   built-up balance with a progress bar; the opens chart gets a y-axis, gridlines, a dashed partial
   today and hover values.
 - **Lists** (R10, R11): one table style; Preguntas, Extras requests and Versiones as rows on
