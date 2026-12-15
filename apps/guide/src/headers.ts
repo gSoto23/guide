@@ -32,7 +32,10 @@ export function contentSecurityPolicy(
     "style-src 'self'",
     `img-src 'self' data:${media}`,
     `media-src 'self'${media}`,
-    "connect-src 'self'",
+    // The service worker re-fetches photos with `fetch()`, which its own policy (sent with /sw.js)
+    // checks against connect-src, redirect to the bucket included: without the media hosts here,
+    // every page the worker controls showed no photo (031b T034 recheck, 2026-12-15).
+    `connect-src 'self'${media}`,
     "manifest-src 'self'",
     "worker-src 'self'",
     "font-src 'self'",
