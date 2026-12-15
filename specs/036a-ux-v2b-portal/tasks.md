@@ -60,3 +60,8 @@
 - [X] T027 Delete replaced code (plan §2.2): the settings cards CSS, `span.file-buttons` use, the agenda's in-progress rows, unused catalog keys; `pnpm knip` green
 - [X] T028 Fast gates, the changed-area tests, the portal build and `pnpm bundle:check`, the e2e specs in quickstart.md
 - [X] T029 Docs: `docs/ux/design-system.md` (month bar, save bar, form section, link row, settings index); the review findings closed in 036a listed in the PR; status note and memory
+
+## Staging follow-up (2026-12-15)
+
+- [X] T030 [US1] D-04 at a 1280 px window (1224 px viewport): the house column flexes from 8 to 10rem and the days keep 24 px, so the month fits without sideways scroll; `e2e/specs/layout-sweep.spec.ts` asserts no sideways scroll in the calendar at 1224 and 1280 px (run in Linux Chromium)
+- [X] T031 [US1] Founder, staging 2026-12-15: the legend's marks show on every stay bar. The name is cut first and the marks stay at the bar's right; a short bar shows the name's first letters and the first mark, the shortest a dot (`calendar-view.tsx`, `globals.css`); `e2e/specs/calendar.spec.ts` checks every bar with marks shows one inside its box at 1224, 1280 and 1440 px

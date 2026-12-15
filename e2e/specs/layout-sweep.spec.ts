@@ -94,6 +94,17 @@ test("host pages keep the shared layout rules at 390, 1280 and 1440 px", async (
       if (width !== 1440) await expectNoViolations(page, `${route} at ${width} px`);
     }
   }
+
+  // D-04: the month fits a 1280 px window, about 1224 px of viewport, with no sideways scroll in
+  // the calendar (staging check on #130).
+  for (const width of [1224, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await settle(page, "/es/calendar");
+    const overflow = await page
+      .locator(".calendar-scroll")
+      .evaluate((element) => element.scrollWidth - element.clientWidth);
+    expect(overflow, `calendar sideways scroll at ${width} px`).toBeLessThanOrEqual(0);
+  }
 });
 
 test("admin pages keep the shared layout rules at 390, 1280 and 1440 px", async ({ page }) => {

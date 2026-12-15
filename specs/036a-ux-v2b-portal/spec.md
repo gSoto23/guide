@@ -291,17 +291,19 @@ form).
 
 **Calendar on desktop (package 6, D-04)**
 
-- **FR-001**: From 1280 px, the timeline MUST show every day of the month for every house without
-  sideways scroll: a house column about 160 px, then one flexible column per day at least 24 px
-  wide.
-- **FR-002**: Between 768 and 1279 px, the timeline MUST scroll inside its own box with a visible
-  scrollbar, keeping the house column in place.
+- **FR-001**: From a 1280 px window (about 1220 px of viewport), the timeline MUST show every day of
+  the month for every house without sideways scroll: a house column of 128 to 160 px, then one
+  flexible column per day at least 24 px wide.
+- **FR-002**: Where the box can't hold that, from 768 px, the timeline MUST scroll inside its own
+  box with a visible scrollbar, keeping the house column in place.
 - **FR-003**: Each day header MUST show the day number and its weekday initial; weekend columns MUST
   be shaded; today MUST be marked.
 - **FR-004**: A stay bar or chip MUST show the guest's name on one line with «…» when it doesn't fit,
   and MUST show the full name, dates, guests, channel and marks on hover and on keyboard focus.
 - **FR-005**: The calendar MUST show a legend of its marks under the grid; the marks themselves
-  keep their accessible labels.
+  keep their accessible labels. Every bar with marks MUST show them: the name is cut before the
+  marks, a short bar shows the name's first letters and the first mark, and the shortest a dot
+  (founder, staging 2026-12-15).
 - **FR-006**: «huéspedes» and other chip text MUST stay inside the chip.
 
 **The month bar (founder decision)**
@@ -410,8 +412,8 @@ form).
 
 ### Measurable Outcomes
 
-- **SC-001**: At 1280 and 1440 px, /calendar shows all 31 days of a 31-day month for every house
-  with no sideways scroll.
+- **SC-001**: At 1224, 1280 and 1440 px of viewport, /calendar shows all 31 days of a 31-day month
+  for every house with no sideways scroll.
 - **SC-002**: Moving between any two months, the ‹ and › buttons keep the same position to the
   pixel, in Spanish and English, at 390 and 1440 px.
 - **SC-003**: On a phone, the first screen of /calendar shows today's entries (or the next ones),

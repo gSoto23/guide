@@ -300,7 +300,10 @@ function StayLabel({ stay }: { stay: CalendarStay }) {
   );
 }
 
-/** The marks as symbols on a bar; the bar's name and its details carry their labels. */
+/**
+ * The marks as symbols on a bar, kept at its right while the name is cut first; the bar's name and
+ * its details carry their labels.
+ */
 function Marks({ stay }: { stay: CalendarStay }) {
   const t = useTranslations("calendar");
   const marks = markList(t, stay);
@@ -366,6 +369,7 @@ function StayLink({
 }) {
   const t = useTranslations("calendar");
   const lines = stayDetails(t, locale, stay, house);
+  const marked = markList(t, stay).length > 0;
   const shown = `${prefix}${guestName(t, stay)}${
     stay.guestCount ? ` · ${t("guests", { count: stay.guestCount })}` : ""
   }`;
@@ -373,16 +377,19 @@ function StayLink({
   return (
     <Link
       href={`/${locale}/calendar/stays/${stay.id}`}
-      className={className}
+      className={marked ? `${className} calendar-bar-marked` : className}
       aria-label={[shown, ...details].join(", ")}
       onMouseEnter={(event) => onTip(event, lines)}
       onFocus={(event) => onTip(event, lines)}
       onMouseLeave={() => onHide(true)}
       onBlur={() => onHide()}
     >
-      {prefix}
-      <StayLabel stay={stay} />
+      <span className="calendar-name">
+        {prefix}
+        <StayLabel stay={stay} />
+      </span>
       <Marks stay={stay} />
+      {marked ? <span className="calendar-dot" aria-hidden="true" /> : null}
     </Link>
   );
 }
