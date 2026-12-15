@@ -174,7 +174,11 @@ describe("«Corregir monto» (US1)", () => {
     });
     expect(response.statusCode, response.body).toBe(200);
     const detail = response.json<AuditPurchaseDetail>();
-    expect(detail).toMatchObject({ totalCrc: 4_000, state: "corrected", commissionBp: 800 });
+    expect(detail).toMatchObject({
+      totalCrc: 4_000,
+      state: "corrected",
+      commissionRates: { guideskBp: 500, hostBp: 300 },
+    });
     expect(detail.staffChanges).toEqual([
       {
         kind: "correction",

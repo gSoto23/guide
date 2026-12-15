@@ -125,7 +125,8 @@ export async function auditCounts(tx: Transaction, includeDemo: boolean): Promis
 
 /**
  * «Comercios que no registran» this month (FR-020, research R8): valid validations made more than
- * 24 hours ago with no live purchase and no redemption, and bookings over without a purchase.
+ * 24 hours ago with no live purchase and no redemption Guidesk left standing (spec 033b FR-017),
+ * and bookings over without a purchase.
  */
 export async function notRegistering(
   tx: Transaction,
@@ -146,7 +147,8 @@ export async function notRegistering(
          AND v.created_at >= ${MONTH_START}
          AND v.created_at < now() - interval '24 hours'
          AND NOT EXISTS (SELECT 1 FROM purchase p WHERE p.validation_id = v.id AND p.cancelled_at IS NULL)
-         AND NOT EXISTS (SELECT 1 FROM redemption x WHERE x.validation_id = v.id)
+         AND NOT EXISTS (SELECT 1 FROM redemption x WHERE x.validation_id = v.id
+           AND NOT EXISTS (SELECT 1 FROM redemption_reversal rv WHERE rv.redemption_id = x.id))
        GROUP BY v.business_id
     ), k AS (
       SELECT k.business_id, count(*)::integer AS bookings

@@ -6,7 +6,14 @@ import { AUDIT_NOTE_MAX } from "@guidesk/domain";
 import { problemOf, problemString } from "@/lib/properties-api";
 import { Modal } from "../../modal";
 
-const OWN_PROBLEMS = new Set(["not_paused", "no_recipients", "purchase_cancelled"]);
+const OWN_PROBLEMS = new Set([
+  "not_paused",
+  "no_recipients",
+  "purchase_cancelled",
+  // Spec 033b.
+  "total_changed",
+  "same_total",
+]);
 
 /** The screen's own text for a refused audit write, or the generic error (FR-015, FR-023). */
 export function useAuditProblemText(): (caught: unknown) => string {
@@ -15,10 +22,8 @@ export function useAuditProblemText(): (caught: unknown) => string {
   return (caught: unknown) => {
     const problem = problemOf(caught);
     const code = problem?.code ?? "internal_error";
-    if (code === "already_reviewed") {
-      return t("problems.already_reviewed", {
-        name: problemString(problem, "by") ?? t("someone"),
-      });
+    if (code === "already_reviewed" || code === "already_reversed") {
+      return t(`problems.${code}`, { name: problemString(problem, "by") ?? t("someone") });
     }
     if (OWN_PROBLEMS.has(code)) return t(`problems.${code}` as "problems.not_paused");
     return errors.has(code) ? errors(code) : errors("internal_error");
@@ -27,7 +32,8 @@ export function useAuditProblemText(): (caught: unknown) => string {
 
 /**
  * A dialog that asks for one text of 1 to 500 characters: the note of «Marcar revisado» (FR-015,
- * FR-026) or the question of «Pedir aclaración» (FR-023). `onSubmit` throws when the API refuses.
+ * FR-026), the question of «Pedir aclaración» (FR-023), or the reason of «Anular compra» and
+ * «Revertir canje» (spec 033b). `onSubmit` throws when the API refuses.
  */
 export function TextDialog({
   title,

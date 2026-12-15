@@ -2768,7 +2768,10 @@
         "already_reviewed": "Already reviewed by {name}.",
         "not_paused": "The business is no longer paused.",
         "no_recipients": "This business has no one to write to.",
-        "purchase_cancelled": "The purchase was cancelled."
+        "purchase_cancelled": "The purchase was cancelled.",
+        "total_changed": "The purchase's amount changed since you opened it. Check the current amount and try again.",
+        "same_total": "That is already the purchase's amount.",
+        "already_reversed": "{name} already reversed it."
       },
       "review": {
         "pending": "To review",
@@ -2851,6 +2854,56 @@
         "forCode": "Purchases with code {code}",
         "empty": "No purchases with these filters.",
         "commission": "Commission"
+      },
+      "change": {
+        "correct": "Correct amount",
+        "cancel": "Cancel purchase",
+        "title": "Correct the amount at {name}",
+        "current": "Amount on file: {amount}",
+        "amount": "New amount (₡)",
+        "amountHelp": "Whole colones, from ₡1 to ₡5,000,000, different from the current one.",
+        "amountInvalid": "Enter an amount from ₡1 to ₡5,000,000 different from the current one.",
+        "preview": "Commission {from} → {to} · Guest's points for this purchase {fromPoints} → {toPoints}",
+        "reason": "Reason",
+        "reasonHelp": "Up to 500 characters. It stays in the admin log and the owners get it by email.",
+        "confirm": "Correct amount",
+        "dismiss": "Cancel",
+        "history": "Guidesk's changes",
+        "corrected": "Corrected by Guidesk: {from} → {to}",
+        "cancelled": "Cancelled by Guidesk ({amount})",
+        "reasonLine": "Reason: {reason}"
+      },
+      "cancel": {
+        "title": "Cancel the purchase at {name}",
+        "label": "Reason",
+        "help": "The {amount} purchase is cancelled: the business pays no commission for it ({commission}) and the guest loses this purchase's points. This cannot be undone. Up to 500 characters; the owners get it by email.",
+        "confirm": "Cancel purchase",
+        "cancel": "Keep it"
+      },
+      "redemptions": {
+        "switch": "Show purchases or redemptions",
+        "purchases": "Purchases",
+        "redemptions": "Redemptions",
+        "title": "Redemptions",
+        "forCode": "Redemptions with code {code}",
+        "empty": "No redemptions match these filters.",
+        "points": "{count, plural, one {# point} other {# points}}",
+        "reversed": "Reversed",
+        "select": "Choose a redemption to see its souvenirs.",
+        "panelTitle": "Redemption",
+        "items": "Souvenirs",
+        "total": "Total: {count, plural, one {# point} other {# points}}",
+        "reversedByGuidesk": "Reversed by Guidesk",
+        "loadFailed": "We couldn't load this redemption."
+      },
+      "reverse": {
+        "action": "Reverse redemption",
+        "title": "Reverse the redemption at {name}",
+        "label": "Reason",
+        "help": "The guest gets {count, plural, one {# point} other {# points}} back, and Guidesk does not credit these souvenirs to the business (or takes the credit back on its next statement). This cannot be undone. Up to 500 characters; the owners get it by email.",
+        "confirm": "Reverse redemption",
+        "cancel": "Cancel",
+        "byEmail": "We let the business's owners know by email."
       }
     },
     "accounts": {
@@ -3438,7 +3491,9 @@
       "adjustments": "Purchases from earlier months",
       "noteLate": "Arrived after {month} closed",
       "noteCorrection": "Corrected after {month} closed",
-      "noteCancelled": "Cancelled after {month} closed"
+      "noteCancelled": "Cancelled after {month} closed",
+      "reversal": "Redemption reversed by Guidesk",
+      "reversalMonth": "Redeemed in {month}"
     },
     "points": "{count, plural, one {# point} other {# points}}",
     "link": {

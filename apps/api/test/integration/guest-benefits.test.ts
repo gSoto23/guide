@@ -512,7 +512,7 @@ describe("codes on the property link and the stay link (research R9, FR-017)", (
     try {
       const redemptionId = await aRedemption(
         pool,
-        { businessId: ids.out, accessId: tills[0]!.access, offerId: tills[0]!.offer },
+        { businessId: ids.out!, accessId: tills[0]!.access, offerId: tills[0]!.offer },
         { codeId: codes[0]!.id, code: codes[0]!.code, workspaceId: codes[0]!.workspace_id },
         5,
         2_000,

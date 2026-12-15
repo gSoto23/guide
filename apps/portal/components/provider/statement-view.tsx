@@ -285,7 +285,7 @@ export function StatementBody({
         ) : null}
       </section>
 
-      {data.adjustments.length > 0 ? (
+      {data.adjustments.length + data.reversals.length > 0 ? (
         <section className="card" aria-labelledby="statement-adjustments">
           <h2 id="statement-adjustments">{t("adjustments")}</h2>
           <ul className="provider-rows">
@@ -296,6 +296,16 @@ export function StatementBody({
                   {day(line.deviceTime)} · {money(line.totalCrc)}
                 </span>
                 <span className="muted">{note(line)}</span>
+              </li>
+            ))}
+            {/* Spec 033b FR-018: a credit Guidesk gives back, with no amount like a redemption. */}
+            {data.reversals.map((row) => (
+              <li key={`reversal-${row.redemptionId}`}>
+                <span>{t("reversal")}</span>
+                <span>{provider("points", { count: row.points })}</span>
+                <span className="muted">
+                  {t("reversalMonth", { month: formatMonth(locale, row.madeMonth) })}
+                </span>
               </li>
             ))}
           </ul>

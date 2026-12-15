@@ -43,7 +43,8 @@ type DetailRecord = PurchaseRowRecord & {
   validated_at: Date | string;
   photo_status: string;
   photo_key: string | null;
-  commission_bp: number;
+  guidesk_commission_bp: number;
+  host_commission_bp: number;
 };
 
 type StaffChangeRecord = {
@@ -151,7 +152,10 @@ export class PurchasesAuditService {
               question: row.review_question,
             }
           : null,
-      commissionBp: Number(row.commission_bp),
+      commissionRates: {
+        guideskBp: Number(row.guidesk_commission_bp),
+        hostBp: Number(row.host_commission_bp),
+      },
       staffChanges: changes.map((change) => ({
         kind: change.kind,
         totalBeforeCrc: Number(change.total_before),
@@ -264,7 +268,7 @@ export class PurchasesAuditService {
     const { rows } = await this.tx.execute<DetailRecord>(sql`
       SELECT ${PURCHASE_ROW_COLUMNS}, v.created_at AS validated_at,
              f.status AS photo_status, f.object_key AS photo_key,
-             p.guidesk_commission_bp + p.host_commission_bp AS commission_bp
+             p.guidesk_commission_bp, p.host_commission_bp
         ${FROM_PURCHASES}
         JOIN code_validation v ON v.id = p.validation_id
         JOIN invoice_photo f ON f.id = p.invoice_photo_id

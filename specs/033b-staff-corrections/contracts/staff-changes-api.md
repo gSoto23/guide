@@ -36,8 +36,11 @@ Body (`purchaseCancellationSchema`): `{ expectedTotalCrc: number; reason: string
 
 ```ts
 {
-  /** Guidesk's plus the host's rate, in basis points, for the correction preview. */
-  commissionBp: number;
+  /**
+   * Guidesk's and the host's rates, in basis points, for the correction preview: each share is
+   * rounded on its own, as the database does, so the preview matches the saved commission.
+   */
+  commissionRates: { guideskBp: number; hostBp: number };
   /** Staff's changes, newest first. */
   staffChanges: Array<{
     kind: "correction" | "cancellation";

@@ -2768,7 +2768,10 @@
         "already_reviewed": "Ya lo revisó {name}.",
         "not_paused": "El comercio ya no está en pausa.",
         "no_recipients": "Este comercio no tiene a quién escribir.",
-        "purchase_cancelled": "La compra fue anulada."
+        "purchase_cancelled": "La compra fue anulada.",
+        "total_changed": "El monto de la compra cambió desde que la abriste. Revisa el monto actual y vuelve a intentar.",
+        "same_total": "Ese ya es el monto de la compra.",
+        "already_reversed": "Ya lo revirtió {name}."
       },
       "review": {
         "pending": "Por revisar",
@@ -2851,6 +2854,56 @@
         "forCode": "Compras del código {code}",
         "empty": "No hay compras con estos filtros.",
         "commission": "Comisión"
+      },
+      "change": {
+        "correct": "Corregir monto",
+        "cancel": "Anular compra",
+        "title": "Corregir el monto de {name}",
+        "current": "Monto registrado: {amount}",
+        "amount": "Monto nuevo (₡)",
+        "amountHelp": "Colones enteros, de ₡1 a ₡5 000 000, distinto del actual.",
+        "amountInvalid": "Escribe un monto entre ₡1 y ₡5 000 000 distinto del actual.",
+        "preview": "Comisión {from} → {to} · Puntos del huésped por esta compra {fromPoints} → {toPoints}",
+        "reason": "Motivo",
+        "reasonHelp": "Hasta 500 caracteres. Queda en el registro de admin y les llega por correo a los dueños.",
+        "confirm": "Corregir monto",
+        "dismiss": "Cancelar",
+        "history": "Cambios de Guidesk",
+        "corrected": "Corregida por Guidesk: {from} → {to}",
+        "cancelled": "Anulada por Guidesk ({amount})",
+        "reasonLine": "Motivo: {reason}"
+      },
+      "cancel": {
+        "title": "Anular la compra de {name}",
+        "label": "Motivo",
+        "help": "La compra de {amount} queda anulada: el comercio no paga su comisión ({commission}) y el huésped pierde los puntos de esta compra. No se puede deshacer. Hasta 500 caracteres; les llega por correo a los dueños.",
+        "confirm": "Anular compra",
+        "cancel": "Cancelar"
+      },
+      "redemptions": {
+        "switch": "Ver compras o canjes",
+        "purchases": "Compras",
+        "redemptions": "Canjes",
+        "title": "Canjes",
+        "forCode": "Canjes del código {code}",
+        "empty": "No hay canjes con estos filtros.",
+        "points": "{count, plural, one {# punto} other {# puntos}}",
+        "reversed": "Revertido",
+        "select": "Elige un canje para ver sus souvenirs.",
+        "panelTitle": "Canje",
+        "items": "Souvenirs",
+        "total": "Total: {count, plural, one {# punto} other {# puntos}}",
+        "reversedByGuidesk": "Revertido por Guidesk",
+        "loadFailed": "No pudimos cargar este canje."
+      },
+      "reverse": {
+        "action": "Revertir canje",
+        "title": "Revertir el canje en {name}",
+        "label": "Motivo",
+        "help": "Le devuelve {count, plural, one {# punto} other {# puntos}} al huésped, y Guidesk no le reconoce estos souvenirs al comercio (o se los descuenta en su próximo estado de cuenta). No se puede deshacer. Hasta 500 caracteres; les llega por correo a los dueños.",
+        "confirm": "Revertir canje",
+        "cancel": "Cancelar",
+        "byEmail": "Les avisamos por correo a los dueños del comercio."
       }
     },
     "accounts": {
@@ -3438,7 +3491,9 @@
       "adjustments": "Compras de meses anteriores",
       "noteLate": "Llegó después del cierre de {month}",
       "noteCorrection": "Corregida después del cierre de {month}",
-      "noteCancelled": "Anulada después del cierre de {month}"
+      "noteCancelled": "Anulada después del cierre de {month}",
+      "reversal": "Canje revertido por Guidesk",
+      "reversalMonth": "Canjeado en {month}"
     },
     "points": "{count, plural, one {# punto} other {# puntos}}",
     "link": {

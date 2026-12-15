@@ -230,8 +230,11 @@ export interface AuditPurchaseDetail extends AuditPurchaseRow {
   /** The business has an active owner to write to (FR-023). */
   businessContact: boolean;
   reviewDetail: { by: string | null; at: string; question: string | null } | null;
-  /** Spec 033b: Guidesk's plus the host's rate, in basis points, for the correction preview. */
-  commissionBp: number;
+  /**
+   * Spec 033b: Guidesk's and the host's rates, in basis points, for the correction preview; each
+   * share is rounded on its own, as the database does.
+   */
+  commissionRates: { guideskBp: number; hostBp: number };
   /** Spec 033b (FR-014): staff's corrections and cancellation, newest first. */
   staffChanges: AuditStaffChange[];
 }

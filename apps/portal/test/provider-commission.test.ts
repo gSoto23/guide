@@ -121,6 +121,7 @@ const STATEMENT: ProviderStatement = {
   ],
   adjustments: [],
   redemptions: [],
+  reversals: [],
   totals: { count: 1, salesCrc: 18_750, totalCrc: 1_501 },
   issued: null,
   contactEmail: null,
@@ -272,6 +273,29 @@ describe("commission visibility (founder decision, 2026-12-10)", () => {
       }),
     );
     expect(refund).toContain("Guidesk te paga\n₡5 000");
+  });
+
+  it("lists a credit Guidesk gives back as an adjustment, with no amount (spec 033b FR-018)", () => {
+    const body = text(
+      statement(
+        {
+          ...STATEMENT,
+          purchases: [],
+          reversals: [
+            {
+              redemptionId: "r0000000-0000-4000-8000-000000000002",
+              createdAt: "2026-11-20T18:00:00.000Z",
+              points: 80,
+              madeMonth: "2026-11",
+            },
+          ],
+          totals: { count: 0, salesCrc: 0, totalCrc: 5_000 },
+        },
+        true,
+      ),
+    );
+    expect(body).toContain("Compras de meses anteriores");
+    expect(body).toContain("Canje revertido por Guidesk80 puntosCanjeado en noviembre de 2026");
   });
 
   it("has no provider message that names a commission, in Spanish or English", () => {
