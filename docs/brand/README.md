@@ -117,8 +117,8 @@ illustrations. The logo files do not change.
 | **Terracota** | `#B4452A` | The bubble of the logo, the app icon, the illustrations and brand moments made by hand. Not an interface color since V1-03. |
 | **Sol** | `#F5BC4C` | Accent: the door, the dot of the i, small highlights such as the points star. **Never text on light backgrounds**, never the only sign of anything. |
 | **Selva** | `#0B7A62` | The one filled button per screen, the selected chip and segment, the active tab, the guide's code card. White on it: 5.28:1. Pressed and hover: `#095F4C` (7.63:1). |
-| **Selva oscuro** | `#0B6E58` | Green text: links, «Ver todas», offers («10 % menos»), today in the calendar, the current navigation entry, icons on their soft tile. 6.20:1 on blanco, 5.56:1 on gris, 5.41:1 on selva suave. |
-| **Selva suave** | `#E3F3EE` | Icon tiles (business categories, section icons, avatars), the current navigation entry, a checked choice, stay bars in the calendar. |
+| **Selva oscuro** | `#0B6E58` | Green text: links, «Ver todas», offers («10 % menos»), today in the calendar, the current navigation entry, icons on their tiles. 6.20:1 on blanco, 5.56:1 on gris, 5.41:1 on selva suave, 5.36:1 on the neutral tile `#EEEEF1`. |
+| **Selva suave** | `#E3F3EE` | Selected states only: the current navigation entry, a checked choice, a pressed tool; plus G5's tinted «Mostrar mi código» and the calendar's stay bars. Icon tiles, avatars and photo placeholders use the neutral tile `#EEEEF1` with green icons, so nothing soft green sits beside the success pill (`#E4F5E9`) and reads like it (founder decision, V1-06). |
 | **Grafito** | `#1C1C1E` | Interface text: 17.01:1 on blanco, 15.25:1 on gris. |
 | **Gris** | `#F2F2F7` | The apps' page background (the iOS grouped gray). Replaced piedra (`#F5F4F2`, 2026-11-24 to 2026-12-14), which had replaced arena (`#F7F1EA`) when partners found the cream and beige dated. |
 | **Blanco** | `#FFFFFF` | Cards, cells, sheets, inputs and menus; the public site's page and the emails. Replaced cal (`#FFFCF8`) on 2026-11-24; cal stays only in the logo files and the app icon tile. |

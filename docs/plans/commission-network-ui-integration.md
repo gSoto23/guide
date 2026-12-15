@@ -104,7 +104,8 @@ system §2.1.
 | Text | `--color-text` | `--label` | `#1C1C1E` grafito | Body |
 | Muted text | `--color-text-muted` | `--label-2` | `#6C6C70` | Captions, inactive tabs |
 | Action | `--color-primary`, `--color-primary-strong`, `--color-on-primary` | `--primary`, `--on-primary` | `#0B7A62` selva, `#095F4C` pressed, white (5.28:1) | One filled button per screen, the selected chip and segment, the active tab, G4's code card |
-| Soft green | `--color-primary-tint` | `--tint-soft` | `#E3F3EE` selva suave | Current navigation entry, chosen option, calendar stay bars, icon tiles |
+| Soft green | `--color-primary-tint` | `--tint-soft` | `#E3F3EE` selva suave | Current navigation entry, chosen option, pressed tool, calendar stay bars, G5's tinted code button |
+| Tile | `--color-tile` | `--tile` | `#EEEEF1` | Icon tiles, avatars, photo placeholders, the booking chip (V1-06) |
 | Green text | `--color-tint` | `--tint` | `#0B6E58` selva oscuro | Offers, today, the current entry, icons on their soft tile |
 | Link | `--color-link` | `--link` | `#0B6E58`, underlined in running text | Links, «Ver todas» |
 | Focus | `--color-focus` | `--focus` | `#1E5BD6` | Focus ring only (blue on purpose) |

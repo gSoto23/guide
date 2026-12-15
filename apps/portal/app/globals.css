@@ -20,8 +20,11 @@
   --color-tint: #0b6e58;
   --color-link: var(--color-tint);
   --color-accent: #f5bc4c;
-  /* The soft green: selected entries and choices, and icons on their tiles. */
+  /* The soft green, for selected states only: the current entry, checked choices, pressed tools. */
   --color-primary-tint: #e3f3ee;
+  /* Icon tiles, avatars, photo placeholders and the booking chip: neutral, so they never read as
+     the success pill's green (V1-06); the darker green keeps 5.36:1 on it. */
+  --color-tile: #eeeef1;
   --color-border: #e5e5ea;
   --color-border-strong: #7c7c80;
   --color-focus: #1e5bd6;
@@ -1896,7 +1899,7 @@ button {
   width: 2.25rem;
   height: 2.25rem;
   border-radius: var(--radius-full);
-  background: var(--color-primary-tint);
+  background: var(--color-tile);
   color: var(--color-tint);
 }
 
@@ -1981,7 +1984,7 @@ button {
   display: grid;
   place-items: center;
   color: var(--color-tint);
-  background: var(--color-primary-tint);
+  background: var(--color-tile);
 }
 
 .extra-thumb {
@@ -2016,7 +2019,7 @@ button {
   place-items: center;
   flex-shrink: 0;
   border-radius: var(--radius-full);
-  background: var(--color-primary-tint);
+  background: var(--color-tile);
   color: var(--color-tint);
   font-weight: 700;
   line-height: 1;
@@ -2619,7 +2622,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   width: 2.75rem;
   height: 2.75rem;
   border-radius: var(--radius-full);
-  background: var(--color-primary-tint);
+  background: var(--color-tile);
   color: var(--color-tint);
 }
 
@@ -4954,7 +4957,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   margin: 0;
   padding: 0.25rem 0.75rem;
   border-radius: 999px;
-  background: var(--color-primary-tint);
+  background: var(--color-tile);
   color: var(--color-tint);
   font-weight: 600;
 }
@@ -5271,9 +5274,24 @@ div.segmented > .button[aria-pressed="true"]:hover {
   object-fit: cover;
 }
 
-.souvenir-option-name {
+/* The name on its own line, the points and «No alcanza» under it, so a narrow row never squeezes
+   the name or pushes the pill out of the card (V1-07). */
+.souvenir-option-text {
+  display: grid;
   flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.souvenir-option-name {
   font-weight: 600;
+}
+
+.souvenir-option-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .provider-redeem-summary {
@@ -5292,10 +5310,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
 }
 
 @media (min-width: 1024px) {
-  .provider-catalog ul {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .provider-redeem-form {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   }
@@ -5882,7 +5896,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   height: 3rem;
   overflow: hidden;
   border-radius: var(--radius);
-  background: var(--color-primary-tint);
+  background: var(--color-tile);
   color: var(--color-tint);
 }
 
@@ -5937,7 +5951,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   max-height: 8rem;
   aspect-ratio: auto;
   min-height: 6rem;
-  background: var(--color-primary-tint);
+  background: var(--color-tile);
 }
 
 .block-cover-actions {

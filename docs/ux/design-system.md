@@ -58,8 +58,9 @@ Palette D «Selva» since 2026-12-14 (V1-03). The portal's token names, with the
 | `--color-primary` · `--primary` | `#0B7A62` (selva) | The one filled button per screen, the selected chip and segment, the active tab, the code card | 4.74:1 on bg · 4.60:1 as the tab label over black content | AA |
 | `--color-on-primary` · `--on-primary` | `#FFFFFF` | Text on primary | 5.28:1 on primary | AA |
 | `--color-primary-strong` | `#095F4C` | Hover and pressed of the filled button | 7.63:1 with on-primary | AA, AAA |
-| `--color-primary-tint` · `--tint-soft` | `#E3F3EE` (selva suave) | The current navigation entry, a checked choice, calendar stay bars, icon tiles (business categories, section icons, avatars) | 14.84:1 with text · 5.41:1 with tint · muted only 4.56:1, so never used | AA |
-| `--color-tint` · `--tint` | `#0B6E58` (selva oscuro) | Green text: offers, today in the calendar, the current entry, icons on their soft tile | 6.20:1 on surface · 5.56:1 on bg · 5.41:1 on primary-tint | AA |
+| `--color-primary-tint` · `--tint-soft` | `#E3F3EE` (selva suave) | Selected states: the current navigation entry, a checked choice, a pressed tool; the guide's tinted button (G5 «Mostrar mi código») and the calendar's stay bars | 14.84:1 with text · 5.41:1 with tint · muted only 4.56:1, so never used | AA |
+| `--color-tile` · `--tile` | `#EEEEF1` | Icon tiles (business categories, section icons, setup steps), avatars, photo placeholders, the provider's booking chip: neutral, so they never read as the success pill (V1-06) | 5.36:1 with tint | AA |
+| `--color-tint` · `--tint` | `#0B6E58` (selva oscuro) | Green text: offers, today in the calendar, the current entry, icons on their tiles | 6.20:1 on surface · 5.56:1 on bg · 5.41:1 on primary-tint · 5.36:1 on tile | AA |
 | `--color-link` · `--link` | `#0B6E58` | Links, always underlined in running text; «Ver todas» | 5.56:1 on bg · 6.20:1 on surface · 5.13:1 on fill · ≥ 5.28:1 on every banner background | AA |
 | `--color-accent` | `#F5BC4C` (sol) | Decoration on light backgrounds | 1.85:1 on white: **never text there** | — |
 | `--color-border-strong` · `--field-line` | `#7C7C80` | Input and control borders | 3.73:1 on bg · 4.16:1 on surface · 3.44:1 on fill | AA non-text |

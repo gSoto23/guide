@@ -40,10 +40,13 @@
   /* Selva: filled buttons, selected chips, the active tab and the code card (white on it: 5.28:1). */
   --primary: #0b7a62;
   --on-primary: #ffffff;
-  /* The darker green for links, offers and icons on their soft tiles (6.20:1 on white, 5.41:1 on
-     the soft tile). */
+  /* The darker green for links, offers and icons (6.20:1 on white). */
   --tint: #0b6e58;
+  /* The soft green, for selected states and the tinted button only (5.41:1 with the darker green). */
   --tint-soft: #e3f3ee;
+  /* Icon tiles and photo placeholders: neutral, so they never read as the success pill's green
+     (V1-06); green icons keep 5.36:1 on it. */
+  --tile: #eeeef1;
   --link: var(--tint);
   --danger: #c3151b;
   --danger-tint: #fde8e8;
@@ -774,7 +777,7 @@ a.menu-item:hover {
   height: 2.75rem;
   margin-bottom: auto;
   border-radius: 10px;
-  background: var(--tint-soft);
+  background: var(--tile);
   color: var(--tint);
 }
 
@@ -877,7 +880,7 @@ a.menu-item:hover {
   height: 1.875rem;
   padding: 0.3125rem;
   border-radius: 8px;
-  background: var(--tint-soft);
+  background: var(--tile);
   color: var(--tint);
 }
 
@@ -998,7 +1001,7 @@ a.menu-item:hover {
   width: 1.75rem;
   height: 1.75rem;
   border-radius: 50%;
-  background: var(--tint-soft);
+  background: var(--tile);
   color: var(--tint);
   font-weight: 600;
   font-size: 0.9375rem;
@@ -1078,6 +1081,7 @@ a.menu-item:hover {
 
 .button-primary,
 .button-secondary,
+.button-tinted,
 .button-danger {
   display: inline-flex;
   align-items: center;
@@ -1107,6 +1111,14 @@ a.menu-item:hover {
   border: 0;
   background: var(--fill);
   color: var(--label);
+}
+
+/* A secondary action in the brand green: the darker green on the soft green (5.41:1). G5's «Mostrar
+   mi código», so the WhatsApp button below it stays the only filled one (V1-05). */
+.button-tinted {
+  border: 0;
+  background: var(--tint-soft);
+  color: var(--tint);
 }
 
 .button-danger {
@@ -1784,7 +1796,7 @@ dialog.sheet::backdrop {
   flex: none;
   overflow: hidden;
   border-radius: 8px;
-  background: var(--tint-soft);
+  background: var(--tile);
 }
 
 .business-photo {
