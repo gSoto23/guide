@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { publishGuide, signIn, uniqueEmail, type PublishedGuide } from "../helpers/guest";
+import { runSql } from "../helpers/db";
 import { expectNoViolations } from "../helpers/staff";
 
 /**
@@ -28,11 +29,36 @@ async function addStay(
   page: Page,
   guide: PublishedGuide,
   body: { checkInDate: string; checkoutDate: string; guestName?: string; guestCount?: number },
-): Promise<void> {
+): Promise<{ id: string }> {
   const response = await page.request.post(`${guide.base}/stays`, {
     data: { channel: "Directo", ...body },
   });
   expect(response.ok(), await response.text()).toBe(true);
+  return (await response.json()) as { id: string };
+}
+
+/**
+ * Every bar with marks shows one inside its own box: the marks at its right, the first mark after
+ * the name's first letters on a short bar, a dot on the shortest (founder, staging 2026-12-15).
+ */
+async function expectMarksShown(page: Page, where: string): Promise<void> {
+  const bars = await page.locator(".calendar-bar-marked").evaluateAll((elements) =>
+    elements.map((bar) => {
+      const box = bar.getBoundingClientRect();
+      const shown = [...bar.querySelectorAll(".calendar-mark, .calendar-dot")].some((mark) => {
+        const rect = mark.getBoundingClientRect();
+        return (
+          rect.width > 0 && rect.left >= box.left - 0.5 && rect.right <= box.right + 0.5
+        );
+      });
+      return { name: bar.getAttribute("aria-label") ?? "", width: Math.round(box.width), shown };
+    }),
+  );
+  expect(bars.length, `${where}: bars with marks`).toBeGreaterThanOrEqual(2);
+  expect(
+    bars.filter((bar) => !bar.shown),
+    `${where}: bars whose marks are cut`,
+  ).toEqual([]);
 }
 
 async function openCalendar(page: Page, locale = "es"): Promise<void> {
@@ -66,15 +92,27 @@ test("the month fits on a desktop, with details, a legend and a still month bar"
     guestName: "Isabella Montenegro Valverde",
     guestCount: 4,
   });
-  await addStay(page, guide, {
+  const tomas = await addStay(page, guide, {
     checkInDate: dateIn(0, last),
     checkoutDate: dateIn(1, 1),
     guestName: "Tomás Ureña",
   });
+  const mateo = await addStay(page, guide, {
+    checkInDate: dateIn(0, 10),
+    checkoutDate: dateIn(0, 13),
+    guestName: "Mateo Quesada Solís",
+    guestCount: 1,
+  });
+  // Their guests opened the guide (whatever today's date), so the bars carry «Abrió el enlace»
+  // (✓): a three-night bar and the one-day bar cut at the month's end.
+  runSql(`UPDATE stay SET guide_opened_at = now() WHERE id = ANY($1::uuid[])`, [
+    [mateo.id, tomas.id],
+  ]);
 
-  for (const width of [1280, 1440]) {
+  for (const width of [1224, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await openCalendar(page);
+    await expectMarksShown(page, `${width} px`);
     const box = page.locator(".calendar-scroll");
     const sideways = await box.evaluate((element) => element.scrollWidth - element.clientWidth);
     expect(sideways, `sideways scroll at ${width} px`).toBeLessThanOrEqual(0);
@@ -87,11 +125,14 @@ test("the month fits on a desktop, with details, a legend and a still month bar"
 
   // A one-night stay: the name on one line with «…», the details on hover and on focus.
   const short = page.getByRole("link", { name: /Isabella Montenegro Valverde/ });
-  const cut = await short.evaluate((element) => ({
-    overflow: element.scrollWidth > element.clientWidth,
-    ellipsis: getComputedStyle(element).textOverflow,
-    lines: Math.round(element.getBoundingClientRect().height),
-  }));
+  const cut = await short.evaluate((element) => {
+    const name = element.querySelector<HTMLElement>(".calendar-name")!;
+    return {
+      overflow: name.scrollWidth > name.clientWidth,
+      ellipsis: getComputedStyle(name).textOverflow,
+      lines: Math.round(element.getBoundingClientRect().height),
+    };
+  });
   expect(cut).toMatchObject({ overflow: true, ellipsis: "ellipsis" });
   expect(cut.lines).toBeLessThan(44);
   // Its name starts with the text it shows (WCAG 2.5.3, audit of #130).
