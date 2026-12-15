@@ -363,7 +363,8 @@
         ['Sin textos cortados: ninguna palabra se parte ni termina en «…», ni siquiera a 320 px.', 'No cut-off text: no word splits or ends in "…", even at 320 px.'],
         ['45 íconos y 9 ilustraciones propios, con las formas del logo, sin librerías ni imágenes de terceros.', '45 icons and 9 illustrations of our own, with the logo\'s shapes, no libraries or third-party images.'],
         ['Pantalla de entrar con el logo y el lema, pantallas vacías ilustradas y «Hecho con Guidesk» en las guías del plan Free.', 'A sign-in screen with the logo and the tagline, illustrated empty screens, and "Made with Guidesk" on Free-plan guides.'],
-        ['Vista previa de marca al compartir el enlace de la guía, sin datos del huésped.', 'A branded preview when the guide link is shared, with no guest data.']
+        ['Vista previa de marca al compartir el enlace de la guía, sin datos del huésped.', 'A branded preview when the guide link is shared, with no guest data.'],
+        ['Desde el 14 y 15 dic: la paleta D «Selva» (gris y blanco de iOS, verde selva en las acciones) y el logo verde y blanco con las mismas formas, en los íconos, las imágenes al compartir y las ilustraciones (V1-03, V1-08).', 'Since 14 and 15 Dec: palette D «Selva» (iOS gray and white, selva green on actions) and the green and white logo with the same shapes, on the icons, the link previews, and the illustrations (V1-03, V1-08).']
       ], screens: 'Portal · G-01 · G-13', adr: 'Brand guide' },
     '016': { t: ['Fotos de la propiedad', 'Property photos'],
       lead: ['Fotos que hacen la guía más visual, subidas por el anfitrión.', 'Photos that make the guide more visual, uploaded by the host.'],
@@ -439,7 +440,7 @@
     '024': { st: 'keep', t: ['Solo tema claro', 'Light theme only'],
       lead: ['Decisión del fundador del 7 dic: el portal, las páginas públicas, la guía y el chat se ven siempre en el tema claro.', 'Founder decision of 7 Dec: the portal, the public pages, the guide, and the chat always show the light theme.'],
       items: [
-        ['Aunque el teléfono o la computadora estén en modo oscuro, se ven el blanco y el piedra de la marca.', 'Even when the phone or computer is set to dark appearance, the brand\'s white and piedra show.'],
+        ['Aunque el teléfono o la computadora estén en modo oscuro, se ven el gris y el blanco de la marca.', 'Even when the phone or computer is set to dark appearance, the brand\'s gray and white show.'],
         ['Un solo color de tema y controles de formulario claros en todas las pantallas.', 'One theme color and light form controls on every screen.']
       ], screens: 'G-01 … G-13 · Portal · Home', adr: 'Spec 024' },
     'n1': { st: 'planned', t: ['Simplificación', 'Simplification'],
