@@ -4,7 +4,9 @@ The visual review V1 of [the implementation plan](../plans/commission-network-im
 (§5, V1). Each finding is classed as *fix* (the build differs from the mockup or the style),
 *founder decision* (a new conflict between them) or *accepted*.
 
-- **Status:** the palette check is done and decided. The screenshot set of every page is next.
+- **Status:** the palette check is done and decided. V1-01 (#113) is merged; V1-02 (the status
+  pills) is in review, then V1-03 (the tokens). The screenshot set of every page follows, with the
+  information-order notes (§3).
 - **Started:** 2026-12-14, on `main` at `d901841` (after the media CSP fix, #110).
 
 ## 1. Palette check
@@ -50,6 +52,26 @@ palette and two alternatives, each with screenshots of 10 pages (host, admin and
 
 | ID | Page | Finding | Class | Where |
 | --- | --- | --- | --- | --- |
-| V1-01 | A2–A6, P1–P6 | On desktop, admin and the provider panel stay in a 480 px column. Their `<main>` is the content column itself, so the base `main` rule capped it. The admin business detail was 72 px wide (staging, 2026-12-15). | fix | `fix-v1-admin-provider-width`: admin gets the host's wide width (75rem) and the panel its normal width (52rem); a desktop-layout e2e test measures both |
-| V1-02 | Portal and guide statuses | Status pills don't follow the four §5.3 tones (§1). | fix (founder decision, option 3) | the status pills pull request, next |
+| V1-01 | A2–A6, P1–P6 | On desktop, admin and the provider panel stay in a 480 px column. Their `<main>` is the content column itself, so the base `main` rule capped it. The admin business detail was 72 px wide (staging, 2026-12-15). | fix | `fix-v1-admin-provider-width`: admin gets the host's wide width (75rem) and the panel its normal width (52rem); a desktop-layout e2e test measures both; merged as #113 (7ccebec) |
+| V1-02 | Portal and guide statuses | Status pills don't follow the four §5.3 tones (§1). The builder and setup statuses (reviewed, «Lista para la guía», «Listo», calendar feeds, imports, translations, versions) used terracota or blue outlines too. | fix (founder decision, option 3) | `fix-v1-status-pills`: four tone classes in the portal and two tone pairs in the guide; `badge-ready` and `badge-warning` are deleted, so terracota marks actions only |
 | V1-03 | Every page | The neutral and status tokens move to the iOS values of option 3 (§1), and the brand and token docs follow. | fix (founder decision, option 3) | the tokens pull request, after V1-02 |
+| V1-04 | H8, H9 | Some status labels differ from §5.3's wording (H8 «Por responder» and «Confirmada», H9's reason labels). The tones are right; the words are not renamed in V1-02. | founder decision | listed for the founder's screen review |
+
+## 3. Information order
+
+The founder added this criterion on 2026-12-14: besides matching the mockup, does the order and
+display of information let the user understand what the page is for and how to use it?
+
+- For every page: what shows without scrolling at 390 and at 1280 px, whether the main task or
+  information is above the fold, and whether explanations push the actions down. Each page gets a
+  short note and, where it helps, an «Orden propuesto».
+- A proposal that departs from the approved mockup is a *founder decision*, not a *fix*.
+- **G4 Benefits** comes first, by the founder's direction. Today it follows the approved order
+  (UI plan §3 G4): the code card, «Muéstralo en caja», «Cómo funciona», «Tus puntos», «Baja para
+  ver los comercios», the category chips, then the businesses, so on a phone the filters and the
+  businesses are below the fold. The founder wants the code first, then the filters (distance and
+  category), then the businesses; «Cómo funciona» and «Tus puntos» move below the list or become
+  compact. It is prepared as a proposal with a mockup, and built only after the founder's review.
+- **Timing:** the current V1 changes finish first (#113, V1-02, V1-03). Then the founder reviews
+  every page with the screenshot set and these notes, on the same private page, and structural
+  changes are built only after that review.

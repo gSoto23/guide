@@ -416,18 +416,19 @@ The founder added it on 2026-12-10. Each spec checks its own pages; this pass ch
   - Every text pair keeps AA.
 
   It ships as two V1 pull requests, the status pills and then the tokens, each with before and after screenshots at 390 and 1280 px. The check, the options and the findings are in `docs/audit/visual-review.md`.
-- **What:** every page of the live pages doc, on staging with the demo workspace, at phone (390 px) and desktop (1280 px) widths, as each role: guest, host, business (Dueño and Caja) and staff. States that matter are included: empty, loading, error and the offline queue.
+- **What:** every page of the live pages doc, with the demo workspace (taken locally from the same seed, since staging would need signing in to real accounts), at phone (390 px) and desktop (1280 px) widths, as each role: guest, host, business (Dueño and Caja) and staff. States that matter are included: empty, loading, error and the offline queue.
 - **Compared against:**
   - the approved mockup, for structure: sections, order, navigation and actions (UI plan §3);
   - the design baseline: the 023 tokens and components, the 017 desktop layer (UI plan §1) and the 25 treatments decided in UI plan §7.1;
   - the other pages: the same component looks the same everywhere, status pills use the tones of UI plan §5.3, one filled primary pill per screen, consistent headers, spacing and empty states;
-  - visible accessibility: contrast, the focus ring, and text at 200 % zoom.
+  - visible accessibility: contrast, the focus ring, and text at 200 % zoom;
+  - the order and display of information (added by the founder on 2026-12-14): whether what shows without scrolling, at 390 and at 1280 px, lets the user understand what the page is for and how to use it, with the main task or information above the fold and explanations not pushing the actions down. Each page gets a short note and, where it helps, an «Orden propuesto». A proposal that departs from the approved mockup is a *founder decision*, not a *fix*. G4 Benefits gets a proposal first, by the founder's direction: the code, then the filters (distance and category), then the businesses, with «Cómo funciona» and «Tus puntos» compact or below the list. The current V1 changes (#113, the pills, the tokens) finish first; the founder then reviews every page with the screenshot set and these notes, and structural changes are built only after that review.
 - **Output:**
   - a screenshot set, phone and desktop side by side, as a private page for the founder and the partners;
   - `docs/audit/visual-review.md`, with each finding classed as *fix* (the build differs from the mockup or the style), *founder decision* (a new conflict between them) or *accepted*.
 - **Fixes:** small pull requests under the normal merge rule. Anything that changes a page's structure goes to the founder first.
 - **Done when:** the founder has reviewed the screenshot set, and every finding is fixed, decided or accepted.
-- **Cost:** no paid model calls; the screenshots come from Playwright against staging.
+- **Cost:** no paid model calls; the screenshots come from Playwright against a local build with the demo seed.
 
 ### Parallel track
 
