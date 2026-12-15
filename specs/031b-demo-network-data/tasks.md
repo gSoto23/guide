@@ -140,8 +140,12 @@ panel shows purchases, bookings and statements.
   «Staging results»). No photo rendered because the CSPs lacked the media bucket's regional host,
   fixed in #110. The recheck on d901841 loaded photos until the guide's service worker took over,
   then none: its `fetch()` falls under `connect-src`, which lacked the media hosts (quickstart.md);
-  fixed in the guide's `connect-src` (#112). Stays open until the coordinator rechecks Chrome and
-  Safari on an iPhone after that fix deploys.
+  fixed in the guide's `connect-src` (#112). After #112 deployed (376280a), photos still failed
+  under the worker in a browser that had installed it before: #112 changed only the /sw.js header,
+  so the installed worker kept its old policy. /sw.js now carries a stamp of its policy and the
+  worker's VERSION is v3, so a policy change ships a new worker; a new e2e test
+  (`guest-sw-media.spec.ts`) fails on d901841 and passes after #112 on a fresh install. Stays open
+  until the coordinator rechecks Chrome and Safari on an iPhone after that fix deploys.
 
 ## Dependencies
 

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import type { ReactElement } from "react";
@@ -129,6 +130,27 @@ export function createHandler({ config, assets }: HandlerDeps) {
         "cache-control": CACHE.noStore,
       });
     }
+  }
+
+  /**
+   * A browser replaces an installed worker only when the script's bytes change, and the worker
+   * keeps the policy its script came with. So the script carries a stamp of that policy: a change
+   * to it (the code or the media hosts) ships a new worker to every installed guide. After #112
+   * changed only the header, installed guides kept `connect-src 'self'` and lost their photos
+   * (031b T034, 2026-12-15).
+   */
+  const workerStamp = `// policy ${createHash("sha256")
+    .update(contentSecurityPolicy(config))
+    .digest("hex")
+    .slice(0, 16)}\n`;
+
+  async function serviceWorker(): Promise<Response> {
+    const file = await staticFile("sw.js", CACHE.revalidate);
+    if (file.status !== 200) return file;
+    return respond(workerStamp + (await file.text()), 200, {
+      "content-type": file.headers.get("content-type") ?? "",
+      "cache-control": CACHE.revalidate,
+    });
   }
 
   function manifest(locale: GuestLocale): Response {
@@ -365,7 +387,7 @@ export function createHandler({ config, assets }: HandlerDeps) {
       return html(<OfflinePage {...chrome(requestLocale(request))} />, 200, CACHE.day);
     }
     if (path === "/manifest.webmanifest") return manifest(requestLocale(request));
-    if (path === "/sw.js") return staticFile("sw.js", CACHE.revalidate);
+    if (path === "/sw.js") return serviceWorker();
     if (parts[0] === "assets" && parts.length === 2) {
       return staticFile(`assets/${parts[1]}`, CACHE.immutable);
     }

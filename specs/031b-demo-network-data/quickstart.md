@@ -89,6 +89,15 @@ the worker's own policy (sent with /sw.js) allowed `connect-src 'self'` only, so
 guest and every installed guide lost its photos. Fixed in the guide's `connect-src` (#112); the coordinator rechecks Chrome and Safari on an iPhone after it deploys. Portal photos load
 (the admin business page, 3 of 3, regional host; the portal's worker has no fetch handler).
 
+Recheck on 376280a (#112 deployed, 2026-12-15, the coordinator, Chrome): /sw.js sent both bucket
+hosts in `connect-src`, but the guide still showed 0 of 6 photos under the worker. The browser
+already had a worker, and #112 changed only the /sw.js header, not its bytes, so no update was
+installed and the old worker kept `connect-src 'self'`. Fixed by stamping /sw.js with its own policy
+and moving the worker's VERSION to v3. The e2e test `guest-sw-media.spec.ts` (a fresh install
+through the real cross-origin redirect) fails on d901841 and passes from 376280a on. WebKit was not
+run locally (its browser build is not installed); the coordinator rechecks Chrome and Safari on an
+iPhone after the fix deploys.
+
 Left on staging: «Demo · Guidesk 2» (intended); three stay links opened once; the provider panel's
 selected business is Volcán y Río Aventura; the portal workspace is back on «Demo · Guidesk».
 
