@@ -243,7 +243,7 @@ passkey; the account is «Al día», the admin log has the entry, and the owner'
 - A house removed mid-month is billed for its active days only; a restored house counts again from
   the restore.
 - A plan change and a removal on the same day: a day counts on the plan the house had at the end of
-  that day (UTC); a house active for any part of a day counts that day.
+  that day (Costa Rica time); a house active for any part of a day counts that day.
 - A volume price changed mid-month applies from the next day.
 - A month with no paid day, or a total of USD 0, makes no charge and no receipt.
 - Rounding: each house's amount is its price × days ÷ days in the month, rounded to the cent half
@@ -297,7 +297,7 @@ passkey; the account is «Al día», the admin log has the entry, and the owner'
 
 **The month's days and the charge**
 
-- **FR-011**: Guidesk MUST record, for each day (UTC), each active house's plan and the account's
+- **FR-011**: Guidesk MUST record, for each day (Costa Rica time), each active house's plan and the account's
   price for it; the month's charge MUST be computed from those days only.
 - **FR-012**: Each house's amount MUST be its days on each paid plan × that day's price ÷ the days in
   the month, rounded to the cent half up; the charge MUST be the sum, in USD.
@@ -356,7 +356,7 @@ passkey; the account is «Al día», the admin log has the entry, and the owner'
 
 - **Card on file**: per account; the gateway's token (restricted, encrypted), brand, last four
   digits, the expiry month when known, who added it and when, and when it was removed.
-- **Billable day**: per house and day (UTC): the plan at the day's end and the account's price for
+- **Billable day**: per house and day (Costa Rica time): the plan at the day's end and the account's price for
   it; Free days are recorded for the receipt's clarity but cost nothing.
 - **Monthly charge**: per account and month: the total in cents, the currency (USD), the state, the
   first attempt's day, the receipt's reference, and who waived it, with the note.
@@ -429,9 +429,9 @@ house never depend on a card or a charge.
 
 ## Assumptions
 
-- Days and months are UTC, the same month as the reply cap (spec 011). The 034a staging check found
-  that the reset shows as «31 dic, 18:00» in Costa Rica time; if that follow-up moves the reply
-  month to Costa Rica time, billing days follow the same clock.
+- Days and months are Costa Rica time (America/Costa_Rica, UTC−6 all year), the same clock as the
+  reply month once V2a (specs/035-ux-v2a) moves it from UTC, as the coordinator asked on
+  2026-12-15.
 - Prices are in USD; the account's prices on a day are its volume prices, or the list prices.
 - Tilopay's public documentation (read 2026-12-15) describes a hosted tokenization form
   (`processTokenize`), a server-side charge of a saved token (`processRecurrentPayment`), a
