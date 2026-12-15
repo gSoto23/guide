@@ -48,7 +48,7 @@ test("Preguntas: turning unanswered questions into guide content", async ({ page
   );
   const mango = page.locator(".question-card").filter({ hasText: "¿Venden helados de mango?" });
   const trompos = page.locator(".question-card").filter({ hasText: "¿Tienen trompos de madera?" });
-  await expect(mango).toContainText("La guía no tiene esa información");
+  await expect(mango).toContainText("Sin información");
   await expectNoViolationsAtBothSizes(page, "Preguntas");
 
   // Another change waits unpublished: the form says so and offers saving without publishing.

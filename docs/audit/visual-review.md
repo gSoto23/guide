@@ -8,8 +8,9 @@ The visual review V1 of [the implementation plan](../plans/commission-network-im
   (#118) and V1-08 (#119, the logo in Selva colours) are merged. The information-order notes (§3)
   and the coverage of the 39 pages (§4) are written. The final screenshot set was taken on `main`
   at `a3347a8` on 2026-12-15 (46 screens at 390 and 1280 px, axe and contrast clean) and shared
-  with the founder, with the notes and the G4 proposal, as a private page. Still open: V1-04 (the
-  status wording) and the G4 order, both founder decisions.
+  with the founder, with the notes and the G4 proposal, as a private page. The founder approved the
+  last two decisions on 2026-12-15 («Sí, ambas»): the §5.3 status wording (V1-04) and G4's
+  variant B order (V1-09), built together in V1-09.
 - **Started:** 2026-12-14, on `main` at `d901841` (after the media CSP fix, #110).
 
 ## 1. Palette check
@@ -82,11 +83,12 @@ palette and two alternatives, each with screenshots of 10 pages (host, admin and
 | V1-01 | A2–A6, P1–P6 | On desktop, admin and the provider panel stay in a 480 px column. Their `<main>` is the content column itself, so the base `main` rule capped it. The admin business detail was 72 px wide (staging, 2026-12-15). | fix | `fix-v1-admin-provider-width`: admin gets the host's wide width (75rem) and the panel its normal width (52rem); a desktop-layout e2e test measures both; merged as #113 (7ccebec) |
 | V1-02 | Portal and guide statuses | Status pills don't follow the four §5.3 tones (§1). The builder and setup statuses (reviewed, «Lista para la guía», «Listo», calendar feeds, imports, translations, versions) used terracota or blue outlines too. | fix (founder decision, option 3) | `fix-v1-status-pills`: four tone classes in the portal and two tone pairs in the guide; `badge-ready` and `badge-warning` are deleted, so terracota marks actions only |
 | V1-03 | Every page | The tokens move to palette D «Selva» (§1): the portal swaps to a gray page with white cards like the guide, selva replaces terracota on filled buttons, selected chips, segments and tabs, the darker green takes links, offers and icon tiles, G4's code card turns green with a visible «Tu código» label, the status pills take the new pairs, and the brand and token docs follow. An axe contrast pass over the 46 page shots at 390 and 1280 px in Selva finds no failures once six muted-on-fill spots are fixed (the calendar's guest count, the selected block's hint, two hovers, and from the audit the map's address placeholder and the current workspace's role line, which the shots cannot reach); the items axe cannot decide are text over photos and over the translucent bars. The focus ring keeps its 2 px offset on every green fill, so it is measured against the page or the card, never against the green (1.13:1). | fix (founder decision, palette D) | merged in #116 (built as B and then moved to D), after V1-02 |
-| V1-04 | H8, H9 | Some status labels differ from §5.3's wording (H8 «Por responder» and «Confirmada», H9's reason labels). The tones are right; the words are not renamed in V1-02. | founder decision | listed for the founder's screen review |
+| V1-04 | H8, H9 | Some status labels differ from §5.3's wording (H8 «Por responder» and «Confirmada», H9's reason labels). The tones are right; the words are not renamed in V1-02. | founder decision (approved 2026-12-15: «Sí, ambas») | built in V1-09: H8's stay panel shows an extra's status with the Extras (H10) labels, Pendiente, Aprobado and Rechazado, and its action and total read «Aprobar», «Total aprobado» and «Abrir en Extras»; H9's reasons read «Tope de respuestas» and «Sin información»; es and en, tones unchanged. Business bookings keep their own §5.3 row |
 | V1-05 | G5 | Two greens stack: the Selva filled button «Mostrar mi código» sits right above «Reservar por WhatsApp» in WhatsApp's green (`#008069`), so the page has two filled green buttons that read as one family. Proposed: «Mostrar mi código» becomes a secondary button (the soft green fill with the darker green text), so WhatsApp stays the only filled one. | founder decision (approved 2026-12-14: «sí, ambos») | merged in #118: a tinted `.button-tinted` in the guide |
 | V1-06 | H3, H5, A2 and every icon tile | The soft green `#E3F3EE` (icon tiles, photo placeholders, selected entries) is nearly the success pill's background `#E4F5E9`, so «Guía publicada», «Lista para la guía», «Listo» and «Activo» read like the tiles beside them. Proposed: icon tiles and placeholders take the neutral fill `#EEEEF1` with green icons, and the soft green stays only for selected states. | founder decision (approved 2026-12-14) | merged in #118: `--color-tile` · `--tile`; the calendar's stay bars keep the soft green (outlined badges, and a neutral bar would vanish on the white grid) |
 | V1-07 | P4 | The souvenir rows on «Canjear puntos» are cramped: the catalog has two columns inside the form's two-thirds column from 768 px, and each row puts the checkbox, the photo, the name, the points and «No alcanza» on one line, so names wrap to three to five lines and the pill spills out of its card at 1280 and squeezes the name at 390. Hidden until now because the screenshot set opened the page without its validation. | fix | merged in #118: one souvenir per row, the points and «No alcanza» on a second line |
 | V1-08 | Every page with the logo, the icons or an illustration | The logo stays terracota and sol while the apps are green: the founder wants it «verde con blanco en lugar de terracota con amarillo», part of the Selva brand (2026-12-15, the recommended variants of the «Logo en Selva» board). | founder decision | merged in #119: the same shapes in selva and white through `docs/brand/build`: logo, mark, wordmark, app icons, favicon, link-preview images; illustrations in the selva greens with white doors; terracota and sol retired, `--color-accent` removed; the public home's guide screenshots retaken |
+| V1-09 | G4 | The founder's order for G4 (§3): the code first, then the filter (distance and category), then the businesses, which must show on the first screen without scrolling at 390 and 1280 px. | founder decision (approved 2026-12-15: variant B) | V1-09: a compact code card (the code and its date, «Mostrar el QR en caja», which opens the QR at till size with «Un solo código para todos los comercios» and «Muéstralo en caja antes de pagar» in a sheet, or a code page without script, and the points line «Tienes N puntos · Ver mis puntos»), then «Comercios con descuento» with the chips and the businesses, then «Cómo funciona» folded and «Mis reservas». An e2e check keeps the first business above the tab bar at 390 × 844 and 1280 × 800. Built with V1-04 |
 
 ## 3. Information order
 
@@ -167,6 +169,8 @@ lands on that line, as on G2.
 - **Orden propuesto:** Proposal prepared separately: code → filters → businesses, then points and a
   folded «Cómo funciona» (variant B: a compact code card with a «Mostrar el QR en caja» button and
   the points line).
+- **Decided:** 2026-12-15, variant B (V1-09). The notes above describe the final set, taken before
+  it.
 
 #### G5 Comercio · clear
 - **390:** photos, name, «Comida · a 550 m · Cerrado ahora», «Tu descuento» with «Mostrar mi
@@ -515,7 +519,7 @@ draft marker is not on the first screen (in the notes).
 | not built (3) | A1, A4, W2 |
 
 **The pages that matter most:**
-1. **G4 Benefits:** the founder's priority. The proposal is prepared separately.
+1. **G4 Benefits:** the founder's priority. Variant B was approved on 2026-12-15 and built in V1-09.
 2. **P3 Registrar compra:** the till's main action is below the fold at both widths (*fix*).
 3. **G7 Extras:** the guest sees requests, not what to request (*fix*, plus FD 9).
 4. **H5 Propiedad:** the house overview sits behind 4–5 screens of setup (*fix*, FD 17, and one new
@@ -555,7 +559,7 @@ Every page ID of the UI plan §3 (39: G1–G9, H1–H14, P1–P6, A1–A7, W1–
 | G1 | Bienvenida | checked, shots missing: Maps «Cómo llegar» (staging only) | matches with variants | FD: «Tu estadía» card, tap to show code, 24 h vs 12 h, «Servicios extra» row, «Baja para ver…» copy, shorter desktop photo; fix: Wi-Fi name breaks at 1280 |
 | G2 | Bloque | checked, shots missing: block with media (video, photos, steps, documents) | matches with variants | fix: stray «.» after inline code field |
 | G3 | Chat | checked, shots missing: conversation (source chip, handoff card, emergency card) | matches with variants | FD: «anfitrión» vs «host» |
-| G4 | Guidesk Benefits | checked 390 + 1280 | differs | fix: desktop two-column layout; list starts below the fold; reorder proposal (code → filters → businesses, variant B recommended) in progress |
+| G4 | Guidesk Benefits | checked 390 + 1280 | differs | fix: desktop two-column layout; order: variant B (FD 2026-12-15), built in V1-09 with the businesses above the fold |
 | G5 | Comercio | checked, shots missing: souvenir variant, Maps (staging only) | differs | fix: empty «Dirección» card, WhatsApp button full width, desktop one column, «Cerrado ahora» at 21:03 (time zone, verify); FD: proposed section order |
 | G6 | Mis puntos | checked, shots missing: «Canjear puntos» | differs | fix: list heading «Tus puntos», desktop one column, bar title cut at 390 |
 | G7 | Extras | checked, shots missing: request sheet | differs | fix: «Mis pedidos» before catalog, «Todavía no se ha cobrado nada» copy, WhatsApp link not the button, desktop one column, page title, empty space; FD: «1 pedido pendiente ›» link |
@@ -568,7 +572,7 @@ Every page ID of the UI plan §3 (39: G1–G9, H1–H14, P1–P6, A1–A7, W1–
 | H5 | Propiedad | checked 390 + 1280 | differs | fix: header order, pills, two facts cards, calendars and stays belong to Estadías, «Enlace» order, «Código de beneficios» label, wrapping tiles, Acceso wrap; FD: hide «Primeros pasos» when only optional steps remain |
 | H6 | Constructor de la guía | checked 390 + 1280 | differs | fix: editor width, «Agregar al bloque» chips, «Ayuda con IA» alignment, cut placeholder («Quitar foto» contrast fixed in V1-03); FD: «Publicar» top row on phone, editor pane order |
 | H7 | Vista previa | checked 390 + 1280 | matches | FD: «Contenido» toggle wording (low), phone order |
-| H8 | Estadías y calendario | checked 390 + 1280 | differs | fix: title «Calendario», no iCal/Nueva estadía, no Calendario/Lista switch, month range and 1280 overflow, bar badges, stay panel, phone agenda, «6 huéspedes» label, stay link actions, «Venció» text, extras vocabulary; FD: phone agenda vs timeline; iCal export deferred (P1 track) |
+| H8 | Estadías y calendario | checked 390 + 1280 | differs | fix: title «Calendario», no iCal/Nueva estadía, no Calendario/Lista switch, month range and 1280 overflow, bar badges, stay panel, phone agenda, «6 huéspedes» label, stay link actions, «Venció» text; extras labels done in V1-09 (V1-04); FD: phone agenda vs timeline; iCal export deferred (P1 track) |
 | H9 | Preguntas sin respuesta | checked, shots missing: open card (Bloque select, «Guardar en la guía») | matches with variants | fix: handoff line on cards (if seed has channel); FD: group identical questions |
 | H10 | Extras y pedidos | checked, shots missing: «Catálogo por propiedad» tab | differs | fix: cards fully expanded (Aprobar below fold), desktop label wrap, WhatsApp number wrap |
 | H11 | Compartir y material impreso | checked 390 + 1280 | matches with variants | fix: title pattern, stay link actions belong in H8; FD: «Código de confirmación» placement, phone order; print material deferred (P2 track) |

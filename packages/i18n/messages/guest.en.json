@@ -327,6 +327,8 @@
     "nearHouse": "Discounts at businesses near the house",
     "homeCard": "Guidesk Benefits",
     "seeBusinesses": "See businesses with discounts",
+    "listTitle": "Businesses with discounts",
+    "showQr": "Show the QR at the till",
     "codeLabel": "Your Benefits code",
     "codeSpelled": "Code: {characters}",
     "qrLabel": "QR code of your Benefits code",

@@ -211,7 +211,7 @@ export function createBenefits({ publicId, lang, text, api, storage, wireSheet }
 
   /** The card's content for one code state, as the server draws it (`BenefitsCode`). */
   function codeCard(card: HTMLElement, code: CodeState): void {
-    const variant = card.dataset.benefitsCode ?? "full";
+    const variant = card.dataset.benefitsCode ?? "compact";
     const parts: Node[] = [];
     if (code.state === "active") {
       const image = variant === "compact" ? null : qrImage(code.qr);
@@ -235,14 +235,6 @@ export function createBenefits({ publicId, lang, text, api, storage, wireSheet }
         value,
         node("p", "benefit-valid", text("benefits.validUntil", { date: day(code.validUntil) })),
       );
-      if (variant === "full") {
-        const notes = node("ul", "benefit-notes");
-        notes.append(
-          node("li", "", text("benefits.oneCode")),
-          node("li", "", text("benefits.showAtTill")),
-        );
-        parts.push(notes);
-      }
     } else if (code.state === "expired") {
       parts.push(
         node("p", "benefit-valid", text("benefits.expired", { date: day(code.validUntil) })),

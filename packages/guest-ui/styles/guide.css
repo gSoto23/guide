@@ -1698,11 +1698,12 @@ dialog.sheet::backdrop {
 }
 
 .benefit-notes {
-  margin: 0.25rem 0 0;
+  margin: 0.75rem 0 0;
   padding: 0;
   list-style: none;
   color: var(--label-2);
   font-size: 0.9375rem;
+  text-align: center;
 }
 
 /* G4's code card in palette D «Selva» (V1-03): green like a Wallet pass, the label, the code and its
@@ -1721,9 +1722,44 @@ dialog.sheet::backdrop {
 }
 
 .code-card .benefit-valid,
-.code-card .benefit-notes,
 .code-card .muted {
   color: var(--on-primary);
+}
+
+/* Variant B (V1-09): the QR waits behind «Mostrar el QR en caja» (the darker green on the soft green,
+   5.41:1) and the points line closes the card. Inside the green card the focus ring turns white
+   (5.28:1): the blue ring is 1.13:1 against the green. */
+.code-card {
+  text-align: center;
+}
+
+.code-qr {
+  margin-top: 0.75rem;
+}
+
+.code-points {
+  margin: 0.75rem 0 0;
+  font-size: 0.9375rem;
+}
+
+.code-points a {
+  color: var(--on-primary);
+  font-weight: 600;
+}
+
+.code-card :focus-visible {
+  outline-color: var(--on-primary);
+}
+
+/* «Cómo funciona», folded below G4's list (V1-09). */
+.how-card > summary {
+  padding: 0.625rem 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.how-card[open] > summary {
+  margin-bottom: 0.25rem;
 }
 
 .how-steps {

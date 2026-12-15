@@ -40,11 +40,13 @@ function day(locale: string, date: string): string {
 
 /**
  * One stay (feature 018 US2, US3): dates and source, the guest, the stay link's state, and its
- * add-on requests with their confirmed totals. Owners and admins edit the guest and reach the
- * Share screen; members who answer requests may confirm a waiting one here.
+ * add-on requests with their approved totals. Owners and admins edit the guest and reach the
+ * Share screen; members who answer requests may approve a waiting one here.
  */
 export function StayView({ locale, stayId }: { locale: string; stayId: string }) {
   const t = useTranslations("stayView");
+  // UI plan §5.3 (V1-04): an extra's status reads as on Extras (H10): Pendiente, Aprobado, Rechazado.
+  const extras = useTranslations("requests");
   const c = useTranslations("calendar");
   const stays = useTranslations("properties.stays");
   const errors = useTranslations("errors");
@@ -247,7 +249,7 @@ export function StayView({ locale, stayId }: { locale: string; stayId: string })
                     {request.requestedDate ? ` · ${day(locale, request.requestedDate)}` : ""}
                     {request.requestedTime ? ` ${request.requestedTime.slice(0, 5)}` : ""}{" "}
                     <span className={REQUEST_BADGE[request.status]}>
-                      {t(`requestStatus.${request.status}`)}
+                      {extras(`status.${request.status}`)}
                     </span>
                     {request.status === "waiting" ? (
                       <span className="actions">
