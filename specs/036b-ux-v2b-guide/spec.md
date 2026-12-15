@@ -105,10 +105,12 @@ staging guide, through the coordinator (founder-confirmed 2026-12-15):
 
 Decisions made in this spec for GH-1 to GH-6 (the coordinator left them to the implementer):
 
-- «Llegada» is open by default on every link. The guest can fold it, and the guide remembers that
-  for the visit. The Wi-Fi row matters through the whole stay, so a date rule (open only around
-  arrival day) would hide it when it's used most. Also, every guest of a link shares the same page,
-  so a per-day default would need script anyway.
+- «Llegada» is open by default on every link and every load. The guest can fold it while on the
+  page; it opens again on the next load. The Wi-Fi row matters through the whole stay, so a date
+  rule (open only around arrival day) would hide it when it's used most. Remembering a fold across
+  loads would need script after the page is drawn: every guest of a link shares the same cached
+  page, and the guide allows no inline script. The block would then jump closed on each load,
+  which is worse than staying open.
 - «Cómo llegar» opens in a sheet like the other two rows. The sheet has the address with «Copiar»,
   the map, and the logo buttons under the map. The map loads only when the sheet opens. An inline
   map would bring back the tall card GH-1 rejects, and the sheet keeps Google's frame off the first
@@ -117,8 +119,8 @@ Decisions made in this spec for GH-1 to GH-6 (the coordinator left them to the i
   and a centred dialog above. Without JavaScript, each row links to a «Llegada» page that holds the
   same three parts.
 - «Copiar» becomes an icon button with a spoken name («Copiar la contraseña del Wi-Fi»), so the
-  value gets the rest of the row. Values wrap only at spaces. «Check-in» and «Check-out» use a
-  non-breaking hyphen.
+  value gets the rest of the row. Values wrap only at spaces. «Check-in» and «Check-out» are kept
+  whole, never broken at their hyphen.
 - From 1024 px, «Llegada» and the code block sit side by side under the cover, then «Tu guía».
   Below 1024 px they stack in that order.
 - On the home, the code block is followed by «Ver comercios ›» (today's link). The block is one
@@ -332,8 +334,8 @@ another page and come back.
 4. **Given** «Cómo llegar», **When** the guest taps it, **Then** the sheet shows the address with
    «Copiar», the map, and under the map the Google Maps, Waze and Uber buttons (V2b-3). They are
    named «Abrir en Google Maps», «Abrir en Waze» and «Pedir un Uber», and each is at least 44×44 px.
-5. **Given** the guest folds «Llegada», **When** they open another page and come back in the same
-   visit, **Then** it is still folded. A new visit opens it again.
+5. **Given** the guest folds «Llegada», **When** they look at the home, **Then** the three rows are
+   hidden and the heading says the block is closed; on the next load it is open again.
 6. **Given** the home, **When** it renders, **Then** the code block matches «Beneficios»: «Tu código
    de Beneficios», the code, «Válido hasta …», «Mostrar el QR en caja» opening the same QR sheet,
    and the points line. «Ver comercios ›» follows it.
@@ -491,7 +493,7 @@ visited it before the deploy and look at the tab.
   first access method), the network («Red CasaDemoCompleta», else «Contraseña») and the zone
   («Santa Teresa», else the address's first line). A summary MUST NOT show a code or a password.
 - **FR-034**: «Llegada» MUST fold and unfold from its heading, which says whether it is open. It is
-  open by default, and the guest's choice is remembered for the visit.
+  open by default on every load.
 - **FR-035**: Each row MUST open a sheet:
   - Check-in: the times, each access method with its code or the hidden-code line, the host's
     note and the steps link.

@@ -37,4 +37,5 @@
 - The founder's six guide-home decisions of 2026-12-15 (GH-1 to GH-6) are folded in as User
   Stories 6 and 7, FR-032 to FR-041 and SC-006 to SC-008. V2b-3 (which logos can show under the map
   now) is pending with a recommendation; FR-040 depends on it, and the plan builds option A.
-- The plan and tasks for 036b are written after 036a merges, so they start from that code.
+- The plan and tasks were written on 2026-12-15 after 036a (#130) and its staging follow-up (#131)
+  merged, so they start from that code.
