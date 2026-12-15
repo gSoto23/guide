@@ -1,6 +1,6 @@
 # Design System Foundations
 
-> **Status:** v1.0, brand decided · **Owner:** Founder · **Last updated:** 2026-11-24 ·
+> **Status:** v1.0, brand decided · **Owner:** Founder · **Last updated:** 2026-12-14 ·
 > **Related:** [Brand guide](../brand/README.md) · [UX index](README.md) · [Principles and IA](principles-and-ia.md) · [Screens](screens.md) · [Wireframes](wireframes.html) · [Performance](../architecture/performance.md) · [ADR-0004 stack](../architecture/adr/0004-typescript-monorepo-stack.md)
 
 > **Removed on 2026-12-08 ([spec 025](../../specs/025-simplification/spec.md)):** the copilot for the
@@ -12,7 +12,10 @@
 
 The visual identity was decided on 2026-11-17: direction "Bienvenida" (terracota, sol, arena,
 carbón; on 2026-11-24 the light backgrounds moved from cal and arena to blanco and piedra),
-described in the [brand guide](../brand/README.md). This document turns it into
+described in the [brand guide](../brand/README.md). On 2026-12-14 the founder chose palette B
+«Grafito» for the apps (V1-03): the iOS grouped gray page with white cards, near-black text and
+buttons, terracota for the logo, links and offers; it replaced option 3 (the iOS neutrals with
+terracota buttons) the same day. This document turns it into
 tokens, type, spacing, components, and rules that make the product accessible, bilingual, and
 fast. The portal uses Tailwind CSS and shadcn/ui (ADR-0004), so the tokens are CSS custom
 properties that map onto Tailwind's theme. The values live in `apps/portal/app/globals.css`;
@@ -39,49 +42,64 @@ icons need 3:1.
 
 ### 2.1 Light theme
 
-| Token | Value | Use | Contrast | Passes |
+Palette B «Grafito» since 2026-12-14 (V1-03). The portal's token names, with the guide's names
+(`packages/guest-ui/styles/guide.css`) where they differ.
+
+| Token (portal · guide) | Value | Use | Contrast | Passes |
 |---|---|---|---|---|
-| `--color-bg` | `#FFFFFF` (blanco; cal until 2026-11-24) | Page background | — | — |
-| `--color-surface` | `#F5F4F2` (piedra; arena until 2026-11-24) | Cards, tiles, sheets | — | — |
-| `--color-text` | `#2B211C` (carbón) | Body text | 15.71:1 on bg · 14.29:1 on surface | AA, AAA |
-| `--color-text-muted` | `#66574D` | Secondary text, captions | 6.92:1 on bg · 6.29:1 on surface | AA |
-| `--color-primary` | `#B4452A` (terracota) | Links, primary buttons, brand accents in text | 5.49:1 on bg · 4.99:1 on surface | AA |
-| `--color-on-primary` | `#FFFFFF` | Text on primary buttons | 5.49:1 on primary | AA |
-| `--color-link` | `#8E3420` | Links, always underlined; visited links keep it | 7.89:1 on bg · 7.18:1 on surface · ≥ 6.61:1 on every banner background | AA (AAA on bg and surface) |
-| `--color-primary-strong` | `#8E3420` | Hover and pressed | 7.89:1 with on-primary | AA, AAA |
-| `--color-accent` | `#F5BC4C` (sol) | Decoration only: illustrations, highlights, the logo's door | 1.85:1 on white: **never text or meaningful icons** | — |
-| `--color-border-strong` | `#8C7B70` | Input and control borders | 4.05:1 on bg · 3.69:1 on surface | AA non-text |
-| `--color-border` | `#E6DCD1` | Decorative dividers only | — | Not for controls |
-| `--color-focus` | `#1E5BD6` | Focus ring, 2 px with 2 px offset | 5.96:1 on bg · 5.42:1 on surface | AA non-text |
-| `--color-danger` | `#A0153E` | Errors, destructive actions | 7.86:1 on bg · 7.15:1 on surface · 6.84:1 on danger-bg | AA |
-| `--color-on-danger` | `#FFFFFF` | Text on destructive buttons | 7.86:1 on danger | AA, AAA |
-| `--color-danger-bg` | `#FCEBEF` | Error banners, emergency card | — | — |
-| `--color-warning` | `#7A4D00` | Warning text | 6.61:1 on warning-bg | AA |
-| `--color-warning-bg` | `#FFF3DC` | Warning banners | — | — |
-| `--color-success` | `#1B6E3A` | Success text | 5.59:1 on success-bg · 6.29:1 on bg | AA |
-| `--color-success-bg` | `#E7F5EC` | Success banners, "Paid" | — | — |
-| `--color-info` | `#1F5AA6` | Info text, warning badges | 5.95:1 on info-bg · 6.84:1 on bg | AA |
-| `--color-info-bg` | `#E8F0FB` | Info banners, holding replies | — | — |
-| `--color-disclosure` | `#4A3F38` | Disclosure text | 8.55:1 on disclosure-bg | AA, AAA |
-| `--color-disclosure-bg` | `#F1EAE2` | Disclosure pill | — | — |
+| `--color-bg` · `--bg` | `#F2F2F7` (gris; piedra `#F5F4F2` until 2026-12-14) | Page background; gray boxes inside white cards | — | — |
+| `--color-surface` · `--cell` | `#FFFFFF` (blanco) | Cards, cells, sheets, inputs, menus, the selected segment | — | — |
+| `--color-fill` · `--fill` | `#E9E9EE` | Unselected chips, segmented tracks, secondary buttons, placeholders, hovers | Never under muted text (4.32:1) | — |
+| `--color-bar` · `--glass` | `rgb(249 249 249 / 0.96)` | Phone header and tab bar (with blur) | Muted labels 4.55:1 even over black | AA |
+| `--color-text` · `--label` | `#1C1C1E` (grafito) | Body text | 15.25:1 on bg · 17.01:1 on surface · 14.06:1 on fill | AA, AAA |
+| `--color-text-muted` · `--label-2` | `#6C6C70` | Secondary text, captions, inactive tabs | 4.69:1 on bg · 5.23:1 on surface | AA |
+| — · `--label-3` | `#8E8E93` | Row chevrons, the sheet grabber (decorative) | 3.26:1 on surface | AA non-text |
+| `--color-primary` · `--primary` | `#1C1C1E` (grafito) | The one filled button per screen, the selected chip, the active tab, the code card | 15.25:1 on bg | AA non-text |
+| `--color-on-primary` · `--on-primary` | `#FFFFFF` | Text on primary | 17.01:1 on primary | AA, AAA |
+| `--color-primary-strong` | `#3A3A3C` | Hover and pressed of the filled button | 11.35:1 with on-primary | AA, AAA |
+| `--color-primary-tint` | `#E9E9EE` | Neutral selected states: the current navigation entry, a checked choice | 14.06:1 with text | AA, AAA |
+| `--color-tint` · `--tint` | `#B83A1F` (terracota tint) | Offers, today in the calendar, icons on their soft tile | 5.73:1 on surface · 5.14:1 on bg · 5.00:1 on tint-soft | AA |
+| `--color-tint-soft` · `--tint-soft` | `#FDECE7` | Icon tiles (business categories, section icons, avatars) | — | — |
+| `--color-link` · `--link` | `#B83A1F` | Links, always underlined in running text; «Ver todas» | 5.14:1 on bg · 5.73:1 on surface · 4.74:1 on fill · ≥ 4.88:1 on every banner background | AA |
+| `--color-accent` · `--sol` | `#F5BC4C` (sol) | Decoration on light backgrounds; «Tu código» on the dark code card | 1.85:1 on white: **never text there** · 9.87:1 on primary | AA on primary only |
+| `--color-border-strong` · `--field-line` | `#7C7C80` | Input and control borders | 3.73:1 on bg · 4.16:1 on surface · 3.44:1 on fill | AA non-text |
+| `--color-border` · `--separator` | `#E5E5EA` | Decorative dividers only | — | Not for controls |
+| `--color-focus` · `--focus` | `#1E5BD6` | Focus ring, 2 px with 2 px offset | 5.34:1 on bg · 5.96:1 on surface | AA non-text |
+| `--color-danger` · `--danger` | `#C3151B` | Errors, destructive actions, the danger pill | 5.47:1 on bg · 6.10:1 on surface · 5.19:1 on danger-bg | AA |
+| `--color-on-danger` | `#FFFFFF` | Text on destructive buttons | 6.10:1 on danger | AA |
+| `--color-danger-bg` | `#FDE8E8` | Error banners, the danger pill, emergency card | — | — |
+| `--color-warning` · `--waiting` | `#8A5200` | Warning text, the waiting pill | 5.77:1 on warning-bg | AA |
+| `--color-warning-bg` · `--waiting-tint`, `--notice` | `#FFF2D9` | Warning banners, the waiting pill, the guide's notices | — | — |
+| `--color-success` · `--success` | `#1E7B3A` | Success text, the success pill | 4.69:1 on success-bg · 5.32:1 on surface | AA |
+| `--color-success-bg` · `--success-tint` | `#E4F5E9` | Success banners, "Paid" | — | — |
+| `--color-info` | `#0B5CC7` | Info text, the info pill | 5.38:1 on info-bg · 6.23:1 on surface | AA |
+| `--color-info-bg` | `#E6EFFD` | Info banners | — | — |
+| `--color-disclosure` · `--neutral` | `#55555A` | The neutral pill | 6.40:1 on disclosure-bg | AA |
+| `--color-disclosure-bg` · `--neutral-tint` | `#EEEEF1` | The neutral pill | — | — |
 
 ### 2.2 Light theme only
 
 The apps have no dark mode (founder decision 2026-12-07, feature 024). The portal, the public
 pages, the guest guide, and the chat show the light theme whatever the device's appearance
 setting, and declare `color-scheme: only light` (CSS and the `color-scheme` meta) so native
-controls and forced dark themes stay light. The theme color is white in the portal and piedra
-(`#F5F4F2`) in the guide. The brand kit keeps its dark colors and the light-wordmark logo for dark
+controls and forced dark themes stay light. The theme color is the page gris (`#F2F2F7`) in the
+portal, the business app and the guide. The brand kit keeps its dark colors and the light-wordmark logo for dark
 backgrounds made by hand (decks, social images); see docs/brand/README.md.
 
 ### 2.3 Color rules
 
 - **Never color alone.** Every status pairs color with text and, where useful, an icon: "Locked",
   "Paid", "Emergency" (WCAG 1.4.1).
-- **Sol is decoration.** The accent never carries text, meaning, or focus.
-- **Danger is not the primary.** Danger is crimson, terracota is orange-red, and the two differ
-  in lightness too (1.43:1), so a destructive button never looks like the primary one. Both
-  always have a text label.
+- **Sol is decoration on light backgrounds.** There it never carries text, meaning, or focus; on
+  the grafito code card it labels «Tu código» (9.87:1).
+- **One filled button per screen.** Grafito marks the main action; everything else is a fill or
+  a link.
+- **Muted text never sits on the fill** (4.32:1). Chips and segments use grafito text; a gray box
+  inside a white card, the guide chat's assistant bubble, and the hover or pressed state of a row
+  with a gray detail use the page gris, where muted text keeps 4.69:1; inside a selected item the
+  detail turns grafito.
+- **Danger is not the primary.** Danger is the iOS red and the primary is grafito, so a
+  destructive button never looks like the primary one. Both always have a text label.
 - **Text on a filled color uses its `on-` token:** `--color-on-primary` on primary,
   `--color-on-danger` on danger. Never hard-code white: the token is the checked pair.
 - **Links are underlined.** `--color-link` differs from body text by only about 2:1, so the
@@ -90,7 +108,7 @@ backgrounds made by hand (decks, social images); see docs/brand/README.md.
   They inform; they do not alarm.
 - **Emergency is the only red surface in the guide.** Errors use red text and a red border, so
   the emergency card stays distinct.
-- **Focus rings are blue on purpose,** to stand out from terracota buttons, and sit on the page
+- **Focus rings are blue on purpose,** to stand out from grafito buttons and terracota links, and sit on the page
   background thanks to the 2 px offset, so they keep 3:1 contrast around any button.
 
 ### 2.4 Token audit of the portal (2026-11-17)
@@ -180,7 +198,7 @@ desktop reads as a desktop product, not a stretched phone ([UI/UX audit](ui-ux-a
 | Under 600 px | Nothing: buttons span the column, fields stack, one column. |
 | From 600 px | Buttons size to their label (the auth panel keeps full width); filters and tabs share one toolbar row; short fields share a row (city, state, postal code). |
 | From 1024 px | Cards get a 1 px border and 24 px padding; requests, option cards, extras, and guide sections use two columns; settings three; the property page and Share use a main column and a 22rem side column; page titles grow to 28 px. |
-| Guest guide from 768 px | The column becomes a card on the surface (piedra) backdrop; from 1024 px the home tiles use three columns with the icon above the title. |
+| Guest guide from 768 px | The column becomes a card on the gris page backdrop; from 1024 px the home tiles use three columns with the icon above the title. |
 
 **Page templates.** *List* (inbox, requests, properties, extras): page header, one toolbar row, then
 rows or a grid. *Detail* (property, Share): header with actions, main column, side column. *Form*

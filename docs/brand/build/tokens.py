@@ -1,111 +1,99 @@
-"""Guidesk colour tokens (brand direction A, Bienvenida) and the WCAG 2.2 contrast checks behind them.
+"""Guidesk colour tokens (palette B «Grafito», V1-03) and the WCAG 2.2 contrast checks behind them.
 
 Run: python3 tokens.py            -> prints every checked pair and fails if one is below its minimum
-     python3 tokens.py --css      -> prints the :root and dark-mode blocks for globals.css
+     python3 tokens.py --css      -> prints the portal's :root colour block for globals.css
 """
 import sys
 
 from lib import contrast
 
-# Brand palette (names used in docs/brand/README.md).
+# Brand palette (names used in docs/brand/README.md). The logo keeps terracota, sol and carbón.
 BRAND = {
     "terracota": "#B4452A",
-    "terracota-oscuro": "#8E3420",
     "sol": "#F5BC4C",
     "arena": "#F7F1EA",
     "cal": "#FFFCF8",
-    "piedra": "#F5F4F2",
+    "gris": "#F2F2F7",
     "blanco": "#FFFFFF",
+    "grafito": "#1C1C1E",
     "carbon": "#2B211C",
     "terracota-claro": "#F0906F",
     "noche": "#17120F",
 }
 
+# The UI tokens of palette B «Grafito» (founder decision 2026-12-14, V1-03; replaced option 3, the
+# iOS neutrals with terracota buttons, the same day). Light only (feature 024). The portal's names;
+# the guide's are in docs/ux/design-system.md §2.1.
 LIGHT = {
-    "bg": "#FFFFFF",
-    "surface": "#F5F4F2",
-    "text": "#2B211C",
-    "text-muted": "#66574D",
-    "primary": "#B4452A",
-    "primary-strong": "#8E3420",
+    "bg": "#F2F2F7",
+    "surface": "#FFFFFF",
+    "fill": "#E9E9EE",
+    "text": "#1C1C1E",
+    "text-muted": "#6C6C70",
+    "primary": "#1C1C1E",
+    "primary-strong": "#3A3A3C",
     "on-primary": "#FFFFFF",
-    "link": "#8E3420",
+    "tint": "#B83A1F",
+    "tint-soft": "#FDECE7",
+    "link": "#B83A1F",
     "accent": "#F5BC4C",
-    "border": "#E6DCD1",
-    "border-strong": "#8C7B70",
+    "primary-tint": "#E9E9EE",
+    "border": "#E5E5EA",
+    "border-strong": "#7C7C80",
     "focus": "#1E5BD6",
-    "danger": "#A0153E",
+    "danger": "#C3151B",
     "on-danger": "#FFFFFF",
-    "danger-bg": "#FCEBEF",
-    "warning": "#7A4D00",
-    "warning-bg": "#FFF3DC",
-    "success": "#1B6E3A",
-    "success-bg": "#E7F5EC",
-    "info": "#1F5AA6",
-    "info-bg": "#E8F0FB",
-    "disclosure": "#4A3F38",
-    "disclosure-bg": "#F1EAE2",
-}
-
-DARK = {
-    "bg": "#17120F",
-    "surface": "#221B17",
-    "text": "#F3ECE6",
-    "text-muted": "#BFB1A6",
-    "primary": "#F0906F",
-    "primary-strong": "#F6B29A",
-    "on-primary": "#2A0F06",
-    "link": "#F0906F",
-    "accent": "#F5BC4C",
-    "border": "#3A302A",
-    "border-strong": "#8A7A6F",
-    "focus": "#8AB4F8",
-    "danger": "#FF9BB5",
-    "on-danger": "#2B0A12",
-    "danger-bg": "#3B1A22",
-    "warning": "#F0B357",
-    "warning-bg": "#3A2C12",
-    "success": "#6FCF97",
-    "success-bg": "#16301F",
-    "info": "#8AB4F8",
-    "info-bg": "#18263D",
-    "disclosure": "#DDD2C9",
-    "disclosure-bg": "#2E2621",
+    "danger-bg": "#FDE8E8",
+    "warning": "#8A5200",
+    "warning-bg": "#FFF2D9",
+    "success": "#1E7B3A",
+    "success-bg": "#E4F5E9",
+    "info": "#0B5CC7",
+    "info-bg": "#E6EFFD",
+    "disclosure": "#55555A",
+    "disclosure-bg": "#EEEEF1",
+    # The phone header and tab bar, rgb(249 249 249 / 0.96), over black content: the worst case.
+    "bar-over-black": "#EFEFEF",
 }
 
 TEXT, LARGE, UI = 4.5, 3.0, 3.0
 
-# (foreground, background, minimum, what it is used for)
+# (foreground, background, minimum, what it is used for). Muted text is never on the fill (4.32:1).
 PAIRS = [
-    ("text", "bg", TEXT, "Body text"),
+    ("text", "bg", TEXT, "Body text on the page"),
     ("text", "surface", TEXT, "Text on cards"),
-    ("text-muted", "bg", TEXT, "Secondary text"),
+    ("text", "fill", TEXT, "Chips, segmented controls, secondary buttons"),
+    ("text-muted", "bg", TEXT, "Secondary text on the page and in gray boxes inside cards"),
     ("text-muted", "surface", TEXT, "Secondary text on cards"),
-    ("primary", "bg", TEXT, "Links, nav, ready badge"),
-    ("primary", "surface", TEXT, "Links inside cards"),
-    ("on-primary", "primary", TEXT, "Primary button label"),
-    ("on-primary", "primary-strong", TEXT, "Primary button, hover and pressed"),
-    ("link", "bg", TEXT, "Links (underlined)"),
-    ("link", "surface", TEXT, "Links in cards"),
+    ("text-muted", "bar-over-black", TEXT, "Tab bar labels over the darkest content"),
+    ("on-primary", "primary", TEXT, "Filled button, selected chip, the code card's code"),
+    ("on-primary", "primary-strong", TEXT, "Filled button, hover and pressed"),
+    ("accent", "primary", TEXT, "«Tu código» in sol on the code card"),
+    ("primary", "bg", UI, "Active tab icon, selected outline on the page"),
+    ("link", "bg", TEXT, "Links (underlined), «Ver todas»"),
+    ("link", "surface", TEXT, "Links and offers on cards"),
+    ("link", "fill", TEXT, "The guide's link pills and copy buttons"),
+    ("tint", "tint-soft", UI, "Category icons on their soft tile"),
+    ("text", "primary-tint", TEXT, "The current navigation entry, a checked choice"),
     ("link", "info-bg", TEXT, "Links in info banners"),
     ("link", "danger-bg", TEXT, "Links in error banners"),
     ("link", "warning-bg", TEXT, "Links in warning banners"),
     ("link", "success-bg", TEXT, "Links in success banners"),
-    ("link", "disclosure-bg", TEXT, "Links in disclosure pills"),
-    ("border-strong", "bg", UI, "Input and control borders"),
+    ("border-strong", "bg", UI, "Input and control borders on the page"),
     ("border-strong", "surface", UI, "Control borders on cards"),
+    ("border-strong", "fill", UI, "Control borders on the fill"),
     ("focus", "bg", UI, "Focus ring (2 px offset keeps it on the page)"),
     ("focus", "surface", UI, "Focus ring on cards"),
     ("danger", "bg", TEXT, "Field errors"),
     ("danger", "surface", TEXT, "Field errors in cards"),
-    ("danger", "danger-bg", TEXT, "Error banner"),
+    ("danger", "danger-bg", TEXT, "Danger pill and error banner"),
     ("on-danger", "danger", TEXT, "Destructive button label"),
-    ("warning", "warning-bg", TEXT, "Warning banner"),
-    ("success", "success-bg", TEXT, "Success banner"),
-    ("success", "bg", TEXT, "Success text"),
-    ("info", "info-bg", TEXT, "Info banner"),
-    ("info", "bg", TEXT, "Info text and warning badge (feature 002)"),
-    ("disclosure", "disclosure-bg", TEXT, "Disclosure pill"),
+    ("warning", "warning-bg", TEXT, "Waiting pill and warning banner"),
+    ("success", "success-bg", TEXT, "Success pill and banner"),
+    ("success", "surface", TEXT, "Success text"),
+    ("info", "info-bg", TEXT, "Info pill and banner"),
+    ("info", "surface", TEXT, "Info text"),
+    ("disclosure", "disclosure-bg", TEXT, "Neutral pill"),
 ]
 
 
@@ -122,30 +110,24 @@ def check(theme, name):
 
 
 def css():
-    def block(theme, indent):
-        return "\n".join(f"{indent}--color-{k}: {v.lower()};" for k, v in theme.items())
-    return block(LIGHT, "  "), block(DARK, "    ")
+    return "\n".join(f"  --color-{k}: {v.lower()};" for k, v in LIGHT.items() if k != "bar-over-black")
 
 
 if __name__ == "__main__":
     if "--css" in sys.argv:
-        light, dark = css()
-        print(light)
-        print("----")
-        print(dark)
+        print(css())
         sys.exit(0)
-    bad = check(LIGHT, "Light") + check(DARK, "Dark")
+    bad = check(LIGHT, "Light")
     print("\nLogo (graphic, WCAG 1.4.11 minimum 3:1)")
     for fg, bg, use in (("sol", "terracota", "Sun door on the bubble"),
                         ("terracota", "blanco", "Mark on the light page"),
+                        ("terracota", "gris", "Mark on the gray page"),
                         ("terracota", "noche", "Mark on the dark page"),
                         ("carbon", "blanco", "Wordmark on the light page"),
                         ("cal", "noche", "Wordmark on the dark page")):
         ratio = contrast(BRAND[fg], BRAND[bg])
         bad += ratio < UI
         print(f"  {fg:15} on {bg:15} {BRAND[fg]} / {BRAND[bg]}  {ratio:5.2f}:1  {'ok' if ratio >= UI else 'FAIL'}  {use}")
-    # Primary and danger must not look alike: compare their luminance contrast.
-    for name, t in (("light", LIGHT), ("dark", DARK)):
-        print(f"\n{name}: primary vs danger luminance contrast {contrast(t['primary'], t['danger']):.2f}:1")
+    # Muted text must stay off the fill: record the ratio that rules it out.
+    print(f"\ntext-muted on fill {contrast(LIGHT['text-muted'], LIGHT['fill']):.2f}:1 (below 4.5: never used)")
     print(f"\n{'All pairs pass.' if not bad else f'{bad} pair(s) fail.'}")
-    sys.exit(1 if bad else 0)

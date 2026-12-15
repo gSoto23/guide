@@ -118,7 +118,10 @@ export function BenefitsPage(input: GuidePageInput & { benefits: GuestBenefits }
         </h1>
         <p className="zone">{t("benefits.nearHouse")}</p>
       </hgroup>
-      <section className="card benefit-card" aria-label={t("benefits.codeLabel")}>
+      <section className="card benefit-card code-card" aria-labelledby="benefits-code">
+        <h2 className="code-label" id="benefits-code">
+          {t("benefits.codeLabel")}
+        </h2>
         <BenefitsCode code={benefits.propertyLinkCode} t={t} locale={locale} />
       </section>
       <HowItWorksSteps t={t} />

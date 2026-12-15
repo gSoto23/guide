@@ -4,7 +4,9 @@
  * (@guidesk/guest-ui styles/guide.css); WCAG 2.2 AA, light theme only (feature 024).
  */
 .chat {
-  --bubble: #eeebe7;
+  /* The page gray (palette B, V1-03): the gray source line and notes keep 4.69:1 on it, and the
+     fill of a secondary button still shows. */
+  --bubble: var(--bg);
   position: fixed;
   inset: auto 0 0;
   display: none;

@@ -81,7 +81,7 @@ export function Layout({
         <meta name="referrer" content={referrer ?? "no-referrer"} />
         {/* Light theme only (feature 024): one theme color, and forced dark themes stay off. */}
         <meta name="color-scheme" content="only light" />
-        <meta name="theme-color" content="#F5F4F2" />
+        <meta name="theme-color" content="#F2F2F7" />
         <title>{title}</title>
         {preview ? (
           <>

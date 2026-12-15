@@ -1,32 +1,40 @@
 /* Brand tokens (Guidesk "Bienvenida"): docs/ux/design-system.md and docs/brand/README.md.
    Every text pair meets WCAG 2.2 AA; docs/brand/build/tokens.py checks them. */
 :root {
-  /* Light background and surface: white and piedra (founder decision 2026-11-24; were cal and arena). */
-  --color-bg: #ffffff;
-  --color-surface: #f5f4f2;
-  --color-text: #2b211c;
-  --color-text-muted: #66574d;
-  --color-primary: #b4452a;
-  --color-primary-strong: #8e3420;
+  /* Palette B «Grafito» (founder decision 2026-12-14, V1-03): iOS grouped gray page, white cards,
+     near-black text and buttons; terracota only for the logo, links and the brand tint. */
+  --color-bg: #f2f2f7;
+  --color-surface: #ffffff;
+  /* Unselected chips, segmented tracks, placeholders and hovers. Never under muted text (4.32:1). */
+  --color-fill: #e9e9ee;
+  /* The phone header and tab bar: the muted labels keep 4.55:1 even over black content. */
+  --color-bar: rgb(249 249 249 / 0.96);
+  --color-text: #1c1c1e;
+  --color-text-muted: #6c6c70;
+  --color-primary: #1c1c1e;
+  --color-primary-strong: #3a3a3c;
   --color-on-primary: #ffffff;
-  --color-link: #8e3420;
+  /* Terracota tint: links, offers and icons on their soft tiles. */
+  --color-tint: #b83a1f;
+  --color-tint-soft: #fdece7;
+  --color-link: var(--color-tint);
   --color-accent: #f5bc4c;
-  /* Feature 015: the current navigation entry and icon circles (terracota tint). */
-  --color-primary-tint: #f6e3db;
-  --color-border: #e6dcd1;
-  --color-border-strong: #8c7b70;
+  /* Neutral selected states: the current navigation entry, a checked choice. */
+  --color-primary-tint: #e9e9ee;
+  --color-border: #e5e5ea;
+  --color-border-strong: #7c7c80;
   --color-focus: #1e5bd6;
-  --color-danger: #a0153e;
+  --color-danger: #c3151b;
   --color-on-danger: #ffffff;
-  --color-danger-bg: #fcebef;
-  --color-warning: #7a4d00;
-  --color-warning-bg: #fff3dc;
-  --color-success: #1b6e3a;
-  --color-success-bg: #e7f5ec;
-  --color-info: #1f5aa6;
-  --color-info-bg: #e8f0fb;
-  --color-disclosure: #4a3f38;
-  --color-disclosure-bg: #f1eae2;
+  --color-danger-bg: #fde8e8;
+  --color-warning: #8a5200;
+  --color-warning-bg: #fff2d9;
+  --color-success: #1e7b3a;
+  --color-success-bg: #e4f5e9;
+  --color-info: #0b5cc7;
+  --color-info-bg: #e6effd;
+  --color-disclosure: #55555a;
+  --color-disclosure-bg: #eeeef1;
   --font-sans:
     system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
   --font-mono:
@@ -43,7 +51,7 @@
   --radius-lg: 16px;
   --radius-full: 999px;
   --tap-min: 44px;
-  --shadow-sheet: 0 8px 24px rgb(43 33 28 / 0.16);
+  --shadow-sheet: 0 8px 24px rgb(0 0 0 / 0.16);
   /* Feature 015: illustration colors (brand guide §6). */
   --il-bg: #ffffff;
   --il-arena: #efe4d8;
@@ -107,7 +115,7 @@ textarea {
   padding: 10px 12px;
   font: inherit;
   color: var(--color-text);
-  background: var(--color-bg);
+  background: var(--color-surface);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius);
 }
@@ -120,7 +128,7 @@ select:not([multiple]) {
   appearance: none;
   -webkit-appearance: none;
   padding-right: 44px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2366574d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236c6c70' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 14px center;
   background-size: 18px 18px;
@@ -164,14 +172,14 @@ button,
 }
 
 .button-secondary {
-  background: var(--color-surface);
+  background: var(--color-fill);
   color: var(--color-text);
   border-color: var(--color-border-strong);
 }
 
 .button-link {
   background: none;
-  color: var(--color-primary);
+  color: var(--color-link);
   width: auto;
 }
 
@@ -290,7 +298,7 @@ legend {
   right: 0;
   top: calc(100% + 6px);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.15);
-  background: var(--color-bg);
+  background: var(--color-surface);
 }
 
 .switcher-title {
@@ -322,7 +330,7 @@ legend {
 }
 
 .switcher-option[aria-current="true"] {
-  background: var(--color-surface);
+  background: var(--color-primary-tint);
   font-weight: 600;
 }
 
@@ -529,7 +537,7 @@ input[type="radio"] {
 .working {
   padding: var(--space);
   border-radius: var(--radius);
-  background: var(--color-surface);
+  background: var(--color-bg);
 }
 
 .content-item {
@@ -597,7 +605,7 @@ input[type="radio"] {
   padding: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  background: var(--color-bg);
+  background: var(--color-surface);
   color: inherit;
   font-size: 1.25rem;
   line-height: 1;
@@ -713,7 +721,7 @@ input[type="radio"] {
   padding: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  background: var(--color-bg);
+  background: var(--color-surface);
 }
 .setup-step.is-next {
   border-color: var(--color-primary);
@@ -724,7 +732,7 @@ input[type="radio"] {
   width: 2rem;
   height: 2rem;
   border-radius: 50%;
-  background: var(--color-surface);
+  background: var(--color-fill);
   font-weight: 700;
 }
 .setup-step.is-done .setup-step-mark {
@@ -961,7 +969,7 @@ input[type="radio"] {
   white-space: pre-wrap;
   font-size: 0.9375rem;
   border: 1px solid var(--color-border);
-  background: var(--color-bg);
+  background: var(--color-surface);
   color: var(--color-text);
   border-radius: 10px;
   padding: 0.75rem;
@@ -997,10 +1005,10 @@ input[type="radio"] {
   margin: 1.5rem auto;
   padding: 2rem;
   text-align: center;
-  border: 2px solid #2b211c;
+  border: 2px solid #1c1c1e;
   border-radius: 24px;
   background: #ffffff;
-  color: #2b211c;
+  color: #1c1c1e;
 }
 
 .poster h1 {
@@ -1196,7 +1204,7 @@ input[type="radio"] {
   grid-column: 1 / -1;
   height: 8px;
   border-radius: 4px;
-  background: var(--color-surface);
+  background: var(--color-fill);
   overflow: hidden;
 }
 
@@ -1271,7 +1279,7 @@ main.public-main {
   top: -100px;
   z-index: 10;
   padding: var(--space-2) var(--space-3);
-  background: var(--color-bg);
+  background: var(--color-surface);
   border: 2px solid var(--color-focus);
   border-radius: var(--radius-sm);
 }
@@ -1309,7 +1317,7 @@ main.public-main {
 .legal-toc {
   margin: var(--space-5) 0;
   padding: var(--space-4) var(--space-5);
-  background: var(--color-surface);
+  background: var(--color-bg);
   border-radius: var(--radius-lg);
 }
 
@@ -1509,7 +1517,7 @@ main.public-main {
 }
 
 .bottom-item.is-current {
-  color: var(--color-primary-strong);
+  color: var(--color-primary);
 }
 
 .bottom-item.is-current .icon {
@@ -1525,7 +1533,7 @@ main.public-main {
   padding: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  background: var(--color-bg);
+  background: var(--color-surface);
   color: var(--color-text);
   box-shadow: var(--shadow-sheet);
 }
@@ -1545,14 +1553,14 @@ main.public-main {
 
 .more-item:hover,
 .side-item:hover {
-  background: var(--color-surface);
+  background: var(--color-fill);
 }
 
 .more-item.is-current,
 .side-item.is-current {
   position: relative;
   background: var(--color-primary-tint);
-  color: var(--color-primary-strong);
+  color: var(--color-text);
 }
 
 .side-item.is-current::before {
@@ -1661,7 +1669,7 @@ main.provider-content {
   }
 
   .side-item:hover {
-    background: var(--color-bg);
+    background: var(--color-fill);
   }
 
   .bottom-bar {
@@ -1882,8 +1890,8 @@ button {
   width: 2.25rem;
   height: 2.25rem;
   border-radius: var(--radius-full);
-  background: var(--color-primary-tint);
-  color: var(--color-primary-strong);
+  background: var(--color-tint-soft);
+  color: var(--color-tint);
 }
 
 /* Button rows: full width on phones, side by side when there is room (feature 015). */
@@ -1919,7 +1927,7 @@ button {
   aspect-ratio: 16 / 9;
   object-fit: cover;
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--color-fill);
 }
 
 .cover-empty {
@@ -1929,7 +1937,7 @@ button {
   padding: var(--space-4);
   border: 1.5px dashed var(--color-border-strong);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--color-bg);
 }
 
 .cover-empty p {
@@ -1966,8 +1974,8 @@ button {
 .property-thumb-empty {
   display: grid;
   place-items: center;
-  color: var(--color-primary-strong);
-  background: var(--color-primary-tint);
+  color: var(--color-tint);
+  background: var(--color-tint-soft);
 }
 
 .extra-thumb {
@@ -1993,7 +2001,7 @@ button {
   margin: var(--space-4) 0 0;
   padding: var(--space-3);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--color-bg);
   overflow-wrap: break-word;
 }
 
@@ -2002,8 +2010,8 @@ button {
   place-items: center;
   flex-shrink: 0;
   border-radius: var(--radius-full);
-  background: var(--color-primary-tint);
-  color: var(--color-primary-strong);
+  background: var(--color-tint-soft);
+  color: var(--color-tint);
   font-weight: 700;
   line-height: 1;
 }
@@ -2149,7 +2157,7 @@ input[type="radio"] {
 
 .choice {
   cursor: pointer;
-  background: var(--color-bg);
+  background: var(--color-surface);
   transition:
     border-color 0.15s ease,
     background-color 0.15s ease;
@@ -2251,13 +2259,13 @@ div:not(.choices):not(.choice-list) > .choice + .choice {
   margin: 0;
   padding: 4px 12px;
   border-color: var(--color-border);
-  background: var(--color-bg);
+  background: var(--color-surface);
   font-size: 0.875rem;
 }
 
 .guide-editor-toolbar .button:hover {
   border-color: var(--color-border-strong);
-  background: var(--color-bg);
+  background: var(--color-surface);
 }
 
 .guide-editor-toolbar .active,
@@ -2265,7 +2273,7 @@ div:not(.choices):not(.choice-list) > .choice + .choice {
   outline: 0;
   border-color: var(--color-primary);
   background: var(--color-primary-tint);
-  color: var(--color-primary-strong);
+  color: var(--color-text);
 }
 
 .guide-editor-toolbar select {
@@ -2293,7 +2301,7 @@ div.segmented {
   padding: var(--space-1);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--color-fill);
 }
 
 div.segmented > .button {
@@ -2305,7 +2313,7 @@ div.segmented > .button {
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--color-text-muted);
+  color: var(--color-text);
   font-weight: 600;
 }
 
@@ -2316,16 +2324,14 @@ div.segmented > .button:hover {
 
 div.segmented > .button[aria-pressed="true"] {
   border-width: 0;
-  background: var(--color-bg);
-  color: var(--color-primary-strong);
-  box-shadow:
-    inset 0 0 0 1px var(--color-primary),
-    0 1px 2px rgb(43 33 28 / 0.12);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.14);
 }
 
 div.segmented > .button[aria-pressed="true"]:hover {
-  background: var(--color-bg);
-  color: var(--color-primary-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 
 /* Filter toolbar (FR-004). -------------------------------------------------------------------- */
@@ -2417,7 +2423,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   content: "";
   display: block;
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--color-fill);
   animation: skeleton-pulse 1.6s ease-in-out infinite;
 }
 
@@ -2430,8 +2436,8 @@ div.segmented > .button[aria-pressed="true"]:hover {
 .app-content > main:empty::after {
   height: 14rem;
   background:
-    linear-gradient(var(--color-surface), var(--color-surface)) top / 100% 6rem no-repeat,
-    linear-gradient(var(--color-surface), var(--color-surface)) bottom / 100% 7rem no-repeat;
+    linear-gradient(var(--color-fill), var(--color-fill)) top / 100% 6rem no-repeat,
+    linear-gradient(var(--color-fill), var(--color-fill)) bottom / 100% 7rem no-repeat;
   background-color: transparent;
 }
 
@@ -2456,7 +2462,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   max-width: 22rem;
   margin-left: auto;
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--color-fill);
 }
 
 @media (min-width: 1024px) {
@@ -2464,7 +2470,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
     flex: none;
     max-width: none;
     margin: 0;
-    background: var(--color-bg);
+    background: var(--color-fill);
   }
 }
 
@@ -2564,7 +2570,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   padding: var(--space-4) calc(var(--space-4) + 24px) var(--space-4) var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  background: var(--color-bg);
+  background: var(--color-surface);
   color: var(--color-text);
   text-decoration: none;
   transition:
@@ -2589,7 +2595,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 
 .option-card:hover {
   border-color: var(--color-border-strong);
-  box-shadow: 0 2px 8px rgb(43 33 28 / 0.08);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
 }
 
 .option-card:focus-visible {
@@ -2609,8 +2615,8 @@ div.segmented > .button[aria-pressed="true"]:hover {
   width: 2.75rem;
   height: 2.75rem;
   border-radius: var(--radius-full);
-  background: var(--color-primary-tint);
-  color: var(--color-primary-strong);
+  background: var(--color-tint-soft);
+  color: var(--color-tint);
 }
 
 .option-text {
@@ -2742,7 +2748,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 
 .button-quiet:hover {
   border-color: var(--color-border);
-  background: var(--color-surface);
+  background: var(--color-fill);
 }
 
 .issue-list .checklist-row {
@@ -2829,7 +2835,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 .settings-note {
   padding: var(--space-3);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--color-bg);
   color: var(--color-text-muted);
 }
 
@@ -2867,7 +2873,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-bg);
+  background: var(--color-surface);
   color: var(--color-text);
   text-decoration: none;
 }
@@ -2912,7 +2918,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   min-height: var(--tap-min);
   padding: 8px 14px;
   border-radius: var(--radius-sm);
-  color: var(--color-text-muted);
+  color: var(--color-text);
   font-weight: 600;
   cursor: pointer;
 }
@@ -2926,11 +2932,9 @@ div.segmented > .button[aria-pressed="true"]:hover {
 }
 
 .segmented-option:has(input:checked) {
-  background: var(--color-bg);
-  color: var(--color-primary-strong);
-  box-shadow:
-    inset 0 0 0 1px var(--color-primary),
-    0 1px 2px rgb(43 33 28 / 0.12);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.14);
 }
 
 .segmented-option:has(input:focus-visible) {
@@ -3129,7 +3133,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   overflow-x: auto;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-bg);
+  background: var(--color-surface);
 }
 .calendar-timeline {
   min-width: 56rem;
@@ -3167,7 +3171,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 }
 .calendar-today {
   font-weight: 700;
-  color: var(--color-primary-strong);
+  color: var(--color-tint);
 }
 .calendar-cell {
   min-width: 0;
@@ -3198,11 +3202,11 @@ div.segmented > .button[aria-pressed="true"]:hover {
   border-color: var(--color-primary);
 }
 .calendar-bar-block {
-  background: var(--color-bg);
+  background: var(--color-surface);
   border: 1px dashed var(--color-border-strong);
 }
 .calendar-bar-cancelled {
-  background: var(--color-surface);
+  background: var(--color-bg);
   color: var(--color-text-muted);
   text-decoration: line-through;
 }
@@ -3218,8 +3222,10 @@ div.segmented > .button[aria-pressed="true"]:hover {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+/* The bar's own color: muted text on the stay bar's fill would be 4.32:1 (V1-03); the guest name's
+   weight keeps the hierarchy. */
 .calendar-count {
-  color: var(--color-text-muted);
+  color: inherit;
 }
 .calendar-marks {
   display: inline-flex;
@@ -3231,7 +3237,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   min-width: 1.25rem;
   padding: 0 0.3rem;
   border-radius: var(--radius-full);
-  background: var(--color-bg);
+  background: var(--color-surface);
   border: 1px solid var(--color-border-strong);
   font-size: 0.75rem;
   text-align: center;
@@ -3248,7 +3254,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 }
 .calendar-weekday {
   padding: 0.4rem;
-  background: var(--color-surface);
+  background: var(--color-bg);
   font-size: 0.8rem;
   text-align: center;
   text-transform: capitalize;
@@ -3256,7 +3262,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 .calendar-blank,
 .calendar-date {
   min-height: 6.5rem;
-  background: var(--color-bg);
+  background: var(--color-surface);
 }
 .calendar-date {
   padding: 0.35rem;
@@ -3275,7 +3281,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   color: var(--color-text-muted);
 }
 .calendar-date.calendar-today .calendar-date-number {
-  color: var(--color-primary-strong);
+  color: var(--color-tint);
   font-weight: 700;
 }
 .calendar-agenda {
@@ -3298,7 +3304,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 }
 .calendar-agenda-kind {
   font-weight: 600;
-  color: var(--color-primary-strong);
+  color: var(--color-tint);
 }
 .calendar-note {
   margin-top: 1rem;
@@ -3370,9 +3376,9 @@ div.segmented > .button[aria-pressed="true"]:hover {
    ------------------------------------------------------------------------------------------ */
 
 .public-page {
-  --home-alt: var(--color-surface);
+  --home-alt: var(--color-bg);
   --home-dark: #0f0b09;
-  background: var(--color-bg);
+  background: var(--color-surface);
   color: var(--color-text);
   -webkit-font-smoothing: antialiased;
 }
@@ -3387,7 +3393,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: color-mix(in srgb, var(--color-bg) 72%, transparent);
+  background: color-mix(in srgb, var(--color-surface) 72%, transparent);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
   border-bottom: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
@@ -3547,7 +3553,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   width: 100%;
   height: auto;
   border-radius: clamp(34px, 13vw, 54px);
-  background: #f5f4f2;
+  background: var(--color-bg);
 }
 
 /* The screenshots carry a status-bar band and a home-indicator band, so the corners clip nothing;
@@ -3725,7 +3731,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   gap: 0.625rem;
   padding: 2rem;
   border-radius: 1.5rem;
-  background: var(--color-bg);
+  background: var(--color-surface);
 }
 
 .home-tile h3,
@@ -4008,7 +4014,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 
 .more-item.is-current,
 .side-item.is-current {
-  background: var(--color-surface);
+  background: var(--color-primary-tint);
   color: var(--color-text);
 }
 
@@ -4022,7 +4028,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 }
 
 .bottom-item.is-current {
-  color: var(--color-primary-strong);
+  color: var(--color-primary);
 }
 
 .bottom-item.is-current .icon {
@@ -4032,7 +4038,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
   .bottom-bar,
   .app-header {
-    background: color-mix(in srgb, var(--color-bg) 80%, transparent);
+    background: var(--color-bar);
     -webkit-backdrop-filter: saturate(180%) blur(20px);
     backdrop-filter: saturate(180%) blur(20px);
   }
@@ -4049,21 +4055,21 @@ div.segmented > .button[aria-pressed="true"]:hover {
 
 @media (min-width: 1024px) {
   .app-header {
-    background: var(--color-bg);
+    background: var(--color-surface);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 
   .side-item:hover {
-    background: var(--color-surface);
+    background: var(--color-fill);
   }
 
   .side-item.is-current:hover {
-    background: var(--color-surface);
+    background: var(--color-primary-tint);
   }
 
   .shell-placeholder {
-    background: var(--color-surface);
+    background: var(--color-fill);
   }
 
   .app-content h1 {
@@ -4086,7 +4092,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   display: block;
   height: 3.5rem;
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--color-fill);
   animation: skeleton-pulse 1.6s ease-in-out infinite;
 }
 
@@ -4134,7 +4140,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 .switcher-menu {
   border: 0;
   border-radius: var(--radius-lg);
-  box-shadow: 0 12px 40px rgb(43 33 28 / 0.18);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.18);
 }
 
 .switcher-option {
@@ -4185,7 +4191,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   margin: var(--space-2) 0;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--color-fill);
 }
 
 .map-picker-shortcuts {
@@ -4217,7 +4223,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 .address-preview {
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  background: var(--color-bg);
 }
 
 .pre-line {
@@ -4236,7 +4242,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   padding: 2px 8px;
   border: 1px solid var(--color-border-strong);
   border-radius: 999px;
-  background: var(--color-surface);
+  background: var(--color-fill);
   color: var(--color-text);
   font-size: 0.75rem;
   font-weight: 600;
@@ -4303,7 +4309,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-bg);
+  background: var(--color-surface);
   color: var(--color-text);
   text-decoration: none;
 }
@@ -4401,7 +4407,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   margin: 0;
   border-radius: var(--radius-sm);
   object-fit: cover;
-  background: var(--color-surface);
+  background: var(--color-fill);
 }
 
 .photo-placeholder {
@@ -4436,13 +4442,13 @@ div.segmented > .button[aria-pressed="true"]:hover {
   padding: var(--space-5);
   border: none;
   border-radius: var(--radius-lg);
-  background: var(--color-bg);
+  background: var(--color-surface);
   color: var(--color-text);
   box-shadow: var(--shadow-sheet);
 }
 
 .modal::backdrop {
-  background: rgb(43 33 28 / 0.4);
+  background: rgb(0 0 0 / 0.4);
 }
 
 /* Open but not modal while a passkey prompt runs (components/modal.tsx): it stays in view, and a
@@ -4609,7 +4615,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   flex: none;
   border-radius: var(--radius-sm);
   object-fit: cover;
-  background: var(--color-surface);
+  background: var(--color-fill);
 }
 
 .souvenir-thumb-large {
@@ -4724,7 +4730,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 /* The guide's look: piedra page, white grouped cards, terracota only for actions (C1). */
 .provider-shell {
   min-height: 100dvh;
-  background: var(--color-surface);
+  background: var(--color-bg);
 }
 
 /* Two to four tabs: Estado for a Dueño, Reservas for a business that takes bookings. */
@@ -4763,8 +4769,9 @@ div.segmented > .button[aria-pressed="true"]:hover {
   cursor: pointer;
 }
 
+/* The page gray keeps the muted place line at 4.69:1 under the pointer (V1-03). */
 .provider-business-button:hover {
-  background: var(--color-surface);
+  background: var(--color-bg);
 }
 
 .provider-business-name {
@@ -4802,7 +4809,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 }
 
 .provider-business-menu .more-item[aria-current="true"] {
-  color: var(--color-primary-strong);
+  color: var(--color-text);
 }
 
 .provider-door {
@@ -4945,7 +4952,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   padding: 0.25rem 0.75rem;
   border-radius: 999px;
   background: var(--color-primary-tint);
-  color: var(--color-primary-strong);
+  color: var(--color-text);
   font-weight: 600;
 }
 
@@ -4960,7 +4967,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 .provider-facts div {
   padding: var(--space-3);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--color-bg);
 }
 
 .provider-facts dt {
@@ -5224,7 +5231,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   padding: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-bg);
+  background: var(--color-surface);
   cursor: pointer;
 }
 
@@ -5353,7 +5360,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 }
 
 .booking-row-action {
-  color: var(--color-primary-strong);
+  color: var(--color-link);
   font-weight: 600;
 }
 
@@ -5576,7 +5583,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 
 .property-add-tile:hover {
   border-color: var(--color-primary);
-  color: var(--color-primary-strong);
+  color: var(--color-text);
 }
 
 @media (min-width: 1024px) {
@@ -5629,7 +5636,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 
 .property-tabs a[aria-current="page"] {
   border-bottom-color: var(--color-primary);
-  color: var(--color-primary-strong);
+  color: var(--color-text);
 }
 
 .app-content > .property-tabs + main {
@@ -5675,11 +5682,9 @@ div.segmented > .button[aria-pressed="true"]:hover {
 }
 
 .extras-tabs .segmented > .button[aria-current="page"] {
-  background: var(--color-bg);
-  color: var(--color-primary-strong);
-  box-shadow:
-    inset 0 0 0 1px var(--color-primary),
-    0 1px 2px rgb(43 33 28 / 0.12);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.14);
 }
 
 .extras-aside > * {
@@ -5756,7 +5761,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   padding: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  background: var(--color-bg);
+  background: var(--color-surface);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
 }
 
@@ -5789,7 +5794,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 
 .guide-more-panel li > a:hover,
 .guide-more-panel li > .button-link:hover {
-  background: var(--color-surface);
+  background: var(--color-fill);
 }
 
 .block-pane-title {
@@ -5823,7 +5828,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   padding: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  background: var(--color-bg);
+  background: var(--color-surface);
   color: inherit;
   font-size: 1.25rem;
   line-height: 1;
@@ -5835,7 +5840,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   position: relative;
   z-index: 3;
   outline: 2px solid var(--color-focus);
-  background: var(--color-bg);
+  background: var(--color-surface);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
 }
 
@@ -5852,13 +5857,19 @@ div.segmented > .button[aria-pressed="true"]:hover {
   text-decoration: none;
 }
 
+/* The page gray, not the fill: the muted hint keeps 4.69:1 under the pointer (V1-03). */
 .block-link:hover {
-  background: var(--color-surface);
+  background: var(--color-bg);
 }
 
 .block-link[aria-current="true"] {
   background: var(--color-primary-tint);
   box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+/* Muted text on the selected tint would be 4.32:1. */
+.block-link[aria-current="true"] .block-hint {
+  color: var(--color-text);
 }
 
 .block-thumb {
@@ -5869,8 +5880,8 @@ div.segmented > .button[aria-pressed="true"]:hover {
   height: 3rem;
   overflow: hidden;
   border-radius: var(--radius);
-  background: var(--color-primary-tint);
-  color: var(--color-primary);
+  background: var(--color-tint-soft);
+  color: var(--color-tint);
 }
 
 .block-thumb img {
@@ -5908,7 +5919,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   margin: 0 0 var(--space-4);
   overflow: hidden;
   border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  background: var(--color-fill);
 }
 
 .block-cover img,
@@ -5924,7 +5935,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   max-height: 8rem;
   aspect-ratio: auto;
   min-height: 6rem;
-  background: var(--color-primary-tint);
+  background: var(--color-tint-soft);
 }
 
 .block-cover-actions {
@@ -5940,6 +5951,11 @@ div.segmented > .button[aria-pressed="true"]:hover {
   margin-top: 0;
 }
 
+/* A quiet button has no fill of its own; over the photo it needs one to stay readable (V1-03). */
+.block-cover-actions .button-quiet {
+  background: var(--color-surface);
+}
+
 .block-title {
   margin: 0 0 var(--space-1);
 }
@@ -5953,7 +5969,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   margin: var(--space-3) 0;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius);
-  background: var(--color-surface);
+  background: var(--color-bg);
 }
 
 .block-missing h3 {
@@ -6010,7 +6026,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 }
 
 .preview-modes .button {
-  background: var(--color-surface);
+  background: var(--color-fill);
   color: var(--color-text);
 }
 
@@ -6028,7 +6044,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   min-height: 28rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: #f5f4f2;
+  background: var(--color-bg);
 }
 
 .test-chat .chat-log {

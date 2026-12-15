@@ -409,11 +409,11 @@ The founder added it on 2026-12-10. Each spec checks its own pages; this pass ch
 
   The founder decides before any V1 fix starts, because a token change touches every page. The palette stays light only (no dark mode, spec 024) and keeps brand direction A «Bienvenida», unless the founder chooses otherwise.
 
-  **Founder decision, 2026-12-14: option 3, the iOS neutrals** (option 2 was chosen first and replaced the same day).
-  - The neutral and status tokens move to cooler iOS system values.
-  - The status pills become one set in the four tones of UI plan §5.3, and every family that is off today is fixed.
-  - Terracota stays for actions only, and the palette stays light only.
-  - Every text pair keeps AA.
+  **Founder decision, 2026-12-14: palette B «Grafito»**, which superseded option 3, the iOS neutrals with terracota buttons, the same day (the founder reopened the palette: «no siento que se vea como una aplicacion moderna estilo apple»; option 2 had been chosen and replaced before option 3).
+  - The iOS grouped gray page (`#F2F2F7`) with white cards, near-black text (`#1C1C1E`) and grafito filled buttons, one per screen.
+  - Terracota (`#B83A1F`) for links, offers and icons on their soft tile; the logo keeps its colors; sol labels the guide's dark code card.
+  - The status pills become one set in the tones of UI plan §5.3, and every family that is off today is fixed.
+  - Light only; every text pair keeps AA (design system §2.1, `docs/brand/build/tokens.py`).
 
   It ships as two V1 pull requests, the status pills and then the tokens, each with before and after screenshots at 390 and 1280 px. The check, the options and the findings are in `docs/audit/visual-review.md`.
 - **What:** every page of the live pages doc, with the demo workspace (taken locally from the same seed, since staging would need signing in to real accounts), at phone (390 px) and desktop (1280 px) widths, as each role: guest, host, business (Dueño and Caja) and staff. States that matter are included: empty, loading, error and the offline queue.

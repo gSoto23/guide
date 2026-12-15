@@ -1,54 +1,62 @@
 /*
  * Guest guide styles (feature 004, redesigned in feature 023 in the iOS style): system font,
- * grouped lists on the piedra background, a translucent bar and tab bar, and bottom sheets. Light
+ * grouped lists on the iOS gray background, a translucent bar and tab bar, and bottom sheets. Light
  * theme only (feature 024). Brand palette (docs/brand), WCAG 2.2 AA contrast.
  * No web fonts, no images in CSS, no inline styles (CSP).
  */
 @property --bar-tint {
   syntax: "<color>";
   inherits: true;
-  initial-value: #8e3420;
+  initial-value: #b83a1f;
 }
 
 @property --bar-ink {
   syntax: "<color>";
   inherits: true;
-  initial-value: #2b211c;
+  initial-value: #1c1c1e;
 }
 
 @property --bar-fill {
   syntax: "<color>";
   inherits: true;
-  initial-value: rgb(120 100 90 / 0.12);
+  initial-value: #e9e9ee;
 }
 
 :root {
-  /* Grouped background (piedra) with white cells, like iPhone Settings (founder 2026-12-07). */
-  --bg: #f5f4f2;
+  /* Grouped background with white cells, like iPhone Settings (founder 2026-12-07), in palette
+     B «Grafito» (founder decision 2026-12-14, V1-03): near-black buttons, terracota tint. */
+  --bg: #f2f2f7;
   --cell: #ffffff;
-  --label: #2b211c;
-  --label-2: #5e5049;
-  --label-3: #a39890;
-  --separator: #e3ded8;
-  --field-line: #8c7b70;
-  --fill: rgb(120 100 90 / 0.12);
-  --fill-hover: rgb(120 100 90 / 0.07);
-  --glass: rgb(245 244 242 / 0.78);
-  --primary: #b4452a;
-  --primary-strong: #8e3420;
-  --link: #8e3420;
-  --danger: #a0153e;
-  --danger-tint: #fbe4ea;
-  --focus: #1e5bd6;
-  --notice: #fdf1d8;
-  /* Status tones (UI plan §5.3, V1-02), the portal's success and warning pairs. */
-  --success: #1b6e3a;
-  --success-tint: #e7f5ec;
-  --waiting: #7a4d00;
-  --waiting-tint: #fff3dc;
-  --primary-tint: #f6e3db;
+  --label: #1c1c1e;
+  /* 4.69:1 on the background; never on the fill (4.32:1). */
+  --label-2: #6c6c70;
+  --label-3: #8e8e93;
+  --separator: #e5e5ea;
+  --field-line: #7c7c80;
+  --fill: #e9e9ee;
+  --fill-hover: #f2f2f7;
+  /* The tab bar of the iOS mockup: the gray tab labels keep 4.55:1 even over black content. */
+  --glass: rgb(249 249 249 / 0.96);
+  --primary: #1c1c1e;
   --on-primary: #ffffff;
-  --shadow: 0 10px 40px rgb(43 33 28 / 0.16);
+  /* Terracota tint: links, offers and icons on their soft tiles. */
+  --tint: #b83a1f;
+  --tint-soft: #fdece7;
+  --link: var(--tint);
+  /* Sol on the dark code card (9.87:1). */
+  --sol: #f5bc4c;
+  --danger: #c3151b;
+  --danger-tint: #fde8e8;
+  --focus: #1e5bd6;
+  --notice: #fff2d9;
+  /* Status tones (UI plan §5.3, V1-02), the same pairs as the portal's. */
+  --success: #1e7b3a;
+  --success-tint: #e4f5e9;
+  --waiting: #8a5200;
+  --waiting-tint: #fff2d9;
+  --neutral: #55555a;
+  --neutral-tint: #eeeef1;
+  --shadow: 0 10px 40px rgb(0 0 0 / 0.16);
   /* Feature 015: illustration colors (brand guide §6). */
   --il-bg: #ffffff;
   --il-arena: #efe4d8;
@@ -570,7 +578,7 @@ a.menu-item:hover {
 
 .cell-icon {
   flex-shrink: 0;
-  color: var(--primary-strong);
+  color: var(--tint);
 }
 
 .checkin-times,
@@ -682,7 +690,7 @@ a.menu-item:hover {
 
 .map-placeholder .icon {
   margin-bottom: 0.25rem;
-  color: var(--primary-strong);
+  color: var(--tint);
 }
 
 .map-box iframe {
@@ -764,8 +772,8 @@ a.menu-item:hover {
   height: 2.75rem;
   margin-bottom: auto;
   border-radius: 10px;
-  background: var(--primary-tint);
-  color: var(--primary-strong);
+  background: var(--tint-soft);
+  color: var(--tint);
 }
 
 /* 15 px keeps the longest built-in names («Electrodomésticos», "Recommendations") whole in two
@@ -851,8 +859,9 @@ a.menu-item:hover {
   outline-offset: -3px;
 }
 
+/* The page gray, not the fill: a row's gray detail keeps 4.69:1 while pressed (V1-03). */
 .row:active {
-  background: var(--fill);
+  background: var(--fill-hover);
 }
 
 @media (hover: hover) {
@@ -866,8 +875,8 @@ a.menu-item:hover {
   height: 1.875rem;
   padding: 0.3125rem;
   border-radius: 8px;
-  background: var(--primary-tint);
-  color: var(--primary-strong);
+  background: var(--tint-soft);
+  color: var(--tint);
 }
 
 .row-body {
@@ -987,8 +996,8 @@ a.menu-item:hover {
   width: 1.75rem;
   height: 1.75rem;
   border-radius: 50%;
-  background: var(--primary-tint);
-  color: var(--primary-strong);
+  background: var(--tint-soft);
+  color: var(--tint);
   font-weight: 600;
   font-size: 0.9375rem;
 }
@@ -1154,7 +1163,7 @@ a.menu-item:hover {
 }
 
 .locked-label .icon {
-  color: var(--primary-strong);
+  color: var(--tint);
 }
 
 .locked-status,
@@ -1554,8 +1563,8 @@ dialog.sheet::backdrop {
   display: inline-block;
   padding: 0.125rem 0.625rem;
   border-radius: 999px;
-  background: var(--fill);
-  color: var(--label-2);
+  background: var(--neutral-tint);
+  color: var(--neutral);
   font-size: 0.9375rem;
   font-weight: 600;
 }
@@ -1681,6 +1690,27 @@ dialog.sheet::backdrop {
   font-size: 0.9375rem;
 }
 
+/* G4's code card in palette B (V1-03): dark like a Wallet pass, the label in sol, the code and its
+   lines in white (17.01:1); the QR keeps its white square for the till's scanner. */
+.code-card {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.code-label {
+  margin: 0 0 0.5rem;
+  color: var(--sol);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.code-card .benefit-valid,
+.code-card .benefit-notes,
+.code-card .muted {
+  color: var(--on-primary);
+}
+
 .how-steps {
   margin: 0;
   padding-left: 1.5rem;
@@ -1752,7 +1782,7 @@ dialog.sheet::backdrop {
   flex: none;
   overflow: hidden;
   border-radius: 8px;
-  background: var(--primary-tint);
+  background: var(--tint-soft);
 }
 
 .business-photo {
@@ -1780,7 +1810,7 @@ dialog.sheet::backdrop {
 
 .business-offer {
   margin: 0;
-  color: var(--primary-strong);
+  color: var(--tint);
   font-weight: 600;
 }
 
