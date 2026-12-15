@@ -1584,6 +1584,19 @@ main.public-main {
   max-width: 40rem;
 }
 
+/* Admin and the provider panel: their <main> is the content column itself (admin-frame.tsx,
+   provider-shell.tsx), not a child of it, so the base `main` width of 480 px held on desktop
+   (staging, 2026-12-15: an admin business's detail got a 72 px column). The host's widths. */
+main.admin-content {
+  width: 100%;
+  max-width: 75rem;
+}
+
+main.provider-content {
+  width: 100%;
+  max-width: 52rem;
+}
+
 @media (min-width: 600px) {
   .app-header {
     padding-right: var(--space-5);
