@@ -149,6 +149,12 @@ panel shows purchases, bookings and statements.
 
 ## Follow-ups (NITs)
 
+- Staging T034 (2026-12-14), not confirmed: twice the step-up dialog closed as cancelled, with no
+  error, when the founder answered through a password manager's in-page passkey popup (the
+  extension also typed "Passkey" into the focused email field). The third try, with the system
+  passkey prompt, worked. Guess: the popup counts as a click outside the Modal, and its `onClose`
+  cancels the step-up. Check whether the step-up Modal should close on an outside click.
+
 - Audit of #109 (853d67d): `packages/db/src/schema/provider.ts`'s `bookingId` foreign key doesn't
   say that 0063 made it `DEFERRABLE INITIALLY DEFERRED`. Drizzle can't express that, so a later
   generated migration that changes this key (its `onDelete`, say) would recreate it as immediate

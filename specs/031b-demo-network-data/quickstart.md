@@ -15,8 +15,9 @@ passes with demo and real data side by side.
 
 ## Staging checks (after merge and deploy)
 
-Run by the coordinator in the admin portal, with the founder's account (no passkey step expected
-beyond the admin door).
+Run by the coordinator in the admin portal, with the founder's account. Expect the passkey at the
+admin door, and a step-up when «Crear» in «Cuenta de demostración» makes the workspace, since that
+writes access.
 
 1. «Cuentas» → make a demo workspace for the founder's account. Expected: it finishes within 10
    seconds and lists three houses.
