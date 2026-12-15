@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { AuditCounts, AuditPurchaseRow } from "@guidesk/contracts";
+import { formatDistance } from "@guidesk/domain";
 import { auditHref, formatMoment, isFlagged } from "@/lib/admin/audit";
 import { formatColones } from "@/lib/provider/format";
 import { DemoBadge } from "../demo";
@@ -21,11 +22,12 @@ export function PurchaseFlags({
   withPending?: boolean;
 }) {
   const t = useTranslations("admin.audit");
+  const locale = useLocale();
   return (
     <span className="business-row-pills">
       {row.location.kind === "away" ? (
         <span className="badge badge-waiting">
-          {t("location.away", { meters: row.location.meters })}
+          {t("location.away", { distance: formatDistance(row.location.meters, locale) })}
         </span>
       ) : null}
       {row.late ? <span className="badge badge-waiting">{t("flags.late")}</span> : null}

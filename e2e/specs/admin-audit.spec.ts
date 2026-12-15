@@ -88,7 +88,7 @@ test("staff review warnings, invoices and guest reports in «Compras y auditorí
   await expect(page).toHaveURL(/\/es\/admin\/purchases\/invoices$/);
   const rows = page.locator(".audit-master-list .business-row").filter({ hasText: soda });
   await expect(rows).toHaveCount(2);
-  await expect(rows.first()).toContainText(/Lejos del comercio \(\d[\d\s]* m\)/);
+  await expect(rows.first()).toContainText(/Lejos del comercio \(\d+,\d km\)/);
   await rows.first().click();
   await expect(page).toHaveURL(/\/invoices\?id=[0-9a-f-]{36}$/);
   const panel = page.locator(".invoice-panel");

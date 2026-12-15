@@ -156,6 +156,13 @@ describe("PurchaseFlags (FR-018, FR-019)", () => {
     expect(html).toContain("Aclaración pedida");
   });
 
+  it("gives a distance of 1 km or more in km (staging, 2026-12-15)", () => {
+    const html = render(
+      createElement(PurchaseFlags, { row: { ...row, location: { kind: "away", meters: 67_640 } } }),
+    );
+    expect(html).toContain("Lejos del comercio (67,6 km)");
+  });
+
   it("says «Por revisar» only where every review state mixes («Todas las compras»)", () => {
     expect(render(createElement(PurchaseFlags, { row }))).not.toContain("Por revisar");
     expect(render(createElement(PurchaseFlags, { row, withPending: true }))).toContain(
