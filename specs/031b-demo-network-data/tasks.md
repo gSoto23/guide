@@ -167,7 +167,7 @@ panel shows purchases, bookings and statements.
   Dec) still reads «Por pagar · vence el 10 dic», because the overdue job skips demo rows. The
   seed could mark it overdue when its due date has passed.
 
-- Staging T034 (2026-12-14), fixed in the step-up fix PR: the owner's step-up failed three ways.
+- Staging T034 (2026-12-14), fixed in #111: the owner's step-up failed three ways.
   (a) Passkey: LastPass draws its «Log in with a passkey» picker into the page, not in the
   browser's own window, and the modal dialog makes the page inert, so the picker couldn't be
   clicked; the prompt failed («No pudimos confirmar tu identidad») or the step-up closed as
