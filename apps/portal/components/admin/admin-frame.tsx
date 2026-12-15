@@ -89,7 +89,7 @@ export function AdminFrame({
           ))}
         </ul>
       </nav>
-      <main className="app-content">{children}</main>
+      <main className="app-content admin-content">{children}</main>
     </div>
   );
 }

@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { publishGuide, signIn, uniqueEmail } from "../helpers/guest";
+import { createAccess, signInAsAccess } from "../helpers/provider";
+import { createBusiness, openAdmin, signInAsStaff } from "../helpers/staff";
 
 /**
  * Feature 017: the desktop layer. Buttons size to their label from 600 px, filters share one row,
@@ -126,4 +128,32 @@ test("the editor toolbar is a compact row and phones keep full-width buttons (US
   const next = page.getByRole("button", { name: "Continuar" });
   await expect(next).toBeVisible();
   expect((await box(next)).width).toBeGreaterThan(300);
+});
+
+test("admin and the provider panel use the desktop width, not a phone column (staging, 2026-12-15)", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  await signInAsStaff(page, "wide-staff");
+  const businessId = await createBusiness(page, `Soda Ancha ${Date.now() % 1_000_000}`, "food");
+  await page.setViewportSize({ width: 1280, height: 900 });
+
+  // A business beside the list: the detail column was 72 px when the 480 px phone column held.
+  await openAdmin(page, `/businesses/${businessId}`);
+  await expect(page.locator(".master-detail-detail")).toBeVisible();
+  expect((await box(page.getByRole("main"))).width).toBeGreaterThan(900);
+  expect((await box(page.locator(".master-detail-detail"))).width).toBeGreaterThan(450);
+
+  const owner = uniqueEmail("wide-owner");
+  createAccess(businessId, owner, "owner");
+  const panel = await (
+    await browser.newContext({ locale: "es-CR", viewport: { width: 1280, height: 900 } })
+  ).newPage();
+  await panel.goto("/es/provider");
+  await signInAsAccess(panel, owner);
+  await expect(panel).toHaveURL(/\/es\/provider\/welcome$/);
+  await panel.getByRole("button", { name: "Empezar a validar" }).click();
+  await expect(panel.getByRole("heading", { name: "Validar código", level: 1 })).toBeVisible();
+  expect((await box(panel.getByRole("main"))).width).toBeGreaterThan(700);
 });
