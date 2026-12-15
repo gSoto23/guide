@@ -96,6 +96,12 @@ The spec follows the recommendations until the answers arrive.
 - Q11: Does the public page show the prices now? → A (recommended, pending): yes, USD 0, USD 5 and
   USD 10 a month per house, with «Gratis hasta 2 propiedades, sin tarjeta». The terms keep the
   pilot's promise of 30 days' notice before any charge until the founder starts charging.
+- Q12 (sent after the others): In 034a, how does a manager add a third house, since staff can only
+  change houses that exist? → A (recommended, pending): A7 sets, per account, the plan of extra
+  houses: «Casas nuevas después de las 2 Free: Pro, Business o no se pueden agregar» (the default).
+  A new house is Free while the account has room for Free houses, and otherwise takes that plan or
+  is refused. Accounts on Pro or Business today keep adding houses on their plan. In 034b the host
+  chooses each new house's plan, with a card on file.
 
 Settled by the PRD, not asked: the Free base of 50 replies counts only when the account has at least
 one active Free house (FR-31.2); at the cap the chat hands over and nothing is suspended (FR-31.3);
@@ -159,23 +165,27 @@ handed over with the reason «Tope de respuestas»; a top-up of 50 lets 50 more 
 
 ### User Story 3 - Free holds 2 houses; more houses need a paid plan (Priority: P1, 034a)
 
-A new house is Free while the account has fewer than 2 active Free houses. A third house cannot be
-added as Free: the host is told that more houses need Pro or Business and is pointed to Guidesk;
-the import (H4) skips the extra rows with the same reason. Seat limits are gone.
+A new house is Free while the account has fewer than 2 active Free houses. After that, a new house
+takes the plan staff set for the account's extra houses (Pro or Business), or, by default, cannot
+be added: the host is told that more houses need Pro or Business and is pointed to Guidesk; the
+import (H4) skips the extra rows with the same reason. Seat limits are gone.
 
 **Why this priority**: It is the one hard limit left, and it replaces today's account house limit.
 
 **Independent Test**: With 2 Free houses, adding a third by hand and by the template is refused;
-after staff move one to Pro, a third is added as Free.
+after staff move one to Pro, a third is added as Free; after staff set extra houses to Pro, a fourth
+is added as Pro.
 
 **Acceptance Scenarios**:
 
 1. **Given** 2 active Free houses, **When** the owner adds a house, **Then** it is refused with
    `plan_limit_reached` and the message points to «Cambiar plan».
 2. **Given** 1 Pro and 1 Free house, **When** the owner adds a house, **Then** it is created as Free.
-3. **Given** 2 active Free houses and an archived Free one, **When** the owner restores the archived
-   one, **Then** it is refused the same way.
-4. **Given** any plan mix, **When** the owner invites a fifth member, **Then** the invitation is sent.
+3. **Given** 2 active Free houses and a removed Free one, **When** the owner restores the removed
+   one, **Then** it is refused the same way; a removed Pro house is restored on Pro.
+4. **Given** 2 active Free houses and extra houses set to Pro in A7, **When** the owner imports 5
+   houses, **Then** all 5 are created on Pro.
+5. **Given** any plan mix, **When** the owner invites a fifth member, **Then** the invitation is sent.
 
 ---
 
@@ -255,8 +265,11 @@ succeeds; nothing else stops (question 8). Staff can retry or waive the month.
 - **FR-002**: An account MUST have at most 2 active Free houses. Creating, importing or restoring a
   house that would be a third active Free house MUST be refused with `plan_limit_reached`
   (`{limit: 2, used}`), by the API and by the database.
-- **FR-003**: A new house MUST be created Free; when the account already has 2 active Free houses it
-  MUST be refused (FR-002) until 034b lets the host choose a paid plan.
+- **FR-003**: A new house MUST be created Free while the account has fewer than 2 active Free houses;
+  otherwise it MUST take the account's plan for extra houses (Pro or Business, set by staff), or be
+  refused with `plan_limit_reached` when none is set (the default). The import takes what fits and
+  skips the rest with `plan_limit`, as today. A removed house is restored on its own plan, under the
+  same Free limit.
 - **FR-004**: Only staff (through A7) MUST be able to change a house's plan in 034a; the host's
   roles MUST NOT be able to write a house's plan, through the API or the database.
 - **FR-005**: Seat limits MUST be removed: invitations are no longer limited by plan, and
@@ -278,9 +291,9 @@ succeeds; nothing else stops (question 8). Staff can retry or waive the month.
 
 **What the host sees (034a)**
 
-- **FR-010**: H3 «Propiedades» MUST show each house's plan as a pill on its card (and on the house's
-  page header), and, to those who manage the account, a plan card with the month's total in USD,
-  the plan mix («2 Pro · 1 Business · 1 Free»), «Respuestas: X de Y» and «Ver plan ›».
+- **FR-010**: H3 «Propiedades» MUST show, to those who manage the account, each house's plan as a
+  pill on its card, and a plan card with the month's total in USD, the plan mix («2 Pro · 1
+  Business · 1 Free»), «Respuestas: X de Y» and «Ver plan ›».
 - **FR-011**: H14 «Ajustes» MUST show, to those who manage the account, «Plan por propiedad»: each
   active house with its plan and monthly price, the total («USD 20 al mes»), «Respuestas de IA: X de
   Y este mes» with a bar, the top-ups as today, and «Cambiar plan», which writes to Guidesk in 034a.
@@ -298,9 +311,9 @@ succeeds; nothing else stops (question 8). Staff can retry or waive the month.
   passkey check in the last 10 minutes and the optimistic `expected` check of today (`plan_changed`).
 - **FR-016**: A save that would leave more than 2 active Free houses MUST be refused with
   `free_limit_reached`; nothing changes.
-- **FR-017**: Staff MUST be able to set or clear the account's custom monthly reply cap and its
-  volume prices for Pro and for Business (USD, 0 to 1 000 a house a month), with a note and the
-  passkey.
+- **FR-017**: Staff MUST be able to set or clear the account's custom monthly reply cap, its volume
+  prices for Pro and for Business (USD, 0 to 1 000 a house a month) and its plan for extra houses
+  (Pro, Business or none), with a note and the passkey.
 - **FR-018**: Every save MUST write one admin log entry with the before, the after and the note, and
   one security event, in the save's transaction.
 - **FR-019**: The accounts list MUST show each account's plan mix, the month's replies («212 de
@@ -313,7 +326,11 @@ succeeds; nothing else stops (question 8). Staff can retry or waive the month.
   more than 2 active houses, the 2 oldest active houses stay Free and the rest become Pro, each such
   account getting one system admin log entry. Demo accounts' houses become Pro.
 - **FR-022**: Custom house and seat limits MUST be cleared; custom reply caps, top-ups and their
-  history MUST stay. The account-level plan columns MUST be dropped once nothing reads them.
+  history MUST stay. Accounts on Pro or Business today, and Free accounts with a custom house limit
+  above 2, MUST get extra houses on Pro or on their plan, so they keep adding houses. The
+  account-level plan columns MUST be dropped once nothing reads them.
+- **FR-023**: The guest guide's «Hecho con Guidesk» credit MUST follow the house's own plan (shown on
+  Free houses), instead of the account's.
 
 **Card billing (034b, outline)**
 
@@ -334,8 +351,8 @@ succeeds; nothing else stops (question 8). Staff can retry or waive the month.
 ### Key Entities
 
 - **House plan**: the plan of one house (Free, Pro or Business) and when it last changed.
-- **Account billing settings**: the account's custom monthly reply cap and its volume prices for Pro
-  and Business (USD cents), each optional.
+- **Account billing settings**: the account's custom monthly reply cap, its volume prices for Pro
+  and Business (USD cents) and its plan for extra houses, each optional.
 - **Admin log entry**: `account.plans_changed` with the houses' plans before and after, the cap and
   prices before and after, and the note.
 - **(034b) Card on file**: the gateway token and the card's brand, last four digits and expiry.
