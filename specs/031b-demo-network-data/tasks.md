@@ -129,9 +129,11 @@ panel shows purchases, bookings and statements.
   sees the demo soda and not the real one, the business and booking pages show «Reservar por
   WhatsApp» turned off with the Demo note, nothing is booked, and a real house there sees only the
   real soda; axe at both sizes)
-- [ ] T033 Update the plan (§5 D1 as built), the README's demo note, and memory-free docs;
+- [X] T033 Update the plan (§5 D1 as built), the README's demo note, and memory-free docs;
   run format, lint, typecheck, unit, build, bundle size, knip and the changed areas' integration
-  and e2e specs
+  and e2e specs (2026-12-14: all pass locally; format caught migration 0063's snapshot and the
+  journal, now formatted; knip lists only untracked Finder copies; e2e as in T032, with 027's
+  admin-accounts passing on a second run, see the follow-ups)
 - [ ] T034 Staging: after merge and deploy, the coordinator runs quickstart.md's checks; log the
   results here and in quickstart.md
 
