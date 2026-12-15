@@ -5271,9 +5271,24 @@ div.segmented > .button[aria-pressed="true"]:hover {
   object-fit: cover;
 }
 
-.souvenir-option-name {
+/* The name on its own line, the points and «No alcanza» under it, so a narrow row never squeezes
+   the name or pushes the pill out of the card (V1-07). */
+.souvenir-option-text {
+  display: grid;
   flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.souvenir-option-name {
   font-weight: 600;
+}
+
+.souvenir-option-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .provider-redeem-summary {
@@ -5292,10 +5307,6 @@ div.segmented > .button[aria-pressed="true"]:hover {
 }
 
 @media (min-width: 1024px) {
-  .provider-catalog ul {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .provider-redeem-form {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   }

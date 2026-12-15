@@ -237,11 +237,17 @@ export function RedeemPage({ validationId }: { validationId?: string }) {
                       onChange={() => toggle(item.souvenirId)}
                     />
                     {item.imageUrl ? <img src={item.imageUrl} alt="" /> : null}
-                    <span className="souvenir-option-name">{item.name}</span>
-                    <span className="souvenir-option-points">
-                      {provider("points", { count: item.points })}
+                    <span className="souvenir-option-text">
+                      <span className="souvenir-option-name">{item.name}</span>
+                      <span className="souvenir-option-meta">
+                        <span className="souvenir-option-points">
+                          {provider("points", { count: item.points })}
+                        </span>
+                        {fits ? null : (
+                          <span className="badge badge-neutral">{t("notEnough")}</span>
+                        )}
+                      </span>
                     </span>
-                    {fits ? null : <span className="badge badge-neutral">{t("notEnough")}</span>}
                   </label>
                 </li>
               );
