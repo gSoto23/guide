@@ -3532,10 +3532,15 @@ html:has(.save-bar) {
   margin: 0;
   font-size: 0.9rem;
 }
-/* FR-009: the selects grow to 15rem but give way first, so the bar stays one line at 1280 px. */
+/* FR-009: each select is as wide as its longest choice, up to 18rem, so «Todas las propiedades»
+   always shows whole (#130 audit). Where one line can't hold the bar and both selects (1280 px
+   with wider fonts), the toolbar wraps rather than cut a choice. */
 .calendar-toolbar > .calendar-filter {
-  flex: 1 1 10rem;
-  max-width: 15rem;
+  flex: none;
+}
+.calendar-toolbar .calendar-filter select {
+  width: auto;
+  max-width: 18rem;
 }
 .calendar-filter select {
   text-overflow: ellipsis;
