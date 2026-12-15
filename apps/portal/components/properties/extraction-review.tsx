@@ -215,7 +215,7 @@ function ReviewCard({
     <section className={`content-item${item.keep ? "" : " content-item-dropped"}`}>
       <div className="content-item-head">
         <h3>{t(`kinds.${item.kind}`)}</h3>
-        <span className={`badge ${item.edited ? "badge-ready" : "badge-warning"}`}>
+        <span className={`badge ${item.edited ? "badge-success" : "badge-waiting"}`}>
           {item.edited ? t("editedByYou") : t("fromListing")}
         </span>
       </div>

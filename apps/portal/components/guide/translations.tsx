@@ -38,10 +38,10 @@ function statusOf(text: ItemText | undefined): Status {
 
 const BADGE: Record<Status, string> = {
   waiting: "badge",
-  machine: "badge badge-warning",
-  reviewed: "badge badge-ready",
-  out_of_date: "badge badge-warning",
-  failed: "badge badge-warning",
+  machine: "badge badge-waiting",
+  reviewed: "badge badge-success",
+  out_of_date: "badge badge-waiting",
+  failed: "badge badge-danger",
   pending: "badge",
 };
 

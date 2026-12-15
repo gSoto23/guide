@@ -197,7 +197,7 @@ export function ItemCard({
           </button>
         )}
         {label && (
-          <span className={item.reviewed ? "badge badge-ready" : "badge badge-warning"}>
+          <span className={item.reviewed ? "badge badge-success" : "badge badge-waiting"}>
             {item.reviewed ? label : `${label} · ${t("editor.needsReview")}`}
           </span>
         )}

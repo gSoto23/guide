@@ -153,7 +153,7 @@ export function CalendarFeeds({ propertyId, onStaysChanged }: CalendarFeedsProps
           <div className="content-item-head">
             <h3>{channelName(feed)}</h3>
             <span
-              className={`badge ${feed.status === "failing" ? "badge-warning" : "badge-ready"}`}
+              className={`badge ${feed.status === "failing" ? "badge-danger" : "badge-success"}`}
             >
               {t(feed.status === "failing" ? "status.failing" : "status.active")}
             </span>

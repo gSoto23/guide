@@ -86,7 +86,7 @@ export function StartOptionsPanel({
               <span className="option-title">
                 <strong>{t(`options.${OPTION_KEYS[option]}.title`)}</strong>
                 {recommended ? (
-                  <span className="badge badge-ready">{t("start.recommended")}</span>
+                  <span className="badge badge-neutral">{t("start.recommended")}</span>
                 ) : null}
               </span>
               <span className="option-body">{t(`options.${OPTION_KEYS[option]}.body`)}</span>

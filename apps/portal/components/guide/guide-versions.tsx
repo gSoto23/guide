@@ -73,7 +73,9 @@ export function GuideVersions({ locale, propertyId }: { locale: string; property
         {(list?.items ?? []).map((version) => (
           <li key={version.number} className="property-row">
             <strong>{t("versions.version", { number: version.number })}</strong>{" "}
-            {version.current && <span className="badge badge-ready">{t("versions.current")}</span>}
+            {version.current && (
+              <span className="badge badge-success">{t("versions.current")}</span>
+            )}
             <span className="property-meta">
               {version.cause === "publish"
                 ? t("versions.by", {

@@ -79,7 +79,7 @@ export function SetupSteps({ locale, property }: { locale: string; property: Pro
               <div className="setup-step-body">
                 <p>
                   <strong>{t(step.key)}</strong>{" "}
-                  <span className={step.done ? "badge badge-ready" : "badge"}>
+                  <span className={step.done ? "badge badge-success" : "badge"}>
                     {step.done ? t("done") : step.optional ? t("optional") : t("pending")}
                   </span>
                 </p>

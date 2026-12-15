@@ -161,7 +161,7 @@ export function PropertyFacts({ locale, propertyId }: { locale: string; property
           <h1>{property.name}</h1>
           <p className="property-meta">
             <span
-              className={`badge ${property.setupStatus === "ready" ? "badge-ready" : "badge-warning"}`}
+              className={`badge ${property.setupStatus === "ready" ? "badge-success" : "badge-waiting"}`}
             >
               {t(`setupStatus.${property.setupStatus}`)}
             </span>

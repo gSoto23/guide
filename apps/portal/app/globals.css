@@ -396,16 +396,6 @@ legend {
   overflow-wrap: break-word;
 }
 
-.badge-ready {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-}
-
-.badge-warning {
-  border-color: var(--color-info);
-  color: var(--color-info);
-}
-
 .property-list {
   list-style: none;
   padding: 0;
@@ -2191,8 +2181,8 @@ div:not(.choices):not(.choice-list) > .choice + .choice {
   align-self: flex-start;
 }
 
-/* The four status tones of UI plan §5.3 (V1, founder decision 2026-12-14: option 2). A status is
-   a filled pill in its tone; a plain `.badge` outline is a label, not a status. Terracota is for
+/* The four status tones of UI plan §5.3 (V1, founder decision 2026-12-14: option 3; options 2
+   and 3 share these tones). A status is a filled pill in its tone; a plain `.badge` outline is a label, not a status. Terracota is for
    actions only (023). */
 .badge-waiting,
 .badge-success,
