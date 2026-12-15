@@ -149,6 +149,11 @@ panel shows purchases, bookings and statements.
 
 ## Follow-ups (NITs)
 
+- Audit of #109 (853d67d): `packages/db/src/schema/provider.ts`'s `bookingId` foreign key doesn't
+  say that 0063 made it `DEFERRABLE INITIALLY DEFERRED`. Drizzle can't express that, so a later
+  generated migration that changes this key (its `onDelete`, say) would recreate it as immediate
+  and bring the purge failure back. A one-line comment at the key is enough.
+
 - `e2e/specs/admin-accounts.spec.ts` (from 027) failed once locally on 2026-12-14 and passed alone:
   «Corregir» moves focus to «Quedan» one frame later (`focusSoon`), so the note typed right after
   can land in «Quedan». The spec could wait for «Quedan» to have focus before filling.
