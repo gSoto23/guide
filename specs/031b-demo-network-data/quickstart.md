@@ -67,6 +67,13 @@ Run by the coordinator on «Demo · Guidesk 2», made for the account that owns 
    Uber, the shared block in es and en, 19 pending questions across the three houses.
 9. Skipped: no third demo workspace on the founder's account; `demo-seed.test.ts` covers the reuse.
 
+Photo recheck after #110 deploys (the coordinator): the guest guide's covers, items and business
+galleries, the portal's property cards, and the provider panel's invoice photos. Then open a guide
+page with photos a second time, once the service worker controls it, in Chrome and in Safari on an
+iPhone, and confirm that the photos load. The worker re-fetches photos as images, so `img-src`
+should apply; if Safari blocks them anyway, add the media origins to the guide's `connect-src`
+(the audit of #110).
+
 Left on staging: «Demo · Guidesk 2» (intended); three stay links opened once; the provider panel's
 selected business is Volcán y Río Aventura; the portal workspace is back on «Demo · Guidesk».
 

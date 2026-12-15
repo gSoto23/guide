@@ -152,6 +152,12 @@ panel shows purchases, bookings and statements.
 
 ## Follow-ups (NITs)
 
+- Audit of #110 (NIT): turbo.json's `test` task has no inputs outside the package, so a local
+  `pnpm test` after an infra-only change can replay a cached pass of the storage contract test that
+  reads `infra/storage.ts`, `infra/web.ts` and `infra/guide.ts`. Add those files to
+  `@guidesk/integrations`' test inputs, or note it next to the test. CI keeps no turbo cache, so it
+  always runs.
+
 - Staging T034: every current stay's points page reads «No purchases registered yet», since this
   month's seeded purchases fall on earlier stays (the 1st and 8th) and the current stays start
   yesterday. Seeding one purchase on each house's current stay would let the guest's points show
