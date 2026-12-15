@@ -83,7 +83,7 @@ palette and two alternatives, each with screenshots of 10 pages (host, admin and
 | V1-01 | A2–A6, P1–P6 | On desktop, admin and the provider panel stay in a 480 px column. Their `<main>` is the content column itself, so the base `main` rule capped it. The admin business detail was 72 px wide (staging, 2026-12-15). | fix | `fix-v1-admin-provider-width`: admin gets the host's wide width (75rem) and the panel its normal width (52rem); a desktop-layout e2e test measures both; merged as #113 (7ccebec) |
 | V1-02 | Portal and guide statuses | Status pills don't follow the four §5.3 tones (§1). The builder and setup statuses (reviewed, «Lista para la guía», «Listo», calendar feeds, imports, translations, versions) used terracota or blue outlines too. | fix (founder decision, option 3) | `fix-v1-status-pills`: four tone classes in the portal and two tone pairs in the guide; `badge-ready` and `badge-warning` are deleted, so terracota marks actions only |
 | V1-03 | Every page | The tokens move to palette D «Selva» (§1): the portal swaps to a gray page with white cards like the guide, selva replaces terracota on filled buttons, selected chips, segments and tabs, the darker green takes links, offers and icon tiles, G4's code card turns green with a visible «Tu código» label, the status pills take the new pairs, and the brand and token docs follow. An axe contrast pass over the 46 page shots at 390 and 1280 px in Selva finds no failures once six muted-on-fill spots are fixed (the calendar's guest count, the selected block's hint, two hovers, and from the audit the map's address placeholder and the current workspace's role line, which the shots cannot reach); the items axe cannot decide are text over photos and over the translucent bars. The focus ring keeps its 2 px offset on every green fill, so it is measured against the page or the card, never against the green (1.13:1). | fix (founder decision, palette D) | merged in #116 (built as B and then moved to D), after V1-02 |
-| V1-04 | H8, H9 | Some status labels differ from §5.3's wording (H8 «Por responder» and «Confirmada», H9's reason labels). The tones are right; the words are not renamed in V1-02. | founder decision (approved 2026-12-15: «Sí, ambas») | built in V1-09: H8's stay panel shows an extra's status with the Extras (H10) labels, Pendiente, Aprobado and Rechazado, and its action and total read «Aprobar», «Total aprobado» and «Abrir en Extras»; H9's reasons read «Tope de respuestas» and «Sin información»; es and en, tones unchanged. Business bookings keep their own §5.3 row |
+| V1-04 | H8, H9 | Some status labels differ from §5.3's wording (H8 «Por responder» and «Confirmada», H9's reason labels). The tones are right; the words are not renamed in V1-02. | founder decision (approved 2026-12-15: «Sí, ambas») | built in V1-09: H8's stay panel shows an extra's status with the Extras (H10) labels, Pendiente, Aprobado and Rechazado, and its action and total read «Aprobar», «Total aprobado» and «Abrir en Extras»; H9's reasons read «Tope de respuestas» and «Sin información»; es and en, tones unchanged. Business bookings keep their own §5.3 row. The staging check (2026-12-15) found H8's calendar badges' hidden labels still read «solicitud por responder» and «extra confirmado»; 033a renames them «extra pendiente» and «extra aprobado» |
 | V1-05 | G5 | Two greens stack: the Selva filled button «Mostrar mi código» sits right above «Reservar por WhatsApp» in WhatsApp's green (`#008069`), so the page has two filled green buttons that read as one family. Proposed: «Mostrar mi código» becomes a secondary button (the soft green fill with the darker green text), so WhatsApp stays the only filled one. | founder decision (approved 2026-12-14: «sí, ambos») | merged in #118: a tinted `.button-tinted` in the guide |
 | V1-06 | H3, H5, A2 and every icon tile | The soft green `#E3F3EE` (icon tiles, photo placeholders, selected entries) is nearly the success pill's background `#E4F5E9`, so «Guía publicada», «Lista para la guía», «Listo» and «Activo» read like the tiles beside them. Proposed: icon tiles and placeholders take the neutral fill `#EEEEF1` with green icons, and the soft green stays only for selected states. | founder decision (approved 2026-12-14) | merged in #118: `--color-tile` · `--tile`; the calendar's stay bars keep the soft green (outlined badges, and a neutral bar would vanish on the white grid) |
 | V1-07 | P4 | The souvenir rows on «Canjear puntos» are cramped: the catalog has two columns inside the form's two-thirds column from 768 px, and each row puts the checkbox, the photo, the name, the points and «No alcanza» on one line, so names wrap to three to five lines and the pill spills out of its card at 1280 and squeezes the name at 390. Hidden until now because the screenshot set opened the page without its validation. | fix | merged in #118: one souvenir per row, the points and «No alcanza» on a second line |
@@ -447,7 +447,9 @@ or tile on every list page.
 
 ### Admin
 
-#### A1 Resumen · not built
+#### A1 Resumen · built in 033a, awaits the V1 check
+- Built in spec 033a (2026-12-15). Its screenshots at 390 and 1280 px and the information-order
+  note come when 033 merges, by the founder's order (V1 → 033).
 
 #### A2 Comercios y ofertas · needs reorder
 - **List, 390:** title, «Nuevo comercio», chips on two rows, the first three businesses.
@@ -469,7 +471,9 @@ or tile on every list page.
 - **1280:** the whole table, with «Nuevo souvenir» at the top right.
 - **Verdict:** clear. The missing cards belong under the table once they are built.
 
-#### A4 Compras y auditoría · not built
+#### A4 Compras y auditoría · built in 033a, awaits the V1 check
+- Built in spec 033a (2026-12-15): the four tabs, the invoice panel and «Levantar pausa». Its
+  screenshots at 390 and 1280 px and the information-order note come when 033 merges.
 
 #### A5 Cobros a comercios · ok with notes
 - **390:** title, intro, «Mes», «Incluir demo» and its note, «Este mes aún no tiene estados de
