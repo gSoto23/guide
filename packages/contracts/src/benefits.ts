@@ -110,8 +110,8 @@ export interface GuestBenefitsBusiness extends Omit<BenefitsBusinessCard, "photo
 
 export interface PointsEntryView {
   id: string;
-  /** Spec 029: a correction of a purchase, either sign. */
-  kind: "purchase" | "redemption" | "correction";
+  /** Spec 029: a correction of a purchase, either sign. Spec 033b: a redemption Guidesk reversed. */
+  kind: "purchase" | "redemption" | "correction" | "reversal";
   points: number;
   createdAt: string;
   /** Filled once spec 029 links purchases and redemptions. */

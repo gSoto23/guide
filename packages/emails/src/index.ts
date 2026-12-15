@@ -15,4 +15,5 @@ export * from "./extras/notices.js";
 export * from "./plans/notices.js";
 export * from "./network/clarification.js";
 export * from "./network/payouts.js";
+export * from "./network/staff-change.js";
 export * from "./network/statements.js";

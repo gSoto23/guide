@@ -138,6 +138,9 @@ const TITLES: Record<ProblemCode, string> = {
   already_reviewed: "Another staff member already reviewed this",
   not_paused: "This business is not paused",
   no_recipients: "This business has no owner to write to",
+  total_changed: "The purchase's total changed since you opened it",
+  same_total: "The new total is the same as the current one",
+  already_reversed: "Another staff member already reversed this redemption",
 };
 
 const CODE_BY_STATUS: Record<number, ProblemCode> = {

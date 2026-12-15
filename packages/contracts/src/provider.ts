@@ -276,6 +276,11 @@ export interface ProviderStatement {
   purchases: ProviderStatementPurchase[];
   adjustments: ProviderStatementAdjustment[];
   redemptions: Array<{ redemptionId: string; createdAt: string; points: number }>;
+  /**
+   * Spec 033b (FR-018): credited redemptions Guidesk reversed, whose credit this month gives back;
+   * `madeMonth` is when it was redeemed. No amount, like redemptions.
+   */
+  reversals: Array<{ redemptionId: string; createdAt: string; points: number; madeMonth: string }>;
   totals: {
     count: number;
     salesCrc: number;

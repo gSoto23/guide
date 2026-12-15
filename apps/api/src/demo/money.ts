@@ -150,7 +150,7 @@ export async function seedStatements(
         statementId: statementId!,
         kind: line.kind,
         amountCrc: line.amountCrc,
-        purchaseId: line.kind === "credit" ? null : line.purchaseId,
+        purchaseId: line.kind === "purchase" || line.kind === "adjustment" ? line.purchaseId : null,
       })),
     );
   }

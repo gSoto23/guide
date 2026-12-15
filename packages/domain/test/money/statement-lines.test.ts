@@ -109,6 +109,37 @@ describe("statement lines (spec 031 FR-002, research D1)", () => {
     expect(statementLines("2026-11", [purchase({ madeMonth: "2026-12" })], []).lines).toEqual([]);
   });
 
+  it("gives back a reversed redemption's credit as a reversal line (spec 033b FR-009)", () => {
+    const draft = statementLines(
+      "2026-12",
+      [purchase({ purchaseId: "a", madeMonth: "2026-12", commissionCrc: 1_500 })],
+      [{ redemptionId: "r2", costCrc: 4_000 }],
+      [{ redemptionId: "r1", costCrc: 2_500, madeMonth: "2026-11" }],
+    );
+    expect(draft.lines).toEqual([
+      { kind: "purchase", purchaseId: "a", amountCrc: 1_500 },
+      { kind: "credit", redemptionId: "r2", amountCrc: 4_000 },
+      { kind: "reversal", redemptionId: "r1", amountCrc: 2_500, madeMonth: "2026-11" },
+    ]);
+    expect(draft).toMatchObject({
+      purchasesCount: 1,
+      commissionCrc: 4_000,
+      creditsCrc: 4_000,
+      totalCrc: 0,
+    });
+  });
+
+  it("makes a statement of a reversal alone", () => {
+    const draft = statementLines(
+      "2026-12",
+      [],
+      [],
+      [{ redemptionId: "r1", costCrc: 2_500, madeMonth: "2026-10" }],
+    );
+    expect(draft.lines).toHaveLength(1);
+    expect(draft).toMatchObject({ purchasesCount: 0, salesCrc: 0, totalCrc: 2_500 });
+  });
+
   it("names the due date, the months around and the simulated reference", () => {
     expect(statementDueOn("2026-11")).toBe("2026-12-10");
     expect(statementDueOn("2026-12")).toBe("2027-01-10");

@@ -27,7 +27,7 @@ import { workspace } from "./tenancy.js";
  */
 export const STATEMENT_STATUSES = ["sent", "overdue", "paid"] as const;
 export const STATEMENT_PAID_METHODS = ["transfer", "sinpe_movil", "none"] as const;
-export const STATEMENT_LINE_KINDS = ["purchase", "adjustment", "credit"] as const;
+export const STATEMENT_LINE_KINDS = ["purchase", "adjustment", "credit", "reversal"] as const;
 export const STATEMENT_LINE_NOTES = ["late", "correction"] as const;
 export const HOST_EARNING_SOURCES = ["purchase", "correction"] as const;
 export const PAYOUT_BATCH_STATUSES = ["pending", "closed"] as const;
@@ -123,7 +123,8 @@ export const businessStatementLine = pgTable(
     madeMonth: text("made_month"),
   },
   (t) => [
-    uniqueIndex("business_statement_line_redemption_uq").on(t.redemptionId),
+    // A redemption is credited once and, if staff reverse it after, given back once (spec 033b).
+    uniqueIndex("business_statement_line_redemption_uq").on(t.redemptionId, t.kind),
     uniqueIndex("business_statement_line_purchase_uq").on(t.statementId, t.purchaseId),
     // A purchase is billed once; later changes come as adjustments.
     uniqueIndex("business_statement_line_purchase_once_uq")
@@ -138,6 +139,8 @@ export const businessStatementLine = pgTable(
           AND ${t.note} IS NULL AND ${t.madeMonth} IS NULL AND ${t.amountCrc} >= 0
         WHEN 'adjustment' THEN ${t.purchaseId} IS NOT NULL AND ${t.redemptionId} IS NULL
           AND ${t.note} IN ('late', 'correction') AND ${t.madeMonth} ~ ${MONTH}
+        WHEN 'reversal' THEN ${t.redemptionId} IS NOT NULL AND ${t.purchaseId} IS NULL
+          AND ${t.note} IS NULL AND ${t.madeMonth} ~ ${MONTH} AND ${t.amountCrc} >= 0
         ELSE ${t.redemptionId} IS NOT NULL AND ${t.purchaseId} IS NULL
           AND ${t.note} IS NULL AND ${t.madeMonth} IS NULL AND ${t.amountCrc} >= 0
       END`,

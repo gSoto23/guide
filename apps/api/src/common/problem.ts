@@ -145,7 +145,11 @@ export type ProblemCode =
   // Spec 033 (contracts/admin-audit-api.md).
   | "already_reviewed"
   | "not_paused"
-  | "no_recipients";
+  | "no_recipients"
+  // Spec 033b (contracts/staff-changes-api.md).
+  | "total_changed"
+  | "same_total"
+  | "already_reversed";
 
 /**
  * Extra members of a problem body, such as `{limit, used}` or `{reason}`. Plain values only, and

@@ -10,14 +10,13 @@ import type {
 import { businessOwnerAddresses, type DbHandle } from "@guidesk/db";
 import {
   ADMIN_AUDIT_PAGE_SIZE,
-  COSTA_RICA_TIME_ZONE,
   costaRicaDate,
   formatColones,
   isLateArrival,
   locationVerdict,
   maskBenefitCode,
 } from "@guidesk/domain";
-import { renderPurchaseClarification, toEmailLocale, type EmailLocale } from "@guidesk/emails";
+import { renderPurchaseClarification, toEmailLocale } from "@guidesk/emails";
 import type { MediaStoragePort } from "@guidesk/integrations";
 import { ApiProblem } from "../common/problem.js";
 import { API_CONFIG, type ApiConfig } from "../config/config.js";
@@ -32,6 +31,7 @@ import {
   TO_REVIEW,
   auditCounts,
   iso,
+  madeAtLabel,
   monthBounds,
   realOnly,
   staffNames,
@@ -43,6 +43,16 @@ type DetailRecord = PurchaseRowRecord & {
   validated_at: Date | string;
   photo_status: string;
   photo_key: string | null;
+  commission_bp: number;
+};
+
+type StaffChangeRecord = {
+  kind: "correction" | "cancellation";
+  total_before: number;
+  total_after: number | null;
+  reason: string;
+  changed_by: string | null;
+  changed_at: Date | string;
 };
 
 const FROM_PURCHASES = sql`
@@ -57,15 +67,6 @@ export interface PurchasesQuery {
   codeId?: string;
   page: number;
   includeDemo: boolean;
-}
-
-/** The time a purchase was made, for the business's email (Costa Rica time). */
-function madeAtLabel(locale: EmailLocale, deviceTime: Date | string): string {
-  return new Intl.DateTimeFormat(locale === "en" ? "en-US" : "es-CR", {
-    dateStyle: "long",
-    timeStyle: "short",
-    timeZone: COSTA_RICA_TIME_ZONE,
-  }).format(new Date(deviceTime));
 }
 
 /**
@@ -121,11 +122,17 @@ export class PurchasesAuditService {
     };
   }
 
-  /** `GET v1/admin/purchases/:id` (FR-021). */
+  /** `GET v1/admin/purchases/:id` (FR-021; spec 033b FR-014: the rates and staff's changes). */
   async detail(purchaseId: string): Promise<AuditPurchaseDetail> {
     const row = await this.record(purchaseId);
+    const { rows: changes } = await this.tx.execute<StaffChangeRecord>(sql`
+      SELECT kind, total_before, total_after, reason, changed_by, changed_at
+        FROM purchase_staff_change
+       WHERE purchase_id = ${purchaseId}
+       ORDER BY changed_at DESC, id DESC
+    `);
     const [names, owners, photoUrl] = await Promise.all([
-      staffNames(this.handle.db, [row.review_by]),
+      staffNames(this.handle.db, [row.review_by, ...changes.map((change) => change.changed_by)]),
       businessOwnerAddresses(this.handle.db, [row.business_id]),
       row.photo_status === "ready" && row.photo_key
         ? this.media.signedUrl(row.photo_key, "image/webp")
@@ -144,6 +151,15 @@ export class PurchasesAuditService {
               question: row.review_question,
             }
           : null,
+      commissionBp: Number(row.commission_bp),
+      staffChanges: changes.map((change) => ({
+        kind: change.kind,
+        totalBeforeCrc: Number(change.total_before),
+        totalAfterCrc: change.total_after === null ? null : Number(change.total_after),
+        reason: change.reason,
+        by: change.changed_by ? (names.get(change.changed_by) ?? null) : null,
+        at: iso(change.changed_at),
+      })),
     };
   }
 
@@ -247,7 +263,8 @@ export class PurchasesAuditService {
   private async record(purchaseId: string): Promise<DetailRecord> {
     const { rows } = await this.tx.execute<DetailRecord>(sql`
       SELECT ${PURCHASE_ROW_COLUMNS}, v.created_at AS validated_at,
-             f.status AS photo_status, f.object_key AS photo_key
+             f.status AS photo_status, f.object_key AS photo_key,
+             p.guidesk_commission_bp + p.host_commission_bp AS commission_bp
         ${FROM_PURCHASES}
         JOIN code_validation v ON v.id = p.validation_id
         JOIN invoice_photo f ON f.id = p.invoice_photo_id

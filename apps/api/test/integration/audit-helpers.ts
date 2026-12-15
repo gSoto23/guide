@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { Pool } from "pg";
 import { addDays } from "@guidesk/domain";
 import { uniqueEmail, type systemQuery } from "./helpers.js";
 import { insertStay } from "./property-helpers.js";
@@ -58,6 +59,8 @@ export interface PurchaseSeed {
   accuracyM?: number;
   /** Seconds between the phone's time and the server's arrival; 0 inserts it as made. */
   arrivesAfterSeconds?: number;
+  /** Spec 033b: the booking the validation was for, so the purchase ties it. */
+  bookingId?: string;
 }
 
 /**
@@ -73,8 +76,9 @@ export async function aPurchase(
 ): Promise<string> {
   const { rows: validations } = await db.query<{ id: string }>(
     `INSERT INTO code_validation (business_id, business_access_id, result, code, benefit_code_id,
-       workspace_id, offer_id, created_at)
-     VALUES ($1, $2, 'valid', $3, $4, $5, $6, $7::timestamptz - interval '1 minute') RETURNING id`,
+       workspace_id, offer_id, booking_id, created_at)
+     VALUES ($1, $2, 'valid', $3, $4, $5, $6, $7, $8::timestamptz - interval '1 minute')
+     RETURNING id`,
     [
       till.businessId,
       till.accessId,
@@ -82,6 +86,7 @@ export async function aPurchase(
       code.codeId,
       code.workspaceId,
       till.offerId,
+      seed.bookingId ?? null,
       seed.deviceTime,
     ],
   );
@@ -139,3 +144,47 @@ export async function warningsOf(db: Db, codeId: string) {
 
 /** `minutes` after `base`. */
 export const after = (base: Date, minutes: number) => new Date(base.getTime() + minutes * 60_000);
+
+/**
+ * Spec 033b: a redemption of one souvenir of `points` at the till's business, made now as the
+ * register makes it (a fresh validation, the redemption and its item in one transaction).
+ */
+export async function aRedemption(
+  pool: Pool,
+  till: Till,
+  code: CodeOnFile,
+  points: number,
+  costCrc: number,
+): Promise<string> {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const { rows: validations } = await client.query<{ id: string }>(
+      `INSERT INTO code_validation (business_id, business_access_id, result, code,
+         benefit_code_id, workspace_id, offer_id)
+       VALUES ($1, $2, 'valid', $3, $4, $5, $6) RETURNING id`,
+      [till.businessId, till.accessId, code.code, code.codeId, code.workspaceId, till.offerId],
+    );
+    const { rows: souvenirs } = await client.query<{ id: string }>(
+      `INSERT INTO souvenir (shop_id, name, points, cost_crc, active)
+       VALUES ($1, 'Taza de cerámica', $2, $3, true) RETURNING id`,
+      [till.businessId, points, costCrc],
+    );
+    const { rows } = await client.query<{ id: string }>(
+      `INSERT INTO redemption (business_id, validation_id, business_access_id, points, cost_crc)
+       VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+      [till.businessId, validations[0]!.id, till.accessId, points, costCrc],
+    );
+    await client.query(`INSERT INTO redemption_item (redemption_id, souvenir_id) VALUES ($1, $2)`, [
+      rows[0]!.id,
+      souvenirs[0]!.id,
+    ]);
+    await client.query("COMMIT");
+    return rows[0]!.id;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}

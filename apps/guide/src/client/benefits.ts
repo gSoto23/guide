@@ -286,11 +286,12 @@ export function createBenefits({ publicId, lang, text, api, storage, wireSheet }
           );
           // The day in the house's time zone, not UTC: an evening purchase stays on its day.
           const when = day(todayIn(timeZone, new Date(entry.createdAt)));
-          // A purchase shows its total; a correction says so, since it follows its purchase.
+          // A purchase shows its total; a correction or a reversal says so, since it follows the
+          // purchase or redemption it changes (spec 033b FR-008).
           const detail =
             entry.amountCrc !== null
               ? ` · ${colones(entry.amountCrc, lang)}`
-              : entry.kind === "correction" && entry.businessName
+              : (entry.kind === "correction" || entry.kind === "reversal") && entry.businessName
                 ? ` · ${text(label)}`
                 : "";
           row.append(

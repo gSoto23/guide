@@ -21,13 +21,16 @@ import { PayoutsController } from "./payouts.controller.js";
 import { PayoutsService } from "./payouts.service.js";
 import { PurchasesAuditController } from "./purchases-audit.controller.js";
 import { PurchasesAuditService } from "./purchases-audit.service.js";
+import { RedemptionsAuditController } from "./redemptions-audit.controller.js";
+import { RedemptionsAuditService } from "./redemptions-audit.service.js";
 import { SettingsService } from "./settings.service.js";
+import { StaffChangesService } from "./staff-changes.service.js";
 import { SouvenirsController } from "./souvenirs.controller.js";
 import { SouvenirsService } from "./souvenirs.service.js";
 import { SummaryController } from "./summary.controller.js";
 import { SummaryService } from "./summary.service.js";
 
-/** The Guidesk admin portal's API (specs 027, 031 and 033): staff only, under /v1/admin. */
+/** The Guidesk admin portal's API (specs 027, 031, 033 and 033b): staff only, under /v1/admin. */
 @Module({
   imports: [TenancyModule],
   controllers: [
@@ -42,6 +45,7 @@ import { SummaryService } from "./summary.service.js";
     SummaryController,
     AuditController,
     PurchasesAuditController,
+    RedemptionsAuditController,
   ],
   providers: [
     AdminGuard,
@@ -60,6 +64,8 @@ import { SummaryService } from "./summary.service.js";
     SummaryService,
     AuditService,
     PurchasesAuditService,
+    RedemptionsAuditService,
+    StaffChangesService,
   ],
 })
 export class AdminModule {}

@@ -1,6 +1,7 @@
 import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
 import type { AuditBusinessRef, AuditCounts, NotRegisteringRow } from "@guidesk/contracts";
 import { user, type Database, type Transaction } from "@guidesk/db";
+import type { EmailLocale } from "@guidesk/emails";
 import {
   AT_BUSINESS_RADIUS_M,
   COSTA_RICA_TIME_ZONE,
@@ -187,4 +188,13 @@ export async function staffNames(
 /** An ISO string from a timestamp column. */
 export function iso(value: Date | string): string {
   return new Date(value).toISOString();
+}
+
+/** When a purchase or redemption was made, for the business's emails (Costa Rica time). */
+export function madeAtLabel(locale: EmailLocale, when: Date | string): string {
+  return new Intl.DateTimeFormat(locale === "en" ? "en-US" : "es-CR", {
+    dateStyle: "long",
+    timeStyle: "short",
+    timeZone: COSTA_RICA_TIME_ZONE,
+  }).format(new Date(when));
 }
