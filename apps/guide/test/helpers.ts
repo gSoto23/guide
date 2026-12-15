@@ -6,11 +6,13 @@ import { FIXTURE_PUBLIC_ID } from "../src/fixtures/guide.js";
 export { FIXTURE_PUBLIC_ID };
 
 /** A handler over the fixture guide, with no built assets needed. */
-export function fixtureHandler(overrides: { secure?: boolean; mapsKey?: string | null } = {}) {
+export function fixtureHandler(
+  overrides: { secure?: boolean; mapsKey?: string | null; mediaOrigins?: string[] } = {},
+) {
   return createHandler({
     config: {
       apiUrl: "http://api.invalid",
-      mediaOrigins: ["https://media.example.com"],
+      mediaOrigins: overrides.mediaOrigins ?? ["https://media.example.com"],
       secure: overrides.secure ?? false,
       fixtures: true,
       edgeSecret: null,
