@@ -2,11 +2,15 @@ import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import type {
   GuideView,
   HostQuestionDetail,
+  HostQuestionGroupPage,
   HostQuestionPage,
   PropertyDetail,
   PublishCheck,
+  QuestionGroupAnswerResult,
   QuestionSaveResult,
+  SectionWriteResult,
 } from "@guidesk/contracts";
+import { questionKey } from "@guidesk/domain";
 import { systemQuery } from "./helpers.js";
 import { queryCounter } from "./provider-helpers.js";
 import {
@@ -389,5 +393,462 @@ describe("roles and workspaces (FR-025a, SEC-14, SEC-28)", () => {
       "/questions",
     );
     expect(signedOut.statusCode).toBe(401);
+  });
+});
+
+/**
+ * The fixed list of packages/domain/test/questions/key.test.ts (spec 035 R11): the SQL key gives
+ * the same keys as `questionKey`. Change both together.
+ */
+const KEY_CASES: readonly (readonly [string | null, string | null])[] = [
+  ["¿Tienen un adaptador de enchufe para Europa?", "tienen un adaptador de enchufe para europa"],
+  ["tienen un adaptador de enchufe para europa", "tienen un adaptador de enchufe para europa"],
+  [
+    "  ¡¿TIENEN un   adaptador... de enchufe, para EUROPA?!  ",
+    "tienen un adaptador de enchufe para europa",
+  ],
+  ["¿Dónde está la farmacia más cercana?", "donde esta la farmacia mas cercana"],
+  ["ÁÀÂÄ éèêë ÍÌÎÏ óòôö ÚÙÛÜ", "aaaa eeee iiii oooo uuuu"],
+  ["¿Hay pingüinos? Ñandú, Çedilla", "hay pinguinos nandu cedilla"],
+  ["Is there a hair-dryer?\nThanks!", "is there a hair dryer thanks"],
+  ["What's the Wi-Fi password? 🙏", "what s the wi fi password"],
+  ["«Check-out» a las 11:00 — ¿se puede tarde?", "check out a las 11 00 se puede tarde"],
+  ["Hay\u00a0toallas\tde\u00a0playa", "hay toallas de playa"],
+  [" \n\t ", null],
+  ["¿?¡! ...", null],
+  [null, null],
+];
+
+describe("question groups (spec 035 R11, contracts/v2a-api.md)", () => {
+  let crew: TeamWorkspace;
+  let almendro = "";
+  let bambu = "";
+  let ceiba = "";
+
+  beforeAll(async () => {
+    crew = await seedTeam(ctx, db, "preguntas-grupos");
+    await db.query(`UPDATE workspace SET extra_property_plan = 'business' WHERE id = $1`, [
+      crew.workspaceId,
+    ]);
+    almendro = await aHouse(crew, "Casa Almendro");
+    bambu = await aHouse(crew, "Casa Bambú");
+    ceiba = await aHouse(crew, "Casa Ceiba");
+  });
+
+  const ask = (propertyId: string, text: string | null, at?: string) =>
+    text === null
+      ? aSilentQuestion(propertyId, at)
+      : aQuestion(propertyId, { workspaceId: crew.workspaceId, text, ...(at ? { at } : {}) });
+
+  /** A question whose guest message is gone: no text. */
+  async function aSilentQuestion(propertyId: string, at = new Date().toISOString()) {
+    const conversationId = await conversationOf(crew.workspaceId, propertyId);
+    const { rows } = await db.query<{ id: string }>(
+      `INSERT INTO agent_trace (workspace_id, conversation_id, decision, reason, created_at)
+       VALUES ($1, $2, 'held', 'not_confident', $3) RETURNING id`,
+      [crew.workspaceId, conversationId, at],
+    );
+    return rows[0]!.id;
+  }
+
+  const groups = async (query = "", member = crew.owner) => {
+    const response = await wsApi(
+      ctx,
+      member,
+      "GET",
+      crew.workspaceId,
+      `/questions?status=pending&grouped=true${query}`,
+    );
+    expect(response.statusCode, response.body).toBe(200);
+    return response.json() as HostQuestionGroupPage;
+  };
+
+  const answer = (body: object, member = crew.owner) =>
+    wsApi(ctx, member, "POST", crew.workspaceId, "/questions/groups/answer", body);
+
+  const discardAll = (traceIds: string[], member = crew.owner) =>
+    wsApi(ctx, member, "POST", crew.workspaceId, "/questions/discard", { traceIds });
+
+  const guide = async (propertyId: string) =>
+    (
+      await wsApi(ctx, crew.owner, "GET", crew.workspaceId, `/properties/${propertyId}/guide`)
+    ).json() as GuideView;
+
+  const blockOf = async (propertyId: string, kind: string) =>
+    (await guide(propertyId)).sections.find((section) => section.kind === kind)!;
+
+  /** Discards whatever is still pending, so each test starts from an empty list. */
+  async function clear(): Promise<void> {
+    let page = await groups();
+    while (page.groups.length > 0) {
+      const traceIds = page.groups.flatMap((group) => group.traceIds);
+      const response = await discardAll(traceIds);
+      expect(response.statusCode, response.body).toBe(200);
+      page = await groups();
+    }
+  }
+
+  it("groups the same question across houses, newest group first", async () => {
+    const latest = daysAgo(0.5);
+    const adapter = [
+      await ask(almendro, "¿Tienen un adaptador de enchufe para Europa?", daysAgo(3)),
+      await ask(bambu, "tienen un adaptador de enchufe para europa", daysAgo(2)),
+      await ask(ceiba, "¡Tienen un adaptador de enchufe, para Europa!", daysAgo(1)),
+      await ask(almendro, "¿TIENEN un adaptador de enchufe para Europa?", latest),
+    ];
+    const towels = [
+      await ask(bambu, "¿Hay toallas de playa?", daysAgo(0.2)),
+      // The latest question gives the group its text and its reason.
+      await aQuestion(bambu, {
+        workspaceId: crew.workspaceId,
+        text: "Hay toallas de playa",
+        at: daysAgo(0.1),
+        reason: "monthly_limit",
+      }),
+    ];
+    const silent = await ask(ceiba, null, daysAgo(0.3));
+    const resolved = await ask(ceiba, "¿Tienen un adaptador de enchufe para Europa?");
+    expect((await discardAll([resolved])).json()).toEqual({ discarded: 1 });
+    await ask(bambu, "¿Tienen un adaptador de enchufe para Europa?", daysAgo(100));
+
+    const page = await groups();
+    expect(page.counts.pending).toBe(7);
+    expect(page.next).toBeNull();
+    expect(page.groups.map((group) => group.traceIds)).toEqual([
+      [...towels].reverse(),
+      [silent],
+      [...adapter].reverse(),
+    ]);
+    expect(page.groups[0]).toMatchObject({
+      key: "hay toallas de playa",
+      text: "Hay toallas de playa",
+      reason: "reply_cap",
+      count: 2,
+      houses: [{ id: bambu, name: "Casa Bambú" }],
+    });
+    expect(page.groups[1]).toMatchObject({ key: null, text: null, reason: "no_info", count: 1 });
+    expect(page.groups[2]).toMatchObject({
+      key: "tienen un adaptador de enchufe para europa",
+      text: "¿TIENEN un adaptador de enchufe para Europa?",
+      reason: "no_info",
+      count: 4,
+      houses: [
+        { id: almendro, name: "Casa Almendro" },
+        { id: bambu, name: "Casa Bambú" },
+        { id: ceiba, name: "Casa Ceiba" },
+      ],
+      latestAt: latest,
+    });
+    const times = page.groups.map((group) => group.latestAt);
+    expect([...times].sort().reverse()).toEqual(times);
+
+    const inBambu = await groups(`&propertyId=${bambu}`);
+    expect(inBambu.counts.pending).toBe(3);
+    expect(inBambu.groups.map((group) => group.count)).toEqual([2, 1]);
+    expect(inBambu.groups[1]!.houses).toEqual([{ id: bambu, name: "Casa Bambú" }]);
+
+    // Without grouped=true the list is the one it was; resolved questions are never grouped.
+    const flat = (
+      await wsApi(ctx, crew.owner, "GET", crew.workspaceId, "/questions?status=pending")
+    ).json() as HostQuestionPage;
+    expect(flat.items).toHaveLength(7);
+    const resolvedGrouped = await wsApi(
+      ctx,
+      crew.owner,
+      "GET",
+      crew.workspaceId,
+      "/questions?status=resolved&grouped=true",
+    );
+    expect(resolvedGrouped.statusCode).toBe(422);
+
+    const discarded = await discardAll(page.groups.flatMap((group) => group.traceIds));
+    expect(discarded.statusCode, discarded.body).toBe(200);
+    expect(discarded.json()).toEqual({ discarded: 7 });
+    expect(await groups()).toEqual({ groups: [], counts: { pending: 0 }, next: null });
+  });
+
+  it("pages 50 groups at a time and refuses a broken cursor", async () => {
+    for (let i = 0; i < 52; i += 1) {
+      await ask(almendro, `¿Pregunta número ${i}?`, daysAgo(1 + i / 100));
+    }
+    const first = await groups();
+    expect(first.groups).toHaveLength(50);
+    expect(first.counts.pending).toBe(52);
+    expect(first.next).toEqual(expect.any(String));
+    const times = first.groups.map((group) => group.latestAt);
+    expect([...times].sort().reverse()).toEqual(times);
+    const second = await groups(`&cursor=${first.next}`);
+    expect(second.groups).toHaveLength(2);
+    expect(second.next).toBeNull();
+    const keys = new Set([...first.groups, ...second.groups].map((group) => group.key));
+    expect(keys.size).toBe(52);
+    expect(keys.has("pregunta numero 51")).toBe(true);
+    const bad = await wsApi(
+      ctx,
+      crew.owner,
+      "GET",
+      crew.workspaceId,
+      "/questions?status=pending&grouped=true&cursor=nope",
+    );
+    expect(bad.statusCode).toBe(422);
+    await clear();
+  });
+
+  it("reads a page of groups in at most 3 queries beyond the route's own", async () => {
+    await ask(almendro, "¿Hay hielo?");
+    await ask(bambu, "¿Hay hielo?");
+    const count = queryCounter(ctx);
+    const baseline = await count(async () => {
+      const response = await wsApi(
+        ctx,
+        crew.owner,
+        "GET",
+        crew.workspaceId,
+        "/questions?status=x&grouped=true",
+      );
+      expect(response.statusCode).toBe(422);
+    });
+    const reading = await count(async () => {
+      expect((await groups()).groups).toHaveLength(1);
+    });
+    expect(reading - baseline).toBeLessThanOrEqual(3);
+    await clear();
+  });
+
+  it("computes the same key in SQL as questionKey on the fixed list", async () => {
+    const seeded: { traceId: string; input: string | null; key: string | null }[] = [];
+    for (const [input, key] of KEY_CASES) {
+      seeded.push({ traceId: await ask(ceiba, input), input, key });
+    }
+    const page = await groups(`&propertyId=${ceiba}`);
+    for (const { traceId, input, key } of seeded) {
+      const group = page.groups.find((candidate) => candidate.traceIds.includes(traceId));
+      expect(group?.key, String(input)).toBe(key);
+      expect(questionKey(input), String(input)).toBe(key);
+    }
+    // The three spellings of the adapter question are one group; each question without text is
+    // its own.
+    expect(page.groups.find((group) => group.key?.startsWith("tienen"))?.count).toBe(3);
+    expect(page.groups.filter((group) => group.key === null)).toHaveLength(3);
+    await clear();
+  });
+
+  it("answers a group in the block of that kind in each house, skipping a house without it", async () => {
+    const inAlmendro = await ask(almendro, "¿Hay secadora de pelo?");
+    const inBambu = [await ask(bambu, "¿Hay secadora de pelo?"), await ask(bambu, "hay secadora")];
+    const inCeiba = await ask(ceiba, "¿Hay secadora de pelo?");
+    await db.query(
+      `DELETE FROM guide_section s USING guide g
+        WHERE s.guide_id = g.id AND g.property_id = $1 AND s.kind = 'amenities'`,
+      [ceiba],
+    );
+    const response = await answer({
+      traceIds: [inAlmendro, ...inBambu, inCeiba],
+      sectionKind: "amenities",
+      text: "Sí, hay una secadora en el baño principal.",
+      publish: true,
+    });
+    expect(response.statusCode, response.body).toBe(200);
+    const result = response.json() as QuestionGroupAnswerResult;
+    expect(result.skipped).toEqual([{ propertyId: ceiba, reason: "no_block" }]);
+    expect(result.saved.map((entry) => entry.propertyId).sort()).toEqual([almendro, bambu].sort());
+    for (const entry of result.saved) {
+      expect(entry.published).toBe(true);
+      const view = await guide(entry.propertyId);
+      expect(view.status).toBe("published");
+      expect(view.hasUnpublishedChanges).toBe(false);
+      const block = view.sections.find((section) => section.kind === "amenities")!;
+      expect(block.items.at(-1)!.id).toBe(entry.itemId);
+    }
+    const bambuItem = result.saved.find((entry) => entry.propertyId === bambu)!.itemId;
+    for (const traceId of inBambu) {
+      expect(await resolutionOf(traceId)).toMatchObject({
+        outcome: "saved",
+        published: true,
+        item_id: bambuItem,
+      });
+    }
+    expect(await resolutionOf(inAlmendro)).toMatchObject({ outcome: "saved" });
+    expect(await resolutionOf(inCeiba)).toBeNull();
+    expect((await groups()).groups.map((group) => group.traceIds)).toEqual([[inCeiba]]);
+    await clear();
+  });
+
+  it("writes nothing in any house when one house's guide can't be published", async () => {
+    // Newest first: Bambú is saved and published before Almendro fails.
+    const older = await ask(almendro, "¿Hay plancha?", daysAgo(1));
+    const newer = await ask(bambu, "¿Hay plancha?");
+    const before = (await blockOf(bambu, "appliances")).items.length;
+    await db.query(`UPDATE property SET setup_status = 'needs_details' WHERE id = $1`, [almendro]);
+    try {
+      const response = await answer({
+        traceIds: [older, newer],
+        sectionKind: "appliances",
+        text: "Sí, hay una plancha en el armario.",
+        publish: true,
+      });
+      expect(response.statusCode).toBe(409);
+      expect(response.json()).toMatchObject({ code: "not_ready_to_publish" });
+    } finally {
+      await db.query(`UPDATE property SET setup_status = 'ready' WHERE id = $1`, [almendro]);
+    }
+    expect((await blockOf(bambu, "appliances")).items).toHaveLength(before);
+    expect(await resolutionOf(older)).toBeNull();
+    expect(await resolutionOf(newer)).toBeNull();
+    await clear();
+  });
+
+  it("keeps the answer as a draft, and saves into one house's own block", async () => {
+    const created = await wsApi(
+      ctx,
+      crew.owner,
+      "POST",
+      crew.workspaceId,
+      `/properties/${almendro}/guide/sections`,
+      { title: { es: "Piscina" } },
+    );
+    expect(created.statusCode, created.body).toBeLessThan(300);
+    const pool = (created.json() as SectionWriteResult).section;
+    const traceIds = [
+      await ask(almendro, "¿La piscina es climatizada?"),
+      await ask(almendro, "piscina climatizada?"),
+    ];
+
+    const twoHouses = await answer({
+      traceIds: [...traceIds, await ask(bambu, "¿La piscina es climatizada?")],
+      sectionId: pool.id,
+      text: "No, el agua está a la temperatura ambiente.",
+      publish: false,
+    });
+    expect(twoHouses.statusCode).toBe(422);
+    const elsewhere = await answer({
+      traceIds,
+      sectionId: (await blockOf(bambu, "amenities")).id,
+      text: "x",
+      publish: false,
+    });
+    expect(elsewhere.statusCode).toBe(404);
+    const both = await answer({
+      traceIds,
+      sectionId: pool.id,
+      sectionKind: "amenities",
+      text: "x",
+      publish: false,
+    });
+    expect(both.statusCode).toBe(422);
+    const neither = await answer({ traceIds, text: "x", publish: false });
+    expect(neither.statusCode).toBe(422);
+
+    const response = await answer({
+      traceIds,
+      sectionId: pool.id,
+      text: "No, el agua está a la temperatura ambiente.",
+      publish: false,
+    });
+    expect(response.statusCode, response.body).toBe(200);
+    const result = response.json() as QuestionGroupAnswerResult;
+    expect(result.skipped).toEqual([]);
+    expect(result.saved).toEqual([
+      { propertyId: almendro, itemId: expect.any(String), published: false },
+    ]);
+    const view = await guide(almendro);
+    expect(view.hasUnpublishedChanges).toBe(true);
+    const block = view.sections.find((section) => section.id === pool.id)!;
+    expect(block.items.map((item) => item.id)).toEqual([result.saved[0]!.itemId]);
+    for (const traceId of traceIds) {
+      expect(await resolutionOf(traceId)).toMatchObject({
+        outcome: "saved",
+        published: false,
+        section_id: pool.id,
+      });
+    }
+    await clear();
+  });
+
+  it("writes nothing when a question is another account's, not a question, or resolved meanwhile", async () => {
+    const mine = await ask(almendro, "¿Hay cuna para bebé?");
+    const alsoMine = await ask(bambu, "¿Hay cuna para bebé?");
+    const foreign = await aQuestion(otherHouse, {
+      workspaceId: other.workspaceId,
+      text: "¿Hay cuna para bebé?",
+    });
+    const notAQuestion = await aQuestion(almendro, {
+      workspaceId: crew.workspaceId,
+      reason: "emergency",
+      text: "¿Hay cuna para bebé?",
+    });
+    const before = (await blockOf(almendro, "amenities")).items.length;
+    const body = { sectionKind: "amenities", text: "Sí, hay una cuna.", publish: false };
+
+    for (const traceIds of [
+      [mine, alsoMine, foreign],
+      [mine, notAQuestion],
+    ]) {
+      const response = await answer({ ...body, traceIds });
+      expect(response.statusCode).toBe(404);
+      expect((await discardAll(traceIds)).statusCode).toBe(404);
+    }
+    expect(await resolutionOf(mine)).toBeNull();
+    expect(await resolutionOf(alsoMine)).toBeNull();
+
+    const single = await wsApi(
+      ctx,
+      crew.owner,
+      "POST",
+      crew.workspaceId,
+      `/questions/${alsoMine}/discard`,
+    );
+    expect(single.statusCode).toBe(200);
+    const late = await answer({ ...body, traceIds: [mine, alsoMine] });
+    expect(late.statusCode).toBe(409);
+    expect(late.json()).toMatchObject({ code: "already_resolved" });
+    const lateDiscard = await discardAll([mine, alsoMine]);
+    expect(lateDiscard.statusCode).toBe(409);
+    expect(lateDiscard.json()).toMatchObject({ code: "already_resolved" });
+    expect(await resolutionOf(mine)).toBeNull();
+    expect((await blockOf(almendro, "amenities")).items).toHaveLength(before);
+    await clear();
+  });
+
+  it("asks before an access code, and lets only those who manage houses answer", async () => {
+    const traceIds = [
+      await ask(almendro, "¿Cuál es el código?"),
+      await ask(bambu, "cual es el codigo"),
+    ];
+    const body = {
+      traceIds,
+      sectionKind: "arrival",
+      text: "El código de la puerta es 4821.",
+      publish: false,
+    };
+    const asked = await answer(body);
+    expect(asked.statusCode).toBe(409);
+    expect(asked.json()).toMatchObject({ code: "contains_access_code" });
+    expect(await resolutionOf(traceIds[0]!)).toBeNull();
+
+    const invitado = await answer({ ...body, confirmCodes: true }, crew.agent);
+    expect(invitado.statusCode).toBe(403);
+    expect(await resolutionOf(traceIds[0]!)).toBeNull();
+
+    const confirmed = await answer({ ...body, confirmCodes: true });
+    expect(confirmed.statusCode, confirmed.body).toBe(200);
+    const { saved } = confirmed.json() as QuestionGroupAnswerResult;
+    expect(saved).toHaveLength(2);
+    const { rows } = await db.query<{ ack: string | null }>(
+      `SELECT code_warning_ack AS ack FROM guide_item WHERE id = ANY($1::uuid[])`,
+      [saved.map((entry) => entry.itemId)],
+    );
+    expect(rows.map((row) => row.ack)).toEqual([
+      expect.stringMatching(/^[a-f0-9]+$/),
+      expect.stringMatching(/^[a-f0-9]+$/),
+    ]);
+
+    // Discarding many stays open to every member, as discarding one does.
+    const toDiscard = [await ask(ceiba, "¿Hay gimnasio?"), await ask(ceiba, "¿Hay gimnasio?")];
+    const discarded = await discardAll([...toDiscard, toDiscard[0]!], crew.agent);
+    expect(discarded.statusCode, discarded.body).toBe(200);
+    expect(discarded.json()).toEqual({ discarded: 2 });
+    expect(await resolutionOf(toDiscard[1]!)).toMatchObject({ outcome: "discarded" });
+    await clear();
   });
 });
