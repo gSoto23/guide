@@ -1,10 +1,11 @@
 # Provider panel operations runbook
 
-**Status:** 2026-12-15, specs 029, 030 and 033. What staff do for the provider panel. The rules
-behind it are in
+**Status:** 2026-12-15, specs 029, 030, 033 and 033b. What staff do for the provider panel. The
+rules behind it are in
 [security.md SEC-22, SEC-30 and SEC-31](../architecture/security.md),
-[spec 029 research R4](../../specs/029-provider-panel/research.md#r4-limits-locks-and-pauses) and
-[spec 030 research D7 and D10](../../specs/030-whatsapp-bookings/research.md).
+[spec 029 research R4](../../specs/029-provider-panel/research.md#r4-limits-locks-and-pauses),
+[spec 030 research D7 and D10](../../specs/030-whatsapp-bookings/research.md) and
+[spec 033b](../../specs/033b-staff-corrections/spec.md).
 
 > **This repository is public.** Never write account IDs, connection strings, secret values, real
 > business names or personal email addresses in it, nor paste query results that contain them.
@@ -81,3 +82,34 @@ Reads already show those bookings as unconfirmed, so nothing waits on the tick t
 - The other automatic moves are database triggers, not the tick: a revoked code or a business
   moved to `out` cancels its open bookings, and a purchase from a booking's validation makes it
   `came` (data model, triggers).
+
+## 5. Fixing a purchase or a redemption (spec 033b)
+
+A business corrects or cancels its own purchase within 30 minutes. After that, only staff change
+it, from the admin portal and never with SQL: the database refuses a direct update, and the portal
+path is the one that writes the admin log, emails the owners and adjusts the points and the
+statement.
+
+1. In «Compras y auditoría» › «Todas las compras», find the purchase by code, business or month and
+   open it.
+2. «Corregir monto»: type the amount on the invoice and the reason. The dialog shows the commission
+   and the guest's points before and after. Confirm with your passkey.
+3. «Anular compra»: write the reason and confirm with your passkey. The business pays no commission
+   for it, the guest loses its points and a booking it closed goes back to its earlier state.
+4. For a redemption, switch the list to «Canjes», open it, press «Revertir canje», write the
+   reason and confirm with your passkey. The guest gets the points back, and the shop is not
+   credited for it, or the credit comes back off its next statement.
+
+Each change is one admin log entry (`purchase.corrected`, `purchase.cancelled`,
+`redemption.reversed`) with the reason, and one email to each active owner of the business; a
+business with no active owner gets none, and the portal says so. The panel lists Guidesk's changes
+under «Cambios de Guidesk», newest first. A purchase already on a closed statement gets a
+«Corrección» line on the next one, and a reversed redemption a «Canje revertido por Guidesk» line;
+the closed statement never changes.
+
+- «El monto de la compra cambió desde que la abriste.»: someone changed it while the dialog was
+  open. Read the amount again and retry.
+- A correction or a cancellation that takes points the guest already spent stops the balance at
+  zero and opens a `points_shortfall` warning in «Avisos» («Faltaron N puntos…»).
+- A cancellation and a reversal cannot be undone. A wrong correction is fixed with another
+  correction.

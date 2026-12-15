@@ -93,7 +93,7 @@ export function RedemptionsAll({ locale, query, includeDemo, onCounts }: AllTabP
  * One redemption for staff (FR-016): the shop, the masked code, the date, the items and the total
  * points; «Revertir canje» while it stands, then the reason, who and when.
  */
-export function RedemptionPanel({
+function RedemptionPanel({
   locale,
   redemptionId,
   backHref,
