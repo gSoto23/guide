@@ -148,7 +148,9 @@ export function HouseSummary({
         </p>
       ) : null}
       <p>
-        <a href={`/${locale}/properties/${propertyId}/details`}>{t("edit")}</a>
+        <a className="link-row" href={`/${locale}/properties/${propertyId}/details`}>
+          {t("edit")}
+        </a>
       </p>
       {dialog}
     </section>

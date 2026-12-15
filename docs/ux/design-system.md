@@ -277,6 +277,20 @@ gives each one a single pattern; a page uses the pattern, not its own copy.
 | **Dense rows** | Extras requests and Versiones are one row per item from 1024 px (`.row-list`); on a phone a request shows its facts as a label and value grid with «Vence» next to the status. | `.row-list`, `.request-facts` |
 | **List and detail** | Admin lists with a detail (Comercios, Compras) put the filters above both panes; from 1024 px the list and the detail sit side by side and both scroll on their own; a phone shows one at a time with «Volver a la lista». | `.list-detail` |
 
+### 5.2 More shared patterns (spec 036a, UX V2b portal)
+
+[Spec 036a](../../specs/036a-ux-v2b-portal/spec.md) adds these; they follow the same rule.
+
+| Pattern | Rule | Code |
+|---|---|---|
+| **Month bar** | Chevron icon buttons (44 px, «Mes anterior» and «Mes siguiente») around a month title in a slot as wide as the year's longest title, with tabular figures, so the arrows never move. «Hoy» is a plain link in a reserved slot, shown only off the current month. On a phone the same bar stays under the header, with the filters behind one «Filtros · N» button and its sheet. | `calendar/month-bar.tsx`, `calendar/calendar-filters.tsx` |
+| **Save bar** | A long form's «Guardar» sits in a bar at the bottom of the screen (above the phone's tab bar) while the form is in view; it is the form's last child, so it ends with the form, and focused fields scroll clear of it. Inside a card it is the card's bottom edge. | `components/save-bar.tsx` |
+| **Form section** | A long form is split into sections: the title (20 px) and a short description beside the fields from 1024 px (`17.5rem` column), above them on a phone, with the fields in a white card. | `components/form-section.tsx` |
+| **Link row** | A link that stands on its own line («Ver en Preguntas ›», «Cambiar en Ajustes ›») is a 44 px tap target. | `.link-row` |
+| **Settings index** | «Ajustes» is a list of sections (Asistente, Plan, Equipo, Cuenta, Seguridad), each its own page with a back link; from 1024 px the list stays beside the open section. Each role sees only its sections. | `settings/settings-list.tsx`, `settings/settings-frame.tsx` |
+| **Narrow side lists** | Label and value lists in a side column narrower than 22.5rem put the label above the value; a phone number or a code breaks only when a whole line can't hold it. | `.facts-list`, `.channel-summary` (container query) |
+| **Width-scoped recommendation** | When the recommended choice depends on the screen («A mano» on a phone), the mark and the filled button are scoped with `-phone` and `-wide` classes, so each width shows one filled button. | `.button-primary-phone`, `.button-primary-wide` |
+
 ## 6. Accessibility rules (WCAG 2.2 AA)
 
 The guest guide must meet WCAG 2.2 AA (NFR-07, constitution). The portal follows the same rules.

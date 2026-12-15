@@ -18,6 +18,22 @@ const OPTION_KEYS = {
 } as const;
 
 /**
+ * Spec 036a FR-033 (M-20): on a phone «A mano» is recommended; from 768 px the onboarding path's
+ * choice is. The suffix scopes the card's mark and filled button to the widths where it applies.
+ */
+function recommendation(option: keyof typeof OPTION_KEYS, recommended: boolean) {
+  const phone = option === "blank";
+  if (phone && recommended) return "";
+  if (phone) return "-phone";
+  return recommended ? "-wide" : null;
+}
+
+function mainButton(scope: string | null): string {
+  if (scope === "") return "button button-primary";
+  return scope ? `button button-secondary button-primary${scope}` : "button button-secondary";
+}
+
+/**
  * "Add property" (FR-008, T045; spec 032b US6): «A mano» and «Con la plantilla», the recommended
  * one marked from the onboarding answers of spec 001, and the note for hosts with many houses.
  */
@@ -70,55 +86,57 @@ export function StartOptionsPanel({
       />
       <Illustration data={noPropertiesScene} width={180} className="page-illustration" />
       <ul className="list-plain option-grid">
-        {options.options.map(({ option, recommended }) => (
-          <li
-            key={option}
-            className={`option-card option-card-static${recommended ? " option-card-recommended" : ""}`}
-          >
-            {icons?.[option] ? (
-              <span className="option-icon" aria-hidden="true">
-                {icons[option]}
-              </span>
-            ) : null}
-            <span className="option-text">
-              <span className="option-title">
-                <strong>{t(`options.${OPTION_KEYS[option]}.title`)}</strong>
-                {recommended ? (
-                  <span className="badge badge-neutral">{t("start.recommended")}</span>
-                ) : null}
-              </span>
-              <span className="option-body">{t(`options.${OPTION_KEYS[option]}.body`)}</span>
-              <span className="actions">
-                {option === "blank" ? (
-                  // A pin picker page: a full load, so its own CSP and geolocation permission
-                  // apply (spec 026, research R10).
-                  <a className="button button-primary" href={`/${locale}/properties/new/blank`}>
-                    {t("options.manual.start")}
-                  </a>
-                ) : (
-                  <>
-                    <a
-                      className="button button-secondary"
-                      href={workspacePath(
-                        workspace.workspaceId,
-                        `/imports/csv-template?lang=${csvLanguage(locale)}`,
-                      )}
-                      download
-                    >
-                      {t("options.csv.template")}
+        {options.options.map(({ option, recommended }) => {
+          const scope = recommendation(option, recommended);
+          return (
+            <li
+              key={option}
+              className={`option-card option-card-static${scope === null ? "" : ` option-card-recommended${scope}`}`}
+            >
+              {icons?.[option] ? (
+                <span className="option-icon" aria-hidden="true">
+                  {icons[option]}
+                </span>
+              ) : null}
+              <span className="option-text">
+                <span className="option-title">
+                  <strong>{t(`options.${OPTION_KEYS[option]}.title`)}</strong>
+                  {scope === null ? null : (
+                    <span className={`badge badge-neutral${scope ? ` only${scope}` : ""}`}>
+                      {t("start.recommended")}
+                    </span>
+                  )}
+                </span>
+                <span className="option-body">{t(`options.${OPTION_KEYS[option]}.body`)}</span>
+                <span className="actions">
+                  {option === "blank" ? (
+                    // A pin picker page: a full load, so its own CSP and geolocation permission
+                    // apply (spec 026, research R10).
+                    <a className={mainButton(scope)} href={`/${locale}/properties/new/blank`}>
+                      {t("options.manual.start")}
                     </a>
-                    <Link
-                      className="button button-secondary"
-                      href={`/${locale}/properties/new/csv`}
-                    >
-                      {t("options.csv.upload")}
-                    </Link>
-                  </>
-                )}
+                  ) : (
+                    <>
+                      <a
+                        className="button button-secondary"
+                        href={workspacePath(
+                          workspace.workspaceId,
+                          `/imports/csv-template?lang=${csvLanguage(locale)}`,
+                        )}
+                        download
+                      >
+                        {t("options.csv.template")}
+                      </a>
+                      <Link className={mainButton(scope)} href={`/${locale}/properties/new/csv`}>
+                        {t("options.csv.upload")}
+                      </Link>
+                    </>
+                  )}
+                </span>
               </span>
-            </span>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
       <p className="muted">{t("start.manyHouses")}</p>
     </>

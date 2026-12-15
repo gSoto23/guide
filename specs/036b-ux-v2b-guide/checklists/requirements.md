@@ -32,6 +32,6 @@
 ## Notes
 
 - Decisions 3, 4 and 6 and packages 8–10 were approved on 2026-12-15. V2b-1 (the business sign-in's
-  contact line) and V2b-2 (where «Guidesk Benefits» stays) are in Clarifications with
-  recommendations; the spec follows them until the answers arrive.
+  contact line) and V2b-2 (where «Guidesk Benefits» stays) are in Clarifications; the founder
+  approved option A for both on 2026-12-15.
 - The plan and tasks for 036b are written after 036a merges, so they start from that code.

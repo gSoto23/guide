@@ -126,7 +126,7 @@ after today, one of them five nights long.
    only controls above the list; «Filtros» opens a sheet with Propiedad, Canal and «Mostrar
    canceladas», and the button shows how many filters are on («Filtros · 2»).
 4. **Given** an entry with marks, **When** it is shown, **Then** each mark is a short text chip
-   («Enlace abierto», «2 extras por aprobar»), not an icon alone, and each row is at least 44 pt.
+   («Abrió el enlace», «2 extras por aprobar»), not an icon alone, and each row is at least 44 pt.
 5. **Given** a day with no arrival or departure in the month, **When** the list is shown, **Then**
    that day is not listed; **Given** a month with none at all, **Then** the list says so.
 

@@ -2,13 +2,13 @@ import { createHmac } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import { and, count, eq } from "drizzle-orm";
 import { knownDevice, session, user, type DbHandle } from "@guidesk/db";
+import { deviceParts } from "@guidesk/domain";
 import { renderNewDevice, toEmailLocale } from "@guidesk/emails";
 import { API_CONFIG, type ApiConfig } from "../config/config.js";
 import { DB_HANDLE } from "../database/database.module.js";
 import { OutboxService } from "../notifications/outbox.service.js";
 import { SecurityLogService } from "../security-log/security-log.service.js";
 import { DEVICE_COOKIE, isValidDeviceId } from "./device-cookie.js";
-import { describeUserAgent } from "./user-agent.js";
 import { decodeEdgeValue, EDGE_SECRET_HEADER, safeEqual } from "../common/edge-headers.js";
 
 function cookieValue(headers: Headers | undefined, name: string): string | null {
@@ -31,8 +31,10 @@ export class DeviceService {
     private readonly securityLog: SecurityLogService,
   ) {}
 
+  /** The stored label, in English, for the new-device email and the security log. */
   label(headers: Headers | undefined): string {
-    return describeUserAgent(headers?.get("user-agent"));
+    const { browser, os } = deviceParts(headers?.get("user-agent"));
+    return `${browser ?? "Browser"} on ${os ?? "unknown OS"}`;
   }
 
   /** City and country from CloudFront, trusted only with the edge secret. */

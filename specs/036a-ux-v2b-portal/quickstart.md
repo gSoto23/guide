@@ -9,8 +9,10 @@ Run from the repo root with the local test database (never the shared one).
 3. Build the portal and run `pnpm bundle:check` in `apps/portal`.
 4. e2e: `calendar` (new), `layout-sweep`, `settings`, `settings-us3`, `settings-us4`,
    `us2-security`, `step-up`, `admin-access`, `house-data`, `house-data-errors`, `photos`,
-   `guide-us1`, `guide-steps-documents`, `desktop-layout`, `requests-channel-settings`,
-   `analytics`, `admin-businesses`.
+   `guide-us1-draft`, `guide-steps-documents`, `desktop-layout`, `requests-channel-settings`,
+   `analytics`, `admin-businesses`, and the specs that open a settings section by its address
+   (`plan-us1`, `plan-us4`, `us3-invitations`, `us4-switching`, `chat-us4`, `a11y`,
+   `guide-us2-locked`).
 
 Expected results, by the spec:
 

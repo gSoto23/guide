@@ -23,7 +23,7 @@ async function signInWithEmail(page: Page, email: string) {
 }
 
 async function inviteFromTeamPage(page: Page, email: string, role: "Invitado" | "Administrador") {
-  await page.goto("/es/settings#equipo");
+  await page.goto("/es/settings/members");
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByRole("radio", { name: new RegExp(role) }).check();
   await page.getByRole("button", { name: "Enviar invitación" }).click();
@@ -63,9 +63,9 @@ test("V10 + V12: an agent joins from the invitation and cannot invite", async ({
   expect(me.memberships).toEqual([expect.objectContaining({ role: "agent" })]);
 
   // V12: agents can't manage the team.
-  // Spec 032c: «Ajustes» shows an invitado no «Equipo» card, even from the old address.
+  // Spec 036a: «Equipo» is a page an invitado can't use.
   await agent.goto("/es/settings/members");
-  await expect(agent.getByRole("region", { name: "Asistente", exact: true })).toBeVisible();
+  await expect(agent.getByText("No tienes acceso a esta sección.")).toBeVisible();
   await expect(agent.getByRole("region", { name: "Equipo", exact: true })).toHaveCount(0);
   const attempt = await agent.request.post(`/api/v1/workspaces/${me.lastWorkspaceId}/invitations`, {
     data: { email: uniqueEmail("nope"), role: "agent" },

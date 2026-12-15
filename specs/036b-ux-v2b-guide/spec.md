@@ -63,17 +63,17 @@ Decisions made in this spec, from the review's fixes:
 - Legal pages opened from the guide show a plain header (logo and language), without the host
   sign-up links (P-08).
 
-New questions, sent through the coordinator on 2026-12-15, each with a recommendation. The spec
-follows the recommendations until the answers arrive:
+New questions, sent through the coordinator on 2026-12-15, each with a recommendation. The founder
+approved both recommendations on 2026-12-15 («Sí, las dos»):
 
 - V2b-1: What does the business sign-in offer a business that isn't in the network yet (P-03)? → A
-  (recommended, pending): «¿Tu comercio aún no está en la red? Escríbele a tu contacto de Guidesk.»,
+  (founder-confirmed 2026-12-15): «¿Tu comercio aún no está en la red? Escríbele a tu contacto de Guidesk.»,
   with no link, the same wording the business portal already uses; businesses join through
   Guidesk's own outreach. B: a link to a contact email the founder gives. The page's side text
   changes from the host tagline to one for businesses: «Huéspedes de las casas cercanas, directo a
   tu comercio.»
-- V2b-2: Where does Spanish still say «Guidesk Benefits» (decision 6)? → A (recommended, pending):
-  nowhere in the guest guide or the host portal. The guide's tab, page title, home card and code
+- V2b-2: Where does Spanish still say «Guidesk Benefits» (decision 6)? → A (founder-confirmed
+  2026-12-15): nowhere in the guest guide or the host portal. The guide's tab, page title, home card and code
   card say «Beneficios» («Tu código de Beneficios»); the portal says «compras con código de
   Beneficios». «Guidesk Benefits» stays only on the public landing page as the program's name. B:
   keep «Guidesk Benefits» as the guide page's title and home card title, «Beneficios» elsewhere.
@@ -405,5 +405,5 @@ depends on «Beneficios», the slider or the desktop layout.
 - The business street map is the same Maps Embed the house's «Cómo llegar» uses.
 - No new dependency and no migration; the count may need a new field in the guest Benefits
   response.
-- V2b-1 and V2b-2 follow their recommendations until the founder answers.
+- V2b-1 and V2b-2 are option A, both founder-confirmed on 2026-12-15.
 - The coordinator checks staging at 390 and 1440 px after the merge.

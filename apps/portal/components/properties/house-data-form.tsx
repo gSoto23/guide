@@ -22,6 +22,8 @@ import { LoadingSkeleton } from "../loading-skeleton";
 import { AccessMethodField } from "./access-method-field";
 import { AddressFields } from "./address-fields";
 import { MapPicker } from "./map-picker";
+import { FormSection } from "../form-section";
+import { SaveBar } from "../save-bar";
 
 /**
  * «Editar datos de la casa» (spec 026 US2, FR-016 to FR-021): times, Wi-Fi, the access method and
@@ -169,8 +171,7 @@ export function HouseDataForm({
       ) : null}
       {readOnly ? <p className="muted">{t("readOnly")}</p> : null}
 
-      <fieldset disabled={readOnly}>
-        <legend>{t("times")}</legend>
+      <FormSection title={t("times")} description={t("sections.timesHelp")} disabled={readOnly}>
         <div className="field-row">
           <label>
             {t("checkIn")}
@@ -193,10 +194,9 @@ export function HouseDataForm({
             {error("checkoutTime")}
           </label>
         </div>
-      </fieldset>
+      </FormSection>
 
-      <fieldset disabled={readOnly}>
-        <legend>{t("wifi")}</legend>
+      <FormSection title={t("wifi")} description={t("sections.wifiHelp")} disabled={readOnly}>
         <label>
           {t("network")}
           <input
@@ -221,7 +221,7 @@ export function HouseDataForm({
             value={form.codes.wifi}
             onChange={(event) => set({ codes: { ...form.codes, wifi: event.target.value } })}
           />
-          <span className="muted" id="house-wifi-password-help">
+          <span className="field-hint" id="house-wifi-password-help">
             {saved.wifi.password?.set ? t("passwordReplace") : t("passwordHelp")}
           </span>
           {error("wifi.password.value")}
@@ -234,22 +234,23 @@ export function HouseDataForm({
           />
           {t("passwordPublic")}
         </label>
-      </fieldset>
+      </FormSection>
 
-      <AccessMethodField
-        method={form.accessMethod}
-        onMethod={(accessMethod) => set({ accessMethod })}
-        codes={form.codes}
-        onCode={(code, value) => set({ codes: { ...form.codes, [code]: value } })}
-        remove={form.remove}
-        onRemove={(code, remove) => set({ remove: { ...form.remove, [code]: remove } })}
-        saved={saved.codes}
-        readOnly={readOnly}
-        errors={fieldErrors}
-      />
+      <FormSection title={t("sections.access")} description={t("sections.accessHelp")}>
+        <AccessMethodField
+          method={form.accessMethod}
+          onMethod={(accessMethod) => set({ accessMethod })}
+          codes={form.codes}
+          onCode={(code, value) => set({ codes: { ...form.codes, [code]: value } })}
+          remove={form.remove}
+          onRemove={(code, remove) => set({ remove: { ...form.remove, [code]: remove } })}
+          saved={saved.codes}
+          readOnly={readOnly}
+          errors={fieldErrors}
+        />
+      </FormSection>
 
-      <fieldset disabled={readOnly}>
-        <legend>{t("note")}</legend>
+      <FormSection title={t("note")} disabled={readOnly}>
         <label>
           <span className="visually-hidden">{t("note")}</span>
           <textarea
@@ -280,10 +281,13 @@ export function HouseDataForm({
           </p>
         ) : null}
         {error("checkInNote")}
-      </fieldset>
+      </FormSection>
 
-      <fieldset disabled={readOnly}>
-        <legend>{t("addressTitle")}</legend>
+      <FormSection
+        title={t("addressTitle")}
+        description={t("sections.addressHelp")}
+        disabled={readOnly}
+      >
         <label>
           {t("country")}
           <select
@@ -372,30 +376,28 @@ export function HouseDataForm({
             </div>
           </>
         )}
-      </fieldset>
 
-      <MapPicker
-        id="house-pin"
-        legend={t("pin")}
-        required
-        value={form.pin}
-        onChange={(pin) => set({ pin })}
-        mapsKey={mapsKey}
-        nonce={nonce}
-        locale={locale}
-        disabled={readOnly}
-        error={
-          errorsOf(fieldErrors, "pin").includes("pin_required")
-            ? t("pinRequired")
-            : hasError("pin")
-              ? t("invalid")
-              : undefined
-        }
-      />
+        <MapPicker
+          id="house-pin"
+          legend={t("pin")}
+          required
+          value={form.pin}
+          onChange={(pin) => set({ pin })}
+          mapsKey={mapsKey}
+          nonce={nonce}
+          locale={locale}
+          disabled={readOnly}
+          error={
+            errorsOf(fieldErrors, "pin").includes("pin_required")
+              ? t("pinRequired")
+              : hasError("pin")
+                ? t("invalid")
+                : undefined
+          }
+        />
+      </FormSection>
 
-      <fieldset disabled={readOnly}>
-        <legend>{t("health.title")}</legend>
-        <p className="muted">{t("health.help")}</p>
+      <FormSection title={t("health.title")} description={t("health.help")} disabled={readOnly}>
         <label>
           {t("health.name")}
           <input
@@ -432,23 +434,25 @@ export function HouseDataForm({
             {error("healthCenter.hours")}
           </label>
         </div>
-      </fieldset>
-      <MapPicker
-        id="house-healthCenter-pin"
-        legend={t("health.location")}
-        value={form.healthPin}
-        onChange={(healthPin) => set({ healthPin })}
-        mapsKey={mapsKey}
-        locale={locale}
-        withMap={false}
-        disabled={readOnly}
-        error={hasError("healthCenter.pin") ? t("invalid") : undefined}
-      />
+        <MapPicker
+          id="house-healthCenter-pin"
+          legend={t("health.location")}
+          value={form.healthPin}
+          onChange={(healthPin) => set({ healthPin })}
+          mapsKey={mapsKey}
+          locale={locale}
+          withMap={false}
+          disabled={readOnly}
+          error={hasError("healthCenter.pin") ? t("invalid") : undefined}
+        />
+      </FormSection>
 
       {readOnly ? null : (
-        <button type="submit" className="button button-primary" disabled={saving}>
-          {saving ? t("saving") : t("save")}
-        </button>
+        <SaveBar>
+          <button type="submit" className="button button-primary" disabled={saving}>
+            {saving ? t("saving") : t("save")}
+          </button>
+        </SaveBar>
       )}
       {dialog}
     </form>

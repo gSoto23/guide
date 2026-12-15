@@ -65,6 +65,7 @@ test("host pages keep the shared layout rules at 390, 1280 and 1440 px", async (
   const routes = [
     "/es/home",
     "/es/properties",
+    "/es/properties/new",
     house,
     `${house}/details`,
     `${house}/guide`,
@@ -79,6 +80,9 @@ test("host pages keep the shared layout rules at 390, 1280 and 1440 px", async (
     "/es/analytics",
     "/es/earnings",
     "/es/settings",
+    "/es/settings/assistant",
+    "/es/settings/plan",
+    "/es/settings/members",
     "/es/settings/account",
     "/es/settings/security",
   ];
@@ -99,6 +103,7 @@ test("admin pages keep the shared layout rules at 390, 1280 and 1440 px", async 
   const routes = [
     "/es/admin",
     "/es/admin/businesses",
+    "/es/admin/businesses/new",
     "/es/admin/souvenirs",
     "/es/admin/purchases",
     "/es/admin/purchases/invoices",

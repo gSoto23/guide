@@ -61,7 +61,7 @@ export function ChannelSettingsCard({
         </dl>
       ) : null}
       <p>
-        <Link href={`/${locale}/settings#asistente`}>
+        <Link className="link-row" href={`/${locale}/settings/assistant`}>
           {t("summary.change")}
           <span aria-hidden="true"> ›</span>
         </Link>

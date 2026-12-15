@@ -767,6 +767,51 @@ input[type="radio"] {
 .setup-step-body > p {
   margin: 0 0 var(--space-1);
 }
+
+/* Spec 036a FR-029 (M-13): once a step is done, «N de 4 listos» and the next action, one row. */
+.setup-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.setup-summary > .button {
+  width: auto;
+  margin: 0;
+}
+
+.setup-toggle {
+  width: auto;
+  min-height: var(--tap-min);
+  margin: 0;
+  padding: 0 var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--color-text);
+}
+
+.setup-toggle::after {
+  content: "";
+  width: 0.75rem;
+  height: 0.75rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.setup-toggle[aria-expanded="true"]::after {
+  transform: rotate(180deg);
+}
+
+.setup-summary + .setup-step-list {
+  margin-top: var(--space-3);
+}
+
+.setup-step-list[hidden] {
+  display: none;
+}
 @media (min-width: 1024px) {
   .setup-step-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2038,9 +2083,22 @@ button {
   margin-top: var(--space-3);
 }
 
+/* Spec 036a FR-028 (M-13): «Editar foto» sits on the photo; its sheet holds the rest. */
+.cover-frame {
+  position: relative;
+}
+
+.cover-edit {
+  position: absolute;
+  inset-inline-end: var(--space-3);
+  bottom: var(--space-3);
+  width: auto;
+  margin: 0;
+  background: var(--color-surface);
+}
+
 .cover-alt {
-  flex: 1 1 18rem;
-  min-width: 0;
+  margin-bottom: var(--space-4);
 }
 
 .cover-alt label {
@@ -2351,6 +2409,39 @@ div:not(.choices):not(.choice-list) > .choice + .choice {
 .guide-editor-toolbar .button:hover {
   border-color: var(--color-border-strong);
   background: var(--color-surface);
+}
+
+@media (max-width: 767px) {
+  /* One row that scrolls sideways. Its buttons' width must not widen the page, so the row takes
+     the editor's width, not its own (contain: inline-size). */
+  .guide-editor-toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    contain: inline-size;
+  }
+
+  .guide-editor-toolbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .guide-editor-toolbar[data-more="end"] {
+    mask-image: linear-gradient(to left, transparent, #000 2.5rem);
+  }
+
+  .guide-editor-toolbar[data-more="start"] {
+    mask-image: linear-gradient(to right, transparent, #000 2.5rem);
+  }
+
+  .guide-editor-toolbar[data-more="both"] {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 2.5rem,
+      #000 calc(100% - 2.5rem),
+      transparent
+    );
+  }
 }
 
 .guide-editor-toolbar .active,
@@ -2733,6 +2824,48 @@ div.segmented > .button[aria-current="true"],
   box-shadow: inset 3px 0 0 var(--color-primary);
 }
 
+/* Spec 036a FR-033 (M-20): «A mano» is recommended on a phone, the onboarding path's choice from
+   768 px; the recommended card has the only filled button at each width. */
+@media (max-width: 767px) {
+  .option-card-recommended-phone {
+    border-color: var(--color-primary);
+    box-shadow: inset 3px 0 0 var(--color-primary);
+  }
+
+  .button-primary-phone {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+
+  .button-primary-phone:hover {
+    background: var(--color-primary-strong);
+  }
+
+  .only-wide {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .option-card-recommended-wide {
+    border-color: var(--color-primary);
+    box-shadow: inset 3px 0 0 var(--color-primary);
+  }
+
+  .button-primary-wide {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+
+  .button-primary-wide:hover {
+    background: var(--color-primary-strong);
+  }
+
+  .only-phone {
+    display: none;
+  }
+}
+
 .option-icon {
   display: inline-grid;
   flex: none;
@@ -2842,10 +2975,6 @@ div.segmented > .button[aria-current="true"],
     flex-direction: column;
     align-items: stretch;
   }
-
-  .property-cover-area .cover-alt {
-    flex: none;
-  }
 }
 
 @media (min-width: 1024px) {
@@ -2918,26 +3047,20 @@ div.segmented > .button[aria-current="true"],
   text-underline-offset: 0.15em;
 }
 
-/* «Ajustes» (spec 032c H14): three cards in two columns on a desktop, then Cuenta and Seguridad. */
+/* «Ajustes» (spec 036a US3): a list of sections, each a page; from 1024 px the list stays beside
+   a section's page. */
 
-.settings-cards {
-  display: grid;
-  gap: var(--space-4);
-  align-items: start;
-}
-
-.settings-card-panel,
 .workspace-section {
   scroll-margin-top: var(--space-6);
 }
 
-.settings-card-panel > h2 {
-  margin-top: 0;
+.settings-card-panel h2 {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: 1.0625rem;
 }
 
-.settings-card-panel h3 {
-  margin: var(--space-5) 0 var(--space-2);
-  font-size: 1rem;
+.settings-card-panel > h2:first-child {
+  margin-top: 0;
 }
 
 .settings-fields,
@@ -2989,6 +3112,27 @@ div.segmented > .button[aria-current="true"],
   list-style: none;
 }
 
+.settings-sidebar {
+  display: none;
+}
+
+.settings-rows-compact {
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.settings-rows-compact .settings-row {
+  padding: var(--space-2) var(--space-3);
+  border-color: transparent;
+  background: none;
+}
+
+.settings-rows-compact .settings-row[aria-current="page"] {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-tint);
+}
+
 .settings-row {
   display: flex;
   align-items: center;
@@ -3017,17 +3161,112 @@ div.segmented > .button[aria-current="true"],
 }
 
 @media (min-width: 1024px) {
-  .settings-cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .settings-frame {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 46rem);
+    gap: var(--space-6);
+    align-items: start;
   }
 
-  /* The Asistente card is the tallest: it fills the first column, Plan and Equipo the second. */
-  .settings-cards > #asistente {
-    grid-row: span 2;
+  .settings-sidebar {
+    display: block;
+    position: sticky;
+    top: var(--space-5);
+    padding-top: var(--space-6);
+  }
+}
+
+/* Spec 036a FR-020: a long form's «Guardar» stays in reach at the foot of the screen (above the
+   phone's tab bar) while the form is in view, and ends with the form, so it never covers what
+   comes after. Focused fields scroll clear of it. */
+.save-bar {
+  position: sticky;
+  bottom: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom));
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: 0 -2px 12px rgb(0 0 0 / 6%);
+}
+
+/* Inside a card the bar is the card's own bottom edge. */
+.card .save-bar {
+  margin: var(--space-4) calc(-1 * var(--space)) calc(-1 * var(--space));
+  padding-inline: var(--space);
+  border-width: 1px 0 0;
+  border-radius: 0 0 var(--radius) var(--radius);
+  box-shadow: none;
+}
+
+.save-bar .button {
+  width: auto;
+  margin-top: 0;
+}
+
+html:has(.save-bar) {
+  scroll-padding-bottom: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom) + 5rem);
+}
+
+@media (min-width: 1024px) {
+  .save-bar {
+    bottom: 0;
   }
 
-  .settings-cards-single {
-    grid-template-columns: minmax(0, 40rem);
+  html:has(.save-bar) {
+    scroll-padding-bottom: 5rem;
+  }
+}
+
+/* Spec 036a FR-021 (research R5): a long form's parts, title beside the fields from 1024 px. */
+.form-section + .form-section {
+  margin-top: var(--space-6);
+}
+
+.form-section-head h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.form-section-head p {
+  margin: var(--space-1) 0 0;
+}
+
+.form-section-fields {
+  min-width: 0;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.form-section-fields > legend + *,
+.form-section-fields > legend + * > label:first-child,
+.form-section-fields > legend + .field-row > label {
+  margin-top: 0;
+}
+
+@media (min-width: 1024px) {
+  .form-section {
+    display: grid;
+    grid-template-columns: 17.5rem minmax(0, 1fr);
+    gap: var(--space-6);
+    align-items: start;
+  }
+
+  .form-section + .form-section {
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .form-section-fields {
+    margin-top: 0;
   }
 }
 
@@ -3063,7 +3302,77 @@ div.segmented > .button[aria-current="true"],
 
 .channel-summary dd {
   margin: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+
+/* Spec 036a FR-030 (D-12): in a narrow side column, labels sit above their values, and a phone
+   number or a code breaks only when the whole line can't hold it. */
+.property-aside,
+.extras-aside {
+  container-type: inline-size;
+}
+
+@container (max-width: 22.5rem) {
+  .facts-list,
+  .channel-summary {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+
+  .facts-list dd,
+  .channel-summary dd {
+    margin-bottom: var(--space-2);
+  }
+}
+
+/* FR-032 (M-19): Seguridad's passkeys and sessions, one row each, the action at the end. */
+.security-list {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.security-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.security-row:first-child {
+  border-top: 0;
+}
+
+.security-row p {
+  margin: 0;
+}
+
+.security-row-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+
+.security-row > .button {
+  flex: none;
+  width: auto;
+  margin: 0;
+}
+
+/* FR-031 (M-16): a link that stands on its own line is a full 44 px tap target. */
+.link-row {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+}
+
+/* FR-035 (D-21): fields whose values are short (a postal code, a phone) are sized to them. */
+.field-short {
+  max-width: 12rem;
 }
 
 /* Share: two columns from 1024 px (FR-019). -------------------------------------------------- */
@@ -3145,8 +3454,9 @@ div.segmented > .button[aria-current="true"],
 }
 
 @media (min-width: 600px) {
+  /* Spec 036a FR-035 (D-21): Provincia, Cantón and Distrito get equal widths. */
   .field-row-3 {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: start;
   }
 }
@@ -3216,66 +3526,155 @@ div.segmented > .button[aria-current="true"],
   align-items: flex-end;
   margin-block: 1rem;
 }
-.calendar-nav {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.calendar-month {
-  margin: 0;
-  min-width: 10ch;
-  font-size: 1.15rem;
-}
 .calendar-filter {
   display: grid;
   gap: 0.25rem;
+  margin: 0;
   font-size: 0.9rem;
 }
+/* FR-009: the selects grow to 15rem but give way first, so the bar stays one line at 1280 px. */
+.calendar-toolbar > .calendar-filter {
+  flex: 1 1 10rem;
+  max-width: 15rem;
+}
+.calendar-filter select {
+  text-overflow: ellipsis;
+}
 .calendar-check {
+  margin: 0;
   display: flex;
   align-items: center;
   gap: 0.5rem;
   min-height: var(--tap-min);
 }
+
+/* Spec 036a FR-007 to FR-009 (the founder's decision): chevrons with no circle or border, a slot
+   as wide as the year's longest month title so they never move, and «Hoy» kept in its place. */
+.month-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.icon-button {
+  flex: none;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  min-height: var(--tap-min);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--color-text);
+}
+.icon-button:hover {
+  color: var(--color-tint);
+}
+.icon-button::before {
+  content: "";
+  width: 22px;
+  height: 22px;
+  background: currentColor;
+}
+.icon-previous::before {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 6-6 6 6 6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 6-6 6 6 6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.icon-next::before {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.month-slot {
+  display: grid;
+}
+.month-slot > * {
+  grid-area: 1 / 1;
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+.month-slot-size {
+  visibility: hidden;
+}
+.month-today {
+  min-height: var(--tap-min);
+  margin: 0;
+  padding-inline: var(--space-2);
+}
+.month-today-hidden {
+  visibility: hidden;
+}
+
+/* FR-001/FR-002: the days fit from 1280 px; below, the timeline scrolls in its own box, with a
+   scrollbar that shows, and the house column stays put. */
 .calendar-scroll {
   overflow-x: auto;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
 }
+.calendar-scroll::-webkit-scrollbar {
+  height: 10px;
+}
+.calendar-scroll::-webkit-scrollbar-thumb {
+  border: 2px solid var(--color-surface);
+  border-radius: var(--radius-full);
+  background: var(--color-border-strong);
+}
 .calendar-timeline {
-  min-width: 56rem;
+  --calendar-weekend: var(--color-bg);
+  min-width: calc(10rem + var(--days) * 2rem);
 }
 .calendar-row {
   display: grid;
-  grid-template-columns: 11rem 1fr;
+  grid-template-columns: 10rem minmax(0, 1fr);
   border-bottom: 1px solid var(--color-border);
 }
 .calendar-row:last-child {
   border-bottom: 0;
 }
 .calendar-prop {
+  position: sticky;
+  left: 0;
+  z-index: 2;
   padding: 0.6rem 0.75rem;
+  background: var(--color-surface);
   font-weight: 600;
   overflow-wrap: anywhere;
   border-right: 1px solid var(--color-border);
 }
 .calendar-track {
   display: grid;
+  grid-template-columns: repeat(var(--days), minmax(2rem, 1fr));
   grid-auto-flow: row dense;
   gap: 0.25rem 0;
   margin: 0;
   padding: 0.4rem 0;
   list-style: none;
   align-content: start;
+  background-image: var(--weekends);
 }
 .calendar-head .calendar-track {
   padding: 0.3rem 0;
 }
 .calendar-day {
-  text-align: center;
+  display: grid;
+  justify-items: center;
   font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
   color: var(--color-text-muted);
+}
+.calendar-day-initial {
+  font-size: 0.6875rem;
 }
 .calendar-today {
   font-weight: 700;
@@ -3305,6 +3704,15 @@ div.segmented > .button[aria-current="true"],
   line-height: 1.25;
   border: 1px solid transparent;
 }
+/* FR-004/FR-006: one line, cut with «…»; nothing spills out of a bar or a chip. */
+.calendar-timeline .calendar-bar,
+.calendar-grid .calendar-bar {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  line-height: 1.75rem;
+}
 .calendar-bar:hover,
 .calendar-bar:focus-visible {
   border-color: var(--color-primary);
@@ -3328,7 +3736,6 @@ div.segmented > .button[aria-current="true"],
 }
 .calendar-guest {
   font-weight: 600;
-  overflow-wrap: anywhere;
 }
 /* The bar's own color: muted text on the stay bar's tint is only 4.56:1 (V1-03); the guest name's
    weight keeps the hierarchy. */
@@ -3337,8 +3744,8 @@ div.segmented > .button[aria-current="true"],
 }
 .calendar-marks {
   display: inline-flex;
-  flex-wrap: wrap;
   gap: 0.2rem;
+  margin-left: 0.35rem;
 }
 .calendar-mark {
   display: inline-block;
@@ -3348,8 +3755,48 @@ div.segmented > .button[aria-current="true"],
   background: var(--color-surface);
   border: 1px solid var(--color-border-strong);
   font-size: 0.75rem;
+  line-height: 1.25rem;
   text-align: center;
   text-decoration: none;
+}
+.calendar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+.calendar-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.calendar-legend .calendar-mark {
+  color: var(--color-text);
+}
+/* The details of a stay (FR-004), drawn over the page so the timeline's own scroll never cuts it. */
+.calendar-tip {
+  position: fixed;
+  z-index: 20;
+  display: grid;
+  gap: 2px;
+  max-width: 20rem;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-text);
+  color: var(--color-surface);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  pointer-events: none;
+}
+.calendar-tip > :first-child {
+  font-weight: 700;
+}
+.calendar-tip-above {
+  transform: translateY(-100%);
 }
 .calendar-grid {
   display: grid;
@@ -3372,6 +3819,9 @@ div.segmented > .button[aria-current="true"],
   min-height: 6.5rem;
   background: var(--color-surface);
 }
+.calendar-date.calendar-weekend {
+  background: var(--color-bg);
+}
 .calendar-date {
   padding: 0.35rem;
   min-width: 0;
@@ -3383,6 +3833,11 @@ div.segmented > .button[aria-current="true"],
   padding: 0;
   list-style: none;
   font-size: 0.8rem;
+}
+.calendar-leaving {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .calendar-date-number {
   font-size: 0.85rem;
@@ -3400,8 +3855,19 @@ div.segmented > .button[aria-current="true"],
   list-style: none;
 }
 .calendar-agenda h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0 0 0.4rem;
   font-size: 1rem;
+}
+.calendar-today-badge {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-tint);
+  color: var(--color-surface);
+  font-size: 0.75rem;
+  line-height: 1.5rem;
 }
 .calendar-agenda ul {
   display: grid;
@@ -3410,13 +3876,105 @@ div.segmented > .button[aria-current="true"],
   padding: 0;
   list-style: none;
 }
+.calendar-entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: baseline;
+  column-gap: 0.5rem;
+  min-height: var(--tap-min);
+}
+.calendar-entry > .calendar-tags {
+  grid-column: 2;
+}
 .calendar-agenda-kind {
   font-weight: 600;
   color: var(--color-tint);
 }
+.calendar-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.calendar-tag {
+  padding: 0 0.4rem;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  text-decoration: none;
+}
+.calendar-sheet-filters {
+  display: grid;
+  gap: var(--space-4);
+  margin-block: var(--space-4);
+}
+.calendar-filters-button {
+  margin-left: auto;
+}
 .calendar-note {
   margin-top: 1rem;
   font-size: 0.85rem;
+}
+
+/* Spec 036a FR-011/FR-013: on a phone the month bar and «Filtros» stay under the app's header. */
+@media (max-width: 767px) {
+  .calendar-toolbar {
+    position: sticky;
+    z-index: 5;
+    /* With «Hoy» and a filter count on a narrow phone, «Filtros» drops under the bar, never off it. */
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-2);
+    margin-inline: calc(-1 * var(--space-4));
+    padding: var(--space-2) var(--space-4);
+    background: var(--color-bg);
+  }
+
+  .month-bar {
+    gap: 0;
+    /* The chevron's tap area reaches into the page margin, so its glyph lines up with the text. */
+    margin-inline-start: calc(-1 * var(--space-3));
+  }
+
+  .month-slot {
+    margin-inline: calc(-1 * var(--space-1));
+  }
+
+  .month-slot > * {
+    font-size: 1rem;
+  }
+
+  .month-today {
+    padding-inline: var(--space-1);
+  }
+
+  /* «Filtros» is pinned to the right, so the arrows keep their place without the reserved slot. */
+  .month-today-hidden {
+    display: none;
+  }
+
+  .calendar-filters-button {
+    padding-inline: 10px;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 767px) {
+  .calendar-toolbar {
+    margin-inline: calc(-1 * var(--space-5));
+    padding-inline: var(--space-5);
+  }
+}
+
+@media (min-width: 1280px) {
+  .calendar-timeline {
+    min-width: 0;
+  }
+
+  .calendar-track {
+    grid-template-columns: repeat(var(--days), minmax(1.5rem, 1fr));
+  }
 }
 .stay-view {
   display: grid;
@@ -4299,8 +4857,12 @@ div.segmented > .button[aria-current="true"],
 }
 
 /* Spec 026 (US2): «Editar datos de la casa», the pin picker and the overview's house details. */
-.house-form > fieldset,
-.house-form > .map-picker {
+.house-form {
+  max-width: 62rem;
+}
+
+.form-section-fields > fieldset:not(legend + *),
+.form-section-fields > .map-picker:not(legend + *) {
   margin-top: var(--space-5);
 }
 
@@ -6075,6 +6637,24 @@ div.segmented > .button[aria-current="true"],
   font-size: 1rem;
 }
 
+/* Spec 036a FR-024 (D-13, M-02): two even columns on a phone, one row from 1024 px. */
+.add-to-block-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.add-to-block-grid > .button {
+  width: 100%;
+  margin: 0;
+}
+
+@media (min-width: 1024px) {
+  .add-to-block-grid {
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  }
+}
+
 .block-actions {
   margin-top: var(--space-4);
 }
@@ -6308,6 +6888,11 @@ div.segmented > .button[aria-current="true"],
   width: 100%;
   min-height: 44px;
   align-items: center;
+  /* Spec 036a FR-026: links and buttons start at the same edge. */
+  justify-content: flex-start;
+  margin: 0;
+  border-radius: 0;
+  font-weight: inherit;
   padding: 0;
   border: 0;
   border-bottom: 1px solid var(--color-border);

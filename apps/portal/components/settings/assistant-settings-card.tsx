@@ -12,6 +12,7 @@ import type {
 import { INSTRUCTIONS_MAX as INSTRUCTIONS_MAX_LENGTH } from "@/lib/assistant";
 import { problemOf } from "@/lib/properties-api";
 import type { CurrentWorkspace } from "@/lib/use-workspace";
+import { SaveBar } from "../save-bar";
 
 interface AssistantForm {
   groups: AssistantGroups;
@@ -95,13 +96,8 @@ export function AssistantSettingsCard({
     };
   }, [fetchBoth, errors]);
 
-  const titleId = `${id}-title`;
-  const shell = (children: ReactNode) => (
-    <section id="asistente" className="card settings-card-panel" aria-labelledby={titleId}>
-      <h2 id={titleId}>{t("title")}</h2>
-      {children}
-    </section>
-  );
+  // The page's title names the section (spec 036a FR-017).
+  const shell = (children: ReactNode) => <div className="card settings-card-panel">{children}</div>;
 
   if (!loaded || !form || !contact) {
     return shell(
@@ -393,11 +389,11 @@ export function AssistantSettingsCard({
         ) : null}
       </div>
       {canEdit ? (
-        <div className="actions">
+        <SaveBar>
           <button type="submit" className="button button-primary" disabled={busy}>
             {busy ? t("saving") : t("save")}
           </button>
-        </div>
+        </SaveBar>
       ) : null}
     </form>,
   );

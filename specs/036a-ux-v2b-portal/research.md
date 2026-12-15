@@ -8,13 +8,15 @@ Each decision follows the review's fix for its finding. Paths are relative to th
   `min-width: 56rem` from 1280 px. Between 768 and 1279 px it keeps a minimum width and scrolls
   inside `.calendar-scroll` with a visible scrollbar; the house column is `position: sticky; left:
   0`. Day headers show the number and the narrow weekday from `Intl.DateTimeFormat(locale,
-  { weekday: "narrow" })`, weekend columns get a tinted background, and today's header is marked.
-  Bars and month-grid chips are one line (`white-space: nowrap; text-overflow: ellipsis`). Each bar
-  carries a `span.calendar-tip` (role `tooltip`, referenced by `aria-describedby`) shown on
-  `:hover` and `:focus-visible` with the full name, dates, guests, channel and marks. A
-  `CalendarLegend` under the grid lists the five marks with their labels.
-- **Rationale**: the page area at 1280 px is 1224 px; 160 px for houses leaves about 33 px per day
-  for 31 days, so 24 px minimum always fits. A CSS tooltip needs no script and works on focus.
+  { weekday: "narrow" })`; weekend columns are shaded by one gradient per month on every row's
+  track (equal columns make the stops exact), and today's header is marked. Bars and month-grid
+  chips are one line (`white-space: nowrap; text-overflow: ellipsis`). Hovering or focusing a bar
+  shows one shared details box (`position: fixed`, from the bar's rectangle), closed on scroll and
+  Escape; the bar's accessible name carries the same lines, marks included. A `CalendarLegend`
+  under the grid lists the five marks with their labels.
+- **Rationale**: at 1280 px the content column is about 990 px; 160 px for houses leaves about 26
+  px per day for 31 days, so 24 px always fits. A tooltip inside the bar would be cut by the
+  timeline's own scroll box below 1280 px, so the details box is drawn over the page.
 - **Alternatives considered**: a popover on click (an extra click before navigating, and the bar is
   already a link); hiding names on short stays (loses the main information).
 

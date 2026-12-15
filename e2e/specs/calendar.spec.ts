@@ -1,0 +1,213 @@
+import { expect, test, type Page } from "@playwright/test";
+import { publishGuide, signIn, uniqueEmail, type PublishedGuide } from "../helpers/guest";
+import { expectNoViolations } from "../helpers/staff";
+
+/**
+ * Spec 036a US1 and US2: the month fits on a desktop, the month bar's arrows hold still whatever
+ * the month's name, and on a phone the list shows arrivals and departures only, opening at today
+ * with its filters in a sheet. All data is fictional.
+ */
+
+/** A date in the property's calendar (≈ UTC−6), `months` from this month, on day `day`. */
+function dateIn(months: number, day: number): string {
+  const now = new Date(Date.now() - 6 * 3_600_000);
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + months, day))
+    .toISOString()
+    .slice(0, 10);
+}
+
+function today(): string {
+  return new Date(Date.now() - 6 * 3_600_000).toISOString().slice(0, 10);
+}
+
+function daysThisMonth(): number {
+  return Number(dateIn(1, 0).slice(8, 10));
+}
+
+async function addStay(
+  page: Page,
+  guide: PublishedGuide,
+  body: { checkInDate: string; checkoutDate: string; guestName?: string; guestCount?: number },
+): Promise<void> {
+  const response = await page.request.post(`${guide.base}/stays`, {
+    data: { channel: "Directo", ...body },
+  });
+  expect(response.ok(), await response.text()).toBe(true);
+}
+
+async function openCalendar(page: Page, locale = "es"): Promise<void> {
+  await page.goto(`/${locale}/calendar`);
+  await expect(page.locator(".skeleton")).toHaveCount(0);
+}
+
+/** The left edges of ‹ and ›, month after month, must never change (founder, 2026-12-15). */
+async function arrowPositions(page: Page, next: string, previous: string): Promise<string[]> {
+  const seen = new Set<string>();
+  for (let step = 0; step < 12; step += 1) {
+    const left = await page.getByRole("button", { name: previous }).boundingBox();
+    const right = await page.getByRole("button", { name: next }).boundingBox();
+    seen.add(`${left?.x}/${right?.x}`);
+    await page.getByRole("button", { name: next }).click();
+  }
+  return [...seen];
+}
+
+test("the month fits on a desktop, with details, a legend and a still month bar", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await signIn(page, uniqueEmail("calendar-desk"));
+  await page.getByRole("button", { name: "Omitir por ahora" }).click();
+  const guide = await publishGuide(page, { name: "Casa Calendario" });
+  const last = daysThisMonth();
+  await addStay(page, guide, {
+    checkInDate: dateIn(0, 1),
+    checkoutDate: dateIn(0, 2),
+    guestName: "Isabella Montenegro Valverde",
+    guestCount: 4,
+  });
+  await addStay(page, guide, {
+    checkInDate: dateIn(0, last),
+    checkoutDate: dateIn(1, 1),
+    guestName: "Tomás Ureña",
+  });
+
+  for (const width of [1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await openCalendar(page);
+    const box = page.locator(".calendar-scroll");
+    const sideways = await box.evaluate((element) => element.scrollWidth - element.clientWidth);
+    expect(sideways, `sideways scroll at ${width} px`).toBeLessThanOrEqual(0);
+    await expect(page.locator(".calendar-head .calendar-day")).toHaveCount(last);
+    const lastDay = await page.locator(".calendar-head .calendar-day").last().boundingBox();
+    const boxEdge = await box.boundingBox();
+    expect(lastDay!.x + lastDay!.width).toBeLessThanOrEqual(boxEdge!.x + boxEdge!.width);
+    expect(lastDay!.width).toBeGreaterThanOrEqual(24);
+  }
+
+  // A one-night stay: the name on one line with «…», the details on hover and on focus.
+  const short = page.getByRole("link", { name: /Isabella Montenegro Valverde/ });
+  const cut = await short.evaluate((element) => ({
+    overflow: element.scrollWidth > element.clientWidth,
+    ellipsis: getComputedStyle(element).textOverflow,
+    lines: Math.round(element.getBoundingClientRect().height),
+  }));
+  expect(cut).toMatchObject({ overflow: true, ellipsis: "ellipsis" });
+  expect(cut.lines).toBeLessThan(44);
+  await short.hover();
+  await expect(page.locator(".calendar-tip")).toContainText("Isabella Montenegro Valverde");
+  await expect(page.locator(".calendar-tip")).toContainText("4 huéspedes · Directo");
+  await page.mouse.move(0, 0);
+  await expect(page.locator(".calendar-tip")).toHaveCount(0);
+  await short.focus();
+  await expect(page.locator(".calendar-tip")).toContainText("Casa Calendario");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".calendar-tip")).toHaveCount(0);
+
+  const legend = page.getByRole("list", { name: "Marcas" });
+  await expect(legend.getByRole("listitem")).toHaveText([
+    /Abrió el enlace/,
+    /Extras por aprobar/,
+    /Extras aprobados/,
+    /Puede ser un bloqueo/,
+    /Cancelada/,
+  ]);
+
+  // The toolbar's controls share one bottom line at 1440 px.
+  const bottoms = await page
+    .locator(".calendar-toolbar > .month-bar, .calendar-toolbar select, .calendar-check")
+    .evaluateAll((elements) =>
+      elements.map((element) => Math.round(element.getBoundingClientRect().bottom)),
+    );
+  expect(Math.max(...bottoms) - Math.min(...bottoms)).toBeLessThanOrEqual(2);
+  await expectNoViolations(page, "calendar at 1440 px");
+
+  // «Hoy» keeps its slot on the current month and brings it back from another.
+  const title = await page.locator(".calendar-month").textContent();
+  const todayLink = page.getByRole("button", { name: "Hoy" });
+  await expect(todayLink).toBeHidden();
+  expect(await arrowPositions(page, "Mes siguiente", "Mes anterior")).toHaveLength(1);
+  await expect(todayLink).toBeVisible();
+  await todayLink.click();
+  await expect(page.locator(".calendar-month")).toHaveText(title ?? "");
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  expect(await arrowPositions(page, "Mes siguiente", "Mes anterior")).toHaveLength(1);
+  await expectNoViolations(page, "calendar at 1280 px");
+  await openCalendar(page, "en");
+  expect(await arrowPositions(page, "Next month", "Previous month")).toHaveLength(1);
+
+  // Between 768 and 1279 px the timeline scrolls in its own box; the house column stays.
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await openCalendar(page);
+  const scroll = page.locator(".calendar-scroll");
+  expect(await scroll.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+  const house = page.locator(".calendar-row:not(.calendar-head) .calendar-prop").first();
+  const before = await house.boundingBox();
+  await scroll.evaluate((element) => element.scrollBy({ left: 300 }));
+  const after = await house.boundingBox();
+  expect(after!.x).toBe(before!.x);
+});
+
+test("a phone lists arrivals and departures, opens at today, and keeps filters in a sheet", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page, uniqueEmail("calendar-phone"));
+  await page.getByRole("button", { name: "Omitir por ahora" }).click();
+  const guide = await publishGuide(page, { name: "Casa Agenda" });
+  // Next month, fully known: a five-night stay, a stay that starts the day it ends, and one that
+  // covers the whole month.
+  await addStay(page, guide, {
+    checkInDate: dateIn(1, 10),
+    checkoutDate: dateIn(1, 15),
+    guestName: "Lucía Mora",
+  });
+  await addStay(page, guide, {
+    checkInDate: dateIn(1, 15),
+    checkoutDate: dateIn(1, 17),
+    guestName: "Pedro Solís",
+  });
+  await addStay(page, guide, {
+    checkInDate: dateIn(0, 20),
+    checkoutDate: dateIn(2, 1),
+    guestName: "Ana Quesada",
+  });
+  const tomorrow = new Date(`${today()}T12:00:00Z`);
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  await addStay(page, guide, {
+    checkInDate: today(),
+    checkoutDate: tomorrow.toISOString().slice(0, 10),
+  });
+
+  await openCalendar(page);
+  // Only the month bar and «Filtros» above the list; today right under them.
+  await expect(page.locator(".calendar-toolbar select")).toHaveCount(0);
+  const toolbar = await page.locator(".calendar-toolbar").boundingBox();
+  const first = await page.locator(`.calendar-agenda > li[data-date="${today()}"]`).boundingBox();
+  expect(first!.y).toBeGreaterThanOrEqual(toolbar!.y + toolbar!.height - 1);
+  expect(first!.y).toBeLessThan(844);
+  await expectNoViolations(page, "calendar at 390 px");
+
+  await page.getByRole("button", { name: "Mes siguiente" }).click();
+  const on = (day: number) => page.locator(`.calendar-agenda > li[data-date="${dateIn(1, day)}"]`);
+  await expect(on(1)).toContainText("En casa");
+  await expect(on(1)).toContainText("Ana Quesada");
+  await expect(on(10).locator(".calendar-agenda-kind")).toHaveText(["Llega"]);
+  await expect(on(10)).toContainText("Lucía Mora");
+  await expect(on(12)).toHaveCount(0);
+  await expect(on(15).locator(".calendar-agenda-kind")).toHaveText(["Sale", "Llega"]);
+  await expect(on(17).locator(".calendar-agenda-kind")).toHaveText(["Sale"]);
+  const heights = await page
+    .locator(".calendar-entry")
+    .evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height));
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
+
+  await page.getByRole("button", { name: "Filtros" }).click();
+  const sheet = page.getByRole("dialog", { name: "Filtros" });
+  await sheet.getByLabel("Propiedad").selectOption({ label: "Casa Agenda" });
+  await expectNoViolations(page, "calendar filters sheet at 390 px");
+  await sheet.getByRole("button", { name: "Listo" }).click();
+  await expect(page.getByRole("button", { name: "Filtros · 1" })).toBeVisible();
+});

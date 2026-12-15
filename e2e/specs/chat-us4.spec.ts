@@ -12,9 +12,8 @@ test("quickstart 4: assistant settings are per workspace", async ({ page }) => {
   await signIn(page, uniqueEmail("chat-us4"));
   const guide = await publishGuide(page);
 
-  // Spec 032c: the settings are the Asistente card of «Ajustes».
+  // Spec 036a: the settings are the Asistente page of «Ajustes».
   await page.goto("/es/settings/assistant");
-  await expect(page).toHaveURL(/\/es\/settings#asistente$/);
   const card = page.getByRole("region", { name: "Asistente" });
   await expect(card).toBeInViewport();
   await expect(

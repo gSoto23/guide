@@ -56,11 +56,12 @@ test("quickstart 1 and 2: AI replies and the Free houses follow the plans", asyn
   const summary = page.locator(".plan-summary-card");
   await expect(summary).toContainText("USD 0 al mes");
   await expect(summary).toContainText("2 Free");
-  // Spec 032c: «Equipo» and «Plan» are cards of «Ajustes». No seat limit (spec 034a FR-005).
+  // Spec 036a: «Equipo» and «Plan» are pages of «Ajustes». No seat limit (spec 034a FR-005).
   await page.goto("/es/settings#equipo");
   await page.getByLabel("Email", { exact: true }).fill(uniqueEmail("plan-us1-agent"));
   await page.getByRole("button", { name: "Enviar invitación" }).click();
   await expect(page.getByText(/Invitación enviada/)).toBeVisible();
+  await page.goto("/es/settings/plan");
   const plan = page.getByRole("region", { name: "Plan", exact: true });
   await expect(plan.locator(".bar-row").filter({ hasText: "Free:" })).toContainText("Free: 2 de 2");
   await expect(plan.getByText(/pide a Guidesk el plan Pro o Business/)).toBeVisible();

@@ -25,7 +25,7 @@ export function PlanSummaryCard({ locale, summary }: { locale: string; summary: 
       <p className="muted">{plan("pilotNote")}</p>
       {mix ? <p className="muted">{mix}</p> : null}
       <p>{t("replies", { used: summary.aiReplies.used, limit: summary.aiReplies.limit })}</p>
-      <Link href={`/${locale}/settings#plan`}>{plan("link")}</Link>
+      <Link href={`/${locale}/settings/plan`}>{plan("link")}</Link>
     </section>
   );
 }

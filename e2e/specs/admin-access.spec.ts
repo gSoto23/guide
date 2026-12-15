@@ -49,9 +49,14 @@ test("staff signed in with an emailed code confirm with the passkey first", asyn
   await expect(page).toHaveURL(/\/es\/sign-in/);
   await signIn(page, email);
   await page.goto("/es/admin");
-  // The door's heading and the step-up modal over it share the title: the modal is the target.
+  // Spec 036a FR-034 (M-22): only the dialog, with its reason; the passkey is the main action.
   const confirm = page.getByRole("dialog", { name: "Confirma que eres tú" });
   await expect(confirm.getByRole("heading", { name: "Confirma que eres tú" })).toBeFocused();
+  await expect(page.getByText("Confirma que eres tú", { exact: true })).toHaveCount(1);
+  await expect(confirm).toContainText("El portal de admin pide tu passkey cada 12 horas.");
+  await expect(confirm.getByRole("button", { name: "Usar mi passkey" })).toHaveClass(
+    /button-primary/,
+  );
   await expectNoViolations(page, "admin passkey confirmation");
   await page.getByRole("button", { name: "Usar mi passkey" }).click();
   await expect(page.getByRole("heading", { name: "Resumen", level: 1 })).toBeVisible();

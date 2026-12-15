@@ -144,7 +144,9 @@ export function AnalyticsView({ locale }: { locale: string }) {
           {tile(
             t("metrics.unanswered"),
             format.number(value.unanswered),
-            <Link href={questionsHref}>{t("metrics.unansweredLink")}</Link>,
+            <Link className="link-row" href={questionsHref}>
+              {t("metrics.unansweredLink")}
+            </Link>,
           )}
         </StatTiles>
 

@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import type { MediaView } from "@guidesk/contracts";
 
@@ -41,12 +42,14 @@ export function AddToBlock({
   shared?: boolean;
 }) {
   const t = useTranslations("guide.builder");
+  const [error, setError] = useState<string | null>(null);
   return (
     <div className="add-to-block" role="group" aria-labelledby="add-to-block-title">
       <h3 id="add-to-block-title" className="add-to-block-title">
         {t("addToBlock")}
       </h3>
-      <div className="actions">
+      {/* Spec 036a FR-024: an even grid, with an upload's error under it. */}
+      <div className="add-to-block-grid">
         <button
           type="button"
           className="button button-secondary"
@@ -61,6 +64,7 @@ export function AddToBlock({
           label={t("video")}
           onReady={onMedia}
           disabled={disabled}
+          onError={setError}
         />
         {!shared && (
           <button
@@ -78,6 +82,7 @@ export function AddToBlock({
           label={t("photos")}
           onReady={onMedia}
           disabled={disabled}
+          onError={setError}
         />
         {!shared && (
           <MediaUploadButton
@@ -86,6 +91,7 @@ export function AddToBlock({
             label={t("document")}
             onReady={onMedia}
             disabled={disabled}
+            onError={setError}
           />
         )}
         {recommendations && (
@@ -99,6 +105,11 @@ export function AddToBlock({
           </button>
         )}
       </div>
+      {error ? (
+        <p className="field-error" role="alert">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -109,11 +120,13 @@ export function CoverUpload({
   label,
   disabled,
   onReady,
+  onError,
 }: {
   propertyId: string;
   label: string;
   disabled: boolean;
   onReady: (media: MediaView) => Promise<void>;
+  onError: (message: string | null) => void;
 }) {
   return (
     <MediaUploadButton
@@ -122,6 +135,7 @@ export function CoverUpload({
       label={label}
       onReady={(media) => onReady(media)}
       disabled={disabled}
+      onError={onError}
     />
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { PropertyDetail } from "@guidesk/contracts";
 
@@ -18,10 +19,13 @@ interface Step {
 /**
  * The property's setup steps as cards with their state (feature 022 FR-008, Enso R8): details,
  * calendar (optional), the guide, and publishing. The first step not done carries the main button;
- * once every step is done the card goes away.
+ * once every step is done the card goes away. Once one is done, the list folds into «N de 4 listos»
+ * with the next action beside it, and opens on request (spec 036a FR-029).
  */
 export function SetupSteps({ locale, property }: { locale: string; property: PropertyDetail }) {
   const t = useTranslations("properties.steps");
+  const listId = useId();
+  const [open, setOpen] = useState(false);
   const guidePath = `/${locale}/properties/${property.id}/guide`;
   const completeness = property.guide?.completeness ?? 0;
   const published = property.guide?.status === "published";
@@ -50,23 +54,43 @@ export function SetupSteps({ locale, property }: { locale: string; property: Pro
   if (steps.every((step) => step.done)) return null;
   const next =
     steps.find((step) => !step.done && !step.optional) ?? steps.find((step) => !step.done);
+  const done = steps.filter((step) => step.done).length;
+  const folded = done > 0;
+
+  const link = (step: Step, primary: boolean) => {
+    const className = primary ? "button button-primary" : "button-link";
+    const action = t(`${step.key}Action`);
+    return step.href.startsWith("#") ? (
+      <a className={className} href={step.href}>
+        {action}
+      </a>
+    ) : (
+      <Link className={className} href={step.href}>
+        {action}
+      </Link>
+    );
+  };
 
   return (
     <section className="card setup-steps" aria-labelledby="setup-steps-title">
       <h2 id="setup-steps-title">{t("title")}</h2>
-      <ol className="setup-step-list">
+      {folded ? (
+        <div className="setup-summary">
+          <button
+            type="button"
+            className="setup-toggle"
+            aria-expanded={open}
+            aria-controls={listId}
+            onClick={() => setOpen(!open)}
+          >
+            {t("progress", { done, total: steps.length })}
+          </button>
+          {next ? link(next, true) : null}
+        </div>
+      ) : null}
+      <ol className="setup-step-list" id={listId} hidden={folded && !open}>
         {steps.map((step, index) => {
           const isNext = step === next;
-          const action = t(`${step.key}Action`);
-          const link = step.href.startsWith("#") ? (
-            <a className={isNext ? "button button-primary" : "button-link"} href={step.href}>
-              {action}
-            </a>
-          ) : (
-            <Link className={isNext ? "button button-primary" : "button-link"} href={step.href}>
-              {action}
-            </Link>
-          );
           return (
             <li
               key={step.key}
@@ -84,7 +108,7 @@ export function SetupSteps({ locale, property }: { locale: string; property: Pro
                   </span>
                 </p>
                 <p className="muted">{step.body}</p>
-                {!step.done ? link : null}
+                {!step.done ? link(step, isNext && !folded) : null}
               </div>
             </li>
           );

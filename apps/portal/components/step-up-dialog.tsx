@@ -23,10 +23,13 @@ import {
  */
 export function StepUpDialog({
   methods,
+  body,
   onDone,
   onCancel,
 }: {
   methods: StepUpMethod[];
+  /** Why this screen asks, in place of the general line (the admin door, spec 036a FR-034). */
+  body?: string;
   onDone: () => void;
   onCancel: () => void;
 }) {
@@ -106,17 +109,21 @@ export function StepUpDialog({
     if (ok) onDone();
   }
 
+  const codeForm = method === "totp" || (method === "email_otp" && sent);
+
   return (
     <Modal titleId="step-up-title" onClose={onCancel} busy={busy} modal={!waitingForPasskey}>
       <h2 id="step-up-title" tabIndex={-1}>
         {t("stepUpTitle")}
       </h2>
-      <p className="muted">{t("stepUpBody")}</p>
+      <p className="muted">{body ?? t("stepUpBody")}</p>
       {methods.map((m) => (
         <button
           key={m}
           type="button"
-          className="button button-secondary"
+          // Spec 036a FR-034 (M-22): a single method is the dialog's main action, until its own
+          // code form takes that place.
+          className={`button ${methods.length === 1 && !codeForm ? "button-primary" : "button-secondary"}`}
           disabled={busy}
           onClick={() => void choose(m)}
         >
@@ -141,7 +148,7 @@ export function StepUpDialog({
           </button>
         </p>
       ) : null}
-      {method === "totp" || (method === "email_otp" && sent) ? (
+      {codeForm ? (
         <form onSubmit={submit}>
           <label htmlFor="step-up-code">{t("codeLabel")}</label>
           <input
