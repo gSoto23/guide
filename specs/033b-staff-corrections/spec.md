@@ -40,17 +40,17 @@ switch in «Todas las compras», with the same month, business and code filters.
 ### Session 2026-12-15
 
 Questions sent to the founder through the coordinator on 2026-12-15, each with a recommendation.
-The spec follows the recommendations until the answers arrive.
+The founder approved all three recommendations on 2026-12-15 («Sí, las tres»).
 
 - Q: Should the business's owners get an email when staff correct or cancel one of its purchases or
-  reverse one of its redemptions? → A (recommended, pending): yes. One email per owner, in their
+  reverse one of its redemptions? → A (founder-confirmed 2026-12-15): yes. One email per owner, in their
   language, with the purchase or redemption, what it was, what it is now, and the reason staff
   wrote. It changes what the business pays, and the Caja who registered it may not be the one who
   asked Guidesk.
-- Q: Where do staff find a redemption to reverse? → A (recommended, pending): in «Todas las
+- Q: Where do staff find a redemption to reverse? → A (founder-confirmed 2026-12-15): in «Todas las
   compras», which gets a «Compras · Canjes» switch. «Canjes» lists redemptions with the same month,
   business and code filters, and opens a detail with the items and «Revertir canje». No fifth tab.
-- Q: Can staff reverse part of a redemption (one souvenir of two)? → A (recommended, pending): no,
+- Q: Can staff reverse part of a redemption (one souvenir of two)? → A (founder-confirmed 2026-12-15): no,
   the whole redemption. A partial mistake is fixed by reversing it; the shop then redeems the right
   items with a new validation, since the points are back.
 
