@@ -4,11 +4,12 @@ import { signIn, uniqueEmail } from "../helpers/guest";
 import { latestCodeFor, latestMessageTo, waitForSubject } from "../helpers/mailpit";
 
 /**
- * Spec 032c US2 (quickstart 4 and 5, T027): «Ajustes» is one page. The owner saves the tone, the
- * instructions and the urgent phone with one «Guardar ajustes», invites an invitado from «Equipo»,
- * and every old settings address lands on its card or on «Espacio de trabajo» in «Cuenta». The
- * invitado reads the Asistente card and gets no Plan or Equipo; Extras shows them the channels.
- * Fictional data.
+ * Spec 032c US2 (quickstart 4 and 5, T027) and spec 036a US3: «Ajustes» is a list of sections,
+ * each on its own page. The owner saves the tone, the instructions and the urgent phone with one
+ * «Guardar ajustes» from the bar at the foot of the screen, invites an invitado from «Equipo», and
+ * every old settings address lands on its page or on «Espacio de trabajo» in «Cuenta». The
+ * invitado reads Asistente and gets no Plan or Equipo; Extras shows them the channels. Fictional
+ * data.
  */
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -25,16 +26,36 @@ test("quickstart 4 and 5: «Ajustes» for an owner and an invitado", async ({ pa
   test.setTimeout(240_000);
   await signIn(page, uniqueEmail("settings-owner"));
 
-  // The page: its subtitle, the three cards, and the Cuenta and Seguridad rows.
+  // The list: its subtitle and the five sections, each opening its page.
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/es/settings");
   await expect(page.getByText("Asistente, plan, equipo, cuenta y seguridad")).toBeVisible();
-  const assistant = page.getByRole("region", { name: "Asistente", exact: true });
+  await expect(page.locator(".settings-row")).toHaveText([
+    /Asistente.*Tono, instrucciones y a quién avisar\./,
+    /Plan/,
+    /Equipo/,
+    /Cuenta/,
+    /Seguridad/,
+  ]);
+  await expectNoViolations(page, "«Ajustes», the list");
+  await page.locator(".settings-row").filter({ hasText: "Plan" }).click();
+  await expect(page).toHaveURL(/\/es\/settings\/plan$/);
   await expect(page.getByRole("region", { name: "Plan", exact: true })).toContainText(
     "Respuestas de IA",
   );
-  await expect(page.getByRole("region", { name: "Equipo", exact: true })).toBeVisible();
-  await expect(page.locator(".settings-row")).toHaveText([/Cuenta/, /Seguridad/]);
+  await page.locator(".back-link").click();
+  await expect(page).toHaveURL(/\/es\/settings$/);
+  await page.locator(".settings-row").filter({ hasText: "Asistente" }).click();
+  const assistant = page.getByRole("region", { name: "Asistente", exact: true });
   await expect(assistant.getByText(/^El chat responde solo con lo que está en la guía\./)).toBeVisible();
+
+  // «Guardar ajustes» stays at the foot of the screen, above the tab bar, while the form is in view.
+  const save = assistant.getByRole("button", { name: "Guardar ajustes" });
+  await expect(save).toBeInViewport();
+  const bar = await page.locator(".bottom-bar").boundingBox();
+  const saveBox = await save.boundingBox();
+  expect(saveBox!.y + saveBox!.height).toBeLessThanOrEqual(bar!.y);
+  await page.setViewportSize({ width: 1280, height: 900 });
 
   // One save sends the assistant's settings and the contacts; a reload keeps them.
   await assistant.getByRole("radio", { name: "Formal", exact: true }).check();
@@ -55,15 +76,15 @@ test("quickstart 4 and 5: «Ajustes» for an owner and an invitado", async ({ pa
   await page.keyboard.press("ArrowLeft");
   await expect(assistant.getByRole("radio", { name: "Cercano", exact: true })).toBeChecked();
 
-  // Old addresses land on their card, or on «Espacio de trabajo» in «Cuenta».
-  for (const [path, card] of [
-    ["/es/settings/assistant", "asistente"],
-    ["/es/settings/plan", "plan"],
-    ["/es/settings/members", "equipo"],
+  // Old addresses land on their page, or on «Espacio de trabajo» in «Cuenta».
+  for (const [anchor, path, name] of [
+    ["asistente", "assistant", "Asistente"],
+    ["plan", "plan", "Plan"],
+    ["equipo", "members", "Equipo"],
   ] as const) {
-    await page.goto(path);
-    await expect(page).toHaveURL(new RegExp(`/es/settings#${card}$`));
-    await expect(page.locator(`#${card}`)).toBeInViewport();
+    await page.goto(`/es/settings#${anchor}`);
+    await expect(page).toHaveURL(new RegExp(`/es/settings/${path}$`));
+    await expect(page.getByRole("region", { name, exact: true })).toBeVisible();
   }
   await page.goto("/es/settings/workspace");
   await expect(page).toHaveURL(/\/es\/settings\/account#espacio$/);
@@ -72,7 +93,7 @@ test("quickstart 4 and 5: «Ajustes» for an owner and an invitado", async ({ pa
 
   // «Equipo»: invite an invitado.
   const agentEmail = uniqueEmail("settings-agent");
-  await page.goto("/es/settings#equipo");
+  await page.goto("/es/settings/members");
   const team = page.getByRole("region", { name: "Equipo", exact: true });
   await expect(team.getByText(/No ve los códigos de acceso ni Ganancias/)).toBeVisible();
   await team.getByLabel("Email", { exact: true }).fill(agentEmail);
@@ -97,15 +118,18 @@ test("quickstart 4 and 5: «Ajustes» for an owner and an invitado", async ({ pa
   await expect(agent.getByText(/Ya formas parte de/)).toBeVisible();
 
   await agent.goto("/es/settings");
+  await expect(agent.locator(".settings-row")).toHaveText([/Asistente/, /Cuenta/, /Seguridad/]);
+  await agent.goto("/es/settings/assistant");
   const readOnly = agent.getByRole("region", { name: "Asistente", exact: true });
   await expect(
     readOnly.getByText("Solo propietarios y administradores pueden cambiar estos ajustes."),
   ).toBeVisible();
   await expect(readOnly.getByRole("radio", { name: "Formal", exact: true })).toBeDisabled();
   await expect(readOnly.getByRole("button", { name: "Guardar ajustes" })).toHaveCount(0);
-  await expect(agent.getByRole("region", { name: "Plan", exact: true })).toHaveCount(0);
-  await expect(agent.getByRole("region", { name: "Equipo", exact: true })).toHaveCount(0);
   await expectNoViolations(agent, "«Ajustes», invitado");
+  await agent.goto("/es/settings/members");
+  await expect(agent.getByText("No tienes acceso a esta sección.")).toBeVisible();
+  await expect(agent.getByRole("region", { name: "Equipo", exact: true })).toHaveCount(0);
 
   await agent.goto("/es/extras");
   const summary = agent.getByRole("region", { name: "Cómo te llegan los pedidos" });

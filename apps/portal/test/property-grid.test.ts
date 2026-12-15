@@ -81,7 +81,7 @@ describe("the property grid (spec 032a US2, T015)", () => {
     expect(html).toContain("Durante el piloto no se cobra.");
     expect(html).toContain("2 Pro · 1 Business · 1 Free");
     expect(html).toContain("Respuestas: 120 de 450 este mes");
-    expect(html).toContain('href="/es/settings#plan"');
+    expect(html).toContain('href="/es/settings/plan"');
     expect(html).toContain("Ver plan ›");
   });
 });

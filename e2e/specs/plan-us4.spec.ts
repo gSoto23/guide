@@ -21,8 +21,8 @@ test("quickstart 3 and 4: plans set by staff, the Plan card and the house pills"
   await publishGuide(page, { name: house });
   const workspaceId = await workspaceIdOf(page);
 
-  // Spec 032c: the Plan card of «Ajustes».
-  await page.goto("/es/settings");
+  // Spec 036a: «Plan» is a page of «Ajustes».
+  await page.goto("/es/settings/plan");
   const card = page.getByRole("region", { name: "Plan", exact: true });
   await expect(card.getByText("Plan por propiedad")).toBeVisible();
   await expect(card.locator(".bar-row").filter({ hasText: house })).toContainText(
@@ -95,7 +95,7 @@ test("quickstart 3 and 4: plans set by staff, the Plan card and the house pills"
 
   // An agent joins (no seat limit since spec 034a) and can't see the plans.
   const agentEmail = uniqueEmail("plan-us4-agent");
-  await page.goto("/es/settings#equipo");
+  await page.goto("/es/settings/members");
   await page.getByLabel("Email", { exact: true }).fill(agentEmail);
   await page.getByRole("radio", { name: /Invitado/ }).check();
   await page.getByRole("button", { name: "Enviar invitación" }).click();
@@ -116,14 +116,12 @@ test("quickstart 3 and 4: plans set by staff, the Plan card and the house pills"
   await agent.getByRole("button", { name: "Entrar" }).click();
   await agent.getByRole("button", { name: "Aceptar invitación" }).click();
   await expect(agent.getByText(/Ya formas parte de/)).toBeVisible();
-  // An invitado reads the Asistente card and gets no Plan or Equipo, even from the old address.
+  // An invitado gets no Plan, and «Ajustes» doesn't list Plan or Equipo for them.
   await agent.goto("/es/settings/plan");
-  await expect(agent).toHaveURL(/\/es\/settings#plan$/);
-  await expect(
-    agent.getByText("Solo propietarios y administradores pueden cambiar estos ajustes."),
-  ).toBeVisible();
+  await expect(agent.getByText("No tienes acceso a esta sección.")).toBeVisible();
   await expect(agent.getByRole("region", { name: "Plan", exact: true })).toHaveCount(0);
-  await expect(agent.getByRole("region", { name: "Equipo", exact: true })).toHaveCount(0);
+  await agent.goto("/es/settings");
+  await expect(agent.locator(".settings-row")).toHaveText([/Asistente/, /Cuenta/, /Seguridad/]);
   await expect(agent.locator(".plan-banner")).toHaveCount(0);
   await context.close();
 });

@@ -29,12 +29,12 @@ const FR_012: readonly [string, string][] = [
   ["/properties/new/listing", "/properties/new"],
   // Spec 032c FR-009.
   [`/properties/${PROPERTY}/analytics`, `/analytics?propertyId=${PROPERTY}`],
-  // Spec 032c FR-016.
-  ["/settings/assistant", "/settings#asistente"],
-  ["/settings/plan", "/settings#plan"],
-  ["/settings/members", "/settings#equipo"],
+  // Spec 032c FR-015.
   ["/settings/workspace", "/settings/account#espacio"],
 ];
+
+/** Spec 036a FR-017: Asistente, Plan and Equipo are pages again, so nothing redirects them. */
+const PAGES = ["/settings/assistant", "/settings/plan", "/settings/members"];
 
 /** Next's source syntax, enough for these entries: `:name(pattern)` captures, the rest is literal. */
 function matcher(source: string): RegExp {
@@ -76,6 +76,10 @@ describe("removed-route redirects", () => {
       ]);
     },
   );
+
+  it.each(PAGES)("%s is a page of its own, not a redirect", (path) => {
+    expect(resolve(`/es${path}`)).toEqual([]);
+  });
 
   it("never matches another origin or an unknown locale", () => {
     expect(resolve("//evil.example")).toEqual([]);

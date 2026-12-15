@@ -213,7 +213,9 @@ export function StayView({ locale, stayId }: { locale: string; stayId: string })
           </p>
           {view.canManage ? (
             <p>
-              <Link href={`/${locale}/properties/${property.id}/share`}>{t("share")}</Link>
+              <Link className="link-row" href={`/${locale}/properties/${property.id}/share`}>
+                {t("share")}
+              </Link>
             </p>
           ) : null}
         </section>

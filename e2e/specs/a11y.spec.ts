@@ -70,7 +70,7 @@ test("auth, onboarding, settings, and invitation screens have no WCAG A/AA viola
 
   // The invitation page as the invitee sees it before signing in.
   const invitee = uniqueEmail("a11y-invitee");
-  await page.goto("/es/settings#equipo");
+  await page.goto("/es/settings/members");
   await page.getByLabel("Email", { exact: true }).fill(invitee);
   await page.getByRole("button", { name: "Enviar invitación" }).click();
   await expect(page.getByText(`Invitación enviada a ${invitee}`)).toBeVisible();
@@ -358,10 +358,10 @@ test("assistant settings screens have no WCAG A/AA violations (feature 007 T047)
   await signIn(host, uniqueEmail("a11y-settings"));
   const guide = await publishGuide(host);
 
-  await host.goto("/es/settings");
-  await expect(host.getByRole("heading", { name: "Asistente", level: 2 })).toBeVisible();
+  await host.goto("/es/settings/assistant");
+  await expect(host.getByRole("heading", { name: "Asistente", level: 1 })).toBeVisible();
   await host.getByRole("radio", { name: "Solo a estas personas" }).check();
-  await expectNoViolations(host, "«Ajustes» with the assistant's members");
+  await expectNoViolations(host, "«Asistente» with the assistant's members");
 
   // Spec 032b: the test chat sits beside the preview; on a phone it opens as a sheet.
   await host.goto(`/en/properties/${guide.propertyId}/guide/preview`);
@@ -535,7 +535,7 @@ test("the Plan card and the AI usage banner have no WCAG A/AA violations (featur
     ["en", 1280],
   ] as const) {
     await host.setViewportSize({ width, height: 844 });
-    await host.goto(`/${locale}/settings#plan`);
+    await host.goto(`/${locale}/settings/plan`);
     await expect(host.locator(".bar-row").first()).toBeVisible();
     await expect(host.locator(".plan-banner")).toBeVisible();
     await expectNoViolations(host, `the Plan card with the banner (${locale}, ${width} px)`);

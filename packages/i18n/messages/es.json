@@ -647,7 +647,9 @@
       "saveAlt": "Guardar descripción",
       "saved": "Foto de portada guardada.",
       "removed": "Foto de portada quitada.",
-      "processing": "La foto todavía se está procesando. Prueba otra vez en un momento."
+      "processing": "La foto todavía se está procesando. Prueba otra vez en un momento.",
+      "edit": "Editar foto",
+      "done": "Listo"
     },
     "steps": {
       "title": "Primeros pasos",
@@ -665,7 +667,8 @@
       "guideAction": "Armar mi guía",
       "publish": "Publica la guía",
       "publishBody": "Tus huéspedes la abren con el enlace o el código QR.",
-      "publishAction": "Revisar y publicar"
+      "publishAction": "Revisar y publicar",
+      "progress": "{done} de {total} listos"
     },
     "house": {
       "title": "Datos de la casa",
@@ -759,6 +762,13 @@
         "hours": "Horario",
         "location": "Ubicación del centro de salud",
         "nameRequired": "Escribe el nombre del centro de salud, o borra su teléfono, horario y ubicación."
+      },
+      "sections": {
+        "timesHelp": "Se muestran en el check-in de la guía.",
+        "wifiHelp": "La red y la contraseña que ve el huésped en la guía.",
+        "access": "Acceso",
+        "accessHelp": "Cómo entra el huésped a la casa y sus códigos.",
+        "addressHelp": "Para «Cómo llegar» y el mapa de la guía."
       }
     },
     "tabs": {
@@ -838,9 +848,9 @@
     "cancel": "Cancelar",
     "sessionsTitle": "Dispositivos con sesión abierta",
     "unknownDevice": "Dispositivo desconocido",
-    "thisDevice": "este dispositivo",
+    "thisDevice": "Este dispositivo",
     "signOutDevice": "Cerrar sesión",
-    "signOutOthers": "Cerrar sesión en los demás dispositivos",
+    "signOutOthers": "Cerrar las demás sesiones",
     "signOut": "Cerrar sesión",
     "stepUpTitle": "Confirma que eres tú",
     "stepUpBody": "Por seguridad, confirma tu identidad para continuar.",
@@ -859,7 +869,11 @@
       "totp": "Usar mi app de autenticación",
       "email_otp": "Enviarme un código por email"
     },
-    "logLink": "Ver el registro de seguridad"
+    "logLink": "Ver el registro de seguridad",
+    "device": "{browser} en {os}",
+    "browser": "Navegador",
+    "lastActive": "Activa {when}",
+    "passkeyAddedOn": "Agregada el {date}"
   },
   "team": {
     "title": "Equipo",
@@ -958,6 +972,8 @@
     "title": "Ajustes",
     "back": "Ajustes",
     "loading": "Cargando…",
+    "sections": "Secciones de Ajustes",
+    "unavailable": "No tienes acceso a esta sección.",
     "help": "Asistente, plan, equipo, cuenta y seguridad",
     "workspace": {
       "title": "Espacio de trabajo",
@@ -1020,6 +1036,18 @@
     "pending": "Este espacio de trabajo se va a eliminar.",
     "pendingLink": "Restaurarlo en Cuenta",
     "rows": {
+      "assistant": {
+        "title": "Asistente",
+        "body": "Tono, instrucciones y a quién avisar."
+      },
+      "plan": {
+        "title": "Plan",
+        "body": "Tu plan, las respuestas de IA del mes y las recargas."
+      },
+      "members": {
+        "title": "Equipo",
+        "body": "Invitar personas y sus roles."
+      },
       "account": {
         "title": "Cuenta",
         "body": "Tu correo, tus datos, el espacio de trabajo y eliminar tu cuenta."
@@ -2209,6 +2237,9 @@
     "channel": "Canal",
     "allChannels": "Todos los canales",
     "showCancelled": "Mostrar canceladas",
+    "filters": "Filtros",
+    "filtersCount": "Filtros · {count}",
+    "done": "Listo",
     "today": "Hoy",
     "previous": "Mes anterior",
     "next": "Mes siguiente",
@@ -2218,13 +2249,17 @@
     "guests": "{count, plural, one {# huésped} other {# huéspedes}}",
     "mayBeBlock": "Puede ser un bloqueo",
     "cancelled": "Cancelada",
-    "continues": "Continúa",
     "markLink": "Abrió el enlace",
-    "markWaiting": "{count, plural, one {# extra pendiente} other {# extras pendientes}}",
+    "markWaiting": "{count, plural, one {# extra por aprobar} other {# extras por aprobar}}",
     "markExtras": "{count, plural, one {# extra aprobado} other {# extras aprobados}}",
+    "legend": {
+      "title": "Marcas",
+      "waiting": "Extras por aprobar",
+      "extras": "Extras aprobados"
+    },
     "arrives": "Llega",
     "leaves": "Sale",
-    "staying": "En curso",
+    "inHouse": "En casa",
     "open": "Ver estadía",
     "readOnly": "Solo lectura: Guidesk no cambia fechas ni disponibilidad en tus plataformas."
   },
@@ -2301,7 +2336,6 @@
     },
     "access": {
       "loading": "Cargando…",
-      "confirmTitle": "Confirma que eres tú",
       "confirmBody": "El portal de admin pide tu passkey cada 12 horas.",
       "passkeyTitle": "Necesitas una passkey",
       "passkeyBody": "El portal de admin solo se abre con una passkey. Agrégala en Seguridad y vuelve.",

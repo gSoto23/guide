@@ -35,9 +35,19 @@ test("a cover photo shows on the property, the list, and the guest guide (US1)",
   // Processing runs in the worker; the cover appears once the photo is ready.
   await expect(page.locator("img.cover-photo")).toBeVisible({ timeout: 120_000 });
   await expect(page.getByRole("status")).toContainText("Foto de portada guardada.");
-  await page.getByLabel("Descripción de la foto").fill("Fachada con palmeras");
-  await page.getByRole("button", { name: "Guardar descripción" }).click();
+  // Spec 036a FR-028: one «Editar foto» on the photo opens a sheet with the description and
+  // the other actions.
+  await expect(page.getByRole("button", { name: "Quitar foto" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Editar foto" }).click();
+  const sheet = page.getByRole("dialog", { name: "Foto de portada" });
+  await expect(sheet.getByRole("button", { name: "Cambiar foto" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Quitar foto" })).toBeVisible();
+  await sheet.getByLabel("Descripción de la foto").fill("Fachada con palmeras");
+  await sheet.getByRole("button", { name: "Guardar descripción" }).click();
   await expect(page.locator("img.cover-photo")).toHaveAttribute("alt", "Fachada con palmeras");
+  await expectNoViolations(page, "the cover photo sheet");
+  await sheet.getByRole("button", { name: "Listo" }).click();
+  await expect(sheet).toHaveCount(0);
   await expectNoViolations(page, "property with a cover");
 
   await page.goto("/es/properties");

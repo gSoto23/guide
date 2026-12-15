@@ -32,7 +32,6 @@ export function PlanCard({ locale, workspace }: { locale: string; workspace: Cur
     return () => controller.abort();
   }, [workspace]);
 
-  const titleId = `${id}-title`;
   let body;
   if (failed) {
     body = (
@@ -53,7 +52,7 @@ export function PlanCard({ locale, workspace }: { locale: string; workspace: Cur
     ];
     body = (
       <>
-        <h3 id={`${id}-houses`}>{t("perHouseTitle")}</h3>
+        <h2 id={`${id}-houses`}>{t("perHouseTitle")}</h2>
         {summary.properties.length === 0 ? (
           <p className="muted">{t("noHouses")}</p>
         ) : (
@@ -128,7 +127,7 @@ export function PlanCard({ locale, workspace }: { locale: string; workspace: Cur
           )}
         </p>
 
-        <h3>{t("topUpsTitle")}</h3>
+        <h2>{t("topUpsTitle")}</h2>
         <p className="muted">{t("topUpsIntro")}</p>
         {topUps.balance > 0 ? (
           <>
@@ -174,9 +173,9 @@ export function PlanCard({ locale, workspace }: { locale: string; workspace: Cur
 
         <details className="plan-details">
           <summary>{t("details")}</summary>
-          <h3>{t("whatCountsTitle")}</h3>
+          <h2>{t("whatCountsTitle")}</h2>
           <p>{t("whatCounts")}</p>
-          <h3>{t("changePlan")}</h3>
+          <h2>{t("changePlan")}</h2>
           <p>{t("changeBody")}</p>
           <p>
             {t("workspaceId")}: <code className="plan-id">{summary.workspaceId}</code>
@@ -193,10 +192,6 @@ export function PlanCard({ locale, workspace }: { locale: string; workspace: Cur
     );
   }
 
-  return (
-    <section id="plan" className="card settings-card-panel" aria-labelledby={titleId}>
-      <h2 id={titleId}>{t("title")}</h2>
-      {body}
-    </section>
-  );
+  // The page's title names the section (spec 036a FR-017).
+  return <div className="card settings-card-panel">{body}</div>;
 }

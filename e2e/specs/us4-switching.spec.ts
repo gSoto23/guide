@@ -49,7 +49,7 @@ test("V13: a co-host switches between workspaces in under 2 s, seeing only each 
   const marco = await newPage(browser);
   await signIn(marco, marcoEmail);
   await renameCurrentWorkspace(marco, marcoWorkspace);
-  await marco.goto("/es/settings#equipo");
+  await marco.goto("/es/settings/members");
   await marco.getByLabel("Email", { exact: true }).fill(luisaEmail);
   await marco.getByRole("button", { name: "Enviar invitación" }).click();
   await expect(marco.getByText(`Invitación enviada a ${luisaEmail}`)).toBeVisible();
@@ -59,11 +59,11 @@ test("V13: a co-host switches between workspaces in under 2 s, seeing only each 
   await luisa.getByRole("button", { name: "Aceptar invitación" }).click();
   await expect(luisa.getByText(/Ya formas parte de/)).toBeVisible();
 
-  // In Marco's workspace she is an agent: the current workspace shows, and only agent actions.
-  await luisa.goto("/es/settings");
+  // In Marco's workspace she is an agent: the current workspace shows, and no «Equipo».
+  await luisa.goto("/es/settings/members");
   const current = luisa.getByTestId("current-workspace");
   await expect(current).toHaveText(marcoWorkspace);
-  await expect(luisa.getByRole("region", { name: "Asistente", exact: true })).toBeVisible();
+  await expect(luisa.getByText("No tienes acceso a esta sección.")).toBeVisible();
   await expect(luisa.getByRole("region", { name: "Equipo", exact: true })).toHaveCount(0);
 
   // Two taps to switch to her own workspace, in under 2 s.

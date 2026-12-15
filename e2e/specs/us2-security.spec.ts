@@ -25,6 +25,8 @@ test("V5: register a passkey, sign out, and sign in with it", async ({ page }) =
   await page.goto("/es/settings/security");
   await page.getByRole("button", { name: "Agregar passkey" }).click();
   await expect(page.getByText("Passkey agregada.")).toBeVisible();
+  // Spec 036a FR-032: each passkey shows the date it was added.
+  await expect(page.locator(".security-row").getByText(/^Agregada el /)).toBeVisible();
 
   await page.getByRole("button", { name: "Cerrar sesión", exact: true }).click();
   await expect(page).toHaveURL(/\/es\/sign-in/);
@@ -41,7 +43,19 @@ test("V7: a sign-in from a new device sends an alert email", async ({ browser })
   await first.close();
 
   const second = await browser.newContext({ baseURL: PORTAL_URL, locale: "es-CR" });
-  await signInWithEmail(await second.newPage(), email);
+  const page = await second.newPage();
+  await signInWithEmail(page, email);
+
+  // Spec 036a FR-032: the bulk sign-out first, this device first, names in the page's language.
+  await page.goto("/es/settings/security");
+  const sessions = page.getByRole("region", { name: "Dispositivos con sesión abierta" });
+  const rows = sessions.locator(".security-row");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText("Este dispositivo");
+  await expect(rows.first()).toContainText(/Chrome en |Navegador en /);
+  await expect(rows.nth(1)).toContainText(/Activa /);
+  const bulk = await sessions.getByRole("button", { name: "Cerrar las demás sesiones" }).boundingBox();
+  expect(bulk!.y).toBeLessThan((await rows.first().boundingBox())!.y);
   await second.close();
 
   expect(await waitForSubject(email, "Nuevo inicio de sesión")).toContain("Nuevo inicio de sesión en Guidesk");

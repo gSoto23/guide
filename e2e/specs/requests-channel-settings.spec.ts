@@ -15,7 +15,7 @@ test("the contacts in «Ajustes»: hints, field errors and a version conflict", 
   const summary = page.getByRole("region", { name: "Cómo te llegan los pedidos" });
   await expect(summary).toContainText("Desactivado");
   await summary.getByRole("link", { name: "Cambiar en Ajustes" }).click();
-  await expect(page).toHaveURL(/\/es\/settings#asistente$/);
+  await expect(page).toHaveURL(/\/es\/settings\/assistant$/);
 
   const card = page.getByRole("region", { name: "Asistente", exact: true });
   await expect(

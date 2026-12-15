@@ -647,7 +647,9 @@
       "saveAlt": "Save description",
       "saved": "Cover photo saved.",
       "removed": "Cover photo removed.",
-      "processing": "The photo is still being processed. Try again in a moment."
+      "processing": "The photo is still being processed. Try again in a moment.",
+      "edit": "Edit photo",
+      "done": "Done"
     },
     "steps": {
       "title": "Getting started",
@@ -665,7 +667,8 @@
       "guideAction": "Build my guide",
       "publish": "Publish the guide",
       "publishBody": "Guests open it with the link or the QR code.",
-      "publishAction": "Review and publish"
+      "publishAction": "Review and publish",
+      "progress": "{done} of {total} done"
     },
     "house": {
       "title": "House details",
@@ -759,6 +762,13 @@
         "hours": "Hours",
         "location": "Health center location",
         "nameRequired": "Type the health center's name, or clear its phone, hours, and location."
+      },
+      "sections": {
+        "timesHelp": "Shown in the guide's check-in.",
+        "wifiHelp": "The network and password guests see in the guide.",
+        "access": "Access",
+        "accessHelp": "How guests get into the house, and its codes.",
+        "addressHelp": "For directions and the map in the guide."
       }
     },
     "tabs": {
@@ -838,9 +848,9 @@
     "cancel": "Cancel",
     "sessionsTitle": "Signed-in devices",
     "unknownDevice": "Unknown device",
-    "thisDevice": "this device",
+    "thisDevice": "This device",
     "signOutDevice": "Sign out",
-    "signOutOthers": "Sign out of all other devices",
+    "signOutOthers": "Sign out of other sessions",
     "signOut": "Sign out",
     "stepUpTitle": "Confirm it's you",
     "stepUpBody": "For your security, confirm your identity to continue.",
@@ -859,7 +869,11 @@
       "totp": "Use my authenticator app",
       "email_otp": "Email me a code"
     },
-    "logLink": "See the security log"
+    "logLink": "See the security log",
+    "device": "{browser} on {os}",
+    "browser": "Browser",
+    "lastActive": "Active {when}",
+    "passkeyAddedOn": "Added {date}"
   },
   "team": {
     "title": "Team",
@@ -958,6 +972,8 @@
     "title": "Settings",
     "back": "Settings",
     "loading": "Loading…",
+    "sections": "Settings sections",
+    "unavailable": "You don't have access to this section.",
     "help": "Assistant, plan, team, account and security",
     "workspace": {
       "title": "Workspace",
@@ -1020,6 +1036,18 @@
     "pending": "This workspace is going to be deleted.",
     "pendingLink": "Restore it in Account",
     "rows": {
+      "assistant": {
+        "title": "Assistant",
+        "body": "Tone, instructions and who to alert."
+      },
+      "plan": {
+        "title": "Plan",
+        "body": "Your plan, this month's AI answers and top-ups."
+      },
+      "members": {
+        "title": "Team",
+        "body": "Invite people and set their roles."
+      },
       "account": {
         "title": "Account",
         "body": "Your email, your data, the workspace, and deleting your account."
@@ -2209,6 +2237,9 @@
     "channel": "Channel",
     "allChannels": "All channels",
     "showCancelled": "Show cancelled",
+    "filters": "Filters",
+    "filtersCount": "Filters · {count}",
+    "done": "Done",
     "today": "Today",
     "previous": "Previous month",
     "next": "Next month",
@@ -2218,13 +2249,17 @@
     "guests": "{count, plural, one {# guest} other {# guests}}",
     "mayBeBlock": "May be a block",
     "cancelled": "Cancelled",
-    "continues": "Continues",
     "markLink": "Opened the link",
-    "markWaiting": "{count, plural, one {# pending extra} other {# pending extras}}",
+    "markWaiting": "{count, plural, one {# extra to approve} other {# extras to approve}}",
     "markExtras": "{count, plural, one {# approved extra} other {# approved extras}}",
+    "legend": {
+      "title": "Marks",
+      "waiting": "Extras to approve",
+      "extras": "Approved extras"
+    },
     "arrives": "Arrives",
     "leaves": "Leaves",
-    "staying": "Staying",
+    "inHouse": "In the house",
     "open": "View stay",
     "readOnly": "Read-only: Guidesk never changes dates or availability on your platforms."
   },
@@ -2301,7 +2336,6 @@
     },
     "access": {
       "loading": "Loading…",
-      "confirmTitle": "Confirm it's you",
       "confirmBody": "The admin portal asks for your passkey every 12 hours.",
       "passkeyTitle": "You need a passkey",
       "passkeyBody": "The admin portal only opens with a passkey. Add one in Security and come back.",

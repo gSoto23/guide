@@ -15,6 +15,9 @@ const GIVE_UP_MS = 4 * 60 * 1000;
  * re-encoded in the browser first (which also drops their location data early), files go straight
  * to the uploads bucket through a presigned form, and the media is ready once the worker has
  * checked and cleaned it. `onReady` also gets the file's name, a PDF's first title.
+ *
+ * The file input and the button are siblings with no wrapper, so the button is a member of its
+ * parent's row; a parent with `onError` shows the message under that row (spec 036a FR-023).
  */
 export function MediaUploadButton({
   propertyId,
@@ -22,19 +25,23 @@ export function MediaUploadButton({
   label,
   onReady,
   disabled,
+  onError,
 }: {
   propertyId: string;
   kind: "image" | "video" | "document";
   label: string;
   onReady: (media: MediaView, fileName: string) => Promise<void>;
   disabled?: boolean;
+  /** Where the parent shows a failed upload's message; without it, it shows after the button. */
+  onError?: (message: string | null) => void;
 }) {
   const t = useTranslations("guide.media");
   const errors = useTranslations("errors");
   const workspace = useWorkspace();
   const input = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<"idle" | "uploading" | "processing">("idle");
-  const [message, setMessage] = useState<string | null>(null);
+  const [ownMessage, setOwnMessage] = useState<string | null>(null);
+  const setMessage = onError ?? setOwnMessage;
 
   async function pick(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -119,7 +126,7 @@ export function MediaUploadButton({
   }
 
   return (
-    <span className="file-buttons">
+    <>
       <input
         ref={input}
         type="file"
@@ -148,11 +155,11 @@ export function MediaUploadButton({
             ? t("processing")
             : label}
       </button>
-      {message && (
+      {ownMessage && (
         <span className="field-error" role="alert">
-          {message}
+          {ownMessage}
         </span>
       )}
-    </span>
+    </>
   );
 }

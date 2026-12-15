@@ -162,12 +162,17 @@ export function TodayStayCard({
           ) : (
             <p className="muted">{t("card.noCode")}</p>
           )}
-          <Link href={`/${locale}/calendar/stays/${today.stayId}`}>{t("card.openStay")}</Link>
+          <Link className="link-row" href={`/${locale}/calendar/stays/${today.stayId}`}>
+            {t("card.openStay")}
+          </Link>
         </>
       ) : (
         <>
           <p className="muted">{t("card.noStay")}</p>
-          <Link href={`/${locale}/calendar?propertyId=${encodeURIComponent(propertyId)}`}>
+          <Link
+            className="link-row"
+            href={`/${locale}/calendar?propertyId=${encodeURIComponent(propertyId)}`}
+          >
             {s("today.stays")}
           </Link>
         </>
@@ -212,7 +217,9 @@ export function PropertyMonthCard({
           </div>
         ))}
       </dl>
-      <Link href={`/${locale}/analytics?propertyId=${propertyId}`}>{analytics("open")}</Link>
+      <Link className="link-row" href={`/${locale}/analytics?propertyId=${propertyId}`}>
+        {analytics("open")}
+      </Link>
     </section>
   );
 }

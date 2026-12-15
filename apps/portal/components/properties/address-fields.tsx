@@ -178,7 +178,7 @@ export function AddressFields({
           onChange={(event) => onChange({ ...value, line1: event.target.value })}
           onBlur={onBlur}
         />
-        <span className="muted" id="house-address-signs-help">
+        <span className="field-hint" id="house-address-signs-help">
           {t("signsHelp")}
         </span>
         {error("line1")}
@@ -205,6 +205,7 @@ export function AddressFields({
           {t("postalCode")}
           <input
             id="house-address-postalCode"
+            className="field-short"
             maxLength={20}
             inputMode="numeric"
             disabled={disabled}

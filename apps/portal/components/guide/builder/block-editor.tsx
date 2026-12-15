@@ -78,6 +78,7 @@ export function BlockEditor({
   const [conflict, setConflict] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [coverError, setCoverError] = useState<string | null>(null);
   const [addingRecommendation, setAddingRecommendation] = useState(false);
   const canEdit = view.canEdit;
   const fixed = section.kind === FIXED_KIND;
@@ -418,6 +419,7 @@ export function BlockEditor({
               onReady={async (media) => {
                 await patch({ coverMediaId: media.id });
               }}
+              onError={setCoverError}
             />
             {cover && (
               <button
@@ -432,6 +434,11 @@ export function BlockEditor({
           </div>
         )}
       </div>
+      {coverError ? (
+        <p className="field-error" role="alert">
+          {coverError}
+        </p>
+      ) : null}
 
       {canEdit && section.kind === "custom" ? (
         <form className="block-name" onSubmit={rename}>

@@ -80,16 +80,14 @@ export function AdminGate({ locale, children }: { locale: string; children: Reac
   return (
     <main className="admin-door">
       {state.kind === "loading" ? <LoadingSkeleton label={t("loading")} /> : null}
+      {/* Spec 036a FR-034 (M-22): only the dialog, so its title isn't repeated behind it. */}
       {state.kind === "step_up" ? (
-        <>
-          <h1>{t("confirmTitle")}</h1>
-          <p className="muted">{t("confirmBody")}</p>
-          <StepUpDialog
-            methods={["passkey"]}
-            onDone={() => void load()}
-            onCancel={() => router.replace(`/${locale}/start`)}
-          />
-        </>
+        <StepUpDialog
+          methods={["passkey"]}
+          body={t("confirmBody")}
+          onDone={() => void load()}
+          onCancel={() => router.replace(`/${locale}/start`)}
+        />
       ) : null}
       {state.kind === "passkey" ? (
         <div className="card">

@@ -124,7 +124,7 @@ test("quickstart 3: locked fields, references, code warnings, and the agent view
   await expect(owner.getByText("4821")).toHaveCount(0);
 
   // An agent sees only that the fields exist (FR-063, AC-SEC-001).
-  await owner.goto("/es/settings#equipo");
+  await owner.goto("/es/settings/members");
   const agentEmail = uniqueEmail("guide-us2-agent");
   await owner.getByLabel("Email", { exact: true }).fill(agentEmail);
   await owner.getByRole("radio", { name: /Invitado/ }).check();

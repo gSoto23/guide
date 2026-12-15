@@ -50,3 +50,4 @@ export * from "./bookings/index.js";
 export * from "./money/index.js";
 export * from "./host/index.js";
 export * from "./questions/key.js";
+export * from "./auth/device.js";
