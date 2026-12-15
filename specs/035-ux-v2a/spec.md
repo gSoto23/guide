@@ -65,18 +65,18 @@ Decided by the founder on 2026-12-15, through the coordinator («Sí, a todo»):
   packages. Decisions 3 (distance slider), 4 (the guide's desktop layout), 6 («Beneficios» and
   «correo») and 7 (the phone calendar) belong to V2b.
 
-New questions, sent through the coordinator on 2026-12-15, each with a recommendation. The spec
-follows the recommendations until the answers arrive:
+New questions, sent through the coordinator on 2026-12-15, each with a recommendation. The founder
+approved all three as recommended on 2026-12-15 («Sí, las tres»):
 
-- V2a-1: What name does the stays page use? → A (recommended, pending): «Calendario» everywhere
+- V2a-1: What name does the stays page use? → A (founder-confirmed 2026-12-15): «Calendario» everywhere
   (menu, tab bar, page title, back links), because the page is the month grid and the founder's
   decision 7 calls it the calendar. English: "Calendar".
-- V2a-2: Which questions count as «the same question»? → A (recommended, pending): questions with
+- V2a-2: Which questions count as «the same question»? → A (founder-confirmed 2026-12-15): questions with
   the same text once case, accents, punctuation and extra spaces are ignored, across all houses in
   the account. A question asked in two languages stays in two groups; grouping by meaning would
   need a paid AI call on every question. The group shows how many times and in how many houses,
   and one answer goes to each of those houses' guides.
-- V2a-3: When does the reply month switch to Costa Rica time? → A (recommended, pending): at the
+- V2a-3: When does the reply month switch to Costa Rica time? → A (founder-confirmed 2026-12-15): at the
   deploy. Replies already counted stay where they were counted, so the month in progress moves by
   at most its last 6 hours, and nothing is reset or granted twice. The daily limits hosts see (guide
   AI help, document extraction, test chat) move to Costa Rica's midnight at the same time, so there
