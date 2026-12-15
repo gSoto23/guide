@@ -71,6 +71,8 @@ export function PlanCard({ locale, workspace }: { locale: string; workspace: Cur
         <p>
           <strong>{t("total", { amount: usdAmount(locale, summary.totalCents) })}</strong>
         </p>
+        {/* Spec 034b B6: nothing is charged until staff set the first billing month. */}
+        <p className="muted">{t("pilotNote")}</p>
         {summary.prices.volume ? <p className="muted">{t("volume")}</p> : null}
         <ul className="bar-list">
           <li className="bar-row">
