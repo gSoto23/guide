@@ -3,9 +3,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
 import es from "@guidesk/i18n/messages/es.json";
-import type { AuditPurchaseRow, AuditWarningRow } from "@guidesk/contracts";
+import type { AuditPurchaseRow, AuditWarningRow, MissingReportRow } from "@guidesk/contracts";
 import { AuditWarningCard } from "../components/admin/audit/audit-warning-card";
 import { PurchaseFlags } from "../components/admin/audit/invoices-tab";
+import { MissingPurchaseItem } from "../components/admin/audit/missing-tab";
 import { auditHref, formatMoment, isAuditTab, isFlagged } from "../lib/admin/audit";
 
 vi.mock("next/navigation", () => ({
@@ -152,5 +153,50 @@ describe("PurchaseFlags (FR-018, FR-019)", () => {
     expect(html).toContain("Lejos del comercio (240 m)");
     expect(html).toContain("Llegó tarde");
     expect(html).toContain("Aclaración pedida");
+  });
+
+  it("says «Por revisar» only where every review state mixes («Todas las compras»)", () => {
+    expect(render(createElement(PurchaseFlags, { row }))).not.toContain("Por revisar");
+    expect(render(createElement(PurchaseFlags, { row, withPending: true }))).toContain(
+      "Por revisar",
+    );
+  });
+});
+
+describe("MissingPurchaseItem (FR-025, FR-026)", () => {
+  const report: MissingReportRow = {
+    id: "r1",
+    business: business("Soda La Choza"),
+    purchaseDate: "2026-12-12",
+    approxAmountCrc: 9_000,
+    note: "Pagué con tarjeta",
+    code: { codeId: "c1", masked: "LF-••••-7KQ2" },
+    createdAt: "2026-12-13T15:00:00Z",
+    review: null,
+  };
+  const item = (row: MissingReportRow) =>
+    render(
+      createElement(MissingPurchaseItem, { locale: "es", report: row, onReview: () => undefined }),
+    );
+
+  it("shows the day, the amount, the guest's note, the masked code and the code's purchases", () => {
+    const html = item(report);
+    expect(html).toMatch(/12 dic · cerca de ₡9\s000/);
+    expect(html).toContain("Nota del huésped: Pagué con tarjeta");
+    expect(html).toContain("Código LF-••••-7KQ2");
+    expect(html).toContain('href="/es/admin/purchases/all?codeId=c1"');
+    expect(html).toContain("Marcar revisado");
+  });
+
+  it("shows staff's note once reviewed, without the button", () => {
+    const html = item({
+      ...report,
+      note: null,
+      review: { by: null, at: "2026-12-14T15:00:00Z", note: "Registrada después" },
+    });
+    expect(html).toContain("Sin nota del huésped.");
+    expect(html).toContain("Revisado: Registrada después");
+    expect(html).toContain("otra persona del equipo");
+    expect(html).not.toContain(">Marcar revisado");
   });
 });

@@ -193,23 +193,22 @@ the admin log.
 
 A staff member opens «Compras · ¿Falta una compra?». Each report shows the business, the date, the
 approximate amount, the guest's note and the masked code. «Ver compras del código ›»
-opens the code's purchases. «Marcar revisado» asks for a note and closes it; the guest's points
-page then shows the report as reviewed.
+opens the code's purchases. «Marcar revisado» asks for a note and closes it. The staff note never
+reaches the guest.
 
 **Why this priority**: Guests have been able to send reports since spec 028 and were told «Lo
 revisamos». They need an answer path, but each report is one guest, so it ranks below the
 network-wide checks.
 
 **Independent Test**: Send two reports from a guest; open the tab, mark one reviewed, and check the
-guest's page and the admin log.
+«Revisados» filter and the admin log.
 
 **Acceptance Scenarios**:
 
 1. **Given** pending reports, **When** the tab loads, **Then** they are listed oldest first, with the
    count in the tab label.
 2. **Given** a pending report, **When** staff mark it reviewed with a note, **Then** it shows
-   «Revisado» with the note, who and when, and the guest's own view shows it as reviewed, without
-   the staff note.
+   «Revisado» with the note, who and when, and nothing the guest can read carries the staff note.
 
 ---
 
@@ -371,7 +370,9 @@ other four.
   approximate amount, the guest's note, the masked code and «Ver compras del código ›»,
   and a «Revisados» filter.
 - **FR-026**: «Marcar revisado» MUST require a note of 1 to 500 characters and record who and when.
-  The guest's view MUST show the report as reviewed and MUST NOT show the staff note.
+  Nothing the guest can read MUST carry the staff note. (The guide lists no past reports today, so
+  a guest does not see a report's state; showing it is a follow-up for the founder, see
+  Assumptions.)
 
 **All purchases**
 
@@ -482,5 +483,8 @@ Benefits stays optional.
 - Guidesk's contact address for business questions is the one the provider panel already shows.
 - Staff are few (the founding team); lists page at 50 and the review flows need no assignment.
 - Staff corrections of purchases and reversals of redemptions are 033b, pending the founder's answer.
+- The guide shows no list of a guest's past reports, only the form and «Lo revisamos» once sent
+  (spec 028). This spec does not add one; whether G6 should show each report's state («Enviado»,
+  «Revisado») is a question for the founder, raised with the PR (2026-12-15).
 - The demo network's purchases (spec 031b) appear in A1 and A4 with «Incluir demostración» on, so
   the pages can be checked on staging without real data.

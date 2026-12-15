@@ -2790,8 +2790,7 @@
       "flags": {
         "late": "Arrived late",
         "oddTime": "Odd time",
-        "codeWarned": "Code with a warning",
-        "away": "Away"
+        "codeWarned": "Code with a warning"
       },
       "invoices": {
         "title": "Invoices to review",
@@ -2851,16 +2850,7 @@
         "codeNotFound": "We couldn't find that code.",
         "forCode": "Purchases with code {code}",
         "empty": "No purchases with these filters.",
-        "columns": {
-          "business": "Business",
-          "code": "Code",
-          "amount": "Amount",
-          "commission": "Commission",
-          "made": "Made",
-          "state": "State",
-          "review": "Review"
-        },
-        "open": "Open {name}'s purchase"
+        "commission": "Commission"
       }
     },
     "accounts": {

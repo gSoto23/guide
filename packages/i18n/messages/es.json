@@ -2790,8 +2790,7 @@
       "flags": {
         "late": "Llegó tarde",
         "oddTime": "Hora rara",
-        "codeWarned": "Código con aviso",
-        "away": "Lejos"
+        "codeWarned": "Código con aviso"
       },
       "invoices": {
         "title": "Facturas por revisar",
@@ -2851,16 +2850,7 @@
         "codeNotFound": "No encontramos ese código.",
         "forCode": "Compras del código {code}",
         "empty": "No hay compras con estos filtros.",
-        "columns": {
-          "business": "Comercio",
-          "code": "Código",
-          "amount": "Monto",
-          "commission": "Comisión",
-          "made": "Hecha",
-          "state": "Estado",
-          "review": "Revisión"
-        },
-        "open": "Abrir la compra de {name}"
+        "commission": "Comisión"
       }
     },
     "accounts": {

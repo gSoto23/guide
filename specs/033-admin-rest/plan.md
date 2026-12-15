@@ -84,7 +84,7 @@ No new dependency.
 | Surface or path | Metric | Budget | Verified by |
 |---|---|---|---|
 | Purchase insert with the heavy-use trigger | Added server time | ≤ 5 ms p95 at 30 purchases per code | `heavy-use.test.ts` timing guard |
-| `GET v1/admin/summary` (10k purchases in the month) | p95 server time | ≤ 500 ms | `admin-summary.test.ts` |
+| `GET v1/admin/summary` (10k purchases in the month) | p95 server time | ≤ 500 ms | Measured once on 2026-12-15, not in CI (lean validation): 10 040 purchases over 40 businesses in one month on the test database, 40 in-process calls each: p95 330 ms for that month, 195 ms for the current one |
 | Portal `/admin`, `/admin/purchases/*` | First-load JS | ≤ 175 KB | `bundle-budget.json` check |
 
 ## Project Structure

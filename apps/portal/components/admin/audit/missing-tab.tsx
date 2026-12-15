@@ -16,7 +16,7 @@ import { useAuditPage } from "./use-audit-page";
  * One guest report (spec 033 FR-025, FR-026, UI plan A4 `MissingPurchaseItem`): the business, the
  * day, the approximate amount, the guest's note and the masked code, with the code's purchases.
  */
-function MissingPurchaseItem({
+export function MissingPurchaseItem({
   locale,
   report,
   onReview,

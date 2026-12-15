@@ -57,7 +57,7 @@ test("staff create a business, add its photo, offer and accesses, and change its
   const owner = `duena-${tag}@example.com`;
   const email = await signInAsStaff(page, "admin-businesses");
   await page.setViewportSize({ width: 1280, height: 800 });
-  await openAdmin(page);
+  await openAdmin(page, "/businesses");
 
   // «Nuevo comercio» is a document load: the picker's own Permissions-Policy applies.
   const newHeaders = documentHeaders(page, /^\/es\/admin\/businesses\/new$/);

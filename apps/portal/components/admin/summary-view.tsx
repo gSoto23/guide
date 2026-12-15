@@ -26,8 +26,6 @@ export function SummaryView({ locale }: { locale: string }) {
   const [failed, setFailed] = useState(false);
   const checkAccess = useAdminAccessCheck();
   const pending = useRef<AbortController | null>(null);
-  const money = (amount: number) => formatColones(locale, amount);
-  const href = (path: string) => `/${locale}${path}`;
 
   const load = useCallback(async () => {
     pending.current?.abort();
@@ -55,46 +53,6 @@ export function SummaryView({ locale }: { locale: string }) {
   }, [load]);
 
   const monthLabel = data ? formatMonth(locale, data.month) : "";
-  const pendingRows = data
-    ? [
-        {
-          key: "overdue",
-          count: data.pending.overdue.count,
-          path: "/admin/collections",
-          detail: t("pending.overdueDetail", {
-            count: data.pending.overdue.count,
-            total: money(data.pending.overdue.totalCrc),
-          }),
-        },
-        {
-          key: "warnings",
-          count: data.pending.warnings,
-          path: "/admin/purchases/warnings",
-          detail: t("pending.warningsDetail", { count: data.pending.warnings }),
-        },
-        {
-          key: "invoices",
-          count: data.pending.invoices.count,
-          path: "/admin/purchases/invoices",
-          detail: t("pending.invoicesDetail", {
-            count: data.pending.invoices.count,
-            flagged: data.pending.invoices.flagged,
-          }),
-        },
-        {
-          key: "missing",
-          count: data.pending.missing,
-          path: "/admin/purchases/missing",
-          detail: t("pending.missingDetail", { count: data.pending.missing }),
-        },
-        {
-          key: "notRegistering",
-          count: data.pending.notRegistering,
-          path: "/admin/purchases/warnings#not-registering",
-          detail: t("pending.notRegisteringDetail", { count: data.pending.notRegistering }),
-        },
-      ]
-    : [];
 
   return (
     <section aria-labelledby="summary-title">
@@ -132,82 +90,131 @@ export function SummaryView({ locale }: { locale: string }) {
           {t("loading")}
         </p>
       ) : null}
-      {data ? (
-        <>
-          <ul className="metric-grid summary-tiles" aria-label={t("tiles.label")}>
-            <li className="metric card">
-              <span className="metric-label">{t("tiles.purchases")}</span>
-              <span className="metric-value">{data.tiles.purchases}</span>
-            </li>
-            <li className="metric card">
-              <span className="metric-label">{t("tiles.sales")}</span>
-              <span className="metric-value">{money(data.tiles.salesCrc)}</span>
-            </li>
-            <li className="metric card">
-              <span className="metric-label">{t("tiles.commission")}</span>
-              <span className="metric-value">{money(data.tiles.commissionCrc)}</span>
-            </li>
-            <li className="metric card">
-              <span className="metric-label">{t("tiles.businesses")}</span>
-              <span className="metric-value">
-                {t("tiles.businessesValue", {
-                  active: data.tiles.businessesActive,
-                  total: data.tiles.businessesInNetwork,
-                })}
-              </span>
-            </li>
-          </ul>
-          <div className="summary-columns">
-            <section className="card" aria-labelledby="summary-pending">
-              <h2 id="summary-pending">{t("pending.title")}</h2>
-              <p className="muted">{t("pending.help")}</p>
-              <ul className="summary-pending">
-                {pendingRows.map((row) => (
-                  <li key={row.key}>
-                    <Link href={href(row.path)}>
-                      {t(`pending.${row.key}` as "pending.overdue")}
-                    </Link>
-                    <span className={row.count > 0 ? undefined : "muted"}>
-                      {row.count > 0 ? row.detail : t("pending.none")}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-            <section className="card" aria-labelledby="summary-sales">
-              <h2 id="summary-sales">{t("sales.title", { month: monthLabel })}</h2>
-              <BarList
-                label={t("sales.title", { month: monthLabel })}
-                empty={data.asOfDay === null ? t("sales.emptyPast") : t("sales.emptyCurrent")}
-                rows={[
-                  ...data.sales.top.map((row) => ({
-                    key: row.business.id,
-                    name: row.business.name,
-                    value: row.salesCrc,
-                    display: money(row.salesCrc),
-                  })),
-                  ...(data.sales.others
-                    ? [
-                        {
-                          key: "others",
-                          name: t("sales.others", { count: data.sales.others.count }),
-                          value: data.sales.others.salesCrc,
-                          display: money(data.sales.others.salesCrc),
-                        },
-                      ]
-                    : []),
-                ]}
-              />
-              <p className="muted">
-                {t("split", {
-                  host: money(data.split.hostCrc),
-                  guidesk: money(data.split.guideskCrc),
-                })}
-              </p>
-            </section>
-          </div>
-        </>
-      ) : null}
+      {data ? <SummaryFigures locale={locale} data={data} /> : null}
     </section>
+  );
+}
+
+/**
+ * The month's figures (FR-002 to FR-006): the tiles, «Pendientes» with a link to each list, and
+ * the sales by business with the split. Rendered from the answer alone.
+ */
+export function SummaryFigures({ locale, data }: { locale: string; data: AdminSummary }) {
+  const t = useTranslations("admin.summary");
+  const money = (amount: number) => formatColones(locale, amount);
+  const href = (path: string) => `/${locale}${path}`;
+  const monthLabel = formatMonth(locale, data.month);
+  const pendingRows = [
+    {
+      key: "overdue",
+      count: data.pending.overdue.count,
+      path: "/admin/collections",
+      detail: t("pending.overdueDetail", {
+        count: data.pending.overdue.count,
+        total: money(data.pending.overdue.totalCrc),
+      }),
+    },
+    {
+      key: "warnings",
+      count: data.pending.warnings,
+      path: "/admin/purchases/warnings",
+      detail: t("pending.warningsDetail", { count: data.pending.warnings }),
+    },
+    {
+      key: "invoices",
+      count: data.pending.invoices.count,
+      path: "/admin/purchases/invoices",
+      detail: t("pending.invoicesDetail", {
+        count: data.pending.invoices.count,
+        flagged: data.pending.invoices.flagged,
+      }),
+    },
+    {
+      key: "missing",
+      count: data.pending.missing,
+      path: "/admin/purchases/missing",
+      detail: t("pending.missingDetail", { count: data.pending.missing }),
+    },
+    {
+      key: "notRegistering",
+      count: data.pending.notRegistering,
+      path: "/admin/purchases/warnings#not-registering",
+      detail: t("pending.notRegisteringDetail", { count: data.pending.notRegistering }),
+    },
+  ];
+
+  return (
+    <>
+      <ul className="metric-grid summary-tiles" aria-label={t("tiles.label")}>
+        <li className="metric card">
+          <span className="metric-label">{t("tiles.purchases")}</span>
+          <span className="metric-value">{data.tiles.purchases}</span>
+        </li>
+        <li className="metric card">
+          <span className="metric-label">{t("tiles.sales")}</span>
+          <span className="metric-value">{money(data.tiles.salesCrc)}</span>
+        </li>
+        <li className="metric card">
+          <span className="metric-label">{t("tiles.commission")}</span>
+          <span className="metric-value">{money(data.tiles.commissionCrc)}</span>
+        </li>
+        <li className="metric card">
+          <span className="metric-label">{t("tiles.businesses")}</span>
+          <span className="metric-value">
+            {t("tiles.businessesValue", {
+              active: data.tiles.businessesActive,
+              total: data.tiles.businessesInNetwork,
+            })}
+          </span>
+        </li>
+      </ul>
+      <div className="summary-columns">
+        <section className="card" aria-labelledby="summary-pending">
+          <h2 id="summary-pending">{t("pending.title")}</h2>
+          <p className="muted">{t("pending.help")}</p>
+          <ul className="summary-pending">
+            {pendingRows.map((row) => (
+              <li key={row.key}>
+                <Link href={href(row.path)}>{t(`pending.${row.key}` as "pending.overdue")}</Link>
+                <span className={row.count > 0 ? undefined : "muted"}>
+                  {row.count > 0 ? row.detail : t("pending.none")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="card" aria-labelledby="summary-sales">
+          <h2 id="summary-sales">{t("sales.title", { month: monthLabel })}</h2>
+          <BarList
+            label={t("sales.title", { month: monthLabel })}
+            empty={data.asOfDay === null ? t("sales.emptyPast") : t("sales.emptyCurrent")}
+            rows={[
+              ...data.sales.top.map((row) => ({
+                key: row.business.id,
+                name: row.business.name,
+                value: row.salesCrc,
+                display: money(row.salesCrc),
+              })),
+              ...(data.sales.others
+                ? [
+                    {
+                      key: "others",
+                      name: t("sales.others", { count: data.sales.others.count }),
+                      value: data.sales.others.salesCrc,
+                      display: money(data.sales.others.salesCrc),
+                    },
+                  ]
+                : []),
+            ]}
+          />
+          <p className="muted">
+            {t("split", {
+              host: money(data.split.hostCrc),
+              guidesk: money(data.split.guideskCrc),
+            })}
+          </p>
+        </section>
+      </div>
+    </>
   );
 }

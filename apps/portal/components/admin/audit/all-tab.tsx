@@ -189,14 +189,14 @@ export function AllTab({
                 </span>
                 <span className="muted">
                   {formatMoment(locale, row.deviceTime)} · {money(row.totalCrc)} ·{" "}
-                  {t("all.columns.commission")} {money(row.commissionCrc)} · {row.code.masked}
+                  {t("all.commission")} {money(row.commissionCrc)} · {row.code.masked}
                 </span>
                 <span className="business-row-pills">
                   <span className={row.state === "registered" ? "badge" : "badge badge-waiting"}>
                     {t(`states.${row.state}`)}
                   </span>
                 </span>
-                <PurchaseFlags row={row} />
+                <PurchaseFlags row={row} withPending />
               </Link>
             </li>
           ))}

@@ -1118,7 +1118,7 @@ with the stay's data. Portal routes sit under `/{locale}`.
 All admin routes sit under `/{locale}/admin` and use the admin frame (§4.2).
 
 #### A1 Resumen
-- **Route:** `/{locale}/admin` · **Today:** *New*. It replaces the founder's report commands.
+- **Route:** `/{locale}/admin` · **Today:** *Built in spec 033a* ([specs/033-admin-rest](../../specs/033-admin-rest/spec.md)). It replaces the founder's report commands.
 - **Structure:**
   1. «Resumen» and «La red en La Fortuna · diciembre 2026, al día 12».
   2. Tiles: Compras del mes 96, Ventas en la red ₡2 450 000, Comisiones ₡122 500, Comercios en la
@@ -1172,7 +1172,9 @@ All admin routes sit under `/{locale}/admin` and use the admin frame (§4.2).
 
 #### A4 Compras y auditoría
 - **Route:** `/{locale}/admin/purchases`, with the tab routes `/warnings`, `/invoices`, `/missing`
-  and `/all`. **Today:** *New*.
+  and `/all`. **Today:** *Built in spec 033a* ([specs/033-admin-rest](../../specs/033-admin-rest/spec.md)),
+  with «Levantar pausa» on a paused business's warning; staff corrections and reversals wait for
+  033b.
 - **Structure:**
   1. Tabs: Avisos (3), Facturas por revisar (6), ¿Falta una compra? (2), Todas las compras.
   2. «Avisos de códigos · Solo avisan: nadie suspende el código».

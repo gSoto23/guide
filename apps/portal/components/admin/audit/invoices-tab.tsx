@@ -9,8 +9,17 @@ import { DemoBadge } from "../demo";
 import { InvoiceReviewPanel } from "./invoice-review-panel";
 import { useAuditPage } from "./use-audit-page";
 
-/** The badges a purchase row carries, each a word, not only a colour (FR-017 to FR-019). */
-export function PurchaseFlags({ row }: { row: AuditPurchaseRow }) {
+/**
+ * The badges a purchase row carries, each a word, not only a colour (FR-017 to FR-019, FR-028).
+ * «Por revisar» shows only where rows of every review state mix (`withPending`).
+ */
+export function PurchaseFlags({
+  row,
+  withPending = false,
+}: {
+  row: AuditPurchaseRow;
+  withPending?: boolean;
+}) {
   const t = useTranslations("admin.audit");
   return (
     <span className="business-row-pills">
@@ -22,7 +31,9 @@ export function PurchaseFlags({ row }: { row: AuditPurchaseRow }) {
       {row.late ? <span className="badge badge-waiting">{t("flags.late")}</span> : null}
       {row.oddTime ? <span className="badge badge-waiting">{t("flags.oddTime")}</span> : null}
       {row.codeWarned ? <span className="badge badge-waiting">{t("flags.codeWarned")}</span> : null}
-      {row.review !== "pending" ? <span className="badge">{t(`review.${row.review}`)}</span> : null}
+      {row.review !== "pending" || withPending ? (
+        <span className="badge">{t(`review.${row.review}`)}</span>
+      ) : null}
     </span>
   );
 }

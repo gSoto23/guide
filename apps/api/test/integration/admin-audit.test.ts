@@ -328,6 +328,23 @@ describe("invoices (US3)", () => {
       expect.objectContaining({ before: { review: "clarification" } }),
     ]);
   });
+
+  it("leaves a cancelled purchase out of the list and refuses to review it", async () => {
+    const code = await aCode(db, place);
+    const cancelled = await aPurchase(db, shopTwo, code, {
+      deviceTime: new Date("2026-04-11T16:00:00Z"),
+      ...AREQUIPA,
+    });
+    await db.query(`UPDATE purchase SET cancelled_at = now() WHERE id = $1`, [cancelled]);
+    const page = (
+      await call("GET", `/purchases?tab=invoices&businessId=${shopTwo.businessId}`)
+    ).json() as AuditPage<AuditPurchaseRow>;
+    expect(page.items.map((item) => item.id)).not.toContain(cancelled);
+    const refused = await call("POST", `/purchases/${cancelled}/review`, { outcome: "correct" });
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toMatchObject({ code: "purchase_cancelled" });
+    expect(await adminRecords("purchase.invoice_correct", cancelled)).toHaveLength(0);
+  });
 });
 
 describe("missing-purchase reports (US4)", () => {
@@ -388,5 +405,31 @@ describe("all purchases and a code's purchases (US5)", () => {
     ).json() as AuditPage<AuditPurchaseRow>;
     expect(month.items.map((item) => item.id)).toContain(one);
     expect(JSON.stringify(month)).not.toContain(code.code);
+  });
+
+  it("pages 50 at a time, newest first by the phone's time", async () => {
+    const till = await aTill(
+      db,
+      await insertBusiness(db, { name: "Chicharronería Cincuenta", country: "PE", ...AREQUIPA }),
+    );
+    const start = new Date("2026-05-04T14:00:00Z");
+    const ids: string[] = [];
+    for (let i = 0; i < 51; i++) {
+      ids.push(
+        await aPurchase(db, till, await aCode(db, place), {
+          deviceTime: after(start, i * 30),
+          ...AREQUIPA,
+        }),
+      );
+    }
+    const list = (page: number) =>
+      call("GET", `/purchases?tab=all&month=2026-05&businessId=${till.businessId}&page=${page}`);
+    const first = (await list(1)).json() as AuditPage<AuditPurchaseRow>;
+    expect(first.items).toHaveLength(50);
+    expect(first.hasMore).toBe(true);
+    expect(first.items[0]!.id).toBe(ids[50]);
+    const second = (await list(2)).json() as AuditPage<AuditPurchaseRow>;
+    expect(second.items.map((item) => item.id)).toEqual([ids[0]]);
+    expect(second.hasMore).toBe(false);
   });
 });

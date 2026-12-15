@@ -36,8 +36,8 @@ E2E_SPECS="e2e/specs/admin-summary.spec.ts e2e/specs/admin-audit.spec.ts" zsh <e
    first, «Lejos del comercio (870 m)» and «Hecha … · Llegó …». «Factura correcta» on the first;
    «Pedir aclaración» on the second sends one email per active owner (check the test mailbox) and
    shows «Aclaración pedida».
-5. **Reports** (US4): send two reports from a guest; mark one reviewed. The guest's points page shows
-   it as reviewed, without the note.
+5. **Reports** (US4): send two reports from a guest; mark one reviewed. It moves to «Revisados» with
+   the note, who and when; the guest's points page is unchanged and never shows the note.
 6. **A1** (US1): with the seed above plus an overdue statement and a demo business with purchases,
    `/es/admin` shows the tiles, the five pending lines with their counts, the top four businesses and
    «Otros N comercios», and the split. «Incluir demostración» adds the demo purchases.

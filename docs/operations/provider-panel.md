@@ -1,7 +1,7 @@
 # Provider panel operations runbook
 
-**Status:** 2026-12-10, specs 029 and 030. What staff do by hand for the provider panel until the
-admin screens of spec 033 exist. The rules behind it are in
+**Status:** 2026-12-15, specs 029, 030 and 033. What staff do for the provider panel. The rules
+behind it are in
 [security.md SEC-22, SEC-30 and SEC-31](../architecture/security.md),
 [spec 029 research R4](../../specs/029-provider-panel/research.md#r4-limits-locks-and-pauses) and
 [spec 030 research D7 and D10](../../specs/030-whatsapp-bookings/research.md).
@@ -19,43 +19,22 @@ Unknown codes lock and pause automatically, and each lock writes an `audit_warni
 | Business pause: 20 unknown codes in 24 hours | `provider:business:{businessId}` | after 24 hours |
 | Second business pause within 7 days | `provider:business:{businessId}`, `locked_until = 'infinity'` | when staff lift it |
 
-Only the last one needs staff. Until spec 033 gives staff a button, lift it by SQL.
+Only the last one needs staff: «Levantar pausa» in the admin portal (spec 033).
 
-## 2. Lifting a business pause by SQL
+## 2. Lifting a business pause: «Levantar pausa»
 
-Use the stage's database with the role the migrations use, from a session the founder has approved
-for that stage. Production stays off until the founder says otherwise.
+1. In the admin portal, open «Compras y auditoría» › «Avisos». The business's «Comercio en pausa»
+   card says «En pausa» while the pause waits for staff.
+2. Read why it was paused: «Ver compras ›» lists its purchases, and the card shows the code, if
+   any, and when.
+3. Press «Levantar pausa» and confirm with your passkey. The pause ends at once and the admin log
+   records `business.pause_lifted`. A pause that already ended answers «El comercio ya no está en
+   pausa.».
+4. The warning stays open: press «Marcar revisado» and write what you checked (up to 500
+   characters). The note, who and when stay on the card under «Revisados» and in the admin log
+   (`warning.reviewed`).
 
-1. Find the business's open warnings and confirm why it was paused:
-
-   ```sql
-   SELECT id, rule, created_at, detail
-     FROM audit_warning
-    WHERE business_id = '<business-id>' AND rule = 'business_paused' AND status = 'open'
-    ORDER BY created_at;
-   ```
-
-2. Check the pause:
-
-   ```sql
-   SELECT key, failure_count, locked_until
-     FROM auth_lockout
-    WHERE key = 'provider:business:<business-id>';
-   ```
-
-   `locked_until = 'infinity'` is the pause that waits for staff.
-
-3. Lift it, which is what `LockoutService.reset` does:
-
-   ```sql
-   DELETE FROM auth_lockout WHERE key = 'provider:business:<business-id>';
-   ```
-
-   An access lock is lifted the same way with `provider:access:<access-id>`; it also ends by itself
-   after 15 minutes.
-
-4. Leave the `audit_warning` rows open. Spec 033 adds the review (who, when, a note); until then the
-   open rows are the record that the pause happened.
+An access lock ends by itself after 15 minutes and has no button.
 
 The next validation from that business works at once. Twenty more unknown codes in 24 hours pause
 it again, and that pause waits for staff, since the earlier one is less than 7 days old.
