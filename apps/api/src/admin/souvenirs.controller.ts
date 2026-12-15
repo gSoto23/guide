@@ -1,8 +1,10 @@
-import { Body, Controller, Get, Post, Put, Req } from "@nestjs/common";
+import { Body, Controller, Get, Post, Put, Query, Req } from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
 import {
   souvenirInputSchema,
+  souvenirListQuerySchema,
   souvenirUpdateSchema,
+  type SouvenirListQuery,
   type SouvenirShop,
   type SouvenirList,
   type SouvenirView,
@@ -21,8 +23,10 @@ export class SouvenirsController {
   constructor(private readonly souvenirs: SouvenirsService) {}
 
   @Get()
-  list(): Promise<SouvenirList> {
-    return this.souvenirs.list();
+  list(
+    @Query(new ZodValidationPipe(souvenirListQuerySchema)) query: SouvenirListQuery,
+  ): Promise<SouvenirList> {
+    return this.souvenirs.list(query.includeDemo === "true");
   }
 
   @Get("shops")

@@ -2187,7 +2187,7 @@
     "perHouseTitle": "Plan per property",
     "price": "{amount} a month",
     "total": "Total: {amount} a month",
-    "pilotNote": "No charges during the pilot. We’ll tell you 30 days before charging starts.",
+    "pilotNote": "No charges during the pilot. We'll tell you 30 days before charging starts.",
     "volume": "Volume prices agreed with Guidesk.",
     "free": "Free: {used} of {limit}",
     "freeHint": "Each account has up to 2 Free properties, no card needed.",
@@ -3781,7 +3781,9 @@
       "clear": "Clear the selection",
       "confirmTitle": "Discard {count, plural, one {# question} other {# questions}}?",
       "confirmBody": "They leave Pending and show under Resolved as discarded.",
-      "done": "{count, plural, one {# question discarded} other {# questions discarded}}."
+      "done": "{count, plural, one {# question discarded} other {# questions discarded}}.",
+      "alreadyResolved": "One was already resolved, so none were discarded. We refreshed the list: choose again.",
+      "failed": "We couldn't discard the questions. Please try again."
     }
   }
 }

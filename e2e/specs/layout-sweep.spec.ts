@@ -119,4 +119,12 @@ test("admin pages keep the shared layout rules at 390, 1280 and 1440 px", async 
       }
     }
   }
+  // Compras y auditoría: «Mes», «Comercio» and «Código» line up (staging V2a note 3).
+  await settle(page, "/es/admin/purchases/all");
+  const bar = page.locator(".filter-bar", { has: page.getByLabel("Código", { exact: true }) });
+  const tops = await bar
+    .locator("select, input[type=text]")
+    .evaluateAll((boxes) => boxes.map((box) => Math.round(box.getBoundingClientRect().top)));
+  expect(tops).toHaveLength(3);
+  expect(new Set(tops).size, "Compras filters on one line").toBe(1);
 });

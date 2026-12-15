@@ -50,6 +50,10 @@ test("quickstart 3: hosts answer requests", async ({ page, browser }) => {
     page.locator(".request-facts").filter({ hasText: "CanalWhatsApp" }).first(),
   ).toBeVisible();
   const pickupRow = page.locator(".request-row").filter({ hasText: "Recogida en el aeropuerto" });
+  // On a phone the status and «Vence» sit under the title, not beside it (staging V2a note 4).
+  const title = await pickupRow.locator(".request-main").boundingBox();
+  const state = await pickupRow.locator(".request-state").boundingBox();
+  expect(state!.y).toBeGreaterThanOrEqual(title!.y + title!.height - 1);
   const cleaningRow = page.locator(".request-row").filter({ hasText: "Limpieza adicional" });
   await pickupRow.getByRole("button", { name: "Aprobar" }).click();
   await expect(page.getByText(/^Aprobado\. El huésped lo ve en la guía/)).toBeVisible();

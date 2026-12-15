@@ -237,8 +237,11 @@ describe("the demo network in the admin lists (FR-022)", () => {
     expect(detail.demo).toBe(true);
   });
 
-  it("labels the demo shops' souvenirs and the demo zone", async () => {
-    const souvenirs = await get<SouvenirList>("/souvenirs");
+  it("lists the demo shops' souvenirs only with «Incluir demo», labelled, and the demo zone", async () => {
+    // Spec 035 FR-012: unticked, the catalog shows real shops only.
+    const real = await get<SouvenirList>("/souvenirs");
+    expect(real.items.some((item) => item.shop.demo)).toBe(false);
+    const souvenirs = await get<SouvenirList>("/souvenirs?includeDemo=true");
     const demoShops = souvenirs.items.filter((item) => item.shop.demo);
     const { rows } = await db.query<{ n: number }>(
       `SELECT count(*)::int AS n FROM souvenir s JOIN business b ON b.id = s.shop_id WHERE b.demo`,

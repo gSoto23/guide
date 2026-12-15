@@ -140,11 +140,11 @@ export function AnalyticsView({ locale }: { locale: string }) {
               ? t("metrics.noQuestions")
               : t("metrics.answeredHint", { answered: value.answered, questions: value.questions }),
           )}
+          {/* Asked in the period, so it carries the period like its neighbours (staging V2a note 2). */}
           {tile(
             t("metrics.unanswered"),
             format.number(value.unanswered),
             <Link href={questionsHref}>{t("metrics.unansweredLink")}</Link>,
-            false,
           )}
         </StatTiles>
 

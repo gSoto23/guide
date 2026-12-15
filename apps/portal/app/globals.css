@@ -2579,8 +2579,8 @@ div.segmented > .button[aria-current="true"],
   }
 }
 
-/* Requests (FR-012; spec 035 FR-031): on a phone a card with the facts as a label and value grid
-   and «Vence» next to the status; from 1024 px one row per request. --------------------------- */
+/* Requests (FR-012; spec 035 FR-031): on a phone a card with the status and «Vence» under the
+   title, then the facts as a label and value grid; from 1024 px one row per request. ---------- */
 
 .request-list {
   display: grid;
@@ -2590,7 +2590,7 @@ div.segmented > .button[aria-current="true"],
 
 .request-list > .request-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2) var(--space-3);
   margin-top: 0;
   min-width: 0;
@@ -2606,12 +2606,12 @@ div.segmented > .button[aria-current="true"],
 }
 
 .request-state {
-  display: grid;
-  justify-items: end;
-  gap: 2px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
   margin: 0;
   font-size: 0.8125rem;
-  text-align: right;
 }
 
 .request-facts,
@@ -2665,8 +2665,12 @@ div.segmented > .button[aria-current="true"],
   }
 
   .request-state {
+    display: grid;
+    justify-items: end;
+    gap: 2px;
     grid-column: 3;
     grid-row: 1;
+    text-align: right;
   }
 
   .request-row > .actions {
@@ -4724,6 +4728,14 @@ div.segmented > .button[aria-current="true"],
   gap: var(--space-3);
 }
 
+/* The shop's name, then its «Fuera» and «Demo» chips with a gap (staging V2a note 1). */
+.souvenir-shop {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
 /* P5: a purchase's day stays on one line («10 dic», staging 2026-12-14). */
 .ledger-table .statement-day {
   white-space: nowrap;
@@ -6446,6 +6458,17 @@ div.segmented.audit-kinds {
 
 .audit-row-flagged {
   border-left: 4px solid var(--color-warning);
+}
+
+.audit-code-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+}
+
+.audit-code-label .muted {
+  font-size: 0.8125rem;
 }
 
 .audit-code-search {

@@ -3781,7 +3781,9 @@
       "clear": "Quitar la selección",
       "confirmTitle": "¿Descartar {count, plural, one {# pregunta} other {# preguntas}}?",
       "confirmBody": "Salen de Pendientes y quedan en Resueltas como descartadas.",
-      "done": "{count, plural, one {# pregunta descartada} other {# preguntas descartadas}}."
+      "done": "{count, plural, one {# pregunta descartada} other {# preguntas descartadas}}.",
+      "alreadyResolved": "Alguna ya estaba resuelta, así que no descartamos ninguna. Actualizamos la lista: elige de nuevo.",
+      "failed": "No pudimos descartar las preguntas. Intenta de nuevo."
     }
   }
 }

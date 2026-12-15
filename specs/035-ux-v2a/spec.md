@@ -82,6 +82,21 @@ approved all three as recommended on 2026-12-15 («Sí, las tres»):
   AI help, document extraction, test chat) move to Costa Rica's midnight at the same time, so there
   is one clock.
 
+After the merge (#128), the coordinator's staging check on 2026-12-15 passed with four notes, and
+the auditor left two notes on #128. They are fixed in a follow-up PR on the same spec:
+
+- Souvenirs lists the demo shops' souvenirs: staging has six. FR-012 assumed Souvenirs had no demo
+  data, so the page gets the shared «Incluir demo» box, and the shop's «Demo» chip gets its gap.
+- Analítica's «Preguntas sin respuesta» counts the questions asked in the period, so it names the
+  period like its neighbours (FR-028). Inicio and Preguntas keep the all-time pending count.
+- Compras y auditoría: the «Código» hint sits on the label's line, so «Mes», «Comercio» and
+  «Código» line up; a code error shows under the row.
+- Extras requests on a phone show the status and «Vence» under the title, not beside it.
+- The Preguntas tick boxes already have a 44 px tap area (their label); an e2e check now says so.
+- A question answered or discarded on its own card leaves the bulk selection, and a failed bulk
+  discard says so instead of «No pudimos cargar…». The cap of 1,000 questions per call stays a
+  follow-up.
+
 Kept from spec 031b: exports and money actions («Exportar lista para el banco», «Pagado», the
 collections export) never include demo data, whatever «Incluir demo» says. V2a changes what the
 box shows and counts, not what money actions do.
@@ -376,7 +391,7 @@ conditions as the phone review.
   segmented control.
 - **FR-012**: «Incluir demo» MUST be one shared control in the page header of every admin page
   that lists or totals data that can be demo (Resumen, Comercios, Compras y auditoría, Cobros, Pagos,
-  Cuentas; Souvenirs has no demo data), with one help text: unticked, demo data is neither
+  Cuentas, Souvenirs), with one help text: unticked, demo data is neither
   listed nor counted; ticked, it is listed, counted and totalled.
 - **FR-013**: Every count shown next to a filter or a tab MUST equal the number of rows that the
   list shows for that filter, with the same «Incluir demo» state.
@@ -430,14 +445,14 @@ conditions as the phone review.
   headers aligned like their cells, rows about 48 px, inside a white card, with the row's actions
   aligned with the row's text.
 - **FR-031**: On desktop, Preguntas, Extras requests and Versiones MUST show items as rows about
-  56 px tall; on phone they stay cards.
+  56 px tall; on phone they stay cards, with a request's status and «Vence» under its title.
 - **FR-032**: Preguntas MUST group pending questions with the same normalized text across the
   account's houses (V2a-2), showing «N veces · M casas», one «Responder» and one «Descartar».
 - **FR-033**: Answering a group MUST add the answer, in one step, to the block of the chosen kind in
   each of the group's houses, publish each house's guide when the host asks, and mark those
   questions answered; it MUST need the same role as answering one question today.
 - **FR-034**: The host MUST be able to select several groups and discard them with one
-  confirmation.
+  confirmation. A question settled on its own card leaves the selection; a failed discard says so.
 - **FR-035**: List-detail pages MUST fill the viewport height on desktop with each pane scrolling
   on its own, show a centred empty state, and show no detail placeholder when the list is empty;
   on phone the detail is its own view with a back control.

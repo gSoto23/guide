@@ -56,8 +56,11 @@ export class SouvenirsService {
     return this.requestDb.current();
   }
 
-  /** Ordered by shop, then name; at most ADMIN_LIST_MAX, with their photos in the same query. */
-  async list(): Promise<SouvenirList> {
+  /**
+   * Ordered by shop, then name; at most ADMIN_LIST_MAX, with their photos in the same query. Demo
+   * shops' souvenirs only with «Incluir demo» (spec 035 FR-012).
+   */
+  async list(includeDemo = false): Promise<SouvenirList> {
     const rows = await this.tx
       .select({
         item: souvenir,
@@ -72,6 +75,7 @@ export class SouvenirsService {
       .from(souvenir)
       .innerJoin(business, eq(business.id, souvenir.shopId))
       .leftJoin(networkImage, eq(networkImage.id, souvenir.imageId))
+      .where(includeDemo ? undefined : eq(business.demo, false))
       .orderBy(asc(business.name), asc(souvenir.name), asc(souvenir.id))
       .limit(ADMIN_LIST_MAX + 1);
     const shown = rows.slice(0, ADMIN_LIST_MAX);
