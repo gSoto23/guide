@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aiState, askMoreHref, formatRenewal, mixParts, share, usdAmount } from "../lib/plan";
+import { aiState, askMoreHref, formatRenewal, mixParts, share } from "../lib/plan";
 
 /** Plan helpers (feature 011; top-ups from feature 019 US4). */
 describe("AI reply state", () => {
@@ -21,13 +21,6 @@ describe("AI reply state", () => {
     expect(askMoreHref("planes@example.com", "Más respuestas de IA para el workspace 1")).toBe(
       "mailto:planes@example.com?subject=M%C3%A1s%20respuestas%20de%20IA%20para%20el%20workspace%201",
     );
-  });
-
-  it("writes USD from cents, with decimals only when needed (spec 034a FR-012)", () => {
-    expect(usdAmount("es", 2000)).toBe("20");
-    expect(usdAmount("en", 450)).toBe("4.50");
-    expect(usdAmount("es", 450)).toBe("4,50");
-    expect(usdAmount("en", 0)).toBe("0");
   });
 
   it("dates the renewal in Costa Rica time, with no time of day (spec 035 FR-038)", () => {

@@ -3,7 +3,8 @@
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { PlanSummary } from "@guidesk/contracts";
-import { askMoreHref, formatDay, formatMoment, formatRenewal, share, usdAmount } from "@/lib/plan";
+import { askMoreHref, formatDay, formatMoment, formatRenewal, share } from "@/lib/plan";
+import { formatUsd } from "@/lib/provider/format";
 import type { CurrentWorkspace } from "@/lib/use-workspace";
 
 /**
@@ -62,14 +63,14 @@ export function PlanCard({ locale, workspace }: { locale: string; workspace: Cur
                 <span>{house.name}</span>
                 <span className="bar-value">
                   <span className="badge badge-neutral">{t(`names.${house.plan}`)}</span>{" "}
-                  {t("price", { amount: usdAmount(locale, house.priceCents) })}
+                  {t("price", { amount: formatUsd(locale, house.priceCents) })}
                 </span>
               </li>
             ))}
           </ul>
         )}
         <p>
-          <strong>{t("total", { amount: usdAmount(locale, summary.totalCents) })}</strong>
+          <strong>{t("total", { amount: formatUsd(locale, summary.totalCents) })}</strong>
         </p>
         {/* Spec 034b B6: nothing is charged until staff set the first billing month. */}
         <p className="muted">{t("pilotNote")}</p>

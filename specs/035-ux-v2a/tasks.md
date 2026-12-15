@@ -16,7 +16,7 @@
 - [X] T006 [P] `apps/portal/components/filter-bar.tsx` and `.filter-bar` CSS (R4): one wrapping toolbar row; selects 180–280 px on desktop and full width under 600 px
 - [X] T007 [P] `shell/page-header.tsx` gains `back` and `actions`; new `shell/back-link.tsx` (R5); content box left-aligned at 70rem with 32/24/16 px padding for host and admin (`main.admin-content` included); test in `apps/portal/test/page-header.test.ts`
 - [X] T008 [P] `apps/portal/components/stat-tile.tsx` (`StatTile`, `StatTiles`) and CSS (R6); test in `apps/portal/test/stat-tile.test.ts`
-- [ ] T009 [P] Money in `apps/portal/lib/provider/format.ts`, already the home of `formatColones` and its 30 callers (R7): `formatColones`, `formatUsd`, `formatMoney`; tests in `apps/portal/test/money.test.ts` («₡4 475», «USD 85», «USD 8,23», en forms); move every caller of `lib/provider/format.ts`, `formatPrice`, the stay page's `money()`, `usdAmount` and `lib/public/plans.ts` `usd()`; delete them
+- [X] T009 [P] Money in `apps/portal/lib/provider/format.ts`, already the home of `formatColones` and its 30 callers (R7): `formatColones`, `formatUsd`, `formatMoney`; tests in `apps/portal/test/money.test.ts` («₡4 475», «USD 85», «USD 8,23», en forms); move every caller of `lib/provider/format.ts`, `formatPrice`, the stay page's `money()`, `usdAmount` and `lib/public/plans.ts` `usd()`; delete them
 - [X] T010 Tables and list-detail in `globals.css` (R10): one table rule (`.num` right, 48 px rows, in a card); one `.list-detail` layout replacing `.master-detail` and `.audit-master`; `.row-list` for desktop rows
 
 ## Phase 3: User Story 1 – one clear action per screen (P1)

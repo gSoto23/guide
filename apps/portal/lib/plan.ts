@@ -49,18 +49,6 @@ export function formatDay(locale: string, moment: string): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(moment));
 }
 
-/**
- * USD from whole cents for «USD {amount}» (spec 034a FR-012): "5" for 500 and "4.50" for 450, in
- * the member's number format.
- */
-export function usdAmount(locale: string, cents: number): string {
-  const whole = cents % 100 === 0;
-  return new Intl.NumberFormat(locale, {
-    minimumFractionDigits: whole ? 0 : 2,
-    maximumFractionDigits: 2,
-  }).format(cents / 100);
-}
-
 type MixPlan = "pro" | "business" | "free";
 
 /** The plan mix for «2 Pro · 1 Business · 1 Free» (spec 034a FR-010), leaving out empty plans. */

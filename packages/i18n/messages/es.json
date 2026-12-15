@@ -203,7 +203,7 @@
       "shown": "{count, plural, =0 {Ninguna propiedad} one {# propiedad} other {# propiedades}}",
       "planCard": {
         "title": "Plan de este mes",
-        "total": "USD {amount} al mes",
+        "total": "{amount} al mes",
         "replies": "Respuestas: {used} de {limit} este mes"
       }
     },
@@ -2182,8 +2182,8 @@
     "aiUsage": "{used} de {limit} este mes",
     "replies": "Respuestas de IA",
     "perHouseTitle": "Plan por propiedad",
-    "price": "USD {amount} al mes",
-    "total": "Total: USD {amount} al mes",
+    "price": "{amount} al mes",
+    "total": "Total: {amount} al mes",
     "pilotNote": "Durante el piloto no se cobra. Te avisamos 30 días antes de empezar a cobrar.",
     "volume": "Precios por volumen acordados con Guidesk.",
     "free": "Free: {used} de {limit}",
@@ -2958,7 +2958,7 @@
       "previous": "Anterior",
       "next": "Siguiente",
       "pageOf": "Página {page} de {pages}",
-      "summary": "{mix} · {replies} respuestas al mes · USD {total} al mes",
+      "summary": "{mix} · {replies} respuestas al mes · {total} al mes",
       "note": "Nota (por qué)",
       "noteRule": "Escribe una nota de 1 a 200 caracteres.",
       "fixErrors": "Revisa los campos marcados.",
