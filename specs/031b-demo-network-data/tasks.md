@@ -137,8 +137,11 @@ panel shows purchases, bookings and statements.
 - [ ] T034 Staging: after merge and deploy, the coordinator runs quickstart.md's checks; log the
   results here and in quickstart.md. Run on 2026-12-15 (8ba64fd): steps 1, 4, 5 and 7 pass; 2, 6
   and 8 pass except photos; 3 not checkable; 9 skipped (quickstart.md, «Staging results»). No
-  photo rendered because the CSPs lacked the media bucket's regional host, fixed in #110. Stays
-  open until the coordinator rechecks photos after #110 deploys.
+  photo rendered because the CSPs lacked the media bucket's regional host, fixed in #110. The
+  recheck on d901841 loaded photos until the guide's service worker took over, then none: its
+  `fetch()` falls under `connect-src`, which lacked the media hosts (quickstart.md); fixed in the
+  guide's `connect-src`. Stays open until the coordinator rechecks Chrome and Safari on an iPhone
+  after that fix deploys.
 
 ## Dependencies
 
