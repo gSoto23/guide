@@ -3,6 +3,7 @@ import {
   BENEFIT_CODE_ALPHABET,
   BENEFIT_CODE_PATTERN,
   formatBenefitCodeForSpeech,
+  maskBenefitCode,
   parseBenefitCode,
 } from "../../src/index.js";
 
@@ -65,5 +66,17 @@ describe("parseBenefitCode", () => {
 describe("formatBenefitCodeForSpeech", () => {
   it("spells each character, pausing between groups", () => {
     expect(formatBenefitCodeForSpeech("LF-7K3Q-M9XA")).toBe("L F, 7 K 3 Q, M 9 X A");
+  });
+});
+
+/** Spec 033 FR-032: staff lists show the zone prefix and the last four symbols only. */
+describe("maskBenefitCode", () => {
+  it("keeps the prefix and the last group", () => {
+    expect(maskBenefitCode("LF-ABCD-7KQ2")).toBe("LF-••••-7KQ2");
+    expect(maskBenefitCode("CRS-2345-6789")).toBe("CRS-••••-6789");
+  });
+
+  it("hides anything that is not a code", () => {
+    expect(maskBenefitCode("not a code")).toBe("••••");
   });
 });

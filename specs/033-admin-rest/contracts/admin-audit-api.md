@@ -39,7 +39,7 @@ AdminSummary = {
 }
 ```
 
-`pending` is as of now whatever the month. `400 invalid_month` for a month outside `months`.
+`pending` is as of now whatever the month. Any valid month is accepted; `months` feeds the selector.
 
 ## A4
 
@@ -137,7 +137,6 @@ MissingReportRow = {
   approxAmountCrc: number;
   note: string | null;           // the guest's
   code: MaskedCode;
-  property: { id: string; name: string } | null;   // through the code's stay; null once the stay is gone
   createdAt: string;
   review: { by: string | null; at: string; note: string } | null;
 }

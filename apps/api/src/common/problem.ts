@@ -141,7 +141,11 @@ export type ProblemCode =
   | "section_gone"
   // Spec 032b: the guide builder.
   | "fixed_block"
-  | "not_shareable";
+  | "not_shareable"
+  // Spec 033 (contracts/admin-audit-api.md).
+  | "already_reviewed"
+  | "not_paused"
+  | "no_recipients";
 
 /**
  * Extra members of a problem body, such as `{limit, used}` or `{reason}`. Plain values only, and

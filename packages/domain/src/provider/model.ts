@@ -38,6 +38,10 @@ export const AUDIT_WARNING_RULES = [
   "business_paused",
   "points_shortfall",
   "device_time_odd",
+  // Spec 033 (FR-010 to FR-012): heavy code use, raised by the `purchase_heavy_use` trigger.
+  "heavy_day",
+  "heavy_validity",
+  "heavy_same_business",
 ] as const;
 export type AuditWarningRule = (typeof AUDIT_WARNING_RULES)[number];
 

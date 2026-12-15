@@ -192,7 +192,7 @@ the admin log.
 ### User Story 4 - Review the guests' missing-purchase reports (Priority: P2)
 
 A staff member opens «Compras · ¿Falta una compra?». Each report shows the business, the date, the
-approximate amount, the guest's note, the masked code and the house. «Ver compras del código ›»
+approximate amount, the guest's note and the masked code. «Ver compras del código ›»
 opens the code's purchases. «Marcar revisado» asks for a note and closes it; the guest's points
 page then shows the report as reviewed.
 
@@ -368,7 +368,7 @@ other four.
 **Missing-purchase reports**
 
 - **FR-025**: The tab MUST list pending reports oldest first with the business, the date, the
-  approximate amount, the guest's note, the masked code, the house and «Ver compras del código ›»,
+  approximate amount, the guest's note, the masked code and «Ver compras del código ›»,
   and a «Revisados» filter.
 - **FR-026**: «Marcar revisado» MUST require a note of 1 to 500 characters and record who and when.
   The guest's view MUST show the report as reviewed and MUST NOT show the staff note.
@@ -462,7 +462,7 @@ other four.
 - **AC-SEC-002**: «Levantar pausa» without a passkey check in the last 10 minutes is refused and
   changes nothing.
 - **AC-SEC-003**: No A1 or A4 response contains a purchase's coordinates, a full code (outside the
-  code filter), or a photo link valid for more than 10 minutes.
+  code filter), or a photo link valid for more than 15 minutes (the media links' lifetime).
 - **AC-SEC-004**: A clarification for a purchase cannot be sent to any address other than the
   business's owner accesses.
 - **AC-SEC-005**: Every staff write leaves exactly one admin log entry, even when the write fails

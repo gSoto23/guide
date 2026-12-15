@@ -1,3 +1,4 @@
+export * from "./audit.js";
 export * from "./code-input.js";
 export * from "./limits.js";
 export * from "./model.js";

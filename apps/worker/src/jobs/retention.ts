@@ -490,7 +490,8 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
       orphanInvoicePhotos += deleted.length;
     }
 
-    // Every purchase that shows the photo arrived 24 months ago and no open warning names it.
+    // Every purchase that shows the photo arrived 24 months ago, no open warning names it, and
+    // staff are not waiting for a business's answer about it (spec 033 FR-024).
     const expiredPhotos = await db.execute<{ id: string; business_id: string; upload_key: string }>(
       sql`
       SELECT f.id, f.business_id, f.upload_key
@@ -504,6 +505,10 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
                 p.received_at >= ${photoCutoff.toISOString()}::timestamptz
                 OR EXISTS (
                   SELECT 1 FROM audit_warning w WHERE w.purchase_id = p.id AND w.status = 'open'
+                )
+                OR EXISTS (
+                  SELECT 1 FROM purchase_review r
+                   WHERE r.purchase_id = p.id AND r.status = 'clarification'
                 )
               )
          )
