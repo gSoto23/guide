@@ -12,10 +12,11 @@
 
 The visual identity was decided on 2026-11-17: direction "Bienvenida" (terracota, sol, arena,
 carbón; on 2026-11-24 the light backgrounds moved from cal and arena to blanco and piedra),
-described in the [brand guide](../brand/README.md). On 2026-12-14 the founder chose palette B
-«Grafito» for the apps (V1-03): the iOS grouped gray page with white cards, near-black text and
-buttons, terracota for the logo, links and offers; it replaced option 3 (the iOS neutrals with
-terracota buttons) the same day. This document turns it into
+described in the [brand guide](../brand/README.md). On 2026-12-14 the founder chose palette D
+«Selva» for the apps (V1-03): the iOS grouped gray page with white cards, near-black text, and a
+forest green for every action; terracota stays in the logo and the illustrations. That day it
+replaced option 3 (the iOS neutrals with terracota buttons) and then B «Grafito» (near-black
+buttons). This document turns it into
 tokens, type, spacing, components, and rules that make the product accessible, bilingual, and
 fast. The portal uses Tailwind CSS and shadcn/ui (ADR-0004), so the tokens are CSS custom
 properties that map onto Tailwind's theme. The values live in `apps/portal/app/globals.css`;
@@ -42,26 +43,25 @@ icons need 3:1.
 
 ### 2.1 Light theme
 
-Palette B «Grafito» since 2026-12-14 (V1-03). The portal's token names, with the guide's names
+Palette D «Selva» since 2026-12-14 (V1-03). The portal's token names, with the guide's names
 (`packages/guest-ui/styles/guide.css`) where they differ.
 
 | Token (portal · guide) | Value | Use | Contrast | Passes |
 |---|---|---|---|---|
 | `--color-bg` · `--bg` | `#F2F2F7` (gris; piedra `#F5F4F2` until 2026-12-14) | Page background; gray boxes inside white cards | — | — |
-| `--color-surface` · `--cell` | `#FFFFFF` (blanco) | Cards, cells, sheets, inputs, menus, the selected segment | — | — |
+| `--color-surface` · `--cell` | `#FFFFFF` (blanco) | Cards, cells, sheets, inputs, menus | — | — |
 | `--color-fill` · `--fill` | `#E9E9EE` | Unselected chips, segmented tracks, secondary buttons, placeholders, hovers | Never under muted text (4.32:1) | — |
 | `--color-bar` · `--glass` | `rgb(249 249 249 / 0.96)` | Phone header and tab bar (with blur) | Muted labels 4.55:1 even over black | AA |
 | `--color-text` · `--label` | `#1C1C1E` (grafito) | Body text | 15.25:1 on bg · 17.01:1 on surface · 14.06:1 on fill | AA, AAA |
 | `--color-text-muted` · `--label-2` | `#6C6C70` | Secondary text, captions, inactive tabs | 4.69:1 on bg · 5.23:1 on surface | AA |
 | — · `--label-3` | `#8E8E93` | Row chevrons, the sheet grabber (decorative) | 3.26:1 on surface | AA non-text |
-| `--color-primary` · `--primary` | `#1C1C1E` (grafito) | The one filled button per screen, the selected chip, the active tab, the code card | 15.25:1 on bg | AA non-text |
-| `--color-on-primary` · `--on-primary` | `#FFFFFF` | Text on primary | 17.01:1 on primary | AA, AAA |
-| `--color-primary-strong` | `#3A3A3C` | Hover and pressed of the filled button | 11.35:1 with on-primary | AA, AAA |
-| `--color-primary-tint` | `#E9E9EE` | Neutral selected states: the current navigation entry, a checked choice | 14.06:1 with text | AA, AAA |
-| `--color-tint` · `--tint` | `#B83A1F` (terracota tint) | Offers, today in the calendar, icons on their soft tile | 5.73:1 on surface · 5.14:1 on bg · 5.00:1 on tint-soft | AA |
-| `--color-tint-soft` · `--tint-soft` | `#FDECE7` | Icon tiles (business categories, section icons, avatars) | — | — |
-| `--color-link` · `--link` | `#B83A1F` | Links, always underlined in running text; «Ver todas» | 5.14:1 on bg · 5.73:1 on surface · 4.74:1 on fill · ≥ 4.88:1 on every banner background | AA |
-| `--color-accent` · `--sol` | `#F5BC4C` (sol) | Decoration on light backgrounds; «Tu código» on the dark code card | 1.85:1 on white: **never text there** · 9.87:1 on primary | AA on primary only |
+| `--color-primary` · `--primary` | `#0B7A62` (selva) | The one filled button per screen, the selected chip and segment, the active tab, the code card | 4.74:1 on bg · 4.60:1 as the tab label over black content | AA |
+| `--color-on-primary` · `--on-primary` | `#FFFFFF` | Text on primary | 5.28:1 on primary | AA |
+| `--color-primary-strong` | `#095F4C` | Hover and pressed of the filled button | 7.63:1 with on-primary | AA, AAA |
+| `--color-primary-tint` · `--tint-soft` | `#E3F3EE` (selva suave) | The current navigation entry, a checked choice, calendar stay bars, icon tiles (business categories, section icons, avatars) | 14.84:1 with text · 5.41:1 with tint · muted only 4.56:1, so never used | AA |
+| `--color-tint` · `--tint` | `#0B6E58` (selva oscuro) | Green text: offers, today in the calendar, the current entry, icons on their soft tile | 6.20:1 on surface · 5.56:1 on bg · 5.41:1 on primary-tint | AA |
+| `--color-link` · `--link` | `#0B6E58` | Links, always underlined in running text; «Ver todas» | 5.56:1 on bg · 6.20:1 on surface · 5.13:1 on fill · ≥ 5.28:1 on every banner background | AA |
+| `--color-accent` | `#F5BC4C` (sol) | Decoration on light backgrounds | 1.85:1 on white: **never text there** | — |
 | `--color-border-strong` · `--field-line` | `#7C7C80` | Input and control borders | 3.73:1 on bg · 4.16:1 on surface · 3.44:1 on fill | AA non-text |
 | `--color-border` · `--separator` | `#E5E5EA` | Decorative dividers only | — | Not for controls |
 | `--color-focus` · `--focus` | `#1E5BD6` | Focus ring, 2 px with 2 px offset | 5.34:1 on bg · 5.96:1 on surface | AA non-text |
@@ -90,25 +90,27 @@ backgrounds made by hand (decks, social images); see docs/brand/README.md.
 
 - **Never color alone.** Every status pairs color with text and, where useful, an icon: "Locked",
   "Paid", "Emergency" (WCAG 1.4.1).
-- **Sol is decoration on light backgrounds.** There it never carries text, meaning, or focus; on
-  the grafito code card it labels «Tu código» (9.87:1).
-- **One filled button per screen.** Grafito marks the main action; everything else is a fill or
-  a link.
-- **Muted text never sits on the fill** (4.32:1). Chips and segments use grafito text; a gray box
-  inside a white card, the guide chat's assistant bubble, and the hover or pressed state of a row
+- **Sol is decoration on light backgrounds.** It never carries text, meaning, or focus.
+- **One filled button per screen.** Selva marks the main action; everything else is a fill or a
+  link. Green text uses selva oscuro (`--color-tint`), never the fill green.
+- **Green actions are not the success pill.** The success tone (`#1E7B3A` on `#E4F5E9`) is another
+  green and always a soft pill, never a filled button; check screens that put the two side by side.
+- **Muted text never sits on the fill** (4.32:1) **or the soft green** (4.56:1, too close to the
+  floor). Chips and segments use grafito text; a gray box
+  inside a white card, the guide's map box, the guide chat's assistant bubble, and the hover or pressed state of a row
   with a gray detail use the page gris, where muted text keeps 4.69:1; inside a selected item the
   detail turns grafito.
-- **Danger is not the primary.** Danger is the iOS red and the primary is grafito, so a
+- **Danger is not the primary.** Danger is the iOS red and the primary is selva, so a
   destructive button never looks like the primary one. Both always have a text label.
 - **Text on a filled color uses its `on-` token:** `--color-on-primary` on primary,
   `--color-on-danger` on danger. Never hard-code white: the token is the checked pair.
-- **Links are underlined.** `--color-link` differs from body text by only about 2:1, so the
+- **Links are underlined.** `--color-link` differs from body text by less than 3:1, so the
   underline is what marks a link (WCAG 1.4.1). Never remove it from links in running text.
 - **Disclosure is neutral.** Disclosures use the neutral disclosure tokens, not warning colors.
   They inform; they do not alarm.
 - **Emergency is the only red surface in the guide.** Errors use red text and a red border, so
   the emergency card stays distinct.
-- **Focus rings are blue on purpose,** to stand out from grafito buttons and terracota links, and sit on the page
+- **Focus rings are blue on purpose,** to stand out from green buttons and links, and sit on the page
   background thanks to the 2 px offset, so they keep 3:1 contrast around any button.
 
 ### 2.4 Token audit of the portal (2026-11-17)
@@ -206,12 +208,12 @@ rows or a grid. *Detail* (property, Share): header with actions, main column, si
 property): a grid of option cards with an icon in a tinted circle, a title, a one-line description,
 and a chevron.
 
-**Components added or reshaped:** segmented control for tabs (surface track, the current item on the page background
-with a terracota outline and text); filter toolbar (`.toolbar-field` keeps each label visible);
+**Components added or reshaped:** segmented control for tabs (a fill track, the current item filled selva with white text,
+V1-03); filter toolbar (`.toolbar-field` keeps each label visible);
 status pills by meaning in the four tones of the UI plan §5.3 (waiting = warning, done = success,
 closed = neutral, blocked or wrong = danger; V1-02, 2026-12-14), and a plain outline badge is a
 label, never a status; option cards with
-a chosen state (`:has(input:checked)`: terracota edge and tint) and the brand `accent-color`; quiet
+a chosen state (`:has(input:checked)`: selva edge and the soft green) and the brand `accent-color`; quiet
 buttons for secondary actions next to one primary action; a quiet danger button for delete inside
 lists; a chevron back link above sub-page titles; a CSS-only loading placeholder for empty pages and
 a shell that renders before the account loads.

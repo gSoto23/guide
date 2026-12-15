@@ -12,7 +12,7 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/start",
     scope: "/",
     display: "standalone",
-    // The page gray of palette B (docs/brand/README.md §3.1): the splash screen and status bar
+    // The page gray (docs/brand/README.md §3.1): the splash screen and status bar
     // match the app.
     background_color: "#F2F2F7",
     theme_color: "#F2F2F7",

@@ -1,8 +1,8 @@
 /* Brand tokens (Guidesk "Bienvenida"): docs/ux/design-system.md and docs/brand/README.md.
    Every text pair meets WCAG 2.2 AA; docs/brand/build/tokens.py checks them. */
 :root {
-  /* Palette B «Grafito» (founder decision 2026-12-14, V1-03): iOS grouped gray page, white cards,
-     near-black text and buttons; terracota only for the logo, links and the brand tint. */
+  /* Palette D «Selva» (founder decision 2026-12-14, V1-03): iOS grouped gray page, white cards,
+     near-black text, forest-green actions; terracota stays in the logo and the illustrations. */
   --color-bg: #f2f2f7;
   --color-surface: #ffffff;
   /* Unselected chips, segmented tracks, placeholders and hovers. Never under muted text (4.32:1). */
@@ -11,16 +11,17 @@
   --color-bar: rgb(249 249 249 / 0.96);
   --color-text: #1c1c1e;
   --color-text-muted: #6c6c70;
-  --color-primary: #1c1c1e;
-  --color-primary-strong: #3a3a3c;
+  /* Filled buttons, selected chips and segments, the active tab (white on it: 5.28:1). */
+  --color-primary: #0b7a62;
+  /* Hover and pressed (7.63:1 with white). */
+  --color-primary-strong: #095f4c;
   --color-on-primary: #ffffff;
-  /* Terracota tint: links, offers and icons on their soft tiles. */
-  --color-tint: #b83a1f;
-  --color-tint-soft: #fdece7;
+  /* The darker green for links and tinted text: 6.20:1 on cards, 5.41:1 on the soft tint. */
+  --color-tint: #0b6e58;
   --color-link: var(--color-tint);
   --color-accent: #f5bc4c;
-  /* Neutral selected states: the current navigation entry, a checked choice. */
-  --color-primary-tint: #e9e9ee;
+  /* The soft green: selected entries and choices, and icons on their tiles. */
+  --color-primary-tint: #e3f3ee;
   --color-border: #e5e5ea;
   --color-border-strong: #7c7c80;
   --color-focus: #1e5bd6;
@@ -332,6 +333,11 @@ legend {
 .switcher-option[aria-current="true"] {
   background: var(--color-primary-tint);
   font-weight: 600;
+}
+
+/* Muted text on the selected tint is only 4.56:1 (V1-03). */
+.switcher-option[aria-current="true"] .switcher-role {
+  color: var(--color-text);
 }
 
 .switcher-option:focus-visible,
@@ -1560,7 +1566,7 @@ main.public-main {
 .side-item.is-current {
   position: relative;
   background: var(--color-primary-tint);
-  color: var(--color-text);
+  color: var(--color-tint);
 }
 
 .side-item.is-current::before {
@@ -1890,7 +1896,7 @@ button {
   width: 2.25rem;
   height: 2.25rem;
   border-radius: var(--radius-full);
-  background: var(--color-tint-soft);
+  background: var(--color-primary-tint);
   color: var(--color-tint);
 }
 
@@ -1975,7 +1981,7 @@ button {
   display: grid;
   place-items: center;
   color: var(--color-tint);
-  background: var(--color-tint-soft);
+  background: var(--color-primary-tint);
 }
 
 .extra-thumb {
@@ -2010,7 +2016,7 @@ button {
   place-items: center;
   flex-shrink: 0;
   border-radius: var(--radius-full);
-  background: var(--color-tint-soft);
+  background: var(--color-primary-tint);
   color: var(--color-tint);
   font-weight: 700;
   line-height: 1;
@@ -2202,9 +2208,8 @@ div:not(.choices):not(.choice-list) > .choice + .choice {
   align-self: flex-start;
 }
 
-/* The four status tones of UI plan §5.3 (V1, founder decision 2026-12-14: option 3; options 2
-   and 3 share these tones). A status is a filled pill in its tone; a plain `.badge` outline is a label, not a status. Terracota is for
-   actions only (023). */
+/* The status tones of UI plan §5.3 (V1, founder decision 2026-12-14). A status is a filled pill in
+   its tone; a plain `.badge` outline is a label, not a status. The brand green is for actions only. */
 .badge-waiting,
 .badge-success,
 .badge-neutral,
@@ -2273,7 +2278,7 @@ div:not(.choices):not(.choice-list) > .choice + .choice {
   outline: 0;
   border-color: var(--color-primary);
   background: var(--color-primary-tint);
-  color: var(--color-text);
+  color: var(--color-tint);
 }
 
 .guide-editor-toolbar select {
@@ -2324,14 +2329,13 @@ div.segmented > .button:hover {
 
 div.segmented > .button[aria-pressed="true"] {
   border-width: 0;
-  background: var(--color-surface);
-  color: var(--color-text);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.14);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 div.segmented > .button[aria-pressed="true"]:hover {
-  background: var(--color-surface);
-  color: var(--color-text);
+  background: var(--color-primary-strong);
+  color: var(--color-on-primary);
 }
 
 /* Filter toolbar (FR-004). -------------------------------------------------------------------- */
@@ -2615,7 +2619,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   width: 2.75rem;
   height: 2.75rem;
   border-radius: var(--radius-full);
-  background: var(--color-tint-soft);
+  background: var(--color-primary-tint);
   color: var(--color-tint);
 }
 
@@ -2932,9 +2936,8 @@ div.segmented > .button[aria-pressed="true"]:hover {
 }
 
 .segmented-option:has(input:checked) {
-  background: var(--color-surface);
-  color: var(--color-text);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.14);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 .segmented-option:has(input:focus-visible) {
@@ -3222,7 +3225,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-/* The bar's own color: muted text on the stay bar's fill would be 4.32:1 (V1-03); the guest name's
+/* The bar's own color: muted text on the stay bar's tint is only 4.56:1 (V1-03); the guest name's
    weight keeps the hierarchy. */
 .calendar-count {
   color: inherit;
@@ -3371,7 +3374,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 /* ------------------------------------------------------------------------------------------
    Feature 023: the public pages in the style of apple.com. A 48 px glass bar, large centered
    headlines, alternating white and piedra sections, one dark section for the assistant, real
-   guide screenshots in phone frames, and terracota only on actions. Motion is CSS only
+   guide screenshots in phone frames, and the brand green only on actions. Motion is CSS only
    (scroll-driven) and off for people who prefer reduced motion.
    ------------------------------------------------------------------------------------------ */
 
@@ -3449,7 +3452,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   }
 }
 
-/* Pills: the only terracota on the page. */
+/* Pills: the only brand green on the page. */
 .home-pill {
   display: inline-flex;
   align-items: center;
@@ -4015,7 +4018,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 .more-item.is-current,
 .side-item.is-current {
   background: var(--color-primary-tint);
-  color: var(--color-text);
+  color: var(--color-tint);
 }
 
 .more-item.is-current .icon,
@@ -4727,7 +4730,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 
 /* Provider panel (spec 029, UI plan §4.1) --------------------------------------------------- */
 
-/* The guide's look: piedra page, white grouped cards, terracota only for actions (C1). */
+/* The guide's look: gray page, white grouped cards, the brand green only for actions (C1). */
 .provider-shell {
   min-height: 100dvh;
   background: var(--color-bg);
@@ -4809,7 +4812,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 }
 
 .provider-business-menu .more-item[aria-current="true"] {
-  color: var(--color-text);
+  color: var(--color-tint);
 }
 
 .provider-door {
@@ -4952,7 +4955,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   padding: 0.25rem 0.75rem;
   border-radius: 999px;
   background: var(--color-primary-tint);
-  color: var(--color-text);
+  color: var(--color-tint);
   font-weight: 600;
 }
 
@@ -5583,7 +5586,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 
 .property-add-tile:hover {
   border-color: var(--color-primary);
-  color: var(--color-text);
+  color: var(--color-tint);
 }
 
 @media (min-width: 1024px) {
@@ -5636,7 +5639,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
 
 .property-tabs a[aria-current="page"] {
   border-bottom-color: var(--color-primary);
-  color: var(--color-text);
+  color: var(--color-tint);
 }
 
 .app-content > .property-tabs + main {
@@ -5682,9 +5685,8 @@ div.segmented > .button[aria-pressed="true"]:hover {
 }
 
 .extras-tabs .segmented > .button[aria-current="page"] {
-  background: var(--color-surface);
-  color: var(--color-text);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.14);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 .extras-aside > * {
@@ -5867,7 +5869,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   box-shadow: inset 3px 0 0 var(--color-primary);
 }
 
-/* Muted text on the selected tint would be 4.32:1. */
+/* Muted text on the selected tint is only 4.56:1. */
 .block-link[aria-current="true"] .block-hint {
   color: var(--color-text);
 }
@@ -5880,7 +5882,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   height: 3rem;
   overflow: hidden;
   border-radius: var(--radius);
-  background: var(--color-tint-soft);
+  background: var(--color-primary-tint);
   color: var(--color-tint);
 }
 
@@ -5935,7 +5937,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   max-height: 8rem;
   aspect-ratio: auto;
   min-height: 6rem;
-  background: var(--color-tint-soft);
+  background: var(--color-primary-tint);
 }
 
 .block-cover-actions {

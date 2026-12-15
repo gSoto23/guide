@@ -102,22 +102,26 @@ these files by the build (section 9).
 ### 3.1 Brand palette
 
 <p>
-  <img src="palette.svg" alt="Swatches, left to right: terracota, sol, grafito, gris, blanco, terracota tint, carbón, terracota claro, noche" width="496">
+  <img src="palette.svg" alt="Swatches, left to right: terracota, sol, selva, selva oscuro, selva suave, grafito, gris, blanco, carbón, terracota claro, noche" width="608">
 </p>
 
-Since 2026-12-14 the apps use palette B «Grafito» (V1-03, the founder's choice; it replaced option 3,
-the iOS neutrals with terracota buttons, the same day): the iOS grouped gray page with white cards,
-near-black text and buttons as in Apple Wallet or the Apple Store, and terracota kept for the logo,
-links and offers. The logo files do not change.
+Since 2026-12-14 the apps use palette D «Selva» (V1-03, the founder's choice; that day it replaced
+option 3, the iOS neutrals with terracota buttons, and then B «Grafito», near-black buttons): the
+iOS grouped gray page with white cards, near-black text, and a deep tropical-forest green for every
+action. Green sits opposite terracota on the color wheel, so it frames the logo instead of competing
+with it, and it speaks of Costa Rica's nature tourism. Terracota stays in the logo and the
+illustrations. The logo files do not change.
 
 | Name | Hex | Role |
 |---|---|---|
-| **Terracota** | `#B4452A` | The bubble of the logo, the app icon and brand moments made by hand. Not a button color since V1-03. |
-| **Sol** | `#F5BC4C` | Accent: the door, the dot of the i, small highlights. **Never text on light backgrounds**, never the only sign of anything. On grafito it labels the guide's code card («Tu código», 9.87:1). |
-| **Grafito** | `#1C1C1E` | Interface text, the one filled button per screen, the selected chip and tab, the guide's code card. White on it: 17.01:1. Pressed and hover: `#3A3A3C` (11.35:1). |
+| **Terracota** | `#B4452A` | The bubble of the logo, the app icon, the illustrations and brand moments made by hand. Not an interface color since V1-03. |
+| **Sol** | `#F5BC4C` | Accent: the door, the dot of the i, small highlights such as the points star. **Never text on light backgrounds**, never the only sign of anything. |
+| **Selva** | `#0B7A62` | The one filled button per screen, the selected chip and segment, the active tab, the guide's code card. White on it: 5.28:1. Pressed and hover: `#095F4C` (7.63:1). |
+| **Selva oscuro** | `#0B6E58` | Green text: links, «Ver todas», offers («10 % menos»), today in the calendar, the current navigation entry, icons on their soft tile. 6.20:1 on blanco, 5.56:1 on gris, 5.41:1 on selva suave. |
+| **Selva suave** | `#E3F3EE` | Icon tiles (business categories, section icons, avatars), the current navigation entry, a checked choice, stay bars in the calendar. |
+| **Grafito** | `#1C1C1E` | Interface text: 17.01:1 on blanco, 15.25:1 on gris. |
 | **Gris** | `#F2F2F7` | The apps' page background (the iOS grouped gray). Replaced piedra (`#F5F4F2`, 2026-11-24 to 2026-12-14), which had replaced arena (`#F7F1EA`) when partners found the cream and beige dated. |
 | **Blanco** | `#FFFFFF` | Cards, cells, sheets, inputs and menus; the public site's page and the emails. Replaced cal (`#FFFCF8`) on 2026-11-24; cal stays only in the logo files and the app icon tile. |
-| **Terracota tint** | `#B83A1F` | Interface: links, «Ver todas», offers («10 % menos»), today in the calendar, icons on their soft tile (`#FDECE7`, 5.00:1). 5.73:1 on blanco, 5.14:1 on gris. |
 | **Carbón** | `#2B211C` | The wordmark (logo files): 15.71:1 on blanco. Interface text uses grafito. |
 | **Terracota claro** | `#F0906F` | Terracota on dark backgrounds made by hand: 7.90:1 on noche |
 | **Noche** | `#17120F` | Dark backgrounds made by hand (decks, social images). The apps have no dark mode (feature 024, 2026-12-07). |
@@ -125,31 +129,35 @@ links and offers. The logo files do not change.
 The interface neutrals and status colors around them (all in
 [design system §2](../ux/design-system.md#2-color)): muted text `#6C6C70` (4.69:1 on gris), borders
 `#E5E5EA` (decorative) and `#7C7C80` (controls, 3.73:1 on gris), the fill `#E9E9EE` for unselected
-chips and segmented tracks (the selected segment is white with a light shadow), and five status
-pairs: success, waiting, danger, info and neutral.
+chips and segmented tracks, and five status pairs: success, waiting, danger, info and neutral.
 
-**Proportions:** mostly gris and blanco with grafito text; one grafito filled button per screen;
-terracota for the logo, links and offers; sol in small touches only. A screen should never feel
-orange.
+**Proportions:** mostly gris and blanco with grafito text; one selva filled button per screen; selva
+oscuro for links and offers; terracota only in the logo; sol in small touches only.
 
 ### 3.2 Contrast rules
 
 - All UI text pairs meet WCAG 2.2 AA (the apps are light only); the full list, with ratios, is in
   [design system §2](../ux/design-system.md#2-color). `build/tokens.py` recomputes every pair
   and fails if one drops below its minimum.
-- **Muted text never sits on the fill** (`#6C6C70` on `#E9E9EE` is 4.32:1): chips and segments
-  use grafito text, and gray boxes inside white cards use the page gris (4.69:1).
+- **Muted text never sits on the fill** (`#6C6C70` on `#E9E9EE` is 4.32:1) **or on selva suave**
+  (4.56:1, too close to the floor): chips and segments use grafito text, gray boxes inside white
+  cards use the page gris (4.69:1), and a selected entry's detail turns grafito.
 - **Sol** reaches only 1.85:1 on white: on light backgrounds use it for decoration, never for text,
-  icons that carry meaning, or focus. On grafito it reaches 9.87:1; on the terracota bubble 3.18:1,
-  enough for a graphic.
-- **Terracota tint** text works on blanco (5.73:1), gris (5.14:1) and the fill (4.74:1) at any size.
-  Don't put it on darker tints.
-- **Links** use the terracota tint (`#B83A1F`), always underlined in running text: the underline,
-  not the color, is what tells a link from body text.
-- **Danger is not terracota.** Errors use the iOS red (`#C3151B`, 6.10:1 with white), a purer red
-  than the tint's orange; a destructive button always carries a text label.
+  icons that carry meaning, or focus. On the terracota bubble it reaches 3.18:1, enough for a
+  graphic.
+- **Selva** (`#0B7A62`) is for fills with white text (5.28:1). Green text uses **selva oscuro**
+  (`#0B6E58`), which keeps more margin: 6.20:1 on blanco, 5.56:1 on gris, 5.13:1 on the fill. The
+  active tab's label is the one place selva is text: 4.60:1 even with black content under the
+  translucent bar.
+- **Links** use selva oscuro, always underlined in running text: the underline, not the color, is
+  what tells a link from body text.
+- **Green actions are not the success pill.** The success tone (`#1E7B3A` on `#E4F5E9`) is a
+  different green and always a soft pill, never a filled button; check new screens where the two
+  sit side by side.
+- **Danger** is the iOS red (`#C3151B`, 6.10:1 with white); a destructive button always carries a
+  text label.
 - The **focus ring** is blue (`#1E5BD6`, 5.34:1 on gris) on purpose: it must stand out against
-  grafito buttons and terracota links.
+  green buttons and links.
 
 ## 4. Typography
 

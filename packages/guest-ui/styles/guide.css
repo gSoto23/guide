@@ -7,7 +7,7 @@
 @property --bar-tint {
   syntax: "<color>";
   inherits: true;
-  initial-value: #b83a1f;
+  initial-value: #0b6e58;
 }
 
 @property --bar-ink {
@@ -24,7 +24,7 @@
 
 :root {
   /* Grouped background with white cells, like iPhone Settings (founder 2026-12-07), in palette
-     B «Grafito» (founder decision 2026-12-14, V1-03): near-black buttons, terracota tint. */
+     D «Selva» (founder decision 2026-12-14, V1-03): forest-green actions; terracota stays in the logo. */
   --bg: #f2f2f7;
   --cell: #ffffff;
   --label: #1c1c1e;
@@ -37,14 +37,14 @@
   --fill-hover: #f2f2f7;
   /* The tab bar of the iOS mockup: the gray tab labels keep 4.55:1 even over black content. */
   --glass: rgb(249 249 249 / 0.96);
-  --primary: #1c1c1e;
+  /* Selva: filled buttons, selected chips, the active tab and the code card (white on it: 5.28:1). */
+  --primary: #0b7a62;
   --on-primary: #ffffff;
-  /* Terracota tint: links, offers and icons on their soft tiles. */
-  --tint: #b83a1f;
-  --tint-soft: #fdece7;
+  /* The darker green for links, offers and icons on their soft tiles (6.20:1 on white, 5.41:1 on
+     the soft tile). */
+  --tint: #0b6e58;
+  --tint-soft: #e3f3ee;
   --link: var(--tint);
-  /* Sol on the dark code card (9.87:1). */
-  --sol: #f5bc4c;
   --danger: #c3151b;
   --danger-tint: #fde8e8;
   --focus: #1e5bd6;
@@ -663,13 +663,15 @@ a.menu-item:hover {
 
 /* The box reserves the frame's final size, so the page never shifts when it loads (FR-006). The
    placeholder fills it under the frame; a frame without an address (offline) is left out. */
+/* The page gray, not the fill: the address placeholder shown when the map does not paint keeps
+   4.69:1 (V1-03). */
 .map-box {
   position: relative;
   aspect-ratio: 16 / 9;
   margin: 0.875rem 0 0;
   overflow: hidden;
   border-radius: 10px;
-  background: var(--fill);
+  background: var(--bg);
 }
 
 .map-placeholder {
@@ -1690,8 +1692,8 @@ dialog.sheet::backdrop {
   font-size: 0.9375rem;
 }
 
-/* G4's code card in palette B (V1-03): dark like a Wallet pass, the label in sol, the code and its
-   lines in white (17.01:1); the QR keeps its white square for the till's scanner. */
+/* G4's code card in palette D «Selva» (V1-03): green like a Wallet pass, the label, the code and its
+   lines in white (5.28:1); the QR keeps its white square for the till's scanner. */
 .code-card {
   background: var(--primary);
   color: var(--on-primary);
@@ -1699,7 +1701,7 @@ dialog.sheet::backdrop {
 
 .code-label {
   margin: 0 0 0.5rem;
-  color: var(--sol);
+  color: var(--on-primary);
   font-size: 0.9375rem;
   font-weight: 600;
   text-align: center;

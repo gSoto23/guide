@@ -91,21 +91,22 @@ names and numbers (Casa Colibrí, Soda La Choza, LF-7K3Q) come from the mockups.
 The guide and the portal share values but not CSS. The guide
 (`packages/guest-ui/styles/guide.css`) uses iOS-style role names; the portal
 (`apps/portal/app/globals.css`) uses `--color-*` names. Light theme only (spec 024):
-`color-scheme: only light` in both. Palette B «Grafito» since 2026-12-14 (V1-03, the founder's
-choice; it replaced option 3 the same day); every pair and ratio is in design system §2.1.
+`color-scheme: only light` in both. Palette D «Selva» since 2026-12-14 (V1-03, the founder's
+choice; that day it replaced option 3 and then B «Grafito»); every pair and ratio is in design
+system §2.1.
 
 | Role | Portal token | Guide token | Value | Used for |
 |---|---|---|---|---|
 | Page background | `--color-bg` | `--bg` | `#F2F2F7` gris | Pages; gray boxes inside cards |
-| Surface | `--color-surface` | `--cell` | `#FFFFFF` blanco | Cards, cells, inputs, menus, the selected segment |
+| Surface | `--color-surface` | `--cell` | `#FFFFFF` blanco | Cards, cells, inputs, menus |
 | Fill | `--color-fill` | `--fill` | `#E9E9EE` | Unselected chips, segmented tracks, placeholders, hovers; never under muted text |
 | Bar | `--color-bar` | `--glass` | `rgb(249 249 249 / 0.96)` | Phone header and tab bar |
 | Text | `--color-text` | `--label` | `#1C1C1E` grafito | Body |
 | Muted text | `--color-text-muted` | `--label-2` | `#6C6C70` | Captions, inactive tabs |
-| Action | `--color-primary`, `--color-primary-strong`, `--color-on-primary` | `--primary`, `--on-primary` | `#1C1C1E` grafito, `#3A3A3C` pressed, white | One filled button per screen, the selected chip, the active tab |
-| Selected | `--color-primary-tint` | — (the chip and tab use `--primary`) | `#E9E9EE` | Current navigation entry, chosen option |
-| Tint | `--color-tint`, `--color-tint-soft` | `--tint`, `--tint-soft` | `#B83A1F` terracota tint, `#FDECE7` | Offers, today, icons on their soft tile |
-| Link | `--color-link` | `--link` | `#B83A1F`, underlined in running text | Links, «Ver todas» |
+| Action | `--color-primary`, `--color-primary-strong`, `--color-on-primary` | `--primary`, `--on-primary` | `#0B7A62` selva, `#095F4C` pressed, white (5.28:1) | One filled button per screen, the selected chip and segment, the active tab, G4's code card |
+| Soft green | `--color-primary-tint` | `--tint-soft` | `#E3F3EE` selva suave | Current navigation entry, chosen option, calendar stay bars, icon tiles |
+| Green text | `--color-tint` | `--tint` | `#0B6E58` selva oscuro | Offers, today, the current entry, icons on their soft tile |
+| Link | `--color-link` | `--link` | `#0B6E58`, underlined in running text | Links, «Ver todas» |
 | Focus | `--color-focus` | `--focus` | `#1E5BD6` | Focus ring only (blue on purpose) |
 | Danger | `--color-danger`, `--color-danger-bg` | `--danger` | `#C3151B`, `#FDE8E8` | Errors; the emergency surface |
 | Warning | `--color-warning`, `--color-warning-bg` | `--waiting`, `--waiting-tint`, `--notice` | `#8A5200`, `#FFF2D9` | Waiting states, notices |
@@ -1554,9 +1555,10 @@ listed so each can be tested and drawn.
 | Unanswered reason (H9) | Tope de respuestas | — | Sin información | — |
 | Souvenirs (A3) | — | Activo | Pausado | — |
 
-Tones in palette B (V1-03), the same pairs in both apps: waiting `#8A5200` on `#FFF2D9` (5.77:1),
+Tones in palette D «Selva» (V1-03), the same pairs in both apps: waiting `#8A5200` on `#FFF2D9` (5.77:1),
 success `#1E7B3A` on `#E4F5E9` (4.69:1), neutral `#55555A` on `#EEEEF1` (6.40:1), danger `#C3151B`
-on `#FDE8E8` (5.19:1), and info `#0B5CC7` on `#E6EFFD` (5.38:1) for banners.
+on `#FDE8E8` (5.19:1), and info `#0B5CC7` on `#E6EFFD` (5.38:1) for banners. The success green is
+not the brand green: it is always a soft pill, never a filled button.
 
 ### 5.4 Google Maps (C16, decided 2026-12-08)
 

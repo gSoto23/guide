@@ -1,4 +1,4 @@
-"""Guidesk colour tokens (palette B «Grafito», V1-03) and the WCAG 2.2 contrast checks behind them.
+"""Guidesk colour tokens (palette D «Selva», V1-03) and the WCAG 2.2 contrast checks behind them.
 
 Run: python3 tokens.py            -> prints every checked pair and fails if one is below its minimum
      python3 tokens.py --css      -> prints the portal's :root colour block for globals.css
@@ -16,28 +16,28 @@ BRAND = {
     "gris": "#F2F2F7",
     "blanco": "#FFFFFF",
     "grafito": "#1C1C1E",
+    "selva": "#0B7A62",
     "carbon": "#2B211C",
     "terracota-claro": "#F0906F",
     "noche": "#17120F",
 }
 
-# The UI tokens of palette B «Grafito» (founder decision 2026-12-14, V1-03; replaced option 3, the
-# iOS neutrals with terracota buttons, the same day). Light only (feature 024). The portal's names;
-# the guide's are in docs/ux/design-system.md §2.1.
+# The UI tokens of palette D «Selva» (founder decision 2026-12-14, V1-03; it replaced option 3, the
+# iOS neutrals with terracota buttons, and then B «Grafito», the same day). Light only (feature 024).
+# The portal's names; the guide's are in docs/ux/design-system.md §2.1.
 LIGHT = {
     "bg": "#F2F2F7",
     "surface": "#FFFFFF",
     "fill": "#E9E9EE",
     "text": "#1C1C1E",
     "text-muted": "#6C6C70",
-    "primary": "#1C1C1E",
-    "primary-strong": "#3A3A3C",
+    "primary": "#0B7A62",
+    "primary-strong": "#095F4C",
     "on-primary": "#FFFFFF",
-    "tint": "#B83A1F",
-    "tint-soft": "#FDECE7",
-    "link": "#B83A1F",
+    "tint": "#0B6E58",
+    "link": "#0B6E58",
     "accent": "#F5BC4C",
-    "primary-tint": "#E9E9EE",
+    "primary-tint": "#E3F3EE",
     "border": "#E5E5EA",
     "border-strong": "#7C7C80",
     "focus": "#1E5BD6",
@@ -58,7 +58,8 @@ LIGHT = {
 
 TEXT, LARGE, UI = 4.5, 3.0, 3.0
 
-# (foreground, background, minimum, what it is used for). Muted text is never on the fill (4.32:1).
+# (foreground, background, minimum, what it is used for). Muted text is never on the fill (4.32:1),
+# and the portal keeps it off the soft green too (4.56:1, too close to the floor).
 PAIRS = [
     ("text", "bg", TEXT, "Body text on the page"),
     ("text", "surface", TEXT, "Text on cards"),
@@ -66,15 +67,17 @@ PAIRS = [
     ("text-muted", "bg", TEXT, "Secondary text on the page and in gray boxes inside cards"),
     ("text-muted", "surface", TEXT, "Secondary text on cards"),
     ("text-muted", "bar-over-black", TEXT, "Tab bar labels over the darkest content"),
-    ("on-primary", "primary", TEXT, "Filled button, selected chip, the code card's code"),
+    ("on-primary", "primary", TEXT, "Filled button, selected chip and segment, the code card"),
     ("on-primary", "primary-strong", TEXT, "Filled button, hover and pressed"),
-    ("accent", "primary", TEXT, "«Tu código» in sol on the code card"),
-    ("primary", "bg", UI, "Active tab icon, selected outline on the page"),
+    ("primary", "bar-over-black", TEXT, "The active tab's label over the darkest content"),
+    ("primary", "surface", UI, "Selected outline and radio on cards"),
+    ("primary", "bg", UI, "Selected outline on the page"),
+    ("primary", "primary-tint", UI, "The current entry's icon on its tint"),
     ("link", "bg", TEXT, "Links (underlined), «Ver todas»"),
     ("link", "surface", TEXT, "Links and offers on cards"),
     ("link", "fill", TEXT, "The guide's link pills and copy buttons"),
-    ("tint", "tint-soft", UI, "Category icons on their soft tile"),
-    ("text", "primary-tint", TEXT, "The current navigation entry, a checked choice"),
+    ("tint", "primary-tint", TEXT, "The current navigation entry; icons on their soft tile"),
+    ("text", "primary-tint", TEXT, "A checked choice, a stay bar in the calendar"),
     ("link", "info-bg", TEXT, "Links in info banners"),
     ("link", "danger-bg", TEXT, "Links in error banners"),
     ("link", "warning-bg", TEXT, "Links in warning banners"),
