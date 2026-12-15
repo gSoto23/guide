@@ -1,11 +1,13 @@
 """Build the Guidesk logo files (SVG) from one geometry source.
 
 Usage: python3 build.py
-  Writes ../logo/*.svg, ../icons/*.svg and ../../../apps/portal/app/icon.svg.
+  Writes ../palette.svg, ../logo/*.svg and ../icons/*.svg.
+  Also writes the portal's copies: apps/portal/app/icon.svg and apps/portal/public/brand/guidesk-logo.svg.
   PNG and ICO files come from raster.mjs and ico.py (see ../README.md, "Rebuilding the files").
 
+Colours: selva green and white (founder decision 2026-12-15, V1-08); terracota and sol retired.
 The wordmark is the word "guidesk" set in Poppins SemiBold (SIL Open Font License 1.1), tracked
--1 %, converted to outlines, with the dot of the i in the sun colour. Outlines are cached in
+-1 %, converted to outlines, with the dot of the i in selva. Outlines are cached in
 wordmark.json so the build runs without the font; set POPPINS=/path/to/Poppins-SemiBold.ttf to
 regenerate them.
 """
@@ -13,19 +15,18 @@ import json
 import os
 import re
 
-from fontTools.pens.boundsPen import BoundsPen
-from fontTools.pens.transformPen import TransformPen
-
 from lib import fmt, load_font, text_paths, x_height
-from tokens import BRAND, DARK
+from tokens import BRAND
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BRAND_DIR = os.path.dirname(HERE)
 REPO = os.path.dirname(os.path.dirname(BRAND_DIR))
-TERRACOTA, SOL, CARBON, WHITE = BRAND["terracota"], BRAND["sol"], BRAND["carbon"], "#FFFFFF"
-NIGHT_TEXT = DARK["text"]
+SELVA, GRAFITO, WHITE = BRAND["selva"], BRAND["grafito"], BRAND["blanco"]
+CARBON = BRAND["carbon"]  # the one-colour black versions only (unchanged by V1-08)
 
-# ---- The mark, "Luz": a speech bubble with one square corner and an open, lit doorway (24 grid).
+# ---- The mark, "Luz": a speech bubble with one square corner and an open doorway (24 grid). In
+# the coloured versions the door is cut out of the bubble and then filled, so it reads white on any
+# background and no sliver of the bubble's anti-aliased floor shows under the door.
 BUBBLE = "M2 21V8a6 6 0 0 1 6-6h8a6 6 0 0 1 6 6v7a6 6 0 0 1-6 6Z"
 DOOR = "M8.5 21v-8.5a3.5 3.5 0 0 1 7 0V21Z"
 # Optical version for 16-32 px (16 grid, whole pixels): wider walls, a 4 px door.
@@ -42,6 +43,9 @@ def wordmark_outlines():
     """[(char, path d)] at baseline 0, x 0, plus (xmin, ymin, xmax, ymax) of the ink."""
     font_path = os.environ.get("POPPINS")
     if font_path or not os.path.exists(CACHE):
+        from fontTools.pens.boundsPen import BoundsPen
+        from fontTools.pens.transformPen import TransformPen
+
         f = load_font(font_path or "~/Library/Fonts/Poppins-SemiBold.ttf")
         size = WORD_XH / x_height(f)
         paths, _ = text_paths(f, "guidesk", size, tracking=WORD_TRACKING)
@@ -87,10 +91,15 @@ def doc(w, h, body, label="Guidesk"):
             f'aria-label="{label}"><title>{label}</title>{body}</svg>\n')
 
 
+def filled(bubble, door, bubble_d, door_d):
+    """The bubble with the door cut out, then the door filled (no seam where they meet)."""
+    return f'<path fill="{bubble}" fill-rule="evenodd" d="{bubble_d}{door_d}"/><path fill="{door}" d="{door_d}"/>'
+
+
 def mark_body(bubble, door, mono=False):
     if mono:
         return f'<path fill="{bubble}" fill-rule="evenodd" d="{BUBBLE}{DOOR}"/>'
-    return f'<path fill="{bubble}" d="{BUBBLE}"/><path fill="{door}" d="{DOOR}"/>'
+    return filled(bubble, door, BUBBLE, DOOR)
 
 
 def mark(bubble, door, mono=False, label="Guidesk"):
@@ -116,42 +125,42 @@ def wordmark_only(ink, dot):
 
 
 def app_icon(rounded):
-    # The full-colour mark on a cal tile (terracota on cal 5.37:1, sol door on terracota 3.18:1).
+    # The reversed mark on a selva tile: a white bubble (5.28:1 on selva) with a selva door.
     # Full-bleed square: platforms apply their own mask, and the bubble stays inside the 80 % safe
     # circle of maskable icons. The rounded version is for documents and presentations.
     k = 48 * 0.672 / 24
     tx, ty = 24 - 12 * k, 24 - 11.5 * k
     radius = ' rx="10.8"' if rounded else ""
-    bg = f'<rect width="48" height="48"{radius} fill="{BRAND["cal"]}"/>'
+    bg = f'<rect width="48" height="48"{radius} fill="{SELVA}"/>'
     inner = (f'<g transform="translate({fmt(tx)} {fmt(ty)}) scale({fmt(k)})">'
-             f'<path fill="{TERRACOTA}" d="{BUBBLE}"/><path fill="{SOL}" d="{DOOR}"/></g>')
+             f'{filled(WHITE, SELVA, BUBBLE, DOOR)}</g>')
     return doc(48, 48, bg + inner, "Guidesk app icon")
 
 
 def favicon():
-    return doc(16, 16, f'<path fill="{TERRACOTA}" d="{BUBBLE_16}"/><path fill="{SOL}" d="{DOOR_16}"/>')
+    return doc(16, 16, filled(SELVA, WHITE, BUBBLE_16, DOOR_16))
 
 
 def palette():
     """Swatches of the brand palette, in the order of the table in ../README.md (no text)."""
-    names = ["terracota", "terracota-oscuro", "sol", "blanco", "piedra", "carbon", "terracota-claro", "noche"]
+    names = ["selva", "selva-oscuro", "selva-suave", "menta", "grafito", "gris", "blanco", "carbon", "noche"]
     cells = "".join(
-        f'<rect x="{i * 56 + 0.5}" y=".5" width="48" height="48" rx="10" fill="{BRAND[n]}" stroke="#D9CCBE"/>'
+        f'<rect x="{i * 56 + 0.5}" y=".5" width="48" height="48" rx="10" fill="{BRAND[n]}" stroke="#D1D1D6"/>'
         for i, n in enumerate(names))
     return doc(len(names) * 56 - 7, 49, cells, "Guidesk brand palette")
 
 
 FILES = {
     "palette.svg": palette,
-    "logo/guidesk-logo.svg": lambda: lockup(TERRACOTA, SOL, CARBON, SOL),
-    "logo/guidesk-logo-dark.svg": lambda: lockup(TERRACOTA, SOL, NIGHT_TEXT, SOL),
+    "logo/guidesk-logo.svg": lambda: lockup(SELVA, WHITE, GRAFITO, SELVA),
+    "logo/guidesk-logo-dark.svg": lambda: lockup(WHITE, SELVA, WHITE, WHITE),
     "logo/guidesk-logo-mono-black.svg": lambda: lockup(CARBON, None, CARBON, CARBON, mono=True),
     "logo/guidesk-logo-mono-white.svg": lambda: lockup(WHITE, None, WHITE, WHITE, mono=True),
-    "logo/guidesk-mark.svg": lambda: mark(TERRACOTA, SOL),
+    "logo/guidesk-mark.svg": lambda: mark(SELVA, WHITE),
     "logo/guidesk-mark-mono-black.svg": lambda: mark(CARBON, None, mono=True),
     "logo/guidesk-mark-mono-white.svg": lambda: mark(WHITE, None, mono=True),
-    "logo/guidesk-wordmark.svg": lambda: wordmark_only(CARBON, SOL),
-    "logo/guidesk-wordmark-dark.svg": lambda: wordmark_only(NIGHT_TEXT, SOL),
+    "logo/guidesk-wordmark.svg": lambda: wordmark_only(GRAFITO, SELVA),
+    "logo/guidesk-wordmark-dark.svg": lambda: wordmark_only(WHITE, WHITE),
     "icons/favicon.svg": favicon,
     "icons/app-icon.svg": lambda: app_icon(rounded=False),
     "icons/app-icon-rounded.svg": lambda: app_icon(rounded=True),
@@ -164,6 +173,8 @@ if __name__ == "__main__":
         svg = make()
         open(path, "w").write(svg)
         print(f"{rel:36} {len(svg.encode()):5} bytes")
-    portal_icon = os.path.join(REPO, "apps/portal/app/icon.svg")
-    open(portal_icon, "w").write(favicon())
-    print(f"{'apps/portal/app/icon.svg':36} {os.path.getsize(portal_icon):5} bytes")
+    # The portal's copies: its tab icon, and the logo it serves from /brand.
+    for rel, make in (("apps/portal/app/icon.svg", favicon),
+                      ("apps/portal/public/brand/guidesk-logo.svg", FILES["logo/guidesk-logo.svg"])):
+        open(os.path.join(REPO, rel), "w").write(make())
+        print(f"{rel:36} {os.path.getsize(os.path.join(REPO, rel)):5} bytes")

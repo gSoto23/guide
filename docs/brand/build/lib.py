@@ -1,9 +1,9 @@
-"""Shared helpers for the brand build: WCAG contrast, number formatting, font outlines."""
-import os
+"""Shared helpers for the brand build: WCAG contrast, number formatting, font outlines.
 
-from fontTools.pens.svgPathPen import SVGPathPen
-from fontTools.pens.transformPen import TransformPen
-from fontTools.ttLib import TTFont
+fontTools is imported only where a font is read, so the contrast check and the logo build (from the
+cached wordmark outlines) run with the standard library alone.
+"""
+import os
 
 
 def _lin(c):
@@ -38,6 +38,8 @@ _font_cache = {}
 def load_font(path, axes=None):
     key = (path, tuple(sorted((axes or {}).items())))
     if key not in _font_cache:
+        from fontTools.ttLib import TTFont
+
         f = TTFont(os.path.expanduser(path))
         if axes:
             from fontTools.varLib.instancer import instantiateVariableFont
@@ -48,6 +50,9 @@ def load_font(path, axes=None):
 
 def text_paths(font, text, size, x=0.0, baseline=0.0, tracking=0.0, kern=None):
     """Glyph outlines of `text` as SVG path data: ([(char, d)], advance)."""
+    from fontTools.pens.svgPathPen import SVGPathPen
+    from fontTools.pens.transformPen import TransformPen
+
     upm = font["head"].unitsPerEm
     scale = size / upm
     gs = font.getGlyphSet()

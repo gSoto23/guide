@@ -46,7 +46,8 @@ export function Illustration({
 }
 
 /**
- * The Guidesk mark drawn for 16–31 px (brand guide §2.3: the favicon geometry, thicker walls).
+ * The Guidesk mark drawn for 16–31 px (brand guide §2.3: the favicon geometry, thicker walls): the
+ * green bubble with its white door (V1-08).
  * Decorative: it always sits next to the word "Guidesk".
  */
 export function BrandMark({ size = 18, className }: { size?: number; className?: string }) {
@@ -59,8 +60,8 @@ export function BrandMark({ size = 18, className }: { size?: number; className?:
       focusable="false"
       className={className ? `brand-mark ${className}` : "brand-mark"}
     >
-      <path className="il-terra" d="M1 14V5a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4Z" />
-      <path className="il-sol" d="M6 14V8a2 2 0 0 1 4 0v6Z" />
+      <path className="il-main" d="M1 14V5a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4Z" />
+      <path className="il-bg" d="M6 14V8a2 2 0 0 1 4 0v6Z" />
     </svg>
   );
 }

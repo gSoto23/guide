@@ -1,8 +1,9 @@
-/* Brand tokens (Guidesk "Bienvenida"): docs/ux/design-system.md and docs/brand/README.md.
+/* Brand tokens (Guidesk): docs/ux/design-system.md and docs/brand/README.md.
    Every text pair meets WCAG 2.2 AA; docs/brand/build/tokens.py checks them. */
 :root {
   /* Palette D «Selva» (founder decision 2026-12-14, V1-03): iOS grouped gray page, white cards,
-     near-black text, forest-green actions; terracota stays in the logo and the illustrations. */
+     near-black text, forest-green actions. The logo and the illustrations are green and white too
+     (founder decision 2026-12-15, V1-08); terracota and sol are retired. */
   --color-bg: #f2f2f7;
   --color-surface: #ffffff;
   /* Unselected chips, segmented tracks, placeholders and hovers. Never under muted text (4.32:1). */
@@ -19,7 +20,6 @@
   /* The darker green for links and tinted text: 6.20:1 on cards, 5.41:1 on the soft tint. */
   --color-tint: #0b6e58;
   --color-link: var(--color-tint);
-  --color-accent: #f5bc4c;
   /* The soft green, for selected states only: the current entry, checked choices, pressed tools. */
   --color-primary-tint: #e3f3ee;
   /* Icon tiles, avatars, photo placeholders and the booking chip: neutral, so they never read as
@@ -56,13 +56,13 @@
   --radius-full: 999px;
   --tap-min: 44px;
   --shadow-sheet: 0 8px 24px rgb(0 0 0 / 0.16);
-  /* Feature 015: illustration colors (brand guide §6). */
+  /* Feature 015: illustration colors (brand guide §6), the selva greens since V1-08 (2026-12-15). */
   --il-bg: #ffffff;
-  --il-arena: #efe4d8;
-  --il-terra: #b4452a;
-  --il-terra-soft: #f3d3c7;
-  --il-sol: #f5bc4c;
-  --il-line: #8c7b70;
+  --il-ground: #e5e5ea;
+  --il-main: #0b7a62;
+  --il-soft: #cde9de;
+  --il-sun: #9ad5bf;
+  --il-line: #8e8e93;
   --sidebar-width: 16.5rem;
   --bottom-bar-height: 64px;
   --radius: var(--radius-md);
@@ -1365,17 +1365,17 @@ main.public-main {
 .il-bg {
   fill: var(--il-bg);
 }
-.il-arena {
-  fill: var(--il-arena);
+.il-ground {
+  fill: var(--il-ground);
 }
-.il-terra {
-  fill: var(--il-terra);
+.il-main {
+  fill: var(--il-main);
 }
-.il-terra-soft {
-  fill: var(--il-terra-soft);
+.il-soft {
+  fill: var(--il-soft);
 }
-.il-sol {
-  fill: var(--il-sol);
+.il-sun {
+  fill: var(--il-sun);
 }
 .il-line {
   fill: none;
@@ -1385,7 +1385,7 @@ main.public-main {
 }
 .il-dash {
   fill: none;
-  stroke: var(--il-terra);
+  stroke: var(--il-main);
   stroke-width: 3;
   stroke-dasharray: 6 8;
   stroke-linecap: round;
@@ -1401,7 +1401,7 @@ main.public-main {
   stroke: var(--il-bg);
 }
 .il-stroke {
-  stroke: var(--il-terra);
+  stroke: var(--il-main);
 }
 
 .illustration,
@@ -3550,7 +3550,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   width: min(78vw, 25.875rem);
   padding: 12px;
   border-radius: clamp(44px, 16vw, 66px);
-  background: #1c1714;
+  background: #1c1c1e;
   box-shadow: 0 60px 120px -40px rgb(0 0 0 / 0.3);
 }
 
@@ -3575,7 +3575,7 @@ div.segmented > .button[aria-pressed="true"]:hover {
   left: 50%;
   translate: -50% 0;
   border-radius: 999px;
-  background: #1c1714;
+  background: #1c1c1e;
 }
 
 .home-phone::before {
@@ -3660,20 +3660,21 @@ div.segmented > .button[aria-pressed="true"]:hover {
   }
 }
 
-/* The assistant's sample conversation; its messages appear one by one as it scrolls in. */
+/* The assistant's sample conversation; its messages appear one by one as it scrolls in. Neutral
+   darks and the selva green since V1-08 (the warm browns went with terracota). */
 .home-chat {
   max-width: 32.5rem;
   min-height: 26rem;
   margin: 4.5rem auto 0;
   padding: 1.75rem 1.375rem;
   border-radius: 2rem;
-  background: #1f1915;
+  background: #1c1c1e;
   text-align: left;
 }
 
 .home-chat-header {
   margin: 0 0 0.875rem;
-  color: #a3968c;
+  color: #a1a1a6;
   font-size: 0.8125rem;
   text-align: center;
 }
@@ -3698,14 +3699,14 @@ div.segmented > .button[aria-pressed="true"]:hover {
 .home-chat-guest {
   align-self: flex-end;
   border-bottom-right-radius: 0.375rem;
-  background: #b4452a;
+  background: var(--color-primary);
   color: #ffffff;
 }
 
 .home-chat-assistant {
   align-self: flex-start;
   border-bottom-left-radius: 0.375rem;
-  background: #3a302a;
+  background: #3a3a3c;
   color: #ffffff;
 }
 
