@@ -75,5 +75,5 @@
 ## Phase 10: Polish
 
 - [X] T043 Delete replaced code (plan §2.2): old CSS rules, `MoreMenu`'s own styles, the money helpers, unused catalog keys; `pnpm knip` green
-- [ ] T044 Fast gates (typecheck, lint, knip, prettier, i18n tests), the changed-area tests, the portal build and `pnpm bundle:check`, the e2e specs in quickstart.md
-- [ ] T045 Docs: `docs/ux/design-system.md` (buttons, row menu, segmented, filter bar, stat tile, money, tables, list-detail), the review findings closed in V2a listed in the PR; status note and memory
+- [X] T044 Fast gates (typecheck, lint, knip, prettier, i18n tests), the changed-area tests, the portal build and `pnpm bundle:check`, the e2e specs in quickstart.md
+- [X] T045 Docs: `docs/ux/design-system.md` (buttons, row menu, segmented, filter bar, stat tile, money, tables, list-detail), the review findings closed in V2a listed in the PR; status note and memory
