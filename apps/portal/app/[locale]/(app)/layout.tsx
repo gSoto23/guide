@@ -1,5 +1,17 @@
 import type { ReactNode } from "react";
-import { bag, calendar, chart, chat, gauge, house, Icon, layers, more, sliders } from "@guidesk/ui";
+import {
+  bag,
+  calendar,
+  chart,
+  chat,
+  gauge,
+  house,
+  Icon,
+  layers,
+  more,
+  person,
+  sliders,
+} from "@guidesk/ui";
 import { AppHeader, type ShellIcons } from "@/components/app-header";
 import { ConfirmProvider } from "@/components/confirm-dialog";
 import { PlanUsageBannerLoader } from "@/components/plan/plan-usage-banner-loader";
@@ -17,6 +29,7 @@ const ICONS: ShellIcons = {
   analytics: <Icon data={chart} size={22} />,
   settings: <Icon data={sliders} size={22} />,
   more: <Icon data={more} size={22} />,
+  account: <Icon data={person} size={22} />,
 };
 
 /** Signed-in screens share the user, the current workspace, and the shell (US4; feature 015 US1). */

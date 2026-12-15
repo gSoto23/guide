@@ -1,6 +1,6 @@
 /**
  * The portal's destinations (feature 015, contract portal-shell; spec 032a's final host menu).
- * Inicio, Propiedades and Estadías sit in the phone and tablet bottom bar next to More (four
+ * Inicio, Propiedades and Calendario sit in the phone and tablet bottom bar next to More (four
  * columns keep every Spanish label whole at 320 px, research R13); the rest live under More there,
  * and all show in the wide-screen sidebar.
  */
@@ -28,7 +28,7 @@ export interface Destination {
 export const DESTINATIONS: readonly Destination[] = [
   { id: "home", path: "/home", inBar: true },
   { id: "properties", path: "/properties", inBar: true },
-  // Feature 018's calendar, labelled «Estadías» since spec 032a.
+  // Feature 018's calendar, labelled «Calendario» since spec 035 (V2a-1).
   { id: "calendar", path: "/calendar", inBar: true },
   { id: "questions", path: "/questions", inBar: false },
   { id: "extras", path: "/extras", inBar: false },

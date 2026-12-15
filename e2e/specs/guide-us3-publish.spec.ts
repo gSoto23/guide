@@ -131,7 +131,7 @@ test("quickstart 4: publish, edit, preview, restore, and unpublish", async ({ pa
 
   // Unpublish (FR-056), from «Más».
   await page.getByRole("main").getByRole("button", { name: "Más", exact: true }).click();
-  await page.getByRole("button", { name: "Despublicar" }).click();
+  await page.getByRole("menuitem", { name: "Despublicar" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Despublicar" }).click();
   await expect(page.getByText("La guía ya no está publicada.")).toBeVisible();
 });

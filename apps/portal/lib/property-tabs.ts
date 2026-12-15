@@ -10,7 +10,7 @@ export const PROPERTY_TABS = [
 ] as const;
 export type PropertyTab = (typeof PROPERTY_TABS)[number];
 
-/** Where each tab opens; «Estadías» is the calendar filtered to the house. */
+/** Where each tab opens; «Calendario» is the calendar filtered to the house. */
 export function propertyTabHref(locale: string, propertyId: string, tab: PropertyTab): string {
   const base = `/${locale}/properties/${propertyId}`;
   switch (tab) {

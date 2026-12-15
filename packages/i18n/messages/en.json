@@ -766,7 +766,7 @@
       "summary": "Summary",
       "guide": "Guide",
       "preview": "Preview",
-      "stays": "Stays",
+      "stays": "Calendar",
       "extras": "Extras",
       "share": "Share",
       "settings": "Settings"
@@ -944,7 +944,7 @@
       "analytics": "Analytics",
       "more": "More",
       "account": "My account",
-      "calendar": "Stays",
+      "calendar": "Calendar",
       "earnings": "Earnings",
       "logo": "Guidesk, home",
       "questions": "Questions",

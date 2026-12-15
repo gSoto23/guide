@@ -10,6 +10,7 @@ import type { StepUpMethod } from "@/lib/step-up";
 import { useMe } from "@/lib/use-me";
 import { StepUpDialog } from "./step-up-dialog";
 import { LoadingSkeleton } from "./loading-skeleton";
+import { SignOutButton } from "./shell/sign-out-button";
 
 interface PasskeyItem {
   id: string;
@@ -128,11 +129,6 @@ export function SecuritySettings({ locale }: { locale: string }) {
     setTotpSetup(null);
     setMessage(t("totpEnabled"));
     router.refresh();
-  }
-
-  async function signOut() {
-    await (await loadAuthClient()).signOut();
-    router.replace(`/${locale}/sign-in`);
   }
 
   if (!me) {
@@ -258,9 +254,7 @@ export function SecuritySettings({ locale }: { locale: string }) {
         </button>
       </section>
 
-      <button type="button" className="button button-link" onClick={() => void signOut()}>
-        {t("signOut")}
-      </button>
+      <SignOutButton locale={locale} className="button button-link" />
 
       {message ? (
         <p className="alert alert-info" role="status">

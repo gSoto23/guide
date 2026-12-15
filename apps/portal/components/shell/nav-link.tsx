@@ -31,7 +31,8 @@ export function NavLink({
   children,
   area = "host",
 }: {
-  id: DestinationId | AdminDestinationId | ProviderDestinationId;
+  /** «account» is the account page under the host «Más» list (spec 035 FR-019), never a menu destination. */
+  id: DestinationId | AdminDestinationId | ProviderDestinationId | "account";
   href: string;
   className: string;
   children: ReactNode;

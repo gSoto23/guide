@@ -5,8 +5,9 @@ import { InlineBrandLogo } from "./brand-logo";
 import { DESTINATIONS, type Destination, type DestinationId } from "./shell/destinations";
 import { ManagersOnly, MoreButton, NavLink } from "./shell/nav-link";
 import { ShellAccountLink, ShellSwitcher } from "./shell/shell-account";
+import { SignOutButton } from "./shell/sign-out-button";
 
-export type ShellIcons = Record<DestinationId | "more", ReactNode>;
+export type ShellIcons = Record<DestinationId | "more" | "account", ReactNode>;
 
 /** Wraps an owners-and-admins entry so the client hides it from invitados (spec 031 FR-024). */
 function gated(destination: Destination, item: ReactNode): ReactNode {
@@ -82,6 +83,16 @@ export async function AppHeader({ locale, icons }: { locale: string; icons: Shel
                 </li>,
               ),
             )}
+            {/* Spec 035 FR-019: the account and sign-out, which the phone had five screens deep. */}
+            <li>
+              <NavLink id="account" href={href("/settings/account")} className="more-item">
+                {icons.account}
+                <span>{t("nav.account")}</span>
+              </NavLink>
+            </li>
+            <li>
+              <SignOutButton locale={locale} className="more-item more-item-button" />
+            </li>
           </ul>
         </div>
       </nav>

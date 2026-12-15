@@ -6,7 +6,8 @@ import type { ExtraInput, MemberExtra, MemberExtras, PropertyList } from "@guide
 import { problemOf } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
 import { blankExtra, ExtraForm, WEEKDAYS } from "./extra-form";
-import { formatPrice, SUGGESTIONS } from "@/lib/extras";
+import { SUGGESTIONS } from "@/lib/extras";
+import { formatMoney } from "@/lib/provider/format";
 import { useConfirm } from "@/components/confirm-dialog";
 
 type Suggestion = (typeof SUGGESTIONS)[number];
@@ -297,7 +298,7 @@ export function PropertyExtras({
                 ) : null}
                 <h2>{name}</h2>
                 <p>
-                  {formatPrice(locale, extra.price, extra.currency, t("free"))}
+                  {extra.price === 0 ? t("free") : formatMoney(locale, extra.price, extra.currency)}
                   {!extra.visible && <span className="badge badge-neutral">{t("hidden")}</span>}
                 </p>
                 <p className="muted">{rules(extra)}</p>

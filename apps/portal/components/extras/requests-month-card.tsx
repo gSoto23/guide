@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { RequestsMonthSummary } from "@guidesk/contracts";
-import { formatPrice } from "@/lib/extras";
+import { formatMoney } from "@/lib/provider/format";
 import type { CurrentWorkspace } from "@/lib/use-workspace";
 
 /** «Este mes»: the month's requests, approved and rejected, and approved amounts (FR-032). */
@@ -37,7 +37,7 @@ export function RequestsMonthView({
             {summary.approvedAmounts.length === 0
               ? t("noAmounts")
               : summary.approvedAmounts
-                  .map((row) => formatPrice(locale, row.amount, row.currency, ""))
+                  .map((row) => formatMoney(locale, row.amount, row.currency))
                   .join(" · ")}
           </dd>
         </div>

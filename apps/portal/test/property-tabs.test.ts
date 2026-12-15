@@ -25,7 +25,7 @@ function render(element: ReturnType<typeof createElement>): string {
 }
 
 describe("a house's tabs (spec 032a US3, T020)", () => {
-  it("lists seven tabs, with Estadías on the calendar filtered to the house", () => {
+  it("lists seven tabs, with Calendario on the calendar filtered to the house", () => {
     expect(PROPERTY_TABS).toEqual([
       "summary",
       "guide",

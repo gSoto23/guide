@@ -9,7 +9,8 @@ import type {
   ServiceRequestReason,
 } from "@guidesk/contracts";
 import { Illustration, noRequestsScene } from "@guidesk/ui";
-import { ANSWER_REASONS, formatPrice, timeSince } from "@/lib/extras";
+import { ANSWER_REASONS, timeSince } from "@/lib/extras";
+import { formatMoney } from "@/lib/provider/format";
 import { formatDateTime, formatRange } from "@/lib/dates";
 import { problemOf } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
@@ -319,7 +320,12 @@ export function RequestRow({
         </li>
         <li>{t("quantity", { count: request.quantity })}</li>
         <li>
-          {t("price", { price: formatPrice(locale, request.price, request.currency, t("free")) })}
+          {t("price", {
+            price:
+              request.price === 0
+                ? t("free")
+                : formatMoney(locale, request.price, request.currency),
+          })}
         </li>
         <li>
           {t("stay", {

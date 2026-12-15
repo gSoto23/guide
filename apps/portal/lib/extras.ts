@@ -32,15 +32,6 @@ export const ANSWER_REASONS = [
   "other",
 ] as const satisfies readonly ServiceRequestAnswerReason[];
 
-/** A price in the page language, or the "free" label (feature 008; shared with Requests). */
-export function formatPrice(locale: string, price: number, currency: string, free: string) {
-  if (price === 0) return free;
-  return new Intl.NumberFormat(locale === "en" ? "en-US" : "es-CR", {
-    style: "currency",
-    currency,
-  }).format(price);
-}
-
 /** How long ago a request arrived («hace 3 horas»), for «Por aprobar» (spec 032a FR-029). */
 export function timeSince(locale: string, iso: string, now: number = Date.now()): string {
   const format = new Intl.RelativeTimeFormat(locale === "en" ? "en" : "es", { numeric: "auto" });

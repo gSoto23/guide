@@ -7,6 +7,7 @@ import {
 } from "@guidesk/domain";
 import type { PublicCatalog } from "./catalog";
 import { fill } from "./text";
+import { formatUsd } from "../provider/format";
 
 /**
  * The plans comparison on the home page (spec 034a FR-014; feature 014 FR-002, research R3; laid
@@ -41,13 +42,6 @@ function count(locale: string, value: number): string {
   return new Intl.NumberFormat(locale).format(value);
 }
 
-function usd(locale: string, cents: number): string {
-  return new Intl.NumberFormat(locale, {
-    minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
-    maximumFractionDigits: 2,
-  }).format(cents / 100);
-}
-
 export function planGrid(locale: string, catalog: PublicCatalog): PlanGrid {
   const text = catalog.home.plans;
   const columns = PLANS.map((id) => {
@@ -56,7 +50,7 @@ export function planGrid(locale: string, catalog: PublicCatalog): PlanGrid {
       id,
       name: item?.name ?? id,
       audience: item?.audience ?? "",
-      price: fill(text.price, { amount: usd(locale, LIST_PRICE_CENTS[id]) }),
+      price: fill(text.price, { amount: formatUsd(locale, LIST_PRICE_CENTS[id]) }),
       priceNote: text.priceNote,
     };
   });
