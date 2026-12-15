@@ -221,8 +221,8 @@ and 1280 px and check the tiles, the money strings, the earnings line and the ch
    Ganancias, **Then** it says «₡2 200 acumulados · se paga al llegar a ₡5 000» with a progress
    bar at 44 %.
 5. **Given** /analytics, **When** it loads, **Then** the opens chart has y-axis ticks and
-   gridlines, today's segment is dashed and labelled as partial, each day's value is readable on
-   hover or keyboard focus, and the table alternative stays.
+   gridlines, today's segment is dashed and labelled as partial, each day's value shows on hover, and
+   the table alternative stays.
 6. **Given** /analytics and /home, **When** they show unanswered questions, **Then** each count
    names its period («Sin respuesta · últimos 30 días»), so the two pages no longer seem to
    disagree.
@@ -324,7 +324,10 @@ conditions as the phone review.
 - Pagination or «Ver más» on admin lists counts the same rows as the filter counts.
 - A question group whose houses are no longer all in the account (one was deleted) counts only the
   houses that remain; answering adds the answer only to them.
-- An invitado who cannot edit a house's guide sees the group but cannot answer it for that house.
+- An invitado sees the groups but cannot answer or discard them, as with single questions today.
+- A house in the group has no block of the kind the host picks (the host removed it): that house's
+  questions stay pending and the result says which house was skipped. Custom blocks can be picked
+  only when the group has one house.
 - A question asked again after the group was answered starts a new group.
 - An amount of zero shows as «₡0» or «USD 0»; a negative correction shows with a minus sign.
 - An earnings balance at or above the minimum says «se paga el …» with the next payment date
@@ -372,8 +375,8 @@ conditions as the phone review.
 - **FR-011**: Page-level navigation between sections (Compras y auditoría) MUST use tabs, not a
   segmented control.
 - **FR-012**: «Incluir demo» MUST be one shared control in the page header of every admin page
-  that lists or totals data that can be demo (Resumen, Comercios, Souvenirs, Compras y auditoría,
-  Cobros, Pagos, Cuentas), with one help text: unticked, demo data is neither
+  that lists or totals data that can be demo (Resumen, Comercios, Compras y auditoría, Cobros, Pagos,
+  Cuentas; Souvenirs has no demo data), with one help text: unticked, demo data is neither
   listed nor counted; ticked, it is listed, counted and totalled.
 - **FR-013**: Every count shown next to a filter or a tab MUST equal the number of rows that the
   list shows for that filter, with the same «Incluir demo» state.
@@ -415,8 +418,8 @@ conditions as the phone review.
   progress bar («₡2 200 acumulados · se paga al llegar a ₡5 000»), and the next payment date once
   the minimum is reached.
 - **FR-027**: The analytics opens chart MUST have y-axis ticks and gridlines, draw the current
-  (partial) day dashed with a label, expose each day's value on hover and keyboard focus, and keep
-  the table alternative.
+  (partial) day dashed with a label, show each day's value on hover, and keep the table
+  alternative for keyboard and screen-reader users.
 - **FR-028**: Every KPI that depends on a period MUST name the period.
 - **FR-029**: Admin Resumen MUST put the month select and «Incluir demo» in the header toolbar and
   show «Pendientes» as rows with count badges, non-zero rows highlighted.
@@ -430,8 +433,9 @@ conditions as the phone review.
   56 px tall; on phone they stay cards.
 - **FR-032**: Preguntas MUST group pending questions with the same normalized text across the
   account's houses (V2a-2), showing «N veces · M casas», one «Responder» and one «Descartar».
-- **FR-033**: Answering a group MUST add the answer to the guide of each house in the group that
-  the member may edit, and MUST mark those questions answered in one step.
+- **FR-033**: Answering a group MUST add the answer, in one step, to the block of the chosen kind in
+  each of the group's houses, publish each house's guide when the host asks, and mark those
+  questions answered; it MUST need the same role as answering one question today.
 - **FR-034**: The host MUST be able to select several groups and discard them with one
   confirmation.
 - **FR-035**: List-detail pages MUST fill the viewport height on desktop with each pane scrolling
@@ -488,8 +492,8 @@ conditions as the phone review.
 
 ### Threats (STRIDE)
 
-- **Tampering**: answering a question group writes to several houses' guides; a member could try
-  to include a house they may not edit.
+- **Tampering**: answering a question group writes to several houses' guides at once; a caller
+  could try to include a question or a block from another account, or answer without the role.
 - **Information disclosure**: «Incluir demo» moves into the URL; demo and real data are both staff
   data, but the parameter must not widen what a non-staff caller sees.
 - **Denial of service**: grouping runs on every Preguntas load.
@@ -497,9 +501,9 @@ conditions as the phone review.
 
 ### Controls Applied
 
-- The group answer checks, for each house, that the member may edit its guide (the same check as
-  a single answer), and skips the others; the API is tested for an invitado and for a house in
-  another account (RLS).
+- The group answer needs `properties.manage`, as one answer does today, and reads the group's
+  questions and blocks in the request's transaction, so row-level security keeps them to the
+  account; it goes through the guide's own services (item creation, publish), one house at a time.
 - «Incluir demo» stays a staff-only parameter on staff-only endpoints; exports and money actions
   ignore it (FR-014).
 - Grouping is done in one indexed query per account and page; no AI call is made (V2a-2).
@@ -507,8 +511,8 @@ conditions as the phone review.
 
 ### Abuse Cases (Acceptance Criteria)
 
-- **AC-SEC-001**: A member who may edit only one of a group's three houses answers the group; the
-  answer is added to that house only, and the other houses' questions stay pending.
+- **AC-SEC-001**: An invitado calls the group answer endpoint and gets 403; a host names a question
+  from another account in a group action and gets 404, and nothing is written.
 - **AC-SEC-002**: A host passes `includeDemo=1` to a host endpoint; nothing changes.
 - **AC-SEC-003**: Staff tick «Incluir demo» and export the bank payout list or mark a batch
   «Pagado»; no demo payout is in the file or marked paid.
