@@ -10,7 +10,6 @@ import {
   type CSSProperties,
   type FocusEvent,
   type MouseEvent,
-  type ReactNode,
 } from "react";
 import { useTranslations } from "next-intl";
 import type { CalendarResponse, CalendarStay } from "@guidesk/contracts";
@@ -61,6 +60,8 @@ interface Tip {
 }
 
 type ShowTip = (event: MouseEvent<HTMLElement> | FocusEvent<HTMLElement>, lines: string[]) => void;
+/** Hides the details: at once (blur), or `soon` so the pointer can move onto them (WCAG 1.4.13). */
+type HideTip = (soon?: boolean) => void;
 
 /**
  * The stay calendar (feature 018 US1, spec 036a): every stay Guidesk knows, read-only. All
@@ -77,6 +78,7 @@ export function CalendarView({ locale }: { locale: string }) {
   const [failed, setFailed] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [tip, setTip] = useState<Tip | null>(null);
+  const hideTimer = useRef<number | undefined>(undefined);
   const [headerHeight, setHeaderHeight] = useState(0);
   const toolbar = useRef<HTMLDivElement>(null);
   const api = workspace?.api;
@@ -116,6 +118,8 @@ export function CalendarView({ locale }: { locale: string }) {
     setHeaderHeight(document.querySelector<HTMLElement>(".app-header")?.offsetHeight ?? 0);
   }, [narrow]);
 
+  useEffect(() => () => window.clearTimeout(hideTimer.current), []);
+
   // The details close on scroll and on Escape, like any tooltip (WCAG 1.4.13).
   useEffect(() => {
     if (!tip) return;
@@ -136,7 +140,17 @@ export function CalendarView({ locale }: { locale: string }) {
     saveFilters(next);
   }
 
+  // Leaving a bar waits a moment, so the pointer can cross the gap onto the details and stay
+  // there (WCAG 1.4.13, hoverable); leaving the details or the bar's focus hides them.
+  const keepTip = () => window.clearTimeout(hideTimer.current);
+  const hideTip: HideTip = (soon = false) => {
+    keepTip();
+    if (soon) hideTimer.current = window.setTimeout(() => setTip(null), 150);
+    else setTip(null);
+  };
+
   const showTip: ShowTip = (event, lines) => {
+    keepTip();
     const rect = event.currentTarget.getBoundingClientRect();
     const above = rect.bottom + 140 > window.innerHeight;
     setTip({
@@ -204,21 +218,9 @@ export function CalendarView({ locale }: { locale: string }) {
       ) : (
         <>
           {filters.propertyId ? (
-            <MonthGrid
-              locale={locale}
-              month={month}
-              data={data}
-              onTip={showTip}
-              onHide={() => setTip(null)}
-            />
+            <MonthGrid locale={locale} month={month} data={data} onTip={showTip} onHide={hideTip} />
           ) : (
-            <Timeline
-              locale={locale}
-              month={month}
-              data={data}
-              onTip={showTip}
-              onHide={() => setTip(null)}
-            />
+            <Timeline locale={locale} month={month} data={data} onTip={showTip} onHide={hideTip} />
           )}
           <CalendarLegend />
         </>
@@ -229,6 +231,8 @@ export function CalendarView({ locale }: { locale: string }) {
           className={`calendar-tip${tip.above ? " calendar-tip-above" : ""}`}
           style={{ left: tip.left, top: tip.top }}
           aria-hidden="true"
+          onMouseEnter={keepTip}
+          onMouseLeave={() => hideTip()}
         >
           {tip.lines.map((line) => (
             <span key={line}>{line}</span>
@@ -338,37 +342,47 @@ function stayClass(stay: CalendarStay): string {
     .join(" ");
 }
 
-/** A bar or chip that opens the stay; its details show on hover and focus and name it. */
+/**
+ * A bar or chip that opens the stay; its details show on hover and focus. Its name starts with
+ * the text it shows, then the details (WCAG 2.5.3, label in name).
+ */
 function StayLink({
   locale,
   stay,
   house,
   className,
+  prefix = "",
   onTip,
   onHide,
-  children,
 }: {
   locale: string;
   stay: CalendarStay;
   house: string;
   className: string;
+  /** Text shown before the name, such as «Llega: ». */
+  prefix?: string;
   onTip: ShowTip;
-  onHide: () => void;
-  children: ReactNode;
+  onHide: HideTip;
 }) {
   const t = useTranslations("calendar");
   const lines = stayDetails(t, locale, stay, house);
+  const shown = `${prefix}${guestName(t, stay)}${
+    stay.guestCount ? ` · ${t("guests", { count: stay.guestCount })}` : ""
+  }`;
+  const details = [lines[1], stay.channel, ...markList(t, stay).map((mark) => mark.label)];
   return (
     <Link
       href={`/${locale}/calendar/stays/${stay.id}`}
       className={className}
-      aria-label={lines.join(", ")}
+      aria-label={[shown, ...details].join(", ")}
       onMouseEnter={(event) => onTip(event, lines)}
       onFocus={(event) => onTip(event, lines)}
-      onMouseLeave={onHide}
-      onBlur={onHide}
+      onMouseLeave={() => onHide(true)}
+      onBlur={() => onHide()}
     >
-      {children}
+      {prefix}
+      <StayLabel stay={stay} />
+      <Marks stay={stay} />
     </Link>
   );
 }
@@ -399,7 +413,7 @@ function Timeline({
   month: Month;
   data: CalendarResponse;
   onTip: ShowTip;
-  onHide: () => void;
+  onHide: HideTip;
 }) {
   const t = useTranslations("calendar");
   const days = daysInMonth(month);
@@ -452,10 +466,7 @@ function Timeline({
                         className={`${stayClass(stay)}${span.cutStart ? " calendar-cut-start" : ""}${span.cutEnd ? " calendar-cut-end" : ""}`}
                         onTip={onTip}
                         onHide={onHide}
-                      >
-                        <StayLabel stay={stay} />
-                        <Marks stay={stay} />
-                      </StayLink>
+                      />
                     </li>
                   );
                 })}
@@ -479,7 +490,7 @@ function MonthGrid({
   month: Month;
   data: CalendarResponse;
   onTip: ShowTip;
-  onHide: () => void;
+  onHide: HideTip;
 }) {
   const t = useTranslations("calendar");
   const days = daysInMonth(month);
@@ -525,13 +536,10 @@ function MonthGrid({
                     stay={stay}
                     house={house(stay)}
                     className={stayClass(stay)}
+                    prefix={stay.checkInDate === day ? `${t("arrives")}: ` : ""}
                     onTip={onTip}
                     onHide={onHide}
-                  >
-                    {stay.checkInDate === day ? `${t("arrives")}: ` : ""}
-                    <StayLabel stay={stay} />
-                    <Marks stay={stay} />
-                  </StayLink>
+                  />
                 </li>
               ))}
               {leaving.map((stay) => (

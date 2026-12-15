@@ -3790,7 +3790,6 @@ html:has(.save-bar) {
   color: var(--color-surface);
   font-size: 0.8125rem;
   line-height: 1.35;
-  pointer-events: none;
 }
 .calendar-tip > :first-child {
   font-weight: 700;

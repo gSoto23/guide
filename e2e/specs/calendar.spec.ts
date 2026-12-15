@@ -94,9 +94,19 @@ test("the month fits on a desktop, with details, a legend and a still month bar"
   }));
   expect(cut).toMatchObject({ overflow: true, ellipsis: "ellipsis" });
   expect(cut.lines).toBeLessThan(44);
+  // Its name starts with the text it shows (WCAG 2.5.3, audit of #130).
+  await expect(short).toHaveAccessibleName(/^Isabella Montenegro Valverde · 4 huéspedes, Casa/);
   await short.hover();
-  await expect(page.locator(".calendar-tip")).toContainText("Isabella Montenegro Valverde");
-  await expect(page.locator(".calendar-tip")).toContainText("4 huéspedes · Directo");
+  const tip = page.locator(".calendar-tip");
+  await expect(tip).toContainText("Isabella Montenegro Valverde");
+  await expect(tip).toContainText("4 huéspedes · Directo");
+  // The pointer can move onto the details and they stay (WCAG 1.4.13, audit of #130).
+  const tipBox = await tip.boundingBox();
+  await page.mouse.move(tipBox!.x + tipBox!.width / 2, tipBox!.y + tipBox!.height / 2, {
+    steps: 5,
+  });
+  await page.waitForTimeout(400);
+  await expect(tip).toBeVisible();
   await page.mouse.move(0, 0);
   await expect(page.locator(".calendar-tip")).toHaveCount(0);
   await short.focus();
@@ -147,6 +157,14 @@ test("the month fits on a desktop, with details, a legend and a still month bar"
   await scroll.evaluate((element) => element.scrollBy({ left: 300 }));
   const after = await house.boundingBox();
   expect(after!.x).toBe(before!.x);
+
+  // One house shows the month grid; the arrival chip's name starts with «Llega: …» as shown.
+  await page.getByLabel("Propiedad").selectOption({ label: "Casa Calendario" });
+  const arrival = page.getByRole("link", { name: /^Llega: Isabella Montenegro Valverde/ });
+  await expect(arrival).toHaveText(/^Llega: Isabella Montenegro Valverde · 4 huéspedes/);
+  await expect(arrival).toHaveAccessibleName(
+    /^Llega: Isabella Montenegro Valverde · 4 huéspedes, Casa Calendario/,
+  );
 });
 
 test("a phone lists arrivals and departures, opens at today, and keeps filters in a sheet", async ({
