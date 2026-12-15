@@ -150,13 +150,13 @@ async function aRedemption(
   code: { id: string; code: string },
   costCrc: number,
   at: Date,
-) {
+): Promise<string> {
   const validationId = await aValidation(shop, code);
   const souvenir = await handle.db.execute<{ id: string }>(sql`
     INSERT INTO souvenir (shop_id, name, points, cost_crc)
     VALUES (${shop.id}, 'Taza', 5, ${costCrc}) RETURNING id`);
   // The redemption and its item in one transaction: the totals trigger checks them at commit.
-  await handle.db.transaction(async (tx) => {
+  return handle.db.transaction(async (tx) => {
     const created = await tx.execute<{ id: string }>(sql`
       INSERT INTO redemption (business_id, validation_id, benefit_code_id, workspace_id, code,
         business_access_id, points, cost_crc)
@@ -170,7 +170,20 @@ async function aRedemption(
     await tx.execute(
       sql`UPDATE redemption SET created_at = ${at} WHERE id = ${created.rows[0]!.id}`,
     );
+    return created.rows[0]!.id;
   });
+}
+
+/**
+ * Spec 033b: staff reverse a redemption, as the admin portal's insert does; the system role then
+ * dates the reversal `at`, so the test does not depend on today's date.
+ */
+async function aReversal(redemptionId: string, at: Date) {
+  await handle.db.execute(sql`
+    INSERT INTO redemption_reversal (redemption_id, reason) VALUES (${redemptionId}, 'Prueba')`);
+  await handle.db.execute(
+    sql`UPDATE redemption_reversal SET reversed_at = ${at} WHERE redemption_id = ${redemptionId}`,
+  );
 }
 
 async function statementOf(businessId: string, month: string) {
@@ -325,6 +338,61 @@ describe("statement-close (spec 031 US1)", () => {
       { kind: "adjustment", amountCrc: -500, note: "correction", madeMonth: "2026-11" },
     ]);
     expect((await statementOf(shop.id, "2026-11"))!.totalCrc).toBe(1_500);
+  });
+
+  it("bills a staff correction after the close as an adjustment (spec 033b FR-006)", async () => {
+    const shop = await aBusiness("Soda Corregida por Guidesk");
+    const bought = await aPurchase(shop, 30_000, NOV(20));
+    await close({ businessId: shop.id, month: "2026-11" });
+    await handle.db.execute(sql`
+      INSERT INTO purchase_staff_change (purchase_id, kind, total_before, total_after, reason)
+      VALUES (${bought.id}, 'correction', 30000, 10000, 'La factura dice ₡10 000')`);
+    await close({ businessId: shop.id, month: "2026-12" }, JAN_1);
+    const december = (await statementOf(shop.id, "2026-12"))!;
+    expect(await linesOf(december.id)).toEqual([
+      { kind: "adjustment", amountCrc: -1_000, note: "correction", madeMonth: "2026-11" },
+    ]);
+    expect((await statementOf(shop.id, "2026-11"))!.totalCrc).toBe(1_500);
+  });
+
+  it("credits no redemption staff reversed before the close (spec 033b FR-009)", async () => {
+    const shop = await aBusiness("Tienda Revertida Antes");
+    const bought = await aPurchase(shop, 40_000, NOV(6));
+    const redemptionId = await aRedemption(shop, bought.code, 5_000, NOV(7));
+    await aReversal(redemptionId, NOV(8));
+    await close({ businessId: shop.id, month: "2026-11" });
+    const november = (await statementOf(shop.id, "2026-11"))!;
+    expect(november).toMatchObject({ commissionCrc: 2_000, creditsCrc: 0, totalCrc: 2_000 });
+    expect((await linesOf(november.id)).map((line) => line.kind)).toEqual(["purchase"]);
+  });
+
+  it("gives a credited redemption back on the next statement once (spec 033b FR-009)", async () => {
+    const shop = await aBusiness("Tienda Revertida Después");
+    const bought = await aPurchase(shop, 40_000, NOV(6));
+    const redemptionId = await aRedemption(shop, bought.code, 5_000, NOV(7));
+    await close({ businessId: shop.id, month: "2026-11" });
+    await aReversal(redemptionId, new Date("2026-12-10T18:00:00Z"));
+    const queued: StatementCloseJob[] = [];
+    await runStatementCloseTick({
+      db: handle.db,
+      enqueue: async (job) => void queued.push(job),
+      now: () => JAN_1,
+    });
+    expect(queued).toContainEqual({ businessId: shop.id, month: "2026-12" });
+    await close({ businessId: shop.id, month: "2026-12" }, JAN_1);
+    const december = (await statementOf(shop.id, "2026-12"))!;
+    expect(await linesOf(december.id)).toEqual([
+      { kind: "reversal", amountCrc: 5_000, note: null, madeMonth: "2026-11" },
+    ]);
+    expect(december).toMatchObject({ purchasesCount: 0, commissionCrc: 5_000, totalCrc: 5_000 });
+    expect(await statementOf(shop.id, "2026-11")).toMatchObject({
+      creditsCrc: 5_000,
+      totalCrc: -3_000,
+    });
+    // Nothing left to bill: January has no statement for it.
+    expect(
+      await close({ businessId: shop.id, month: "2027-01" }, new Date("2027-02-01T09:00:00Z")),
+    ).toBe("empty");
   });
 
   it("issues nothing for a month without activity, and settles a zero total", async () => {

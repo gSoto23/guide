@@ -270,6 +270,83 @@ describe("GET …/statement (FR-033, FR-035, SC-006)", () => {
     expect(amountKeys(body)).toEqual([]);
   });
 
+  it("gives back the credit of a redemption Guidesk reversed, without an amount (spec 033b FR-018)", async () => {
+    const shop = await insertBusiness(db, {
+      name: "Tienda Revertida Sucre",
+      category: "souvenirs",
+      discountBp: null,
+      country: "BO",
+      latitude: -19.03,
+      longitude: -65.26,
+    });
+    await db.query(
+      `INSERT INTO souvenir (shop_id, name, points, cost_crc, active) VALUES ($1, 'Aguayo', 30, 4000, true)`,
+      [shop],
+    );
+    const dueno = await access(shop, "owner", "dueno-revertida");
+    const caja = await access(shop, "cashier", "caja-revertida");
+    const redeem = async () => {
+      const validationId = await validated(caja, await newCode(100));
+      const { rows } = await db.query<{ id: string }>(
+        `SELECT id FROM souvenir WHERE shop_id = $1`,
+        [shop],
+      );
+      const redeemed = await call(caja, "POST", "/redemptions", {
+        validationId,
+        souvenirIds: [rows[0]!.id],
+      });
+      expect(redeemed.statusCode, redeemed.body).toBe(201);
+      const { rows: made } = await db.query<{ id: string }>(
+        `SELECT id FROM redemption WHERE validation_id = $1`,
+        [validationId],
+      );
+      return made[0]!.id;
+    };
+    const reverse = (redemptionId: string) =>
+      db.query(`INSERT INTO redemption_reversal (redemption_id, reason) VALUES ($1, 'Prueba')`, [
+        redemptionId,
+      ]);
+
+    // Reversed before any statement credited it: the running month shows neither.
+    const open = await redeem();
+    await reverse(open);
+    let current = (await call(dueno, "GET", "/statement")).json<ProviderStatement>();
+    expect(current.redemptions).toEqual([]);
+    expect(current.reversals).toEqual([]);
+    expect(current.totals.totalCrc).toBe(0);
+
+    // Credited on last month's statement, then reversed: this month gives it back.
+    const past = previousMonth(thisMonth());
+    const credited = await redeem();
+    await db.query(`UPDATE redemption SET created_at = $2::timestamptz WHERE id = $1`, [
+      credited,
+      `${past}-15T12:00:00-04:00`,
+    ]);
+    const { rows } = await db.query<{ id: string }>(
+      `INSERT INTO business_statement (business_id, month, purchases_count, sales_crc,
+         commission_crc, credits_crc, total_crc, invoice_reference, status, due_on, issued_at)
+       VALUES ($1, $2, 0, 0, 0, 4000, -4000, $3, 'sent', $4, now())
+       RETURNING id`,
+      [shop, past, `SIM-${past.replace("-", "")}-000951`, `${thisMonth()}-10`],
+    );
+    await db.query(
+      `INSERT INTO business_statement_line (statement_id, kind, amount_crc, redemption_id)
+       VALUES ($1, 'credit', 4000, $2)`,
+      [rows[0]!.id, credited],
+    );
+    await reverse(credited);
+    current = (await call(dueno, "GET", "/statement")).json<ProviderStatement>();
+    expect(current.reversals).toEqual([
+      { redemptionId: credited, createdAt: expect.any(String), points: 30, madeMonth: past },
+    ]);
+    expect(current.totals.totalCrc).toBe(4_000);
+    expect(amountKeys(current)).toEqual([]);
+    const closed = (await call(dueno, "GET", `/statement?month=${past}`)).json<ProviderStatement>();
+    expect(closed.redemptions).toEqual([expect.objectContaining({ redemptionId: credited })]);
+    expect(closed.reversals).toEqual([]);
+    expect(closed.totals.totalCrc).toBe(-4_000);
+  });
+
   it("bills an unclosed earlier purchase as late, by its phone time in the business's zone; closed months are issued statements", async () => {
     const dueno = await access(pequena, "owner", "dueno-meses");
     const caja = await access(pequena, "cashier", "caja-meses");

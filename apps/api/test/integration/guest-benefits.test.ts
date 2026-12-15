@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import pg from "pg";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import {
   QR_PATH_PATTERN,
@@ -18,6 +19,7 @@ import {
   insertZone,
   liveCode,
 } from "./benefits-helpers.js";
+import { aRedemption } from "./audit-helpers.js";
 import { systemQuery } from "./helpers.js";
 import {
   addStay,
@@ -494,6 +496,42 @@ describe("codes on the property link and the stay link (research R9, FR-017)", (
       { kind: "purchase", points: 18, businessName: "Fuera", amountCrc: 21_000 },
     ]);
     expect(me.points.entries.at(-1)).toMatchObject({ businessName: null, amountCrc: null });
+  });
+
+  it("shows a redemption Guidesk reversed as a «reversal» named by the shop (spec 033b FR-008)", async () => {
+    const { rows: codes } = await db.query<{ id: string; code: string; workspace_id: string }>(
+      `SELECT id, code, workspace_id FROM benefit_code WHERE stay_id = $1`,
+      [stayId],
+    );
+    const { rows: tills } = await db.query<{ access: string; offer: string }>(
+      `SELECT a.id AS access, o.id AS offer FROM business_access a, business_offer o
+        WHERE a.business_id = $1 AND o.business_id = $1 AND a.role = 'cashier' LIMIT 1`,
+      [ids.out],
+    );
+    const pool = new pg.Pool({ connectionString: inject("databaseUrl"), max: 1 });
+    try {
+      const redemptionId = await aRedemption(
+        pool,
+        { businessId: ids.out, accessId: tills[0]!.access, offerId: tills[0]!.offer },
+        { codeId: codes[0]!.id, code: codes[0]!.code, workspaceId: codes[0]!.workspace_id },
+        5,
+        2_000,
+      );
+      await db.query(
+        `INSERT INTO redemption_reversal (redemption_id, reason) VALUES ($1, 'Error de caja')`,
+        [redemptionId],
+      );
+    } finally {
+      await pool.end();
+    }
+    const me = (
+      await guest(ctx, "GET", `/api/v1/guest/benefits/me?publicId=${house.publicId}`, { cookie })
+    ).json() as GuestBenefitsMe;
+    expect(me.points.balance).toBe(121);
+    expect(me.points.entries.slice(0, 2)).toMatchObject([
+      { kind: "reversal", points: 5, businessName: "Fuera", amountCrc: null },
+      { kind: "redemption", points: -5, businessName: "Fuera", amountCrc: null },
+    ]);
   });
 
   it("still shows an expired code to its stay link, with no way to report", async () => {

@@ -45,6 +45,10 @@ const STEP_UP_ROUTES = [
   "POST /api/v1/admin/payouts/batches/:batchId/paid",
   // Spec 033 (research R14): «Levantar pausa».
   "POST /api/v1/admin/businesses/:businessId/pause/lift",
+  // Spec 033b (FR-011): «Corregir monto», «Anular compra» and «Revertir canje».
+  "POST /api/v1/admin/purchases/:purchaseId/correct",
+  "POST /api/v1/admin/purchases/:purchaseId/cancel",
+  "POST /api/v1/admin/redemptions/:redemptionId/reverse",
 ];
 
 /** Reads whose query has a required field (spec 033: the purchases list needs its tab). */
