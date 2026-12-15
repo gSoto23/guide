@@ -42,69 +42,79 @@ suspended (FR-31.3). Staff grant top-ups and set volume prices in A7.
   the replies and the price; A7 assigns plans per house, a custom reply cap and a volume price per
   account; the public page shows the prices; existing accounts move to the new model. Staff assign
   paid plans, as PRD FR-31.4 says for the time before a gateway exists. Nothing is charged.
-- **034b «Card billing»**: a card saved on the gateway's hosted page; hosts change their own houses'
-  plans once a card is on file; one monthly charge through the payments port, confirmed only by a
-  verified gateway event; what happens when a card is declined; receipts; A7's «Tarjeta falló»;
+- **034b «Card billing»**: a card saved on the gateway's hosted page (Tilopay, confirmed by the
+  founder on 2026-12-15); hosts change their own houses' plans once a card is on file; one monthly
+  charge through the payments port, confirmed only by a verified gateway event; what happens when a card is declined; receipts; A7's «Tarjeta falló»;
   the simulated adapter refused in production. The gateway stays simulated: no account, sandbox,
   credentials or third-party terms until the founder's gates (OQ-01, OQ-13, OQ-37, OQ-12).
 
 This spec details 034a. 034b is outlined here (User Stories 5 to 7, FR-030 onwards) and gets its own
-spec after 034a merges, with the founder's answers to questions 7 to 10.
+spec after 034a merges, built on the founder's confirmed answers to questions 7 to 10.
 
 ## Clarifications
 
 ### Session 2026-12-15
 
 Questions sent to the founder through the coordinator on 2026-12-15, each with a recommendation.
-The spec follows the recommendations until the answers arrive.
+The founder approved all twelve on 2026-12-15 («si, las doce y toma en cuenta que para el pago y
+manejo de tarjetas se usara tilopay por ahora»), including the 034a/034b split and Q12's
+per-account rule for new houses with «no se pueden agregar» as the default.
 
 - Q1: Split 034 into 034a (plans per property, caps, A7, H3, H14, public prices; nothing charged)
-  and 034b (card on file, monthly charge, declined cards, receipts)? → A (recommended, pending):
+  and 034b (card on file, monthly charge, declined cards, receipts)? → A (recommended; founder-confirmed 2026-12-15):
   yes, as in the overview.
-- Q2: Until a gateway exists, who changes a house's plan? → A (recommended, pending): staff, in A7
+- Q2: Until a gateway exists, who changes a house's plan? → A (recommended; founder-confirmed 2026-12-15): staff, in A7
   (PRD FR-31.4). The host sees each house's plan and price, and «Cambiar plan» writes to Guidesk.
   From 034b the host changes plans alone once a card is on file (simulated on staging).
-- Q3: Do seat limits stay? → A (recommended, pending): no. Every plan has any number of team
+- Q3: Do seat limits stay? → A (recommended; founder-confirmed 2026-12-15): no. Every plan has any number of team
   members, since plans differ only in houses and replies (business model §2.1).
-- Q4: Which custom limits does A7 keep per account? → A (recommended, pending): a custom monthly
+- Q4: Which custom limits does A7 keep per account? → A (recommended; founder-confirmed 2026-12-15): a custom monthly
   reply cap (for large managers) and the volume price. The custom house and seat limits go: more
   houses means Pro or Business; the Free limit of 2 houses is fixed.
-- Q5: What happens to existing accounts (staging data is synthetic)? → A (recommended, pending):
+- Q5: What happens to existing accounts (staging data is synthetic)? → A (recommended; founder-confirmed 2026-12-15):
   every house takes its account's plan of today. A Free account with more than 2 active houses (only
   possible with a custom limit) keeps its 2 oldest on Free and moves the rest to Pro, with an admin
   log note. Demo accounts' houses are Pro, as today. Custom house and seat limits are cleared; a
   custom reply cap and top-ups stay. The new caps apply from the deploy (Free drops from 500 to 50
   a month). The old account plan columns are dropped (removed feature, synthetic data). Nothing is
   charged.
-- Q6: How does A7 set volume pricing (OQ-46 is open)? → A (recommended, pending): per account, a
+- Q6: How does A7 set volume pricing (OQ-46 is open)? → A (recommended; founder-confirmed 2026-12-15): per account, a
   monthly price per house for Pro and for Business in USD, replacing USD 5 and USD 10 for that
   account; empty means the list price. The host sees their own price. 034b charges it.
-- Q7 (034b): When is the card charged, and how are mid-month changes handled? → A (recommended,
-  pending): one charge on the 1st for the month just ended, by the days each house spent on each
+- Q7 (034b): When is the card charged, and how are mid-month changes handled? → A (recommended; founder-confirmed
+  2026-12-15): one charge on the 1st for the month just ended, by the days each house spent on each
   paid plan (in arrears, prorated by day). No mid-month charges and no refunds; a plan change
   applies to the replies at once and to the money by day.
-- Q8 (034b): What happens when a card is declined? → A (recommended, pending): two retries, 3 and 7
+- Q8 (034b): What happens when a card is declined? → A (recommended; founder-confirmed 2026-12-15): two retries, 3 and 7
   days after the first attempt; each failure emails the owners and shows a banner in the portal; A7
   shows «Tarjeta falló». After the last retry fails, the account's paid houses count as Free for the
   reply cap (the cap drops to 50) until a charge succeeds. Guides, houses, Benefits and the chat's
   handover never stop (FR-31.3). Staff can retry or waive the month in A7.
-- Q9 (034b): Currency and receipts? → A (recommended, pending): charged in USD; each charge emails a
+- Q9 (034b): Currency and receipts? → A (recommended; founder-confirmed 2026-12-15): charged in USD; each charge emails a
   receipt with a simulated reference until OQ-01 brings real invoices, as statements do (spec 031).
-- Q10 (034b): Who manages billing? → A (recommended, pending): the account's owner adds or changes
+- Q10 (034b): Who manages billing? → A (recommended; founder-confirmed 2026-12-15): the account's owner adds or changes
   the card and changes plans; admins see the plans and the price; agents (invitados) see neither, as
   today.
-- Q11: Does the public page show the prices now? → A (recommended, pending): yes, USD 0, USD 5 and
+- Q11: Does the public page show the prices now? → A (recommended; founder-confirmed 2026-12-15): yes, USD 0, USD 5 and
   USD 10 a month per house, with «Gratis hasta 2 propiedades, sin tarjeta». The terms keep the
   pilot's promise of 30 days' notice before any charge until the founder starts charging.
 - Q12 (sent after the others): In 034a, how does a manager add a third house, since staff can only
-  change houses that exist? → A (recommended, pending): A7 sets, per account, the plan of extra
+  change houses that exist? → A (recommended; founder-confirmed 2026-12-15): A7 sets, per account, the plan of extra
   houses: «Casas nuevas después de las 2 Free: Pro, Business o no se pueden agregar» (the default).
   A new house is Free while the account has room for Free houses, and otherwise takes that plan or
   is refused. Accounts on Pro or Business today keep adding houses on their plan. In 034b the host
   chooses each new house's plan, with a card on file.
+- Gateway (stated by the founder with the answers, 2026-12-15): Tilopay saves and charges the cards
+  for now, which turns ADR-0007's «likely gateway» into a decision. 034b's payments port is
+  designed around what Tilopay offers: its hosted payment page or tokenization to save a card (no
+  card data in Guidesk, SAQ A), a monthly charge on the saved token, and charges confirmed only by
+  a verified server-side event through an idempotent state machine (SEC-21). The simulated adapter
+  stays the default and is refused in production; the real Tilopay adapter waits for the founder's
+  Tilopay account and sandbox (OQ-01, OQ-13, OQ-37) and ADR-0007's confirmation steps 1 to 4.
 
 Settled by the PRD, not asked: the Free base of 50 replies counts only when the account has at least
-one active Free house (FR-31.2); at the cap the chat hands over and nothing is suspended (FR-31.3);
+one active Free house (FR-31.2), or no active house at all, since an empty account is a Free account
+and has nothing that could use them; at the cap the chat hands over and nothing is suspended (FR-31.3);
 top-ups stay free grants in A7 until OQ-12 sets their price.
 
 ## User Scenarios & Testing *(mandatory)*

@@ -398,10 +398,10 @@ Cuenta absorbs the workspace name and logo (Q6). The `/shared-content` redirect 
 
 - **Plans per property:** Free (USD 0, up to 2 properties), Pro (USD 5) and Business (USD 10).
 - **Reply caps:** Free 50 a month per workspace; Pro 100 and Business 200 per property. Top-ups are granted in A7.
-- **Card billing:** monthly, through the payments adapter. It stays simulated until OQ-01 and the gateway account exist. A7 sets volume pricing.
+- **Card billing:** monthly, through the payments adapter, with Tilopay as the gateway (founder, 2026-12-15). It stays simulated until OQ-01 and the founder's Tilopay account and sandbox exist. A7 sets volume pricing.
 - **Split (2026-12-15):**
   - **034a** ([specs/034-plans-billing](../../specs/034-plans-billing/spec.md)), built 2026-12-15: a plan on each house (`property.plan`), at most 2 active Free houses per account enforced in the database, the houses past them on the account's extra-house plan (none by default, set by staff); the reply cap from the mix (50 with a Free house or none, plus 100 per Pro and 200 per Business) unless staff set one; volume prices per account; seat limits removed; H3, H14, A7 and the public plans grid with the prices. No card and no charge yet.
-  - **034b**: the card on file, monthly billing through the simulated payments adapter (refused in production, SEC-21), declines and plan changes mid-month, after the founder's answers. The real gateway waits on OQ-01, the gateway account and OQ-12.
+  - **034b**: the card on file, monthly billing through the simulated payments adapter (refused in production, SEC-21), declines and plan changes mid-month, on the founder's confirmed answers (all twelve recommendations approved on 2026-12-15). The real Tilopay adapter waits on OQ-01 and the founder's Tilopay account and sandbox; top-up prices wait on OQ-12.
 
 ### V1 Visual review
 

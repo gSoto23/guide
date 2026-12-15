@@ -1,11 +1,12 @@
 # 0007. Tilopay as the initial payment provider
 
-- **Status:** Accepted, amended 2026-12-08
+- **Status:** Accepted, amended 2026-12-08 and 2026-12-15
 - **Date:** 2026-11-14
 - **Deciders:** Founder
 - **Amended:** 2026-12-08. The payments adapter moves from the guest extras checkout to monthly plan
   billing by card (spec 034). Extras payments are removed ([ADR-0015](0015-remove-copilot-explore-and-inbox.md)).
-  See [Amendment (2026-12-08)](#amendment-2026-12-08) at the end.
+  See [Amendment (2026-12-08)](#amendment-2026-12-08) at the end. 2026-12-15: the founder confirmed
+  Tilopay as the card gateway for plan billing (spec 034b).
 - **Related:** [PRD](../../product/prd.md) · [Security SEC-21](../security.md#4-controls) · [Monetization partners](../../research/monetization-partners.md) · [Open questions](../../open-questions.md) · [ADR-0012](0012-commission-ledger-and-statements.md)
 
 ## Context and problem statement
@@ -122,17 +123,24 @@ The commission network changes what the payments adapter is for. Decided by the 
 - **Kept until spec 034:** the port, the factory and the simulated adapter in
   `packages/integrations/src/payments/`. Spec 034 reshapes them for plan billing. Anything the
   remaining code does not use goes in spec 025.
-- **Tilopay is still the likely gateway.** The features that matter now are the hosted payment
-  page or tokenization to save a card without touching card data (SAQ A), and recurring charges
-  on a saved card. Split settlement and the payment-facilitator model no longer matter.
-- **Still waiting on** OQ-01 (the legal entity) and a gateway account (OQ-13, OQ-37). Until then
-  the simulated adapter charges nothing, and it is refused in production.
+- **Tilopay is the gateway for plan billing** (founder, 2026-12-15: «para el pago y manejo de
+  tarjetas se usara tilopay por ahora»; it was «the likely gateway» until then). The features that
+  matter now are the hosted payment page or tokenization to save a card without touching card data
+  (SAQ A), a monthly charge on the saved token, and charges confirmed only by a verified
+  server-side event through an idempotent state machine. Spec 034b designs `PaymentPort` around
+  them from Tilopay's public documentation. Split settlement and the payment-facilitator model no
+  longer matter.
+- **Still waiting on** OQ-01 (the legal entity) and the founder's Tilopay account and sandbox
+  (OQ-13, OQ-37). Until then the simulated adapter stays the default, charges nothing, and is
+  refused in production; no account, keys or terms are created or accepted on the founder's
+  behalf.
 - **Host payouts happen outside the system.** Guidesk collects commissions from businesses by
   transfer or SINPE Móvil, and pays hosts their share by bank transfer from an exported list
   (spec 031, [ADR-0012](0012-commission-ledger-and-statements.md)). No gateway moves network
   money.
 
-**Confirmation, replacing items 2 and 4 above** (before spec 034 ships, in a Tilopay sandbox):
+**Confirmation, replacing items 2 and 4 above** (in a Tilopay sandbox, before the real Tilopay
+adapter is turned on; spec 034b can ship on the simulated adapter):
 
 1. A card is saved through the hosted page or tokenization, with no card data in Guidesk.
 2. A monthly charge on the saved card works, and a failed charge is reported by a verified event.
@@ -145,4 +153,6 @@ Item 1 above (charges confirmed only after server-side verification) still holds
 
 *Change log:*
 - 2026-12-08: updated for the commission network.
+- 2026-12-15: Tilopay confirmed by the founder as the card gateway for plan billing (spec 034b);
+  the confirmation steps wait for the founder's Tilopay sandbox.
 
