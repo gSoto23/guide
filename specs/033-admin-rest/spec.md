@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-15
 
-**Status**: Draft
+**Status**: Built (033a, PR #123); the five decisions below confirmed by the founder on 2026-12-15
 
 **Input**: User description: "033 Admin, the rest (n5b in docs/plans/commission-network-implementation.md;
 UI plan docs/plans/commission-network-ui-integration.md A1 Resumen and A4 Compras y auditoría). A1: the
@@ -43,29 +43,31 @@ Compras, Cobros, Pagos a hosts, Cuentas. On phones the bar shows Resumen, Comerc
 
 Staff corrections of purchases after the 30-minute window and staff reversals of redemptions were
 also deferred to spec 033 by specs 029 and 031. They are money writes that change statements and
-points; the recommendation sent to the founder is to build them as 033b (see Clarifications).
+points, so the founder split them into 033b
+([specs/033b-staff-corrections](../033b-staff-corrections/spec.md)); see Clarifications.
 
 ## Clarifications
 
 ### Session 2026-12-15
 
 Questions sent to the founder through the coordinator on 2026-12-15, each with a recommendation.
-The spec follows the recommendations until the answers arrive.
+The founder approved all five recommendations on 2026-12-15 («Sí, todas»); 033a already built
+each of them as written here, so nothing changed in the code.
 
 - Q: Do staff corrections of purchases and reversals of redemptions belong in this spec? → A
-  (recommended, pending): No. This spec is A1, the A4 audit and «Levantar pausa»; corrections and
+  (founder-confirmed 2026-12-15): No. This spec is A1, the A4 audit and «Levantar pausa»; corrections and
   reversals are 033b, with their own PR and audit, because they are money writes.
-- Q: Which invoices are «por revisar»? → A (recommended, pending): every purchase starts as «por
+- Q: Which invoices are «por revisar»? → A (founder-confirmed 2026-12-15): every purchase starts as «por
   revisar»; the flagged ones are listed first (location away from the business, «Llegó tarde», an
   odd device time, or a warning on its code).
-- Q: Within what distance of the business's pin is a purchase «En el comercio»? → A (recommended,
-  pending): 150 m, after subtracting the phone's reported accuracy. Beyond that it reads «Lejos del
+- Q: Within what distance of the business's pin is a purchase «En el comercio»? → A
+  (founder-confirmed 2026-12-15): 150 m, after subtracting the phone's reported accuracy. Beyond that it reads «Lejos del
   comercio (N m)» and the purchase is flagged.
-- Q: What does «Pedir aclaración» do? → A (recommended, pending): it emails the business's owners
+- Q: What does «Pedir aclaración» do? → A (founder-confirmed 2026-12-15): it emails the business's owners
   with the purchase's date, amount, masked code and staff's question; they answer by replying to
   Guidesk's contact address. The invoice shows «Aclaración pedida» until staff mark it «Factura
   correcta». A wrong amount is fixed by a correction (033b).
-- Q: Which businesses are «Comercios que no registran»? → A (recommended, pending): in the month, a
+- Q: Which businesses are «Comercios que no registran»? → A (founder-confirmed 2026-12-15): in the month, a
   business with 3 or more valid code validations that did not become a purchase within 24 hours, or
   with 1 or more confirmed bookings, already over, without a purchase.
 
@@ -482,9 +484,10 @@ Benefits stays optional.
 - The 2-hour «Llegó tarde» threshold is the one proposed in Q11 and accepted with the offline queue.
 - Guidesk's contact address for business questions is the one the provider panel already shows.
 - Staff are few (the founding team); lists page at 50 and the review flows need no assignment.
-- Staff corrections of purchases and reversals of redemptions are 033b, pending the founder's answer.
+- Staff corrections of purchases and reversals of redemptions are 033b (founder-confirmed
+  2026-12-15).
 - The guide shows no list of a guest's past reports, only the form and «Lo revisamos» once sent
-  (spec 028). This spec does not add one; whether G6 should show each report's state («Enviado»,
-  «Revisado») is a question for the founder, raised with the PR (2026-12-15).
+  (spec 028). This spec does not add one. The founder decided on 2026-12-15 that G6 «Mis puntos»
+  shows no «Enviado»/«Revisado» list for now; it is revisited only if guests ask.
 - The demo network's purchases (spec 031b) appear in A1 and A4 with «Incluir demostración» on, so
   the pages can be checked on staging without real data.
