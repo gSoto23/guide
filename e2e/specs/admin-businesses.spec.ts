@@ -6,7 +6,7 @@ import { expectNoViolations, openAdmin, signInAsStaff } from "../helpers/staff";
 
 /**
  * Spec 027 US2 to US4 (T027, quickstart 3 to 5): a business with every field, the pin from «Pegar
- * enlace» (the no-key path), the status chips, master-detail at 1280 px and the detail page at
+ * enlace» (the no-key path), the status chips, list-detail at 1280 px and the detail page at
  * 375 px; a photo through the real upload pipeline; an offer and a new version with the host
  * commission at 2,5 % (the passkey asked again after 10 minutes); an access added, changed and
  * removed; then «Mandar aviso» with its reason and date, «Sacar de la red» with the passkey once

@@ -1,12 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
-import { openAdmin, signInAsStaff } from "../helpers/staff";
+import { expectNoViolations, openAdmin, signInAsStaff } from "../helpers/staff";
 
 /**
  * Spec 035 (UX V2a) R13: every host and admin page at 390, 1280 and 1440 px keeps the shared
  * rules: at most one filled button in view, no sideways scroll, segmented controls on one line
- * and selects wide enough for their choice. Admin pages at 390 px are also saved as screenshots in
- * the run's output for the phone pass (not committed).
+ * and selects wide enough for their choice. axe checks each page at 390 and 1280 px (T042). Admin
+ * pages at 390 px are also saved as screenshots in the run's output for the phone pass (not
+ * committed).
  */
 const WIDTHS = [390, 1280, 1440] as const;
 
@@ -55,7 +56,7 @@ async function expectSharedRules(page: Page, where: string): Promise<void> {
 }
 
 test("host pages keep the shared layout rules at 390, 1280 and 1440 px", async ({ page }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(600_000);
   await signIn(page, uniqueEmail("layout-host"));
   await page.getByRole("button", { name: "Omitir por ahora" }).click();
   const guide = await publishGuide(page);
@@ -68,6 +69,7 @@ test("host pages keep the shared layout rules at 390, 1280 and 1440 px", async (
     `${house}/details`,
     `${house}/guide`,
     `${house}/guide/preview`,
+    `${house}/guide/versions`,
     `${house}/extras`,
     `${house}/share`,
     `${house}/settings`,
@@ -85,12 +87,13 @@ test("host pages keep the shared layout rules at 390, 1280 and 1440 px", async (
     for (const route of routes) {
       await settle(page, route);
       await expectSharedRules(page, `${route} at ${width} px`);
+      if (width !== 1440) await expectNoViolations(page, `${route} at ${width} px`);
     }
   }
 });
 
 test("admin pages keep the shared layout rules at 390, 1280 and 1440 px", async ({ page }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(600_000);
   await signInAsStaff(page, "layout-admin");
   await openAdmin(page);
   const routes = [
@@ -109,6 +112,7 @@ test("admin pages keep the shared layout rules at 390, 1280 and 1440 px", async 
     for (const route of routes) {
       await settle(page, route);
       await expectSharedRules(page, `${route} at ${width} px`);
+      if (width !== 1440) await expectNoViolations(page, `${route} at ${width} px`);
       if (width === 390) {
         const name = route.replaceAll("/", "-").replace(/^-es-/, "");
         await page.screenshot({ path: test.info().outputPath(`${name}-390.png`), fullPage: true });

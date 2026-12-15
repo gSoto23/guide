@@ -58,7 +58,7 @@
 - [X] T033 [US5] API: `questions.service.ts` grouped list (SQL key as in data-model.md), `answerGroup`, `discardMany`; controller routes; contracts in `packages/contracts/src/questions.ts`
 - [X] T034 [US5] Tables on the one style: Ganancias (`earnings-view.tsx`), Souvenirs (`admin/souvenir-catalog.tsx`), Cuentas (`admin/accounts-page.tsx`), Cobros, Pagos, the provider statement
 - [X] T035 [US5] List-detail on `.list-detail`: Comercios (`admin/businesses-shell.tsx`, the empty page), Facturas, Compras, Canjes (`admin/audit/{invoices-tab,all-tab,redemptions}.tsx`); no placeholder with an empty list
-- [ ] T036 [US5] Preguntas grouped: `questions/questions-screen.tsx` and `questions/question-card.tsx` (group row, «N veces · M casas», checkboxes and «Descartar» with one confirmation, the answer form with a block-kind select); rows on desktop; `e2e/specs/host-questions.spec.ts` with a seeded repeated question
+- [X] T036 [US5] Preguntas grouped: `questions/questions-screen.tsx` and `questions/question-card.tsx` (group row, «N veces · M casas», checkboxes and «Descartar» with one confirmation, the answer form with a block-kind select); rows on desktop; `e2e/specs/host-questions.spec.ts` with a seeded repeated question
 - [X] T037 [US5] Extras requests and Versiones as rows on desktop (`extras/extras-screen.tsx`, `guide/guide-versions.tsx`); Extras requests on phone as a `dl` grid with «Vence» next to the status
 
 ## Phase 8: User Story 6 – the reply month in Costa Rica time (P2)
@@ -69,11 +69,11 @@
 
 ## Phase 9: User Story 7 – admin at 390 px, and the checks (P3)
 
-- [ ] T041 [US7] `e2e/specs/layout-sweep.spec.ts` (R13) over host and admin routes at 390, 1280 and 1440 px; fix what it finds on admin at 390 (list-detail views, toolbars, tables)
-- [ ] T042 axe on the changed pages at 390 and 1280 px in `e2e/specs/a11y.spec.ts`; `desktop-layout.spec.ts` updated
+- [X] T041 [US7] `e2e/specs/layout-sweep.spec.ts` (R13) over host and admin routes at 390, 1280 and 1440 px; fix what it finds on admin at 390 (list-detail views, toolbars, tables)
+- [X] T042 axe on the changed pages at 390 and 1280 px in `e2e/specs/a11y.spec.ts`; `desktop-layout.spec.ts` updated (done in `layout-sweep.spec.ts`, which visits every host and admin route and runs axe at 390 and 1280 px; `desktop-layout.spec.ts` follows the `list-detail` names)
 
 ## Phase 10: Polish
 
-- [ ] T043 Delete replaced code (plan §2.2): old CSS rules, `MoreMenu`'s own styles, the money helpers, unused catalog keys; `pnpm knip` green
+- [X] T043 Delete replaced code (plan §2.2): old CSS rules, `MoreMenu`'s own styles, the money helpers, unused catalog keys; `pnpm knip` green
 - [ ] T044 Fast gates (typecheck, lint, knip, prettier, i18n tests), the changed-area tests, the portal build and `pnpm bundle:check`, the e2e specs in quickstart.md
 - [ ] T045 Docs: `docs/ux/design-system.md` (buttons, row menu, segmented, filter bar, stat tile, money, tables, list-detail), the review findings closed in V2a listed in the PR; status note and memory

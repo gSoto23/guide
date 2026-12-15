@@ -65,7 +65,7 @@ test("quickstart 4: publish, edit, preview, restore, and unpublish", async ({ pa
   await page.getByLabel(/^Máximo de huéspedes/).fill("4");
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
-  await expect(page.getByRole("heading", { name: "Casa Garza" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Casa Garza", level: 1 })).toBeVisible();
   await page.getByRole("link", { name: "Abrir la guía" }).click();
   await expect(page.getByRole("heading", { name: "Casa Garza · Guía" })).toBeVisible();
   const guideUrl = page.url();
@@ -113,7 +113,7 @@ test("quickstart 4: publish, edit, preview, restore, and unpublish", async ({ pa
   // Version 2, restore version 1, publish it as version 3 (FR-055).
   await publish(page, guideUrl, 2);
   await page.getByRole("main").getByRole("button", { name: "Más", exact: true }).click();
-  await page.getByRole("link", { name: "Versiones" }).click();
+  await page.getByRole("menuitem", { name: "Versiones" }).click();
   await expect(page.getByRole("heading", { name: "Versiones publicadas" })).toBeVisible();
   const second = page.getByRole("listitem").filter({ hasText: "Versión 2" });
   await expect(second.getByText("La ven los huéspedes")).toBeVisible();
