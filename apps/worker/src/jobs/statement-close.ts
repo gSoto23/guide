@@ -74,8 +74,9 @@ export async function runStatementCloseTick(deps: StatementCloseTickDeps): Promi
     const timeZone = businessTimeZone(country);
     const month = closableMonth(timeZone, now);
     const monthEnd = zonedTimeToInstant(`${nextMonthOf(month)}-01`, "00:00", timeZone);
-    // Something to bill: an unbilled live purchase, an uncredited redemption, or a corrected or
-    // cancelled purchase whose lines no longer add up to its commission (research D1).
+    // Something to bill: an unbilled live purchase, an uncredited redemption that was not reversed,
+    // a corrected or cancelled purchase whose lines no longer add up to its commission (research
+    // D1), or a credited redemption staff reversed since (spec 033b, research R3).
     // Demo businesses are never billed (spec 031b FR-016): the demo seeds their statements.
     const { rows } = await deps.db.execute<{ id: string }>(sql`
       SELECT b.id FROM business b
@@ -91,6 +92,16 @@ export async function runStatementCloseTick(deps: StatementCloseTickDeps): Promi
             SELECT 1 FROM redemption r
             WHERE r.business_id = b.id AND r.created_at < ${monthEnd}
               AND NOT EXISTS (SELECT 1 FROM business_statement_line l WHERE l.redemption_id = r.id)
+              AND NOT EXISTS (SELECT 1 FROM redemption_reversal v WHERE v.redemption_id = r.id)
+          )
+          OR EXISTS (
+            SELECT 1 FROM redemption r
+            JOIN redemption_reversal v ON v.redemption_id = r.id
+            WHERE r.business_id = b.id AND v.reversed_at < ${monthEnd}
+              AND EXISTS (SELECT 1 FROM business_statement_line l
+                WHERE l.redemption_id = r.id AND l.kind = 'credit')
+              AND NOT EXISTS (SELECT 1 FROM business_statement_line l
+                WHERE l.redemption_id = r.id AND l.kind = 'reversal')
           )
           OR EXISTS (
             SELECT 1 FROM purchase p
@@ -136,7 +147,12 @@ export async function runStatementClose(
     );
     if (existing.length > 0) return "exists" as const;
     const sources = await statementSources(tx, job.businessId, monthEnd, timeZone);
-    const draft = statementLines(job.month, sources.purchases, sources.redemptions);
+    const draft = statementLines(
+      job.month,
+      sources.purchases,
+      sources.redemptions,
+      sources.reversals,
+    );
     if (draft.lines.length === 0) return "empty" as const;
     const { rows: sequence } = await tx.execute<{ n: string }>(
       sql`SELECT nextval('statement_invoice_seq') AS n`,
@@ -167,10 +183,10 @@ export async function runStatementClose(
         statementId: statement.id,
         kind: line.kind,
         amountCrc: line.amountCrc,
-        purchaseId: line.kind === "credit" ? null : line.purchaseId,
-        redemptionId: line.kind === "credit" ? line.redemptionId : null,
+        purchaseId: line.kind === "purchase" || line.kind === "adjustment" ? line.purchaseId : null,
+        redemptionId: line.kind === "credit" || line.kind === "reversal" ? line.redemptionId : null,
         note: line.kind === "adjustment" ? line.note : null,
-        madeMonth: line.kind === "adjustment" ? line.madeMonth : null,
+        madeMonth: line.kind === "adjustment" || line.kind === "reversal" ? line.madeMonth : null,
       })),
     );
     const owners = (await businessOwners(tx, [job.businessId])).get(job.businessId) ?? [];

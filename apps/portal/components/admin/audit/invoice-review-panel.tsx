@@ -12,12 +12,14 @@ import { Modal } from "../../modal";
 import { useAdminAccessCheck, useAdminWrite } from "../admin-actions";
 import { DemoBadge } from "../demo";
 import { TextDialog, useAuditProblemText } from "./audit-dialogs";
+import { CorrectDialog } from "./staff-change-dialogs";
 
 /**
  * One purchase for staff (spec 033 FR-018, FR-019, FR-021 to FR-023, UI plan A4
  * `InvoiceReviewPanel`): the photo through a short-lived link, viewable full size; the amount to
  * compare with it; each check paired with text; both times; and «Factura correcta» or «Pedir
- * aclaración», which reaches the business's owners by email.
+ * aclaración», which reaches the business's owners by email. Spec 033b (FR-014): «Corregir monto»
+ * and «Anular compra» for a live purchase, and Guidesk's changes newest first.
  */
 export function InvoiceReviewPanel({
   locale,
@@ -38,6 +40,7 @@ export function InvoiceReviewPanel({
   const [failed, setFailed] = useState(false);
   const [zoom, setZoom] = useState(false);
   const [asking, setAsking] = useState(false);
+  const [changing, setChanging] = useState<"correct" | "cancel" | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const money = (amount: number) => formatColones(locale, amount);
@@ -83,6 +86,28 @@ export function InvoiceReviewPanel({
     onChanged();
   }
 
+  /** A staff correction or cancellation; on a refusal the detail reloads to show the purchase now. */
+  async function change(
+    action: "correct" | "cancel",
+    body: { totalCrc?: number; expectedTotalCrc: number; reason: string },
+  ) {
+    try {
+      const next = await write(() =>
+        apiFetch<AuditPurchaseDetail>(`/api/v1/admin/purchases/${purchaseId}/${action}`, {
+          method: "POST",
+          body,
+        }),
+      );
+      if (!next) return;
+      setDetail(next);
+      setChanging(null);
+      onChanged();
+    } catch (caught) {
+      void load();
+      throw caught;
+    }
+  }
+
   async function markCorrect() {
     setBusy(true);
     setMessage(null);
@@ -121,7 +146,8 @@ export function InvoiceReviewPanel({
   }
 
   const name = detail.business.name;
-  const open = detail.state !== "cancelled" && detail.review !== "correct";
+  const live = detail.state !== "cancelled";
+  const open = live && detail.review !== "correct";
   return (
     <section className="card invoice-panel" aria-labelledby="invoice-panel-title">
       {back}
@@ -189,6 +215,34 @@ export function InvoiceReviewPanel({
           ) : null}
         </p>
       ) : null}
+      {detail.staffChanges.length > 0 ? (
+        <section aria-labelledby="staff-changes-title" className="staff-changes">
+          <h3 id="staff-changes-title">{t("change.history")}</h3>
+          <ul>
+            {detail.staffChanges.map((item) => (
+              <li key={`${item.kind}-${item.at}`}>
+                <strong>
+                  {item.kind === "correction" && item.totalAfterCrc !== null
+                    ? t("change.corrected", {
+                        from: money(item.totalBeforeCrc),
+                        to: money(item.totalAfterCrc),
+                      })
+                    : t("change.cancelled", { amount: money(item.totalBeforeCrc) })}
+                </strong>{" "}
+                <span className="muted">
+                  {t("reviewedBy", {
+                    name: item.by ?? t("someone"),
+                    date: formatMoment(locale, item.at),
+                  })}
+                </span>
+                <span className="staff-change-reason">
+                  {t("change.reasonLine", { reason: item.reason })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {message ? (
         <p className="alert alert-error" role="alert">
           {message}
@@ -223,6 +277,26 @@ export function InvoiceReviewPanel({
           ) : null}
         </>
       ) : null}
+      {live ? (
+        <div className="row-actions staff-change-actions">
+          <button
+            type="button"
+            className="button button-secondary"
+            disabled={busy}
+            onClick={() => setChanging("correct")}
+          >
+            {t("change.correct")}
+          </button>
+          <button
+            type="button"
+            className="button button-danger-quiet"
+            disabled={busy}
+            onClick={() => setChanging("cancel")}
+          >
+            {t("change.cancel")}
+          </button>
+        </div>
+      ) : null}
       {zoom && detail.photo ? (
         <Modal titleId="invoice-zoom-title" onClose={() => setZoom(false)} className="invoice-zoom">
           <h2 id="invoice-zoom-title" tabIndex={-1}>
@@ -239,6 +313,30 @@ export function InvoiceReviewPanel({
             </button>
           </div>
         </Modal>
+      ) : null}
+      {changing === "correct" ? (
+        <CorrectDialog
+          locale={locale}
+          detail={detail}
+          onSubmit={(totalCrc, reason) =>
+            change("correct", { totalCrc, expectedTotalCrc: detail.totalCrc, reason })
+          }
+          onCancel={() => setChanging(null)}
+        />
+      ) : null}
+      {changing === "cancel" ? (
+        <TextDialog
+          title={t("cancel.title", { name })}
+          label={t("cancel.label")}
+          help={t("cancel.help", {
+            amount: money(detail.totalCrc),
+            commission: money(detail.commissionCrc),
+          })}
+          confirm={t("cancel.confirm")}
+          cancel={t("cancel.cancel")}
+          onSubmit={(reason) => change("cancel", { expectedTotalCrc: detail.totalCrc, reason })}
+          onCancel={() => setChanging(null)}
+        />
       ) : null}
       {asking ? (
         <TextDialog

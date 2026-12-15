@@ -3,25 +3,36 @@ import type { FastifyRequest } from "fastify";
 import {
   auditPurchasesQuerySchema,
   codeLookupSchema,
+  purchaseCancellationSchema,
+  purchaseCorrectionSchema,
   purchaseReviewSchema,
   type AuditPage,
   type AuditPurchaseDetail,
   type AuditPurchaseRow,
   type CodeLookup,
   type CodeLookupInput,
+  type PurchaseCancellationInput,
+  type PurchaseCorrectionInput,
   type PurchaseReviewInput,
 } from "@guidesk/contracts";
 import { ZodValidationPipe } from "../common/zod.pipe.js";
-import { AdminRoute } from "./admin.guard.js";
+import { AdminRoute, AdminStepUp } from "./admin.guard.js";
 import { staffCaller } from "./caller.js";
 import { IdParam } from "./params.js";
 import { PurchasesAuditService } from "./purchases-audit.service.js";
+import { StaffChangesService } from "./staff-changes.service.js";
 
-/** «Facturas por revisar» and «Todas las compras» (A4, spec 033 US3 and US5): staff only. */
+/**
+ * «Facturas por revisar» and «Todas las compras» (A4, spec 033 US3 and US5), and staff's
+ * corrections and cancellations (spec 033b US1, US3): staff only.
+ */
 @Controller("v1/admin")
 @AdminRoute()
 export class PurchasesAuditController {
-  constructor(private readonly purchases: PurchasesAuditService) {}
+  constructor(
+    private readonly purchases: PurchasesAuditService,
+    private readonly changes: StaffChangesService,
+  ) {}
 
   @Get("purchases")
   @Header("Cache-Control", "no-store")
@@ -61,6 +72,30 @@ export class PurchasesAuditController {
     @Body(new ZodValidationPipe(purchaseReviewSchema)) body: PurchaseReviewInput,
   ): Promise<AuditPurchaseDetail> {
     return this.purchases.review(staffCaller(request), purchaseId, body);
+  }
+
+  @Post("purchases/:purchaseId/correct")
+  @AdminStepUp()
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  correct(
+    @Req() request: FastifyRequest,
+    @IdParam("purchaseId") purchaseId: string,
+    @Body(new ZodValidationPipe(purchaseCorrectionSchema)) body: PurchaseCorrectionInput,
+  ): Promise<AuditPurchaseDetail> {
+    return this.changes.correct(staffCaller(request), purchaseId, body);
+  }
+
+  @Post("purchases/:purchaseId/cancel")
+  @AdminStepUp()
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  cancel(
+    @Req() request: FastifyRequest,
+    @IdParam("purchaseId") purchaseId: string,
+    @Body(new ZodValidationPipe(purchaseCancellationSchema)) body: PurchaseCancellationInput,
+  ): Promise<AuditPurchaseDetail> {
+    return this.changes.cancel(staffCaller(request), purchaseId, body);
   }
 
   @Post("codes/lookup")

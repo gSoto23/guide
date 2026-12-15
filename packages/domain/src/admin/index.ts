@@ -35,6 +35,10 @@ export const ADMIN_ACTIONS = [
   "purchase.invoice_correct",
   "purchase.clarification_requested",
   "missing_report.reviewed",
+  // Spec 033b: staff corrections and reversals.
+  "purchase.corrected",
+  "purchase.cancelled",
+  "redemption.reversed",
 ] as const;
 export type AdminActionType = (typeof ADMIN_ACTIONS)[number];
 
@@ -52,6 +56,7 @@ export const ADMIN_TARGET_KINDS = [
   "warning",
   "purchase",
   "missing_report",
+  "redemption",
 ] as const;
 export type AdminTargetKind = (typeof ADMIN_TARGET_KINDS)[number];
 

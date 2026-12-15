@@ -1172,9 +1172,10 @@ All admin routes sit under `/{locale}/admin` and use the admin frame (§4.2).
 
 #### A4 Compras y auditoría
 - **Route:** `/{locale}/admin/purchases`, with the tab routes `/warnings`, `/invoices`, `/missing`
-  and `/all`. **Today:** *Built in spec 033a* ([specs/033-admin-rest](../../specs/033-admin-rest/spec.md)),
-  with «Levantar pausa» on a paused business's warning; staff corrections and reversals wait for
-  033b.
+  and `/all`. **Today:** *Built in specs 033a and 033b*
+  ([specs/033-admin-rest](../../specs/033-admin-rest/spec.md),
+  [specs/033b-staff-corrections](../../specs/033b-staff-corrections/spec.md)), with «Levantar
+  pausa» on a paused business's warning, and staff corrections, cancellations and reversals.
 - **Structure:**
   1. Tabs: Avisos (3), Facturas por revisar (6), ¿Falta una compra? (2), Todas las compras.
   2. «Avisos de códigos · Solo avisan: nadie suspende el código».
@@ -1192,8 +1193,16 @@ All admin routes sit under `/{locale}/admin` and use the admin frame (§4.2).
      time before the validation, or after the arrival, is flagged too. Flags only ask for a
      review; nothing is rejected on its own.
   8. The «¿Falta una compra?» tab lists the guests' reports from G6 (Q8).
+  9. **Staff changes (033b):** a live purchase's panel offers «Corregir monto» (the new amount
+     and a reason, with «Comisión ₡6 000 → ₡600 · Puntos del huésped por esta compra 75 → 7»
+     before saving) and «Anular compra» (a reason); both ask for the passkey and email the
+     owners. «Cambios de Guidesk» lists each change, newest first, with the reason, who and when.
+     «Todas las compras» has a «Compras · Canjes» switch; a redemption's panel lists its souvenirs
+     and offers «Revertir canje» («Le devuelve 30 puntos al huésped»), then «Revertido por
+     Guidesk».
 - **New:** `AuditWarningCard` (with a note dialog for «Marcar revisado»), `InvoiceReviewPanel`
-  (zoomable photo, checks paired with text), `MissingPurchaseItem`.
+  (zoomable photo, checks paired with text), `MissingPurchaseItem`; in 033b `CorrectDialog` and
+  `RedemptionPanel`.
 - **Phone:** the tabs and the list; the invoice review as a page.
 - **Desktop:** two columns, as drawn.
 - **Conflicts:** C2, C10, C18 · **Questions:** Q8, Q11.

@@ -63,7 +63,7 @@ export const benefitCode = pgTable(
   ],
 );
 
-export const POINTS_SOURCES = ["purchase", "redemption", "correction"] as const;
+export const POINTS_SOURCES = ["purchase", "redemption", "correction", "reversal"] as const;
 
 /** One line of a code's points ledger (plan §6). Append-only; the sum never goes below zero. */
 export const pointsEntry = pgTable(
@@ -82,7 +82,7 @@ export const pointsEntry = pgTable(
     purchaseId: uuid("purchase_id").references((): AnyPgColumn => purchase.id, {
       onDelete: "restrict",
     }),
-    /** Spec 029: a redemption's debit. */
+    /** Spec 029: a redemption's debit; spec 033b: its reversal's credit. */
     redemptionId: uuid("redemption_id").references((): AnyPgColumn => redemption.id, {
       onDelete: "restrict",
     }),
@@ -107,7 +107,9 @@ export const pointsEntry = pgTable(
       "points_entry_source_link",
       sql`(${t.source} = 'purchase' AND ${t.points} > 0 AND ${t.redemptionId} IS NULL)
         OR (${t.source} = 'correction' AND ${t.purchaseId} IS NOT NULL AND ${t.redemptionId} IS NULL)
-        OR (${t.source} = 'redemption' AND ${t.points} < 0 AND ${t.purchaseId} IS NULL)`,
+        OR (${t.source} = 'redemption' AND ${t.points} < 0 AND ${t.purchaseId} IS NULL)
+        OR (${t.source} = 'reversal' AND ${t.points} > 0 AND ${t.redemptionId} IS NOT NULL
+          AND ${t.purchaseId} IS NULL)`,
     ),
   ],
 );

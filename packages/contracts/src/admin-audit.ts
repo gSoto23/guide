@@ -54,6 +54,39 @@ export const purchaseReviewSchema = z.discriminatedUnion("outcome", [
 ]);
 export type PurchaseReviewInput = z.infer<typeof purchaseReviewSchema>;
 
+/** A whole number of colones a purchase may total (spec 029 FR-017). */
+const totalSchema = z.number().int().min(1).max(5_000_000);
+
+/**
+ * Spec 033b: «Corregir monto» (FR-001, FR-003). `expectedTotalCrc` is the total staff saw; the
+ * database refuses the change when the purchase moved since (research R2).
+ */
+export const purchaseCorrectionSchema = z
+  .object({ totalCrc: totalSchema, expectedTotalCrc: totalSchema, reason: noteSchema })
+  .strict();
+export type PurchaseCorrectionInput = z.infer<typeof purchaseCorrectionSchema>;
+
+/** Spec 033b: «Anular compra» (FR-002). */
+export const purchaseCancellationSchema = z
+  .object({ expectedTotalCrc: totalSchema, reason: noteSchema })
+  .strict();
+export type PurchaseCancellationInput = z.infer<typeof purchaseCancellationSchema>;
+
+/** Spec 033b: «Revertir canje» (FR-007), the whole redemption. */
+export const redemptionReversalSchema = z.object({ reason: noteSchema }).strict();
+export type RedemptionReversalInput = z.infer<typeof redemptionReversalSchema>;
+
+/** Spec 033b: «Canjes» in «Todas las compras» (FR-015); a code spans every month. */
+export const auditRedemptionsQuerySchema = z
+  .object({
+    month: monthSchema.optional(),
+    businessId: z.uuid().optional(),
+    codeId: z.uuid().optional(),
+    page: pageSchema,
+    includeDemo: includeDemoSchema,
+  })
+  .strict();
+
 /** The «Todas las compras» code filter: the typed code goes in a body, never a URL. */
 export const codeLookupSchema = z.object({ code: z.string().trim().min(1).max(40) }).strict();
 export type CodeLookupInput = z.infer<typeof codeLookupSchema>;
@@ -197,6 +230,45 @@ export interface AuditPurchaseDetail extends AuditPurchaseRow {
   /** The business has an active owner to write to (FR-023). */
   businessContact: boolean;
   reviewDetail: { by: string | null; at: string; question: string | null } | null;
+  /**
+   * Spec 033b: Guidesk's and the host's rates, in basis points, for the correction preview; each
+   * share is rounded on its own, as the database does.
+   */
+  commissionRates: { guideskBp: number; hostBp: number };
+  /** Spec 033b (FR-014): staff's corrections and cancellation, newest first. */
+  staffChanges: AuditStaffChange[];
+}
+
+export interface AuditStaffChange {
+  kind: "correction" | "cancellation";
+  totalBeforeCrc: number;
+  /** Null for a cancellation. */
+  totalAfterCrc: number | null;
+  reason: string;
+  by: string | null;
+  at: string;
+}
+
+// --- A4: redemptions (spec 033b) ---
+
+export interface AuditRedemptionRow {
+  id: string;
+  business: AuditBusinessRef;
+  code: MaskedCode;
+  points: number;
+  createdAt: string;
+  reversed: boolean;
+}
+
+/**
+ * A redemption for staff (FR-016). No agreed cost: Estado shows none for redemptions (founder
+ * decision, 2026-12-10), and staff see the shop's credits in Cobros.
+ */
+export interface AuditRedemptionDetail extends AuditRedemptionRow {
+  items: Array<{ name: string; points: number }>;
+  reversal: { reason: string; by: string | null; at: string } | null;
+  /** The shop has an active owner to write to (FR-013). */
+  businessContact: boolean;
 }
 
 export interface CodeLookup {

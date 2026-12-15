@@ -1,8 +1,9 @@
 /**
  * The statement line rule (spec 031 FR-002 to FR-004, research D1, ADR-0012). For each purchase of
  * the business made before the month's end, bill its current commission minus what earlier lines
- * billed; each redemption without a line becomes a credit of its agreed cost. Totals are the sums
- * of the lines, never rounded again.
+ * billed; each redemption without a line becomes a credit of its agreed cost; each redemption
+ * staff reversed after it was credited gives that credit back (spec 033b FR-009). Totals are the
+ * sums of the lines, never rounded again.
  */
 export interface BillablePurchase {
   purchaseId: string;
@@ -22,6 +23,14 @@ export interface CreditableRedemption {
   costCrc: number;
 }
 
+/** A redemption staff reversed after a statement credited it (spec 033b, research R3). */
+export interface CreditableReversal {
+  redemptionId: string;
+  costCrc: number;
+  /** `YYYY-MM` it was redeemed, in the business's time zone. */
+  madeMonth: string;
+}
+
 export type StatementLineDraft =
   | { kind: "purchase"; purchaseId: string; amountCrc: number }
   | {
@@ -31,7 +40,8 @@ export type StatementLineDraft =
       note: "late" | "correction";
       madeMonth: string;
     }
-  | { kind: "credit"; redemptionId: string; amountCrc: number };
+  | { kind: "credit"; redemptionId: string; amountCrc: number }
+  | { kind: "reversal"; redemptionId: string; amountCrc: number; madeMonth: string };
 
 export interface StatementDraft {
   lines: StatementLineDraft[];
@@ -47,6 +57,7 @@ export function statementLines(
   month: string,
   purchases: readonly BillablePurchase[],
   redemptions: readonly CreditableRedemption[],
+  reversals: readonly CreditableReversal[] = [],
 ): StatementDraft {
   const lines: StatementLineDraft[] = [];
   let purchasesCount = 0;
@@ -81,6 +92,15 @@ export function statementLines(
   }
   for (const row of redemptions) {
     lines.push({ kind: "credit", redemptionId: row.redemptionId, amountCrc: row.costCrc });
+  }
+  // The credit given back counts like an adjustment: what the shop owes goes up (research R3).
+  for (const row of reversals) {
+    lines.push({
+      kind: "reversal",
+      redemptionId: row.redemptionId,
+      amountCrc: row.costCrc,
+      madeMonth: row.madeMonth,
+    });
   }
   const commissionCrc = lines.reduce(
     (sum, line) => (line.kind === "credit" ? sum : sum + line.amountCrc),

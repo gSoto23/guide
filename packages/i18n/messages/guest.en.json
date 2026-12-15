@@ -394,6 +394,7 @@
     "purchase": "Purchase",
     "redemption": "Redemption",
     "correction": "Correction",
+    "reversal": "Redemption reversed",
     "redeemTitle": "Redeem points",
     "whereToRedeem": "Where to redeem",
     "catalog": "Catalog",

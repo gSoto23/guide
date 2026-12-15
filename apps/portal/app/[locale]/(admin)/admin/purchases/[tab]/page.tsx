@@ -28,6 +28,7 @@ export default async function PurchasesTabRoute({
         month: one(query.month),
         businessId: one(query.businessId),
         codeId: one(query.codeId),
+        kind: one(query.kind),
       }}
     />
   );

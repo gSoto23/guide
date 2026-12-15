@@ -278,6 +278,8 @@ export const redemption = pgTable(
   (t) => [
     unique("redemption_validation_uq").on(t.validationId),
     index("redemption_business_idx").on(t.businessId, t.createdAt.desc()),
+    // Spec 033b: «Canjes» in A4 lists a month's redemptions across businesses, newest first.
+    index("redemption_created_idx").on(t.createdAt.desc()),
     index("redemption_code_idx")
       .on(t.benefitCodeId)
       .where(sql`${t.benefitCodeId} IS NOT NULL`),
@@ -410,5 +412,70 @@ export const purchaseReview = pgTable(
       "purchase_review_question_shape",
       sql`${t.status} <> 'clarification' OR ${t.question} IS NOT NULL`,
     ),
+  ],
+);
+
+export const PURCHASE_STAFF_CHANGE_KINDS = ["correction", "cancellation"] as const;
+
+/**
+ * A staff correction or cancellation of a purchase (spec 033b FR-001 to FR-005; research R1, R2).
+ * Staff insert the row; its triggers (migration 0065) check the total staff saw and apply the
+ * change as the database owner, so the purchase's own triggers move the points, the host's share
+ * and the booking, while the application role keeps the 30-minute window. Never changed after.
+ */
+export const purchaseStaffChange = pgTable(
+  "purchase_staff_change",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    purchaseId: uuid("purchase_id")
+      .notNull()
+      .references(() => purchase.id, { onDelete: "restrict" }),
+    kind: text("kind", { enum: PURCHASE_STAFF_CHANGE_KINDS }).notNull(),
+    totalBefore: integer("total_before").notNull(),
+    totalAfter: integer("total_after"),
+    reason: text("reason").notNull(),
+    changedBy: text("changed_by").references(() => user.id, { onDelete: "set null" }),
+    changedAt: timestamp("changed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("purchase_staff_change_purchase_idx").on(t.purchaseId, t.changedAt),
+    index("purchase_staff_change_changed_by_idx")
+      .on(t.changedBy)
+      .where(sql`${t.changedBy} IS NOT NULL`),
+    check("purchase_staff_change_kind_valid", inList(t.kind, PURCHASE_STAFF_CHANGE_KINDS)),
+    check(
+      "purchase_staff_change_totals",
+      sql`${t.totalBefore} BETWEEN 1 AND ${sql.raw(String(MAX_PURCHASE_TOTAL_CRC))}
+        AND CASE ${t.kind}
+          WHEN 'correction' THEN ${t.totalAfter} BETWEEN 1 AND ${sql.raw(String(MAX_PURCHASE_TOTAL_CRC))}
+            AND ${t.totalAfter} <> ${t.totalBefore}
+          ELSE ${t.totalAfter} IS NULL
+        END`,
+    ),
+    check("purchase_staff_change_reason_length", sql`char_length(${t.reason}) BETWEEN 1 AND 500`),
+  ],
+);
+
+/**
+ * A staff reversal of a whole redemption (spec 033b FR-007 to FR-010; research R3, R4): at most one
+ * per redemption. Its trigger gives the points back; the statement never credits it, or gives the
+ * credit back on the next statement. Never changed after.
+ */
+export const redemptionReversal = pgTable(
+  "redemption_reversal",
+  {
+    redemptionId: uuid("redemption_id")
+      .primaryKey()
+      .references(() => redemption.id, { onDelete: "restrict" }),
+    reason: text("reason").notNull(),
+    reversedBy: text("reversed_by").references(() => user.id, { onDelete: "set null" }),
+    reversedAt: timestamp("reversed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("redemption_reversal_reversed_by_idx")
+      .on(t.reversedBy)
+      .where(sql`${t.reversedBy} IS NOT NULL`),
+    index("redemption_reversal_reversed_at_idx").on(t.reversedAt),
+    check("redemption_reversal_reason_length", sql`char_length(${t.reason}) BETWEEN 1 AND 500`),
   ],
 );

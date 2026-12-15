@@ -73,7 +73,12 @@ export class ProviderStatementService {
     if (theMonth < current) return this.closed(caller.businessId, theMonth);
     const monthEnd = zonedTimeToInstant(`${nextMonthOf(current)}-01`, "00:00", timeZone);
     const sources = await statementSources(this.tx, caller.businessId, monthEnd, timeZone);
-    const draft = statementLines(current, sources.purchases, sources.redemptions);
+    const draft = statementLines(
+      current,
+      sources.purchases,
+      sources.redemptions,
+      sources.reversals,
+    );
     const byId = new Map(sources.purchases.map((row) => [row.purchaseId, row]));
     const shown = (purchaseId: string): ProviderStatementPurchase => {
       const row = byId.get(purchaseId)!;
@@ -113,6 +118,13 @@ export class ProviderStatementService {
           createdAt: row.createdAt.toISOString(),
           points: row.points,
         })),
+      // Spec 033b FR-018: a credit Guidesk gives back, without an amount like the redemptions.
+      reversals: sources.reversals.map((row) => ({
+        redemptionId: row.redemptionId,
+        createdAt: row.createdAt.toISOString(),
+        points: row.points,
+        madeMonth: row.madeMonth,
+      })),
       totals: { count: draft.purchasesCount, salesCrc: draft.salesCrc, totalCrc: draft.totalCrc },
       issued: null,
       contactEmail: this.config.PLAN_CONTACT_EMAIL ?? null,
@@ -129,7 +141,7 @@ export class ProviderStatementService {
     const statement = rows[0];
     if (!statement) throw new ApiProblem(404, "not_found");
     const { rows: lines } = await this.tx.execute<{
-      kind: "purchase" | "adjustment" | "credit";
+      kind: "purchase" | "adjustment" | "credit" | "reversal";
       note: "late" | "correction" | null;
       made_month: string | null;
       purchase_id: string | null;
@@ -177,6 +189,14 @@ export class ProviderStatementService {
           redemptionId: line.redemption_id!,
           createdAt: new Date(line.created_at!).toISOString(),
           points: Number(line.points),
+        })),
+      reversals: lines
+        .filter((line) => line.kind === "reversal")
+        .map((line) => ({
+          redemptionId: line.redemption_id!,
+          createdAt: new Date(line.created_at!).toISOString(),
+          points: Number(line.points),
+          madeMonth: line.made_month!,
         })),
       totals: {
         count: Number(statement.purchases_count),

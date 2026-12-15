@@ -1,6 +1,7 @@
 import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
 import type { AuditBusinessRef, AuditCounts, NotRegisteringRow } from "@guidesk/contracts";
 import { user, type Database, type Transaction } from "@guidesk/db";
+import type { EmailLocale } from "@guidesk/emails";
 import {
   AT_BUSINESS_RADIUS_M,
   COSTA_RICA_TIME_ZONE,
@@ -124,7 +125,8 @@ export async function auditCounts(tx: Transaction, includeDemo: boolean): Promis
 
 /**
  * «Comercios que no registran» this month (FR-020, research R8): valid validations made more than
- * 24 hours ago with no live purchase and no redemption, and bookings over without a purchase.
+ * 24 hours ago with no live purchase and no redemption Guidesk left standing (spec 033b FR-017),
+ * and bookings over without a purchase.
  */
 export async function notRegistering(
   tx: Transaction,
@@ -145,7 +147,8 @@ export async function notRegistering(
          AND v.created_at >= ${MONTH_START}
          AND v.created_at < now() - interval '24 hours'
          AND NOT EXISTS (SELECT 1 FROM purchase p WHERE p.validation_id = v.id AND p.cancelled_at IS NULL)
-         AND NOT EXISTS (SELECT 1 FROM redemption x WHERE x.validation_id = v.id)
+         AND NOT EXISTS (SELECT 1 FROM redemption x WHERE x.validation_id = v.id
+           AND NOT EXISTS (SELECT 1 FROM redemption_reversal rv WHERE rv.redemption_id = x.id))
        GROUP BY v.business_id
     ), k AS (
       SELECT k.business_id, count(*)::integer AS bookings
@@ -187,4 +190,13 @@ export async function staffNames(
 /** An ISO string from a timestamp column. */
 export function iso(value: Date | string): string {
   return new Date(value).toISOString();
+}
+
+/** When a purchase or redemption was made, for the business's emails (Costa Rica time). */
+export function madeAtLabel(locale: EmailLocale, when: Date | string): string {
+  return new Intl.DateTimeFormat(locale === "en" ? "en-US" : "es-CR", {
+    dateStyle: "long",
+    timeStyle: "short",
+    timeZone: COSTA_RICA_TIME_ZONE,
+  }).format(new Date(when));
 }
