@@ -30,7 +30,7 @@ export function PropertyCard({ locale, item }: { locale: string; item: PropertyS
       <strong>{item.name}</strong>
       {item.zone ? <span className="muted">{item.zone}</span> : null}
       <span className="property-meta">
-        <span className={`badge ${unfinished ? "badge-warning" : "badge-ready"}`}>
+        <span className={`badge ${unfinished ? "badge-waiting" : "badge-success"}`}>
           {unfinished
             ? t("list.guide.progress", { score: item.guide?.completeness ?? 0 })
             : t("list.guide.published")}

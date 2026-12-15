@@ -18,6 +18,16 @@ function money(locale: string, amount: number, currency: string): string {
   }
 }
 
+/** Extras request pills by meaning (UI plan §5.3): waiting, approved, or closed. */
+const REQUEST_BADGE: Record<StayOverview["requests"][number]["status"], string> = {
+  waiting: "badge badge-waiting",
+  confirmed: "badge badge-success",
+  declined: "badge badge-neutral",
+  cancelled: "badge badge-neutral",
+  host_cancelled: "badge badge-neutral",
+  expired: "badge badge-neutral",
+};
+
 function day(locale: string, date: string): string {
   return new Intl.DateTimeFormat(locale, {
     weekday: "short",
@@ -236,7 +246,9 @@ export function StayView({ locale, stayId }: { locale: string; stayId: string })
                     · {money(locale, request.price * request.quantity, request.currency)}
                     {request.requestedDate ? ` · ${day(locale, request.requestedDate)}` : ""}
                     {request.requestedTime ? ` ${request.requestedTime.slice(0, 5)}` : ""}{" "}
-                    <span className="badge">{t(`requestStatus.${request.status}`)}</span>
+                    <span className={REQUEST_BADGE[request.status]}>
+                      {t(`requestStatus.${request.status}`)}
+                    </span>
                     {request.status === "waiting" ? (
                       <span className="actions">
                         <button

@@ -70,9 +70,9 @@ describe("account forms", () => {
   });
 
   it("gives each status its pill", () => {
-    expect(accountStatusClass("at_cap")).toContain("badge-warning-status");
+    expect(accountStatusClass("at_cap")).toContain("badge-waiting");
     expect(accountStatusClass("ok")).toContain("badge-success");
-    expect(accountStatusClass("demo")).toBe("badge");
+    expect(accountStatusClass("demo")).toBe("badge badge-neutral");
   });
 
   it("paints the search and the tools, without the demo form outside the staff gate", () => {

@@ -54,7 +54,7 @@ describe("Extras › Pedidos (spec 032a US5, T031)", () => {
   it("shows a waiting request with its house, price, channel, note and arrival", () => {
     const html = render(createElement(RequestRow, { locale: "es", request: REQUEST, now: NOW }));
     expect(html).toContain("<h3>Paseo en lancha</h3>");
-    expect(html).toContain('<span class="badge badge-warning-status">');
+    expect(html).toContain('<span class="badge badge-waiting">');
     expect(html).toContain("Casa Colibrí");
     expect(html).toContain("Recibido hace 3 horas");
     expect(html).toContain("Somos cuatro");
@@ -78,7 +78,7 @@ describe("Extras › Pedidos (spec 032a US5, T031)", () => {
         now: NOW,
       }),
     );
-    expect(declined).toMatch(/<span class="badge">[^<]+<\/span>/);
+    expect(declined).toMatch(/<span class="badge badge-neutral">[^<]+<\/span>/);
   });
 
   it("gives the month's counts and approved amounts per currency", () => {

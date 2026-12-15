@@ -7,8 +7,8 @@ export type LimitKey = (typeof LIMIT_KEYS)[number];
 
 /** Status pills by meaning (C3, UI plan §5.3): success, waiting, neutral for demo accounts. */
 export function accountStatusClass(status: AccountStatus): string {
-  if (status === "at_cap") return "badge badge-warning-status";
-  if (status === "demo") return "badge";
+  if (status === "at_cap") return "badge badge-waiting";
+  if (status === "demo") return "badge badge-neutral";
   return "badge badge-success";
 }
 

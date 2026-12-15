@@ -13,10 +13,12 @@ describe("collections helpers", () => {
     expect(costaRicaToday(new Date("2026-12-01T05:30:00Z"))).toBe("2026-11-30");
   });
 
-  it("marks what waits for staff and what is settled", () => {
-    expect(statementDisplayClass("call")).toBe("badge badge-warning-status");
+  it("marks what is due, overdue, settled or neutral (UI plan §5.3)", () => {
+    expect(statementDisplayClass("due")).toBe("badge badge-waiting");
+    expect(statementDisplayClass("overdue")).toBe("badge badge-danger");
+    expect(statementDisplayClass("call")).toBe("badge badge-danger");
     expect(statementDisplayClass("guidesk_paid")).toBe("badge badge-success");
-    expect(statementDisplayClass("guidesk_pays")).toBe("badge");
+    expect(statementDisplayClass("guidesk_pays")).toBe("badge badge-neutral");
     expect(isUnpaid("guidesk_pays")).toBe(true);
     expect(isUnpaid("settled_zero")).toBe(false);
   });

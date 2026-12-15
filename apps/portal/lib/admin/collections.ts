@@ -1,12 +1,13 @@
 import type { StatementDisplay } from "@guidesk/contracts";
 
-/** Status pills by meaning (C3, UI plan §5.3): waiting for staff, settled, or neutral. */
+/** Status pills by meaning (UI plan §5.3): due waits, overdue is danger, settled is success. */
 export function statementDisplayClass(display: StatementDisplay): string {
-  if (display === "overdue" || display === "call") return "badge badge-warning-status";
+  if (display === "overdue" || display === "call") return "badge badge-danger";
   if (display === "paid" || display === "guidesk_paid" || display === "settled_zero") {
     return "badge badge-success";
   }
-  return "badge";
+  if (display === "guidesk_pays") return "badge badge-neutral";
+  return "badge badge-waiting";
 }
 
 /** Rows staff can still act on: record the payment, or record a call. */

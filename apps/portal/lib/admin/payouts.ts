@@ -3,8 +3,8 @@ import type { HostPayoutStatus } from "@guidesk/contracts";
 /** A6's status badges (spec 031 FR-031): ready is good news, the rest wait for something. */
 export function payoutStatusClass(status: HostPayoutStatus): string {
   if (status === "ready") return "badge badge-success";
-  if (status === "rolls_over") return "badge";
-  return "badge badge-warning-status";
+  if (status === "rolls_over") return "badge badge-neutral";
+  return "badge badge-waiting";
 }
 
 /** Saves a downloaded file through a temporary link, as the browser's download would. */

@@ -147,8 +147,8 @@ describe("business form", () => {
     expect(statusActions("warned")).toEqual(["active", "out"]);
     expect(statusActions("out")).toEqual(["active"]);
     expect(statusBadgeClass("active")).toBe("badge badge-success");
-    expect(statusBadgeClass("warned")).toBe("badge badge-warning-status");
-    expect(statusBadgeClass("out")).toBe("badge");
+    expect(statusBadgeClass("warned")).toBe("badge badge-waiting");
+    expect(statusBadgeClass("out")).toBe("badge badge-neutral");
     expect(missingLabels(["photo", "pin"])).toEqual(["pin", "photo"]);
   });
 });

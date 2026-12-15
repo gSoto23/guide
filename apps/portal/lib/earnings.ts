@@ -7,8 +7,8 @@ export const MIN_PAYOUT_CRC = 5_000;
 /** Status pills by meaning (UI plan §5.3): paid is success, passing to the next payout neutral. */
 export function earningStatusClass(status: EarningStatus): string {
   if (status === "paid") return "badge badge-success";
-  if (status === "rolls_over") return "badge";
-  return "badge badge-warning-status";
+  if (status === "rolls_over") return "badge badge-neutral";
+  return "badge badge-waiting";
 }
 
 /** The month picker: this month and the 11 before it, newest first. */

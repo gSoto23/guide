@@ -241,7 +241,7 @@ export function RedeemPage({ validationId }: { validationId?: string }) {
                     <span className="souvenir-option-points">
                       {provider("points", { count: item.points })}
                     </span>
-                    {fits ? null : <span className="provider-badge">{t("notEnough")}</span>}
+                    {fits ? null : <span className="badge badge-neutral">{t("notEnough")}</span>}
                   </label>
                 </li>
               );

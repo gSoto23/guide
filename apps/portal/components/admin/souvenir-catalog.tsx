@@ -339,14 +339,16 @@ export function SouvenirCatalog({ locale }: { locale: string }) {
   const points = (value: number) =>
     t("pointsValue", { value: new Intl.NumberFormat(locale).format(value) });
   const status = (item: SouvenirView) => (
-    <span className={item.active ? "badge badge-success" : "badge"}>
+    <span className={item.active ? "badge badge-success" : "badge badge-neutral"}>
       {item.active ? t("statuses.active") : t("statuses.paused")}
     </span>
   );
   const shopCell = (item: SouvenirView) => (
     <>
       {item.shop.name}
-      {item.shop.status === "out" ? <span className="badge"> {t("shopIsOut")}</span> : null}
+      {item.shop.status === "out" ? (
+        <span className="badge badge-neutral"> {t("shopIsOut")}</span>
+      ) : null}
       {item.shop.demo ? <DemoBadge /> : null}
     </>
   );

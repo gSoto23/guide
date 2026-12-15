@@ -25,8 +25,8 @@ export const CATEGORIES: readonly BusinessCategory[] = ["food", "tours", "souven
 /** Status pills by meaning (C3, UI plan §5.3): Avisado waits, Activo is done, Fuera is closed. */
 export function statusBadgeClass(status: BusinessStatus): string {
   if (status === "active") return "badge badge-success";
-  if (status === "warned") return "badge badge-warning-status";
-  return "badge";
+  if (status === "warned") return "badge badge-waiting";
+  return "badge badge-neutral";
 }
 
 /** The status actions a business offers, in the order the detail shows them (FR-016). */

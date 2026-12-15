@@ -12,9 +12,9 @@ describe("earnings helpers", () => {
 
   it("shows paid as success, passing to the next payout as neutral, the rest as waiting", () => {
     expect(earningStatusClass("paid")).toBe("badge badge-success");
-    expect(earningStatusClass("rolls_over")).toBe("badge");
+    expect(earningStatusClass("rolls_over")).toBe("badge badge-neutral");
     for (const status of ["waiting", "scheduled", "frozen", "undated"] as const) {
-      expect(earningStatusClass(status)).toBe("badge badge-warning-status");
+      expect(earningStatusClass(status)).toBe("badge badge-waiting");
     }
   });
 });

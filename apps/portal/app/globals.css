@@ -2191,10 +2191,20 @@ div:not(.choices):not(.choice-list) > .choice + .choice {
   align-self: flex-start;
 }
 
+/* The four status tones of UI plan §5.3 (V1, founder decision 2026-12-14: option 2). A status is
+   a filled pill in its tone; a plain `.badge` outline is a label, not a status. Terracota is for
+   actions only (023). */
+.badge-waiting,
 .badge-success,
-.badge-warning-status {
+.badge-neutral,
+.badge-danger {
   border-color: transparent;
   font-weight: 600;
+}
+
+.badge-waiting {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
 }
 
 .badge-success {
@@ -2202,9 +2212,14 @@ div:not(.choices):not(.choice-list) > .choice + .choice {
   color: var(--color-success);
 }
 
-.badge-warning-status {
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
+.badge-neutral {
+  background: var(--color-disclosure-bg);
+  color: var(--color-disclosure);
+}
+
+.badge-danger {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
 }
 
 /* Workspace menu above the navigation, as a sheet (FR-008). --------------------------------- */
@@ -4889,6 +4904,11 @@ div.segmented > .button[aria-pressed="true"]:hover {
   color: var(--color-success);
 }
 
+.provider-result.is-waiting .provider-result-icon {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
 .provider-result.is-invalid .provider-result-icon {
   background: var(--color-danger-bg);
   color: var(--color-danger);
@@ -5056,21 +5076,13 @@ div.segmented > .button[aria-pressed="true"]:hover {
   border-bottom: 1px solid var(--color-border);
 }
 
-.provider-rows > li.is-cancelled > span:not(.provider-badge) {
+.provider-rows > li.is-cancelled > span:not(.badge) {
   color: var(--color-text-muted);
   text-decoration: line-through;
 }
 
 .provider-rows .provider-report {
   flex-basis: 100%;
-}
-
-.provider-badge {
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-full);
-  background: var(--color-surface);
-  font-size: 0.875rem;
-  font-weight: 600;
 }
 
 .provider-totals {

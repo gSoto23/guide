@@ -18,8 +18,8 @@ const MAX_ANSWER = 2000;
 
 /** Reason pills by meaning (UI plan §5.3): no guide information is neutral, the reply cap a warning. */
 const REASON_CLASS: Record<HostQuestion["reason"], string> = {
-  no_info: "badge",
-  reply_cap: "badge badge-warning-status",
+  no_info: "badge badge-neutral",
+  reply_cap: "badge badge-waiting",
 };
 
 /** The question's house, time, reason and, once resolved, how (FR-021, FR-026). */
@@ -35,7 +35,11 @@ export function QuestionSummary({ locale, question }: { locale: string; question
         <span className={REASON_CLASS[question.reason]}>{t(`reason.${question.reason}`)}</span>
         {question.resolution ? (
           <span
-            className={question.resolution.outcome === "saved" ? "badge badge-success" : "badge"}
+            className={
+              question.resolution.outcome === "saved"
+                ? "badge badge-success"
+                : "badge badge-neutral"
+            }
           >
             {t(`outcome.${question.resolution.outcome}`)}
           </span>

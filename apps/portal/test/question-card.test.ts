@@ -57,7 +57,9 @@ describe("a question card (spec 032a US4, T028)", () => {
     const pending = render(createElement(QuestionSummary, { locale: "es", question: QUESTION }));
     expect(pending).toContain("¿Hay farmacia cerca?");
     expect(pending).toContain("Casa Colibrí");
-    expect(pending).toContain('<span class="badge">La guía no tiene esa información</span>');
+    expect(pending).toContain(
+      '<span class="badge badge-neutral">La guía no tiene esa información</span>',
+    );
     const capped = render(
       createElement(QuestionSummary, {
         locale: "es",
@@ -69,7 +71,7 @@ describe("a question card (spec 032a US4, T028)", () => {
       }),
     );
     expect(capped).toContain(
-      '<span class="badge badge-warning-status">Se acabaron las respuestas del mes</span>',
+      '<span class="badge badge-waiting">Se acabaron las respuestas del mes</span>',
     );
     expect(capped).toContain('<span class="badge badge-success">Guardada en la guía</span>');
     expect(capped).toContain("Ana, ");
