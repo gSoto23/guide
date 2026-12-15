@@ -108,6 +108,7 @@ test("Preguntas: a repeated question is one group with one answer", async ({ pag
     [tucan, "¿tienen un adaptador"],
     [tucan, "¿Tienen  un adaptador?"],
     [colibri, "¿Hay bicicletas?"],
+    [colibri, "¿Hay toallas de playa?"],
   ];
   for (const [house, question] of asked) {
     const visitor = await browser.newContext({
@@ -127,14 +128,28 @@ test("Preguntas: a repeated question is one group with one answer", async ({ pag
 
   await expect(async () => {
     await page.goto("/es/questions");
-    await expect(page.getByRole("button", { name: "Pendientes (4)" })).toBeVisible({
+    await expect(page.getByRole("button", { name: "Pendientes (5)" })).toBeVisible({
       timeout: 2_000,
     });
   }).toPass({ timeout: 30_000 });
   const adapter = page.locator(".question-group").filter({ hasText: "adaptador" });
   await expect(adapter).toContainText("3 veces · 2 casas");
-  await expect(page.locator(".question-card")).toHaveCount(2);
+  await expect(page.locator(".question-card")).toHaveCount(3);
   await expectNoViolationsAtBothSizes(page, "Preguntas with a group");
+
+  // The tick box's tap area is its 44 px label, not the 20 px box (WCAG 2.5.8).
+  const pickBox = await page.locator(".question-pick").first().boundingBox();
+  expect(pickBox?.width).toBeGreaterThanOrEqual(24);
+  expect(pickBox?.height).toBeGreaterThanOrEqual(24);
+
+  // A ticked question settled on its own card leaves the selection (auditor NIT 2 on #128).
+  const towels = page.locator(".question-card").filter({ hasText: "toallas" });
+  await page.getByLabel("Seleccionar: ¿Hay toallas de playa?").check();
+  await expect(page.locator(".question-bulk")).toContainText("1 seleccionada");
+  await towels.getByRole("button", { name: "Descartar" }).click();
+  await expect(towels.getByText("Descartada")).toBeVisible();
+  await expect(page.locator(".question-bulk")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Pendientes (4)" })).toBeVisible();
 
   // «Descartar» on the ticked group asks once.
   await page.getByLabel("Seleccionar: ¿Hay bicicletas?").check();
@@ -155,5 +170,5 @@ test("Preguntas: a repeated question is one group with one answer", async ({ pag
   await expect(page.getByRole("button", { name: "Pendientes (0)" })).toBeVisible();
   await expect(page.getByText("No hay preguntas pendientes.")).toBeVisible();
   await page.getByRole("button", { name: "Resueltas" }).click();
-  await expect(page.locator(".question-card")).toHaveCount(4);
+  await expect(page.locator(".question-card")).toHaveCount(5);
 });

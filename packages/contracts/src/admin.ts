@@ -143,6 +143,10 @@ export const imageCreateSchema = z
 
 export const photoOrderSchema = z.object({ order: z.array(z.uuid()).max(6), revision }).strict();
 
+/** «Catálogo de souvenirs» (spec 035 FR-012): demo shops' souvenirs only when ticked. */
+export const souvenirListQuerySchema = z.object({ includeDemo: includeDemoFlag }).strict();
+export type SouvenirListQuery = z.infer<typeof souvenirListQuerySchema>;
+
 export const souvenirInputSchema = z
   .object({
     shopId: z.uuid(),

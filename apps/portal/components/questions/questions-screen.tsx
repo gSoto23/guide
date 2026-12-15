@@ -9,6 +9,7 @@ import type {
   HostQuestionPage,
   PropertyList,
 } from "@guidesk/contracts";
+import { problemOf } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
 import { useConfirm } from "../confirm-dialog";
 import { FilterBar } from "../filter-bar";
@@ -54,6 +55,7 @@ export function QuestionsScreen({ locale }: { locale: string }) {
   const [note, setNote] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [bulkProblem, setBulkProblem] = useState<string | null>(null);
   // A single question answered or discarded here stays in place until the list reloads.
   const [settled, setSettled] = useState<Record<string, HostQuestion>>({});
 
@@ -118,6 +120,9 @@ export function QuestionsScreen({ locale }: { locale: string }) {
   /** A pending question answered or discarded on its own: the count drops at once. */
   const settle = (question: HostQuestion) => {
     setSettled((current) => ({ ...current, [question.traceId]: question }));
+    // Settled questions leave the selection, so «Descartar» never sends a resolved one.
+    const owner = groups?.groups.find((group) => group.traceIds.includes(question.traceId));
+    if (owner) setSelected((current) => current.filter((id) => id !== groupId(owner)));
     setGroups((current) =>
       current
         ? { ...current, counts: { pending: Math.max(0, current.counts.pending - 1) } }
@@ -130,7 +135,9 @@ export function QuestionsScreen({ locale }: { locale: string }) {
     setReload((count) => count + 1);
   };
 
-  const ticked = (groups?.groups ?? []).filter((group) => selected.includes(groupId(group)));
+  const ticked = (groups?.groups ?? []).filter(
+    (group) => selected.includes(groupId(group)) && !settled[group.traceIds[0] ?? ""],
+  );
   const tickedQuestions = ticked.reduce((sum, group) => sum + group.count, 0);
 
   async function discardTicked() {
@@ -143,6 +150,7 @@ export function QuestionsScreen({ locale }: { locale: string }) {
     });
     if (!confirmed) return;
     setBusy(true);
+    setBulkProblem(null);
     try {
       await workspace.api.post(
         "/questions/discard",
@@ -150,8 +158,14 @@ export function QuestionsScreen({ locale }: { locale: string }) {
         { idempotent: true },
       );
       done(t("bulk.done", { count: tickedQuestions }));
-    } catch {
-      setFailed(true);
+    } catch (cause) {
+      // Nothing was discarded (one call, all or none). Someone resolved one meanwhile: reload.
+      if (problemOf(cause)?.code === "already_resolved") {
+        setBulkProblem(t("bulk.alreadyResolved"));
+        setReload((count) => count + 1);
+      } else {
+        setBulkProblem(t("bulk.failed"));
+      }
     }
     setBusy(false);
   }
@@ -168,11 +182,12 @@ export function QuestionsScreen({ locale }: { locale: string }) {
         <input
           type="checkbox"
           checked={selected.includes(id)}
-          onChange={(event) =>
+          onChange={(event) => {
+            setBulkProblem(null);
             setSelected((current) =>
               event.target.checked ? [...current, id] : current.filter((value) => value !== id),
-            )
-          }
+            );
+          }}
         />
         <span className="visually-hidden">
           {t("bulk.pick", { text: group.text ?? t("noText") })}
@@ -228,7 +243,12 @@ export function QuestionsScreen({ locale }: { locale: string }) {
       {empty ? (
         <p className="muted">{t(status === "pending" ? "emptyPending" : "emptyResolved")}</p>
       ) : null}
-      {status === "pending" && selected.length > 0 ? (
+      {status === "pending" && bulkProblem ? (
+        <p className="alert alert-error" role="alert">
+          {bulkProblem}
+        </p>
+      ) : null}
+      {status === "pending" && ticked.length > 0 ? (
         <div className="question-bulk" role="group" aria-label={t("bulk.label")}>
           <span>{t("bulk.selected", { count: ticked.length })}</span>
           <button

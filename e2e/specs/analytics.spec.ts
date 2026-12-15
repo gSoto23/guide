@@ -124,6 +124,10 @@ test("Analítica: the guide's value and the network, filters and roles (T014)", 
     /^75\s?%$/,
   );
   await expect(tile(page, "Preguntas sin respuesta").locator(".stat-tile-value")).toHaveText("1");
+  // Asked in the period, so it names the period like its neighbours (staging V2a note 2).
+  await expect(tile(page, "Preguntas sin respuesta").locator(".stat-tile-period")).toHaveText(
+    await tile(page, "Preguntas respondidas").locator(".stat-tile-period").innerText(),
+  );
   await expect(
     tile(page, "Preguntas sin respuesta").getByRole("link", { name: "Ver en Preguntas ›" }),
   ).toHaveAttribute("href", "/es/questions");

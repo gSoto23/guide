@@ -170,7 +170,13 @@ export function AllFilters({
           </select>
         </div>
         <form className="field" onSubmit={(event) => void findCode(event)} noValidate>
-          <label htmlFor={codeId}>{t("all.code")}</label>
+          {/* The hint sits on the label's line, so the three boxes line up (staging V2a note 3). */}
+          <div className="audit-code-label">
+            <label htmlFor={codeId}>{t("all.code")}</label>
+            <span id={`${codeId}-help`} className="muted">
+              {t("all.codeHelp")}
+            </span>
+          </div>
           <div className="audit-code-search">
             <input
               id={codeId}
@@ -178,7 +184,7 @@ export function AllFilters({
               autoComplete="off"
               spellCheck={false}
               maxLength={40}
-              aria-describedby={`${codeId}-help`}
+              aria-describedby={codeMessage ? `${codeId}-help ${codeId}-error` : `${codeId}-help`}
               value={typed}
               onChange={(event) => setTyped(event.target.value)}
             />
@@ -190,16 +196,13 @@ export function AllFilters({
               {t("all.find")}
             </button>
           </div>
-          <p id={`${codeId}-help`} className="muted">
-            {t("all.codeHelp")}
-          </p>
-          {codeMessage ? (
-            <p className="alert alert-error" role="alert">
-              {codeMessage}
-            </p>
-          ) : null}
         </form>
       </div>
+      {codeMessage ? (
+        <p id={`${codeId}-error`} className="alert alert-error" role="alert">
+          {codeMessage}
+        </p>
+      ) : null}
     </>
   );
 }

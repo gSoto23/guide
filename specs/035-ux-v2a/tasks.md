@@ -77,3 +77,11 @@
 - [X] T043 Delete replaced code (plan §2.2): old CSS rules, `MoreMenu`'s own styles, the money helpers, unused catalog keys; `pnpm knip` green
 - [X] T044 Fast gates (typecheck, lint, knip, prettier, i18n tests), the changed-area tests, the portal build and `pnpm bundle:check`, the e2e specs in quickstart.md
 - [X] T045 Docs: `docs/ux/design-system.md` (buttons, row menu, segmented, filter bar, stat tile, money, tables, list-detail), the review findings closed in V2a listed in the PR; status note and memory
+
+## Phase 11: Follow-ups from the staging check and the #128 review
+
+- [X] T046 [US2] Souvenirs gets «Incluir demo» (FR-012): `souvenirListQuerySchema` in `packages/contracts/src/admin.ts`; `admin/souvenirs.{controller,service}.ts` lists demo shops only when ticked; `apps/api/test/integration/demo-exclusions.test.ts`; `admin/souvenir-catalog.tsx` with `AdminFilters` and the chip gap (`.souvenir-shop`)
+- [X] T047 [US4] Analítica: «Preguntas sin respuesta» names its period (`analytics/analytics-view.tsx`); `e2e/specs/analytics.spec.ts`
+- [X] T048 [US2] Compras y auditoría: the «Código» hint on the label's line and the code error under the row (`admin/audit/all-filters.tsx`, `.audit-code-label`); the three boxes line up in `e2e/specs/layout-sweep.spec.ts`
+- [X] T049 [US5] Extras requests on a phone: status and «Vence» under the title (`.request-state` in `globals.css`); `e2e/specs/extras-us3.spec.ts`
+- [X] T050 [US5] Preguntas: a settled question leaves the selection; bulk discard errors (`questions/questions-screen.tsx`, `questions.bulk.{alreadyResolved,failed}`); tap area and selection checks in `e2e/specs/host-questions.spec.ts`; the en pilot note uses a straight apostrophe (#127 NIT)
