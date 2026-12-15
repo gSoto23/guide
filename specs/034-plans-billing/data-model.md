@@ -12,9 +12,9 @@ Index `property_workspace_plan_idx (workspace_id, plan) WHERE status = 'active'`
 Free count.
 
 Trigger `property_free_limit` (constraint trigger, deferrable, initially deferred: checked at
-commit, so one A7 save may swap two houses' plans; after insert or update of `plan`, `status`, for
-rows that end `active` and `free`): locks the account row and raises `free_limit_reached` when the
-account has more than 2 active Free houses.
+commit; after insert or update of `plan`, `status`, for rows a host request (`guidesk_app`) leaves
+`active` and `free`): locks the account row and raises `free_limit_reached` when the account has
+more than 2 active Free houses. System code checks the same count under the lock in code.
 
 ## workspace
 

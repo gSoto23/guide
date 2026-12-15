@@ -1,21 +1,35 @@
 import { sql } from "drizzle-orm";
 import {
-  effectiveLimits,
-  effectivePropertyLimit,
+  EMPTY_MIX,
+  isPaidPlan,
   isPlan,
   limitBasis,
   monthBounds,
-  type EffectiveLimits,
-  type WorkspacePlan,
+  planPrices,
+  replyCap,
+  type PaidPlan,
+  type PlanMix,
+  type PlanPrices,
+  type ReplyCapSource,
 } from "@guidesk/domain";
 import type { Database } from "./client.js";
 import type { Transaction } from "./rls.js";
 
-/** A workspace's plan, custom limits, and the counts its limits depend on (feature 011 R2). */
-export interface WorkspaceLimitInputs extends WorkspacePlan {
+/**
+ * A workspace's plan mix, its plan settings, and its derived-limit overrides (spec 034a; feature
+ * 011 R2).
+ */
+export interface WorkspaceLimitInputs {
   status: "active" | "pending_deletion";
-  /** Active properties; removed ones never count. */
-  activeProperties: number;
+  /** Active houses per plan; removed ones never count. */
+  mix: PlanMix;
+  /** The custom monthly AI reply cap staff set; null uses the plans. */
+  aiReplyMonthlyLimit: number | null;
+  /** Volume prices per house per month in USD cents; null is the list price. */
+  proPriceCents: number | null;
+  businessPriceCents: number | null;
+  /** The plan of houses added after the 2 Free ones; null when none can be added. */
+  extraPropertyPlan: PaidPlan | null;
   /** Feature 003 overrides for the derived daily guide AI and media limits. */
   guideAiDailyLimit: number | null;
   mediaStorageLimitMb: number | null;
@@ -23,6 +37,12 @@ export interface WorkspaceLimitInputs extends WorkspacePlan {
 
 const numberOrNull = (value: unknown): number | null =>
   value === null || value === undefined ? null : Number(value);
+
+/** Adds `count` houses on `plan` to a mix; unknown plans count as Free. */
+export function addToMix(mix: PlanMix, plan: string, count: number): PlanMix {
+  const key = isPlan(plan) ? plan : "free";
+  return { ...mix, [key]: mix[key] + count };
+}
 
 /**
  * Reads the inputs in one query. Works under a member's RLS context (the workspace row and its
@@ -33,43 +53,55 @@ export async function workspaceLimitInputs(
   workspaceId: string,
 ): Promise<WorkspaceLimitInputs | null> {
   const result = await db.execute<{
-    plan: string;
     status: string;
-    property_limit: number | null;
-    seat_limit: number | null;
     ai_reply_monthly_limit: number | null;
+    pro_price_cents: number | null;
+    business_price_cents: number | null;
+    extra_property_plan: string | null;
     guide_ai_daily_limit: number | null;
     media_storage_limit_mb: number | null;
-    active: number;
+    mix: Record<string, number> | null;
   }>(sql`
-    SELECT w.plan, w.status, w.property_limit, w.seat_limit, w.ai_reply_monthly_limit,
-           w.guide_ai_daily_limit, w.media_storage_limit_mb,
-           (SELECT count(*)::int FROM property p
-             WHERE p.workspace_id = w.id AND p.status = 'active') AS active
+    SELECT w.status, w.ai_reply_monthly_limit, w.pro_price_cents, w.business_price_cents,
+           w.extra_property_plan, w.guide_ai_daily_limit, w.media_storage_limit_mb,
+           (SELECT jsonb_object_agg(c.plan, c.n)
+              FROM (SELECT p.plan, count(*)::int AS n FROM property p
+                     WHERE p.workspace_id = w.id AND p.status = 'active'
+                     GROUP BY p.plan) c) AS mix
       FROM workspace w
      WHERE w.id = ${workspaceId}`);
   const row = result.rows[0];
   if (!row) return null;
+  let mix = EMPTY_MIX;
+  for (const [plan, count] of Object.entries(row.mix ?? {})) mix = addToMix(mix, plan, count);
   return {
-    plan: isPlan(row.plan) ? row.plan : "free",
     status: row.status === "pending_deletion" ? "pending_deletion" : "active",
-    propertyLimit: numberOrNull(row.property_limit),
-    seatLimit: numberOrNull(row.seat_limit),
+    mix,
     aiReplyMonthlyLimit: numberOrNull(row.ai_reply_monthly_limit),
+    proPriceCents: numberOrNull(row.pro_price_cents),
+    businessPriceCents: numberOrNull(row.business_price_cents),
+    extraPropertyPlan: isPaidPlan(row.extra_property_plan) ? row.extra_property_plan : null,
     guideAiDailyLimit: numberOrNull(row.guide_ai_daily_limit),
     mediaStorageLimitMb: numberOrNull(row.media_storage_limit_mb),
-    activeProperties: Number(row.active),
   };
 }
 
-/** The effective limits for the inputs (FR-002, FR-003). */
-export function limitsFor(inputs: WorkspaceLimitInputs): EffectiveLimits {
-  return effectiveLimits(inputs, inputs.activeProperties);
+/** The month's AI reply cap (spec 034a FR-006): the custom cap or the plans' sum. */
+export function replyLimit(inputs: WorkspaceLimitInputs): {
+  limit: number;
+  source: ReplyCapSource;
+} {
+  return replyCap(inputs.mix, inputs.aiReplyMonthlyLimit);
 }
 
-/** The property count that sizes the derived daily limits (FR-005). */
+/** The account's prices per house (spec 034a FR-012). */
+export function pricesFor(inputs: WorkspaceLimitInputs): PlanPrices {
+  return planPrices({ proCents: inputs.proPriceCents, businessCents: inputs.businessPriceCents });
+}
+
+/** The house count that sizes the derived daily limits (feature 011 FR-005). */
 export function derivedBasis(inputs: WorkspaceLimitInputs): number {
-  return limitBasis(effectivePropertyLimit(inputs), inputs.activeProperties);
+  return limitBasis(inputs.mix);
 }
 
 /**

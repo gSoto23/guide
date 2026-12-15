@@ -27,7 +27,7 @@ export interface PilotMetrics {
     target: string;
   };
   /**
-   * Feature 019 (FR-015): the cohort's AI replies by the workspace's current plan, split into
+   * Feature 019 (FR-015): the cohort's AI replies by the house's current plan (spec 034a), split into
    * replies from the monthly allowances and from top-ups, with the AI cost per reply.
    */
   aiRepliesByPlan: AiRepliesByPlan[];
@@ -169,14 +169,14 @@ export async function pilotMetrics(
       top_up: number;
       micros: string | number;
     }>(sql`
-      SELECT w.plan, coalesce(sum(u.replies), 0)::int AS replies,
+      SELECT p.plan, coalesce(sum(u.replies), 0)::int AS replies,
              coalesce(sum(u.top_up_replies), 0)::int AS top_up,
              coalesce(sum(u.cost_usd_micros), 0)::bigint AS micros
         FROM chat_usage_daily u
-        JOIN workspace w ON w.id = u.workspace_id
+        JOIN property p ON p.id = u.property_id
        WHERE u.workspace_id IN (${owned})
-       GROUP BY w.plan
-       ORDER BY w.plan`)
+       GROUP BY p.plan
+       ORDER BY p.plan`)
   ).rows;
 
   const totalUsd = Number(cost?.micros ?? 0) / 1_000_000;

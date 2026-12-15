@@ -1,18 +1,27 @@
 import { sql, type SQL } from "drizzle-orm";
-import { isPlan, type Plan } from "@guidesk/domain";
+import {
+  activeHouses,
+  isPlan,
+  monthlyTotalCents,
+  type PaidPlan,
+  type Plan,
+  type PlanMix,
+} from "@guidesk/domain";
 import type { Database } from "../client.js";
 import {
-  limitsFor,
   monthlyAiReplies,
   openTopUps,
+  pricesFor,
+  replyLimit,
   topUpBalance,
   workspaceLimitInputs,
   type OpenTopUp,
 } from "../plan-limits.js";
 
 /**
- * Host accounts as staff see them (spec 027 US6, FR-030 to FR-032). Owner privileges: staff are
- * not members of the workspaces. Counts, limits and the owner's email only; nothing about guests.
+ * Host accounts as staff see them (spec 027 US6, FR-030 to FR-032; spec 034a: plans per house).
+ * Owner privileges: staff are not members of the workspaces. Counts, plans, prices and the
+ * owner's email only; nothing about guests.
  */
 export const ACCOUNTS_PAGE_SIZE = 25;
 
@@ -23,7 +32,8 @@ export interface AccountSummary {
   name: string;
   ownerEmail: string | null;
   properties: number;
-  plan: Plan;
+  /** Active houses per plan. */
+  mix: PlanMix;
   replies: { used: number; limit: number };
   status: AccountStatus;
 }
@@ -35,11 +45,26 @@ export interface AccountsPage {
   items: AccountSummary[];
 }
 
+export interface AccountHouse {
+  id: string;
+  name: string;
+  plan: Plan;
+  status: "active" | "removed";
+}
+
 export interface AccountDetailRow extends AccountSummary {
-  custom: { properties: number | null; seats: number | null; aiReplies: number | null };
-  limits: { properties: number | null; seats: number | null; aiReplies: number };
+  /** Every house: active ones first, oldest first, then removed ones. */
+  houses: AccountHouse[];
+  custom: { aiReplies: number | null };
+  prices: { proCents: number | null; businessCents: number | null };
+  extraPropertyPlan: PaidPlan | null;
+  limits: { aiReplies: number };
+  /** What the active houses cost a month at the account's prices, in USD cents. */
+  totalCents: number;
   topUps: Omit<OpenTopUp, "used">[];
   planNote: string | null;
+  /** When staff last changed plans or their settings; the save sends it back (FR-040). */
+  changedAt: string | null;
 }
 
 /** `%`, `_` and `\` match themselves in an `ILIKE … ESCAPE '\'` pattern. */
@@ -73,15 +98,15 @@ async function summaryOf(
   AccountSummary & { inputs: NonNullable<Awaited<ReturnType<typeof workspaceLimitInputs>>> }
 > {
   const inputs = (await workspaceLimitInputs(db, row.id))!;
-  const limit = limitsFor(inputs).aiReplies.limit;
+  const limit = replyLimit(inputs).limit;
   const used = await monthlyAiReplies(db, row.id, now);
   const balance = await topUpBalance(db, row.id, now);
   return {
     workspaceId: row.id,
     name: row.name,
     ownerEmail: row.owner_email,
-    properties: inputs.activeProperties,
-    plan: inputs.plan,
+    properties: activeHouses(inputs.mix),
+    mix: inputs.mix,
     replies: { used, limit },
     status: statusOf(row.demo, used, limit, balance),
     inputs,
@@ -132,7 +157,7 @@ export async function listAccounts(
   };
 }
 
-/** One account with its custom limits, effective limits and open top-ups; null when unknown. */
+/** One account with its houses, plan settings, cap and open top-ups; null when unknown. */
 export async function accountDetail(
   db: Database,
   workspaceId: string,
@@ -144,27 +169,32 @@ export async function accountDetail(
     demo: boolean;
     owner_email: string | null;
     plan_note: string | null;
+    plan_changed_at: Date | string | null;
   }>(sql`
-    SELECT w.id, w.name, w.demo, w.plan_note, ${OWNER_EMAIL} AS owner_email
+    SELECT w.id, w.name, w.demo, w.plan_note, w.plan_changed_at, ${OWNER_EMAIL} AS owner_email
       FROM workspace w WHERE w.id = ${workspaceId}`);
   const row = found.rows[0];
   if (!row) return null;
   const { inputs, ...summary } = await summaryOf(db, row, now);
-  const limits = limitsFor(inputs);
+  const houses = await db.execute<{ id: string; name: string; plan: string; status: string }>(sql`
+    SELECT id, name, plan, status FROM property
+     WHERE workspace_id = ${workspaceId}
+     ORDER BY (status = 'active') DESC, created_at, id`);
   return {
     ...summary,
-    plan: isPlan(summary.plan) ? summary.plan : "free",
-    custom: {
-      properties: inputs.propertyLimit,
-      seats: inputs.seatLimit,
-      aiReplies: inputs.aiReplyMonthlyLimit,
-    },
-    limits: {
-      properties: limits.properties.limit,
-      seats: limits.seats.limit,
-      aiReplies: limits.aiReplies.limit,
-    },
+    houses: houses.rows.map((house) => ({
+      id: house.id,
+      name: house.name,
+      plan: isPlan(house.plan) ? house.plan : "free",
+      status: house.status === "active" ? "active" : "removed",
+    })),
+    custom: { aiReplies: inputs.aiReplyMonthlyLimit },
+    prices: { proCents: inputs.proPriceCents, businessCents: inputs.businessPriceCents },
+    extraPropertyPlan: inputs.extraPropertyPlan,
+    limits: { aiReplies: summary.replies.limit },
+    totalCents: monthlyTotalCents(inputs.mix, pricesFor(inputs)),
     topUps: (await openTopUps(db, workspaceId, now)).map(({ used: _used, ...topUp }) => topUp),
     planNote: row.plan_note,
+    changedAt: row.plan_changed_at === null ? null : new Date(row.plan_changed_at).toISOString(),
   };
 }

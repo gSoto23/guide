@@ -12,7 +12,6 @@ export type ProblemCode =
   | "validation_failed"
   | "rate_limited"
   | "internal_error"
-  | "seat_limit_reached"
   | "already_member"
   | "already_invited"
   | "email_mismatch"
@@ -92,6 +91,7 @@ export type ProblemCode =
   | "unknown_account"
   | "unverified_account"
   | "plan_changed"
+  | "free_limit_reached"
   | "already_queued"
   | "ai_help_limit_reached"
   // Spec 028 (contracts/api.md).

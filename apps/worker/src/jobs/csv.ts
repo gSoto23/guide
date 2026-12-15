@@ -25,10 +25,10 @@ import {
   LOCKED_FIELD_LABELS,
   mainLanguage,
   missingFacts,
+  newPropertyPlan,
   normalizeAddressKey,
   normalizeFeedUrl,
   planFeedRefresh,
-  roomLeft,
   readCsvHeader,
   todayIn,
   validateCsvRow,
@@ -281,9 +281,9 @@ async function createRow(
     if (slots.workspaceStatus === "pending_deletion") {
       return { outcome: "skipped", reasonCode: "workspace_pending_deletion" };
     }
-    if (roomLeft(slots.limit, slots.used) === 0) {
-      return { outcome: "skipped", reasonCode: "plan_limit" };
-    }
+    // Spec 034a FR-003: Free while there is a Free place, then the plan for extra houses.
+    const plan = newPropertyPlan(slots.freeActive, slots.extraPlan);
+    if (plan === null) return { outcome: "skipped", reasonCode: "plan_limit" };
     // The stored values are already normalized, so validating them again gives the same facts.
     const row = validateCsvRow(
       input.item.rowNumber ?? 0,
@@ -303,6 +303,7 @@ async function createRow(
       .insert(property)
       .values({
         workspaceId: input.workspaceId,
+        plan,
         name: facts.name!,
         addressLine1: facts.addressLine1 ?? null,
         addressUnit: facts.addressUnit ?? null,

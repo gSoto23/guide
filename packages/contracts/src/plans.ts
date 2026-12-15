@@ -1,41 +1,48 @@
 import { z } from "zod";
 
 /**
- * Feature 011 (contracts/http-api.md): the workspace's plan, each limit with its usage and source,
- * and how to ask Guidesk for a change. Read-only: no route writes plans or custom limits.
+ * The account's plans (spec 034a contracts/plans-api.md; feature 011): each house's plan and
+ * price, the month's total, the Free houses, the reply cap with its use, the top-ups, and how to
+ * ask Guidesk for a change. Read-only: only staff change plans, in the admin portal. Amounts are
+ * integer USD cents.
  */
-export type Plan = "free" | "pro" | "business";
+export const PLAN_VALUES = ["free", "pro", "business"] as const;
+export type Plan = (typeof PLAN_VALUES)[number];
+export const PAID_PLAN_VALUES = ["pro", "business"] as const;
+export type PaidPlan = (typeof PAID_PLAN_VALUES)[number];
 export type PlanLimitSource = "plan" | "custom";
 
 /** `GET plan` takes no query parameters. */
 export const planQuerySchema = z.object({}).strict();
 
+export interface PlanProperty {
+  id: string;
+  name: string;
+  plan: Plan;
+  priceCents: number;
+}
+
 export interface PlanSummary {
   workspaceId: string;
-  plan: Plan;
-  /** When the founder last changed the plan; null when it never changed. */
+  /** When staff last changed plans, prices or the cap; null when never. */
   changedAt: string | null;
-  limits: {
-    /** `limit` is null when unlimited. */
-    properties: { limit: number | null; used: number; source: PlanLimitSource };
-    seats: {
-      limit: number | null;
-      used: number;
-      members: number;
-      pending: number;
-      source: PlanLimitSource;
-    };
-    aiReplies: {
-      limit: number;
-      used: number;
-      source: PlanLimitSource;
-      /** 300 on Pro and Business when the limit comes from the plan, else null. */
-      perProperty: number | null;
-      /** Feature 019: 500 on Pro and 1,000 on Business when the limit comes from the plan, else null. */
-      minimum: number | null;
-      monthStart: string;
-      resetsAt: string;
-    };
+  /** Active houses, oldest first. */
+  properties: PlanProperty[];
+  mix: { free: number; pro: number; business: number };
+  /** The account's prices per house per month; `volume` when staff set either. */
+  prices: { proCents: number; businessCents: number; volume: boolean };
+  /** What the active houses cost a month. */
+  totalCents: number;
+  /** Free houses: at most 2 active per account. */
+  free: { used: number; limit: number };
+  /** The plan of houses added after the Free ones; null when none can be added. */
+  extraPropertyPlan: PaidPlan | null;
+  aiReplies: {
+    limit: number;
+    used: number;
+    source: PlanLimitSource;
+    monthStart: string;
+    resetsAt: string;
   };
   /**
    * Feature 019: AI reply top-ups used after the month's allowance. `items` are the unexpired ones

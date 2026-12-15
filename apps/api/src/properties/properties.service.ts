@@ -59,7 +59,7 @@ import {
   missingFacts,
   normalizeAddressKey,
   orderStartOptions,
-  effectivePropertyLimit,
+  FREE_PROPERTY_LIMIT,
   setupStatusAfterEdit,
   todayIn,
   type CoreFacts,
@@ -266,8 +266,9 @@ export class PropertiesService {
     const tx = this.requestDb.current();
     const inputs = await workspaceLimitInputs(tx, workspaceId);
     if (!inputs) throw new ApiProblem(404, "not_found");
-    const limit = effectivePropertyLimit(inputs);
-    const used = inputs.activeProperties;
+    // Spec 034a: only Free houses have a limit; none when new houses go on an extra-house plan.
+    const limit = inputs.extraPropertyPlan ? null : FREE_PROPERTY_LIMIT;
+    const used = inputs.mix.free;
     // The rate-limit table is system-only (feature 001 migration 0008).
     const counted = await this.handle.db.execute<{ count: number }>(
       sql`SELECT coalesce(sum(count), 0)::int AS count FROM rate_limit_bucket WHERE key = ${extractionLimitKey(workspaceId, new Date())}`,
@@ -312,12 +313,13 @@ export class PropertiesService {
       body.source === "listing_text"
         ? await this.acceptedExtraction(caller, workspaceId, body)
         : null;
-    await this.limits.withCreationSlot(tx, workspaceId, 1);
+    const [plan] = await this.limits.withCreationSlot(tx, workspaceId, 1);
     const facts = factsOf({ ...body, ...district });
     const [row] = await tx
       .insert(property)
       .values({
         workspaceId,
+        plan,
         name: body.name,
         addressLine1: body.addressLine1,
         addressUnit: body.addressUnit ?? null,
@@ -704,7 +706,10 @@ export class PropertiesService {
     return { removed: true, purgeAfter: purgeAfter.toISOString(), upcomingStays };
   }
 
-  /** Restores a removed property within 30 days, when the plan has a free slot (FR-045, T117). */
+  /**
+   * Restores a removed property within 30 days on its own plan; a Free one needs a Free place
+   * (FR-045, T117; spec 034a FR-003).
+   */
   async restore(caller: Caller, workspaceId: string, propertyId: string): Promise<PropertyDetail> {
     const current = await this.load(caller, workspaceId, propertyId);
     if (current.status !== "removed") {
@@ -714,7 +719,7 @@ export class PropertiesService {
       throw new ApiProblem(410, "gone", "This property can no longer be restored.");
     }
     const tx = this.requestDb.current();
-    await this.limits.withCreationSlot(tx, workspaceId, 1);
+    await this.limits.withRestoreSlot(tx, workspaceId, current.plan);
     const [row] = await tx
       .update(property)
       .set({ status: "active", removedAt: null, removedBy: null, purgeAfter: null })

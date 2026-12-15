@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PAID_PLAN_VALUES, PLAN_VALUES } from "./plans.js";
 import { districtCodeSchema, pinSchema } from "./properties.js";
 
 /**
@@ -8,7 +9,6 @@ import { districtCodeSchema, pinSchema } from "./properties.js";
 const BUSINESS_CATEGORY_VALUES = ["food", "tours", "souvenirs"] as const;
 const BUSINESS_STATUS_VALUES = ["active", "warned", "out"] as const;
 const ACCESS_ROLE_VALUES = ["owner", "cashier"] as const;
-const PLAN_VALUES = ["free", "pro", "business"] as const;
 /** HEIC photos are converted to JPEG in the portal first (feature 003 R9). */
 const IMAGE_TYPE_VALUES = ["image/jpeg", "image/png", "image/webp"] as const;
 const WEEKDAY_VALUES = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
@@ -156,19 +156,23 @@ export const accountsQuerySchema = z
   })
   .strict();
 
-const customLimit = z.number().int().min(1).max(1_000_000).nullable();
-const customLimitsSchema = z
-  .object({ properties: customLimit, seats: customLimit, aiReplies: customLimit })
-  .strict();
+const priceCents = z.number().int().min(0).max(100_000).nullable();
+/** Spec 034a: one save changes houses' plans and the account's plan settings (FR-016, FR-017). */
 export const planChangeSchema = z
   .object({
-    plan: z.enum(PLAN_VALUES),
-    custom: customLimitsSchema,
+    properties: z
+      .array(z.object({ propertyId: z.uuid(), plan: z.enum(PLAN_VALUES) }).strict())
+      .max(200),
+    aiReplies: z.number().int().min(1).max(1_000_000).nullable(),
+    proPriceCents: priceCents,
+    businessPriceCents: priceCents,
+    extraPropertyPlan: z.enum(PAID_PLAN_VALUES).nullable(),
     note,
-    /** The plan and custom limits the staff member saw; any change meanwhile refuses (FR-040). */
-    expected: z.object({ plan: z.enum(PLAN_VALUES), custom: customLimitsSchema }).strict(),
+    /** The account's `changedAt` the staff member saw; any change meanwhile refuses (FR-040). */
+    expectedChangedAt: z.iso.datetime().nullable(),
   })
   .strict();
+export type PlanChangeBody = z.infer<typeof planChangeSchema>;
 
 export const topUpSchema = z
   .object({ replies: z.number().int().min(1).max(100_000), note })
@@ -343,7 +347,8 @@ export interface AccountListItem {
   name: string;
   ownerEmail: string | null;
   properties: number;
-  plan: (typeof PLAN_VALUES)[number];
+  /** Spec 034a: active houses per plan. */
+  mix: { free: number; pro: number; business: number };
   replies: { used: number; limit: number };
   status: AccountStatus;
 }
@@ -363,11 +368,26 @@ export interface AccountTopUp {
   expiresAt: string;
 }
 
+export interface AccountHouse {
+  id: string;
+  name: string;
+  plan: (typeof PLAN_VALUES)[number];
+  status: "active" | "removed";
+}
+
 export interface AccountDetail extends AccountListItem {
-  custom: { properties: number | null; seats: number | null; aiReplies: number | null };
-  limits: { properties: number | null; seats: number | null; aiReplies: number };
+  /** Every house: active ones first, oldest first, then removed ones. */
+  houses: AccountHouse[];
+  custom: { aiReplies: number | null };
+  /** Volume prices per house per month in USD cents; null is the list price. */
+  prices: { proCents: number | null; businessCents: number | null };
+  extraPropertyPlan: (typeof PAID_PLAN_VALUES)[number] | null;
+  limits: { aiReplies: number };
+  totalCents: number;
   topUps: AccountTopUp[];
   planNote: string | null;
+  /** When staff last changed plans or their settings; the save sends it back. */
+  changedAt: string | null;
 }
 
 export interface DemoAccountResult {

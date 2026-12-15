@@ -12,8 +12,9 @@ import {
   csvDelimiter,
   csvErrorFileRows,
   csvTemplateRows,
+  FREE_PROPERTY_LIMIT,
   JOB_QUEUES,
-  roomLeft,
+  newPropertyRoom,
   type CsvIssue,
   type CsvLanguage,
 } from "@guidesk/domain";
@@ -171,8 +172,9 @@ export class CsvImportsService {
     if (slots.workspaceStatus === "pending_deletion") {
       throw new ApiProblem(409, "workspace_pending_deletion");
     }
-    const limit = slots.limit;
-    const free = roomLeft(limit, slots.used);
+    // Spec 034a: rows fit while there is a Free place, or all of them with an extra-house plan.
+    const limit = slots.extraPlan ? null : FREE_PROPERTY_LIMIT;
+    const free = newPropertyRoom(slots.freeActive, slots.extraPlan);
     const valid = await tx
       .select({ id: importItem.id, rowNumber: importItem.rowNumber })
       .from(importItem)
@@ -182,7 +184,7 @@ export class CsvImportsService {
     }
     if (free === 0) {
       throw new ApiProblem(409, "plan_limit_reached", undefined, {
-        details: { limit, used: slots.used },
+        details: { limit, used: slots.freeActive },
       });
     }
     const chooseRows = (message: string): never => {

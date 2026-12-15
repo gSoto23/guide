@@ -24,7 +24,7 @@ import { extractionRequest } from "./extractions.js";
 import { mediaObject } from "./guides.js";
 import { zone } from "./network.js";
 import { workspaceDataKey } from "./keys.js";
-import { workspace } from "./tenancy.js";
+import { PLAN_VALUES, workspace } from "./tenancy.js";
 
 export const PROPERTY_SETUP_STATUSES = ["needs_details", "to_confirm", "ready"] as const;
 export const PROPERTY_SOURCES = ["manual", "listing_text", "csv"] as const;
@@ -112,6 +112,8 @@ export const property = pgTable(
       { onDelete: "set null" },
     ),
     status: text("status", { enum: PROPERTY_STATUSES }).notNull().default("active"),
+    /** Spec 034a: the house's plan; only staff and system code change it (property_plan_guard). */
+    plan: text("plan", { enum: PLAN_VALUES }).notNull().default("free"),
     removedAt: timestamp("removed_at", { withTimezone: true }),
     removedBy: text("removed_by").references(() => user.id, { onDelete: "set null" }),
     purgeAfter: timestamp("purge_after", { withTimezone: true }),
@@ -121,6 +123,9 @@ export const property = pgTable(
   },
   (t) => [
     index("property_workspace_status_idx").on(t.workspaceId, t.status, t.createdAt),
+    index("property_workspace_plan_idx")
+      .on(t.workspaceId, t.plan)
+      .where(sql`${t.status} = 'active'`),
     index("property_address_key_idx").on(t.workspaceId, t.addressKey),
     index("property_zone_idx")
       .on(t.zoneId)
@@ -192,6 +197,7 @@ export const property = pgTable(
     check("property_setup_status_valid", inList(t.setupStatus, PROPERTY_SETUP_STATUSES)),
     check("property_source_valid", inList(t.source, PROPERTY_SOURCES)),
     check("property_status_valid", inList(t.status, PROPERTY_STATUSES)),
+    check("property_plan_valid", inList(t.plan, PLAN_VALUES)),
     check(
       "property_removed_fields",
       sql`(${t.status} = 'active' AND ${t.removedAt} IS NULL AND ${t.purgeAfter} IS NULL)

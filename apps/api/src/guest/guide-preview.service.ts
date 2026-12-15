@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { and, eq } from "drizzle-orm";
 import type { GuestGuide, GuidePreview, PreviewQuery } from "@guidesk/contracts";
-import { guide, mediaObject, property, workspace } from "@guidesk/db";
+import { guide, mediaObject, property } from "@guidesk/db";
 import { addDays, todayIn } from "@guidesk/domain";
 import { BenefitsReadService } from "../benefits/benefits-read.service.js";
 import { qrData } from "../benefits/qr.js";
@@ -83,12 +83,11 @@ export class GuidePreviewService {
         country: property.country,
         checkInTime: property.checkInTime,
         checkoutTime: property.checkoutTime,
-        plan: workspace.plan,
+        plan: property.plan,
         coverMediaId: property.coverMediaId,
         coverAlt: property.coverAlt,
       })
       .from(property)
-      .innerJoin(workspace, eq(workspace.id, property.workspaceId))
       .innerJoin(guide, eq(guide.propertyId, property.id))
       .where(and(eq(property.id, propertyId), eq(property.workspaceId, workspaceId)))
       .limit(1);

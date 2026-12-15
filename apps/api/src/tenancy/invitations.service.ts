@@ -3,14 +3,12 @@ import { Inject, Injectable } from "@nestjs/common";
 import { and, desc, eq, gt, lte, or, sql } from "drizzle-orm";
 import {
   effectiveStatus,
-  hasFreeSeat,
   INVITATION_TTL_MS,
   invitationExpiry,
   INVITES_PER_RECIPIENT_PER_DAY,
   INVITES_PER_WORKSPACE_PER_HOUR,
   resendDecision,
   RESENDS_PER_INVITATION_PER_DAY,
-  type SeatLimitProvider,
 } from "@guidesk/domain";
 import { invitation, membership, user, workspace, type Transaction } from "@guidesk/db";
 import { renderInvitation, toEmailLocale } from "@guidesk/emails";
@@ -24,7 +22,6 @@ import { EMAIL_ADAPTER } from "../email/email.module.js";
 import { CrossTenantService } from "./cross-tenant.js";
 import { InvitationEvents } from "./invitations.events.js";
 import { newInvitationToken } from "./invitation-token.js";
-import { SEAT_LIMIT } from "./seat-limit.js";
 
 type InvitationRow = typeof invitation.$inferSelect;
 const RECENT_MS = 30 * 24 * 60 * 60 * 1000;
@@ -57,7 +54,6 @@ export class InvitationsService {
     private readonly crossTenant: CrossTenantService,
     @Inject(EMAIL_ADAPTER) private readonly email: EmailAdapter,
     @Inject(API_CONFIG) private readonly config: ApiConfig,
-    @Inject(SEAT_LIMIT) private readonly seats: SeatLimitProvider,
   ) {}
 
   async list(workspaceId: string): Promise<InvitationList> {
@@ -80,22 +76,19 @@ export class InvitationsService {
       .limit(100);
     return {
       invitations: rows.map(({ row, inviterName }) => toDto(row, inviterName, now)),
-      seats: {
-        used: await this.seatsUsed(tx, workspaceId, now),
-        limit: await this.seats.seatLimit(workspaceId),
-      },
     };
   }
 
   async create(inviter: AuthUser, workspaceId: string, body: CreateInvitationBody) {
     const tx = this.requestDb.current();
     const now = new Date();
-    // One invitation at a time per workspace, so concurrent requests can't exceed the seat limit.
+    // One invitation at a time per workspace, so concurrent requests can't invite the same address
+    // twice.
     await tx.execute(
       sql`SELECT pg_advisory_xact_lock(hashtextextended(${workspaceId}::uuid::text, 0))`,
     );
     await this.consumeWorkspaceSend(workspaceId);
-    // Expired invitations no longer hold the address or a seat.
+    // Expired invitations no longer hold the address.
     await tx
       .update(invitation)
       .set({ status: "expired" })
@@ -131,17 +124,6 @@ export class InvitationsService {
     if (open) {
       throw new ApiProblem(409, "already_invited", "This email already has an open invitation.");
     }
-    const limit = await this.seats.seatLimit(workspaceId);
-    const used = await this.seatsUsed(tx, workspaceId, now);
-    if (!hasFreeSeat({ members: used, pendingInvitations: 0 }, limit)) {
-      throw new ApiProblem(
-        409,
-        "seat_limit_reached",
-        `This workspace has ${limit} seats and all are taken. Remove a member or revoke an invitation first.`,
-        { details: { limit, used } },
-      );
-    }
-
     await this.consumeRecipientSend(body.email);
     const { token, tokenHash } = newInvitationToken();
     const [row] = await tx
@@ -229,21 +211,6 @@ export class InvitationsService {
     if (!row)
       throw await this.crossTenant.notFound(actorId, workspaceId, "invitation", invitationId);
     return row;
-  }
-
-  /**
-   * Members plus open invitations (FR-021), in one statement: one snapshot, so an acceptance in
-   * between can't be missed by both counts (T103).
-   */
-  private async seatsUsed(tx: Transaction, workspaceId: string, now: Date): Promise<number> {
-    const result = await tx.execute<{ used: number }>(sql`
-      SELECT
-        (SELECT count(*) FROM membership WHERE workspace_id = ${workspaceId}::uuid)
-        + (SELECT count(*) FROM invitation
-           WHERE workspace_id = ${workspaceId}::uuid AND status = 'pending' AND expires_at > ${now})
-        AS used
-    `);
-    return Number(result.rows[0]?.used ?? 0);
   }
 
   /** Invitation emails per workspace per hour, new and resent (AC-SEC-008). */

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   effectiveStatus,
-  hasFreeSeat,
   invitationExpiry,
   isOpen,
   normalizeEmail,
@@ -38,13 +37,5 @@ describe("invitation state machine (T066, FR-018)", () => {
 
   it("compares emails trimmed and lowercased (FR-003)", () => {
     expect(normalizeEmail("  Ana@Example.COM ")).toBe("ana@example.com");
-  });
-});
-
-describe("seat limit (T073, FR-021)", () => {
-  it("counts members and open invitations against the limit", () => {
-    expect(hasFreeSeat({ members: 1, pendingInvitations: 0 }, 2)).toBe(true);
-    expect(hasFreeSeat({ members: 1, pendingInvitations: 1 }, 2)).toBe(false);
-    expect(hasFreeSeat({ members: 40, pendingInvitations: 9 }, null)).toBe(true);
   });
 });

@@ -28,16 +28,19 @@
 ## R3. The Free limit in the database
 
 - **Decision**: a `property_free_limit` constraint trigger, `AFTER INSERT OR UPDATE OF plan, status`
-  on `property`, deferred to commit (so one save may swap two houses' plans), for rows that end
-  active and Free: it locks the account row (`FOR UPDATE`) and
-  raises `free_limit_reached` (check_violation) when the account has more than 2 active Free houses.
-  The API checks first under the same lock (`lockPropertySlots`) and answers `plan_limit_reached`
-  on creation, import and restore, and `free_limit_reached` on an A7 save.
-- **Rationale**: the API check gives the right message; the trigger closes every other path
+  on `property`, deferred to commit, for rows a host request (the application role) leaves active
+  and Free: it locks the account row (`FOR UPDATE`) and raises `free_limit_reached`
+  (check_violation) when the account has more than 2 active Free houses. The API checks first
+  under the same lock (`lockPropertySlots`) and answers `plan_limit_reached` on creation, import
+  and restore. System code (the import job, A7 saves) runs as the owner and checks the same count
+  under the lock in code; A7 answers `free_limit_reached`.
+- **Rationale**: the API check gives the right message; the trigger closes every other host path
   (a forgotten caller, two transactions at once). Locking the account row serializes the count, as
-  the property limit already does (spec 003 R12).
+  the property limit already does (spec 003 R12). Hosts only reach the database as the application
+  role, so that is where a bypass could come from.
 - **Alternatives**: a partial unique index (cannot express "at most 2"); API-only checks (any new
-  path would bypass them).
+  host path would bypass them); the trigger for every role (system code and fixtures already
+  hold the lock and count, and a migration or seed would need to order its writes).
 
 ## R4. Who may write a house's plan
 
