@@ -56,10 +56,10 @@
 - [ ] T031 [P] [US5] `packages/domain/src/questions/key.ts` with tests in `packages/domain/test/questions/key.test.ts`
 - [ ] T032 [US5] API tests first in `apps/api/test/integration/questions.test.ts`: groups (count, houses, order, paging), the group answer (block of the kind in each house, `skipped`, publish, 404 for another account's trace, 403 for an invitado, 409 when resolved meanwhile), bulk discard
 - [ ] T033 [US5] API: `questions.service.ts` grouped list (SQL key as in data-model.md), `answerGroup`, `discardMany`; controller routes; contracts in `packages/contracts/src/questions.ts`
-- [ ] T034 [US5] Tables on the one style: Ganancias (`earnings-view.tsx`), Souvenirs (`admin/souvenir-catalog.tsx`), Cuentas (`admin/accounts-page.tsx`), Cobros, Pagos, the provider statement
+- [X] T034 [US5] Tables on the one style: Ganancias (`earnings-view.tsx`), Souvenirs (`admin/souvenir-catalog.tsx`), Cuentas (`admin/accounts-page.tsx`), Cobros, Pagos, the provider statement
 - [X] T035 [US5] List-detail on `.list-detail`: Comercios (`admin/businesses-shell.tsx`, the empty page), Facturas, Compras, Canjes (`admin/audit/{invoices-tab,all-tab,redemptions}.tsx`); no placeholder with an empty list
 - [ ] T036 [US5] Preguntas grouped: `questions/questions-screen.tsx` and `questions/question-card.tsx` (group row, «N veces · M casas», checkboxes and «Descartar» with one confirmation, the answer form with a block-kind select); rows on desktop; `e2e/specs/host-questions.spec.ts` with a seeded repeated question
-- [ ] T037 [US5] Extras requests and Versiones as rows on desktop (`extras/extras-screen.tsx`, `guide/guide-versions.tsx`); Extras requests on phone as a `dl` grid with «Vence» next to the status
+- [X] T037 [US5] Extras requests and Versiones as rows on desktop (`extras/extras-screen.tsx`, `guide/guide-versions.tsx`); Extras requests on phone as a `dl` grid with «Vence» next to the status
 
 ## Phase 8: User Story 6 – the reply month in Costa Rica time (P2)
 

@@ -173,11 +173,17 @@ export function CollectionsPage({ locale }: { locale: string }) {
                   <thead>
                     <tr>
                       <th scope="col">{t("columns.business")}</th>
-                      <th scope="col">{t("columns.commission")}</th>
-                      <th scope="col">{t("columns.credits")}</th>
-                      <th scope="col">{t("columns.total")}</th>
+                      <th scope="col" className="num">
+                        {t("columns.commission")}
+                      </th>
+                      <th scope="col" className="num">
+                        {t("columns.credits")}
+                      </th>
+                      <th scope="col" className="num">
+                        {t("columns.total")}
+                      </th>
                       <th scope="col">{t("columns.status")}</th>
-                      <th scope="col">
+                      <th scope="col" className="row-actions">
                         <span className="visually-hidden">{t("columns.actions")}</span>
                       </th>
                     </tr>
@@ -190,14 +196,16 @@ export function CollectionsPage({ locale }: { locale: string }) {
                           {row.demo ? <DemoBadge /> : null}
                           <span className="muted">{row.invoiceReference}</span>
                         </th>
-                        <td>{money(row.commissionCrc)}</td>
-                        <td>{row.creditsCrc > 0 ? money(-row.creditsCrc) : money(0)}</td>
-                        <td>{money(row.totalCrc)}</td>
+                        <td className="num">{money(row.commissionCrc)}</td>
+                        <td className="num">
+                          {row.creditsCrc > 0 ? money(-row.creditsCrc) : money(0)}
+                        </td>
+                        <td className="num">{money(row.totalCrc)}</td>
                         <td className="account-cell">
                           {status(row)}
                           {notes(row)}
                         </td>
-                        <td>{actions(row)}</td>
+                        <td className="row-actions">{actions(row)}</td>
                       </tr>
                     ))}
                   </tbody>

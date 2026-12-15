@@ -210,7 +210,9 @@ export function StatementBody({
                   <tr>
                     <th scope="col">{t("date")}</th>
                     <th scope="col">{t("code")}</th>
-                    <th scope="col">{t("amount")}</th>
+                    <th scope="col" className="num">
+                      {t("amount")}
+                    </th>
                     <th scope="col">{t("invoice")}</th>
                     {data.contactEmail ? <th scope="col">{t("wrongHeader")}</th> : null}
                   </tr>
@@ -222,7 +224,7 @@ export function StatementBody({
                         {day(line.deviceTime)}
                       </th>
                       <td className="provider-result-code">{line.code}</td>
-                      <td>{money(line.totalCrc)}</td>
+                      <td className="num">{money(line.totalCrc)}</td>
                       <td>
                         {line.hasInvoice ? (
                           <a

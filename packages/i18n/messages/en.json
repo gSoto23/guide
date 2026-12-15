@@ -1981,17 +1981,21 @@
       "other": "Other",
       "stay": "The stay was cancelled"
     },
-    "stay": "Stay: {range}",
-    "guest": "Guest: {name}",
-    "channel": "Sent by {channel}",
     "channels": {
       "whatsapp": "WhatsApp",
       "email": "email"
     },
-    "when": "For {when}",
     "noDate": "No date",
-    "quantity": "Quantity: {count}",
-    "price": "Price: {price}",
+    "facts": {
+      "label": "Request details",
+      "when": "For",
+      "quantity": "Quantity",
+      "price": "Price",
+      "stay": "Stay",
+      "guest": "Guest",
+      "channel": "Channel",
+      "arrived": "Received"
+    },
     "free": "Free",
     "note": "Guest's note",
     "expires": "Expires {at}",
@@ -2045,7 +2049,6 @@
     "decidedHide": "Hide approved and rejected",
     "decidedTitle": "Approved and rejected",
     "emptyDecided": "No approved or rejected requests yet.",
-    "arrived": "Received {ago}",
     "asideLabel": "Channels and the month's numbers",
     "noCommission": "Guidesk doesn't charge or take a commission on extras: what you charge is yours.",
     "month": {

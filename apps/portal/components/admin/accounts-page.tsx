@@ -144,11 +144,15 @@ export function AccountsPage({ locale }: { locale: string }) {
               <thead>
                 <tr>
                   <th scope="col">{t("columns.account")}</th>
-                  <th scope="col">{t("columns.properties")}</th>
+                  <th scope="col" className="num">
+                    {t("columns.properties")}
+                  </th>
                   <th scope="col">{t("columns.plan")}</th>
-                  <th scope="col">{t("columns.replies")}</th>
+                  <th scope="col" className="num">
+                    {t("columns.replies")}
+                  </th>
                   <th scope="col">{t("columns.status")}</th>
-                  <th scope="col">
+                  <th scope="col" className="row-actions">
                     <span className="visually-hidden">{t("columns.actions")}</span>
                   </th>
                 </tr>
@@ -160,11 +164,11 @@ export function AccountsPage({ locale }: { locale: string }) {
                       {item.name}
                       <span className="muted">{item.ownerEmail ?? t("noOwner")}</span>
                     </th>
-                    <td>{number.format(item.properties)}</td>
+                    <td className="num">{number.format(item.properties)}</td>
                     <td>{mix(item)}</td>
-                    <td>{replies(item)}</td>
+                    <td className="num">{replies(item)}</td>
                     <td>{status(item)}</td>
-                    <td>{open(item)}</td>
+                    <td className="row-actions">{open(item)}</td>
                   </tr>
                 ))}
               </tbody>

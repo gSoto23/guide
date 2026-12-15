@@ -2579,7 +2579,8 @@ div.segmented > .button[aria-current="true"],
   }
 }
 
-/* Requests: compact cards in a grid (FR-012). ------------------------------------------------ */
+/* Requests (FR-012; spec 035 FR-031): on a phone a card with the facts as a label and value grid
+   and «Vence» next to the status; from 1024 px one row per request. --------------------------- */
 
 .request-list {
   display: grid;
@@ -2588,22 +2589,14 @@ div.segmented > .button[aria-current="true"],
 }
 
 .request-list > .request-row {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2) var(--space-3);
   margin-top: 0;
   min-width: 0;
 }
 
-.request-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-3);
-}
-
-.request-head h3 {
+.request-main h3 {
   margin: 0;
   font-size: 1.125rem;
 }
@@ -2612,15 +2605,46 @@ div.segmented > .button[aria-current="true"],
   margin: 0;
 }
 
+.request-state {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  margin: 0;
+  font-size: 0.8125rem;
+  text-align: right;
+}
+
+.request-facts,
+.request-extra,
+.request-row > .actions,
+.request-row > form {
+  grid-column: 1 / -1;
+}
+
 .request-facts {
   display: grid;
-  gap: 2px var(--space-4);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-4);
   margin: 0;
 }
 
-.request-row .actions {
-  margin: auto 0 0;
-  padding-top: var(--space-2);
+.request-facts dt {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.request-facts dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.request-extra {
+  margin: 0;
+}
+
+.request-row > .actions {
+  margin: 0;
 }
 
 .request-row h4 {
@@ -2628,26 +2652,26 @@ div.segmented > .button[aria-current="true"],
   font-size: 1rem;
 }
 
-@media (min-width: 600px) {
-  .request-facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (min-width: 1024px) {
-  .request-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: stretch;
+  .request-list > .request-row {
+    grid-template-columns: minmax(12rem, 1fr) minmax(0, 2.5fr) auto;
+    align-items: center;
   }
-}
 
-.request-facts .request-wide {
-  grid-column: 1 / -1;
-}
+  .request-facts {
+    grid-column: 2;
+    grid-row: 1;
+    grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  }
 
-.request-facts .request-wide.muted {
-  margin-top: var(--space-1);
-  font-size: 0.875rem;
+  .request-state {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .request-row > .actions {
+    justify-content: flex-end;
+  }
 }
 
 /* Option cards: add-property choices and similar hubs (FR-015). ------------------------------ */
@@ -4700,19 +4724,18 @@ div.segmented > .button[aria-current="true"],
   gap: var(--space-3);
 }
 
-.ledger-table td.souvenir-shop {
-  text-align: left;
-  white-space: normal;
-}
-
 /* P5: a purchase's day stays on one line («10 dic», staging 2026-12-14). */
 .ledger-table .statement-day {
   white-space: nowrap;
 }
 
 @media (min-width: 1024px) {
+  /* Spec 035 FR-030: the one table style, inside a white card. */
   .ledger-table {
     display: block;
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius);
+    background: var(--color-surface);
   }
 
   .ledger-rows {
@@ -4721,13 +4744,6 @@ div.segmented > .button[aria-current="true"],
 }
 
 /* «Cuentas y planes» (spec 027 US6, screen A7): stacked rows, a table from 1024 px ---------- */
-
-.account-search {
-  display: grid;
-  gap: var(--space-1);
-  max-width: 28rem;
-  margin: var(--space-3) 0;
-}
 
 .account-cell .muted {
   display: block;

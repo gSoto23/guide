@@ -1981,17 +1981,21 @@
       "other": "Otro",
       "stay": "Se canceló la estadía"
     },
-    "stay": "Estadía: {range}",
-    "guest": "Huésped: {name}",
-    "channel": "Llegó por {channel}",
     "channels": {
       "whatsapp": "WhatsApp",
       "email": "email"
     },
-    "when": "Para {when}",
     "noDate": "Sin fecha",
-    "quantity": "Cantidad: {count}",
-    "price": "Precio: {price}",
+    "facts": {
+      "label": "Detalles del pedido",
+      "when": "Para",
+      "quantity": "Cantidad",
+      "price": "Precio",
+      "stay": "Estadía",
+      "guest": "Huésped",
+      "channel": "Canal",
+      "arrived": "Recibido"
+    },
     "free": "Gratis",
     "note": "Nota del huésped",
     "expires": "Vence {at}",
@@ -2045,7 +2049,6 @@
     "decidedHide": "Ocultar aprobados y rechazados",
     "decidedTitle": "Aprobados y rechazados",
     "emptyDecided": "Todavía no hay pedidos aprobados ni rechazados.",
-    "arrived": "Recibido {ago}",
     "asideLabel": "Canales y números del mes",
     "noCommission": "Guidesk no cobra ni se queda con una comisión de los extras: lo que cobras es tuyo.",
     "month": {

@@ -134,22 +134,28 @@ export function EarningsView({ locale }: { locale: string }) {
                   <caption className="visually-hidden">{t("purchases")}</caption>
                   <thead>
                     <tr>
-                      <th scope="col">{t("columns.date")}</th>
+                      <th scope="col" className="num">
+                        {t("columns.date")}
+                      </th>
                       <th scope="col">{t("columns.house")}</th>
                       <th scope="col">{t("columns.business")}</th>
-                      <th scope="col">{t("columns.purchase")}</th>
-                      <th scope="col">{t("columns.share")}</th>
+                      <th scope="col" className="num">
+                        {t("columns.purchase")}
+                      </th>
+                      <th scope="col" className="num">
+                        {t("columns.share")}
+                      </th>
                       <th scope="col">{t("columns.status")}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {current.rows.map((row) => (
                       <tr key={row.purchaseId}>
-                        <td>{day(row)}</td>
+                        <td className="num">{day(row)}</td>
                         <td>{house(row)}</td>
                         <th scope="row">{row.business.name}</th>
-                        <td>{money(row.purchaseCrc)}</td>
-                        <td>{money(row.shareCrc)}</td>
+                        <td className="num">{money(row.purchaseCrc)}</td>
+                        <td className="num">{money(row.shareCrc)}</td>
                         <td>{status(row)}</td>
                       </tr>
                     ))}

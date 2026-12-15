@@ -46,7 +46,9 @@ test("quickstart 3: hosts answer requests", async ({ page, browser }) => {
   await page.goto("/es/extras");
   await expect(page.getByRole("heading", { name: "Extras", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Por aprobar (2)" })).toBeVisible();
-  await expect(page.getByText("Llegó por WhatsApp").first()).toBeVisible();
+  await expect(
+    page.locator(".request-facts").filter({ hasText: "CanalWhatsApp" }).first(),
+  ).toBeVisible();
   const pickupRow = page.locator(".request-row").filter({ hasText: "Recogida en el aeropuerto" });
   const cleaningRow = page.locator(".request-row").filter({ hasText: "Limpieza adicional" });
   await pickupRow.getByRole("button", { name: "Aprobar" }).click();

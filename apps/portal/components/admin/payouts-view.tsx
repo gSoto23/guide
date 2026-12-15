@@ -185,10 +185,14 @@ export function PayoutsPage({ locale }: { locale: string }) {
                     <tr>
                       <th scope="col">{t("columns.host")}</th>
                       <th scope="col">{t("columns.details")}</th>
-                      <th scope="col">{t("columns.purchases")}</th>
-                      <th scope="col">{t("columns.amount")}</th>
+                      <th scope="col" className="num">
+                        {t("columns.purchases")}
+                      </th>
+                      <th scope="col" className="num">
+                        {t("columns.amount")}
+                      </th>
                       <th scope="col">{t("columns.status")}</th>
-                      <th scope="col">
+                      <th scope="col" className="row-actions">
                         <span className="visually-hidden">{t("columns.actions")}</span>
                       </th>
                     </tr>
@@ -200,10 +204,10 @@ export function PayoutsPage({ locale }: { locale: string }) {
                           {host.name} {host.demo ? <DemoBadge /> : null}
                         </th>
                         <td>{details(host)}</td>
-                        <td>{host.purchases}</td>
-                        <td>{money(host.amountCrc)}</td>
+                        <td className="num">{host.purchases}</td>
+                        <td className="num">{money(host.amountCrc)}</td>
                         <td>{status(host)}</td>
-                        <td>{askButton(host)}</td>
+                        <td className="row-actions">{askButton(host)}</td>
                       </tr>
                     ))}
                   </tbody>

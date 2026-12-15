@@ -438,10 +438,14 @@ export function SouvenirCatalog({ locale }: { locale: string }) {
                 <tr>
                   <th scope="col">{t("columns.souvenir")}</th>
                   <th scope="col">{t("columns.shop")}</th>
-                  <th scope="col">{t("columns.points")}</th>
-                  <th scope="col">{t("columns.cost")}</th>
+                  <th scope="col" className="num">
+                    {t("columns.points")}
+                  </th>
+                  <th scope="col" className="num">
+                    {t("columns.cost")}
+                  </th>
                   <th scope="col">{t("columns.status")}</th>
-                  <th scope="col">
+                  <th scope="col" className="row-actions">
                     <span className="visually-hidden">{t("columns.actions")}</span>
                   </th>
                 </tr>
@@ -455,11 +459,11 @@ export function SouvenirCatalog({ locale }: { locale: string }) {
                         {item.name}
                       </span>
                     </th>
-                    <td className="souvenir-shop">{shopCell(item)}</td>
-                    <td>{points(item.points)}</td>
-                    <td>{formatColones(item.costCrc, lang)}</td>
+                    <td>{shopCell(item)}</td>
+                    <td className="num">{points(item.points)}</td>
+                    <td className="num">{formatColones(item.costCrc, lang)}</td>
                     <td>{status(item)}</td>
-                    <td>{edit(item)}</td>
+                    <td className="row-actions">{edit(item)}</td>
                   </tr>
                 ))}
               </tbody>

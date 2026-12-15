@@ -69,22 +69,25 @@ export function GuideVersions({ locale, propertyId }: { locale: string; property
         </p>
       )}
       {list && list.items.length === 0 && <p>{t("versions.empty")}</p>}
-      <ol className="property-list" aria-label={t("versions.title")}>
+      {/* Spec 035 FR-031: one row per version on desktop, cards on a phone. */}
+      <ol className="property-list row-list" aria-label={t("versions.title")}>
         {(list?.items ?? []).map((version) => (
           <li key={version.number} className="property-row">
-            <strong>{t("versions.version", { number: version.number })}</strong>{" "}
-            {version.current && (
-              <span className="badge badge-success">{t("versions.current")}</span>
-            )}
-            <span className="property-meta">
-              {version.cause === "publish"
-                ? t("versions.by", {
-                    date: dateOf(version.publishedAt),
-                    name: version.publishedBy ?? "—",
-                  })
-                : t("versions.byShared", { date: dateOf(version.publishedAt) })}
+            <span className="row-main">
+              <strong>{t("versions.version", { number: version.number })}</strong>
+              {version.current && (
+                <span className="badge badge-success">{t("versions.current")}</span>
+              )}
+              <span className="property-meta">
+                {version.cause === "publish"
+                  ? t("versions.by", {
+                      date: dateOf(version.publishedAt),
+                      name: version.publishedBy ?? "—",
+                    })
+                  : t("versions.byShared", { date: dateOf(version.publishedAt) })}
+              </span>
             </span>
-            <span className="actions">
+            <span className="actions row-actions">
               <Link
                 className="button-link"
                 href={`/${locale}${base}/preview?source=${version.number}`}
