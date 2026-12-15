@@ -34,13 +34,22 @@ palette and two alternatives, each with screenshots of 10 pages (host, admin and
      only (023);
   3. cooler iOS system neutrals plus the unified pills. They pass AA too, but lose the warm brand
      and touch every page.
-- **Founder decision, 2026-12-14: option 2.** The brand tokens stay as they are. The status pills
-  move to one set in the four §5.3 tones, and every family listed above is fixed. This ships as one
-  small V1 pull request, with before and after screenshots of the affected pages at 390 and 1280 px.
+- **Founder decision, 2026-12-14: option 3**, the iOS neutrals. The founder first chose option 2,
+  then changed to option 3 the same day.
+  - The neutral and status tokens move to cooler iOS system values: surfaces, text, borders, and
+    the status tones.
+  - The status pills move to one set in the four §5.3 tones, and every family listed above is
+    fixed.
+  - Terracota stays the brand and action color, for actions only. The palette stays light only.
+  - Every text pair must still pass AA, and the new ratios are recorded.
+
+  It ships as two V1 pull requests, each with before and after screenshots at 390 and 1280 px:
+  the status pills (V1-02) and the tokens (V1-03).
 
 ## 2. Findings
 
 | ID | Page | Finding | Class | Where |
 | --- | --- | --- | --- | --- |
 | V1-01 | A2–A6, P1–P6 | On desktop, admin and the provider panel stay in a 480 px column. Their `<main>` is the content column itself, so the base `main` rule capped it. The admin business detail was 72 px wide (staging, 2026-12-15). | fix | `fix-v1-admin-provider-width`: admin gets the host's wide width (75rem) and the panel its normal width (52rem); a desktop-layout e2e test measures both |
-| V1-02 | Portal and guide statuses | Status pills don't follow the four §5.3 tones (§1). | fix (founder decision, option 2) | the status pills pull request, next |
+| V1-02 | Portal and guide statuses | Status pills don't follow the four §5.3 tones (§1). | fix (founder decision, option 3) | the status pills pull request, next |
+| V1-03 | Every page | The neutral and status tokens move to the iOS values of option 3 (§1), and the brand and token docs follow. | fix (founder decision, option 3) | the tokens pull request, after V1-02 |

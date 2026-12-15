@@ -409,7 +409,13 @@ The founder added it on 2026-12-10. Each spec checks its own pages; this pass ch
 
   The founder decides before any V1 fix starts, because a token change touches every page. The palette stays light only (no dark mode, spec 024) and keeps brand direction A «Bienvenida», unless the founder chooses otherwise.
 
-  **Founder decision, 2026-12-14: option 2.** The brand tokens stay. The status pills become one set in the four tones of UI plan §5.3, every family that is off today is fixed, and terracota stays for actions only. It ships as one small V1 pull request with before and after screenshots at 390 and 1280 px. The check, the options and the findings are in `docs/audit/visual-review.md`.
+  **Founder decision, 2026-12-14: option 3, the iOS neutrals** (option 2 was chosen first and replaced the same day).
+  - The neutral and status tokens move to cooler iOS system values.
+  - The status pills become one set in the four tones of UI plan §5.3, and every family that is off today is fixed.
+  - Terracota stays for actions only, and the palette stays light only.
+  - Every text pair keeps AA.
+
+  It ships as two V1 pull requests, the status pills and then the tokens, each with before and after screenshots at 390 and 1280 px. The check, the options and the findings are in `docs/audit/visual-review.md`.
 - **What:** every page of the live pages doc, on staging with the demo workspace, at phone (390 px) and desktop (1280 px) widths, as each role: guest, host, business (Dueño and Caja) and staff. States that matter are included: empty, loading, error and the offline queue.
 - **Compared against:**
   - the approved mockup, for structure: sections, order, navigation and actions (UI plan §3);
