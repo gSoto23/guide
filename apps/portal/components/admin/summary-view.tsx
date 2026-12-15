@@ -7,6 +7,7 @@ import type { AdminSummary } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
 import { withDemo } from "@/lib/admin/demo";
 import { formatColones, formatMonth } from "@/lib/provider/format";
+import { StatTile, StatTiles } from "../stat-tile";
 import { BarList } from "../analytics/bar-list";
 import { PageHeader } from "../shell/page-header";
 import { useAdminAccessCheck } from "./admin-actions";
@@ -146,40 +147,45 @@ export function SummaryFigures({ locale, data }: { locale: string; data: AdminSu
 
   return (
     <>
-      <ul className="metric-grid summary-tiles" aria-label={t("tiles.label")}>
-        <li className="metric card">
-          <span className="metric-label">{t("tiles.purchases")}</span>
-          <span className="metric-value">{data.tiles.purchases}</span>
-        </li>
-        <li className="metric card">
-          <span className="metric-label">{t("tiles.sales")}</span>
-          <span className="metric-value">{money(data.tiles.salesCrc)}</span>
-        </li>
-        <li className="metric card">
-          <span className="metric-label">{t("tiles.commission")}</span>
-          <span className="metric-value">{money(data.tiles.commissionCrc)}</span>
-        </li>
-        <li className="metric card">
-          <span className="metric-label">{t("tiles.businesses")}</span>
-          <span className="metric-value">
-            {t("tiles.businessesValue", {
-              active: data.tiles.businessesActive,
-              total: data.tiles.businessesInNetwork,
-            })}
-          </span>
-        </li>
-      </ul>
+      <StatTiles label={t("tiles.label")}>
+        <StatTile
+          label={t("tiles.purchases")}
+          value={String(data.tiles.purchases)}
+          period={monthLabel}
+        />
+        <StatTile label={t("tiles.sales")} value={money(data.tiles.salesCrc)} period={monthLabel} />
+        <StatTile
+          label={t("tiles.commission")}
+          value={money(data.tiles.commissionCrc)}
+          period={monthLabel}
+        />
+        <StatTile
+          label={t("tiles.businesses")}
+          value={t("tiles.businessesValue", {
+            active: data.tiles.businessesActive,
+            total: data.tiles.businessesInNetwork,
+          })}
+        />
+      </StatTiles>
       <div className="summary-columns">
         <section className="card" aria-labelledby="summary-pending">
           <h2 id="summary-pending">{t("pending.title")}</h2>
           <p className="muted">{t("pending.help")}</p>
+          {/* Spec 035 FR-029: rows with a count badge; the ones with work stand out. */}
           <ul className="summary-pending">
             {pendingRows.map((row) => (
-              <li key={row.key}>
-                <Link href={href(row.path)}>{t(`pending.${row.key}` as "pending.overdue")}</Link>
-                <span className={row.count > 0 ? undefined : "muted"}>
-                  {row.count > 0 ? row.detail : t("pending.none")}
-                </span>
+              <li key={row.key} className={row.count > 0 ? "is-due" : undefined}>
+                <Link href={href(row.path)} className="summary-pending-row">
+                  <span className="summary-pending-text">
+                    <span className="summary-pending-name">
+                      {t(`pending.${row.key}` as "pending.overdue")}
+                    </span>
+                    <span className="muted">{row.count > 0 ? row.detail : t("pending.none")}</span>
+                  </span>
+                  <span className={row.count > 0 ? "badge badge-waiting" : "badge"}>
+                    {row.count}
+                  </span>
+                </Link>
               </li>
             ))}
           </ul>

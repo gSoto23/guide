@@ -15,6 +15,7 @@ import { businessPath } from "@/lib/provider/api";
 import { formatColones, formatMonth, formatShortDay } from "@/lib/provider/format";
 import { useProvider } from "./provider-context";
 import { ReportLink } from "./report-link";
+import { StatTile, StatTiles } from "../stat-tile";
 
 type Load<T> = { kind: "loading" } | { kind: "error" } | { kind: "ready"; data: T };
 
@@ -175,22 +176,16 @@ export function StatementBody({
         <p className="muted">{formatMonth(locale, data.month)}</p>
       </header>
 
-      <section className="card" aria-labelledby="statement-total">
-        <p id="statement-total" className="metric-label">
-          {owed < 0 ? t("guideskPaysTitle") : data.current ? t("toPaySoFar") : t("toPay")}
-        </p>
-        <p className="metric-value">{money(Math.abs(owed))}</p>
-        {data.current && owed >= 0 ? <p className="muted">{t("charged")}</p> : null}
-        <div className="metric-grid">
-          <div className="metric">
-            <p className="metric-label">{t("purchasesTile")}</p>
-            <p className="metric-value">{data.totals.count}</p>
-          </div>
-          <div className="metric">
-            <p className="metric-label">{t("salesTile")}</p>
-            <p className="metric-value">{money(data.totals.salesCrc)}</p>
-          </div>
-        </div>
+      <section className="card" aria-label={t("title")}>
+        <StatTiles>
+          <StatTile
+            label={owed < 0 ? t("guideskPaysTitle") : data.current ? t("toPaySoFar") : t("toPay")}
+            value={money(Math.abs(owed))}
+            detail={data.current && owed >= 0 ? t("charged") : undefined}
+          />
+          <StatTile label={t("purchasesTile")} value={String(data.totals.count)} />
+          <StatTile label={t("salesTile")} value={money(data.totals.salesCrc)} />
+        </StatTiles>
         {data.issued && issued ? (
           <>
             <p>

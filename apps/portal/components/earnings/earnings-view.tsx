@@ -7,10 +7,13 @@ import type { EarningRow, HostEarnings, PayoutDetailsSummary } from "@guidesk/co
 import { focusSoon } from "@/lib/admin/focus";
 import { earningsMonths, earningStatusClass, MIN_PAYOUT_CRC } from "@/lib/earnings";
 import { costaRicaToday } from "@/lib/money";
-import { formatColones, formatLongDay, formatMonth, formatShortDay } from "@/lib/provider/format";
+import { formatColones, formatMonth, formatShortDay } from "@/lib/provider/format";
 import { useWorkspace } from "@/lib/use-workspace";
+import { FilterBar } from "../filter-bar";
 import { LoadingSkeleton } from "../loading-skeleton";
 import { PageHeader } from "../shell/page-header";
+import { StatTile, StatTiles } from "../stat-tile";
+import { NextPayment } from "./next-payment";
 
 /** The form, with its checks, loads only when the host opens it. */
 const PayoutDetailsForm = dynamic(
@@ -85,16 +88,18 @@ export function EarningsView({ locale }: { locale: string }) {
   return (
     <section aria-labelledby="earnings-title">
       <PageHeader title={t("title")} titleId="earnings-title" help={t("subtitle")} />
-      <div className="account-search">
-        <label htmlFor={monthId}>{t("month")}</label>
-        <select id={monthId} value={month} onChange={(event) => setMonth(event.target.value)}>
-          {months.map((option) => (
-            <option key={option} value={option}>
-              {formatMonth(locale, option)}
-            </option>
-          ))}
-        </select>
-      </div>
+      <FilterBar label={t("month")}>
+        <div className="field">
+          <label htmlFor={monthId}>{t("month")}</label>
+          <select id={monthId} value={month} onChange={(event) => setMonth(event.target.value)}>
+            {months.map((option) => (
+              <option key={option} value={option}>
+                {formatMonth(locale, option)}
+              </option>
+            ))}
+          </select>
+        </div>
+      </FilterBar>
       {failed ? (
         <p className="alert alert-error" role="alert">
           {t("loadFailed")}
@@ -103,39 +108,23 @@ export function EarningsView({ locale }: { locale: string }) {
       {!current && !failed ? <LoadingSkeleton label={t("loading")} /> : null}
       {current ? (
         <>
-          <div className="metric-grid">
-            <div className="metric">
-              <p className="metric-label">
-                {t("tiles.generated", { month: formatMonth(locale, current.month) })}
-              </p>
-              <p className="metric-value">{money(current.tiles.generatedCrc)}</p>
-              <p className="muted">
-                {t("tiles.generatedSub", { count: current.tiles.generatedCount })}
-              </p>
-            </div>
-            <div className="metric">
-              <p className="metric-label">{t("tiles.next")}</p>
-              <p className="metric-value">
-                {current.tiles.next ? money(current.tiles.next.amountCrc) : "—"}
-              </p>
-              <p className="muted">
-                {!current.tiles.next
-                  ? t("tiles.nextNone")
-                  : current.tiles.next.rollsOver
-                    ? t("tiles.nextRolls", { minimum: money(MIN_PAYOUT_CRC) })
-                    : t("tiles.nextOn", {
-                        date: formatLongDay(locale, current.tiles.next.payoutOn),
-                      })}
-              </p>
-            </div>
-            <div className="metric">
-              <p className="metric-label">{t("tiles.paid", { year: today.slice(0, 4) })}</p>
-              <p className="metric-value">{money(current.tiles.paidThisYearCrc)}</p>
-              <p className="muted">
-                {t("tiles.paidSub", { count: current.tiles.paidThisYearCount })}
-              </p>
-            </div>
-          </div>
+          <StatTiles>
+            <StatTile
+              label={t("tiles.generated", { month: formatMonth(locale, current.month) })}
+              value={money(current.tiles.generatedCrc)}
+              detail={t("tiles.generatedSub", { count: current.tiles.generatedCount })}
+            />
+            <StatTile
+              label={t("tiles.next")}
+              value={current.tiles.next ? money(current.tiles.next.amountCrc) : "—"}
+              detail={<NextPayment locale={locale} next={current.tiles.next} />}
+            />
+            <StatTile
+              label={t("tiles.paid", { year: today.slice(0, 4) })}
+              value={money(current.tiles.paidThisYearCrc)}
+              detail={t("tiles.paidSub", { count: current.tiles.paidThisYearCount })}
+            />
+          </StatTiles>
           <h2>{t("purchases")}</h2>
           {current.rows.length === 0 ? <p className="muted">{t("empty")}</p> : null}
           {current.rows.length > 0 ? (

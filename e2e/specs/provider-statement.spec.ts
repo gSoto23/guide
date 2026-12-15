@@ -29,7 +29,12 @@ test("Estado for the Dueño only, the total to pay, the invoice and past months 
   const tag = `${Date.now() % 1_000_000}`;
   const name = `Soda Prueba ${tag}`;
   readyPlace(PROVIDER_PLACE);
-  seedBusiness(PROVIDER_PLACE, { name, category: "food", discount: 10, conditionEs: "En el local" });
+  seedBusiness(PROVIDER_PLACE, {
+    name,
+    category: "food",
+    discount: 10,
+    conditionEs: "En el local",
+  });
   const businessId = businessIdOf(name);
   const dueno = uniqueEmail("dueno-estado");
   const caja = uniqueEmail("caja-estado");
@@ -97,10 +102,12 @@ test("Estado for the Dueño only, the total to pay, the invoice and past months 
   await signInAsAccess(duenoPhone, dueno);
   await expect(duenoPhone).toHaveURL(/\/es\/provider\/(statement|welcome)$/);
   await duenoPhone.goto("/es/provider/statement");
-  await expect(duenoPhone.getByRole("heading", { name: "Estado de cuenta", level: 1 })).toBeVisible();
+  await expect(
+    duenoPhone.getByRole("heading", { name: "Estado de cuenta", level: 1 }),
+  ).toBeVisible();
   await expect(duenoPhone.getByText("Total a pagar del mes, hasta hoy")).toBeVisible();
   // ₡938 + ₡563.
-  await expect(duenoPhone.locator(".metric-value").first()).toHaveText(/₡1\s501/);
+  await expect(duenoPhone.locator(".stat-tile-value").first()).toHaveText(/₡1\s501/);
   await expect(duenoPhone.getByRole("main").getByText(/Comisión/)).toHaveCount(0);
   const rows = duenoPhone.locator(".ledger-rows li");
   await expect(rows).toHaveCount(1);
@@ -126,7 +133,9 @@ test("Estado for the Dueño only, the total to pay, the invoice and past months 
 
   // «Meses anteriores» and last month's purchase.
   await duenoPhone.getByRole("link", { name: "Meses anteriores" }).click();
-  await expect(duenoPhone.getByRole("heading", { name: "Meses anteriores", level: 1 })).toBeVisible();
+  await expect(
+    duenoPhone.getByRole("heading", { name: "Meses anteriores", level: 1 }),
+  ).toBeVisible();
   const month = duenoPhone.locator(".provider-rows li").first();
   await expect(month).toContainText(/1 compra · ₡800/);
   await expect(month).toContainText(/Por pagar · vence el 10/);

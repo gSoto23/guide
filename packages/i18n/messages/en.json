@@ -2070,6 +2070,12 @@
     "allProperties": "All properties",
     "removedProperty": "{name} (removed)",
     "periodLabel": "Period",
+    "filters": "Filters",
+    "periodShort": {
+      "7": "last 7 days",
+      "30": "last 30 days",
+      "90": "last 90 days"
+    },
     "periods": {
       "7": "Last 7 days",
       "30": "Last 30 days",
@@ -2110,7 +2116,11 @@
       "summary": "{total, plural, one {# open} other {# opens}} in the period. Busiest day: {day}, with {opens}.",
       "caption": "Guide opens per day",
       "day": "Day",
-      "opens": "Opens"
+      "opens": "Opens",
+      "today": "Today (partial)",
+      "point": "{day}: {count, plural, one {# open} other {# opens}}",
+      "showTable": "Show as a table",
+      "hideTable": "Hide the table"
     },
     "empty": {
       "opens": "Nobody opened the guide in this period.",
@@ -3604,7 +3614,8 @@
       "generatedSub": "{count, plural, =0 {No purchases} one {# purchase} other {# purchases}}",
       "next": "Next payment",
       "nextOn": "on {date}",
-      "nextRolls": "Moves to the next payout: under {minimum}",
+      "nextRolls": "built up · paid once it reaches {minimum}",
+      "progress": "Progress to the {minimum} payout minimum",
       "nextNone": "No payments scheduled yet",
       "paid": "Paid in {year}",
       "paidSub": "{count, plural, =0 {No payments} one {# payment} other {# payments}}"
@@ -3714,6 +3725,7 @@
     "loading": "Loading questions…",
     "loadFailed": "We couldn't load the questions. Try again.",
     "statusLabel": "Question status",
+    "filters": "Filters",
     "pending": "Pending ({count})",
     "resolved": "Resolved",
     "filterProperty": "Property",

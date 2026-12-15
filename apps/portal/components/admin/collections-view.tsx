@@ -9,6 +9,7 @@ import { withDemo } from "@/lib/admin/demo";
 import { closedMonths, costaRicaToday } from "@/lib/money";
 import { formatColones, formatLongDay, formatMonth, formatShortDay } from "@/lib/provider/format";
 import { PageHeader } from "../shell/page-header";
+import { StatTile, StatTiles } from "../stat-tile";
 import { useAdminAccessCheck } from "./admin-actions";
 import { AdminFilters, DemoBadge } from "./demo";
 import { CallDialog, MarkPaidDialog, UndoPaymentDialog } from "./statement-dialogs";
@@ -151,16 +152,16 @@ export function CollectionsPage({ locale }: { locale: string }) {
           ) : data.statements.length > 0 ? (
             <p className="muted">{t("notIssued")}</p>
           ) : null}
-          <div className="metric-grid">
+          <StatTiles>
             {(["commissions", "collected", "overdue"] as const).map((key) => (
-              <div key={key} className="metric">
-                <p className="metric-label">
-                  {t(`tiles.${key}`, { count: data.tiles[key].count })}
-                </p>
-                <p className="metric-value">{money(data.tiles[key].amountCrc)}</p>
-              </div>
+              <StatTile
+                key={key}
+                label={t(`tiles.${key}`, { count: data.tiles[key].count })}
+                value={money(data.tiles[key].amountCrc)}
+                period={formatMonth(locale, data.month)}
+              />
             ))}
-          </div>
+          </StatTiles>
           {data.statements.length === 0 ? (
             <p className="muted">{data.issuedOn ? t("empty") : t("notIssued")}</p>
           ) : null}

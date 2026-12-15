@@ -1117,38 +1117,62 @@ input[type="radio"] {
 
 /* Feature 010 and H13 (spec 032c): analytics. Bars and the line are decoration next to text
    numbers, which a table repeats for assistive technology. */
-.metric-grid {
+.line-chart {
+  margin: 8px 0 16px;
+}
+
+/* Spec 035 R9: the y labels in a narrow column left of the drawing, the dates under it. */
+.line-chart-plot {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 12px;
-  margin: 8px 0 12px;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-2);
 }
 
-.metric {
-  margin: 0;
-}
-
-.metric-label {
-  margin: 0;
+.line-chart-y {
+  position: relative;
+  min-width: 2ch;
+  font-size: 0.75rem;
   color: var(--color-text-muted);
-  font-size: 0.9rem;
-}
-
-.metric-value {
-  margin: 4px 0;
-  font-size: 1.75rem;
-  font-weight: 700;
+  text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-.line-chart {
-  margin: 8px 0 16px;
+.line-chart-y span {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+  white-space: nowrap;
 }
 
 .line-chart-drawing {
   display: block;
   width: 100%;
   height: auto;
+}
+
+.line-chart-ticks {
+  grid-column: 2;
+}
+
+.line-chart-grid {
+  stroke: var(--color-border);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.line-chart-partial {
+  stroke-dasharray: 6 5;
+}
+
+.line-chart-hit {
+  fill: transparent;
+}
+
+.line-chart figcaption .button-link {
+  display: inline;
+  min-height: 0;
+  padding: 0;
 }
 
 .line-chart-base {
@@ -5198,10 +5222,6 @@ div.segmented > .button[aria-current="true"],
   margin: 0 auto;
 }
 
-.provider-statement .metric-value {
-  overflow-wrap: anywhere;
-}
-
 .provider-statement-row {
   grid-template-columns: 1fr auto;
 }
@@ -5527,23 +5547,6 @@ div.segmented > .button[aria-current="true"],
 }
 
 /* Host daily screens (spec 032a): Inicio ----------------------------------------------------- */
-
-.home-tiles {
-  padding: 0;
-  list-style: none;
-}
-
-.home-tile {
-  display: grid;
-  gap: var(--space-1);
-  min-height: var(--tap-min);
-  color: inherit;
-  text-decoration: none;
-}
-
-.home-tile:hover .metric-label {
-  color: var(--color-text);
-}
 
 .home-columns {
   display: grid;
@@ -6240,21 +6243,6 @@ div.segmented > .button[aria-current="true"],
 
 /* «Resumen» (spec 033 US1, screen A1): tiles 2 × 2 on phones and in a row on desktop; Pendientes
    and the bars side by side from 1024 px. ---------------------------------------------------- */
-.summary-tiles {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  padding: 0;
-  list-style: none;
-}
-
-.summary-tiles .metric {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.summary-tiles .metric-value {
-  overflow-wrap: anywhere;
-}
-
 .summary-columns {
   display: grid;
   gap: var(--space-4);
@@ -6270,15 +6258,46 @@ div.segmented > .button[aria-current="true"],
 }
 
 .summary-pending > li {
-  display: grid;
-  gap: 2px;
-  min-height: var(--tap-min);
-  padding-block: var(--space-1);
   border-bottom: 1px solid var(--color-border);
 }
 
 .summary-pending > li:last-child {
   border-bottom: 0;
+}
+
+.summary-pending-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+  margin-inline: calc(-1 * var(--space-2));
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  color: inherit;
+  text-decoration: none;
+}
+
+.summary-pending-row:hover {
+  background: var(--color-fill);
+}
+
+.summary-pending-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.summary-pending-name {
+  font-weight: 600;
+}
+
+.summary-pending > li:not(.is-due) .summary-pending-name {
+  color: var(--color-text-muted);
+}
+
+.summary-pending > li.is-due .summary-pending-name {
+  color: var(--color-link);
 }
 
 /* «Compras y auditoría» (spec 033, screen A4): link tabs as a segmented control, cards for warnings
@@ -6403,10 +6422,6 @@ div.segmented.audit-kinds {
 }
 
 @media (min-width: 1024px) {
-  .summary-tiles {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
   .summary-columns {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
@@ -6624,6 +6639,21 @@ a.stat-tile-body:hover {
   margin: 0;
   color: var(--color-text-muted);
   font-size: 0.8125rem;
+}
+
+.stat-tile-detail {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+/* Spec 035 FR-026: the bar towards the payout minimum under «Próximo pago». */
+.earnings-progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: var(--space-2);
+  accent-color: var(--color-primary);
 }
 
 @media (min-width: 1024px) {

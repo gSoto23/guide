@@ -2070,6 +2070,12 @@
     "allProperties": "Todas las propiedades",
     "removedProperty": "{name} (retirada)",
     "periodLabel": "Periodo",
+    "filters": "Filtros",
+    "periodShort": {
+      "7": "últimos 7 días",
+      "30": "últimos 30 días",
+      "90": "últimos 90 días"
+    },
     "periods": {
       "7": "Últimos 7 días",
       "30": "Últimos 30 días",
@@ -2110,7 +2116,11 @@
       "summary": "{total, plural, one {# apertura} other {# aperturas}} en el periodo. El día con más: {day}, con {opens}.",
       "caption": "Aperturas de la guía por día",
       "day": "Día",
-      "opens": "Aperturas"
+      "opens": "Aperturas",
+      "today": "Hoy (parcial)",
+      "point": "{day}: {count, plural, one {# apertura} other {# aperturas}}",
+      "showTable": "Ver como tabla",
+      "hideTable": "Ocultar la tabla"
     },
     "empty": {
       "opens": "Nadie abrió la guía en este periodo.",
@@ -3604,7 +3614,8 @@
       "generatedSub": "{count, plural, =0 {Sin compras} one {# compra} other {# compras}}",
       "next": "Próximo pago",
       "nextOn": "el {date}",
-      "nextRolls": "Pasa al próximo pago: menos de {minimum}",
+      "nextRolls": "acumulados · se paga al llegar a {minimum}",
+      "progress": "Avance hacia el pago mínimo de {minimum}",
       "nextNone": "Aún no hay pagos programados",
       "paid": "Pagado en {year}",
       "paidSub": "{count, plural, =0 {Sin pagos} one {# pago} other {# pagos}}"
@@ -3714,6 +3725,7 @@
     "loading": "Cargando preguntas…",
     "loadFailed": "No pudimos cargar las preguntas. Intenta de nuevo.",
     "statusLabel": "Estado de las preguntas",
+    "filters": "Filtros",
     "pending": "Pendientes ({count})",
     "resolved": "Resueltas",
     "filterProperty": "Propiedad",

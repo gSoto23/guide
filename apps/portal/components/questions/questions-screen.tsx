@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { HostQuestion, HostQuestionPage, PropertyList } from "@guidesk/contracts";
 import { useWorkspace } from "@/lib/use-workspace";
+import { FilterBar } from "../filter-bar";
 import { LoadingSkeleton } from "../loading-skeleton";
 import { PageHeader } from "../shell/page-header";
 import { QuestionCard } from "./question-card";
@@ -85,7 +86,7 @@ export function QuestionsScreen({ locale }: { locale: string }) {
   return (
     <section aria-labelledby="questions-title">
       <PageHeader title={t("title")} titleId="questions-title" help={t("intro")} />
-      <div className="property-grid-tools">
+      <FilterBar label={t("filters")}>
         <div className="segmented" role="group" aria-label={t("statusLabel")}>
           {(["pending", "resolved"] as const).map((value) => (
             <button
@@ -116,7 +117,7 @@ export function QuestionsScreen({ locale }: { locale: string }) {
             ))}
           </select>
         </div>
-      </div>
+      </FilterBar>
       {failed ? (
         <p className="alert alert-error" role="alert">
           {t("loadFailed")}

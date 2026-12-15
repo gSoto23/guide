@@ -46,10 +46,10 @@
 
 ## Phase 6: User Story 4 – numbers at a glance (P2)
 
-- [ ] T027 [US4] /home on `StatTiles` with «Por hacer» first on phone and both panels above the fold at 1280 (`home/home-view.tsx`); /analytics KPIs with periods (`analytics/analytics-view.tsx`); admin Resumen toolbar and «Pendientes» rows with badges (`admin/summary-view.tsx`); Ganancias, Cobros, Pagos and the provider statement on `StatTile`; delete `.metric*`, `.home-tile*`, `.summary-tiles` CSS
-- [ ] T028 [US4] Ganancias: the built-up line and `<progress>` in `earnings/earnings-view.tsx` (R8); test in `apps/portal/test/earnings.test.ts`
-- [ ] T029 [US4] The opens chart: `lib/analytics.ts` `chartGeometry` y ticks and the partial today; `analytics/daily-line-chart.tsx` gridlines, dashed today with its label, point titles, «Ver como tabla»; test in `apps/portal/test/analytics.test.ts`
-- [ ] T030 [US4] Update `e2e/specs/{analytics,host-home,admin-summary,earnings,admin-collections,admin-payouts}.spec.ts` and `apps/portal/test/{home-screen,admin-summary,admin-collections}.test.ts`
+- [X] T027 [US4] /home on `StatTiles` with «Por hacer» first on phone and both panels above the fold at 1280 (`home/home-view.tsx`); /analytics KPIs with periods (`analytics/analytics-view.tsx`); admin Resumen toolbar and «Pendientes» rows with badges (`admin/summary-view.tsx`); Ganancias, Cobros, Pagos and the provider statement on `StatTile`; delete `.metric*`, `.home-tile*`, `.summary-tiles` CSS
+- [X] T028 [US4] Ganancias: the built-up line and `<progress>` in `earnings/earnings-view.tsx` (R8); test in `apps/portal/test/earnings.test.ts`
+- [X] T029 [US4] The opens chart: `lib/analytics.ts` `chartGeometry` y ticks and the partial today; `analytics/daily-line-chart.tsx` gridlines, dashed today with its label, point titles, «Ver como tabla»; test in `apps/portal/test/analytics.test.ts`
+- [X] T030 [US4] Update `e2e/specs/{analytics,host-home,admin-summary,earnings,admin-collections,admin-payouts}.spec.ts` and `apps/portal/test/{home-screen,admin-summary,admin-collections}.test.ts`
 
 ## Phase 7: User Story 5 – dense lists (P2)
 

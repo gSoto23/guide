@@ -11,6 +11,7 @@ import { costaRicaToday } from "@/lib/money";
 import { problemOf } from "@/lib/properties-api";
 import { formatColones, formatLongDay, formatMonth, formatShortDay } from "@/lib/provider/format";
 import { PageHeader } from "../shell/page-header";
+import { StatTile, StatTiles } from "../stat-tile";
 import { useAdminAccessCheck, useAdminWrite } from "./admin-actions";
 import { AdminFilters, DemoBadge } from "./demo";
 import { MarkPayoutsPaidDialog, PAYOUT_PROBLEMS } from "./payout-dialogs";
@@ -157,16 +158,15 @@ export function PayoutsPage({ locale }: { locale: string }) {
       {data ? (
         <>
           <p className="muted">{t("payoutOn", { date: formatLongDay(locale, data.payoutOn) })}</p>
-          <div className="metric-grid">
+          <StatTiles>
             {(["ready", "waiting", "rollsOver"] as const).map((key) => (
-              <div key={key} className="metric">
-                <p className="metric-label">
-                  {t(`tiles.${key}`, { count: data.tiles[key].count })}
-                </p>
-                <p className="metric-value">{money(data.tiles[key].amountCrc)}</p>
-              </div>
+              <StatTile
+                key={key}
+                label={t(`tiles.${key}`, { count: data.tiles[key].count })}
+                value={money(data.tiles[key].amountCrc)}
+              />
             ))}
-          </div>
+          </StatTiles>
           {data.hosts.length === 0 ? <p className="muted">{t("empty")}</p> : null}
           {data.hosts.length > 0 ? (
             <>

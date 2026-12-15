@@ -76,27 +76,48 @@ export interface ChartPoint {
 }
 
 /**
- * The line's points in the chart's box (zero at the bottom, the busiest day at the top) and five
- * date ticks spread from the first day to the last, each with its place as a share of the width.
+ * The top of the y axis (spec 035 R9): an even number up to 10, then 1, 2 or 5 times a power of
+ * ten, so the axis reads 0, half and the top in whole numbers.
  */
-export function chartGeometry(days: DayOpens[]): {
+export function niceMax(max: number): number {
+  if (max <= 10) return Math.max(2, Math.ceil(max / 2) * 2);
+  const magnitude = 10 ** Math.floor(Math.log10(max));
+  const factor = [1, 2, 5, 10].find((step) => step * magnitude >= max) ?? 10;
+  return factor * magnitude;
+}
+
+/**
+ * The line's points in the chart's box (zero at the bottom, the axis top at the top), five date
+ * ticks spread from the first day to the last, each with its place as a share of the width, and
+ * the y ticks 0, half and the top with their place as a share of the height. When the last day is
+ * `today`, it is still counting (spec 035 FR-027): `partial` says so.
+ */
+export function chartGeometry(
+  days: DayOpens[],
+  today?: string,
+): {
   points: ChartPoint[];
   ticks: { day: string; at: number }[];
+  yTicks: { value: number; y: number; at: number }[];
+  partial: boolean;
 } {
   const { width, height, top, bottom, side } = CHART;
-  const max = Math.max(1, ...days.map((entry) => entry.opens));
+  const max = niceMax(Math.max(0, ...days.map((entry) => entry.opens)));
   const span = width - 2 * side;
+  const yOf = (value: number) => height - bottom - (value / max) * (height - top - bottom);
   const xOf = (index: number) =>
     days.length > 1 ? side + (index * span) / (days.length - 1) : width / 2;
-  const points = days.map((entry, index) => ({
-    x: xOf(index),
-    y: height - bottom - (entry.opens / max) * (height - top - bottom),
-  }));
+  const points = days.map((entry, index) => ({ x: xOf(index), y: yOf(entry.opens) }));
   const indexes = [
     ...new Set([0, 1, 2, 3, 4].map((step) => Math.round((step * (days.length - 1)) / 4))),
   ];
   const ticks = days.length
     ? indexes.map((index) => ({ day: days[index]!.day, at: xOf(index) / width }))
     : [];
-  return { points, ticks };
+  const yTicks = [0, max / 2, max].map((value) => ({
+    value,
+    y: yOf(value),
+    at: yOf(value) / height,
+  }));
+  return { points, ticks, yTicks, partial: today !== undefined && days.at(-1)?.day === today };
 }

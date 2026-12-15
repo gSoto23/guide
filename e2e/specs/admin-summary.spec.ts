@@ -34,7 +34,12 @@ test("staff read the month's network in «Resumen» and reach every destination 
   const tag = `${Date.now() % 1_000_000}`;
   const soda = `Soda Resumen ${tag}`;
   readyPlace(SUMMARY_PLACE);
-  seedBusiness(SUMMARY_PLACE, { name: soda, category: "food", discount: 10, conditionEs: "En el local" });
+  seedBusiness(SUMMARY_PLACE, {
+    name: soda,
+    category: "food",
+    discount: 10,
+    conditionEs: "En el local",
+  });
 
   await signInAsStaff(page, "admin-resumen");
   const before = (await (await page.request.get("/api/v1/admin/summary")).json()) as SummaryTiles;
@@ -48,10 +53,10 @@ test("staff read the month's network in «Resumen» and reach every destination 
   await openAdmin(page);
   await expect(page.getByText(/^La red · .+, al día \d+$/)).toBeVisible();
   const tiles = page.getByRole("list", { name: "El mes en números" });
-  await expect(tiles.locator(".metric").filter({ hasText: "Compras del mes" })).toContainText(
+  await expect(tiles.locator(".stat-tile").filter({ hasText: "Compras del mes" })).toContainText(
     String(before.tiles.purchases + 2),
   );
-  await expect(tiles.locator(".metric").filter({ hasText: "Ventas en la red" })).toContainText(
+  await expect(tiles.locator(".stat-tile").filter({ hasText: "Ventas en la red" })).toContainText(
     money(before.tiles.salesCrc + 7_000_000),
   );
   const sales = page.getByRole("list", { name: /^Ventas por comercio · / });

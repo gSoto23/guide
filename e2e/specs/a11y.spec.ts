@@ -365,7 +365,9 @@ test("assistant settings screens have no WCAG A/AA violations (feature 007 T047)
 
   // Spec 032b: the test chat sits beside the preview; on a phone it opens as a sheet.
   await host.goto(`/en/properties/${guide.propertyId}/guide/preview`);
-  await expect(host.getByRole("heading", { name: "Casa Colibrí · Preview", level: 1 })).toBeVisible();
+  await expect(
+    host.getByRole("heading", { name: "Casa Colibrí · Preview", level: 1 }),
+  ).toBeVisible();
   await host.getByRole("button", { name: "Test the chat" }).click();
   const chat = host.getByRole("dialog");
   await chat.getByLabel("Write a test question").fill("How do I open the lockbox?");
@@ -489,7 +491,10 @@ test("Analytics for a property and the workspace have no WCAG A/AA violations (f
 
   await host.goto(`/es/analytics?propertyId=${guide.propertyId}`);
   await expect(
-    host.locator(".metric").filter({ hasText: "Preguntas sin respuesta" }).locator(".metric-value"),
+    host
+      .locator(".stat-tile")
+      .filter({ hasText: "Preguntas sin respuesta" })
+      .locator(".stat-tile-value"),
   ).toHaveText("1");
   await expectNoViolations(host, "a house's analytics");
   await host.goto("/es/questions");
