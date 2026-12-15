@@ -2169,6 +2169,7 @@
     "perHouseTitle": "Plan por propiedad",
     "price": "USD {amount} al mes",
     "total": "Total: USD {amount} al mes",
+    "pilotNote": "Durante el piloto no se cobra. Te avisamos 30 días antes de empezar a cobrar.",
     "volume": "Precios por volumen acordados con Guidesk.",
     "free": "Free: {used} de {limit}",
     "freeHint": "Cada cuenta tiene hasta 2 propiedades Free, sin tarjeta.",

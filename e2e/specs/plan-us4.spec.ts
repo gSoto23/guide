@@ -29,6 +29,10 @@ test("quickstart 3 and 4: plans set by staff, the Plan card and the house pills"
     "Free USD 0 al mes",
   );
   await expect(card.getByText("Total: USD 0 al mes")).toBeVisible();
+  // Spec 034b B6: the pilot charges nothing, and the card says so.
+  await expect(
+    card.getByText("Durante el piloto no se cobra. Te avisamos 30 días antes de empezar a cobrar."),
+  ).toBeVisible();
   await expect(card.locator(".bar-row").filter({ hasText: "Respuestas de IA" })).toContainText(
     "0 de 50 este mes",
   );
@@ -71,6 +75,7 @@ test("quickstart 3 and 4: plans set by staff, the Plan card and the house pills"
     "Business",
   );
   await expect(page.locator(".plan-summary-card")).toContainText("USD 8 al mes");
+  await expect(page.locator(".plan-summary-card")).toContainText("Durante el piloto no se cobra.");
 
   await page.goto("/es/settings/security-log");
   await expect(page.getByText("workspace.plan_changed")).toBeVisible();
