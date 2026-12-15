@@ -148,6 +148,6 @@ test("staff review warnings, invoices and guest reports in «Compras y auditorí
   await expect(page.locator(".list-detail-list")).toBeHidden();
   await expect(panel.getByRole("heading", { name: "Factura por revisar" })).toBeVisible();
   await expectNoViolations(page, "audit invoice panel at 390 px");
-  await panel.getByRole("link", { name: "‹ Volver a la lista" }).click();
+  await panel.getByRole("link", { name: "Volver a la lista" }).click();
   await expect(page.locator(".list-detail-list")).toBeVisible();
 });

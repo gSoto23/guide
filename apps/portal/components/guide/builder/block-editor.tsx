@@ -30,6 +30,7 @@ import { AiHelpCard } from "./ai-help-card";
 import { FIXED_KIND } from "./block-list";
 import { SharedBlockControl, sharedBlockOf } from "./shared-block-control";
 import { useConfirm } from "@/components/confirm-dialog";
+import { BackLink } from "../../shell/back-link";
 
 /** Blocks where a photo answers guests' questions better than text (feature 016 FR-011). */
 const PHOTO_PROMPT_KINDS = ["arrival", "parking", "wifi", "appliances", "checkout"] as const;
@@ -399,9 +400,7 @@ export function BlockEditor({
     <section className="block-editor" aria-labelledby="block-title">
       {dialog}
       <p className="block-back">
-        <Link className="back-link" href={`/${locale}${base}`}>
-          {t("builder.backToBlocks")}
-        </Link>
+        <BackLink href={`/${locale}${base}`} label={t("builder.backToBlocks")} />
       </p>
       <div className="block-cover">
         {cover ? (

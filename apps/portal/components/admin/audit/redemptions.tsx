@@ -11,6 +11,7 @@ import { DemoBadge } from "../demo";
 import { AllFilters, allFilters, allPath, useAllMonths, type AllTabProps } from "./all-filters";
 import { TextDialog } from "./audit-dialogs";
 import { useAuditPage } from "./use-audit-page";
+import { BackLink } from "../../shell/back-link";
 
 /**
  * «Canjes» in «Todas las compras» (spec 033b US2; FR-015): redemptions newest first by month,
@@ -160,11 +161,7 @@ function RedemptionPanel({
     }
   }
 
-  const back = (
-    <Link href={backHref} className="list-detail-back">
-      {t("panel.back")}
-    </Link>
-  );
+  const back = <BackLink href={backHref} label={t("panel.back")} className="list-detail-back" />;
   if (failed) {
     return (
       <section className="card">

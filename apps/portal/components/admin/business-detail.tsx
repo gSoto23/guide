@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { BusinessDetail } from "@guidesk/contracts";
@@ -23,6 +22,7 @@ import { AccessList } from "./access-list";
 import { OfferCard } from "./offer-editor";
 import { PhotoManager } from "./photo-manager";
 import { StatusDialog } from "./status-dialog";
+import { BackLink } from "../shell/back-link";
 
 /** Loaded on «Editar»: the address fields, pin picker and hours stay out of the first load. */
 const BusinessForm = dynamic(() => import("./business-form").then((m) => m.BusinessForm), {
@@ -104,9 +104,7 @@ export function BusinessDetailView({
     return (
       <div className="card">
         <p>{state.kind === "missing" ? t("notFound") : t("loadFailed")}</p>
-        <Link className="back-link" href={`/${locale}/admin/businesses`}>
-          {t("backToList")}
-        </Link>
+        <BackLink href={`/${locale}/admin/businesses`} label={t("backToList")} />
       </div>
     );
   }
@@ -136,9 +134,11 @@ export function BusinessDetailView({
 
   return (
     <article className="business-detail" aria-labelledby="business-title">
-      <Link className="back-link list-detail-back" href={`/${locale}/admin/businesses`}>
-        {t("backToList")}
-      </Link>
+      <BackLink
+        href={`/${locale}/admin/businesses`}
+        label={t("backToList")}
+        className="list-detail-back"
+      />
       <header className="business-detail-header">
         <h2 id="business-title" ref={heading} tabIndex={-1}>
           {detail.name}

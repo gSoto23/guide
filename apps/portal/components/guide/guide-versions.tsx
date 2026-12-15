@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import type { GuideVersionList, GuideView } from "@guidesk/contracts";
 import { useWorkspace } from "@/lib/use-workspace";
 import { useConfirm } from "@/components/confirm-dialog";
+import { PageHeader } from "../shell/page-header";
 
 /**
  * Published versions (feature 003 US3, FR-055): the latest 20 with who published them and when,
@@ -56,13 +57,12 @@ export function GuideVersions({ locale, propertyId }: { locale: string; property
 
   return (
     <section aria-labelledby="versions-title">
-      <p>
-        <Link className="back-link" href={`/${locale}${base}`}>
-          {t("editor.backToGuide")}
-        </Link>
-      </p>
-      <h1 id="versions-title">{t("versions.title")}</h1>
-      <p className="muted">{t("versions.intro")}</p>
+      <PageHeader
+        back={{ href: `/${locale}${base}`, label: t("editor.backToGuide") }}
+        title={t("versions.title")}
+        titleId="versions-title"
+        help={t("versions.intro")}
+      />
       {error && (
         <p className="alert alert-error" role="alert">
           {error}

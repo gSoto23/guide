@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { BackLink } from "../shell/back-link";
+import { PageHeader } from "../shell/page-header";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { StayOverview } from "@guidesk/contracts";
@@ -89,11 +91,7 @@ export function StayView({ locale, stayId }: { locale: string; stayId: string })
     }
   }
 
-  const back = (
-    <p>
-      <Link href={`/${locale}/calendar`}>← {t("back")}</Link>
-    </p>
-  );
+  const back = <BackLink href={`/${locale}/calendar`} label={t("back")} />;
   if (missing) {
     return (
       <>
@@ -110,11 +108,15 @@ export function StayView({ locale, stayId }: { locale: string; stayId: string })
 
   return (
     <>
-      {back}
-      <h1>
-        {stay.guestName ?? property.name}
-        {stay.guestName ? <span className="muted"> · {property.name}</span> : null}
-      </h1>
+      <PageHeader
+        back={{ href: `/${locale}/calendar`, label: t("back") }}
+        title={
+          <>
+            {stay.guestName ?? property.name}
+            {stay.guestName ? <span className="muted"> · {property.name}</span> : null}
+          </>
+        }
+      />
       {notice ? (
         <p
           className={`alert alert-${notice.kind}`}

@@ -72,6 +72,13 @@ describe("admin frame", () => {
     expect(html.match(/more-item-button">Cerrar sesión<\/button>/g)).toHaveLength(2);
   });
 
+  it("says «Más» opens a menu and whether it is open (spec 035 FR-019)", () => {
+    const html = render();
+    expect(html).toMatch(
+      /popovertarget="admin-more-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="admin-more-menu"/i,
+    );
+  });
+
   it("marks the current destination", () => {
     const html = render();
     expect(html).toMatch(

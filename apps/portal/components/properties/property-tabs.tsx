@@ -2,25 +2,62 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { PropertyDetail } from "@guidesk/contracts";
-import { currentPropertyTab, PROPERTY_TABS, propertyTabHref } from "@/lib/property-tabs";
+import {
+  centredScroll,
+  currentPropertyTab,
+  hiddenEdges,
+  PROPERTY_TABS,
+  propertyTabHref,
+} from "@/lib/property-tabs";
 import { useWorkspace } from "@/lib/use-workspace";
 
 /**
  * The house's sub-navigation (spec 032a FR-014, C10): seven underlined tabs on every page of a
  * property, the current one marked, scrolling sideways on phones. Pages other than Resumen show
- * the house's name above them; Resumen has it as its title.
+ * the house's name above them; Resumen has it as its title. On a phone the current tab is
+ * scrolled into the middle and the row's edges fade while more tabs hide there (spec 035 FR-017).
  */
 export function PropertyTabs({ locale, propertyId }: { locale: string; propertyId: string }) {
   const t = useTranslations("properties.tabs");
   const pathname = usePathname() ?? "";
   const current = currentPropertyTab(pathname, propertyId);
+  const row = useRef<HTMLUListElement>(null);
+  const [edges, setEdges] = useState<ReturnType<typeof hiddenEdges>>("none");
+
+  useEffect(() => {
+    const list = row.current;
+    if (!list) return;
+    const update = () =>
+      setEdges(
+        hiddenEdges({
+          scrollLeft: list.scrollLeft,
+          width: list.clientWidth,
+          scrollWidth: list.scrollWidth,
+        }),
+      );
+    const active = list.querySelector<HTMLElement>('[aria-current="page"]');
+    if (active) {
+      list.scrollLeft = centredScroll(
+        { left: active.offsetLeft, width: active.offsetWidth },
+        { width: list.clientWidth, scrollWidth: list.scrollWidth },
+      );
+    }
+    update();
+    list.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      list.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [current]);
+
   return (
     <nav className="property-tabs" aria-label={t("label")}>
       {current === "summary" ? null : <PropertyName propertyId={propertyId} />}
-      <ul>
+      <ul ref={row} data-hidden={edges}>
         {PROPERTY_TABS.map((tab) => (
           <li key={tab}>
             <Link

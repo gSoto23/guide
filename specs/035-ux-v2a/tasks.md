@@ -39,10 +39,10 @@
 
 ## Phase 5: User Story 3 – know where you are (P2)
 
-- [ ] T023 [US3] Every page on `PageHeader`: `calendar-view.tsx`, `stay-view.tsx`, `security-settings.tsx`, `account-settings.tsx`, `security-log.tsx`, `guide-versions.tsx`, `start-options.tsx`, the admin pages; one `BackLink`; catalog back labels lose «‹»; sibling back links removed (`share-screen.tsx`, `poster.tsx`, the property extras page, the Datos page, the preview)
-- [ ] T024 [US3] Property header and phone tabs: `properties/property-tabs.tsx` (active tab scrolled into view, edge fades), the property layout; test in `apps/portal/test/property-tabs.test.ts`
-- [ ] T025 [US3] «Más» menus: `app-header.tsx`, `shell/nav-link.tsx` (`aria-haspopup`, `aria-expanded`), `admin/admin-frame.tsx`; «Cuenta» and «Cerrar sesión» in both; tests `shell-nav.test.ts`, `admin-frame.test.ts`; `e2e/specs/brand-shell.spec.ts`
-- [ ] T026 [US3] «Calendario» everywhere (V2a-1): `workspace.nav.calendar`, `properties.tabs.stays`, back labels; `/properties` header action, filter bar and auto-fill grid (`properties/property-list.tsx`); the 320-px workspace name; the admin sidebar underlines; Pagos' disabled export legible; Cobros' single empty message and disabled export
+- [X] T023 [US3] Every page on `PageHeader`: `calendar-view.tsx`, `stay-view.tsx`, `security-settings.tsx`, `account-settings.tsx`, `security-log.tsx`, `guide-versions.tsx`, `start-options.tsx`, the admin pages; one `BackLink`; catalog back labels lose «‹»; sibling back links removed (`share-screen.tsx`, `poster.tsx`, the property extras page, the Datos page, the preview)
+- [X] T024 [US3] Property header and phone tabs: `properties/property-tabs.tsx` (active tab scrolled into view, edge fades), the property layout; test in `apps/portal/test/property-tabs.test.ts`
+- [X] T025 [US3] «Más» menus: `app-header.tsx`, `shell/nav-link.tsx` (`aria-haspopup`, `aria-expanded`), `admin/admin-frame.tsx`; «Cuenta» and «Cerrar sesión» in both; tests `shell-nav.test.ts`, `admin-frame.test.ts`; `e2e/specs/brand-shell.spec.ts`
+- [X] T026 [US3] «Calendario» everywhere (V2a-1): `workspace.nav.calendar`, `properties.tabs.stays`, back labels; `/properties` header action, filter bar and auto-fill grid (`properties/property-list.tsx`); the 320-px workspace name; the admin sidebar underlines; Pagos' disabled export legible; Cobros' single empty message and disabled export (the 320-px name: the shell shows the logo mark alone under 400 px, since names stay on one line by the founder's 2026-11-23 decision; the «Agregar propiedad» tile gave way to the header action)
 
 ## Phase 6: User Story 4 – numbers at a glance (P2)
 

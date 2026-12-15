@@ -145,11 +145,12 @@ export function CollectionsPage({ locale }: { locale: string }) {
       ) : null}
       {data ? (
         <>
-          <p className="muted">
-            {data.issuedOn
-              ? t("issued", { date: formatLongDay(locale, data.issuedOn) })
-              : t("notIssued")}
-          </p>
+          {/* Spec 035 (review D): one message for an empty month, not two. */}
+          {data.issuedOn ? (
+            <p className="muted">{t("issued", { date: formatLongDay(locale, data.issuedOn) })}</p>
+          ) : data.statements.length > 0 ? (
+            <p className="muted">{t("notIssued")}</p>
+          ) : null}
           <div className="metric-grid">
             {(["commissions", "collected", "overdue"] as const).map((key) => (
               <div key={key} className="metric">
@@ -160,7 +161,9 @@ export function CollectionsPage({ locale }: { locale: string }) {
               </div>
             ))}
           </div>
-          {data.statements.length === 0 ? <p className="muted">{t("empty")}</p> : null}
+          {data.statements.length === 0 ? (
+            <p className="muted">{data.issuedOn ? t("empty") : t("notIssued")}</p>
+          ) : null}
           {data.statements.length > 0 ? (
             <>
               <div className="table-scroll ledger-table">
@@ -223,13 +226,20 @@ export function CollectionsPage({ locale }: { locale: string }) {
             </>
           ) : null}
           <div className="actions">
-            <a
-              className="button button-secondary"
-              href={`/api/v1/admin/collections/export?month=${data.month}`}
-              download
-            >
-              {t("export")}
-            </a>
+            {/* The export holds real statements only (spec 031b FR-021): none, nothing to export. */}
+            {data.statements.some((row) => !row.demo) ? (
+              <a
+                className="button button-secondary"
+                href={`/api/v1/admin/collections/export?month=${data.month}`}
+                download
+              >
+                {t("export")}
+              </a>
+            ) : (
+              <button type="button" className="button button-secondary" disabled>
+                {t("export")}
+              </button>
+            )}
           </div>
         </>
       ) : null}

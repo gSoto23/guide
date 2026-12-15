@@ -376,9 +376,14 @@ legend {
   margin: var(--space) 0 0;
 }
 
-/* Disabled buttons must look disabled (for example "Leave" for the owner). */
-.button:disabled {
-  opacity: 0.5;
+/* Disabled buttons must look disabled (for example "Leave" for the owner) and stay legible
+   (spec 035, review D: Pagos' export): a flat gray fill with muted text, not a faded button. */
+:is(button, .button):disabled,
+:is(button, .button):disabled:hover {
+  border-color: var(--color-border);
+  background: var(--color-fill);
+  color: var(--color-text-muted);
+  box-shadow: none;
   cursor: not-allowed;
 }
 
@@ -1479,6 +1484,21 @@ main.public-main {
   min-width: 0;
   max-width: 22rem;
   margin-left: auto;
+}
+
+/* Spec 035 (review M-18): under 400 px the shell shows the logo mark only. */
+.brand-mark {
+  display: none;
+}
+
+@media (max-width: 399px) {
+  .app-header-brand .brand-mark {
+    display: block;
+  }
+
+  .app-header-brand .brand-logo {
+    display: none;
+  }
 }
 
 .side-nav {
@@ -4310,6 +4330,16 @@ div.segmented > .button[aria-current="true"],
   color: var(--color-link);
   font-size: 0.875rem;
   font-weight: 600;
+  /* Spec 035 (review D): chrome links carry no underline until hovered. */
+  text-decoration: none;
+}
+
+.admin-back:hover {
+  text-decoration: underline;
+}
+
+.app-header-brand {
+  text-decoration: none;
 }
 
 .admin-bottom-bar > ul {
@@ -5576,39 +5606,15 @@ div.segmented > .button[aria-current="true"],
 
 /* Host daily screens (spec 032a): Propiedades ------------------------------------------------ */
 
-.property-grid-tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  align-items: end;
-  justify-content: space-between;
-}
-
 .property-grid-layout {
   display: grid;
   gap: var(--space-4);
   align-items: start;
 }
 
-.property-add-tile {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  min-height: 160px;
-  border: 1px dashed var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.property-add-tile:hover {
-  border-color: var(--color-primary);
-  color: var(--color-tint);
+/* Spec 035 FR-020: three or more houses a row at 1440 px, beside the plan card. */
+.property-list.card-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
 }
 
 @media (min-width: 1024px) {
@@ -5633,6 +5639,7 @@ div.segmented > .button[aria-current="true"],
 }
 
 .property-tabs ul {
+  position: relative;
   display: flex;
   gap: var(--space-1);
   margin: 0;
@@ -5641,6 +5648,25 @@ div.segmented > .button[aria-current="true"],
   border-bottom: 1px solid var(--color-border);
   list-style: none;
   scrollbar-width: thin;
+}
+
+/* Spec 035 FR-017: the row's edges fade while more tabs hide there. */
+.property-tabs ul[data-hidden="end"] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+}
+
+.property-tabs ul[data-hidden="start"] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
+}
+
+.property-tabs ul[data-hidden="both"] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 2.5rem,
+    #000 calc(100% - 2.5rem),
+    transparent
+  );
 }
 
 .property-tabs a {
@@ -6498,6 +6524,10 @@ div.segmented.audit-kinds {
 
 .filter-bar .button {
   margin: 0;
+}
+
+.filter-bar .list-search {
+  flex: 1 1 16rem;
 }
 
 .filter-bar .filter-demo {

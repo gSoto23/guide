@@ -9,6 +9,7 @@ import { csvLanguage } from "@/lib/csv";
 import { workspacePath } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
 import { LoadingSkeleton } from "../loading-skeleton";
+import { PageHeader } from "../shell/page-header";
 
 /** Message keys of each starting option (properties.options.*). */
 const OPTION_KEYS = {
@@ -54,8 +55,7 @@ export function StartOptionsPanel({
   if (!workspace.canManage) {
     return (
       <>
-        <h1>{title ?? t("start.title")}</h1>
-        <p className="muted">{t("start.notAllowed")}</p>
+        <PageHeader title={title ?? t("start.title")} help={t("start.notAllowed")} />
       </>
     );
   }
@@ -63,14 +63,12 @@ export function StartOptionsPanel({
 
   return (
     <>
-      <p>
-        <Link className="back-link" href={`/${locale}/properties`}>
-          {t("start.back")}
-        </Link>
-      </p>
+      <PageHeader
+        back={{ href: `/${locale}/properties`, label: t("start.back") }}
+        title={title ?? t("start.title")}
+        help={subtitle}
+      />
       <Illustration data={noPropertiesScene} width={180} className="page-illustration" />
-      <h1>{title ?? t("start.title")}</h1>
-      {subtitle ? <p className="muted">{subtitle}</p> : null}
       <ul className="list-plain option-grid">
         {options.options.map(({ option, recommended }) => (
           <li

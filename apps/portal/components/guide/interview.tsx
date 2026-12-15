@@ -16,6 +16,7 @@ import { useWorkspace } from "@/lib/use-workspace";
 import { InterviewCodeField } from "./interview-code-field";
 import { MediaUploadButton } from "./media-upload";
 import { VoiceRecorder } from "./voice-recorder";
+import { BackLink } from "../shell/back-link";
 
 const POLL_MS = 3_000;
 /** Polling stops this long after the last answer; the drafts still land in the guide. */
@@ -134,11 +135,7 @@ export function Interview({
   if (limit) {
     return (
       <section aria-labelledby="interview-title" className="interview">
-        <p>
-          <Link className="back-link" href={`/${locale}${base}`}>
-            {t("editor.backToGuide")}
-          </Link>
-        </p>
+        <BackLink href={`/${locale}${base}`} label={t("editor.backToGuide")} />
         <h1 id="interview-title">{t("interview.title")}</h1>
         <p className="alert alert-warning" role="status">
           {t("aiHelpLimit", limit)}
@@ -312,11 +309,7 @@ export function Interview({
 
   return (
     <section aria-labelledby="interview-title" className="interview">
-      <p>
-        <Link className="back-link" href={`/${locale}${base}`}>
-          {t("editor.backToGuide")}
-        </Link>
-      </p>
+      <BackLink href={`/${locale}${base}`} label={t("editor.backToGuide")} />
       <h1 id="interview-title">{t("interview.title")}</h1>
       <p className="muted">{t("interview.intro")}</p>
       {busyElsewhere && <p className="alert alert-info">{t("interview.busyElsewhere")}</p>}

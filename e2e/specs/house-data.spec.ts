@@ -101,7 +101,8 @@ test("house data: access and codes, note warning, address, pin, overview, Invita
   expect(await page.content()).not.toContain(GATE + "<");
   await expect(page.getByLabel("Código del portón")).toHaveCount(0);
 
-  await page.getByRole("link", { name: "‹ Resumen" }).click();
+  // Spec 035 FR-016: the «Resumen» tab, not a back link to a sibling tab.
+  await page.locator(".property-tabs").getByRole("link", { name: "Resumen" }).click();
   const summary = page.locator(".house-summary");
   await expect(summary).toContainText("Portón y caja");
   await expect(summary).toContainText("2 códigos guardados");

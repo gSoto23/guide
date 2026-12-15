@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -12,6 +11,7 @@ import { HouseSummary } from "./house-summary";
 import { PropertyCoverCard } from "./property-cover";
 import { SetupSteps } from "./setup-steps";
 import { LoadingSkeleton } from "../loading-skeleton";
+import { BackLink } from "../shell/back-link";
 
 // Loaded after the facts, so the page stays inside its JavaScript budget (plan, Performance).
 // Shown only while editing, so it isn't part of the page's first download (Performance Budget).
@@ -140,11 +140,7 @@ export function PropertyFacts({ locale, propertyId }: { locale: string; property
 
   return (
     <>
-      <p>
-        <Link className="back-link" href={`/${locale}/properties`}>
-          {t("detail.back")}
-        </Link>
-      </p>
+      <BackLink href={`/${locale}/properties`} label={t("detail.back")} />
       {/* Feature 017 FR-016: one DOM order (cover, header, body, aside) that reads well on phones;
           from 1024 px a grid puts the cover and the summary cards in a side column. */}
       <div className="property-layout">

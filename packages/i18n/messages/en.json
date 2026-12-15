@@ -195,6 +195,7 @@
       },
       "searchHint": "Type to filter by name or area.",
       "filterLabel": "Filter properties",
+      "toolsLabel": "Search and filter",
       "filters": {
         "all": "All ({count})",
         "unfinished": "Guide unfinished ({count})"
@@ -668,7 +669,6 @@
     },
     "house": {
       "title": "House details",
-      "back": "‹ Overview",
       "loading": "Loading the house details…",
       "readOnly": "You can see these details, but only the owner or an admin changes them.",
       "times": "Times",
@@ -956,6 +956,7 @@
   },
   "settings": {
     "title": "Settings",
+    "back": "Settings",
     "loading": "Loading…",
     "help": "Assistant, plan, team, account and security",
     "workspace": {
@@ -1007,6 +1008,7 @@
     },
     "log": {
       "title": "Security log",
+      "back": "Security",
       "workspaceTab": "This workspace",
       "mineTab": "My account",
       "empty": "No events yet.",
@@ -1837,7 +1839,6 @@
   "extras": {
     "title": "Extras",
     "intro": "Optional services your guests can request from the guide, such as an airport pickup. You confirm each request and arrange payment with the guest; nothing is charged in the guide.",
-    "backToProperty": "Back to the property",
     "readOnly": "Only owners and admins can change the extras.",
     "empty": "No extras yet.",
     "suggestionsTitle": "Start from a suggestion",
@@ -2215,7 +2216,7 @@
     "readOnly": "Read-only: Guidesk never changes dates or availability on your platforms."
   },
   "stayView": {
-    "back": "Back to the calendar",
+    "back": "Calendar",
     "loading": "Loading stay…",
     "notFound": "We couldn't find that stay.",
     "dates": "Dates",
@@ -2807,7 +2808,7 @@
       },
       "panel": {
         "title": "Invoice to review",
-        "back": "‹ Back to the list",
+        "back": "Back to the list",
         "select": "Choose a purchase to see its invoice.",
         "amount": "Amount registered {amount}",
         "compare": "Compare it with the amount in the photo.",

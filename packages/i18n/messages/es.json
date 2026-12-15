@@ -195,6 +195,7 @@
       },
       "searchHint": "Escribe para filtrar por nombre o zona.",
       "filterLabel": "Filtrar propiedades",
+      "toolsLabel": "Buscar y filtrar",
       "filters": {
         "all": "Todas ({count})",
         "unfinished": "Guía sin terminar ({count})"
@@ -668,7 +669,6 @@
     },
     "house": {
       "title": "Datos de la casa",
-      "back": "‹ Resumen",
       "loading": "Cargando los datos de la casa…",
       "readOnly": "Puedes ver estos datos, pero solo el dueño o un administrador los cambia.",
       "times": "Horarios",
@@ -956,6 +956,7 @@
   },
   "settings": {
     "title": "Ajustes",
+    "back": "Ajustes",
     "loading": "Cargando…",
     "help": "Asistente, plan, equipo, cuenta y seguridad",
     "workspace": {
@@ -1007,6 +1008,7 @@
     },
     "log": {
       "title": "Registro de seguridad",
+      "back": "Seguridad",
       "workspaceTab": "Este workspace",
       "mineTab": "Mi cuenta",
       "empty": "Todavía no hay eventos.",
@@ -1837,7 +1839,6 @@
   "extras": {
     "title": "Extras",
     "intro": "Servicios opcionales que tus huéspedes pueden pedir desde la guía, como una recogida en el aeropuerto. Tú confirmas cada solicitud y acuerdas el pago con el huésped; en la guía no se cobra nada.",
-    "backToProperty": "Volver a la propiedad",
     "readOnly": "Solo propietarios y administradores pueden cambiar los extras.",
     "empty": "Todavía no hay extras.",
     "suggestionsTitle": "Empieza con una sugerencia",
@@ -2215,7 +2216,7 @@
     "readOnly": "Solo lectura: Guidesk no cambia fechas ni disponibilidad en tus plataformas."
   },
   "stayView": {
-    "back": "Volver al calendario",
+    "back": "Calendario",
     "loading": "Cargando estadía…",
     "notFound": "No encontramos esa estadía.",
     "dates": "Fechas",
@@ -2807,7 +2808,7 @@
       },
       "panel": {
         "title": "Factura por revisar",
-        "back": "‹ Volver a la lista",
+        "back": "Volver a la lista",
         "select": "Elige una compra para ver su factura.",
         "amount": "Monto registrado {amount}",
         "compare": "Compáralo con el monto en la foto.",

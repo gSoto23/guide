@@ -9,7 +9,13 @@ import {
   PropertyMonthCard,
   TodayStayCard,
 } from "../components/properties/property-summary-cards";
-import { currentPropertyTab, PROPERTY_TABS, propertyTabHref } from "../lib/property-tabs";
+import {
+  centredScroll,
+  currentPropertyTab,
+  hiddenEdges,
+  PROPERTY_TABS,
+  propertyTabHref,
+} from "../lib/property-tabs";
 
 const ID = "8f0c2a4e-1b7d-4c3e-9a51-2d6f7e8a9b0c";
 
@@ -51,6 +57,21 @@ describe("a house's tabs (spec 032a US3, T020)", () => {
     expect(at("/extras")).toBe("extras");
     expect(at("/share/poster")).toBe("share");
     expect(at("/settings")).toBe("settings");
+  });
+
+  it("scrolls the current tab to the middle of the row, within its range (spec 035 FR-017)", () => {
+    const row = { width: 358, scrollWidth: 760 };
+    expect(centredScroll({ left: 0, width: 90 }, row)).toBe(0);
+    expect(centredScroll({ left: 520, width: 110 }, row)).toBe(396);
+    expect(centredScroll({ left: 650, width: 110 }, row)).toBe(402);
+    expect(centredScroll({ left: 40, width: 90 }, { width: 900, scrollWidth: 760 })).toBe(0);
+  });
+
+  it("says which edges hide more tabs, for the fades", () => {
+    expect(hiddenEdges({ scrollLeft: 0, width: 358, scrollWidth: 760 })).toBe("end");
+    expect(hiddenEdges({ scrollLeft: 200, width: 358, scrollWidth: 760 })).toBe("both");
+    expect(hiddenEdges({ scrollLeft: 402, width: 358, scrollWidth: 760 })).toBe("start");
+    expect(hiddenEdges({ scrollLeft: 0, width: 900, scrollWidth: 900 })).toBe("none");
   });
 });
 

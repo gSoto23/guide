@@ -183,7 +183,7 @@ test("staff correct, cancel and reverse in «Todas las compras» (033b T025)", a
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator(".list-detail-list")).toBeHidden();
   await expectNoViolations(page, "reversed redemption at 390 px");
-  await panel.getByRole("link", { name: "‹ Volver a la lista" }).click();
+  await panel.getByRole("link", { name: "Volver a la lista" }).click();
   await expect(page.locator(".list-detail-list")).toBeVisible();
   await expectNoViolations(page, "redemptions at 390 px");
 });

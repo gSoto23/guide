@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PageHeader } from "../shell/page-header";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { CalendarResponse, CalendarStay } from "@guidesk/contracts";
@@ -104,8 +105,7 @@ export function CalendarView({ locale }: { locale: string }) {
 
   return (
     <>
-      <h1>{t("title")}</h1>
-      <p className="muted">{t("intro")}</p>
+      <PageHeader title={t("title")} help={t("intro")} />
       <div className="toolbar calendar-toolbar">
         <div className="calendar-nav">
           <button

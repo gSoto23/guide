@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { PageHeader } from "./shell/page-header";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { loadAuthClient, usePreloadAuthClient } from "@/lib/auth-client";
@@ -30,6 +31,7 @@ interface SessionItem {
 /** Passkeys, authenticator app, recovery codes, and sessions (FR-008 to FR-013, T062). */
 export function SecuritySettings({ locale }: { locale: string }) {
   const t = useTranslations("security");
+  const nav = useTranslations("settings");
   const router = useRouter();
   const ask = useConfirm();
   const me = useMe(locale);
@@ -139,7 +141,7 @@ export function SecuritySettings({ locale }: { locale: string }) {
 
   return (
     <>
-      <h1>{t("title")}</h1>
+      <PageHeader back={{ href: `/${locale}/settings`, label: nav("back") }} title={t("title")} />
       {/* The log had its own card in the old settings hub (spec 032c FR-018). */}
       <p>
         <Link href={`/${locale}/settings/security-log`}>

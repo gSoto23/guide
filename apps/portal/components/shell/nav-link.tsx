@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { MouseEvent, ReactNode } from "react";
+import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import {
   ADMIN_MORE_DESTINATIONS,
   currentAdminDestination,
@@ -78,6 +78,16 @@ export function MoreButton({
   area?: "host" | "admin";
 }) {
   const pathname = usePathname();
+  const target = area === "admin" ? "admin-more-menu" : "more-menu";
+  const [open, setOpen] = useState(false);
+  // Spec 035 FR-019: the button says it opens a menu and whether the menu is open.
+  useEffect(() => {
+    const menu = document.getElementById(target);
+    if (!menu) return;
+    const onToggle = (event: Event) => setOpen((event as ToggleEvent).newState === "open");
+    menu.addEventListener("toggle", onToggle);
+    return () => menu.removeEventListener("toggle", onToggle);
+  }, [target]);
   let current: boolean;
   if (area === "admin") {
     const destination = currentAdminDestination(pathname);
@@ -90,7 +100,10 @@ export function MoreButton({
     <button
       type="button"
       className={current ? "bottom-item is-current" : "bottom-item"}
-      popoverTarget={area === "admin" ? "admin-more-menu" : "more-menu"}
+      popoverTarget={target}
+      aria-haspopup="menu"
+      aria-expanded={open}
+      aria-controls={target}
     >
       {children}
     </button>
