@@ -12,6 +12,8 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 export function Modal({
   titleId,
   onClose,
+  busy = false,
+  modal = true,
   className,
   children,
 }: {
@@ -19,15 +21,30 @@ export function Modal({
   titleId: string;
   /** Escape calls this; the caller closes the dialog by no longer rendering it. */
   onClose: () => void;
+  /**
+   * While true, Escape and the browser's close requests are ignored, and a dialog the browser
+   * closed anyway opens again: a passkey prompt or a check is under way. The caller's own
+   * «Cancelar» still closes it.
+   */
+  busy?: boolean;
+  /**
+   * While false, the dialog stays open but isn't modal: no backdrop, and the page around it works.
+   * A passkey picker that a password manager (LastPass, 1Password, Bitwarden) draws into the page
+   * instead of the browser's own window can only be clicked then (staging, 2026-12-14).
+   */
+  modal?: boolean;
   className?: string;
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const close = useRef(onClose);
+  const busyNow = useRef(busy);
+  const modalNow = useRef(modal);
   const asked = useRef(false);
 
   useEffect(() => {
     close.current = onClose;
+    busyNow.current = busy;
   });
 
   // A layout effect: it closes the dialog during the commit that removes it, before any focus a
@@ -37,7 +54,7 @@ export function Modal({
     if (!element) return;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     asked.current = false;
-    element.showModal();
+    present(element, modalNow.current);
     element.querySelector<HTMLElement>(`#${CSS.escape(titleId)}`)?.focus();
     return () => {
       // Closed by the caller: the `close` event this fires must not ask again.
@@ -49,8 +66,22 @@ export function Modal({
     };
   }, [titleId]);
 
+  // Switching modes closes and opens the dialog again; the `close` event this fires finds it open.
+  useLayoutEffect(() => {
+    modalNow.current = modal;
+    const element = dialog.current;
+    if (!element?.open || !present(element, modal)) return;
+    if (!element.contains(document.activeElement)) {
+      element.querySelector<HTMLElement>(`#${CSS.escape(titleId)}`)?.focus();
+    }
+  }, [modal, titleId]);
+
   function requestClose() {
     if (asked.current) return;
+    if (busyNow.current) {
+      if (dialog.current && !dialog.current.open) present(dialog.current, modalNow.current);
+      return;
+    }
     asked.current = true;
     close.current();
   }
@@ -75,4 +106,25 @@ export function Modal({
       {children}
     </dialog>
   );
+}
+
+/** What `present` needs of a `<dialog>`. */
+interface DialogLike {
+  readonly open: boolean;
+  close(): void;
+  show(): void;
+  showModal(): void;
+  matches(selector: string): boolean;
+}
+
+/**
+ * Opens the dialog as a modal, or as a plain dialog while `modal` is false; one open in the other
+ * mode is closed first, since a dialog can't change modes while open. Returns whether it changed.
+ */
+export function present(element: DialogLike, modal: boolean): boolean {
+  if (element.open && element.matches(":modal") === modal) return false;
+  if (element.open) element.close();
+  if (modal) element.showModal();
+  else element.show();
+  return true;
 }
