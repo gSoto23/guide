@@ -165,7 +165,7 @@ confirms it server-side. The owner gets a receipt.
 
 **Why this priority**: The monthly charge is the revenue the plans exist for.
 
-**Independent Test**: On staging, a month with 1 Pro house for 31 days and 1 Business house for 10
+**Independent Test**: With the clock set, a month with 1 Pro house for 31 days and 1 Business house for 10
 days at list prices gives one charge of USD 5.00 + USD 3.23 = USD 8.23, paid after the simulated
 gateway confirms it, and one receipt.
 
@@ -196,7 +196,7 @@ the reply cap until a charge succeeds. Nothing stops.
 **Why this priority**: Declines happen every month for some cards; the path must be clear and must
 never break a guest's guide.
 
-**Independent Test**: On staging, a simulated decline card fails on the 1st, the 4th and the 8th;
+**Independent Test**: With the clock set, a simulated decline card fails on the 1st, the 4th and the 8th;
 the owner gets three emails, the banner shows, A7 shows «Tarjeta falló», and the cap drops to 50
 after the third failure; saving a new card retries at once and restores the cap when it succeeds.
 
