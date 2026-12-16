@@ -152,14 +152,21 @@ describe("admin accounts (T047)", () => {
       note: "Recarga de prueba",
     });
     expect(added.statusCode, added.body).toBeLessThan(300);
+    // After a failed charge every account has the Free replies, whatever its plans are.
+    const unpaid = await usage("cobro", "pro", 50);
+    await db.query(
+      `INSERT INTO plan_charge (workspace_id, month, currency, total_cents, status, failed_on)
+       VALUES ($1, '2026-11', 'USD', 500, 'failed', current_date)`,
+      [unpaid],
+    );
     const atCap = (
       await adminCall(ctx, staff, "GET", `/accounts?q=${tag}-cap&status=at_cap`)
     ).json<AccountList>();
     expect(new Set(atCap.items.map((item) => item.workspaceId))).toEqual(
-      new Set([capped, free, noHouse, pro, business]),
+      new Set([capped, free, noHouse, pro, business, unpaid]),
     );
     expect(atCap.items.every((item) => item.status === "at_cap")).toBe(true);
-    expect(atCap.totals.accounts).toBe(5);
+    expect(atCap.totals.accounts).toBe(6);
     for (const id of [freeBelow, proBelow, toppedUp]) {
       expect((await account(id)).status).toBe("ok");
     }

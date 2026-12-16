@@ -126,6 +126,8 @@ export function ItemCard({
   const [editingStep, setEditingStep] = useState(false);
   /** Remounts the editor when the server changed the text, such as after a move (FR-019). */
   const [editorKey, setEditorKey] = useState(0);
+  // Kept from the first render: the caller clears `added` before the text editor has loaded.
+  const [focusText] = useState(added);
   const pending = useRef<GuideDocument | null>(readLocalDraft<GuideDocument>(key));
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const card = useRef<HTMLLIElement | null>(null);
@@ -252,7 +254,7 @@ export function ItemCard({
             labelFor={labelFor}
             onChange={changed}
             ariaLabel={t("editor.textPlaceholder")}
-            autoFocus={added}
+            autoFocus={focusText && editorKey === 0}
             lockedFields={view.lockedFields.filter((field) => "isSet" in field)}
           />
         ) : (

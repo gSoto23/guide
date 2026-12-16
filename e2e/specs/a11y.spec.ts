@@ -239,7 +239,8 @@ test("guide builder screens have no WCAG A/AA violations (feature 003 T123)", as
     .getByRole("group", { name: "Agregar al bloque" })
     .getByRole("button", { name: "Texto", exact: true })
     .click();
-  await expect(page.getByRole("textbox", { name: "Escribe para tus huéspedes…" })).toBeVisible();
+  // V1 FD 19: the block's first text is ready to write, though its editor loads on demand.
+  await expect(page.getByRole("textbox", { name: "Escribe para tus huéspedes…" })).toBeFocused();
   await expectNoViolations(page, "block editor");
   // The manual reader and the listing reader open as sheets over the builder.
   for (const [action, heading] of [
