@@ -274,6 +274,12 @@ a {
   letter-spacing: 0.02em;
 }
 
+/* The light pill also over the home's cover, where the other controls turn white on a see-through
+   one: the red stays readable (5.04:1) whatever the photo. */
+.bar-emergency::before {
+  background: var(--fill);
+}
+
 /* Spec 036b FR-008: the destinations in the bar from 1024 px; the phone keeps the tab bar. */
 .topnav {
   display: none;
