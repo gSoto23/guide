@@ -32,7 +32,6 @@ export interface StaysListProps {
   propertyId: string;
   checkInTime: string | null;
   checkoutTime: string | null;
-  timeZone: string | null;
   /** Changes when a feed was added, removed, or refreshed, so the list reloads. */
   version?: number;
   /** Called after a stay is added, edited, hidden or cancelled here. */
@@ -166,7 +165,7 @@ export function StaysList(props: StaysListProps) {
   return (
     <section className="card house-stays" aria-labelledby="stays-title">
       <h2 id="stays-title">{t("title")}</h2>
-      <p className="muted">{t("intro", { zone: props.timeZone ?? t("zoneUnknown") })}</p>
+      <p className="muted">{t("intro")}</p>
       {message ? (
         <p
           className={`alert ${message.kind === "error" ? "alert-error" : "alert-info"}`}

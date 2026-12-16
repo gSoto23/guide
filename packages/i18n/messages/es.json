@@ -416,8 +416,7 @@
     },
     "stays": {
       "title": "Próximas estadías",
-      "intro": "Las fechas y horas están en la zona horaria de la propiedad ({zone}).",
-      "zoneUnknown": "sin definir",
+      "intro": "Las fechas y horas están en la hora local de la propiedad.",
       "loading": "Cargando estadías…",
       "empty": "No hay estadías próximas.",
       "dates": "{checkIn} – {checkout}",
@@ -1128,20 +1127,20 @@
         },
         "access": {
           "cross_workspace_denied": "Intento de abrir otro espacio de trabajo",
-          "role_denied": "Intento de usar algo fuera de su rol",
+          "role_denied": "Acción no permitida para su rol",
           "cross_business_denied": "Intento de abrir otro comercio"
         },
         "restricted_value": {
-          "reveal_denied": "Intento de ver un campo protegido",
-          "added": "Campo protegido agregado",
-          "changed": "Campo protegido cambiado",
-          "deleted": "Campo protegido eliminado",
-          "revealed": "Campo protegido visto",
-          "reveal_limited": "Demasiados campos protegidos vistos en una hora",
-          "made_public": "Campo protegido pasado a público",
-          "made_locked": "Campo público pasado a protegido",
-          "guest_revealed": "Campo protegido visto por un huésped",
-          "exported": "Campos protegidos copiados en un mensaje"
+          "reveal_denied": "Intento de ver un dato protegido",
+          "added": "Dato protegido agregado",
+          "changed": "Dato protegido cambiado",
+          "deleted": "Dato protegido eliminado",
+          "revealed": "Dato protegido visto",
+          "reveal_limited": "Demasiados datos protegidos vistos en una hora",
+          "made_public": "Dato protegido pasado a público",
+          "made_locked": "Dato público pasado a protegido",
+          "guest_revealed": "Un huésped vio un dato protegido",
+          "exported": "Datos protegidos copiados en un mensaje"
         },
         "import": {
           "started": "Importación de propiedades iniciada",
@@ -2224,8 +2223,8 @@
       "email": "correo"
     },
     "for": "Para",
-    "stay": "estadía {dates}",
-    "guestStay": "{guest}, estadía {dates}",
+    "stay": "estadía <d>{dates}</d>",
+    "guestStay": "{guest}, estadía <d>{dates}</d>",
     "received": "recibido {ago}",
     "via": "por {channel}",
     "noDate": "Sin fecha",
@@ -2242,7 +2241,6 @@
     "reasonText": "Mensaje para el huésped (opcional)",
     "reasonTextRequired": "Mensaje para el huésped (obligatorio con «Otro»)",
     "reasonTextHint": "Hasta 200 caracteres. El huésped lo ve en la guía.",
-    "send": "Enviar",
     "back": "Volver",
     "confirmed": "Aprobado. El huésped lo ve en la guía; el pago se coordina directo contigo.",
     "declined": "Rechazado. El huésped ve el motivo en la guía.",
@@ -2297,7 +2295,11 @@
       "both": "Los pedidos te llegan por <b>WhatsApp</b> al {number} y por <b>correo</b> a {email}",
       "none": "No tienes WhatsApp ni correo activos para los pedidos: tus huéspedes solo pueden pedir en las casas que tienen su propio contacto",
       "change": "Cambiar en Ajustes"
-    }
+    },
+    "guestDates": "{guest}, <d>{dates}</d>",
+    "priceEach": "{price}\u00a0c/u",
+    "sendDecline": "Enviar rechazo",
+    "sendCancel": "Enviar cancelación"
   },
   "analytics": {
     "title": "Analítica",

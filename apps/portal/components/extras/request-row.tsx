@@ -71,9 +71,15 @@ export function RequestRow({
       {request.quantity > 1 ? ` × ${request.quantity}` : null}
     </h3>
   );
+  // The price is the unit's, so with two or more it says «c/u».
+  const amount = formatMoney(locale, request.price, request.currency);
   const price = (
     <strong className="request-price">
-      {request.price === 0 ? t("free") : formatMoney(locale, request.price, request.currency)}
+      {request.price === 0
+        ? t("free")
+        : request.quantity > 1
+          ? t("priceEach", { price: amount })
+          : amount}
     </strong>
   );
   const state =
@@ -87,19 +93,27 @@ export function RequestRow({
 
   const dates = formatStay(request.stay.checkInDate, request.stay.checkoutDate, lang, now);
   const guest = request.stay.guestName;
+  // «16–20 dic» never splits after its dash.
+  const whole = { dates, d: (chunks: ReactNode) => <span className="nowrap">{chunks}</span> };
+  const stay = !guest
+    ? t.rich("stay", whole)
+    : wide
+      ? t.rich("guestStay", { guest, ...whole })
+      : t.rich("guestDates", { guest, ...whole });
   const line = [
-    request.propertyName,
-    !guest ? t("stay", { dates }) : wide ? t("guestStay", { guest, dates }) : `${guest}, ${dates}`,
     ...(wide && request.status === "waiting"
       ? [t("received", { ago: timeSince(locale, request.createdAt, now) })]
       : []),
     ...(request.channel && showChannel
       ? [t("via", { channel: t(`channels.${request.channel}`) })]
       : []),
-  ].join(" · ");
+  ].map((part) => ` · ${part}`);
   const details = (
     <>
-      <p className="request-line">{line}</p>
+      <p className="request-line">
+        {request.propertyName} · {stay}
+        {line}
+      </p>
       {request.answeredBy && request.answeredAt ? (
         <p className="request-line">
           {t("answeredBy", {

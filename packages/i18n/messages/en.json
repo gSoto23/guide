@@ -416,8 +416,7 @@
     },
     "stays": {
       "title": "Upcoming stays",
-      "intro": "Dates and times are in the property's time zone ({zone}).",
-      "zoneUnknown": "not set",
+      "intro": "Dates and times are in the property's local time.",
       "loading": "Loading stays…",
       "empty": "No upcoming stays.",
       "dates": "{checkIn} – {checkout}",
@@ -1128,20 +1127,20 @@
         },
         "access": {
           "cross_workspace_denied": "Attempt to open another workspace",
-          "role_denied": "Attempt to use something outside their role",
+          "role_denied": "Action not allowed for their role",
           "cross_business_denied": "Attempt to open another business"
         },
         "restricted_value": {
-          "reveal_denied": "Attempt to view a protected field",
-          "added": "Protected field added",
-          "changed": "Protected field changed",
-          "deleted": "Protected field deleted",
-          "revealed": "Protected field viewed",
-          "reveal_limited": "Too many protected fields viewed in an hour",
-          "made_public": "Protected field made public",
-          "made_locked": "Public field made protected",
-          "guest_revealed": "Protected field viewed by a guest",
-          "exported": "Protected fields copied into a message"
+          "reveal_denied": "Attempt to view a protected detail",
+          "added": "Protected detail added",
+          "changed": "Protected detail changed",
+          "deleted": "Protected detail deleted",
+          "revealed": "Protected detail viewed",
+          "reveal_limited": "Too many protected details viewed in an hour",
+          "made_public": "Protected detail made public",
+          "made_locked": "Public detail made protected",
+          "guest_revealed": "A guest viewed a protected detail",
+          "exported": "Protected details copied into a message"
         },
         "import": {
           "started": "Property import started",
@@ -2224,8 +2223,8 @@
       "email": "email"
     },
     "for": "For",
-    "stay": "stay {dates}",
-    "guestStay": "{guest}, stay {dates}",
+    "stay": "stay <d>{dates}</d>",
+    "guestStay": "{guest}, stay <d>{dates}</d>",
     "received": "received {ago}",
     "via": "by {channel}",
     "noDate": "No date",
@@ -2242,7 +2241,6 @@
     "reasonText": "Message for the guest (optional)",
     "reasonTextRequired": "Message for the guest (required with “Other”)",
     "reasonTextHint": "Up to 200 characters. The guest sees it in the guide.",
-    "send": "Send",
     "back": "Back",
     "confirmed": "Approved. The guest sees it in the guide; payment is arranged directly with you.",
     "declined": "Declined. The guest sees the reason in the guide.",
@@ -2297,7 +2295,11 @@
       "both": "Requests reach you on <b>WhatsApp</b> at {number} and by <b>email</b> at {email}",
       "none": "WhatsApp and email are both off for requests: your guests can only ask in the houses that have their own contact",
       "change": "Change in Settings"
-    }
+    },
+    "guestDates": "{guest}, <d>{dates}</d>",
+    "priceEach": "{price}\u00a0each",
+    "sendDecline": "Send rejection",
+    "sendCancel": "Send cancellation"
   },
   "analytics": {
     "title": "Analytics",

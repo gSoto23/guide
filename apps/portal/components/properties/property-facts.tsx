@@ -246,7 +246,6 @@ export function PropertyFacts({ locale, propertyId }: { locale: string; property
           propertyId={propertyId}
           checkInTime={property.checkInTime}
           checkoutTime={property.checkoutTime}
-          timeZone={property.timeZone}
         />
       ) : null}
     </div>

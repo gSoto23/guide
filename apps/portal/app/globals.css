@@ -847,6 +847,14 @@ input[type="radio"] {
   padding: 0;
 }
 
+/* Its text starts where the item's does. */
+.content-item > .button-danger-quiet {
+  width: auto;
+  min-height: 44px;
+  margin: 4px 0 0 calc(-1 * var(--space-2) - 1px);
+  padding: 0 var(--space-2);
+}
+
 .confirm {
   margin-top: calc(var(--space) / 2);
   padding: calc(var(--space) / 2) var(--space);
@@ -7301,6 +7309,10 @@ html:has(.save-bar) {
   font-weight: 600;
 }
 
+.nowrap {
+  white-space: nowrap;
+}
+
 .request-line {
   color: var(--color-text-muted);
   font-size: 0.875rem;
@@ -7417,6 +7429,14 @@ html:has(.save-bar) {
   height: 64px;
   object-fit: cover;
   border-radius: 10px;
+}
+
+/* An extra without a photo among others with one. */
+span.extra-thumb {
+  display: grid;
+  place-items: center;
+  background: var(--color-tile);
+  color: var(--color-text-muted);
 }
 
 .extra-text {

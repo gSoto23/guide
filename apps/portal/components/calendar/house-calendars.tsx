@@ -53,7 +53,6 @@ export function HouseCalendars({
           propertyId={propertyId}
           checkInTime={property.checkInTime}
           checkoutTime={property.checkoutTime}
-          timeZone={property.timeZone}
           version={version}
           onChanged={onStaysChanged}
         />

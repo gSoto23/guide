@@ -67,7 +67,7 @@ export function ReasonForm({
       </p>
       <div className="actions">
         <button type="submit" className="button button-primary" disabled={busy}>
-          {t("send")}
+          {t(action === "decline" ? "sendDecline" : "sendCancel")}
         </button>
         <button type="button" className="button button-secondary" onClick={onBack}>
           {t("back")}

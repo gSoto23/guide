@@ -93,10 +93,10 @@ test("requests by WhatsApp: Pendiente, wa.me, Rechazado with the reason", async 
   await expect(row).not.toContainText("WhatsApp");
   await row.getByRole("button", { name: "Rechazar" }).click();
   await row.getByLabel("Otro").check();
-  await row.getByRole("button", { name: "Enviar" }).click();
+  await row.getByRole("button", { name: "Enviar rechazo" }).click();
   await expect(row.getByLabel(/obligatorio con «Otro»/)).toBeFocused();
   await row.getByLabel(/obligatorio con «Otro»/).fill("Esa noche el chef no está.");
-  await row.getByRole("button", { name: "Enviar" }).click();
+  await row.getByRole("button", { name: "Enviar rechazo" }).click();
   await expect(page.getByText(/^Rechazado\. El huésped ve el motivo/)).toBeVisible();
   // Spec 032a: a decided request leaves «Por aprobar» for «Historial».
   await expect(row).toHaveCount(0);

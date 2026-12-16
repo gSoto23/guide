@@ -80,7 +80,11 @@ describe("Extras › Pedidos (spec 032a US5, T031)", () => {
     const html = row();
     expect(html).toContain(">Paseo en lancha × 2</h3>");
     expect(html).toMatch(/<span>Para<\/span> <strong>lun 14 dic, 9:00\sa\.\sm\.<\/strong>/);
-    expect(html).toContain("Casa Colibrí · estadía 12–15\u00a0dic · recibido hace 3 horas</p>");
+    // The unit's price says so, and the stay's dates never split.
+    expect(html).toContain('<strong class="request-price">USD\u00a030\u00a0c/u</strong>');
+    expect(html).toContain(
+      'Casa Colibrí · estadía <span class="nowrap">12–15\u00a0dic</span> · recibido hace 3 horas</p>',
+    );
     expect(html).toMatch(/<time class="request-due"[^>]*>Vence 13 dic<\/time>/);
     expect(html).toContain("«Somos cuatro»");
     expect(html).not.toContain("badge");
@@ -88,9 +92,15 @@ describe("Extras › Pedidos (spec 032a US5, T031)", () => {
 
   it("names the guest, and leaves out a quantity of one and the arrival on a phone", () => {
     const guest = { stay: { ...REQUEST.stay, guestName: "Valeria" }, quantity: 1 };
-    expect(row(guest)).toContain("Casa Colibrí · Valeria, estadía 12–15\u00a0dic · recibido hace");
+    const desktop = row(guest);
+    expect(desktop).toContain(
+      'Casa Colibrí · Valeria, estadía <span class="nowrap">12–15\u00a0dic</span> · recibido hace',
+    );
+    expect(desktop).toContain('<strong class="request-price">USD\u00a030</strong>');
     const phone = row(guest, { wide: false });
-    expect(phone).toContain("Casa Colibrí · Valeria, 12–15\u00a0dic</p>");
+    expect(phone).toContain(
+      'Casa Colibrí · Valeria, <span class="nowrap">12–15\u00a0dic</span></p>',
+    );
     expect(phone).toContain(">Paseo en lancha</h3>");
   });
 
@@ -173,7 +183,7 @@ describe("Extras › Pedidos (spec 032a US5, T031)", () => {
     const whatsapp = route({ whatsappEnabled: true });
     expect(whatsapp).toContain("por <strong>WhatsApp</strong> al +506\u00a08888\u00a07777");
     expect(whatsapp).not.toContain("correo");
-    expect(whatsapp).toContain('href="/es/settings/assistant">Cambiar en Ajustes</a>');
+    expect(whatsapp).toContain('href="/es/settings/contacts">Cambiar en Ajustes</a>');
     expect(whatsapp).not.toContain("8888 5555");
     expect(route({ emailEnabled: true })).toContain(
       "por <strong>correo</strong> a pedidos@example.com",

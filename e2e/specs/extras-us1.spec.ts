@@ -81,6 +81,8 @@ test("quickstart 1: the extras catalog", async ({ page }) => {
   // From 1024 px it is a button on the row, and the rules also say what the guest picks.
   await page.setViewportSize({ width: 1280, height: 900 });
   await expect(pickup).toContainText("El huésped elige fecha y hora");
+  // Its kind is its name, so the rules don't say it again.
+  await expect(late.locator(".extra-rules")).not.toContainText("Salida tardía");
   await pickup.getByRole("button", { name: "Editar", exact: true }).click();
   await expect(form).toBeVisible();
   await form.getByRole("button", { name: "Cancelar" }).click();

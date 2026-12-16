@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
+import { gift, Icon } from "@guidesk/ui";
 import type { ExtraInput, MemberExtra, MemberExtras, PropertyList } from "@guidesk/contracts";
 import { problemOf } from "@/lib/properties-api";
 import { useWide } from "@/lib/use-wide";
@@ -213,8 +214,11 @@ export function PropertyExtras({
             days: extra.weekdays.map((day) => t(`weekdayNames.${day}`)).join(", "),
           }),
     );
-    if (extra.turnover) parts.push(t(`rules.${extra.turnover}`));
-    else if (wide && extra.needsDate) {
+    if (extra.turnover) {
+      // «Salida tardía · Salida tardía» would say it twice.
+      const kind = t(`rules.${extra.turnover}`);
+      if (kind.toLowerCase() !== nameOf(extra, locale).trim().toLowerCase()) parts.push(kind);
+    } else if (wide && extra.needsDate) {
       const kind = extra.needsTime ? t("rules.dateTime") : t("rules.date");
       parts.push(
         extra.dateRange === "before_arrival" ? `${kind}, ${t("rules.beforeArrival")}` : kind,
@@ -226,6 +230,7 @@ export function PropertyExtras({
   };
 
   const embedded = addSlot !== undefined;
+  const someMedia = data.extras.some((extra) => extra.media);
   const add =
     canEdit && !editing ? (
       <button
@@ -263,6 +268,10 @@ export function PropertyExtras({
             height={76}
             loading="lazy"
           />
+        ) : someMedia ? (
+          <span className="extra-thumb">
+            <Icon data={gift} size={24} />
+          </span>
         ) : null}
         <div className="extra-text">
           <div className="extra-name">
@@ -394,10 +403,8 @@ export function PropertyExtras({
       )}
 
       {data.extras.length > 0 && (
-        // Rows without a photo stay in line with the others; with no photo at all, no column.
-        <ul
-          className={`list-plain extra-list${data.extras.some((extra) => extra.media) ? " has-photos" : ""}`}
-        >
+        // A row without a photo shows a tile in its place; with no photo at all, no column.
+        <ul className={`list-plain extra-list${someMedia ? " has-photos" : ""}`}>
           {data.extras.map(row)}
         </ul>
       )}

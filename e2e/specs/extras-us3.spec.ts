@@ -68,7 +68,7 @@ test("quickstart 3: hosts answer requests", async ({ page, browser }) => {
   await decline.click();
   await cleaningRow.getByLabel("Sin cupo").check();
   await cleaningRow.getByLabel("Mensaje para el huésped (opcional)").fill("Esa semana no tenemos personal.");
-  await cleaningRow.getByRole("button", { name: "Enviar" }).click();
+  await cleaningRow.getByRole("button", { name: "Enviar rechazo" }).click();
   await expect(page.getByText(/^Rechazado\. El huésped ve el motivo/)).toBeVisible();
   await expect(page.getByText("No hay pedidos por aprobar.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Por aprobar", exact: true })).toBeFocused();

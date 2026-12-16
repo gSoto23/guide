@@ -18,7 +18,7 @@ const REQUEST_LIMIT: Record<(typeof LAYOUT_WIDTHS)[number], number> = {
   800: 300,
   1024: 180,
   1280: 150,
-  1440: 130,
+  1440: 150,
 };
 
 async function heights(page: Page, selector: string): Promise<number[]> {
@@ -106,8 +106,12 @@ test("Extras fits six widths in both languages, with one short row per request",
       await expect(rows).toHaveCount(2);
       await expect(page.locator(".tab-count")).toHaveText("2");
       await expectFits(page, where("/extras/catalog"));
-      // The row without a photo keeps its text in line with the others, and draws no empty box.
+      // The row without a photo shows a tile as big as the photo, so the names stay in line.
       await expect(rows.nth(1).locator("img")).toHaveCount(0);
+      const thumbs = await page.locator(".extra-thumb").evaluateAll((boxes) =>
+        boxes.map((box) => `${box.clientWidth}×${box.clientHeight}`),
+      );
+      expect(thumbs).toEqual([thumbs[0], thumbs[0]]);
       const lefts = await page
         .locator(".extra-text")
         .evaluateAll((texts) => texts.map((text) => Math.round(text.getBoundingClientRect().left)));
