@@ -233,6 +233,28 @@ describe("what counts as paid (FR-015)", () => {
       "billing.receipt",
     ]);
   });
+
+  it("sends no other order when a declined one was paid with another amount", async () => {
+    const account = await example();
+    await world.tick(MORNING);
+    const charge = await onlyCharge(account);
+    const declined = answering({ status: "declined", code: "05" });
+    expect(await world.charge(MORNING, { chargeId: charge.id }, declined)).toBe("declined");
+    world.alerts.length = 0;
+    const sent: string[] = [];
+    const late: PaymentPort = {
+      ...answering({ status: "paid", reference: "LATE", amountCents: 822, currency: "USD" }),
+      chargeCard: async (order) => {
+        sent.push(order.orderNumber);
+      },
+    };
+    const retryDay = "2031-04-04T14:25:00Z";
+    expect(await world.charge(retryDay, { chargeId: charge.id }, late)).toBe("mismatch");
+    expect(sent).toEqual([]);
+    expect(world.alerts).toEqual(["billing_amount_mismatch"]);
+    expect(await world.attempts(charge.id)).toHaveLength(1);
+    expect((await onlyCharge(account)).status).toBe("declined");
+  });
 });
 
 describe("removed cards", () => {

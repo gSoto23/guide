@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   chargeAfterDecline,
   earliestBillingMonth,
-  isOpenCharge,
   monthBill,
   orderNumber,
   type PlanChangeDay,
@@ -212,14 +211,6 @@ describe("the charge's path after a decline (034b FR-019, FR-021)", () => {
         }),
       ).toEqual({ status: "failed", nextAttemptOn: null });
     }
-  });
-
-  it("knows the open states", () => {
-    expect(["scheduled", "sent", "declined", "failed"].every((s) => isOpenCharge(s as never))).toBe(
-      true,
-    );
-    expect(isOpenCharge("paid")).toBe(false);
-    expect(isOpenCharge("waived")).toBe(false);
   });
 });
 

@@ -98,7 +98,8 @@ paid or waived.
   file at that moment.
 - Before a new attempt, the worker asks again about the charge's earlier orders. If one turns out
   paid, the charge is paid and nothing new is sent (the spec's late confirmation).
-- An amount or currency that differs is never paid: it stays waiting and raises an alert.
+- An amount or currency that differs is never paid: it raises an alert and nothing new is sent, also
+  when it comes late for an order that was declined.
 
 **Alternatives**: trusting the charge call's own answer (FR-015 asks for the status read, and
 Tilopay gives no shape for a decline).

@@ -122,7 +122,8 @@ export async function runBillingCharge(
       staff,
     };
     if (causeNow(charge, input) === null) return outcome;
-    if (await paidEarlier(deps, charge)) return "paid";
+    const earlier = await paidEarlier(deps, charge);
+    if (earlier) return earlier;
     const opened = await deps.db.transaction(async (tx) => {
       const locked = await chargeWithAttempts(tx, job.chargeId, true);
       const cause = locked && causeNow(locked, input);
@@ -212,21 +213,25 @@ async function settle(
 
 /**
  * Whether an order the gateway declined, or that it never had, turned out paid after all: then the
- * month is paid and nothing new is sent. With no answer now, nothing is sent either: the job fails
- * and is tried again.
+ * month is paid and nothing new is sent. Nothing is sent either when it was paid with another amount,
+ * which a person must look at, or with no answer now: then the job fails and is tried again.
  */
-async function paidEarlier(deps: BillingChargeDeps, charge: ChargeWithAttempts): Promise<boolean> {
+async function paidEarlier(
+  deps: BillingChargeDeps,
+  charge: ChargeWithAttempts,
+): Promise<"paid" | "mismatch" | null> {
   for (const attempt of charge.attempts) {
     if (!attempt.orderNumber) continue;
     const answer = await deps.payments.orderStatus(attempt.orderNumber);
     if (answer.status === "unknown") {
       throw new Error(`plan charge ${charge.id}: an earlier order has no answer`);
     }
-    if (answer.status !== "paid" || !rightAmount(deps, charge, answer)) continue;
+    if (answer.status !== "paid") continue;
+    if (!rightAmount(deps, charge, answer)) return "mismatch";
     await close(deps, charge, attempt, { result: "paid", reference: answer.reference });
-    return true;
+    return "paid";
   }
-  return false;
+  return null;
 }
 
 /** FR-015: an amount or a currency that differs is never taken as paid, and a person must look. */
