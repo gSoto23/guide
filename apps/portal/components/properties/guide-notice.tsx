@@ -27,7 +27,8 @@ export function GuideNotice({
     .slice(0, 3)
     .map((topic) => topicName(g, topic.topicId));
   const incomplete = guide ? topics.length > 0 : state.completeness < 100;
-  const changes = state.hasUnpublishedChanges;
+  // Opening the guide is what brings this up to date, so the property read beside it can lag.
+  const changes = (guide ?? state).hasUnpublishedChanges;
   if (!incomplete && !changes) return null;
   const lines = [
     topics.length > 0

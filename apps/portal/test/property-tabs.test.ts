@@ -79,6 +79,8 @@ describe("a house's Resumen (spec 032a US3, T021; order of 2026-12-16)", () => {
     state: Partial<NonNullable<PropertyDetail["guide"]>>,
     topics: string[] | null = [],
     canManage = true,
+    /** The guide read's own flag, when it differs from the property read's. */
+    guideChanged = state.hasUnpublishedChanges ?? false,
   ) =>
     render(
       createElement(GuideNotice, {
@@ -93,7 +95,10 @@ describe("a house's Resumen (spec 032a US3, T021; order of 2026-12-16)", () => {
           },
         } as PropertyDetail,
         guide: topics
-          ? ({ missingTopics: topics.map((topicId) => ({ topicId })) } as GuideView)
+          ? ({
+              missingTopics: topics.map((topicId) => ({ topicId })),
+              hasUnpublishedChanges: guideChanged,
+            } as GuideView)
           : null,
         canManage,
       }),
@@ -115,6 +120,9 @@ describe("a house's Resumen (spec 032a US3, T021; order of 2026-12-16)", () => {
     const changes = notice({ hasUnpublishedChanges: true });
     expect(changes).toContain("Tienes cambios sin publicar");
     expect(changes).toContain("Revisar y publicar");
+    // The guide read brings the flag up to date, so it wins over the property's.
+    expect(notice({}, [], true, true)).toContain("Tienes cambios sin publicar");
+    expect(notice({ hasUnpublishedChanges: true }, [], true, false)).toBe("");
     // The guide's read failed: the score alone says it is not complete.
     expect(notice({ completeness: 60 }, null)).toContain("pero va al 60");
   });
