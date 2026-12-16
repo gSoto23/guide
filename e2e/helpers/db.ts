@@ -51,6 +51,11 @@ export function querySql<T>(statement: string, params: unknown[] = []): T[] {
   return JSON.parse(result.stdout || "[]") as T[];
 }
 
+/** Starts the guide's requests-a-minute count again, for a test that opens many guest pages. */
+export function clearGuestLimit(): void {
+  runSql("DELETE FROM rate_limit_bucket WHERE key LIKE 'guest:ip:%'");
+}
+
 export async function workspaceIdOf(page: Page): Promise<string> {
   const me = (await (await page.request.get("/api/v1/me")).json()) as { lastWorkspaceId: string };
   return me.lastWorkspaceId;

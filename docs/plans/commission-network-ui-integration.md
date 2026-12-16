@@ -225,7 +225,8 @@ system §2.1.
 
     Both logos are inline SVGs that we host, drawn with presentation attributes or classes, never
     a `style` attribute. Each follows its owner's brand guidelines, which the spec checks when it
-    builds the button. Instagram, TikTok, Google Maps and Waze stay text links (C23).
+    builds the button. Instagram and TikTok stay text links (C23); the map apps are
+    buttons with logo and name since spec 036b (GH-3, ADR-0011).
   - **Google Maps (the founder's decision, 2026-12-08; §5.4).** G1 and G5 show a Google Maps
     Embed iframe. The pin pickers (H4, H5, A2) load the Maps JavaScript API. This is a recorded
     exception to the no-third-party rule, limited to those pages and routes. It needs an ADR

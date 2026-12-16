@@ -288,6 +288,7 @@ guide's size gate runs at the end of every story.
 
 - [X] T072 [US7] GH-3 as changed: `packages/guest-ui/src/components/map-links.tsx`, `packages/ui/src/brands/map-mark.tsx` and `guide.css` draw three equal buttons with logo and name; delete the tile styles and `ownTile`; the unit tests, `guide-v2.spec.ts` (320, 375 and 1440 px), the ADR-0011 amendment and the design system follow
 - [X] T073 [US5] `guide.css` `.bar-row`, `.bar-back` and `.bar-lang`, and `frame.tsx`: a sub-page's bar fits from 320 px, with no overlap (FR-027); `layout-sweep.spec.ts` checks it at 320, 390 and 1440 px
+- [X] T074 [US5] From 64rem a long title ends in an ellipsis before the destinations (`guide.css` `.bar-name`); `layout-sweep.spec.ts` checks it with a long extra's name at 1024 px (audit of #137, in #136)
 
 ## Dependencies
 

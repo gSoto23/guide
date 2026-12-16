@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readyPlace, seedBusiness, stayLink, type BenefitsPlace } from "../helpers/benefits";
+import { clearGuestLimit } from "../helpers/db";
 import { addExtra } from "../helpers/extras";
 import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 import { businessIdOf } from "../helpers/provider";
@@ -166,8 +167,9 @@ async function expectNoSideways(page: Page, where: string): Promise<void> {
 }
 
 /**
- * Spec 036b FR-027: once scrolled, a sub-page's bar shows its title between the back link and the
- * actions: nothing overlaps, the label stays on one line, and «SOS» stays on the screen.
+ * Spec 036b FR-027: once scrolled, a sub-page's bar shows its title between the back link and what
+ * comes next, the destinations on a desktop: nothing overlaps, the label stays on one line, and
+ * «SOS» stays on the screen.
  */
 async function expectBarFits(page: Page, width: number, where: string): Promise<void> {
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -178,13 +180,14 @@ async function expectBarFits(page: Page, width: number, where: string): Promise<
   };
   const label = await box(".bar-back span");
   const title = await box(".bar-name");
+  const next = await box(width < 1024 ? ".bar-actions" : ".topnav");
   const actions = await box(".bar-actions");
   expect(label.height, `${where}: the back label wraps`).toBeLessThan(36);
   expect(title.x, `${where}: the title is over the back label`).toBeGreaterThanOrEqual(
     label.x + label.width,
   );
   expect(title.width, `${where}: no room for the title`).toBeGreaterThan(32);
-  expect(actions.x, `${where}: the actions are over the title`).toBeGreaterThanOrEqual(
+  expect(next.x, `${where}: the title is over what follows it`).toBeGreaterThanOrEqual(
     title.x + title.width,
   );
   expect(actions.x + actions.width, `${where}: «SOS» leaves the screen`).toBeLessThanOrEqual(width);
@@ -205,7 +208,10 @@ test("the guest guide and the public pages keep whole words at 390, 1280 and 144
   });
   await signIn(page, uniqueEmail("layout-guest"));
   const guide = await publishGuide(page, { name: "Casa Barrido", place: SWEEP_PLACE });
-  const extra = await addExtra(page, guide, { name: { es: "Traslado al aeropuerto" }, price: 40 });
+  const extra = await addExtra(page, guide, {
+    name: { es: "Traslado privado al aeropuerto de Liberia con una parada" },
+    price: 40,
+  });
   const stay = await addStay(page, guide, 0);
   const link = await stayLink(page, guide, stay.id);
 
@@ -244,6 +250,7 @@ test("the guest guide and the public pages keep whole words at 390, 1280 and 144
       await expectWholeWords(visitor, "main", `${route} at ${width} px`);
     }
   }
+  clearGuestLimit();
   const subPages = [
     new URL(block, home).href,
     `${home}/extras/${extra.id}`,
@@ -251,7 +258,7 @@ test("the guest guide and the public pages keep whole words at 390, 1280 and 144
     `${home}/benefits/points`,
     `${home}/benefits/redeem`,
   ];
-  for (const width of [320, 390, 1440]) {
+  for (const width of [320, 390, 1024, 1440]) {
     await guest.setViewportSize({ width, height: width === 1440 ? 900 : 844 });
     for (const route of subPages) {
       await guest.goto(route);
