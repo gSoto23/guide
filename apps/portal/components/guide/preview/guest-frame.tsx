@@ -11,6 +11,7 @@ import {
   GuestSection,
   GuestViewContext,
   guideChrome,
+  mapEmbedUrl,
   sectionTitle,
   type GuestLocale,
   type GuestViewState,
@@ -80,10 +81,18 @@ export function GuestPreviewFrame({
   const frame = useRef<HTMLIFrameElement>(null);
   const navigate = useRef(onNavigate);
   const [body, setBody] = useState<HTMLElement | null>(null);
+  // The «Cómo llegar» sheet's map address, built from the guide's data as the guest page does, so
+  // nothing read back from the frame's page becomes an address (CodeQL js/xss-through-dom).
+  const { map, language: guideLanguage } = preview.guide;
+  const mapSrc = useRef<string | null>(null);
 
   useEffect(() => {
     navigate.current = onNavigate;
   }, [onNavigate]);
+  useEffect(() => {
+    mapSrc.current =
+      map?.plusCode && mapsKey ? mapEmbedUrl(map.plusCode, mapsKey, guideLanguage) : null;
+  }, [map, mapsKey, guideLanguage]);
 
   useEffect(() => {
     const element = frame.current;
@@ -105,9 +114,12 @@ export function GuestPreviewFrame({
       const sheet = anchor.ownerDocument.getElementById(anchor.getAttribute("data-sheet") ?? "");
       if (sheet && sheet.tagName === "DIALOG") {
         const dialog = sheet as HTMLDialogElement;
-        dialog.querySelectorAll("iframe[data-src]:not([src])").forEach((map) => {
-          map.setAttribute("src", map.getAttribute("data-src") ?? "");
-        });
+        const src = mapSrc.current;
+        if (src) {
+          dialog.querySelectorAll("iframe[data-src]:not([src])").forEach((mapFrame) => {
+            mapFrame.setAttribute("src", src);
+          });
+        }
         dialog.showModal();
         return;
       }
