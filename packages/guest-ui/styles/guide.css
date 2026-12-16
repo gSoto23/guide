@@ -2198,6 +2198,14 @@ dialog.sheet::backdrop {
   margin: 0;
 }
 
+/* Spec 036b FR-042: the bar is 12 px taller on phones, and this gives them back, so the first
+   business still ends above the tabs at 390 × 844 px (V1-09). */
+@media (max-width: 63.99rem) {
+  .benefits-results > section:first-child > .group-title {
+    margin-top: 1rem;
+  }
+}
+
 .chips[data-more] {
   mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
 }

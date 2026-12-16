@@ -555,7 +555,8 @@ visited it before the deploy and look at the tab.
 - **FR-042** (founder 2026-12-16): Below 1024 px the bar's visible pills MUST stand 10 px from the
   top edge (plus the device's safe area), 8 px apart, and «SOS» MUST end where the page's cards do:
   at 16 px, or at the safe area when it is larger. Both stay at least 44 × 44 px to the touch, at
-  rest and once scrolled, on the home and on sub-pages. From 1024 px nothing changes.
+  rest and once scrolled, on the home and on sub-pages. From 1024 px nothing changes. The first
+  business of «Beneficios» MUST still end above the tabs at 390 × 844 px.
 
 **Cross-cutting**
 
