@@ -6841,7 +6841,16 @@ html:has(.save-bar) {
   display: none;
 }
 
-@media (min-width: 768px) {
+/* The longest name fits whole at 320 px: less room between it and the arrow. */
+.preview-modes .preview-view-narrow select {
+  padding-right: 36px;
+}
+
+.preview-modes .preview-view-narrow {
+  margin-bottom: var(--space-3);
+}
+
+@media (min-width: 1024px) {
   .preview-modes .preview-view-wide {
     display: block;
   }
@@ -6951,7 +6960,12 @@ html:has(.save-bar) {
 @media (min-width: 1024px) {
   .preview-layout {
     display: grid;
-    grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr);
+    --phone: calc(390px + 16px);
+
+    /* The phone keeps its 390 px while the controls fit beside it; at 1024 px it gives up a few. */
+    grid-template-columns:
+      clamp(18rem, 100% - var(--phone) - var(--space-6), 24rem)
+      minmax(0, var(--phone));
     gap: var(--space-6);
     align-items: start;
   }
@@ -6962,7 +6976,6 @@ html:has(.save-bar) {
   }
 
   .preview-phone {
-    width: calc(390px + 16px);
     border: 8px solid var(--color-text);
     border-radius: 2rem;
     overflow: hidden;
@@ -7555,6 +7568,16 @@ a.stat-tile-body:hover {
   .list-detail-detail {
     border-radius: var(--radius-md);
     background: var(--color-surface);
+  }
+
+  /* A detail made of a title and cards, not one card with its own padding. */
+  .list-detail-padded {
+    padding: var(--space-5);
+  }
+
+  /* White on white: the cards' text starts where the title does. */
+  .list-detail-padded .business-detail > .card {
+    padding-inline: 0;
   }
 
   .list-detail .list-detail-back {

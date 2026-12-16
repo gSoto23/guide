@@ -65,17 +65,21 @@ describe("the preview controls (spec 032b FR-023)", () => {
     );
     expect(html).toContain("Ver como");
     for (const label of [
-      "Huésped con enlace de estadía",
-      "Enlace de la propiedad",
-      "Fuera de una estadía",
+      "Huésped durante su estadía",
+      "Cualquiera con el QR de la casa",
+      "Huésped que ya se fue",
       "Español",
       "Inglés",
     ]) {
       expect(html).toContain(label);
     }
-    expect(html).toMatch(/aria-current="true"[^>]*>Huésped con enlace de estadía</);
+    // The radios beside the phone and the select under 1024 px show the same choice.
+    expect(html).toMatch(/<input type="radio"[^>]* checked="" value="stay"\/>/);
+    expect(html).toMatch(/<option value="stay" selected="">Huésped durante su estadía</);
     // Changing the guest keeps the language (US2 #3).
-    expect(html).toContain(`${BASE}/preview?source=draft&amp;view=outside&amp;lang=en`);
+    expect(
+      previewHref(BASE, { source: "draft", view: "stay", lang: "en" }, { view: "outside" }),
+    ).toBe(`${BASE}/preview?source=draft&view=outside&lang=en`);
     expect(previewHref(BASE, { source: "draft", view: "stay" }, { lang: "en" })).toBe(
       `${BASE}/preview?source=draft&view=stay&lang=en`,
     );

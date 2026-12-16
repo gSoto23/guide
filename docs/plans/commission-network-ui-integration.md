@@ -658,6 +658,8 @@ with the stay's data. Portal routes sit under `/{locale}`.
 - **Changed by the founder on 2026-12-15 (V1):** on the phone, while a stay is active, «Estadía de
   hoy» goes right after the tabs and the house's name, before the photo and the facts. The desktop
   keeps it in the side column.
+- **On the phone, since 2026-12-16:** «Guía», «Este mes» and «Enlace de la propiedad» come before
+  «Calendarios» and «Próximas estadías» (`visual-review.md` H5).
 - **Tab routes:**
 
   | Tab | Route |
@@ -773,7 +775,9 @@ with the stay's data. Portal routes sit under `/{locale}`.
   test chat.
 - **Structure:**
   1. «Casa Colibrí · Vista previa» and «Muestra los cambios sin publicar».
-  2. «Ver como»: Huésped con enlace de estadía, Enlace de la propiedad, Fuera de una estadía.
+  2. «Ver como»: Huésped durante su estadía, Cualquiera con el QR de la casa, Huésped que ya se
+     fue (the founder's names of 2026-12-16): radios beside the phone on a desktop, a select on a
+     phone.
   3. Idioma: Español, English.
   4. «Probar el chat»: question, answer and source chip; «Escribe una pregunta de prueba». These
      questions do not count against the plan's reply cap. They have a small cap of their own

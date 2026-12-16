@@ -1477,9 +1477,9 @@
       "showsDraft": "Muestra los cambios sin publicar.",
       "viewAs": "Ver como",
       "views": {
-        "stay": "Huésped con enlace de estadía",
-        "property": "Enlace de la propiedad",
-        "outside": "Fuera de una estadía"
+        "stay": "Huésped durante su estadía",
+        "property": "Cualquiera con el QR de la casa",
+        "outside": "Huésped que ya se fue"
       },
       "content": "Contenido",
       "frameTitle": "Vista previa de la guía"

@@ -172,7 +172,11 @@ test("admin and the provider panel use the desktop width, not a phone column (st
   await openAdmin(page, `/businesses/${businessId}`);
   await expect(page.locator(".list-detail-detail")).toBeVisible();
   expect((await box(page.getByRole("main"))).width).toBeGreaterThan(900);
-  expect((await box(page.locator(".list-detail-detail"))).width).toBeGreaterThan(450);
+  const pane = await box(page.locator(".list-detail-detail"));
+  expect(pane.width).toBeGreaterThan(450);
+  // The business's name keeps clear of the pane's edge.
+  const name = await box(page.locator(".list-detail-detail").getByRole("heading").first());
+  expect(name.x - pane.x).toBeGreaterThanOrEqual(16);
 
   const owner = uniqueEmail("wide-owner");
   createAccess(businessId, owner, "owner");

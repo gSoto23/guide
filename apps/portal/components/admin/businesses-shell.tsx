@@ -146,7 +146,7 @@ export function BusinessesShell({ locale, children }: { locale: string; children
         </section>
         {/* No empty placeholder beside an empty list (spec 035 FR-031). */}
         {selected || !list || list.items.length > 0 ? (
-          <div className="list-detail-detail">{children}</div>
+          <div className="list-detail-detail list-detail-padded">{children}</div>
         ) : null}
       </div>
     </BusinessesContext.Provider>

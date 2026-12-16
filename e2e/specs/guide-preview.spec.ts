@@ -12,6 +12,36 @@ import { LOCKBOX, WIFI_PASSWORD, publishGuide, signIn, uniqueEmail } from "../he
  */
 const guestPage = (page: Page) => page.frameLocator('iframe[title="Vista previa de la guía"]');
 
+/** Every control ends before the phone, whole, with no sideways scroll, from 1024 to 1440 px. */
+async function expectControlsBesidePhone(page: Page, group: string, title: string): Promise<void> {
+  const radios = page.getByRole("group", { name: group }).getByRole("radio");
+  await expect(radios).toHaveCount(3);
+  for (const width of [1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const phone = (await page.locator(`iframe[title="${title}"]`).boundingBox())!;
+    expect(phone.width, `the phone at ${width} px`).toBeGreaterThanOrEqual(width < 1280 ? 360 : 390);
+    const options = await page
+      .locator(".preview-modes label:visible, .preview-modes .button:visible, #test-chat")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => ({
+          text: node.textContent?.trim().slice(0, 40) ?? "",
+          right: node.getBoundingClientRect().right,
+          cut: node.scrollWidth > node.clientWidth + 1,
+        })),
+      );
+    expect(options.length).toBeGreaterThan(5);
+    for (const option of options) {
+      const where = `«${option.text}» at ${width} px`;
+      expect(option.right, `${where}: ends before the phone`).toBeLessThan(phone.x);
+      expect(option.cut, `${where}: cut`).toBe(false);
+    }
+    const sideways = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(sideways, `sideways scroll at ${width} px`).toBeLessThanOrEqual(0);
+  }
+}
+
 test("the preview shows the guest page for each guest, codes hidden", async ({ page }) => {
   test.setTimeout(120_000);
   await signIn(page, uniqueEmail("guide-preview"));
@@ -24,8 +54,29 @@ test("the preview shows the guest page for each guest, codes hidden", async ({ p
   expect(csp).not.toContain("maps.googleapis.com");
   await expect(page.getByRole("heading", { name: "Casa Colibrí · Vista previa" })).toBeVisible();
   // Spec 035 R3: on a phone «Ver como» is a select.
-  const views = page.getByLabel("Ver como");
+  const views = page.getByRole("combobox", { name: "Ver como" });
   await expect(views).toHaveValue("property");
+  // The longest name fits whole, with room for the arrow, on the narrowest phones. Measured in
+  // Arial, as wide as the iPhone's and Android's own fonts (CI's default font is wider).
+  for (const width of [320, 375]) {
+    await page.setViewportSize({ width, height: 800 });
+    const spare = await views.evaluate((select: HTMLSelectElement) => {
+      const style = getComputedStyle(select);
+      const context = document.createElement("canvas").getContext("2d")!;
+      context.font = `${style.fontSize} Arial`;
+      const longest = Math.max(
+        ...[...select.options].map((option) => context.measureText(option.text).width),
+      );
+      return (
+        select.clientWidth -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.paddingRight) -
+        longest
+      );
+    });
+    expect(spare, `«Ver como» at ${width} px`).toBeGreaterThanOrEqual(0);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
   const guest = guestPage(page);
   await expect(guest.getByRole("heading", { name: "Casa Colibrí", level: 1 })).toBeVisible();
   // 032c staging F1: a `srcdoc` document, so the map's request carries the portal's origin as
@@ -59,7 +110,7 @@ test("the preview shows the guest page for each guest, codes hidden", async ({ p
   await expect(guest.locator("main")).toBeFocused();
 
   // With the stay link: a sample stay, and the code masked behind an inert «Mostrar código».
-  await views.selectOption({ label: "Huésped con enlace de estadía" });
+  await views.selectOption({ label: "Huésped durante su estadía" });
   await expect(page).toHaveURL(/view=stay/);
   await expect(guest.getByRole("heading", { name: "Tu estadía" })).toBeVisible();
   await guest.getByRole("link", { name: /Bienvenida y check-in/ }).click();
@@ -67,7 +118,7 @@ test("the preview shows the guest page for each guest, codes hidden", async ({ p
   await guest.getByRole("button", { name: "Mostrar código" }).first().click();
   await expect(guest.getByText("••••").first()).toBeVisible();
 
-  await views.selectOption({ label: "Fuera de una estadía" });
+  await views.selectOption({ label: "Huésped que ya se fue" });
   await expect(page).toHaveURL(/view=outside/);
   await expect(guest.getByText("Tu estadía terminó.").first()).toBeVisible();
   // 032c staging F2: the banner a guest gets from an ended stay link, with or without codes.
@@ -109,8 +160,22 @@ test("on a desktop the guest page is a phone beside the controls", async ({ page
   await page.goto(`/es/properties/${guide.propertyId}/guide/preview?view=stay`);
   const guest = guestPage(page);
   await expect(guest.getByRole("heading", { name: "Tu estadía" })).toBeVisible();
-  const box = await page.locator('iframe[title="Vista previa de la guía"]').boundingBox();
+  const frame = page.locator('iframe[title="Vista previa de la guía"]');
+  const box = await frame.boundingBox();
   expect(box?.width).toBe(390);
+  // The three guests are radios beside the phone, one per row: none covers it or is cut, and the
+  // page never scrolls sideways (founder, 2026-12-16).
+  await expectControlsBesidePhone(page, "Ver como", "Vista previa de la guía");
+  await page.goto(`/en/properties/${guide.propertyId}/guide/preview?view=stay`);
+  await expectControlsBesidePhone(page, "View as", "Guide preview");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`/es/properties/${guide.propertyId}/guide/preview?view=stay`);
+  const guests = page.getByRole("group", { name: "Ver como" });
+  await guests.getByRole("radio", { name: "Cualquiera con el QR de la casa" }).check();
+  await expect(page).toHaveURL(/view=property/);
+  await expect(guest.getByRole("heading", { name: "Tu estadía" })).toBeHidden();
+  await guests.getByRole("radio", { name: "Huésped durante su estadía" }).check();
+  await expect(page).toHaveURL(/view=stay/);
   // Emergency, Benefits and Extras do nothing in the preview; Waze, in «Cómo llegar», opens in a
   // new tab.
   const before = page.url();

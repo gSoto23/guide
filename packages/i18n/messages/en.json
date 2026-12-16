@@ -1477,9 +1477,9 @@
       "showsDraft": "Shows unpublished changes.",
       "viewAs": "View as",
       "views": {
-        "stay": "Guest with a stay link",
-        "property": "Property link",
-        "outside": "Outside a stay"
+        "stay": "Guest during their stay",
+        "property": "Anyone with the house QR code",
+        "outside": "Guest who has left"
       },
       "content": "Content",
       "frameTitle": "Guide preview"

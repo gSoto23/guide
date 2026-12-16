@@ -57,9 +57,22 @@ test("Benefits for hosts: today's stay, the code, «Extender» and agents (spec 
   await expect(today).toHaveCount(1);
   const facts = page.getByRole("heading", { level: 2 });
   await expect(facts.first()).toHaveText("Estadía de hoy");
+  // V1 H5: the guide, this month and the property link come before the calendars and the stays.
+  const order = ["Guía", "Este mes en Casa Almendro", "Enlace de la propiedad", "Calendarios"];
+  for (const name of [...order, "Próximas estadías"]) {
+    await expect(page.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
+  }
+  const titles = (await facts.allTextContents()).filter((title) =>
+    [...order, "Próximas estadías"].includes(title),
+  );
+  expect(titles).toEqual([...order, "Próximas estadías"]);
   await expectNoViolations(page, "property page with today's stay on the phone");
   await page.setViewportSize({ width: 1280, height: 900 });
   await expect(today).toHaveCount(1);
+  // On a desktop they stay in the side column, beside the calendars.
+  const left = async (name: string) =>
+    (await page.getByRole("heading", { level: 2, name, exact: true }).boundingBox())!.x;
+  expect(await left("Guía")).toBeGreaterThan((await left("Calendarios")) + 300);
 
   // The stay page: the code, its state and «Extender» for the owner (FR-025).
   await card.getByRole("link", { name: "Ver la estadía" }).click();

@@ -38,7 +38,8 @@ const PropertySummaryAside = dynamic(
  * time zone, editable by owners and admins, read-only for agents, and the next step toward the
  * guide (spec 003). From 1024 px the cover and the summary cards (the guide, today's stay, this
  * month, the property link) sit in a side column (feature 017 FR-016); on phones they follow the
- * facts, but a stay that covers today comes right after the name (V1 H5, founder 2026-12-15).
+ * facts and come before the calendars and stays, but a stay that covers today comes right after
+ * the name (V1 H5, founder 2026-12-15).
  */
 export function PropertyFacts({ locale, propertyId }: { locale: string; propertyId: string }) {
   const t = useTranslations("properties");
@@ -150,13 +151,24 @@ export function PropertyFacts({ locale, propertyId }: { locale: string; property
   const missing = property.missingFacts.map((fact) => t(`factNames.${fact}`)).join(", ");
   const zone = property.timeZone ?? notSet;
   const todayFirst = !wide && !removed && Boolean(benefits?.today);
+  const aside = removed ? null : (
+    <div className="property-aside">
+      <PropertySummaryAside
+        locale={locale}
+        propertyId={propertyId}
+        name={property.name}
+        benefits={benefits}
+        withToday={!todayFirst}
+      />
+    </div>
+  );
 
   return (
     <>
       <BackLink href={`/${locale}/properties`} label={t("detail.back")} />
-      {/* One DOM order (header, cover, body, aside): on a phone the name and status come before the
-          photo (spec 036a FR-027); from 1024 px a grid puts the cover and the summary cards in a
-          side column (feature 017 FR-016). */}
+      {/* On a phone the name and status come before the photo (spec 036a FR-027), and the summary
+          cards before the calendars (V1 H5); from 1024 px a grid puts the cover and the summary
+          cards in a side column (feature 017 FR-016). */}
       <div className="property-layout">
         <div className="property-header">
           <h1>{property.name}</h1>
@@ -310,6 +322,7 @@ export function PropertyFacts({ locale, propertyId }: { locale: string; property
             />
           ) : null}
           <ListingContent propertyId={propertyId} />
+          {wide ? null : aside}
           {workspace.canManage && !removed ? (
             <CalendarFeeds
               propertyId={propertyId}
@@ -324,17 +337,7 @@ export function PropertyFacts({ locale, propertyId }: { locale: string; property
             version={staysVersion}
           />
         </div>
-        {!removed ? (
-          <div className="property-aside">
-            <PropertySummaryAside
-              locale={locale}
-              propertyId={propertyId}
-              name={property.name}
-              benefits={benefits}
-              withToday={!todayFirst}
-            />
-          </div>
-        ) : null}
+        {wide ? aside : null}
       </div>
     </>
   );
