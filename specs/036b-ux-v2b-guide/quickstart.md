@@ -25,8 +25,8 @@ Expected results, by the spec:
   each row opens the «Llegada» page (SC-006).
 - **Whole text.** No value or summary is cut, hyphenated or broken mid-word at 390 and 1440 px.
   «CasaDemoCompleta» and «Check-out by 10:00» stay whole (SC-007).
-- **Map buttons.** «Cómo llegar» shows the Google Maps and Waze marks and «Uber» (V2b-3 A), each
-  44×44 px with a spoken name. The home makes no request to Google before the sheet opens
+- **Map buttons.** «Cómo llegar» shows three equal buttons with logo and name: Google Maps, Waze and
+  Uber. Each is at least 44 px high with a spoken name, and no name is cut at 320, 375 and 1440 px. The home makes no request to Google before the sheet opens
   (AC-SEC-004).
 - **Icons.** The page head and manifest point at hashed icon names, and a browser that visited
   before shows the Selva icon (SC-008, checked on staging).

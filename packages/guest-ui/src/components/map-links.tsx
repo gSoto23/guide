@@ -1,12 +1,12 @@
 import type { GuestGuide } from "@guidesk/contracts";
-import { MAP_MARKS, MapMark, type MapBrand } from "@guidesk/ui";
+import { MapMark, type MapBrand } from "@guidesk/ui";
 import type { Translate } from "../i18n.js";
 
 /**
- * Spec 036b GH-3 (FR-040): Google Maps, Waze and Uber under the map, as buttons of at least
- * 44×44 px that open in a new tab, each with a spoken name («Abrir en Google Maps»). V2b-3 = B:
- * each shows its owner's official mark from its slot in `MAP_MARKS`; an empty slot shows the app's
- * name as text, so the spoken name still contains what is seen (WCAG 2.5.3). ADR-0011 records each.
+ * Spec 036b GH-3 (FR-040): Google Maps, Waze and Uber under the map, as three equal secondary
+ * buttons of at least 44 px that open in a new tab. Each shows its mark from its slot in
+ * `MAP_MARKS` (ADR-0011 records each; an empty slot draws none) and the app's name. The spoken name
+ * says what it does and contains the name seen («Abrir en Google Maps», WCAG 2.5.3).
  */
 export function MapLinks({ map, t }: { map: NonNullable<GuestGuide["map"]>; t: Translate }) {
   const links: { key: MapBrand; href: string; name: string; label: string }[] = [
@@ -24,24 +24,23 @@ export function MapLinks({ map, t }: { map: NonNullable<GuestGuide["map"]>; t: T
       : []),
   ];
   return (
-    <ul className="map-links">
-      {links.map((link) => (
-        <li key={link.key}>
-          <a
-            className={`map-link map-link-${link.key}`}
-            href={link.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={link.name}
-          >
-            {MAP_MARKS[link.key] ? (
+    <div className="map-links">
+      <ul className="map-links-row">
+        {links.map((link) => (
+          <li key={link.key}>
+            <a
+              className={`button-secondary map-link map-link-${link.key}`}
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={link.name}
+            >
               <MapMark brand={link.key} />
-            ) : (
-              <span className="map-link-name">{link.label}</span>
-            )}
-          </a>
-        </li>
-      ))}
-    </ul>
+              <span>{link.label}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

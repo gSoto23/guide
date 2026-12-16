@@ -154,7 +154,7 @@ function Bar({
         {back ? (
           <a className="bar-back" href={back.href}>
             <Icon data={chevronLeft} size={22} />
-            <span>{back.label}</span>
+            <span className="truncate-name">{back.label}</span>
           </a>
         ) : (
           <span className="bar-spacer" />

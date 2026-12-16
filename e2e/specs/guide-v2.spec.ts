@@ -138,22 +138,55 @@ test("guide v2: «Llegada» and its sheets (spec 036b US6)", async ({ page, brow
   await directionsRow.click();
   const directions = guest.getByRole("dialog", { name: "Cómo llegar" });
   await expect(directions).toContainText("Sámara, Nicoya, Guanacaste, 50205");
-  // GH-3 (FR-040): the map apps as buttons with spoken names and 44 px targets.
-  for (const name of ["Abrir en Google Maps", "Abrir en Waze", "Pedir un Uber"]) {
-    const button = directions.getByRole("link", { name });
-    await expect(button).toBeVisible();
-    // Rounded: while the sheet slides in, a 44 px box can read as 43.99994.
-    const box = await button.boundingBox();
-    expect(Math.round(box!.width), name).toBeGreaterThanOrEqual(44);
-    expect(Math.round(box!.height), name).toBeGreaterThanOrEqual(44);
-    // V2b-3 = B (T029): each shows its mark as a whole 44 px tile, and no name as text.
-    const mark = button.locator("img.map-mark");
-    await expect(mark, name).toBeVisible();
-    expect(await mark.evaluate((image: HTMLImageElement) => image.naturalWidth), name).toBeGreaterThan(0);
-    const tile = await mark.boundingBox();
-    expect([Math.round(tile!.width), Math.round(tile!.height)], name).toEqual([44, 44]);
-    await expect(button.locator(".map-link-name"), name).toHaveCount(0);
+  // GH-3 (FR-040): three equal buttons of 44 px or more, each with its logo and its whole name. The
+  // logo is over the name at 375 px and beside it at 1440 px; at 320 px the buttons stack.
+  const apps = [
+    ["Abrir en Google Maps", "Google Maps"],
+    ["Abrir en Waze", "Waze"],
+    ["Pedir un Uber", "Uber"],
+  ] as const;
+  for (const [width, shape] of [
+    [320, "stacked"],
+    [375, "logo over name"],
+    [1440, "logo beside name"],
+  ] as const) {
+    await guest.setViewportSize({ width, height: width === 1440 ? 900 : PHONE.height });
+    // The boxes are compared with each other, so the sheet must have stopped sliding.
+    await directions.evaluate((sheet) =>
+      Promise.all(sheet.getAnimations().map((animation) => animation.finished)),
+    );
+    const boxes = [];
+    for (const [name, label] of apps) {
+      const where = `${label} at ${width} px`;
+      const button = directions.getByRole("link", { name });
+      await expect(button, where).toBeVisible();
+      const mark = button.locator("img.map-mark");
+      expect(
+        await mark.evaluate((image: HTMLImageElement) => image.naturalWidth),
+        where,
+      ).toBeGreaterThan(0);
+      const box = (await button.boundingBox())!;
+      const logo = (await mark.boundingBox())!;
+      const text = (await button.getByText(label, { exact: true }).boundingBox())!;
+      expect(Math.round(box.height), where).toBeGreaterThanOrEqual(44);
+      expect([Math.round(logo.width), Math.round(logo.height)], where).toEqual([24, 24]);
+      expect(text.x, `${where}: the name starts inside`).toBeGreaterThanOrEqual(box.x);
+      expect(text.x + text.width, `${where}: the name ends inside`).toBeLessThanOrEqual(
+        box.x + box.width,
+      );
+      if (shape === "logo over name") expect(text.y, where).toBeGreaterThanOrEqual(logo.y + 24);
+      else expect(text.x, where).toBeGreaterThanOrEqual(logo.x + 24);
+      boxes.push(box);
+    }
+    for (const side of ["width", "height"] as const) {
+      const sizes = boxes.map((box) => box[side]);
+      expect(Math.max(...sizes) - Math.min(...sizes), `${side} at ${width} px`).toBeLessThan(1);
+    }
+    const rows = new Set(boxes.map((box) => Math.round(box.y))).size;
+    expect(rows, `rows at ${width} px`).toBe(shape === "stacked" ? 3 : 1);
+    await expectWholeWords(guest, "dialog[open]", `«Cómo llegar» sheet at ${width} px`);
   }
+  await guest.setViewportSize(PHONE);
   await expect(guest.locator("iframe")).toHaveCount(0);
   await directions.getByRole("button", { name: "Copiar dirección" }).click();
   await expect(guest.locator("#copy-status")).toHaveText("Copiado");

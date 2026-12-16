@@ -246,14 +246,14 @@ describe("guide pages", () => {
     );
     expect(html).toContain('href="https://waze.com/ul?ll=9.87%2C-85.55&amp;navigate=yes"');
     // GH-3, V2b-3 = B: buttons named «Abrir en Google Maps», «Abrir en Waze» and «Pedir un Uber»,
-    // each showing its mark (ADR-0011 amendment, 2026-12-15).
+    // each showing its mark (ADR-0011 amendment, 2026-12-15) and the app's name.
     expect(html).toMatch(
-      /<a class="map-link map-link-uber" href="https:\/\/m\.uber\.com\/looking\?[^"]*"[^>]*aria-label="Pedir un Uber"><img src="data:image\/svg\+xml;base64,[^"]+" alt="" width="44" height="44" decoding="async" class="map-mark"\/><\/a>/,
+      /<a class="button-secondary map-link map-link-uber" href="https:\/\/m\.uber\.com\/looking\?[^"]*"[^>]*aria-label="Pedir un Uber"><img src="data:image\/svg\+xml;base64,[^"]+" alt="" width="24" height="24" decoding="async" class="map-mark"\/><span>Uber<\/span><\/a>/,
     );
     expect(html).not.toContain("maps.apple.com");
     expect(html).not.toContain("<iframe");
     expect(html).not.toContain("map-box");
-    const external = html.match(/<a class="map-link[^"]*"[^>]*>/g) ?? [];
+    const external = html.match(/<a class="button-secondary map-link[^"]*"[^>]*>/g) ?? [];
     expect(external).toHaveLength(3);
     for (const tag of external) expect(tag).toContain('rel="noopener noreferrer"');
     expect(external.map((tag) => /aria-label="([^"]+)"/.exec(tag)?.[1])).toEqual([
@@ -304,7 +304,7 @@ describe("guide pages", () => {
     );
     // The links stay, whatever the frame does.
     expect(pinOnly).toContain(
-      '<a class="map-link map-link-waze" href="https://waze.com/ul?ll=9.87%2C-85.55',
+      '<a class="button-secondary map-link map-link-waze" href="https://waze.com/ul?ll=9.87%2C-85.55',
     );
   });
 

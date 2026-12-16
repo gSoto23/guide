@@ -424,7 +424,7 @@ describe("Mis puntos and Canjear puntos (FR-017, FR-021 to FR-024)", () => {
     // The way back names the page it goes to.
     const back = html.indexOf(`class="bar-back" href="${base}/benefits/points"`);
     expect(back).toBeGreaterThan(-1);
-    expect(html.slice(back, html.indexOf("</a>", back))).toContain("<span>Mis puntos</span>");
+    expect(html.slice(back, html.indexOf("</a>", back))).toContain(">Mis puntos</span>");
     for (const tag of html.match(/<a [^>]*target="_blank"[^>]*>/g) ?? []) {
       expect(tag).toContain('rel="noopener noreferrer"');
     }

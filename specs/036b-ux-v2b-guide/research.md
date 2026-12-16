@@ -84,6 +84,11 @@ to the repo root.
 
 ## R4 – Map buttons as logos (GH-3, V2b-3, FR-040)
 
+> **Changed on 2026-12-15 (GH-3 as changed by the founder):** each button shows its logo and its
+> name. `MapLinks` draws three equal `.button-secondary` links, with the mark at 24 px. The space the
+> row has picks the shape (a container query, since the host's preview is narrow on a wide screen):
+> logo over name, beside it from 29rem, stacked under 18rem. The text below is the first version.
+
 - **Decision**:
   - **The component.** `MapLinks` in `packages/guest-ui/src/components/map-links.tsx` replaces
     `MapPills`. It is three `a.map-link` of at least 44×44 px, each with a `visually-hidden` name

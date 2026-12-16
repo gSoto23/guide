@@ -165,6 +165,31 @@ async function expectNoSideways(page: Page, where: string): Promise<void> {
   expect(sideways, `${where}: sideways scroll`).toBeLessThanOrEqual(0);
 }
 
+/**
+ * Spec 036b FR-027: once scrolled, a sub-page's bar shows its title between the back link and the
+ * actions: nothing overlaps, the label stays on one line, and «SOS» stays on the screen.
+ */
+async function expectBarFits(page: Page, width: number, where: string): Promise<void> {
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const box = async (selector: string) => {
+    const part = page.locator(selector).last();
+    await expect(part, `${where}: ${selector}`).toBeVisible();
+    return (await part.boundingBox())!;
+  };
+  const label = await box(".bar-back span");
+  const title = await box(".bar-name");
+  const actions = await box(".bar-actions");
+  expect(label.height, `${where}: the back label wraps`).toBeLessThan(36);
+  expect(title.x, `${where}: the title is over the back label`).toBeGreaterThanOrEqual(
+    label.x + label.width,
+  );
+  expect(title.width, `${where}: no room for the title`).toBeGreaterThan(32);
+  expect(actions.x, `${where}: the actions are over the title`).toBeGreaterThanOrEqual(
+    title.x + title.width,
+  );
+  expect(actions.x + actions.width, `${where}: «SOS» leaves the screen`).toBeLessThanOrEqual(width);
+}
+
 test("the guest guide and the public pages keep whole words at 390, 1280 and 1440 px (spec 036b SC-007)", async ({
   page,
   browser,
@@ -217,6 +242,22 @@ test("the guest guide and the public pages keep whole words at 390, 1280 and 144
       await expect(visitor.locator("h1").first()).toBeVisible();
       await expectNoSideways(visitor, `${route} at ${width} px`);
       await expectWholeWords(visitor, "main", `${route} at ${width} px`);
+    }
+  }
+  const subPages = [
+    new URL(block, home).href,
+    `${home}/extras/${extra.id}`,
+    `${home}/emergency`,
+    `${home}/benefits/points`,
+    `${home}/benefits/redeem`,
+  ];
+  for (const width of [320, 390, 1440]) {
+    await guest.setViewportSize({ width, height: width === 1440 ? 900 : 844 });
+    for (const route of subPages) {
+      await guest.goto(route);
+      const where = `${new URL(route).pathname.split("/").slice(3).join("/")} at ${width} px`;
+      await expect(guest.locator("h1").first(), where).toBeAttached();
+      await expectBarFits(guest, width, where);
     }
   }
   await context.close();
