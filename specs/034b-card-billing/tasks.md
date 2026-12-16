@@ -64,10 +64,10 @@
 
 ## Phase 8: Polish
 
-- [ ] T029 e2e `e2e/specs/billing.spec.ts`: save a card, move a house to Pro, create a Business house, remove the card, an admin's view, the banner, A7's charge and filter; axe at 390 and 1280 px; `plan-us1`, `plan-us4`, `admin-accounts` and the layout sweep updated
+- [X] T029 e2e `e2e/specs/billing.spec.ts`: save a card, move a house to Pro, create a Business house, remove the card, an admin's view, the banner, A7's charge and filter; axe at 390 and 1280 px; `plan-us1` and `plan-us4` updated; `admin-accounts` and the layout sweep pass as they were
 - [X] T030 [P] `card_save` rows older than 90 days in the retention job `apps/worker/src/jobs/retention.ts`; `apps/worker/src/jobs/{plan-usage-tick,chat-reply}.ts` link to `/settings/plan`; tests
 - [X] T031 [P] Docs: `docs/plans/commission-network-implementation.md` (034b built), `docs/plans/commission-network-ui-integration.md` (H3, H14, A5, A7), `docs/architecture/security.md` (SEC-21: how the save and the charge are confirmed), ADR-0007 (the adapter exists and is unconfirmed), `tilopay-checklist.md` (item 8 blocks saving a real card)
-- [ ] T032 Fast gates (typecheck, lint, format, knip, the changed areas' tests, the portal bundle budget), a pass over AC-SEC-001 to 005 against the code, then the PR
+- [X] T032 Fast gates (typecheck, lint, format, knip, the changed areas' tests, the portal bundle budget), a pass over AC-SEC-001 to 005 against the code, then the PR
 
 ## Dependencies
 

@@ -44,29 +44,31 @@ export function NewHousePlan({
           ),
         });
   return (
-    <label htmlFor={id}>
-      {t("newHouse.label")}
-      <select
-        id={id}
-        required
-        value={value}
-        aria-describedby={`${id}-hint`}
-        onChange={(event) => onChange(event.target.value as Plan)}
-      >
-        <option value="" disabled>
-          {t("newHouse.choose")}
-        </option>
-        {plans.map((plan) => (
-          <option key={plan} value={plan}>
-            {label(plan)}
+    <div>
+      <label htmlFor={id}>
+        {t("newHouse.label")} <span aria-hidden="true">*</span>
+        <select
+          id={id}
+          required
+          value={value}
+          aria-describedby={`${id}-hint`}
+          onChange={(event) => onChange(event.target.value as Plan)}
+        >
+          <option value="" disabled>
+            {t("newHouse.choose")}
           </option>
-        ))}
-      </select>
-      <span className="field-hint" id={`${id}-hint`}>
+          {plans.map((plan) => (
+            <option key={plan} value={plan}>
+              {label(plan)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="field-hint" id={`${id}-hint`}>
         {plans.includes("free")
           ? t("freeHint")
           : t("house.freeFull", { limit: summary.free.limit })}
-      </span>
-    </label>
+      </p>
+    </div>
   );
 }

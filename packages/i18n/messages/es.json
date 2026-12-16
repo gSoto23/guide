@@ -2262,7 +2262,7 @@
       "ownerOnly": "Solo la persona dueña de la cuenta cambia la tarjeta y los planes."
     },
     "unpaid": {
-      "month": "{month}: {amount}.",
+      "month": "Cobro de {month}: {amount}.",
       "waiting": "Estamos haciendo el cobro.",
       "card": "La tarjeta no pasó.",
       "no_card": "No hay tarjeta para cobrar.",
@@ -3151,7 +3151,7 @@
         "waive": "Condonar",
         "forMonth": "{action} {month}",
         "retryHelp": "Se cobra ahora {amount} de {month} a la tarjeta guardada.",
-        "waiveHelp": "{month} queda sin cobrar ({amount}) y la cuenta recupera sus respuestas. No se puede deshacer.",
+        "waiveHelp": "Dejas de cobrar {month} ({amount}) y la cuenta recupera sus respuestas. No se puede deshacer.",
         "retried": "Enviamos el cobro. El resultado aparece en unos minutos.",
         "waived": "Cobro condonado."
       }

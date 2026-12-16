@@ -897,28 +897,6 @@ input[type="radio"] {
   overflow-wrap: anywhere;
 }
 
-/* Spec 034b US2: a house's plan list beside its price; below the name on a phone. */
-.house-plan {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-}
-
-.house-plan select {
-  width: auto;
-}
-
-.house-plan .bar-note {
-  flex: 1 0 100%;
-}
-
-@media (max-width: 599px) {
-  .house-plan-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 .choice-list {
   list-style: none;
   border: 0;
@@ -1301,6 +1279,28 @@ input[type="radio"] {
 
 .bar-value {
   font-variant-numeric: tabular-nums;
+}
+
+/* Spec 034b US2: a house's plan list beside its price; below the name on a phone. */
+.house-plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.house-plan select {
+  width: auto;
+}
+
+.house-plan .bar-note {
+  flex: 1 0 100%;
+}
+
+@media (max-width: 599px) {
+  .house-plan-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .bar-track {
@@ -5470,6 +5470,10 @@ html:has(.save-bar) {
 .account-cell .muted {
   display: block;
   font-weight: 400;
+}
+
+.account-status .badge {
+  white-space: nowrap;
 }
 
 .account-row {

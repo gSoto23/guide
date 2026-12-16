@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from "vitest";
-import type { PlanSummary } from "@guidesk/contracts";
+import type { GuestGuide, PlanSummary } from "@guidesk/contracts";
+import { insertBusiness } from "./benefits-helpers.js";
 import {
   afterStepUp,
   aHouse,
@@ -11,6 +12,14 @@ import {
   saveCard,
   startSave,
 } from "./billing-helpers.js";
+import {
+  addStay,
+  copyStayLink,
+  enableRequestChannels,
+  exchange,
+  guest,
+  publishedGuide,
+} from "./guest-helpers.js";
 import { systemQuery } from "./helpers.js";
 import { captureLogs, seedTeam, wsApi, type TeamWorkspace } from "./property-helpers.js";
 import { createTestApp } from "./test-app.js";
@@ -292,6 +301,59 @@ describe("who starts and removes a card", () => {
     expect((await remove(team)).statusCode).toBe(204);
     expect((await plan(team)).billing.card).toBeNull();
     expect(await cards(team.workspaceId)).toMatchObject([{ removed_reason: "removed" }]);
+  });
+});
+
+describe("a month left unpaid", () => {
+  it("changes nothing for guests or the house: guide, stay link, Benefits, chat (SC-005)", async () => {
+    const team = await seedTeam(ctx, db, "card-unpaid");
+    const pin = { latitude: 12.52, longitude: -69.97 };
+    await insertBusiness(db, { name: "Soda Palma Seca", country: "AW", ...pin });
+    const house = await publishedGuide(ctx, team, {
+      name: "Casa Divi",
+      place: { country: "AW", timeZone: "America/Aruba", pin },
+    });
+    await db.query(`UPDATE property SET plan = 'business' WHERE id = $1`, [house.propertyId]);
+    await enableRequestChannels(ctx, team);
+    const stayId = await addStay(ctx, team, house.propertyId, 0);
+    const link = await copyStayLink(ctx, team, house.propertyId, stayId);
+    const { cookie } = await exchange(ctx, link.token);
+    const query = `publicId=${house.publicId}`;
+
+    const seen = async () => {
+      const read = async (path: string, options = {}) => {
+        const response = await guest(ctx, "GET", `/api/v1/guest/${path}`, options);
+        expect(response.statusCode, `${path}: ${response.body}`).toBe(200);
+        return response.json() as unknown;
+      };
+      return {
+        guide: (await read(`guides/${house.publicId}`)) as GuestGuide,
+        stayGuide: await read(`guides/${house.publicId}`, { cookie }),
+        benefits: await read(`guides/${house.publicId}/benefits`),
+        myBenefits: await read(`benefits/me?${query}`, { cookie }),
+        // The contact the chat hands the guest over to.
+        chat: await read(`chat?${query}`, { cookie }),
+        houses: (await wsApi(ctx, team.owner, "GET", team.workspaceId, "/properties")).json(),
+      };
+    };
+
+    const before = await seen();
+    expect(before.guide.benefits?.propertyLinkCode).toMatchObject({ state: "active" });
+    expect(JSON.stringify(before.benefits)).toContain("Soda Palma Seca");
+    expect(JSON.stringify(before.chat)).toContain("50688887777");
+    await db.query(
+      `INSERT INTO plan_charge (workspace_id, month, currency, total_cents, status, failed_on)
+       VALUES ($1, '2026-03', 'USD', 1000, 'failed', '2026-04-08')`,
+      [team.workspaceId],
+    );
+    expect((await plan(team)).aiReplies).toMatchObject({ limit: 50 });
+    expect(await seen()).toEqual(before);
+
+    const asked = await guest(ctx, "POST", "/api/v1/guest/chat/messages", {
+      payload: { publicId: house.publicId, text: "Hola", language: "es", clientId: randomUUID() },
+      cookie: cookie!,
+    });
+    expect(asked.statusCode, asked.body).toBe(202);
   });
 });
 

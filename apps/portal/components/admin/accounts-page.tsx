@@ -183,7 +183,7 @@ export function AccountsPage({ locale }: { locale: string }) {
                     <td className="num">{number.format(item.properties)}</td>
                     <td>{mix(item)}</td>
                     <td className="num">{replies(item)}</td>
-                    <td>{status(item)}</td>
+                    <td className="account-status">{status(item)}</td>
                     <td className="row-actions">{open(item)}</td>
                   </tr>
                 ))}

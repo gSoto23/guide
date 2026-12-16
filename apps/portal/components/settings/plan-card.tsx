@@ -93,7 +93,7 @@ export function PlanCard({ locale, workspace }: { locale: string; workspace: Cur
         {summary.properties.length === 0 ? (
           <p className="muted">{t("noHouses")}</p>
         ) : (
-          <ul className="bar-list" aria-labelledby={`${id}-houses`}>
+          <ul className="list-plain bar-list" aria-labelledby={`${id}-houses`}>
             {summary.properties.map((house) => (
               <li key={house.id} className="bar-row house-plan-row">
                 <span>{house.name}</span>
@@ -137,7 +137,7 @@ export function PlanCard({ locale, workspace }: { locale: string; workspace: Cur
           onChanged={() => setVersion((current) => current + 1)}
         />
         <h2>{t("limitsTitle")}</h2>
-        <ul className="bar-list">
+        <ul className="list-plain bar-list">
           <li className="bar-row">
             <span>{t("replies")}</span>
             <span className="bar-value">
@@ -182,7 +182,7 @@ export function PlanCard({ locale, workspace }: { locale: string; workspace: Cur
         {topUps.balance > 0 ? (
           <>
             <p>{t("topUpsBalance", { balance: topUps.balance })}</p>
-            <ul className="bar-list">
+            <ul className="list-plain bar-list">
               {topUps.items.map((item) => (
                 <li key={item.id} className="bar-row">
                   <span className="bar-value">

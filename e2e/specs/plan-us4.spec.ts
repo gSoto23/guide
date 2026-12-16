@@ -27,7 +27,7 @@ test("quickstart 3 and 4: plans set by staff, the Plan card and the house pills"
   await expect(card.getByText("Plan por propiedad")).toBeVisible();
   // Spec 034b: the owner sees each house's plan as a list they can change.
   const plan = card.getByLabel(`Plan de ${house}`);
-  const row = card.locator(".bar-row").filter({ has: plan });
+  const row = card.locator(".bar-row").filter({ hasText: house });
   await expect(plan).toHaveValue("free");
   await expect(row).toContainText("USD 0 al mes");
   await expect(card.getByText("Total: USD 0 al mes")).toBeVisible();

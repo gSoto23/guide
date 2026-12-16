@@ -28,7 +28,7 @@ pnpm --filter @guidesk/worker test:integration
 | SC-002 one charge per month | Worker tests: two runs at once, a timeout then a retry, a redeploy between the call and its answer; the simulated gateway holds one paid order |
 | SC-003 only confirmed results | Port and API tests: forged, replayed and altered returns; a wrong amount |
 | SC-004 amounts | Domain tests, and the receipt's lines in the worker test |
-| SC-005 nothing stops | Worker test: after the last retry the guide, the houses, Benefits and the handover answer as before |
+| SC-005 nothing stops | API test: with a month failed, the guide, the stay link, Benefits, the chat's contact and the houses answer exactly as before. Worker test: at the 50-reply cap the chat hands over to the host |
 | SC-006 under 2 minutes | e2e: an owner saves a card and moves a house to Pro |
 | SC-007 30 days' notice | Admin API test and worker test |
 
@@ -44,8 +44,8 @@ USD 5.00 + USD 3.23 = USD 8.23, one paid order and one receipt.
 2. Move a house to Pro. The reply cap and the month's estimate change at once.
 3. «Cuentas y planes» in the admin portal: the account shows the card; the list filters «Tarjeta
    falló».
-4. «Cobros» in the admin portal: «Empezar a cobrar desde» refuses a month less than 30 days away. **Leave it unset**: setting it
-   emails every owner with a paid house.
+4. «Cobros» in the admin portal: «Empezar a cobrar desde» offers no month less than 30 days away.
+   **Leave it unset**: setting it emails every owner with a paid house.
 
 A charge cannot run on staging until a first month set there has passed, so the charge, the
 declines and the receipt are proven by the worker tests.
