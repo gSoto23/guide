@@ -73,6 +73,9 @@ Usa el espacio «Demo · Guidesk» (o «Demo · Guidesk 2»).
 | 3.11 | En «Equipo», invita a otro socio como «Invitado» | Le llega un correo y puede entrar | ☐ | ☐ |
 | 3.12 | Que esa persona busque «Ganancias», «Plan» y los códigos | No los ve | ☐ | ☐ |
 | 3.13 | Elimina la casa «Prueba» y luego restáurala | Sale en «Propiedades eliminadas» y vuelve a la lista | ☐ | ☐ |
+| 3.14 | En «Ajustes» → «Plan», sin tarjeta, pasa Casa Brisa a Business | «Agrega una tarjeta para usar Pro o Business.» El plan no cambia | ☐ | ☐ |
+| 3.15 | Toca «Agregar tarjeta» y elige «Visa •••• 4242» | No pide ningún número. Vuelves a «Plan» con «Tarjeta guardada.» | ☐ | ☐ |
+| 3.16 | Pasa Casa Brisa a Business y luego a Pro | Pregunta antes y dice el precio. El total pasa de USD 15 a USD 20 y vuelve | ☐ | ☐ |
 
 ## Ruta 4. Huésped con el enlace de la propiedad
 

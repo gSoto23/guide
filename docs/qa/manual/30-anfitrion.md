@@ -93,12 +93,12 @@ Es donde el anfitrión maneja sus casas. Pide cuenta.
   - foto y nombre → lo escribe el anfitrión
   - zona → calculado por Guidesk, según el pin de la casa
   - «Guía al N %» o «Guía publicada» → calculado por Guidesk
-  - plan de cada casa (Free, Pro, Business) → Guidesk (staff)
+  - plan de cada casa (Free, Pro, Business) → lo elige el dueño en «Plan», o Guidesk (staff)
   - «Respuestas: X de Y este mes» → actividad de huéspedes, calculado por Guidesk
-- Solo lectura: el plan de cada casa y el tope de casas.
+- Solo lectura: el plan de cada casa (se cambia en «Plan») y el tope de casas.
 - Qué probar:
   - Buscar un nombre que no existe → «Ninguna propiedad coincide con “…”.».
-  - Tener 2 casas Free → en vez de «Agregar propiedad» sale «Ya tienes 2 propiedades Free, el máximo por cuenta…» con «Ver plan ›».
+  - Tener 2 casas Free y ninguna tarjeta → en vez de «Agregar propiedad» sale «Ya tienes 2 propiedades Free, el máximo por cuenta…» con «Ver plan ›». En la demo no sale.
   - Tocar «Guía sin terminar (n)» → la cantidad de casas coincide con el número.
   - Entrar como «Invitado» → ve las casas, pero no el botón de agregar ni el plan.
 
@@ -145,6 +145,7 @@ Es donde el anfitrión maneja sus casas. Pide cuenta.
   - Marca la ubicación: «Abrir mapa», «Pegar enlace» (Google Maps, Waze o coordenadas) o «Usar mi ubicación».
   - Revisa las horas: ya vienen 15:00 de entrada y 11:00 de salida.
   - Deja marcado al menos un idioma de la guía.
+  - Si ya hay una tarjeta, elige el «Plan de esta propiedad». Sin tarjeta, la casa queda en Free mientras haya lugar.
   - Toca «Guardar propiedad». Abre el «Resumen» de la casa.
 - Datos que muestra y de dónde vienen:
   - todos los datos → lo escribe el anfitrión
@@ -210,6 +211,7 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Sube la portada con «Agregar foto de portada». Para cambiarla, «Editar foto».
   - Cambia lo básico con «Editar datos» → «Guardar cambios».
   - Para Wi-Fi, acceso, códigos y pin, toca «Editar datos de la casa ›».
+  - Cambia el plan de la casa en «Plan» (solo el dueño, y con tarjeta). Es el mismo de «Ajustes» → «Plan».
   - Conecta un calendario: «Agregar un calendario» → pega el enlace iCal → «Revisar y guardar».
   - Agrega una estadía: «Agregar una estadía a mano» → «Agregar estadía».
   - En cada estadía, abre «…» para ocultarla, editarla, cancelarla o quitar el nombre del huésped.
@@ -677,21 +679,53 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
 
 ### Plan
 - URL: `/es/settings/plan`
-- Para qué sirve: ver el plan de cada casa, las respuestas de IA del mes y las recargas.
+- Para qué sirve: elegir el plan de cada casa, guardar la tarjeta y ver las respuestas de IA del mes.
 - Cómo se llega: «Ajustes» → «Plan», o «Ver plan ›». Solo dueño o administrador.
 - Cómo funciona:
-  - Revisa «Plan por propiedad» y el «Total».
+  - En «Plan por propiedad», elige Free, Pro o Business en la lista de cada casa. Te dice el precio y pide confirmar con «Cambiar plan». Puede pedir tu passkey.
+  - Revisa el «Total» y el «Estimado de …», que cuenta los días de cada plan en el mes.
+  - En «Tarjeta», toca «Agregar tarjeta» o «Cambiar». Se abre la página de pago y luego vuelves aquí. Puede pedir tu passkey.
   - Revisa «… de … este mes» y cuándo se renuevan.
-  - Toca «Cambiar plan» o «Pedir más respuestas»: abren un correo a Guidesk.
+  - Toca «Pedir más respuestas»: abre un correo a Guidesk.
 - Datos que muestra y de dónde vienen:
-  - plan, precios y recargas → Guidesk (staff)
+  - plan de cada casa → lo elige el dueño, o Guidesk (staff)
+  - precios y recargas → Guidesk (staff)
+  - marca, últimos 4 números y vencimiento de la tarjeta → la página de pago; Guidesk no ve el número
+  - total y estimado del mes → calculado por Guidesk
   - respuestas usadas → actividad de huéspedes, calculado por Guidesk
-- Solo lectura: todo. El plan lo cambia Guidesk.
+- Solo lectura: los precios, el límite de respuestas y las recargas. Un administrador ve todo, pero solo el dueño cambia planes y tarjeta.
 - Qué probar:
   - Revisar el límite → 50 si tienes alguna Free, más 100 por cada Pro y 200 por cada Business (salvo un límite acordado).
-  - Tocar «Cambiar plan» → abre tu correo con el asunto «Cambio de plan para el workspace …».
+  - Sin tarjeta, elegir Business → «Agrega una tarjeta para usar Pro o Business.» y el plan no cambia.
+  - Tocar «Agregar tarjeta» y luego «Cancelar» → «No pudimos guardar la tarjeta. Inténtalo de nuevo.».
+  - Elegir una tarjeta de prueba → «Tarjeta guardada.» y se ven la marca y los últimos 4 números.
+  - Con tarjeta, pasar una casa Pro a Business → el total sube USD 5 y el límite sube 100 respuestas.
+  - Con tarjeta, crear una casa → hay que escoger «Plan de esta propiedad»; ninguno viene elegido.
+  - Entrar como administrador → no hay listas ni botones: «Solo la persona dueña de la cuenta cambia la tarjeta y los planes.».
   - Ver el aviso → «Durante el piloto no se cobra. Te avisamos 30 días antes de empezar a cobrar.».
-- Cuidado: al llegar al 80 % y al 100 % llega un correo al dueño. Al 100 % sin recargas, el chat deja de contestar con IA hasta el día 1.
+- Cuidado:
+  - **Nunca escribas una tarjeta real.** En staging la página se llama «Pasarela de prueba» y no tiene dónde escribirla.
+  - Nada se cobra: dura el piloto, y una cuenta demo no se cobra nunca. Por eso la tarjeta que «lo rechaza» también se guarda y no muestra ninguna falla.
+  - «Quitar» solo sale con todas las casas en Free. Como la cuenta admite 2 casas Free, con las tres de la demo no sale. Sí puedes cambiar la tarjeta.
+  - Puedes abrir la página de pago 5 veces al día por cuenta.
+  - Al llegar al 80 % y al 100 % de las respuestas llega un correo al dueño. Al 100 % sin recargas, el chat deja de contestar con IA hasta el día 1.
+
+![Plan de cada casa](../img/plan-m.jpg)
+![Confirmar un cambio de plan](../img/plan-cambio-m.jpg)
+![La página de pago de staging](../img/pasarela-m.jpg)
+
+### Pasarela de prueba
+- URL: Se abre sola desde «Plan»; la dirección vence a los 30 minutos.
+- Para qué sirve: hace de página de pago mientras no hay una real.
+- Cómo se llega: «Plan» → «Agregar tarjeta» o «Cambiar».
+- Cómo funciona:
+  - Toca una de las tres tarjetas de prueba, o «Cancelar».
+- Datos que muestra y de dónde vienen:
+  - las tres tarjetas → texto fijo, inventadas
+- Solo lectura: todo. No hay ningún campo para escribir.
+- Qué probar:
+  - Elegir cualquiera → vuelves a «Plan» con «Tarjeta guardada.».
+  - Volver atrás con el navegador y elegir otra → «No pudimos guardar la tarjeta. Inténtalo de nuevo.» y se queda la primera.
 
 ### Equipo
 - URL: `/es/settings/members`
@@ -734,6 +768,7 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
 - Cuidado:
   - Casi todo aquí pide «Confirma que eres tú». Para el correo y eliminar la cuenta, si tienes passkey o app, no sirve el código por correo.
   - Cambiar el correo cierra la sesión en los otros dispositivos.
+  - «Transferir» quita la tarjeta guardada. El dueño nuevo agrega la suya.
   - «Eliminar mi cuenta» te saca de todos lados y borra en 30 días. **Volver a entrar la recupera.** No deja si eres dueño de un workspace con más gente.
   - No elimines el workspace principal de la prueba: todo el equipo recibe un correo y pierde el acceso.
 

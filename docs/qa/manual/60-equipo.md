@@ -216,6 +216,7 @@ Solo lo ven las cuentas del equipo. Las demás personas ven «página no encontr
   - «Deshacer pago» lo devuelve a pendiente (pide passkey).
   - «Registrar llamada» guarda una nota si está vencido.
   - «Exportar para contabilidad» descarga una tabla.
+  - «Empezar a cobrar los planes», al final, dice desde qué mes se cobran los planes de los anfitriones.
 - Datos que muestra y de dónde vienen:
   - Comisión, canjes y total → calculado por Guidesk al cerrar el mes
   - Pagos y llamadas → lo escribe staff
@@ -225,7 +226,7 @@ Solo lo ven las cuentas del equipo. Las demás personas ven «página no encontr
   - Marca un cobro demo como pagado → dice «Pagado el …» y el panel del comercio también.
   - Toca «Deshacer pago» → vuelve a «Por pagar» o «Vencido».
   - Pon una fecha futura → no se acepta.
-- Cuidado: solo anota; no mueve dinero real. «Deshacer pago» no se puede si un pago a un anfitrión ya depende de ese cobro. Los comercios reales reciben correos automáticos: al cerrar el mes y, si no pagan, el día 11 y el 15.
+- Cuidado: **no cambies «Empezar a cobrar desde»**: manda un correo a cada dueño con casas de pago y activa los cobros para todas las cuentas. Debe decir «Los planes no se cobran: dura el piloto.» Lo demás solo anota; no mueve dinero real. «Deshacer pago» no se puede si un pago a un anfitrión ya depende de ese cobro. Los comercios reales reciben correos automáticos: al cerrar el mes y, si no pagan, el día 11 y el 15.
 
 ### Pagos a hosts
 - URL: `/es/admin/payouts`
@@ -250,15 +251,18 @@ Solo lo ven las cuentas del equipo. Las demás personas ven «página no encontr
 - Para qué sirve: ver las cuentas de anfitriones, su plan y sus respuestas de IA, y crear demos.
 - Cómo se llega: «Cuentas» (teléfono: «Más» → «Cuentas»).
 - Cómo funciona:
-  - Busca con «Buscar cuenta o correo»; hay 25 cuentas por página.
+  - Busca con «Buscar cuenta o correo»; hay 25 cuentas por página. «Solo tarjeta falló» deja las que tienen un cobro sin pagar.
   - «Abrir» muestra la cuenta. En «Planes y precios» elige el plan de cada casa, escribe la «Nota (por qué)» y toca «Guardar planes» (pide passkey).
+  - «Tarjeta y cobros» muestra la tarjeta (marca y últimos 4 números) y los cobros por mes. En un cobro sin pagar salen «Reintentar» y «Condonar», con nota (piden passkey).
   - En «Recarga de respuestas» elige +50, +100 u «Otra cantidad», con nota → «Agregar recarga» (pide passkey).
   - Al final de la página, «Límites y herramientas» tiene el límite de ayuda con IA y la cuenta de demostración.
 - Datos que muestra y de dónde vienen:
   - Cuenta, correo y casas → lo escribe el anfitrión
   - «Respuestas del mes» → actividad de huéspedes
-  - Plan, precios propios y recargas → lo escribe staff
-  - «Al día» o «Llegó al tope» → calculado por Guidesk
+  - Plan de cada casa → lo elige el dueño o staff
+  - Precios propios y recargas → lo escribe staff
+  - Tarjeta → la página de pago; cobros → calculado por Guidesk
+  - «Al día», «Llegó al tope», «Tarjeta falló» o «Sin tarjeta» → calculado por Guidesk
 - Solo lectura: el nombre, el correo y las casas.
 - Qué probar:
   - Pon 3 casas activas en Free → «Una cuenta tiene como máximo 2 casas Free activas.»
@@ -266,7 +270,8 @@ Solo lo ven las cuentas del equipo. Las demás personas ven «página no encontr
   - Cambia una casa a Pro con nota → «Planes guardados.» y sube el límite de respuestas.
   - Agrega una recarga de 50 → «Recarga de 50 respuestas agregada.» y la ves en «Recargas abiertas».
   - Marca «Incluir demo» → salen las cuentas con estado «Demostración».
-- Cuidado: no cambies «Ayuda con IA por propiedad (al mes)»: afecta a todas las propiedades de inmediato. Nada de esto cobra dinero.
+  - Abre tu demo después de guardar una tarjeta → en «Tarjeta y cobros» sale la misma, y «Todavía no hay cobros.»
+- Cuidado: no cambies «Ayuda con IA por propiedad (al mes)»: afecta a todas las propiedades de inmediato. En staging nada de esto cobra dinero.
 
 ## Cómo se crea una cuenta demo
 

@@ -43,6 +43,7 @@ Para probar después de esos 9 días, agrega una estadía nueva: casa → «Resu
 ## Lo que no se hace en staging
 
 - **No uses datos reales de nadie:** ni nombres de huéspedes, ni teléfonos, ni fotos de facturas o documentos. Para la factura, toma una foto de cualquier papel en blanco.
+- **Nunca escribas una tarjeta real.** La página de pago es de prueba: solo eliges una de tres tarjetas. Si una página te pide el número, no sigas y avisa.
 - **No pongas tus datos de pago reales.** Escribe números inventados.
 - **No confirmes un viaje de Uber** ni llames al 911.
 - **No toques casas ni comercios que no digan «Demo»** o que no hayas creado tú.
