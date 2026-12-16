@@ -660,6 +660,8 @@ with the stay's data. Portal routes sit under `/{locale}`.
   keeps it in the side column.
 - **On the phone, since 2026-12-16:** «Guía», «Este mes» and «Enlace de la propiedad» come before
   «Calendarios» and «Próximas estadías» (`visual-review.md` H5).
+- **Moved by the founder on 2026-12-16:** «Calendarios» and «Próximas estadías» leave Resumen for
+  the house's calendar (`/calendar?propertyId=`), under the month; «Estadía de hoy» stays.
 - **Tab routes:**
 
   | Tab | Route |

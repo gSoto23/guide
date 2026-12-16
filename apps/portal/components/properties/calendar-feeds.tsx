@@ -135,7 +135,7 @@ export function CalendarFeeds({ propertyId, onStaysChanged }: CalendarFeedsProps
   }
 
   return (
-    <section aria-labelledby="calendars-title">
+    <section className="card house-feeds" aria-labelledby="calendars-title">
       <h2 id="calendars-title">{t("title")}</h2>
       <p className="muted">{t("intro")}</p>
       {message ? (

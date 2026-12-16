@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { PageHeader } from "../shell/page-header";
 import {
@@ -36,6 +37,11 @@ import { MonthBar } from "./month-bar";
 import { FilterControls, FiltersSheet } from "./calendar-filters";
 import { CalendarLegend } from "./calendar-legend";
 
+/** Only with one house chosen, under its month; loaded then (Performance Budget). */
+const HouseCalendars = dynamic(() => import("./house-calendars").then((m) => m.HouseCalendars), {
+  ssr: false,
+});
+
 /** Below this width the calendar is a list of arrivals and departures (FR-003, spec 036a US2). */
 const NARROW = "(max-width: 767px)";
 
@@ -66,7 +72,8 @@ type HideTip = (soon?: boolean) => void;
 /**
  * The stay calendar (feature 018 US1, spec 036a): every stay Guidesk knows, read-only. All
  * properties as rows of bars on wide screens, one property as a month grid, and arrivals and
- * departures by day on phones. Filters stay on this device. Each stay opens its stay view.
+ * departures by day on phones. Filters stay on this device. Each stay opens its stay view. With one
+ * house chosen, its calendar links and upcoming stays follow the month (founder 2026-12-16).
  */
 export function CalendarView({ locale }: { locale: string }) {
   const t = useTranslations("calendar");
@@ -76,6 +83,8 @@ export function CalendarView({ locale }: { locale: string }) {
   const [filters, setFilters] = useState<CalendarFilters>(DEFAULT_FILTERS);
   const [data, setData] = useState<CalendarResponse | null>(null);
   const [failed, setFailed] = useState(false);
+  // Bumped when the house's blocks change its stays, so the month reads them again.
+  const [version, setVersion] = useState(0);
   const [sheet, setSheet] = useState(false);
   const [tip, setTip] = useState<Tip | null>(null);
   const hideTimer = useRef<number | undefined>(undefined);
@@ -110,7 +119,7 @@ export function CalendarView({ locale }: { locale: string }) {
         }
       });
     return () => controller.abort();
-  }, [api, month, filters]);
+  }, [api, month, filters, version]);
 
   // On a phone the month bar stays under the app's header while the list scrolls (FR-011).
   useEffect(() => {
@@ -226,6 +235,14 @@ export function CalendarView({ locale }: { locale: string }) {
         </>
       )}
       <p className="muted calendar-note">{t("readOnly")}</p>
+      {filters.propertyId && data?.properties.some(({ id }) => id === filters.propertyId) ? (
+        <HouseCalendars
+          key={filters.propertyId}
+          locale={locale}
+          propertyId={filters.propertyId}
+          onStaysChanged={() => setVersion((current) => current + 1)}
+        />
+      ) : null}
       {tip ? (
         <div
           className={`calendar-tip${tip.above ? " calendar-tip-above" : ""}`}
@@ -590,6 +607,8 @@ function Agenda({
 
   useEffect(() => {
     if (!isCurrent || scrolled.current === key || !list.current) return;
+    // An address that names a block under the list opens there, not at today.
+    if (window.location.hash) return;
     scrolled.current = key;
     const items = [...list.current.querySelectorAll<HTMLElement>("[data-date]")];
     const target =

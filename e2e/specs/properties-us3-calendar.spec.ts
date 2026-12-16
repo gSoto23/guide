@@ -68,6 +68,23 @@ test("quickstart 7 and 8: a calendar feed, a hidden block, and a direct stay", a
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
   await expect(page.getByRole("heading", { name: "Casa Colibrí", level: 1 })).toBeVisible();
 
+  // «Conectar calendario» opens «Calendarios», under the house's month (founder 2026-12-16), and
+  // so do the old addresses of the two blocks on Resumen.
+  const propertyUrl = page.url();
+  await page.getByRole("button", { name: /^1 de 4 listos/ }).click();
+  await page.getByRole("link", { name: "Conectar calendario" }).click();
+  await expect(page).toHaveURL(/\/es\/calendar\?propertyId=[0-9a-f-]{36}#calendars-title$/);
+  await expect(page.getByRole("heading", { name: "Calendarios", exact: true })).toBeInViewport();
+  for (const [anchor, title] of [
+    ["calendars-title", "Calendarios"],
+    ["stays-title", "Próximas estadías"],
+  ] as const) {
+    await page.goto("/es/properties");
+    await page.goto(`${propertyUrl}#${anchor}`);
+    await expect(page).toHaveURL(new RegExp(`/es/calendar\\?propertyId=[0-9a-f-]{36}#${anchor}$`));
+    await expect(page.getByRole("heading", { name: title, exact: true })).toBeInViewport();
+  }
+
   // The feed is checked when saved and shows what it found; the block is not a stay (FR-021).
   await page.getByRole("button", { name: "Agregar un calendario" }).click();
   await page.getByLabel("Enlace para exportar el calendario (iCal)").fill(server.url(FEED));
@@ -80,7 +97,7 @@ test("quickstart 7 and 8: a calendar feed, a hidden block, and a direct stay", a
 
   const stays = page.locator(".stay-list > li");
   await expect(stays).toHaveCount(2);
-  await expect(page.getByText("Puede ser un bloqueo")).toHaveCount(1);
+  await expect(page.locator(".stay-list").getByText("Puede ser un bloqueo")).toHaveCount(1);
 
   // Hiding a "may be a block" stay survives the next refresh (FR-022, FR-023).
   // Spec 035: the stay's actions live in its «…» menu.

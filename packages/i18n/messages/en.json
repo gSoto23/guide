@@ -1039,7 +1039,162 @@
       "more": "Show more",
       "noAccess": "Only the owner and admins see the workspace log.",
       "unknownActor": "System or deleted account",
-      "guidesk": "Guidesk"
+      "guidesk": "Guidesk",
+      "events": {
+        "signin": {
+          "succeeded": "Signed in",
+          "failed": "Sign-in attempt",
+          "locked": "Too many sign-in attempts",
+          "new_device": "Sign-in from a new device"
+        },
+        "passkey": {
+          "added": "Passkey added",
+          "removed": "Passkey removed"
+        },
+        "mfa": {
+          "enrolled": "Authenticator app turned on",
+          "removed": "Authenticator app removed"
+        },
+        "recovery_code": {
+          "used": "Recovery code used"
+        },
+        "step_up": {
+          "succeeded": "Identity confirmed",
+          "failed": "Identity confirmation"
+        },
+        "session": {
+          "revoked": "Signed out of a device"
+        },
+        "sessions": {
+          "revoked_all": "Signed out of the other devices"
+        },
+        "email": {
+          "change_requested": "Email change requested",
+          "changed": "Email changed"
+        },
+        "account": {
+          "export_downloaded": "Account data downloaded",
+          "deletion_scheduled": "Account deletion scheduled",
+          "deletion_cancelled": "Account deletion cancelled",
+          "deleted": "Account deleted"
+        },
+        "invitation": {
+          "sent": "Invitation sent",
+          "resent": "Invitation sent again",
+          "accepted": "Invitation accepted",
+          "revoked": "Invitation revoked",
+          "accept_denied": "Attempt to accept an invitation"
+        },
+        "member": {
+          "role_changed": "Team member's role changed",
+          "removed": "Person removed from the team",
+          "left": "Person left the team"
+        },
+        "ownership": {
+          "transferred": "Workspace ownership transferred"
+        },
+        "workspace": {
+          "created": "Workspace created",
+          "deletion_scheduled": "Workspace deletion scheduled",
+          "restored": "Workspace restored",
+          "purged": "Workspace deleted for good",
+          "plan_changed": "Plan changed",
+          "ai_top_up_added": "AI reply top-up added",
+          "ai_top_up_corrected": "AI reply top-up corrected",
+          "demo_seeded": "Demo account created"
+        },
+        "access": {
+          "cross_workspace_denied": "Attempt to open another workspace",
+          "role_denied": "Attempt to use something outside their role",
+          "cross_business_denied": "Attempt to open another business"
+        },
+        "restricted_value": {
+          "reveal_denied": "Attempt to view a protected field",
+          "added": "Protected field added",
+          "changed": "Protected field changed",
+          "deleted": "Protected field deleted",
+          "revealed": "Protected field viewed",
+          "reveal_limited": "Too many protected fields viewed in an hour",
+          "made_public": "Protected field made public",
+          "made_locked": "Public field made protected",
+          "guest_revealed": "Protected field viewed by a guest",
+          "exported": "Protected fields copied into a message"
+        },
+        "import": {
+          "started": "Property import started",
+          "finished": "Property import finished"
+        },
+        "calendar_feed": {
+          "added": "Calendar connected",
+          "changed": "Calendar changed",
+          "removed": "Calendar removed"
+        },
+        "stay": {
+          "added_manually": "Stay added by hand",
+          "changed_manually": "Stay changed by hand",
+          "cancelled_manually": "Stay cancelled by hand",
+          "guest_name_removed": "Guest's name removed",
+          "guest_details_changed": "Guest's details changed"
+        },
+        "property": {
+          "removed": "Property removed",
+          "restored": "Property restored",
+          "purged": "Property deleted for good",
+          "plan_changed": "Property's plan changed"
+        },
+        "guide": {
+          "published": "Guide published",
+          "unpublished": "Guide unpublished",
+          "version_restored": "Guide version restored",
+          "property_link_regenerated": "Property link replaced with a new one",
+          "stay_link_copied": "Stay link copied",
+          "stay_link_regenerated": "Stay link replaced with a new one",
+          "stay_link_revoked": "Stay link revoked",
+          "confirmation_changed": "Confirmation code turned on or off",
+          "verification_locked": "Too many wrong confirmation codes"
+        },
+        "shared_block": {
+          "published": "Shared block published",
+          "deleted": "Shared block deleted",
+          "shared": "Guide block shared",
+          "houses_changed": "Shared block's properties changed"
+        },
+        "payout_details": {
+          "changed": "Payout details changed"
+        },
+        "assistant": {
+          "settings_changed": "Assistant settings changed"
+        },
+        "push": {
+          "subscribed": "Alerts turned on for a device",
+          "unsubscribed": "Alerts turned off for a device"
+        },
+        "extras": {
+          "changed": "Extras changed"
+        },
+        "service_request": {
+          "answered": "Guest's request answered"
+        },
+        "staff": {
+          "granted": "Guidesk staff access granted",
+          "revoked": "Guidesk staff access removed"
+        },
+        "billing": {
+          "card_added": "Card added",
+          "card_removed": "Card removed",
+          "card_save_refused": "Attempt to save a card",
+          "charge_changed": "Monthly charge updated"
+        },
+        "business_access": {
+          "activated": "Access to a business activated"
+        }
+      },
+      "otherEvent": "Other security activity",
+      "outcomes": {
+        "failure": "Failed",
+        "denied": "Not allowed"
+      },
+      "guest": "A guest"
     },
     "pending": "This workspace is going to be deleted.",
     "pendingLink": "Restore it in Account",

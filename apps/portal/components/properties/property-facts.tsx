@@ -1,10 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { ConfirmPropertiesResult, PropertyBenefits, PropertyDetail } from "@guidesk/contracts";
 import { factsFieldErrors, problemNumber, problemOf } from "@/lib/properties-api";
+import { propertyTabHref } from "@/lib/property-tabs";
 import { useWide } from "@/lib/use-wide";
 import { useWorkspace } from "@/lib/use-workspace";
 import type { CoreFactsBody } from "./core-facts-form";
@@ -23,9 +25,6 @@ const CoreFactsForm = dynamic(() => import("./core-facts-form").then((m) => m.Co
 const ListingContent = dynamic(() => import("./listing-content").then((m) => m.ListingContent), {
   ssr: false,
 });
-const CalendarFeeds = dynamic(() => import("./calendar-feeds").then((m) => m.CalendarFeeds), {
-  ssr: false,
-});
 const StaysList = dynamic(() => import("./stays-list").then((m) => m.StaysList), { ssr: false });
 // Spec 032a FR-016 to FR-019: the side cards load after the facts.
 const PropertySummaryAside = dynamic(
@@ -33,17 +32,22 @@ const PropertySummaryAside = dynamic(
   { ssr: false },
 );
 
+/** The two blocks that moved to the house's «Calendario» (founder 2026-12-16). */
+const MOVED_ANCHORS = new Set(["#calendars-title", "#stays-title"]);
+
 /**
  * A property's Resumen (FR-005, T046; spec 032a FR-015 to FR-019): its facts in the property's
  * time zone, editable by owners and admins, read-only for agents, and the next step toward the
  * guide (spec 003). From 1024 px the cover and the summary cards (the guide, today's stay, this
  * month, the property link) sit in a side column (feature 017 FR-016); on phones they follow the
- * facts and come before the calendars and stays, but a stay that covers today comes right after
- * the name (V1 H5, founder 2026-12-15).
+ * facts, but a stay that covers today comes right after the name (V1 H5, founder 2026-12-15). The
+ * calendar links and the stays are in «Calendario»; a removed house, which has no calendar, keeps
+ * its stays here.
  */
 export function PropertyFacts({ locale, propertyId }: { locale: string; propertyId: string }) {
   const t = useTranslations("properties");
   const errors = useTranslations("errors");
+  const router = useRouter();
   const workspace = useWorkspace();
   const wide = useWide();
   const [property, setProperty] = useState<PropertyDetail | null>(null);
@@ -51,7 +55,6 @@ export function PropertyFacts({ locale, propertyId }: { locale: string; property
   const [editing, setEditing] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>();
   const [message, setMessage] = useState<{ kind: "info" | "error"; text: string } | null>(null);
-  const [staysVersion, setStaysVersion] = useState(0);
   // Bumped after a facts edit, so the house summary shows the new address (spec 026, FR-016).
   const [houseVersion, setHouseVersion] = useState(0);
 
@@ -79,6 +82,14 @@ export function PropertyFacts({ locale, propertyId }: { locale: string; property
       });
     return () => controller.abort();
   }, [workspace, propertyId, errors]);
+
+  const active = property?.status === "active";
+  useEffect(() => {
+    const { hash } = window.location;
+    if (active && MOVED_ANCHORS.has(hash)) {
+      router.replace(`${propertyTabHref(locale, propertyId, "stays")}${hash}`);
+    }
+  }, [active, router, locale, propertyId]);
 
   if (!workspace || (!property && !message)) return <LoadingSkeleton label={t("loading")} />;
   if (!property) return <p className="alert alert-error">{message?.text}</p>;
@@ -167,7 +178,7 @@ export function PropertyFacts({ locale, propertyId }: { locale: string; property
     <>
       <BackLink href={`/${locale}/properties`} label={t("detail.back")} />
       {/* On a phone the name and status come before the photo (spec 036a FR-027), and the summary
-          cards before the calendars (V1 H5); from 1024 px a grid puts the cover and the summary
+          cards after them (V1 H5); from 1024 px a grid puts the cover and the summary
           cards in a side column (feature 017 FR-016). */}
       <div className="property-layout">
         <div className="property-header">
@@ -323,19 +334,14 @@ export function PropertyFacts({ locale, propertyId }: { locale: string; property
           ) : null}
           <ListingContent propertyId={propertyId} />
           {wide ? null : aside}
-          {workspace.canManage && !removed ? (
-            <CalendarFeeds
+          {removed ? (
+            <StaysList
               propertyId={propertyId}
-              onStaysChanged={() => setStaysVersion((version) => version + 1)}
+              checkInTime={property.checkInTime}
+              checkoutTime={property.checkoutTime}
+              timeZone={property.timeZone}
             />
           ) : null}
-          <StaysList
-            propertyId={propertyId}
-            checkInTime={property.checkInTime}
-            checkoutTime={property.checkoutTime}
-            timeZone={property.timeZone}
-            version={staysVersion}
-          />
         </div>
         {wide ? aside : null}
       </div>

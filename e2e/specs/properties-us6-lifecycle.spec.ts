@@ -46,6 +46,9 @@ test("quickstart 11: remove with the typed name, and restore", async ({ browser 
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
   await expect(page.getByRole("heading", { name: "Torre Mar 4B" })).toBeVisible();
+  const houseUrl = page.url();
+  const tabs = page.getByRole("navigation", { name: "Secciones de la propiedad" });
+  await tabs.getByRole("link", { name: "Calendario" }).click();
   await page.getByRole("button", { name: "Agregar una estadía a mano" }).click();
   await page.getByLabel(/^Fecha de entrada/).fill(day(5));
   await page.getByLabel(/^Fecha de salida/).fill(day(8));
@@ -55,10 +58,8 @@ test("quickstart 11: remove with the typed name, and restore", async ({ browser 
 
   // Removing asks for the typed name and shows the upcoming stay first (FR-044); since spec
   // 032a it sits in the house's «Ajustes» tab.
-  await page
-    .getByRole("navigation", { name: "Secciones de la propiedad" })
-    .getByRole("link", { name: "Ajustes" })
-    .click();
+  await page.goto(houseUrl);
+  await tabs.getByRole("link", { name: "Ajustes" }).click();
   await page.getByRole("button", { name: "Eliminar propiedad" }).click();
   const zone = page.getByRole("region", { name: "Eliminar esta propiedad" });
   await expect(zone.getByText("Tiene 1 estadía próxima:")).toBeVisible();

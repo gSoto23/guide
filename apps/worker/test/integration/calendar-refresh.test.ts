@@ -362,6 +362,7 @@ describe("failures (FR-024)", () => {
     expect(emails[0]).toMatchObject({ to: ownerEmail, template: "properties.feed_failing" });
     expect(emails[0]!.subject).toContain("Casa Colibrí");
     expect(emails[0]!.text).not.toContain("secret-token");
+    expect(emails[0]!.text).toMatch(/\/calendar\?propertyId=[0-9a-f-]{36}#calendars-title/);
     const [alerted] = await handle.db
       .select({ alertedAt: calendarFeed.alertedAt, lastErrorCode: calendarFeed.lastErrorCode })
       .from(calendarFeed)

@@ -1033,13 +1033,168 @@
     "log": {
       "title": "Registro de seguridad",
       "back": "Seguridad",
-      "workspaceTab": "Este workspace",
+      "workspaceTab": "Este espacio de trabajo",
       "mineTab": "Mi cuenta",
       "empty": "Todavía no hay eventos.",
       "more": "Ver más",
-      "noAccess": "Solo el dueño y los administradores ven el registro del workspace.",
+      "noAccess": "Solo el dueño y los administradores ven el registro del espacio de trabajo.",
       "unknownActor": "Sistema o cuenta eliminada",
-      "guidesk": "Guidesk"
+      "guidesk": "Guidesk",
+      "events": {
+        "signin": {
+          "succeeded": "Entrada a la cuenta",
+          "failed": "Intento de entrar",
+          "locked": "Demasiados intentos de entrar",
+          "new_device": "Entrada desde un dispositivo nuevo"
+        },
+        "passkey": {
+          "added": "Passkey agregada",
+          "removed": "Passkey quitada"
+        },
+        "mfa": {
+          "enrolled": "App de autenticación activada",
+          "removed": "App de autenticación quitada"
+        },
+        "recovery_code": {
+          "used": "Código de recuperación usado"
+        },
+        "step_up": {
+          "succeeded": "Identidad confirmada",
+          "failed": "Confirmación de identidad"
+        },
+        "session": {
+          "revoked": "Sesión cerrada en un dispositivo"
+        },
+        "sessions": {
+          "revoked_all": "Sesiones cerradas en los demás dispositivos"
+        },
+        "email": {
+          "change_requested": "Cambio de correo pedido",
+          "changed": "Correo cambiado"
+        },
+        "account": {
+          "export_downloaded": "Datos de la cuenta descargados",
+          "deletion_scheduled": "Eliminación de la cuenta programada",
+          "deletion_cancelled": "Eliminación de la cuenta cancelada",
+          "deleted": "Cuenta eliminada"
+        },
+        "invitation": {
+          "sent": "Invitación enviada",
+          "resent": "Invitación enviada de nuevo",
+          "accepted": "Invitación aceptada",
+          "revoked": "Invitación anulada",
+          "accept_denied": "Intento de aceptar una invitación"
+        },
+        "member": {
+          "role_changed": "Rol de una persona cambiado",
+          "removed": "Persona quitada del equipo",
+          "left": "Persona salió del equipo"
+        },
+        "ownership": {
+          "transferred": "Espacio de trabajo transferido"
+        },
+        "workspace": {
+          "created": "Espacio de trabajo creado",
+          "deletion_scheduled": "Eliminación del espacio de trabajo programada",
+          "restored": "Espacio de trabajo restaurado",
+          "purged": "Espacio de trabajo borrado para siempre",
+          "plan_changed": "Plan cambiado",
+          "ai_top_up_added": "Recarga de respuestas de IA agregada",
+          "ai_top_up_corrected": "Recarga de respuestas de IA corregida",
+          "demo_seeded": "Cuenta de demostración creada"
+        },
+        "access": {
+          "cross_workspace_denied": "Intento de abrir otro espacio de trabajo",
+          "role_denied": "Intento de usar algo fuera de su rol",
+          "cross_business_denied": "Intento de abrir otro comercio"
+        },
+        "restricted_value": {
+          "reveal_denied": "Intento de ver un campo protegido",
+          "added": "Campo protegido agregado",
+          "changed": "Campo protegido cambiado",
+          "deleted": "Campo protegido eliminado",
+          "revealed": "Campo protegido visto",
+          "reveal_limited": "Demasiados campos protegidos vistos en una hora",
+          "made_public": "Campo protegido pasado a público",
+          "made_locked": "Campo público pasado a protegido",
+          "guest_revealed": "Campo protegido visto por un huésped",
+          "exported": "Campos protegidos copiados en un mensaje"
+        },
+        "import": {
+          "started": "Importación de propiedades iniciada",
+          "finished": "Importación de propiedades terminada"
+        },
+        "calendar_feed": {
+          "added": "Calendario conectado",
+          "changed": "Calendario cambiado",
+          "removed": "Calendario quitado"
+        },
+        "stay": {
+          "added_manually": "Estadía agregada a mano",
+          "changed_manually": "Estadía cambiada a mano",
+          "cancelled_manually": "Estadía cancelada a mano",
+          "guest_name_removed": "Nombre del huésped borrado",
+          "guest_details_changed": "Datos del huésped cambiados"
+        },
+        "property": {
+          "removed": "Propiedad quitada",
+          "restored": "Propiedad restaurada",
+          "purged": "Propiedad borrada para siempre",
+          "plan_changed": "Plan de una propiedad cambiado"
+        },
+        "guide": {
+          "published": "Guía publicada",
+          "unpublished": "Guía despublicada",
+          "version_restored": "Versión de la guía restaurada",
+          "property_link_regenerated": "Enlace de la propiedad cambiado por uno nuevo",
+          "stay_link_copied": "Enlace de estadía copiado",
+          "stay_link_regenerated": "Enlace de estadía cambiado por uno nuevo",
+          "stay_link_revoked": "Enlace de estadía anulado",
+          "confirmation_changed": "Código de confirmación activado o desactivado",
+          "verification_locked": "Demasiados códigos de confirmación incorrectos"
+        },
+        "shared_block": {
+          "published": "Bloque compartido publicado",
+          "deleted": "Bloque compartido eliminado",
+          "shared": "Bloque de la guía compartido",
+          "houses_changed": "Propiedades de un bloque compartido cambiadas"
+        },
+        "payout_details": {
+          "changed": "Datos de pago cambiados"
+        },
+        "assistant": {
+          "settings_changed": "Ajustes del asistente cambiados"
+        },
+        "push": {
+          "subscribed": "Alertas activadas en un dispositivo",
+          "unsubscribed": "Alertas desactivadas en un dispositivo"
+        },
+        "extras": {
+          "changed": "Extras cambiados"
+        },
+        "service_request": {
+          "answered": "Pedido de un huésped respondido"
+        },
+        "staff": {
+          "granted": "Acceso del personal de Guidesk agregado",
+          "revoked": "Acceso del personal de Guidesk quitado"
+        },
+        "billing": {
+          "card_added": "Tarjeta agregada",
+          "card_removed": "Tarjeta quitada",
+          "card_save_refused": "Intento de guardar una tarjeta",
+          "charge_changed": "Cobro del mes actualizado"
+        },
+        "business_access": {
+          "activated": "Acceso a un comercio activado"
+        }
+      },
+      "otherEvent": "Otra actividad de seguridad",
+      "outcomes": {
+        "failure": "Falló",
+        "denied": "No permitido"
+      },
+      "guest": "Un huésped"
     },
     "pending": "Este espacio de trabajo se va a eliminar.",
     "pendingLink": "Restaurarlo en Cuenta",

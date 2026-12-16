@@ -3104,6 +3104,46 @@ div.segmented > .button[aria-current="true"],
   border-color: var(--color-primary);
 }
 
+/* One setting per row in a white card (founder 2026-12-16): its name and value, then its action;
+   the editor opens under it at full width. Extras and Resumen's data share the look. */
+.setting-rows {
+  margin: 0;
+  padding: 0 var(--space-4);
+  list-style: none;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.setting-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  min-height: 64px;
+  padding: 10px 0;
+}
+
+.setting-row + .setting-row {
+  border-top: 1px solid var(--color-border);
+}
+
+.setting-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.setting-text > .muted {
+  font-size: 0.9375rem;
+}
+
+.setting-editor {
+  grid-column: 1 / -1;
+  padding-bottom: var(--space-2);
+}
+
 .workspace-section {
   margin-top: var(--space-6);
 }
@@ -3786,6 +3826,8 @@ html:has(.save-bar) {
 }
 .calendar-date ul {
   display: grid;
+  /* A long name is cut inside its day, never over the next one. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.25rem;
   margin: 0.25rem 0 0;
   padding: 0;
@@ -4002,6 +4044,12 @@ html:has(.save-bar) {
   gap: 2px var(--space-3);
 }
 
+@media (max-width: 767px) {
+  .house-stays .stay-list > li:not(:has(> .row-menu)) > .content-item-head {
+    grid-column: 1 / -1;
+  }
+}
+
 .house-stays .stay-list > li > .row-menu {
   grid-row: 1;
   grid-column: 2;
@@ -4012,8 +4060,14 @@ html:has(.save-bar) {
   grid-column: 1 / -1;
 }
 
-.stay-details > p {
+.stay-details > p,
+.house-feeds > .content-item > p {
   margin: 2px 0;
+}
+
+/* White on a white card, like the buttons of a request in Extras. */
+.house-calendars-columns .button-secondary {
+  background: var(--color-surface);
 }
 
 @media (min-width: 768px) {

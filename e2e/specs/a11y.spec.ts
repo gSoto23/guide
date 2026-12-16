@@ -142,9 +142,13 @@ test("property screens have no WCAG A/AA violations", async ({ browser }) => {
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
   await expect(page.getByRole("heading", { name: "Casa Colibrí", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Próximas estadías" })).toBeVisible();
   await settled("property");
   const propertyUrl = page.url();
+  await page
+    .getByRole("navigation", { name: "Secciones de la propiedad" })
+    .getByRole("link", { name: "Calendario" })
+    .click();
+  await expect(page.getByRole("heading", { name: "Próximas estadías" })).toBeVisible();
   await page.getByRole("button", { name: "Agregar un calendario" }).click();
   await settled("calendar form");
   await page.getByRole("button", { name: "Agregar una estadía a mano" }).click();
@@ -476,7 +480,7 @@ test("Extras, extra detail with requests, the catalog, and Requests have no WCAG
   await expectNoViolations(host, "extra form with errors");
   await host.goto("/en/extras");
   await expect(host.locator(".request-row").first()).toBeVisible();
-  await expect(host.getByRole("heading", { name: "How requests reach you" })).toBeVisible();
+  await expect(host.getByText(/^Requests reach you /)).toBeVisible();
   await host.locator(".request-row").first().getByRole("button", { name: "Decline" }).click();
   await expectNoViolations(host, "Requests with the reason form");
 });

@@ -326,7 +326,12 @@ the current mark on each page and the Más sheet.
 - **FR-014**: Every property page MUST show the property's name and seven tabs: Resumen, Guía,
   Vista previa, Estadías, Extras, Compartir, Ajustes, each opening the existing page for that
   house (Estadías opens the calendar filtered to it). The current tab MUST be marked, and the
-  tabs MUST scroll sideways on phones.
+  tabs MUST scroll sideways on phones. *(2026-12-16: the founder moved «Calendarios» and «Próximas
+  estadías» from Resumen to that filtered calendar. They sit under the month, shown only with one
+  house chosen, with every action they had; «Calendarios» is for owners and admins, as before.
+  «Conectar calendario», the failing-calendar email and the old addresses
+  `/properties/{id}#calendars-title` and `#stays-title` open them there. A removed house, which the
+  calendar does not list, keeps «Próximas estadías» on its own page.)*
 - **FR-015**: Resumen MUST show the cover, check-in and check-out, Wi-Fi, the access method with
   any code covered, the written address and whether a pin is set, and a link to «Editar datos de
   la casa». Showing a code MUST require step-up, as today, and MUST NOT be offered to invitados.

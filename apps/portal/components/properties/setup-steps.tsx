@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { PropertyDetail } from "@guidesk/contracts";
+import { propertyTabHref } from "@/lib/property-tabs";
 
 /** The guide counts as built from this completeness on (feature 022 clarification). */
 const GUIDE_BUILT_AT = 80;
@@ -40,7 +41,7 @@ export function SetupSteps({ locale, property }: { locale: string; property: Pro
       key: "calendar",
       done: property.calendarStatus !== "none",
       optional: true,
-      href: "#calendars-title",
+      href: `${propertyTabHref(locale, property.id, "stays")}#calendars-title`,
       body: t("calendarBody"),
     },
     {
