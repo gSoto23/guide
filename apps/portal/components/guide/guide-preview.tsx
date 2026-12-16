@@ -75,16 +75,23 @@ export function GuidePreviewView({
 
   useEffect(() => {
     if (!workspace) return;
+    // A newer choice cancels this request, so the phone never shows an earlier one.
+    const controller = new AbortController();
     const query = new URLSearchParams({ source, view, ...(lang ? { lang } : {}) });
     setPreview(null);
     setMissing(false);
     setFailed(false);
     workspace.api
-      .get<GuidePreview>(`/properties/${propertyId}/guide/preview?${query.toString()}`)
+      .get<GuidePreview>(
+        `/properties/${propertyId}/guide/preview?${query.toString()}`,
+        controller.signal,
+      )
       .then(setPreview, (caught: unknown) => {
+        if (controller.signal.aborted) return;
         if (problemOf(caught)?.code === "not_found") setMissing(true);
         else setFailed(true);
       });
+    return () => controller.abort();
   }, [workspace, propertyId, source, view, lang]);
 
   // The house page links to `#test-chat`: on a phone it opens the sheet.

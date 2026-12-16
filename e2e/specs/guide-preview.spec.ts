@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { LOCKBOX, WIFI_PASSWORD, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
+import { expectNoViolations } from "../helpers/staff";
 
 /**
  * Spec 032b US2 and 032c US3 (quickstart 6): the preview is the guest page itself, as each guest
@@ -176,6 +177,25 @@ test("on a desktop the guest page is a phone beside the controls", async ({ page
   await expect(guest.getByRole("heading", { name: "Tu estadía" })).toBeHidden();
   await guests.getByRole("radio", { name: "Huésped durante su estadía" }).check();
   await expect(page).toHaveURL(/view=stay/);
+  await expect(guest.getByRole("heading", { name: "Tu estadía" })).toBeVisible();
+  await expectNoViolations(page, "preview with the radios beside the phone");
+  // Two quick choices: the first one's request is cancelled, so its late answer never shows.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  const first = /\/api\/.*\/guide\/preview\?.*view=property/;
+  await page.route(first, async (route) => {
+    await held;
+    await route.continue().catch(() => undefined);
+  });
+  const asked = page.waitForRequest(first);
+  await guests.getByRole("radio", { name: "Cualquiera con el QR de la casa" }).check();
+  const request = await asked;
+  const cancelled = page.waitForEvent("requestfailed", (failed) => failed === request);
+  await guests.getByRole("radio", { name: "Huésped durante su estadía" }).check();
+  await cancelled;
+  release();
+  await expect(guest.getByRole("heading", { name: "Tu estadía" })).toBeVisible();
+  await expect(page.locator(".preview-phone .alert")).toHaveCount(0);
   // Emergency, Benefits and Extras do nothing in the preview; Waze, in «Cómo llegar», opens in a
   // new tab.
   const before = page.url();
