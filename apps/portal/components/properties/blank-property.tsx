@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import type { PropertyDetail } from "@guidesk/contracts";
+import type { Plan, PlanSummary, PropertyDetail } from "@guidesk/contracts";
 import { factsFieldErrors, problemNumber, problemOf } from "@/lib/properties-api";
 import { useStepUp } from "@/lib/use-step-up";
 import { useWorkspace } from "@/lib/use-workspace";
@@ -11,7 +12,13 @@ import { PlanLink } from "../plan/plan-link";
 import { CoreFactsForm, type CoreFactsBody } from "./core-facts-form";
 import { LoadingSkeleton } from "../loading-skeleton";
 
+// Only the owner has it, so the page does not carry it up front (Performance Budget).
+const NewHousePlan = dynamic(() => import("../plan/new-house-plan").then((m) => m.NewHousePlan), {
+  ssr: false,
+});
+
 const KNOWN_ERRORS = new Set([
+  "card_required",
   "plan_limit_reached",
   "workspace_pending_deletion",
   "mfa_enrollment_required",
@@ -43,6 +50,17 @@ export function BlankProperty({
   const [message, setMessage] = useState<string | null>(null);
   // The message is the plan's property limit: owners and admins get a link to the plan (feature 011).
   const [atLimit, setAtLimit] = useState(false);
+  // Spec 034b US2: the owner with a card picks the new house's plan.
+  const [summary, setSummary] = useState<PlanSummary | null>(null);
+  const [plan, setPlan] = useState<Plan | "">("");
+  const ownerApi = workspace?.role === "owner" ? workspace.api : null;
+
+  useEffect(() => {
+    if (!ownerApi) return;
+    const controller = new AbortController();
+    ownerApi.get<PlanSummary>("/plan", controller.signal).then(setSummary, () => undefined);
+    return () => controller.abort();
+  }, [ownerApi]);
 
   if (!workspace) return <LoadingSkeleton label={t("loading")} />;
   if (!workspace.canManage) return <p className="muted">{t("start.notAllowed")}</p>;
@@ -56,7 +74,7 @@ export function BlankProperty({
       const created = await run(() =>
         workspace!.api.post<PropertyDetail>(
           "/properties",
-          { ...body, source: "manual" },
+          { ...body, source: "manual", ...(plan ? { plan } : {}) },
           { idempotent: true },
         ),
       );
@@ -71,6 +89,7 @@ export function BlankProperty({
         setMessage(t("limits.reached", { limit: problemNumber(problem, "limit") ?? 2 }));
         setAtLimit(true);
       } else {
+        setAtLimit(problem?.code === "card_required");
         setMessage(
           errors(problem && KNOWN_ERRORS.has(problem.code) ? problem.code : "internal_error"),
         );
@@ -93,7 +112,11 @@ export function BlankProperty({
         fieldErrors={fieldErrors}
         onSubmit={create}
         picker={{ mapsKey, nonce }}
-      />
+      >
+        {summary ? (
+          <NewHousePlan locale={locale} summary={summary} value={plan} onChange={setPlan} />
+        ) : null}
+      </CoreFactsForm>
       {dialog}
     </>
   );

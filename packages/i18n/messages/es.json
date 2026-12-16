@@ -74,7 +74,12 @@
     "ai_help_limit_reached": "Esta propiedad usó todas sus ayudas de IA de este mes. Se renuevan el día 1 del próximo mes.",
     "plan_changed": "El plan cambió mientras lo editabas. Vuelve a cargar la cuenta.",
     "already_queued": "Este bloque ya se está redactando de nuevo. Espera a que termine.",
-    "free_limit_reached": "Una cuenta puede tener como máximo 2 casas Free activas. Cambia el plan de otra casa."
+    "free_limit_reached": "Una cuenta puede tener como máximo 2 casas Free activas. Cambia el plan de otra casa.",
+    "card_required": "Agrega una tarjeta para usar Pro o Business.",
+    "card_in_use": "Para quitar la tarjeta, todas tus propiedades deben estar en Free y no puede quedar nada por cobrar. También puedes cambiarla.",
+    "payments_unavailable": "No pudimos abrir la página de la tarjeta. Inténtalo en unos minutos.",
+    "charge_not_open": "Este cobro ya está pagado, condonado o en camino. Vuelve a cargar la cuenta.",
+    "month_too_soon": "Elige un mes que empiece dentro de 30 días o más."
   },
   "auth": {
     "signInCta": "Entrar o crear cuenta",
@@ -213,7 +218,7 @@
     "limits": {
       "free": "Propiedades Free: {used} de {limit}",
       "count": "{count, plural, one {# propiedad} other {# propiedades}}",
-      "reached": "Ya tienes {limit} propiedades Free, el máximo por cuenta. Para agregar más, pide a Guidesk el plan Pro o Business para tus propiedades nuevas."
+      "reached": "Ya tienes {limit} propiedades Free, el máximo por cuenta. Para agregar más, la persona dueña de la cuenta agrega una tarjeta y elige Pro o Business."
     },
     "start": {
       "title": "Nueva propiedad",
@@ -2195,7 +2200,6 @@
     "resets": "Se renuevan el {date}.",
     "whatCountsTitle": "¿Qué cuenta como respuesta de IA?",
     "whatCounts": "Cada respuesta que el asistente escribe con IA: en el chat de la guía y en las pruebas del asistente. Los mensajes fijos, como la respuesta que remite a los huéspedes contigo, no cuentan. Al llegar al límite del mes, la IA sigue con tus recargas; sin recarga, se pide a los huéspedes que te escriban por su plataforma de reserva. Tus guías siempre siguen funcionando.",
-    "changeBody": "Durante el piloto, Guidesk cambia los planes de tus propiedades sin costo. Escríbenos e incluye el ID de tu workspace.",
     "contact": "Escribir a {email}",
     "noContact": "Responde a cualquier correo de Guidesk para pedirlo.",
     "workspaceId": "ID del workspace",
@@ -2223,12 +2227,63 @@
     "free": "Free: {used} de {limit}",
     "freeHint": "Cada cuenta tiene hasta 2 propiedades Free, sin tarjeta.",
     "extra": "Las propiedades nuevas después de las 2 Free quedan en {plan}.",
-    "extraNone": "Para tener más de 2 propiedades, pide a Guidesk el plan Pro o Business.",
+    "extraNone": "Para tener más de 2 propiedades, agrega una tarjeta y elige Pro o Business.",
     "noHouses": "Aún no tienes propiedades activas.",
     "repliesRule": "50 al mes si tienes alguna propiedad Free, más 100 por cada Pro y 200 por cada Business.",
     "changed": "Último cambio: {date}",
-    "changePlan": "Cambiar plan",
-    "changeSubject": "Cambio de plan para el workspace {workspaceId}"
+    "extraChoose": "Eliges el plan de cada propiedad nueva al crearla.",
+    "chargesFrom": "Cobramos desde el {date}.",
+    "chargesMonthly": "El día 1 de cada mes cobramos los días usados del mes anterior.",
+    "estimate": "Estimado de {month}: {amount}, por los días de cada plan.",
+    "limitsTitle": "Límites del mes",
+    "repliesUnpaid": "El límite bajó porque hay un mes sin pagar. Vuelve al de tus planes cuando se pague.",
+    "cardNeeded": "Agrega una tarjeta para usar Pro o Business.",
+    "howChargedTitle": "¿Cómo se cobra?",
+    "howCharged": "Cada propiedad cuenta los días que estuvo activa en Pro o Business. El día 1 sumamos los del mes anterior y cobramos una sola vez, en dólares. Free no cuesta nada.",
+    "bannerUnpaid": "No pudimos cobrar tu plan ({amount}).",
+    "bannerUnpaidCap": "Mientras tanto tienes {limit} respuestas de IA al mes; tus guías siguen funcionando.",
+    "bannerChangeCard": "Cambiar la tarjeta ›",
+    "bannerAddCard": "Agregar una tarjeta ›",
+    "card": {
+      "title": "Tarjeta",
+      "none": "Sin tarjeta.",
+      "value": "Tarjeta •••• {last4} · {brand}",
+      "expires": "vence {month}",
+      "add": "Agregar tarjeta",
+      "change": "Cambiar",
+      "remove": "Quitar",
+      "removeTitle": "¿Quitar la tarjeta?",
+      "removeBody": "Guidesk borra la tarjeta. Para usar Pro o Business tendrás que agregar otra.",
+      "removed": "Tarjeta quitada.",
+      "saved": "Tarjeta guardada.",
+      "failed": "No pudimos guardar la tarjeta. Inténtalo de nuevo.",
+      "keep": "Para quitarla, todas tus propiedades deben estar en Free y no puede quedar nada por cobrar.",
+      "safe": "Escribes la tarjeta en la página segura de pago; Guidesk no ve el número.",
+      "ownerOnly": "Solo la persona dueña de la cuenta cambia la tarjeta y los planes."
+    },
+    "unpaid": {
+      "month": "{month}: {amount}.",
+      "waiting": "Estamos haciendo el cobro.",
+      "card": "La tarjeta no pasó.",
+      "no_card": "No hay tarjeta para cobrar.",
+      "next": "Lo intentamos otra vez el {date}; si cambias la tarjeta, lo intentamos enseguida.",
+      "last": "No lo intentaremos más por nuestra cuenta: agrega otra tarjeta y lo intentamos enseguida."
+    },
+    "house": {
+      "label": "Plan de {name}",
+      "title": "¿Pasar {name} a {plan}?",
+      "paid": "Cuesta {amount} al mes y cuenta desde hoy.",
+      "free": "Deja de costar desde hoy.",
+      "daysUsed": "Los días que ya usó este mes en un plan de pago se cobran.",
+      "action": "Cambiar plan",
+      "saved": "{name} está en {plan}.",
+      "freeFull": "Ya tienes {limit} propiedades Free, el máximo por cuenta."
+    },
+    "newHouse": {
+      "label": "Plan de esta propiedad",
+      "choose": "Elige un plan",
+      "option": "{plan} · {amount} al mes"
+    }
   },
   "calendar": {
     "title": "Calendario",
@@ -2990,7 +3045,9 @@
       "statuses": {
         "ok": "Al día",
         "at_cap": "Llegó al tope",
-        "demo": "Demostración"
+        "demo": "Demostración",
+        "card_failed": "Tarjeta falló",
+        "no_card": "Sin tarjeta"
       },
       "open": "Abrir",
       "close": "Cerrar",
@@ -3067,7 +3124,37 @@
         },
         "replaces": "Reemplaza los comandos del founder para planes, recargas y demostraciones."
       },
-      "noActiveHouses": "sin casas activas"
+      "noActiveHouses": "sin casas activas",
+      "onlyCardFailed": "Solo tarjeta falló",
+      "billing": {
+        "title": "Tarjeta y cobros",
+        "card": "Tarjeta •••• {last4} · {brand}",
+        "noCard": "Sin tarjeta",
+        "none": "Todavía no hay cobros.",
+        "row": "{month} · {amount}",
+        "reference": "Recibo {reference}",
+        "attempts": "{count, plural, =0 {Sin intentos} one {1 intento} other {# intentos}}",
+        "next": "próximo intento el {date}",
+        "states": {
+          "scheduled": "Por cobrar",
+          "sent": "Esperando respuesta",
+          "declined": "Falló",
+          "failed": "Falló, sin más intentos",
+          "paid": "Pagado",
+          "waived": "Condonado"
+        },
+        "reasons": {
+          "card": "La tarjeta no pasó",
+          "no_card": "No había tarjeta"
+        },
+        "retry": "Reintentar",
+        "waive": "Condonar",
+        "forMonth": "{action} {month}",
+        "retryHelp": "Se cobra ahora {amount} de {month} a la tarjeta guardada.",
+        "waiveHelp": "{month} queda sin cobrar ({amount}) y la cuenta recupera sus respuestas. No se puede deshacer.",
+        "retried": "Enviamos el cobro. El resultado aparece en unos minutos.",
+        "waived": "Cobro condonado."
+      }
     },
     "collections": {
       "title": "Cobros a comercios",
@@ -3143,6 +3230,20 @@
         "not_paid": "Este estado de cuenta no tiene un pago que deshacer.",
         "invalid_paid_on": "La fecha debe estar entre el inicio del mes y hoy.",
         "payout_depends": "Un pago a anfitriones ya depende de este cobro; no se puede deshacer."
+      },
+      "planStart": {
+        "title": "Empezar a cobrar los planes",
+        "off": "Los planes no se cobran: dura el piloto.",
+        "on": "Se cobra desde {month}. El primer cobro es el {date}.",
+        "help": "El mes empieza dentro de 30 días o más. Al guardar, avisamos por correo a cada persona dueña de una cuenta con casas de pago. Dejar de cobrar detiene los cobros y reintentos automáticos.",
+        "label": "Empezar a cobrar desde",
+        "none": "No cobrar",
+        "note": "Nota (por qué)",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "saved": "Guardado.",
+        "loadFailed": "No pudimos leer desde cuándo se cobra.",
+        "noteRule": "Escribe una nota de 1 a 200 caracteres."
       }
     },
     "payouts": {

@@ -354,7 +354,7 @@ async function notifyLimit(deps: ChatReplyDeps, loaded: Loaded): Promise<void> {
     const rendered = await renderChatLimitReached(owner.locale, {
       propertyName: propertyReached ? loaded.propertyName : null,
       limit: propertyReached ? loaded.propertyLimit : loaded.workspaceLimit,
-      planLink: `${deps.portalUrl.replace(/\/$/, "")}/${owner.locale}/settings#plan`,
+      planLink: `${deps.portalUrl.replace(/\/$/, "")}/${owner.locale}/settings/plan`,
     });
     await deps.queueEmail({ to: owner.email, ...rendered, template: "chat.limit_reached" });
   }

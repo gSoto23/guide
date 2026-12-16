@@ -5,6 +5,7 @@ import {
   aiTopUp,
   assistantTest,
   chatUsageDaily,
+  conversation,
   createDb,
   property,
   workspace,
@@ -124,6 +125,34 @@ describe("guide chat at the monthly limit (FR-007)", () => {
     const asked = await guestSays(custom, "¿A qué hora es la salida?");
     expect(await run(custom, deps().deps, asked)).toBe("held");
     expect((await stateOf(custom)).conv.reason).toBe("monthly_limit");
+  });
+
+  it("drops to 50 while a month stays unpaid after its last try, over any custom cap (034b)", async () => {
+    const s = await seed();
+    await handle.db.update(property).set({ plan: "business" }).where(eq(property.id, s.propertyId));
+    await onPlan(s, { aiReplyMonthlyLimit: 500 });
+    await used(s, 50);
+    const charge = await handle.db.execute<{ id: string }>(sql`
+      INSERT INTO plan_charge (workspace_id, month, currency, total_cents, status,
+        first_attempt_on, failed_on)
+      VALUES (${s.workspaceId}, '2026-01', 'USD', 1000, 'failed', '2026-02-01', '2026-02-08')
+      RETURNING id`);
+    const held = deps();
+    expect(await run(s, held.deps, await guestSays(s, "¿A qué hora es la salida?"))).toBe("held");
+    expect(methods(held.llm)).toEqual([]);
+    expect((await stateOf(s)).conv.reason).toBe("monthly_limit");
+
+    // Waived, the cap is the account's own again (a held conversation waits for the host).
+    await handle.db.execute(sql`UPDATE plan_charge
+      SET status = 'waived', resolved_on = '2026-02-10', waived_by = ${s.ownerId},
+          waived_note = 'prueba' WHERE id = ${charge.rows[0]!.id}`);
+    await handle.db
+      .update(conversation)
+      .set({ status: "open", needsHostReason: null })
+      .where(eq(conversation.id, s.conversationId));
+    expect(await run(s, deps().deps, await guestSays(s, "¿A qué hora es la salida?"))).toBe(
+      "answered",
+    );
   });
 
   it("names the monthly limit when the daily budget is also reached", async () => {

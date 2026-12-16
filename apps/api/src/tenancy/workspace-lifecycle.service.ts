@@ -1,7 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, eq, sql } from "drizzle-orm";
 import { requiresMfa, type PropertyCountProvider } from "@guidesk/domain";
-import { membership, user, workspace } from "@guidesk/db";
+import { cardOnFile, membership, user, workspace } from "@guidesk/db";
 import {
   renderOwnershipTransferred,
   renderWorkspaceDeletionScheduled,
@@ -95,6 +95,8 @@ export class WorkspaceLifecycleService {
         );
       }
     }
+    // Spec 034b B5: the database removes the former owner's card as the ownership moves.
+    const cardRemoved = (await cardOnFile(tx, workspaceId)) !== null;
     try {
       await tx.execute(
         sql`SELECT * FROM transfer_ownership(${workspaceId}::uuid, ${membershipId}::uuid)`,
@@ -112,6 +114,7 @@ export class WorkspaceLifecycleService {
         workspaceName: name,
         newOwnerName,
         recipientIsNewOwner: true,
+        cardRemoved,
       }),
     );
     await this.notices.toUser(ownerId, "team.ownership_transferred", (locale) =>
@@ -119,6 +122,7 @@ export class WorkspaceLifecycleService {
         workspaceName: name,
         newOwnerName,
         recipientIsNewOwner: false,
+        cardRemoved,
       }),
     );
   }

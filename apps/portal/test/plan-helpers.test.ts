@@ -1,5 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { aiState, askMoreHref, formatRenewal, mixParts, share } from "../lib/plan";
+import { createElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { NextIntlClientProvider } from "next-intl";
+import es from "@guidesk/i18n/messages/es.json";
+import type { PlanBilling, PlanSummary } from "@guidesk/contracts";
+import { ConfirmProvider } from "../components/confirm-dialog";
+import { HousePlanSelect } from "../components/plan/house-plan-select";
+import { NewHousePlan } from "../components/plan/new-house-plan";
+import { PaymentCard } from "../components/settings/payment-card";
+import type { WorkspaceApi } from "../lib/properties-api";
+import {
+  aiState,
+  askMoreHref,
+  chargingLine,
+  formatRenewal,
+  mixParts,
+  newHousePlans,
+  planRefusal,
+  share,
+  takeCardResult,
+  unpaidCharge,
+} from "../lib/plan";
 
 /** Plan helpers (feature 011; top-ups from feature 019 US4). */
 describe("AI reply state", () => {
@@ -37,5 +58,127 @@ describe("AI reply state", () => {
       { plan: "free", count: 1 },
     ]);
     expect(mixParts({ free: 0, pro: 0, business: 0 })).toEqual([]);
+  });
+});
+
+const CARD = { brand: "Visa", last4: "4242", expiresMonth: "2029-12" };
+const BILLING: PlanBilling = {
+  firstMonth: null,
+  card: null,
+  canManage: true,
+  canRemoveCard: false,
+  estimate: { month: "2026-12", totalCents: 0 },
+  open: [],
+};
+const summaryOf = (billing: Partial<PlanBilling>, used = 1) =>
+  ({
+    prices: { proCents: 500, businessCents: 1000, volume: false },
+    free: { used, limit: 2 },
+    billing: { ...BILLING, ...billing },
+  }) as unknown as PlanSummary;
+const api = {} as WorkspaceApi;
+const render = (node: ReactNode) =>
+  renderToStaticMarkup(
+    createElement(NextIntlClientProvider, {
+      locale: "es",
+      messages: es,
+      children: createElement(ConfirmProvider, { children: node }),
+    }),
+  );
+
+/** Spec 034b: the card, the owner's plans and what is unpaid. */
+describe("card billing", () => {
+  it("says when Guidesk charges: not in the pilot, from a date, then each month", () => {
+    expect(chargingLine("es", null, "2026-12-15")).toEqual({ key: "pilotNote" });
+    expect(chargingLine("es", "2027-03", "2027-02-28")).toEqual({
+      key: "chargesFrom",
+      date: "1 de marzo",
+    });
+    expect(chargingLine("es", "2027-03", "2027-03-01")).toEqual({ key: "chargesMonthly" });
+  });
+
+  it("finds the month that failed, not one still waiting for its answer", () => {
+    const charge = { month: "2027-01", totalCents: 823, nextAttemptOn: null } as const;
+    const waiting = { ...charge, state: "sent", reason: null } as const;
+    const failed = { ...charge, month: "2027-02", state: "declined", reason: "card" } as const;
+    expect(unpaidCharge([waiting])).toBeNull();
+    expect(unpaidCharge([waiting, failed])?.month).toBe("2027-02");
+  });
+
+  it("asks for a card before a paid plan, and keeps 2 Free houses", () => {
+    expect(planRefusal("pro", summaryOf({}))).toBe("card_required");
+    expect(planRefusal("pro", summaryOf({ card: CARD }))).toBeNull();
+    expect(planRefusal("free", summaryOf({}, 2))).toBe("plan_limit_reached");
+    expect(planRefusal("free", summaryOf({}, 1))).toBeNull();
+    expect(newHousePlans(summaryOf({}, 1))).toEqual(["free", "pro", "business"]);
+    expect(newHousePlans(summaryOf({}, 2))).toEqual(["pro", "business"]);
+  });
+
+  it("reads the gateway's result once and cleans the address", () => {
+    const seen: string[] = [];
+    const history = {
+      state: null,
+      replaceState: (_state: unknown, _title: string, url?: string | URL | null) =>
+        void seen.push(String(url)),
+    };
+    const at = (search: string) => ({ pathname: "/es/settings/plan", search, hash: "" });
+    expect(takeCardResult(at("?card=saved"), history)).toBe("saved");
+    expect(takeCardResult(at("?a=1&card=failed"), history)).toBe("failed");
+    expect(takeCardResult(at("?card=%3Cb%3E"), history)).toBeNull();
+    expect(takeCardResult(at(""), history)).toBeNull();
+    expect(seen).toEqual(["/es/settings/plan", "/es/settings/plan?a=1", "/es/settings/plan"]);
+  });
+
+  it("gives the owner the card's actions, and an admin its last digits only", () => {
+    const card = (billing: Partial<PlanBilling>) =>
+      render(
+        createElement(PaymentCard, {
+          api,
+          locale: "es",
+          billing: { ...BILLING, ...billing },
+          onChanged: () => undefined,
+        }),
+      );
+    expect(card({})).toContain("Agregar tarjeta");
+    const owner = card({ card: CARD });
+    expect(owner).toContain("Tarjeta •••• 4242 · Visa");
+    expect(owner).toContain("vence 12/2029");
+    expect(owner).toContain("Cambiar");
+    expect(owner).not.toContain(">Quitar<");
+    expect(card({ card: CARD, canRemoveCard: true })).toContain(">Quitar<");
+    const admin = card({ card: CARD, canManage: false });
+    expect(admin).toContain("4242");
+    expect(admin).not.toContain("<button");
+    expect(admin).toContain("Solo la persona dueña");
+  });
+
+  it("names each house's list, and lets a new house start on no plan by accident", () => {
+    const house = { id: "h1", name: "Casa Colibrí", plan: "pro", priceCents: 500 } as const;
+    const list = render(
+      createElement(HousePlanSelect, {
+        api,
+        locale: "es",
+        house,
+        summary: summaryOf({ card: CARD }),
+        onSaved: () => undefined,
+      }),
+    );
+    expect(list).toContain("Plan de Casa Colibrí");
+    expect(list).toContain('<option value="pro" selected="">Pro</option>');
+    const create = (billing: Partial<PlanBilling>, used: number) =>
+      render(
+        createElement(NewHousePlan, {
+          locale: "es",
+          summary: summaryOf(billing, used),
+          value: "",
+          onChange: () => undefined,
+        }),
+      );
+    const full = create({ card: CARD }, 2);
+    expect(full).toContain("Elige un plan");
+    expect(full).toContain("Business · USD 10 al mes");
+    expect(full).not.toContain('value="free"');
+    expect(create({}, 0)).toContain("Agrega una tarjeta para usar Pro o Business.");
+    expect(create({ canManage: false }, 0)).toBe("");
   });
 });

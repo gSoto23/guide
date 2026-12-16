@@ -25,8 +25,18 @@ describe("lifecycle emails (US5)", () => {
       workspaceName: "Casa Marco",
       newOwnerName: "Lucía",
       recipientIsNewOwner: false,
+      cardRemoved: false,
     });
     expect(owner.text).toContain("Sigues en el workspace como administrador");
+    expect(owner.text).not.toContain("tarjeta");
+    // Spec 034b FR-005: the card leaves with the former owner.
+    const moved = { workspaceName: "Casa Marco", newOwnerName: "Lucía", cardRemoved: true };
+    expect(
+      (await renderOwnershipTransferred("es", { ...moved, recipientIsNewOwner: false })).text,
+    ).toContain("Quitamos tu tarjeta.");
+    expect(
+      (await renderOwnershipTransferred("en", { ...moved, recipientIsNewOwner: true })).text,
+    ).toContain("add yours in Settings, Plan.");
   });
 
   it("states the deletion date", async () => {

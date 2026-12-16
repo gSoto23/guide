@@ -4,17 +4,20 @@ import { describe, expect, it } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
 import es from "@guidesk/i18n/messages/es.json";
 import type { AccountDetail } from "@guidesk/contracts";
+import { AccountBilling } from "../components/admin/account-billing";
 import { AccountTools } from "../components/admin/account-tools";
 import { AccountsPage } from "../components/admin/accounts-page";
 import { AdminMeContext } from "../components/admin/admin-gate";
 import {
   accountStatusClass,
+  chargeOpen,
   parseLimit,
   parsePrice,
   parseReplies,
   planBody,
   planForm,
   planFormErrors,
+  startMonths,
 } from "../lib/admin/accounts";
 
 const ACCOUNT: AccountDetail = {
@@ -37,6 +40,31 @@ const ACCOUNT: AccountDetail = {
   totalCents: 0,
   topUps: [],
   planNote: null,
+  billing: {
+    card: { brand: "Visa", last4: "4242" },
+    charges: [
+      {
+        id: "c2",
+        month: "2027-02",
+        totalCents: 823,
+        state: "failed",
+        reason: "card",
+        attempts: 3,
+        nextAttemptOn: null,
+        reference: null,
+      },
+      {
+        id: "c1",
+        month: "2027-01",
+        totalCents: 500,
+        state: "paid",
+        reason: null,
+        attempts: 1,
+        nextAttemptOn: null,
+        reference: "SIM-1",
+      },
+    ],
+  },
   changedAt: "2026-12-01T12:00:00.000Z",
 };
 
@@ -147,5 +175,44 @@ describe("account forms", () => {
       );
     expect(tools(true)).toContain("Cuenta de demostración");
     expect(tools(false)).not.toContain("Cuenta de demostración");
+  });
+});
+
+/** Spec 034b US5: the card, the months and when charging starts. */
+describe("card and charges", () => {
+  it("shows the card's last digits and each month, with actions only on an unpaid one", () => {
+    const html = renderToStaticMarkup(
+      createElement(NextIntlClientProvider, {
+        locale: "es",
+        messages: es,
+        children: createElement(AccountBilling, {
+          account: ACCOUNT,
+          locale: "es",
+          onSaved: () => undefined,
+        }),
+      }),
+    );
+    expect(html).toContain("Tarjeta •••• 4242 · Visa");
+    expect(html).toContain("febrero de 2027 · USD 8,23");
+    expect(html).toContain("Falló, sin más intentos");
+    expect(html).toContain("La tarjeta no pasó · 3 intentos");
+    expect(html).toContain("Recibo SIM-1");
+    expect(html.match(/Reintentar/g)).toHaveLength(2);
+    expect(html).toContain('aria-label="Condonar febrero de 2027"');
+    expect(html).not.toContain('aria-label="Condonar enero de 2027"');
+    expect(["sent", "paid", "waived"].some((state) => chargeOpen(state as "sent"))).toBe(false);
+  });
+
+  it("offers a year of months from the earliest one, keeping the current choice", () => {
+    const months = startMonths("2027-11", null);
+    expect(months).toHaveLength(12);
+    expect(months.slice(0, 3)).toEqual(["2027-11", "2027-12", "2028-01"]);
+    expect(startMonths("2027-11", "2027-12")).toHaveLength(12);
+    expect(startMonths("2027-11", "2027-10")[0]).toBe("2027-10");
+  });
+
+  it("marks a failed card and no card as problems", () => {
+    expect(accountStatusClass("card_failed")).toContain("badge-danger");
+    expect(accountStatusClass("no_card")).toContain("badge-danger");
   });
 });

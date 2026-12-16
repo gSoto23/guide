@@ -1,4 +1,9 @@
-import type { AccountDetail, AccountStatus, PlanChangeBody } from "@guidesk/contracts";
+import type {
+  AccountCharge,
+  AccountDetail,
+  AccountStatus,
+  PlanChangeBody,
+} from "@guidesk/contracts";
 
 export type PlanId = AccountDetail["houses"][number]["plan"];
 export const PLAN_IDS: readonly PlanId[] = ["free", "pro", "business"];
@@ -9,9 +14,31 @@ const FREE_LIMIT = 2;
 
 /** Status pills by meaning (C3, UI plan §5.3): success, waiting, neutral for demo accounts. */
 export function accountStatusClass(status: AccountStatus): string {
+  if (status === "card_failed" || status === "no_card") return "badge badge-danger";
   if (status === "at_cap") return "badge badge-waiting";
   if (status === "demo") return "badge badge-neutral";
   return "badge badge-success";
+}
+
+/** A month's charge (spec 034b FR-023): paid, failed, or neither yet. */
+export function chargeStateClass(state: AccountCharge["state"]): string {
+  if (state === "paid") return "badge badge-success";
+  if (state === "declined" || state === "failed") return "badge badge-danger";
+  return state === "waived" ? "badge badge-neutral" : "badge badge-waiting";
+}
+
+/** Staff act on an unpaid month only while nothing waits for the gateway's answer. */
+export function chargeOpen(state: AccountCharge["state"]): boolean {
+  return state === "scheduled" || state === "declined" || state === "failed";
+}
+
+/** The months staff can start charging in: a year from the earliest one, and the current choice. */
+export function startMonths(earliest: string, current: string | null): string[] {
+  const [year, month] = earliest.split("-").map(Number) as [number, number];
+  const months = Array.from({ length: 12 }, (_, index) =>
+    new Date(Date.UTC(year, month - 1 + index, 1)).toISOString().slice(0, 7),
+  );
+  return current === null || months.includes(current) ? months : [current, ...months];
 }
 
 /**

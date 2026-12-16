@@ -232,6 +232,29 @@ describe("who starts and removes a card", () => {
     ]);
   });
 
+  it("leaves with the owner when the ownership moves, and both are told (B5)", async () => {
+    const team = await seedTeam(ctx, db, "card-owner");
+    await saveCard(ctx, team);
+    const { rows: admins } = await db.query<{ id: string }>(
+      `SELECT id FROM membership WHERE workspace_id = $1 AND user_id = $2`,
+      [team.workspaceId, team.admin.userId],
+    );
+    const moved = await wsApi(ctx, team.owner, "POST", team.workspaceId, "/ownership-transfer", {
+      membershipId: admins[0]!.id,
+    });
+    expect(moved.statusCode, moved.body).toBe(200);
+    expect(await cards(team.workspaceId)).toMatchObject([{ removed_reason: "ownership" }]);
+    expect((await plan(team, team.admin)).billing).toMatchObject({ card: null, canManage: true });
+    expect((await plan(team)).billing.canManage).toBe(false);
+    const { rows } = await db.query<{ text: string }>(
+      `SELECT data->>'text' AS text FROM pgboss.job
+        WHERE data->>'template' = 'team.ownership_transferred' AND data->>'to' IN ($1, $2)`,
+      [team.owner.email, team.admin.email],
+    );
+    expect(rows).toHaveLength(2);
+    for (const { text } of rows) expect(text).toMatch(/Quitamos|We removed/);
+  });
+
   it("removes it only with no paid house and nothing owed (B4)", async () => {
     const team = await seedTeam(ctx, db, "card-remove");
     await saveCard(ctx, team);

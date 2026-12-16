@@ -15,6 +15,7 @@ import { AdminFilters } from "./demo";
 
 /**
  * «Cuentas y planes» (spec 027 US6, screen A7): totals, search by account name or member email,
+ * «Tarjeta falló» (spec 034b US5),
  * pages of 25 with Cuenta, Casas, Plan, Respuestas del mes and Estado (a table from 1024 px,
  * stacked rows below), one account's panel, and «Límites y herramientas».
  */
@@ -25,6 +26,7 @@ export function AccountsPage({ locale }: { locale: string }) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [includeDemo, setIncludeDemo] = useState(false);
+  const [cardFailed, setCardFailed] = useState(false);
   const [list, setList] = useState<AccountList | null>(null);
   const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
@@ -50,6 +52,7 @@ export function AccountsPage({ locale }: { locale: string }) {
       const params = new URLSearchParams({ page: String(page) });
       if (search) params.set("q", search);
       if (includeDemo) params.set("includeDemo", "true");
+      if (cardFailed) params.set("status", "card_failed");
       const next = await apiFetch<AccountList>(`/api/v1/admin/accounts?${params.toString()}`, {
         signal: controller.signal,
       });
@@ -61,7 +64,7 @@ export function AccountsPage({ locale }: { locale: string }) {
       setFailed(true);
       await checkAccess(caught);
     }
-  }, [page, search, includeDemo, checkAccess]);
+  }, [page, search, includeDemo, cardFailed, checkAccess]);
 
   useEffect(() => {
     void load();
@@ -125,6 +128,19 @@ export function AccountsPage({ locale }: { locale: string }) {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
+        </div>
+        <div className="field filter-demo-field">
+          <label className="checkbox filter-demo">
+            <input
+              type="checkbox"
+              checked={cardFailed}
+              onChange={(event) => {
+                setCardFailed(event.target.checked);
+                setPage(1);
+              }}
+            />
+            {t("onlyCardFailed")}
+          </label>
         </div>
       </AdminFilters>
       {failed ? <p className="alert alert-error">{t("loadFailed")}</p> : null}

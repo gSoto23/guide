@@ -9,10 +9,13 @@ describe("money alerts", () => {
     await createMoneyDeadLetterHandler((name, tags) => alerts.push([name, tags]))([
       { id: "job-1", data: { businessId: "b-1", month: "2026-11" } },
       { id: "job-2", data: null },
+      // A plan charge (spec 034b).
+      { id: "job-3", data: { chargeId: "c-1" } },
     ]);
     expect(alerts).toEqual([
       ["money_job_failed", { job: "job-1", month: "2026-11", business: "b-1" }],
       ["money_job_failed", { job: "job-2" }],
+      ["money_job_failed", { job: "job-3", charge: "c-1" }],
     ]);
   });
 

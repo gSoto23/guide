@@ -121,7 +121,9 @@ export function PropertyListView({ locale }: { locale: string }) {
     }
   }
 
-  const canAdd = workspace.canManage && (limits.limit === null || limits.used < limits.limit);
+  // Spec 034b US2: the owner with a card picks each new house's plan, so nothing is full.
+  const full = limits.limit !== null && limits.used >= limits.limit && !limits.choosePlan;
+  const canAdd = workspace.canManage && !full;
   const plans = new Map(planSummary?.properties.map((house) => [house.id, house.plan]));
   const shown = filterProperties(items, query, filter);
   const counts: Record<GridFilter, number> = {
@@ -149,9 +151,9 @@ export function PropertyListView({ locale }: { locale: string }) {
           ) : undefined
         }
       />
-      {workspace.canManage && limits.limit !== null && limits.used >= limits.limit ? (
+      {workspace.canManage && full ? (
         <p className="alert alert-info" role="status">
-          {t("limits.reached", { limit: limits.limit })}{" "}
+          {t("limits.reached", { limit: limits.limit ?? 0 })}{" "}
           <Link href={`/${locale}/settings/plan`}>{plan("link")}</Link>
         </p>
       ) : null}

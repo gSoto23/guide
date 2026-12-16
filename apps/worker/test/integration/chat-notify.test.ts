@@ -95,7 +95,7 @@ describe("alert links (spec 025 research R3)", () => {
     expect(await run(s, d, await guestSays(s, "¿A qué hora es la salida?"))).toBe("held");
     const sent = bodies(emails, "chat.limit_reached");
     expect(sent.length).toBe(1);
-    expect(sent[0]).toMatch(/http:\/\/localhost:3000\/(es|en)\/settings#plan/);
+    expect(sent[0]).toMatch(/http:\/\/localhost:3000\/(es|en)\/settings\/plan/);
     expect(sent[0]).not.toMatch(/\/inbox|\/conversations/);
   });
 

@@ -78,7 +78,7 @@ describe("plan-usage.tick (FR-009)", () => {
     expect(warning.emails[0]!.subject).toContain("80%");
     expect(warning.emails[0]!.text).toContain("42 of its 50");
     expect(warning.emails[0]!.text).toContain("April 1, 2031");
-    expect(warning.emails[0]!.text).toContain("/en/settings#plan");
+    expect(warning.emails[0]!.text).toContain("/en/settings/plan");
 
     const again = tick("2031-03-10T12:10:00Z");
     await again.run();

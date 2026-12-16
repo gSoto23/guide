@@ -6,6 +6,7 @@ import {
   assistantInstructionVersion,
   assistantSettings,
   assistantTest,
+  cardSave,
   chatMessage,
   chatUsageDaily,
   conversation,
@@ -1320,5 +1321,29 @@ describe("retention.daily for bookings (spec 030 T057)", () => {
       sql`SELECT booking_id FROM code_validation WHERE id = ${validation.rows[0]!.id}`,
     );
     expect(kept.rows).toEqual([{ booking_id: null }]);
+  });
+});
+
+/** Spec 034b (data model §2): a try to save a card holds no card and is kept 90 days. */
+describe("tries to save a card", () => {
+  it("are deleted 90 days after they started", async () => {
+    const [old, recent] = await handle.db
+      .insert(cardSave)
+      .values(
+        [91, 89].map((days) => ({
+          workspaceId,
+          userId: ownerId,
+          provider: "simulated" as const,
+          createdAt: daysAgo(days),
+          expiresAt: daysAgo(days),
+        })),
+      )
+      .returning({ id: cardSave.id });
+    expect((await runRetention({ db: handle.db, storage })).cardSaves).toBe(1);
+    const left = await handle.db
+      .select({ id: cardSave.id })
+      .from(cardSave)
+      .where(inArray(cardSave.id, [old!.id, recent!.id]));
+    expect(left).toEqual([recent]);
   });
 });
