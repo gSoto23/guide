@@ -3,18 +3,23 @@ import { readFileSync } from "node:fs";
 import { Global, Module } from "@nestjs/common";
 import {
   createKeyManagement,
+  createPaymentAdapter,
   InProcessSandbox,
   LambdaSandbox,
   type KeyManagementPort,
+  type PaymentPort,
   type SandboxPort,
 } from "@guidesk/integrations";
+import { simulatedGatewayStore, type DbHandle } from "@guidesk/db";
 import { createFeedReader, createPinnedSend } from "@guidesk/sandbox/in-process";
 import { Vault } from "@guidesk/vault";
 import { API_CONFIG, type ApiConfig } from "../config/config.js";
+import { DB_HANDLE } from "../database/database.module.js";
 
 export const SANDBOX = Symbol("SANDBOX");
 export const KEY_MANAGEMENT = Symbol("KEY_MANAGEMENT");
 export const VAULT = Symbol("VAULT");
+export const PAYMENTS = Symbol("PAYMENTS");
 export const FEED_FINGERPRINT = Symbol("FEED_FINGERPRINT");
 
 /** HMAC-SHA-256 of a normalized calendar link with FEED_URL_PEPPER (data model §3). */
@@ -44,7 +49,7 @@ function createSandbox(config: ApiConfig): SandboxPort {
   });
 }
 
-/** Keys, the vault, and the sandbox for feature 002 (research R2, R5). */
+/** Keys, the vault, the sandbox (feature 002 research R2, R5) and the payment gateway (034b). */
 @Global()
 @Module({
   providers: [
@@ -61,6 +66,15 @@ function createSandbox(config: ApiConfig): SandboxPort {
       useFactory: (kms: KeyManagementPort) => new Vault(kms),
     },
     {
+      provide: PAYMENTS,
+      inject: [API_CONFIG, DB_HANDLE],
+      useFactory: (config: ApiConfig, handle: DbHandle): PaymentPort =>
+        createPaymentAdapter(config.integrations, {
+          pagesUrl: config.PORTAL_URL,
+          store: simulatedGatewayStore(handle.db),
+        }),
+    },
+    {
       provide: FEED_FINGERPRINT,
       inject: [API_CONFIG],
       useFactory:
@@ -71,6 +85,6 @@ function createSandbox(config: ApiConfig): SandboxPort {
             .digest("hex"),
     },
   ],
-  exports: [SANDBOX, KEY_MANAGEMENT, VAULT, FEED_FINGERPRINT],
+  exports: [SANDBOX, KEY_MANAGEMENT, VAULT, PAYMENTS, FEED_FINGERPRINT],
 })
 export class IntegrationsModule {}

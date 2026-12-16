@@ -233,7 +233,13 @@ describe("limits, pending deletion, and duplicates (FR-007, FR-047 to FR-049)", 
     const limits = (
       await wsApi(ctx, small.agent, "GET", small.workspaceId, "/properties/limits")
     ).json();
-    expect(limits).toEqual({ limit: 2, used: 2, extractionLimit: 10, extractionsUsedToday: 0 });
+    expect(limits).toEqual({
+      limit: 2,
+      used: 2,
+      choosePlan: false,
+      extractionLimit: 10,
+      extractionsUsedToday: 0,
+    });
   });
 
   it("refuses creation in a workspace pending deletion", async () => {

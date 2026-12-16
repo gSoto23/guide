@@ -79,7 +79,10 @@ function createSecurityHeadersHook(secure: boolean) {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
     reply.header("x-content-type-options", "nosniff");
     reply.header("referrer-policy", "no-referrer");
-    reply.header("content-security-policy", "default-src 'none'; frame-ancestors 'none'");
+    // The simulated gateway's page brings its own (spec 034b).
+    if (!reply.hasHeader("content-security-policy")) {
+      reply.header("content-security-policy", "default-src 'none'; frame-ancestors 'none'");
+    }
     reply.header("x-frame-options", "DENY");
     // Local-mode media links are signed and expire, like S3 presigned URLs, and the guest guide
     // (another origin) embeds them; every other response stays same-origin (feature 016).

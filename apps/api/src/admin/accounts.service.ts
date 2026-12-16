@@ -1,5 +1,10 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { AccountDetail, AccountList, DemoAccountResult } from "@guidesk/contracts";
+import type {
+  AccountDetail,
+  AccountList,
+  AccountsQuery,
+  DemoAccountResult,
+} from "@guidesk/contracts";
 import {
   accountDetail,
   addTopUp,
@@ -65,8 +70,13 @@ export class AccountsService {
     @Inject(API_CONFIG) private readonly config: ApiConfig,
   ) {}
 
-  list(q: string, page: number, includeDemo = false): Promise<AccountList> {
-    return listAccounts(this.handle.db, { q, page, includeDemo });
+  list(query: AccountsQuery): Promise<AccountList> {
+    return listAccounts(this.handle.db, {
+      q: query.q,
+      page: query.page,
+      includeDemo: query.includeDemo === "true",
+      cardFailed: query.status === "card_failed",
+    });
   }
 
   async detail(workspaceId: string): Promise<AccountDetail> {

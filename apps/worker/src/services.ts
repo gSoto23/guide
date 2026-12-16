@@ -1,7 +1,8 @@
-import { createDb, type DbHandle } from "@guidesk/db";
+import { createDb, simulatedGatewayStore, type DbHandle } from "@guidesk/db";
 import {
   AnthropicLlmAdapter,
   createKeyManagement,
+  createPaymentAdapter,
   FakeLlmAdapter,
   InProcessSandbox,
   LambdaSandbox,
@@ -15,6 +16,7 @@ import {
   type LlmPort,
   type MediaStoragePort,
   type ObjectStoragePort,
+  type PaymentPort,
   type SpeechToTextPort,
   type SandboxPort,
   WebPushAdapter,
@@ -52,6 +54,8 @@ export interface WorkerServices {
   /** Media and documents wait for the malware scan (research R9). */
   mediaRequireScan: boolean;
   llm: LlmPort;
+  /** Spec 034b: the plans' payment gateway (simulated everywhere but production). */
+  payments: PaymentPort;
   /** HMAC of a normalized calendar link with the feed pepper, as the API computes it (FR-020). */
   feedFingerprint: (normalizedUrl: string) => string;
   portalUrl: string;
@@ -154,6 +158,10 @@ export function createWorkerServices(config: WorkerConfig, queueEmail: QueueEmai
     mediaRequireScan:
       config.integrations.mediaRequireScan && config.integrations.storage.mode === "s3",
     llm: createLlm(config),
+    payments: createPaymentAdapter(config.integrations, {
+      pagesUrl: config.portalUrl,
+      store: simulatedGatewayStore(db.db),
+    }),
     feedFingerprint: (normalizedUrl) =>
       createHmac("sha256", config.integrations.feedUrlPepper).update(normalizedUrl).digest("hex"),
     portalUrl: config.portalUrl,

@@ -3,10 +3,12 @@ import {
   activeHouses,
   isPlan,
   monthlyTotalCents,
+  type ChargeState,
   type PaidPlan,
   type Plan,
   type PlanMix,
 } from "@guidesk/domain";
+import { cardOnFile } from "../billing/cards.js";
 import type { Database } from "../client.js";
 import {
   monthlyAiReplies,
@@ -25,7 +27,7 @@ import {
  */
 export const ACCOUNTS_PAGE_SIZE = 25;
 
-export type AccountStatus = "demo" | "at_cap" | "ok";
+export type AccountStatus = "demo" | "card_failed" | "no_card" | "at_cap" | "ok";
 
 export interface AccountSummary {
   workspaceId: string;
@@ -52,6 +54,22 @@ export interface AccountHouse {
   status: "active" | "removed";
 }
 
+/** A month's charge as staff see it (spec 034b FR-023). */
+export interface AccountCharge {
+  id: string;
+  month: string;
+  totalCents: number;
+  state: ChargeState;
+  /** Why the last confirmed try failed; null when it did not, or before any. */
+  reason: "card" | "no_card" | null;
+  attempts: number;
+  nextAttemptOn: string | null;
+  reference: string | null;
+}
+
+/** Two years of months. */
+const CHARGES_SHOWN = 24;
+
 export interface AccountDetailRow extends AccountSummary {
   /** Every house: active ones first, oldest first, then removed ones. */
   houses: AccountHouse[];
@@ -63,6 +81,8 @@ export interface AccountDetailRow extends AccountSummary {
   totalCents: number;
   topUps: Omit<OpenTopUp, "used">[];
   planNote: string | null;
+  /** The card's brand and last digits, never its token, and the newest charges first. */
+  billing: { card: { brand: string; last4: string } | null; charges: AccountCharge[] };
   /** When staff last changed plans or their settings; the save sends it back (FR-040). */
   changedAt: string | null;
 }
@@ -81,18 +101,40 @@ function matching(q: string): SQL {
      WHERE m.workspace_id = w.id AND u.email ILIKE ${pattern} ESCAPE '\\'))`;
 }
 
+/** How the newest confirmed try of an unpaid month ended, or null (spec 034b FR-019, FR-022). */
+const UNPAID_RESULT = sql`(SELECT a.result FROM plan_charge c
+     JOIN plan_charge_attempt a ON a.charge_id = c.id AND a.result IS NOT NULL
+    WHERE c.workspace_id = w.id AND c.status NOT IN ('paid', 'waived')
+    ORDER BY a.confirmed_at DESC, a.number DESC LIMIT 1)`;
+
 /**
  * «Llegó al tope» when the month's replies reached the limit and no top-up has replies left;
- * «Demostración» first (FR-031).
+ * «Demostración» first (FR-031), then an unpaid month (spec 034b): «Tarjeta falló» or «Sin tarjeta».
  */
-function statusOf(demo: boolean, used: number, limit: number, balance: number): AccountStatus {
-  if (demo) return "demo";
+function statusOf(
+  row: { demo: boolean; unpaid_result: string | null },
+  used: number,
+  limit: number,
+  balance: number,
+): AccountStatus {
+  if (row.demo) return "demo";
+  if (row.unpaid_result === "declined") return "card_failed";
+  if (row.unpaid_result === "no_card") return "no_card";
   return used >= limit && balance === 0 ? "at_cap" : "ok";
+}
+
+interface AccountRow {
+  [column: string]: unknown;
+  id: string;
+  name: string;
+  demo: boolean;
+  owner_email: string | null;
+  unpaid_result: string | null;
 }
 
 async function summaryOf(
   db: Database,
-  row: { id: string; name: string; demo: boolean; owner_email: string | null },
+  row: AccountRow,
   now: Date,
 ): Promise<
   AccountSummary & { inputs: NonNullable<Awaited<ReturnType<typeof workspaceLimitInputs>>> }
@@ -108,7 +150,7 @@ async function summaryOf(
     properties: activeHouses(inputs.mix),
     mix: inputs.mix,
     replies: { used, limit },
-    status: statusOf(row.demo, used, limit, balance),
+    status: statusOf(row, used, limit, balance),
     inputs,
   };
 }
@@ -119,12 +161,19 @@ const OWNER_EMAIL = sql`(SELECT u.email FROM membership m JOIN "user" u ON u.id 
 /** A page of 25 accounts, newest first, with the totals of every match (FR-030, FR-032). */
 export async function listAccounts(
   db: Database,
-  options: { q?: string; page?: number; now?: Date; includeDemo?: boolean } = {},
+  options: {
+    q?: string;
+    page?: number;
+    now?: Date;
+    includeDemo?: boolean;
+    /** «Tarjeta falló» (spec 034b US5). */
+    cardFailed?: boolean;
+  } = {},
 ): Promise<AccountsPage> {
   // Spec 035 FR-012: demo accounts are listed and counted only with «Incluir demo».
-  const where = options.includeDemo
-    ? matching(options.q ?? "")
-    : sql`${matching(options.q ?? "")} AND NOT w.demo`;
+  const where = sql`${matching(options.q ?? "")}
+    ${options.includeDemo ? sql`` : sql`AND NOT w.demo`}
+    ${options.cardFailed ? sql`AND ${UNPAID_RESULT} = 'declined'` : sql``}`;
   const page = Math.max(1, options.page ?? 1);
   const now = options.now ?? new Date();
   const totals = await db.execute<{ accounts: number; properties: number }>(sql`
@@ -133,13 +182,8 @@ export async function listAccounts(
                           WHERE p.workspace_id = w.id AND p.status = 'active')), 0)::int AS properties
       FROM workspace w
      WHERE w.status = 'active' AND ${where}`);
-  const rows = await db.execute<{
-    id: string;
-    name: string;
-    demo: boolean;
-    owner_email: string | null;
-  }>(sql`
-    SELECT w.id, w.name, w.demo, ${OWNER_EMAIL} AS owner_email
+  const rows = await db.execute<AccountRow>(sql`
+    SELECT w.id, w.name, w.demo, ${OWNER_EMAIL} AS owner_email, ${UNPAID_RESULT} AS unpaid_result
       FROM workspace w
      WHERE w.status = 'active' AND ${where}
      ORDER BY w.created_at DESC, w.id
@@ -166,15 +210,11 @@ export async function accountDetail(
   workspaceId: string,
   now: Date = new Date(),
 ): Promise<AccountDetailRow | null> {
-  const found = await db.execute<{
-    id: string;
-    name: string;
-    demo: boolean;
-    owner_email: string | null;
-    plan_note: string | null;
-    plan_changed_at: Date | string | null;
-  }>(sql`
-    SELECT w.id, w.name, w.demo, w.plan_note, w.plan_changed_at, ${OWNER_EMAIL} AS owner_email
+  const found = await db.execute<
+    AccountRow & { plan_note: string | null; plan_changed_at: Date | string | null }
+  >(sql`
+    SELECT w.id, w.name, w.demo, w.plan_note, w.plan_changed_at, ${OWNER_EMAIL} AS owner_email,
+           ${UNPAID_RESULT} AS unpaid_result
       FROM workspace w WHERE w.id = ${workspaceId}`);
   const row = found.rows[0];
   if (!row) return null;
@@ -183,6 +223,7 @@ export async function accountDetail(
     SELECT id, name, plan, status FROM property
      WHERE workspace_id = ${workspaceId}
      ORDER BY (status = 'active') DESC, created_at, id`);
+  const card = await cardOnFile(db, workspaceId);
   return {
     ...summary,
     houses: houses.rows.map((house) => ({
@@ -198,6 +239,47 @@ export async function accountDetail(
     totalCents: monthlyTotalCents(inputs.mix, pricesFor(inputs)),
     topUps: (await openTopUps(db, workspaceId, now)).map(({ used: _used, ...topUp }) => topUp),
     planNote: row.plan_note,
+    billing: {
+      card: card && { brand: card.brand, last4: card.last4 },
+      charges: await accountCharges(db, workspaceId),
+    },
     changedAt: row.plan_changed_at === null ? null : new Date(row.plan_changed_at).toISOString(),
   };
+}
+
+async function accountCharges(db: Database, workspaceId: string): Promise<AccountCharge[]> {
+  const { rows } = await db.execute<{
+    id: string;
+    month: string;
+    total_cents: number;
+    status: ChargeState;
+    next_attempt_on: string | null;
+    receipt_reference: string | null;
+    attempts: number;
+    last_result: "paid" | "declined" | "no_card" | null;
+  }>(sql`
+    SELECT c.id, c.month, c.total_cents, c.status, c.next_attempt_on::text AS next_attempt_on,
+           c.receipt_reference,
+           (SELECT count(*)::int FROM plan_charge_attempt a WHERE a.charge_id = c.id) AS attempts,
+           (SELECT a.result FROM plan_charge_attempt a
+             WHERE a.charge_id = c.id AND a.result IS NOT NULL
+             ORDER BY a.number DESC LIMIT 1) AS last_result
+      FROM plan_charge c
+     WHERE c.workspace_id = ${workspaceId}
+     ORDER BY c.month DESC LIMIT ${CHARGES_SHOWN}`);
+  return rows.map((row) => ({
+    id: row.id,
+    month: row.month,
+    totalCents: row.total_cents,
+    state: row.status,
+    reason:
+      row.status === "paid" || row.last_result === "paid" || row.last_result === null
+        ? null
+        : row.last_result === "declined"
+          ? "card"
+          : "no_card",
+    attempts: row.attempts,
+    nextAttemptOn: row.next_attempt_on,
+    reference: row.receipt_reference,
+  }));
 }

@@ -632,11 +632,19 @@ export const networkSetting = pgTable(
   {
     id: smallint("id").primaryKey(),
     aiHelpMonthlyCap: integer("ai_help_monthly_cap").notNull().default(AI_HELP_CAP_DEFAULT),
+    /** Spec 034b B1: the first month whose plans are charged (`YYYY-MM`); null charges nothing. */
+    billingFirstMonth: char("billing_first_month", { length: 7 }),
+    billingSetAt: timestamp("billing_set_at", { withTimezone: true }),
     updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
     updatedAt: updatedAt(),
   },
   (t) => [
     check("network_setting_single_row", sql`${t.id} = 1`),
+    check(
+      "network_setting_billing_month",
+      sql`(${t.billingFirstMonth} IS NULL OR ${t.billingFirstMonth} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$')
+        AND (${t.billingFirstMonth} IS NULL OR ${t.billingSetAt} IS NOT NULL)`,
+    ),
     check(
       "network_setting_ai_help_cap",
       sql`${t.aiHelpMonthlyCap} BETWEEN 1 AND ${sql.raw(String(AI_HELP_CAP_MAX))}`,

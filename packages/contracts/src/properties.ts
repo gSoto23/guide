@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { contentItemInputSchema } from "./listing-content.js";
+import { PLAN_VALUES } from "./plans.js";
 import {
   GUIDE_LANGUAGE_VALUES,
   PROPERTY_SOURCE_VALUES,
@@ -111,6 +112,11 @@ export const createPropertySchema = z
     districtCode: districtCodeSchema.optional(),
     /** Spec 028 FR-008a: every new house has its pin, in every country. */
     pin: pinSchema,
+    /**
+     * Spec 034b FR-007: the plan the account's owner picked, with a card on file. Without it the
+     * house is Free while there is room, then on the account's plan for extra houses.
+     */
+    plan: z.enum(PLAN_VALUES).optional(),
   })
   .strict()
   .refine((body) => !body.districtCode || body.country === "CR", {
@@ -223,6 +229,11 @@ export const propertyLimitsSchema = z.object({
    */
   limit: z.number().int().nullable(),
   used: z.number().int(),
+  /**
+   * Spec 034b FR-007: the caller is the owner and has a card, so they pick the plan of a house they
+   * create one at a time, whatever `limit` says; a file of houses keeps to `limit`.
+   */
+  choosePlan: z.boolean(),
   extractionLimit: z.number().int(),
   extractionsUsedToday: z.number().int(),
 });

@@ -1,8 +1,13 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { sql } from "drizzle-orm";
-import type { PlanSummary } from "@guidesk/contracts";
+import type { PlanBilling, PlanSummary } from "@guidesk/contracts";
 import {
+  accountMonthBill,
+  cardOnFile,
+  firstBillingMonth,
   monthlyAiReplies,
+  needsCard,
+  openCharges,
   openTopUps,
   pricesFor,
   replyLimit,
@@ -10,11 +15,14 @@ import {
   workspaceLimitInputs,
 } from "@guidesk/db";
 import {
+  can,
+  costaRicaDate,
   FREE_PROPERTY_LIMIT,
   isPlan,
   monthBounds,
   monthlyTotalCents,
   priceCents,
+  type Role,
 } from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
 import { API_CONFIG, type ApiConfig } from "../config/config.js";
@@ -32,7 +40,7 @@ export class PlansService {
     @Inject(API_CONFIG) private readonly config: ApiConfig,
   ) {}
 
-  async summary(workspaceId: string): Promise<PlanSummary> {
+  async summary(workspaceId: string, role: Role): Promise<PlanSummary> {
     const tx = this.requestDb.current();
     const now = new Date();
     const inputs = await workspaceLimitInputs(tx, workspaceId);
@@ -81,7 +89,31 @@ export class PlansService {
           expiresAt,
         })),
       },
+      billing: await this.billing(workspaceId, role, now),
       contactEmail: this.config.PLAN_CONTACT_EMAIL ?? null,
+    };
+  }
+
+  /** The card, the month's estimate and what is unpaid (spec 034b US1, FR-003). */
+  private async billing(workspaceId: string, role: Role, now: Date): Promise<PlanBilling> {
+    const tx = this.requestDb.current();
+    const month = costaRicaDate(now).slice(0, 7);
+    const card = await cardOnFile(tx, workspaceId);
+    const canManage = can(role, "workspace.billing");
+    const open = await openCharges(tx, workspaceId);
+    return {
+      firstMonth: await firstBillingMonth(tx),
+      card: card && { brand: card.brand, last4: card.last4, expiresMonth: card.expiresMonth },
+      canManage,
+      canRemoveCard: canManage && card !== null && !(await needsCard(tx, workspaceId, now)),
+      estimate: { month, totalCents: (await accountMonthBill(tx, workspaceId, month)).totalCents },
+      open: open.map((charge) => ({
+        month: charge.month,
+        totalCents: charge.totalCents,
+        state: charge.state,
+        reason: charge.reason,
+        nextAttemptOn: charge.nextAttemptOn,
+      })),
     };
   }
 }

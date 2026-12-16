@@ -1,19 +1,20 @@
 import { createHmac } from "node:crypto";
+import type { IntegrationSettings } from "../settings.js";
 import type { PaymentPort } from "./port.js";
-import { SimulatedPaymentAdapter } from "./simulated.adapter.js";
-
-export type PaymentsMode = "off" | "simulated" | "tilopay";
+import { SimulatedPaymentAdapter, type SimulatedGatewayStore } from "./simulated.adapter.js";
+import { TilopayAdapter } from "./tilopay.adapter.js";
 
 /**
- * The payment adapter for a mode (feature 013 research R1). `off` has none; `tilopay` waits for the
- * legal entity and the sandbox (OQ-01, OQ-37). The simulated key is derived from a deployment secret.
+ * The payment gateway the settings name (spec 034b FR-026, FR-027). The simulated one signs with a
+ * key derived from a secret that the API and the worker share.
  */
 export function createPaymentAdapter(
-  mode: PaymentsMode,
-  options: { secret: string; pagesUrl: string },
-): PaymentPort | null {
-  if (mode === "off") return null;
-  if (mode === "tilopay") throw new Error("The Tilopay adapter is not built yet (OQ-37)");
-  const key = createHmac("sha256", options.secret).update("guidesk/simulated-payments").digest();
-  return new SimulatedPaymentAdapter(key, options.pagesUrl.replace(/\/$/, ""));
+  settings: IntegrationSettings,
+  options: { pagesUrl: string; store: SimulatedGatewayStore },
+): PaymentPort {
+  if (settings.payments.mode === "tilopay") return new TilopayAdapter(settings.payments);
+  const key = createHmac("sha256", settings.feedUrlPepper)
+    .update("guidesk/simulated-payments")
+    .digest();
+  return new SimulatedPaymentAdapter(key, options.pagesUrl.replace(/\/$/, ""), options.store);
 }

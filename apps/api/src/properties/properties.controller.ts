@@ -68,8 +68,11 @@ export class PropertiesController {
 
   @Get("limits")
   @WorkspaceAction()
-  limits(@Param("workspaceId") workspaceId: string): Promise<PropertyLimits> {
-    return this.properties.limitsOf(workspaceId);
+  limits(
+    @Req() request: FastifyRequest,
+    @Param("workspaceId") workspaceId: string,
+  ): Promise<PropertyLimits> {
+    return this.properties.limitsOf(callerOf(request), workspaceId);
   }
 
   @Get("start-options")

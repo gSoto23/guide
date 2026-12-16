@@ -68,7 +68,7 @@ Gains an optional `plan`. Only the owner with a card may send it (`403 forbidden
 
 ### GET /v1/workspaces/:workspaceId/properties/limits
 
-Gains `choosePlan: boolean`: the caller is the owner and has a card. `limit` is then null.
+Gains `choosePlan: boolean`: the caller is the owner and has a card, so they pick the plan of a house they create one at a time. `limit` keeps its 034a meaning, which a file of houses still follows.
 
 ## Admin (staff)
 

@@ -42,7 +42,7 @@
 
 - [ ] T018 [US3] Worker tests first in `apps/worker/test/integration/billing-charge.test.ts` with a fixed clock: the example; USD 0, a demo account and an account before the first month get nothing; two ticks at once, a timeout, a lost worker between the call and its answer, an order the gateway never got; a wrong amount never paid and an alert; a late confirmation that stops a later attempt; one receipt email, with its lines
 - [ ] T019 [US3] `packages/db/src/billing/{days,charges}.ts`: the month's lines, creating the charge with its lines in one transaction, opening and closing attempts, moves with their security event
-- [ ] T020 [US3] `apps/worker/src/jobs/billing-tick.ts` (hourly: create last month's charges from the 1st at 08:00 Costa Rica time, queue what is due, ask again about waiting attempts, delete removed cards' tokens, alert after 24 hours without an answer) and `billing-charge.ts` (order number committed before the call; only `orderStatus` closes it); queues, schedule and dead letters in `apps/worker/src/main.ts`
+- [ ] T020 [US3] `apps/worker/src/jobs/billing-tick.ts` (hourly: create last month's charges on the 1st, queue what is due from 08:00 Costa Rica time, ask again about waiting attempts, delete removed cards' tokens, alert after 24 hours without an answer) and `billing-charge.ts` (order number committed before the call; only `orderStatus` closes it); queues, schedule and dead letters in `apps/worker/src/main.ts`
 - [ ] T021 [P] [US3] `packages/emails/src/billing/receipt.ts` in es and en, with tests
 
 ## Phase 6: User Story 4 – a declined card (P2)

@@ -106,9 +106,11 @@ Tilopay gives no shape for a decline).
 
 `scheduled → sent → paid`, or `sent → declined → sent → … → failed`, and `waived` from `scheduled`,
 `declined` or `failed`. A new card or staff can send a `declined` or `failed` charge again; if it
-declines, the charge goes back to the state it had.
+declines, the charge goes back to the state it had. A card saved while an attempt waits for its
+answer is tried once that attempt is confirmed declined.
 
-- First attempt: from 08:00 Costa Rica time on the 1st, so emails arrive in the day.
+- The month's charges are created by the first run of the 1st, and sent from 08:00 Costa Rica time,
+  so emails arrive in the day.
 - Retries: 3 and 7 days after the first attempt's day. A try caused by a new card or by staff does
   not move them (spec edge case).
 - No card: the attempt is recorded as `no_card` without calling the gateway and follows the same

@@ -39,6 +39,10 @@ export const ADMIN_ACTIONS = [
   "purchase.corrected",
   "purchase.cancelled",
   "redemption.reversed",
+  // Spec 034b: the plans' charges and when charging starts.
+  "charge.retried",
+  "charge.waived",
+  "setting.billing_start_changed",
 ] as const;
 export type AdminActionType = (typeof ADMIN_ACTIONS)[number];
 
@@ -57,6 +61,7 @@ export const ADMIN_TARGET_KINDS = [
   "purchase",
   "missing_report",
   "redemption",
+  "charge",
 ] as const;
 export type AdminTargetKind = (typeof ADMIN_TARGET_KINDS)[number];
 

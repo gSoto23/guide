@@ -32,6 +32,7 @@ import type {
   UpdatePropertyBody,
 } from "@guidesk/contracts";
 import {
+  cardOnFile,
   createGuideForProperty,
   derivedBasis,
   workspaceLimitInputs,
@@ -48,6 +49,7 @@ import {
   type DbHandle,
 } from "@guidesk/db";
 import {
+  can,
   confirmedSetupStatus,
   containsRestrictedValue,
   derivePath,
@@ -262,10 +264,12 @@ export class PropertiesService {
     };
   }
 
-  async limitsOf(workspaceId: string): Promise<PropertyLimits> {
+  async limitsOf(caller: Caller, workspaceId: string): Promise<PropertyLimits> {
     const tx = this.requestDb.current();
     const inputs = await workspaceLimitInputs(tx, workspaceId);
     if (!inputs) throw new ApiProblem(404, "not_found");
+    const choosePlan =
+      can(caller.role, "workspace.billing") && (await cardOnFile(tx, workspaceId)) !== null;
     // Spec 034a: only Free houses have a limit; none when new houses go on an extra-house plan.
     const limit = inputs.extraPropertyPlan ? null : FREE_PROPERTY_LIMIT;
     const used = inputs.mix.free;
@@ -276,6 +280,7 @@ export class PropertiesService {
     return {
       limit,
       used,
+      choosePlan,
       extractionLimit: extractionLimit(derivedBasis(inputs)),
       extractionsUsedToday: Number(counted.rows[0]?.count ?? 0),
     };
@@ -313,7 +318,9 @@ export class PropertiesService {
       body.source === "listing_text"
         ? await this.acceptedExtraction(caller, workspaceId, body)
         : null;
-    const [plan] = await this.limits.withCreationSlot(tx, workspaceId, 1);
+    const plan = body.plan
+      ? await this.limits.withChosenPlan(tx, caller, workspaceId, body.plan)
+      : (await this.limits.withCreationSlot(tx, workspaceId, 1))[0];
     const facts = factsOf({ ...body, ...district });
     const [row] = await tx
       .insert(property)

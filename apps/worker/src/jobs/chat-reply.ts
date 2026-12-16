@@ -9,6 +9,7 @@ import {
   stay,
   user,
   type Database,
+  type Transaction,
 } from "@guidesk/db";
 import {
   costaRicaDate,
@@ -226,7 +227,7 @@ interface Recipient {
 }
 
 export async function membersOf(
-  db: Database,
+  db: Database | Transaction,
   workspaceId: string,
   roles: ("owner" | "admin" | "agent")[],
 ): Promise<(Recipient & { membershipId: string })[]> {

@@ -34,4 +34,5 @@ export * from "./push/web-push.adapter.js";
 export * from "./push/fake.adapter.js";
 export * from "./payments/port.js";
 export * from "./payments/simulated.adapter.js";
+export * from "./payments/tilopay.adapter.js";
 export * from "./payments/factory.js";

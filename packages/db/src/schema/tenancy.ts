@@ -5,6 +5,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  char,
   check,
   index,
   integer,
@@ -48,6 +49,8 @@ export const workspace = pgTable(
     businessPriceCents: integer("business_price_cents"),
     /** Spec 034a: the plan of houses added after the 2 Free ones; null when none can be added. */
     extraPropertyPlan: text("extra_property_plan", { enum: PAID_PLAN_VALUES }),
+    /** Spec 034b: the first billing month (`YYYY-MM`) its owner was last told about (B1). */
+    billingNoticeMonth: char("billing_notice_month", { length: 7 }),
     /** Feature 003 pilot overrides (data model §5): daily guide AI requests and media storage. */
     guideAiDailyLimit: integer("guide_ai_daily_limit"),
     mediaStorageLimitMb: integer("media_storage_limit_mb"),

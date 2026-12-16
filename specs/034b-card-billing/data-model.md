@@ -75,8 +75,8 @@ row for the next day; on insert, for the same day. Backfill: accounts with volum
 | `waived_by`, `waived_note` | text, null | set only with `waived` |
 | `created_at`, `updated_at` | timestamptz | |
 
-Index on (`status`, `next_attempt_on`) for open charges; index on failed charges by workspace (the
-reply cap).
+Index on (`status`, `next_attempt_on`) for open charges; index on charges that failed and are
+not resolved, by workspace (the reply cap).
 
 ## plan_charge_line
 
@@ -85,8 +85,8 @@ reply cap).
 `plan`, `price_cents`). Free days have a price and an amount of 0.
 
 **Rounding**: a house's amount is the sum over its lines of price × days, divided by the month's
-days and rounded half up once per house. The rounding difference goes to the house's last paid
-line, so lines, houses and the total agree to the cent (FR-012, SC-004).
+days and rounded half up once per house. Its lines share that amount by the largest remainder, so
+each is within a cent of its own value, and lines, houses and the total agree (FR-012, SC-004).
 
 ## plan_charge_attempt
 
@@ -96,20 +96,20 @@ line, so lines, houses and the total agree to the cent (FR-012, SC-004).
 | `charge_id` | uuid, FK cascade | |
 | `number` | integer | unique with `charge_id` |
 | `cause` | text | `scheduled`, `retry`, `new_card`, `staff` |
-| `order_number` | text, unique | `GD-202603-<12 characters of the charge>-1`; null for `no_card` |
+| `order_number` | text, unique | `GD-202603-<12 characters of the charge>-1`; null when there was no card to charge |
 | `card_id` | uuid, null, FK set null | |
 | `result` | text, null | null = waiting; `paid`, `declined`, `no_card` |
 | `decline_code` | text, null | at most 20 characters |
 | `gateway_reference` | text, null | |
-| `previous_status` | text | where a declined extra try returns to |
+| `previous_status`, `previous_next_on` | text, date | where a declined extra try returns to |
 | `sent_at`, `checked_at`, `confirmed_at` | timestamptz | |
 
 Unique on `charge_id` where `result` is null: one attempt waits at a time.
 
 ## simulated_gateway_order
 
-`order_number` PK, `amount_cents`, `currency`, `outcome` (`paid`, `declined`), `created_at`. The
-simulated gateway's own memory (research R3). System only.
+`order_number` PK, `amount_cents`, `currency`, `outcome` (`paid`, `declined`), `answers_at` (until
+then it does not answer), `created_at`. The simulated gateway's own memory (research R3). System only.
 
 ## Columns on existing tables
 

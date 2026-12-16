@@ -27,6 +27,7 @@ export * from "./extras.js";
 export * from "./calendar.js";
 export * from "./analytics.js";
 export * from "./plans.js";
+export * from "./billing.js";
 export * from "./admin.js";
 export * from "./admin-audit.js";
 export * from "./money.js";
