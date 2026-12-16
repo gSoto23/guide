@@ -31,6 +31,8 @@ test("staff delete a demo account from «Cuentas»", async ({ page, browser }) =
   await openAdmin(page, "/accounts");
   const row = page.locator(".ledger-table tbody tr");
   const panel = page.locator(".account-panel");
+  // The list is drawn, so the page is live: text typed before that is lost.
+  await expect(row).not.toHaveCount(0);
   await page.getByLabel("Buscar cuenta o correo").fill(hostEmail);
   await expect(row).toHaveCount(1);
   await row.getByRole("button", { name: /^Abrir/ }).click();
@@ -39,9 +41,11 @@ test("staff delete a demo account from «Cuentas»", async ({ page, browser }) =
 
   runSql(`UPDATE workspace SET demo = true, name = 'Demo · Prueba' WHERE id = $1`, [workspaceId]);
   await page.reload();
+  await expect(row).not.toHaveCount(0);
   await page.getByLabel("Buscar cuenta o correo").fill(hostEmail);
   await expect(row).toHaveCount(0);
   await page.getByLabel("Incluir demo").check();
+  await expect(row).toHaveCount(1);
   await expect(row).toContainText("Demostración");
   await row.getByRole("button", { name: /^Abrir/ }).click();
 
