@@ -3,7 +3,7 @@
 
 Solo lo ven las cuentas del equipo. Las demás personas ven «página no encontrada». Si no te dieron este acceso, salta esta parte.
 
-- **Para entrar:** «Mi cuenta» → tarjeta «Admin Guidesk» → «Abrir Admin Guidesk».
+- **Para entrar:** «Mi cuenta» → «Tus otros accesos» → «Admin Guidesk».
 - **Passkey:** la pide cada 12 horas, y otra vez antes de mover dinero o permisos. Abajo dice «pide passkey» en esos casos.
 - **«Incluir demo»:** los datos de la demo están escondidos. Marca esta casilla en cada página para verlos.
 

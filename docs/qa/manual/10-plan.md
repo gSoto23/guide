@@ -46,11 +46,11 @@ Usa el espacio «Demo · Guidesk» (o «Demo · Guidesk 2»).
 | # | Haz esto | Debe pasar | Tel | PC |
 |---|---|---|---|---|
 | 2.1 | Abre «Inicio» | Ves llegadas, pedidos por aprobar, preguntas y ganancias del mes | ☐ | ☐ |
-| 2.2 | En Casa Brisa, agrega una estadía a mano dentro de un mes | Sale en «Próximas estadías» y en el calendario | ☐ | ☐ |
+| 2.2 | En Casa Brisa → «Calendario», baja y agrega una estadía a mano en días libres | Sale en «Próximas estadías» y en su mes, sin recargar | ☐ | ☐ |
 | 2.3 | En «Calendario», pasa de mes con las flechas | Las flechas no se mueven de lugar y aparece «Hoy» | ☐ | ☐ |
 | 2.4 | Filtra por «Casa Demo Completa» | Solo quedan sus estadías | ☐ | ☐ |
 | 2.5 | Abre la estadía en curso | Ves fechas, huésped, código de descuento y extras | ☐ | ☐ |
-| 2.6 | En «Extras», aprueba un pedido y rechaza otro con un motivo | Pasan al historial y baja el número por aprobar | ☐ | ☐ |
+| 2.6 | En «Extras», aprueba un pedido y rechaza otro con un motivo | Pasan a «Historial» y baja el número por aprobar | ☐ | ☐ |
 | 2.7 | En «Preguntas», abre una y toca «Responder» | Puedes elegir el bloque de la guía y escribir la respuesta | ☐ | ☐ |
 | 2.8 | Guárdala con «Guardar en la guía» | «Respuesta guardada.» y la guía del huésped ya la muestra | ☐ | ☐ |
 | 2.9 | En «Ganancias», cambia de mes | Cambian las compras y los totales | ☐ | ☐ |
@@ -63,14 +63,14 @@ Usa el espacio «Demo · Guidesk» (o «Demo · Guidesk 2»).
 | 3.1 | Crea una casa «Prueba» y tu nombre con «Agregar propiedad» → «A mano» | Se guarda y abre su «Resumen» | ☐ | ☐ |
 | 3.2 | Repite sin marcar la ubicación | Te pide marcarla y no guarda | ☐ | ☐ |
 | 3.3 | Sube una foto de portada | Se ve en la casa y en la lista | ☐ | ☐ |
-| 3.4 | En «Datos de la casa», pon Wi-Fi, método de acceso y código | «Datos guardados.» El código no se vuelve a mostrar | ☐ | ☐ |
+| 3.4 | En «Datos de la casa» → «Acceso y ubicación» → «Editar», pon Wi-Fi, método de acceso y código | «Datos guardados.» El código no se vuelve a mostrar | ☐ | ☐ |
 | 3.5 | En «Guía», escribe un texto en dos bloques | Se guarda solo al dejar de escribir | ☐ | ☐ |
 | 3.6 | Arrastra un bloque a otro lugar | Queda en el orden nuevo al recargar | ☐ | ☐ |
 | 3.7 | Toca «Publicar» → «Publicar ahora» | «Publicaste la versión 1. Los huéspedes ya la ven.» | ☐ | ☐ |
 | 3.8 | Cambia un texto sin publicar y abre «Vista previa» | El cambio sale en «Borrador» y no en «Publicada» | ☐ | ☐ |
 | 3.9 | En «Más» → «Traducciones», revisa el inglés | Cada texto tiene traducción o dice «Traduciendo…» | ☐ | ☐ |
 | 3.10 | En «Compartir», descarga el QR y escanéalo | Abre la guía de tu casa | ☐ | ☐ |
-| 3.11 | En «Equipo», invita a otro socio como «Invitado» | Le llega un correo y puede entrar | ☐ | ☐ |
+| 3.11 | En «Ajustes» → «Equipo» → «Invitar», invita a otro socio como «Invitado» | Le llega un correo y puede entrar | ☐ | ☐ |
 | 3.12 | Que esa persona busque «Ganancias», «Plan» y los códigos | No los ve | ☐ | ☐ |
 | 3.13 | Elimina la casa «Prueba» y luego restáurala | Sale en «Propiedades eliminadas» y vuelve a la lista | ☐ | ☐ |
 | 3.14 | En «Ajustes» → «Plan», sin tarjeta, pasa Casa Brisa a Business | «Agrega una tarjeta para usar Pro o Business.» El plan no cambia | ☐ | ☐ |

@@ -3,7 +3,7 @@
 
 Es para los restaurantes, tours y tiendas de la red. Con él revisan el código del huésped y registran la compra. Está pensado para el teléfono.
 
-**Cómo entrar con tu demo:** «Mi cuenta» → tarjeta «Panel de comercio» → «Abrir el panel de comercio». Tu cuenta es «Dueño» de los seis comercios ficticios. Cambia de comercio con el menú de arriba.
+**Cómo entrar con tu demo:** «Mi cuenta» → «Tus otros accesos» → «Panel de comercio». Tu cuenta es «Dueño» de los seis comercios ficticios. Cambia de comercio con el menú de arriba.
 
 > **Los seis comercios demo son compartidos.** Lo que registres lo ven las demás personas que tienen demo. No hagas la prueba de escribir muchos códigos inventados: con 20 en un día, el comercio queda en pausa para todos.
 
