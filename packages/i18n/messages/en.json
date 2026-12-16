@@ -3053,7 +3053,7 @@
         "capSaved": "AI help: {cap} a month per property.",
         "saving": "Saving…",
         "demo": "Demo account: the account's email",
-        "demoHelp": "Creates a demo workspace with three sample homes for an existing account with a verified email.",
+        "demoHelp": "Creates a demo workspace with three sample homes for an existing account with a verified email. Each account has one at a time.",
         "demoEmailRule": "Write a valid email.",
         "demoCreate": "Create",
         "demoCreating": "Creating…",
@@ -3062,7 +3062,8 @@
         "demoErrors": {
           "demo_not_allowed": "Demo accounts are not created on production.",
           "unknown_account": "There is no account with that email.",
-          "unverified_account": "That account has not verified its email yet."
+          "unverified_account": "That account has not verified its email yet.",
+          "demo_exists": "That account already has a demo. To make another, delete that workspace in Settings first."
         },
         "replaces": "Replaces the founder's commands for plans, top-ups and demos."
       },

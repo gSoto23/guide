@@ -14,6 +14,8 @@ export interface PlannedQuestion {
   language: DemoLanguage;
   /** Local hour of the day (8 to 21). */
   hour: number;
+  /** Spec 037: how the host resolved a question the assistant couldn't answer. */
+  resolution?: "saved" | "discarded" | null;
 }
 
 interface PlannedDay {

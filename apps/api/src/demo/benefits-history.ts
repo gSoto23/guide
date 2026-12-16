@@ -1,11 +1,15 @@
 import { randomUUID } from "node:crypto";
-import { and, desc, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import {
+  benefitCode,
   businessOffer,
   businessStatement,
   codeValidation,
   invoicePhoto,
   purchase,
+  redemption,
+  redemptionItem,
+  souvenir,
   stay,
   type Database,
 } from "@guidesk/db";
@@ -14,6 +18,7 @@ import {
   demoPurchaseDays,
   invoiceUploadKey,
   JOB_QUEUES,
+  pointsForPurchase,
   todayIn,
   zonedTimeToInstant,
   type InvoicePhotoProcessJob,
@@ -33,6 +38,8 @@ const DRAW_ATTEMPTS = 5;
 const PURCHASES_PER_DAY = 2;
 const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 const MINUTE_MS = 60_000;
+/** 45 points for the current stay, enough for the souvenir it redeems (spec 037 FR-004). */
+const CURRENT_STAY_PURCHASE_CRC = 45_500;
 
 /**
  * Spec 031b T015 (FR-007, research R7): a Benefits code for every stay of the demo workspace.
@@ -132,6 +139,8 @@ export async function seedPurchases(
     now: Date;
     network: DemoNetwork;
     properties: { id: string; key: DemoNetworkBusiness["near"] }[];
+    /** The stay that buys today, so its guest has points to see (spec 037 FR-004). */
+    currentStayId: string;
     storage: Pick<ObjectStoragePort, "put">;
   },
 ): Promise<DemoPurchaseHistory> {
@@ -156,7 +165,14 @@ export async function seedPurchases(
     statements.get(`${businessId}|${month}`) ?? known.get(`${businessId}|${month}`);
 
   // Plan: the day, the business and the amount of each purchase.
-  const planned: { day: string; state: DemoShareState; business: DemoNetworkBusiness }[] = [];
+  const planned: {
+    day: string;
+    state: DemoShareState;
+    business: DemoNetworkBusiness;
+    /** Set for the current stay's purchase; the others take a stay that covers their day. */
+    stayId?: string;
+    totalCrc?: number;
+  }[] = [];
   let turn = 0;
   // The unpaid statements claim their business first, so a paid month can't take them all.
   for (const state of PLAN_ORDER) {
@@ -190,6 +206,14 @@ export async function seedPurchases(
     }
   }
 
+  planned.push({
+    day: today,
+    state: "thisMonth",
+    business: network.businesses.find((item) => item.near === "brisa" && item.category === "food")!,
+    stayId: input.currentStayId,
+    totalCrc: CURRENT_STAY_PURCHASE_CRC,
+  });
+
   // Each purchase needs a stay covering its day: the history's, or an older one added here.
   const stays = await tx
     .select({
@@ -210,6 +234,10 @@ export async function seedPurchases(
   let guest = 0;
   let addedStays = 0;
   for (const [index, item] of planned.entries()) {
+    if (item.stayId) {
+      stayFor.set(index, item.stayId);
+      continue;
+    }
     const home = propertyOf(item.business.near);
     const found =
       covering(home, item.day) ??
@@ -265,7 +293,7 @@ export async function seedPurchases(
     const code = codeOf.get(stayFor.get(index)!)!;
     const { business } = item;
     const [low, high] = RANGES[item.state];
-    const totalCrc = Math.round((low + random() * (high - low)) / 500) * 500;
+    const totalCrc = item.totalCrc ?? Math.round((low + random() * (high - low)) / 500) * 500;
     const slot = visit?.index === index ? visit.slot : null;
     // Within the business's hours; a booked visit pays after its time, or two hours after opening.
     let at: Date;
@@ -386,6 +414,75 @@ export async function seedPurchases(
     });
   }
   return { purchases, statements, paidPayoutOn: days.paidPayoutOn, addedStays };
+}
+
+/**
+ * Spec 037 FR-004: the current stay swaps some of today's points for the cheapest souvenir of the
+ * shop near it, with its own validation, as a cashier does. The database dates a redemption itself,
+ * so the validation is dated from the same clock.
+ */
+export async function seedRedemption(
+  tx: Tx,
+  input: { workspaceId: string; network: DemoNetwork; stayId: string },
+): Promise<void> {
+  const shop = input.network.businesses.find(
+    (item) => item.near === "brisa" && item.category === "souvenirs",
+  )!;
+  const [code] = await tx
+    .select({ id: benefitCode.id, code: benefitCode.code })
+    .from(benefitCode)
+    .where(and(eq(benefitCode.stayId, input.stayId), isNull(benefitCode.revokedAt)));
+  const [gift] = await tx
+    .select({
+      id: souvenir.id,
+      name: souvenir.name,
+      points: souvenir.points,
+      costCrc: souvenir.costCrc,
+    })
+    .from(souvenir)
+    .where(and(eq(souvenir.shopId, shop.id), eq(souvenir.active, true)))
+    .orderBy(souvenir.points)
+    .limit(1);
+  const [offer] = await tx
+    .select({ id: businessOffer.id })
+    .from(businessOffer)
+    .where(and(eq(businessOffer.businessId, shop.id), lte(businessOffer.validFrom, sql`now()`)))
+    .orderBy(desc(businessOffer.validFrom))
+    .limit(1);
+  // Staff can take the demo shop's souvenirs away or raise their points; then there is no redemption.
+  if (!code || !gift || !offer || gift.points > pointsForPurchase(CURRENT_STAY_PURCHASE_CRC))
+    return;
+  const [validation] = await tx
+    .insert(codeValidation)
+    .values({
+      businessId: shop.id,
+      businessAccessId: shop.accessId,
+      benefitCodeId: code.id,
+      workspaceId: input.workspaceId,
+      code: code.code,
+      result: "valid",
+      offerId: offer.id,
+      createdAt: sql`now() - interval '5 minutes'`,
+    })
+    .returning({ id: codeValidation.id });
+  const [row] = await tx
+    .insert(redemption)
+    .values({
+      businessId: shop.id,
+      validationId: validation!.id,
+      businessAccessId: shop.accessId,
+      code: code.code,
+      points: gift.points,
+      costCrc: gift.costCrc,
+    })
+    .returning({ id: redemption.id });
+  await tx.insert(redemptionItem).values({
+    redemptionId: row!.id,
+    souvenirId: gift.id,
+    name: gift.name,
+    points: gift.points,
+    costCrc: gift.costCrc,
+  });
 }
 
 /** The business's first opening and last closing on `day`, in minutes; null when closed. */

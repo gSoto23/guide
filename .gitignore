@@ -39,3 +39,6 @@ evals/guide/report/
 evals/agent/report/
 e2e/.certs/
 .lighthouseci-guide/
+
+# The partner QA guide, built by docs/qa/build/pdf.mjs
+docs/qa/*.pdf
