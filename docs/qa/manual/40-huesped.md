@@ -10,6 +10,7 @@ Es lo que ve la persona que se hospeda. No pide cuenta: se abre con un enlace. H
 
 ![Inicio con el enlace de estadía](../img/guia-estadia-m.jpg)
 ![«Check-in» con el enlace de estadía](../img/llegada-checkin-m.jpg)
+![«Cómo llegar»](../img/como-llegar-m.jpg)
 
 ## Qué se ve con cada enlace
 
@@ -145,7 +146,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Cómo se llega: con el botón «SOS» arriba a la derecha, en casi todas las páginas.
 - Cómo funciona:
   - Toca «Llamar al 911» para llamar.
-  - Toca «Copiar» o «Abrir en el mapa» en «Dirección de la casa».
+  - En «Dirección de la casa», toca el botón de copiar o «Abrir en el mapa».
   - En «Centro de salud más cercano» toca «Cómo llegar» o «Llamar».
   - En «Tu anfitrión» toca «Llamar a tu anfitrión» o «Escribir por WhatsApp».
 - Datos que muestra y de dónde vienen:
@@ -391,7 +392,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 ### Cambiar el idioma
 - URL: Es un menú: cambia «/es» por «/en» en la dirección.
 - Para qué sirve: muestra la guía en español o en inglés.
-- Cómo se llega: botón con el nombre del idioma, arriba. Solo aparece si la casa publicó más de un idioma.
+- Cómo se llega: botón con el nombre del idioma, arriba. En el teléfono, en las páginas con botón de volver, es solo un globo. Solo aparece si la casa publicó más de un idioma.
 - Cómo funciona:
   - Toca el idioma actual y elige «Español» o «English».
   - Te quedas en la misma página.

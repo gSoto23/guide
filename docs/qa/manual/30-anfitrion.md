@@ -5,7 +5,7 @@ Es donde el anfitrión maneja sus casas. Pide cuenta.
 
 - **Menú en computadora:** a la izquierda están «Inicio», «Propiedades», «Calendario», «Preguntas», «Extras», «Ganancias», «Analítica» y «Ajustes». Abajo, «Mi cuenta».
 - **Menú en teléfono:** abajo están «Inicio», «Propiedades», «Calendario» y «Más». En «Más» está el resto.
-- **Arriba está el espacio de trabajo.** Tócalo y elige «Demo · Guidesk» para ver la demo.
+- **Arriba está el espacio de trabajo.** Tócalo y elige «Demo · Guidesk» para ver la demo. Si hay una «Demo · Guidesk 2», usa esa.
 - **«Confirma que eres tú»** sale antes de ver códigos, invitar gente o guardar datos de pago. Si entraste o confirmaste hace menos de 10 minutos, no sale. Es normal.
 
 | Qué puede hacer | Dueño | Administrador | Invitado |

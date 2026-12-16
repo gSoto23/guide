@@ -7,7 +7,7 @@ guide, what it does, where its data comes from, a test plan by role, and how to 
 | Path | What it is |
 |---|---|
 | `manual/*.md` | The text, one file per chapter, in order |
-| `img/` | Screenshots of a demo account on a local stack. Fictional data only |
+| `img/` | Screenshots of a demo account on a local stack; «Cómo llegar» is from the staging demo, which has the map. Fictional data only |
 | `build/pdf.mjs`, `build/print.css` | Turn the text into the PDF |
 
 ## Build the PDF

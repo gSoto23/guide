@@ -41,7 +41,7 @@
 
 ## Ruta 2. Anfitrión: el día a día
 
-Usa el espacio «Demo · Guidesk».
+Usa el espacio «Demo · Guidesk» (o «Demo · Guidesk 2»).
 
 | # | Haz esto | Debe pasar | Tel | PC |
 |---|---|---|---|---|
