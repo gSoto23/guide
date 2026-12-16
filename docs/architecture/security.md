@@ -122,8 +122,9 @@ that applies them is a later spec. What deleting a stay, a workspace or an accou
 
 Guidesk never receives a card number (SEC-21). The gateway's card token is Restricted, and the rest
 of this data is Confidential. Owners and admins read their own workspace's rows, never the token, an
-order number or a gateway's code. Staff see the card's brand and last four digits, and the charges.
-`card_save` and `simulated_gateway_order` are for the system only. The retention is the one in 034b's
+attempt's order number or a gateway's code; a paid charge's receipt reference does contain its order
+number. Staff see the card's brand and last four digits, and the charges. `card_save` and
+`simulated_gateway_order` are for the system only. The retention is the one in 034b's
 [data model](../../specs/034b-card-billing/data-model.md):
 
 | Table | Holds | Kept | When the workspace is deleted |
@@ -132,7 +133,7 @@ order number or a gateway's code. Staff see the card's brand and last four digit
 | `plan_card`, the rest | Brand, last four digits, expiry month, who added it | With the workspace, also after the card is removed | Deleted (`cascade`) |
 | `card_save` | Tries to save a card, with no card data | 90 days (daily retention job) | Deleted (`cascade`); also with the user's account |
 | `property_plan_change`, `workspace_price_change` | Each house's plan by day, and the workspace's prices | With the workspace | Deleted (`cascade`) |
-| `plan_charge`, `plan_charge_line`, `plan_charge_attempt` | Each month's charge, its lines per house and the tries to collect it | Kept; no job deletes them | Kept: the charge loses the workspace's ID, and its lines lose the houses' names |
+| `plan_charge`, `plan_charge_line`, `plan_charge_attempt` | Each month's charge, its lines per house and the tries to collect it. A paid charge has the brand and last four digits of the card that paid, for the receipt; a waived one has the staff's note | Kept; no job deletes them | Kept, with that brand, those digits and that note: the charge loses the workspace's ID, and its lines lose the houses' names |
 | `simulated_gateway_order` | The simulated gateway's orders: number, amount and outcome | Kept; no job deletes it, and the data model sets no period | Kept: it names no workspace |
 
 ## 2. Trust boundaries
