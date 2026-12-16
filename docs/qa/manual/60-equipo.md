@@ -273,7 +273,7 @@ Solo lo ven las cuentas del equipo. Las demás personas ven «página no encontr
 1. La persona entra una vez a `staging.guidesk.io/es/sign-in` con su correo. Así la cuenta existe.
 2. En «Cuentas», baja a «Límites y herramientas».
 3. En «Cuenta de demostración: correo de la cuenta», escribe el correo y toca «Crear». Puede pedir tu passkey.
-4. Espera «Demo · Guidesk creado. Sus guías:» con un enlace por casa.
+4. Espera «Demo · Guidesk creado. Sus guías:» con un enlace por casa. Si la persona ya había tenido una demo, la nueva se llama «Demo · Guidesk 2».
 5. Avísale a la persona. Guidesk no le manda ningún correo.
 
 Cada cuenta tiene una demo a la vez. Si ya la tiene, sale «Esa cuenta ya tiene una demostración» y no se crea nada.
