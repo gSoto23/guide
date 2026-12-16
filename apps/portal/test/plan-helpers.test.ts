@@ -160,10 +160,12 @@ describe("card billing", () => {
         locale: "es",
         house,
         summary: summaryOf({ card: CARD }),
+        hintId: "asks",
         onSaved: () => undefined,
       }),
     );
     expect(list).toContain("Plan de Casa Colibrí");
+    expect(list).toContain('aria-describedby="asks"');
     expect(list).toContain('<option value="pro" selected="">Pro</option>');
     const create = (billing: Partial<PlanBilling>, used: number) =>
       render(

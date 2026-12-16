@@ -93,27 +93,35 @@ export function PlanCard({ locale, workspace }: { locale: string; workspace: Cur
         {summary.properties.length === 0 ? (
           <p className="muted">{t("noHouses")}</p>
         ) : (
-          <ul className="list-plain bar-list" aria-labelledby={`${id}-houses`}>
-            {summary.properties.map((house) => (
-              <li key={house.id} className="bar-row house-plan-row">
-                <span>{house.name}</span>
-                <span className="bar-value house-plan">
-                  {billing.canManage ? (
-                    <HousePlanSelect
-                      api={workspace.api}
-                      locale={locale}
-                      house={house}
-                      summary={summary}
-                      onSaved={setSummary}
-                    />
-                  ) : (
-                    <span className="badge badge-neutral">{t(`names.${house.plan}`)}</span>
-                  )}{" "}
-                  {t("price", { amount: formatUsd(locale, house.priceCents) })}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <>
+            {billing.canManage ? (
+              <p className="muted" id={`${id}-asks`}>
+                {t("house.asksFirst")}
+              </p>
+            ) : null}
+            <ul className="list-plain bar-list" aria-labelledby={`${id}-houses`}>
+              {summary.properties.map((house) => (
+                <li key={house.id} className="bar-row house-plan-row">
+                  <span>{house.name}</span>
+                  <span className="bar-value house-plan">
+                    {billing.canManage ? (
+                      <HousePlanSelect
+                        api={workspace.api}
+                        locale={locale}
+                        house={house}
+                        summary={summary}
+                        hintId={`${id}-asks`}
+                        onSaved={setSummary}
+                      />
+                    ) : (
+                      <span className="badge badge-neutral">{t(`names.${house.plan}`)}</span>
+                    )}{" "}
+                    {t("price", { amount: formatUsd(locale, house.priceCents) })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
         <p>
           <strong>{t("total", { amount: formatUsd(locale, summary.totalCents) })}</strong>

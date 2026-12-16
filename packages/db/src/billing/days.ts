@@ -81,7 +81,7 @@ export interface OpenCharge {
   month: string;
   totalCents: number;
   state: OpenChargeState;
-  /** Null until an attempt is confirmed declined or finds no card. */
+  /** Null until an attempt is confirmed declined or finds no card, and while a try is on its way. */
   reason: "card" | "no_card" | null;
   nextAttemptOn: string | null;
 }
@@ -111,7 +111,8 @@ export async function openCharges(
     month: row.month,
     totalCents: row.total_cents,
     state: row.status,
-    reason: row.last_result === "declined" ? "card" : row.last_result,
+    reason:
+      row.status === "sent" ? null : row.last_result === "declined" ? "card" : row.last_result,
     nextAttemptOn: row.next_attempt_on,
   }));
 }

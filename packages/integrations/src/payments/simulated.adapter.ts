@@ -91,7 +91,8 @@ export class SimulatedPaymentAdapter implements PaymentPort {
 
   /** The hosted page's session, or null when it is forged or expired. */
   readPage(session: string): SimulatedPageSession | null {
-    const [body, signature] = session.split(".");
+    // Exactly two base64url parts: the page writes the session into its links.
+    const [, body, signature] = /^([\w-]+)\.([\w-]+)$/.exec(session) ?? [];
     if (!body || !signature || !this.matches(`page:${body}`, signature)) return null;
     const page = JSON.parse(
       Buffer.from(body, "base64url").toString("utf8"),

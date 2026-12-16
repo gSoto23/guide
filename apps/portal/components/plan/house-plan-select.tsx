@@ -19,12 +19,15 @@ export function HousePlanSelect({
   locale,
   house,
   summary,
+  hintId,
   onSaved,
 }: {
   api: WorkspaceApi;
   locale: string;
   house: PlanProperty;
   summary: PlanSummary;
+  /** The visible line that says a change asks first (WCAG 3.2.2: the list opens a dialog). */
+  hintId: string;
   onSaved: (summary: PlanSummary) => void;
 }) {
   const t = useTranslations("plan");
@@ -78,7 +81,7 @@ export function HousePlanSelect({
         id={`${id}-plan`}
         value={house.plan}
         disabled={busy}
-        aria-describedby={refused ? `${id}-refused` : undefined}
+        aria-describedby={refused ? `${hintId} ${id}-refused` : hintId}
         onChange={(event) => void change(event.target.value as Plan)}
       >
         {PLANS.map((plan) => (

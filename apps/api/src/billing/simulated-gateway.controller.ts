@@ -35,8 +35,8 @@ a{display:block;margin-top:.75rem;padding:.875rem 1rem;border-radius:.75rem;back
 color:#1c1c1e;border:1px solid #8e8e93;text-decoration:none}
 a:focus-visible{outline:3px solid #1c1c1e;outline-offset:2px}
 `;
-/** Only this page's own style runs: no script, no image, no other address. */
-const PAGE_CSP = `default-src 'none'; style-src 'sha256-${createHash("sha256").update(STYLE).digest("base64")}'; frame-ancestors 'none'; base-uri 'none'`;
+/** Only this page's own style runs: no script, no image, no form, no other address. */
+const PAGE_CSP = `default-src 'none'; style-src 'sha256-${createHash("sha256").update(STYLE).digest("base64")}'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'`;
 
 /**
  * The simulated gateway's hosted page (spec 034b research R3). It exists only with the simulated
@@ -73,9 +73,8 @@ export class SimulatedGatewayController {
 
 function pageHtml(locale: "es" | "en", session: string): string {
   const copy = COPY[locale];
-  // The session is base64url and a dot, as `readPage` just verified: nothing to escape.
   const link = (card: SimulatedCard | "cancel", text: string) =>
-    `<a href="/api/v1/simulated-provider/card?session=${session}&amp;card=${card}">${text}</a>`;
+    `<a href="/api/v1/simulated-provider/card?session=${encodeURIComponent(session)}&amp;card=${card}">${text}</a>`;
   const cards = (Object.keys(SIMULATED_CARDS) as SimulatedCard[]).map((card) => {
     const { brand, last4 } = SIMULATED_CARDS[card];
     return link(card, `${brand} •••• ${last4}: ${copy.cards[card]}`);

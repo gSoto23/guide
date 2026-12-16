@@ -2271,6 +2271,7 @@
     },
     "house": {
       "label": "Plan for {name}",
+      "asksFirst": "We ask you to confirm before a plan changes.",
       "title": "Move {name} to {plan}?",
       "paid": "It costs {amount} a month and counts from today.",
       "free": "It stops costing from today.",

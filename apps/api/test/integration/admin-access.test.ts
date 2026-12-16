@@ -49,6 +49,10 @@ const STEP_UP_ROUTES = [
   "POST /api/v1/admin/purchases/:purchaseId/correct",
   "POST /api/v1/admin/purchases/:purchaseId/cancel",
   "POST /api/v1/admin/redemptions/:redemptionId/reverse",
+  // Spec 034b (FR-023, B1): «Reintentar», «Perdonar» and the first month Guidesk charges for.
+  "POST /api/v1/admin/accounts/:workspaceId/charges/:chargeId/retry",
+  "POST /api/v1/admin/accounts/:workspaceId/charges/:chargeId/waive",
+  "PUT /api/v1/admin/billing-start",
 ];
 
 /** Reads whose query has a required field (spec 033: the purchases list needs its tab). */

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { PlanSummary } from "@guidesk/contracts";
 import type { WorkspaceApi } from "@/lib/properties-api";
@@ -21,6 +21,7 @@ export function HousePlanRow({
   propertyId: string;
 }) {
   const t = useTranslations("plan");
+  const id = useId();
   const [summary, setSummary] = useState<PlanSummary | null>(null);
 
   useEffect(() => {
@@ -41,12 +42,18 @@ export function HousePlanRow({
             locale={locale}
             house={house}
             summary={summary}
+            hintId={`${id}-asks`}
             onSaved={setSummary}
           />
         ) : (
           t(`names.${house.plan}`)
         )}{" "}
         {t("price", { amount: formatUsd(locale, house.priceCents) })}
+        {summary.billing.canManage ? (
+          <span className="bar-note muted" id={`${id}-asks`}>
+            {t("house.asksFirst")}
+          </span>
+        ) : null}
       </dd>
     </>
   );

@@ -68,6 +68,14 @@
 - [X] T030 [P] `card_save` rows older than 90 days in the retention job `apps/worker/src/jobs/retention.ts`; `apps/worker/src/jobs/{plan-usage-tick,chat-reply}.ts` link to `/settings/plan`; tests
 - [X] T031 [P] Docs: `docs/plans/commission-network-implementation.md` (034b built), `docs/plans/commission-network-ui-integration.md` (H3, H14, A5, A7), `docs/architecture/security.md` (SEC-21: how the save and the charge are confirmed), ADR-0007 (the adapter exists and is unconfirmed), `tilopay-checklist.md` (item 8 blocks saving a real card)
 - [X] T032 Fast gates (typecheck, lint, format, knip, the changed areas' tests, the portal bundle budget), a pass over AC-SEC-001 to 005 against the code, then the PR
+- [X] T033 Audit of #136 at 58e19f7: the simulated page refuses a session with more after it (B1); saving a card waits for an ownership transfer under way (S1); a charge on its way gives no earlier reason (S2); «Plan» and the house's page say that a change asks first (S3); `admin-access`, `admin-demo`, `billing-card` and `photos.spec.ts` fit the new routes, the production rule and the second status region
+
+### Follow-ups (audit NITs, after the merge)
+
+- `purge-accounts.ts` logs «owns a shared workspace» for every `GD409`, which now also means a card is still at the gateway.
+- `simulated_gateway_order` is never cleaned, and nothing uses its `created_at` index.
+- `payment-card.tsx` may stay busy when the browser restores the page with Back (not tested).
+- The two that matter once Tilopay is on are in [tilopay-checklist.md](tilopay-checklist.md).
 
 ## Dependencies
 

@@ -107,6 +107,7 @@ describe("simulated payment gateway", () => {
     const [body] = session.split(".");
     expect(port.readPage(`${body}.forged`)).toBeNull();
     expect(port.readPage("nonsense")).toBeNull();
+    expect(port.readPage(`${session}."><b>`)).toBeNull();
     now = new Date(now.getTime() + 31 * 60_000);
     expect(port.readPage(session)).toBeNull();
   });

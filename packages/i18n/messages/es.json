@@ -2271,6 +2271,7 @@
     },
     "house": {
       "label": "Plan de {name}",
+      "asksFirst": "Te pedimos confirmar antes de cambiar un plan.",
       "title": "¿Pasar {name} a {plan}?",
       "paid": "Cuesta {amount} al mes y cuenta desde hoy.",
       "free": "Deja de costar desde hoy.",

@@ -69,19 +69,28 @@ describe("admin demo accounts (T048)", () => {
   });
 });
 
+/** Production refuses the simulated gateway (spec 034b FR-026). Made-up keys: nothing is called. */
+const PRODUCTION = {
+  STAGE: "production",
+  PAYMENTS_MODE: "tilopay",
+  TILOPAY_API_USER: "test-user",
+  TILOPAY_API_PASSWORD: "test-password",
+  TILOPAY_KEY: "test-key",
+};
+
 describe("admin demo accounts on production (T048)", () => {
   let production: Awaited<ReturnType<typeof createTestApp>>;
   let cookie = "";
 
   beforeAll(async () => {
-    production = await createTestApp(inject("databaseUrl"), { STAGE: "production" });
+    production = await createTestApp(inject("databaseUrl"), PRODUCTION);
     cookie = (await staffAccount(production, db, { passkey: true })).cookie;
   });
 
   afterAll(async () => {
     await production.app.close();
     // createTestApp writes its environment into process.env; later apps are not production.
-    delete process.env.STAGE;
+    for (const name of Object.keys(PRODUCTION)) delete process.env[name];
   });
 
   it("is not offered and the endpoint refuses", async () => {

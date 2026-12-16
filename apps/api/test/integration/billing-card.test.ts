@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from "vitest";
+import pg from "pg";
+import { afterAll, beforeAll, beforeEach, describe, expect, inject, it, vi } from "vitest";
 import type { GuestGuide, PlanSummary } from "@guidesk/contracts";
 import { insertBusiness } from "./benefits-helpers.js";
 import {
@@ -44,6 +45,29 @@ afterAll(async () => {
   await db.close();
 });
 
+/** Makes the admin the owner, and leaves it to the caller to commit. */
+async function transferUnderWay(workspaceId: string): Promise<{ commit: () => Promise<void> }> {
+  const client = new pg.Client({ connectionString: inject("databaseUrl") });
+  await client.connect();
+  await client.query("BEGIN");
+  for (const [from, to] of [
+    ["owner", "agent"],
+    ["admin", "owner"],
+  ]) {
+    await client.query(`UPDATE membership SET role = $3 WHERE workspace_id = $1 AND role = $2`, [
+      workspaceId,
+      from,
+      to,
+    ]);
+  }
+  return {
+    commit: async () => {
+      await client.query("COMMIT");
+      await client.end();
+    },
+  };
+}
+
 async function cards(workspaceId: string) {
   const { rows } = await db.query<{
     brand: string;
@@ -86,7 +110,14 @@ describe("saving a card", () => {
     expect(html.statusCode).toBe(200);
     expect(html.body).toContain("Pasarela de prueba");
     expect(html.body).not.toContain("<input");
-    expect(html.headers["content-security-policy"]).toMatch(/^default-src 'none'; style-src 'sha/);
+    expect(html.headers["content-security-policy"]).toMatch(
+      /^default-src 'none'; style-src 'sha.+form-action 'none'/,
+    );
+    // A good session with more after it is refused, so nothing of it reaches the page as HTML.
+    const tail = encodeURIComponent('."><form action="https://example.com">');
+    expect((await ctx.fastify.inject({ method: "GET", url: `${page}${tail}` })).statusCode).toBe(
+      404,
+    );
     const back = await chooseCard(ctx, page, "approved");
     const token = new URL(back, "http://x").searchParams.get("token")!;
     expect(token).toMatch(/^sim_approved_/);
@@ -161,12 +192,25 @@ describe("saving a card", () => {
 
     // The ownership moved while the owner was on the gateway's page.
     const late = await chooseCard(ctx, await startSave(ctx, team), "approved");
-    await db.query(
-      `UPDATE membership SET role = CASE role WHEN 'owner' THEN 'admin' ELSE 'owner' END
-        WHERE workspace_id = $1 AND role IN ('owner', 'admin')`,
-      [team.workspaceId],
-    );
+    await (await transferUnderWay(team.workspaceId)).commit();
     expect(await comeBack(ctx, team.owner, late)).toBe("failed");
+    expect(await cards(team.workspaceId)).toEqual([]);
+  });
+
+  it("waits for a transfer that is under way, and saves nothing for the former owner (B5)", async () => {
+    const team = await seedTeam(ctx, db, "card-transfer-race");
+    const back = await chooseCard(ctx, await startSave(ctx, team), "approved");
+    const transfer = await transferUnderWay(team.workspaceId);
+    const saving = comeBack(ctx, team.owner, back);
+    await vi.waitFor(async () => {
+      const { rows } = await db.query(
+        `SELECT 1 FROM pg_stat_activity
+          WHERE wait_event_type = 'Lock' AND query LIKE '%FROM membership%FOR SHARE%'`,
+      );
+      expect(rows).toHaveLength(1);
+    });
+    await transfer.commit();
+    expect(await saving).toBe("failed");
     expect(await cards(team.workspaceId)).toEqual([]);
   });
 
@@ -348,6 +392,21 @@ describe("a month left unpaid", () => {
     );
     expect((await plan(team)).aiReplies).toMatchObject({ limit: 50 });
     expect(await seen()).toEqual(before);
+
+    // While a new try is on its way, «Plan» no longer gives the earlier try's reason.
+    const { rows } = await db.query<{ id: string }>(
+      `SELECT id FROM plan_charge WHERE workspace_id = $1`,
+      [team.workspaceId],
+    );
+    await db.query(
+      `INSERT INTO plan_charge_attempt
+         (charge_id, number, cause, order_number, previous_status, result, confirmed_at)
+       VALUES ($1, 1, 'scheduled', $2, 'scheduled', 'declined', now())`,
+      [rows[0]!.id, `unpaid-${rows[0]!.id}`],
+    );
+    expect((await plan(team)).billing.open).toMatchObject([{ state: "failed", reason: "card" }]);
+    await db.query(`UPDATE plan_charge SET status = 'sent' WHERE id = $1`, [rows[0]!.id]);
+    expect((await plan(team)).billing.open).toMatchObject([{ state: "sent", reason: null }]);
 
     const asked = await guest(ctx, "POST", "/api/v1/guest/chat/messages", {
       payload: { publicId: house.publicId, text: "Hola", language: "es", clientId: randomUUID() },

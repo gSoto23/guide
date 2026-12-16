@@ -162,9 +162,11 @@ export class CardsService {
     const id = randomUUID();
     const stored = await this.handle.db.transaction(async (tx) => {
       if (!(await lockActiveAccount(tx, workspaceId))) return false;
+      // Shared lock: a transfer under way ends first, and a later one finds this card to remove (B5).
       const { rows } = await tx.execute(
         sql`SELECT 1 FROM membership
-             WHERE workspace_id = ${workspaceId} AND user_id = ${userId} AND role = 'owner'`,
+             WHERE workspace_id = ${workspaceId} AND user_id = ${userId} AND role = 'owner'
+               FOR SHARE`,
       );
       if (rows.length === 0) return false;
       const encrypted = await this.vault.encrypt(

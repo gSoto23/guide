@@ -59,6 +59,13 @@ Guidesk runs ADR-0007's confirmation in test mode: a card saved with no card dat
 monthly charge on the saved card and a declined one confirmed server-side, an international card, and
 the verification of Tilopay's answers. Until then 034b runs on the simulated adapter.
 
+Guidesk's own work before a stage moves from the simulated adapter to Tilopay (audit of #136):
+
+- Simulated cards must not reach Tilopay: charge and delete by `plan_card.provider`, or remove those
+  cards first. Otherwise each deletion fails every hour and holds back the account's purge.
+- Keep the email sent when the card save starts, not the one the person has on return: Tilopay ties
+  the token to that email.
+
 ## Sources (Tilopay's public pages)
 
 - Integration paths: https://tilopay.com/en/developers/api/caminos-de-integracion

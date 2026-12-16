@@ -35,7 +35,9 @@ tests, and a `simulated_gateway_order` table for the API and the worker, which a
 The hosted page is an API route that exists only in simulated mode. It asks for no card number: it
 offers three test cards (approves, declines, does not answer) and «Cancelar». The return carries a
 signature, which `confirmCardSave` checks. The signing key is derived from `FEED_URL_PEPPER`, the
-one secret both processes already hold.
+one secret both processes already hold. The page's session is exactly two base64url parts; anything
+more is a 404, the links encode it, and the page's CSP allows no script and no form (audit of #136,
+B1).
 
 **Why**: timeouts and "ask before retrying" need a gateway that remembers orders, and one order per
 month can then be proven from the gateway's side (SC-002).
