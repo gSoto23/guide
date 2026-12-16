@@ -15,7 +15,8 @@ Facts below come from reading the code on main 958164e. Line numbers are approxi
   `.button-danger-quiet`, restyled as red text with no fill. `.button-small` is defined (36 px).
   Row actions use `.button-secondary` or `.button-quiet`; the one filled button per screen stays
   `.button-primary`. *(2026-12-16, founder: on Extras › Pedidos only, «Aprobar» is tinted green,
-  `.button-tint`.)*
+  `.button-tint`. In Ajustes › Equipo, «Invitar» is that one filled button, and «Enviar invitación»
+  takes its place while the form is open.)*
 - **Pages to change** (from the code map): Compartir (`share/share-screen.tsx`,
   `share/stays-card.tsx`, `share/stay-message-dialog.tsx`), Preguntas
   (`questions/question-card.tsx`), Extras requests (`extras/extras-screen.tsx`), the guide editor

@@ -30,7 +30,6 @@ const FR_012: readonly [string, string][] = [
   // Spec 032c FR-009.
   [`/properties/${PROPERTY}/analytics`, `/analytics?propertyId=${PROPERTY}`],
   // Spec 032c FR-015.
-  ["/settings/workspace", "/settings/account#espacio"],
 ];
 
 /** Spec 036a FR-017: Asistente, Plan and Equipo are pages again, so nothing redirects them. */
@@ -121,9 +120,9 @@ describe("removed-route redirects", () => {
       expect(entry.source.startsWith("/:locale(es|en)/")).toBe(true);
       expect(entry.destination.startsWith("/:locale/")).toBe(true);
       expect(entry.destination).not.toMatch(/^\/\/|:\/\//);
-      // A path, then at most the house as a query (spec 032c FR-009) or a fixed card anchor.
+      // A path, then at most the house as a query (spec 032c FR-009).
       expect(entry.destination).toMatch(
-        /^\/:locale(\/[A-Za-z0-9:-]+)*(\?propertyId=:propertyId|#[a-z]+)?$/,
+        /^\/:locale(\/[A-Za-z0-9:-]+)*(\?propertyId=:propertyId)?$/,
       );
       for (const match of entry.source.matchAll(PARAM)) {
         const [, name = "", pattern] = match;

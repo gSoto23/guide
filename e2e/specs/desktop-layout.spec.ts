@@ -83,20 +83,25 @@ test("wide screens get label-sized buttons, toolbars, and icon cards (US1, US3)"
   );
   expect(topmost).toBe(true);
 
-  // «Ajustes» (spec 036a FR-016, FR-018): a list of sections; on a section's page the list
-  // stays on the left with the current one marked, and the section on the right.
+  // «Ajustes» (spec 036a FR-018; founder 2026-12-16): the first section opens with the list of
+  // sections on its left, the current one marked; there is nothing to go back to.
   await page.goto("/es/settings");
-  await expect(page.locator(".settings-row")).toHaveText([
-    /Asistente/,
-    /Plan/,
-    /Equipo/,
-    /Cuenta/,
-    /Seguridad/,
-  ]);
-  await expectNoViolations(page, "settings at 1280px");
-  await page.locator(".settings-row").filter({ hasText: "Equipo" }).click();
-  await expect(page).toHaveURL(/\/es\/settings\/members$/);
   const sections = page.getByRole("navigation", { name: "Secciones de Ajustes" });
+  await expect(page.getByRole("region", { name: "Asistente", exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/es\/settings$/);
+  await expect(sections.getByRole("link")).toHaveText([
+    "Asistente",
+    "Contactos y avisos",
+    "Plan",
+    "Equipo",
+    "Espacio de trabajo",
+    "Mi cuenta",
+    "Seguridad",
+  ]);
+  await expect(page.locator(".back-link:visible")).toHaveCount(0);
+  await expectNoViolations(page, "settings at 1280px");
+  await sections.getByRole("link", { name: "Equipo" }).click();
+  await expect(page).toHaveURL(/\/es\/settings\/members$/);
   await expect(sections.getByRole("link", { name: "Equipo" })).toHaveAttribute(
     "aria-current",
     "page",

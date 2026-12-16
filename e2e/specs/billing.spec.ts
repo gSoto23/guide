@@ -48,7 +48,7 @@ test("the owner saves a card, picks each house's plan and removes the card", asy
   await publishGuide(page, { name: house });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/es/settings/plan");
-  await expect(page.getByText("Sin tarjeta.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Sin tarjeta", { exact: true })).toBeVisible();
 
   // Pro asks for a card first, and nothing changes.
   await page.getByLabel(`Plan de ${house}`).selectOption({ label: "Pro" });
@@ -64,14 +64,14 @@ test("the owner saves a card, picks each house's plan and removes the card", asy
   await expect(page.getByText("No pudimos guardar la tarjeta. Inténtalo de nuevo.")).toBeVisible();
   await chooseCard(page, "Agregar tarjeta", /aprueba el cobro/);
   await expect(page.getByText("Tarjeta guardada.")).toBeVisible();
-  await expect(page.getByText(/Tarjeta •••• \d{4} · /)).toBeVisible();
+  await expect(page.getByText(/^Visa •••• \d{4}$/)).toBeVisible();
 
   // The price comes before the change; the pilot charges nothing yet.
   const toPro = await pickPlan(page, house, "Pro");
   await expect(toPro).toContainText("Cuesta USD 5 al mes y cuenta desde hoy.");
   await expect(toPro).toContainText("Durante el piloto no se cobra.");
   await toPro.getByRole("button", { name: "Cambiar plan" }).click();
-  await expect(page.getByText("Total: USD 5 al mes")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Total al mes" })).toContainText("USD 5");
   await expect(page.getByLabel(`Plan de ${house}`)).toHaveValue("pro");
   // A paid house keeps the card.
   await expect(page.getByRole("button", { name: "Quitar", exact: true })).toHaveCount(0);
@@ -100,8 +100,8 @@ test("the owner saves a card, picks each house's plan and removes the card", asy
   await signIn(admin, adminEmail);
   addMember(workspaceId, adminEmail, "admin");
   await admin.goto("/es/settings/plan");
-  await expect(admin.getByText("Total: USD 15 al mes")).toBeVisible();
-  await expect(admin.getByText(/Tarjeta •••• \d{4} · /)).toBeVisible();
+  await expect(admin.getByRole("region", { name: "Total al mes" })).toContainText("USD 15");
+  await expect(admin.getByText(/^Visa •••• \d{4}$/)).toBeVisible();
   await expect(
     admin.getByText("Solo la persona dueña de la cuenta cambia la tarjeta y los planes."),
   ).toBeVisible();
@@ -120,7 +120,7 @@ test("the owner saves a card, picks each house's plan and removes the card", asy
   const sure = page.getByRole("dialog", { name: "¿Quitar la tarjeta?" });
   await sure.getByRole("button", { name: "Quitar" }).click();
   await expect(page.getByText("Tarjeta quitada.")).toBeVisible();
-  await expect(page.getByText("Sin tarjeta.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Sin tarjeta", { exact: true })).toBeVisible();
 });
 
 test("a month that could not be charged shows everywhere until staff try it again", async ({
@@ -192,7 +192,7 @@ test("a month that could not be charged shows everywhere until staff try it agai
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(banner).toHaveCount(0);
   await page.goto("/es/settings/plan");
-  await expect(page.getByText(/Tarjeta •••• \d{4} · /)).toBeVisible();
+  await expect(page.getByText(/^Visa •••• \d{4}$/)).toBeVisible();
   await expect(page.locator('[data-charge="2026-01"]')).toHaveCount(0);
 
   // «Cobros» says when the plans are charged: not yet, during the pilot.

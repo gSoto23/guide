@@ -33,6 +33,54 @@ export function outcomeName(t: Translate, outcome: string): string | null {
   return t(outcome === "failure" ? "outcomes.failure" : "outcomes.denied");
 }
 
+export interface EventGroup {
+  /** The most recent of the equal events. */
+  event: SecurityEventView;
+  count: number;
+  /** The group reaches the end of what was read, so there may be more. */
+  orMore: boolean;
+}
+
+/**
+ * Equal events in a row (the same thing, by the same person, with the same outcome) as one, for the
+ * short list in Seguridad. `hasMore`: the log goes on after these.
+ */
+export function groupEvents(events: SecurityEventView[], hasMore: boolean): EventGroup[] {
+  const groups: EventGroup[] = [];
+  for (const event of events) {
+    const last = groups.at(-1);
+    if (
+      last &&
+      last.event.type === event.type &&
+      last.event.outcome === event.outcome &&
+      last.event.actor?.email === event.actor?.email
+    ) {
+      last.count += 1;
+    } else {
+      groups.push({ event, count: 1, orMore: false });
+    }
+  }
+  const last = groups.at(-1);
+  if (last && hasMore) last.orMore = true;
+  return groups;
+}
+
+/** When, for a short list: «Hoy, 8:16», «14 dic, 18:43», and the year only when it is another one. */
+export function recentMoment(locale: string, iso: string, now = new Date()): string {
+  const at = new Date(iso);
+  const time = at.toLocaleTimeString(locale, { timeStyle: "short" });
+  if (at.toDateString() === now.toDateString()) {
+    const today = new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(0, "day");
+    return `${today.charAt(0).toUpperCase()}${today.slice(1)}, ${time}`;
+  }
+  const day = at.toLocaleDateString(locale, {
+    day: "numeric",
+    month: "short",
+    ...(at.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
+  });
+  return `${day}, ${time}`;
+}
+
 /** Who did it. Staff are shown as Guidesk, whose names stay hidden. */
 export function eventActor(t: Translate, event: SecurityEventView): string {
   if (event.actor) return event.actor.name || event.actor.email;

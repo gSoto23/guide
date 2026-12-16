@@ -56,9 +56,9 @@ export function renderPlanAiUsage(
     paragraphs: [
       details.threshold === 100
         ? topUpLeft > 0
-          ? `Tu workspace usó sus ${details.limit} respuestas de IA de este mes. La IA sigue respondiendo con tu recarga (quedan ${topUpLeft} respuestas). Las del mes se renuevan el ${details.resetsAt}.`
-          : `Tu workspace usó sus ${details.limit} respuestas de IA de este mes. Hasta el ${details.resetsAt}, se pide a los huéspedes que te escriban por su plataforma de reserva, y las pruebas del asistente también se pausan. Tus guías siguen funcionando.`
-        : `Tu workspace usó ${details.used} de sus ${details.limit} respuestas de IA de este mes (quedan ${left}). Se renuevan el ${details.resetsAt}.`,
+          ? `Tu espacio de trabajo usó sus ${details.limit} respuestas de IA de este mes. La IA sigue respondiendo con tu recarga (quedan ${topUpLeft} respuestas). Las del mes se renuevan el ${details.resetsAt}.`
+          : `Tu espacio de trabajo usó sus ${details.limit} respuestas de IA de este mes. Hasta el ${details.resetsAt}, se pide a los huéspedes que te escriban por su plataforma de reserva, y las pruebas del asistente también se pausan. Tus guías siguen funcionando.`
+        : `Tu espacio de trabajo usó ${details.used} de sus ${details.limit} respuestas de IA de este mes (quedan ${left}). Se renuevan el ${details.resetsAt}.`,
       "Cuando se acaban las respuestas del mes, una recarga mantiene la IA respondiendo. Durante el piloto, pídesela a Guidesk desde Plan y límites; no tiene costo.",
       `Plan y límites: ${details.planLink}`,
     ],

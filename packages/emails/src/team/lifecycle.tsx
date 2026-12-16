@@ -22,7 +22,7 @@ export function renderMemberRemoved(locale: EmailLocale, workspaceName: string):
         subject: `Ya no tienes acceso a ${workspaceName}`,
         heading: `Terminó tu acceso a ${workspaceName}`,
         paragraphs: [
-          `Un dueño o administrador te quitó de ${workspaceName} en Guidesk. Tu cuenta y tus otros workspaces no cambian.`,
+          `Un dueño o administrador te quitó de ${workspaceName} en Guidesk. Tu cuenta y tus otros espacios de trabajo no cambian.`,
         ],
       });
 }
@@ -85,8 +85,8 @@ export function renderOwnershipTransferred(
       : `${details.newOwnerName} ahora es dueño de ${details.workspaceName}`,
     paragraphs: [
       details.recipientIsNewOwner
-        ? "Ahora puedes gestionar el plan, transferir la propiedad o eliminar el workspace."
-        : "Sigues en el workspace como administrador.",
+        ? "Ahora puedes gestionar el plan, transferir la propiedad o eliminar el espacio de trabajo."
+        : "Sigues en el espacio de trabajo como administrador.",
       ...(details.cardRemoved
         ? [
             details.recipientIsNewOwner
@@ -117,7 +117,7 @@ export function renderWorkspaceDeletionScheduled(
         subject: `${details.workspaceName} se eliminará`,
         heading: `${details.workspaceName} se eliminará el ${when}`,
         paragraphs: [
-          "El dueño eliminó este workspace. Hasta esa fecha solo el dueño puede restaurarlo; después, sus datos se borran para siempre.",
+          "El dueño eliminó este espacio de trabajo. Hasta esa fecha solo el dueño puede restaurarlo; después, sus datos se borran para siempre.",
         ],
       });
 }
@@ -136,6 +136,6 @@ export function renderWorkspaceRestored(
     : renderNotice(locale, {
         subject: `${workspaceName} está activo otra vez`,
         heading: `${workspaceName} fue restaurado`,
-        paragraphs: ["El dueño restauró el workspace. Todo vuelve a estar como antes."],
+        paragraphs: ["El dueño restauró el espacio de trabajo. Todo vuelve a estar como antes."],
       });
 }

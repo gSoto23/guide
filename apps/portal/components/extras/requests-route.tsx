@@ -28,7 +28,7 @@ export function RequestsRoute({ locale, contact }: { locale: string; contact: Wo
             ? t.rich("email", { b, email })
             : t("none")}
       {" · "}
-      <Link href={`/${locale}/settings/assistant`}>{t("change")}</Link>
+      <Link href={`/${locale}/settings/contacts`}>{t("change")}</Link>
     </p>
   );
 }

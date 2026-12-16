@@ -12,7 +12,7 @@ import {
 
 /**
  * Feature 007 US3 (quickstart scenario 4, T026) as spec 025 left it (FR-001): one chosen contact
- * shows on the settings screen, which no longer has silent hours; a question the guide doesn't
+ * shows in «Contactos y avisos», which no longer has silent hours; a question the guide doesn't
  * cover gets the booking-platform hand-off with no line about when the host usually answers (spec
  * 025 US1 scenario 5); an emergency still shows the card first. Fake model; fictional data.
  */
@@ -25,8 +25,10 @@ test("quickstart 4: contacts", async ({ page, browser }) => {
     contacts: { mode: "selected", memberIds: [owner.id] },
   });
 
-  await page.goto("/es/settings/assistant");
-  await expect(page.getByRole("radio", { name: "Solo a estas personas" })).toBeChecked();
+  await page.goto("/es/settings/contacts");
+  await expect(page.getByRole("combobox", { name: "A quién avisar" })).toHaveValue("selected");
+  await page.getByRole("button", { name: "Elegir personas A quién avisar" }).click();
+  await expect(page.getByRole("checkbox", { name: owner.name })).toBeChecked();
   await expect(page.getByLabel("Activar horas de silencio")).toHaveCount(0);
 
   const link = await propertyLink(page, guide);

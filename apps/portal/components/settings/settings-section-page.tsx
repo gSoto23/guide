@@ -1,56 +1,83 @@
 "use client";
 
-import { useId } from "react";
+import dynamic from "next/dynamic";
+import type { ComponentType } from "react";
 import { useTranslations } from "next-intl";
 import { useMeContext } from "@/lib/me-context";
-import { useWorkspace } from "@/lib/use-workspace";
+import { settingsSections, type SettingsSection } from "@/lib/settings-sections";
+import { useWorkspace, type CurrentWorkspace } from "@/lib/use-workspace";
 import { LoadingSkeleton } from "../loading-skeleton";
-import { PageHeader } from "../shell/page-header";
-import { AssistantSettingsCard } from "./assistant-settings-card";
-import { PlanCard } from "./plan-card";
-import { TeamCard } from "./team-card";
+import { SectionHeader, sectionTitleId } from "./section-header";
+
+function Loading() {
+  return <LoadingSkeleton label={useTranslations("settings")("loading")} />;
+}
+
+/** Each section loads on its own, so /settings and every page carry only the one they show. */
+const WORKSPACE_SECTIONS: Partial<
+  Record<SettingsSection, ComponentType<{ locale: string; workspace: CurrentWorkspace }>>
+> = {
+  assistant: dynamic(
+    () => import("./assistant-settings-card").then((module) => module.AssistantSettingsCard),
+    { loading: Loading },
+  ),
+  contacts: dynamic(() => import("./contacts-settings").then((module) => module.ContactsSettings), {
+    loading: Loading,
+  }),
+  plan: dynamic(() => import("./plan-card").then((module) => module.PlanCard), {
+    loading: Loading,
+  }),
+  members: dynamic(() => import("./team-card").then((module) => module.TeamCard), {
+    loading: Loading,
+  }),
+  workspace: dynamic(
+    () => import("./workspace-settings").then((module) => module.WorkspaceSettings),
+    { loading: Loading },
+  ),
+};
+
+const OWN_SECTIONS: Partial<Record<SettingsSection, ComponentType<{ locale: string }>>> = {
+  account: dynamic(() => import("./account-settings").then((module) => module.AccountSettings), {
+    loading: Loading,
+  }),
+  security: dynamic(() => import("./security-settings").then((module) => module.SecuritySettings), {
+    loading: Loading,
+  }),
+};
 
 /**
- * Asistente, Plan or Equipo on its own page (spec 036a FR-017). An invitado reads Asistente and
- * has no Plan or Equipo, as before.
+ * One section of «Ajustes» (spec 036a FR-017), its title naming the region. A section the member
+ * has no access to says so, as before: an invitado has no Plan or Equipo.
  */
 export function SettingsSectionPage({
   locale,
   section,
 }: {
   locale: string;
-  section: "assistant" | "plan" | "members";
+  section: SettingsSection;
 }) {
   const t = useTranslations("settings");
-  const context = useMeContext();
+  const me = useMeContext()?.me ?? null;
   const workspace = useWorkspace();
-  const me = context?.me ?? null;
-  const titleId = useId();
-  const allowed = workspace !== null && (section === "assistant" || workspace.canManage);
+  const Own = OWN_SECTIONS[section];
+  const OfWorkspace = WORKSPACE_SECTIONS[section];
+  if (!me || !settingsSections(workspace).includes(section)) {
+    return (
+      <>
+        <SectionHeader locale={locale} section={section} />
+        {me ? <p className="muted">{t("unavailable")}</p> : <Loading />}
+      </>
+    );
+  }
   return (
-    <>
-      <PageHeader
-        back={{ href: `/${locale}/settings`, label: t("back") }}
-        title={t(`rows.${section}.title`)}
-        titleId={titleId}
-      />
-      {!me ? (
-        <LoadingSkeleton label={t("loading")} />
-      ) : !allowed || !workspace ? (
-        <p className="muted">{t("unavailable")}</p>
-      ) : (
-        // Keyed by workspace: switching starts the section afresh, with no data from the last one.
-        // The page's title names it.
-        <section key={workspace.workspaceId} aria-labelledby={titleId}>
-          {section === "assistant" ? (
-            <AssistantSettingsCard locale={locale} workspace={workspace} />
-          ) : section === "plan" ? (
-            <PlanCard locale={locale} workspace={workspace} />
-          ) : (
-            <TeamCard locale={locale} workspace={workspace} userId={me.user.id} />
-          )}
-        </section>
-      )}
-    </>
+    // Keyed by workspace: switching starts the section afresh, with no data from the last one.
+    <section
+      key={workspace?.workspaceId}
+      className="settings-section"
+      aria-labelledby={sectionTitleId(section)}
+    >
+      {Own ? <Own locale={locale} /> : null}
+      {OfWorkspace && workspace ? <OfWorkspace locale={locale} workspace={workspace} /> : null}
+    </section>
   );
 }

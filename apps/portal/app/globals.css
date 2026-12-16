@@ -1279,28 +1279,6 @@ input[type="radio"] {
   font-variant-numeric: tabular-nums;
 }
 
-/* Spec 034b US2: a house's plan list beside its price; below the name on a phone. */
-.house-plan {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-}
-
-.house-plan select {
-  width: auto;
-}
-
-.house-plan .bar-note {
-  flex: 1 0 100%;
-}
-
-@media (max-width: 599px) {
-  .house-plan-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 .bar-track {
   grid-column: 1 / -1;
   height: 8px;
@@ -2277,17 +2255,6 @@ button {
   width: 40px;
   height: 40px;
   font-size: 0.9375rem;
-}
-
-.member-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.member-row {
-  margin-bottom: var(--space-2);
 }
 
 .side-account {
@@ -3292,133 +3259,166 @@ div.segmented > .button[aria-current="true"],
   text-underline-offset: 0.15em;
 }
 
-/* «Ajustes» (spec 036a US3): a list of sections, each a page; from 1024 px the list stays beside
-   a section's page. */
+/* «Ajustes» (spec 036a US3; founder 2026-12-16): the sections in two groups, each a page; from
+   1024 px their list stays beside the section. */
 
-.workspace-section {
-  scroll-margin-top: var(--space-6);
-}
-
-.settings-card-panel h2 {
-  margin: var(--space-5) 0 var(--space-2);
-  font-size: 1.0625rem;
-}
-
-.settings-card-panel > h2:first-child {
-  margin-top: 0;
-}
-
-.settings-fields,
-.settings-fields fieldset {
+.settings-group-title {
   margin: 0;
-  padding: 0;
-  border: 0;
-  min-width: 0;
-}
-
-.settings-fields > * + * {
-  margin-top: var(--space-5);
-}
-
-.settings-fields legend {
-  padding: 0;
-  font-weight: 600;
-}
-
-.settings-note {
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
   color: var(--color-text-muted);
-}
-
-.team-list {
-  padding: 0;
-  list-style: none;
-}
-
-.plan-details {
-  margin-top: var(--space-4);
-}
-
-.plan-details > summary {
-  min-height: var(--tap-min);
-  display: flex;
-  align-items: center;
+  font-size: 0.9375rem;
   font-weight: 600;
-  cursor: pointer;
-}
-
-.settings-rows {
-  display: grid;
-  gap: var(--space-2);
-  margin: var(--space-5) 0 0;
-  padding: 0;
-  list-style: none;
 }
 
 .settings-sidebar {
   display: none;
 }
 
-.settings-rows-compact {
-  gap: var(--space-1);
+.settings-nav + .settings-nav {
+  margin-top: var(--space-5);
+}
+
+.settings-nav > .settings-group-title {
+  padding: 0 var(--space-3) var(--space-1);
+  overflow-wrap: break-word;
+}
+
+.settings-nav > ul {
+  display: grid;
+  gap: 2px;
   margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.settings-rows-compact .settings-row {
-  padding: var(--space-2) var(--space-3);
-  border-color: transparent;
-  background: none;
-}
-
-.settings-rows-compact .settings-row[aria-current="page"] {
-  background: var(--color-surface);
-  border-color: var(--color-border);
-  color: var(--color-tint);
-}
-
-.settings-row {
+.settings-nav-link {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
   min-height: var(--tap-min);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
   color: var(--color-text);
+  font-weight: 600;
   text-decoration: none;
 }
 
-.settings-row > span:first-child {
-  display: grid;
-  gap: var(--space-1);
+.settings-nav-link:hover {
+  background: var(--color-fill);
 }
 
-.settings-row:hover {
-  border-color: var(--color-primary);
+.settings-nav-link[aria-current="page"] {
+  background: var(--color-surface);
+  color: var(--color-tint);
+}
+
+.section-message:focus {
+  outline: none;
+}
+
+.section-message > .alert {
+  margin: 0 0 var(--space-4);
+}
+
+.settings-section > .alert {
+  margin: 0 0 var(--space-3);
+}
+
+/* White on a white card, like the buttons of Resumen and of a request in Extras. */
+.settings-main .button-secondary:not(:disabled) {
+  background: var(--color-surface);
+}
+
+/* A section's action stays beside its title on a phone when both fit. */
+.settings-main .page-header {
+  align-items: flex-end;
+}
+
+.settings-main .page-header-text {
+  flex: 1 1 0;
+  min-width: min-content;
+}
+
+.settings-main .page-header-action .button {
+  width: auto;
+}
+
+.settings-section > form.card {
+  margin: 0 0 var(--space-4);
+}
+
+.settings-section > form.card > h2 {
+  margin-top: 0;
+  font-size: 1.125rem;
+}
+
+.settings-main legend {
+  padding: 0;
 }
 
 /* One setting per row in a white card (founder 2026-12-16): its name and value, then its action;
-   the editor opens under it at full width. Extras and Resumen's data share the look. */
+   the editor opens under it at full width. */
 .setting-rows {
   margin: 0;
-  padding: 0 var(--space-4);
+  padding: 0;
   list-style: none;
   border-radius: var(--radius-lg);
   background: var(--color-surface);
 }
 
+/* The security log, under its two tabs. */
+div.segmented + .setting-rows {
+  margin-top: var(--space-4);
+}
+
+.setting-group {
+  margin-top: var(--space-5);
+}
+
+.setting-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  padding: 0 var(--space-1) var(--space-2);
+}
+
+.setting-group-head > h2,
+h2.settings-group-title {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+h2.settings-group-title {
+  padding: 0 var(--space-1) var(--space-2);
+}
+
+/* The group's action keeps its 44 px without moving the title away from its rows. */
+.setting-group-head > .button {
+  width: auto;
+  min-height: var(--tap-min);
+  margin: -10px calc(-1 * var(--space-1) - 1px) -10px 0;
+}
+
+.setting-note {
+  margin: var(--space-2) var(--space-1) 0;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+}
+
 .setting-row {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) fit-content(65%);
   gap: var(--space-2) var(--space-3);
   align-items: center;
   min-height: 64px;
-  padding: 10px 0;
+  padding: 10px var(--space-4);
+}
+
+.setting-row.has-control {
+  grid-template-columns: minmax(0, 1fr) auto auto;
 }
 
 .setting-row + .setting-row {
@@ -3430,19 +3430,381 @@ div.segmented > .button[aria-current="true"],
   gap: 2px;
   min-width: 0;
   overflow-wrap: break-word;
+  line-height: 1.35;
 }
 
 .setting-text > .muted {
+  color: var(--color-text-muted);
   font-size: 0.9375rem;
+}
+
+.setting-danger {
+  color: var(--color-danger);
+}
+
+.setting-lead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.setting-action {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1) var(--space-2);
+}
+
+.setting-control {
+  grid-column: -2;
+}
+
+.setting-action .button,
+.setting-action select,
+.setting-control select {
+  width: auto;
+  max-width: 100%;
+  min-height: var(--tap-min);
+  margin: 0;
+}
+
+/* A text button ends where the row does. */
+.setting-row:not(.has-control) > .setting-action > :is(.button-link, .button-danger-quiet) {
+  padding-right: var(--space-1);
+  padding-left: var(--space-1);
+  max-width: none;
+  margin-right: calc(-1 * var(--space-1) - 1px);
+}
+
+.setting-action .bar-note {
+  flex: 1 0 100%;
+  text-align: right;
 }
 
 .setting-editor {
   grid-column: 1 / -1;
+  min-width: 0;
   padding-bottom: var(--space-2);
 }
 
-.workspace-section {
-  margin-top: var(--space-6);
+.setting-editor > :first-child,
+.setting-editor > form > :first-child {
+  margin-top: 0;
+}
+
+.setting-editor h3 {
+  margin: var(--space-4) 0 var(--space-1);
+  font-size: 1rem;
+}
+
+.setting-editor p {
+  margin: 0 0 var(--space-2);
+}
+
+.setting-editor .actions {
+  margin: var(--space-3) 0 0;
+}
+
+.setting-editor .actions > .button,
+.setting-editor p > .button {
+  width: auto;
+  margin-top: 0;
+}
+
+/* A row that is one control: its whole line answers. */
+.setting-row-more {
+  padding: 0;
+}
+
+.setting-row-more > .setting-editor {
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.setting-more {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: auto;
+  min-height: 64px;
+  margin: 0;
+  padding: 10px var(--space-4);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+.setting-more:hover {
+  background: color-mix(in srgb, var(--color-fill) 45%, transparent);
+}
+
+.setting-more:focus-visible {
+  outline-offset: -2px;
+}
+
+.setting-row:first-child > .setting-more {
+  border-top-left-radius: var(--radius-lg);
+  border-top-right-radius: var(--radius-lg);
+}
+
+.setting-row:last-child > .setting-more:last-child {
+  border-bottom-left-radius: var(--radius-lg);
+  border-bottom-right-radius: var(--radius-lg);
+}
+
+.setting-chevron {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.setting-more[aria-expanded="true"] > .setting-chevron {
+  transform: rotate(90deg);
+}
+
+.setting-more-words {
+  flex: none;
+  max-width: 45%;
+  color: var(--color-link);
+  font-weight: 600;
+  text-align: right;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.setting-fields,
+.setting-fields fieldset {
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.setting-fields:not(.card),
+.setting-fields fieldset {
+  padding: 0;
+}
+
+.setting-fields > * + fieldset,
+.setting-fields > * + .field {
+  margin-top: var(--space-5);
+}
+
+.setting-fields > legend + * {
+  margin-top: 0;
+}
+
+/* An on/off setting: a 52 px track in a 44 px target; the gray of «off» keeps 3:1 on white. */
+input[type="checkbox"].switch {
+  appearance: none;
+  position: relative;
+  display: block;
+  width: 52px;
+  height: var(--tap-min);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.switch::before,
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  border-radius: var(--radius-full);
+  transform: translateY(-50%);
+}
+
+.switch::before {
+  inset-inline: 0;
+  height: 32px;
+  border: 1px solid transparent;
+  background: var(--color-border-strong);
+}
+
+.switch::after {
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  background: var(--color-surface);
+}
+
+.switch:checked::before {
+  background: var(--color-primary);
+}
+
+.switch:checked::after {
+  left: 23px;
+}
+
+.switch:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+@media (forced-colors: active) {
+  .switch::before {
+    border-color: ButtonText;
+  }
+
+  .switch::after {
+    background: ButtonText;
+  }
+
+  .switch:checked::before {
+    background: Highlight;
+  }
+}
+
+/* «Plan»: the month's total, the AI replies and the card. */
+.plan-figures > .card {
+  padding: var(--space-4);
+}
+
+.plan-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.plan-figure {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+}
+
+.plan-figure > h2,
+.plan-figure > .muted {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+.plan-value {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.plan-of {
+  color: var(--color-text-muted);
+  font-size: 1.0625rem;
+  white-space: nowrap;
+}
+
+.plan-payment > .plan-value {
+  font-size: 1.25rem;
+}
+
+.plan-payment > .actions {
+  margin: var(--space-2) 0 0;
+}
+
+.plan-payment > .actions > .button {
+  width: auto;
+  min-height: var(--tap-min);
+  margin: 0;
+}
+
+/* Under the two figures the card is one line: what it is, and its action at the end. */
+@media (max-width: 599px), (min-width: 1024px) and (max-width: 1199px) {
+  .plan-payment {
+    position: relative;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+    align-items: center;
+  }
+
+  .plan-payment > h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .plan-payment > .plan-value {
+    font-size: 1rem;
+  }
+
+  .plan-payment > .actions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    justify-content: flex-end;
+    margin: 0;
+  }
+}
+
+.security-code,
+.security-codes code {
+  overflow-wrap: anywhere;
+}
+
+.security-codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: var(--space-1) var(--space-3);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.settings-section > .button {
+  width: auto;
+  margin-top: var(--space-5);
+}
+
+@media (max-width: 599px) {
+  /* A person's role goes under their name, so the email keeps the row's width. */
+  .setting-row:has(> .setting-lead) > .setting-action {
+    display: contents;
+  }
+
+  .setting-row:has(> .setting-lead) .badge {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+    margin-left: 44px;
+  }
+
+  .setting-row:has(> .setting-lead) .row-menu {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  /* Two actions, or a list of options, get their own line. */
+  .setting-row:has(> .setting-action > .button + .button) > .setting-action,
+  .setting-row:has(> .setting-control > select) > .setting-control {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+
+  .setting-control > select {
+    width: 100%;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 1023px), (min-width: 1200px) {
+  .plan-figures {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.1fr);
+  }
 }
 
 @media (min-width: 1024px) {
@@ -3457,7 +3819,16 @@ div.segmented > .button[aria-current="true"],
     display: block;
     position: sticky;
     top: var(--space-5);
-    padding-top: var(--space-6);
+    padding-top: var(--space-2);
+  }
+
+  /* The list of sections is in view, so «‹ Ajustes» has nowhere to go back to. */
+  .settings-frame .back-link[href$="/settings"] {
+    display: none;
+  }
+
+  .settings-loading .page-header {
+    visibility: hidden;
   }
 }
 
@@ -3571,44 +3942,6 @@ html:has(.save-bar) {
 .segmented-option:has(input:focus-visible) {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
-}
-
-/* FR-032 (M-19): Seguridad's passkeys and sessions, one row each, the action at the end. */
-.security-list {
-  margin: var(--space-3) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.security-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding-block: var(--space-3);
-  border-top: 1px solid var(--color-border);
-}
-
-.security-row:first-child {
-  border-top: 0;
-}
-
-.security-row p {
-  margin: 0;
-}
-
-.security-row-name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  font-weight: 600;
-}
-
-.security-row > .button {
-  flex: none;
-  width: auto;
-  margin: 0;
 }
 
 /* FR-031 (M-16): a link that stands on its own line is a full 44 px tap target. */

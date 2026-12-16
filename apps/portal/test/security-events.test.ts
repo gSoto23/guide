@@ -3,7 +3,8 @@ import { createTranslator } from "next-intl";
 import { SECURITY_EVENT_TYPES } from "@guidesk/domain";
 import es from "@guidesk/i18n/messages/es.json";
 import en from "@guidesk/i18n/messages/en.json";
-import { eventName, outcomeName } from "../lib/security-events";
+import type { SecurityEventView } from "@guidesk/contracts";
+import { eventName, groupEvents, outcomeName, recentMoment } from "../lib/security-events";
 
 type Translate = Parameters<typeof eventName>[0];
 
@@ -46,4 +47,69 @@ describe("security log names", () => {
       }
     });
   }
+});
+
+// Founder, 2026-12-16: Seguridad shows the last entries, equal ones in a row as one.
+describe("equal entries in a row", () => {
+  const entry = (
+    id: string,
+    type: string,
+    email: string | null = "ana@example.com",
+    outcome = "success",
+  ) =>
+    ({
+      id,
+      type,
+      outcome,
+      occurredAt: `2026-12-16T10:0${id}:00.000Z`,
+      actor: email ? { name: null, email } : null,
+    }) as unknown as SecurityEventView;
+  const shape = (events: SecurityEventView[], hasMore = false) =>
+    groupEvents(events, hasMore).map(({ event, count, orMore }) => [event.id, count, orMore]);
+
+  it("become one with the most recent time and a count", () => {
+    expect(
+      shape([
+        entry("5", "billing.card_added"),
+        entry("4", "guide.stay_link_copied"),
+        entry("3", "guide.stay_link_copied"),
+        entry("2", "billing.card_added"),
+      ]),
+    ).toEqual([
+      ["5", 1, false],
+      ["4", 2, false],
+      ["2", 1, false],
+    ]);
+  });
+
+  it("stay apart when someone else did it or the outcome changed", () => {
+    expect(
+      shape([
+        entry("5", "signin.failed", null),
+        entry("4", "signin.failed"),
+        entry("3", "signin.failed", "ana@example.com", "denied"),
+      ]),
+    ).toHaveLength(3);
+  });
+
+  it("say «or more» only for the last group when the log goes on", () => {
+    expect(shape([entry("2", "signin.failed"), entry("1", "stay.added_manually")], true)).toEqual([
+      ["2", 1, false],
+      ["1", 1, true],
+    ]);
+    expect(shape([], true)).toEqual([]);
+  });
+});
+
+describe("when an entry of the short list happened", () => {
+  const now = new Date(2026, 11, 16, 12, 0);
+  const at = (...parts: [number, number, number, number, number]) =>
+    new Date(...parts).toISOString();
+
+  it("says today, or the day, with the year only when it is another one", () => {
+    expect(recentMoment("es", at(2026, 11, 16, 8, 16), now)).toBe("Hoy, 8:16");
+    expect(recentMoment("es", at(2026, 11, 14, 18, 43), now)).toBe("14 dic, 18:43");
+    expect(recentMoment("es", at(2025, 11, 14, 18, 43), now)).toBe("14 dic 2025, 18:43");
+    expect(recentMoment("en", at(2026, 11, 16, 8, 16), now)).toMatch(/^Today, 8:16/);
+  });
 });

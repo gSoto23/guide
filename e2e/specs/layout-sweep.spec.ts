@@ -87,8 +87,10 @@ test("host pages keep the shared layout rules at 390, 1280 and 1440 px", async (
     "/es/earnings",
     "/es/settings",
     "/es/settings/assistant",
+    "/es/settings/contacts",
     "/es/settings/plan",
     "/es/settings/members",
+    "/es/settings/workspace",
     "/es/settings/account",
     "/es/settings/security",
   ];

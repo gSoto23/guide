@@ -2,9 +2,9 @@ import { expect, test } from "@playwright/test";
 import { assistantSettings, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 
 /**
- * Feature 005 US4 (quickstart scenario 4, T034), on the Asistente card of «Ajustes» (spec 032c;
- * spec 025 FR-009): the assistant settings are the tone, the contacts, and the instructions for the
- * whole workspace and nothing else (spec 025 US2 scenario 8); the old per-property page redirects
+ * Feature 005 US4 (quickstart scenario 4, T034), in «Ajustes» (spec 032c; spec 025 FR-009): the
+ * assistant settings are the tone and the instructions in «Asistente», and who to alert in
+ * «Contactos y avisos» (founder 2026-12-16), for the whole workspace and nothing else (spec 025 US2 scenario 8); the old per-property page redirects
  * to the property (FR-012) and its API is gone.
  */
 test("quickstart 4: assistant settings are per workspace", async ({ page }) => {
@@ -17,11 +17,10 @@ test("quickstart 4: assistant settings are per workspace", async ({ page }) => {
   const card = page.getByRole("region", { name: "Asistente" });
   await expect(card).toBeInViewport();
   await expect(
-    card.getByText("Estos ajustes se aplican a todas las propiedades del espacio."),
+    card.getByText(/Estos ajustes se aplican a todas las propiedades del espacio\./),
   ).toBeVisible();
-  for (const name of ["Tono", "Contactos", "A quién avisar"]) {
-    await expect(card.getByRole("group", { name, exact: true })).toBeVisible();
-  }
+  await expect(card.getByRole("group", { name: "Tono", exact: true })).toBeVisible();
+  await expect(card.getByText("A quién avisar")).toHaveCount(0);
   await expect(card.getByLabel("Instrucciones", { exact: true })).toBeVisible();
   await expect(page.locator(".topic-rows")).toHaveCount(0);
   await expect(page.getByLabel("Activar horas de silencio")).toHaveCount(0);

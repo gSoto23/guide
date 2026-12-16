@@ -50,6 +50,7 @@ test("V13: a co-host switches between workspaces in under 2 s, seeing only each 
   await signIn(marco, marcoEmail);
   await renameCurrentWorkspace(marco, marcoWorkspace);
   await marco.goto("/es/settings/members");
+  await marco.getByRole("button", { name: "Invitar", exact: true }).click();
   await marco.getByLabel("Correo", { exact: true }).fill(luisaEmail);
   await marco.getByRole("button", { name: "Enviar invitación" }).click();
   await expect(marco.getByText(`Invitación enviada a ${luisaEmail}`)).toBeVisible();
@@ -68,10 +69,10 @@ test("V13: a co-host switches between workspaces in under 2 s, seeing only each 
 
   // Two taps to switch to her own workspace, in under 2 s.
   const started = Date.now();
-  await luisa.getByRole("button", { name: /Cambiar de workspace/ }).click();
+  await luisa.getByRole("button", { name: /Cambiar de espacio de trabajo/ }).click();
   await luisa.getByRole("button", { name: new RegExp(luisaWorkspace) }).click();
   await expect(current).toHaveText(luisaWorkspace);
-  await expect(luisa.getByRole("heading", { name: "Invitar a alguien" })).toBeVisible();
+  await expect(luisa.getByRole("button", { name: "Invitar", exact: true })).toBeVisible();
   expect(Date.now() - started).toBeLessThan(2000);
 
   // Her own team shows only her, never Marco (no data mixing).

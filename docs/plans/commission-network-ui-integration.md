@@ -958,6 +958,11 @@ with the stay's data. Portal routes sit under `/{locale}`.
 - **New:** `PlanPerPropertyList` (mixed plans), `CardOnFileRow` (n8), the tone segmented control.
 - **Phone:** cards stacked.
 - **Desktop:** two columns, as drawn.
+- **Redesigned 2026-12-16 (founder):** a list of seven sections in two groups, each its own page with
+  one row per setting; from 1024 px the list stays beside the section. Contacts and who to notify
+  leave Asistente for «Contactos y avisos», and «Espacio de trabajo» leaves Cuenta. This replaces
+  points 1 to 5, the phone and the desktop above; see specs 032c FR-011 to FR-018 and 036a FR-016 to
+  FR-018 and FR-032.
 - **Conflicts:** C1 · **Questions:** Q6.
 
 ### Provider panel

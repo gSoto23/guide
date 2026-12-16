@@ -82,7 +82,7 @@ test("a house's stays and calendar links sit under its month", async ({ page, br
       await page.goto(`/${locale}/calendar?propertyId=${guide.propertyId}`);
       await expect(page.locator(".house-feeds .content-item")).toHaveCount(1);
       await expect(page.locator(".house-stays .content-item").first()).toBeVisible();
-      await expectFits(page, `/${locale}/calendar at ${width} px`, ".house-calendars");
+      await expectFits(page, `/${locale}/calendar at ${width} px`, { selector: ".house-calendars" });
     }
   }
 

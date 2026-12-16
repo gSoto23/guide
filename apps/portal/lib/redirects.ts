@@ -2,8 +2,7 @@
  * Temporary redirects from routes that spec 025 removed (FR-012, FR-013, research R4). Each entry
  * ends on its `until` date; `test/redirects.test.ts` fails once a date passes, so the entry is
  * removed instead of lingering. Sources may use only the locale and property id parameters, and
- * every destination is a fixed path on this origin, with at most the house as a query or a fixed
- * card anchor (spec 032c).
+ * every destination is a fixed path on this origin, with at most the house as a query (spec 032c).
  */
 export interface RemovedRouteRedirect {
   source: string;
@@ -74,13 +73,6 @@ export const REMOVED_ROUTE_REDIRECTS: readonly RemovedRouteRedirect[] = [
   {
     source: `/:locale(es|en)/properties/:propertyId${ID}/analytics`,
     destination: "/:locale/analytics?propertyId=:propertyId",
-    until: UNTIL,
-  },
-  // Spec 032c: the workspace lives in «Cuenta» (FR-015). Asistente, Plan and Equipo are pages
-  // again since spec 036a (FR-017).
-  {
-    source: "/:locale(es|en)/settings/workspace",
-    destination: "/:locale/settings/account#espacio",
     until: UNTIL,
   },
 ];

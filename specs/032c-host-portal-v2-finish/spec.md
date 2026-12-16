@@ -452,8 +452,14 @@ in Spanish and in English.
 
 **H14 Ajustes**
 
+*(2026-12-16: the founder approved a new Ajustes. FR-011 to FR-018 keep their first text, and each
+says what changed; the list, the pages and the sidebar are in spec 036a FR-016 to FR-018. Every
+section shows one row per setting, with its name, its value and one action that opens the editor in
+place. No API, permission, step-up or security event changed.)*
+
 - **FR-011**: «Ajustes» MUST be one page with the cards Asistente, Plan and Equipo and the rows
-  «Cuenta» and «Seguridad»: two columns on a desktop, stacked on a phone.
+  «Cuenta» and «Seguridad»: two columns on a desktop, stacked on a phone. *(2026-12-16: seven
+  sections in two groups; see spec 036a FR-016.)*
 - **FR-012**: The Asistente card MUST edit:
   - the tone, as a two-option control that is a keyboard-accessible radio group;
   - the instructions, with today's limits and validation;
@@ -461,7 +467,11 @@ in Spanish and in English.
     choices;
   - who is notified («A quién avisar»).
   It MUST show the note that the chat answers only from the guide. Owners and admins edit;
-  invitados read.
+  invitados read. *(2026-12-16: «Asistente» keeps the tone and the instructions with one save. The
+  contacts and «A quién avisar» are in «Contactos y avisos», where each row saves on its own, a
+  channel without a value opens its editor instead of turning on, and a save over someone else's
+  shows theirs and keeps what was typed. Both pages save through the same address, and each sends
+  the other's saved values.)*
 - **FR-013**: The Plan card MUST show:
   - the account's plan;
   - the AI replies used this month out of the limit, with a bar;
@@ -469,13 +479,19 @@ in Spanish and in English.
   - top-ups;
   - the renewal date;
   - «Detalles del plan», with what counts as a reply and how to change the plan.
-  It MUST be shown only to owners and admins.
+  It MUST be shown only to owners and admins. *(2026-12-16: unpaid months first, then three figures
+  (the month's total, the AI replies with their bar and renewal date, and the card), each house's
+  plan, «Recargas» and «Cómo se calcula», which holds the estimate, the volume prices, the Free
+  count, the plan for more houses, when the card can be removed, the reply rules, the last change, the
+  workspace's identifier and how to reach Guidesk.)*
 - **FR-014**: The Equipo card MUST offer:
   - inviting;
   - changing a role and removing a member;
   - resending and revoking invitations, each with today's re-authentication;
   - the note on what an invitado can and cannot do.
-  It MUST be shown only to owners and admins.
+  It MUST be shown only to owners and admins. *(2026-12-16: people and pending invitations share one
+  list, each with a «⋯» menu; «Invitar» opens the form; accepted, expired and revoked invitations are
+  under «Invitaciones anteriores».)*
 - **FR-015**: «Cuenta» MUST hold today's account settings and an «Espacio de trabajo» section
   with:
   - the workspace name (owner and admin);
@@ -483,15 +499,22 @@ in Spanish and in English.
   - leave (non-owners);
   - restore when deletion is pending (owner).
   Today's confirmations and warnings MUST be kept, including the warning about unpaid earnings.
+  *(2026-12-16: «Espacio de trabajo» is its own section at `/settings/workspace`, with delete or
+  restore last; the form that deletes it, with its warnings and the typed name, opens on tap. «Mi
+  cuenta» keeps the email, the alerts on this device, the data download, «Tus otros accesos» for
+  who has them, and deleting the account last, whose whole warning is in its confirmation. Spanish
+  texts say «espacio de trabajo», never «workspace».)*
 - **FR-016**: These addresses MUST redirect:
   - `/settings/assistant`, `/settings/plan` and `/settings/members` to their cards on «Ajustes»;
   - `/settings/workspace` to «Espacio de trabajo» in «Cuenta».
-  Every link in the app and in emails MUST point to the new places.
+  Every link in the app and in emails MUST point to the new places. *(2026-12-16:
+  `/settings/workspace` is a page again, and `/settings/account#espacio` opens it.)*
 - **FR-017**: Extras' «Cómo te llegan los pedidos» MUST become a read-only summary with
   «Cambiar en Ajustes ›». *(2026-12-16: one line under the list, without the urgent phone; see spec
   032a FR-031.)*
 - **FR-018**: The old settings hub, the separate plan, assistant, members and workspace pages,
-  and any component, string or test used only by them MUST be removed.
+  and any component, string or test used only by them MUST be removed. *(2026-12-16: the new
+  sections replace the cards of 032c and 036a, removed the same way.)*
 
 **H7 preview of the whole guest page**
 

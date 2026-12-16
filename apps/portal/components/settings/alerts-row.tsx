@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { PushStatus } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
@@ -12,19 +12,23 @@ import {
   rememberSubscriptionId,
   subscribe,
 } from "@/lib/push";
+import type { SectionNotice } from "./section-message";
+import { MoreRow, SettingRow } from "./setting-rows";
 
 type State =
   "loading" | "unavailable" | "unsupported" | "ios-home-screen" | "blocked" | "off" | "on";
 
-/** Web push on this device (feature 006 US4, FR-015): turn on, test, turn off. Email always arrives. */
-export function AlertsCard() {
+/**
+ * Web push on this device (feature 006 US4, FR-015), one row of «Mi cuenta»: turn on, test, turn
+ * off, or how to unblock it. Email always arrives. What happened shows at the top (`onMessage`).
+ */
+export function AlertsRow({ onMessage }: { onMessage: (message: SectionNotice | null) => void }) {
   const t = useTranslations("alerts");
   const errors = useTranslations("errors");
-  const id = useId();
   const [status, setStatus] = useState<PushStatus | null>(null);
   const [state, setState] = useState<State>("loading");
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
+  const [help, setHelp] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -47,7 +51,7 @@ export function AlertsCard() {
   async function enable() {
     if (!status?.publicKey) return;
     setBusy(true);
-    setMessage(null);
+    onMessage(null);
     try {
       const subscription = await subscribe(status.publicKey);
       if (subscription === "blocked") {
@@ -64,10 +68,10 @@ export function AlertsCard() {
       });
       rememberSubscriptionId(created.id);
       setState("on");
-      setMessage({ kind: "success", text: t("enabled") });
+      onMessage({ kind: "success", text: t("enabled") });
       await load();
     } catch {
-      setMessage({ kind: "error", text: errors("internal_error") });
+      onMessage({ kind: "error", text: errors("internal_error") });
     } finally {
       setBusy(false);
     }
@@ -75,7 +79,7 @@ export function AlertsCard() {
 
   async function disable() {
     setBusy(true);
-    setMessage(null);
+    onMessage(null);
     try {
       const subscription = await currentSubscription();
       await subscription?.unsubscribe();
@@ -95,53 +99,48 @@ export function AlertsCard() {
 
   async function test() {
     setBusy(true);
-    setMessage(null);
+    onMessage(null);
     try {
       await apiFetch("/api/v1/me/push/test", { method: "POST" });
-      setMessage({ kind: "success", text: t("tested") });
+      onMessage({ kind: "success", text: t("tested") });
     } catch {
-      setMessage({ kind: "error", text: errors("rate_limited") });
+      onMessage({ kind: "error", text: errors("rate_limited") });
     } finally {
       setBusy(false);
     }
   }
 
-  if (state === "loading") return null;
-  return (
-    <section className="card" aria-labelledby={`${id}-title`} id="alerts">
-      <h2 id={`${id}-title`}>{t("title")}</h2>
-      <p className="muted">{t("body")}</p>
-      {state === "unavailable" && <p>{t("unavailable")}</p>}
-      {state === "unsupported" && <p>{t("unsupported")}</p>}
-      {state === "ios-home-screen" && <p>{t("ios")}</p>}
-      {state === "blocked" && <p>{t("blocked")}</p>}
-      {status && status.available && (
-        <p className="field-hint">{t("devices", { count: status.devices.length })}</p>
-      )}
-      {message && (
-        <p
-          className={`alert ${message.kind === "error" ? "alert-error" : "alert-success"}`}
-          role={message.kind === "error" ? "alert" : "status"}
-        >
-          {message.text}
+  if (state === "loading") return <SettingRow title={t("title")} value={t("loading")} />;
+  const devices = status?.available ? t("devices", { count: status.devices.length }) : null;
+  if (state === "blocked" || state === "ios-home-screen") {
+    return (
+      <MoreRow
+        title={t("title")}
+        value={t(state === "blocked" ? "blockedShort" : "iosShort")}
+        more={t("howTo")}
+        expanded={help}
+        onClick={() => setHelp((current) => !current)}
+      >
+        <p>{t(state === "blocked" ? "blocked" : "ios")}</p>
+        <p className="muted">
+          {t("body")} {devices}
         </p>
-      )}
-      <div className="actions">
-        {state === "off" && (
-          <button
-            type="button"
-            className="button button-primary"
-            disabled={busy}
-            onClick={() => void enable()}
-          >
-            {t("enable")}
-          </button>
-        )}
-        {state === "on" && (
+      </MoreRow>
+    );
+  }
+  if (state === "unavailable" || state === "unsupported") {
+    return <SettingRow title={t("title")} value={t(state)} />;
+  }
+  return (
+    <SettingRow
+      title={t("title")}
+      value={state === "on" ? `${t("on")} ${devices ?? ""}` : t("body")}
+      action={
+        state === "on" ? (
           <>
             <button
               type="button"
-              className="button button-secondary"
+              className="button button-link"
               disabled={busy}
               onClick={() => void test()}
             >
@@ -150,14 +149,25 @@ export function AlertsCard() {
             <button
               type="button"
               className="button button-secondary"
+              aria-label={t("disableName")}
               disabled={busy}
               onClick={() => void disable()}
             >
               {t("disable")}
             </button>
           </>
-        )}
-      </div>
-    </section>
+        ) : (
+          <button
+            type="button"
+            className="button button-secondary"
+            aria-label={t("enableName")}
+            disabled={busy}
+            onClick={() => void enable()}
+          >
+            {t("enable")}
+          </button>
+        )
+      }
+    />
   );
 }

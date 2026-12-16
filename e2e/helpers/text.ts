@@ -5,9 +5,10 @@ import { expect, type Page } from "@playwright/test";
  * Each word (a run without spaces) must sit on one line, so its range has exactly one client rect;
  * and no element may hold content wider than its own box (a cut or a «…»). A word wider than its
  * whole row may wrap anywhere; such words are listed, not failed, when `allowLong` names them.
- * Screen-reader-only text is clipped on purpose, as is the guide's link in Resumen, which is there
- * to be copied, and a scroller (`overflow-x: auto` or `scroll`,
- * such as the category chips of FR-007) shows the rest when scrolled, so neither counts as cut.
+ * Screen-reader-only text (`.visually-hidden`, or clipped to nothing at some widths) is hidden on
+ * purpose, as is the guide's link in Resumen, which is there to be copied, and a scroller
+ * (`overflow-x: auto` or `scroll`, such as the category chips of FR-007) shows the rest when
+ * scrolled, so none of them counts as cut.
  */
 export async function expectWholeWords(
   page: Page,
@@ -20,6 +21,7 @@ export async function expectWholeWords(
     const visible = (element: Element) => {
       const box = element.getBoundingClientRect();
       const style = getComputedStyle(element);
+      if (style.clipPath === "inset(50%)") return false;
       return box.width > 0 && box.height > 0 && style.visibility !== "hidden";
     };
     for (const root of roots) {

@@ -6,12 +6,12 @@ import { signInAsStaff } from "../helpers/staff";
 
 /**
  * Feature 011 US3 and US4 (quickstart 3 and 4, T019), with plans per property (spec 034a US1, US2):
- * staff move a Free house to Business at a volume price from «Cuentas y planes»; the Plan card
+ * staff move a Free house to Business at a volume price from «Cuentas y planes»; «Plan» in Ajustes
  * shows each house's plan and price, the total, the replies of the mix with their renewal, where
  * new houses go and the workspace ID; the house grid shows the pill; the security log shows the
  * change by Guidesk; an agent can't open the plan. Fictional data.
  */
-test("quickstart 3 and 4: plans set by staff, the Plan card and the house pills", async ({
+test("quickstart 3 and 4: plans set by staff, «Plan» and the house pills", async ({
   page,
   browser,
 }) => {
@@ -24,22 +24,22 @@ test("quickstart 3 and 4: plans set by staff, the Plan card and the house pills"
   // Spec 036a: «Plan» is a page of «Ajustes».
   await page.goto("/es/settings/plan");
   const card = page.getByRole("region", { name: "Plan", exact: true });
-  await expect(card.getByText("Plan por propiedad")).toBeVisible();
+  await expect(card.getByText("Plan de cada propiedad")).toBeVisible();
   // Spec 034b: the owner sees each house's plan as a list they can change.
   const plan = card.getByLabel(`Plan de ${house}`);
-  const row = card.locator(".bar-row").filter({ hasText: house });
+  const row = card.locator(".setting-row").filter({ hasText: house });
+  const total = card.getByRole("region", { name: "Total al mes" });
+  const replies = card.getByRole("region", { name: "Respuestas de IA", exact: true });
   await expect(plan).toHaveValue("free");
   await expect(row).toContainText("USD 0 al mes");
-  await expect(card.getByText("Total: USD 0 al mes")).toBeVisible();
-  // Spec 034b B6: the pilot charges nothing, and the card says so.
-  await expect(
-    card.getByText("Durante el piloto no se cobra. Te avisamos 30 días antes de empezar a cobrar."),
-  ).toBeVisible();
-  await expect(card.locator(".bar-row").filter({ hasText: "Respuestas de IA" })).toContainText(
-    "0 de 50 este mes",
-  );
-  await expect(card.locator(".bar-row").filter({ hasText: "Free:" })).toContainText("Free: 1 de 2");
-  await card.getByText("Detalles del plan").click();
+  await expect(total).toContainText("USD 0");
+  // Spec 034b B6: the pilot charges nothing, and the total says so.
+  await expect(total).toContainText("Durante el piloto no se cobra.");
+  await expect(replies).toContainText("0 de 50");
+  // Everything behind the figures is in «Cómo se calcula» (founder 2026-12-16).
+  await card.getByRole("button", { name: /^Cómo se calcula/ }).click();
+  await expect(card.getByText(/Te avisamos 30 días antes de empezar a cobrar\./)).toBeVisible();
+  await expect(card.getByText("Free: 1 de 2")).toBeVisible();
   await expect(card.getByText(workspaceId)).toBeVisible();
 
   const staffContext = await browser.newContext({ locale: "es-CR" });
@@ -63,12 +63,10 @@ test("quickstart 3 and 4: plans set by staff, the Plan card and the house pills"
   await page.reload();
   await expect(plan).toHaveValue("business");
   await expect(row).toContainText("USD 8 al mes");
-  await expect(card.getByText("Total: USD 8 al mes")).toBeVisible();
+  await expect(total).toContainText("USD 8");
   await expect(card.getByText("Precios por volumen acordados con Guidesk.")).toBeVisible();
   // One Business house: 200 replies, and no Free house so no Free 50 (spec 034a FR-006).
-  await expect(card.locator(".bar-row").filter({ hasText: "Respuestas de IA" })).toContainText(
-    "0 de 200 este mes",
-  );
+  await expect(replies).toContainText("0 de 200");
   // The renewal is next month's 1st in Costa Rica, as a date only (spec 035 FR-038).
   const [year, month] = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Costa_Rica",
@@ -82,6 +80,7 @@ test("quickstart 3 and 4: plans set by staff, the Plan card and the house pills"
     new Date(Date.UTC(year, month, 1)),
   );
   await expect(card.getByText(`Se renuevan el 1 de ${nextMonth}.`)).toBeVisible();
+  await card.getByRole("button", { name: /^Cómo se calcula/ }).click();
   await expect(card.getByText(/después de las 2 Free quedan en Business/)).toBeVisible();
   await page.goto("/es/properties");
   await expect(page.locator(".property-card").filter({ hasText: house })).toContainText(
@@ -93,16 +92,17 @@ test("quickstart 3 and 4: plans set by staff, the Plan card and the house pills"
   await page.goto("/es/settings/security-log");
   // Plain names, never the event's code (founder 2026-12-16).
   await expect(page.getByText("Plan cambiado", { exact: true }).first()).toBeVisible();
-  await expect(page.locator("main")).not.toContainText(/[a-z_]+\.[a-z_]+_[a-z_]+/);
+  await expect(page.locator("main")).not.toContainText(/[a-z]\.[a-z]+_[a-z]/);
   await expect(page.getByText(/· Guidesk/).first()).toBeVisible();
 
   // An agent joins (no seat limit since spec 034a) and can't see the plans.
   const agentEmail = uniqueEmail("plan-us4-agent");
   await page.goto("/es/settings/members");
+  await page.getByRole("button", { name: "Invitar", exact: true }).click();
   await page.getByLabel("Correo", { exact: true }).fill(agentEmail);
   await page.getByRole("radio", { name: /Invitado/ }).check();
   await page.getByRole("button", { name: "Enviar invitación" }).click();
-  await expect(page.getByText(/Invitación enviada/)).toBeVisible();
+  await expect(page.getByText(/^Invitación enviada a /)).toBeVisible();
   const { text } = await latestMessageTo(agentEmail);
   const invitePath = text.match(/\/es\/invite\/[A-Za-z0-9_-]{43}/)?.[0] ?? "";
   const context = await browser.newContext({
@@ -124,7 +124,13 @@ test("quickstart 3 and 4: plans set by staff, the Plan card and the house pills"
   await expect(agent.getByText("No tienes acceso a esta sección.")).toBeVisible();
   await expect(agent.getByRole("region", { name: "Plan", exact: true })).toHaveCount(0);
   await agent.goto("/es/settings");
-  await expect(agent.locator(".settings-row")).toHaveText([/Asistente/, /Cuenta/, /Seguridad/]);
+  await expect(agent.locator(".setting-more > .setting-text > strong")).toHaveText([
+    "Asistente",
+    "Contactos y avisos",
+    "Espacio de trabajo",
+    "Mi cuenta",
+    "Seguridad",
+  ]);
   await expect(agent.locator(".plan-banner")).toHaveCount(0);
   await context.close();
 });

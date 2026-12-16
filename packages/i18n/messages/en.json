@@ -850,10 +850,7 @@
     }
   },
   "security": {
-    "loading": "Loading…",
-    "title": "Account security",
     "mfaRequired": "Your workspace needs a second factor. Add a passkey or an authenticator app.",
-    "passkeysTitle": "Passkeys",
     "passkeysBody": "Sign in with your fingerprint, face, or phone lock. It's the safest option.",
     "passkeyDefaultName": "Passkey",
     "addPasskey": "Add a passkey",
@@ -862,7 +859,7 @@
     "remove": "Remove",
     "removePasskeyConfirm": "Remove the passkey “{name}”? You won’t be able to sign in with it.",
     "totpTitle": "Authenticator app",
-    "enableTotp": "Turn on an authenticator app",
+    "enableTotp": "Turn on",
     "totpSecret": "Add this key to your authenticator app:",
     "backupCodes": "Recovery codes (keep them somewhere safe):",
     "totpEnabled": "Authenticator app turned on.",
@@ -870,12 +867,11 @@
     "codeLabel": "6-digit code",
     "confirm": "Confirm",
     "cancel": "Cancel",
-    "sessionsTitle": "Signed-in devices",
+    "sessionsTitle": "Open sessions",
     "unknownDevice": "Unknown device",
     "thisDevice": "This device",
     "signOutDevice": "Sign out",
-    "signOutOthers": "Sign out of other sessions",
-    "signOut": "Sign out",
+    "signOutOthers": "Sign out the others",
     "stepUpTitle": "Confirm it's you",
     "stepUpBody": "For your security, confirm your identity to continue.",
     "stepUpFailed": "We couldn't confirm your identity.",
@@ -893,16 +889,22 @@
       "totp": "Use my authenticator app",
       "email_otp": "Email me a code"
     },
-    "logLink": "See the security log",
+    "logLink": "See the whole log",
     "device": "{browser} on {os}",
     "browser": "Browser",
     "lastActive": "Active {when}",
-    "passkeyAddedOn": "Added {date}"
+    "passkeyAddedOn": "Added {date}",
+    "signInTitle": "How you sign in",
+    "addAnotherPasskey": "Add another passkey",
+    "totpOn": "On",
+    "totpOff": "Off",
+    "totpAgain": "Set up again",
+    "signOutDeviceName": "Sign out {device}",
+    "moreSessions": "{count, plural, one {See the other one} other {See the other #}}",
+    "fewerSessions": "See fewer"
   },
   "team": {
-    "title": "Team",
-    "membersTitle": "Members",
-    "you": "you",
+    "you": "You",
     "roles": {
       "owner": "Owner",
       "admin": "Admin",
@@ -918,15 +920,12 @@
     "send": "Send invitation",
     "sending": "Sending…",
     "sent": "Invitation sent to {email}. The link expires in 7 days.",
-    "invitationsTitle": "Invitations",
-    "noInvitations": "No invitations yet.",
     "status": {
       "pending": "Pending",
       "accepted": "Accepted",
       "revoked": "Revoked",
       "expired": "Expired"
     },
-    "expires": "Expires {date}",
     "resend": "Resend",
     "resent": "We resent the invitation with a new link.",
     "revoke": "Revoke",
@@ -938,7 +937,14 @@
     "removeConfirm": "Remove {name} from the workspace? They lose access right away.",
     "removed": "{name} is no longer in the workspace.",
     "roleChanged": "{name} is now {role}.",
-    "agentNote": "A guest member looks after guests and sees analytics. They don't see access codes or Earnings, and can't change the plan or the team."
+    "agentNote": "A guest member looks after guests and sees analytics. They don't see access codes or Earnings, and can't change the plan or the team.",
+    "invite": "Invite",
+    "loading": "Loading…",
+    "listLabel": "People and invitations",
+    "more": "More actions for {name}",
+    "pending": "{days, plural, =0 {Invitation sent, expires today} one {Invitation sent, expires in # day} other {Invitation sent, expires in # days}}",
+    "past": "Earlier invitations",
+    "pastCount": "{count, plural, other {# no longer pending}}"
   },
   "invite": {
     "loading": "Loading invitation…",
@@ -998,11 +1004,8 @@
     "loading": "Loading…",
     "sections": "Settings sections",
     "unavailable": "You don't have access to this section.",
-    "help": "Assistant, plan, team, account and security",
     "workspace": {
-      "title": "Workspace",
       "nameLabel": "Name",
-      "save": "Save",
       "saved": "Name saved.",
       "transferTitle": "Transfer ownership",
       "transferBody": "The new owner must be an admin. You stay on as an admin.",
@@ -1024,27 +1027,30 @@
       "restore": "Restore workspace",
       "restored": "Workspace restored.",
       "readOnly": "Only the owner and admins can change the workspace.",
-      "renameTitle": "Rename",
       "deleteUnpaid": "Your earnings have {amount} unpaid. If you delete the workspace, they won't be paid.",
-      "loading": "Loading…"
+      "loading": "Loading…",
+      "newName": "New name",
+      "closeTitle": "Close the workspace",
+      "deleteHint": "You have 30 days to restore it."
     },
     "account": {
-      "title": "Your account",
       "emailTitle": "Email",
-      "current": "Current email: {email}",
       "newEmail": "New email",
       "sendCode": "Send code",
       "codeSent": "We sent a code to {email}. It expires in 10 minutes.",
       "codeLabel": "6-digit code",
       "confirm": "Confirm",
       "changed": "Done: your account now uses {email}. We signed you out on your other devices.",
-      "exportTitle": "Your data",
-      "exportBody": "Download a file with your profile, workspaces, devices, and security activity.",
-      "export": "Download my data",
-      "deleteTitle": "Delete your account",
+      "exportTitle": "My data",
+      "exportBody": "A file with your profile, workspaces, devices, and activity.",
+      "export": "Download",
+      "deleteTitle": "Close your account",
       "deleteBody": "We sign you out everywhere and delete your account in 30 days. Signing in again before then cancels it. Workspaces that are only yours go with it, and their unpaid earnings won't be paid.",
       "delete": "Delete my account",
-      "deleteConfirm": "Are you sure? Your account will be deleted in 30 days."
+      "deleteConfirm": "Are you sure? Your account will be deleted in 30 days.",
+      "exportName": "Download my data",
+      "otherTitle": "Your other access",
+      "deleteHint": "You have 30 days to change your mind."
     },
     "log": {
       "title": "Security log",
@@ -1056,6 +1062,7 @@
       "noAccess": "Only the owner and admins see the workspace log.",
       "unknownActor": "System or deleted account",
       "guidesk": "Guidesk",
+      "you": "You",
       "events": {
         "signin": {
           "succeeded": "Signed in",
@@ -1210,31 +1217,62 @@
         "failure": "Failed",
         "denied": "Not allowed"
       },
-      "guest": "A guest"
+      "guest": "A guest",
+      "times": "{count} times",
+      "timesOrMore": "{count} times or more"
     },
     "pending": "This workspace is going to be deleted.",
-    "pendingLink": "Restore it in Account",
+    "pendingLink": "Restore it in Workspace",
     "rows": {
       "assistant": {
         "title": "Assistant",
-        "body": "Tone, instructions and who to alert."
+        "body": "Tone and instructions"
+      },
+      "contacts": {
+        "title": "Contacts and alerts",
+        "body": "Emergencies, orders and who to alert"
       },
       "plan": {
         "title": "Plan",
-        "body": "Your plan, this month's AI answers and top-ups."
+        "body": "Plans, card and AI replies"
       },
       "members": {
         "title": "Team",
-        "body": "Invite people and set their roles."
+        "body": "People and roles"
+      },
+      "workspace": {
+        "title": "Workspace",
+        "body": "Name, transfer and close",
+        "bodyMember": "Its name and how to leave"
       },
       "account": {
-        "title": "Account",
-        "body": "Your email, your data, the workspace, and deleting your account."
+        "title": "My account",
+        "body": "Email, alerts and your data"
       },
       "security": {
         "title": "Security",
-        "body": "Passkeys, authenticator app, sessions, and the security log."
+        "body": "Passkeys, sessions and log"
       }
+    },
+    "you": "You",
+    "edit": {
+      "change": "Change",
+      "add": "Add"
+    },
+    "contacts": {
+      "whatsappNumber": "Orders by WhatsApp",
+      "email": "Orders by email",
+      "urgentEmpty": "Shown on the guide's emergency page. When empty, your WhatsApp number shows there.",
+      "noNumber": "No number",
+      "noEmail": "No email",
+      "on": "On",
+      "off": "Off",
+      "everyone": "Everyone",
+      "some": "Some people",
+      "notifyHint": "When the assistant can't answer.",
+      "pickPeople": "Choose people",
+      "saved": "Saved.",
+      "conflict": "Someone else saved changes in the meantime. You now see the latest: try again."
     }
   },
   "guide": {
@@ -1980,8 +2018,6 @@
     },
     "contacts": {
       "title": "Who to alert",
-      "body": "Who gets the alert when the assistant can't answer a guest.",
-      "all": "Everyone on the team who looks after guests",
       "selected": "Only these people",
       "emergencyNote": "Emergencies always reach owners and admins too.",
       "chosen": "{count, plural, one {# person chosen} other {# people chosen}}",
@@ -2014,17 +2050,13 @@
     "conflict": "Someone else saved changes while you were editing. Your changes are still here: check them and save again.",
     "readOnly": "Only owners and admins can change these settings.",
     "loading": "Loading…",
-    "channels": {
-      "title": "Contacts",
-      "body": "The urgent phone shows on the guide’s emergency page. Extras requests arrive on the channels you turn on."
-    },
     "guideOnly": "The chat answers only from what is in the guide. What it doesn't know comes to you in Questions."
   },
   "alerts": {
     "title": "Alerts on this device",
     "body": "Get an alert when the assistant can't answer a guest. Email always arrives too.",
-    "enable": "Turn on alerts",
-    "disable": "Turn off on this device",
+    "enable": "Turn on",
+    "disable": "Turn off",
     "test": "Send a test",
     "enabled": "Alerts are on for this device.",
     "tested": "We sent a test. It should arrive within a minute.",
@@ -2032,7 +2064,14 @@
     "unsupported": "This browser doesn't support push alerts. We'll alert you by email.",
     "blocked": "You blocked alerts for Guidesk. Allow them in your browser's settings for this site.",
     "ios": "On iPhone, first add Guidesk to your home screen: tap Share, then \"Add to Home Screen\". Open it from there and turn on alerts.",
-    "devices": "{count, plural, =0 {No devices with alerts} one {# device with alerts} other {# devices with alerts}}"
+    "devices": "{count, plural, =0 {No devices with alerts} one {# device with alerts} other {# devices with alerts}}",
+    "loading": "Checking…",
+    "blockedShort": "Blocked in this browser. Email always arrives.",
+    "iosShort": "First add Guidesk to your home screen. Email always arrives.",
+    "howTo": "How to turn them on",
+    "on": "On.",
+    "enableName": "Turn on alerts",
+    "disableName": "Turn off alerts on this device"
   },
   "extras": {
     "title": "Extras",
@@ -2213,12 +2252,9 @@
     "contact": {
       "whatsappNumber": "WhatsApp number",
       "whatsappHint": "With the country code, or the 8 digits of a Costa Rica number.",
-      "whatsappEnabled": "Get requests on WhatsApp",
       "email": "Email for requests",
-      "emailEnabled": "Get requests by email",
       "urgentPhone": "Urgent phone",
       "urgentHint": "Shown on the guide’s emergency page. If you leave it empty, guests see the WhatsApp number there, even if you don’t take requests by WhatsApp.",
-      "invalid": "Check the marked fields.",
       "errors": {
         "invalid_phone": "Check the number: include the country code or use 8 Costa Rica digits.",
         "channel_without_value": "Fill this in to turn the channel on.",
@@ -2369,21 +2405,17 @@
     "bannerWarning": "{left} of {limit} AI replies left this month.",
     "bannerReached": "This month's AI replies are used up and you have no top-ups. The AI is back on {date}; you can ask for more replies.",
     "fromTopUps": "{count, plural, one {# reply this month came from a top-up.} other {# replies this month came from top-ups.}}",
-    "topUpsTitle": "AI reply top-ups",
+    "topUpsTitle": "Top-ups",
     "topUpsIntro": "When the month's replies are used up, the AI keeps answering with your top-ups, oldest first. Each top-up lasts 12 months.",
     "topUpsBalance": "You have {balance, plural, one {# top-up reply} other {# top-up replies}} left.",
     "topUpsNone": "You have no top-ups. Without one, when the month's replies are used up the AI pauses until the 1st; your guides keep working.",
     "topUpItem": "{remaining} of {granted} left · expires {date}",
     "askMore": "Ask for more replies",
-    "askMoreBody": "During the pilot, Guidesk adds top-ups at no cost. Write to us and include your workspace ID.",
     "askMoreSubject": "More AI replies for workspace {workspaceId}",
     "bannerTopUp": "This month's AI replies are used up; your top-up keeps answering ({left} left).",
-    "details": "Plan details",
-    "aiUsage": "{used} of {limit} this month",
     "replies": "AI replies",
-    "perHouseTitle": "Plan per property",
+    "perHouseTitle": "Each property's plan",
     "price": "{amount} a month",
-    "total": "Total: {amount} a month",
     "pilotNote": "No charges during the pilot. We'll tell you 30 days before charging starts.",
     "volume": "Volume prices agreed with Guidesk.",
     "free": "Free: {used} of {limit}",
@@ -2397,7 +2429,6 @@
     "chargesFrom": "We charge from {date}.",
     "chargesMonthly": "On the 1st of each month we charge for the days used the month before.",
     "estimate": "Estimate for {month}: {amount}, for each plan's days.",
-    "limitsTitle": "This month's limits",
     "repliesUnpaid": "The limit went down because a month is unpaid. It goes back to your plans' once that is paid.",
     "cardNeeded": "Add a card to use Pro or Business.",
     "howChargedTitle": "How are you charged?",
@@ -2408,9 +2439,9 @@
     "bannerAddCard": "Add a card ›",
     "card": {
       "title": "Card",
-      "none": "No card.",
-      "value": "Card •••• {last4} · {brand}",
-      "expires": "expires {month}",
+      "none": "No card",
+      "value": "{brand} •••• {last4}",
+      "expires": "Expires {month}",
       "add": "Add card",
       "change": "Change",
       "remove": "Remove",
@@ -2446,7 +2477,16 @@
       "label": "This property's plan",
       "choose": "Choose a plan",
       "option": "{plan} · {amount} a month"
-    }
+    },
+    "totalTitle": "Monthly total",
+    "pilotShort": "No charges during the pilot.",
+    "repliesUsed": "{used} <of>of {limit}</of>",
+    "moreTitle": "More AI replies",
+    "topUpsEmpty": "You have none. They are used when the month's run out, and last 12 months.",
+    "howToAsk": "How to ask",
+    "how": "How it's worked out",
+    "howHint": "The month's estimate, Free properties, replies per plan and history.",
+    "freeTitle": "Free properties"
   },
   "calendar": {
     "title": "Calendar",
@@ -2553,8 +2593,7 @@
         "more": "More"
       },
       "linkTitle": "Guidesk Admin",
-      "linkBody": "The network's businesses, souvenirs and accounts.",
-      "open": "Open Guidesk Admin"
+      "linkBody": "The network's businesses, souvenirs and accounts."
     },
     "access": {
       "loading": "Loading…",
@@ -3828,8 +3867,7 @@
     "points": "{count, plural, one {# point} other {# points}}",
     "link": {
       "title": "Business panel",
-      "body": "Your email also has access to the panel of a business in the Guidesk Benefits network.",
-      "open": "Open the business panel"
+      "body": "Your email also opens a business panel."
     },
     "bookings": {
       "title": "Bookings",

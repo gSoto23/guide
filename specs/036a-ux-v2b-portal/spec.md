@@ -334,13 +334,17 @@ form).
 
 - **FR-016**: /settings MUST be a list of sections (Asistente, Plan, Equipo, Cuenta, Seguridad), each
   a row with a title, a one-line description and a chevron; Plan and Equipo only for roles that see
-  them today.
+  them today. *(2026-12-16, founder: two groups. Under the workspace's name: Asistente, Contactos y
+  avisos, Plan, Equipo, Espacio de trabajo. Under «Tú»: Mi cuenta, Seguridad. From 1024 px /settings
+  shows the first section with the list beside it.)*
 - **FR-017**: Each section MUST be its own page: /settings/assistant, /settings/plan,
   /settings/members, /settings/account (with «Espacio de trabajo»), /settings/security, each with
   one back control to Ajustes. The redirects that today send the first three to anchors MUST be
-  removed; /settings/workspace keeps sending to /settings/account#espacio.
+  removed; /settings/workspace keeps sending to /settings/account#espacio. *(2026-12-16:
+  /settings/contacts and /settings/workspace are pages too, and /settings/account#espacio opens the
+  second; the back control is only for phones and tablets.)*
 - **FR-018**: From 1024 px, section pages MUST show the list of sections as a sidebar with the
-  current section marked.
+  current section marked. *(2026-12-16: /settings too, with nothing to go back to.)*
 - **FR-019**: Old links /settings#asistente, #plan and #equipo MUST open the matching page, and
   in-app links (Extras «Cambiar en Ajustes ›», the plan banner, Inicio) MUST point at the pages.
 
@@ -384,7 +388,10 @@ form).
   MUST have a tap area at least 44 px tall (M-16).
 - **FR-032**: Seguridad MUST show sessions with the browser and system in the page's language, the
   last-active time, «Este dispositivo» first and «Cerrar las demás sesiones» before the list; each
-  passkey MUST show its name and the date it was added (M-19).
+  passkey MUST show its name and the date it was added (M-19). *(2026-12-16: «Cerrar las demás» sits
+  beside the title; this device and the most recent one show, the rest behind «Ver las {n}
+  restantes»; the last entries of the log show with a link to the whole log, equal ones in a row
+  counted together («3 veces»), while the log keeps every event with its time.)*
 - **FR-033**: Below 768 px, /properties/new MUST recommend «A mano» and give it the only filled
   button; from 768 px the recommendation follows the onboarding path as today, and the recommended
   card has the only filled button (M-20).

@@ -1,15 +1,13 @@
 import { setRequestLocale } from "next-intl/server";
-import { SecuritySettings } from "@/components/security-settings";
 import { SettingsFrame } from "@/components/settings/settings-frame";
 
-export default async function SecurityPage({ params }: { params: Promise<{ locale: string }> }) {
+/** A section of «Ajustes» on its own page (spec 036a FR-017). */
+export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
   return (
     <main>
-      <SettingsFrame locale={locale} current="security">
-        <SecuritySettings locale={locale} />
-      </SettingsFrame>
+      <SettingsFrame locale={locale} current="security" />
     </main>
   );
 }
