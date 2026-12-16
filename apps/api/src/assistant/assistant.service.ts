@@ -86,6 +86,8 @@ export class AssistantService {
     private readonly crossTenant: CrossTenantService,
     private readonly securityLog: SecurityLogService,
     private readonly jobs: JobQueueService,
+    // The system handle (T-02): the daily count of test questions lives in rate_limit_bucket, which
+    // only the system context may write (consumeDailyCount), as in ExtractionsService.
     @Inject(DB_HANDLE) private readonly handle: DbHandle,
   ) {}
 

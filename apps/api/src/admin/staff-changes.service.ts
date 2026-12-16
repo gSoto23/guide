@@ -86,6 +86,8 @@ export class StaffChangesService {
     private readonly outbox: OutboxService,
     private readonly purchases: PurchasesAuditService,
     private readonly redemptions: RedemptionsAuditService,
+    // The system handle (T-02): staff names and the owners' addresses, as in PurchasesAuditService,
+    // and one purchase's current total after its refused change ended the request's transaction.
     @Inject(DB_HANDLE) private readonly handle: DbHandle,
     @Inject(API_CONFIG) private readonly config: ApiConfig,
   ) {}
