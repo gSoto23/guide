@@ -26,7 +26,8 @@
     "privacy": "Privacy",
     "terms": "Terms",
     "contact": "Contact: {email}",
-    "rights": "© {year} {company}"
+    "rights": "© {year} {company}",
+    "business": "For businesses"
   },
   "legal": {
     "updated": "Last updated: {date}",

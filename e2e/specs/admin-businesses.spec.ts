@@ -121,14 +121,14 @@ test("staff create a business, add its photo, offer and accesses, and change its
   await detail.getByRole("button", { name: "Agregar oferta" }).click();
   await detail.getByLabel("Descuento al huésped").fill("10");
   await detail.getByLabel("Comisión de Guidesk").fill("3");
-  await detail.getByLabel("Parte del host").fill("2");
+  await detail.getByLabel("Parte del anfitrión").fill("2");
   await expect(detail.locator("form .offer-pays")).toHaveText(/El comercio paga 5\s?%/);
   await detail.getByLabel("Condición en español").fill("En consumo de comida");
   await detail.getByRole("button", { name: "Guardar oferta" }).click();
   await expect(detail.getByText("Oferta guardada. La versión nueva ya está vigente.")).toBeVisible();
   await expect(detail.locator(".offer-values .offer-pays")).toHaveText(/El comercio paga 5\s?%/);
   await detail.getByRole("button", { name: "Cambiar oferta" }).click();
-  await detail.getByLabel("Parte del host").fill("2,5");
+  await detail.getByLabel("Parte del anfitrión").fill("2,5");
   await expect(detail.locator("form .offer-pays")).toHaveText(/El comercio paga 5,5\s?%/);
   // A commission change asks for the passkey again after 10 minutes (A-03), then saves.
   agePasskey(email);

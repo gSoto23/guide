@@ -42,7 +42,7 @@ test("quickstart 2: guests request extras", async ({ page, browser }) => {
   await guest.getByRole("link", { name: "Servicios extra" }).click();
   await expect(guest.getByRole("heading", { name: "Servicios extra", level: 1 })).toBeVisible();
   await expect(guest.getByText("Ofrecido por tu anfitrión").first()).toBeVisible();
-  await expect(guest.getByText("El pago se coordina directo con tu host.")).toBeVisible();
+  await expect(guest.getByText("El pago se coordina directo con tu anfitrión.")).toBeVisible();
 
   await guest.getByRole("link", { name: "Recogida en el aeropuerto" }).click();
   await expect(guest.getByRole("heading", { name: "Recogida en el aeropuerto", level: 1 })).toBeVisible();
@@ -64,7 +64,12 @@ test("quickstart 2: guests request extras", async ({ page, browser }) => {
   await expect(requests.getByText("Pendiente", { exact: true })).toBeVisible();
 
   await guest.getByRole("link", { name: "Extras", exact: true }).first().click();
-  await guest.getByRole("link", { name: "Alquiler de bicicleta" }).click();
+  // Spec 036b FR-028 (G-15): a tap anywhere on the card opens the extra.
+  await guest
+    .locator(".extra", { hasText: "Alquiler de bicicleta" })
+    .click({ position: { x: 8, y: 8 } });
+  await expect(guest.getByRole("heading", { level: 1, name: "Alquiler de bicicleta" })).toBeVisible();
+  await expect(guest.locator(".bar-name")).toHaveText("Alquiler de bicicleta");
   await requestByWhatsApp(guest, { date: costaRicaDay(1) });
   await expect(requests.getByText("Aprobado", { exact: true })).toBeVisible();
 

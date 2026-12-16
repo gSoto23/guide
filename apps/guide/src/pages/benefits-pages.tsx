@@ -6,22 +6,27 @@ import {
   type GuestBenefitsBusiness,
   type GuestGuide,
 } from "@guidesk/contracts";
-import type { ReactNode } from "react";
-import { chevron, Icon, pin, WhatsAppGlyph } from "@guidesk/ui";
+import { chevron, chevronLeft, Icon, pin, WhatsAppGlyph } from "@guidesk/ui";
 import {
   BENEFIT_CATEGORIES,
   BenefitsCode,
+  BenefitsCodeCard,
   benefitsDay,
   benefitsHref,
+  type BenefitsView,
   BusinessCard,
   businessMeta,
   CategoryChips,
-  DistanceChips,
+  DistanceSlider,
   guideChrome,
   HowItWorksSteps,
+  imageSources,
   mapEmbedUrl,
+  scopeLine,
+  Sheet,
+  SIZES,
+  TillNotes,
   WhatsAppLink,
-  type BenefitsView,
 } from "@guidesk/guest-ui";
 import { BookingForm } from "../components/booking.js";
 import { bookingListTexts, MyBookings } from "../components/bookings-list.js";
@@ -34,8 +39,6 @@ import { clientTexts, type GuidePageInput } from "./guide-pages.js";
  * sheet's fallback without script), G6 Mis puntos and Canjear puntos. All are the property link's
  * view and shared-cacheable; the stay link's script fills its own code and points.
  */
-
-const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
 export const benefitsBase = (guide: GuestGuide, locale: GuestLocale) =>
   `/g/${guide.publicId}/${locale}/benefits`;
@@ -76,6 +79,7 @@ export function chrome(
             href: back,
             label: backLabel ?? (path.split("/").length > 2 ? title : t("benefits.back")),
           },
+          pageTitle: title,
         }
       : {}),
   };
@@ -86,16 +90,6 @@ function inactiveLine(code: CodeState, t: Translate, locale: GuestLocale): strin
   return code.state === "expired"
     ? t("benefits.expired", { date: benefitsDay(locale, code.validUntil) })
     : t("benefits.duringStay");
-}
-
-/** The till lines under the large code, in G4's sheet and its code page. */
-function TillNotes({ t }: { t: Translate }) {
-  return (
-    <ul className="benefit-notes">
-      <li>{t("benefits.oneCode")}</li>
-      <li>{t("benefits.showAtTill")}</li>
-    </ul>
-  );
 }
 
 /**
@@ -113,6 +107,63 @@ export function BenefitsPage(input: GuidePageInput & { benefits: GuestBenefits }
     category: benefits.category,
     page: benefits.page,
   };
+  return (
+    <Layout {...chrome(input, "", t("benefits.title"))}>
+      <hgroup className="page-head">
+        <h1 className="title" id="page-title">
+          {t("benefits.title")}
+        </h1>
+        <p className="zone">{t("benefits.nearHouse")}</p>
+      </hgroup>
+      <BenefitsCodeCard code={code} base={base} t={t} locale={locale} />
+      <section aria-labelledby="benefits-list" data-benefits-list={guide.publicId}>
+        <h2 className="group-title" id="benefits-list">
+          {t("benefits.listTitle")}
+        </h2>
+        <DistanceSlider base={base} view={view} count={businessCount(benefits)} t={t} />
+        <CategoryChips base={base} view={view} t={t} />
+        <p className="muted benefits-retry" data-benefits-retry hidden>
+          {t("benefits.retry")}{" "}
+          <button type="button" className="link-button">
+            {t("benefits.retryButton")}
+          </button>
+        </p>
+        <BenefitsResults benefits={benefits} base={base} t={t} locale={locale} />
+      </section>
+      <HowItWorksSteps t={t} />
+      {/* Spec 030 R5: houses with extras list bookings there, in «Mis pedidos y reservas». */}
+      {guide.extras.visible ? null : <MyBookings t={t} />}
+    </Layout>
+  );
+}
+
+/** FR-002: the businesses in range, all categories under «Todos» or the one chosen. */
+function businessCount(benefits: GuestBenefits): number {
+  return benefits.category === null
+    ? benefits.groups.reduce((sum, group) => sum + group.total, 0)
+    : (benefits.groups[0]?.total ?? 0);
+}
+
+/**
+ * Spec 036b FR-005: the part of «Beneficios» a distance or category changes. The page draws it,
+ * and `?part=list` returns it alone for the script to swap in, with the new value line.
+ */
+export function BenefitsResults({
+  benefits,
+  base,
+  t,
+  locale,
+}: {
+  benefits: GuestBenefits;
+  base: string;
+  t: Translate;
+  locale: GuestLocale;
+}) {
+  const view: BenefitsView = {
+    scope: benefits.scope,
+    category: benefits.category,
+    page: benefits.page,
+  };
   const card = (business: GuestBenefits["groups"][number]["businesses"][number]) => (
     <BusinessCard
       key={business.id}
@@ -123,87 +174,51 @@ export function BenefitsPage(input: GuidePageInput & { benefits: GuestBenefits }
     />
   );
   return (
-    <Layout {...chrome(input, "", t("benefits.title"))}>
-      <hgroup className="page-head">
-        <h1 className="title" id="page-title">
-          {t("benefits.title")}
-        </h1>
-        <p className="zone">{t("benefits.nearHouse")}</p>
-      </hgroup>
-      <section className="card benefit-card code-card" aria-labelledby="benefits-code">
-        <h2 className="code-label" id="benefits-code">
-          {t("benefits.codeLabel")}
-        </h2>
-        <BenefitsCode code={code} t={t} locale={locale} variant="compact" />
-        <a
-          className="button-tinted code-qr"
-          href={`${base}/code`}
-          data-sheet="code-sheet"
-          data-benefits-active
-          hidden={code.state !== "active"}
-        >
-          {t("benefits.showQr")}
-        </a>
-        {/* The property link's notice; on the stay link the script fills the balance. */}
-        <p className="code-points">
-          <span data-benefits-points>{t("benefits.pointsStayLink")}</span>
-          <span data-benefits-stay hidden>
-            {" · "}
-            <a href={`${base}/points`}>{t("benefits.seePoints")}</a>
-          </span>
-        </p>
-      </section>
-      <Sheet id="code-sheet" title={t("benefits.codePageTitle")} t={t}>
-        <BenefitsCode code={code} t={t} locale={locale} variant="large" />
-        <TillNotes t={t} />
-      </Sheet>
-      <section aria-labelledby="benefits-list" data-benefits-list={guide.publicId}>
-        <h2 className="group-title" id="benefits-list">
-          {t("benefits.listTitle")}
-        </h2>
-        <DistanceChips base={base} view={view} t={t} />
-        <CategoryChips base={base} view={view} t={t} />
-        {benefits.groups.length === 0 ? (
-          <EmptyScope benefits={benefits} base={base} t={t} />
-        ) : view.category === null ? (
-          benefits.groups.map((group) => (
-            <section key={group.category} aria-labelledby={`benefits-${group.category}`}>
-              <h3 className="group-title" id={`benefits-${group.category}`}>
-                {t(`benefits.category.${group.category}`)}
-              </h3>
-              <ul className="business-list">{group.businesses.map(card)}</ul>
-              {group.total > group.businesses.length ? (
-                <a
-                  className="row-link"
-                  href={benefitsHref(base, { scope: view.scope, category: group.category })}
-                >
-                  {t("benefits.seeAllIn", {
-                    count: group.total,
-                    category: t(`benefits.category.${group.category}`),
-                  })}
-                </a>
-              ) : null}
-            </section>
-          ))
-        ) : (
-          <>
-            <ul className="business-list">{benefits.groups[0]!.businesses.map(card)}</ul>
-            {benefits.hasMore ? (
-              <a className="row-link" href={benefitsHref(base, { ...view, page: view.page + 1 })}>
-                {t("benefits.more")}
+    <div
+      className="benefits-results"
+      data-benefits-results
+      data-value-line={scopeLine(view.scope, businessCount(benefits), t)}
+    >
+      {benefits.groups.length === 0 ? (
+        <EmptyScope benefits={benefits} base={base} t={t} />
+      ) : view.category === null ? (
+        benefits.groups.map((group) => (
+          <section key={group.category} aria-labelledby={`benefits-${group.category}`}>
+            <h3 className="group-title" id={`benefits-${group.category}`}>
+              {t(`benefits.category.${group.category}`)}
+            </h3>
+            <ul className="business-list">{group.businesses.map(card)}</ul>
+            {group.total > group.businesses.length ? (
+              <a
+                className="row-link"
+                href={benefitsHref(base, { scope: view.scope, category: group.category })}
+              >
+                {t("benefits.seeAllIn", {
+                  count: group.total,
+                  category: t(`benefits.category.${group.category}`),
+                })}
               </a>
             ) : null}
-          </>
-        )}
-      </section>
-      <HowItWorksSteps t={t} />
-      {/* Spec 030 R5: houses with extras list bookings there, in «Mis pedidos y reservas». */}
-      {guide.extras.visible ? null : <MyBookings t={t} />}
-    </Layout>
+          </section>
+        ))
+      ) : (
+        <>
+          <ul className="business-list">{benefits.groups[0]!.businesses.map(card)}</ul>
+          {benefits.hasMore ? (
+            <a className="row-link" href={benefitsHref(base, { ...view, page: view.page + 1 })}>
+              {t("benefits.more")}
+            </a>
+          ) : null}
+        </>
+      )}
+    </div>
   );
 }
 
-/** FR-011a: nothing in this distance (and category): say so, and offer more distance and the country. */
+/**
+ * FR-006: nothing in this distance (and category): say so, and offer the next stop, which the
+ * script applies in place by moving the slider; there is none at «Todo el país».
+ */
 function EmptyScope({
   benefits,
   base,
@@ -221,51 +236,22 @@ function EmptyScope({
       : categoryName
         ? t("benefits.noneWithinCategory", { km: scope, category: categoryName })
         : t("benefits.noneWithin", { km: scope });
+  const next = nextRadius ?? "country";
   return (
     <>
       <p className="muted">{message}</p>
       {scope !== "country" ? (
         <p className="pills">
-          {nextRadius ? (
-            <a className="pill" href={benefitsHref(base, { scope: nextRadius, category })}>
-              {t("benefits.tryRadius", { km: nextRadius })}
-            </a>
-          ) : null}
-          <a className="pill" href={benefitsHref(base, { scope: "country", category })}>
-            {t("benefits.tryCountry")}
+          <a
+            className="pill"
+            href={benefitsHref(base, { scope: next, category })}
+            data-benefits-scope={next}
+          >
+            {nextRadius ? t("benefits.tryRadius", { km: nextRadius }) : t("benefits.tryCountry")}
           </a>
         </p>
       ) : null}
     </>
-  );
-}
-
-/** A bottom sheet the page script opens (`a[data-sheet]`, `[data-report]`); closed without it. */
-function Sheet({
-  id,
-  title,
-  t,
-  children,
-}: {
-  id: string;
-  title: string;
-  t: Translate;
-  children: ReactNode;
-}) {
-  return (
-    <dialog className="sheet" id={id} aria-labelledby={`${id}-title`}>
-      <div className="sheet-grabber" />
-      <div className="sheet-head">
-        <span />
-        <h2 className="sheet-title" id={`${id}-title`}>
-          {title}
-        </h2>
-        <button type="button" className="sheet-close" aria-label={t("benefits.close")} data-close>
-          ✕
-        </button>
-      </div>
-      <div className="sheet-body">{children}</div>
-    </dialog>
   );
 }
 
@@ -303,26 +289,48 @@ function ShowCode({
   );
 }
 
+type Day = keyof GuestBenefitsBusiness["hours"];
+
+/** «Lun–Vie», «Sáb»: a run of days by their first and last short names. */
+function dayRun(days: Day[], t: Translate): string {
+  const first = t(`benefits.dayShort.${days[0]}`);
+  return days.length === 1 ? first : `${first}–${t(`benefits.dayShort.${days.at(-1)}`)}`;
+}
+
+/**
+ * Spec 036b FR-017 (G-10): the week in groups («Lun–Vie 08:00–17:00 · Sáb 09:00–13:00 · Dom
+ * cerrado», «Todos los días 07:00–17:00») and when it next opens or closes, on the house's clock.
+ */
 function Hours({ business, t }: { business: GuestBenefitsBusiness; t: Translate }) {
-  const hours = business.hours;
-  if (!hours || WEEKDAYS.every((day) => hours[day].length === 0)) return null;
+  const summary = business.hoursSummary;
+  if (!summary) return null;
+  const next = summary.next;
+  const when = next ? t(`benefits.when.${next.day}`) : null;
   return (
     <section className="card" aria-labelledby="business-hours">
       <h2 className="card-title" id="business-hours">
         {t("benefits.hours")}
       </h2>
-      <dl className="hours">
-        {WEEKDAYS.map((day) => (
-          <div key={day}>
-            <dt>{t(`benefits.days.${day}`)}</dt>
-            <dd>
-              {hours[day].length === 0
+      {next && when ? (
+        <p className="hours-next">
+          {t(next.kind === "opens" ? "benefits.opensAt" : "benefits.closesAt", {
+            when,
+            time: next.time,
+          })}
+        </p>
+      ) : null}
+      <ul className="hours">
+        {summary.groups.map((group) => (
+          <li key={group.days[0]}>
+            <span>{group.days.length === 7 ? t("benefits.everyDay") : dayRun(group.days, t)}</span>{" "}
+            <span>
+              {group.ranges === "closed"
                 ? t("benefits.closed")
-                : hours[day].map((range) => `${range.open}–${range.close}`).join(", ")}
-            </dd>
-          </div>
+                : group.ranges.map((range) => `${range.open}–${range.close}`).join(", ")}
+            </span>
+          </li>
         ))}
-      </dl>
+      </ul>
     </section>
   );
 }
@@ -354,109 +362,148 @@ export function BusinessPage(input: GuidePageInput & { business: GuestBenefitsBu
       {...chrome(input, `/${business.id}`, business.name, base)}
       referrer={business.booking ? "same-origin" : undefined}
     >
-      {business.photos.length > 0 ? (
-        <div className="business-photos">
-          {business.photos.map((photo, index) => (
-            <img
-              key={photo.url}
-              src={photo.url}
-              alt={index === 0 ? photo.alt : ""}
-              width={640}
-              height={480}
-              loading={index === 0 ? "eager" : "lazy"}
-              decoding="async"
-            />
-          ))}
-        </div>
-      ) : null}
-      <hgroup className="page-head">
-        <h1 className="title" id="page-title">
-          {business.name}
-        </h1>
-        <p className="muted">{meta.join(" · ")}</p>
-      </hgroup>
-      {shop ? (
-        <section className="card offer-callout" aria-labelledby="shop-points">
-          <h2 className="card-title" id="shop-points">
-            {t("benefits.redeemHere")}
-          </h2>
-          <p data-benefits-balance>{t("benefits.pointsStayLink")}</p>
-          <ShowCode business={business} label={t("benefits.showCodeRedeem")} input={input} />
-          <p
-            className="muted"
-            data-benefits-active
-            data-benefits-redeem
-            hidden={code.state !== "active"}
-          >
-            {code.state === "active"
-              ? t("benefits.redeemBefore", { date: benefitsDay(locale, code.validUntil) })
-              : null}
-          </p>
-        </section>
-      ) : null}
-      <section className="card offer-callout" aria-labelledby="business-offer">
-        <h2 className="card-title" id="business-offer">
-          {t("benefits.yourDiscount")}
-        </h2>
-        <p className="business-offer">{business.offer.text}</p>
-        <p className="muted">{business.offer.condition}</p>
-        {shop ? null : (
-          <ShowCode business={business} label={t("benefits.showCode")} input={input} />
-        )}
-      </section>
-      <BookingSection business={business} input={input} />
-      {business.souvenirs && business.souvenirs.length > 0 ? (
-        <section aria-labelledby="business-souvenirs">
-          <h2 className="group-title" id="business-souvenirs">
-            {t("benefits.souvenirs")}
-          </h2>
-          <SouvenirGrid souvenirs={business.souvenirs} t={t} />
-        </section>
-      ) : null}
-      <Hours business={business} t={t} />
-      {business.address || business.pin ? (
-        <section className="card" aria-labelledby="business-address">
-          <h2 className="card-title" id="business-address">
-            {t("benefits.address")}
-          </h2>
-          {business.address ? <p>{business.address}</p> : null}
-          {business.pin && input.mapsKey ? (
-            <div className="map-box">
-              <p className="map-placeholder" aria-hidden="true">
-                <Icon data={pin} size={28} />
-                <span>{business.address ?? business.name}</span>
-              </p>
-              <iframe
-                src={mapEmbedUrl(
-                  `${business.pin.latitude},${business.pin.longitude}`,
-                  input.mapsKey,
-                  guide.language,
-                )}
-                title={t("benefits.mapTitle", { business: business.name })}
-                loading="lazy"
-                referrerPolicy="strict-origin-when-cross-origin"
-                allowFullScreen
-              />
+      {/* Spec 036b FR-010: from 1024 px two columns, the discount staying in view on the right; on
+          a phone the same order as before. */}
+      <div className="business-layout">
+        {business.photos.length > 0 ? (
+          <div className="gallery">
+            <div className="business-photos" id="business-photos">
+              {business.photos.map((photo, index) => (
+                <img
+                  key={photo.url}
+                  {...imageSources(photo, SIZES.gallery)}
+                  alt={index === 0 ? photo.alt : ""}
+                  width={photo.width ?? 640}
+                  height={photo.height ?? 480}
+                  loading={index === 0 ? "eager" : "lazy"}
+                  decoding="async"
+                />
+              ))}
             </div>
+            {/* Spec 036b FR-012 (G-19): previous and next on a desktop pointer; the script shows them. */}
+            {business.photos.length > 1 ? (
+              <>
+                <button
+                  type="button"
+                  className="gallery-arrow gallery-prev"
+                  aria-label={t("benefits.photoPrevious")}
+                  aria-controls="business-photos"
+                  data-gallery="-1"
+                  hidden
+                >
+                  <Icon data={chevronLeft} size={22} />
+                </button>
+                <button
+                  type="button"
+                  className="gallery-arrow gallery-next"
+                  aria-label={t("benefits.photoNext")}
+                  aria-controls="business-photos"
+                  data-gallery="1"
+                  hidden
+                >
+                  <Icon data={chevron} size={22} />
+                </button>
+              </>
+            ) : null}
+          </div>
+        ) : null}
+        <hgroup className="page-head">
+          <h1 className="title" id="page-title">
+            {business.name}
+          </h1>
+          <p className="muted">{meta.join(" · ")}</p>
+        </hgroup>
+        <div className="business-side">
+          {shop ? (
+            <section className="card offer-callout" aria-labelledby="shop-points">
+              <h2 className="card-title" id="shop-points">
+                {t("benefits.redeemHere")}
+              </h2>
+              <p data-benefits-balance>{t("benefits.pointsStayLink")}</p>
+              <ShowCode business={business} label={t("benefits.showCodeRedeem")} input={input} />
+              <p
+                className="muted"
+                data-benefits-active
+                data-benefits-redeem
+                hidden={code.state !== "active"}
+              >
+                {code.state === "active"
+                  ? t("benefits.redeemBefore", { date: benefitsDay(locale, code.validUntil) })
+                  : null}
+              </p>
+            </section>
           ) : null}
-        </section>
-      ) : null}
-      {pills.length > 0 ? (
-        <p className="pills">
-          {pills.map((item) => (
-            <a
-              key={item.label}
-              className="pill"
-              href={item.href}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {item.label}
-            </a>
-          ))}
-        </p>
-      ) : null}
-      {business.booking ? <p className="muted">{t("benefits.booking.whileValid")}</p> : null}
+          <section className="card offer-callout" aria-labelledby="business-offer">
+            <h2 className="card-title" id="business-offer">
+              {t("benefits.yourDiscount")}
+            </h2>
+            <p className="business-offer">{business.offer.text}</p>
+            <p className="muted">{business.offer.condition}</p>
+            {shop ? null : (
+              <ShowCode business={business} label={t("benefits.showCode")} input={input} />
+            )}
+          </section>
+          <BookingSection business={business} input={input} />
+        </div>
+        {business.souvenirs && business.souvenirs.length > 0 ? (
+          <section aria-labelledby="business-souvenirs">
+            <h2 className="group-title" id="business-souvenirs">
+              {t("benefits.souvenirs")}
+            </h2>
+            <SouvenirGrid souvenirs={business.souvenirs} t={t} />
+          </section>
+        ) : null}
+        <Hours business={business} t={t} />
+        {business.address || business.pin ? (
+          <section className="card" aria-labelledby="business-address">
+            <h2 className="card-title" id="business-address">
+              {t("benefits.address")}
+            </h2>
+            {business.addressLines.length > 0 ? (
+              <p className="address-lines">
+                {business.addressLines.map((line, index) => (
+                  <span key={index}>{line}</span>
+                ))}
+              </p>
+            ) : null}
+            {business.pin && input.mapsKey ? (
+              <div className="map-box">
+                <p className="map-placeholder" aria-hidden="true">
+                  <Icon data={pin} size={28} />
+                  <span>{business.address ?? business.name}</span>
+                </p>
+                <iframe
+                  src={mapEmbedUrl(
+                    `${business.pin.latitude},${business.pin.longitude}`,
+                    input.mapsKey,
+                    guide.language,
+                  )}
+                  title={t("benefits.mapTitle", { business: business.name })}
+                  loading="lazy"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allowFullScreen
+                />
+              </div>
+            ) : null}
+          </section>
+        ) : null}
+        {pills.length > 0 ? (
+          <p className="pills">
+            {pills.map((item) => (
+              <a
+                key={item.label}
+                className="pill"
+                href={item.href}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {item.label}
+              </a>
+            ))}
+          </p>
+        ) : null}
+        {business.booking ? <p className="muted">{t("benefits.booking.whileValid")}</p> : null}
+      </div>
     </Layout>
   );
 }
@@ -542,7 +589,7 @@ function SouvenirGrid({
           <span className="souvenir-photo">
             {souvenir.photo ? (
               <img
-                src={souvenir.photo.url}
+                {...imageSources(souvenir.photo, SIZES.half)}
                 alt=""
                 width={160}
                 height={160}
@@ -617,7 +664,8 @@ export function PointsPage(input: GuidePageInput) {
           {t("benefits.missingExpired")}
         </p>
       </section>
-      <ul className="group">
+      {/* Spec 036b FR-020 (G-14): no points without a stay, so the stay link's script shows it. */}
+      <ul className="group" data-benefits-stay hidden>
         <li>
           <a className="row" href={`${base}/redeem`}>
             <span className="row-body">

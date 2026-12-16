@@ -20,7 +20,7 @@ async function newPage(browser: Browser): Promise<Page> {
 }
 
 async function signInWithEmail(page: Page, email: string) {
-  await page.getByLabel("Tu email").fill(email);
+  await page.getByLabel("Tu correo").fill(email);
   await page.getByRole("button", { name: "Enviarme un código" }).click();
   await expect(page).toHaveURL(/\/es\/verify/);
   await waitForSubject(email, "Tu código de Guidesk");
@@ -126,7 +126,7 @@ test("quickstart 3: locked fields, references, code warnings, and the agent view
   // An agent sees only that the fields exist (FR-063, AC-SEC-001).
   await owner.goto("/es/settings/members");
   const agentEmail = uniqueEmail("guide-us2-agent");
-  await owner.getByLabel("Email", { exact: true }).fill(agentEmail);
+  await owner.getByLabel("Correo", { exact: true }).fill(agentEmail);
   await owner.getByRole("radio", { name: /Invitado/ }).check();
   await owner.getByRole("button", { name: "Enviar invitación" }).click();
   await expect(owner.getByText(`Invitación enviada a ${agentEmail}`)).toBeVisible();

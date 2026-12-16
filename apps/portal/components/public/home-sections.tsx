@@ -72,8 +72,8 @@ export function HomeSections({
   return (
     <>
       <section className="home-hero" aria-labelledby="hero-title">
-        {/* On phones the text fills the first screen and the phone starts below it, so the
-            headline stays the largest paint (LCP) instead of the screenshot. */}
+        {/* On phones the text takes the first screen but its last strip, where the mockup begins, so
+            a text stays the largest paint (LCP) instead of the screenshot (FR-025, P-02). */}
         <div className="home-hero-text">
           <p className="home-eyebrow">{home.hero.eyebrow}</p>
           <h1 id="hero-title" className="home-hero-title">
@@ -208,7 +208,36 @@ export function HomeSections({
           </h2>
           <p className="home-text">{home.plans.lead}</p>
         </div>
-        {/* Scrolls sideways on phones; focusable so keyboards can scroll it too. */}
+        {/* Spec 036b FR-025 (P-01): below 768 px one card per plan; the table from 768 px. */}
+        <ul className="plan-cards home-reveal">
+          {grid.columns.map((column, index) => (
+            <li key={column.id} className="plan-card">
+              <h3 className="home-plan-name">{column.name}</h3>
+              <p className="home-plan-audience">{column.audience}</p>
+              <p className="home-plan-price">
+                {column.price}
+                <span className="home-plan-note">{column.priceNote}</span>
+              </p>
+              <ul className="plan-card-features">
+                {grid.rows.map((row) => {
+                  const cell = row.cells[index]!;
+                  return (
+                    <li key={row.id}>
+                      <span className="home-plan-value">{cell.value}</span>
+                      <span className="home-plan-note">{cell.note}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+              {column.id === "free" ? (
+                <Link href={`/${locale}/sign-in`} className="home-pill home-pill-small">
+                  {home.plans.cta}
+                </Link>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+        {/* Focusable so keyboards can scroll it if a narrow window needs it. */}
         <div
           className="home-plans home-reveal"
           role="region"

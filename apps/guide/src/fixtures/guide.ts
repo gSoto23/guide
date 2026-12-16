@@ -169,7 +169,8 @@ export function fixtureGuide(publicId: string, language: "es" | "en"): GuestGuid
         set: true,
       },
     ],
-    wifi: { network: "CasaDemo", fieldId: null, password: null },
+    // Spec 036b: a long network name, so the whole-word checks and the size gate see one.
+    wifi: { network: "CasaDemoCompleta", fieldId: null, password: null },
     // Spec 026: the house data of the home (synthetic; the pin is in the sea off Sámara).
     checkIn: {
       rows: [{ method: "keybox", fieldId: "00000000-0000-4000-8000-0000000000f1" }],
@@ -260,6 +261,23 @@ const FIXTURE_BUSINESSES = [
     en: "5% off",
     distanceMeters: 800,
   },
+  // Spec 036b: one business past 25 km and one past 50 km, so each slider stop shows a change.
+  {
+    id: "00000000-0000-4000-8000-0000000000b4",
+    name: "Mariscos Ficticios",
+    category: "food" as const,
+    es: "10 % de descuento",
+    en: "10% off",
+    distanceMeters: 30000,
+  },
+  {
+    id: "00000000-0000-4000-8000-0000000000b5",
+    name: "Canopy de Prueba",
+    category: "tours" as const,
+    es: "20 % de descuento",
+    en: "20% off",
+    distanceMeters: 80000,
+  },
 ];
 
 /** Spec 028: fixture Benefits for Lighthouse CI and design work only (synthetic). */
@@ -312,10 +330,28 @@ export function fixtureBenefitsBusiness(
     category: business.category,
     offer: { text: business[language], condition: null },
     distanceMeters: business.distanceMeters,
-    photos: [],
+    // Spec 036b FR-012: the first business has a gallery, drawn with the guide's own icons.
+    photos:
+      business.id === FIXTURE_BUSINESSES[0]!.id
+        ? ["icon-512.png", "icon-maskable-512.png", "icon-512.png"].map((file, index) => ({
+            url: `/icons/${file}?${index}`,
+            smallUrl: null,
+            width: 512,
+            height: 512,
+            alt: business.name,
+          }))
+        : [],
     openNow: null,
     hours: { mon: open, tue: open, wed: open, thu: open, fri: open, sat: open, sun: [] },
+    hoursSummary: {
+      groups: [
+        { days: ["mon", "tue", "wed", "thu", "fri", "sat"], ranges: open },
+        { days: ["sun"], ranges: "closed" },
+      ],
+      next: { kind: "opens", day: "tomorrow", time: "08:00" },
+    },
     address: "Calle Ficticia 45; Sámara, Nicoya, Guanacaste",
+    addressLines: ["Calle Ficticia 45", "Sámara, Nicoya, Guanacaste"],
     pin: null,
     links: { instagram: null, tiktok: null, directions: null },
     souvenirs:

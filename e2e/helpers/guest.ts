@@ -16,7 +16,7 @@ export function uniqueEmail(prefix: string): string {
 
 export async function signIn(page: Page, email: string): Promise<void> {
   await page.goto("/es/sign-in");
-  await page.getByLabel("Tu email").fill(email);
+  await page.getByLabel("Tu correo").fill(email);
   await page.getByRole("button", { name: "Enviarme un código" }).click();
   await expect(page).toHaveURL(/\/es\/verify/);
   await waitForSubject(email, "Tu código de Guidesk");

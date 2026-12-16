@@ -61,6 +61,8 @@ test("Mis puntos, Canjear puntos and «¿Falta una compra?» (spec 028 T049, T05
   await expect(shared.getByText("Tus puntos se ven con tu enlace de estadía").first()).toBeVisible();
   await expect(shared.locator("[data-benefits-entries] li")).toHaveCount(0);
   await expect(shared.getByRole("button", { name: /¿Falta una compra\?/ })).toBeHidden();
+  // Spec 036b FR-020 (G-14): no stay, no points to redeem, so no «Canjear puntos».
+  await expect(shared.getByRole("link", { name: "Canjear puntos" })).toBeHidden();
   // AC-SEC-001: no report form in the page, only its inert template.
   await expect(shared.locator("#report-form")).toHaveCount(0);
   await expectNoViolations(shared, "points on the property link");

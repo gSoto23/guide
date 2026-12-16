@@ -14,7 +14,7 @@ async function newPage(browser: Browser): Promise<Page> {
 
 /** Signs in from the sign-in page with an email code; returns once the code is accepted. */
 async function signInWithEmail(page: Page, email: string) {
-  await page.getByLabel("Tu email").fill(email);
+  await page.getByLabel("Tu correo").fill(email);
   await page.getByRole("button", { name: "Enviarme un código" }).click();
   await expect(page).toHaveURL(/\/es\/verify/);
   await waitForSubject(email, "Tu código de Guidesk");
@@ -24,7 +24,7 @@ async function signInWithEmail(page: Page, email: string) {
 
 async function inviteFromTeamPage(page: Page, email: string, role: "Invitado" | "Administrador") {
   await page.goto("/es/settings/members");
-  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Correo", { exact: true }).fill(email);
   await page.getByRole("radio", { name: new RegExp(role) }).check();
   await page.getByRole("button", { name: "Enviar invitación" }).click();
   await expect(page.getByText(`Invitación enviada a ${email}`)).toBeVisible();
@@ -89,6 +89,6 @@ test("V11: an invitation opened with another email is refused", async ({ browser
   await expect(stranger).toHaveURL(/\/es\/onboarding/);
   await stranger.goto(invitePath);
   await stranger.getByRole("button", { name: "Aceptar invitación" }).click();
-  await expect(stranger.getByText(/es para otra dirección de email/)).toBeVisible();
+  await expect(stranger.getByText(/es para otra dirección de correo/)).toBeVisible();
   await expect(stranger.getByRole("button", { name: "Cerrar sesión" })).toBeVisible();
 });

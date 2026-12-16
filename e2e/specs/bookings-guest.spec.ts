@@ -77,7 +77,7 @@ test("booking through WhatsApp with the stay link, with and without the script (
   const guest = await guestPage(browser);
   await guest.goto(link);
   await expect(guest).toHaveURL(/\/es$/);
-  await tabs(guest).getByRole("link", { name: "Benefits" }).click();
+  await tabs(guest).getByRole("link", { name: "Beneficios" }).click();
   const code =
     (await guest.locator("section.benefit-card .benefit-code [translate=no]").textContent()) ?? "";
   expect(code).toMatch(CODE);
@@ -171,7 +171,7 @@ test("booking through WhatsApp with the stay link, with and without the script (
   // The property link: the stay-link note instead of the button, and a direct post saves nothing.
   const visitor = await guestPage(browser);
   await visitor.goto(shared);
-  await tabs(visitor).getByRole("link", { name: "Benefits" }).click();
+  await tabs(visitor).getByRole("link", { name: "Beneficios" }).click();
   await visitor.getByRole("link", { name: new RegExp(soda) }).click();
   await expect(
     visitor.getByText("Las reservas se hacen desde el enlace de tu estadía"),

@@ -14,7 +14,7 @@ async function newPage(browser: Browser): Promise<Page> {
 
 async function signIn(page: Page, email: string, from = "/es/sign-in") {
   if (from) await page.goto(from);
-  await page.getByLabel("Tu email").fill(email);
+  await page.getByLabel("Tu correo").fill(email);
   await page.getByRole("button", { name: "Enviarme un código" }).click();
   await expect(page).toHaveURL(/\/es\/verify/);
   await waitForSubject(email, "Tu código de Guidesk");
@@ -40,7 +40,7 @@ test("V15–V17: removal, the owner leaving, and deletion with restore", async (
 
   // Invite an agent, who joins from the link.
   await owner.goto("/es/settings#equipo");
-  await owner.getByLabel("Email", { exact: true }).fill(agentEmail);
+  await owner.getByLabel("Correo", { exact: true }).fill(agentEmail);
   await owner.getByRole("button", { name: "Enviar invitación" }).click();
   await expect(owner.getByText(`Invitación enviada a ${agentEmail}`)).toBeVisible();
   const { text } = await latestMessageTo(agentEmail);

@@ -27,7 +27,7 @@ async function newPage(browser: Browser): Promise<Page> {
 }
 
 async function signInWithEmail(page: Page, email: string) {
-  await page.getByLabel("Tu email").fill(email);
+  await page.getByLabel("Tu correo").fill(email);
   await page.getByRole("button", { name: "Enviarme un código" }).click();
   await expect(page).toHaveURL(/\/es\/verify/);
   await waitForSubject(email, "Tu código de Guidesk");

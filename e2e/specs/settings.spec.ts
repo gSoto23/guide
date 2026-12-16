@@ -96,7 +96,7 @@ test("quickstart 4 and 5: «Ajustes» for an owner and an invitado", async ({ pa
   await page.goto("/es/settings/members");
   const team = page.getByRole("region", { name: "Equipo", exact: true });
   await expect(team.getByText(/No ve los códigos de acceso ni Ganancias/)).toBeVisible();
-  await team.getByLabel("Email", { exact: true }).fill(agentEmail);
+  await team.getByLabel("Correo", { exact: true }).fill(agentEmail);
   await team.getByRole("radio", { name: /Invitado/ }).check();
   await team.getByRole("button", { name: "Enviar invitación" }).click();
   await expect(team.getByText(`Invitación enviada a ${agentEmail}`)).toBeVisible();
@@ -109,7 +109,7 @@ test("quickstart 4 and 5: «Ajustes» for an owner and an invitado", async ({ pa
   const agent = await context.newPage();
   await agent.goto(invitePath);
   await agent.getByRole("button", { name: "Continuar" }).click();
-  await agent.getByLabel("Tu email").fill(agentEmail);
+  await agent.getByLabel("Tu correo").fill(agentEmail);
   await agent.getByRole("button", { name: "Enviarme un código" }).click();
   await waitForSubject(agentEmail, "Tu código de Guidesk");
   await agent.getByLabel("Código").fill(await latestCodeFor(agentEmail));

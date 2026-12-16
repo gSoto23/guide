@@ -135,7 +135,7 @@ test("after the time: they came, or they did not (spec 030 US4)", async ({ page,
   // The guest sees «Fuiste» twice and «Pasada» in Benefits › «Mis reservas».
   await guest
     .getByRole("navigation", { name: "Secciones de la guía" })
-    .getByRole("link", { name: "Benefits" })
+    .getByRole("link", { name: "Beneficios" })
     .click();
   const mine = guest.locator("[data-my-bookings]");
   await expect(mine.locator("li.booking")).toHaveCount(3);

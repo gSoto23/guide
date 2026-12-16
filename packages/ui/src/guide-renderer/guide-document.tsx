@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 /**
  * Renders a guide document (feature 003 research R2) as React elements, never as raw HTML, so
@@ -32,7 +32,17 @@ export interface GuideDocumentViewProps {
   doc: RenderableDocument | null | undefined;
   /** How a locked-field reference shows: the field's label, or its value where spec 004 allows it. */
   renderLockedField: (fieldId: string) => ReactNode;
+  /**
+   * Spec 036b FR-016 (G-07): what follows a paragraph that holds locked fields (the guest's note on
+   * how to see them), so the sentence stays whole. Optional; nothing follows without it.
+   */
+  renderLockedNote?: ((fieldIds: string[]) => ReactNode) | undefined;
   className?: string;
+}
+
+interface Renderers {
+  lockedField: GuideDocumentViewProps["renderLockedField"];
+  lockedNote: GuideDocumentViewProps["renderLockedNote"];
 }
 
 const SAFE_PROTOCOLS = new Set(["https:", "http:", "mailto:", "tel:"]);
@@ -45,11 +55,7 @@ function safeHref(href: string): string | null {
   }
 }
 
-function renderInline(
-  node: Inline,
-  key: number,
-  lockedField: GuideDocumentViewProps["renderLockedField"],
-): ReactNode {
+function renderInline(node: Inline, key: number, lockedField: Renderers["lockedField"]): ReactNode {
   if (node.type === "hardBreak") return <br key={key} />;
   if (node.type === "lockedField") {
     return (
@@ -74,16 +80,24 @@ function renderInline(
   return <span key={key}>{element}</span>;
 }
 
-function renderBlock(
-  block: TextBlock | List,
-  key: number,
-  lockedField: GuideDocumentViewProps["renderLockedField"],
-): ReactNode {
+function renderBlock(block: TextBlock | List, key: number, render: Renderers): ReactNode {
   const inline = (content: Inline[] | undefined) =>
-    (content ?? []).map((node, index) => renderInline(node, index, lockedField));
+    (content ?? []).map((node, index) => renderInline(node, index, render.lockedField));
   switch (block.type) {
-    case "paragraph":
-      return <p key={key}>{inline(block.content)}</p>;
+    case "paragraph": {
+      const fieldIds = (block.content ?? []).flatMap((node) =>
+        node.type === "lockedField" ? [node.attrs.fieldId] : [],
+      );
+      const note = fieldIds.length > 0 && render.lockedNote ? render.lockedNote(fieldIds) : null;
+      return note ? (
+        <Fragment key={key}>
+          <p>{inline(block.content)}</p>
+          {note}
+        </Fragment>
+      ) : (
+        <p key={key}>{inline(block.content)}</p>
+      );
+    }
     case "heading":
       return block.attrs?.level === 4 ? (
         <h4 key={key}>{inline(block.content)}</h4>
@@ -94,7 +108,7 @@ function renderBlock(
     case "orderedList": {
       const items = block.content.map((item, index) => (
         <li key={index}>
-          {item.content.map((child, childIndex) => renderBlock(child, childIndex, lockedField))}
+          {item.content.map((child, childIndex) => renderBlock(child, childIndex, render))}
         </li>
       ));
       return block.type === "bulletList" ? (
@@ -111,11 +125,17 @@ function renderBlock(
 }
 
 /** A guide document as React elements. Unknown nodes are skipped. */
-export function GuideDocumentView({ doc, renderLockedField, className }: GuideDocumentViewProps) {
+export function GuideDocumentView({
+  doc,
+  renderLockedField,
+  renderLockedNote,
+  className,
+}: GuideDocumentViewProps) {
   if (!doc || doc.type !== "doc") return null;
+  const render: Renderers = { lockedField: renderLockedField, lockedNote: renderLockedNote };
   return (
     <div className={className ?? "guide-document"}>
-      {doc.content.map((block, index) => renderBlock(block, index, renderLockedField))}
+      {doc.content.map((block, index) => renderBlock(block, index, render))}
     </div>
   );
 }

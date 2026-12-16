@@ -15,7 +15,9 @@ sentence, the preview note, points without a stay, the business address and hour
 button, a link from «Recomendaciones locales», the business sign-in, the sign-in page, links to the
 business sign-in and the legal pages from the guide); the guide and public items of package 10
 (pricing on a phone, the landing's top space, legal line length, the sub-page top bar, whole-card
-extras, the skip link, the language button, scroll padding)."
+extras, the skip link, the language button, scroll padding)." Added on 2026-12-15: the founder's six
+decisions on the guide home (GH-1 to GH-6: one small «Llegada» block with sheets, logo buttons under
+the map, the Selva icon, no cut text, the «Beneficios» code block on the home).
 
 ## Overview
 
@@ -30,6 +32,7 @@ of 2026-12-15:
 | Decision 4 and package 8: the guide on desktop | G-08, G-09, G-19 |
 | Package 9 and decision 6: copy and no-stay cases | G-06, G-07, G-10, G-12, G-13, G-14, G-17, P-03, P-05, P-08 |
 | Package 10: public pages and accessibility | P-01, P-02, P-06, G-11, G-15, G-16 |
+| The founder's guide home decisions (2026-12-15) | GH-1 to GH-6 |
 
 Out of scope: G-18 (the Wi-Fi password on the property link is the host's setting), P-04 (legal
 content, for the lawyer under OQ-35), P-07 (fixed in V2a).
@@ -77,6 +80,78 @@ approved both recommendations on 2026-12-15 («Sí, las dos»):
   card say «Beneficios» («Tu código de Beneficios»); the portal says «compras con código de
   Beneficios». «Guidesk Benefits» stays only on the public landing page as the program's name. B:
   keep «Guidesk Benefits» as the guide page's title and home card title, «Beneficios» elsewhere.
+
+Six decisions on the guest guide, from the founder on 2026-12-15 with desktop screenshots of the
+staging guide, through the coordinator (founder-confirmed 2026-12-15):
+
+- GH-1: The home's arrangement changes. Today «Instrucciones de check-in» and «Wi-Fi / Cómo llegar»
+  are two tall cards that fill the first screen. The first screen is rebuilt around GH-2 and GH-6,
+  at 390 px and from 1024 px (decision 4).
+- GH-2: Under the cover, one small «Llegada» block with three one-line rows: Check-in, Wi-Fi and
+  Cómo llegar. Each row has an icon and a short summary («Entrada 15:00 · Salida 10:00», «Red
+  CasaDemoCompleta», «Santa Teresa»). The block can be folded. Check-in and Wi-Fi open in a sheet
+  like the «Beneficios» code sheet.
+- GH-3: Under the map, Google Maps, Waze and Uber are shown as their logos only, with no text. This
+  reverses the 2026-12-09 «Sin logo por ahora» for Uber. V2b-3 below covers what each logo needs
+  first.
+- GH-4: The guide's browser tab still shows the old terracota icon. The guide must show the Selva
+  mark (#119) everywhere: the favicon, the Apple touch icon and the install icons.
+- GH-5: No text is cut or broken mid-word, like «CasaDemoComplet / a» under «Red» or «Check- /
+  out by 10:00».
+- GH-6: The home shows the same green code block as «Beneficios»: «Tu código de Beneficios», the
+  code, «Válido hasta …», «Mostrar el QR en caja» (opening the same sheet) and the points line.
+  Without a code it shows the same states as «Beneficios», and without a stay «Canjear puntos»
+  stays hidden.
+
+Decisions made in this spec for GH-1 to GH-6 (the coordinator left them to the implementer):
+
+- «Llegada» is open by default on every link and every load. The guest can fold it while on the
+  page; it opens again on the next load. The Wi-Fi row matters through the whole stay, so a date
+  rule (open only around arrival day) would hide it when it's used most. Remembering a fold across
+  loads would need script after the page is drawn: every guest of a link shares the same cached
+  page, and the guide allows no inline script. The block would then jump closed on each load,
+  which is worse than staying open.
+- «Cómo llegar» opens in a sheet like the other two rows. The sheet has the address with «Copiar»,
+  the map, and the logo buttons under the map. The map loads only when the sheet opens. An inline
+  map would bring back the tall card GH-1 rejects, and the sheet keeps Google's frame off the first
+  screen.
+- The three sheets are the guide's existing sheet (today's QR sheet): a bottom sheet below 768 px
+  and a centred dialog above. Without JavaScript, each row links to a «Llegada» page that holds the
+  same three parts.
+- «Copiar» becomes an icon button with a spoken name («Copiar la contraseña del Wi-Fi»), so the
+  value gets the rest of the row. Values wrap only at spaces. «Check-in» and «Check-out» are kept
+  whole, never broken at their hyphen.
+- From 1024 px, «Llegada» and the code block sit side by side under the cover, then «Tu guía».
+  Below 1024 px they stack in that order.
+- On the home, the code block is followed by «Ver comercios ›» (today's link). The block is one
+  component shared with «Beneficios».
+- The guide's icons get content-hashed names, like its scripts and styles, and a one-year cache.
+  A changed icon is then a new address that no browser, CDN or service worker can hold back.
+
+Question sent through the coordinator on 2026-12-15; the founder answered B the same day:
+
+- V2b-3: GH-3 asks for logos only, but none can be used yet. ADR-0011 records that Uber's Platform
+  Partner Brand Desk must approve any use of the Uber logo first. The repository has no Google Maps
+  or Waze mark, and each must come unchanged from its owner's official brand files, which only the
+  founder downloads and accepts the terms for (as with WhatsApp's glyph).
+  - → A (recommended): the founder downloads the official Google Maps and Waze icons and writes to
+    Uber's Brand Desk. Google Maps and Waze show as icons now. Uber shows «Uber» as text in the same
+    button until Uber approves, then its icon replaces the text with no other change.
+  - B: all three icons now, including Uber's without approval; the risk is recorded in ADR-0011.
+  - C: the three stay text buttons until every file and approval is in.
+  - **Answer (2026-12-15): B.** All three icons show under the map now, Uber's without its Brand
+    Desk's approval. That use is recorded as a risk in ADR-0011: if Uber objects, its button goes
+    back to «Uber» as text, and the same holds for Google or Waze. Only the founder supplies the
+    files; the implementer draws and fetches none. Each mark has one slot
+    (`packages/ui/src/brands/map-marks.ts`) and one file (`packages/ui/assets/maps/`), so a swap
+    or a removal is that file and that entry. An empty slot shows the app's name. The files gate
+    the merge, not the build.
+  - **Files (founder decision, 2026-12-15).** The founder supplied the three files from SVG Repo
+    (svgrepo.com), not from the owners, and takes that risk under B. They are used unchanged, the
+    SVG Repo comment included; ADR-0011 records their names and hashes. Google Maps is the
+    current pin (the founder replaced an older folded-map file the same day). The three show as
+    one row of 44 px tiles with the same corners and 1 px ring: Uber's file has its own black tile,
+    and the pin and Waze's glyph, which have none, sit on a white tile. No mark is recoloured.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -244,6 +319,74 @@ which page they're on, and extras that can be opened from anywhere on the card.
 
 ---
 
+### User Story 6 - Arrival and the code at a glance (Priority: P1)
+
+A guest opening the guide sees, under the cover, one small «Llegada» block with Check-in, Wi-Fi
+and Cómo llegar on one line each, and next to it the same code block as on «Beneficios». The
+details open in a sheet, and nothing is cut.
+
+**Why this priority**: The founder's GH-1, GH-2, GH-5 and GH-6. Two tall cards fill the first
+screen and push the code and the guide below it, and values break mid-word.
+
+**Independent Test**: At 390 and 1440 px, with a stay link on arrival day and with a property link:
+open each row, copy the Wi-Fi password, close each sheet with Esc and with ✕, fold the block, open
+another page and come back.
+
+**Acceptance Scenarios**:
+
+1. **Given** the home at 390 px with times, a keybox code, Wi-Fi and a pin, **When** it loads,
+   **Then** under the cover a «Llegada» block shows three rows, each with an icon and ›: «Check-in ·
+   Entrada 15:00 · Salida 10:00», «Wi-Fi · Red CasaDemoCompleta» and «Cómo llegar · Santa Teresa».
+   The block is at most about 220 px tall.
+2. **Given** the Wi-Fi row, **When** the guest taps it, **Then** a bottom sheet titled «Wi-Fi» shows
+   the network and the password (or how to see it), each with a copy button. Focus moves into the
+   sheet and stays there, Esc or ✕ closes it, and focus returns to the row.
+3. **Given** the check-in row on a stay link, **When** the guest taps it, **Then** the sheet shows
+   the times, each access method with its code (revealed as today) or the hidden-code line, the
+   host's note and the steps link.
+4. **Given** «Cómo llegar», **When** the guest taps it, **Then** the sheet shows the address with
+   «Copiar», the map, and under the map the Google Maps, Waze and Uber buttons (V2b-3). They are
+   named «Abrir en Google Maps», «Abrir en Waze» and «Pedir un Uber», and each is at least 44×44 px.
+5. **Given** the guest folds «Llegada», **When** they look at the home, **Then** the three rows are
+   hidden and the heading says the block is closed; on the next load it is open again.
+6. **Given** the home, **When** it renders, **Then** the code block matches «Beneficios»: «Tu código
+   de Beneficios», the code, «Válido hasta …», «Mostrar el QR en caja» opening the same QR sheet,
+   and the points line. «Ver comercios ›» follows it.
+7. **Given** a property link with no code for the house, **When** the home renders, **Then** the code
+   block shows the same no-code state as «Beneficios» and no «Canjear puntos».
+8. **Given** 1440 px, **When** the home renders, **Then** «Llegada» and the code block sit side by
+   side under the cover, followed by «Tu guía».
+9. **Given** the network «CasaDemoCompleta» and, in English, «Check-out by 10:00», **When** the home
+   and its sheets render at 390 and 1440 px, **Then** no word is cut, broken mid-word or replaced by
+   «…».
+10. **Given** JavaScript is off, **When** the guest taps a row, **Then** the «Llegada» page opens at
+    that part.
+
+---
+
+### User Story 7 - Logo buttons under the map and the Guidesk icon (Priority: P2)
+
+A guest sees the map apps as their logos under the map, and the guide's tab and installed icon
+show the current Guidesk mark.
+
+**Why this priority**: The founder's GH-3 and GH-4.
+
+**Independent Test**: Open «Cómo llegar» at 390 and 1440 px; open the guide in a browser that
+visited it before the deploy and look at the tab.
+
+**Acceptance Scenarios**:
+
+1. **Given** «Cómo llegar» with a pin, **When** it renders, **Then** under the map three buttons
+   follow V2b-3, with no visible text beyond what V2b-3 allows. Each has its spoken name and a
+   44 px target, and each opens its app as today.
+2. **Given** the guide in a browser tab after the deploy, **When** it loads, **Then** the tab shows
+   the Selva icon without the guest clearing anything. The install icons and the Apple touch icon
+   are Selva too.
+3. **Given** the icons change later, **When** the guide deploys, **Then** their addresses change, so
+   no browser, CDN or service worker cache serves the old ones.
+
+---
+
 ### Edge Cases
 
 - A house without a pin: «Beneficios» has no distance (as today); the slider doesn't show.
@@ -258,6 +401,23 @@ which page they're on, and extras that can be opened from anywhere on the card.
 - Right-to-left is not supported (Spanish and English only).
 - Images whose originals are smaller than a variant keep the original size; the page never asks
   for a width it doesn't have.
+- A row with nothing to show is left out of «Llegada»:
+  - no Wi-Fi set: no Wi-Fi row;
+  - no times, access rows, note or steps: no check-in row;
+  - no address and no pin: no «Cómo llegar» row;
+  - none of the three: no «Llegada» block.
+- The Wi-Fi password hidden on the property link (the host's setting, G-18): the summary shows the
+  network, and the sheet shows the password's hidden-code line.
+- Fallback summaries:
+  - no times: the check-in summary is the first access method («Caja de llaves»);
+  - no zone: the «Cómo llegar» summary is the address's first line;
+  - no network, only a password: the Wi-Fi summary is «Contraseña».
+- No pin: the «Cómo llegar» sheet has the address only, with no map and no buttons (as today).
+- The house has no «Beneficios»: there is no code block, and from 1024 px «Llegada» takes the full
+  width.
+- A summary longer than one line wraps at spaces; it is never cut.
+- The host's preview shows the same block and sheets as a guest would see them (032c), and records
+  nothing.
 
 ## Requirements *(mandatory)*
 
@@ -305,7 +465,8 @@ which page they're on, and extras that can be opened from anywhere on the card.
 - **FR-015**: The preview note MUST show only in the host's preview, never on a guest's property or
   stay link (G-06).
 - **FR-016**: A protected field inside a sentence MUST render as an inline locked chip that keeps
-  the sentence whole, with the explanation after the paragraph (G-07).
+  the sentence whole, with the explanation after the paragraph (G-07), and in every state the line
+  that the access details are also in the booking messages (spec 004 FR-030).
 - **FR-017**: A business page MUST show its written address (address line, district, canton,
   province), a street map when it has a pin, and its hours summarized by matching days, with when
   it next opens or closes (G-10).
@@ -318,7 +479,8 @@ which page they're on, and extras that can be opened from anywhere on the card.
 - **FR-022**: The business sign-in MUST show text written for businesses and the «no access» line
   from V2b-1 (P-03).
 - **FR-023**: The host sign-in MUST keep «Enviarme un código» enabled and show an inline error for
-  an invalid address, say «correo», and have the document title «Entrar · Guidesk»; every Spanish
+  an invalid address (it waits only for the page's script, so an early tap never reloads the page
+  and loses the address), say «correo», and have the document title «Entrar · Guidesk»; every Spanish
   public and portal page MUST say «correo» (P-05, decision 6).
 - **FR-024**: Public pages MUST link to the business sign-in from the footer; legal pages opened
   from the guide MUST show a header without host sign-up links (P-08).
@@ -336,6 +498,50 @@ which page they're on, and extras that can be opened from anywhere on the card.
 - **FR-029**: The skip link MUST read «Saltar al contenido»; the language button MUST expose its
   expanded state; the page MUST set a scroll padding equal to the sticky bar (G-16).
 
+**The guide home (GH-1 to GH-6, founder 2026-12-15)**
+
+- **FR-032**: Right under the cover (or the house name), the home MUST show one «Llegada» block
+  with up to three rows: Check-in, Wi-Fi, Cómo llegar. Each row is one line with an icon, the row's
+  name, a short summary and ›. Rows with nothing to show are left out, and so is the block when all
+  three are.
+- **FR-033**: The summaries MUST be the check-in times («Entrada 15:00 · Salida 10:00», else the
+  first access method), the network («Red CasaDemoCompleta», else «Contraseña») and the zone
+  («Santa Teresa», else the address's first line). A summary MUST NOT show a code or a password.
+- **FR-034**: «Llegada» MUST fold and unfold from its heading, which says whether it is open. It is
+  open by default on every load.
+- **FR-035**: Each row MUST open a sheet:
+  - Check-in: the times, each access method with its code or the hidden-code line, the host's
+    note and the steps link.
+  - Wi-Fi: the network and the password, each with a copy button.
+  - Cómo llegar: the address with a copy button, the map, and the logo buttons.
+
+  The map frame MUST load only when its sheet opens.
+- **FR-036**: The sheets MUST be the guide's existing sheet: a bottom sheet below 768 px and a
+  dialog above. Focus moves in and stays inside, Esc and ✕ close it, focus returns to the row, and
+  the page behind doesn't scroll. Without JavaScript, each row MUST link to a «Llegada» page with the
+  same three parts and the same access rules.
+- **FR-037**: The home MUST show the same code block as «Beneficios», from one shared component:
+  «Tu código de Beneficios», the code, «Válido hasta …», «Mostrar el QR en caja» opening the same QR
+  sheet, and the points line. It has the same states (active, coming with the stay, expired, none)
+  and is followed on the home by «Ver comercios ›». Without a stay «Canjear puntos» stays hidden
+  (FR-020).
+- **FR-038**: From 1024 px, «Llegada» and the code block MUST sit side by side under the cover, then
+  «Tu guía». Below 1024 px they stack in that order (decision 4).
+- **FR-039**: A guide value, label or summary MUST NOT be cut with «…», hyphenated, or broken
+  inside a word where a break at a space fits.
+  - Each value gets the row's width beside an icon-only copy button with a spoken name and a 44 px
+    target.
+  - Values break only at spaces; a single word wider than the row wraps anywhere, as a last resort.
+  - «Check-in» and «Check-out» MUST NOT break at their hyphen.
+- **FR-040**: Under the map, Google Maps, Waze and Uber MUST be logo buttons as V2b-3 decides. Each
+  has a spoken name («Abrir en Google Maps», «Abrir en Waze», «Pedir un Uber») and a target of at
+  least 44×44 px. Each uses the mark file the founder supplied, unchanged (no recolouring), with no
+  words that suggest a partnership. ADR-0011 MUST record each mark, with its source, as a
+  third-party exception.
+- **FR-041**: The guide's favicon, Apple touch icon and install icons MUST be the Selva mark (#119).
+  They MUST be served under content-hashed names with a long cache, so a changed icon reaches every
+  browser on its next load.
+
 **Cross-cutting**
 
 - **FR-030**: All new and changed text MUST exist in Spanish and English; changed pages MUST meet
@@ -350,6 +556,8 @@ which page they're on, and extras that can be opened from anywhere on the card.
   range (new: the count shown on the slider line).
 - **Hours summary**: a business's weekly hours grouped by matching days, plus the next opening or
   closing time in the house's time zone.
+- **Arrival summary**: the three «Llegada» rows and their one-line summaries, built from the
+  guide's existing check-in, Wi-Fi and address data. No new data is stored.
 
 ## Success Criteria *(mandatory)*
 
@@ -364,6 +572,12 @@ which page they're on, and extras that can be opened from anywhere on the card.
 - **SC-004**: On the landing at 390 px, all three plans are readable with no sideways scroll.
 - **SC-005**: Automated accessibility checks find no violation on changed guide and public pages
   at 390 and 1280 px, and the guide's size and Lighthouse gates pass.
+- **SC-006**: At 390 × 844 px with a cover, the first screen holds the three «Llegada» rows and the
+  top of the code block.
+- **SC-007**: An automated check finds no value or summary on the guide home or in its sheets that
+  is cut, hyphenated or broken mid-word, at 390 and 1440 px.
+- **SC-008**: After the deploy, a browser that visited the guide before shows the Selva icon in its
+  tab without clearing its cache.
 
 ## Security Considerations *(mandatory when the feature touches authentication, restricted data, money, agent tools, integrations, or file uploads)*
 
@@ -375,6 +589,9 @@ which page they're on, and extras that can be opened from anywhere on the card.
 - **Tampering**: the slider and chips send `r` and `c`; out-of-range values must fall back as today.
 - **Information disclosure**: the business map and address come from public business data; the
   house's own address stays governed by the host's settings.
+- **Information disclosure**: the «Llegada» sheets and page show what the home shows today. A
+  summary could leak a code or the Wi-Fi password if built carelessly.
+- **Third parties**: the logo buttons and the map frame reach Google, Waze and Uber.
 
 ### Controls Applied
 
@@ -384,12 +601,20 @@ which page they're on, and extras that can be opened from anywhere on the card.
 - `r` and `c` keep the existing schema and fallback (an unknown `r` is 10).
 - The business map uses the existing Maps Embed exception (ADR-0011) on business pages only, as
   today.
+- The «Llegada» page has the same link, session and reveal checks as the home. Codes stay masked
+  without a stay, and reveals are recorded as today. Summaries are built only from times, method
+  names, the network name and the zone or address.
+- The map frame is added only when «Cómo llegar» opens. The logo files are hosted by Guidesk (no
+  request to a brand's servers), and the links keep `rel="noopener noreferrer"`.
 
 ### Abuse Cases (Acceptance Criteria)
 
 - **AC-SEC-001**: A request for the list part with another house's link or an expired stay returns
   what a full page load returns for that link, nothing more.
 - **AC-SEC-002**: `r=999` or `c=<script>` fall back to the defaults and are never echoed unescaped.
+- **AC-SEC-003**: On a property link with the Wi-Fi password hidden, neither the home HTML, a
+  summary, nor the «Llegada» page contains the password.
+- **AC-SEC-004**: The home makes no request to Google until «Cómo llegar» opens.
 
 ### Official Channels and Optional Guide
 
@@ -405,5 +630,11 @@ depends on «Beneficios», the slider or the desktop layout.
 - The business street map is the same Maps Embed the house's «Cómo llegar» uses.
 - No new dependency and no migration; the count may need a new field in the guest Benefits
   response.
-- V2b-1 and V2b-2 are option A, both founder-confirmed on 2026-12-15.
+- V2b-1 and V2b-2 are option A, and V2b-3 is option B, all founder-confirmed on 2026-12-15. The
+  three logos wait for their files, which gate the merge.
+- The code block and the sheet move into the shared guest UI package, so the guide and the host's
+  preview draw them the same way.
+- The «Llegada» page is a new guide route under the house link, for no-JavaScript use and offline
+  reading.
+- The logo files come from the founder (V2b-3); the implementer downloads none.
 - The coordinator checks staging at 390 and 1440 px after the merge.

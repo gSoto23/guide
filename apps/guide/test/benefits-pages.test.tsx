@@ -7,6 +7,7 @@ import { BenefitsPage, benefitsViewOf } from "../src/pages/benefits-pages.js";
 import { HomePage } from "../src/pages/guide-pages.js";
 import { translator } from "../src/i18n.js";
 import { fixtureHandler, FIXTURE_PUBLIC_ID, get } from "./helpers.js";
+import { FIXED_ICONS } from "../src/assets.js";
 
 /**
  * Spec 028 US2 to US5 on the guest guide (T029, T037, T048, T053): the tab and home card, G4, G5,
@@ -21,6 +22,7 @@ const assets = {
   style: "/assets/guide.test.css",
   chatScript: "/assets/chat.test.js",
   chatStyle: "/assets/chat.test.css",
+  icons: FIXED_ICONS,
   publicDir: "/tmp",
 };
 
@@ -40,15 +42,24 @@ const ACTIVE: CodeState = {
 };
 
 describe("Benefits on the guide home (FR-010, FR-011)", () => {
-  it("shows the card with the code, where to see points and the list's link", async () => {
+  it("shows the same code card as «Beneficios», with the list's link (spec 036b GH-6, FR-037)", async () => {
     const { html } = await page(base);
-    const card = /<section class="card benefit-card"[^>]*>(.*?)<\/section>/s.exec(html)?.[1] ?? "";
-    expect(card).toContain("Guidesk Benefits");
+    const card =
+      /<section class="card benefit-card code-card"[^>]*>(.*?)<\/section>/s.exec(html)?.[1] ?? "";
+    expect(card).toContain('id="benefits-code"');
     expect(card).toContain("SA-7Q4M-2HXP");
-    // The home card is compact: no QR there.
+    // Compact: the QR waits behind «Mostrar el QR en caja», in the same sheet as «Beneficios».
     expect(card).not.toContain('class="qr"');
+    expect(card).toContain(`href="${base}/benefits/code" data-sheet="code-sheet"`);
     expect(card).toContain("Tus puntos se ven con tu enlace de estadía");
-    expect(card).toContain(`href="${base}/benefits"`);
+    expect(card).toContain(`<a class="row-link" href="${base}/benefits">`);
+    const sheet = /<dialog class="sheet" id="code-sheet".*?<\/dialog>/s.exec(html)?.[0] ?? "";
+    expect(sheet).toContain('class="qr"');
+    // The «Beneficios» page draws the same card, without the list's link.
+    const list = (await page(`${base}/benefits`)).html;
+    const same =
+      /<section class="card benefit-card code-card"[^>]*>(.*?)<\/section>/s.exec(list)?.[1] ?? "";
+    expect(card.replace(/<a class="row-link".*$/s, "")).toBe(same);
     // The script's Benefits strings ride along on pages that show Benefits.
     expect(html).toContain('"benefits.youHaveOther":"Tienes {count} puntos"');
   });
@@ -178,41 +189,100 @@ describe("G4 Benefits (FR-011 to FR-013)", () => {
     expect(html).toMatch(/href="[^"]+\/benefits" aria-current="page"/);
   });
 
-  it("widens the distance with chips that are plain links, and offers the whole country", async () => {
+  it("offers five stops as a slider over plain links, with the count (spec 036b FR-001 to FR-004)", async () => {
     const { html } = await page(`${base}/benefits`);
     for (const km of [10, 25, 50, 100]) {
       expect(html).toContain(`href="${base}/benefits?r=${km}"`);
     }
-    expect(html).toMatch(/href="[^"]+\?r=10" aria-current="page">10 km<\/a>/);
-    expect(html).toContain(`href="${base}/benefits?r=country">Todo el país</a>`);
+    expect(html).toMatch(
+      /href="[^"]+\?r=10" aria-current="page" data-benefits-scope="10">10 km<\/a>/,
+    );
+    expect(html).toContain(
+      `href="${base}/benefits?r=country" data-benefits-scope="country">Todo el país</a>`,
+    );
+    // The native range, hidden until the script runs, named by the visible label.
+    const range = /<input type="range"[^>]*>/.exec(html)?.[0] ?? "";
+    expect(range).toContain('min="0" max="4" step="1"');
+    expect(range).toContain('aria-labelledby="distance-label"');
+    expect(range).toContain('aria-valuetext="10 km"');
+    expect(range).toContain('data-names="10 km|25 km|50 km|100 km|Todo el país"');
+    expect(range).toContain('hidden=""');
+    expect(range).toContain('value="0"');
+    expect(html).toContain(
+      '<span class="distance-label" id="distance-label">Distancia desde la casa</span>',
+    );
+    // FR-002: the value and the businesses in range, above the track.
+    const line = async (query: string) =>
+      /data-benefits-value="true">([^<]+)</.exec(
+        (await page(`${base}/benefits${query}`)).html,
+      )?.[1];
+    expect(await line("")).toBe("Hasta 10 km · 2 comercios");
+    expect(await line("?r=25")).toBe("Hasta 25 km · 3 comercios");
+    expect(await line("?r=50")).toBe("Hasta 50 km · 4 comercios");
+    expect(await line("?r=country")).toBe("Todo el país · 5 comercios");
+    expect(await line("?r=25&c=tours")).toBe("Hasta 25 km · 1 comercio");
     const wider = await page(`${base}/benefits?r=25`);
     expect(wider.html).toContain("Tours · a 12,4 km");
-    expect(wider.html).toMatch(/href="[^"]+\?r=25" aria-current="page">25 km/);
-    expect((await page(`${base}/benefits?r=country`)).html).toContain("Tours del Río");
+    expect(wider.html).toMatch(/aria-valuetext="25 km"/);
     // A distance it does not offer falls back to 10 km.
     expect((await page(`${base}/benefits?r=15`)).html).not.toContain("Tours del Río");
   });
 
-  it("filters by category and keeps the distance", async () => {
+  it("filters by category with a visible label and keeps the distance (FR-007)", async () => {
     const { html } = await page(`${base}/benefits?r=25&c=tours`);
     expect(html).toContain("Tours del Río");
     expect(html).not.toContain("Soda La Playa");
-    expect(html).toMatch(/href="[^"]+\?r=25&amp;c=tours" aria-current="page">Tours/);
-    // The distance chips keep the category.
-    expect(html).toMatch(/href="[^"]+\?r=25&amp;c=tours" aria-current="page">25 km<\/a>/);
+    expect(html).toContain('<span class="distance-label" id="category-label">Categoría</span>');
+    expect(html).toContain(
+      '<nav class="chips" aria-labelledby="category-label" data-benefits-chips="true">',
+    );
+    expect(html).toMatch(
+      /href="[^"]+\?r=25&amp;c=tours" aria-current="page" data-benefits-category="tours">Tours/,
+    );
+    // The stops keep the category.
+    expect(html).toMatch(
+      /href="[^"]+\?r=25&amp;c=tours" aria-current="page" data-benefits-scope="25">25 km<\/a>/,
+    );
     // Anything else shows every category.
     expect((await page(`${base}/benefits?c=%3Cscript%3E`)).html).toContain("Soda La Playa");
   });
 
-  it("says when nothing is that close, and links the next distance and the whole country", async () => {
+  it("says when nothing is that close, and offers the next stop (FR-006)", async () => {
     const { html } = await page(`${base}/benefits?c=tours`);
     expect(html).toContain("No hay comercios de Tours a menos de 10 km de la casa.");
-    expect(html).toContain(`href="${base}/benefits?r=25&amp;c=tours">Ver a 25 km</a>`);
-    expect(html).toContain(`href="${base}/benefits?r=country&amp;c=tours">Ver todo el país</a>`);
+    expect(html).toContain(
+      `href="${base}/benefits?r=25&amp;c=tours" data-benefits-scope="25">Ver hasta 25 km</a>`,
+    );
+    expect(html).not.toContain("Ver todo el país");
     const last = g4(listed({ scope: 100, nextRadius: null }));
     expect(last).toContain("No hay comercios a menos de 100 km de la casa.");
-    expect(last).not.toContain("Ver a ");
-    expect(last).toContain("Ver todo el país");
+    expect(last).not.toContain("Ver hasta");
+    expect(last).toContain('data-benefits-scope="country">Ver todo el país</a>');
+    const country = g4(listed({ scope: "country", nextRadius: null }));
+    expect(country).not.toContain("Ver todo el país");
+  });
+
+  it("returns the list alone for `part=list`, with the page's checks and cache (FR-005)", async () => {
+    const full = await page(`${base}/benefits?r=25`);
+    const part = await page(`${base}/benefits?r=25&part=list`);
+    expect(part.response.status).toBe(200);
+    expect(part.response.headers.get("cache-control")).toBe(
+      full.response.headers.get("cache-control"),
+    );
+    expect(part.html).toMatch(
+      /^<div class="benefits-results" data-benefits-results="true" data-value-line="Hasta 25 km · 3 comercios">/,
+    );
+    expect(part.html).not.toContain("<html");
+    expect(part.html).not.toContain("data-benefits-distance");
+    expect(part.html).toContain("Tours del Río");
+    // The full page draws the same list; any other `part` is the full page.
+    expect(full.html).toContain(part.html);
+    expect((await page(`${base}/benefits?r=25&part=x`)).html).toMatch(/^<!doctype html>/);
+    // AC-SEC-002: unknown values fall back and are never echoed.
+    const odd = await page(`${base}/benefits?r=999&c=%3Cscript%3E&part=list`);
+    expect(odd.html).toContain('data-value-line="Hasta 10 km · 2 comercios"');
+    expect(odd.html).not.toContain("script");
+    expect(odd.html).not.toContain("999");
   });
 
   it("shows six per category under «Todos» and pages one category by 24", () => {
@@ -259,6 +329,21 @@ describe("G4 Benefits (FR-011 to FR-013)", () => {
 });
 
 describe("G5 one business and the code page (FR-014 to FR-016)", () => {
+  it("gives a gallery of two or more photos ‹ › buttons for the script to show (spec 036b FR-012)", async () => {
+    const { html } = await page(`${base}/benefits/${SODA}`);
+    expect(html).toContain('<div class="business-photos" id="business-photos">');
+    expect(html.match(/<img[^>]*src="\/icons\/icon[^"]*"/g)).toHaveLength(3);
+    expect(html).toMatch(
+      /<button type="button" class="gallery-arrow gallery-prev" aria-label="Foto anterior" aria-controls="business-photos" data-gallery="-1" hidden="">/,
+    );
+    expect(html).toMatch(
+      /<button type="button" class="gallery-arrow gallery-next" aria-label="Foto siguiente" aria-controls="business-photos" data-gallery="1" hidden="">/,
+    );
+    // One photo or none: no arrows.
+    const other = await page(`${base}/benefits/00000000-0000-4000-8000-0000000000b2`);
+    expect(other.html).not.toContain("gallery-arrow");
+  });
+
   it("shows the offer, «Mostrar mi código», hours and the address", async () => {
     const { html } = await page(`${base}/benefits/${SODA}`);
     expect(html).toContain("Tu descuento");
@@ -266,9 +351,14 @@ describe("G5 one business and the code page (FR-014 to FR-016)", () => {
     expect(html).toContain('data-sheet="code-sheet"');
     expect(html).toContain("Mostrar mi código");
     expect(html).toContain("Horario");
-    expect(html).toContain("08:00–18:00");
-    expect(html).toContain("Cerrado");
-    expect(html).toContain("Calle Ficticia 45; Sámara, Nicoya, Guanacaste");
+    // Spec 036b FR-017: the next change, the days grouped, and the address on its lines.
+    expect(html).toContain('<p class="hours-next">Abre mañana a las 08:00</p>');
+    expect(html).toContain("<li><span>Lun–Sáb</span> <span>08:00–18:00</span></li>");
+    expect(html).toContain("<li><span>Dom</span> <span>Cerrado</span></li>");
+    expect(html).not.toContain("Lunes");
+    expect(html).toContain(
+      '<p class="address-lines"><span>Calle Ficticia 45</span><span>Sámara, Nicoya, Guanacaste</span></p>',
+    );
     expect(html).toContain('<dialog class="sheet" id="code-sheet"');
     // No pin: no map frame and no frame origin in the policy.
     expect(html).not.toContain("<iframe");
@@ -291,14 +381,14 @@ describe("G5 one business and the code page (FR-014 to FR-016)", () => {
     expect(html).toContain('class="qr"');
     expect(html).toContain(`href="${base}/benefits/${SODA}"`);
     expect(html).not.toContain("Un solo código para todos los comercios");
-    // G4's own (V1-09): back to Benefits, with the till lines.
+    // G4's own (V1-09): back to «Beneficios», with the till lines.
     const g4Code = await page(`${base}/benefits/code`);
     expect(g4Code.response.status).toBe(200);
     expect(g4Code.html).toContain("benefit-code-large");
     expect(g4Code.html).toContain('class="qr"');
     expect(g4Code.html).toContain("Muéstralo en caja antes de pagar");
     expect(g4Code.html).toMatch(
-      new RegExp(`href="${base}/benefits"[^>]*>[^<]*(<[^>]+>[^<]*)*Benefits`),
+      new RegExp(`href="${base}/benefits"[^>]*>[^<]*(<[^>]+>[^<]*)*Beneficios`),
     );
   });
 });
@@ -320,6 +410,12 @@ describe("Mis puntos and Canjear puntos (FR-017, FR-021 to FR-024)", () => {
     expect(html.match(/id="report-sheet"/g)).toHaveLength(1);
     expect(html).toContain('id="report-business-error"');
     expect(html).toContain(`href="${base}/benefits/redeem"`);
+    // Spec 036b FR-020 (G-14): «Canjear puntos» waits for the stay link's script.
+    expect(html).toMatch(
+      new RegExp(
+        `<ul class="group" data-benefits-stay="true" hidden=""><li><a class="row" href="${base}/benefits/redeem"`,
+      ),
+    );
   });
 
   it("lists the nearest souvenir shops in the country and their catalog", async () => {

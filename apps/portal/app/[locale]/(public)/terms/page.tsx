@@ -16,13 +16,27 @@ export async function generateMetadata({
   return publicMetadata(locale, "/terms");
 }
 
-export default async function TermsPage({ params }: { params: Promise<{ locale: string }> }) {
+/** Spec 036b FR-024: from the guide (`?from=guide`), the header has no host sign-up links. */
+export default async function TermsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ from?: string | string[] }>;
+}) {
   const { locale } = await params;
+  const { from } = await searchParams;
   setRequestLocale(locale);
   const catalog = publicCatalog(locale);
   const settings = publicSettings();
   return (
-    <PublicShell locale={locale} page="/terms" catalog={catalog} settings={settings}>
+    <PublicShell
+      locale={locale}
+      page="/terms"
+      catalog={catalog}
+      settings={settings}
+      header={from === "guide" ? "plain" : "full"}
+    >
       <LegalDocument
         locale={locale}
         title={catalog.terms.title}

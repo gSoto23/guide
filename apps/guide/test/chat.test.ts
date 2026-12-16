@@ -17,25 +17,27 @@ function texts(html: string): Record<string, string> {
 }
 
 describe("chat entry (feature 005 FR-001, FR-002)", () => {
-  it("adds a hidden Ask button to every guide page, loading the chat only on demand", async () => {
+  it("adds hidden Chat buttons to every guide page, loading the chat only on demand", async () => {
     for (const path of [`/g/${FIXTURE_PUBLIC_ID}/es`, `/g/${FIXTURE_PUBLIC_ID}/es/emergency`]) {
       const html = await page(path);
-      expect(html).toContain(
-        '<button type="button" id="ask" class="tab tab-ask" hidden="" data-chat-script="/assets/chat.test.js" data-chat-style="/assets/chat.test.css">',
-      );
-      // Feature 023: the last tab of the tab bar, icon above the label.
+      // Feature 023: the last tab of the tab bar, icon above the label; spec 036b FR-008: the same
+      // button in the top bar's destinations, which show from 1024 px.
       expect(html).toMatch(
-        /id="ask"[^>]*><svg[^>]*aria-hidden="true".*?<\/svg><span>Chat<\/span><\/button><\/nav>/,
+        /<button type="button" class="tab tab-ask" hidden="" data-ask="" data-chat-script="\/assets\/chat.test.js" data-chat-style="\/assets\/chat.test.css"><svg[^>]*aria-hidden="true".*?<\/svg><span>Chat<\/span><\/button><\/nav>/,
       );
+      expect(html).toMatch(
+        /<nav class="topnav" aria-label="Secciones de la guía">.*?<button type="button" class="topnav-link topnav-link-ask" hidden="" data-ask=""[^>]*><svg[^>]*aria-hidden="true".*?<\/svg><span>Chat<\/span><\/button><\/nav>/,
+      );
+      expect(html).not.toContain('id="ask"');
       // Only the page script loads up front; the chat's files are not linked.
       expect(html).not.toContain('src="/assets/chat.test.js"');
       expect(html).not.toContain('href="/assets/chat.test.css"');
     }
   });
 
-  it("has no Ask button outside a guide", async () => {
-    expect(await page("/")).not.toContain('id="ask"');
-    expect(await page("/g/aaaaaaaaaaaaaaaaaaaaaaaaaa/es")).not.toContain('id="ask"');
+  it("has no Chat button outside a guide", async () => {
+    expect(await page("/")).not.toContain("data-ask");
+    expect(await page("/g/aaaaaaaaaaaaaaaaaaaaaaaaaa/es")).not.toContain("data-ask");
   });
 
   it("ships the chat texts in the page data, in the page's language", async () => {

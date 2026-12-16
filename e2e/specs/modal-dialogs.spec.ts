@@ -56,7 +56,7 @@ test("the step-up dialog opens in view on a phone, and closes back to its button
   const before = await latestCodeFor(email);
   await enable.click();
   const again = await expectOpenInView(page, "Confirma que eres tú");
-  await again.getByRole("button", { name: "Enviarme un código por email" }).click();
+  await again.getByRole("button", { name: "Enviarme un código por correo" }).click();
   await expect.poll(() => latestCodeFor(email), { timeout: 20_000 }).not.toBe(before);
   await again.getByLabel("Código de 6 dígitos").fill(await latestCodeFor(email));
   await again.getByRole("button", { name: "Confirmar" }).click();

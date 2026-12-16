@@ -145,7 +145,7 @@ test("the guest's bookings: statuses, answers and where they are listed (spec 03
   await bookThroughApi(second, businessId, tomorrow, "19:45");
   const tabs = second.getByRole("navigation", { name: "Secciones de la guía" });
   await expect(tabs.getByRole("link", { name: "Extras" })).toHaveCount(0);
-  await tabs.getByRole("link", { name: "Benefits" }).click();
+  await tabs.getByRole("link", { name: "Beneficios" }).click();
   const mine = second.locator("[data-my-bookings]");
   await expect(mine.getByRole("heading", { name: "Mis reservas", level: 2 })).toBeVisible();
   await expect(mine.locator("li.booking")).toHaveCount(1);

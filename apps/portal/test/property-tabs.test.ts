@@ -144,7 +144,7 @@ describe("the Resumen cards (spec 032a US3, T021)", () => {
     const agent = render(
       createElement(PropertyMonthCard, { ...props, month: { ...month, generatedCrc: undefined } }),
     );
-    expect(agent).toContain("Compras con código Benefits");
+    expect(agent).toContain("Compras con código de Beneficios");
     expect(agent).not.toContain("Tu parte generada");
   });
 });

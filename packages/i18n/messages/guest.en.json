@@ -7,7 +7,9 @@
   },
   "nav": {
     "home": "Home",
+    "skip": "Skip to content",
     "emergency": "Emergency",
+    "sos": "SOS",
     "language": "Language",
     "languageButton": "Language: {language}. Change language"
   },
@@ -281,11 +283,21 @@
   },
   "maps": {
     "google": "Google Maps",
+    "openGoogle": "Open in Google Maps",
     "waze": "Waze",
-    "uber": "Request an Uber"
+    "openWaze": "Open in Waze",
+    "uber": "Request an Uber",
+    "uberName": "Uber"
   },
   "sheet": {
     "close": "Close"
+  },
+  "arrival": {
+    "title": "Arrival",
+    "checkin": "Check-in",
+    "in": "In {time}",
+    "out": "Out {time}",
+    "network": "Network {name}"
   },
   "wifi": {
     "copyPassword": "Copy password",
@@ -295,7 +307,6 @@
     "password": "Password"
   },
   "checkIn": {
-    "title": "Check-in instructions",
     "in": "Check-in from {time}",
     "out": "Check-out by {time}",
     "method": {
@@ -352,14 +363,13 @@
       "souvenirs": "Souvenirs"
     },
     "noneInCategory": "No businesses in this category.",
-    "distanceChips": "Distance",
     "radius": "{km} km",
     "wholeCountry": "Whole country",
     "seeAllIn": "See all {count} in {category} ›",
     "more": "See more",
     "noneWithin": "No businesses within {km} km of the house.",
     "noneWithinCategory": "No {category} businesses within {km} km of the house.",
-    "tryRadius": "See within {km} km",
+    "tryRadius": "See up to {km} km",
     "tryCountry": "See the whole country",
     "distance": "{distance} away",
     "openNow": "Open now",
@@ -372,15 +382,6 @@
     "souvenirs": "Souvenirs",
     "hours": "Hours",
     "closed": "Closed",
-    "days": {
-      "mon": "Monday",
-      "tue": "Tuesday",
-      "wed": "Wednesday",
-      "thu": "Thursday",
-      "fri": "Friday",
-      "sat": "Saturday",
-      "sun": "Sunday"
-    },
     "address": "Address",
     "mapTitle": "Map of {business}",
     "directions": "Directions",
@@ -492,6 +493,39 @@
         "offline": "You need a connection to book.",
         "generic": "We couldn't save the booking. Try again."
       }
-    }
+    },
+    "distanceName": "Distance from the house",
+    "upTo": "Up to {km} km",
+    "businessesOne": "1 business",
+    "businessesOther": "{count} businesses",
+    "categoryLabel": "Category",
+    "retry": "Couldn't update.",
+    "retryButton": "Try again",
+    "photoPrevious": "Previous photo",
+    "photoNext": "Next photo",
+    "seeDiscounts": "See businesses with a discount",
+    "dayShort": {
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat",
+      "sun": "Sun"
+    },
+    "everyDay": "Every day",
+    "when": {
+      "today": "today",
+      "tomorrow": "tomorrow",
+      "mon": "on Monday",
+      "tue": "on Tuesday",
+      "wed": "on Wednesday",
+      "thu": "on Thursday",
+      "fri": "on Friday",
+      "sat": "on Saturday",
+      "sun": "on Sunday"
+    },
+    "opensAt": "Opens {when} at {time}",
+    "closesAt": "Closes {when} at {time}"
   }
 }

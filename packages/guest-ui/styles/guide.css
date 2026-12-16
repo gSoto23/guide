@@ -90,6 +90,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   background: var(--bg);
+  /* Spec 036b FR-029: a focused or linked element never hides under the sticky bar. */
+  scroll-padding-top: calc(var(--bar-height) + env(safe-area-inset-top) + 1rem);
 }
 
 body {
@@ -178,6 +180,8 @@ a {
   justify-self: start;
   display: inline-flex;
   align-items: center;
+  /* Spec 036b FR-027: at least 44 × 44 px. */
+  min-width: var(--bar-height);
   min-height: var(--bar-height);
   padding-right: 0.5rem;
   color: var(--bar-tint);
@@ -263,7 +267,48 @@ a {
 }
 
 .bar-emergency {
+  padding: 0 0.75rem;
   color: var(--danger);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* Spec 036b FR-008: the destinations in the bar from 1024 px; the phone keeps the tab bar. */
+.topnav {
+  display: none;
+}
+
+.topnav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--bar-ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.topnav-link[hidden] {
+  display: none;
+}
+
+.topnav-link[aria-current="page"] {
+  background: var(--tint-soft);
+  color: var(--tint);
+  font-weight: 600;
+}
+
+.topnav-link:focus-visible {
+  outline-offset: -2px;
 }
 
 /* The compact name and the bar's edge appear as the large title scrolls away (CSS only, no
@@ -627,16 +672,22 @@ a.menu-item:hover {
   font-size: 0.8125rem;
 }
 
+/* Spec 036b FR-039: values break only at spaces; a single word wider than the row still wraps.
+   `anywhere` would let the flex row shrink the value and cut «CasaDemoCompleta» mid-word. */
 .value-body .value {
   font-weight: 600;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
-.copy-inline {
+/* FR-039: an icon in a 44 px target, so the value beside it keeps the row's width. */
+.copy-icon {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 0.375rem;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
 }
 
 .address-card {
@@ -653,7 +704,7 @@ a.menu-item:hover {
   flex: 1;
   min-width: 0;
   margin: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .address-part {
@@ -691,7 +742,7 @@ a.menu-item:hover {
   color: var(--label-2);
   font-size: 0.9375rem;
   text-align: center;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .map-placeholder .icon {
@@ -729,6 +780,60 @@ a.menu-item:hover {
   font-size: 0.9375rem;
   font-weight: 600;
   text-decoration: none;
+}
+
+/* Spec 036b GH-3 (FR-040): the map apps as buttons under the map, 44 px or more. Each shows its
+   official mark once its file is in the repo (V2b-3); until then, the app's name. */
+.map-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.875rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.map-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--link);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* V2b-3 = B (spec 036b FR-040): the three marks read as one row of 44 px tiles, each the whole
+   tap target, with the same 15 % corners and 1 px neutral ring. Uber's file draws its own black
+   tile; the Google Maps pin and Waze's glyph, which have none, sit at 28 px on a white tile. No
+   mark is recoloured. */
+.map-links:has(.map-mark) {
+  gap: 0.75rem;
+}
+
+.map-link:has(.map-mark) {
+  padding: 0;
+  border-radius: 15%;
+  background: none;
+}
+
+.map-mark {
+  display: block;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  border-radius: 15%;
+  box-shadow: 0 0 0 1px var(--separator);
+}
+
+.map-mark-glyph {
+  padding: 8px;
+  background: var(--cell);
 }
 
 .tiles {
@@ -794,7 +899,7 @@ a.menu-item:hover {
 }
 
 /* A hyphenated word such as «check-in» never breaks at its hyphen (#104 audit B2). */
-.tile-word {
+.whole-word {
   white-space: nowrap;
 }
 
@@ -834,6 +939,61 @@ a.menu-item:hover {
 
 .out-of-stay {
   margin: 1.25rem 0.25rem 0;
+}
+
+/* Spec 036b GH-2 (FR-032 to FR-034): «Llegada», a heading that folds three one-line rows. The
+   summary is the heading's 44 px button; its chevron turns when the block is folded. */
+.arrival > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  list-style: none;
+  cursor: pointer;
+}
+
+.arrival > summary::-webkit-details-marker {
+  display: none;
+}
+
+.arrival > summary .group-title {
+  margin: 0;
+}
+
+.arrival {
+  margin-top: 1.25rem;
+}
+
+.arrival-caret {
+  color: var(--label-3);
+  transition: transform 0.2s ease;
+}
+
+.arrival:not([open]) .arrival-caret {
+  transform: rotate(-90deg);
+}
+
+.arrival > .group {
+  margin-top: 0.25rem;
+}
+
+.row-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.row-sub {
+  color: var(--label-2);
+  font-size: 0.875rem;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+
+/* FR-036: the page behind an open sheet doesn't scroll. */
+html:has(dialog.sheet[open]) {
+  overflow: hidden;
 }
 
 .install-card .button-secondary {
@@ -915,7 +1075,7 @@ a.menu-item:hover {
 
 .cell {
   padding: 0.6875rem 1rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* Sections: the host's items as cards ------------------------------------------------------- */
@@ -1037,7 +1197,8 @@ a.menu-item:hover {
   display: grid;
   flex: 1;
   gap: 0.125rem;
-  overflow-wrap: anywhere;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .document-title {
@@ -1211,6 +1372,65 @@ a.menu-item:hover {
   font-variant-numeric: tabular-nums;
 }
 
+/* Spec 036b FR-016 (G-07): a code inside a sentence, as a chip; the note follows the paragraph. */
+.locked.locked-chip,
+.locked-chip.locked-unset {
+  display: inline;
+  margin: 0;
+  padding: 0.0625rem 0.5rem;
+  border-radius: 999px;
+  background: var(--bg);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.locked-chip .locked-label {
+  display: inline;
+}
+
+.locked-chip .locked-label .icon {
+  margin-right: 0.25rem;
+  vertical-align: -0.125em;
+}
+
+.locked-dots {
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
+.locked-chip:has(.locked-reveal) .locked-dots {
+  display: none;
+}
+
+.locked-chip .locked-show,
+.locked-chip .copy {
+  min-height: 1.75rem;
+  margin: 0 0 0 0.375rem;
+  padding: 0 0.75rem;
+  font-size: 0.875rem;
+  vertical-align: baseline;
+}
+
+.locked-chip .locked-reveal {
+  display: inline;
+  margin: 0;
+}
+
+.locked-chip .locked-value {
+  margin-right: 0;
+  font-size: inherit;
+  letter-spacing: 0.1em;
+}
+
+p.locked-note,
+p.locked-fallback {
+  margin-top: 0.25rem;
+}
+
+p.locked-note:empty {
+  display: none;
+}
+
 /* Bottom sheets (FR-006, FR-007) ------------------------------------------------------------- */
 
 dialog.sheet {
@@ -1296,12 +1516,6 @@ dialog.sheet::backdrop {
 
 .sheet-body .group {
   margin-bottom: 0;
-}
-
-.sheet-lead {
-  margin: 0 0 0.75rem;
-  color: var(--label-2);
-  text-align: center;
 }
 
 /* The confirmation code sheet the page script builds (G-04). */
@@ -1531,6 +1745,33 @@ dialog.sheet::backdrop {
   text-decoration: none;
 }
 
+/* Spec 036b FR-028 (G-15): the card's one link to the extra covers the whole card. «Pedir», a
+   shortcut to the request form inside a stay, sits above it. */
+.extra {
+  position: relative;
+}
+
+.extra .card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.extra .card-link:focus-visible {
+  outline: none;
+}
+
+.extra:has(.card-link:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.extra .extra-ask {
+  position: relative;
+  z-index: 1;
+}
+
 .extra-price {
   margin: 0 0 0.25rem;
   font-weight: 600;
@@ -1543,7 +1784,7 @@ dialog.sheet::backdrop {
 
 .extra-description {
   white-space: pre-line;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .extra-image {
@@ -1742,7 +1983,8 @@ dialog.sheet::backdrop {
   font-size: 0.9375rem;
 }
 
-.code-points a {
+.code-points a,
+.code-card .row-link {
   color: var(--on-primary);
   font-weight: 600;
 }
@@ -1786,6 +2028,156 @@ dialog.sheet::backdrop {
   gap: 0.5rem;
   margin: 0 0 0.875rem;
   overflow-x: auto;
+}
+
+/* Spec 036b decision 3 (FR-001 to FR-004): the distance slider. The native range is 44 px tall
+   with a 28 px thumb; vertical swipes scroll the page (`pan-y`). The green thumb and the gray track
+   keep 3:1 on the page. */
+.distance {
+  margin: 0 0 1rem;
+}
+
+.distance-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+  margin: 0 0.25rem;
+}
+
+.distance-label {
+  display: block;
+  color: var(--label-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.distance-value {
+  margin-left: auto;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.distance-range {
+  display: block;
+  width: 100%;
+  height: 2.75rem;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+  appearance: none;
+}
+
+.distance-range[hidden] {
+  display: none;
+}
+
+/* Inside the 44 px box, clear of the 28 px thumb, so it never covers the line or the labels. */
+.distance-range:focus-visible {
+  outline-offset: -3px;
+  border-radius: 12px;
+}
+
+.distance-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--field-line);
+}
+
+.distance-range::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--field-line);
+}
+
+.distance-range::-webkit-slider-thumb {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-top: calc(2px - 0.875rem);
+  border: 3px solid var(--cell);
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  appearance: none;
+}
+
+.distance-range::-moz-range-thumb {
+  width: 1.75rem;
+  height: 1.75rem;
+  box-sizing: border-box;
+  border: 3px solid var(--cell);
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+}
+
+/* The five stops under the track: the ends align with the track's ends and the labels never
+   wrap. Without the script they are the control (44 px links); with it they are tap targets for
+   the pointer only (24 px, WCAG 2.5.8), so the list keeps its first screen (V1-09). */
+.distance-stops {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.distance-stops a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--label-2);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.distance-range:not([hidden]) + .distance-stops a {
+  min-height: 1.5rem;
+}
+
+.distance-stops a[aria-current="page"] {
+  color: var(--tint);
+  font-weight: 700;
+}
+
+/* FR-007: the categories' visible label before the chips on the same row, and a fade at the right
+   while more chips are hidden. */
+.category-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.875rem;
+}
+
+.category-filter > .distance-label {
+  flex: none;
+  margin-left: 0.25rem;
+}
+
+.category-filter > .chips {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.chips[data-more] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+}
+
+.benefits-retry .link-button {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .chip {
@@ -1873,6 +2265,47 @@ dialog.sheet::backdrop {
   scroll-snap-type: x mandatory;
 }
 
+/* Spec 036b FR-012: the arrows show only for a desktop pointer; touch swipes the strip. */
+.gallery {
+  position: relative;
+}
+
+.gallery-arrow {
+  display: none;
+}
+
+@media (hover: hover) and (min-width: 64rem) {
+  .gallery-arrow:not([hidden]) {
+    position: absolute;
+    top: calc(50% - 1.375rem);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0.5px solid var(--separator);
+    border-radius: 50%;
+    background: var(--glass);
+    color: var(--label);
+    box-shadow: var(--shadow);
+    cursor: pointer;
+  }
+
+  .gallery-arrow[aria-disabled="true"] {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  .gallery-prev {
+    left: 0.5rem;
+  }
+
+  .gallery-next {
+    right: 0.5rem;
+  }
+}
+
 .business-photos img {
   flex: none;
   width: min(20rem, 85%);
@@ -1926,17 +2359,28 @@ dialog.sheet::backdrop {
   display: grid;
   gap: 0.25rem;
   margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.hours > div {
+.hours > li {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0 1rem;
 }
 
-.hours dd {
-  margin: 0;
+.hours > li > span + span {
   color: var(--label-2);
+}
+
+.hours-next {
+  margin: 0 0 0.5rem;
+  font-weight: 600;
+}
+
+.address-lines > span {
+  display: block;
 }
 
 .souvenir-grid {
@@ -2049,22 +2493,107 @@ dialog.sheet::backdrop {
   }
 }
 
-/* UI plan G1 on a laptop: two columns, the check-in card on the left and Wi-Fi with «Cómo llegar»
-   on the right; a missing side gives the other the whole width. Tiles in three columns from 64rem. */
-@media (min-width: 48rem) {
-  .arrival {
+/* Spec 036b decision 4 (FR-008 to FR-011): from 64rem the bar carries the destinations and the tab
+   bar goes; the column widens to 72rem, lists take two columns, a business page keeps its discount
+   in view on the right, and the chat opens as a side panel. FR-038: «Llegada» and the code card sit
+   side by side under the cover; a missing one gives the other the whole width. Tiles in three
+   columns. */
+@media (min-width: 64rem) {
+  .bar-row {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    gap: 1rem;
+    max-width: 72rem;
+    padding: 0 max(1.5rem, env(safe-area-inset-right)) 0 max(1.5rem, env(safe-area-inset-left));
+  }
+
+  .bar-spacer {
+    display: none;
+  }
+
+  .bar-name {
+    justify-self: start;
+    text-align: left;
+    animation: none;
+  }
+
+  .topnav {
+    display: flex;
+    gap: 0.25rem;
+  }
+
+  .tabbar {
+    display: none;
+  }
+
+  .main {
+    max-width: 72rem;
+    padding-right: max(1.5rem, env(safe-area-inset-right));
+    padding-left: max(1.5rem, env(safe-area-inset-left));
+  }
+
+  .guide-page .main {
+    padding-bottom: 3rem;
+  }
+
+  /* The chat panel takes the right 24rem under the bar; the page stays usable beside it (FR-011). */
+  html.chat-open .main {
+    margin-right: 24rem;
+  }
+
+  .distance {
+    max-width: 40rem;
+  }
+
+  .hero .cover {
+    aspect-ratio: 5 / 2;
+  }
+
+  /* Text keeps a reading measure on a wide column. */
+  .items {
+    max-width: 46rem;
+  }
+
+  .business-list,
+  .extras {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .business-list > li + li {
+    margin-top: 0;
+  }
+
+  .business-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    grid-template-rows: repeat(7, auto) 1fr;
+    column-gap: 2rem;
+  }
+
+  .business-layout > * {
+    grid-column: 1;
+  }
+
+  .business-layout > .business-side {
+    position: sticky;
+    top: calc(var(--bar-height) + env(safe-area-inset-top) + 1rem);
+    grid-column: 2;
+    grid-row: 1 / -1;
+    align-self: start;
+  }
+
+  .home-top {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
     column-gap: 1.25rem;
     align-items: start;
   }
 
-  .arrival-side:empty {
-    display: none;
+  .home-top > .code-card {
+    margin-top: 3.5rem;
   }
-}
 
-@media (min-width: 64rem) {
   .tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -2097,6 +2626,10 @@ dialog.sheet::backdrop {
   .overlay-panel,
   .menu:popover-open {
     animation: none;
+  }
+
+  .arrival-caret {
+    transition: none;
   }
 }
 

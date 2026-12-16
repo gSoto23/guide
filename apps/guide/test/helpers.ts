@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHandler } from "../src/handler.js";
 import { FIXTURE_PUBLIC_ID } from "../src/fixtures/guide.js";
+import { FIXED_ICONS } from "../src/assets.js";
 
 export { FIXTURE_PUBLIC_ID };
 
@@ -25,6 +26,7 @@ export function fixtureHandler(
       style: "/assets/guide.test.css",
       chatScript: "/assets/chat.test.js",
       chatStyle: "/assets/chat.test.css",
+      icons: FIXED_ICONS,
       publicDir: join(fileURLToPath(new URL(".", import.meta.url)), "fixtures-public"),
     },
   });

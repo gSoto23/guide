@@ -1392,9 +1392,39 @@ main.public-main {
 }
 
 .legal {
-  max-width: 76ch;
+  max-width: calc(68ch + 2 * var(--space-4));
   padding-top: var(--space-6);
   padding-bottom: var(--space-7);
+}
+
+/* Spec 036b FR-026: from 1024 px the contents stay beside the text while it scrolls. */
+@media (min-width: 64rem) {
+  html:has(.legal) {
+    scroll-padding-top: calc(48px + var(--space-5));
+  }
+
+  .legal {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 68ch);
+    column-gap: var(--space-7);
+    align-items: start;
+    max-width: calc(15rem + var(--space-7) + 68ch + 2 * var(--space-4));
+  }
+
+  .legal-head,
+  .legal-text {
+    grid-column: 2;
+  }
+
+  .legal .legal-toc {
+    position: sticky;
+    top: calc(48px + var(--space-5));
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    max-height: calc(100vh - 48px - 2 * var(--space-5));
+    margin: var(--space-6) 0 0;
+    overflow-y: auto;
+  }
 }
 
 .legal h1 {
@@ -4207,7 +4237,8 @@ html:has(.save-bar) {
 }
 
 .home-hero {
-  padding: clamp(3.5rem, 9vw, 8rem) 1.5rem clamp(5rem, 9vw, 8.75rem);
+  /* Spec 036b FR-025 (P-02): the headline in the top quarter, the mockup in the first screen. */
+  padding: clamp(1.5rem, 5vw, 8rem) 1.5rem clamp(5rem, 9vw, 8.75rem);
   overflow: hidden;
   text-align: center;
 }
@@ -4307,14 +4338,12 @@ html:has(.save-bar) {
   opacity: 0.85;
 }
 
-/* Phones: the hero text fills the first screen (below the 48 px bar and the top padding) and the
-   screenshot starts under it, so the headline stays the largest paint (LCP, NFR-003). */
+/* Phones: the text starts at the top and takes the first screen down to its last 96 px, where the
+   mockup begins (FR-025). The visible strip of the screenshot stays smaller than the text, so the
+   text is the largest paint (LCP, P-02), not an image. 48 px is the bar. */
 @media (max-width: 899px) {
   .home-hero-text {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    min-height: calc(100svh - 48px - clamp(3.5rem, 9vw, 8rem));
+    min-height: calc(100svh - 48px - clamp(1.5rem, 5vw, 8rem) - clamp(3.5rem, 7vw, 5rem) - 6rem);
   }
 }
 
@@ -4546,7 +4575,62 @@ html:has(.save-bar) {
   margin: 0.75rem 0 0.5rem;
 }
 
-/* Plans: a compare grid with plans as columns; it scrolls sideways on phones. */
+/* Plans (spec 036b FR-025): one card per plan below 768 px, a compare grid with plans as columns
+   from 768 px. Only one of the two shows. */
+.plan-cards {
+  display: grid;
+  gap: 1rem;
+  max-width: 30rem;
+  margin: 2.5rem auto 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.plan-card {
+  padding: 1.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 1.25rem;
+  background: var(--color-surface);
+}
+
+.plan-card > * {
+  margin: 0;
+}
+
+.plan-card .home-plan-name {
+  font-size: 2rem;
+}
+
+.plan-card .home-plan-audience {
+  min-height: 0;
+}
+
+.plan-card-features {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 0 1.25rem;
+  padding: 1rem 0 0;
+  border-top: 1px solid var(--color-border);
+  list-style: none;
+}
+
+.plan-card .home-plan-value {
+  font-size: 1.125rem;
+}
+
+@media (max-width: 767px) {
+  .home-plans {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .plan-cards {
+    display: none;
+  }
+}
+
 .home-plans {
   max-width: 62.5rem;
   margin: 4.5rem auto 0;

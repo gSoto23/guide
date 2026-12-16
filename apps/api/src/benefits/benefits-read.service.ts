@@ -36,6 +36,7 @@ import {
   isOpenNow,
   MISSING_REPORTS_PER_CODE,
   stayForPropertyLink,
+  summarizeHours,
   type BusinessHours,
   type GuideLanguage,
   type Pin,
@@ -131,6 +132,14 @@ const todayIn = (timeZone: string, now: Date) =>
 /** The guest network media route for one image (research R10). */
 const networkPhotoUrl = (imageId: string, variant: "small" | "large") =>
   `/api/v1/guest/media/network/${imageId}/${variant}`;
+
+/** A network photo's two variants and the large one's size (spec 036b FR-013). */
+const photoOf = (imageId: string, width: number | null, height: number | null) => ({
+  url: networkPhotoUrl(imageId, "large"),
+  smallUrl: networkPhotoUrl(imageId, "small"),
+  width,
+  height,
+});
 
 /**
  * Spec 028 guest reads (research R8 to R11, R16), in the system context: every query is scoped by
@@ -280,7 +289,7 @@ export class BenefitsReadService {
     if (!isListed(place)) throw new ApiProblem(404, "not_found");
     const [row] = await this.networkBusinesses(place, { businessId });
     if (!row) throw new ApiProblem(404, "not_found");
-    const photos = ((await this.photosOf([row.id], "large")).get(row.id) ?? []).map((photo) => ({
+    const photos = ((await this.photosOf([row.id])).get(row.id) ?? []).map((photo) => ({
       ...photo,
       alt: row.name,
     }));
@@ -288,13 +297,16 @@ export class BenefitsReadService {
       row.latitude !== null && row.longitude !== null
         ? { latitude: row.latitude, longitude: row.longitude }
         : null;
-    const address = addressOf(row);
+    const printed = printedAddressOf(row);
+    const address = printed?.copyLine ?? null;
     return {
       ...this.cardOf(row, lang),
       photos,
       openNow: isOpenNow(row.hours, place.timeZone, now),
       hours: row.hours,
+      hoursSummary: summarizeHours(row.hours, place.timeZone, now),
       address,
+      addressLines: printed ? printed.printed.split("\n") : [],
       pin,
       links: {
         instagram: row.instagram_url,
@@ -533,14 +545,17 @@ export class BenefitsReadService {
   }
 
   /** Ready photos per business, in order (at most six each). */
-  private async photosOf(
-    businessIds: readonly string[],
-    variant: "small" | "large" = "small",
-  ): Promise<Map<string, GuestPhoto[]>> {
+  /** Spec 036b FR-013: both variants and the large one's stored size, so pages pick by width. */
+  private async photosOf(businessIds: readonly string[]): Promise<Map<string, GuestPhoto[]>> {
     const byBusiness = new Map<string, GuestPhoto[]>();
     if (businessIds.length === 0) return byBusiness;
     const rows = await this.db
-      .select({ id: networkImage.id, businessId: networkImage.businessId })
+      .select({
+        id: networkImage.id,
+        businessId: networkImage.businessId,
+        width: networkImage.width,
+        height: networkImage.height,
+      })
       .from(networkImage)
       .where(
         and(inArray(networkImage.businessId, [...businessIds]), eq(networkImage.status, "ready")),
@@ -550,7 +565,7 @@ export class BenefitsReadService {
       if (!row.businessId) continue;
       const list = byBusiness.get(row.businessId) ?? [];
       if (list.length < MAX_GUEST_PHOTOS) {
-        list.push({ url: networkPhotoUrl(row.id, variant), alt: "" });
+        list.push({ ...photoOf(row.id, row.width, row.height), alt: "" });
       }
       byBusiness.set(row.businessId, list);
     }
@@ -564,6 +579,8 @@ export class BenefitsReadService {
         name: souvenir.name,
         points: souvenir.points,
         imageId: networkImage.id,
+        imageWidth: networkImage.width,
+        imageHeight: networkImage.height,
       })
       .from(souvenir)
       .leftJoin(
@@ -576,7 +593,9 @@ export class BenefitsReadService {
       id: row.id,
       name: row.name,
       points: row.points,
-      photo: row.imageId ? { url: networkPhotoUrl(row.imageId, "small"), alt: row.name } : null,
+      photo: row.imageId
+        ? { ...photoOf(row.imageId, row.imageWidth, row.imageHeight), alt: row.name }
+        : null,
     }));
   }
 
@@ -697,16 +716,14 @@ export class BenefitsReadService {
 }
 
 /** The written address in Costa Rica order (spec 026), or null without a distrito. */
-function addressOf(row: NetworkBusinessRow): string | null {
+function printedAddressOf(row: NetworkBusinessRow): ReturnType<typeof printHouseAddress> {
   const match = row.district_code ? findCrDistrict(row.district_code) : undefined;
   if (!match) return null;
-  return (
-    printHouseAddress({
-      addressLine1: row.address_line1,
-      city: match.canton.name,
-      region: match.province.name,
-      postalCode: row.postal_code,
-      districtCode: row.district_code,
-    })?.copyLine ?? null
-  );
+  return printHouseAddress({
+    addressLine1: row.address_line1,
+    city: match.canton.name,
+    region: match.province.name,
+    postalCode: row.postal_code,
+    districtCode: row.district_code,
+  });
 }

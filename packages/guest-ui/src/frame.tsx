@@ -68,16 +68,83 @@ export function guideChrome(
 
 export type GuestTab = "home" | "benefits" | "extras";
 
-/** Feature 023 FR-003, FR-004: the translucent bar with back link, name, language, emergency. */
+type ChatAssets = { script: string; style: string } | undefined;
+
+/**
+ * Spec 026 FR-010 and spec 028 FR-010: Inicio, Beneficios (where the zone has it), Extras (when
+ * visible) and Chat (the chat button the script reveals; the preview shows it, inert). The phone
+ * draws them as the bottom tab bar; spec 036b FR-008 draws them in the top bar from 1024 px.
+ */
+function Destinations({
+  guide,
+  tab,
+  chatAssets,
+  t,
+  className,
+  size,
+}: {
+  guide: GuideChrome;
+  tab?: GuestTab | undefined;
+  chatAssets: ChatAssets;
+  t: Translate;
+  className: string;
+  size: number;
+}) {
+  const view = useGuestView();
+  const current = (name: GuestTab) => (tab === name ? "page" : undefined);
+  return (
+    <>
+      <a className={className} href={guide.homeHref} aria-current={current("home")}>
+        <Icon data={house} size={size} />
+        <span>{t("tabs.home")}</span>
+      </a>
+      {guide.benefitsHref ? (
+        <a className={className} href={guide.benefitsHref} aria-current={current("benefits")}>
+          <Icon data={qr} size={size} />
+          <span>{t("tabs.benefits")}</span>
+        </a>
+      ) : null}
+      {guide.extrasHref ? (
+        <a className={className} href={guide.extrasHref} aria-current={current("extras")}>
+          <Icon data={gift} size={size} />
+          <span>{t("tabs.extras")}</span>
+        </a>
+      ) : null}
+      {/* Hidden until the page script runs: without scripts there is no chat (edge cases). */}
+      <button
+        type="button"
+        className={`${className} ${className}-ask`}
+        hidden={!view}
+        data-ask=""
+        data-chat-script={chatAssets?.script}
+        data-chat-style={chatAssets?.style}
+      >
+        <Icon data={chat} size={size} />
+        <span>{t("tabs.chat")}</span>
+      </button>
+    </>
+  );
+}
+
+/**
+ * Feature 023 FR-003, FR-004: the translucent bar with back link, name, language, emergency; from
+ * 1024 px it also carries the destinations (spec 036b FR-008).
+ */
 function Bar({
   guide,
   back,
+  pageTitle,
   hero,
+  tab,
+  chatAssets,
   t,
 }: {
   guide: GuideChrome;
   back?: { href: string; label: string } | undefined;
+  pageTitle?: string | undefined;
   hero?: boolean | undefined;
+  tab?: GuestTab | undefined;
+  chatAssets: ChatAssets;
   t: Translate;
 }) {
   const current = guide.languages.find((language) => language.current);
@@ -92,9 +159,26 @@ function Bar({
         ) : (
           <span className="bar-spacer" />
         )}
-        <a className="bar-name truncate-name" href={guide.homeHref}>
-          {guide.propertyName}
-        </a>
+        {/* Spec 036b FR-027 (G-11): a sub-page's bar names the page; its h1 is the heading. */}
+        {pageTitle ? (
+          <span className="bar-name truncate-name" aria-hidden="true">
+            {pageTitle}
+          </span>
+        ) : (
+          <a className="bar-name truncate-name" href={guide.homeHref}>
+            {guide.propertyName}
+          </a>
+        )}
+        <nav className="topnav" aria-label={t("tabs.label")}>
+          <Destinations
+            guide={guide}
+            tab={tab}
+            chatAssets={chatAssets}
+            t={t}
+            className="topnav-link"
+            size={18}
+          />
+        </nav>
         <div className="bar-actions">
           {guide.languages.length > 1 && current ? (
             <>
@@ -102,6 +186,8 @@ function Bar({
                 type="button"
                 className="bar-button bar-lang"
                 popoverTarget="lang-menu"
+                // Spec 036b FR-029: the script follows the menu's toggle (popovers set no state).
+                aria-expanded="false"
                 aria-label={t("nav.languageButton", { language: t(`languages.${current.code}`) })}
               >
                 <Icon data={globe} size={17} />
@@ -137,12 +223,11 @@ function Bar({
               </div>
             </>
           ) : null}
-          <a
-            className="bar-button bar-emergency"
-            href={guide.emergencyHref}
-            aria-label={t("nav.emergency")}
-          >
-            <Icon data={phone} size={19} />
+          {/* Spec 036b FR-018 (G-12): «SOS» shown; the name starts with it (WCAG 2.5.3). */}
+          <a className="bar-button bar-emergency" href={guide.emergencyHref}>
+            <Icon data={phone} size={17} />
+            <span aria-hidden="true">{t("nav.sos")}</span>
+            <span className="visually-hidden">{`${t("nav.sos")} · ${t("nav.emergency")}`}</span>
           </a>
         </div>
       </div>
@@ -150,10 +235,7 @@ function Bar({
   );
 }
 
-/**
- * Spec 026 FR-010 and spec 028 FR-010: Inicio, Benefits (where the zone has it), Extras (when
- * visible) and Chat (the chat button the script reveals; the preview shows it, inert).
- */
+/** The phone's bottom tab bar (spec 026 FR-010); hidden from 1024 px, where the bar has them. */
 function TabBar({
   guide,
   tab,
@@ -162,41 +244,19 @@ function TabBar({
 }: {
   guide: GuideChrome;
   tab?: GuestTab | undefined;
-  chatAssets?: { script: string; style: string } | undefined;
+  chatAssets: ChatAssets;
   t: Translate;
 }) {
-  const view = useGuestView();
-  const current = (name: GuestTab) => (tab === name ? "page" : undefined);
   return (
     <nav className="tabbar" aria-label={t("tabs.label")}>
-      <a className="tab" href={guide.homeHref} aria-current={current("home")}>
-        <Icon data={house} size={24} />
-        <span>{t("tabs.home")}</span>
-      </a>
-      {guide.benefitsHref ? (
-        <a className="tab" href={guide.benefitsHref} aria-current={current("benefits")}>
-          <Icon data={qr} size={24} />
-          <span>{t("tabs.benefits")}</span>
-        </a>
-      ) : null}
-      {guide.extrasHref ? (
-        <a className="tab" href={guide.extrasHref} aria-current={current("extras")}>
-          <Icon data={gift} size={24} />
-          <span>{t("tabs.extras")}</span>
-        </a>
-      ) : null}
-      {/* Hidden until the page script runs: without scripts there is no chat (edge cases). */}
-      <button
-        type="button"
-        id="ask"
-        className="tab tab-ask"
-        hidden={!view}
-        data-chat-script={chatAssets?.script}
-        data-chat-style={chatAssets?.style}
-      >
-        <Icon data={chat} size={24} />
-        <span>{t("tabs.chat")}</span>
-      </button>
+      <Destinations
+        guide={guide}
+        tab={tab}
+        chatAssets={chatAssets}
+        t={t}
+        className="tab"
+        size={24}
+      />
     </nav>
   );
 }
@@ -208,6 +268,8 @@ export interface GuestFrameProps {
   guide?: GuideChrome | undefined;
   /** Feature 023: the iOS back link in the header ("‹ Home"). */
   back?: { href: string; label: string } | undefined;
+  /** Spec 036b FR-027: a sub-page's title, shown in the bar in place of the house name. */
+  pageTitle?: string | undefined;
   /** Feature 023: the home's cover carries the large title, so the bar starts see-through. */
   hero?: boolean | undefined;
   /** Feature 023: the tab bar entry for this page. */
@@ -236,6 +298,7 @@ export function GuestFrame({
   locale,
   guide,
   back,
+  pageTitle,
   hero,
   tab,
   chatAssets,
@@ -250,9 +313,19 @@ export function GuestFrame({
   return (
     <>
       <a className="skip" href="#main">
-        {t("nav.home")}
+        {t("nav.skip")}
       </a>
-      {guide ? <Bar guide={guide} back={back} hero={hero} t={t} /> : null}
+      {guide ? (
+        <Bar
+          guide={guide}
+          back={back}
+          pageTitle={pageTitle}
+          hero={hero}
+          tab={tab}
+          chatAssets={chatAssets}
+          t={t}
+        />
+      ) : null}
       <div id="offline-banner" className="banner" role="status" hidden />
       {/* The guide's script fills the notice. The preview's view outside a stay shows the one an
           ended stay link gives (032c staging F2). */}
