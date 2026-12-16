@@ -265,6 +265,33 @@ the preview falls back as the guide does, to the address and the map pills.
 - **Cost.** Embed loads are free, so a host's previews add no billed use.
 - **No key:** the preview shows the written address and the link pills, as the guide does.
 
+## Amendment 2026-12-15: map app logos (spec 036b GH-3, V2b-3)
+
+The founder asked for Google Maps, Waze and Uber as logos only under the map (GH-3) and chose
+V2b-3 option B on 2026-12-15: all three icons now. This supersedes C23 for Google Maps and Waze
+(«stay text links without logos») and the 2026-12-09 «Sin logo por ahora» for Uber.
+
+- **Uber without approval.** Uber's Platform Partner Brand Desk has not approved this use. The
+  founder decided to show the icon anyway. This is a recorded risk: if Uber objects, the Uber
+  button goes back to «Uber» as text with the same deep link. Google Maps and Waze follow the same
+  rule if their owners object.
+- **Sources.** Each mark comes unchanged from its owner's official brand files, and only the
+  founder obtains them and accepts their terms, as with the WhatsApp glyph. Google's brand pages
+  allow linking to Maps with text or a button, but list the Maps logo and pin as protected marks
+  and offer no public download; Waze offers a brand-usage request form. So those two files may
+  need the owner's permission first. Third-party logo sites are not a source. The implementer
+  draws and fetches none.
+- **One slot per mark.** Each file sits byte for byte in `packages/ui/assets/maps/`
+  (`google-maps.svg`, `waze.svg`, `uber.svg`). `MAP_MARKS` in `packages/ui/src/brands/map-marks.ts`
+  holds each mark's viewBox and shapes; a unit test compares them with the file and checks the file
+  holds only shapes. An empty slot shows the app's name in the same button, so removing a mark is
+  its file and its entry.
+- **Drawing.** `MapLinks` draws each mark inline at 28 px in a button of at least 44×44 px,
+  hidden from assistive technology; the link's name says what it does («Abrir en Google Maps»,
+  «Abrir en Waze», «Pedir un Uber»). No recolouring and no words that suggest a partnership.
+- **Merge gate.** Spec 036b merges once the three files are in, or once the founder decides
+  otherwise for a missing one.
+
 ## Pros and cons of the options
 
 | Option | Pros | Cons |
@@ -280,3 +307,4 @@ the preview falls back as the guide does, to the address and the map pills.
 - 2026-12-09: amendment for spec 026 as built (Embed URL, referrer policy, narrowed picker hosts,
   no Uber logo).
 - 2026-12-14: amendment for spec 032c: the map frame in the host's guide preview.
+- 2026-12-15: amendment for spec 036b: the map app logos (V2b-3 = B), Uber's without approval.

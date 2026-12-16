@@ -291,6 +291,23 @@ gives each one a single pattern; a page uses the pattern, not its own copy.
 | **Narrow side lists** | Label and value lists in a side column narrower than 22.5rem put the label above the value; a phone number or a code breaks only when a whole line can't hold it. | `.facts-list`, `.channel-summary` (container query) |
 | **Width-scoped recommendation** | When the recommended choice depends on the screen («A mano» on a phone), the mark and the filled button are scoped with `-phone` and `-wide` classes, so each width shows one filled button. | `.button-primary-phone`, `.button-primary-wide` |
 
+### 5.3 Guest guide patterns (spec 036b, UX V2b guide)
+
+[Spec 036b](../../specs/036b-ux-v2b-guide/spec.md) gives the guest guide these patterns; the host's
+preview renders the same components (`packages/guest-ui`).
+
+| Pattern | Rule | Code |
+|---|---|---|
+| **«Llegada» block** | The home's first block: a folding group with three one-line rows (Check-in, Wi-Fi, Cómo llegar), each with its summary. A row opens its part in a bottom sheet with the script, and the «Llegada» page at that part without it. Focus moves into the sheet; Esc and ✕ return it to the row. | `components/arrival.tsx`, `components/sheet.tsx` |
+| **Code card** | The guest's Beneficios code sits on the home in one card: the code, «Mostrar el QR en caja» (a sheet) and the points line. A property link says the code appears during the stay. | `.code-card`, `components/benefits.tsx` |
+| **Code in a sentence** | A protected value inside a host's text is an inline chip (a lock and ••••, the field's name for screen readers) with «Mostrar código» on a stay link; the note follows the paragraph once («Tu anfitrión puede ver cuándo se vio el código.»). Outside a stay the chip stays masked and the note says why. | `.locked-chip`, `p.locked-note` |
+| **Map links** | Under a map, the map apps are 44 px buttons in a row (Google Maps, Waze, Uber when it works there). Each shows the app's official mark once its file is in the repo (V2b-3); until then the app's name. | `components/map-links.tsx` |
+| **Distance slider** | Beneficios filters by distance with a five-stop slider (5, 10, 25, 50 km, the country) and category chips, in the page without a reload; the line reads «Hasta 50 km · 3 comercios», an empty stop offers the next («Ver hasta 25 km»). Vertical swipes scroll the page (`touch-action: pan-y`). Without the script the stops are links. | `DistanceSlider`, `client/benefits-filters.ts` |
+| **Whole text** | Guide text never breaks inside a word or ends in an ellipsis, except the bar's house or page name; long values (network names, codes) wrap at a whole line. The e2e checks it with `expectWholeWords`. | `e2e/helpers/text.ts` |
+| **Desktop guide** | From 1024 px the bar carries Inicio, Beneficios, Extras and Chat and the tab bar goes; lists and a business page use two columns, with the discount card in view on the right; the chat is a side panel beside a page that stays usable. | `.topnav`, `guide.css` (64rem) |
+| **Images** | Photos carry their stored width and height; `srcset` offers the small and large variants with `sizes` per place (card, wide, gallery), so a desktop never draws a small variant. A gallery of two or more photos gets ‹ › buttons with a mouse. | `components/image.ts` |
+| **Sub-page bar** | A sub-page's bar names the page in place of the house, with a 44 × 44 px back link; the skip link reads «Saltar al contenido»; the page keeps a scroll padding as tall as the bar. | `frame.tsx` |
+
 ## 6. Accessibility rules (WCAG 2.2 AA)
 
 The guest guide must meet WCAG 2.2 AA (NFR-07, constitution). The portal follows the same rules.

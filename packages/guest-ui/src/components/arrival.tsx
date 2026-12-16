@@ -26,7 +26,7 @@ import { wholeWords } from "./text.js";
  * of a summary (AC-SEC-003): a code row is a locked placeholder the page script reveals.
  */
 
-export type ArrivalPart = "checkin" | "wifi" | "directions";
+type ArrivalPart = "checkin" | "wifi" | "directions";
 
 export interface ArrivalRow {
   id: ArrivalPart;
@@ -133,7 +133,7 @@ export function ArrivalBlock({
 }
 
 /** The check-in part: times, one row per access method, the host's note and the steps link. */
-export function CheckInDetails({
+function CheckInDetails({
   guide,
   stepsHref,
   t,
@@ -194,7 +194,7 @@ export function CheckInDetails({
 }
 
 /** The Wi-Fi part: the network and the password, each with a copy button, or the placeholder. */
-export function WifiDetails({ guide, t }: { guide: GuestGuide; t: Translate }) {
+function WifiDetails({ guide, t }: { guide: GuestGuide; t: Translate }) {
   const { network, password, fieldId } = guide.wifi;
   return (
     <ul className="group">
@@ -236,7 +236,7 @@ export function WifiDetails({ guide, t }: { guide: GuestGuide; t: Translate }) {
  * the frame waits in `data-src` until the sheet first opens (AC-SEC-004); on the page it loads
  * lazily as before.
  */
-export function DirectionsDetails({
+function DirectionsDetails({
   guide,
   mapsKey,
   t,

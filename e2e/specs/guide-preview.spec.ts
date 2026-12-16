@@ -54,7 +54,7 @@ test("the preview shows the guest page for each guest, codes hidden", async ({ p
   await expect(guest.getByRole("heading", { name: "Casa Colibrí", level: 1 })).toBeVisible();
 
   // The skip link stays inside the frame.
-  await guest.getByRole("link", { name: "Inicio" }).first().focus();
+  await guest.getByRole("link", { name: "Saltar al contenido" }).focus();
   await page.keyboard.press("Enter");
   await expect(guest.locator("main")).toBeFocused();
 

@@ -4,7 +4,9 @@ import type { GuestGuide } from "@guidesk/contracts";
 import guestEs from "@guidesk/i18n/messages/guest.es.json";
 import {
   createGuestTranslator,
+  GuestFrame,
   GuestHome,
+  guideChrome,
   GuestSection,
   GuestViewContext,
   type GuestViewState,
@@ -147,5 +149,44 @@ describe("the guest page for each guest in the preview (spec 032c R2)", () => {
       expect(home(state)).not.toContain("846251");
       expect(block(state)).not.toContain("846251");
     }
+  });
+});
+
+function frame(props: { back?: { href: string; label: string }; pageTitle?: string }): string {
+  return renderToStaticMarkup(
+    <GuestFrame
+      t={t}
+      locale="es"
+      guide={guideChrome({ guide, locale: "es" }, "/arrival")}
+      chatAssets={{ script: "/chat.js", style: "/chat.css" }}
+      {...props}
+    >
+      <p>Contenido</p>
+    </GuestFrame>,
+  );
+}
+
+describe("the frame's accessibility details (spec 036b FR-027, FR-029)", () => {
+  it("starts with «Saltar al contenido» and gives the language button its state", () => {
+    const html = frame({});
+    expect(html).toMatch(/^<a class="skip" href="#main">Saltar al contenido<\/a>/);
+    expect(html).toMatch(
+      /<button type="button" class="bar-button bar-lang" popoverTarget="lang-menu" aria-expanded="false"/,
+    );
+    expect(html).toContain(
+      '<a class="bar-name truncate-name" href="/g/preview/es">Casa Prueba</a>',
+    );
+  });
+
+  it("names a sub-page in the bar in place of the house", () => {
+    const html = frame({
+      back: { href: "/g/preview/es", label: "Inicio" },
+      pageTitle: "Bienvenida y check-in",
+    });
+    expect(html).toContain(
+      '<span class="bar-name truncate-name" aria-hidden="true">Bienvenida y check-in</span>',
+    );
+    expect(html).not.toContain(">Casa Prueba</a>");
+    expect(html).toContain('<a class="bar-back" href="/g/preview/es">');
   });
 });

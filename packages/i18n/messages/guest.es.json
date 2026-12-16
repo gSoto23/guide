@@ -7,6 +7,7 @@
   },
   "nav": {
     "home": "Inicio",
+    "skip": "Saltar al contenido",
     "emergency": "Emergencia",
     "sos": "SOS",
     "language": "Idioma",

@@ -90,8 +90,11 @@ test("the guide on a desktop: top bar, two columns, the business page and the ch
     await expectNoViolations(guest, `a business at ${width} px`);
 
     // FR-011: the chat beside the page; the page scrolls and takes clicks; Esc and ✕ give focus
-    // back to «Chat». A short window, so this page is taller than it.
-    await guest.setViewportSize({ width, height: 560 });
+    // back to «Chat». A window shorter than this page, so it can scroll.
+    const tall = await guest.evaluate(
+      () => document.querySelector("main")!.getBoundingClientRect().bottom + window.scrollY,
+    );
+    await guest.setViewportSize({ width, height: Math.round(Math.max(320, Math.min(560, tall - 160))) });
     await guest.evaluate(() => window.scrollTo(0, 0));
     expect(
       await guest.evaluate(() => document.documentElement.scrollHeight > window.innerHeight),

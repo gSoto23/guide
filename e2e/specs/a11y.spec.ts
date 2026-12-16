@@ -39,9 +39,22 @@ test("auth, onboarding, settings, and invitation screens have no WCAG A/AA viola
 
   await page.goto("/es/sign-in");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // Spec 036b FR-023: the tab's title, and the button stays enabled with an inline error.
+  await expect(page).toHaveTitle("Entrar · Guidesk");
+  const field = page.getByLabel("Tu correo");
+  await field.fill("nombre@ejemplo");
+  await page.getByRole("button", { name: "Enviarme un código" }).click();
+  await expect(page.locator("#email-error")).toHaveText(
+    "Escribe un correo completo, como nombre@ejemplo.com",
+  );
+  await expect(field).toHaveAttribute("aria-invalid", "true");
+  await expect(field).toHaveAttribute("aria-describedby", "email-error");
+  await expect(field).toBeFocused();
+  await expect(page).toHaveURL(/\/es\/sign-in$/);
   await expectNoViolations(page, "sign-in (es)");
 
-  await page.getByLabel("Tu correo").fill(email);
+  await field.fill(email);
+  await expect(page.locator("#email-error")).toHaveCount(0);
   await page.getByRole("button", { name: "Enviarme un código" }).click();
   await expect(page).toHaveURL(/\/es\/verify/);
   await expect(page.getByLabel("Código")).toBeVisible();

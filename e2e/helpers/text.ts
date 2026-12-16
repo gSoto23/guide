@@ -5,6 +5,8 @@ import { expect, type Page } from "@playwright/test";
  * Each word (a run without spaces) must sit on one line, so its range has exactly one client rect;
  * and no element may hold content wider than its own box (a cut or a «…»). A word wider than its
  * whole row may wrap anywhere; such words are listed, not failed, when `allowLong` names them.
+ * Screen-reader-only text is clipped on purpose, and a scroller (`overflow-x: auto` or `scroll`,
+ * such as the category chips of FR-007) shows the rest when scrolled, so neither counts as cut.
  */
 export async function expectWholeWords(
   page: Page,
@@ -38,8 +40,12 @@ export async function expectWholeWords(
       }
       for (const element of [root, ...root.querySelectorAll("*")]) {
         if (!visible(element) || !(element instanceof HTMLElement)) continue;
+        if (element.closest(".visually-hidden")) continue;
         const style = getComputedStyle(element);
         if (style.overflowX === "visible" && style.textOverflow !== "ellipsis") continue;
+        if (["auto", "scroll"].includes(style.overflowX) && style.textOverflow !== "ellipsis") {
+          continue;
+        }
         if (element.scrollWidth > element.clientWidth + 1 && element.innerText.trim()) {
           found.push(`cut: ${element.innerText.trim().slice(0, 40)}`);
         }

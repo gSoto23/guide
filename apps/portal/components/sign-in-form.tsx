@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { loadAuthClient, usePreloadAuthClient } from "@/lib/auth-client";
+import { isEmail } from "@/lib/email";
 import {
   forgetProviderReturnTo,
   markSignInEntry,
@@ -33,6 +34,9 @@ export function SignInForm({
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Spec 036b FR-023 (P-05): the button stays enabled; an incomplete address says why inline.
+  const [invalid, setInvalid] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
   usePreloadAuthClient();
   // After an invitation link, come back to it to accept (FR-020); otherwise /start decides
   // between onboarding and the last-used workspace (FR-024). The provider page goes to the panel.
@@ -48,11 +52,16 @@ export function SignInForm({
 
   async function sendCode(event: FormEvent) {
     event.preventDefault();
+    if (!isEmail(email.trim())) {
+      setInvalid(true);
+      input.current?.focus();
+      return;
+    }
     setBusy(true);
     setError(null);
     const [authClient] = await Promise.all([loadAuthClient(), markSignInEntry(variant)]);
     const { error: failure } = await authClient.emailOtp.sendVerificationOtp({
-      email,
+      email: email.trim(),
       type: "sign-in",
     });
     setBusy(false);
@@ -60,7 +69,7 @@ export function SignInForm({
       setError(failure.status === 429 ? errors("rate_limited") : errors("internal_error"));
       return;
     }
-    rememberSignInEmail(email);
+    rememberSignInEmail(email.trim());
     router.push(`/${locale}/verify`);
   }
 
@@ -102,19 +111,26 @@ export function SignInForm({
       <form onSubmit={sendCode} noValidate>
         <label htmlFor="email">{t("emailLabel")}</label>
         <input
+          ref={input}
           id="email"
           type="email"
           inputMode="email"
           autoComplete={isProvider ? "email" : "email webauthn"}
           required
           value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          aria-invalid={invalid || undefined}
+          aria-describedby={invalid ? "email-error" : undefined}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            setInvalid(false);
+          }}
         />
-        <button
-          type="submit"
-          className="button button-primary"
-          disabled={busy || !email.includes("@")}
-        >
+        {invalid ? (
+          <p id="email-error" className="field-error">
+            {t("emailInvalid")}
+          </p>
+        ) : null}
+        <button type="submit" className="button button-primary" disabled={busy}>
           {busy ? t("sending") : t("sendCode")}
         </button>
       </form>

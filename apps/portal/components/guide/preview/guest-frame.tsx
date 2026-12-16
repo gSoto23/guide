@@ -11,6 +11,7 @@ import {
   GuestSection,
   GuestViewContext,
   guideChrome,
+  sectionTitle,
   type GuestLocale,
   type GuestViewState,
 } from "@guidesk/guest-ui";
@@ -170,9 +171,10 @@ export function GuestPreviewFrame({
         locale={language}
         guide={guideChrome({ guide, locale: language }, section ? `/${section.id}` : "")}
         back={section ? { href: home, label: guestT("nav.home") } : undefined}
+        pageTitle={section ? sectionTitle(section, guestT) : undefined}
         hero={Boolean(section ? section.cover : guide.cover)}
         tab={section ? undefined : "home"}
-        privacyHref={`/${language}/privacy`}
+        privacyHref={`/${language}/privacy?from=guide`}
         portalUrl={typeof window === "undefined" ? undefined : window.location.origin}
         credit={guide.credit}
         footer={!section}

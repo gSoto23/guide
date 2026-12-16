@@ -79,6 +79,7 @@ export function chrome(
             href: back,
             label: backLabel ?? (path.split("/").length > 2 ? title : t("benefits.back")),
           },
+          pageTitle: title,
         }
       : {}),
   };

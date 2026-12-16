@@ -109,7 +109,8 @@ export function createHandler({ config, assets }: HandlerDeps) {
     t: translator(locale),
     locale,
     assets,
-    privacyHref: `${config.portalUrl}/${locale}/privacy`,
+    // Spec 036b FR-024: the portal then shows a header without host sign-up links.
+    privacyHref: `${config.portalUrl}/${locale}/privacy?from=guide`,
     portalUrl: config.portalUrl,
     ...(config.guideUrl ? { guideUrl: config.guideUrl } : {}),
   });

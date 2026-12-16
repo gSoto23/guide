@@ -207,6 +207,7 @@ export function ArrivalPage(input: GuidePageInput) {
       title={`${t("arrival.title")} · ${guide.propertyName}`}
       guide={guideChrome(input, "/arrival")}
       back={{ href: home, label: t("nav.home") }}
+      pageTitle={t("arrival.title")}
       clientTexts={clientTexts(t)}
     >
       <h1 className="title" id="page-title">
@@ -233,6 +234,7 @@ export function SectionPage(input: GuidePageInput & { sectionId: string }) {
       title={`${title} · ${guide.propertyName}`}
       guide={guideChrome(input, `/${section.id}`)}
       back={{ href: `/g/${guide.publicId}/${input.locale}`, label: t("nav.home") }}
+      pageTitle={title}
       hero={Boolean(section.cover)}
       clientTexts={clientTexts(t)}
       credit={guide.credit}
@@ -252,6 +254,7 @@ export function EmergencyPage(input: GuidePageInput) {
       title={`${t("emergency.title")} · ${guide.propertyName}`}
       guide={guideChrome(input, "/emergency")}
       back={{ href: `/g/${guide.publicId}/${input.locale}`, label: t("nav.home") }}
+      pageTitle={t("emergency.title")}
       clientTexts={clientTexts(t)}
     >
       <h1 className="title" id="page-title">

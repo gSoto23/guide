@@ -90,6 +90,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   background: var(--bg);
+  /* Spec 036b FR-029: a focused or linked element never hides under the sticky bar. */
+  scroll-padding-top: calc(var(--bar-height) + env(safe-area-inset-top) + 1rem);
 }
 
 body {
@@ -178,6 +180,8 @@ a {
   justify-self: start;
   display: inline-flex;
   align-items: center;
+  /* Spec 036b FR-027: at least 44 × 44 px. */
+  min-width: var(--bar-height);
   min-height: var(--bar-height);
   padding-right: 0.5rem;
   color: var(--bar-tint);
@@ -802,6 +806,17 @@ a.menu-item:hover {
   font-size: 0.9375rem;
   font-weight: 600;
   text-decoration: none;
+}
+
+/* V2b-3 = B: a button with its official mark is a 44 px square around the 28 px mark. */
+.map-link:has(.map-mark) {
+  padding: 0;
+}
+
+.map-mark {
+  display: block;
+  width: 28px;
+  height: 28px;
 }
 
 .tiles {
@@ -1485,12 +1500,6 @@ dialog.sheet::backdrop {
   margin-bottom: 0;
 }
 
-.sheet-lead {
-  margin: 0 0 0.75rem;
-  color: var(--label-2);
-  text-align: center;
-}
-
 /* The confirmation code sheet the page script builds (G-04). */
 .overlay {
   position: fixed;
@@ -1716,6 +1725,33 @@ dialog.sheet::backdrop {
 .extra-name a {
   color: var(--label);
   text-decoration: none;
+}
+
+/* Spec 036b FR-028 (G-15): the card's one link to the extra covers the whole card. «Pedir», a
+   shortcut to the request form inside a stay, sits above it. */
+.extra {
+  position: relative;
+}
+
+.extra .card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.extra .card-link:focus-visible {
+  outline: none;
+}
+
+.extra:has(.card-link:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.extra .extra-ask {
+  position: relative;
+  z-index: 1;
 }
 
 .extra-price {

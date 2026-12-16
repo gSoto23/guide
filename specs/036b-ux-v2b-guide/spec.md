@@ -128,7 +128,7 @@ Decisions made in this spec for GH-1 to GH-6 (the coordinator left them to the i
 - The guide's icons get content-hashed names, like its scripts and styles, and a one-year cache.
   A changed icon is then a new address that no browser, CDN or service worker can hold back.
 
-New question, sent through the coordinator on 2026-12-15 with a recommendation (pending):
+Question sent through the coordinator on 2026-12-15; the founder answered B the same day:
 
 - V2b-3: GH-3 asks for logos only, but none can be used yet. ADR-0011 records that Uber's Platform
   Partner Brand Desk must approve any use of the Uber logo first. The repository has no Google Maps
@@ -139,6 +139,14 @@ New question, sent through the coordinator on 2026-12-15 with a recommendation (
     button until Uber approves, then its icon replaces the text with no other change.
   - B: all three icons now, including Uber's without approval; the risk is recorded in ADR-0011.
   - C: the three stay text buttons until every file and approval is in.
+  - **Answer (2026-12-15): B.** All three icons show under the map now, Uber's without its Brand
+    Desk's approval. That use is recorded as a risk in ADR-0011: if Uber objects, its button goes
+    back to «Uber» as text, and the same holds for Google or Waze. The files still come unchanged
+    from each owner's official brand files, and only the founder obtains them and accepts their
+    terms; the implementer draws and fetches none. Each mark has one slot
+    (`packages/ui/src/brands/map-marks.ts`) and one file (`packages/ui/assets/maps/`), so a swap
+    or a removal is that file and that entry. An empty slot shows the app's name. The files gate
+    the merge, not the build.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -614,8 +622,8 @@ depends on «Beneficios», the slider or the desktop layout.
 - The business street map is the same Maps Embed the house's «Cómo llegar» uses.
 - No new dependency and no migration; the count may need a new field in the guest Benefits
   response.
-- V2b-1 and V2b-2 are option A, both founder-confirmed on 2026-12-15. V2b-3 is pending; the plan
-  builds A and can switch to B or C by swapping the logo files.
+- V2b-1 and V2b-2 are option A, and V2b-3 is option B, all founder-confirmed on 2026-12-15. The
+  three logos wait for their files, which gate the merge.
 - The code block and the sheet move into the shared guest UI package, so the guide and the host's
   preview draw them the same way.
 - The «Llegada» page is a new guide route under the house link, for no-JavaScript use and offline

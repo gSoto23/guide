@@ -40,7 +40,7 @@ guide's size gate runs at the end of every story.
   - the «Llegada» page renders the three parts with the map `src`;
   - `CopyButton` is icon-only with its `aria-label`;
   - the old `.arrival` and BenefitsHomeCard assertions are removed.
-- [ ] T009 [P] [US6] e2e in `e2e/specs/guide-v2.spec.ts` (its home test rewritten, so no new house setup):
+- [X] T009 [P] [US6] e2e in `e2e/specs/guide-v2.spec.ts` (its home test rewritten, so no new house setup):
   - at 390 and 1440 px: the rows and summaries, each sheet's content, focus in, Esc and ✕ returning focus to the row, copying the Wi-Fi password, folding the block;
   - the code block and its QR sheet;
   - `expectWholeWords` on the home and each open sheet («CasaDemoCompleta», English «Check-out by 10:00»);
@@ -74,7 +74,7 @@ guide's size gate runs at the end of every story.
   - delete the `.arrival` grid, `.arrival-side`, `.copy-inline` and the BenefitsHomeCard rules.
 - [X] T018 [US6] Catalogs `packages/i18n/messages/guest.{es,en}.json`: `arrival.title` «Llegada»/«Arrival», `arrival.checkin`, `arrival.wifi`, `arrival.directions`, `arrival.network` «Red {name}»/«Network {name}», `arrival.password` «Contraseña»/«Password», `arrival.pageTitle`; remove unused keys (`checkIn.title` if unused)
 - [X] T019 [US6] The host's preview: in `apps/portal/components/guide/preview/guest-frame.tsx` and `apps/portal/lib/guide/preview-target.ts`, a click on `[data-sheet]` opens that dialog inside the preview document and `[data-close]` closes it; update `apps/portal/test/guide-preview.test.ts` and `e2e/specs/guide-preview.spec.ts` (the «Llegada» rows open their sheets; the QR sheet shows the sample code)
-- [ ] T020 [US6] Update the e2e specs that read the old home: `guide-v2.spec.ts` (the «Instrucciones de check-in» region, Copiar, pills), `guest-us1.spec.ts`, `brand-shell.spec.ts`; run the guide size gate
+- [X] T020 [US6] Update the e2e specs that read the old home: `guide-v2.spec.ts` (the «Instrucciones de check-in» region, Copiar, pills), `guest-us1.spec.ts`, `brand-shell.spec.ts`; run the guide size gate
 
 **Checkpoint**: US6 is complete on its own; the home's first screen is the founder's.
 
@@ -89,20 +89,20 @@ guide's size gate runs at the end of every story.
 ### Tests for User Story 7
 
 - [X] T021 [P] [US7] Unit tests in `packages/guest-ui/test/map-links.test.tsx`: three links with the spoken names, at least 44×44 px by class, `rel="noopener noreferrer"`, Uber only with `uberUrl`, and «Uber» as text while it has no mark
-- [ ] T022 [P] [US7] Unit tests in `packages/ui/test/map-marks.test.tsx`: `GoogleMapsMark` and `WazeMark` draw the files' path data and viewBox unchanged, and the files hold only shapes (as the WhatsApp glyph test does); depends on T025
+- [ ] T022 [P] [US7] Unit tests in `packages/ui/test/map-marks.test.tsx`: every filled slot of `MAP_MARKS` draws its file's viewBox, path data and fills unchanged, and the file holds only shapes (as the WhatsApp glyph test does); every file in `assets/maps/` has a slot; an empty slot draws nothing and `MapLinks` shows the name. Checked once the three files are in (T025)
 - [X] T023 [P] [US7] Unit tests in `apps/guide/test/router.test.ts` and `apps/guide/test/headers.test.ts`: the page head and the manifest point at hashed icon names that exist in the build; `/assets/*` icons are immutable; `/icons/*` is revalidated; `sw-rules` no longer marks `/icons/` static
 
 ### Implementation for User Story 7
 
 - [X] T024 [US7] `packages/guest-ui/src/components/map-links.tsx`: `MapLinks` replaces `MapPills` in the «Cómo llegar» sheet, the «Llegada» page and the address fact (`content.tsx`); delete `MapPills` and the `.pills`/`.pill` CSS that only it used; catalogs `maps.google` «Abrir en Google Maps», `maps.waze` «Abrir en Waze», `maps.uber` «Pedir un Uber» (es and en) (R4, FR-040)
-- [ ] T025 [US7] **Waits for the founder's files (V2b-3 A):** add the official Google Maps and Waze icons byte for byte under `packages/ui/assets/maps/`, with `GoogleMapsMark` and `WazeMark` in `packages/ui/src/` drawn at 28 px, `aria-hidden`; until the files arrive, `MapLinks` shows each name as text in the same button
-- [ ] T026 [US7] `docs/architecture/adr/0011-google-maps-recorded-third-party-exception.md`: a dated amendment (GH-3, V2b-3) recording the marks, their source and terms (the founder's download), the Uber state, and that C23 is superseded
+- [ ] T025 [US7] **V2b-3 = B, merge gate (the founder's files):** the slots are built first: `MAP_MARKS` and `MapMark` in `packages/ui/src/brands/map-marks.ts` (one entry per brand, drawn at 28 px, `aria-hidden`), with `MapLinks` showing the mark when its slot is filled and the name as text otherwise. Then the founder's official Google Maps, Waze and Uber icons go byte for byte to `packages/ui/assets/maps/google-maps.svg`, `waze.svg` and `uber.svg`, and their shapes fill the slots
+- [X] T026 [US7] `docs/architecture/adr/0011-google-maps-recorded-third-party-exception.md`: a dated amendment (GH-3, V2b-3 = B) recording the marks, their sources and terms (the founder's files), Uber's use without approval as a risk, and that C23 is superseded
 - [X] T027 [US7] `apps/guide/scripts/build-assets.ts`, `apps/guide/src/assets.ts`, `apps/guide/src/components/layout.tsx` and `apps/guide/src/handler.tsx`:
   - hash the five icons into `assets/{name}.{hash}.{ext}` and the manifest, with `Assets.icons`;
   - link the hashed favicon and Apple touch icon, and list hashed icons in `manifest()`;
   - serve the fixed `/icons/*` with `CACHE.revalidate` (R5, FR-041).
 - [X] T028 [US7] `apps/guide/src/client/sw-rules.ts` (drop `/icons/` from static) and `apps/guide/src/client/sw.ts` (VERSION `v5`, with the reason in its comment); update `apps/guide/test/sw.test.ts`
-- [ ] T029 [US7] e2e: in `guide-v2.spec.ts`, the «Cómo llegar» sheet shows the logo buttons with their names and 44 px boxes; the page head's icon links match the manifest's names; run the guide size gate
+- [X] T029 [US7] e2e: in `guide-v2.spec.ts`, the «Cómo llegar» sheet shows the map buttons with their spoken names, 44 px boxes and one face each (the mark once its file is in, the name until then); the page head's icon links match the manifest's names; run the guide size gate
 
 **Checkpoint**: US6 and US7 together cover all six founder decisions.
 
@@ -123,7 +123,7 @@ guide's size gate runs at the end of every story.
   - an unknown `part` returns the full page;
   - `r=999` and `c=<script>` fall back and are never echoed (AC-SEC-002).
 - [X] T031 [P] [US1] Unit tests in `apps/guide/test/client-benefits-filters.test.ts`: the addresses the filters ask for and write (`r` and `c` kept or cleared, no page number, the list part); the swap itself (no reload, no new history entry, focus kept, the remembered radius, the empty stop's «Ver hasta» moving the slider) is covered in the e2e (T032)
-- [ ] T032 [P] [US1] e2e `e2e/specs/benefits-guide.spec.ts` (update):
+- [X] T032 [P] [US1] e2e `e2e/specs/benefits-guide.spec.ts` (update):
   - slider by mouse, touch and keyboard at 390 and 1440 px: no navigation, scroll position kept, focus kept, count line, `r=50` in the address;
   - a vertical swipe doesn't change the value;
   - the empty stop button;
@@ -186,7 +186,7 @@ guide's size gate runs at the end of every story.
   - `packages/contracts` (guest block photo `width`, `height`; network photo `smallUrl`, `width`, `height`; the small width follows from the 640 box);
   - `apps/api/src/benefits/benefits-read.service.ts` `photosOf` and the guest guide photo mapping;
   - `srcset` and `sizes` in `HeroImage`, the block image, the tiles, steps, `BusinessCard`, souvenirs, the extras list, the extra page and the gallery (R7, FR-013).
-- [ ] T046 [US2] Run the guide size gate and the Lighthouse run for the changed pages
+- [X] T046 [US2] Run the guide size gate and the Lighthouse run for the changed pages
 
 **Checkpoint**: desktop layout done; phones unchanged.
 
@@ -233,8 +233,8 @@ guide's size gate runs at the end of every story.
 
 ### Tests for User Story 4
 
-- [ ] T057 [P] [US4] Unit tests in `apps/portal/test/sign-in-form.test.ts` (new): the button stays enabled, an invalid address shows the inline error with `aria-invalid` and `aria-describedby`, and a valid one sends; `apps/portal/test/public-helpers.test.ts`: `from=guide` gives the plain header
-- [ ] T058 [P] [US4] e2e `e2e/specs/public-pages.spec.ts` (update):
+- [X] T057 [P] [US4] Unit tests in `apps/portal/test/sign-in-form.test.ts` (new): the button renders enabled with no error, the business «no access» line, the catalog's inline error and title, the footer's «Para comercios», `header="plain"` with `from=guide` links, and the legal layout's order. The inline error after a click (`aria-invalid`, `aria-describedby`, focus) is in `e2e/specs/a11y.spec.ts`, since the portal's unit tests render on the server
+- [X] T058 [P] [US4] e2e `e2e/specs/public-pages.spec.ts` (update):
   - plan cards at 390 px with no sideways scroll;
   - the headline in the top quarter, and the mockup starting in the first screen;
   - «Para comercios» in the footer;
@@ -245,11 +245,11 @@ guide's size gate runs at the end of every story.
 
 ### Implementation for User Story 4
 
-- [ ] T059 [US4] `apps/portal/components/public/home-sections.tsx` and `apps/portal/app/globals.css`: `ul.plan-cards` below 48rem and the table from 48rem; delete the `.home-hero-text` `min-height` rule below 899 px and set the hero padding (FR-025)
-- [ ] T060 [US4] `apps/portal/app/[locale]/(auth)/layout.tsx` and `provider/sign-in/page.tsx`: the business side text `auth.providerTagline`; `provider.signIn.noAccessYet` to V2b-1's sentence (es and en) (FR-022)
-- [ ] T061 [US4] `apps/portal/components/sign-in-form.tsx` and `apps/portal/app/[locale]/(auth)/sign-in/page.tsx`: the enabled button with an inline error on submit, «correo» in its strings, and `generateMetadata` «Entrar · Guidesk»; update `e2e/helpers/guest.ts` if the field label changes from «Tu email» (FR-023)
-- [ ] T062 [US4] `apps/portal/components/public/public-shell.tsx`: «Para comercios» in the footer, and `header="plain"`; `(public)/privacy/page.tsx` and `terms/page.tsx` read `from=guide`; the guide's privacy links add `?from=guide` (`apps/guide/src/handler.tsx:104`, the chat's `data-privacy-href`) (FR-024)
-- [ ] T063 [US4] `apps/portal/components/public/legal-document.tsx` and `globals.css`: `.legal` at 68ch, and from 64rem a grid with the sticky table of contents aside (FR-026); run `pnpm bundle:check`
+- [X] T059 [US4] `apps/portal/components/public/home-sections.tsx` and `apps/portal/app/globals.css`: `ul.plan-cards` below 48rem and the table from 48rem; delete the `.home-hero-text` `min-height` rule below 899 px and set the hero padding (FR-025)
+- [X] T060 [US4] `apps/portal/app/[locale]/(auth)/layout.tsx` and `provider/sign-in/page.tsx`: the business side text `auth.providerTagline` (the business sign-in moves to its own route group `(provider-auth)` with the same URL; both layouts render `components/auth-shell.tsx`); `provider.signIn.noAccessYet` to V2b-1's sentence (es and en) (FR-022)
+- [X] T061 [US4] `apps/portal/components/sign-in-form.tsx` and `apps/portal/app/[locale]/(auth)/sign-in/page.tsx`: the enabled button with an inline error on submit, «correo» in its strings, and `generateMetadata` «Entrar · Guidesk»; update `e2e/helpers/guest.ts` if the field label changes from «Tu email» (FR-023)
+- [X] T062 [US4] `apps/portal/components/public/public-shell.tsx`: «Para comercios» in the footer, and `header="plain"`; `(public)/privacy/page.tsx` and `terms/page.tsx` read `from=guide`; the guide's privacy links add `?from=guide` (`apps/guide/src/handler.tsx:104`, the chat's `data-privacy-href`) (FR-024)
+- [X] T063 [US4] `apps/portal/components/public/legal-document.tsx` and `globals.css`: `.legal` at 68ch, and from 64rem a grid with the sticky table of contents aside (FR-026); `pnpm bundle:check` runs in T070
 
 **Checkpoint**: public pages done.
 
@@ -261,24 +261,24 @@ guide's size gate runs at the end of every story.
 
 **Independent Test**: spec US5.
 
-- [ ] T064 [P] [US5] Unit tests in `packages/guest-ui/test/frame.test.tsx`: the skip link «Saltar al contenido», the language button's `aria-expanded="false"`, the sub-page title in the bar; `apps/guide/test/extras.test.tsx`: one link per extra card with the stretched-link class
-- [ ] T065 [US5] `packages/guest-ui/src/frame.tsx`: the skip link text (catalog `nav.skip`), the language button's `aria-expanded`, `Bar` `title` on sub-pages with a 44×44 back link; `apps/guide/src/client/guide.ts`: the popover `toggle` listener (FR-027, FR-029)
-- [ ] T066 [US5] `packages/guest-ui/styles/guide.css`: `html { scroll-padding-top }`; `apps/guide/src/pages/extras-pages.tsx` and CSS: the stretched card link (FR-028, FR-029)
-- [ ] T067 [US5] e2e: in `guide-v2.spec.ts`, the first Tab shows «Saltar al contenido»; the language menu's state; a sub-page bar shows its title; tapping an extra card's photo opens it
+- [X] T064 [P] [US5] Unit tests in `packages/guest-ui/test/states.test.tsx` (the frame renders there with the same fixture guide): the skip link «Saltar al contenido», the language button's `aria-expanded="false"`, the sub-page title in the bar; `apps/guide/test/extras.test.tsx`: one link per extra card with the stretched-link class
+- [X] T065 [US5] `packages/guest-ui/src/frame.tsx`: the skip link text (catalog `nav.skip`), the language button's `aria-expanded`, `Bar` `title` on sub-pages with a 44×44 back link; `apps/guide/src/client/guide.ts`: the popover `toggle` listener (FR-027, FR-029)
+- [X] T066 [US5] `packages/guest-ui/styles/guide.css`: `html { scroll-padding-top }`; `apps/guide/src/pages/extras-pages.tsx` and CSS: the stretched card link (FR-028, FR-029). The card's one link to the extra covers it; inside a stay «Pedir», a shortcut to the request form (`#pedir`), sits above it
+- [X] T067 [US5] e2e: in `guide-v2.spec.ts`, the first Tab shows «Saltar al contenido»; the language menu's state; a sub-page bar shows its title; in `extras-us2.spec.ts`, tapping an extra card away from its name opens it (the e2e extras have no photo)
 
 ---
 
 ## Phase 10: Polish
 
-- [ ] T068 Extend `e2e/specs/layout-sweep.spec.ts` to the guest guide (home, the «Llegada» page, «Beneficios», a business, extras, an extra, a block) and the public pages (landing, sign-in, the business sign-in, privacy) at 390, 1280 and 1440 px, with `expectWholeWords` on guide values (SC-007)
-- [ ] T069 Delete replaced code (plan §2.2):
+- [X] T068 Extend `e2e/specs/layout-sweep.spec.ts` to the guest guide (home, the «Llegada» page, «Beneficios», a business, extras, an extra, a block) and the public pages (landing, sign-in, the business sign-in, privacy) at 390, 1280 and 1440 px, with `expectWholeWords` on guide values (SC-007)
+- [X] T069 Delete replaced code (plan §2.2):
   - `BenefitsHomeCard`, `MapPills`, `DistanceChips`;
   - the `.arrival` grid, the pills and distance chip CSS;
   - the guide's `Sheet` copy and `outOfStay()`;
   - unused catalog keys.
 
-  `pnpm knip` stays green.
-- [ ] T070 Fast gates; the changed-area unit tests; the guide build, `size:check` and `perf:lighthouse:guide`; the portal build and `bundle:check`; the e2e specs in quickstart.md in Linux Chromium
+  `pnpm knip` stays green (the arrival helpers and `ICON_FILES` lose their unused exports; the unused `.sheet-lead` style goes; `.pills` stays for the empty stop's button).
+- [X] T070 Fast gates; the changed-area unit tests; the guide build, `size:check` and `perf:lighthouse:guide`; the portal build and `bundle:check`; the e2e specs in quickstart.md in Linux Chromium
 - [ ] T071 Docs:
   - `docs/ux/design-system.md`: the «Llegada» block, the code card, map links, the distance slider, whole text;
   - the findings closed listed in the PR, with V2b-3's state;

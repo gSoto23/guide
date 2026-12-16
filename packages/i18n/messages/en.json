@@ -79,12 +79,14 @@
   "auth": {
     "signInCta": "Sign in or create an account",
     "title": "Sign in to Guidesk",
+    "documentTitle": "Sign in · Guidesk",
     "subtitle": "Use your Google account, a passkey, or an email code.",
     "google": "Continue with Google",
     "passkey": "Sign in with a passkey",
     "passkeyFailed": "We couldn't use your passkey. Try Google or an email code.",
     "or": "or",
     "emailLabel": "Your email",
+    "emailInvalid": "Enter a full email address, like name@example.com",
     "sendCode": "Email me a code",
     "sending": "Sending…",
     "noPasswords": "Guidesk doesn't use passwords.",
@@ -98,7 +100,8 @@
     "resendIn": "Resend code in {seconds} s",
     "codeResent": "We sent you a new code.",
     "consent": "By continuing, you accept the <terms>Terms</terms> and the <privacy>Privacy policy</privacy>.",
-    "tagline": "Your home, always ready to answer."
+    "tagline": "Your home, always ready to answer.",
+    "providerTagline": "Guests from nearby homes, straight to your business."
   },
   "onboarding": {
     "loading": "Loading…",
@@ -3295,7 +3298,7 @@
       "brand": "Guidesk for businesses",
       "title": "Sign in to your panel",
       "subtitle": "With the email Guidesk registered",
-      "noAccessYet": "Your business has no access yet? Write to Guidesk to join the network.",
+      "noAccessYet": "Your business is not in the network yet? Write to your Guidesk contact.",
       "browserNote": "It opens in the browser, nothing to install"
     },
     "shell": {

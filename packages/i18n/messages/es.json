@@ -79,12 +79,14 @@
   "auth": {
     "signInCta": "Entrar o crear cuenta",
     "title": "Entra a Guidesk",
+    "documentTitle": "Entrar · Guidesk",
     "subtitle": "Usa tu cuenta de Google, una passkey o un código por correo.",
     "google": "Continuar con Google",
     "passkey": "Entrar con passkey",
     "passkeyFailed": "No pudimos usar tu passkey. Intenta con Google o con un código por correo.",
     "or": "o",
     "emailLabel": "Tu correo",
+    "emailInvalid": "Escribe un correo completo, como nombre@ejemplo.com",
     "sendCode": "Enviarme un código",
     "sending": "Enviando…",
     "noPasswords": "Guidesk no usa contraseñas.",
@@ -98,7 +100,8 @@
     "resendIn": "Reenviar código en {seconds} s",
     "codeResent": "Te enviamos un código nuevo.",
     "consent": "Al continuar, aceptas los <terms>Términos</terms> y la <privacy>Política de privacidad</privacy>.",
-    "tagline": "Tu casa, siempre lista para responder."
+    "tagline": "Tu casa, siempre lista para responder.",
+    "providerTagline": "Huéspedes de las casas cercanas, directo a tu comercio."
   },
   "onboarding": {
     "loading": "Cargando…",
@@ -3295,7 +3298,7 @@
       "brand": "Guidesk para comercios",
       "title": "Entra a tu panel",
       "subtitle": "Con el correo que registró Guidesk",
-      "noAccessYet": "¿Tu comercio aún no tiene acceso? Escríbele a Guidesk para unirte a la red.",
+      "noAccessYet": "¿Tu comercio aún no está en la red? Escríbele a tu contacto de Guidesk.",
       "browserNote": "Se abre en el navegador, sin instalar nada"
     },
     "shell": {

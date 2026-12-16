@@ -79,7 +79,20 @@ test("guide v2: «Llegada» and its sheets (spec 036b US6)", async ({ page, brow
   const outOfStay = guest.getByText("Los bloques y el chat se ven igual que durante la estadía.");
   await expect(outOfStay).toHaveCount(0);
   // FR-018 (G-12): the emergency button says «SOS», and its name starts with it.
-  await expect(guest.getByRole("link", { name: "SOS · Emergencia" })).toHaveText("SOS");
+  const sos = guest.getByRole("link", { name: "SOS · Emergencia" });
+  await expect(sos.locator('[aria-hidden="true"]', { hasText: "SOS" })).toHaveText("SOS");
+  // FR-029: the first Tab shows «Saltar al contenido»; the language button says when it is open.
+  await guest.keyboard.press("Tab");
+  const skip = guest.getByRole("link", { name: "Saltar al contenido" });
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport();
+  const language = guest.getByRole("button", { name: /^Idioma: Español/ });
+  await expect(language).toHaveAttribute("aria-expanded", "false");
+  await language.click();
+  await expect(guest.locator("#lang-menu")).toBeVisible();
+  await expect(language).toHaveAttribute("aria-expanded", "true");
+  await guest.keyboard.press("Escape");
+  await expect(language).toHaveAttribute("aria-expanded", "false");
 
   // Spec 036b GH-2: «Llegada», open, three one-line rows with their summaries (FR-032, FR-033).
   const arrival = guest.locator("details.arrival");
@@ -132,6 +145,8 @@ test("guide v2: «Llegada» and its sheets (spec 036b US6)", async ({ page, brow
     const box = await button.boundingBox();
     expect(box!.width, name).toBeGreaterThanOrEqual(44);
     expect(box!.height, name).toBeGreaterThanOrEqual(44);
+    // V2b-3 = B (T029): one face per button, the official mark once its file is in, else the name.
+    await expect(button.locator("svg.map-mark, .map-link-name"), name).toHaveCount(1);
   }
   await expect(guest.locator("iframe")).toHaveCount(0);
   await directions.getByRole("button", { name: "Copiar dirección" }).click();
@@ -170,6 +185,10 @@ test("guide v2: «Llegada» and its sheets (spec 036b US6)", async ({ page, brow
   // and the note after the paragraph says the host sees when.
   await guest.goto(stayLink);
   await guest.locator("a.tile", { hasText: "Bienvenida y check-in" }).click();
+  // FR-027 (G-11): the bar names the block, with a back link of at least 44 × 44 px.
+  await expect(guest.locator(".bar-name")).toHaveText("Bienvenida y check-in");
+  const backLink = (await guest.locator(".bar-back").boundingBox())!;
+  expect(Math.min(backLink.width, backLink.height)).toBeGreaterThanOrEqual(44);
   const sentence = guest.locator("p", { hasText: "Abre la caja de llaves con" });
   const chip = sentence.locator(".locked-chip");
   await expect(chip).toHaveCount(1);

@@ -776,6 +776,17 @@ function wireAsk(): void {
   });
 }
 
+// The language button says whether its menu is open (spec 036b FR-029) ----------------------------
+
+function wireLanguageMenu(): void {
+  const menu = document.getElementById("lang-menu");
+  const button = document.querySelector<HTMLElement>('[popovertarget="lang-menu"]');
+  if (!menu || !button) return;
+  menu.addEventListener("toggle", (event) => {
+    button.setAttribute("aria-expanded", String((event as ToggleEvent).newState === "open"));
+  });
+}
+
 // A business gallery's arrows (spec 036b FR-012): one photo per press, off at either end ----------
 
 function wireGallery(): void {
@@ -966,6 +977,7 @@ function start(): void {
   wireSheets();
   wireAsk();
   wireGallery();
+  wireLanguageMenu();
   wireMap();
   wireInstall();
   wireExtras();

@@ -40,6 +40,8 @@ test("the home page explains Guidesk, shows the plans, and starts free (US1)", a
     await expect(page.locator(`#${id} h2`)).toBeVisible();
   }
 
+  // Spec 036b FR-025: the compare table is for 768 px and wider (phones get cards, below).
+  await page.setViewportSize({ width: 1280, height: 900 });
   const plans = page.locator("#plans");
   // Spec 034a FR-014: a plan per property, with its price and replies; no seats row.
   await expect(plans.getByText("Gratis hasta 2 propiedades, sin tarjeta.", { exact: false })).toBeVisible();
@@ -63,6 +65,11 @@ test("the home page explains Guidesk, shows the plans, and starts free (US1)", a
     "/es/privacy",
   );
   await expect(footer.getByRole("link", { name: "Términos" })).toHaveAttribute("href", "/es/terms");
+  // Spec 036b FR-024: businesses find their sign-in from the footer.
+  await expect(footer.getByRole("link", { name: "Para comercios" })).toHaveAttribute(
+    "href",
+    "/es/provider/sign-in",
+  );
   await expect(footer.getByText(/© \d{4} /)).toBeVisible();
 
   const origin = new URL(baseURL ?? PORTAL_URL).origin;
@@ -71,10 +78,91 @@ test("the home page explains Guidesk, shows the plans, and starts free (US1)", a
   await page.getByRole("link", { name: "English" }).click();
   await expect(page).toHaveURL(/\/en$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your home answers for you.");
-  await expect(page.locator("#plans").getByText("a month per property")).toHaveCount(3);
+  await expect(page.locator("#plans table").getByText("a month per property")).toHaveCount(3);
 
   await page.getByRole("link", { name: "Start free" }).first().click();
   await expect(page).toHaveURL(/\/en\/sign-in$/);
+});
+
+test("on a phone the plans are cards and the hero starts high (spec 036b FR-025)", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await page.goto("/es");
+  const headline = await page.getByRole("heading", { level: 1 }).boundingBox();
+  expect(headline!.y).toBeLessThan(844 / 4);
+  const mockup = await page.locator(".home-hero img").first().boundingBox();
+  expect(mockup!.y).toBeLessThan(844);
+
+  const plans = page.locator("#plans");
+  await expect(plans.getByRole("table")).toBeHidden();
+  const cards = plans.locator(".plan-card");
+  await expect(cards).toHaveCount(3);
+  for (const [index, price] of ["USD 0", "USD 5", "USD 10"].entries()) {
+    await expect(cards.nth(index)).toContainText(price);
+  }
+  await expect(cards.first()).toContainText("Hasta 2");
+  await expect(cards.first().getByRole("link", { name: "Empieza gratis" })).toBeVisible();
+  await cards.last().scrollIntoViewIfNeeded();
+  const sideways = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(sideways).toBeLessThanOrEqual(0);
+  await expectNoViolations(page, "/es at 390");
+  await context.close();
+});
+
+test("a legal page opened from the guide has a plain header (spec 036b FR-024)", async ({
+  page,
+}) => {
+  await page.goto("/es/privacy?from=guide");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Política de privacidad");
+  const header = page.locator(".public-header");
+  await expect(header.locator("img.brand-logo")).toBeVisible();
+  await expect(header.getByRole("link")).toHaveCount(0);
+  const footer = page.locator(".public-footer");
+  await expect(footer.getByRole("link", { name: "Términos" })).toHaveAttribute(
+    "href",
+    "/es/terms?from=guide",
+  );
+  await expect(footer.getByRole("link", { name: "English" })).toHaveAttribute(
+    "href",
+    "/en/privacy?from=guide",
+  );
+  await expectNoViolations(page, "/es/privacy?from=guide");
+});
+
+test("legal lines stay short and the contents stay beside them (spec 036b FR-026)", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  await page.goto("/es/terms");
+  const widths = await page.evaluate(() => {
+    const text = document.querySelector(".legal-text")!;
+    const probe = document.createElement("div");
+    probe.style.width = "68ch";
+    text.querySelector("p")!.after(probe);
+    const limit = probe.getBoundingClientRect().width;
+    probe.remove();
+    const widest = Math.max(
+      ...[...document.querySelectorAll(".legal p, .legal li")].map(
+        (node) => node.getBoundingClientRect().width,
+      ),
+    );
+    return { limit, widest };
+  });
+  expect(widths.widest).toBeLessThanOrEqual(widths.limit + 1);
+
+  const toc = page.locator(".legal-toc");
+  const text = page.locator(".legal-text");
+  expect((await toc.boundingBox())!.x).toBeLessThan((await text.boundingBox())!.x);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const stuck = (await toc.boundingBox())!;
+  expect(stuck.y).toBeGreaterThanOrEqual(48);
+  expect(stuck.y + stuck.height).toBeLessThanOrEqual(900);
+  await context.close();
 });
 
 test("the privacy policy and the terms say what Guidesk does (US2)", async ({ page }) => {

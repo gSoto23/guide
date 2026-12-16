@@ -26,7 +26,7 @@ export interface Icons {
 }
 
 /** The icons' file names in docs/brand/icons, by the name the pages use. */
-export const ICON_FILES: Record<keyof Icons, string> = {
+const ICON_FILES: Record<keyof Icons, string> = {
   favicon: "favicon.svg",
   appleTouch: "apple-touch-icon.png",
   icon192: "icon-192.png",

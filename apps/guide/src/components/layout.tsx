@@ -21,6 +21,8 @@ interface LayoutProps extends PageChrome {
   guide?: GuideChrome;
   /** Feature 023: the iOS back link in the header ("‹ Home"). */
   back?: { href: string; label: string };
+  /** Spec 036b FR-027: a sub-page's title for the bar. */
+  pageTitle?: string;
   /** Feature 023: the home's cover carries the large title, so the bar starts see-through. */
   hero?: boolean;
   /** Feature 023: the tab bar entry for this page. */
@@ -53,6 +55,7 @@ export function Layout({
   title,
   guide,
   back,
+  pageTitle,
   hero,
   tab,
   clientTexts,
@@ -113,6 +116,7 @@ export function Layout({
           locale={locale}
           guide={guide}
           back={back}
+          pageTitle={pageTitle}
           hero={hero}
           tab={tab}
           chatAssets={{ script: assets.chatScript, style: assets.chatStyle }}

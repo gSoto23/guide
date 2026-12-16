@@ -44,6 +44,13 @@ test("a business access signs in, sees the welcome once and is active in A2 (T02
   await expect(caja.getByRole("heading", { name: "Entra a tu panel", level: 1 })).toBeVisible();
   await expect(caja.getByText("Guidesk para comercios")).toBeVisible();
   await expect(caja.getByRole("button", { name: "Entrar con passkey" })).toHaveCount(0);
+  // Spec 036b FR-022 (V2b-1 = A): text written for businesses, and no link to ask for access.
+  await expect(caja.locator(".auth-tagline")).toHaveText(
+    "Huéspedes de las casas cercanas, directo a tu comercio.",
+  );
+  await expect(
+    caja.getByText("¿Tu comercio aún no está en la red? Escríbele a tu contacto de Guidesk."),
+  ).toBeVisible();
   await expectNoViolationsAtBothSizes(caja, "provider sign-in");
   await signInAsAccess(caja, email);
 

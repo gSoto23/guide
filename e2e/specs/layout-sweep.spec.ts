@@ -1,13 +1,18 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readyPlace, seedBusiness, stayLink, type BenefitsPlace } from "../helpers/benefits";
+import { addExtra } from "../helpers/extras";
 import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
+import { businessIdOf } from "../helpers/provider";
 import { expectNoViolations, openAdmin, signInAsStaff } from "../helpers/staff";
+import { expectWholeWords } from "../helpers/text";
 
 /**
  * Spec 035 (UX V2a) R13: every host and admin page at 390, 1280 and 1440 px keeps the shared
  * rules: at most one filled button in view, no sideways scroll, segmented controls on one line
  * and selects wide enough for their choice. axe checks each page at 390 and 1280 px (T042). Admin
  * pages at 390 px are also saved as screenshots in the run's output for the phone pass (not
- * committed).
+ * committed). Spec 036b SC-007 (T068): the guest guide and the public pages at the same widths
+ * keep every word whole and never scroll sideways.
  */
 const WIDTHS = [390, 1280, 1440] as const;
 
@@ -143,4 +148,77 @@ test("admin pages keep the shared layout rules at 390, 1280 and 1440 px", async 
     .evaluateAll((boxes) => boxes.map((box) => Math.round(box.getBoundingClientRect().top)));
   expect(tops).toHaveLength(3);
   expect(new Set(tops).size, "Compras filters on one line").toBe(1);
+});
+
+/** Lima (UTC−5): no other spec puts houses or businesses in Peru. */
+const SWEEP_PLACE: BenefitsPlace = {
+  country: "PE",
+  timeZone: "America/Lima",
+  pin: { latitude: -12.0464, longitude: -77.0428 },
+  zone: { slug: "prueba-e2e-lima", name: "Prueba Lima", prefix: "EPE" },
+};
+
+async function expectNoSideways(page: Page, where: string): Promise<void> {
+  const sideways = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(sideways, `${where}: sideways scroll`).toBeLessThanOrEqual(0);
+}
+
+test("the guest guide and the public pages keep whole words at 390, 1280 and 1440 px (spec 036b SC-007)", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(600_000);
+  const business = `Soda Barrido ${Date.now() % 1_000_000}`;
+  readyPlace(SWEEP_PLACE);
+  seedBusiness(SWEEP_PLACE, {
+    name: business,
+    category: "food",
+    discount: 10,
+    conditionEs: "En consumo en el local",
+  });
+  await signIn(page, uniqueEmail("layout-guest"));
+  const guide = await publishGuide(page, { name: "Casa Barrido", place: SWEEP_PLACE });
+  const extra = await addExtra(page, guide, { name: { es: "Traslado al aeropuerto" }, price: 40 });
+  const stay = await addStay(page, guide, 0);
+  const link = await stayLink(page, guide, stay.id);
+
+  const context = await browser.newContext({ locale: "es-CR" });
+  const guest = await context.newPage();
+  const visitorContext = await browser.newContext({ locale: "es-CR" });
+  const visitor = await visitorContext.newPage();
+  await guest.goto(link);
+  await expect(guest).toHaveURL(/\/es$/);
+  const home = guest.url();
+  const block = (await guest.locator("a.tile").first().getAttribute("href"))!;
+  const guestRoutes = [
+    home,
+    `${home}/arrival`,
+    new URL(block, home).href,
+    `${home}/benefits`,
+    `${home}/benefits/${businessIdOf(business)}`,
+    `${home}/extras`,
+    `${home}/extras/${extra.id}`,
+  ];
+  const publicRoutes = ["/es", "/es/sign-in", "/es/provider/sign-in", "/es/privacy"];
+  for (const width of WIDTHS) {
+    await guest.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    for (const route of guestRoutes) {
+      await guest.goto(route);
+      await expect(guest.locator("h1").first()).toBeAttached();
+      const where = `${new URL(route).pathname.split("/").slice(3).join("/") || "home"} at ${width} px`;
+      await expectNoSideways(guest, where);
+      await expectWholeWords(guest, "main", where);
+    }
+    await visitor.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    for (const route of publicRoutes) {
+      await visitor.goto(route);
+      await expect(visitor.locator("h1").first()).toBeVisible();
+      await expectNoSideways(visitor, `${route} at ${width} px`);
+      await expectWholeWords(visitor, "main", `${route} at ${width} px`);
+    }
+  }
+  await context.close();
+  await visitorContext.close();
 });

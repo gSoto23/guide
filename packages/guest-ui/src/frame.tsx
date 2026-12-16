@@ -133,6 +133,7 @@ function Destinations({
 function Bar({
   guide,
   back,
+  pageTitle,
   hero,
   tab,
   chatAssets,
@@ -140,6 +141,7 @@ function Bar({
 }: {
   guide: GuideChrome;
   back?: { href: string; label: string } | undefined;
+  pageTitle?: string | undefined;
   hero?: boolean | undefined;
   tab?: GuestTab | undefined;
   chatAssets: ChatAssets;
@@ -157,9 +159,16 @@ function Bar({
         ) : (
           <span className="bar-spacer" />
         )}
-        <a className="bar-name truncate-name" href={guide.homeHref}>
-          {guide.propertyName}
-        </a>
+        {/* Spec 036b FR-027 (G-11): a sub-page's bar names the page; its h1 is the heading. */}
+        {pageTitle ? (
+          <span className="bar-name truncate-name" aria-hidden="true">
+            {pageTitle}
+          </span>
+        ) : (
+          <a className="bar-name truncate-name" href={guide.homeHref}>
+            {guide.propertyName}
+          </a>
+        )}
         <nav className="topnav" aria-label={t("tabs.label")}>
           <Destinations
             guide={guide}
@@ -177,6 +186,8 @@ function Bar({
                 type="button"
                 className="bar-button bar-lang"
                 popoverTarget="lang-menu"
+                // Spec 036b FR-029: the script follows the menu's toggle (popovers set no state).
+                aria-expanded="false"
                 aria-label={t("nav.languageButton", { language: t(`languages.${current.code}`) })}
               >
                 <Icon data={globe} size={17} />
@@ -257,6 +268,8 @@ export interface GuestFrameProps {
   guide?: GuideChrome | undefined;
   /** Feature 023: the iOS back link in the header ("‹ Home"). */
   back?: { href: string; label: string } | undefined;
+  /** Spec 036b FR-027: a sub-page's title, shown in the bar in place of the house name. */
+  pageTitle?: string | undefined;
   /** Feature 023: the home's cover carries the large title, so the bar starts see-through. */
   hero?: boolean | undefined;
   /** Feature 023: the tab bar entry for this page. */
@@ -285,6 +298,7 @@ export function GuestFrame({
   locale,
   guide,
   back,
+  pageTitle,
   hero,
   tab,
   chatAssets,
@@ -299,10 +313,18 @@ export function GuestFrame({
   return (
     <>
       <a className="skip" href="#main">
-        {t("nav.home")}
+        {t("nav.skip")}
       </a>
       {guide ? (
-        <Bar guide={guide} back={back} hero={hero} tab={tab} chatAssets={chatAssets} t={t} />
+        <Bar
+          guide={guide}
+          back={back}
+          pageTitle={pageTitle}
+          hero={hero}
+          tab={tab}
+          chatAssets={chatAssets}
+          t={t}
+        />
       ) : null}
       <div id="offline-banner" className="banner" role="status" hidden />
       {/* The guide's script fills the notice. The preview's view outside a stay shows the one an

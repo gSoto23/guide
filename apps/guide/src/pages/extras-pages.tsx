@@ -198,7 +198,10 @@ export function ExtrasPage(input: ExtrasPageInput) {
                 className="extra-name"
                 lang={extra.language !== locale ? extra.language : undefined}
               >
-                <a href={`${base}/${extra.id}`}>{extra.name}</a>
+                {/* Spec 036b FR-028 (G-15): this link covers the card, photo included. */}
+                <a className="card-link" href={`${base}/${extra.id}`}>
+                  {extra.name}
+                </a>
               </h2>
               <p className="extra-price">{priceOf(extra, t, locale)}</p>
               {extra.description ? (
@@ -239,6 +242,7 @@ export function ExtraPage(input: ExtrasPageInput & { extra: GuestExtra }) {
       title={`${extra.name} · ${guide.propertyName}`}
       guide={guideChrome(input, `/extras/${extra.id}`)}
       back={{ href: `/g/${guide.publicId}/${locale}/extras`, label: t("tabs.extras") }}
+      pageTitle={extra.name}
       tab="extras"
       clientTexts={extrasTexts(t)}
     >
