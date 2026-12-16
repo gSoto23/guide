@@ -471,6 +471,8 @@ legend {
 
 .facts-list dd {
   margin: 0;
+  /* A long time zone breaks before it runs past a phone's edge. */
+  overflow-wrap: anywhere;
 }
 
 /* Listing extraction and listing content (US2). */
@@ -2167,8 +2169,11 @@ button {
   border-radius: var(--radius-sm);
 }
 
+/* V1 FD 16: a house without a cover photo takes a band, not a photo's height. */
 .property-thumb-empty {
   display: grid;
+  aspect-ratio: auto;
+  height: 4.5rem;
   place-items: center;
   color: var(--color-tint);
   background: var(--color-tile);
@@ -2976,7 +2981,8 @@ div.segmented > .button[aria-current="true"],
   margin: 0 0 var(--space-4);
 }
 
-.property-aside > * {
+.property-aside > *,
+.card + .property-cover-area {
   margin-top: var(--space-4);
 }
 
@@ -5201,22 +5207,6 @@ html:has(.save-bar) {
   width: auto;
 }
 
-.hours-list {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-}
-
-.hours-list > div {
-  display: grid;
-  grid-template-columns: 7rem 1fr;
-  gap: var(--space-2);
-}
-
-.hours-list dd {
-  margin: 0;
-}
-
 .photo-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
@@ -6294,6 +6284,11 @@ html:has(.save-bar) {
   display: grid;
   gap: var(--space-4);
   margin-block: var(--space-4);
+}
+
+/* V1 FD 14: a new account's first steps come before the tiles. */
+.card + .stat-tiles {
+  margin-top: var(--space-4);
 }
 
 .home-day {

@@ -39,7 +39,7 @@ test("quickstart 7: a manual becomes suggestions; bad files are refused", async 
   await page.getByLabel(/^Máximo de huéspedes/).fill("4");
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
-  await expect(page.getByRole("heading", { name: "Casa Manatí" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Casa Manatí", level: 1 })).toBeVisible();
   await page.getByRole("link", { name: "Abrir la guía" }).click();
   await expect(page.getByRole("heading", { name: "Casa Manatí · Guía" })).toBeVisible();
   await page.getByRole("link", { name: /^Electrodomésticos y cómo usarlos/ }).click();

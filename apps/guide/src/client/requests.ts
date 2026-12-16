@@ -63,6 +63,26 @@ export function requestCard(
   };
 }
 
+/**
+ * The link under the extras page's title (V1 FD 9), «1 pedido pendiente»: the stay's requests and
+ * bookings still waiting for an answer, or empty when nothing waits.
+ */
+export function pendingLabel(
+  requests: readonly Pick<ExtraRequest, "status">[],
+  bookings: readonly { status: string }[],
+  text: (key: string, values?: Record<string, number>) => string,
+): string {
+  const orders = requests.filter((request) => request.status === "waiting").length;
+  const reserved = bookings.filter(
+    (booking) => booking.status === "pending" || booking.status === "proposed",
+  ).length;
+  const count = orders + reserved;
+  if (count === 0) return "";
+  if (orders > 0 && reserved > 0) return text("extras.pending.both", { count });
+  const kind = orders > 0 ? "request" : "booking";
+  return text(`extras.pending.${kind}${count === 1 ? "One" : "Other"}`, { count });
+}
+
 /** Where the browser goes after a saved request: the API's WhatsApp or email link, if safe. */
 export function channelTarget(request: ExtraRequest): string | null {
   return safeChannelUrl(request);

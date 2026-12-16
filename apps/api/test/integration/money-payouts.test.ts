@@ -15,7 +15,7 @@ import { queryCounter } from "./provider-helpers.js";
 import { createTestApp } from "./test-app.js";
 
 /**
- * Spec 031 US5 (T032; FR-031 to FR-038): «Pagos a hosts» (A6). Five fictional hosts in Georgetown,
+ * Spec 031 US5 (T032; FR-031 to FR-038): «Pagos a anfitriones» (A6). Five fictional hosts in Georgetown,
  * Guyana, where no other test file puts any, each with one purchase 120 days ago: A (₡9,400,
  * SINPE Móvil) and E (₡5,500, IBAN) are ready, B (₡3,000) passes to next month, C (₡6,000) has no
  * details, and D's business has not paid its statement. Staff ask C for details, export the bank

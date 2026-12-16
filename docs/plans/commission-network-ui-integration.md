@@ -474,6 +474,9 @@ with the stay's data. Portal routes sit under `/{locale}`.
   6. «Mis pedidos y reservas»: host requests and business bookings, each with its status
      (Aprobado, Pendiente, Rechazado with the reason, Confirmada).
   7. Outside a stay, «Pedir» is not offered (G8).
+- **Changed by the founder on 2026-12-15 (V1, FD 9):** the extras still come first. When a request or
+  a booking waits for an answer, «1 pedido pendiente ›» under the title links down to «Mis pedidos y
+  reservas».
 - **Reuses:** `.extras`/`.extra` cards, the request script, `.sheet`, the `.requests` list.
 - **New:** `ActionSheetForm` (request variant), `ChannelChoice`, `MyRequestsList`, guide
   `StatusPill`. «Enviar por WhatsApp» is a `WhatsAppButton` (C4, Q19); «Correo» stays a selva or gray
@@ -572,6 +575,8 @@ with the stay's data. Portal routes sit under `/{locale}`.
      datos de pago ›.
   5. «Primeros pasos · 3 de 5»: a progress bar and Propiedad, Guía, Calendario, Compartir, Datos de
      pago. Hidden when done.
+- **Changed by the founder on 2026-12-15 (V1, FD 14):** for a new account, with no house or no
+  published guide, «Primeros pasos» goes first. It goes last for every other account.
 - **Reuses:** `PageHeader`, `.metric-grid`, `.card`, and `SetupSteps` (022) laid out as a
   horizontal checklist.
 - **New:** `AttentionList`, `ArrivalsList`, `StepsProgress`.
@@ -595,6 +600,8 @@ with the stay's data. Portal routes sit under `/{locale}`.
   5. «+ Agregar propiedad · A mano o con Excel».
   6. «Plan de este mes»: USD 20, «2 Pro · 1 Business · 1 Free», «Respuestas: 212 de 450», «Ver
      plan ›».
+- **Changed by the founder on 2026-12-15 (V1):** the search and the chips show only with more than 6
+  houses, and a house without a cover photo gets a short band in place of the photo (FD 16).
 - **Reuses:** `PropertyList` data, cover thumbnails (016), the list search, badges.
 - **New:** `PropertyCard`, `AddTile`, `PlanSummaryCard`, `FilterChips`.
 - **Phone:** one column; the add tile and the plan card after the list.
@@ -648,6 +655,9 @@ with the stay's data. Portal routes sit under `/{locale}`.
   5. «Enlace de la propiedad»: link, Copiar, QR.
   6. «Estadía de hoy»: dates · channel · guests, «Código de beneficios LF-7K3Q», «Ver estadía ›».
   7. «Este mes en Casa Colibrí»: aperturas, preguntas respondidas, compras en la red, ₡ ganados.
+- **Changed by the founder on 2026-12-15 (V1):** on the phone, while a stay is active, «Estadía de
+  hoy» goes right after the tabs and the house's name, before the photo and the facts. The desktop
+  keeps it in the side column.
 - **Tab routes:**
 
   | Tab | Route |
@@ -705,6 +715,9 @@ with the stay's data. Portal routes sit under `/{locale}`.
      - «Ayuda con IA · 18 de 30 este mes»: Entrevista ›, Leer el anuncio ›, Borrador ›;
      - «No se descuenta de las respuestas del chat»;
      - «Compartir con otras propiedades» (Q3; the pages doc describes it and does not draw it).
+- **Changed by the founder on 2026-12-15 (V1, FD 19):** the editing pane's order is photo, name,
+  «Agregar al bloque», «Ayuda con IA», what guests ask and is still missing, then the block's
+  content. A new item takes the focus where it was added.
 - **«Más» menu (Q4):** in the builder header, next to Vista previa: Versiones, Traducciones and
   Datos protegidos. Each opens today's sub-page (`versions`, `translations`, `locked-fields`)
   restyled, with a back link to the builder. The host edits the English text in Traducciones.
@@ -854,6 +867,8 @@ with the stay's data. Portal routes sit under `/{locale}`.
   5. «QR de la guía · Para pegar en la casa · Descargar QR».
   6. «Descargar PDF para imprimir».
   7. «Primeros socios · Guidesk te lo imprime y te lo lleva · Pedir impresión ›».
+- **Changed by the founder on 2026-12-15 (V1, FD 25):** the link's card with «Copiar enlace» goes
+  first; the reminder to schedule the message is a line in the message's card, not a banner.
 - **Reuses:** `ShareScreen`, `CopyButton`, the QR endpoints, the 017 two-column share layout.
 - **New:** `PrintKit` (previews and the PDF), the print request action.
 - **Phone:** one column.
@@ -874,6 +889,8 @@ with the stay's data. Portal routes sit under `/{locale}`.
   4. «Datos de pago»: «SINPE Móvil · 8••• ••34», «Guardado cifrado · también acepta IBAN»,
      «Cambiar ›».
   5. «Cómo se paga»: the rules.
+- **Changed by the founder on 2026-12-15 (V1, FD 26):** a share under the minimum names the month it
+  passes to, «Pasa a enero», here and in A6.
 - **Reuses:** `.metric-grid`, `.data-table`, `StepUpDialog` (changing payout data), the masked
   display from today's `PayoutsView`.
 - **New:** `LedgerTable` (host mode), `PayoutDetailsForm` (IBAN or SINPE Móvil, encrypted),
@@ -951,6 +968,8 @@ with the stay's data. Portal routes sit under `/{locale}`.
   5. «Ponla en la pantalla de inicio».
   6. «Empezar a validar».
   7. The tab bar.
+- **Changed by the founder on 2026-12-15 (V1, FD 30):** on the welcome, «Empezar a validar» comes
+  before the home-screen instructions.
 - **Reuses:** `SignInForm`, `VerifyCodeForm`, `ConsentLine`.
 - **New:** `OfferCallout` (provider summary), `HowItWorksSteps`, `Notice`, and `InstallCard` in
   its shortcut variant. «Ponla en la pantalla de inicio» adds a home-screen shortcut that opens in
@@ -1003,6 +1022,9 @@ with the stay's data. Portal routes sit under `/{locale}`.
   6. «Guidesk guarda la hora y la ubicación». The location is required (C18).
   7. «Registrar compra».
   8. «El huésped gana 1 punto por cada ₡1 000».
+- **Changed by the founder on 2026-12-15 (V1, FD 31):** on the saved page, «Validar otro código» is
+  the main button and «Ver en Compras» the secondary one. A purchase kept on the phone has no second
+  banner there; the page turns into «Compra registrada» once it is sent.
 - **Location (C18):**
   - At the first purchase, the panel asks for the location once, with a one-line reason.
   - If the permission is denied, or the location is unavailable or times out, «Registrar compra»
@@ -1152,6 +1174,9 @@ All admin routes sit under `/{locale}/admin` and use the admin frame (§4.2).
        del host 2 %», «El comercio paga 5 %», and the condition;
      - «Accesos al panel · + Agregar»: email and role (Dueño / Caja);
      - «Mandar aviso» and «Sacar de la red».
+- **Changed by the founder on 2026-12-15 (V1, FD 33 to 35):** the detail's order is the offer,
+  «Accesos al panel», Dirección, Horario, Redes y fotos, Reservas and Historial. «Horario» is one
+  line with equal days grouped: «Lun–Vie 08:00–17:00 · Sáb 09:00–13:00 · Dom cerrado».
 - **New:**
   - `MasterDetail` layout.
   - `BusinessForm`: category, zone, address (`AddressFields` and `MapPicker`, shared with H5),
@@ -1263,7 +1288,9 @@ All admin routes sit under `/{locale}/admin` and use the admin frame (§4.2).
   4. «Recarga de respuestas»: «Casa Lapa llegó a 50 de 50»; +50, +100, «Otra cantidad»; «El precio
      de las recargas está por definir».
   5. «Límites y herramientas»: Ayuda con IA por propiedad (30 al mes), Precio por volumen (Editar
-     ›), Cuenta de demostración (Crear ›), «Reemplaza los comandos del founder».
+     ›), Cuenta de demostración (Crear ›).
+- **Changed by the founder on 2026-12-15 (V1, FD 39):** the list filters by state, «Todas», «Tarjeta
+  falló» and «Llegó al tope», so the accounts with no replies left stand out.
 - **New:** `TopUpControl`, a volume-price dialog, the demo-account action, the plan `StatusPill`.
 - **Phone:** stacked rows; the cards below.
 - **Desktop:** as drawn.

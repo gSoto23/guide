@@ -87,10 +87,10 @@ test("the owner saves a card, picks each house's plan and removes the card", asy
   await fillCostaRicaAddress(page, "Calle Ficticia 123", "Sámara");
   await placePin(page, "Sámara");
   await page.getByLabel(/^Máximo de huéspedes/).fill("4");
-  await plan.selectOption({ label: "Business · USD 10 al mes" });
+  await plan.selectOption({ label: "Business · USD\u00a010 al mes" });
   await expectAccessible(page, "a new house with its plan");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
-  await expect(page.getByRole("heading", { name: second })).toBeVisible();
+  await expect(page.getByRole("heading", { name: second, level: 1 })).toBeVisible();
   await expect(page.getByLabel(`Plan de ${second}`)).toHaveValue("business");
 
   // An admin of the account reads the plans and the card, and changes nothing.
@@ -168,7 +168,7 @@ test("a month that could not be charged shows everywhere until staff try it agai
   await signInAsStaff(staff, "billing-staff");
   await staff.setViewportSize({ width: 1280, height: 900 });
   await openAdmin(staff, "/accounts");
-  await staff.getByLabel("Solo tarjeta falló").check();
+  await staff.getByRole("button", { name: "Tarjeta falló", exact: true }).click();
   await staff.getByLabel("Buscar cuenta o correo").fill(email);
   const row = staff.locator(".ledger-table tbody tr");
   await expect(row).toHaveCount(1);

@@ -77,7 +77,7 @@ describe("the property grid (spec 032a US2, T015)", () => {
     } as unknown as PlanSummary;
     const html = render(createElement(PlanSummaryCard, { locale: "es", summary }));
     expect(html).toContain("Plan de este mes");
-    expect(html).toContain("USD 20 al mes");
+    expect(html).toContain("USD\u00a020 al mes");
     // Spec 034b B6: the pilot charges nothing.
     expect(html).toContain("Durante el piloto no se cobra.");
     expect(html).toContain("2 Pro · 1 Business · 1 Free");

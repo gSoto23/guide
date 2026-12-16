@@ -81,7 +81,8 @@ houses still follows.
 ### GET /v1/admin/accounts
 
 Gains the query `status=card_failed` and the statuses `card_failed` («Tarjeta falló») and `no_card`
-(«Sin tarjeta»), after `demo` and before `at_cap`.
+(«Sin tarjeta»), after `demo` and before `at_cap`. Since 2026-12-15 (V1, FD 39) the query also takes
+`status=at_cap`, the accounts that read «Llegó al tope».
 
 ### GET /v1/admin/accounts/:workspaceId
 

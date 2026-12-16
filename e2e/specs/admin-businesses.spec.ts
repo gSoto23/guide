@@ -89,6 +89,9 @@ test("staff create a business, add its photo, offer and accesses, and change its
   await expect(detail.getByRole("heading", { name })).toBeVisible();
   await expect(detail.locator(".business-detail-header")).toContainText("Activo");
   await expect(detail).toContainText("Faltan datos");
+  // V1 FD 33 to 35: the offer and the panel's access come first, and the week fits on one line.
+  await expect(detail.getByRole("heading", { level: 3 }).first()).toHaveText("Oferta");
+  await expect(detail.getByText("Lun 08:00–17:00 · Mar–Dom cerrado")).toBeVisible();
   // Spec 030 R4: this month's confirmed bookings with no purchase (counted in the API tests).
   await expect(detail.locator("[data-bookings-without-purchase]")).toHaveText(
     "Ninguna reserva confirmada sin compra este mes.",

@@ -76,6 +76,16 @@ describe("Inicio (spec 032a US1, T014)", () => {
     expect(html).toContain('href="/es/earnings">Datos de pago</a>');
   });
 
+  it("puts «Primeros pasos» first for a new account, and last once a guide is published", () => {
+    const before = (html: string, first: string, second: string) =>
+      html.indexOf(first) < html.indexOf(second);
+    expect(before(render(OWNER), "Llegan hoy", "Primeros pasos")).toBe(true);
+    for (const key of ["property", "guide"]) {
+      const steps = OWNER.steps.map((step) => (step.key === key ? { ...step, done: false } : step));
+      expect(before(render({ ...OWNER, steps }), "Primeros pasos", "Llegan hoy"), key).toBe(true);
+    }
+  });
+
   it("gives an invitado three tiles and four steps, and hides the steps once done", () => {
     const agent: HomeSummary = {
       ...OWNER,

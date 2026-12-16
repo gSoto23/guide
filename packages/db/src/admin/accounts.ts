@@ -2,7 +2,9 @@ import { sql, type SQL } from "drizzle-orm";
 import {
   activeHouses,
   isPlan,
+  monthBounds,
   monthlyTotalCents,
+  PLAN_REPLIES,
   type ChargeState,
   type PaidPlan,
   type Plan,
@@ -123,6 +125,29 @@ function statusOf(
   return used >= limit && balance === 0 ? "at_cap" : "ok";
 }
 
+/**
+ * `statusOf`'s «Llegó al tope» for a filter over every account (V1 FD 39): the same order of
+ * statuses, and the cap of `replyCap`. The integration test holds the two together.
+ */
+function atCap(now: Date): SQL {
+  const used = sql`(SELECT coalesce(sum(u.replies), 0) FROM chat_usage_daily u
+     WHERE u.workspace_id = w.id AND u.day >= ${monthBounds(now).firstDay}::date)`;
+  const plans = sql`(SELECT (CASE WHEN count(*) = count(*) FILTER (WHERE p.plan IN ('pro', 'business'))
+                    AND count(*) > 0 THEN 0 ELSE ${PLAN_REPLIES.freeBase}::int END)
+            + count(*) FILTER (WHERE p.plan = 'pro') * ${PLAN_REPLIES.pro}::int
+            + count(*) FILTER (WHERE p.plan = 'business') * ${PLAN_REPLIES.business}::int
+       FROM property p WHERE p.workspace_id = w.id AND p.status = 'active')`;
+  return sql`(NOT w.demo
+    AND coalesce(${UNPAID_RESULT}, '') NOT IN ('declined', 'no_card')
+    AND ${used} >= CASE
+      WHEN EXISTS (SELECT 1 FROM plan_charge ch WHERE ch.workspace_id = w.id
+                    AND ch.failed_on IS NOT NULL AND ch.resolved_on IS NULL)
+      THEN ${PLAN_REPLIES.freeBase}::int
+      ELSE coalesce(w.ai_reply_monthly_limit, ${plans}) END
+    AND NOT EXISTS (SELECT 1 FROM ai_top_up a WHERE a.workspace_id = w.id
+                     AND a.replies_used < a.replies_granted AND a.expires_at > ${now}))`;
+}
+
 interface AccountRow {
   [column: string]: unknown;
   id: string;
@@ -166,16 +191,17 @@ export async function listAccounts(
     page?: number;
     now?: Date;
     includeDemo?: boolean;
-    /** «Tarjeta falló» (spec 034b US5). */
-    cardFailed?: boolean;
+    /** «Tarjeta falló» (spec 034b US5) or «Llegó al tope» (V1 FD 39). */
+    status?: "card_failed" | "at_cap";
   } = {},
 ): Promise<AccountsPage> {
+  const now = options.now ?? new Date();
   // Spec 035 FR-012: demo accounts are listed and counted only with «Incluir demo».
   const where = sql`${matching(options.q ?? "")}
     ${options.includeDemo ? sql`` : sql`AND NOT w.demo`}
-    ${options.cardFailed ? sql`AND ${UNPAID_RESULT} = 'declined'` : sql``}`;
+    ${options.status === "card_failed" ? sql`AND ${UNPAID_RESULT} = 'declined'` : sql``}
+    ${options.status === "at_cap" ? sql`AND ${atCap(now)}` : sql``}`;
   const page = Math.max(1, options.page ?? 1);
-  const now = options.now ?? new Date();
   const totals = await db.execute<{ accounts: number; properties: number }>(sql`
     SELECT count(*)::int AS accounts,
            coalesce(sum((SELECT count(*) FROM property p

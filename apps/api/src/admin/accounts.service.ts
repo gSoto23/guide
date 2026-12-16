@@ -75,7 +75,7 @@ export class AccountsService {
       q: query.q,
       page: query.page,
       includeDemo: query.includeDemo === "true",
-      cardFailed: query.status === "card_failed",
+      status: query.status,
     });
   }
 

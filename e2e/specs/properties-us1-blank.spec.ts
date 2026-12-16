@@ -70,7 +70,7 @@ test("quickstart 1 and 2: blank property, zone choice, agent view, and the limit
 
   await fillCostaRica(owner, "Casa Colibrí");
   await owner.getByRole("button", { name: "Guardar propiedad" }).click();
-  await expect(owner.getByRole("heading", { name: "Casa Colibrí" })).toBeVisible();
+  await expect(owner.getByRole("heading", { name: "Casa Colibrí", level: 1 })).toBeVisible();
   await expect(owner.getByText("Lista para la guía")).toBeVisible();
   expect(outside, "requests outside Guidesk").toEqual([]);
 
@@ -96,7 +96,7 @@ test("quickstart 1 and 2: blank property, zone choice, agent view, and the limit
   await agent.getByRole("button", { name: "Aceptar invitación" }).click();
   await expect(agent.getByText(/Ya formas parte de/)).toBeVisible();
   await agent.goto(propertyUrl);
-  await expect(agent.getByRole("heading", { name: "Casa Colibrí" })).toBeVisible();
+  await expect(agent.getByRole("heading", { name: "Casa Colibrí", level: 1 })).toBeVisible();
   await expect(agent.getByText("Puedes ver esta propiedad")).toBeVisible();
   await expect(agent.getByRole("button", { name: "Editar datos" })).toHaveCount(0);
 
@@ -104,7 +104,7 @@ test("quickstart 1 and 2: blank property, zone choice, agent view, and the limit
   await owner.goto("/es/properties/new/blank");
   await fillCostaRica(owner, "Casa Búho");
   await owner.getByRole("button", { name: "Guardar propiedad" }).click();
-  await expect(owner.getByRole("heading", { name: "Casa Búho" })).toBeVisible();
+  await expect(owner.getByRole("heading", { name: "Casa Búho", level: 1 })).toBeVisible();
   await owner.goto("/es/properties");
   await expect(owner.getByText("Propiedades Free: 2 de 2")).toBeVisible();
   await expect(owner.getByText(/Ya tienes 2 propiedades Free/)).toBeVisible();

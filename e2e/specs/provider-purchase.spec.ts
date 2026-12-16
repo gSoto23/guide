@@ -80,6 +80,8 @@ test("a purchase with photo and location, Mis puntos, correction and cancellatio
   await expect(caja.getByRole("heading", { name: "Compra registrada", level: 1 })).toBeVisible();
   await expect(caja.getByText("El huésped ganó 18 puntos")).toBeVisible();
   await expect(caja.getByText(/^Corregir · Hasta las /)).toBeVisible();
+  // V1 FD 31: the next guest is next, so «Validar otro código» is the main action.
+  await expect(caja.getByRole("link", { name: "Validar otro código" })).toHaveClass(/button-primary/);
 
   // Compras: the purchase and the day's sales, with no commission (founder decision, 2026-12-10).
   await caja.getByRole("link", { name: "Ver en Compras" }).click();

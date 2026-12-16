@@ -219,7 +219,7 @@ test("guide builder screens have no WCAG A/AA violations (feature 003 T123)", as
   await page.getByLabel(/^Máximo de huéspedes/).fill("4");
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
-  await expect(page.getByRole("heading", { name: "Casa Accesible" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Casa Accesible", level: 1 })).toBeVisible();
   await page.getByRole("link", { name: "Abrir la guía" }).click();
   await expect(page.getByRole("heading", { name: "Casa Accesible · Guía" })).toBeVisible();
   const guide = page.url();
@@ -239,7 +239,8 @@ test("guide builder screens have no WCAG A/AA violations (feature 003 T123)", as
     .getByRole("group", { name: "Agregar al bloque" })
     .getByRole("button", { name: "Texto", exact: true })
     .click();
-  await expect(page.getByRole("textbox", { name: "Escribe para tus huéspedes…" })).toBeVisible();
+  // V1 FD 19: the block's first text is ready to write, though its editor loads on demand.
+  await expect(page.getByRole("textbox", { name: "Escribe para tus huéspedes…" })).toBeFocused();
   await expectNoViolations(page, "block editor");
   // The manual reader and the listing reader open as sheets over the builder.
   for (const [action, heading] of [

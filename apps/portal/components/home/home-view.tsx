@@ -19,8 +19,9 @@ const STEP_HREF: Record<Step["key"], string> = {
 
 /**
  * «Inicio» (spec 032a US1, screen H2; FR-006 to FR-009): the day's tiles, today's and tomorrow's
- * arrivals and departures, what is left to do, and the first steps until they are all done. The
- * API shapes it by role: «Este mes» and «Datos de pago» come only to owners and admins.
+ * arrivals and departures, what is left to do, and the first steps until they are all done: first
+ * for a new account, last after that (V1 FD 14). The API shapes it by role: «Este mes» and «Datos
+ * de pago» come only to owners and admins.
  */
 export function HomeView({ locale, summary }: { locale: string; summary: HomeSummary }) {
   const t = useTranslations("home");
@@ -38,6 +39,40 @@ export function HomeView({ locale, summary }: { locale: string; summary: HomeSum
     .map((day) => ({ day, items: summary.movements.filter((item) => item.day === day) }))
     .filter((group) => group.items.length > 0);
   const done = summary.steps.filter((step) => step.done).length;
+  // V1 FD 14: until a guide is published, the first steps are the page's only real task.
+  const newAccount = summary.steps.some(
+    (step) => (step.key === "property" || step.key === "guide") && !step.done,
+  );
+  const steps =
+    done < summary.steps.length ? (
+      <section className="card" aria-labelledby="home-steps">
+        <div className="interview-progress-head">
+          <h2 id="home-steps">{t("steps.title")}</h2>
+          <p className="muted">{t("steps.progress", { done, total: summary.steps.length })}</p>
+        </div>
+        <progress
+          className="home-progress"
+          max={summary.steps.length}
+          value={done}
+          aria-label={t("steps.title")}
+        />
+        <ol className="home-steps-list">
+          {summary.steps.map((step) => (
+            <li key={step.key} className={step.done ? "home-step-done" : undefined}>
+              {step.done ? (
+                <>
+                  <span aria-hidden="true">✓ </span>
+                  {t(`steps.${step.key}`)}
+                  <span className="visually-hidden"> ({t("steps.done")})</span>
+                </>
+              ) : (
+                <Link href={href(STEP_HREF[step.key])}>{t(`steps.${step.key}`)}</Link>
+              )}
+            </li>
+          ))}
+        </ol>
+      </section>
+    ) : null;
 
   return (
     <section aria-labelledby="home-title">
@@ -46,6 +81,7 @@ export function HomeView({ locale, summary }: { locale: string; summary: HomeSum
         titleId="home-title"
         help={formatLongDay(locale, summary.date)}
       />
+      {newAccount ? steps : null}
       <StatTiles label={t("tiles.label")}>
         {tiles.map((tile) => (
           <StatTile
@@ -97,35 +133,7 @@ export function HomeView({ locale, summary }: { locale: string; summary: HomeSum
           ))}
         </section>
       </div>
-      {done < summary.steps.length ? (
-        <section className="card home-steps" aria-labelledby="home-steps">
-          <div className="interview-progress-head">
-            <h2 id="home-steps">{t("steps.title")}</h2>
-            <p className="muted">{t("steps.progress", { done, total: summary.steps.length })}</p>
-          </div>
-          <progress
-            className="home-progress"
-            max={summary.steps.length}
-            value={done}
-            aria-label={t("steps.title")}
-          />
-          <ol className="home-steps-list">
-            {summary.steps.map((step) => (
-              <li key={step.key} className={step.done ? "home-step-done" : undefined}>
-                {step.done ? (
-                  <>
-                    <span aria-hidden="true">✓ </span>
-                    {t(`steps.${step.key}`)}
-                    <span className="visually-hidden"> ({t("steps.done")})</span>
-                  </>
-                ) : (
-                  <Link href={href(STEP_HREF[step.key])}>{t(`steps.${step.key}`)}</Link>
-                )}
-              </li>
-            ))}
-          </ol>
-        </section>
-      ) : null}
+      {newAccount ? null : steps}
     </section>
   );
 }

@@ -315,7 +315,8 @@ the current mark on each page and the Más sheet.
   published, else «Guía al N %» with the guide's completion. «Guía sin terminar» means not
   published.
 - **FR-011**: A search MUST filter cards by name or zone, ignoring case and accents. Chips MUST
-  offer «Todas (N)» and «Guía sin terminar (N)».
+  offer «Todas (N)» and «Guía sin terminar (N)». (2026-12-15, V1 FD 16 and H3: both show only with
+  more than 6 houses.)
 - **FR-012**: An add tile MUST lead to today's add-property page.
 - **FR-013**: A plan card MUST show the workspace's plan and the AI replies used this month out of
   its limit, linking to the plan page. Per-property plans and prices are out of scope (spec 034).

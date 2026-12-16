@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { summarizeHours } from "../../src/benefits/hours.js";
+import { groupHours, summarizeHours } from "../../src/benefits/hours.js";
 import type { BusinessHours, HoursRange } from "../../src/network/index.js";
 
 /** Spec 036b T047 (FR-017): a business's week, grouped, and when it next opens or closes. */
@@ -36,6 +36,8 @@ describe("summarizeHours (spec 036b FR-017)", () => {
       { days: ["sat"], ranges: day("09:00", "13:00") },
       { days: ["sun"], ranges: "closed" },
     ]);
+    // A2's one line uses the same groups (V1 FD 35).
+    expect(groupHours(office)).toEqual(summary.groups);
   });
 
   it("makes one group of a week with the same hours every day", () => {

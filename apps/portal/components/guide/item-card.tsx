@@ -92,6 +92,8 @@ export function ItemCard({
   itemRef,
   dragging = false,
   initialWarnings,
+  added = false,
+  onAdded,
 }: {
   item: ItemView;
   view: GuideView;
@@ -106,6 +108,9 @@ export function ItemCard({
   dragging?: boolean;
   /** The code warnings the item's creation returned (spec 026, FR-019). */
   initialWarnings?: CodeWarning[];
+  /** The host just added this item: it scrolls into view and takes the focus, once. */
+  added?: boolean;
+  onAdded?: () => void;
 }) {
   const t = useTranslations("guide");
   const ask = useConfirm();
@@ -121,8 +126,11 @@ export function ItemCard({
   const [editingStep, setEditingStep] = useState(false);
   /** Remounts the editor when the server changed the text, such as after a move (FR-019). */
   const [editorKey, setEditorKey] = useState(0);
+  // Kept from the first render: the caller clears `added` before the text editor has loaded.
+  const [focusText] = useState(added);
   const pending = useRef<GuideDocument | null>(readLocalDraft<GuideDocument>(key));
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const card = useRef<HTMLLIElement | null>(null);
 
   const labelFor = (fieldId: string) =>
     view.lockedFields.find((field) => field.id === fieldId)?.label ?? t("editor.lockedField");
@@ -153,6 +161,14 @@ export function ItemCard({
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
+  useEffect(() => {
+    if (!added) return;
+    card.current?.scrollIntoView({ block: "center" });
+    // A text's own editor takes the focus, ready to write.
+    if (item.kind !== "text") card.current?.focus({ preventScroll: true });
+    onAdded?.();
+  }, []);
+
   // The card can render before its creation's warnings reach it.
   useEffect(() => {
     if (initialWarnings?.length) setWarnings(initialWarnings);
@@ -182,7 +198,14 @@ export function ItemCard({
   const handleName = plainOf(text?.doc).trim().slice(0, 40) || label || item.kind;
 
   return (
-    <li className={dragging ? "content-item is-dragging" : "content-item"} ref={itemRef}>
+    <li
+      className={dragging ? "content-item is-dragging" : "content-item"}
+      tabIndex={-1}
+      ref={(element) => {
+        card.current = element;
+        itemRef?.(element);
+      }}
+    >
       <div className="content-item-head">
         {editable && handle && (
           <button
@@ -231,6 +254,7 @@ export function ItemCard({
             labelFor={labelFor}
             onChange={changed}
             ariaLabel={t("editor.textPlaceholder")}
+            autoFocus={focusText && editorKey === 0}
             lockedFields={view.lockedFields.filter((field) => "isSet" in field)}
           />
         ) : (

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import type { AccountList, AccountListItem } from "@guidesk/contracts";
+import type { AccountList, AccountListItem, AccountsQuery } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
 import { accountStatusClass } from "@/lib/admin/accounts";
 import { focusSoon } from "@/lib/admin/focus";
@@ -13,11 +13,14 @@ import { AccountPanel } from "./account-panel";
 import { AccountTools } from "./account-tools";
 import { AdminFilters } from "./demo";
 
+/** What needs the team's attention: an unpaid card (spec 034b US5), no replies left (V1 FD 39). */
+const STATUS_FILTERS = [undefined, "card_failed", "at_cap"] as const;
+
 /**
- * «Cuentas y planes» (spec 027 US6, screen A7): totals, search by account name or member email,
- * «Tarjeta falló» (spec 034b US5),
- * pages of 25 with Cuenta, Casas, Plan, Respuestas del mes and Estado (a table from 1024 px,
- * stacked rows below), one account's panel, and «Límites y herramientas».
+ * «Cuentas y planes» (spec 027 US6, screen A7): totals, search by account name or member email, the
+ * accounts at «Tarjeta falló» or «Llegó al tope», pages of 25 with Cuenta, Casas, Plan, Respuestas
+ * del mes and Estado (a table from 1024 px, stacked rows below), one account's panel, and «Límites
+ * y herramientas».
  */
 export function AccountsPage({ locale }: { locale: string }) {
   const t = useTranslations("admin.accounts");
@@ -26,7 +29,7 @@ export function AccountsPage({ locale }: { locale: string }) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [includeDemo, setIncludeDemo] = useState(false);
-  const [cardFailed, setCardFailed] = useState(false);
+  const [only, setOnly] = useState<AccountsQuery["status"]>();
   const [list, setList] = useState<AccountList | null>(null);
   const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
@@ -52,7 +55,7 @@ export function AccountsPage({ locale }: { locale: string }) {
       const params = new URLSearchParams({ page: String(page) });
       if (search) params.set("q", search);
       if (includeDemo) params.set("includeDemo", "true");
-      if (cardFailed) params.set("status", "card_failed");
+      if (only) params.set("status", only);
       const next = await apiFetch<AccountList>(`/api/v1/admin/accounts?${params.toString()}`, {
         signal: controller.signal,
       });
@@ -64,7 +67,7 @@ export function AccountsPage({ locale }: { locale: string }) {
       setFailed(true);
       await checkAccess(caught);
     }
-  }, [page, search, includeDemo, cardFailed, checkAccess]);
+  }, [page, search, includeDemo, only, checkAccess]);
 
   useEffect(() => {
     void load();
@@ -129,18 +132,21 @@ export function AccountsPage({ locale }: { locale: string }) {
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>
-        <div className="field filter-demo-field">
-          <label className="checkbox filter-demo">
-            <input
-              type="checkbox"
-              checked={cardFailed}
-              onChange={(event) => {
-                setCardFailed(event.target.checked);
+        <div className="segmented" role="group" aria-label={t("columns.status")}>
+          {STATUS_FILTERS.map((value) => (
+            <button
+              key={value ?? "all"}
+              type="button"
+              className="button"
+              aria-pressed={only === value}
+              onClick={() => {
+                setOnly(value);
                 setPage(1);
               }}
-            />
-            {t("onlyCardFailed")}
-          </label>
+            >
+              {value ? t(`statuses.${value}`) : t("allStatuses")}
+            </button>
+          ))}
         </div>
       </AdminFilters>
       {failed ? <p className="alert alert-error">{t("loadFailed")}</p> : null}
@@ -150,7 +156,13 @@ export function AccountsPage({ locale }: { locale: string }) {
         </p>
       ) : null}
       {list && list.items.length === 0 ? (
-        <p className="muted">{search ? t("emptySearch", { query: search }) : t("empty")}</p>
+        <p className="muted">
+          {search
+            ? t("emptySearch", { query: search })
+            : only
+              ? t(`emptyFilter.${only}`)
+              : t("empty")}
+        </p>
       ) : null}
       {list && list.items.length > 0 ? (
         <>

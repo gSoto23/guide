@@ -221,6 +221,13 @@
     "sentConfirmed": "Done: your request is Approved. Send the message to arrange it with your host.",
     "offline": "You need a connection to request or cancel.",
     "yourRequests": "My requests and bookings",
+    "pending": {
+      "requestOne": "1 pending request",
+      "requestOther": "{count} pending requests",
+      "bookingOne": "1 pending booking",
+      "bookingOther": "{count} pending bookings",
+      "both": "{count} pending requests and bookings"
+    },
     "yourOrders": "My requests",
     "cancel": "Cancel request",
     "cancelled": "You cancelled the request.",

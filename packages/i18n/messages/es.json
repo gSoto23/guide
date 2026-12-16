@@ -1413,7 +1413,7 @@
       "publicWifiWarning": "Cualquier persona con el enlace o el código QR de la guía verá la contraseña del Wi-Fi. ¿Continuar?",
       "isPublic": "Pública",
       "locked": "Protegido",
-      "agentNotice": "Los campos protegidos solo los ven propietarios y administradores.",
+      "agentNotice": "Los campos protegidos solo los ven dueños y administradores.",
       "history": "Quién los vio",
       "historyEmpty": "Nadie ha visto estos campos todavía.",
       "historyItem": "{name} vio «{label}» el {date}",
@@ -1619,7 +1619,7 @@
       "completeness": "{score} % completa",
       "unpublished": "cambios sin publicar",
       "upToDate": "publicada ✓",
-      "readOnly": "Puedes ver la guía, pero solo los propietarios y administradores la editan.",
+      "readOnly": "Puedes ver la guía, pero solo los dueños y administradores la editan.",
       "draftFailed": "No pudimos preparar el borrador desde tu anuncio. Puedes escribir la guía a mano o pedir un borrador desde un bloque.",
       "notReady": "Confirma los datos de la casa para poder publicar la guía.",
       "blocks": "Bloques",
@@ -1818,10 +1818,10 @@
       "body": "Quién recibe el aviso cuando el asistente no puede responder a un huésped.",
       "all": "A todo el equipo que atiende a los huéspedes",
       "selected": "Solo a estas personas",
-      "emergencyNote": "Las emergencias también llegan siempre a propietarios y administradores.",
+      "emergencyNote": "Las emergencias también llegan siempre a dueños y administradores.",
       "chosen": "{count, plural, one {# persona elegida} other {# personas elegidas}}",
       "roles": {
-        "owner": "Propietario",
+        "owner": "Dueño",
         "admin": "Administrador",
         "agent": "Invitado"
       }
@@ -1847,7 +1847,7 @@
     "saving": "Guardando…",
     "saved": "Ajustes guardados.",
     "conflict": "Alguien más guardó cambios mientras editabas. Tus cambios siguen aquí: revísalos y vuelve a guardar.",
-    "readOnly": "Solo propietarios y administradores pueden cambiar estos ajustes.",
+    "readOnly": "Solo dueños y administradores pueden cambiar estos ajustes.",
     "summary": {
       "test": "Probar el chat de esta propiedad"
     },
@@ -1875,7 +1875,7 @@
   "extras": {
     "title": "Extras",
     "intro": "Servicios opcionales que tus huéspedes pueden pedir desde la guía, como una recogida en el aeropuerto. Tú confirmas cada solicitud y acuerdas el pago con el huésped; en la guía no se cobra nada.",
-    "readOnly": "Solo propietarios y administradores pueden cambiar los extras.",
+    "readOnly": "Solo dueños y administradores pueden cambiar los extras.",
     "empty": "Todavía no hay extras.",
     "suggestionsTitle": "Empieza con una sugerencia",
     "suggestionsHint": "Cada una abre un formulario ya lleno; pon tu precio y guarda.",
@@ -2605,6 +2605,8 @@
         "opensLabel": "{day}, horario {number}: abre",
         "closesLabel": "{day}, horario {number}: cierra",
         "rangeName": "{day}, horario {number}",
+        "none": "Sin horario.",
+        "everyDay": "Todos los días",
         "nextDay": "(cierra al día siguiente)",
         "remove": "Quitar",
         "addFirst": "Agregar horario",
@@ -3020,13 +3022,17 @@
     },
     "accounts": {
       "title": "Cuentas y planes",
-      "help": "Las cuentas de hosts: su plan, sus respuestas de IA del mes y las recargas. Reemplaza los comandos del founder.",
+      "help": "Las cuentas de anfitriones: su plan, sus respuestas de IA del mes y las recargas.",
       "totals": "{accounts, plural, one {# cuenta} other {{accountsText} cuentas}} · {properties, plural, one {# propiedad} other {{propertiesText} propiedades}}",
       "search": "Buscar cuenta o correo",
       "loading": "Cargando las cuentas…",
       "loadFailed": "No pudimos cargar las cuentas. Recarga la página.",
       "empty": "Todavía no hay cuentas.",
       "emptySearch": "Ninguna cuenta coincide con «{query}».",
+      "emptyFilter": {
+        "card_failed": "Ninguna cuenta tiene la tarjeta rechazada.",
+        "at_cap": "Ninguna cuenta llegó al tope de respuestas."
+      },
       "columns": {
         "account": "Cuenta",
         "properties": "Casas",
@@ -3071,7 +3077,7 @@
         "extra": "Casas nuevas después de las 2 Free",
         "extraNone": "No se pueden agregar",
         "custom": "Tope y precios propios",
-        "customHelp": "Vacío usa la suma de los planes y los precios de lista: USD 5 Pro y USD 10 Business por casa al mes.",
+        "customHelp": "Vacío usa la suma de los planes y los precios de lista: USD\u00a05 Pro y USD\u00a010 Business por casa al mes.",
         "replies": "Respuestas de IA al mes",
         "planValue": "De los planes",
         "limitRule": "Deja vacío o escribe un número entero de 1 a 1 000 000.",
@@ -3122,11 +3128,10 @@
           "unknown_account": "No hay una cuenta con ese correo.",
           "unverified_account": "Esa cuenta todavía no verificó su correo.",
           "demo_exists": "Esa cuenta ya tiene una demostración. Para crear otra, primero elimina ese espacio en Ajustes."
-        },
-        "replaces": "Reemplaza los comandos del founder para planes, recargas y demostraciones."
+        }
       },
       "noActiveHouses": "sin casas activas",
-      "onlyCardFailed": "Solo tarjeta falló",
+      "allStatuses": "Todas",
       "billing": {
         "title": "Tarjeta y cobros",
         "card": "Tarjeta •••• {last4} · {brand}",
@@ -3199,7 +3204,7 @@
       "remindersTitle": "Recordatorios",
       "remindersBody": "Correo el día 11 y el 15; después, llamada.",
       "invoiceTitle": "Factura electrónica",
-      "invoiceBody": "Espera la entidad legal (OQ-01). Las referencias SIM- son simuladas.",
+      "invoiceBody": "Espera la entidad legal. Las referencias SIM- son simuladas.",
       "empty": "No hay estados de cuenta en este mes.",
       "pay": {
         "title": "Marcar pagado: {name}",
@@ -3248,7 +3253,7 @@
       }
     },
     "payouts": {
-      "title": "Pagos a hosts",
+      "title": "Pagos a anfitriones",
       "help": "Lo que Guidesk paga a cada anfitrión el último día hábil del mes.",
       "payoutOn": "Pago del {date}",
       "loading": "Cargando pagos…",
@@ -3780,7 +3785,7 @@
       "waiting": "Comercio aún no paga",
       "scheduled": "Por pagar el {date}",
       "frozen": "Por pagar el {date}",
-      "rolls_over": "Pasa al próximo pago",
+      "rolls_over": "Pasa a {month}",
       "paid": "Pagado el {date}",
       "undated": "Fecha por confirmar"
     },

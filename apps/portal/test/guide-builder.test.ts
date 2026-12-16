@@ -176,6 +176,10 @@ describe("the block editor (spec 032b US1, T009)", () => {
     expect(rules).toContain(es.guide.topics.house_rules.smoking.name);
     expect(rules).toContain("No aplica");
     expect(rules).toContain("Ocultar bloque");
+    // V1 FD 19: adding content comes before what is missing.
+    expect(rules.indexOf("Agregar al bloque")).toBeLessThan(
+      rules.indexOf("Lo que los huéspedes preguntan y aún falta aquí"),
+    );
   });
 
   it("has no editing for an invitado", () => {

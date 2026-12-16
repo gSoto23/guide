@@ -72,6 +72,14 @@ export function formatMonth(locale: string, month: string): string {
   }).format(new Date(Date.UTC(year ?? 1970, (number ?? 1) - 1, 1)));
 }
 
+/** A month `YYYY-MM` by its name alone, "enero" (es), "January" (en): the one a payout passes to. */
+export function formatMonthName(locale: string, month: string): string {
+  const [year, number] = month.split("-").map(Number);
+  return new Intl.DateTimeFormat(tag(locale), { month: "long", timeZone: "UTC" }).format(
+    new Date(Date.UTC(year ?? 1970, (number ?? 1) - 1, 1)),
+  );
+}
+
 /** A clock time `HH:MM` as "7:00 p. m." (es), "7:00 PM" (en). */
 export function formatClock(locale: string, clock: string): string {
   const [hour, minute] = clock.split(":").map(Number);

@@ -178,7 +178,7 @@ describe("card billing", () => {
       );
     const full = create({ card: CARD }, 2);
     expect(full).toContain("Elige un plan");
-    expect(full).toContain("Business · USD 10 al mes");
+    expect(full).toContain("Business · USD\u00a010 al mes");
     expect(full).not.toContain('value="free"');
     expect(create({}, 0)).toContain("Agrega una tarjeta para usar Pro o Business.");
     expect(create({ canManage: false }, 0)).toBe("");

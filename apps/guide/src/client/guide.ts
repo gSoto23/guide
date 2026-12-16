@@ -8,7 +8,7 @@ import { createBenefits, rememberedRadius } from "./benefits.js";
 import { wireFilters } from "./benefits-filters.js";
 import { createBookings } from "./bookings.js";
 import { createMyBookings } from "./my-bookings.js";
-import { channelTarget, requestCard, type ExtraRequest } from "./requests.js";
+import { channelTarget, pendingLabel, requestCard, type ExtraRequest } from "./requests.js";
 
 type Texts = Record<string, string>;
 
@@ -557,6 +557,11 @@ function wireExtras(): void {
     ].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
     box.querySelector("ul")?.replaceChildren(...shown.map((entry) => entry.node()));
     box.hidden = shown.length === 0;
+    const pending = document.querySelector<HTMLElement>("[data-extras-pending]");
+    const label = pending?.querySelector("span");
+    if (!pending || !label) return;
+    label.textContent = pendingLabel(state?.requests ?? [], bookings, text);
+    pending.hidden = label.textContent === "";
   };
 
   const applyList = () => {

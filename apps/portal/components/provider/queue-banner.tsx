@@ -6,11 +6,15 @@ import { useQueue } from "./queue-context";
 
 /**
  * «N compras por enviar» on every tab while purchases wait on the phone (spec 029 FR-025), with
- * «Enviar ahora» and a status region that says when one was sent.
+ * «Enviar ahora» and a status region that says when one was sent. Hidden while the only one
+ * waiting is the purchase the page itself reports as kept (V1 FD 31).
  */
 export function QueueBanner() {
   const t = useTranslations("provider.queue");
-  const { waiting, sending, sent, sendNow } = useQueue();
+  const { records, waiting, onPage, sending, sent, sendNow } = useQueue();
+  const elsewhere = records.some(
+    (item) => item.state === "waiting" && item.validationId !== onPage,
+  );
   const [announce, setAnnounce] = useState("");
   const seen = useRef(sent);
 
@@ -21,7 +25,7 @@ export function QueueBanner() {
 
   return (
     <>
-      {waiting > 0 ? (
+      {elsewhere ? (
         <div className="alert alert-info provider-queue">
           <strong>{t("banner", { count: waiting })}</strong>
           <button

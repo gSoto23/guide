@@ -68,6 +68,25 @@ const sameRanges = (a: HoursRange[], b: HoursRange[]) =>
   a.length === b.length &&
   a.every((range, index) => range.open === b[index]?.open && range.close === b[index]?.close);
 
+const sortedRanges = (hours: BusinessHours, day: Weekday) =>
+  [...hours[day]].sort((a, b) => minutesOf(a.open) - minutesOf(b.open));
+
+/** The week with matching days in a row grouped: G5's hours and A2's one line (V1 FD 35). */
+export function groupHours(hours: BusinessHours): HoursGroup[] {
+  const groups: HoursGroup[] = [];
+  for (const day of WEEKDAYS) {
+    const ranges = sortedRanges(hours, day);
+    const last = groups.at(-1);
+    const lastRanges = last?.ranges;
+    const matches =
+      lastRanges !== undefined &&
+      (lastRanges === "closed" ? ranges.length === 0 : sameRanges(lastRanges, ranges));
+    if (last && matches) last.days.push(day);
+    else groups.push({ days: [day], ranges: ranges.length === 0 ? "closed" : ranges });
+  }
+  return groups;
+}
+
 /**
  * A business's week as G5 shows it (spec 036b FR-017): matching days in a row grouped (Lun–Vie
  * 08:00–17:00 · Sáb 09:00–13:00 · Dom cerrado), and when it next opens or closes, in the house's
@@ -79,28 +98,10 @@ export function summarizeHours(
   now: Date,
 ): HoursSummary | null {
   if (!hours || WEEKDAYS.every((day) => hours[day].length === 0)) return null;
-  const sorted = (day: Weekday) =>
-    [...hours[day]].sort((a, b) => minutesOf(a.open) - minutesOf(b.open));
-  const groups: HoursGroup[] = [];
-  for (const day of WEEKDAYS) {
-    const ranges = sorted(day);
-    const last = groups.at(-1);
-    const lastRanges = last?.ranges;
-    const matches =
-      lastRanges !== undefined &&
-      (lastRanges === "closed" ? ranges.length === 0 : sameRanges(lastRanges, ranges));
-    if (last && matches) last.days.push(day);
-    else groups.push({ days: [day], ranges: ranges.length === 0 ? "closed" : ranges });
-  }
-  return { groups, next: nextChange(hours, sorted, timeZone, now) };
+  return { groups: groupHours(hours), next: nextChange(hours, timeZone, now) };
 }
 
-function nextChange(
-  hours: BusinessHours,
-  sorted: (day: Weekday) => HoursRange[],
-  timeZone: string,
-  now: Date,
-): HoursNext | null {
+function nextChange(hours: BusinessHours, timeZone: string, now: Date): HoursNext | null {
   const { day, minutes } = localClock(now, timeZone);
   const index = WEEKDAYS.indexOf(day);
   const dayAt = (offset: number) => WEEKDAYS[(index + offset + 7) % 7] as Weekday;
@@ -111,7 +112,7 @@ function nextChange(
     (range) => crossesMidnight(range) && minutes < minutesOf(range.close),
   );
   if (spill) return { kind: "closes", day: "today", time: spill.close };
-  for (const range of sorted(day)) {
+  for (const range of sortedRanges(hours, day)) {
     const open = minutesOf(range.open);
     if (minutes < open) return { kind: "opens", day: "today", time: range.open };
     if (crossesMidnight(range)) return { kind: "closes", day: "tomorrow", time: range.close };
@@ -120,7 +121,7 @@ function nextChange(
     }
   }
   for (let offset = 1; offset <= 7; offset += 1) {
-    const first = sorted(dayAt(offset))[0];
+    const first = sortedRanges(hours, dayAt(offset))[0];
     if (first) return { kind: "opens", day: when(offset), time: first.open };
   }
   return null;

@@ -193,7 +193,7 @@ describe("card and charges", () => {
       }),
     );
     expect(html).toContain("Tarjeta •••• 4242 · Visa");
-    expect(html).toContain("febrero de 2027 · USD 8,23");
+    expect(html).toContain("febrero de 2027 · USD\u00a08,23");
     expect(html).toContain("Falló, sin más intentos");
     expect(html).toContain("La tarjeta no pasó · 3 intentos");
     expect(html).toContain("Recibo SIM-1");

@@ -5,9 +5,9 @@ import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import type { EarningRow, HostEarnings, PayoutDetailsSummary } from "@guidesk/contracts";
 import { focusSoon } from "@/lib/admin/focus";
-import { earningsMonths, earningStatusClass, MIN_PAYOUT_CRC } from "@/lib/earnings";
+import { earningsMonths, earningStatusClass, MIN_PAYOUT_CRC, rollsToMonth } from "@/lib/earnings";
 import { costaRicaToday } from "@/lib/money";
-import { formatColones, formatMonth, formatShortDay } from "@/lib/provider/format";
+import { formatColones, formatMonth, formatMonthName, formatShortDay } from "@/lib/provider/format";
 import { useWorkspace } from "@/lib/use-workspace";
 import { FilterBar } from "../filter-bar";
 import { LoadingSkeleton } from "../loading-skeleton";
@@ -72,6 +72,7 @@ export function EarningsView({ locale }: { locale: string }) {
     <span className={earningStatusClass(row.status)}>
       {t(`status.${row.status}`, {
         date: formatShortDay(locale, row.paidOn ?? row.payoutOn ?? today),
+        month: formatMonthName(locale, rollsToMonth(row) ?? today),
       })}
     </span>
   );

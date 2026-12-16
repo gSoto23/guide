@@ -67,7 +67,7 @@ test("quickstart 4 to 6: paste a listing, review it, and fill the guide", async 
   await page.getByLabel(/^Máximo de huéspedes/).fill("4");
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
-  await expect(page.getByRole("heading", { name: "Casa Colibrí frente al mar" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Casa Colibrí frente al mar", level: 1 })).toBeVisible();
   const propertyUrl = page.url();
   await page.getByRole("link", { name: "Abrir la guía" }).click();
   await page.getByRole("link", { name: /^Normas de la casa/ }).click();
