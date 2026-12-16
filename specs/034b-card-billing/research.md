@@ -94,7 +94,8 @@ paid or waived.
   answered, the worker reads `orderStatus`. Only `paid` with the same amount and currency, or
   `declined`, closes an attempt.
 - `unknown` leaves the attempt waiting; the hourly tick asks again. `not_found`, at least 15 minutes
-  after sending, sends the **same** order number again, as Tilopay's docs say.
+  after sending, sends the **same** order number again, as Tilopay's docs say, on the card that is on
+  file at that moment.
 - Before a new attempt, the worker asks again about the charge's earlier orders. If one turns out
   paid, the charge is paid and nothing new is sent (the spec's late confirmation).
 - An amount or currency that differs is never paid: it stays waiting and raises an alert.
@@ -106,8 +107,10 @@ Tilopay gives no shape for a decline).
 
 `scheduled → sent → paid`, or `sent → declined → sent → … → failed`, and `waived` from `scheduled`,
 `declined` or `failed`. A new card or staff can send a `declined` or `failed` charge again; if it
-declines, the charge goes back to the state it had. A card saved while an attempt waits for its
-answer is tried once that attempt is confirmed declined.
+declines, the charge goes back to the state it had. What a run does follows from the charge and its
+attempts, not from the message that started it: a card that the last attempt did not use is a new
+card, and it is tried at once, or as soon as an attempt still waiting is confirmed declined. Only a
+staff retry is named in the job, because nothing in the charge shows it.
 
 - The month's charges are created by the first run of the 1st, and sent from 08:00 Costa Rica time,
   so emails arrive in the day.
@@ -153,8 +156,8 @@ by hand. Setting another month sends the new date.
 - A removed card keeps its encrypted token until the gateway confirms the deletion; the tick retries
   and then clears it.
 - While an account waits for deletion its card stays, because the days already used are charged on
-  the 1st if the account still exists (spec edge case). Before a purge, the worker deletes due
-  accounts' cards at the gateway. `purge_due_workspaces` and
+  the 1st if the account still exists (spec edge case). Once its purge is due, the hourly tick marks
+  the card removed and deletes its token at the gateway. `purge_due_workspaces` and
   `purge_account` skip an account whose token is still held, and the next day tries again.
 - Charges outlive the account, as the other money rows do (`ON DELETE SET NULL`), with no house
   names left on them. Nothing is charged without an account.

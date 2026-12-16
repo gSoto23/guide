@@ -27,7 +27,7 @@ function planPage(config: ApiConfig, result: "saved" | "failed"): string {
 
 /** A person is at this address, so every problem, a lost session included, ends on «Plan» too. */
 @Catch()
-export class CardReturnFilter implements ExceptionFilter {
+class CardReturnFilter implements ExceptionFilter {
   private readonly logger = new Logger("CardReturn");
 
   constructor(@Inject(API_CONFIG) private readonly config: ApiConfig) {}

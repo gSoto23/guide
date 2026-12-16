@@ -38,20 +38,24 @@ interface PlanSummary {
 
 `workspace.billing`, SU. Body `{ locale: "es" | "en" }`. Returns `{ url }`.
 Limits: 5 a day per account and 10 per user; over them `429 rate_limited` and a security event.
+`503 payments_unavailable` when the gateway refuses or does not answer. An unknown field or value is
+`422 validation_failed`, here and on every route below.
 
 ### GET /v1/billing/card-return/:saveId
 
 The gateway returns the browser here. It needs the session of the member who started it, still the
-owner. Always answers `303` to `/{locale}/settings/plan?card=saved` or `?card=failed`, with
+owner. Always answers `303` to the portal's `/settings/plan?card=saved` or `?card=failed` (the portal
+adds the reader's language and then cleans the address), with
 `Cache-Control: no-store` and `Referrer-Policy: no-referrer`. A used, expired or unknown ID, another
 member, and an unverified answer all give `failed`, and change nothing.
 
-A saved card replaces the earlier one and sends any `declined` or `failed` charge again.
+A saved card replaces the earlier one, and the worker tries any `declined` or `failed` charge with it
+at once.
 
 ### DELETE /v1/workspaces/:workspaceId/billing/card
 
-`workspace.billing`, SU. `204`; `409 card_in_use` while the account has a paid house or an unpaid
-charge; `404` with no card.
+`workspace.billing`, SU. `204`; `404` with no card. `409 card_in_use` while the account has a paid
+house, an unpaid charge, or days of this month or the last one still to be charged.
 
 ### PUT /v1/workspaces/:workspaceId/properties/:propertyId/plan
 
@@ -68,7 +72,9 @@ Gains an optional `plan`. Only the owner with a card may send it (`403 forbidden
 
 ### GET /v1/workspaces/:workspaceId/properties/limits
 
-Gains `choosePlan: boolean`: the caller is the owner and has a card, so they pick the plan of a house they create one at a time. `limit` keeps its 034a meaning, which a file of houses still follows.
+Gains `choosePlan: boolean`: the caller is the owner and has a card, so they
+pick the plan of a house they create one at a time. `limit` keeps its 034a meaning, which a file of
+houses still follows.
 
 ## Admin (staff)
 
@@ -110,7 +116,9 @@ body `{ firstMonth: string | null, note }`. `422 month_too_soon` under 30 days. 
 
 ## Simulated gateway (simulated mode only)
 
-`GET` and `POST /v1/simulated-provider/card`: the hosted page and its form. `404` in any other mode.
+`GET /v1/simulated-provider/card`: the hosted page, with a link for each test card and «Cancelar».
+Each link comes back to the same address with the choice, and from there to the signed return. `404`
+in any other mode.
 
 ## Security events
 
@@ -127,12 +135,12 @@ body `{ firstMonth: string | null, note }`. `422 month_too_soon` under 30 days. 
 | Queue | Runs | Payload |
 |---|---|---|
 | `billing.tick` | hourly at :25 | none |
-| `billing.charge` | per charge, one at a time | `{ chargeId }` plus `cause` for a new card or staff |
+| `billing.charge` | per charge, one at a time; the tick queues again what is still due | `{ chargeId }`, plus `cause: "staff"` for a staff retry. Any other try follows from the charge's state |
 
 Both use the money dead-letter queue, which alerts.
 
 ## Emails (es and en, to the owner)
 
 `billing.notice`, `billing.declined` (with the next retry's date, or the last one, or no card),
-`billing.receipt`. The ownership email gains a line about adding a card when the account has paid
-houses.
+`billing.receipt`. The ownership emails gain a line when a card was on file: the former owner's was
+removed, and the new owner is asked to add one.

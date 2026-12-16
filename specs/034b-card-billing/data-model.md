@@ -104,7 +104,9 @@ each is within a cent of its own value, and lines, houses and the total agree (F
 | `previous_status`, `previous_next_on` | text, date | where a declined extra try returns to |
 | `sent_at`, `checked_at`, `confirmed_at` | timestamptz | |
 
-Unique on `charge_id` where `result` is null: one attempt waits at a time.
+Unique on `charge_id` where `result` is null: one attempt waits at a time. `guidesk_app` reads
+`id`, `charge_id`, `number`, `cause`, `result`, `sent_at` and `confirmed_at`, never an order number, a
+card or a gateway's code.
 
 ## simulated_gateway_order
 
@@ -115,6 +117,9 @@ then it does not answer), `created_at`. The simulated gateway's own memory (rese
 
 - `network_setting.billing_first_month` char(7) null; `billing_set_at` timestamptz null.
 - `workspace.billing_notice_month` char(7) null: the first month its owner was last told about.
+
+`guidesk_app` may update the two `network_setting` columns, as it does the other staff settings; the
+API's admin guard and step-up come first.
 
 ## Functions and triggers
 

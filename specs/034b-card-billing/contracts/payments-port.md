@@ -48,11 +48,13 @@ interface PaymentPort {
 }
 ```
 
-`startCardSave` and `deleteCard` throw when the gateway refuses or does not answer. `chargeCard`
-throws only for a problem before sending (no session with the gateway); a timeout returns, because
+`startCardSave` and `deleteCard` throw `PaymentGatewayError` when the gateway refuses or does not
+answer. `chargeCard` throws it only for a problem before sending (no session with the gateway); a timeout returns, because
 the order may exist.
 
 ## Selection
+
+The settings are read with the other adapters' in `packages/integrations/src/settings.ts`.
 
 | `PAYMENTS_MODE` | Adapter | Start-up check |
 |---|---|---|

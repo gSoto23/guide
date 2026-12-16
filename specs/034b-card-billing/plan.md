@@ -98,7 +98,7 @@ specs/034b-card-billing/
 ```text
 packages/domain/src/billing/            # days, amounts, states, dates (new)
 packages/domain/src/{plans/index,jobs,security-events,admin/index}.ts
-packages/integrations/src/payments/     # port, simulated and Tilopay adapters, factory, settings
+packages/integrations/src/{payments,settings.ts} # port, simulated and Tilopay adapters
 packages/db/src/schema/billing.ts, migrations/0067_card_billing.sql
 packages/db/src/billing/                # card, charges, days, start (new)
 packages/db/src/{plan-limits,property-slots}.ts, admin/accounts.ts
@@ -107,7 +107,7 @@ packages/emails/src/billing/            # notice, declined, receipt (new)
 packages/observability/src/index.ts     # the return address is never traced
 apps/api/src/billing/                   # card, plan change, return, simulated page (new)
 apps/api/src/{plans,properties,admin,config}
-apps/worker/src/jobs/{billing-tick,billing-charge,purge-workspaces}.ts, main.ts, config.ts
+apps/worker/src/jobs/{billing-tick,billing-charge,billing-cards,retention}.ts, main.ts, config.ts
 apps/portal/components/{settings,plan,properties,admin}, lib/plan.ts
 packages/i18n/messages/{es,en}.json
 infra/{services,secrets,runtime-secrets}.ts

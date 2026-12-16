@@ -34,7 +34,8 @@ email or a document.
 8. [ ] **How to verify Tilopay's answers:** the `OrderHash` algorithm (version 2), any webhook
    signature, shared secret or IP list, the webhook payloads and how often they are retried. Confirm
    that the status query (`consult`) is the supported way to confirm a charge server-side, and ask
-   how to confirm a card save server-side.
+   how to confirm a card save server-side. **Guidesk saves no real card before this answer:** the
+   algorithm is not public, so the adapter takes every Tilopay return as not confirmed.
 9. [ ] **Safe retries:** what happens with a repeated order number, how to retry
    `processRecurrentPayment` safely after a timeout, the rate limits, and the full list of response
    and decline codes.

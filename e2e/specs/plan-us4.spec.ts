@@ -25,9 +25,11 @@ test("quickstart 3 and 4: plans set by staff, the Plan card and the house pills"
   await page.goto("/es/settings/plan");
   const card = page.getByRole("region", { name: "Plan", exact: true });
   await expect(card.getByText("Plan por propiedad")).toBeVisible();
-  await expect(card.locator(".bar-row").filter({ hasText: house })).toContainText(
-    "Free USD 0 al mes",
-  );
+  // Spec 034b: the owner sees each house's plan as a list they can change.
+  const plan = card.getByLabel(`Plan de ${house}`);
+  const row = card.locator(".bar-row").filter({ has: plan });
+  await expect(plan).toHaveValue("free");
+  await expect(row).toContainText("USD 0 al mes");
   await expect(card.getByText("Total: USD 0 al mes")).toBeVisible();
   // Spec 034b B6: the pilot charges nothing, and the card says so.
   await expect(
@@ -59,9 +61,8 @@ test("quickstart 3 and 4: plans set by staff, the Plan card and the house pills"
   expect(changed.status(), await changed.text()).toBe(200);
   await staffContext.close();
   await page.reload();
-  await expect(card.locator(".bar-row").filter({ hasText: house })).toContainText(
-    "Business USD 8 al mes",
-  );
+  await expect(plan).toHaveValue("business");
+  await expect(row).toContainText("USD 8 al mes");
   await expect(card.getByText("Total: USD 8 al mes")).toBeVisible();
   await expect(card.getByText("Precios por volumen acordados con Guidesk.")).toBeVisible();
   // One Business house: 200 replies, and no Free house so no Free 50 (spec 034a FR-006).
