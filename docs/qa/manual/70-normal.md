@@ -56,6 +56,7 @@ Lo que escribe la inteligencia artificial en la guía queda «Por revisar» y no
 | Dónde | Qué pasa |
 |---|---|
 | Guía → «Mis puntos», en teléfono | El nombre del comercio se parte letra por letra cuando la línea también trae el monto |
+| Guía → barra de arriba, en teléfono | El título de la página se monta sobre el botón de volver, por ejemplo en «Mis puntos» o en un extra |
 | Guía → «Versiones» | Después de la fecha falta el nombre de quien publicó, si entró con código y no con Google |
 | «Registro de seguridad» | Los eventos salen con nombres técnicos en inglés |
 

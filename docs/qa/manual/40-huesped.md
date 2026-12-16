@@ -8,9 +8,8 @@ Es lo que ve la persona que se hospeda. No pide cuenta: se abre con un enlace. H
 
 > **Ojo:** al abrir un enlace de estadía, la dirección cambia sola y queda igual a la de la propiedad. Para ver la guía como una persona cualquiera, abre el enlace de la propiedad en una ventana de incógnito.
 
-![Con el enlace de la propiedad: código bloqueado](../img/guia-propiedad-m.jpg)
-![Con el enlace de estadía: «Mostrar código»](../img/guia-estadia-m.jpg)
-![Cómo llegar, con el mapa](../img/como-llegar-m.jpg)
+![Inicio con el enlace de estadía](../img/guia-estadia-m.jpg)
+![«Check-in» con el enlace de estadía](../img/llegada-checkin-m.jpg)
 
 ## Qué se ve con cada enlace
 
@@ -22,20 +21,17 @@ Es lo que ve la persona que se hospeda. No pide cuenta: se abre con un enlace. H
 | Tarjeta «Tu estadía» con fechas | No | Sí | Sí | No |
 | Códigos de caja o portón | «El código se ve con tu enlace de estadía.» | «Disponible desde el ….» | Botón «Mostrar código» | No se ven |
 | Contraseña del Wi-Fi | Solo si el anfitrión la hizo pública | Igual que los códigos, salvo que sea pública | «Mostrar código» o visible si es pública | Solo si es pública |
-| Código de Benefits | **Sí, si hay una estadía en curso hoy**; si no, «Tu código aparece durante tu estadía» | «Tu código aparece durante tu estadía» | Sí | Debería verse hasta el final del día de salida; hoy puede que no (ver «Posibles fallas») |
+| Código de Beneficios | **Sí, si hay una estadía en curso hoy**; si no, «Tu código aparece durante tu estadía» | «Tu código aparece durante tu estadía» | Sí | Debería verse hasta el final del día de salida; hoy puede que no (ver «Posibles fallas») |
 | Puntos y compras | «Tus puntos se ven con tu enlace de estadía» | Sí (normalmente en cero) | Sí | No |
 | Pedir extras | No, solo mirar | **Sí** | Sí | No |
 | Reservar en comercios | No | No (el código aún no está activo) | Sí | No |
 | Avisar de una compra que falta | No | No | Sí | No |
 
-## Qué cambia pronto en el inicio
+## En computadora
 
-El inicio de la guía se está rediseñando (PR 132). Este documento lo describe como está hoy. Cuando salga el cambio verás esto, y no es un error:
+Desde 1024 px de ancho la guía cambia de forma. Las pestañas pasan de abajo a una barra arriba, las listas van en dos columnas y el chat se abre a un lado, sin tapar la página.
 
-- Un solo bloque «Llegada» en lugar de las tarjetas de check-in, Wi-Fi y cómo llegar.
-- Google Maps, Waze y Uber como botones con su logo.
-- El código de descuento en un bloque verde, también en el inicio.
-- «Benefits» pasa a decir «Beneficios».
+![La guía en computadora](../img/guia-estadia-d.jpg)
 
 ## Páginas de la guía
 
@@ -60,16 +56,16 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Abre el mismo enlace dos veces en el mismo navegador → funciona igual las dos veces.
 - Cuidado: cada enlace sirve para 10 dispositivos. Cada navegador y cada ventana de incógnito nueva cuenta como otro. Después sale «Este enlace ya se abrió en demasiados dispositivos. Pídele uno nuevo a tu anfitrión.» También hay un máximo de 20 aperturas por hora desde la misma conexión a internet.
 
-### Inicio de la guía (cambia pronto)
+### Inicio de la guía
 - URL: `/g/<link>/es` (`/g/<link>` te lleva aquí)
 - Para qué sirve: reúne lo más importante de la casa en una sola página.
 - Cómo se llega: al abrir cualquiera de los dos enlaces, con la pestaña «Inicio» o tocando el nombre de la casa.
 - Cómo funciona:
-  - En «Instrucciones de check-in» mira los horarios, la forma de entrar y la nota del anfitrión.
-  - Toca «Mostrar código» para ver el código de la caja o del portón. Solo aparece durante la estadía.
-  - En «Wi-Fi» toca «Copiar» junto a la red o la contraseña.
-  - En «Cómo llegar» copia la dirección o abre «Google Maps», «Waze» o «Pedir Uber».
-  - En «Guidesk Benefits» mira tu código o toca «Ver comercios con descuento».
+  - «Llegada» tiene tres filas: «Check-in», «Wi-Fi» y «Cómo llegar». Cada una abre una ventana. Toca el título «Llegada» para cerrar o abrir el bloque.
+  - En «Check-in» están los horarios, la forma de entrar, la nota del anfitrión y «Ver los pasos con fotos». Durante la estadía, «Mostrar código» enseña el código de la caja o del portón.
+  - En «Wi-Fi», toca el botón de copiar junto a la red o la contraseña.
+  - En «Cómo llegar», copia la dirección, o toca uno de los tres botones bajo el mapa: «Google Maps», «Waze» o «Uber».
+  - En el bloque verde está tu código de Beneficios, con «Mostrar el QR en caja». Debajo, «Ver comercios con descuento».
   - En «Tu guía» toca un cuadro para abrir esa sección.
 - Datos que muestra y de dónde vienen:
   - Foto, nombre de la casa y zona → lo escribe el anfitrión
@@ -78,19 +74,34 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Forma de acceso, códigos, nota y Wi-Fi → lo escribe el anfitrión
   - «Dirección» y «Para el formulario de migración» → calculado por Guidesk con la dirección que escribe el anfitrión
   - Mapa → lo escribe el anfitrión (el punto en el mapa); el dibujo es de Google
-  - Código de Benefits → calculado por Guidesk, uno por estadía
+  - Código de Beneficios → calculado por Guidesk, uno por estadía
   - Puntos → actividad del huésped (sus compras en comercios)
   - Cuadros de «Tu guía» y «Servicios extra» → lo escribe el anfitrión
 - Solo lectura: todo. El huésped solo copia, revela y navega.
 - Qué probar:
   - Con el enlace de la propiedad, busca el código de la caja → dice «El código se ve con tu enlace de estadía.»
-  - Con una estadía actual, toca «Mostrar código» → sale el código, con «Copiar» y «Tu anfitrión puede ver cuándo se vio el código.»
+  - Abre y cierra cada fila de «Llegada» con la ✕ → vuelves al mismo lugar del inicio.
+  - Cierra el bloque «Llegada» y recarga → vuelve a salir abierto.
+  - Con una estadía actual, toca «Check-in» y «Mostrar código» → sale el código, con «Copiar» y «Tu anfitrión puede ver cuándo se vio el código.»
   - Con una estadía futura → dice «Disponible desde el ….» y no hay botón.
-  - Toca «Waze» o «Google Maps» → se abre en el punto de la casa.
-  - Toca «Copiar» y pega en otro lugar → sale el mismo texto y el botón dice «Copiado».
+  - Toca «Google Maps» o «Waze» → se abre en el punto de la casa.
+  - Copia la dirección y pégala en otro lugar → sale el mismo texto.
+  - Compara el código del bloque verde con el de «Beneficios» → es el mismo.
 - Cuidado:
   - Cada «Mostrar código» queda en el historial que ve el anfitrión. Máximo 30 por hora por dispositivo.
-  - «Pedir Uber» abre Uber de verdad. No confirmes un viaje. Solo aparece si la casa tiene punto en el mapa.
+  - «Uber» abre Uber de verdad. No confirmes un viaje. Los tres botones solo aparecen si la casa tiene punto en el mapa.
+
+### Llegada
+- URL: `/g/<link>/es/arrival`
+- Para qué sirve: reúne en una sola página «Check-in», «Wi-Fi» y «Cómo llegar».
+- Cómo se llega: escribiendo la dirección. Es el respaldo de las ventanas del inicio si el navegador no puede abrirlas.
+- Cómo funciona:
+  - Es lo mismo que las tres ventanas, una debajo de otra.
+- Datos que muestra y de dónde vienen:
+  - Horarios, acceso, Wi-Fi y dirección → lo escribe el anfitrión
+- Solo lectura: todo.
+- Qué probar:
+  - Compárala con las ventanas del inicio → dicen lo mismo.
 
 ### Confirma tu reserva
 - URL: Sin dirección propia: es una ventana sobre la página.
@@ -131,7 +142,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 ### Emergencias
 - URL: `/g/<link>/es/emergency`
 - Para qué sirve: da los teléfonos y la dirección que se necesitan en una emergencia.
-- Cómo se llega: con el ícono de teléfono arriba a la derecha, en casi todas las páginas.
+- Cómo se llega: con el botón «SOS» arriba a la derecha, en casi todas las páginas.
 - Cómo funciona:
   - Toca «Llamar al 911» para llamar.
   - Toca «Copiar» o «Abrir en el mapa» en «Dirección de la casa».
@@ -162,7 +173,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Con el enlace de estadía, revisa «Mis pedidos y reservas».
 - Datos que muestra y de dónde vienen:
   - Foto, nombre, precio y descripción → lo escribe el anfitrión
-  - «El pago se coordina directo con tu host. Guidesk no cobra los extras.» → texto fijo
+  - «El pago se coordina directo con tu anfitrión. Guidesk no cobra los extras.» → texto fijo
   - Pedidos y su estado → actividad del huésped y respuesta del anfitrión
 - Solo lectura: los servicios y los precios.
 - Qué probar:
@@ -178,7 +189,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Lee «Descripción» y «Cómo funciona».
   - Toca «Pedir».
   - Llena «Fecha», «Hora» y «Cantidad» si aparecen, y «Nota para tu anfitrión (opcional)».
-  - Toca «Pedir por WhatsApp» o «Pedir por email».
+  - Toca «Pedir por WhatsApp» o «Pedir por correo».
   - El pedido queda guardado primero; luego se abre WhatsApp o el correo con el mensaje listo. Tú decides si lo envías.
 - Datos que muestra y de dónde vienen:
   - Descripción, precio y reglas (anticipación, horario, máximo) → lo escribe el anfitrión
@@ -196,13 +207,13 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Máximo 10 pedidos en espera y 20 pedidos en 24 horas por estadía.
 
 ### Mis pedidos y reservas
-- URL: Es una lista dentro de `/g/<link>/es/extras`. Si la casa no tiene extras, las reservas están en Benefits como «Mis reservas».
+- URL: Es una lista dentro de `/g/<link>/es/extras`. Si la casa no tiene extras, las reservas están en Beneficios como «Mis reservas».
 - Para qué sirve: muestra el estado de lo que el huésped pidió o reservó.
 - Cómo se llega: pestaña «Extras», con el enlace de estadía y al menos un pedido o reserva.
 - Cómo funciona:
   - Mira el estado de cada tarjeta.
   - Toca «Cancelar solicitud» en un extra que aún espera respuesta.
-  - Toca «Abrir WhatsApp de nuevo» o «Abrir el email de nuevo» si no enviaste el mensaje.
+  - Toca «Abrir WhatsApp de nuevo» o «Abrir el correo de nuevo» si no enviaste el mensaje.
   - En una reserva con otra hora propuesta, toca «Aceptar …» o «No me sirve».
   - Toca «Cancelar reserva» y confirma con «Sí, cancelar».
 - Datos que muestra y de dónde vienen:
@@ -217,17 +228,17 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Abre la misma página con el enlace de la propiedad en incógnito → la lista no aparece.
 - Cuidado: el huésped no recibe avisos cuando le responden. Tiene que volver a abrir la página. Un extra sin respuesta vence solo: a las 48 horas si no tiene fecha, o al acabarse el tiempo de anticipación.
 
-![Benefits: código y comercios](../img/benefits-m.jpg)
+![Beneficios: código y comercios](../img/benefits-m.jpg)
 ![Un comercio](../img/comercio-huesped-m.jpg)
 ![Mis puntos](../img/puntos-m.jpg)
 
-### Guidesk Benefits
+### Beneficios
 - URL: `/g/<link>/es/benefits`. Opcional: `?r=10|25|50|100|country` (distancia) y `?c=food|tours|souvenirs` (categoría).
 - Para qué sirve: muestra el código de descuento y los comercios cercanos que lo aceptan.
-- Cómo se llega: pestaña «Benefits» o «Ver comercios con descuento» en el inicio.
+- Cómo se llega: pestaña «Beneficios» o «Ver comercios con descuento» en el inicio.
 - Cómo funciona:
   - Toca «Mostrar el QR en caja» para ver el QR.
-  - Elige la distancia: «10 km», «25 km», «50 km», «100 km» o «Todo el país».
+  - Mueve la barra de distancia: «10 km», «25 km», «50 km», «100 km» o «Todo el país». La lista cambia sin recargar la página.
   - Elige «Todos», «Comida», «Tours» o «Souvenirs».
   - Toca una tarjeta para ver el comercio.
   - Toca «Ver los … de … ›» si hay más de 6.
@@ -235,20 +246,21 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Datos que muestra y de dónde vienen:
   - Código y «Válido hasta el …» → calculado por Guidesk con las fechas de la estadía
   - Comercios, fotos y descuentos → red de comercios
-  - Distancia → calculado por Guidesk, en línea recta desde la casa
+  - Distancia y cantidad de comercios → calculado por Guidesk, en línea recta desde la casa
   - Puntos → actividad del huésped
 - Solo lectura: el código, los descuentos y la lista.
 - Qué probar:
-  - Abre la página sin tocar nada → la distancia elegida es «10 km».
+  - Abre la página sin tocar nada → dice «Hasta 10 km» y cuántos comercios hay.
   - Cambia a «Todo el país» → aparecen más comercios, o los mismos, nunca menos.
+  - Mueve la barra → la página no salta arriba y el número de comercios cambia.
   - Mira una categoría → el más cercano va primero.
   - Entra a un comercio y vuelve → sigue la distancia que elegiste.
-  - Abre una casa sin punto en el mapa → no existe la pestaña «Benefits» y la dirección te lleva al inicio.
+  - Abre una casa sin punto en el mapa → no existe la pestaña «Beneficios» y la dirección te lleva al inicio.
 
 ### Tu código (QR)
 - URL: `/g/<link>/es/benefits/code`, o `/g/<link>/es/benefits/<id del comercio>/code`. Normalmente se abre como ventana, sin cambiar de página.
 - Para qué sirve: enseña el código en grande para mostrarlo en caja.
-- Cómo se llega: Benefits › «Mostrar el QR en caja», o comercio › «Mostrar mi código».
+- Cómo se llega: Beneficios › «Mostrar el QR en caja», o comercio › «Mostrar mi código».
 - Cómo funciona:
   - Muestra el QR o dicta el código antes de pagar.
   - El comercio lo escanea y ve si es válido.
@@ -265,7 +277,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 ### Página de un comercio
 - URL: `/g/<link>/es/benefits/<id del comercio>`
 - Para qué sirve: da el descuento, el horario y la ubicación de un comercio.
-- Cómo se llega: Benefits › una tarjeta.
+- Cómo se llega: Beneficios › una tarjeta.
 - Cómo funciona:
   - Lee «Tu descuento» y su condición.
   - Toca «Mostrar mi código».
@@ -279,7 +291,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - «Te faltan …» → calculado por Guidesk con los puntos del huésped
 - Solo lectura: todo.
 - Qué probar:
-  - Compara «Abierto ahora» con el horario de hoy → coinciden.
+  - Compara «Abierto ahora» con el horario de hoy → coinciden. Si está cerrado, dice cuándo abre.
   - Abre una tienda de souvenirs → dice «Aquí canjeas tus puntos» y no muestra un descuento.
   - Toca «Cómo llegar» → el mapa abre en el comercio.
 
@@ -303,7 +315,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 ### Mis puntos
 - URL: `/g/<link>/es/benefits/points`
 - Para qué sirve: muestra los puntos ganados y gastados.
-- Cómo se llega: Benefits › «Ver mis puntos», con el enlace de estadía.
+- Cómo se llega: Beneficios › «Ver mis puntos», con el enlace de estadía.
 - Cómo funciona:
   - Mira el total y la lista de movimientos.
   - Toca «¿Falta una compra? Avísanos y la revisamos» si falta una.
@@ -460,13 +472,13 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 
 ### Explorar (dirección vieja)
 - URL: `/g/<link>/es/explore`
-- Para qué sirve: lleva los enlaces viejos a Benefits. Ya no hay una página de mapa aparte.
+- Para qué sirve: lleva los enlaces viejos a Beneficios. Ya no hay una página de mapa aparte.
 - Cómo se llega: solo con un enlace viejo.
 - Cómo funciona:
-  - Te lleva sola a Benefits.
+  - Te lleva sola a Beneficios.
 - Datos que muestra y de dónde vienen:
   - Ninguno propio
 - Solo lectura: todo.
 - Qué probar:
-  - Ábrela en una casa con Benefits → llegas a Benefits.
-  - Ábrela en una casa sin Benefits → llegas al inicio.
+  - Ábrela en una casa con Beneficios → llegas a Beneficios.
+  - Ábrela en una casa sin Beneficios → llegas al inicio.

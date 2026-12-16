@@ -80,13 +80,13 @@ Abre el enlace de la propiedad de Casa Demo Completa en una ventana de incógnit
 
 | # | Haz esto | Debe pasar | Tel | PC |
 |---|---|---|---|---|
-| 4.1 | Mira «Instrucciones de check-in» | El código dice «El código se ve con tu enlace de estadía.» | ☐ | ☐ |
+| 4.1 | En «Llegada», toca «Check-in» | El código dice «El código se ve con tu enlace de estadía.» | ☐ | ☐ |
 | 4.2 | Abre todas las secciones de «Tu guía» | Todas tienen texto y fotos | ☐ | ☐ |
-| 4.3 | Toca «Google Maps» y «Waze» | Abren en el punto de la casa | ☐ | ☐ |
+| 4.3 | En «Cómo llegar», toca «Google Maps» y «Waze» | Abren en el punto de la casa | ☐ | ☐ |
 | 4.4 | Cambia a «English» dentro de una sección | Sigues en esa sección, en inglés | ☐ | ☐ |
 | 4.5 | Abre «Extras» | Ves los servicios sin «Pedir». El masaje no aparece: está escondido | ☐ | ☐ |
-| 4.6 | Abre «Benefits» y cambia de 10 km a «Todo el país» | Salen más comercios, del más cercano al más lejano | ☐ | ☐ |
-| 4.7 | Abre el teléfono rojo de arriba | Ves el 911, la dirección y la clínica. No llames | ☐ | ☐ |
+| 4.6 | Abre «Beneficios» y mueve la barra de 10 km a «Todo el país» | Salen más comercios, del más cercano al más lejano | ☐ | ☐ |
+| 4.7 | Toca «SOS», arriba | Ves el 911, la dirección y la clínica. No llames | ☐ | ☐ |
 | 4.8 | Cambia una letra del enlace | «Esta guía no está disponible», sin el nombre de la casa | ☐ | ☐ |
 
 ## Ruta 5. Huésped con el enlace de estadía
@@ -94,12 +94,12 @@ Abre el enlace de la propiedad de Casa Demo Completa en una ventana de incógnit
 | # | Haz esto | Debe pasar | Tel | PC |
 |---|---|---|---|---|
 | 5.1 | Abre el enlace de la estadía en curso | Sale «Tu estadía» con las fechas | ☐ | ☐ |
-| 5.2 | Toca «Mostrar código» | Sale 2580, con «Copiar» | ☐ | ☐ |
+| 5.2 | En «Check-in», toca «Mostrar código» | Sale 2580, con «Copiar» | ☐ | ☐ |
 | 5.3 | Copia la contraseña del Wi-Fi y pégala en otro lado | Es la misma | ☐ | ☐ |
 | 5.4 | En «Extras», pide un traslado dentro de 3 días | Queda «Pendiente». Se abre WhatsApp: no envíes el mensaje | ☐ | ☐ |
 | 5.5 | Pídelo para mañana | No lo acepta: necesita 48 horas | ☐ | ☐ |
 | 5.6 | Pide la cuna | Queda «Aprobado» de una vez | ☐ | ☐ |
-| 5.7 | En «Benefits», toca «Mostrar el QR en caja» | Sale el QR y el mismo código que en «Benefits» | ☐ | ☐ |
+| 5.7 | En «Beneficios», toca «Mostrar el QR en caja» | Sale el QR y el mismo código que en el inicio | ☐ | ☐ |
 | 5.8 | Abre «Ver mis puntos» | El total coincide con la suma de la lista | ☐ | ☐ |
 | 5.9 | Pregunta al chat «¿A qué hora es la salida?» | Responde 10:00 y enlaza la sección | ☐ | ☐ |
 | 5.10 | Pregunta al chat el código de la puerta | No lo dice. Explica dónde verlo | ☐ | ☐ |

@@ -177,7 +177,7 @@ Es donde el anfitrión maneja sus casas. Pide cuenta.
   - Dejar una fila sin ubicación → sale en «Filas con errores»: «falta la ubicación: pega el enlace del mapa o las coordenadas de la casa».
   - Subir un Excel (.xlsx) → «Ese archivo no es un CSV…».
   - Tocar «Cancelar y subir otro archivo» → «Cancelaste este archivo. No se creó nada.».
-- Cuidado: límite de 500 filas y 2 MB. Los códigos y la contraseña del Wi-Fi no se vuelven a mostrar aquí. Al terminar la importación llega un email a todos los dueños y administradores.
+- Cuidado: límite de 500 filas y 2 MB. Los códigos y la contraseña del Wi-Fi no se vuelven a mostrar aquí. Al terminar la importación llega un correo a todos los dueños y administradores.
 
 ### Importación desde un archivo CSV
 - URL: `/es/properties/imports/<importación>`
@@ -218,8 +218,8 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - próximas estadías → calendario (iCal) o lo escribe el anfitrión
   - «N de 4 listos» y «% completa» → calculado por Guidesk
   - aperturas y preguntas respondidas → actividad de huéspedes
-  - «Compras con código Benefits» y «Tu parte generada» → red de comercios
-  - código Benefits de la estadía de hoy → calculado por Guidesk
+  - «Compras con código de Beneficios» y «Tu parte generada» → red de comercios
+  - código de Beneficios de la estadía de hoy → calculado por Guidesk
 - Solo lectura: las fechas de las estadías que vienen de un calendario. El invitado solo mira: «Puedes ver esta propiedad. Los dueños y administradores pueden cambiarla.».
 - Qué probar:
   - Agregar un enlace que no es calendario → «Ese enlace no es un calendario para exportar (iCal).».
@@ -227,7 +227,7 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Tocar «Actualizar ahora» dos veces seguidas → la segunda dice «Actualizaste hace poco…» (espera 5 minutos).
   - Agregar una estadía con la salida antes de la entrada → «La salida debe ser después de la entrada.».
   - Tocar «Ver» en «Acceso» → pide confirmar, muestra el código y lo tapa en 60 segundos.
-- Cuidado: «Quitar nombre» no se puede deshacer. Máximo 5 calendarios por casa, uno por canal. Los calendarios se leen solos cada 3 horas. Si uno falla 24 horas seguidas, llega un email a dueños y administradores.
+- Cuidado: «Quitar nombre» no se puede deshacer. Máximo 5 calendarios por casa, uno por canal. Los calendarios se leen solos cada 3 horas. Si uno falla 24 horas seguidas, llega un correo a dueños y administradores.
 
 ### Datos de la casa
 - URL: `/es/properties/<casa>/details`
@@ -339,7 +339,7 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Después de verla → aparece tu nombre en «Quién los vio».
   - Eliminar un campo que la guía publicada usa → avisa que los huéspedes verán un espacio vacío.
   - Entrar como «Invitado» → «Los campos protegidos solo los ven propietarios y administradores.», sin «Ver».
-- Cuidado: agregar, ver, cambiar y eliminar piden «Confirma que eres tú». Máximo 20 veces «Ver» por hora por persona; al pasarse, se bloquea y llega un email al dueño.
+- Cuidado: agregar, ver, cambiar y eliminar piden «Confirma que eres tú». Máximo 20 veces «Ver» por hora por persona; al pasarse, se bloquea y llega un correo al dueño.
 
 ### Vista previa
 - URL: `/es/properties/<casa>/guide/preview`
@@ -445,7 +445,7 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - «Copiar enlace de estadía», «Crear enlace nuevo» de una estadía y «Preparar mensaje» piden confirmar identidad.
   - «Incluir los códigos de acceso» queda en el registro.
   - El enlace de estadía muestra códigos desde las 00:00 del día de llegada hasta 2 horas después de la salida, en máximo 10 dispositivos.
-  - 5 códigos de confirmación malos en 15 minutos pausan el enlace y llega un email a dueños y administradores.
+  - 5 códigos de confirmación malos en 15 minutos pausan el enlace y llega un correo a dueños y administradores.
 
 ### Póster
 - URL: `/es/properties/<casa>/share/poster`
@@ -469,11 +469,11 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
 - Para qué sirve: elegir a dónde llegan los pedidos de esa casa, y eliminarla.
 - Cómo se llega: casa → pestaña «Ajustes».
 - Cómo funciona:
-  - En «Cómo te llegan los pedidos de esta casa», escribe un WhatsApp o un email solo para esa casa y toca «Guardar».
+  - En «Cómo te llegan los pedidos de esta casa», escribe un WhatsApp o un correo solo para esa casa y toca «Guardar».
   - Vacío: usa el de la cuenta.
   - Para borrar la casa: «Eliminar propiedad» → escribe el nombre exacto → «Eliminar».
 - Datos que muestra y de dónde vienen:
-  - WhatsApp y email → lo escribe el anfitrión
+  - WhatsApp y correo → lo escribe el anfitrión
   - estadías próximas en el aviso → calendario (iCal) o lo escribe el anfitrión
 - Solo lectura: el teléfono de urgencias (se cambia en «Ajustes» → «Asistente»). Para el invitado, todo.
 - Qué probar:
@@ -514,18 +514,18 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
 
 ### Estadía
 - URL: `/es/calendar/stays/<estadía>`
-- Para qué sirve: ver todo sobre una reserva: fechas, huésped, enlace, código Benefits y extras.
+- Para qué sirve: ver todo sobre una reserva: fechas, huésped, enlace, código de Beneficios y extras.
 - Cómo se llega: «Calendario» → toca una estadía. También desde «Inicio».
 - Cómo funciona:
   - Toca «Editar huésped» para escribir nombre (hasta 120 letras) y cantidad, y «Guardar».
   - Toca «Copiar enlace o mensaje en Compartir» para ir a la página de enlaces.
-  - En «Código Guidesk Benefits», toca «Extender» para alargar su fecha.
+  - En «Código de Beneficios», toca «Extender» para alargar su fecha.
   - En «Servicios», aprueba un pedido con «Aprobar», o toca «Abrir en Extras» para rechazarlo.
 - Datos que muestra y de dónde vienen:
   - fechas, canal y código de reserva → calendario (iCal) o lo escribe el anfitrión
   - nombre y cantidad → calendario (iCal) o lo escribe el anfitrión
   - dispositivos y códigos vistos → actividad de huéspedes
-  - código Benefits → calculado por Guidesk
+  - código de Beneficios → calculado por Guidesk
   - extras pedidos → actividad de huéspedes
 - Solo lectura: fechas, canal y código de reserva. El invitado no edita al huésped ni extiende el código, pero sí aprueba extras.
 - Qué probar:
@@ -539,7 +539,7 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
 ### Preguntas
 - URL: `/es/questions`
 - Para qué sirve: contestar lo que el chat no supo responder y agregarlo a la guía.
-- Cómo se llega: menú «Preguntas» (en el teléfono, «Más» → «Preguntas»). También desde el email de aviso.
+- Cómo se llega: menú «Preguntas» (en el teléfono, «Más» → «Preguntas»). También desde el correo de aviso.
 - Cómo funciona:
   - Mira «Pendientes (n)» o «Resueltas», y filtra por «Propiedad».
   - Las preguntas iguales salen juntas: «N veces · N casas».
@@ -578,7 +578,7 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Tocar «Aprobar» → «Aprobado. El huésped lo ve en la guía; el pago se coordina directo contigo.».
   - Rechazar con «Otro» sin mensaje → no deja enviar. El mensaje acepta hasta 200 letras.
   - Dos personas responden el mismo pedido → la segunda ve «Alguien ya respondió esta solicitud. Recargamos la lista.».
-- Cuidado: no se cobra nada en Guidesk y no hay comisión por extras. Un pedido sin respuesta vence solo: según las horas de anticipación del extra, o en 48 horas si no tiene fecha. Cada pedido nuevo manda un email a las personas de «A quién avisar». Al huésped no le llega email: lo ve en la guía.
+- Cuidado: no se cobra nada en Guidesk y no hay comisión por extras. Un pedido sin respuesta vence solo: según las horas de anticipación del extra, o en 48 horas si no tiene fecha. Cada pedido nuevo manda un correo a las personas de «A quién avisar». Al huésped no le llega correo: lo ve en la guía.
 
 ### Extras: Catálogo por propiedad
 - URL: `/es/extras/catalog`
@@ -617,7 +617,7 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Guardar bien → pide confirmar y dice «Datos de pago guardados.».
   - Elegir un mes sin compras → «Tus huéspedes no compraron en la red este mes.».
   - Abrir la dirección como «Invitado» → «Solo los dueños y administradores del espacio ven las ganancias.».
-- Cuidado: usa datos de prueba en staging, no tu cuenta real. Guardar manda un email al dueño. El pago mínimo es ₡5 000; si no se llega, pasa al mes siguiente.
+- Cuidado: usa datos de prueba en staging, no tu cuenta real. Guardar manda un correo al dueño. El pago mínimo es ₡5 000; si no se llega, pasa al mes siguiente.
 
 ### Analítica
 - URL: `/es/analytics`
@@ -662,7 +662,7 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
 - Cómo funciona:
   - Elige el «Tono»: «Cercano» o «Formal».
   - Escribe «Instrucciones» (hasta 1000 letras).
-  - En «Contactos», llena el teléfono para urgencias, el WhatsApp y el email. Prende «Recibir pedidos por WhatsApp» o «Recibir pedidos por email».
+  - En «Contactos», llena el teléfono para urgencias, el WhatsApp y el correo. Prende «Recibir pedidos por WhatsApp» o «Recibir pedidos por correo».
   - En «A quién avisar», elige todo el equipo o «Solo a estas personas».
   - Toca «Guardar ajustes».
 - Datos que muestra y de dónde vienen:
@@ -691,14 +691,14 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Revisar el límite → 50 si tienes alguna Free, más 100 por cada Pro y 200 por cada Business (salvo un límite acordado).
   - Tocar «Cambiar plan» → abre tu correo con el asunto «Cambio de plan para el workspace …».
   - Ver el aviso → «Durante el piloto no se cobra. Te avisamos 30 días antes de empezar a cobrar.».
-- Cuidado: al llegar al 80 % y al 100 % llega un email al dueño. Al 100 % sin recargas, el chat deja de contestar con IA hasta el día 1.
+- Cuidado: al llegar al 80 % y al 100 % llega un correo al dueño. Al 100 % sin recargas, el chat deja de contestar con IA hasta el día 1.
 
 ### Equipo
 - URL: `/es/settings/members`
 - Para qué sirve: invitar gente y cambiar sus roles.
 - Cómo se llega: «Ajustes» → «Equipo». Solo dueño o administrador.
 - Cómo funciona:
-  - Escribe el email, elige el rol y toca «Enviar invitación».
+  - Escribe el correo, elige el rol y toca «Enviar invitación».
   - En «Miembros»: «Hacer administrador», «Hacer invitado» o «Quitar».
   - En «Invitaciones»: «Reenviar» o «Revocar».
 - Datos que muestra y de dónde vienen:
@@ -706,36 +706,36 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - estado («Pendiente», «Aceptada», «Vencida», «Revocada») → calculado por Guidesk
 - Solo lectura: el dueño no se cambia ni se quita aquí. Tampoco puedes cambiarte a ti mismo.
 - Qué probar:
-  - Invitar un correo tuyo de prueba → «Invitación enviada a …» y llega el email. Al aceptar, sale en «Miembros».
+  - Invitar un correo tuyo de prueba → «Invitación enviada a …» y llega el correo. Al aceptar, sale en «Miembros».
   - Tocar «Reenviar» → llega un enlace nuevo (el plazo sigue siendo el original).
   - Tocar «Revocar» → «Invitación revocada; el enlace dejó de funcionar.» y el enlace ya no sirve.
   - Quitar a alguien → pierde el acceso de inmediato.
-- Cuidado: invitar, cambiar rol y quitar piden «Confirma que eres tú» y mandan email. El enlace vence en 7 días. Límites: 3 reenvíos al día por invitación, 20 invitaciones por hora.
+- Cuidado: invitar, cambiar rol y quitar piden «Confirma que eres tú» y mandan correo. El enlace vence en 7 días. Límites: 3 reenvíos al día por invitación, 20 invitaciones por hora.
 
 ### Cuenta
 - URL: `/es/settings/account`
 - Para qué sirve: cambiar tu correo, bajar tus datos, manejar el workspace y eliminar la cuenta.
 - Cómo se llega: «Mi cuenta» en el menú, o «Ajustes» → «Cuenta».
 - Cómo funciona:
-  - Email: escribe el «Nuevo email» → «Enviar código» → escribe el código de 6 dígitos → «Confirmar».
+  - Correo: escribe el «Nuevo correo» → «Enviar código» → escribe el código de 6 dígitos → «Confirmar».
   - «Descargar mis datos» baja un archivo.
   - «Espacio de trabajo»: cambia el nombre (hasta 80 letras), «Transferir» a un administrador, «Salir» o «Eliminar workspace».
   - «Alertas en este dispositivo»: «Activar alertas» y «Enviar una prueba».
   - «Eliminar mi cuenta» al final.
 - Datos que muestra y de dónde vienen:
-  - email y nombre del workspace → lo escribe el anfitrión
+  - correo y nombre del workspace → lo escribe el anfitrión
   - ganancias sin pagar en el aviso → red de comercios
 - Solo lectura: el invitado no cambia el nombre del workspace. Solo el dueño transfiere, elimina o restaura.
 - Qué probar:
   - Cambiar el nombre y guardar → «Nombre guardado.» y cambia arriba en el selector.
-  - Pedir cambio de email a otro correo tuyo → llega el código al correo nuevo (vence en 10 minutos).
+  - Pedir cambio de correo a otro correo tuyo → llega el código al correo nuevo (vence en 10 minutos).
   - Entrar como dueño → «Salir» está apagado: «Como dueño, primero transfiere la propiedad a un administrador.».
   - En un workspace de prueba, «Eliminar workspace» y luego «Restaurar workspace» → «Workspace restaurado.».
 - Cuidado:
-  - Casi todo aquí pide «Confirma que eres tú». Para el email y eliminar la cuenta, si tienes passkey o app, no sirve el código por email.
-  - Cambiar el email cierra la sesión en los otros dispositivos.
+  - Casi todo aquí pide «Confirma que eres tú». Para el correo y eliminar la cuenta, si tienes passkey o app, no sirve el código por correo.
+  - Cambiar el correo cierra la sesión en los otros dispositivos.
   - «Eliminar mi cuenta» te saca de todos lados y borra en 30 días. **Volver a entrar la recupera.** No deja si eres dueño de un workspace con más gente.
-  - No elimines el workspace principal de la prueba: todo el equipo recibe un email y pierde el acceso.
+  - No elimines el workspace principal de la prueba: todo el equipo recibe un correo y pierde el acceso.
 
 ### Seguridad
 - URL: `/es/settings/security`
@@ -751,10 +751,10 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - dispositivos → calculado por Guidesk
 - Solo lectura: los datos de cada dispositivo.
 - Qué probar:
-  - Agregar una passkey, salir y entrar con ella → entra sin código por email.
+  - Agregar una passkey, salir y entrar con ella → entra sin código por correo.
   - Entrar desde otro navegador → sale un dispositivo más; al cerrarlo, allá pide entrar otra vez.
   - Quitar una passkey → pregunta antes de quitarla.
-- Cuidado: cada cambio de passkey o app manda un email. Guarda los códigos de recuperación: se muestran solo al activar. Entrar desde un dispositivo nuevo también manda un email.
+- Cuidado: cada cambio de passkey o app manda un correo. Guarda los códigos de recuperación: se muestran solo al activar. Entrar desde un dispositivo nuevo también manda un correo.
 
 ### Registro de seguridad
 - URL: `/es/settings/security-log`
