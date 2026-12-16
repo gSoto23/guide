@@ -88,6 +88,8 @@ export class AuditService {
     private readonly requestDb: RequestDb,
     private readonly log: AdminLogService,
     private readonly lockout: LockoutService,
+    // The system handle (T-02): staff's own context can't read other people's accounts, so it reads
+    // staff names here (staffNames), and auth_lockout, which only the system context may read.
     @Inject(DB_HANDLE) private readonly handle: DbHandle,
   ) {}
 

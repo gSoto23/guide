@@ -3,7 +3,8 @@
 // Starts the production build (`next build` must have run), loads each route in
 // bundle-budget.json, and adds up the gzip size of every script the HTML loads. That is the
 // JavaScript a phone downloads before the page works; chunks loaded later with import() don't
-// count. Fails when a route is over the budget.
+// count. Fails when a route is over the budget, or when a page has no route in the list
+// (docs/audit/standards.md P-01).
 //
 // Usage: pnpm --filter @guidesk/portal bundle:check (Node runs this TypeScript file directly).
 import { spawn } from "node:child_process";
@@ -17,6 +18,43 @@ import config from "../bundle-budget.json" with { type: "json" };
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const port = Number(process.env.BUNDLE_CHECK_PORT ?? 3100);
 const base = `http://127.0.0.1:${port}`;
+
+/**
+ * The pages under app/[locale] that no route in the list opens. Each route counts for one page, the
+ * one Next.js would serve: at the first segment where two differ, the fixed one wins.
+ */
+async function unlistedPages(): Promise<string[]> {
+  const files = await readdir(path.join(root, "app/[locale]"), { recursive: true });
+  const pages = files
+    .filter((file) => path.basename(file) === "page.tsx")
+    .map((file) =>
+      path
+        .dirname(file)
+        .split(path.sep)
+        .filter((segment) => segment !== "." && !segment.startsWith("(")),
+    );
+  const dynamic = (segment: string) => segment.startsWith("[");
+  const order = (page: string[]) => page.map((segment) => (dynamic(segment) ? "1" : "0")).join("");
+  const listed = new Set(
+    config.routes.map((route) => {
+      const parts = route.split("/").slice(2);
+      return pages
+        .filter(
+          (page) =>
+            page.length === parts.length &&
+            page.every((segment, i) => dynamic(segment) || segment === parts[i]),
+        )
+        .sort((a, b) => order(a).localeCompare(order(b)))[0];
+    }),
+  );
+  return pages.filter((page) => !listed.has(page)).map((page) => `/${page.join("/")}`);
+}
+
+const unlisted = await unlistedPages();
+if (unlisted.length > 0) {
+  console.error(`Add a route for these pages to bundle-budget.json:\n${unlisted.join("\n")}`);
+  process.exit(1);
+}
 
 const server = spawn(path.join(root, "node_modules/.bin/next"), ["start", "--port", String(port)], {
   cwd: root,
