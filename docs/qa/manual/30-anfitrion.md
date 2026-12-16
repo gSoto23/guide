@@ -15,7 +15,9 @@ Es donde el anfitrión maneja sus casas. Pide cuenta.
 | Ver códigos y copiar enlaces de estadía | Sí | Sí | No |
 | Aprobar, rechazar o cancelar extras | Sí | Sí | Sí |
 | Responder preguntas en la guía | Sí | Sí | No, solo descartar |
-| Ganancias, Plan y Equipo | Sí | Sí | No |
+| Ganancias y Equipo | Sí | Sí | No |
+| Plan: ver | Sí | Sí | No |
+| Plan: cambiar planes y tarjeta | Sí | No | No |
 | Transferir, eliminar o restaurar el espacio | Sí | No | No |
 
 ## Entrada e inicio
@@ -62,7 +64,7 @@ Es donde el anfitrión maneja sus casas. Pide cuenta.
   - Toca un cuadro: «Llegan hoy» abre «Calendario», «Por aprobar» abre «Extras», «Sin respuesta» abre «Preguntas», «Este mes» abre «Ganancias».
   - En «Por hacer», toca una tarea para ir directo a resolverla. Muestra hasta 3 guías por terminar y luego «y N guías más por terminar».
   - En «Llegadas y salidas», toca una estadía para abrirla.
-  - En «Primeros pasos», toca lo que falta. La tarjeta desaparece cuando todo está hecho.
+  - En «Primeros pasos», toca lo que falta. En una cuenta nueva sale arriba; cuando ya hay una guía publicada, al final. Desaparece cuando todo está hecho.
 - Datos que muestra y de dónde vienen:
   - llegadas y salidas de hoy y mañana → calendario (iCal) y estadías que escribe el anfitrión
   - «Por aprobar» → actividad de huéspedes (pedidos de extras)
@@ -84,8 +86,7 @@ Es donde el anfitrión maneja sus casas. Pide cuenta.
 - Cómo se llega: menú «Propiedades».
 - Cómo funciona:
   - Toca una casa para abrir su «Resumen».
-  - Busca en «Buscar por nombre o zona» (no importan las tildes).
-  - Filtra con «Todas (n)» o «Guía sin terminar (n)».
+  - Con más de 6 casas salen «Buscar por nombre o zona» (no importan las tildes) y los filtros «Todas (n)» y «Guía sin terminar (n)». La demo tiene 3, así que no los verás.
   - Toca «Agregar propiedad» para crear otra.
   - Si importaste casas, toca «Confirmar todas».
   - Toca «Ver propiedades eliminadas» para recuperar una.
@@ -97,9 +98,8 @@ Es donde el anfitrión maneja sus casas. Pide cuenta.
   - «Respuestas: X de Y este mes» → actividad de huéspedes, calculado por Guidesk
 - Solo lectura: el plan de cada casa (se cambia en «Plan») y el tope de casas.
 - Qué probar:
-  - Buscar un nombre que no existe → «Ninguna propiedad coincide con “…”.».
+  - Abrir la lista de la demo → se ven las 3 casas, sin buscador ni filtros.
   - Tener 2 casas Free y ninguna tarjeta → en vez de «Agregar propiedad» sale «Ya tienes 2 propiedades Free, el máximo por cuenta…» con «Ver plan ›». En la demo no sale.
-  - Tocar «Guía sin terminar (n)» → la cantidad de casas coincide con el número.
   - Entrar como «Invitado» → ve las casas, pero no el botón de agregar ni el plan.
 
 ### Propiedades eliminadas
@@ -145,7 +145,7 @@ Es donde el anfitrión maneja sus casas. Pide cuenta.
   - Marca la ubicación: «Abrir mapa», «Pegar enlace» (Google Maps, Waze o coordenadas) o «Usar mi ubicación».
   - Revisa las horas: ya vienen 15:00 de entrada y 11:00 de salida.
   - Deja marcado al menos un idioma de la guía.
-  - Si ya hay una tarjeta, elige el «Plan de esta propiedad». Sin tarjeta, la casa queda en Free mientras haya lugar.
+  - Si eres el dueño y ya hay una tarjeta, elige el «Plan de esta propiedad». Un administrador no ve esa lista. Sin tarjeta, la casa queda en Free mientras haya lugar.
   - Toca «Guardar propiedad». Abre el «Resumen» de la casa.
 - Datos que muestra y de dónde vienen:
   - todos los datos → lo escribe el anfitrión
@@ -282,7 +282,7 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
 - Para qué sirve: escribir el contenido de un bloque.
 - Cómo se llega: casa → «Guía» → toca un bloque. En el teléfono es una página aparte; en computadora se abre al lado.
 - Cómo funciona:
-  - Agrega contenido en «Agregar al bloque»: «Texto», «Video», «Pasos», «Fotos», «Documento». En «Recomendaciones locales» también «Recomendación».
+  - Agrega contenido en «Agregar al bloque»: «Texto», «Video», «Pasos», «Fotos», «Documento». En «Recomendaciones locales» también «Recomendación». Lo nuevo queda al final del bloque y la página baja hasta ahí.
   - El texto se guarda solo al dejar de escribir.
   - Aprueba los borradores con «Aprobar» o «Aprobar todo».
   - Oculta el bloque con «Ocultar bloque», o bórralo con «Eliminar bloque» si es propio.
@@ -340,7 +340,7 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Tocar «Ver» → pide confirmar, muestra la clave y «Se oculta en N s».
   - Después de verla → aparece tu nombre en «Quién los vio».
   - Eliminar un campo que la guía publicada usa → avisa que los huéspedes verán un espacio vacío.
-  - Entrar como «Invitado» → «Los campos protegidos solo los ven propietarios y administradores.», sin «Ver».
+  - Entrar como «Invitado» → «Los campos protegidos solo los ven dueños y administradores.», sin «Ver».
 - Cuidado: agregar, ver, cambiar y eliminar piden «Confirma que eres tú». Máximo 20 veces «Ver» por hora por persona; al pasarse, se bloquea y llega un correo al dueño.
 
 ### Vista previa
@@ -591,7 +591,7 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - El resto funciona igual que «Extras de la casa».
 - Datos que muestra y de dónde vienen:
   - extras → lo escribe el anfitrión
-- Solo lectura: para el invitado, todo: «Solo propietarios y administradores pueden cambiar los extras.».
+- Solo lectura: para el invitado, todo: «Solo dueños y administradores pueden cambiar los extras.».
 - Qué probar:
   - Cambiar de casa → la lista cambia a los extras de esa casa.
   - Crear un extra aquí → sale también en la pestaña «Extras» de la casa.
@@ -607,6 +607,7 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Revisa «Generado en …», «Próximo pago» y «Pagado en …».
   - Mira cada compra y su estado en «Compras de tus huéspedes».
   - Toca «Agregar datos de pago» o «Cambiar», elige «SINPE Móvil» o «Cuenta IBAN», y «Guardar datos de pago».
+  - Si el total no llega a ₡5 000, el estado de la compra dice a qué mes pasa: «Pasa a enero».
 - Datos que muestra y de dónde vienen:
   - compras → red de comercios (el comercio registra la compra con el código del huésped)
   - «Tu parte» y fechas → calculado por Guidesk

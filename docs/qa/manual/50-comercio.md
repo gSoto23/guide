@@ -44,8 +44,8 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
 - Cómo se llega: aparece sola la primera vez que abres el panel. Después solo con la dirección; no está en el menú.
 - Cómo funciona:
   - Lee «Tu oferta en la red» y los tres pasos de «En caja, así funciona».
-  - «Ponla en la pantalla de inicio» explica cómo hacerlo en iPhone y en Android.
   - Toca «Empezar a validar».
+  - Más abajo, «Ponla en la pantalla de inicio» explica cómo hacerlo en iPhone y en Android.
 - Datos que muestra y de dónde vienen:
   - Nombre del comercio y su oferta (descuento y condición) → lo escribe staff
   - Los pasos → texto fijo
@@ -107,7 +107,7 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
   - Mira cuánto paga el huésped con el descuento.
   - Toca «Tomar la foto» y fotografía la factura.
   - Toca «Permitir la ubicación» y acepta en el teléfono → «Ubicación lista».
-  - Toca «Registrar compra».
+  - Toca «Registrar compra». Al terminar, «Validar otro código» atiende al siguiente huésped y «Ver en Compras» abre la lista.
 - Datos que muestra y de dónde vienen:
   - Monto y foto → lo escribe el comercio
   - Lo que paga el huésped y los puntos que gana → calculado por Guidesk (1 punto por cada ₡1 000)
@@ -119,7 +119,7 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
   - Escribe 0 o 5 000 001 → «Entre ₡1 y ₡5 000 000, sin decimales.»
   - Intenta sin foto → «Toma la foto de la factura.»
   - Niega la ubicación → «Sin ubicación no se puede registrar» y el botón queda apagado.
-  - Pon el teléfono en modo avión antes de tocar «Registrar compra» → «Guardada en el teléfono»; al volver la conexión, con el panel abierto, se envía sola.
+  - Pon el teléfono en modo avión antes de tocar «Registrar compra» → «Guardada en el teléfono». Sin cerrar la página, vuelve a conectarte → se envía sola y la misma página cambia a «Compra registrada». Mientras tanto no sale «1 compra por enviar» ahí, salvo que haya otra esperando.
 - Cuidado: suma puntos al huésped y comisión al estado de cuenta. Hay 30 minutos para corregirla o anularla. Si sales de la cuenta con compras por enviar, se pierden.
 
 ### Canjear puntos
