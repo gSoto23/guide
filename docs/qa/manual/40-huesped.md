@@ -90,7 +90,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Compara el código del bloque verde con el de «Beneficios» → es el mismo.
 - Cuidado:
   - Cada «Mostrar código» queda en el historial que ve el anfitrión. Máximo 30 por hora por dispositivo.
-  - «Uber» abre Uber de verdad. No confirmes un viaje. Los tres botones solo aparecen si la casa tiene punto en el mapa.
+  - «Uber» abre Uber de verdad. No confirmes un viaje. Solo aparece si la casa tiene punto en el mapa. Sin punto, «Google Maps» y «Waze» siguen ahí y buscan la dirección escrita.
 
 ### Llegada
 - URL: `/g/<link>/es/arrival`

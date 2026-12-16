@@ -56,7 +56,6 @@ Lo que escribe la inteligencia artificial en la guía queda «Por revisar» y no
 
 | Dónde | Qué pasa |
 |---|---|
-| Guía → barra de arriba, en computadora | Un título de página muy largo puede tapar el menú |
 | Guía → «Versiones» | Después de la fecha falta el nombre de quien publicó, si entró con código y no con Google |
 | «Registro de seguridad» | Los eventos salen con nombres técnicos en inglés |
 
