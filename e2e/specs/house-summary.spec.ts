@@ -110,14 +110,31 @@ test("Resumen: one notice, three cards and the house's data", async ({ page, bro
   await context.close();
 
   // Changes guests don't see yet join the same notice, and stand alone once nothing is missing.
+  // Here they are the guide's translations, which start 20 s after its last save: the test waits
+  // for all of them, so that none lands after the publish below. (The house's facts are no such
+  // change: guests read them live.)
   await page.setViewportSize({ width: 1440, height: 900 });
   const request = page.request;
-  type View = { missingTopics: { topicId: string }[] };
+  type View = {
+    draftState: string;
+    hasUnpublishedChanges: boolean;
+    sections: { items: { kind: string; texts: Record<string, { state: string }> }[] }[];
+    missingTopics: { topicId: string }[];
+  };
   const guideView = async () => (await (await request.get(`${guide.base}/guide`)).json()) as View;
-  expect(
-    (await request.patch(guide.base, { data: { checkoutTime: "10:00" } })).ok(),
-    "the facts are saved",
-  ).toBe(true);
+  await expect
+    .poll(
+      async () => {
+        const { draftState, hasUnpublishedChanges, sections } = await guideView();
+        const waiting = sections
+          .flatMap((section) => section.items)
+          .filter((item) => Object.values(item.texts).some((text) => text.state !== "current"))
+          .map((item) => item.kind);
+        return { draftState, hasUnpublishedChanges, waiting };
+      },
+      { message: "the guide's translations are done", timeout: 120_000 },
+    )
+    .toEqual({ draftState: "ready", hasUnpublishedChanges: true, waiting: [] });
   await page.goto(url);
   await expect(notice.getByText(/También tienes cambios/)).toBeVisible();
   for (const { topicId } of (await guideView()).missingTopics) {
