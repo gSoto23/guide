@@ -74,7 +74,8 @@
     "ai_help_limit_reached": "Esta propiedad usó todas sus ayudas de IA de este mes. Se renuevan el día 1 del próximo mes.",
     "plan_changed": "El plan cambió mientras lo editabas. Vuelve a cargar la cuenta.",
     "already_queued": "Este bloque ya se está redactando de nuevo. Espera a que termine.",
-    "free_limit_reached": "Una cuenta puede tener como máximo 2 casas Free activas. Cambia el plan de otra casa."
+    "free_limit_reached": "Una cuenta puede tener como máximo 2 casas Free activas. Cambia el plan de otra casa.",
+    "demo_exists": "Ya tienes otra demostración activa. Para restaurar esta, primero elimina la otra."
   },
   "auth": {
     "signInCta": "Entrar o crear cuenta",
@@ -3063,11 +3064,29 @@
           "demo_not_allowed": "Las cuentas de demostración no se crean en producción.",
           "unknown_account": "No hay una cuenta con ese correo.",
           "unverified_account": "Esa cuenta todavía no verificó su correo.",
-          "demo_exists": "Esa cuenta ya tiene una demostración. Para crear otra, primero elimina ese espacio en Ajustes."
+          "demo_exists": "Esa cuenta ya tiene una demostración. Para crear otra, marca «Incluir demo», abre esa cuenta y toca «Eliminar demo»."
         },
         "replaces": "Reemplaza los comandos del founder para planes, recargas y demostraciones."
       },
-      "noActiveHouses": "sin casas activas"
+      "noActiveHouses": "sin casas activas",
+      "demo": {
+        "title": "Cuenta de demostración",
+        "help": "Elimina esta demo para poder crearle otra a la misma cuenta.",
+        "open": "Eliminar demo",
+        "confirmTitle": "¿Eliminar «{name}»?",
+        "owner": "Dueño: {email}",
+        "houses": "Se eliminan también sus casas:",
+        "noHouses": "No tiene casas.",
+        "removedHouse": "{name} (ya eliminada)",
+        "restore": "Su dueño puede restaurarla durante 30 días en «Mi cuenta», si no tiene otra demo activa. Después se borra para siempre. Le avisamos por correo a todo su equipo.",
+        "confirm": "Eliminar demo",
+        "deleting": "Eliminando…",
+        "deleted": "«{name}» eliminada. Su dueño puede restaurarla hasta el {date}.",
+        "errors": {
+          "not_a_demo": "Esta cuenta no es de demostración. No se eliminó nada.",
+          "demo_not_active": "Esta demo ya estaba eliminada. Recarga la página."
+        }
+      }
     },
     "collections": {
       "title": "Cobros a comercios",

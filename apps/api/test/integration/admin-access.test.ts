@@ -33,6 +33,8 @@ const STEP_UP_ROUTES = [
   "PATCH /api/v1/admin/businesses/:businessId/accesses/:accessId",
   "DELETE /api/v1/admin/businesses/:businessId/accesses/:accessId",
   "POST /api/v1/admin/accounts/demo",
+  // Spec 037 FR-010: «Eliminar demo».
+  "DELETE /api/v1/admin/accounts/:workspaceId/demo",
   "PUT /api/v1/admin/accounts/:workspaceId/plan",
   "POST /api/v1/admin/accounts/:workspaceId/top-ups",
   "PATCH /api/v1/admin/accounts/:workspaceId/top-ups/:topUpId",

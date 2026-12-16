@@ -13,6 +13,7 @@ const GUIDESK_EVENTS = new Set([
   "workspace.plan_changed",
   "workspace.ai_top_up_added",
   "workspace.ai_top_up_corrected",
+  "workspace.demo_deletion_scheduled",
 ]);
 
 type Tab = "workspace" | "mine";

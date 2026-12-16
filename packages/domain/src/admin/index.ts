@@ -20,6 +20,8 @@ export const ADMIN_ACTIONS = [
   "account.top_up_added",
   "account.top_up_corrected",
   "account.demo_created",
+  // Spec 037: staff deleted a demo for its owner.
+  "account.demo_deleted",
   "setting.ai_help_cap_changed",
   // Spec 031: collections (A5) and payouts (A6).
   "statement.paid",

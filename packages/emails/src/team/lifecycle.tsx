@@ -79,10 +79,13 @@ export function renderOwnershipTransferred(
   });
 }
 
-/** `workspace.deletion_scheduled` (FR-027), to every member. */
+/**
+ * `workspace.deletion_scheduled` (FR-027), to every member. `byGuidesk`: staff deleted a demo
+ * workspace (spec 037), so the email doesn't say the owner did.
+ */
 export function renderWorkspaceDeletionScheduled(
   locale: EmailLocale,
-  details: { workspaceName: string; purgeAfter: Date },
+  details: { workspaceName: string; purgeAfter: Date; byGuidesk?: boolean },
 ): Promise<Rendered> {
   const when = formatDate(locale, details.purgeAfter);
   return locale === "en"
@@ -90,14 +93,14 @@ export function renderWorkspaceDeletionScheduled(
         subject: `${details.workspaceName} will be deleted`,
         heading: `${details.workspaceName} will be deleted on ${when}`,
         paragraphs: [
-          "The owner deleted this workspace. Until that date, only the owner can restore it; after it, its data is permanently deleted.",
+          `${details.byGuidesk ? "Guidesk deleted this demo workspace." : "The owner deleted this workspace."} Until that date, only the owner can restore it; after it, its data is permanently deleted.`,
         ],
       })
     : renderNotice(locale, {
         subject: `${details.workspaceName} se eliminará`,
         heading: `${details.workspaceName} se eliminará el ${when}`,
         paragraphs: [
-          "El dueño eliminó este workspace. Hasta esa fecha solo el dueño puede restaurarlo; después, sus datos se borran para siempre.",
+          `${details.byGuidesk ? "Guidesk eliminó este workspace de demostración." : "El dueño eliminó este workspace."} Hasta esa fecha solo el dueño puede restaurarlo; después, sus datos se borran para siempre.`,
         ],
       });
 }

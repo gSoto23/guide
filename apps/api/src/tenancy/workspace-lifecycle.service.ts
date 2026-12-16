@@ -153,6 +153,10 @@ export class WorkspaceLifecycleService {
       if (pgCode(error) === "GD410") {
         throw new ApiProblem(410, "gone", "This workspace can no longer be restored.");
       }
+      // Spec 037 FR-012: one active demo at a time; a newer one must go first.
+      if (pgCode(error) === "GD409") {
+        throw new ApiProblem(409, "demo_exists", "The account already has another demo workspace.");
+      }
       throw error;
     }
     const name = await this.name(workspaceId);

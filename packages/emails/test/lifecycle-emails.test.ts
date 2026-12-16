@@ -37,6 +37,20 @@ describe("lifecycle emails (US5)", () => {
     });
     // The plain-text version uppercases headings.
     expect(workspace.text.toLowerCase()).toContain("december 14, 2026");
+    expect(workspace.text).toContain("The owner deleted this workspace.");
+    // Spec 037: staff deleted a demo, so the email doesn't blame its owner.
+    for (const [locale, who] of [
+      ["en", "Guidesk deleted this demo workspace."],
+      ["es", "Guidesk eliminó este workspace de demostración."],
+    ] as const) {
+      const demo = await renderWorkspaceDeletionScheduled(locale, {
+        workspaceName: "A",
+        purgeAfter: date,
+        byGuidesk: true,
+      });
+      expect(demo.text).toContain(who);
+      expect(demo.text).not.toMatch(/The owner deleted|El dueño eliminó/);
+    }
     const account = await renderAccountDeletionScheduled("es", date);
     expect(account.text.toLowerCase()).toContain("14 de diciembre de 2026");
   });

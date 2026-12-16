@@ -35,4 +35,5 @@ It writes `docs/qa/guidesk-guia-qa.pdf`, which git ignores. Pass another path to
 The partner signs in once on staging. Staff then open the admin portal → «Cuentas» → «Límites y
 herramientas», type the partner's email under «Cuenta de demostración» and press «Crear». Each account has one
 demo at a time. The partner removes it in «Mi cuenta» → «Espacio de trabajo» → «Eliminar workspace»; it can
-be restored for 30 days. The six demo businesses are shared and stay.
+be restored for 30 days. Staff can also do it for them: «Cuentas» with «Incluir demo» on → open the account →
+«Eliminar demo». The six demo businesses are shared and stay.

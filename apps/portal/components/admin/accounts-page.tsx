@@ -28,6 +28,8 @@ export function AccountsPage({ locale }: { locale: string }) {
   const [list, setList] = useState<AccountList | null>(null);
   const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
+  /** Spec 037: after «Eliminar demo» the account leaves the list, so the list says what happened. */
+  const [deleted, setDeleted] = useState<string | null>(null);
   const checkAccess = useAdminAccessCheck();
   const pending = useRef<AbortController | null>(null);
   const number = new Intl.NumberFormat(locale);
@@ -88,7 +90,10 @@ export function AccountsPage({ locale }: { locale: string }) {
       className="button button-quiet"
       aria-current={selected === item.workspaceId ? "true" : undefined}
       data-focus={`account-open-${item.workspaceId}`}
-      onClick={() => setSelected(item.workspaceId)}
+      onClick={() => {
+        setDeleted(null);
+        setSelected(item.workspaceId);
+      }}
     >
       {t("open")}
       <span className="visually-hidden"> {item.name}</span>
@@ -127,6 +132,14 @@ export function AccountsPage({ locale }: { locale: string }) {
           />
         </div>
       </AdminFilters>
+      <p
+        role="status"
+        tabIndex={-1}
+        data-focus="accounts-deleted"
+        className={deleted ? "alert alert-success" : "visually-hidden"}
+      >
+        {deleted}
+      </p>
       {failed ? <p className="alert alert-error">{t("loadFailed")}</p> : null}
       {!list && !failed ? (
         <p className="muted" role="status">
@@ -222,6 +235,12 @@ export function AccountsPage({ locale }: { locale: string }) {
           workspaceId={selected}
           locale={locale}
           onChanged={() => void load()}
+          onDeleted={(message) => {
+            setSelected(null);
+            setDeleted(message);
+            focusSoon("accounts-deleted");
+            void load();
+          }}
           onClose={() => {
             focusSoon(`account-open-${selected}`);
             setSelected(null);

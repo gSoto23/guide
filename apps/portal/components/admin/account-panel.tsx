@@ -20,6 +20,7 @@ import { mixParts } from "@/lib/plan";
 import { formatUsd } from "@/lib/provider/format";
 import { useSubmissionKey } from "@/lib/admin/submission-key";
 import { problemOf } from "@/lib/properties-api";
+import { AccountDemo } from "./account-demo";
 import { useAdminAccessCheck, useAdminWrite } from "./admin-actions";
 
 function useErrorText() {
@@ -459,11 +460,13 @@ export function AccountPanel({
   workspaceId,
   locale,
   onChanged,
+  onDeleted,
   onClose,
 }: {
   workspaceId: string;
   locale: string;
   onChanged: () => void;
+  onDeleted: (message: string) => void;
   onClose: () => void;
 }) {
   const t = useTranslations("admin.accounts");
@@ -555,6 +558,9 @@ export function AccountPanel({
             onConflict={() => void reloadChanged()}
           />
           <TopUpCard account={account} locale={locale} onSaved={saved} />
+          {account.status === "demo" ? (
+            <AccountDemo account={account} locale={locale} onDeleted={onDeleted} />
+          ) : null}
         </>
       ) : null}
     </section>

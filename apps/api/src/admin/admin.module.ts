@@ -14,6 +14,8 @@ import { BusinessesController } from "./businesses.controller.js";
 import { BusinessesService } from "./businesses.service.js";
 import { CollectionsController } from "./collections.controller.js";
 import { CollectionsService } from "./collections.service.js";
+import { DemoDeletionController } from "./demo-deletion.controller.js";
+import { DemoDeletionService } from "./demo-deletion.service.js";
 import { NetworkImagesController } from "./images.controller.js";
 import { NetworkImagesService } from "./images.service.js";
 import { OffersService } from "./offers.service.js";
@@ -40,6 +42,7 @@ import { SummaryService } from "./summary.service.js";
     NetworkImagesController,
     SouvenirsController,
     AccountsController,
+    DemoDeletionController,
     CollectionsController,
     PayoutsController,
     SummaryController,
@@ -57,6 +60,7 @@ import { SummaryService } from "./summary.service.js";
     AccessesService,
     SouvenirsService,
     AccountsService,
+    DemoDeletionService,
     SettingsService,
     CollectionsService,
     PayoutsService,

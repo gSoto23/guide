@@ -91,6 +91,8 @@ const TITLES: Record<ProblemCode, string> = {
   unknown_account: "No account with that email",
   unverified_account: "The account's email is not verified",
   demo_exists: "The account already has a demo workspace",
+  not_a_demo: "The workspace is not a demo",
+  demo_not_active: "The demo workspace is already deleted",
   plan_changed: "The plan changed meanwhile",
   free_limit_reached: "Free limit reached",
   already_queued: "Already waiting to run",

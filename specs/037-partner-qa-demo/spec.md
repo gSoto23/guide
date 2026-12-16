@@ -51,11 +51,29 @@ houses look unfinished, and makes the button safe to press twice.
    made and the message says to delete the first one.
 2. **Given** that workspace was deleted in Ajustes, **When** staff ask again, **Then** a new one is made.
 
+### User Story 4 - Staff delete a partner's demo (Priority: P1)
+
+A partner with an old demo can't get the fuller one until it is deleted, and doesn't have to do that
+themselves.
+
+**Independent Test**: As staff, open a demo account in «Cuentas» with «Incluir demo» on, delete it and
+make a new one for the same email.
+
+1. **Given** an active demo account, **When** staff press «Eliminar demo», **Then** a dialog names the
+   workspace, its owner's email and its houses, and says it can be restored for 30 days.
+2. **Given** staff confirm, **Then** the workspace waits 30 days for its deletion, its members get the
+   deletion notice (saying Guidesk did it), and the logs name the staff member.
+3. **Given** a host's real workspace, **Then** «Eliminar demo» isn't offered, and both the API and the
+   database function refuse it.
+4. **Given** the owner has a newer active demo, **When** they restore the deleted one, **Then** it is
+   refused until the newer one is deleted.
+
 ### Edge Cases
 
 - Two clicks at the same time make one demo: the account's row is locked while it is made.
 - An account that is only a member of someone else's demo can still get its own.
-- A demo deleted less than 30 days ago can be restored, so the account may then own two.
+- A demo deleted less than 30 days ago can be restored, but not while its owner has another active
+  demo. A restore and a new demo at the same moment leave one (both lock the account's row).
 
 ## Requirements
 
@@ -77,6 +95,14 @@ houses look unfinished, and makes the button safe to press twice.
   businesses, no outside service, nothing on production.
 - **FR-009**: Making a demo MUST NOT email the account: its extras requests are seeded as already
   notified. (Found on the local walk: nine «Nueva solicitud» emails arrived on creation.)
+- **FR-010**: Staff MUST be able to schedule the deletion of a demo workspace, with a passkey
+  confirmation in the last 10 minutes as for making one, and the owner's 30-day window to restore it
+  (`DELETE /v1/admin/accounts/:workspaceId/demo`).
+- **FR-011**: The database function `schedule_demo_deletion` MUST refuse, by itself, a caller who isn't
+  staff, a workspace that isn't a demo and one that isn't active. The security event
+  `workspace.demo_deletion_scheduled` and the admin record `account.demo_deleted` carry the staff member.
+- **FR-012**: `restore_workspace` MUST refuse a demo (409 `demo_exists`) while its owner has another
+  active demo. Real workspaces restore as before.
 
 This replaces "or for the same one" in spec 031b User Story 6: a second demo for the same account is
 now refused.

@@ -25,6 +25,7 @@ const KNOWN = [
   "target_not_admin",
   "target_mfa_required",
   "workspace_pending_deletion",
+  "demo_exists",
 ] as const;
 
 /**

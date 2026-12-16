@@ -92,6 +92,8 @@ export const SECURITY_EVENT_TYPES = [
   "workspace.ai_top_up_corrected",
   // Feature 014: a demo workspace was made (actor: its owner; from the admin portal since 027).
   "workspace.demo_seeded",
+  // Spec 037: staff deleted a demo workspace for its owner (actor: staff).
+  "workspace.demo_deletion_scheduled",
   // Spec 027: the founder's command granted or removed the staff role (no actor).
   "staff.granted",
   "staff.revoked",

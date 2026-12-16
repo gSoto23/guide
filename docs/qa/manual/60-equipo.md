@@ -278,4 +278,6 @@ Solo lo ven las cuentas del equipo. Las demás personas ven «página no encontr
 
 Cada cuenta tiene una demo a la vez. Si ya la tiene, sale «Esa cuenta ya tiene una demostración» y no se crea nada.
 
+Para borrar la demo de una persona: en «Cuentas» marca «Incluir demo», abre su cuenta y toca «Eliminar demo» (puede pedir tu passkey). Se van también las casas que haya agregado ahí; su dueño puede restaurarla durante 30 días, si no tiene otra demo activa.
+
 ![Crear una cuenta demo](../img/staff-crear-d.jpg)

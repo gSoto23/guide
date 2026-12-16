@@ -74,7 +74,8 @@
     "ai_help_limit_reached": "This property used all its AI help for this month. It renews on the 1st of next month.",
     "plan_changed": "The plan changed while you were editing it. Load the account again.",
     "already_queued": "This block is already being drafted again. Wait for it to finish.",
-    "free_limit_reached": "An account can hold at most 2 active Free homes. Change another home's plan."
+    "free_limit_reached": "An account can hold at most 2 active Free homes. Change another home's plan.",
+    "demo_exists": "You already have another active demo. To restore this one, delete the other one first."
   },
   "auth": {
     "signInCta": "Sign in or create an account",
@@ -3063,11 +3064,29 @@
           "demo_not_allowed": "Demo accounts are not created on production.",
           "unknown_account": "There is no account with that email.",
           "unverified_account": "That account has not verified its email yet.",
-          "demo_exists": "That account already has a demo. To make another, delete that workspace in Settings first."
+          "demo_exists": "That account already has a demo. To make another, tick “Include demo”, open that account and press “Delete demo”."
         },
         "replaces": "Replaces the founder's commands for plans, top-ups and demos."
       },
-      "noActiveHouses": "no active homes"
+      "noActiveHouses": "no active homes",
+      "demo": {
+        "title": "Demo account",
+        "help": "Delete this demo so you can make a new one for the same account.",
+        "open": "Delete demo",
+        "confirmTitle": "Delete “{name}”?",
+        "owner": "Owner: {email}",
+        "houses": "Its houses are deleted too:",
+        "noHouses": "It has no houses.",
+        "removedHouse": "{name} (already removed)",
+        "restore": "Its owner can restore it for 30 days in “My account”, unless they have another active demo. After that it is deleted for good. We email everyone on its team.",
+        "confirm": "Delete demo",
+        "deleting": "Deleting…",
+        "deleted": "“{name}” deleted. Its owner can restore it until {date}.",
+        "errors": {
+          "not_a_demo": "This isn't a demo account. Nothing was deleted.",
+          "demo_not_active": "This demo was already deleted. Reload the page."
+        }
+      }
     },
     "collections": {
       "title": "Collections from businesses",

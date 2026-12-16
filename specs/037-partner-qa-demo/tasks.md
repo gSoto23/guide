@@ -11,3 +11,7 @@
 - [x] T008 Walk the demo account on a local stack: portal, guest guide, business panel, admin portal
 - [x] T009 [US2] No email on creation: the seeded requests count as notified (FR-009)
 - [ ] T010 After merge and deploy, with the founder's approval: one demo per partner on staging
+- [x] T011 [US4] Migration 0068: `schedule_demo_deletion` and the demo check in `restore_workspace`
+- [x] T012 [US4] Staff route, admin record and members' notice; tests for non-staff, a real workspace in
+  the API and in SQL, a new demo after the deletion, the audit actor and the restore rule
+- [x] T013 [US4] «Eliminar demo» with its dialog in «Cuentas»; e2e and the manual's staff chapter

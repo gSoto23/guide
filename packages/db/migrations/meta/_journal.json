@@ -470,6 +470,13 @@
       "when": 1797348807887,
       "tag": "0066_plans_per_property",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1797360000000,
+      "tag": "0068_staff_demo_deletion",
+      "breakpoints": true
     }
   ]
 }

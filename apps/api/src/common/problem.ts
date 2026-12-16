@@ -91,6 +91,9 @@ export type ProblemCode =
   | "unknown_account"
   | "unverified_account"
   | "demo_exists"
+  // Spec 037: staff delete demo workspaces only, and only active ones.
+  | "not_a_demo"
+  | "demo_not_active"
   | "plan_changed"
   | "free_limit_reached"
   | "already_queued"
