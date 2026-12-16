@@ -897,7 +897,6 @@
     "addAnotherPasskey": "Add another passkey",
     "totpOn": "On",
     "totpOff": "Off",
-    "totpAgain": "Set up again",
     "signOutDeviceName": "Sign out {device}",
     "moreSessions": "{count, plural, one {See the other one} other {See the other #}}",
     "fewerSessions": "See fewer"

@@ -174,6 +174,8 @@ export function SecuritySettings({ locale }: { locale: string }) {
       setMessage({ kind: "error", text: t("totpFailed") });
       return;
     }
+    // Together: the row has no action once the app is on, so the focus goes to the message.
+    setTotpEnabled(true);
     setTotpSetup(null);
     setTotpCodeInput("");
     setMessage({ kind: "success", text: t("totpEnabled") });
@@ -244,7 +246,8 @@ export function SecuritySettings({ locale }: { locale: string }) {
         <EditorRow
           title={t("totpTitle")}
           value={t(totpEnabled ? "totpOn" : "totpOff")}
-          action={t(totpEnabled ? "totpAgain" : "enableTotp")}
+          // better-auth refuses a second setup once the app is verified, so there is nothing to offer.
+          action={totpEnabled ? undefined : t("enableTotp")}
           open={totpSetup !== null}
           onOpen={() => void startTotp()}
         >

@@ -391,7 +391,9 @@ form).
   passkey MUST show its name and the date it was added (M-19). *(2026-12-16: «Cerrar las demás» sits
   beside the title; this device and the most recent one show, the rest behind «Ver las {n}
   restantes»; the last entries of the log show with a link to the whole log, equal ones in a row
-  counted together («3 veces»), while the log keeps every event with its time.)*
+  counted together («3 veces»), while the log keeps every event with its time. With the
+  authenticator app on, its row says «Activada» and has no action, because the sign-in library
+  refuses a second setup; moving the app to another phone needs its own spec.)*
 - **FR-033**: Below 768 px, /properties/new MUST recommend «A mano» and give it the only filled
   button; from 768 px the recommendation follows the onboarding path as today, and the recommended
   card has the only filled button (M-20).
