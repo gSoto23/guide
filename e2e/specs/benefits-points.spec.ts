@@ -8,6 +8,7 @@ import {
 } from "../helpers/benefits";
 import { addStay, propertyLink, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 import { expectNoViolations, expectNoViolationsAtBothSizes } from "../helpers/staff";
+import { expectWholeWords } from "../helpers/text";
 
 /**
  * Spec 028 US4 and US5 (T049, T053): «Mis puntos» and «¿Falta una compra?». The stay link shows the
@@ -82,6 +83,32 @@ test("Mis puntos, Canjear puntos and «¿Falta una compra?» (spec 028 T049, T05
   await expect(entries.filter({ hasText: "−20 puntos" })).toContainText("Canje");
   await expect(guest.getByText("1 punto por cada ₡1.000 de compra")).toBeVisible();
   await expectNoViolationsAtBothSizes(guest, "Mis puntos");
+
+  // Spec 036b FR-039: a long business name beside its day, amount and points keeps whole words.
+  const named = await browser.newContext({
+    locale: "es-CR",
+    viewport: { width: 320, height: 812 },
+    serviceWorkers: "block",
+    storageState: await guest.context().storageState(),
+  });
+  await named.route("**/benefits/me?*", async (route) => {
+    const response = await route.fetch();
+    const me = (await response.json()) as { points: { entries: object[] } };
+    me.points.entries = me.points.entries.map((entry) => ({
+      ...entry,
+      businessName: "Marisquería y Artesanía El Guayabo",
+      amountCrc: 120_500,
+    }));
+    await route.fulfill({ response, json: me });
+  });
+  const names = await named.newPage();
+  await names.goto(points);
+  await expect(names.locator("[data-benefits-entries] li").first()).toContainText("₡120");
+  for (const width of [320, 390, 1280]) {
+    await names.setViewportSize({ width, height: 812 });
+    await expectWholeWords(names, "[data-benefits-entries]", `Mis puntos at ${width} px`);
+  }
+  await named.close();
 
   // Canjear puntos: where, the catalog, and what is missing for each souvenir.
   await guest.getByRole("link", { name: "Canjear puntos" }).click();

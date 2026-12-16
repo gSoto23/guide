@@ -2418,10 +2418,10 @@ dialog.sheet::backdrop {
 
 .points-entry {
   padding: 0.6875rem 1rem;
-  flex-wrap: wrap;
 }
 
 .points-amount {
+  flex: none;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
