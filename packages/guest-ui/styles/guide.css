@@ -808,15 +808,32 @@ a.menu-item:hover {
   text-decoration: none;
 }
 
-/* V2b-3 = B: a button with its official mark is a 44 px square around the 28 px mark. */
+/* V2b-3 = B (spec 036b FR-040): the three marks read as one row of 44 px tiles, each the whole
+   tap target, with the same 15 % corners and 1 px neutral ring. Uber's file draws its own black
+   tile; the Google Maps pin and Waze's glyph, which have none, sit at 28 px on a white tile. No
+   mark is recoloured. */
+.map-links:has(.map-mark) {
+  gap: 0.75rem;
+}
+
 .map-link:has(.map-mark) {
   padding: 0;
+  border-radius: 15%;
+  background: none;
 }
 
 .map-mark {
   display: block;
-  width: 28px;
-  height: 28px;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  border-radius: 15%;
+  box-shadow: 0 0 0 1px var(--separator);
+}
+
+.map-mark-glyph {
+  padding: 8px;
+  background: var(--cell);
 }
 
 .tiles {
@@ -1405,7 +1422,8 @@ html:has(dialog.sheet[open]) {
   letter-spacing: 0.1em;
 }
 
-p.locked-note {
+p.locked-note,
+p.locked-fallback {
   margin-top: 0.25rem;
 }
 
@@ -1965,7 +1983,8 @@ dialog.sheet::backdrop {
   font-size: 0.9375rem;
 }
 
-.code-points a {
+.code-points a,
+.code-card .row-link {
   color: var(--on-primary);
   font-weight: 600;
 }

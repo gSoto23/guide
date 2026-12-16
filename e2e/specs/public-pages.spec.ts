@@ -94,6 +94,17 @@ test("on a phone the plans are cards and the hero starts high (spec 036b FR-025)
   expect(headline!.y).toBeLessThan(844 / 4);
   const mockup = await page.locator(".home-hero img").first().boundingBox();
   expect(mockup!.y).toBeLessThan(844);
+  // P-02: the strip of the mockup in the first screen is not the largest paint; a text is.
+  const largest = await page.evaluate(
+    () =>
+      new Promise<string>((resolve) => {
+        new PerformanceObserver((list) => {
+          const entries = list.getEntries() as (PerformanceEntry & { element?: Element | null })[];
+          resolve(entries.at(-1)?.element?.tagName ?? "none");
+        }).observe({ type: "largest-contentful-paint", buffered: true });
+      }),
+  );
+  expect(["H1", "P"], "the landing's largest paint").toContain(largest);
 
   const plans = page.locator("#plans");
   await expect(plans.getByRole("table")).toBeHidden();

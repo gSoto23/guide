@@ -123,12 +123,17 @@ describe("the guest page for each guest in the preview (spec 032c R2)", () => {
   it("keeps a code inside its sentence as a chip, with one note after the paragraph (spec 036b FR-016)", () => {
     const inside = block(INSIDE);
     expect(inside).toMatch(
-      /<p><span>Abre la caja de llaves con <\/span><span class="locked-field-ref"><span class="locked locked-chip" data-field-id="[^"]+" data-kind="lockbox_code" data-state="inside"><span class="locked-label"><svg[^]*?<\/svg><span class="visually-hidden">Caja de llaves<\/span><\/span><span class="locked-dots" aria-hidden="true">••••<\/span><button type="button" class="button-primary locked-show">Mostrar código<\/button><\/span><\/span><\/p><p class="locked-note" data-locked-note="true" aria-live="polite"><\/p>/,
+      /<p><span>Abre la caja de llaves con <\/span><span class="locked-field-ref"><span class="locked locked-chip" data-field-id="[^"]+" data-kind="lockbox_code" data-state="inside"><span class="locked-label"><svg[^]*?<\/svg><span class="visually-hidden">Caja de llaves<\/span><\/span><span class="locked-dots" aria-hidden="true">••••<\/span><button type="button" class="button-primary locked-show">Mostrar código<\/button><\/span><\/span><\/p><p class="locked-note" data-locked-note="true" aria-live="polite"><\/p><p class="locked-fallback">Tus datos de acceso también están en los mensajes de tu reserva\.<\/p>/,
     );
     const property = block({ state: "public" });
     expect(property.match(/class="locked-note"/g)).toHaveLength(1);
     expect(property).toContain(
-      '<p class="locked-note" data-locked-note="true" aria-live="polite">El código se ve con tu enlace de estadía.</p>',
+      '<p class="locked-note" data-locked-note="true" aria-live="polite">El código se ve con tu enlace de estadía.</p>' +
+        // Every locked state repeats this (spec 004 FR-030), outside the text the script replaces.
+        '<p class="locked-fallback">Tus datos de acceso también están en los mensajes de tu reserva.</p>',
+    );
+    expect(block({ state: "ended" })).toContain(
+      '<p class="locked-fallback">Tus datos de acceso también están en los mensajes de tu reserva.</p>',
     );
     expect(property).not.toContain("Mostrar código");
   });

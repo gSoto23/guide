@@ -30,8 +30,18 @@ describe("the map buttons (spec 036b FR-040)", () => {
       expect(tag).toContain('target="_blank"');
       expect(tag).toContain('rel="noopener noreferrer"');
     }
-    // What is seen is part of the spoken name (WCAG 2.5.3): «Uber» as text until it has a mark.
-    expect(tags[2]).toContain('<span class="map-link-name">Uber</span>');
+    // V2b-3 = B: each shows its mark, an image with an empty text alternative inside the named
+    // link; the Google Maps pin and Waze's glyph get the page's tile, Uber's file has its own. No
+    // name as text while a mark is in its slot.
+    expect(tags.map((tag) => /<img [^>]*class="([^"]+)"/.exec(tag)?.[1])).toEqual([
+      "map-mark map-mark-glyph",
+      "map-mark map-mark-glyph",
+      "map-mark",
+    ]);
+    for (const tag of tags) {
+      expect(tag).toMatch(/<img src="data:image\/svg\+xml;base64,[^"]+" alt=""/);
+      expect(tag).not.toContain("map-link-name");
+    }
   });
 
   it("leaves Uber out without its link, and speaks English in English", () => {

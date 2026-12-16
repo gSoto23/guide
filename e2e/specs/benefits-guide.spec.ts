@@ -85,6 +85,7 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   await expect(homeQr.getByRole("img", { name: /^Código QR/ })).toBeVisible();
   await homeQr.getByRole("button", { name: "Cerrar" }).click();
   await expect(home.getByRole("link", { name: "Ver comercios con descuento" })).toBeVisible();
+  await expectNoViolations(guest, "guide home with the code card, 375 px");
   // FR-038: from 1024 px «Llegada» and the code card sit side by side under the cover.
   await guest.setViewportSize({ width: 1440, height: 900 });
   const arrival = (await guest.locator("details.arrival").boundingBox())!;

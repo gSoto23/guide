@@ -89,20 +89,20 @@ guide's size gate runs at the end of every story.
 ### Tests for User Story 7
 
 - [X] T021 [P] [US7] Unit tests in `packages/guest-ui/test/map-links.test.tsx`: three links with the spoken names, at least 44×44 px by class, `rel="noopener noreferrer"`, Uber only with `uberUrl`, and «Uber» as text while it has no mark
-- [ ] T022 [P] [US7] Unit tests in `packages/ui/test/map-marks.test.tsx`: every filled slot of `MAP_MARKS` draws its file's viewBox, path data and fills unchanged, and the file holds only shapes (as the WhatsApp glyph test does); every file in `assets/maps/` has a slot; an empty slot draws nothing and `MapLinks` shows the name. Checked once the three files are in (T025)
+- [X] T022 [P] [US7] Unit tests in `packages/ui/test/map-marks.test.tsx`: every filled slot of `MAP_MARKS` holds its file's bytes unchanged (a `data:image/svg+xml;base64,` address), and the file is self-contained (no script, handler, embedded content or outside reference; internal `#` references only); every file in `assets/maps/` has a slot; a filled slot draws a 44 px image with an empty text alternative, and an empty one draws nothing (`MapLinks` then shows the name)
 - [X] T023 [P] [US7] Unit tests in `apps/guide/test/router.test.ts` and `apps/guide/test/headers.test.ts`: the page head and the manifest point at hashed icon names that exist in the build; `/assets/*` icons are immutable; `/icons/*` is revalidated; `sw-rules` no longer marks `/icons/` static
 
 ### Implementation for User Story 7
 
 - [X] T024 [US7] `packages/guest-ui/src/components/map-links.tsx`: `MapLinks` replaces `MapPills` in the «Cómo llegar» sheet, the «Llegada» page and the address fact (`content.tsx`); delete `MapPills` and the `.pills`/`.pill` CSS that only it used; catalogs `maps.google` «Abrir en Google Maps», `maps.waze` «Abrir en Waze», `maps.uber` «Pedir un Uber» (es and en) (R4, FR-040)
-- [ ] T025 [US7] **V2b-3 = B, merge gate (the founder's files):** the slots are built first: `MAP_MARKS` and `MapMark` in `packages/ui/src/brands/map-marks.ts` (one entry per brand, drawn at 28 px, `aria-hidden`), with `MapLinks` showing the mark when its slot is filled and the name as text otherwise. Then the founder's official Google Maps, Waze and Uber icons go byte for byte to `packages/ui/assets/maps/google-maps.svg`, `waze.svg` and `uber.svg`, and their shapes fill the slots
+- [X] T025 [US7] **V2b-3 = B, merge gate (the founder's files):** the slots are built first: `MAP_MARKS` in `packages/ui/src/brands/map-marks.ts` and `MapMark` in `map-mark.tsx` (one entry per brand), with `MapLinks` showing the mark when its slot is filled and the name as text otherwise. Then the founder's Google Maps, Waze and Uber files (from SVG Repo, founder decision 2026-12-15) go byte for byte to `packages/ui/assets/maps/google-maps.svg`, `waze.svg` and `uber.svg`, and their bytes fill the slots, drawn as one row of 44 px tiles with the same corners and 1 px ring (the Google Maps pin and Waze's glyph on a white tile, Uber's own black tile)
 - [X] T026 [US7] `docs/architecture/adr/0011-google-maps-recorded-third-party-exception.md`: a dated amendment (GH-3, V2b-3 = B) recording the marks, their sources and terms (the founder's files), Uber's use without approval as a risk, and that C23 is superseded
 - [X] T027 [US7] `apps/guide/scripts/build-assets.ts`, `apps/guide/src/assets.ts`, `apps/guide/src/components/layout.tsx` and `apps/guide/src/handler.tsx`:
   - hash the five icons into `assets/{name}.{hash}.{ext}` and the manifest, with `Assets.icons`;
   - link the hashed favicon and Apple touch icon, and list hashed icons in `manifest()`;
   - serve the fixed `/icons/*` with `CACHE.revalidate` (R5, FR-041).
 - [X] T028 [US7] `apps/guide/src/client/sw-rules.ts` (drop `/icons/` from static) and `apps/guide/src/client/sw.ts` (VERSION `v5`, with the reason in its comment); update `apps/guide/test/sw.test.ts`
-- [X] T029 [US7] e2e: in `guide-v2.spec.ts`, the «Cómo llegar» sheet shows the map buttons with their spoken names, 44 px boxes and one face each (the mark once its file is in, the name until then); the page head's icon links match the manifest's names; run the guide size gate
+- [X] T029 [US7] e2e: in `guide-v2.spec.ts`, the «Cómo llegar» sheet shows the map buttons with their spoken names, 44 px boxes and each mark as a loaded 44 px tile with no name as text; the page head's icon links match the manifest's names; run the guide size gate
 
 **Checkpoint**: US6 and US7 together cover all six founder decisions.
 
@@ -279,7 +279,7 @@ guide's size gate runs at the end of every story.
 
   `pnpm knip` stays green (the arrival helpers and `ICON_FILES` lose their unused exports; the unused `.sheet-lead` style goes; `.pills` stays for the empty stop's button).
 - [X] T070 Fast gates; the changed-area unit tests; the guide build, `size:check` and `perf:lighthouse:guide`; the portal build and `bundle:check`; the e2e specs in quickstart.md in Linux Chromium
-- [ ] T071 Docs:
+- [X] T071 Docs:
   - `docs/ux/design-system.md`: the «Llegada» block, the code card, map links, the distance slider, whole text;
   - the findings closed listed in the PR, with V2b-3's state;
   - status note and memory.
@@ -288,8 +288,8 @@ guide's size gate runs at the end of every story.
 
 - Phase 2 (T003–T005) blocks US6, US7 and US1.
 - US6 before US7: `MapLinks` goes into US6's «Cómo llegar» sheet.
-- T025 waits for the founder's files. Everything else in US7 proceeds, with names as text until
-  then.
+- T025 waited for the founder's files (in on 2026-12-15). Everything else in US7 proceeded, with
+  names as text until then.
 - US1, US2, US3, US4 and US5 are independent of each other after Phase 2, except:
   - T041/T042 (`[data-ask]`) before T067;
   - T054 (wording) before the e2e that read words (T032, T049).

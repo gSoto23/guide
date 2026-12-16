@@ -141,12 +141,17 @@ Question sent through the coordinator on 2026-12-15; the founder answered B the 
   - C: the three stay text buttons until every file and approval is in.
   - **Answer (2026-12-15): B.** All three icons show under the map now, Uber's without its Brand
     Desk's approval. That use is recorded as a risk in ADR-0011: if Uber objects, its button goes
-    back to «Uber» as text, and the same holds for Google or Waze. The files still come unchanged
-    from each owner's official brand files, and only the founder obtains them and accepts their
-    terms; the implementer draws and fetches none. Each mark has one slot
+    back to «Uber» as text, and the same holds for Google or Waze. Only the founder supplies the
+    files; the implementer draws and fetches none. Each mark has one slot
     (`packages/ui/src/brands/map-marks.ts`) and one file (`packages/ui/assets/maps/`), so a swap
     or a removal is that file and that entry. An empty slot shows the app's name. The files gate
     the merge, not the build.
+  - **Files (founder decision, 2026-12-15).** The founder supplied the three files from SVG Repo
+    (svgrepo.com), not from the owners, and takes that risk under B. They are used unchanged, the
+    SVG Repo comment included; ADR-0011 records their names and hashes. Google Maps is the
+    current pin (the founder replaced an older folded-map file the same day). The three show as
+    one row of 44 px tiles with the same corners and 1 px ring: Uber's file has its own black tile,
+    and the pin and Waze's glyph, which have none, sit on a white tile. No mark is recoloured.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -460,7 +465,8 @@ visited it before the deploy and look at the tab.
 - **FR-015**: The preview note MUST show only in the host's preview, never on a guest's property or
   stay link (G-06).
 - **FR-016**: A protected field inside a sentence MUST render as an inline locked chip that keeps
-  the sentence whole, with the explanation after the paragraph (G-07).
+  the sentence whole, with the explanation after the paragraph (G-07), and in every state the line
+  that the access details are also in the booking messages (spec 004 FR-030).
 - **FR-017**: A business page MUST show its written address (address line, district, canton,
   province), a street map when it has a pin, and its hours summarized by matching days, with when
   it next opens or closes (G-10).
@@ -473,7 +479,8 @@ visited it before the deploy and look at the tab.
 - **FR-022**: The business sign-in MUST show text written for businesses and the «no access» line
   from V2b-1 (P-03).
 - **FR-023**: The host sign-in MUST keep «Enviarme un código» enabled and show an inline error for
-  an invalid address, say «correo», and have the document title «Entrar · Guidesk»; every Spanish
+  an invalid address (it waits only for the page's script, so an early tap never reloads the page
+  and loses the address), say «correo», and have the document title «Entrar · Guidesk»; every Spanish
   public and portal page MUST say «correo» (P-05, decision 6).
 - **FR-024**: Public pages MUST link to the business sign-in from the footer; legal pages opened
   from the guide MUST show a header without host sign-up links (P-08).
@@ -528,8 +535,9 @@ visited it before the deploy and look at the tab.
   - «Check-in» and «Check-out» MUST NOT break at their hyphen.
 - **FR-040**: Under the map, Google Maps, Waze and Uber MUST be logo buttons as V2b-3 decides. Each
   has a spoken name («Abrir en Google Maps», «Abrir en Waze», «Pedir un Uber») and a target of at
-  least 44×44 px. Each uses its owner's official mark unchanged (no recolouring), with no words that
-  suggest a partnership. ADR-0011 MUST record each mark as a third-party exception.
+  least 44×44 px. Each uses the mark file the founder supplied, unchanged (no recolouring), with no
+  words that suggest a partnership. ADR-0011 MUST record each mark, with its source, as a
+  third-party exception.
 - **FR-041**: The guide's favicon, Apple touch icon and install icons MUST be the Selva mark (#119).
   They MUST be served under content-hashed names with a long cache, so a changed icon reaches every
   browser on its next load.

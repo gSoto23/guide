@@ -40,9 +40,11 @@ function shell(header: "full" | "plain"): string {
 }
 
 describe("the sign-in form (spec 036b FR-022, FR-023)", () => {
-  it("keeps «Enviarme un código» enabled before an address is typed, with no error yet", () => {
+  it("shows no error before an address is typed; the button waits only for the page's script", () => {
     const html = signIn("host");
-    expect(html).toMatch(/<button type="submit" class="button button-primary">/);
+    // The server's page: a tap before the script would reload it and lose the address. Once the
+    // script runs the button is enabled with any address (a11y e2e, the inline error).
+    expect(html).toMatch(/<button type="submit" class="button button-primary" disabled="">/);
     expect(html).not.toContain("aria-invalid");
     expect(html).not.toContain("field-error");
     expect(html).toContain("correo");

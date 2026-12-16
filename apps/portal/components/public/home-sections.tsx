@@ -72,8 +72,8 @@ export function HomeSections({
   return (
     <>
       <section className="home-hero" aria-labelledby="hero-title">
-        {/* On phones the text fills the first screen and the phone starts below it, so the
-            headline stays the largest paint (LCP) instead of the screenshot. */}
+        {/* On phones the text takes the first screen but its last strip, where the mockup begins, so
+            a text stays the largest paint (LCP) instead of the screenshot (FR-025, P-02). */}
         <div className="home-hero-text">
           <p className="home-eyebrow">{home.hero.eyebrow}</p>
           <h1 id="hero-title" className="home-hero-title">

@@ -4338,6 +4338,15 @@ html:has(.save-bar) {
   opacity: 0.85;
 }
 
+/* Phones: the text starts at the top and takes the first screen down to its last 96 px, where the
+   mockup begins (FR-025). The visible strip of the screenshot stays smaller than the text, so the
+   text is the largest paint (LCP, P-02), not an image. 48 px is the bar. */
+@media (max-width: 899px) {
+  .home-hero-text {
+    min-height: calc(100svh - 48px - clamp(1.5rem, 5vw, 8rem) - clamp(3.5rem, 7vw, 5rem) - 6rem);
+  }
+}
+
 .home-hero-phone {
   margin: clamp(3.5rem, 7vw, 5rem) auto 0;
 }

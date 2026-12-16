@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { loadAuthClient, usePreloadAuthClient } from "@/lib/auth-client";
@@ -13,6 +13,20 @@ import {
   rememberSignInEmail,
 } from "@/lib/sign-in-email";
 import { Icon, key } from "@guidesk/ui";
+
+const never = () => () => {};
+
+/**
+ * False in the server's page and true once the page's script runs. Until then a submit would
+ * reload the page and lose the address, so «Enviarme un código» waits for it.
+ */
+function useScriptReady(): boolean {
+  return useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
+}
 
 /**
  * Sign-in and sign-up in one screen: Google, passkey, or an email code (spec 001 FR-001, T043).
@@ -34,7 +48,9 @@ export function SignInForm({
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Spec 036b FR-023 (P-05): the button stays enabled; an incomplete address says why inline.
+  // Spec 036b FR-023 (P-05): once the script runs the button stays enabled; an incomplete address
+  // says why inline.
+  const ready = useScriptReady();
   const [invalid, setInvalid] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   usePreloadAuthClient();
@@ -52,7 +68,11 @@ export function SignInForm({
 
   async function sendCode(event: FormEvent) {
     event.preventDefault();
-    if (!isEmail(email.trim())) {
+    // An address typed before the script ran is in the field, not yet in the state.
+    const typed = input.current?.value ?? email;
+    if (typed !== email) setEmail(typed);
+    const address = typed.trim();
+    if (!isEmail(address)) {
       setInvalid(true);
       input.current?.focus();
       return;
@@ -61,7 +81,7 @@ export function SignInForm({
     setError(null);
     const [authClient] = await Promise.all([loadAuthClient(), markSignInEntry(variant)]);
     const { error: failure } = await authClient.emailOtp.sendVerificationOtp({
-      email: email.trim(),
+      email: address,
       type: "sign-in",
     });
     setBusy(false);
@@ -69,7 +89,7 @@ export function SignInForm({
       setError(failure.status === 429 ? errors("rate_limited") : errors("internal_error"));
       return;
     }
-    rememberSignInEmail(email.trim());
+    rememberSignInEmail(address);
     router.push(`/${locale}/verify`);
   }
 
@@ -130,7 +150,7 @@ export function SignInForm({
             {t("emailInvalid")}
           </p>
         ) : null}
-        <button type="submit" className="button button-primary" disabled={busy}>
+        <button type="submit" className="button button-primary" disabled={busy || !ready}>
           {busy ? t("sending") : t("sendCode")}
         </button>
       </form>

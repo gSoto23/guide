@@ -245,10 +245,10 @@ describe("guide pages", () => {
       'href="https://www.google.com/maps/search/?api=1&amp;query=9.87%2C-85.55"',
     );
     expect(html).toContain('href="https://waze.com/ul?ll=9.87%2C-85.55&amp;navigate=yes"');
-    // GH-3: buttons named «Abrir en Google Maps», «Abrir en Waze» and «Pedir un Uber»; Uber shows
-    // its name as text until its Brand Desk approves the mark (ADR-0011).
+    // GH-3, V2b-3 = B: buttons named «Abrir en Google Maps», «Abrir en Waze» and «Pedir un Uber»,
+    // each showing its mark (ADR-0011 amendment, 2026-12-15).
     expect(html).toMatch(
-      /<a class="map-link map-link-uber" href="https:\/\/m\.uber\.com\/looking\?[^"]*"[^>]*aria-label="Pedir un Uber"><span class="map-link-name">Uber<\/span><\/a>/,
+      /<a class="map-link map-link-uber" href="https:\/\/m\.uber\.com\/looking\?[^"]*"[^>]*aria-label="Pedir un Uber"><img src="data:image\/svg\+xml;base64,[^"]+" alt="" width="44" height="44" decoding="async" class="map-mark"\/><\/a>/,
     );
     expect(html).not.toContain("maps.apple.com");
     expect(html).not.toContain("<iframe");

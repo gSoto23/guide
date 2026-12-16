@@ -275,22 +275,35 @@ V2b-3 option B on 2026-12-15: all three icons now. This supersedes C23 for Googl
   founder decided to show the icon anyway. This is a recorded risk: if Uber objects, the Uber
   button goes back to «Uber» as text with the same deep link. Google Maps and Waze follow the same
   rule if their owners object.
-- **Sources.** Each mark comes unchanged from its owner's official brand files, and only the
-  founder obtains them and accepts their terms, as with the WhatsApp glyph. Google's brand pages
-  allow linking to Maps with text or a button, but list the Maps logo and pin as protected marks
-  and offer no public download; Waze offers a brand-usage request form. So those two files may
-  need the owner's permission first. Third-party logo sites are not a source. The implementer
-  draws and fetches none.
-- **One slot per mark.** Each file sits byte for byte in `packages/ui/assets/maps/`
-  (`google-maps.svg`, `waze.svg`, `uber.svg`). `MAP_MARKS` in `packages/ui/src/brands/map-marks.ts`
-  holds each mark's viewBox and shapes; a unit test compares them with the file and checks the file
-  holds only shapes. An empty slot shows the app's name in the same button, so removing a mark is
-  its file and its entry.
-- **Drawing.** `MapLinks` draws each mark inline at 28 px in a button of at least 44×44 px,
-  hidden from assistive technology; the link's name says what it does («Abrir en Google Maps»,
-  «Abrir en Waze», «Pedir un Uber»). No recolouring and no words that suggest a partnership.
-- **Merge gate.** Spec 036b merges once the three files are in, or once the founder decides
-  otherwise for a missing one.
+- **Sources (founder decision, 2026-12-15).** Google's brand pages allow linking to Maps with
+  text or a button, but list the Maps logo and pin as protected marks and offer no public
+  download; Waze offers only a brand-usage request form. The founder supplied the three files
+  instead, downloaded from SVG Repo (svgrepo.com), not from the owners, and took that risk under
+  V2b-3 = B. They are kept unchanged, the SVG Repo comment included, so the source stays visible:
+
+  | Repo file | Supplied as | SHA-256 | Content |
+  |---|---|---|---|
+  | `google-maps.svg` | `google-maps-svgrepo-com.svg` | `d8357ec300e8…26001e` | The current Google Maps pin, five filled shapes, no tile |
+  | `waze.svg` | `waze-svgrepo-com.svg` | `3f5b1ab4e871…fdffa3` | The black outline glyph, no tile |
+  | `uber.svg` | `uber-svgrepo-com.svg` | `bf2c63aca773…e5d700b` | The white «Uber» wordmark on a black rounded tile |
+
+  The founder first sent the pre-2020 folded-map icon, then replaced it the same day with the
+  current pin; the old file is not in the repo. The implementer drew and fetched none of them.
+- **One slot per mark.** Each file sits byte for byte in `packages/ui/assets/maps/`.
+  `MAP_MARKS` in `packages/ui/src/brands/map-marks.ts` holds each file's bytes as a
+  `data:image/svg+xml;base64,` address, and a unit test checks they equal the file and that the
+  file is self-contained (no script, handler, embedded content or outside reference; any `href`
+  or `url()` must point inside the file). An empty slot shows the app's name in the same button,
+  so removing a mark is its file and its entry.
+- **Drawing.** `MapLinks` draws each mark as an image (both pages' `img-src` already allow
+  `data:`), so the file is used as it is: its ids and title stay inside it and it can run
+  nothing. The three read as one row of 44 px tiles, each the whole tap target, with the same
+  corners and 1 px neutral ring: Uber's file draws its own black tile; the Google Maps pin and
+  Waze's glyph sit at 28 px on a white tile. No mark is recoloured. The image's text alternative
+  is empty, and the link's
+  name says what it does («Abrir en Google Maps», «Abrir en Waze», «Pedir un Uber»). No words
+  that suggest a partnership.
+- **Merge gate.** Met on 2026-12-15: the three files are in.
 
 ## Pros and cons of the options
 

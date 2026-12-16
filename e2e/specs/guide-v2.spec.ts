@@ -142,11 +142,17 @@ test("guide v2: «Llegada» and its sheets (spec 036b US6)", async ({ page, brow
   for (const name of ["Abrir en Google Maps", "Abrir en Waze", "Pedir un Uber"]) {
     const button = directions.getByRole("link", { name });
     await expect(button).toBeVisible();
+    // Rounded: while the sheet slides in, a 44 px box can read as 43.99994.
     const box = await button.boundingBox();
-    expect(box!.width, name).toBeGreaterThanOrEqual(44);
-    expect(box!.height, name).toBeGreaterThanOrEqual(44);
-    // V2b-3 = B (T029): one face per button, the official mark once its file is in, else the name.
-    await expect(button.locator("svg.map-mark, .map-link-name"), name).toHaveCount(1);
+    expect(Math.round(box!.width), name).toBeGreaterThanOrEqual(44);
+    expect(Math.round(box!.height), name).toBeGreaterThanOrEqual(44);
+    // V2b-3 = B (T029): each shows its mark as a whole 44 px tile, and no name as text.
+    const mark = button.locator("img.map-mark");
+    await expect(mark, name).toBeVisible();
+    expect(await mark.evaluate((image: HTMLImageElement) => image.naturalWidth), name).toBeGreaterThan(0);
+    const tile = await mark.boundingBox();
+    expect([Math.round(tile!.width), Math.round(tile!.height)], name).toEqual([44, 44]);
+    await expect(button.locator(".map-link-name"), name).toHaveCount(0);
   }
   await expect(guest.locator("iframe")).toHaveCount(0);
   await directions.getByRole("button", { name: "Copiar dirección" }).click();
