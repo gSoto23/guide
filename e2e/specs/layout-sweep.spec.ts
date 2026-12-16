@@ -172,7 +172,11 @@ async function expectNoSideways(page: Page, where: string): Promise<void> {
  * «SOS» stays on the screen.
  */
 async function expectBarFits(page: Page, width: number, where: string): Promise<void> {
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  // A short page stays at its large title, so the bar shows none: make every page scroll past it.
+  await page.evaluate(() => {
+    document.querySelector("main")!.style.minHeight = "200vh";
+    window.scrollTo(0, document.documentElement.scrollHeight);
+  });
   const box = async (selector: string) => {
     const part = page.locator(selector).last();
     await expect(part, `${where}: ${selector}`).toBeVisible();

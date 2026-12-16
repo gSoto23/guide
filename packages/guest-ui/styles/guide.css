@@ -172,10 +172,10 @@ a {
   grid-template-columns: minmax(min-content, 1fr) minmax(0, max-content) minmax(min-content, 1fr);
   align-items: center;
   gap: 0.5rem;
-  max-width: 46rem;
+  /* As wide as `.main`, with the same side: «SOS» ends where the page's cards do. */
+  max-width: 44rem;
   min-height: var(--bar-height);
   margin: 0 auto;
-  /* «SOS» ends where the page's cards do. */
   padding: 0 max(1rem, env(safe-area-inset-right)) 0 max(0.5rem, env(safe-area-inset-left));
 }
 
@@ -356,7 +356,8 @@ a {
   }
 
   .bar-hero ~ .main-hero {
-    margin-top: calc(-1 * (var(--bar-height) + env(safe-area-inset-top) + 0.5px));
+    /* A browser may draw the bar's hairline a whole pixel tall: the cover starts above it. */
+    margin-top: calc(-1 * (var(--bar-height) + env(safe-area-inset-top) + 1px));
   }
 
   body:has(.banner:not([hidden])) .main-hero {
