@@ -91,7 +91,9 @@ test("quickstart 3 and 4: plans set by staff, the Plan card and the house pills"
   await expect(page.locator(".plan-summary-card")).toContainText("Durante el piloto no se cobra.");
 
   await page.goto("/es/settings/security-log");
-  await expect(page.getByText("workspace.plan_changed")).toBeVisible();
+  // Plain names, never the event's code (founder 2026-12-16).
+  await expect(page.getByText("Plan cambiado", { exact: true }).first()).toBeVisible();
+  await expect(page.locator("main")).not.toContainText(/[a-z_]+\.[a-z_]+_[a-z_]+/);
   await expect(page.getByText(/· Guidesk/).first()).toBeVisible();
 
   // An agent joins (no seat limit since spec 034a) and can't see the plans.
