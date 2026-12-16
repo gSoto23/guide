@@ -69,7 +69,7 @@ test("quickstart 4 to 6: paste a listing, review it, and fill the guide", async 
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
   await expect(page.getByRole("heading", { name: "Casa Colibrí frente al mar", level: 1 })).toBeVisible();
   const propertyUrl = page.url();
-  await page.getByRole("link", { name: "Abrir la guía" }).click();
+  await page.getByRole("link", { name: "Guía", exact: true }).click();
   await page.getByRole("link", { name: /^Normas de la casa/ }).click();
   await page.getByRole("button", { name: "Leer el anuncio ›" }).click();
   const sheet = page.getByRole("dialog");

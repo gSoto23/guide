@@ -72,7 +72,7 @@ test("quickstart 1 and 2: the draft from listing text, editing, media, approval,
   ).toBeVisible();
 
   // The builder: «Bienvenida y check-in» first, then the standard blocks (FR-001).
-  await page.getByRole("link", { name: "Abrir la guía" }).click();
+  await page.getByRole("link", { name: "Guía", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Casa Colibrí frente al mar · Guía" }),
   ).toBeVisible();

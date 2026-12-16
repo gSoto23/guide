@@ -89,6 +89,7 @@ test("quickstart 1 and 2: blank property, zone choice, agent view, and the limit
   // An agent of the same workspace views it, without edit controls.
   const agentEmail = uniqueEmail("us1-agent");
   await owner.goto("/es/settings#equipo");
+  await owner.getByRole("button", { name: "Invitar", exact: true }).click();
   await owner.getByLabel("Correo", { exact: true }).fill(agentEmail);
   await owner.getByRole("radio", { name: /Invitado/ }).check();
   await owner.getByRole("button", { name: "Enviar invitación" }).click();

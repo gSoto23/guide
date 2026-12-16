@@ -66,7 +66,7 @@ test("quickstart 4: publish, edit, preview, restore, and unpublish", async ({ pa
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
   await expect(page.getByRole("heading", { name: "Casa Garza", level: 1 })).toBeVisible();
-  await page.getByRole("link", { name: "Abrir la guía" }).click();
+  await page.getByRole("link", { name: "Guía", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Casa Garza · Guía" })).toBeVisible();
   const guideUrl = page.url();
 
