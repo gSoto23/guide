@@ -256,7 +256,13 @@ test("guide v2: «Llegada» and its sheets (spec 036b US6)", async ({ page, brow
   await noScript.goto(link);
   await noScript.locator("a.tile", { hasText: "Bienvenida y check-in" }).click();
   const masked = noScript.locator("p", { hasText: "Abre la caja de llaves con" });
-  await expect(masked.locator(".locked-chip")).toContainText("••••");
+  const maskedChip = masked.locator(".locked-chip");
+  await expect(maskedChip).toContainText("••••");
+  // The lock and the dots share a line, so the chip stays inside the sentence.
+  const lock = (await maskedChip.locator(".icon").boundingBox())!;
+  const dots = (await maskedChip.locator(".locked-dots").boundingBox())!;
+  expect(lock.y).toBeGreaterThanOrEqual(dots.y - 2);
+  expect(lock.y + lock.height).toBeLessThanOrEqual(dots.y + dots.height + 2);
   await expect(masked.getByRole("button")).toHaveCount(0);
   await expect(masked.locator("+ p.locked-note")).toHaveText(
     "El código se ve con tu enlace de estadía.",

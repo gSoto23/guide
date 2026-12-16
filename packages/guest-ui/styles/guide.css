@@ -1416,6 +1416,7 @@ html:has(dialog.sheet[open]) {
 }
 
 .locked-chip .locked-label .icon {
+  display: inline-block;
   margin-right: 0.25rem;
   vertical-align: -0.125em;
 }
