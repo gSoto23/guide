@@ -294,9 +294,14 @@ export function createBenefits({ publicId, lang, text, api, storage, wireSheet }
               : (entry.kind === "correction" || entry.kind === "reversal") && entry.businessName
                 ? ` · ${text(label)}`
                 : "";
-          row.append(
+          // The name over its day and amount, so a long name keeps the row's width (036b FR-039).
+          const about = node("span", "row-text");
+          about.append(
             node("span", "row-title", entry.businessName ?? text(label)),
-            node("span", "muted", `${when}${detail}`),
+            node("span", "row-sub", `${when}${detail}`),
+          );
+          row.append(
+            about,
             node("span", "points-amount", `${entry.points > 0 ? "+" : "−"}${amount}`),
           );
           return row;
