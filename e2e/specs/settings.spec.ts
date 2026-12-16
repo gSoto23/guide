@@ -122,7 +122,7 @@ test("quickstart 4 and 5: «Ajustes» for an owner and an invitado", async ({ pa
   await agent.goto("/es/settings/assistant");
   const readOnly = agent.getByRole("region", { name: "Asistente", exact: true });
   await expect(
-    readOnly.getByText("Solo propietarios y administradores pueden cambiar estos ajustes."),
+    readOnly.getByText("Solo dueños y administradores pueden cambiar estos ajustes."),
   ).toBeVisible();
   await expect(readOnly.getByRole("radio", { name: "Formal", exact: true })).toBeDisabled();
   await expect(readOnly.getByRole("button", { name: "Guardar ajustes" })).toHaveCount(0);

@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { BusinessDetail } from "@guidesk/contracts";
-import { formatPhone, WEEKDAYS } from "@guidesk/domain";
+import { formatPhone, groupHours, WEEKDAYS } from "@guidesk/domain";
 import { apiFetch } from "@/lib/api";
 import {
   closesNextDay,
@@ -32,9 +32,49 @@ const BusinessForm = dynamic(() => import("./business-form").then((m) => m.Busin
 type LoadState = { kind: "loading" } | { kind: "missing" } | { kind: "error" } | { kind: "ready" };
 
 /**
- * A business in «Comercios y ofertas» (spec 027 US2, screen A2): its status and the reason,
- * what is missing, the address and pin, hours, links, photos and booking settings, the latest
- * admin records, and the status actions. «Editar» opens the same form as «Nuevo comercio».
+ * The week on one line, matching days grouped (V1 FD 35): «Lun–Vie 08:00–17:00 · Sáb 09:00–13:00 ·
+ * Dom cerrado».
+ */
+function hoursLine(
+  hours: BusinessDetail["hours"],
+  locale: string,
+  t: ReturnType<typeof useTranslations<"admin.businesses">>,
+): string {
+  if (WEEKDAYS.every((day) => hours[day].length === 0)) return t("hours.none");
+  const format = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
+  const short = (day: (typeof WEEKDAYS)[number]) => {
+    // 1 January 2024 was a Monday, the first of WEEKDAYS.
+    const name = format.format(new Date(Date.UTC(2024, 0, 1 + WEEKDAYS.indexOf(day))));
+    return `${name.charAt(0).toLocaleUpperCase(locale)}${name.slice(1)}`.replace(".", "");
+  };
+  return groupHours(hours)
+    .map(({ days, ranges }) => {
+      const first = short(days[0]!);
+      const run =
+        days.length === WEEKDAYS.length
+          ? t("hours.everyDay")
+          : days.length === 1
+            ? first
+            : `${first}–${short(days.at(-1)!)}`;
+      const times =
+        ranges === "closed"
+          ? t("hours.closed").toLocaleLowerCase(locale)
+          : ranges
+              .map(
+                (range) =>
+                  `${range.open}–${range.close}${closesNextDay(range) ? ` ${t("hours.nextDay")}` : ""}`,
+              )
+              .join(", ");
+      return `${run} ${times}`;
+    })
+    .join(" · ");
+}
+
+/**
+ * A business in «Comercios y ofertas» (spec 027 US2, screen A2): its status and the reason, what
+ * is missing, the status actions, then the offer and who enters its panel (V1 FD 33, 34), the
+ * address and pin, hours, links, photos and booking settings, and the latest admin records.
+ * «Editar» opens the same form as «Nuevo comercio».
  */
 export function BusinessDetailView({
   locale,
@@ -226,6 +266,15 @@ export function BusinessDetailView({
             />
           ) : null}
 
+          <OfferCard
+            locale={locale}
+            detail={detail}
+            onSaved={(message) => void reloaded(message)}
+            onConflict={() => void conflict()}
+          />
+
+          <AccessList detail={detail} onChanged={(message) => void reloaded(message)} />
+
           <section className="card" aria-labelledby="business-address-title">
             <h3 id="business-address-title">{t("sections.address")}</h3>
             <p>{detail.addressText ?? t("noAddress")}</p>
@@ -238,23 +287,7 @@ export function BusinessDetailView({
 
           <section className="card" aria-labelledby="business-hours-title">
             <h3 id="business-hours-title">{t("sections.hours")}</h3>
-            <dl className="hours-list">
-              {WEEKDAYS.map((day) => (
-                <div key={day}>
-                  <dt>{t(`hours.days.${day}`)}</dt>
-                  <dd>
-                    {detail.hours[day].length === 0
-                      ? t("hours.closed")
-                      : detail.hours[day]
-                          .map(
-                            (range) =>
-                              `${range.open}–${range.close}${closesNextDay(range) ? ` ${t("hours.nextDay")}` : ""}`,
-                          )
-                          .join(", ")}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            <p>{hoursLine(detail.hours, locale, t)}</p>
           </section>
 
           <section className="card" aria-labelledby="business-links-title">
@@ -300,15 +333,6 @@ export function BusinessDetailView({
               })}
             </p>
           </section>
-
-          <OfferCard
-            locale={locale}
-            detail={detail}
-            onSaved={(message) => void reloaded(message)}
-            onConflict={() => void conflict()}
-          />
-
-          <AccessList detail={detail} onChanged={(message) => void reloaded(message)} />
 
           <section className="card" aria-labelledby="business-history-title">
             <h3 id="business-history-title">{t("sections.history")}</h3>

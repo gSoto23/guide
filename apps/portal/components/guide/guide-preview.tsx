@@ -1,34 +1,19 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { GuidePreview } from "@guidesk/contracts";
 import { Modal } from "@/components/modal";
 import type { PreviewTarget } from "@/lib/guide/preview-target";
 import { problemOf } from "@/lib/properties-api";
+import { useWide, WIDE } from "@/lib/use-wide";
 import { useWorkspace } from "@/lib/use-workspace";
 import { GuestPreviewFrame, type GuestPage } from "./preview/guest-frame";
 import { PreviewModes, previewHref, type PreviewViewValue } from "./preview/preview-modes";
 import { TestChat } from "./preview/test-chat";
 
-const WIDE = "(min-width: 1024px)";
 const CHAT_TITLE = "test-chat-title";
-
-function subscribeWide(onChange: () => void): () => void {
-  const query = window.matchMedia(WIDE);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-
-/** True on a desktop width; the server render assumes a phone (controls first). */
-function useWide(): boolean {
-  return useSyncExternalStore(
-    subscribeWide,
-    () => window.matchMedia(WIDE).matches,
-    () => false,
-  );
-}
 
 /**
  * «Vista previa» (feature 003 US3, FR-054; spec 032b US2, screen H7; spec 032c US3): the guest

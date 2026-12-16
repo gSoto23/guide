@@ -1,5 +1,6 @@
 import type { GuestExtra, GuestExtras, GuestGuide } from "@guidesk/contracts";
 import { guideChrome, imageSources, SIZES, WhatsAppButton } from "@guidesk/guest-ui";
+import { chevron, Icon } from "@guidesk/ui";
 import { bookingListTexts } from "../components/bookings-list.js";
 import { Layout, type PageChrome } from "../components/layout.js";
 import type { GuestLocale, Translate } from "../i18n.js";
@@ -20,6 +21,7 @@ const SHORT_DESCRIPTION = 140;
 const STATUSES = ["waiting", "confirmed", "declined", "cancelled", "host_cancelled", "expired"];
 const NOTED = ["waiting", "declined", "cancelled", "expired"];
 const REASONS = ["unavailable", "fully_booked", "too_late", "other", "stay"];
+const PENDING = ["requestOne", "requestOther", "bookingOne", "bookingOther", "both"];
 const RULES = [
   "quantity",
   "needs_date",
@@ -41,8 +43,8 @@ const ERRORS = [
 ];
 
 /**
- * Strings the page script shows for requests, with `{hours}` left for it to fill, and for the
- * stay's bookings merged into the list (spec 030 FR-016).
+ * Strings the page script shows for requests, with `{hours}` and `{count}` left for it to fill, and
+ * for the stay's bookings merged into the list (spec 030 FR-016).
  */
 export function extrasTexts(t: Translate): Record<string, string> {
   const texts = { ...clientTexts(t), ...bookingListTexts(t) };
@@ -66,8 +68,9 @@ export function extrasTexts(t: Translate): Record<string, string> {
     "extras.close",
     "extras.reopen.whatsapp",
     "extras.reopen.email",
+    ...PENDING.map((kind) => `extras.pending.${kind}`),
   ];
-  for (const key of keys) texts[key] = t(key, { hours: "{hours}" });
+  for (const key of keys) texts[key] = t(key, { hours: "{hours}", count: "{count}" });
   return texts;
 }
 
@@ -152,7 +155,7 @@ function Requests({ t, extraId }: { t: Translate; extraId?: string }) {
   );
 }
 
-/** G-08: the host's extras. */
+/** G-08: the host's extras, then the stay's «Mis pedidos y reservas» (V1 FD 9). */
 export function ExtrasPage(input: ExtrasPageInput) {
   const { guide, extras, t, locale } = input;
   const base = `/g/${guide.publicId}/${locale}/extras`;
@@ -169,6 +172,13 @@ export function ExtrasPage(input: ExtrasPageInput) {
       <h1 className="title" id="page-title" data-extras-page="list">
         {t("extras.title")}
       </h1>
+      {/* V1 FD 9: the extras come first; the page script counts what still waits for an answer. */}
+      <p data-extras-pending hidden>
+        <a className="row-link" href="#extra-requests-title">
+          <span />
+          <Icon data={chevron} size={16} className="row-chevron" />
+        </a>
+      </p>
       <p className="lead">{t("extras.intro")}</p>
       <p className="disclosure" role="note">
         {t("extras.paidDirect")}
@@ -177,7 +187,6 @@ export function ExtrasPage(input: ExtrasPageInput) {
       <p className="muted" data-extras-outside={requestable ? "true" : undefined}>
         {t(requestable ? "extras.outside" : "extras.noChannel")}
       </p>
-      <Requests t={t} />
       {extras.extras.length > 0 ? (
         <ul className="extras">
           {extras.extras.map((extra) => (
@@ -225,6 +234,7 @@ export function ExtrasPage(input: ExtrasPageInput) {
       ) : (
         <p className="muted">{t("extras.empty")}</p>
       )}
+      <Requests t={t} />
     </Layout>
   );
 }

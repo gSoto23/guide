@@ -13,7 +13,8 @@ import { useConfirm } from "@/components/confirm-dialog";
 
 /**
  * The Share screen (feature 004 H-16, FR-037 to FR-044): the property link and QR code, the
- * scheduled-message template, and, for owners and admins, the stays with their stay links.
+ * scheduled-message template, and, for owners and admins, the stays with their stay links. «Copiar
+ * enlace» comes first and the arrival reminder is a line of the message card (V1 FD 25).
  */
 export function ShareScreen({ locale, propertyId }: { locale: string; propertyId: string }) {
   const t = useTranslations("share");
@@ -86,9 +87,6 @@ export function ShareScreen({ locale, propertyId }: { locale: string; propertyId
     <section aria-labelledby="share-title" className="share">
       <h1 id="share-title">{t("title", { property: overview.propertyName })}</h1>
       <p className="muted">{t("intro")}</p>
-      <p className="alert alert-info" role="note">
-        {t("reminder")}
-      </p>
       {error && (
         <p className="alert alert-error" role="alert">
           {error}
@@ -118,7 +116,6 @@ export function ShareScreen({ locale, propertyId }: { locale: string; propertyId
             <p className="share-url">
               <code>{overview.propertyLink.url}</code>
             </p>
-            <p className="muted">{t("propertyLink.opens", { count: overview.opensLast30Days })}</p>
             <div className="actions">
               <CopyButton
                 className="button button-primary"
@@ -135,6 +132,7 @@ export function ShareScreen({ locale, propertyId }: { locale: string; propertyId
                 {t("propertyLink.open")}
               </a>
             </div>
+            <p className="muted">{t("propertyLink.opens", { count: overview.opensLast30Days })}</p>
             <h3>{t("qr.title")}</h3>
             <p className="muted">{t("qr.body")}</p>
             <div className="actions">
@@ -163,6 +161,7 @@ export function ShareScreen({ locale, propertyId }: { locale: string; propertyId
             <div className="card">
               <h2>{t("template.title")}</h2>
               <p className="muted">{t("template.body")}</p>
+              <p className="muted">{t("reminder")}</p>
               <div className="segmented" role="group" aria-label={t("template.title")}>
                 {(["es", "en"] as const).map((code) => (
                   <button

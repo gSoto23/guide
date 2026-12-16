@@ -51,6 +51,15 @@ test("Benefits for hosts: today's stay, the code, «Extender» and agents (spec 
   const code = (await card.locator(".benefit-code-value").textContent()) ?? "";
   expect(code).toMatch(CODE);
   await expectNoViolations(page, "property page with Benefits");
+  // V1: on the phone, today's stay comes before the house's details, and only once.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const today = page.getByRole("heading", { name: "Estadía de hoy" });
+  await expect(today).toHaveCount(1);
+  const facts = page.getByRole("heading", { level: 2 });
+  await expect(facts.first()).toHaveText("Estadía de hoy");
+  await expectNoViolations(page, "property page with today's stay on the phone");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(today).toHaveCount(1);
 
   // The stay page: the code, its state and «Extender» for the owner (FR-025).
   await card.getByRole("link", { name: "Ver la estadía" }).click();

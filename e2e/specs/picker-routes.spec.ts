@@ -73,7 +73,7 @@ test("«A mano» from the start options: location, Costa Rica errors and the dup
 
   await fillCostaRicaAddress(page, "Del parque 100 m sur", "Zapote");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
-  await expect(page.getByRole("heading", { name: "Casa Guarumo" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Casa Guarumo", level: 1 })).toBeVisible();
   await expect(page.locator(".house-summary")).toContainText("Con pin en el mapa");
   await expect(page.locator(".house-summary")).toContainText("Zapote, San José, San José, 10105");
 

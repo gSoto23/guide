@@ -1,6 +1,6 @@
 import { canQueue, queueSize } from "@guidesk/domain";
 import { ApiError } from "@/lib/api";
-import { sendPurchase, type PurchaseDraft } from "./purchase";
+import type { PurchaseDraft } from "./purchase";
 
 /**
  * The purchases kept on the phone when the signal drops (spec 029 US4, FR-024 to FR-028, research
@@ -90,7 +90,7 @@ export class PurchaseQueue {
 
   constructor(
     private readonly store: QueueStore,
-    private readonly send: (record: QueuedPurchase) => Promise<unknown> = sendPurchase,
+    private readonly send: (record: QueuedPurchase) => Promise<unknown>,
     private readonly onChange: () => void = () => undefined,
   ) {}
 

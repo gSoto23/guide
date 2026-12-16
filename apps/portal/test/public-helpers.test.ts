@@ -90,9 +90,9 @@ describe("plans on the home page (spec 034a FR-014; feature 014 FR-002, feature 
     const grid = planGrid("es", publicCatalog("es"));
     expect(grid.columns.map((column) => column.id)).toEqual(["free", "pro", "business"]);
     expect(grid.columns.map((column) => `${column.price} ${column.priceNote}`)).toEqual([
-      "USD 0 al mes por propiedad",
-      "USD 5 al mes por propiedad",
-      "USD 10 al mes por propiedad",
+      "USD\u00a00 al mes por propiedad",
+      "USD\u00a05 al mes por propiedad",
+      "USD\u00a010 al mes por propiedad",
     ]);
     expect(values(grid, "properties")).toEqual([
       "Hasta 2 propiedades por cuenta, sin tarjeta",
@@ -112,7 +112,7 @@ describe("plans on the home page (spec 034a FR-014; feature 014 FR-002, feature 
     const grid = planGrid("en", publicCatalog("en"));
     expect(values(grid, "properties")[0]).toBe("Up to 2 properties per account, no card needed");
     expect(values(grid, "replies")[2]).toBe("200 a month AI replies per property");
-    expect(grid.columns[1]?.price).toBe("USD 5");
+    expect(grid.columns[1]?.price).toBe("USD\u00a05");
     expect(grid.columns[1]?.priceNote).toBe("a month per property");
   });
 });

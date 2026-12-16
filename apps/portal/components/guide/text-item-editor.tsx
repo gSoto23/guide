@@ -20,6 +20,8 @@ export interface TextItemEditorProps {
   ariaLabel: string;
   /** Feature 003 US2: locked fields the toolbar can insert as references (FR-019). */
   lockedFields?: { id: string; label: string }[];
+  /** A text the host just added opens ready to write. */
+  autoFocus?: boolean;
 }
 
 function lockedFieldNode(labelFor: (fieldId: string) => string) {
@@ -63,12 +65,16 @@ export default function TextItemEditor({
   onChange,
   ariaLabel,
   lockedFields = [],
+  autoFocus = false,
 }: TextItemEditorProps) {
   const t = useTranslations("guide.editor");
+  // Kept from the first render: the caller clears it as soon as the new item is on screen.
+  const [focusOnOpen] = useState(autoFocus);
   const changeRef = useRef(onChange);
   changeRef.current = onChange;
   const editor = useEditor({
     immediatelyRender: false,
+    autofocus: focusOnOpen ? "end" : false,
     extensions: [
       StarterKit.configure({
         blockquote: false,

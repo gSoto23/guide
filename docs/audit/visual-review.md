@@ -537,9 +537,10 @@ draft marker is not on the first screen (in the notes).
 
 **New «Orden propuesto» founder decisions** (not in the coverage list):
 1. **H5, phone:** while a stay is active, put «Estadía de hoy» right after the tabs, before the
-   photo and the facts. §3 puts it fifth.
+   photo and the facts. §3 puts it fifth. → **Build**
+   (2026-12-15): after the back link, the name and the status, which 036a put first.
 2. **H3:** show the search and the chips only for accounts with more than about six houses. §3
-   always shows them.
+   always shows them. → **Build** (2026-12-15): with more than 6.
 
 **New fixes from this pass** (no decision needed):
 - The order of the H8 stay page, from §3's stay panel.
@@ -621,53 +622,57 @@ Deferred host items: per-house plans (spec 034), H8 iCal export (P1 track), H11 
 
 ### Founder decision questions
 
+**All answered.** Specs 035, 036a and 036b, or earlier ones, settled 16. The founder answered the
+other 24, and the two new ones of §3, on 2026-12-15 («Sí, todas»): 15 to build, done together in the
+PR «V1 founder answers», and 11 to leave as they are. Each line ends with its answer.
+
 Guest
-1. G1 Keep the separate «Tu estadía» card, or move the stay dates into the check-in card's first line?
-2. G1/G2 Keep «Mostrar código» (tap to reveal), or show the access code directly?
-3. Guide-wide: one time format, 24 h («15:00») or 12 h («3:00 p. m.»)?
-4. G1 Keep the extra «Servicios extra ›» row?
-5. G1/G4/G7 Is «Baja para ver…» UI copy or only a mockup annotation?
-6. G1 Shorter photo on desktop so the access code is above the fold?
-7. Guide-wide: «anfitrión» or «host» in guest copy?
-8. G5 Adopt the proposed section order (departs from §3)?
-9. G7 Add a «1 pedido pendiente ›» link under the title?
-10. G8 Should the property link show the host check-in note and the Wi-Fi password?
-11. G9 Keep «El comercio verá tu número de WhatsApp» above the button as consent?
+1. G1 Keep the separate «Tu estadía» card, or move the stay dates into the check-in card's first line? → *Settled earlier.*
+2. G1/G2 Keep «Mostrar código» (tap to reveal), or show the access code directly? → **Leave:** tap to reveal.
+3. Guide-wide: one time format, 24 h («15:00») or 12 h («3:00 p. m.»)? → **Leave:** 24 h in the guide.
+4. G1 Keep the extra «Servicios extra ›» row? → *Settled earlier.*
+5. G1/G4/G7 Is «Baja para ver…» UI copy or only a mockup annotation? → *Settled earlier.*
+6. G1 Shorter photo on desktop so the access code is above the fold? → *Settled earlier.*
+7. Guide-wide: «anfitrión» or «host» in guest copy? → *Settled earlier.*
+8. G5 Adopt the proposed section order (departs from §3)? → *Settled earlier.*
+9. G7 Add a «1 pedido pendiente ›» link under the title? → **Build:** the extras first, then the orders, with the link.
+10. G8 Should the property link show the host check-in note and the Wi-Fi password? → **Leave:** no change.
+11. G9 Keep «El comercio verá tu número de WhatsApp» above the button as consent? → **Leave:** yes.
 
 Host
-12. Role vocabulary: Dueño vs Administrador / Invitado, and «propietarios» in H14 copy.
-13. H1 Keep the split-screen sign-in on desktop (§3: centered panel)?
-14. H2 For a new account, put «Primeros pasos» first?
-15. H3 Keep the plan card in the side column on desktop?
-16. H3 Shorter photo placeholder when a property has no cover photo?
-17. H5 Hide «Primeros pasos» when only optional steps remain?
-18. H6 Keep «Publicar» in a top row on the phone (leans accept)?
-19. H6 Editor pane order: photo, name, «Agregar al bloque», «Ayuda con IA», items?
-20. H7 «Contenido» Borrador/Publicada toggle: subtitle and chat label can contradict; keep as is? (low)
-21. H7 Phone order: «Ver como» as compact control, then preview?
-22. H8 Phone: keep the day-by-day agenda, or use the timeline?
-23. H9 Group identical questions («× 9 · 3 casas»)?
-24. H11 Keep «Código de confirmación» here, or move to property Ajustes?
-25. H11 Phone order: link card with «Copiar enlace» first?
-26. H12 Wording for «Pasa al próximo pago» (§5.3: «Pasa a enero»)?
-27. H14 Keep «Idiomas de la guía» per property only?
-28. H14 Phone: a short index or collapsed rows?
+12. Role vocabulary: Dueño vs Administrador / Invitado, and «propietarios» in H14 copy. → **Build:** «Dueño» everywhere; the last «propietarios» are gone.
+13. H1 Keep the split-screen sign-in on desktop (§3: centered panel)? → **Leave:** yes.
+14. H2 For a new account, put «Primeros pasos» first? → **Build:** yes, until a guide is published.
+15. H3 Keep the plan card in the side column on desktop? → **Leave:** yes.
+16. H3 Shorter photo placeholder when a property has no cover photo? → **Build:** yes.
+17. H5 Hide «Primeros pasos» when only optional steps remain? → *Settled earlier.*
+18. H6 Keep «Publicar» in a top row on the phone (leans accept)? → *Settled earlier.*
+19. H6 Editor pane order: photo, name, «Agregar al bloque», «Ayuda con IA», items? → **Build:** yes, with the missing-data list after «Ayuda con IA».
+20. H7 «Contenido» Borrador/Publicada toggle: subtitle and chat label can contradict; keep as is? (low) → **Leave:** as is.
+21. H7 Phone order: «Ver como» as compact control, then preview? → *Settled earlier.*
+22. H8 Phone: keep the day-by-day agenda, or use the timeline? → *Settled earlier.*
+23. H9 Group identical questions («× 9 · 3 casas»)? → *Settled earlier.*
+24. H11 Keep «Código de confirmación» here, or move to property Ajustes? → **Leave:** stays here.
+25. H11 Phone order: link card with «Copiar enlace» first? → **Build:** yes; the reminder banner is a line in the message card.
+26. H12 Wording for «Pasa al próximo pago» (§5.3: «Pasa a enero»)? → **Build:** the month's name, as in A6.
+27. H14 Keep «Idiomas de la guía» per property only? → **Leave:** yes.
+28. H14 Phone: a short index or collapsed rows? → *Settled earlier.*
 
 Business
-29. P1 Keep or drop the door/chat illustration on the phone?
-30. P1 Welcome order: «Empezar a validar» before the home-screen instructions?
-31. P3 Saved page: «Validar otro código» primary, «Ver en Compras» secondary, no duplicate banner?
+29. P1 Keep or drop the door/chat illustration on the phone? → **Leave:** keep.
+30. P1 Welcome order: «Empezar a validar» before the home-screen instructions? → **Build:** yes.
+31. P3 Saved page: «Validar otro código» primary, «Ver en Compras» secondary, no duplicate banner? → **Build:** yes.
 
 Admin and public
-32. Staff screens: «hosts» or «anfitriones»?
-33. A2 Detail order: Oferta right after the header (§3: after Reservas)?
-34. A2 Move «Accesos al panel» up, before Dirección?
-35. A2 Compact «Horario» to one line?
-36. A5 Where does «Incluir demo» sit (proposed: above the table)?
-37. A6 Restore the payment-method line (transfer or SINPE)?
-38. A6 Where does «Incluir demo» sit?
-39. A7 Surface accounts at «Llegó al tope» on the page?
-40. W1 Top-align the phone hero (P3)?
+32. Staff screens: «hosts» or «anfitriones»? → *Settled earlier.*
+33. A2 Detail order: Oferta right after the header (§3: after Reservas)? → **Build:** yes.
+34. A2 Move «Accesos al panel» up, before Dirección? → **Build:** yes.
+35. A2 Compact «Horario» to one line? → **Build:** yes.
+36. A5 Where does «Incluir demo» sit (proposed: above the table)? → *Settled earlier.*
+37. A6 Restore the payment-method line (transfer or SINPE)? → **Leave:** not restored.
+38. A6 Where does «Incluir demo» sit? → *Settled earlier.*
+39. A7 Surface accounts at «Llegó al tope» on the page? → **Build:** a filter by state with «Tarjeta falló» and «Llegó al tope».
+40. W1 Top-align the phone hero (P3)? → *Settled earlier.*
 
 ## 5. Follow-ups
 

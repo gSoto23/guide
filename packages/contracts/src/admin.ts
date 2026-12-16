@@ -164,8 +164,8 @@ export const accountsQuerySchema = z
     q: z.string().trim().max(100).default(""),
     page: z.coerce.number().int().min(1).max(10_000).default(1),
     includeDemo: includeDemoFlag,
-    /** Spec 034b US5: only the accounts whose card was declined. */
-    status: z.literal("card_failed").optional(),
+    /** Only the accounts whose card was declined (spec 034b US5) or that used all their replies. */
+    status: z.enum(["card_failed", "at_cap"]).optional(),
   })
   .strict();
 export type AccountsQuery = z.infer<typeof accountsQuerySchema>;

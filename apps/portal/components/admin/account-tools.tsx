@@ -196,7 +196,6 @@ export function AccountTools() {
       <h2 id={`${id}-title`}>{t("title")}</h2>
       <AiHelpCapField />
       {me?.demoAllowed ? <DemoAccountForm /> : null}
-      <p className="muted">{t("replaces")}</p>
     </section>
   );
 }

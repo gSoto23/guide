@@ -10,7 +10,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { PurchaseDraft } from "@/lib/provider/purchase";
+import type { ProviderPurchaseView } from "@guidesk/contracts";
+import { sendPurchase, type PurchaseDraft } from "@/lib/provider/purchase";
 import {
   indexedDbStore,
   PurchaseQueue,
@@ -24,6 +25,11 @@ export interface QueueContextValue {
   sending: boolean;
   /** Purchases the queue has sent since the panel opened; Compras reloads when it moves. */
   sent: number;
+  /** What the server answered for each purchase sent from the queue, by send id. */
+  delivered: Record<string, ProviderPurchaseView>;
+  /** The kept purchase the page on screen already talks about; the banner leaves it out. */
+  onPage: string | null;
+  setOnPage(validationId: string | null): void;
   add(draft: PurchaseDraft & { code: string }): Promise<"queued" | "full">;
   sendNow(): Promise<number>;
   discard(validationId: string): Promise<void>;
@@ -40,6 +46,8 @@ export function QueueProvider({ children }: { children: ReactNode }) {
   const [records, setRecords] = useState<QueuedPurchase[]>([]);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(0);
+  const [delivered, setDelivered] = useState<Record<string, ProviderPurchaseView>>({});
+  const [onPage, setOnPage] = useState<string | null>(null);
   const queue = useRef<PurchaseQueue | null>(null);
 
   const refresh = useCallback(async () => {
@@ -62,7 +70,11 @@ export function QueueProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (typeof indexedDB === "undefined") return;
-    const instance = new PurchaseQueue(indexedDbStore(), undefined, () => void refresh());
+    const send = async (record: QueuedPurchase) => {
+      const view = await sendPurchase(record);
+      setDelivered((current) => ({ ...current, [record.sendId]: view }));
+    };
+    const instance = new PurchaseQueue(indexedDbStore(), send, () => void refresh());
     queue.current = instance;
     void refresh();
     const stop = startSender({ list: () => instance.list(), sendAll: run });
@@ -78,6 +90,9 @@ export function QueueProvider({ children }: { children: ReactNode }) {
       waiting: records.filter((item) => item.state === "waiting").length,
       sending,
       sent,
+      delivered,
+      onPage,
+      setOnPage,
       add: async (draft) => (queue.current ? queue.current.add(draft) : "full"),
       sendNow: run,
       discard: async (validationId) => {
@@ -87,7 +102,7 @@ export function QueueProvider({ children }: { children: ReactNode }) {
         await queue.current?.clear();
       },
     }),
-    [records, run, sending, sent],
+    [delivered, onPage, records, run, sending, sent],
   );
   return <QueueContext.Provider value={value}>{children}</QueueContext.Provider>;
 }

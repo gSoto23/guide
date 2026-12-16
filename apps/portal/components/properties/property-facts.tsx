@@ -3,12 +3,14 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import type { ConfirmPropertiesResult, PropertyDetail } from "@guidesk/contracts";
+import type { ConfirmPropertiesResult, PropertyBenefits, PropertyDetail } from "@guidesk/contracts";
 import { factsFieldErrors, problemNumber, problemOf } from "@/lib/properties-api";
+import { useWide } from "@/lib/use-wide";
 import { useWorkspace } from "@/lib/use-workspace";
 import type { CoreFactsBody } from "./core-facts-form";
 import { HouseSummary } from "./house-summary";
 import { PropertyCoverCard } from "./property-cover";
+import { TodayStayCard } from "./property-summary-cards";
 import { SetupSteps } from "./setup-steps";
 import { LoadingSkeleton } from "../loading-skeleton";
 import { BackLink } from "../shell/back-link";
@@ -36,13 +38,15 @@ const PropertySummaryAside = dynamic(
  * time zone, editable by owners and admins, read-only for agents, and the next step toward the
  * guide (spec 003). From 1024 px the cover and the summary cards (the guide, today's stay, this
  * month, the property link) sit in a side column (feature 017 FR-016); on phones they follow the
- * facts.
+ * facts, but a stay that covers today comes right after the name (V1 H5, founder 2026-12-15).
  */
 export function PropertyFacts({ locale, propertyId }: { locale: string; propertyId: string }) {
   const t = useTranslations("properties");
   const errors = useTranslations("errors");
   const workspace = useWorkspace();
+  const wide = useWide();
   const [property, setProperty] = useState<PropertyDetail | null>(null);
+  const [benefits, setBenefits] = useState<PropertyBenefits | null>(null);
   const [editing, setEditing] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>();
   const [message, setMessage] = useState<{ kind: "info" | "error"; text: string } | null>(null);
@@ -53,9 +57,17 @@ export function PropertyFacts({ locale, propertyId }: { locale: string; property
   useEffect(() => {
     if (!workspace) return;
     const controller = new AbortController();
-    workspace.api
-      .get<PropertyDetail>(`/properties/${propertyId}`, controller.signal)
-      .then(setProperty)
+    // Both before the first paint, so today's stay never pushes the page down on a phone.
+    Promise.all([
+      workspace.api.get<PropertyDetail>(`/properties/${propertyId}`, controller.signal),
+      workspace.api
+        .get<PropertyBenefits>(`/properties/${propertyId}/benefits`, controller.signal)
+        .catch(() => null),
+    ])
+      .then(([detail, today]) => {
+        setBenefits(today);
+        setProperty(detail);
+      })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
         const code = problemOf(error)?.code;
@@ -137,6 +149,7 @@ export function PropertyFacts({ locale, propertyId }: { locale: string; property
   const notSet = t("detail.notSet");
   const missing = property.missingFacts.map((fact) => t(`factNames.${fact}`)).join(", ");
   const zone = property.timeZone ?? notSet;
+  const todayFirst = !wide && !removed && Boolean(benefits?.today);
 
   return (
     <>
@@ -156,6 +169,9 @@ export function PropertyFacts({ locale, propertyId }: { locale: string; property
             <span className="badge">{t(`source.${property.source}`)}</span>
           </p>
         </div>
+        {todayFirst ? (
+          <TodayStayCard locale={locale} propertyId={propertyId} benefits={benefits} />
+        ) : null}
         {!removed ? (
           <div className="property-cover-area">
             <PropertyCoverCard
@@ -310,7 +326,13 @@ export function PropertyFacts({ locale, propertyId }: { locale: string; property
         </div>
         {!removed ? (
           <div className="property-aside">
-            <PropertySummaryAside locale={locale} propertyId={propertyId} name={property.name} />
+            <PropertySummaryAside
+              locale={locale}
+              propertyId={propertyId}
+              name={property.name}
+              benefits={benefits}
+              withToday={!todayFirst}
+            />
           </div>
         ) : null}
       </div>

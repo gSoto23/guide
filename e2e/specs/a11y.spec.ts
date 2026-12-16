@@ -219,7 +219,7 @@ test("guide builder screens have no WCAG A/AA violations (feature 003 T123)", as
   await page.getByLabel(/^Máximo de huéspedes/).fill("4");
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
-  await expect(page.getByRole("heading", { name: "Casa Accesible" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Casa Accesible", level: 1 })).toBeVisible();
   await page.getByRole("link", { name: "Abrir la guía" }).click();
   await expect(page.getByRole("heading", { name: "Casa Accesible · Guía" })).toBeVisible();
   const guide = page.url();

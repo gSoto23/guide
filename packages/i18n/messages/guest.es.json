@@ -221,6 +221,13 @@
     "sentConfirmed": "Listo: tu pedido quedó Aprobado. Envía el mensaje para coordinar con tu anfitrión.",
     "offline": "Necesitas conexión para pedir o cancelar.",
     "yourRequests": "Mis pedidos y reservas",
+    "pending": {
+      "requestOne": "1 pedido pendiente",
+      "requestOther": "{count} pedidos pendientes",
+      "bookingOne": "1 reserva pendiente",
+      "bookingOther": "{count} reservas pendientes",
+      "both": "{count} pedidos y reservas pendientes"
+    },
     "yourOrders": "Mis pedidos",
     "cancel": "Cancelar solicitud",
     "cancelled": "Cancelaste la solicitud.",

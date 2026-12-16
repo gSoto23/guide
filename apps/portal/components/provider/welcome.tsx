@@ -10,8 +10,8 @@ import { useProvider } from "./provider-context";
 
 /**
  * The welcome (spec 029 P1, FR-004, FR-006): the business, its offer, how it works at the till,
- * the registration notice, the home-screen shortcut and «Empezar a validar». It shows on the first
- * visit and stays reachable at /provider/welcome.
+ * the registration notice, «Empezar a validar» and, after it, the home-screen shortcut (V1 FD 30).
+ * It shows on the first visit and stays reachable at /provider/welcome.
  */
 export function ProviderWelcome() {
   const t = useTranslations("provider");
@@ -79,13 +79,6 @@ export function ProviderWelcome() {
         <strong>{t("welcome.noticeTitle")}</strong> {t("welcome.noticeBody")}
       </div>
 
-      <section className="card" aria-labelledby="provider-install-title">
-        <h2 id="provider-install-title">{t("welcome.installTitle")}</h2>
-        <p>{t("welcome.installIos")}</p>
-        <p>{t("welcome.installAndroid")}</p>
-        <p className="muted">{t("welcome.installNote")}</p>
-      </section>
-
       <button
         type="button"
         className="button button-primary"
@@ -94,6 +87,13 @@ export function ProviderWelcome() {
       >
         {t("welcome.start")}
       </button>
+
+      <section className="card" aria-labelledby="provider-install-title">
+        <h2 id="provider-install-title">{t("welcome.installTitle")}</h2>
+        <p>{t("welcome.installIos")}</p>
+        <p>{t("welcome.installAndroid")}</p>
+        <p className="muted">{t("welcome.installNote")}</p>
+      </section>
     </div>
   );
 }

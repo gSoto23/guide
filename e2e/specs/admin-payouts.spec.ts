@@ -15,17 +15,17 @@ import {
 import { expectNoViolations, expectReachable, openAdmin, signInAsStaff } from "../helpers/staff";
 
 /**
- * Spec 031 US5 (T034): «Pagos a hosts». A guest's purchase of 120 days ago, on a statement the
+ * Spec 031 US5 (T034): «Pagos a anfitriones». A guest's purchase of 120 days ago, on a statement the
  * business paid, makes its host ready with ₡9,400 and SINPE Móvil details; staff export the bank
  * list (the download holds the full details and the reference), see the pending batch, and mark
  * it paid. Axe at 1280 and 375 px. All data is fictional.
  */
 const AGO = "interval '120 days'";
 
-test("staff export the bank list and mark the batch paid in «Pagos a hosts» (T034)", async ({
+test("staff export the bank list and mark the batch paid in «Pagos a anfitriones» (T034)", async ({
   page,
   browser,
-}) => {
+}, testInfo) => {
   test.setTimeout(300_000);
   const tag = `${Date.now() % 1_000_000}`;
   const soda = `Soda Pagos ${tag}`;
@@ -88,7 +88,7 @@ test("staff export the bank list and mark the batch paid in «Pagos a hosts» (T
   await signInAsStaff(page, "admin-pagos");
   await page.setViewportSize({ width: 1280, height: 800 });
   await openAdmin(page, "/payouts");
-  await expect(page.getByRole("heading", { name: "Pagos a hosts", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pagos a anfitriones", level: 1 })).toBeVisible();
   await expect(page.getByText(/^Pago del \d+ de \w+$/)).toBeVisible();
   const row = page.locator(".ledger-table tbody tr").filter({ hasText: workspaceName });
   await expect(row).toContainText("SINPE Móvil ···· 5634");
@@ -102,7 +102,10 @@ test("staff export the bank list and mark the batch paid in «Pagos a hosts» (T
   await page.getByRole("button", { name: "Exportar lista para el banco" }).click();
   const download = await downloading;
   expect(download.suggestedFilename()).toMatch(/^guidesk-pagos-\d{4}-\d{2}-\d{2}\.csv$/);
-  const csv = await readFile((await download.path())!, "utf8");
+  // A copy, not `download.path()`: the Linux browser of `scripts/e2e-linux.sh` is remote.
+  const list = testInfo.outputPath("lista.csv");
+  await download.saveAs(list);
+  const csv = await readFile(list, "utf8");
   expect(csv).toMatch(/Ana Prueba Mora,102340567,sinpe_movil,88885634,9400,GUIDESK-\d{4}-\d{2}-\d{2}-[0-9A-F]{8}/);
   await expect(page.getByText("Lista descargada.")).toBeVisible();
   const batch = page.locator("section.card").filter({ hasText: /^Lote del/ });

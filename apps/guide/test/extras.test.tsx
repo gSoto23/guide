@@ -1,7 +1,12 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GuestExtra, GuestExtras } from "@guidesk/contracts";
-import { channelTarget, requestCard, type ExtraRequest } from "../src/client/requests.js";
+import {
+  channelTarget,
+  pendingLabel,
+  requestCard,
+  type ExtraRequest,
+} from "../src/client/requests.js";
 import { fixtureExtras, fixtureGuide } from "../src/fixtures/guide.js";
 import { translator } from "../src/i18n.js";
 import { ExtraPage, ExtrasPage, extrasTexts } from "../src/pages/extras-pages.js";
@@ -202,6 +207,38 @@ describe("One extra (feature 008 US2, FR-008, FR-010, FR-014)", () => {
     expect(texts["extras.status.declined"]).toBe("Rechazado");
     expect(texts["extras.reopen.whatsapp"]).toBe("Abrir WhatsApp de nuevo");
     expect(texts["extras.statusNote.declined"]).toBe("No se cobró nada.");
+  });
+});
+
+describe("What you can request, then «Mis pedidos y reservas» (V1 FD 9)", () => {
+  it("lists the extras before the stay's orders, with the pending link hidden until counted", () => {
+    const html = renderToString(
+      <ExtrasPage {...input("es", fixtureExtras(FIXTURE_PUBLIC_ID, "es")!)} />,
+    );
+    expect(html.indexOf('<ul class="extras">')).toBeGreaterThan(0);
+    expect(html.indexOf('<ul class="extras">')).toBeLessThan(html.indexOf("data-extra-requests"));
+    expect(html).toMatch(
+      /<p data-extras-pending="(true)?" hidden=""><a class="row-link" href="#extra-requests-title">/,
+    );
+    expect(html).toContain('id="extra-requests-title"');
+  });
+
+  it("counts the requests and bookings that still wait for an answer", () => {
+    const label = (language: "es" | "en", requests: string[], bookings: string[]) => {
+      const texts = extrasTexts(translator(language));
+      return pendingLabel(
+        requests.map((status) => ({ status })) as ExtraRequest[],
+        bookings.map((status) => ({ status })),
+        (key, values) => (texts[key] ?? "").replace("{count}", String(values?.count)),
+      );
+    };
+    expect(label("es", ["waiting", "confirmed"], ["cancelled"])).toBe("1 pedido pendiente");
+    expect(label("es", ["waiting", "waiting"], [])).toBe("2 pedidos pendientes");
+    expect(label("es", [], ["pending"])).toBe("1 reserva pendiente");
+    expect(label("es", [], ["pending", "proposed"])).toBe("2 reservas pendientes");
+    expect(label("es", ["waiting"], ["proposed"])).toContain("2");
+    expect(label("en", ["waiting"], [])).toBe("1 pending request");
+    expect(label("es", ["confirmed", "declined"], ["confirmed"])).toBe("");
   });
 });
 

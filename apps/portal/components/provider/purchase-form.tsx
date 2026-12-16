@@ -72,6 +72,14 @@ export function PurchaseForm({ view }: { view: ProviderValidationView }) {
     if (done || queued) doneHeading.current?.focus();
   }, [done, queued]);
 
+  // This page says where its own purchase is, so the tabs' banner leaves it out meanwhile.
+  const { setOnPage } = queue;
+  const queuedHere = queued ? view.validationId : null;
+  useEffect(() => {
+    setOnPage(queuedHere);
+    return () => setOnPage(null);
+  }, [queuedHere, setOnPage]);
+
   async function locate() {
     setLocation({ kind: "locating" });
     const reading = await readLocation();
@@ -134,11 +142,27 @@ export function PurchaseForm({ view }: { view: ProviderValidationView }) {
     }
   }
 
-  if (queued) {
+  // A purchase kept on the phone and sent while this page is open reads as registered.
+  const registered = done ?? (queued ? queue.delivered[queued.draft.sendId] : null) ?? null;
+  // V1 FD 31: at the till the next guest is next, so validating another code is the main action.
+  const nextSteps = (
+    <div className="provider-actions">
+      <Link className="button button-primary" href={`/${locale}/provider`}>
+        {provider("result.another")}
+      </Link>
+      <Link className="button button-secondary" href={`/${locale}/provider/purchases`}>
+        {t("toPurchases")}
+      </Link>
+    </div>
+  );
+
+  if (queued && !registered) {
+    const signedOut = queued.reason === "signed_out";
+    const kept = queue.records.find((item) => item.validationId === view.validationId);
     return (
       <div className="provider-column">
         <section className="card provider-result" aria-labelledby={`${id}-done`}>
-          <h1 id={`${id}-done`} ref={doneHeading} tabIndex={-1}>
+          <h1 key="title" id={`${id}-done`} ref={doneHeading} tabIndex={-1}>
             {t("queued")}
           </h1>
           <p className="provider-result-code">{view.code}</p>
@@ -146,12 +170,16 @@ export function PurchaseForm({ view }: { view: ProviderValidationView }) {
             {formatColones(locale, queued.draft.totalCrc)} ·{" "}
             {formatTime(locale, queued.draft.deviceTime, business.timeZone)}
           </p>
-          <p className="muted">
-            {queued.reason === "signed_out" ? t("queuedSignedOut") : t("queuedBody")}
-          </p>
+          {kept?.state === "refused" ? (
+            <p className="field-error" role="alert">
+              {provider("purchases.refused", { reason: refusalMessage(kept.reason ?? "", t) })}
+            </p>
+          ) : (
+            <p className="muted">{signedOut ? t("queuedSignedOut") : t("queuedBody")}</p>
+          )}
         </section>
-        <div className="provider-actions">
-          {queued.reason === "signed_out" ? (
+        {signedOut ? (
+          <div className="provider-actions">
             <Link
               className="button button-primary"
               href={`/${locale}/provider/sign-in`}
@@ -159,51 +187,42 @@ export function PurchaseForm({ view }: { view: ProviderValidationView }) {
             >
               {t("signInAgain")}
             </Link>
-          ) : (
-            <Link className="button button-primary" href={`/${locale}/provider/purchases`}>
-              {t("toPurchases")}
+            <Link className="button button-secondary" href={`/${locale}/provider`}>
+              {provider("result.another")}
             </Link>
-          )}
-          <Link className="button button-secondary" href={`/${locale}/provider`}>
-            {provider("result.another")}
-          </Link>
-        </div>
+          </div>
+        ) : (
+          nextSteps
+        )}
       </div>
     );
   }
 
-  if (done) {
+  if (registered) {
     return (
       <div className="provider-column">
         <section className="card provider-result is-valid" aria-labelledby={`${id}-done`}>
           <span className="provider-result-icon" aria-hidden="true">
             <Icon data={check} />
           </span>
-          <h1 id={`${id}-done`} ref={doneHeading} tabIndex={-1}>
+          <h1 key="title" id={`${id}-done`} ref={doneHeading} tabIndex={-1}>
             {t("done")}
           </h1>
-          <p className="provider-result-code">{done.code}</p>
+          <p className="provider-result-code">{registered.code}</p>
           <p>
-            {formatColones(locale, done.totalCrc)} ·{" "}
-            {formatTime(locale, done.deviceTime, business.timeZone)}
+            {formatColones(locale, registered.totalCrc)} ·{" "}
+            {formatTime(locale, registered.deviceTime, business.timeZone)}
           </p>
-          <p>{t("donePoints", { points: provider("points", { count: done.points }) })}</p>
-          {done.correctableUntil ? (
+          <p>{t("donePoints", { points: provider("points", { count: registered.points }) })}</p>
+          {registered.correctableUntil ? (
             <p className="muted">
               {t("correctUntil", {
-                time: formatTime(locale, done.correctableUntil, business.timeZone),
+                time: formatTime(locale, registered.correctableUntil, business.timeZone),
               })}
             </p>
           ) : null}
         </section>
-        <div className="provider-actions">
-          <Link className="button button-primary" href={`/${locale}/provider/purchases`}>
-            {t("toPurchases")}
-          </Link>
-          <Link className="button button-secondary" href={`/${locale}/provider`}>
-            {provider("result.another")}
-          </Link>
-        </div>
+        {nextSteps}
       </div>
     );
   }

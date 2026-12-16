@@ -167,11 +167,14 @@ export function aiUsageThreshold(used: number, limit: number): AiUsageThreshold 
   return used * 100 >= limit * 80 ? 80 : null;
 }
 
-/** Dollars from whole cents: «USD 85» for whole amounts, «USD 8,23» (es) or «USD 8.23» (en). */
+/**
+ * Dollars from whole cents: «USD 85» for whole amounts, «USD 8,23» (es) or «USD 8.23» (en). The
+ * space does not break, so an amount never splits over two lines.
+ */
 export function formatUsd(locale: string, cents: number): string {
   const amount = new Intl.NumberFormat(locale === "en" ? "en-US" : "es-CR", {
     minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
     maximumFractionDigits: 2,
   }).format(cents / 100);
-  return `USD ${amount}`;
+  return `USD\u00a0${amount}`;
 }

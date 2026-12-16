@@ -66,7 +66,7 @@ test("quickstart 7 and 8: a calendar feed, a hidden block, and a direct stay", a
   await page.getByLabel(/^Máximo de huéspedes/).fill("4");
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
-  await expect(page.getByRole("heading", { name: "Casa Colibrí" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Casa Colibrí", level: 1 })).toBeVisible();
 
   // The feed is checked when saved and shows what it found; the block is not a stay (FR-021).
   await page.getByRole("button", { name: "Agregar un calendario" }).click();

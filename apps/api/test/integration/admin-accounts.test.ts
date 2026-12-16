@@ -120,6 +120,50 @@ describe("admin accounts (T047)", () => {
       [capped, propertyId],
     );
     expect((await account(capped)).status).toBe("at_cap");
+
+    // V1 FD 39: the filter lists exactly the accounts whose status reads «Llegó al tope», for the
+    // plans' cap, the custom one and a top-up.
+    const usage = async (label: string, plan: string | null, replies: number) => {
+      const id = (await newOwner(ctx, `${tag}-cap-${label}`)).workspaceId;
+      const house = await insertProperty(db, id, { name: `Cabina ${label}` });
+      await db.query(
+        plan
+          ? `UPDATE property SET plan = $2 WHERE id = $1`
+          : `UPDATE property SET status = 'removed', removed_at = now(),
+               purge_after = now() + interval '30 days' WHERE id = $1`,
+        plan ? [house, plan] : [house],
+      );
+      await db.query(
+        `INSERT INTO chat_usage_daily (workspace_id, property_id, day, replies)
+         VALUES ($1, $2, current_date, $3)`,
+        [id, house, replies],
+      );
+      return id;
+    };
+    const free = await usage("free", "free", 50);
+    const freeBelow = await usage("free-menos", "free", 49);
+    const noHouse = await usage("sin-casa", null, 50);
+    const pro = await usage("pro", "pro", 100);
+    const proBelow = await usage("pro-menos", "pro", 99);
+    const business = await usage("business", "business", 200);
+    const toppedUp = await usage("recarga", "free", 50);
+    const added = await adminCall(ctx, staff, "POST", `/accounts/${toppedUp}/top-ups`, {
+      replies: 5,
+      note: "Recarga de prueba",
+    });
+    expect(added.statusCode, added.body).toBeLessThan(300);
+    const atCap = (
+      await adminCall(ctx, staff, "GET", `/accounts?q=${tag}-cap&status=at_cap`)
+    ).json<AccountList>();
+    expect(new Set(atCap.items.map((item) => item.workspaceId))).toEqual(
+      new Set([capped, free, noHouse, pro, business]),
+    );
+    expect(atCap.items.every((item) => item.status === "at_cap")).toBe(true);
+    expect(atCap.totals.accounts).toBe(5);
+    for (const id of [freeBelow, proBelow, toppedUp]) {
+      expect((await account(id)).status).toBe("ok");
+    }
+
     await db.query(`UPDATE workspace SET demo = true WHERE id = $1`, [capped]);
     expect((await account(capped)).status).toBe("demo");
     // Spec 035 FR-012: the list and its totals leave demo out unless «Incluir demo» is ticked.

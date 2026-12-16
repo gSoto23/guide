@@ -73,13 +73,16 @@ test("a purchase kept without signal, sent when it comes back, and a conflict (T
   await caja.context().setOffline(true);
   await caja.getByRole("button", { name: "Registrar compra" }).click();
   await expect(caja.getByRole("heading", { name: "Guardada en el teléfono", level: 1 })).toBeVisible();
-  await expect(caja.getByText("1 compra por enviar")).toBeVisible();
-  await expect(caja.getByRole("button", { name: "Enviar ahora" })).toBeVisible();
-  await expectNoViolationsAtBothSizes(caja, "provider queue banner");
+  // V1 FD 31: the page already says it, so the banner does not repeat it here.
+  await expect(caja.getByText("1 compra por enviar")).toHaveCount(0);
+  await expect(caja.getByRole("link", { name: "Validar otro código" })).toBeVisible();
+  await expectNoViolationsAtBothSizes(caja, "provider purchase kept");
 
-  // Back online: sent by itself within 30 s.
+  // Back online: sent by itself within 30 s, and the same page says it is registered.
   await caja.context().setOffline(false);
-  await expect(caja.getByText("1 compra por enviar")).toBeHidden({ timeout: 35_000 });
+  await expect(caja.getByRole("heading", { name: "Compra registrada", level: 1 })).toBeVisible({
+    timeout: 35_000,
+  });
   await caja.getByRole("link", { name: "Ver en Compras" }).click();
   const registered = caja.locator("section", { hasText: "Registradas hoy" });
   await expect(registered.locator(".provider-rows li").filter({ hasText: sent })).toContainText(
@@ -207,8 +210,13 @@ test("a session that ended keeps the purchase on the phone until it can be sent"
     "href",
     "/es/provider/sign-in",
   );
-  await expect(caja.getByText("1 compra por enviar")).toBeVisible();
+  await expect(caja.getByText("1 compra por enviar")).toHaveCount(0);
   await expectNoViolationsAtBothSizes(caja, "provider purchase kept signed out");
+
+  // Any other page of the panel says it is waiting (V1 FD 31: only the saved page does not).
+  await caja.getByRole("link", { name: "Validar otro código" }).click();
+  await expect(caja.getByText("1 compra por enviar")).toBeVisible();
+  await expectNoViolationsAtBothSizes(caja, "provider queue banner");
 
   // Once the session answers again, the kept purchase goes through, once.
   await caja.unroute(isPurchase);

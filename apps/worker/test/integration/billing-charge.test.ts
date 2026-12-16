@@ -81,9 +81,9 @@ describe("the 1st of the month", () => {
     const mail = world.mail(account);
     expect(mail.map((email) => email.template)).toEqual(["billing.receipt"]);
     for (const text of [
-      "Casa Colibrí: Pro, 31 días, USD 5",
-      "Villa Ceiba: Business, 10 días, USD 3,23",
-      "Total: USD 8,23, cobrado a tu tarjeta Visa terminada en 4242.",
+      "Casa Colibrí: Pro, 31 días, USD\u00a05",
+      "Villa Ceiba: Business, 10 días, USD\u00a03,23",
+      "Total: USD\u00a08,23, cobrado a tu tarjeta Visa terminada en 4242.",
       `Recibo simulado SIM-${order}`,
     ]) {
       expect(mail[0]!.text).toContain(text);
@@ -142,7 +142,9 @@ describe("the 1st of the month", () => {
     // 3 days of 31 at USD 5: 48 cents.
     expect(charge.total_cents).toBe(48);
     await world.charge(MORNING, { chargeId: charge.id });
-    expect(world.mail(account)[0]!.text).toContain("Una casa eliminada: Pro, 3 días, USD 0,48");
+    expect(world.mail(account)[0]!.text).toContain(
+      "Una casa eliminada: Pro, 3 días, USD\u00a00,48",
+    );
   });
 });
 
@@ -319,7 +321,7 @@ describe("when charging starts (FR-018)", () => {
     expect(world.mail(pays).map((email) => email.template)).toEqual(["billing.notice"]);
     for (const text of [
       "COBRAMOS DESDE EL 1 DE ENERO DE 2031",
-      "un mes completo cuesta USD 5",
+      "un mes completo cuesta USD\u00a05",
       "El primer cobro es el 1 de febrero de 2031",
       "Agrega una tarjeta antes de esa fecha.",
     ]) {

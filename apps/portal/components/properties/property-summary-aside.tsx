@@ -13,22 +13,26 @@ import {
 interface AsideData {
   guide: GuideView | null;
   share: ShareOverview | null;
-  benefits: PropertyBenefits | null;
   month: PropertyMonth | null;
 }
 
 /**
  * The side column of a house's Resumen (spec 032a FR-016 to FR-019): each card reads its own data,
- * and a card whose read fails says what it can rather than holding the others back.
+ * and a card whose read fails says what it can rather than holding the others back. The page reads
+ * the benefits and leaves today's stay out when it already shows it at the top (V1 H5).
  */
 export function PropertySummaryAside({
   locale,
   propertyId,
   name,
+  benefits,
+  withToday,
 }: {
   locale: string;
   propertyId: string;
   name: string;
+  benefits: PropertyBenefits | null;
+  withToday: boolean;
 }) {
   const workspace = useWorkspace();
   const [data, setData] = useState<AsideData | null>(null);
@@ -41,10 +45,9 @@ export function PropertySummaryAside({
     void Promise.all([
       read<GuideView>("/guide"),
       read<ShareOverview>("/share"),
-      read<PropertyBenefits>("/benefits"),
       read<PropertyMonth>("/month"),
-    ]).then(([guide, share, benefits, month]) => {
-      if (!controller.signal.aborted) setData({ guide, share, benefits, month });
+    ]).then(([guide, share, month]) => {
+      if (!controller.signal.aborted) setData({ guide, share, month });
     });
     return () => controller.abort();
   }, [workspace, propertyId]);
@@ -53,7 +56,9 @@ export function PropertySummaryAside({
   return (
     <>
       <GuideStatusCard locale={locale} propertyId={propertyId} guide={data.guide} />
-      <TodayStayCard locale={locale} propertyId={propertyId} benefits={data.benefits} />
+      {withToday ? (
+        <TodayStayCard locale={locale} propertyId={propertyId} benefits={benefits} />
+      ) : null}
       {data.month ? (
         <PropertyMonthCard locale={locale} propertyId={propertyId} name={name} month={data.month} />
       ) : null}

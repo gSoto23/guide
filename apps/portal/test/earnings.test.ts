@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
 import es from "@guidesk/i18n/messages/es.json";
 import { NextPayment } from "../components/earnings/next-payment";
-import { earningsMonths, earningStatusClass } from "../lib/earnings";
+import { earningsMonths, earningStatusClass, rollsToMonth } from "../lib/earnings";
+import { formatMonthName } from "../lib/provider/format";
 
 /** H12 helpers (spec 031 US3): the month picker and the status pills by meaning (UI plan §5.3). */
 describe("earnings helpers", () => {
@@ -13,6 +14,14 @@ describe("earnings helpers", () => {
     expect(months).toHaveLength(12);
     expect(months.slice(0, 3)).toEqual(["2027-01", "2026-12", "2026-11"]);
     expect(months.at(-1)).toBe("2026-02");
+  });
+
+  it("names the month a share under the minimum passes to (V1 FD 26)", () => {
+    expect(rollsToMonth({ payoutOn: "2026-12-26" })).toBe("2027-01");
+    expect(rollsToMonth({ payoutOn: null })).toBeNull();
+    expect(formatMonthName("es", "2027-01")).toBe("enero");
+    expect(formatMonthName("en", "2027-01")).toBe("January");
+    expect(es.earnings.status.rolls_over).toBe("Pasa a {month}");
   });
 
   it("shows paid as success, passing to the next payout as neutral, the rest as waiting", () => {

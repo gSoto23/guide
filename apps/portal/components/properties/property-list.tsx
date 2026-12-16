@@ -24,12 +24,14 @@ import { LoadingSkeleton } from "../loading-skeleton";
 /** Houses read at once for the grid: its chips count and its search filter all of them. */
 const PAGE = 100;
 const MAX_PAGES = 10;
+/** With up to this many houses they all read at a glance, without search or chips (V1 H3). */
+const AT_A_GLANCE = 6;
 
 /**
  * Propiedades (spec 032a US2, screen H3; FR-010 to FR-013): a grid of houses with cover, zone
- * and the guide's state; a search by name or zone that ignores accents; the chips «Todas» and
- * «Guía sin terminar»; an add tile; and the workspace's plan card. With no properties yet, it
- * shows the starting options instead.
+ * and the guide's state; past six houses, a search by name or zone that ignores accents and the
+ * chips «Todas» and «Guía sin terminar» (V1, founder 2026-12-15); an add tile; and the
+ * workspace's plan card. With no properties yet, it shows the starting options instead.
  */
 export function PropertyListView({ locale }: { locale: string }) {
   const t = useTranslations("properties");
@@ -125,7 +127,8 @@ export function PropertyListView({ locale }: { locale: string }) {
   const full = limits.limit !== null && limits.used >= limits.limit && !limits.choosePlan;
   const canAdd = workspace.canManage && !full;
   const plans = new Map(planSummary?.properties.map((house) => [house.id, house.plan]));
-  const shown = filterProperties(items, query, filter);
+  const searchable = items.length > AT_A_GLANCE;
+  const shown = searchable ? filterProperties(items, query, filter) : items;
   const counts: Record<GridFilter, number> = {
     all: items.length,
     unfinished: items.filter(guideUnfinished).length,
@@ -175,38 +178,46 @@ export function PropertyListView({ locale }: { locale: string }) {
           {notice}
         </p>
       ) : null}
-      <FilterBar label={t("list.toolsLabel")}>
-        <form role="search" className="list-search" onSubmit={(event) => event.preventDefault()}>
-          <label>
-            {t("list.searchLabel")}
-            <input
-              type="search"
-              value={query}
-              aria-describedby="property-search-hint"
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </label>
-          <span className="field-hint" id="property-search-hint">
-            {t("list.searchHint")}
-          </span>
-        </form>
-        <div className="segmented" role="group" aria-label={t("list.filterLabel")}>
-          {(["all", "unfinished"] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              className="button"
-              aria-pressed={filter === value}
-              onClick={() => setFilter(value)}
+      {searchable ? (
+        <>
+          <FilterBar label={t("list.toolsLabel")}>
+            <form
+              role="search"
+              className="list-search"
+              onSubmit={(event) => event.preventDefault()}
             >
-              {t(`list.filters.${value}`, { count: counts[value] })}
-            </button>
-          ))}
-        </div>
-      </FilterBar>
-      <p className="visually-hidden" role="status">
-        {t("list.shown", { count: shown.length })}
-      </p>
+              <label>
+                {t("list.searchLabel")}
+                <input
+                  type="search"
+                  value={query}
+                  aria-describedby="property-search-hint"
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+              </label>
+              <span className="field-hint" id="property-search-hint">
+                {t("list.searchHint")}
+              </span>
+            </form>
+            <div className="segmented" role="group" aria-label={t("list.filterLabel")}>
+              {(["all", "unfinished"] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  className="button"
+                  aria-pressed={filter === value}
+                  onClick={() => setFilter(value)}
+                >
+                  {t(`list.filters.${value}`, { count: counts[value] })}
+                </button>
+              ))}
+            </div>
+          </FilterBar>
+          <p className="visually-hidden" role="status">
+            {t("list.shown", { count: shown.length })}
+          </p>
+        </>
+      ) : null}
       {shown.length === 0 ? <p className="muted">{t("list.noMatches", { query })}</p> : null}
       <div className="property-grid-layout">
         <ul className="property-list card-grid">

@@ -9,7 +9,12 @@ import { focusSoon } from "@/lib/admin/focus";
 import { payoutStatusClass, saveFile } from "@/lib/admin/payouts";
 import { costaRicaToday } from "@/lib/money";
 import { problemOf } from "@/lib/properties-api";
-import { formatColones, formatLongDay, formatMonth, formatShortDay } from "@/lib/provider/format";
+import {
+  formatColones,
+  formatLongDay,
+  formatMonthName,
+  formatShortDay,
+} from "@/lib/provider/format";
 import { PageHeader } from "../shell/page-header";
 import { StatTile, StatTiles } from "../stat-tile";
 import { useAdminAccessCheck, useAdminWrite } from "./admin-actions";
@@ -106,7 +111,7 @@ export function PayoutsPage({ locale }: { locale: string }) {
     <span className={payoutStatusClass(host.status)}>
       {t(`status.${host.status}`, {
         business: host.waitingFor ?? "",
-        month: host.rollsTo ? formatMonth(locale, host.rollsTo) : "",
+        month: host.rollsTo ? formatMonthName(locale, host.rollsTo) : "",
       })}
     </span>
   );

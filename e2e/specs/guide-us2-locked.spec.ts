@@ -49,7 +49,7 @@ test("quickstart 3: locked fields, references, code warnings, and the agent view
   await owner.getByLabel(/^Máximo de huéspedes/).fill("4");
   await expect(owner.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await owner.getByRole("button", { name: "Guardar propiedad" }).click();
-  await expect(owner.getByRole("heading", { name: "Casa Tucán" })).toBeVisible();
+  await expect(owner.getByRole("heading", { name: "Casa Tucán", level: 1 })).toBeVisible();
   await owner.getByRole("link", { name: "Abrir la guía" }).click();
   await expect(owner.getByRole("heading", { name: "Casa Tucán · Guía" })).toBeVisible();
   const guideUrl = owner.url();
@@ -145,7 +145,7 @@ test("quickstart 3: locked fields, references, code warnings, and the agent view
   const lockedPath = new URL(guideUrl).pathname + "/locked-fields";
   await agent.goto(lockedPath);
   await expect(
-    agent.getByText("Los campos protegidos solo los ven propietarios y administradores."),
+    agent.getByText("Los campos protegidos solo los ven dueños y administradores."),
   ).toBeVisible();
   await expect(agent.getByRole("listitem").filter({ hasText: "Caja de llaves" })).toBeVisible();
   await expect(agent.getByRole("button", { name: "Ver" })).toHaveCount(0);

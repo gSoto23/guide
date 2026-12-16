@@ -89,6 +89,8 @@ export function BlockEditor({
   const [name, setName] = useState(sectionTitle(t, section, locale));
   /** The code warning of the item just created, shown on its card at once (FR-019). */
   const [created, setCreated] = useState<{ itemId: string; warnings: CodeWarning[] } | null>(null);
+  /** The items the block had when the host added one, so the new one can take the focus. */
+  const [before, setBefore] = useState<ReadonlySet<string> | null>(null);
   /** The latest revision the editor knows, read by queued writes (FR-012). */
   const revisionRef = useRef(section.revision);
   const language = view.mainLanguage;
@@ -269,26 +271,36 @@ export function BlockEditor({
 
   /** Adds content to the block; a shared block's goes into the shared block. */
   async function add(body: object): Promise<boolean> {
-    if (sharedId) {
-      return blockWrite((revision) =>
-        workspace!.api.post<SharedBlockView>(`/shared-blocks/${sharedId}/items`, {
-          revision,
-          language,
-          ...body,
-        }),
-      );
-    }
-    return Boolean(await post(body).catch(() => null));
+    if (!sharedId) return Boolean(await post(body).catch(() => null));
+    markItems();
+    const added = await blockWrite((revision) =>
+      workspace!.api.post<SharedBlockView>(`/shared-blocks/${sharedId}/items`, {
+        revision,
+        language,
+        ...body,
+      }),
+    );
+    if (!added) setBefore(null);
+    return added;
+  }
+
+  /** New content goes to the end of the list, below the buttons that add it (V1 FD 19). */
+  function markItems() {
+    setBefore(new Set(section.items.map((item) => item.id)));
   }
 
   function post(body: object) {
+    markItems();
     return write((revision) =>
       workspace!.api.post<SectionWriteResult>(
         `${sectionPath}/items`,
         { revision, language, ...body },
         { idempotent: true },
       ),
-    );
+    ).catch((caught: unknown) => {
+      setBefore(null);
+      throw caught;
+    });
   }
 
   async function addMedia(media: MediaView, fileName: string) {
@@ -505,6 +517,49 @@ export function BlockEditor({
       {notice && <p className="alert alert-info">{notice}</p>}
       {!online && canEdit && <p className="alert alert-info">{t("editor.offline")}</p>}
 
+      {/* V1 FD 19 (founder, 2026-12-15): what the host can do comes before what the block holds. */}
+      {canEdit && (
+        <>
+          {addingStep && <StepForm onSave={addStep} onCancel={() => setAddingStep(false)} />}
+          {addingRecommendation && (
+            <RecommendationForm
+              onSave={addRecommendation}
+              onCancel={() => setAddingRecommendation(false)}
+            />
+          )}
+          <AddToBlock
+            propertyId={propertyId}
+            recommendations={section.kind === "local_recommendations"}
+            disabled={!online}
+            onText={() => void add({ kind: "text", doc: { type: "doc", content: [] } })}
+            shared={Boolean(shared)}
+            onMedia={addMedia}
+            onStep={() => setAddingStep(true)}
+            onRecommendation={() => setAddingRecommendation(true)}
+          />
+        </>
+      )}
+      {canEdit &&
+        PHOTO_PROMPT_KINDS.includes(section.kind as (typeof PHOTO_PROMPT_KINDS)[number]) &&
+        !section.items.some((item) => item.kind === "image") && (
+          // Feature 016 FR-011: suggest the photo that answers questions best in this block.
+          <p className="photo-prompt" role="note">
+            {/* The camera icon is drawn in CSS, which keeps the builder's JavaScript small. */}
+            <span className="section-icon photo-prompt-icon" aria-hidden="true" />
+            <span>{t(`photoPrompt.${section.kind}`)}</span>
+          </p>
+        )}
+      {canEdit && (
+        <AiHelpCard
+          locale={locale}
+          propertyId={propertyId}
+          view={view}
+          section={section}
+          onRedraft={redraft}
+          onReload={onReload}
+        />
+      )}
+
       {missing.length > 0 && (
         <div className="block-missing">
           <h3>{t("builder.missingTitle")}</h3>
@@ -561,6 +616,8 @@ export function BlockEditor({
                   locale={locale}
                   propertyId={propertyId}
                   actions={actions}
+                  added={before !== null && !before.has(item.id)}
+                  onAdded={() => setBefore(null)}
                   {...(created?.itemId === item.id ? { initialWarnings: created.warnings } : {})}
                   {...(own.length > 1 && item.sharedBlockId === null
                     ? {
@@ -576,77 +633,37 @@ export function BlockEditor({
         </>
       )}
 
-      {canEdit &&
-        PHOTO_PROMPT_KINDS.includes(section.kind as (typeof PHOTO_PROMPT_KINDS)[number]) &&
-        !section.items.some((item) => item.kind === "image") && (
-          // Feature 016 FR-011: suggest the photo that answers questions best in this block.
-          <p className="photo-prompt" role="note">
-            {/* The camera icon is drawn in CSS, which keeps the builder's JavaScript small. */}
-            <span className="section-icon photo-prompt-icon" aria-hidden="true" />
-            <span>{t(`photoPrompt.${section.kind}`)}</span>
-          </p>
-        )}
-
       {canEdit && (
-        <>
-          {addingStep && <StepForm onSave={addStep} onCancel={() => setAddingStep(false)} />}
-          {addingRecommendation && (
-            <RecommendationForm
-              onSave={addRecommendation}
-              onCancel={() => setAddingRecommendation(false)}
-            />
+        <div className="actions block-actions">
+          {section.items.some((item) => !item.reviewed) && (
+            <button
+              type="button"
+              className="button button-secondary"
+              onClick={() => void approveAll()}
+            >
+              {t("editor.approveAll")}
+            </button>
           )}
-          <AddToBlock
-            propertyId={propertyId}
-            recommendations={section.kind === "local_recommendations"}
-            disabled={!online}
-            onText={() => void add({ kind: "text", doc: { type: "doc", content: [] } })}
-            shared={Boolean(shared)}
-            onMedia={addMedia}
-            onStep={() => setAddingStep(true)}
-            onRecommendation={() => setAddingRecommendation(true)}
-          />
-
-          <AiHelpCard
-            locale={locale}
-            propertyId={propertyId}
-            view={view}
-            section={section}
-            onRedraft={redraft}
-            onReload={onReload}
-          />
-
-          <div className="actions block-actions">
-            {section.items.some((item) => !item.reviewed) && (
-              <button
-                type="button"
-                className="button button-secondary"
-                onClick={() => void approveAll()}
-              >
-                {t("editor.approveAll")}
-              </button>
-            )}
-            {section.kind !== "custom" && !fixed && (
-              <button
-                type="button"
-                className="button button-quiet"
-                onClick={() => void patch({ hidden: !section.hidden })}
-              >
-                {section.hidden ? t("builder.show") : t("builder.hide")}
-              </button>
-            )}
-            {section.kind === "custom" && (
-              // Spec 035 R1: red text on the page; the dialog's confirm is the filled one.
-              <button
-                type="button"
-                className="button button-danger-quiet"
-                onClick={() => void deleteBlock()}
-              >
-                {t("builder.deleteBlock")}
-              </button>
-            )}
-          </div>
-        </>
+          {section.kind !== "custom" && !fixed && (
+            <button
+              type="button"
+              className="button button-quiet"
+              onClick={() => void patch({ hidden: !section.hidden })}
+            >
+              {section.hidden ? t("builder.show") : t("builder.hide")}
+            </button>
+          )}
+          {section.kind === "custom" && (
+            // Spec 035 R1: red text on the page; the dialog's confirm is the filled one.
+            <button
+              type="button"
+              className="button button-danger-quiet"
+              onClick={() => void deleteBlock()}
+            >
+              {t("builder.deleteBlock")}
+            </button>
+          )}
+        </div>
       )}
     </section>
   );

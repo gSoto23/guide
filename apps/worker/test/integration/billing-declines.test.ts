@@ -93,7 +93,7 @@ describe("a declined card", () => {
     expect(await world.attempts(chargeId)).toEqual([
       { number: 1, cause: "scheduled", result: "no_card", order_number: null },
     ]);
-    expect(world.mail(account)[0]!.text).toContain("No hay una tarjeta para cobrar USD 10");
+    expect(world.mail(account)[0]!.text).toContain("No hay una tarjeta para cobrar USD\u00a010");
     await world.charge(at("2031-04-04"), { chargeId });
     await world.charge(at("2031-04-08"), { chargeId });
     expect(await state(account)).toEqual({ status: "failed", next: null, failed: "2031-04-08" });

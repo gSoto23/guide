@@ -73,6 +73,11 @@ test("requests by WhatsApp: Pendiente, wa.me, Rechazado with the reason", async 
   expect(text).not.toMatch(/\/s\/|846251/);
   const requests = guest.locator("[data-extra-requests]");
   await expect(requests.getByText("Pendiente", { exact: true })).toBeVisible();
+  // V1 FD 9: the list of extras comes first and links down to what is pending.
+  await guest.goto(guest.url().replace(/\/extras\/.*$/, "/extras"));
+  const pendingLink = guest.getByRole("link", { name: "1 pedido pendiente" });
+  await expect(pendingLink).toHaveAttribute("href", "#extra-requests-title");
+  await expectNoViolations(guest, "extras with a pending request");
   await expect(requests.getByRole("link", { name: "Abrir WhatsApp de nuevo" })).toHaveAttribute(
     "href",
     new RegExp(`^https://wa\\.me/${HOST_WHATSAPP}\\?text=`),
