@@ -74,8 +74,8 @@ test("«A mano» from the start options: location, Costa Rica errors and the dup
   await fillCostaRicaAddress(page, "Del parque 100 m sur", "Zapote");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
   await expect(page.getByRole("heading", { name: "Casa Guarumo", level: 1 })).toBeVisible();
-  await expect(page.locator(".house-summary")).toContainText("Con pin en el mapa");
-  await expect(page.locator(".house-summary")).toContainText("Zapote, San José, San José, 10105");
+  await expect(page.getByRole("region", { name: "Datos de la casa" })).toContainText("con pin en el mapa");
+  await expect(page.getByRole("region", { name: "Datos de la casa" })).toContainText("Zapote, San José, San José, 10105");
 
   // The same address again: the feature 002 warning, now from the Costa Rica fields (S19).
   await page.goto("/es/properties/new/blank");

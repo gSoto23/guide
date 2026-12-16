@@ -273,24 +273,19 @@
     },
     "detail": {
       "back": "Todas las propiedades",
-      "facts": "Datos",
-      "edit": "Editar datos",
       "cancel": "Cancelar",
       "save": "Guardar cambios",
       "saved": "Cambios guardados.",
       "readOnly": "Puedes ver esta propiedad. Los dueños y administradores pueden cambiarla.",
-      "source": "Origen",
-      "status": "Estado",
       "missing": "Falta: {facts}",
       "notSet": "Sin definir",
-      "times": "Entrada y salida",
-      "timesValue": "Entrada {checkIn} · Salida {checkout} ({zone})",
       "guests": "Máximo de huéspedes",
       "languages": "Idiomas de la guía",
       "toConfirm": "Estos datos vienen de tu archivo CSV. Revísalos y confírmalos.",
       "confirm": "Confirmar datos",
       "confirmed": "Datos confirmados.",
-      "stillMissing": "Todavía faltan algunos datos."
+      "stillMissing": "Todavía faltan algunos datos.",
+      "backShort": "Propiedades"
     },
     "listing": {
       "noCodes": "No incluyas códigos de puerta, contraseñas de Wi-Fi ni otros códigos. Los agregarás en los campos protegidos de la guía, que solo abren los huéspedes con reserva.",
@@ -645,9 +640,7 @@
     },
     "cover": {
       "title": "Foto de portada",
-      "emptyTitle": "Agrega una foto de portada",
-      "emptyHint": "Una foto de la fachada o de la vista principal. Aparece arriba en la guía, al compartir el enlace y en el póster QR.",
-      "add": "Agregar foto de portada",
+      "add": "Agregar foto",
       "change": "Cambiar foto",
       "remove": "Quitar foto",
       "altLabel": "Descripción de la foto",
@@ -657,7 +650,8 @@
       "removed": "Foto de portada quitada.",
       "processing": "La foto todavía se está procesando. Prueba otra vez en un momento.",
       "edit": "Editar foto",
-      "done": "Listo"
+      "done": "Listo",
+      "editShort": "Editar"
     },
     "steps": {
       "title": "Primeros pasos",
@@ -716,17 +710,24 @@
         "wifi": "Wi-Fi",
         "passwordPublic": "contraseña pública",
         "passwordLocked": "contraseña protegida",
-        "access": "Acceso",
+        "access": "Cómo entrar",
         "covered": "{code} oculto",
         "reveal": "Ver",
         "revealCode": "Ver {code}",
         "hidesIn": "se oculta en {seconds} s",
         "codesSaved": "{count, plural, one {# código guardado} other {# códigos guardados}}",
         "address": "Dirección",
-        "pinSet": "Con pin en el mapa",
-        "pinMissing": "Sin pin en el mapa",
+        "pinSet": "con pin en el mapa",
+        "pinMissing": "sin pin en el mapa",
         "missingCodes": "Falta: {codes}.",
-        "edit": "Editar datos de la casa ›"
+        "edit": "Editar",
+        "times": "Horarios y capacidad",
+        "checkIn": "Entrada",
+        "checkout": "Salida",
+        "accessTitle": "Acceso y ubicación",
+        "editTimes": "Editar horarios y capacidad",
+        "editAccess": "Editar acceso y ubicación",
+        "add": "Falta agregarlo"
       },
       "fields": {
         "checkInTime": "Entrada",
@@ -790,26 +791,41 @@
       "settings": "Ajustes"
     },
     "summary": {
-      "guide": {
-        "title": "Guía",
-        "facts": "{blocks, plural, one {# bloque} other {# bloques}} · {score} % completa",
-        "missing": "Falta: {topics}",
-        "none": "Esta casa todavía no tiene guía."
-      },
       "link": {
-        "qr": "Descargar código QR",
-        "more": "Más opciones para compartir"
+        "title": "Compartir la guía",
+        "qr": "Código QR",
+        "downloadQr": "Código QR: descargar",
+        "more": "Más opciones"
       },
       "today": {
         "guests": "{count, plural, one {# huésped} other {# huéspedes}}",
-        "stays": "Ver las estadías de la casa"
+        "stays": "Ver las estadías de la casa",
+        "code": "Código de Beneficios",
+        "codeZone": "Código de Beneficios · {zone}"
       },
       "month": {
-        "title": "Este mes en {house}",
-        "opens": "Aperturas de la guía",
-        "answered": "Preguntas que respondió el chat",
-        "purchases": "Compras con código de Beneficios",
-        "generated": "Tu parte generada"
+        "title": "Este mes",
+        "opens": "aperturas de la guía",
+        "answered": "preguntas respondidas",
+        "purchases": "compras con Beneficios",
+        "generated": "tu parte generada"
+      },
+      "asGuest": "Ver como huésped",
+      "plan": "Plan {plan}",
+      "guideStatus": {
+        "published": "Guía publicada",
+        "draft": "Guía en borrador",
+        "unpublished": "Guía no publicada",
+        "none": "Sin guía"
+      },
+      "notice": {
+        "incomplete": "Tu guía está publicada, pero va al {percent}\u00a0%",
+        "missing": "Falta: {topics}.",
+        "alsoChanges": "También tienes cambios que tus huéspedes todavía no ven.",
+        "changes": "Tienes cambios sin publicar",
+        "changesBody": "Tus huéspedes siguen viendo la versión anterior.",
+        "complete": "Completar la guía",
+        "publish": "Revisar y publicar"
       }
     },
     "settings": {
@@ -1238,12 +1254,6 @@
       "missing": "Falta",
       "needs_review": "Por revisar",
       "ready": "Lista"
-    },
-    "guideStatus": {
-      "draft": "Borrador",
-      "published": "Publicada",
-      "published_changes": "Publicada · cambios sin publicar",
-      "unpublished": "No publicada"
     },
     "source": {
       "host": "Escrito por ti",
@@ -2003,9 +2013,6 @@
     "saved": "Ajustes guardados.",
     "conflict": "Alguien más guardó cambios mientras editabas. Tus cambios siguen aquí: revísalos y vuelve a guardar.",
     "readOnly": "Solo dueños y administradores pueden cambiar estos ajustes.",
-    "summary": {
-      "test": "Probar el chat de esta propiedad"
-    },
     "loading": "Cargando…",
     "channels": {
       "title": "Contactos",
@@ -3551,7 +3558,6 @@
       "needsCountry": "Completa el país de la casa",
       "needsCountryBody": "Sin país, las estadías de esta casa no tienen código de Beneficios.",
       "today": "Estadía de hoy",
-      "dates": "{checkIn} – {checkout}",
       "noCode": "Sin código",
       "openStay": "Ver la estadía",
       "noStay": "Hoy no hay estadía."

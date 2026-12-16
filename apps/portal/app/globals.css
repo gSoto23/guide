@@ -2093,10 +2093,6 @@ button {
 
 /* Feature 016: cover photos, thumbnails, extras photos, photo prompts, and initials avatars. ---- */
 
-.cover-card {
-  margin-bottom: var(--space-4);
-}
-
 .cover-photo,
 .property-thumb,
 .extra-photo-preview,
@@ -2110,40 +2106,105 @@ button {
   background: var(--color-fill);
 }
 
-.cover-empty {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1.5px dashed var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
-}
-
-.cover-empty p {
-  margin: 0;
-}
-
-.cover-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-2) var(--space-4);
-  margin-top: var(--space-3);
-}
-
-/* Spec 036a FR-028 (M-13): «Editar foto» sits on the photo; its sheet holds the rest. */
+/* The cover beside the house's name (founder 2026-12-16): small, and one button all over. */
 .cover-frame {
   position: relative;
+  flex: none;
+  width: 96px;
+  height: 72px;
+}
+
+.cover-frame:focus {
+  outline: none;
+}
+
+.cover-frame > .cover-photo {
+  height: 100%;
+  aspect-ratio: auto;
 }
 
 .cover-edit {
   position: absolute;
-  inset-inline-end: var(--space-3);
-  bottom: var(--space-3);
-  width: auto;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  width: 100%;
+  min-height: 0;
   margin: 0;
+  padding: 6px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.cover-edit > span {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
   background: var(--color-surface);
+  font-weight: 600;
+}
+
+.cover-edit:hover > span {
+  color: var(--color-tint);
+}
+
+.cover-edit .icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* A phone's small cover has room for the pencil alone. */
+.cover-edit > span > span {
+  display: none;
+}
+
+.cover-actions,
+.cover-actions > .button {
+  width: 100%;
+  height: 100%;
+}
+
+.cover-actions > .button {
+  min-height: 0;
+  margin: 0;
+  padding: var(--space-1);
+  border: 1.5px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+@media (min-width: 1024px) {
+  .cover-frame {
+    width: 168px;
+    height: 104px;
+  }
+
+  .cover-edit > span {
+    display: inline-flex;
+    width: auto;
+    padding: 0 10px;
+  }
+
+  .cover-edit .icon {
+    display: none;
+  }
+
+  .cover-edit > span > span {
+    display: inline;
+  }
+
+  .cover-actions > .button {
+    font-size: 0.9375rem;
+  }
 }
 
 .cover-alt {
@@ -2857,71 +2918,315 @@ div.segmented > .button[aria-current="true"],
   }
 }
 
-/* Property overview in two columns from 1024 px (FR-016). ------------------------------------ */
-
-.property-header h1 {
-  margin-bottom: var(--space-2);
+/* A house's Resumen (founder 2026-12-16): the header, one notice, three cards, the house's data. */
+.house-summary-page {
+  display: grid;
+  gap: var(--space-4);
 }
 
-.property-header .property-meta {
-  margin: 0 0 var(--space-3);
+.house-summary-page > * {
+  min-width: 0;
+  margin-block: 0;
 }
 
-.property-header .action-row {
-  margin: 0 0 var(--space-4);
+.house-summary-page .card > h2:first-child {
+  margin-top: 0;
+  font-size: 1.125rem;
 }
 
-.property-aside > *,
-.card + .property-cover-area {
-  margin-top: var(--space-4);
+.house-summary-page .muted {
+  color: var(--color-text-muted);
+}
+
+/* White on a white card, like the buttons of a request in Extras. */
+.house-summary-page .button-secondary {
+  background: var(--color-surface);
+}
+
+.house-header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.house-header-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.house-header-text > .back-link {
+  margin: -10px 0 -8px;
+}
+
+.house-header-text > h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.house-header-text > .property-meta {
+  margin: 6px 0 0;
+}
+
+.house-header > .button {
+  flex: none;
+  align-self: center;
+  width: auto;
+  margin: 0;
+}
+
+.guide-notice {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-warning-bg);
+}
+
+.guide-notice h2,
+.guide-notice p {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.guide-notice > .button {
+  margin: 0;
+}
+
+.summary-cards {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.summary-cards > .card {
+  min-width: 0;
+  margin: 0;
+}
+
+.summary-cards p {
+  margin: 0;
+}
+
+.summary-cards .summary-value {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.summary-cards .summary-code {
+  margin-top: var(--space-3);
+}
+
+.summary-cards .link-row {
+  margin-top: var(--space-2);
+  margin-bottom: calc(-1 * var(--space-2));
+}
+
+.summary-cards .actions {
+  margin: 0;
+}
+
+.summary-cards .actions > .button {
+  flex: 1 1 8rem;
+  width: auto;
+  margin: 0;
+}
+
+/* The link itself is for a screen with room; a phone copies it, with two equal buttons. */
+.summary-cards .summary-link {
+  display: none;
+}
+
+@media (max-width: 599px) {
+  .summary-cards .actions .icon {
+    display: none;
+  }
+}
+
+.summary-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+  margin: 0;
+}
+
+/* The number first, its name under it. */
+.summary-figures > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+
+.summary-figures dd {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-figures dt {
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+.house-data-groups {
+  display: grid;
+  gap: var(--space-5) var(--space-6);
+}
+
+.house-data-groups > * {
+  min-width: 0;
+}
+
+.house-data-groups > :focus {
+  outline: none;
+}
+
+.house-data h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.house-data-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.house-data-head > .button {
+  flex: none;
+  width: auto;
+  margin: 0;
+}
+
+.house-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+  margin: var(--space-3) 0 0;
+}
+
+.house-facts > .house-fact-wide {
+  grid-column: 1 / -1;
+}
+
+.house-facts dt {
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+}
+
+.house-facts dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.house-facts dd > .muted {
+  font-weight: 400;
+}
+
+/* A value the guide needs: the link to where it goes. */
+.fact-missing {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  min-height: var(--tap-min);
+  margin: -10px 0;
+  padding: 0;
+  color: var(--color-warning);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.house-data-plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-height: calc(var(--tap-min) + var(--space-4));
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.house-data-plan select {
+  width: auto;
+  margin: 0;
+}
+
+.house-data-plan > .bar-note {
+  flex: 1 0 100%;
+}
+
+@media (min-width: 600px) {
+  .guide-notice {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: var(--space-4) var(--space-5);
+  }
+
+  .guide-notice > .button {
+    width: auto;
+  }
+
+  .summary-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Two columns and one card left over: it takes the row. */
+  .summary-cards > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .summary-cards .actions > .button {
+    flex: none;
+  }
+
+  .summary-cards .summary-link {
+    display: block;
+    margin-bottom: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+
+  .summary-link > code {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .house-data-groups:not(.is-editing):has(> .house-access) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (min-width: 1024px) {
-  .property-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 22rem;
-    grid-template-rows: auto auto 1fr;
-    grid-template-areas:
-      "header cover"
-      "body cover"
-      "body aside";
-    gap: 0 var(--space-6);
-    align-items: start;
+  .house-header {
+    align-items: center;
+    gap: var(--space-5);
   }
 
-  .property-header {
-    grid-area: header;
+  .house-header-text > h1 {
+    font-size: 1.75rem;
+  }
+}
+
+@media (min-width: 1200px) {
+  /* Every card in one row, as wide as each other; two when one has nothing to show. */
+  .summary-cards {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
   }
 
-  .property-cover-area {
-    grid-area: cover;
-  }
-
-  .property-body {
-    grid-area: body;
-    min-width: 0;
-  }
-
-  .property-body > :first-child {
-    margin-top: 0;
-  }
-
-  .property-aside {
-    grid-area: aside;
-    min-width: 0;
-  }
-
-  .property-aside > :first-child {
-    margin-top: 0;
-  }
-
-  .property-cover-area .cover-card {
-    margin-bottom: var(--space-4);
-  }
-
-  .property-cover-area .cover-actions {
-    flex-direction: column;
-    align-items: stretch;
+  .summary-cards > :last-child:nth-child(odd) {
+    grid-column: auto;
   }
 }
 
@@ -2929,14 +3234,6 @@ div.segmented > .button[aria-current="true"],
   .card > h2:first-child,
   .card > header:first-child h2 {
     margin-top: 0;
-  }
-
-  .property-aside .card h2 {
-    font-size: 1.125rem;
-  }
-
-  .property-aside .card {
-    padding: var(--space-4) var(--space-5);
   }
 }
 
@@ -3274,23 +3571,6 @@ html:has(.save-bar) {
 .segmented-option:has(input:focus-visible) {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
-}
-
-/* Spec 036a FR-030 (D-12): in a narrow side column, labels sit above their values, and a phone
-   number or a code breaks only when the whole line can't hold it. */
-.property-aside {
-  container-type: inline-size;
-}
-
-@container (max-width: 22.5rem) {
-  .facts-list {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 0;
-  }
-
-  .facts-list dd {
-    margin-bottom: var(--space-2);
-  }
 }
 
 /* FR-032 (M-19): Seguridad's passkeys and sessions, one row each, the action at the end. */

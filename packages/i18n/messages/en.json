@@ -273,24 +273,19 @@
     },
     "detail": {
       "back": "All properties",
-      "facts": "Details",
-      "edit": "Edit details",
       "cancel": "Cancel",
       "save": "Save changes",
       "saved": "Changes saved.",
       "readOnly": "You can view this property. Owners and admins can change it.",
-      "source": "Source",
-      "status": "Setup status",
       "missing": "Missing: {facts}",
       "notSet": "Not set",
-      "times": "Check-in and checkout",
-      "timesValue": "Check-in {checkIn} · Checkout {checkout} ({zone})",
       "guests": "Maximum guests",
       "languages": "Guide languages",
       "toConfirm": "These details came from your CSV file. Check them and confirm.",
       "confirm": "Confirm details",
       "confirmed": "Details confirmed.",
-      "stillMissing": "Some details are still missing."
+      "stillMissing": "Some details are still missing.",
+      "backShort": "Properties"
     },
     "listing": {
       "noCodes": "Don't include door codes, Wi-Fi passwords, or other codes. You'll add them to the guide's locked fields, which only guests with a booking can open.",
@@ -645,9 +640,7 @@
     },
     "cover": {
       "title": "Cover photo",
-      "emptyTitle": "Add a cover photo",
-      "emptyHint": "A photo of the front or the main view. It shows at the top of the guide, when the link is shared, and on the QR poster.",
-      "add": "Add a cover photo",
+      "add": "Add photo",
       "change": "Change photo",
       "remove": "Remove photo",
       "altLabel": "Photo description",
@@ -657,7 +650,8 @@
       "removed": "Cover photo removed.",
       "processing": "The photo is still being processed. Try again in a moment.",
       "edit": "Edit photo",
-      "done": "Done"
+      "done": "Done",
+      "editShort": "Edit"
     },
     "steps": {
       "title": "Getting started",
@@ -716,17 +710,24 @@
         "wifi": "Wi-Fi",
         "passwordPublic": "public password",
         "passwordLocked": "protected password",
-        "access": "Access",
+        "access": "How to get in",
         "covered": "{code} hidden",
         "reveal": "Show",
         "revealCode": "Show {code}",
         "hidesIn": "hides in {seconds} s",
         "codesSaved": "{count, plural, one {# code saved} other {# codes saved}}",
         "address": "Address",
-        "pinSet": "Map pin set",
-        "pinMissing": "No map pin",
+        "pinSet": "with a map pin",
+        "pinMissing": "no map pin",
         "missingCodes": "Missing: {codes}.",
-        "edit": "Edit house details ›"
+        "edit": "Edit",
+        "times": "Times and capacity",
+        "checkIn": "Check-in",
+        "checkout": "Checkout",
+        "accessTitle": "Access and location",
+        "editTimes": "Edit times and capacity",
+        "editAccess": "Edit access and location",
+        "add": "Add it"
       },
       "fields": {
         "checkInTime": "Check-in",
@@ -790,26 +791,41 @@
       "settings": "Settings"
     },
     "summary": {
-      "guide": {
-        "title": "Guide",
-        "facts": "{blocks, plural, one {# block} other {# blocks}} · {score}% complete",
-        "missing": "Missing: {topics}",
-        "none": "This house has no guide yet."
-      },
       "link": {
-        "qr": "Download QR code",
-        "more": "More ways to share"
+        "title": "Share the guide",
+        "qr": "QR code",
+        "downloadQr": "QR code: download",
+        "more": "More options"
       },
       "today": {
         "guests": "{count, plural, one {# guest} other {# guests}}",
-        "stays": "See the house's stays"
+        "stays": "See the house's stays",
+        "code": "Benefits code",
+        "codeZone": "Benefits code · {zone}"
       },
       "month": {
-        "title": "This month at {house}",
-        "opens": "Guide opens",
-        "answered": "Questions the chat answered",
-        "purchases": "Purchases with a Benefits code",
-        "generated": "Your share generated"
+        "title": "This month",
+        "opens": "guide opens",
+        "answered": "questions answered",
+        "purchases": "purchases with Benefits",
+        "generated": "your share generated"
+      },
+      "asGuest": "View as a guest",
+      "plan": "{plan} plan",
+      "guideStatus": {
+        "published": "Guide published",
+        "draft": "Guide in draft",
+        "unpublished": "Guide not published",
+        "none": "No guide"
+      },
+      "notice": {
+        "incomplete": "Your guide is published, but it's {percent}% complete",
+        "missing": "Missing: {topics}.",
+        "alsoChanges": "You also have changes your guests don't see yet.",
+        "changes": "You have unpublished changes",
+        "changesBody": "Your guests still see the previous version.",
+        "complete": "Complete the guide",
+        "publish": "Review and publish"
       }
     },
     "settings": {
@@ -1238,12 +1254,6 @@
       "missing": "Missing",
       "needs_review": "Needs review",
       "ready": "Ready"
-    },
-    "guideStatus": {
-      "draft": "Draft",
-      "published": "Published",
-      "published_changes": "Published · unpublished changes",
-      "unpublished": "Unpublished"
     },
     "source": {
       "host": "Written by you",
@@ -2003,9 +2013,6 @@
     "saved": "Settings saved.",
     "conflict": "Someone else saved changes while you were editing. Your changes are still here: check them and save again.",
     "readOnly": "Only owners and admins can change these settings.",
-    "summary": {
-      "test": "Test this property's chat"
-    },
     "loading": "Loading…",
     "channels": {
       "title": "Contacts",
@@ -3551,7 +3558,6 @@
       "needsCountry": "Add the house's country",
       "needsCountryBody": "Without a country, this house's stays have no Benefits code.",
       "today": "Today's stay",
-      "dates": "{checkIn} – {checkout}",
       "noCode": "No code",
       "openStay": "Open the stay",
       "noStay": "No stay today."

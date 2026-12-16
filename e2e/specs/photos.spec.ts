@@ -28,7 +28,7 @@ test("a cover photo shows on the property, the list, and the guest guide (US1)",
   const guide = await publishGuide(page);
 
   await page.goto(`/es/properties/${guide.propertyId}`);
-  await expect(page.getByText("Agrega una foto de portada")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Agregar foto" })).toBeVisible();
   await page
     .locator(".cover-actions input[type=file]")
     .setInputFiles({ name: "casa.jpg", mimeType: "image/jpeg", buffer: await photo(page) });
@@ -37,6 +37,8 @@ test("a cover photo shows on the property, the list, and the guest guide (US1)",
   await expect(
     page.getByRole("status").filter({ hasText: "Foto de portada guardada." }),
   ).toBeVisible();
+  // The button that added it is gone: focus is on the one that changes it.
+  await expect(page.getByRole("button", { name: "Editar foto" })).toBeFocused();
   // Spec 036a FR-028: one «Editar foto» on the photo opens a sheet with the description and
   // the other actions.
   await expect(page.getByRole("button", { name: "Quitar foto" })).toHaveCount(0);

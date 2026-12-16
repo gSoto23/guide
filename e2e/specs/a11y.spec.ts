@@ -361,10 +361,9 @@ test("guide chat and the property's summary have no WCAG A/AA violations (featur
     await context.close();
   }
 
-  // Spec 032b: the guide card on Resumen links to the test chat beside the preview.
   await host.goto(`/es/properties/${guide.propertyId}`);
-  await expect(host.getByRole("link", { name: "Probar el chat de esta propiedad" })).toBeVisible();
-  await expectNoViolations(host, "property summary with the guide card");
+  await expect(host.getByRole("heading", { name: /^Tu guía está publicada, pero/ })).toBeVisible();
+  await expectNoViolations(host, "property summary with the guide's notice");
 });
 
 test("assistant settings screens have no WCAG A/AA violations (feature 007 T047)", async ({

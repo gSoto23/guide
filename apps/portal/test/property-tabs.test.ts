@@ -3,12 +3,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
 import es from "@guidesk/i18n/messages/es.json";
-import type { GuideView, PropertyBenefits, PropertyMonth } from "@guidesk/contracts";
-import {
-  GuideStatusCard,
-  PropertyMonthCard,
-  TodayStayCard,
-} from "../components/properties/property-summary-cards";
+import type { GuideView, PropertyBenefits, PropertyDetail } from "@guidesk/contracts";
+import { GuideNotice } from "../components/properties/guide-notice";
+import { PropertySummaryCards } from "../components/properties/property-summary-cards";
+import type { CurrentWorkspace } from "../lib/use-workspace";
 import {
   centredScroll,
   currentPropertyTab,
@@ -75,76 +73,104 @@ describe("a house's tabs (spec 032a US3, T020)", () => {
   });
 });
 
-describe("the Resumen cards (spec 032a US3, T021)", () => {
-  it("reads the guide's state, blocks, completion and what is missing", () => {
-    const guide = {
-      status: "published",
-      hasUnpublishedChanges: false,
-      completeness: 80,
-      sections: [{}, {}, {}],
-      missingTopics: [
-        { topicId: "arrival.access_photo", sectionKind: "arrival", weight: 1 },
-        { topicId: "arrival.directions", sectionKind: "arrival", weight: 1 },
-      ],
-    } as unknown as GuideView;
-    const html = render(createElement(GuideStatusCard, { locale: "es", propertyId: ID, guide }));
-    expect(html).toContain("Publicada");
-    expect(html).toContain("3 bloques · 80 % completa");
-    expect(html).toContain("Falta: Foto de la entrada, Cómo llegar");
-    expect(html).toContain(`href="/es/properties/${ID}/guide"`);
-    expect(html).toContain("Probar el chat de esta propiedad");
-    const none = render(
-      createElement(GuideStatusCard, { locale: "es", propertyId: ID, guide: null }),
-    );
-    expect(none).toContain("Esta casa todavía no tiene guía.");
-  });
-
-  it("shows today's stay with its channel, guests and code, or a link to the house's stays", () => {
-    const benefits: PropertyBenefits = {
-      zone: { name: "Prueba Copán" },
-      needsPin: false,
-      needsCountry: false,
-      today: {
-        stayId: "s1",
-        checkInDate: "2026-12-10",
-        checkoutDate: "2026-12-13",
-        channel: "Airbnb",
-        guests: 3,
-        code: "LF-7Q4M-2HXP",
-      },
-    };
-    const html = render(createElement(TodayStayCard, { locale: "es", propertyId: ID, benefits }));
-    expect(html).toContain("Estadía de hoy");
-    expect(html).toContain("Airbnb · 3 huéspedes");
-    expect(html).toContain("LF-7Q4M-2HXP");
-    expect(html).toContain('href="/es/calendar/stays/s1"');
-    const empty = render(
-      createElement(TodayStayCard, {
+describe("a house's Resumen (spec 032a US3, T021; order of 2026-12-16)", () => {
+  const missingTopics = ["arrival.access_photo", "arrival.directions", "house.trash", "house.ac"];
+  const notice = (
+    state: Partial<NonNullable<PropertyDetail["guide"]>>,
+    topics: string[] | null = [],
+    canManage = true,
+  ) =>
+    render(
+      createElement(GuideNotice, {
         locale: "es",
-        propertyId: ID,
-        benefits: { ...benefits, today: null },
+        property: {
+          id: ID,
+          guide: {
+            status: "published",
+            hasUnpublishedChanges: false,
+            completeness: 100,
+            ...state,
+          },
+        } as PropertyDetail,
+        guide: topics
+          ? ({ missingTopics: topics.map((topicId) => ({ topicId })) } as GuideView)
+          : null,
+        canManage,
       }),
     );
+
+  it("says what a published guide lacks, up to three topics", () => {
+    const html = notice({ completeness: 49 }, missingTopics);
+    expect(html).toContain("Tu guía está publicada, pero va al 49\u00a0%");
+    expect(html).toContain("Falta: Foto de la entrada, Cómo llegar y ");
+    expect(html).not.toContain(missingTopics[3]);
+    expect(html).toMatch(/button-primary"[^>]*href="[^"]*\/guide">Completar la guía</);
+    expect(html).not.toContain("cambios");
+  });
+
+  it("keeps both facts in one notice, and each alone", () => {
+    const both = notice({ completeness: 49, hasUnpublishedChanges: true }, missingTopics);
+    expect(both).toContain("pero va al 49");
+    expect(both).toContain("También tienes cambios");
+    const changes = notice({ hasUnpublishedChanges: true });
+    expect(changes).toContain("Tienes cambios sin publicar");
+    expect(changes).toContain("Revisar y publicar");
+    // The guide's read failed: the score alone says it is not complete.
+    expect(notice({ completeness: 60 }, null)).toContain("pero va al 60");
+  });
+
+  it("has nothing to say of a complete guide, nor of one that isn't published", () => {
+    expect(notice({})).toBe("");
+    expect(notice({ status: "draft", completeness: 20 }, missingTopics)).toBe("");
+  });
+
+  it("only opens the guide for an invitado", () => {
+    const html = notice({ completeness: 49 }, missingTopics, false);
+    expect(html).toContain("Abrir la guía");
+    expect(html).not.toContain("Completar la guía");
+  });
+
+  const cards = (benefits: PropertyBenefits, canManage = true) =>
+    render(
+      createElement(PropertySummaryCards, {
+        locale: "es",
+        propertyId: ID,
+        workspace: { workspaceId: "w1", canManage } as CurrentWorkspace,
+        benefits,
+        share: null,
+        published: false,
+      }),
+    );
+  const stay: PropertyBenefits = {
+    zone: { name: "Prueba Copán" },
+    needsPin: false,
+    needsCountry: false,
+    today: {
+      stayId: "s1",
+      checkInDate: "2026-12-10",
+      checkoutDate: "2026-12-13",
+      channel: "Airbnb",
+      guests: 3,
+      code: "LF-7Q4M-2HXP",
+    },
+  };
+
+  it("shows today's stay with its channel, guests and code, or a link to the house's stays", () => {
+    const html = cards(stay);
+    expect(html).toContain("Estadía de hoy");
+    expect(html).toContain("Airbnb · 3 huéspedes");
+    expect(html).toContain("Código de Beneficios · Prueba Copán");
+    expect(html).toContain("LF-7Q4M-2HXP");
+    expect(html).toContain('href="/es/calendar/stays/s1"');
+    const empty = cards({ ...stay, today: null });
     expect(empty).toContain("Hoy no hay estadía.");
     expect(empty).toContain(`href="/es/calendar?propertyId=${ID}"`);
   });
 
-  it("shows the month's counts, and the share only when it is sent", () => {
-    const month: PropertyMonth = {
-      month: "2026-12",
-      guideOpens: 12,
-      answeredQuestions: 4,
-      purchases: 2,
-      generatedCrc: 1500,
-    };
-    const props = { locale: "es", propertyId: ID, name: "Casa Colibrí" };
-    const owner = render(createElement(PropertyMonthCard, { ...props, month }));
-    expect(owner).toContain("Este mes en Casa Colibrí");
-    expect(owner).toContain("Tu parte generada");
-    const agent = render(
-      createElement(PropertyMonthCard, { ...props, month: { ...month, generatedCrc: undefined } }),
-    );
-    expect(agent).toContain("Compras con código de Beneficios");
-    expect(agent).not.toContain("Tu parte generada");
+  it("holds the month's place while it loads, with the share for owners and admins only", () => {
+    expect(cards(stay)).toContain("tu parte generada");
+    const agent = cards(stay, false);
+    expect(agent).toContain("compras con Beneficios");
+    expect(agent).not.toContain("tu parte generada");
   });
 });

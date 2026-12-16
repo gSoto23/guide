@@ -332,18 +332,35 @@ the current mark on each page and the Más sheet.
   «Conectar calendario», the failing-calendar email and the old addresses
   `/properties/{id}#calendars-title` and `#stays-title` open them there. A removed house, which the
   calendar does not list, keeps «Próximas estadías» on its own page.)*
+*(2026-12-16: the founder approved a new order for Resumen. FR-015 to FR-019 keep their first text,
+and each says what changed. At every width: the header, one notice, the cards, and one card with the
+house's data; from 1024 px nothing sits in a side column, and the three cards share one row from
+1200 px. On a phone «Compartir la guía» comes before «Este mes». A removed house keeps its message,
+«Restaurar», its data to read, and its stays.)*
+
 - **FR-015**: Resumen MUST show the cover, check-in and check-out, Wi-Fi, the access method with
   any code covered, the written address and whether a pin is set, and a link to «Editar datos de
   la casa». Showing a code MUST require step-up, as today, and MUST NOT be offered to invitados.
+  *(2026-12-16: «Datos de la casa» is the only card: «Horarios y capacidad», whose «Editar» opens the
+  facts in place, «Acceso y ubicación», whose «Editar» opens the house-data page, and the plan for
+  owners and admins. A missing value reads «Falta agregarlo» and leads to where it goes; an invitado
+  reads «Sin definir». The time zone's technical name shows only in the form. The cover is small,
+  beside the name, and is one «Editar foto» button.)*
 - **FR-016**: Resumen MUST show a guide card with the state, the number of blocks, the completion
-  and up to three missing items, linking to the guide.
-- **FR-017**: Resumen MUST show the property link with copy and QR.
+  and up to three missing items, linking to the guide. *(2026-12-16: no card. The header says the
+  guide's state, with the plan for owners and admins. One notice shows what a published guide lacks,
+  «Tu guía está publicada, pero va al N %» with up to three topics, and whether it has changes its
+  guests don't see; a complete guide with nothing to publish has none. Until it is published,
+  «Primeros pasos» takes that place. The test chat is in «Vista previa».)*
+- **FR-017**: Resumen MUST show the property link with copy and QR. *(2026-12-16: the card is
+  «Compartir la guía»; a phone shows its buttons without the link's text.)*
 - **FR-018**: Resumen MUST show «Estadía de hoy» for the stay that covers today, with dates,
   channel, guests and its benefits code, linking to the stay; with none, a sentence and a link to
   the house's stays.
 - **FR-019**: Resumen MUST show «Este mes en {casa}»: guide opens, questions the chat answered,
   network purchases with a Benefits code from this house, and, for owners and admins only, the
-  host's share generated from this house.
+  host's share generated from this house. *(2026-12-16: the title is «Este mes»: the house's name is
+  at the top. If the month can't be read, the other two cards share the row.)*
 - **FR-020**: The Ajustes tab MUST hold the house's extras channel override and «Quitar
   propiedad» (today's removal with its warnings). Only roles that may remove properties today may
   remove it.

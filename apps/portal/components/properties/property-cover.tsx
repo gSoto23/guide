@@ -1,10 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import type { PropertyCover } from "@guidesk/contracts";
-import { house, Icon } from "@guidesk/ui";
+import { Icon, pencil } from "@guidesk/ui";
 import { problemOf } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
 import { Modal } from "../modal";
@@ -16,18 +16,21 @@ const MediaUploadButton = dynamic(
 );
 
 /**
- * The property's cover photo (feature 016 US1): shown at the top of the property page; managers
- * add, replace, describe, or remove it. The photo goes through the guide media upload (spec 003).
- * With a photo, one «Editar foto» opens a sheet with the rest (spec 036a FR-028).
+ * The property's cover photo (feature 016 US1), small beside the name (founder 2026-12-16);
+ * managers add, replace, describe, or remove it. The photo goes through the guide media upload
+ * (spec 003). The whole photo is one «Editar foto» button, and a sheet holds the rest (spec 036a
+ * FR-028); without a photo, the same space adds one. What happened is said below the header.
  */
 export function PropertyCoverCard({
   propertyId,
   cover: initial,
   canManage,
+  onMessage,
 }: {
   propertyId: string;
   cover: PropertyCover | null;
   canManage: boolean;
+  onMessage: (message: { kind: "info" | "error"; text: string } | null) => void;
 }) {
   const t = useTranslations("properties.cover");
   const errors = useTranslations("errors");
@@ -37,6 +40,15 @@ export function PropertyCoverCard({
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
+  const frame = useRef<HTMLDivElement>(null);
+  const hadCover = useRef(Boolean(initial));
+
+  // Adding or removing the photo swaps the frame's button: focus stays on the frame.
+  useEffect(() => {
+    if (hadCover.current === Boolean(cover)) return;
+    hadCover.current = Boolean(cover);
+    (frame.current?.querySelector("button") ?? frame.current)?.focus();
+  }, [cover]);
 
   if (!cover && !canManage) return null;
 
@@ -47,8 +59,11 @@ export function PropertyCoverCard({
 
   async function save(mediaId: string | null, description?: string) {
     if (!workspace) return;
+    const tell = (kind: "info" | "error", text: string) =>
+      editing && (mediaId || kind === "error") ? setMessage(text) : onMessage({ kind, text });
     setBusy(true);
     setMessage(null);
+    onMessage(null);
     try {
       const result = await workspace.api.put<{ cover: PropertyCover | null }>(
         `/properties/${propertyId}/cover`,
@@ -57,10 +72,10 @@ export function PropertyCoverCard({
       setCover(result.cover);
       setAlt(result.cover?.alt ?? "");
       if (!result.cover) setEditing(false);
-      setMessage(mediaId ? t("saved") : t("removed"));
+      tell("info", mediaId ? t("saved") : t("removed"));
     } catch (caught) {
       const code = problemOf(caught)?.code;
-      setMessage(code === "media_not_ready" ? t("processing") : errors("internal_error"));
+      tell("error", code === "media_not_ready" ? t("processing") : errors("internal_error"));
     } finally {
       setBusy(false);
     }
@@ -71,52 +86,34 @@ export function PropertyCoverCard({
     if (cover && alt.trim()) void save(cover.mediaId, alt.trim());
   }
 
-  const status = message ? (
-    <p className="muted" role="status">
-      {message}
-    </p>
-  ) : null;
-
   return (
-    <section className="cover-card" aria-labelledby="cover-title">
-      <h2 id="cover-title" className="visually-hidden">
-        {t("title")}
-      </h2>
+    <div className="cover-frame" ref={frame} tabIndex={-1}>
       {cover ? (
-        <div className="cover-frame">
+        <>
           <img
             className="cover-photo"
             src={cover.url}
             srcSet={cover.smallUrl ? `${cover.smallUrl} 640w, ${cover.url} 1600w` : undefined}
-            sizes="(max-width: 52rem) 100vw, 52rem"
+            sizes="11rem"
             alt={cover.alt}
             width={1600}
             height={900}
           />
           {canManage ? (
-            // Spec 036a FR-028 (M-13): one control on the photo; its options are in a sheet.
             <button
               type="button"
-              className="button button-secondary cover-edit"
+              className="cover-edit"
+              aria-label={t("edit")}
               onClick={() => setEditing(true)}
             >
-              {t("edit")}
+              <span aria-hidden="true">
+                <Icon data={pencil} />
+                <span>{t("editShort")}</span>
+              </span>
             </button>
           ) : null}
-        </div>
+        </>
       ) : (
-        <div className="cover-empty">
-          <span className="section-icon">
-            <Icon data={house} />
-          </span>
-          <p>
-            <strong>{t("emptyTitle")}</strong>
-            <br />
-            <span className="muted">{t("emptyHint")}</span>
-          </p>
-        </div>
-      )}
-      {canManage && !cover ? (
         <div className="cover-actions">
           <MediaUploadButton
             propertyId={propertyId}
@@ -124,9 +121,10 @@ export function PropertyCoverCard({
             label={t("add")}
             disabled={busy}
             onReady={async (media) => save(media.id)}
+            onError={(text) => onMessage(text ? { kind: "error", text } : null)}
           />
         </div>
-      ) : null}
+      )}
       {editing && cover ? (
         <Modal titleId="cover-sheet-title" className="sheet" onClose={close} busy={busy}>
           <h2 id="cover-sheet-title" tabIndex={-1}>
@@ -162,14 +160,16 @@ export function PropertyCoverCard({
               {t("remove")}
             </button>
           </div>
-          {status}
+          {message ? (
+            <p className="muted" role="status">
+              {message}
+            </p>
+          ) : null}
           <button type="button" className="button button-primary" onClick={close}>
             {t("done")}
           </button>
         </Modal>
-      ) : (
-        status
-      )}
-    </section>
+      ) : null}
+    </div>
   );
 }

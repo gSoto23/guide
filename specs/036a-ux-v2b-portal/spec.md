@@ -368,16 +368,18 @@ form).
 **Property summary (package 7, M-13)**
 
 - **FR-027**: On a phone the property page MUST open with the back link, the name and the status
-  badges, before the photo.
+  badges, before the photo. *(2026-12-16: the photo is small and sits beside them, at every width.)*
 - **FR-028**: The photo's description, «Cambiar foto» and «Quitar» MUST move into a sheet opened by
   one «Editar foto» control; adding a first photo stays one tap.
 - **FR-029**: Once at least one setup step is done, the checklist MUST collapse to «N de 4 listos»
-  with the next step's action, and expand on request.
+  with the next step's action, and expand on request. *(2026-12-16: the checklist goes away once the
+  guide is published, even without a calendar, which is optional.)*
 
 **Portal details (package 10)**
 
 - **FR-030**: Label and value lists in side columns narrower than about 360 px MUST put labels above
-  values; phone numbers and codes MUST not break inside (D-12).
+  values; phone numbers and codes MUST not break inside (D-12). *(2026-12-16: Resumen has no side
+  column; «Datos de la casa» puts every label above its value.)*
 - **FR-031**: Stand-alone links (a link that is a paragraph of its own, or a tile's detail link)
   MUST have a tap area at least 44 px tall (M-16).
 - **FR-032**: Seguridad MUST show sessions with the browser and system in the page's language, the

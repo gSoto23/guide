@@ -264,6 +264,7 @@ grid; the guide column on an arena backdrop with three tile columns; at 375 px n
   two columns from 1024 px; the recommended one MUST have a primary edge and a compact pill.
 - **FR-016**: The property overview MUST lead with the property's name, status, and actions; from
   1024 px the cover photo with its controls and the summary cards MUST move to a side column.
+  *(2026-12-16: the founder approved a Resumen with no side column; see spec 032a FR-015 to FR-019.)*
 - **FR-017**: The guide page MUST show "Publish" as the only primary action, the other guide actions as
   secondary buttons in one group, and each missing topic as a row with its actions.
 - **FR-018**: The settings index MUST show each area as a card with an icon, its name, and a one-line

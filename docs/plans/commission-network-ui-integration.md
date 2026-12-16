@@ -662,6 +662,11 @@ with the stay's data. Portal routes sit under `/{locale}`.
   «Calendarios» and «Próximas estadías» (`visual-review.md` H5).
 - **Moved by the founder on 2026-12-16:** «Calendarios» and «Próximas estadías» leave Resumen for
   the house's calendar (`/calendar?propertyId=`), under the month; «Estadía de hoy» stays.
+- **Redesigned 2026-12-16 (founder):** no side column. The header (small cover, back link, name, the
+  guide's state and the plan; «Ver como huésped» on a desktop), one notice (what a published guide
+  lacks or has unpublished; until it is published, «Primeros pasos»), «Estadía de hoy», «Este mes»
+  and «Compartir la guía» as equal cards, and one «Datos de la casa» card with the plan. This
+  replaces points 1 and 3 to 7 above and the two phone notes.
 - **Tab routes:**
 
   | Tab | Route |
