@@ -219,7 +219,8 @@ Run each spec's quickstart on staging with real phones on mobile data (each `spe
 - [ ] Migrations run after every deploy as a one-off task of the API (`scripts/aws-task.sh <stage>
   migrate`, also a step of the deploy workflow).
 - [ ] The public home, privacy policy, and terms on the stage's domain, and the demo workspace
-  (admin portal → Cuentas → «Crear cuenta de demostración», spec 027 US6).
+  (admin portal → Cuentas → «Límites y herramientas» → «Cuenta de demostración» → «Crear», specs
+  027 US6 and 037).
 - [ ] Plan limits, the usage emails, and Plan and limits (011).
 
 ## 5. Pilot operations

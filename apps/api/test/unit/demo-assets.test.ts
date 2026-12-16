@@ -36,7 +36,11 @@ describe("the demo's photo assets", () => {
       ...DEMO_PROPERTIES.flatMap((house) => [
         house.cover,
         ...Object.values(house.images ?? {}).flat(),
-        ...house.extras.map((entry) => entry.photo),
+        // Extras and steps can have no photo (spec 037).
+        ...house.extras.flatMap((entry) => entry.photo ?? []),
+        ...Object.values(house.sections)
+          .flat()
+          .flatMap((item) => item.step?.photo ?? []),
       ]),
       ...Object.values(DEMO_BLOCK_PHOTOS),
       ...DEMO_BUSINESSES.flatMap((business) => [

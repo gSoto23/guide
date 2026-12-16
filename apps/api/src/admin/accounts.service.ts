@@ -132,6 +132,9 @@ export class AccountsService {
         if (error.code === "unverified_account") {
           throw new ApiProblem(422, "unverified_account", "That account's email is not verified.");
         }
+        if (error.code === "demo_exists") {
+          throw new ApiProblem(409, "demo_exists", "That account already has a demo workspace.");
+        }
         throw new ApiProblem(403, "demo_not_allowed");
       }
       throw error;

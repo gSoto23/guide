@@ -32,6 +32,7 @@
 | | [Pilot readiness](pilot-readiness.md) | Everything the founder must do before the first pilot guest |
 | | [AWS operations](operations/aws.md) | AWS accounts, signing in with IAM Identity Center, stage secrets, deploying by hand, GitHub OIDC deploys, and the domain and DNS |
 | | [Money operations](operations/money.md) | Statements, collections and host payouts by hand: the yearly holiday list, month close, the bank export and «Marcar como pagados» (spec 031) |
+| | [Partner QA guide](qa/README.md) | A test guide in Spanish for the partners: every page, its data, a test plan by role, and how to give a partner a demo account |
 | | [Partner outreach](partner-outreach.md) | Drafts of the questions for Tilopay, Beds24, Hostex, Viator, and Civitatis, and the SES production access request (Beds24, Hostex, Viator and Civitatis dropped with spec 025 on 2026-12-08) |
 | | [Glossary](glossary.md) | Shared vocabulary, with the Spanish screen labels and the retired terms |
 

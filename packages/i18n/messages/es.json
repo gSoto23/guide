@@ -3050,7 +3050,7 @@
         "capSaved": "Ayuda con IA: {cap} al mes por propiedad.",
         "saving": "Guardando…",
         "demo": "Cuenta de demostración: correo de la cuenta",
-        "demoHelp": "Crea un espacio de demostración con tres casas de ejemplo para una cuenta existente con el correo verificado.",
+        "demoHelp": "Crea un espacio de demostración con tres casas de ejemplo para una cuenta existente con el correo verificado. Cada cuenta tiene una a la vez.",
         "demoEmailRule": "Escribe un correo válido.",
         "demoCreate": "Crear",
         "demoCreating": "Creando…",
@@ -3059,7 +3059,8 @@
         "demoErrors": {
           "demo_not_allowed": "Las cuentas de demostración no se crean en producción.",
           "unknown_account": "No hay una cuenta con ese correo.",
-          "unverified_account": "Esa cuenta todavía no verificó su correo."
+          "unverified_account": "Esa cuenta todavía no verificó su correo.",
+          "demo_exists": "Esa cuenta ya tiene una demostración. Para crear otra, primero elimina ese espacio en Ajustes."
         },
         "replaces": "Reemplaza los comandos del founder para planes, recargas y demostraciones."
       },

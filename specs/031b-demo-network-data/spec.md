@@ -222,7 +222,8 @@ each photo slot on the guest pages and in the portal.
 
 ### User Story 6 - Running the command again (Priority: P2)
 
-Staff make a second demo workspace for another account, or for the same one.
+Staff make a second demo workspace for another account. (Spec 037: the same account is refused while it
+owns one.)
 
 **Why this priority**: staging is checked again and again; a duplicated network would show twelve
 businesses and break the counts.

@@ -90,6 +90,7 @@ export type ProblemCode =
   | "demo_not_allowed"
   | "unknown_account"
   | "unverified_account"
+  | "demo_exists"
   | "plan_changed"
   | "free_limit_reached"
   | "already_queued"

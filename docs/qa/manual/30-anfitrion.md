@@ -1,0 +1,788 @@
+<!-- base: https://staging.guidesk.io -->
+# Portal del anfitrión
+
+Es donde el anfitrión maneja sus casas. Pide cuenta.
+
+- **Menú en computadora:** a la izquierda están «Inicio», «Propiedades», «Calendario», «Preguntas», «Extras», «Ganancias», «Analítica» y «Ajustes». Abajo, «Mi cuenta».
+- **Menú en teléfono:** abajo están «Inicio», «Propiedades», «Calendario» y «Más». En «Más» está el resto.
+- **Arriba está el espacio de trabajo.** Tócalo y elige «Demo · Guidesk» para ver la demo.
+- **«Confirma que eres tú»** sale antes de ver códigos, invitar gente o guardar datos de pago. Si entraste o confirmaste hace menos de 10 minutos, no sale. Es normal.
+
+| Qué puede hacer | Dueño | Administrador | Invitado |
+|---|---|---|---|
+| Ver casas, guía, calendario y analítica | Sí | Sí | Sí |
+| Crear, editar, publicar y eliminar casas | Sí | Sí | No |
+| Ver códigos y copiar enlaces de estadía | Sí | Sí | No |
+| Aprobar, rechazar o cancelar extras | Sí | Sí | Sí |
+| Responder preguntas en la guía | Sí | Sí | No, solo descartar |
+| Ganancias, Plan y Equipo | Sí | Sí | No |
+| Transferir, eliminar o restaurar el espacio | Sí | No | No |
+
+## Entrada e inicio
+
+![Inicio: lo de hoy y lo pendiente](../img/inicio-d.jpg)
+
+### Destino automático al entrar
+- URL: `/es/start`
+- Para qué sirve: solo redirige; no tiene pantalla propia.
+- Cómo se llega: al entrar, o tocando el logo.
+- Cómo funciona:
+  - Si ya contestaste u omitiste las preguntas iniciales → «Inicio».
+  - Si es tu primera vez → «Cuéntanos un poco».
+  - Si tu cuenta es solo de comercio (sin workspace) → panel de comercio.
+- Datos que muestra y de dónde vienen:
+  - ninguno
+- Solo lectura: no aplica.
+- Qué probar:
+  - Tocar el logo con una cuenta ya en uso → abre «Inicio».
+  - Entrar con una cuenta nueva → abre «Cuéntanos un poco».
+
+### Cuéntanos un poco
+- URL: `/es/onboarding`
+- Para qué sirve: hacer 3 preguntas opcionales a una cuenta nueva para mostrarle primero lo que necesita.
+- Cómo se llega: sale sola la primera vez que entras. También abre escribiendo la dirección.
+- Cómo funciona:
+  - Contesta «¿Cuántas propiedades administras?»: «1 o 2», «De 3 a 10» o «Más de 10».
+  - Contesta «¿Usas un sistema de gestión (PMS)?». Con «Otro» aparece «¿Cuál?» (hasta 80 letras).
+  - Elige «¿En qué país están tus propiedades?».
+  - Toca «Continuar» u «Omitir por ahora». Las dos llevan a crear la primera casa.
+- Datos que muestra y de dónde vienen:
+  - respuestas → lo escribe el anfitrión
+- Solo lectura: Nada.
+- Qué probar:
+  - Tocar «Omitir por ahora» sin contestar → abre «Crea tu primera propiedad» y las preguntas no vuelven a salir al entrar.
+  - Elegir «Costa Rica» y «Continuar», y luego «A mano» → el país ya viene elegido.
+  - Elegir «Otro» en PMS → aparece el campo «¿Cuál?».
+
+### Inicio
+- URL: `/es/home`
+- Para qué sirve: ver de un vistazo lo de hoy y lo que está pendiente.
+- Cómo se llega: menú «Inicio».
+- Cómo funciona:
+  - Toca un cuadro: «Llegan hoy» abre «Calendario», «Por aprobar» abre «Extras», «Sin respuesta» abre «Preguntas», «Este mes» abre «Ganancias».
+  - En «Por hacer», toca una tarea para ir directo a resolverla. Muestra hasta 3 guías por terminar y luego «y N guías más por terminar».
+  - En «Llegadas y salidas», toca una estadía para abrirla.
+  - En «Primeros pasos», toca lo que falta. La tarjeta desaparece cuando todo está hecho.
+- Datos que muestra y de dónde vienen:
+  - llegadas y salidas de hoy y mañana → calendario (iCal) y estadías que escribe el anfitrión
+  - «Por aprobar» → actividad de huéspedes (pedidos de extras)
+  - «Sin respuesta» → actividad de huéspedes (chat, últimos 90 días)
+  - «Este mes» (₡, solo dueño o administrador) → red de comercios, calculado por Guidesk
+  - «Primeros pasos» → calculado por Guidesk
+- Solo lectura: todo. Aquí no se cambia nada.
+- Qué probar:
+  - Agregar una estadía a mano con llegada hoy → sube «Llegan hoy» y sale en «Llegadas y salidas» con «Llega».
+  - Aprobar un pedido pendiente en «Extras» y volver → «Por aprobar» baja en 1.
+  - Sin nada pendiente → «Por hacer» dice «Todo al día.».
+  - Entrar como «Invitado» → no se ve el cuadro «Este mes» ni la tarea «Agregar tus datos de pago».
+
+## Propiedades
+
+### Propiedades
+- URL: `/es/properties`
+- Para qué sirve: ver todas tus casas, su avance y el plan del mes.
+- Cómo se llega: menú «Propiedades».
+- Cómo funciona:
+  - Toca una casa para abrir su «Resumen».
+  - Busca en «Buscar por nombre o zona» (no importan las tildes).
+  - Filtra con «Todas (n)» o «Guía sin terminar (n)».
+  - Toca «Agregar propiedad» para crear otra.
+  - Si importaste casas, toca «Confirmar todas».
+  - Toca «Ver propiedades eliminadas» para recuperar una.
+- Datos que muestra y de dónde vienen:
+  - foto y nombre → lo escribe el anfitrión
+  - zona → calculado por Guidesk, según el pin de la casa
+  - «Guía al N %» o «Guía publicada» → calculado por Guidesk
+  - plan de cada casa (Free, Pro, Business) → Guidesk (staff)
+  - «Respuestas: X de Y este mes» → actividad de huéspedes, calculado por Guidesk
+- Solo lectura: el plan de cada casa y el tope de casas.
+- Qué probar:
+  - Buscar un nombre que no existe → «Ninguna propiedad coincide con “…”.».
+  - Tener 2 casas Free → en vez de «Agregar propiedad» sale «Ya tienes 2 propiedades Free, el máximo por cuenta…» con «Ver plan ›».
+  - Tocar «Guía sin terminar (n)» → la cantidad de casas coincide con el número.
+  - Entrar como «Invitado» → ve las casas, pero no el botón de agregar ni el plan.
+
+### Propiedades eliminadas
+- URL: `/es/properties?view=removed`
+- Para qué sirve: recuperar una casa eliminada en los últimos 30 días.
+- Cómo se llega: «Propiedades» → «Ver propiedades eliminadas» (dueño o administrador).
+- Cómo funciona:
+  - Revisa cuántos días quedan: «Se borra en N días».
+  - Toca «Restaurar».
+- Datos que muestra y de dónde vienen:
+  - casas eliminadas → lo que eliminó el anfitrión
+  - días que quedan → calculado por Guidesk
+- Solo lectura: el plazo de 30 días.
+- Qué probar:
+  - Tocar «Restaurar» → «Restauraste «…».» y la casa vuelve a la lista.
+  - Restaurar una casa Free cuando ya tienes 2 Free activas → «Ya tienes 2 propiedades Free activas…» y no se restaura.
+  - Sin casas eliminadas → «No tienes propiedades eliminadas.».
+- Cuidado: pasados los 30 días se borra para siempre.
+
+### Nueva propiedad
+- URL: `/es/properties/new`
+- Para qué sirve: elegir cómo crear una casa: a mano o con la plantilla.
+- Cómo se llega: «Propiedades» → «Agregar propiedad». Con una cuenta nueva el título es «Crea tu primera propiedad».
+- Cómo funciona:
+  - «A mano» → «Empezar».
+  - «Con la plantilla» → «Descargar plantilla» y luego «Subir archivo».
+- Datos que muestra y de dónde vienen:
+  - etiqueta «Recomendado» → calculado por Guidesk (tus respuestas iniciales y el tamaño de la pantalla)
+- Solo lectura: Nada.
+- Qué probar:
+  - Tocar «Empezar» → abre «Confirma los datos de la propiedad».
+  - Tocar «Descargar plantilla» → baja un archivo CSV.
+  - Entrar como «Invitado» → «Solo dueños y administradores pueden agregar propiedades.».
+- Cuidado: **aquí ya no se pega el texto del anuncio.** Eso ahora está en la guía de cada casa: tarjeta «Ayuda con IA» → «Leer el anuncio ›».
+
+### Confirma los datos de la propiedad (A mano)
+- URL: `/es/properties/new/blank`
+- Para qué sirve: crear una casa escribiendo sus datos básicos.
+- Cómo se llega: «Propiedades» → «Agregar propiedad» → «A mano» → «Empezar».
+- Cómo funciona:
+  - Llena los campos con *.
+  - En Costa Rica, elige provincia, cantón y distrito. El código postal se llena solo.
+  - Marca la ubicación: «Abrir mapa», «Pegar enlace» (Google Maps, Waze o coordenadas) o «Usar mi ubicación».
+  - Revisa las horas: ya vienen 15:00 de entrada y 11:00 de salida.
+  - Deja marcado al menos un idioma de la guía.
+  - Toca «Guardar propiedad». Abre el «Resumen» de la casa.
+- Datos que muestra y de dónde vienen:
+  - todos los datos → lo escribe el anfitrión
+  - código postal y zona horaria sugeridos → calculado por Guidesk
+- Solo lectura: Nada.
+- Qué probar:
+  - Guardar sin ubicación → «Marca la ubicación de la casa: abre el mapa, pega un enlace o usa tu ubicación.».
+  - Quitar los dos idiomas → no deja guardar.
+  - Poner 0 o 51 huéspedes → marca error (se acepta de 1 a 50).
+  - Repetir la dirección de otra casa → «Ya tienes una propiedad en esta dirección: …» y el botón «Es otra propiedad».
+  - Llenar la mitad y recargar la página → lo escrito sigue ahí (en la misma pestaña).
+- Cuidado: con 3 casas o más puede pedir «Confirma que eres tú».
+
+### Importar un archivo CSV
+- URL: `/es/properties/new/csv`
+- Para qué sirve: crear muchas casas de una vez con una plantilla.
+- Cómo se llega: «Propiedades» → «Agregar propiedad» → «Con la plantilla» → «Subir archivo».
+- Cómo funciona:
+  - «Descargar la plantilla» y llénala, una fila por casa.
+  - «Elegir archivo» y luego «Revisar el archivo».
+  - En «Revisa el archivo», mira los errores y los avisos. Todavía no se creó nada.
+  - Si hay más filas que espacio, marca en «Elige qué filas crear».
+  - Toca «Crear N propiedades», o «Cancelar y subir otro archivo».
+- Datos que muestra y de dónde vienen:
+  - filas → lo escribe el anfitrión en la plantilla
+  - errores y avisos → calculado por Guidesk
+- Solo lectura: las filas no se corrigen aquí. Se corrigen en el archivo.
+- Qué probar:
+  - Subir la plantilla con una casa bien hecha → «1 fila se puede crear».
+  - Dejar una fila sin ubicación → sale en «Filas con errores»: «falta la ubicación: pega el enlace del mapa o las coordenadas de la casa».
+  - Subir un Excel (.xlsx) → «Ese archivo no es un CSV…».
+  - Tocar «Cancelar y subir otro archivo» → «Cancelaste este archivo. No se creó nada.».
+- Cuidado: límite de 500 filas y 2 MB. Los códigos y la contraseña del Wi-Fi no se vuelven a mostrar aquí. Al terminar la importación llega un email a todos los dueños y administradores.
+
+### Importación desde un archivo CSV
+- URL: `/es/properties/imports/<importación>`
+- Para qué sirve: ver el avance y el resultado de una importación.
+- Cómo se llega: sola, después de «Crear N propiedades». También desde el aviso «Importando … de …».
+- Cómo funciona:
+  - Espera a que termine. El avance se actualiza solo.
+  - Revisa los números: «Listas para confirmar», «Necesitan datos», «Fallaron», «Omitidas».
+  - Abre cada casa, o toca «Ir a las propiedades».
+  - Si hubo fallas, «Descargar el archivo de errores».
+- Datos que muestra y de dónde vienen:
+  - filas y resultado → lo escribe el anfitrión en el archivo, calculado por Guidesk
+- Solo lectura: todo.
+- Qué probar:
+  - Importar 1 casa → sale como «Creada» o «Necesita datos» y su nombre abre la casa.
+  - Volver a «Propiedades» → las casas nuevas dicen «Por confirmar» y sale «Confirmar todas».
+  - Entrar como «Invitado» → «Solo dueños y administradores pueden ver las importaciones.».
+
+## Dentro de una casa
+
+Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Calendario», «Extras», «Compartir» y «Ajustes». «Calendario» abre el calendario general con esa casa ya elegida.
+
+![Editor de la guía de Casa Demo Completa](../img/guia-editor-d.jpg)
+
+### Resumen de la casa
+- URL: `/es/properties/<casa>`
+- Para qué sirve: ver y completar los datos de la casa, sus calendarios y sus estadías.
+- Cómo se llega: «Propiedades» → toca la casa (pestaña «Resumen»).
+- Cómo funciona:
+  - Sube la portada con «Agregar foto de portada». Para cambiarla, «Editar foto».
+  - Cambia lo básico con «Editar datos» → «Guardar cambios».
+  - Para Wi-Fi, acceso, códigos y pin, toca «Editar datos de la casa ›».
+  - Conecta un calendario: «Agregar un calendario» → pega el enlace iCal → «Revisar y guardar».
+  - Agrega una estadía: «Agregar una estadía a mano» → «Agregar estadía».
+  - En cada estadía, abre «…» para ocultarla, editarla, cancelarla o quitar el nombre del huésped.
+- Datos que muestra y de dónde vienen:
+  - datos, foto, Wi-Fi y acceso → lo escribe el anfitrión
+  - próximas estadías → calendario (iCal) o lo escribe el anfitrión
+  - «N de 4 listos» y «% completa» → calculado por Guidesk
+  - aperturas y preguntas respondidas → actividad de huéspedes
+  - «Compras con código Benefits» y «Tu parte generada» → red de comercios
+  - código Benefits de la estadía de hoy → calculado por Guidesk
+- Solo lectura: las fechas de las estadías que vienen de un calendario. El invitado solo mira: «Puedes ver esta propiedad. Los dueños y administradores pueden cambiarla.».
+- Qué probar:
+  - Agregar un enlace que no es calendario → «Ese enlace no es un calendario para exportar (iCal).».
+  - Conectar un iCal bueno → «Calendario de … guardado…» y las estadías salen en «Próximas estadías».
+  - Tocar «Actualizar ahora» dos veces seguidas → la segunda dice «Actualizaste hace poco…» (espera 5 minutos).
+  - Agregar una estadía con la salida antes de la entrada → «La salida debe ser después de la entrada.».
+  - Tocar «Ver» en «Acceso» → pide confirmar, muestra el código y lo tapa en 60 segundos.
+- Cuidado: «Quitar nombre» no se puede deshacer. Máximo 5 calendarios por casa, uno por canal. Los calendarios se leen solos cada 3 horas. Si uno falla 24 horas seguidas, llega un email a dueños y administradores.
+
+### Datos de la casa
+- URL: `/es/properties/<casa>/details`
+- Para qué sirve: guardar horarios, Wi-Fi, forma de entrar, dirección, pin y centro de salud.
+- Cómo se llega: casa → «Resumen» → «Editar datos de la casa ›». También desde el bloque «Bienvenida y check-in» de la guía. No tiene pestaña propia.
+- Cómo funciona:
+  - Llena «Entrada desde» y «Salida hasta».
+  - Escribe la red y la contraseña del Wi-Fi. Decide si la contraseña se ve sin enlace de estadía.
+  - Elige el método: «Caja de llaves», «Código de portón», «Portón y caja», «Llaves en persona» o «Recepción». Escribe los códigos que pida.
+  - Escribe una «Nota de check-in» (hasta 200 letras, sin códigos).
+  - Marca el «Pin en el mapa» (obligatorio).
+  - Toca «Guardar».
+- Datos que muestra y de dónde vienen:
+  - todo → lo escribe el anfitrión
+- Solo lectura: la contraseña y los códigos guardados no se muestran; solo dice «guardada» o «guardado». El invitado ve la página sin poder cambiarla.
+- Qué probar:
+  - Guardar un código nuevo → pide «Confirma que eres tú» y luego «Datos guardados.».
+  - Cambiar solo un horario y guardar → guarda sin pedir confirmación.
+  - Quitar el pin y guardar → «Marca la ubicación de la casa…».
+  - Escribir el código del portón en la nota → sale el aviso de que cualquiera lo vería.
+  - Llenar solo el teléfono del centro de salud → «Escribe el nombre del centro de salud, o borra su teléfono, horario y ubicación.».
+- Cuidado: si marcas «Mostrar la contraseña en el enlace de la propiedad, sin enlace de estadía», la ve cualquiera que tenga el QR.
+
+### Guía (editor)
+- URL: `/es/properties/<casa>/guide`
+- Para qué sirve: armar la guía por bloques y publicarla.
+- Cómo se llega: casa → pestaña «Guía».
+- Cómo funciona:
+  - Toca un bloque para abrirlo.
+  - Arrastra los bloques para ordenarlos. «Bienvenida y check-in» está fija.
+  - Crea uno propio con «+ Agregar bloque» (nombre hasta 80 letras, máximo 10 propios).
+  - Mira el resultado en «Vista previa».
+  - Toca «Publicar», revisa los «Avisos» y toca «Publicar ahora».
+  - En «Más» están «Versiones», «Traducciones», «Datos protegidos (n)» y «Despublicar».
+- Datos que muestra y de dónde vienen:
+  - contenido → lo escribe el anfitrión, o borradores de IA que él aprueba
+  - «N % completa», «faltan N datos» → calculado por Guidesk
+  - «… de … este mes» en «Ayuda con IA» → calculado por Guidesk (el tope lo fija Guidesk staff)
+- Solo lectura: el bloque «Bienvenida y check-in» no se mueve ni se oculta. El invitado solo mira.
+- Qué probar:
+  - Cambiar un texto → arriba dice «cambios sin publicar» y el huésped todavía ve lo anterior.
+  - «Publicar» → «Publicar ahora» → «Publicaste la versión N. Los huéspedes ya la ven.».
+  - Dejar un texto «Por revisar» y publicar → sale en «Quedan fuera porque necesitan revisión» y no llega al huésped.
+  - Crear el bloque propio número 11 → «Puedes tener hasta 10 secciones propias.».
+  - «Más» → «Despublicar» → pregunta antes y luego «La guía ya no está publicada.».
+- Cuidado: publicar cambia de inmediato lo que ve el huésped. Si un bloque está compartido, también se publica en las otras casas (el aviso las nombra).
+
+### Bloque de la guía
+- URL: `/es/properties/<casa>/guide/sections/<bloque>`
+- Para qué sirve: escribir el contenido de un bloque.
+- Cómo se llega: casa → «Guía» → toca un bloque. En el teléfono es una página aparte; en computadora se abre al lado.
+- Cómo funciona:
+  - Agrega contenido en «Agregar al bloque»: «Texto», «Video», «Pasos», «Fotos», «Documento». En «Recomendaciones locales» también «Recomendación».
+  - El texto se guarda solo al dejar de escribir.
+  - Aprueba los borradores con «Aprobar» o «Aprobar todo».
+  - Oculta el bloque con «Ocultar bloque», o bórralo con «Eliminar bloque» si es propio.
+  - Usa el mismo bloque en varias casas con «Compartir con otras propiedades».
+  - En «Ayuda con IA»: «Entrevista ›», «Leer el anuncio ›», «Borrador ›» y «Leer un manual ›».
+- Datos que muestra y de dónde vienen:
+  - textos, fotos, videos → lo escribe el anfitrión
+  - «Lo que los huéspedes preguntan y aún falta aquí» → calculado por Guidesk
+  - borradores «Por revisar» → IA, a partir de lo que dio el anfitrión
+- Solo lectura: horarios, método de acceso, códigos y nota de llegada. Se cambian en «Editar datos de la casa».
+- Qué probar:
+  - Subir un video de más de 90 segundos → «Archivo rechazado: el video dura más de 90 segundos».
+  - Escribir algo como «la clave es 4821» → sale el aviso de código, con «Mover a un campo protegido» y «Dejar como texto».
+  - Guardar una recomendación sin contestar lo del beneficio → no deja guardar.
+  - Compartir un bloque con otra casa y cambiarlo → el cambio se ve en las dos.
+  - Abrir «Leer el anuncio ›», pegar solo un enlace → «No abrimos enlaces…».
+- Cuidado: «Entrevista», «Leer el anuncio» y «Borrador» gastan una ayuda de IA de la casa cada una. «Leer un manual» no gasta de ese tope, pero también usa IA. «Eliminar bloque» no se puede deshacer. Límites: fotos 10 MB; documento del bloque PDF de 10 MB; manual PDF de 20 MB y 60 páginas.
+
+### Entrevista
+- URL: `/es/properties/<casa>/guide/interview`
+- Para qué sirve: completar la guía contestando preguntas; la IA redacta el texto.
+- Cómo se llega: casa → «Guía» → «Ayuda con IA» → «Entrevista ›».
+- Cómo funciona:
+  - Lee la pregunta, escribe la respuesta (hasta 2000 letras) y toca «Guardar y seguir».
+  - O toca «Grabar nota de voz» (hasta 2 minutos).
+  - Toca «Saltar» si no aplica.
+  - Toca «Terminar» cuando quieras.
+  - Al final, «Revisar la guía».
+- Datos que muestra y de dónde vienen:
+  - preguntas → calculado por Guidesk (solo lo que falta)
+  - respuestas → lo escribe el anfitrión
+  - textos redactados → IA
+- Solo lectura: Nada.
+- Qué probar:
+  - Contestar una pregunta → en «Tus respuestas» pasa de «Redactando…» a «En la guía».
+  - Ir a la guía → el texto nuevo dice «Por revisar» y no está publicado.
+  - Escribir una clave en la respuesta → «Encontramos una clave en tu respuesta», con «Guardar la clave» o «Seguir sin guardarla».
+  - Saltar todas → «¡Listo! No quedan preguntas por ahora.».
+- Cuidado: empezar gasta una ayuda de IA de la casa. Guardar un código pide confirmar. La voz usa el micrófono: hay que dar permiso.
+
+### Campos protegidos
+- URL: `/es/properties/<casa>/guide/locked-fields`
+- Para qué sirve: guardar códigos y contraseñas cifrados y ver quién los abrió.
+- Cómo se llega: casa → «Guía» → «Más» → «Datos protegidos (n)».
+- Cómo funciona:
+  - «Agregar campo protegido»: elige «Tipo», «Nombre» y «Clave», y «Guardar».
+  - «Ver» muestra la clave y la tapa sola en 60 segundos.
+  - «Cambiar valor» o «Eliminar».
+  - En la contraseña del Wi-Fi, marca «Mostrar a cualquiera con el enlace de la guía» si quieres.
+- Datos que muestra y de dónde vienen:
+  - claves → lo escribe el anfitrión
+  - «Quién los vio» → actividad del equipo y de huéspedes (últimos 20)
+- Solo lectura: el historial «Quién los vio».
+- Qué probar:
+  - Tocar «Ver» → pide confirmar, muestra la clave y «Se oculta en N s».
+  - Después de verla → aparece tu nombre en «Quién los vio».
+  - Eliminar un campo que la guía publicada usa → avisa que los huéspedes verán un espacio vacío.
+  - Entrar como «Invitado» → «Los campos protegidos solo los ven propietarios y administradores.», sin «Ver».
+- Cuidado: agregar, ver, cambiar y eliminar piden «Confirma que eres tú». Máximo 20 veces «Ver» por hora por persona; al pasarse, se bloquea y llega un email al dueño.
+
+### Vista previa
+- URL: `/es/properties/<casa>/guide/preview`
+- Para qué sirve: ver la guía como la ve el huésped y probar el chat.
+- Cómo se llega: casa → pestaña «Vista previa», o «Guía» → «Vista previa».
+- Cómo funciona:
+  - En «Ver como», elige «Huésped con enlace de estadía», «Enlace de la propiedad» o «Fuera de una estadía».
+  - Cambia «Idioma» (si la guía tiene dos) y «Contenido»: «Borrador» o «Publicada».
+  - Toca los bloques dentro del teléfono de muestra para abrirlos.
+  - En «Probar el chat», escribe una pregunta y toca «Enviar».
+- Datos que muestra y de dónde vienen:
+  - guía → lo escribe el anfitrión
+  - respuestas del chat de prueba → IA, con la guía publicada
+- Solo lectura: todo el contenido. Los códigos salen tapados.
+- Qué probar:
+  - Cambiar un texto sin publicar → se ve en «Borrador» y no en «Publicada».
+  - Preguntar algo que está en la guía → responde y muestra «Bloque: …».
+  - Preguntar algo que no está → «El chat no respondería esta pregunta: le pediría al huésped escribirte.» o una respuesta parecida.
+  - Sin publicar la guía → «Publica la guía para probar el chat.».
+- Cuidado: usa IA. Hay 30 pruebas al día por workspace; al pasarse dice «Llegaste a las 30 pruebas de hoy…». No gasta las respuestas del mes y no le llega nada a nadie. El chat siempre usa la guía **publicada**, aunque estés viendo el borrador.
+
+### Traducciones
+- URL: `/es/properties/<casa>/guide/translations`
+- Para qué sirve: revisar y corregir la traducción automática de cada texto.
+- Cómo se llega: casa → «Guía» → «Más» → «Traducciones» (solo si la guía tiene dos idiomas).
+- Cómo funciona:
+  - Compara «Original» con «Traducción».
+  - Toca «Editar» y «Guardar traducción».
+  - O toca «Marcar revisada».
+  - Si dice «Desactualizada: el original cambió», elige «Traducir de nuevo» o «Mantener como está».
+- Datos que muestra y de dónde vienen:
+  - original → lo escribe el anfitrión
+  - traducción → IA, o lo que corrigió el anfitrión
+- Solo lectura: el original (se cambia en la guía). Los bloques compartidos no salen aquí.
+- Qué probar:
+  - Escribir un texto nuevo en la guía → aquí pasa de «Traduciendo…» a «Traducción automática».
+  - Tocar «Marcar revisada» → pasa a «Revisada».
+  - Cambiar el original de un texto «Revisada» → pasa a «Desactualizada: el original cambió» y tu traducción no se borra.
+- Cuidado: traducir usa IA, con un tope diario. Para que el huésped vea la corrección, hay que publicar.
+
+### Versiones publicadas
+- URL: `/es/properties/<casa>/guide/versions`
+- Para qué sirve: ver las últimas 20 publicaciones y volver a una anterior.
+- Cómo se llega: casa → «Guía» → «Más» → «Versiones».
+- Cómo funciona:
+  - Toca «Ver» para mirar una versión.
+  - Toca «Restaurar como borrador» y confirma.
+  - Revisa en la guía y publica.
+- Datos que muestra y de dónde vienen:
+  - número, fecha y quién publicó → calculado por Guidesk
+- Solo lectura: las versiones no se editan ni se borran. El invitado solo puede «Ver».
+- Qué probar:
+  - Publicar dos veces → salen dos versiones y la última dice «La ven los huéspedes».
+  - Restaurar la anterior → «Restauraste la versión N como borrador…» y el huésped sigue viendo la actual.
+- Cuidado: restaurar reemplaza tu borrador actual. Lo que no publicaste se pierde.
+
+### Extras de la casa
+- URL: `/es/properties/<casa>/extras`
+- Para qué sirve: definir los servicios que ofreces en esa casa y su precio.
+- Cómo se llega: casa → pestaña «Extras». También en «Extras» → «Catálogo por propiedad».
+- Cómo funciona:
+  - Toca «Agregar un extra», o una sugerencia: «Recogida en el aeropuerto», «Limpieza adicional», «Compras antes de llegar», «Salida tardía».
+  - Escribe nombre, precio y moneda.
+  - Elige qué pide el huésped: sin fecha, fecha, fecha y hora, entrada temprana o salida tardía.
+  - Define horas de anticipación, días y máximo por estadía.
+  - Toca «Guardar».
+  - En «…»: «Ocultar», subir o bajar, «Copiar a otras propiedades», «Eliminar».
+- Datos que muestra y de dónde vienen:
+  - extras y precios → lo escribe el anfitrión
+- Solo lectura: para el invitado, todo.
+- Qué probar:
+  - Guardar sin nombre → «Escribe un nombre en el idioma en que está escrito.».
+  - Poner precio 0 → sale «Gratis». Poner 100001 → «Escribe un precio de 0 a 100.000 con hasta dos decimales.».
+  - Poner 721 horas de anticipación → «Escribe horas enteras de 0 a 720.».
+  - Copiar a otra casa → «Copiado a 1 propiedad.» y el extra sale allá.
+  - Tocar «Ocultar» → dice «Oculto para huéspedes» y ya no sale en la guía.
+- Cuidado: los cambios llegan al huésped en menos de un minuto, **sin publicar**. Si marcas «Confirmar automáticamente…», los pedidos quedan aprobados sin que los veas.
+
+### Compartir la guía
+- URL: `/es/properties/<casa>/share`
+- Para qué sirve: obtener el enlace, el QR y los mensajes para tus huéspedes.
+- Cómo se llega: casa → pestaña «Compartir».
+- Cómo funciona:
+  - Copia el enlace general con «Copiar enlace», o ábrelo con «Abrir como huésped».
+  - Baja el QR: «Descargar SVG», «Descargar PNG» o «Imprimir póster».
+  - Copia el «Mensaje programado para cada reserva» en español o inglés.
+  - En «Estadías: enlaces que muestran los códigos», toca «Copiar enlace de estadía».
+  - Con «Mensaje de estadía» → «Preparar mensaje» armas el texto para el chat de la reserva.
+  - Si quieres más seguridad, marca «Pedir un código de confirmación».
+- Datos que muestra y de dónde vienen:
+  - enlaces, QR y mensajes → calculado por Guidesk
+  - estadías → calendario (iCal) o lo escribe el anfitrión
+  - aperturas, dispositivos y códigos vistos → actividad de huéspedes
+- Solo lectura: los textos de los mensajes (se copian; se cambian al pegarlos). El invitado no ve la lista de estadías ni puede crear enlaces nuevos.
+- Qué probar:
+  - Sin guía publicada → «Publica la guía para compartirla…» y el botón «Ir a la guía».
+  - Tocar «Abrir como huésped» → abre la guía con los códigos bloqueados.
+  - Tocar «Copiar enlace de estadía» → pide confirmar y dice «Enlace de estadía copiado». Al abrirlo el día de llegada, se ven los códigos.
+  - Tocar «Revocar» en el menú de una estadía → el estado pasa a «Revocado» y ese enlace deja de mostrar códigos.
+  - Prender «Pedir un código de confirmación» → al copiar el enlace sale «Código de confirmación: …» (6 letras o números).
+- Cuidado:
+  - «Crear un enlace nuevo» **apaga el enlace y los QR ya impresos**. No se puede deshacer.
+  - «Copiar enlace de estadía», «Crear enlace nuevo» de una estadía y «Preparar mensaje» piden confirmar identidad.
+  - «Incluir los códigos de acceso» queda en el registro.
+  - El enlace de estadía muestra códigos desde las 00:00 del día de llegada hasta 2 horas después de la salida, en máximo 10 dispositivos.
+  - 5 códigos de confirmación malos en 15 minutos pausan el enlace y llega un email a dueños y administradores.
+
+### Póster
+- URL: `/es/properties/<casa>/share/poster`
+- Para qué sirve: imprimir un póster con el QR para la casa.
+- Cómo se llega: casa → «Compartir» → «Imprimir póster».
+- Cómo funciona:
+  - Escribe, si quieres, el «Nombre de la red wifi» (hasta 40 letras).
+  - Toca «Imprimir» y elige Carta o A4.
+- Datos que muestra y de dónde vienen:
+  - nombre y foto → lo escribe el anfitrión
+  - QR → calculado por Guidesk
+- Solo lectura: el nombre, la foto y los textos.
+- Qué probar:
+  - Escribir la red → sale «Wi-Fi: …» en el póster. Al recargar, el campo queda vacío (no se guarda).
+  - Escanear el QR con el teléfono → abre la guía pública.
+  - Tocar «Imprimir» → abre la ventana de impresión con solo el póster.
+- Cuidado: si después creas un enlace nuevo, este QR impreso deja de servir. Si la guía no está publicada, la página sale vacía.
+
+### Ajustes de la propiedad
+- URL: `/es/properties/<casa>/settings`
+- Para qué sirve: elegir a dónde llegan los pedidos de esa casa, y eliminarla.
+- Cómo se llega: casa → pestaña «Ajustes».
+- Cómo funciona:
+  - En «Cómo te llegan los pedidos de esta casa», escribe un WhatsApp o un email solo para esa casa y toca «Guardar».
+  - Vacío: usa el de la cuenta.
+  - Para borrar la casa: «Eliminar propiedad» → escribe el nombre exacto → «Eliminar».
+- Datos que muestra y de dónde vienen:
+  - WhatsApp y email → lo escribe el anfitrión
+  - estadías próximas en el aviso → calendario (iCal) o lo escribe el anfitrión
+- Solo lectura: el teléfono de urgencias (se cambia en «Ajustes» → «Asistente»). Para el invitado, todo.
+- Qué probar:
+  - Escribir un teléfono sin código de país → «Escribe un número con código de país, por ejemplo +506 8888 7777.».
+  - Guardar vacío → «Guardado.» y dice que usa el de la cuenta.
+  - En «Eliminar propiedad», escribir mal el nombre → «El nombre no coincide. Escríbelo tal como aparece.».
+  - Eliminar una casa de prueba → abre «Propiedades eliminadas» con «Se borra en N días».
+- Cuidado: eliminar pide confirmar identidad. La casa se puede restaurar por 30 días; después se borra con sus estadías, su guía y sus códigos.
+
+## Día a día
+
+![Calendario de las tres casas demo](../img/calendario-d.jpg)
+
+![Calendario en el teléfono](../img/calendario-m.jpg)
+![Pedidos de extras](../img/extras-host-m.jpg)
+![Ganancias](../img/ganancias-m.jpg)
+
+### Calendario
+- URL: `/es/calendar` (con `?propertyId=<casa>` abre filtrado)
+- Para qué sirve: ver en un solo lugar las estadías de todas las casas.
+- Cómo se llega: menú «Calendario», o la pestaña «Calendario» de una casa.
+- Cómo funciona:
+  - Cambia de mes con las flechas. «Hoy» sale solo cuando estás en otro mes.
+  - Filtra por «Propiedad» y «Canal», o marca «Mostrar canceladas». En el teléfono están en «Filtros».
+  - Con una casa elegida se ve como mes; con todas, una fila por casa. En el teléfono es una lista por día.
+  - En computadora, pasa el mouse sobre una estadía para ver el detalle.
+  - Toca una estadía para abrirla.
+- Datos que muestra y de dónde vienen:
+  - estadías → calendario (iCal) o lo escribe el anfitrión
+  - marcas de extras y «Abrió el enlace» → actividad de huéspedes
+- Solo lectura: todo. «Solo lectura: Guidesk no cambia fechas ni disponibilidad en tus plataformas.».
+- Qué probar:
+  - Agregar una estadía a mano en una casa → sale aquí en sus fechas.
+  - Pasar al mes siguiente → las flechas no se mueven de lugar y aparece «Hoy».
+  - Cancelar una estadía hecha a mano → desaparece, y vuelve a salir con «Mostrar canceladas».
+  - Un huésped pide un extra → la estadía muestra «N extra por aprobar».
+- Cuidado: aquí no se conectan calendarios ni se agregan estadías. Eso se hace en el «Resumen» de cada casa. Los filtros quedan guardados en ese dispositivo.
+
+### Estadía
+- URL: `/es/calendar/stays/<estadía>`
+- Para qué sirve: ver todo sobre una reserva: fechas, huésped, enlace, código Benefits y extras.
+- Cómo se llega: «Calendario» → toca una estadía. También desde «Inicio».
+- Cómo funciona:
+  - Toca «Editar huésped» para escribir nombre (hasta 120 letras) y cantidad, y «Guardar».
+  - Toca «Copiar enlace o mensaje en Compartir» para ir a la página de enlaces.
+  - En «Código Guidesk Benefits», toca «Extender» para alargar su fecha.
+  - En «Servicios», aprueba un pedido con «Aprobar», o toca «Abrir en Extras» para rechazarlo.
+- Datos que muestra y de dónde vienen:
+  - fechas, canal y código de reserva → calendario (iCal) o lo escribe el anfitrión
+  - nombre y cantidad → calendario (iCal) o lo escribe el anfitrión
+  - dispositivos y códigos vistos → actividad de huéspedes
+  - código Benefits → calculado por Guidesk
+  - extras pedidos → actividad de huéspedes
+- Solo lectura: fechas, canal y código de reserva. El invitado no edita al huésped ni extiende el código, pero sí aprueba extras.
+- Qué probar:
+  - Escribir un nombre y guardar → «Huésped guardado.» y «Escrito por … el …».
+  - Tocar «Extender» y elegir un día → solo acepta del día después de la salida hasta 30 días más. Al guardar: «Listo: el código vale hasta el …».
+  - Tocar «Quitar la extensión» → vuelve a valer hasta el día de salida.
+  - Aprobar un pedido → pasa a «Aprobado» y cambia «Total aprobado».
+  - Abrir una estadía de una casa sin pin → «La casa no tiene su ubicación en el mapa, así que esta estadía no tiene código.».
+- Cuidado: aprobar un extra se muestra de una vez al huésped en la guía.
+
+### Preguntas
+- URL: `/es/questions`
+- Para qué sirve: contestar lo que el chat no supo responder y agregarlo a la guía.
+- Cómo se llega: menú «Preguntas» (en el teléfono, «Más» → «Preguntas»). También desde el email de aviso.
+- Cómo funciona:
+  - Mira «Pendientes (n)» o «Resueltas», y filtra por «Propiedad».
+  - Las preguntas iguales salen juntas: «N veces · N casas».
+  - Toca «Responder», elige el «Bloque de la guía», escribe (hasta 2000 letras) y toca «Guardar en la guía».
+  - Si hay otros cambios sin publicar, puedes usar «Guardar sin publicar».
+  - Si no sirve, «Descartar». También puedes marcar varias y descartarlas juntas.
+- Datos que muestra y de dónde vienen:
+  - preguntas → actividad de huéspedes (chat)
+  - motivo «Sin información» o «Tope de respuestas» → calculado por Guidesk
+  - respuesta → lo escribe el anfitrión
+- Solo lectura: la pregunta y lo ya resuelto. El invitado no ve «Responder», solo «Descartar».
+- Qué probar:
+  - Como huésped, preguntar en el chat algo que no está en la guía → sale aquí en «Pendientes».
+  - Contestarla con «Guardar en la guía» → «Respuesta guardada.» con «Ver el bloque», y el huésped ya la ve.
+  - Escribir una clave en la respuesta → «La respuesta parece tener un código de acceso…» con «Guardar igual».
+  - Descartar dos marcadas → pregunta «¿Descartar 2 preguntas?» y luego «2 preguntas descartadas.».
+- Cuidado: «Guardar en la guía» **publica la guía**, junto con cualquier otro cambio pendiente. La respuesta no le llega al huésped que preguntó; queda en la guía para la próxima vez. Las pendientes de más de 90 días dejan de salir. No se puede reabrir una ya resuelta.
+
+### Extras: Pedidos
+- URL: `/es/extras`
+- Para qué sirve: aprobar o rechazar lo que piden los huéspedes.
+- Cómo se llega: menú «Extras» (en el teléfono, «Más» → «Extras»).
+- Cómo funciona:
+  - En «Por aprobar (n)», toca «Aprobar» o «Rechazar».
+  - Al rechazar, elige el «Motivo»: «No disponible», «Sin cupo», «Muy tarde para organizarlo» u «Otro». Toca «Enviar».
+  - Toca «Ver aprobados y rechazados» para ver el historial.
+  - Un pedido aprobado se puede «Cancelar», con motivo.
+- Datos que muestra y de dónde vienen:
+  - pedidos, nota y cantidad → actividad de huéspedes
+  - nombre y precio → lo escribe el anfitrión (catálogo)
+  - «Este mes» → calculado por Guidesk
+  - «Cómo te llegan los pedidos» → lo escribe el anfitrión en «Ajustes» → «Asistente»
+- Solo lectura: lo que pidió el huésped, y los canales (se cambian con «Cambiar en Ajustes»).
+- Qué probar:
+  - Como huésped, pedir un extra → sale en «Por aprobar», con «Vence …».
+  - Tocar «Aprobar» → «Aprobado. El huésped lo ve en la guía; el pago se coordina directo contigo.».
+  - Rechazar con «Otro» sin mensaje → no deja enviar. El mensaje acepta hasta 200 letras.
+  - Dos personas responden el mismo pedido → la segunda ve «Alguien ya respondió esta solicitud. Recargamos la lista.».
+- Cuidado: no se cobra nada en Guidesk y no hay comisión por extras. Un pedido sin respuesta vence solo: según las horas de anticipación del extra, o en 48 horas si no tiene fecha. Cada pedido nuevo manda un email a las personas de «A quién avisar». Al huésped no le llega email: lo ve en la guía.
+
+### Extras: Catálogo por propiedad
+- URL: `/es/extras/catalog`
+- Para qué sirve: editar los extras de cualquier casa sin salir de «Extras».
+- Cómo se llega: «Extras» → «Catálogo por propiedad».
+- Cómo funciona:
+  - Elige la casa en «Propiedad».
+  - El resto funciona igual que «Extras de la casa».
+- Datos que muestra y de dónde vienen:
+  - extras → lo escribe el anfitrión
+- Solo lectura: para el invitado, todo: «Solo propietarios y administradores pueden cambiar los extras.».
+- Qué probar:
+  - Cambiar de casa → la lista cambia a los extras de esa casa.
+  - Crear un extra aquí → sale también en la pestaña «Extras» de la casa.
+  - Sin casas → «Todavía no tienes propiedades activas.».
+- Cuidado: los cambios llegan al huésped en menos de un minuto, sin publicar.
+
+### Ganancias
+- URL: `/es/earnings`
+- Para qué sirve: ver tu parte de lo que compran tus huéspedes y decir cómo te pagan.
+- Cómo se llega: menú «Ganancias» (en el teléfono, «Más» → «Ganancias»). Solo dueño o administrador.
+- Cómo funciona:
+  - Elige el «Mes».
+  - Revisa «Generado en …», «Próximo pago» y «Pagado en …».
+  - Mira cada compra y su estado en «Compras de tus huéspedes».
+  - Toca «Agregar datos de pago» o «Cambiar», elige «SINPE Móvil» o «Cuenta IBAN», y «Guardar datos de pago».
+- Datos que muestra y de dónde vienen:
+  - compras → red de comercios (el comercio registra la compra con el código del huésped)
+  - «Tu parte» y fechas → calculado por Guidesk
+  - «Pagado el …» → Guidesk (staff)
+  - datos de pago → lo escribe el anfitrión
+- Solo lectura: compras, montos, estados y fechas. De los datos de pago solo se ven los últimos 4 dígitos.
+- Qué probar:
+  - Escribir un SINPE que empiece con 2 o con 7 dígitos → «Revisa el número: 8 dígitos que empiezan con 5, 6, 7 u 8.».
+  - Escribir un IBAN incompleto → «Revisa el IBAN: debe ser de Costa Rica (CR y 20 dígitos) y estar completo.».
+  - Guardar bien → pide confirmar y dice «Datos de pago guardados.».
+  - Elegir un mes sin compras → «Tus huéspedes no compraron en la red este mes.».
+  - Abrir la dirección como «Invitado» → «Solo los dueños y administradores del espacio ven las ganancias.».
+- Cuidado: usa datos de prueba en staging, no tu cuenta real. Guardar manda un email al dueño. El pago mínimo es ₡5 000; si no se llega, pasa al mes siguiente.
+
+### Analítica
+- URL: `/es/analytics`
+- Para qué sirve: ver cuánto usan tus huéspedes la guía y qué compran.
+- Cómo se llega: menú «Analítica» (en el teléfono, «Más» → «Analítica»), o «Ver analítica» en una casa.
+- Cómo funciona:
+  - Elige «Propiedad» y «Periodo»: 7, 30 o 90 días.
+  - Toca «Ver como tabla» para ver los números del gráfico.
+  - Toca «Ver en Preguntas ›» para contestar lo que faltó.
+- Datos que muestra y de dónde vienen:
+  - aperturas, preguntas, temas y solicitudes → actividad de huéspedes
+  - estadías → calendario (iCal) o lo escribe el anfitrión
+  - «Compras», «Ventas en la red», «Ahorraron», comercios → red de comercios
+  - «Tus ganancias» (no la ve el invitado) → calculado por Guidesk
+- Solo lectura: todo.
+- Qué probar:
+  - Cambiar a «Últimos 7 días» → cambian los números y la dirección; al recargar, el filtro sigue.
+  - Abrir la guía como huésped y volver → sube la apertura de hoy («Hoy (parcial)»).
+  - Elegir una casa sin datos → «Nadie abrió la guía en este periodo.».
+  - Entrar como «Invitado» → no sale «Tus ganancias».
+
+## Ajustes de la cuenta
+
+### Ajustes
+- URL: `/es/settings`
+- Para qué sirve: ir a cada sección de ajustes.
+- Cómo se llega: menú «Ajustes» (en el teléfono, «Más» → «Ajustes»).
+- Cómo funciona:
+  - Toca «Asistente», «Plan», «Equipo», «Cuenta» o «Seguridad».
+- Datos que muestra y de dónde vienen:
+  - ninguno; solo la lista
+- Solo lectura: no aplica.
+- Qué probar:
+  - Entrar como dueño → salen las 5 secciones.
+  - Entrar como «Invitado» → no salen «Plan» ni «Equipo». Si escribe la dirección: «No tienes acceso a esta sección.».
+  - Con el workspace por eliminarse → sale el aviso con «Restaurarlo en Cuenta».
+
+### Asistente
+- URL: `/es/settings/assistant`
+- Para qué sirve: definir cómo habla el chat, tus contactos y a quién se avisa.
+- Cómo se llega: «Ajustes» → «Asistente».
+- Cómo funciona:
+  - Elige el «Tono»: «Cercano» o «Formal».
+  - Escribe «Instrucciones» (hasta 1000 letras).
+  - En «Contactos», llena el teléfono para urgencias, el WhatsApp y el email. Prende «Recibir pedidos por WhatsApp» o «Recibir pedidos por email».
+  - En «A quién avisar», elige todo el equipo o «Solo a estas personas».
+  - Toca «Guardar ajustes».
+- Datos que muestra y de dónde vienen:
+  - todo → lo escribe el anfitrión
+- Solo lectura: para el invitado, todo.
+- Qué probar:
+  - Poner un enlace o un teléfono en «Instrucciones» → no guarda y dice el motivo («Tienen un enlace.», «Tienen un número de teléfono.»).
+  - Prender WhatsApp sin número → «Escribe el dato para activar este canal.».
+  - Cambiar a «Formal», guardar y probar el chat → le habla de usted al huésped.
+  - Guardar → «Ajustes guardados.».
+- Cuidado: se aplica a **todas** las casas. Las emergencias siempre avisan también a dueños y administradores.
+
+### Plan
+- URL: `/es/settings/plan`
+- Para qué sirve: ver el plan de cada casa, las respuestas de IA del mes y las recargas.
+- Cómo se llega: «Ajustes» → «Plan», o «Ver plan ›». Solo dueño o administrador.
+- Cómo funciona:
+  - Revisa «Plan por propiedad» y el «Total».
+  - Revisa «… de … este mes» y cuándo se renuevan.
+  - Toca «Cambiar plan» o «Pedir más respuestas»: abren un correo a Guidesk.
+- Datos que muestra y de dónde vienen:
+  - plan, precios y recargas → Guidesk (staff)
+  - respuestas usadas → actividad de huéspedes, calculado por Guidesk
+- Solo lectura: todo. El plan lo cambia Guidesk.
+- Qué probar:
+  - Revisar el límite → 50 si tienes alguna Free, más 100 por cada Pro y 200 por cada Business (salvo un límite acordado).
+  - Tocar «Cambiar plan» → abre tu correo con el asunto «Cambio de plan para el workspace …».
+  - Ver el aviso → «Durante el piloto no se cobra. Te avisamos 30 días antes de empezar a cobrar.».
+- Cuidado: al llegar al 80 % y al 100 % llega un email al dueño. Al 100 % sin recargas, el chat deja de contestar con IA hasta el día 1.
+
+### Equipo
+- URL: `/es/settings/members`
+- Para qué sirve: invitar gente y cambiar sus roles.
+- Cómo se llega: «Ajustes» → «Equipo». Solo dueño o administrador.
+- Cómo funciona:
+  - Escribe el email, elige el rol y toca «Enviar invitación».
+  - En «Miembros»: «Hacer administrador», «Hacer invitado» o «Quitar».
+  - En «Invitaciones»: «Reenviar» o «Revocar».
+- Datos que muestra y de dónde vienen:
+  - miembros e invitaciones → lo escribe el anfitrión
+  - estado («Pendiente», «Aceptada», «Vencida», «Revocada») → calculado por Guidesk
+- Solo lectura: el dueño no se cambia ni se quita aquí. Tampoco puedes cambiarte a ti mismo.
+- Qué probar:
+  - Invitar un correo tuyo de prueba → «Invitación enviada a …» y llega el email. Al aceptar, sale en «Miembros».
+  - Tocar «Reenviar» → llega un enlace nuevo (el plazo sigue siendo el original).
+  - Tocar «Revocar» → «Invitación revocada; el enlace dejó de funcionar.» y el enlace ya no sirve.
+  - Quitar a alguien → pierde el acceso de inmediato.
+- Cuidado: invitar, cambiar rol y quitar piden «Confirma que eres tú» y mandan email. El enlace vence en 7 días. Límites: 3 reenvíos al día por invitación, 20 invitaciones por hora.
+
+### Cuenta
+- URL: `/es/settings/account`
+- Para qué sirve: cambiar tu correo, bajar tus datos, manejar el workspace y eliminar la cuenta.
+- Cómo se llega: «Mi cuenta» en el menú, o «Ajustes» → «Cuenta».
+- Cómo funciona:
+  - Email: escribe el «Nuevo email» → «Enviar código» → escribe el código de 6 dígitos → «Confirmar».
+  - «Descargar mis datos» baja un archivo.
+  - «Espacio de trabajo»: cambia el nombre (hasta 80 letras), «Transferir» a un administrador, «Salir» o «Eliminar workspace».
+  - «Alertas en este dispositivo»: «Activar alertas» y «Enviar una prueba».
+  - «Eliminar mi cuenta» al final.
+- Datos que muestra y de dónde vienen:
+  - email y nombre del workspace → lo escribe el anfitrión
+  - ganancias sin pagar en el aviso → red de comercios
+- Solo lectura: el invitado no cambia el nombre del workspace. Solo el dueño transfiere, elimina o restaura.
+- Qué probar:
+  - Cambiar el nombre y guardar → «Nombre guardado.» y cambia arriba en el selector.
+  - Pedir cambio de email a otro correo tuyo → llega el código al correo nuevo (vence en 10 minutos).
+  - Entrar como dueño → «Salir» está apagado: «Como dueño, primero transfiere la propiedad a un administrador.».
+  - En un workspace de prueba, «Eliminar workspace» y luego «Restaurar workspace» → «Workspace restaurado.».
+- Cuidado:
+  - Casi todo aquí pide «Confirma que eres tú». Para el email y eliminar la cuenta, si tienes passkey o app, no sirve el código por email.
+  - Cambiar el email cierra la sesión en los otros dispositivos.
+  - «Eliminar mi cuenta» te saca de todos lados y borra en 30 días. **Volver a entrar la recupera.** No deja si eres dueño de un workspace con más gente.
+  - No elimines el workspace principal de la prueba: todo el equipo recibe un email y pierde el acceso.
+
+### Seguridad
+- URL: `/es/settings/security`
+- Para qué sirve: agregar una passkey o app de autenticación y ver tus sesiones.
+- Cómo se llega: «Ajustes» → «Seguridad».
+- Cómo funciona:
+  - Toca «Agregar passkey» y sigue los pasos de tu teléfono o navegador.
+  - Toca «Activar app de autenticación», agrega la clave en tu app, guarda los códigos de recuperación y escribe los 6 dígitos.
+  - En «Dispositivos con sesión abierta», cierra una sesión o toca «Cerrar las demás sesiones».
+  - Toca «Ver el registro de seguridad».
+- Datos que muestra y de dónde vienen:
+  - passkeys → lo agrega el anfitrión
+  - dispositivos → calculado por Guidesk
+- Solo lectura: los datos de cada dispositivo.
+- Qué probar:
+  - Agregar una passkey, salir y entrar con ella → entra sin código por email.
+  - Entrar desde otro navegador → sale un dispositivo más; al cerrarlo, allá pide entrar otra vez.
+  - Quitar una passkey → pregunta antes de quitarla.
+- Cuidado: cada cambio de passkey o app manda un email. Guarda los códigos de recuperación: se muestran solo al activar. Entrar desde un dispositivo nuevo también manda un email.
+
+### Registro de seguridad
+- URL: `/es/settings/security-log`
+- Para qué sirve: ver quién hizo qué y cuándo.
+- Cómo se llega: «Ajustes» → «Seguridad» → «Ver el registro de seguridad».
+- Cómo funciona:
+  - Elige «Este workspace» o «Mi cuenta».
+  - Toca «Ver más» (50 por página).
+- Datos que muestra y de dónde vienen:
+  - eventos → calculado por Guidesk (acciones del equipo, del sistema y de Guidesk staff)
+- Solo lectura: todo.
+- Qué probar:
+  - Ver un código de la casa y volver aquí → sale un evento nuevo en «Este workspace».
+  - Entrar como «Invitado» → «Solo el dueño y los administradores ven el registro del workspace.».
+- Cuidado: los eventos salen con nombres técnicos en inglés. Es algo conocido.
+
+## Direcciones viejas que solo redirigen
+
+Al abrirlas, llevan solas a otra página.
+
+| Dirección vieja | A dónde lleva |
+|---|---|
+| `/es/inbox`, `/es/inbox/copilot` | «Inicio» |
+| `/es/requests` | «Extras» |
+| `/es/properties/<casa>/conversations`, `/assistant`, `/explore` | «Resumen» de la casa |
+| `/es/properties/<casa>/guide/uploads` | «Guía» de la casa |
+| `/es/properties/<casa>/analytics` | «Analítica» filtrada |
+| `/es/properties/new/listing`, `/new/duplicate`, `/new/pms` | «Nueva propiedad» |
+| `/es/settings/explore`, `/es/settings/integrations` | «Ajustes» |
+| `/es/settings/payouts` | «Ganancias» |
+| `/es/settings/workspace` | «Cuenta», en «Espacio de trabajo» |

@@ -1,0 +1,117 @@
+<!-- base: https://staging.guidesk.io -->
+# Páginas públicas y entrada
+
+No piden cuenta. Sirven para conocer Guidesk, entrar y crear la cuenta.
+
+![Página pública](../img/publica-d.jpg)
+
+## Páginas públicas
+
+### Página pública
+- URL: `/es`
+- Para qué sirve: presenta Guidesk a los anfitriones y los lleva a crear su cuenta.
+- Cómo se llega: abre la dirección del sitio, o toca el logo desde las páginas públicas y de entrada.
+- Cómo funciona:
+  - El menú de arriba baja a cada sección: «La guía» (`#guide`), «Asistente» (`#assistant`), «Extras» (`#extras`) y «Planes» (`#plans`).
+  - «Entrar» y «Empieza gratis» llevan a `/es/sign-in`.
+  - Más abajo están las secciones «La guía. En cualquier teléfono.», «Pregunta lo que sea. A las 3 a. m. también.», «Extras que se ofrecen solos.», «Sabes qué preguntan. Y qué ya se resolvió.», «Tres pasos.», «Elige tu plan.» y «Prepara tu primera guía hoy.».
+  - El pie tiene «Privacidad», «Términos», el cambio de idioma «Español · English».
+- Datos que muestra y de dónde vienen:
+  - Textos, imágenes, chat y gráfico «Lo más preguntado · ejemplo» → texto fijo (son ejemplos, no datos reales)
+  - Precios y límites de la tabla de planes → calculado por Guidesk (salen de las mismas reglas que usa el producto)
+- Solo lectura: todo.
+- Qué probar:
+  - Toca «Planes» en el menú → la página baja a «Elige tu plan.».
+  - Revisa los precios → Free US$0, Pro US$5 y Business US$10 «al mes por propiedad».
+  - Revisa los límites → Free «Hasta 2» propiedades por cuenta y 50 respuestas de IA al mes por cuenta; Pro 100 y Business 200 respuestas al mes por propiedad, propiedades «Sin límite».
+  - Busca un botón para comprar Pro o Business → no existe; solo la columna Free tiene «Empieza gratis».
+  - Toca «English» en el pie → la misma página en inglés.
+  - Ábrela en un teléfono → la tabla de planes se desliza hacia los lados; el resto de la página no.
+
+### Política de privacidad
+- URL: `/es/privacy`
+- Para qué sirve: explica qué datos guarda Guidesk y para qué.
+- Cómo se llega: pie de las páginas públicas → «Privacidad», o el enlace «Política de privacidad» al entrar.
+- Cómo funciona:
+  - «En esta página» es un índice; cada enlace baja a su sección.
+  - Son 14 secciones, de «Quién es responsable» a «Contacto».
+- Datos que muestra y de dónde vienen:
+  - Todo el texto y «Última actualización: 8 de diciembre de 2026» → texto fijo
+  - Correo de contacto → texto fijo. En staging no está puesto, así que esas líneas pueden faltar
+- Solo lectura: todo.
+- Qué probar:
+  - Toca un título del índice → baja a esa sección.
+  - Cambia a «English» → la política en inglés.
+  - Ábrela sin haber entrado → se ve completa, sin pedir cuenta.
+
+### Términos del servicio
+- URL: `/es/terms`
+- Para qué sirve: muestra las condiciones de uso.
+- Cómo se llega: pie de las páginas públicas → «Términos», o el enlace «Términos» al entrar.
+- Cómo funciona:
+  - Igual que la política: índice «En esta página» y 12 secciones, de «El servicio» a «Contacto».
+- Datos que muestra y de dónde vienen:
+  - Todo el texto y la fecha de actualización → texto fijo
+- Solo lectura: todo.
+- Qué probar:
+  - Toca «Pagos» en el índice → baja a esa sección.
+  - Compara lo que dice de planes con la tabla de la página de inicio → no deben contradecirse.
+
+## Entrar y crear cuenta
+
+### Entra a Guidesk
+- URL: `/es/sign-in`
+- Para qué sirve: entrar y también crear una cuenta. No hay una página de registro aparte: un correo nuevo crea la cuenta.
+- Cómo se llega: «Entrar» o «Empieza gratis» en la página de inicio.
+- Cómo funciona:
+  - «Continuar con Google» usa tu cuenta de Google.
+  - «Entrar con passkey» usa la huella, la cara o el PIN del equipo (solo si ya agregaste una passkey a tu cuenta).
+  - O escribe «Tu email» y toca «Enviarme un código».
+  - Al terminar vas al inicio de tu cuenta; si es nueva, a los primeros pasos.
+- Datos que muestra y de dónde vienen:
+  - Todo el texto → texto fijo
+- Solo lectura: Nada.
+- Qué probar:
+  - Deja «Tu email» vacío o sin «@» → «Enviarme un código» no se puede tocar.
+  - Escribe tu correo y toca «Enviarme un código» → pasas a «Revisa tu email» y llega un código.
+  - Toca «Entrar con passkey» y cancela → «No pudimos usar tu passkey. Intenta con Google o con un código por email.»
+  - Busca un campo de contraseña → no hay; dice «Guidesk no usa contraseñas.»
+  - Pide más de 5 códigos en una hora con el mismo correo → «Demasiados intentos. Espera un momento y vuelve a intentarlo.» (deja esta prueba para el final)
+- Cuidado: «Enviarme un código» manda un correo. Entrar desde un equipo nuevo también puede mandar un aviso por correo.
+
+### Revisa tu email
+- URL: `/es/verify`
+- Para qué sirve: escribir el código que llegó por correo.
+- Cómo se llega: solo después de «Enviarme un código». Si la abres directo, te devuelve a `/es/sign-in`.
+- Cómo funciona:
+  - Escribe los 6 números en «Código» y toca «Entrar».
+  - Si no llegó, espera 30 segundos y toca «Reenviar código».
+  - Sigue en la misma pestaña: si abres otra, empieza de nuevo.
+- Datos que muestra y de dónde vienen:
+  - El correo en «Enviamos un código de 6 dígitos a …» → lo escribiste tú en el paso anterior
+- Solo lectura: el correo; para cambiarlo vuelve al paso anterior.
+- Qué probar:
+  - Escribe 5 números → «Entrar» sigue apagado; con 6 se activa.
+  - Escribe letras → no se aceptan.
+  - Escribe un código equivocado → «El código no es válido o ya venció. Pide uno nuevo.»
+  - Toca «Reenviar código» → «Te enviamos un código nuevo.» y llega otro correo.
+  - Usa un código después de 10 minutos → el mismo mensaje de código vencido.
+- Cuidado: «Reenviar código» manda un correo. Con 5 códigos equivocados en 15 minutos, ese correo queda bloqueado 15 minutos y, si la cuenta existe, recibe un aviso por correo.
+
+### Invitación a un equipo
+- URL: `/es/invite/<invitación>`
+- Para qué sirve: unirse al equipo de un anfitrión.
+- Cómo se llega: el enlace del correo de invitación.
+- Cómo funciona:
+  - Sin sesión: toca «Continuar», entra con el correo que recibió la invitación y vuelves aquí.
+  - Con sesión: toca «Aceptar invitación».
+  - Con otro correo: toca «Cerrar sesión» y entra con el correcto.
+- Datos que muestra y de dónde vienen:
+  - Nombre del equipo, quién invita y el rol (administrador o invitado) → lo escribió el anfitrión al invitar
+- Solo lectura: el equipo, el rol y el correo invitado.
+- Qué probar:
+  - Acepta con el correo correcto → «¡Listo! Ya formas parte de …».
+  - Ábrela con otra cuenta → dice que la invitación es para otra dirección y ofrece «Cerrar sesión».
+  - Abre el mismo enlace después de usarlo → «Esta invitación ya no es válida…».
+  - Como administrador, toca «Ir al equipo» → la página de miembros.
+- Cuidado: aceptar le avisa por correo a quien te invitó. Cada enlace sirve una sola vez.
