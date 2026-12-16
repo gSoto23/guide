@@ -23,14 +23,14 @@ in [standards.md](standards.md).
 
 ## Summary
 
-- **CI and the staging deploy of `34f1c7f` were still running when this was written.** CodeQL had passed
-  on it, and all three had passed on `20b1426`.
+- **`main` is green.** CI, CodeQL and the staging deploy passed on `e12f4f3`, which is `34f1c7f` plus the
+  manual's docs (#139). CI on `34f1c7f` itself was cancelled by that merge.
 - **No new security hole was found on `main`.** 0 open CodeQL alerts, 0 secret scanning alerts, and no high
   or critical dependency alert.
-- **One BLOCKING rule is not met, with no harm today:** three portal routes have no size budget
-  (STD-P6-01). All three are within the limit. It needs a three-line change.
-- **Four more findings,** two LOW and two INFO (§3). The one to fix first: two retention periods in
-  `security.md` that no job applies (SEC-P6-01).
+- **One BLOCKING rule was not met, with no harm:** three portal routes had no size budget (STD-P6-01). #141
+  fixed it the same day, so nothing BLOCKING is open.
+- **Four more findings,** two LOW and two INFO (§3). #141 also fixed two of them. The one
+  to settle first: two retention periods in `security.md` that no job applies (SEC-P6-01).
 - **Earlier findings:** 1 baseline finding fixed, 95 open (8 HIGH). Two phase 3 findings are fixed.
 - **Production is not ready for real charges.** The 8 HIGH findings are still open, and four of them
   are missing error reporting, which card billing now depends on (§5).
@@ -74,7 +74,7 @@ Two sizes are close to their limits: the host's preview has 7 KB left and the gu
 | SCL-B-17 | MEDIUM | Better. The money and billing queues now have a dead-letter queue that raises an alert. The other queues don't |
 | SCL-B-21 | MEDIUM | Slightly worse. The single daily retention job has one more rule, for old card-save tries |
 | SCL-B-19 | LOW | Smaller. The quiet-hours digest it named was removed |
-| PERF-B-01 | MEDIUM | `/calendar` has a budget; `/calendar/stays/[stayId]` still doesn't (STD-P6-01) |
+| PERF-B-01 | MEDIUM | `/calendar` has a budget; `/calendar/stays/[stayId]` didn't until #141, which closes this finding |
 | SEC-P3-03 | INFO | The two links moved to `packages/guest-ui/src/frame.tsx:342` and `:348`, still without `noreferrer` |
 | STD-P3-02 | LOW | The three new schedules set their own retries and expiry. The older ones still don't |
 | STD-P3-03 | LOW | Phase 6's flaky tests: `admin-businesses.spec.ts:51`, `admin-access.spec.ts:44` and `benefits-host.spec.ts:61` |
@@ -83,17 +83,18 @@ Also open, unchanged: SEC-P3-02, SCL-P2-01, SCL-P3-01 and STD-P2-01.
 
 ### Totals
 
-95 baseline findings are open: 8 HIGH, 35 MEDIUM, 37 LOW and 15 INFO. The HIGH ones are SEC-B-01,
-SCL-B-01, SCL-B-16, SCL-B-26, STD-B-17, STD-B-18, STD-B-19 and STD-B-20.
+At `34f1c7f`, 95 baseline findings are open: 8 HIGH, 35 MEDIUM, 37 LOW and 15 INFO. The HIGH ones are
+SEC-B-01, SCL-B-01, SCL-B-16, SCL-B-26, STD-B-17, STD-B-18, STD-B-19 and STD-B-20. #141 then closed
+PERF-B-01 (MEDIUM), which leaves 94.
 
 ## 3. New findings
 
 | ID | Sev | Finding | Fix |
 |---|---|---|---|
-| STD-P6-01 | BLOCKING by P-01; no harm today | `apps/portal/bundle-budget.json` doesn't list `/admin/purchases` and `/admin/purchases/[tab]` (033a, #123; my review missed it) or `/calendar/stays/[stayId]` (PERF-B-01). CI would not notice if they grew too large. Measured today: 148.9, up to 162.0, and 152.1 KB of 175 | Add the three routes. Better: make the check fail when a `page.tsx` has no entry |
+| STD-P6-01, fixed by #141 | BLOCKING by P-01; no harm | `apps/portal/bundle-budget.json` doesn't list `/admin/purchases` and `/admin/purchases/[tab]` (033a, #123; my review missed it) or `/calendar/stays/[stayId]` (PERF-B-01). CI would not notice if they grew too large. Measured today: 148.9, up to 162.0, and 152.1 KB of 175 | Add the three routes. Better: make the check fail when a `page.tsx` has no entry |
 | SEC-P6-01 | LOW | `docs/architecture/security.md` §1.1 says missing-purchase reports are kept 12 months after they close, and points history 12 months after the code expires. `apps/worker/src/jobs/retention.ts` has no rule for either, and the table further down the same file says both are kept. The card billing tables are missing from that document; their retention is only in 034b's `data-model.md` | Decide which text is right, then add the two rules or correct §1.1. Add the billing tables |
-| STD-P6-02 | LOW; T-02 asks for the comment | Four services use the system database handle without saying why: `admin/audit.service.ts:91`, `admin/purchases-audit.service.ts:85`, `admin/staff-changes.service.ts:89` and `assistant/assistant.service.ts:89`, all in `apps/api/src`. I read each use and none exposes another account's data: they read staff names, business owners' emails, lockouts, one purchase total and a daily counter | One comment in each |
-| STD-P6-03 | INFO | The migration tool silently skips a migration whose journal time is earlier than the newest one applied. CI can't see it, because it always starts from an empty database. `main` is in order today; #138 and #136 nearly met this case | A test that fails when `when` in `meta/_journal.json` doesn't increase, and a rebase rule: regenerate the later migration |
+| STD-P6-02, fixed by #141 | LOW; T-02 asks for the comment | Four services use the system database handle without saying why: `admin/audit.service.ts:91`, `admin/purchases-audit.service.ts:85`, `admin/staff-changes.service.ts:89` and `assistant/assistant.service.ts:89`, all in `apps/api/src`. I read each use and none exposes another account's data: they read staff names, business owners' emails, lockouts, one purchase total and a daily counter | One comment in each |
+| STD-P6-03, fixed by #141 | INFO | The migration tool silently skips a migration whose journal time is earlier than the newest one applied. CI can't see it, because it always starts from an empty database. `main` is in order today; #138 and #136 nearly met this case | A test that fails when `when` in `meta/_journal.json` doesn't increase, and a rebase rule: regenerate the later migration |
 | STD-P6-04 | INFO | The public home's phone drawing still shows the guide's old home («Instrucciones de check-in», a phone icon instead of «SOS») | Redraw it with the «Llegada» block |
 
 ## 4. Spec reviews
@@ -134,7 +135,6 @@ first:
 
 | What | Who |
 |---|---|
-| STD-P6-01, STD-P6-02 and STD-P6-03, in one small pull request | The implementer |
 | SEC-P6-01: which retention text is right | The founder, then the implementer |
 | STD-P6-04, and the «Ver como» control over the phone at 1440 px in the host's preview | The implementer, with the next portal change |
 | The staging check of 034b. «Empezar a cobrar desde» stays unset, because setting it emails owners | The coordinator |
