@@ -268,7 +268,8 @@ the preview falls back as the guide does, to the address and the map pills.
 ## Amendment 2026-12-15: map app logos (spec 036b GH-3, V2b-3)
 
 The founder asked for Google Maps, Waze and Uber as logos only under the map (GH-3) and chose
-V2b-3 option B on 2026-12-15: all three icons now. This supersedes C23 for Google Maps and Waze
+V2b-3 option B on 2026-12-15: all three icons now. After seeing them on staging the same day, the
+founder changed GH-3: each logo sits inside a button with the app's name. This supersedes C23 for Google Maps and Waze
 («stay text links without logos») and the 2026-12-09 «Sin logo por ahora» for Uber.
 
 - **Uber without approval.** Uber's Platform Partner Brand Desk has not approved this use. The
@@ -293,15 +294,13 @@ V2b-3 option B on 2026-12-15: all three icons now. This supersedes C23 for Googl
   `MAP_MARKS` in `packages/ui/src/brands/map-marks.ts` holds each file's bytes as a
   `data:image/svg+xml;base64,` address, and a unit test checks they equal the file and that the
   file is self-contained (no script, handler, embedded content or outside reference; any `href`
-  or `url()` must point inside the file). An empty slot shows the app's name in the same button,
-  so removing a mark is its file and its entry.
+  or `url()` must point inside the file). An empty slot leaves the app's name alone in its
+  button, so removing a mark is its file and its entry.
 - **Drawing.** `MapLinks` draws each mark as an image (both pages' `img-src` already allow
   `data:`), so the file is used as it is: its ids and title stay inside it and it can run
-  nothing. The three read as one row of 44 px tiles, each the whole tap target, with the same
-  corners and 1 px neutral ring: Uber's file draws its own black tile; the Google Maps pin and
-  Waze's glyph sit at 28 px on a white tile. No mark is recoloured. The image's text alternative
-  is empty, and the link's
-  name says what it does («Abrir en Google Maps», «Abrir en Waze», «Pedir un Uber»). No words
+  nothing. The three are equal secondary buttons with the mark at 24 px and the app's name; the
+  button adds no tile or ring around the mark, and Uber's file keeps its own black tile. No mark
+  is recoloured. The image's text alternative is empty, and the link's name says what it does («Abrir en Google Maps», «Abrir en Waze», «Pedir un Uber»). No words
   that suggest a partnership.
 - **Merge gate.** Met on 2026-12-15: the three files are in.
 
@@ -320,4 +319,5 @@ V2b-3 option B on 2026-12-15: all three icons now. This supersedes C23 for Googl
 - 2026-12-09: amendment for spec 026 as built (Embed URL, referrer policy, narrowed picker hosts,
   no Uber logo).
 - 2026-12-14: amendment for spec 032c: the map frame in the host's guide preview.
-- 2026-12-15: amendment for spec 036b: the map app logos (V2b-3 = B), Uber's without approval.
+- 2026-12-15: amendment for spec 036b: the map app logos (V2b-3 = B), Uber's without approval; then
+  each logo inside a button with the app's name (GH-3 as changed).

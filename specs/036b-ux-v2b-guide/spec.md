@@ -94,6 +94,11 @@ staging guide, through the coordinator (founder-confirmed 2026-12-15):
 - GH-3: Under the map, Google Maps, Waze and Uber are shown as their logos only, with no text. This
   reverses the 2026-12-09 «Sin logo por ahora» for Uber. V2b-3 below covers what each logo needs
   first.
+  - **Changed by the founder on 2026-12-15**, after seeing the logos on staging: «No me gusta cómo
+    se ven los logos, quiero que los logos estén dentro de 3 botones con el texto de cada uno».
+    They are three equal secondary buttons, each with its logo and its name. The logo is beside the
+    name where there is room and over it on a phone; on a very narrow screen the buttons stack. The
+    three files stay as they are.
 - GH-4: The guide's browser tab still shows the old terracota icon. The guide must show the Selva
   mark (#119) everywhere: the favicon, the Apple touch icon and the install icons.
 - GH-5: No text is cut or broken mid-word, like «CasaDemoComplet / a» under «Red» or «Check- /
@@ -152,6 +157,8 @@ Question sent through the coordinator on 2026-12-15; the founder answered B the 
     current pin (the founder replaced an older folded-map file the same day). The three show as
     one row of 44 px tiles with the same corners and 1 px ring: Uber's file has its own black tile,
     and the pin and Waze's glyph, which have none, sit on a white tile. No mark is recoloured.
+    (The tiles went the same day, with the change to GH-3 above: each logo is now 24 px inside its
+    button.)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -377,8 +384,8 @@ visited it before the deploy and look at the tab.
 **Acceptance Scenarios**:
 
 1. **Given** «Cómo llegar» with a pin, **When** it renders, **Then** under the map three buttons
-   follow V2b-3, with no visible text beyond what V2b-3 allows. Each has its spoken name and a
-   44 px target, and each opens its app as today.
+   of the same size show the logo and the whole name of each app, at 320, 375 and 1440 px (GH-3 as
+   changed). Each has its spoken name and a 44 px target, and each opens its app as today.
 2. **Given** the guide in a browser tab after the deploy, **When** it loads, **Then** the tab shows
    the Selva icon without the guest clearing anything. The install icons and the Apple touch icon
    are Selva too.
@@ -493,7 +500,10 @@ visited it before the deploy and look at the tab.
 - **FR-026**: Legal pages MUST cap lines at about 68 characters and, from 1024 px, keep the table of
   contents beside the text (P-06).
 - **FR-027**: Guide sub-pages MUST show the page's title in the top bar and a back button at least
-  44×44 px (G-11).
+  44×44 px (G-11). From 320 px up, the title, the back
+  button's label and the actions MUST NOT overlap or leave the screen. On a phone a sub-page's
+  language button shows its globe alone, with the same spoken name; the home keeps the language's
+  name.
 - **FR-028**: An extra card MUST open from a tap anywhere on it, with one link per card (G-15).
 - **FR-029**: The skip link MUST read «Saltar al contenido»; the language button MUST expose its
   expanded state; the page MUST set a scroll padding equal to the sticky bar (G-16).
@@ -533,9 +543,10 @@ visited it before the deploy and look at the tab.
     target.
   - Values break only at spaces; a single word wider than the row wraps anywhere, as a last resort.
   - «Check-in» and «Check-out» MUST NOT break at their hyphen.
-- **FR-040**: Under the map, Google Maps, Waze and Uber MUST be logo buttons as V2b-3 decides. Each
-  has a spoken name («Abrir en Google Maps», «Abrir en Waze», «Pedir un Uber») and a target of at
-  least 44×44 px. Each uses the mark file the founder supplied, unchanged (no recolouring), with no
+- **FR-040**: Under the map, Google Maps, Waze and Uber MUST be three buttons of the same size and
+  style, each with its logo (V2b-3) and its name, never cut or wrapped (GH-3 as changed). Each has a
+  spoken name («Abrir en Google Maps», «Abrir en Waze», «Pedir un Uber») and a target of at least
+  44×44 px. Each uses the mark file the founder supplied, unchanged (no recolouring), with no
   words that suggest a partnership. ADR-0011 MUST record each mark, with its source, as a
   third-party exception.
 - **FR-041**: The guide's favicon, Apple touch icon and install icons MUST be the Selva mark (#119).
