@@ -58,6 +58,51 @@ describe("GuideDocumentView", () => {
     expect(html).toContain('<ol start="2"><li><p>');
   });
 
+  it("puts one note after a paragraph with locked fields, and none elsewhere (spec 036b FR-016)", () => {
+    const html = renderToStaticMarkup(
+      <GuideDocumentView
+        doc={{
+          type: "doc",
+          content: [
+            {
+              type: "paragraph",
+              content: [
+                { type: "text", text: "Usa " },
+                { type: "lockedField", attrs: { fieldId: FIELD } },
+                { type: "text", text: " y " },
+                { type: "lockedField", attrs: { fieldId: FIELD } },
+                { type: "text", text: " al llegar." },
+              ],
+            },
+            { type: "paragraph", content: [{ type: "text", text: "Bienvenidos." }] },
+            {
+              type: "bulletList",
+              content: [
+                {
+                  type: "listItem",
+                  content: [
+                    {
+                      type: "paragraph",
+                      content: [{ type: "lockedField", attrs: { fieldId: FIELD } }],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        }}
+        renderLockedField={() => "[code]"}
+        renderLockedNote={(ids) => <p className="locked-note">{ids.length} codes</p>}
+      />,
+    );
+    expect(html).toContain(
+      '<p><span>Usa </span><span class="locked-field-ref">[code]</span><span> y </span><span class="locked-field-ref">[code]</span><span> al llegar.</span></p><p class="locked-note">2 codes</p><p><span>Bienvenidos.</span></p>',
+    );
+    expect(html).toContain(
+      '<ul><li><p><span class="locked-field-ref">[code]</span></p><p class="locked-note">1 codes</p></li></ul>',
+    );
+  });
+
   it("escapes text and never renders raw HTML or unsafe links", () => {
     const html = render({
       type: "doc",

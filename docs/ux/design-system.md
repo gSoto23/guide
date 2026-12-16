@@ -1,6 +1,6 @@
 # Design System Foundations
 
-> **Status:** v1.0, brand decided · **Owner:** Founder · **Last updated:** 2026-12-14 ·
+> **Status:** v1.0, brand decided · **Owner:** Founder · **Last updated:** 2026-12-15 ·
 > **Related:** [Brand guide](../brand/README.md) · [UX index](README.md) · [Principles and IA](principles-and-ia.md) · [Screens](screens.md) · [Wireframes](wireframes.html) · [Performance](../architecture/performance.md) · [ADR-0004 stack](../architecture/adr/0004-typescript-monorepo-stack.md)
 
 > **Removed on 2026-12-08 ([spec 025](../../specs/025-simplification/spec.md)):** the copilot for the
@@ -257,6 +257,56 @@ a shell that renders before the account loads.
 | **Empty state** | Nothing yet | With one primary action | Explains why it is empty. |
 | **Skeleton** | Loading | Shaped like the final content | Reserves the final size (CLS); announced as "Loading" once. |
 | **QR poster** | Printable property QR | A4 and letter, Spanish and English | States "Public guide. Codes are never shown here." |
+
+### 5.1 Shared patterns (spec 035, UX V2a)
+
+The UX review of 2026-12-15 found the same control drawn several ways. [Spec 035](../../specs/035-ux-v2a/spec.md)
+gives each one a single pattern; a page uses the pattern, not its own copy.
+
+| Pattern | Rule | Code |
+|---|---|---|
+| **Buttons** | One filled `.button-primary` per screen. A bare `button` or `.button` is secondary (white, border, green text). `.button-small` is 36 px for rows and toolbars. Page deletes use `.button-danger-quiet` (red text, no fill); the filled `.button-danger` is only the confirm dialog's confirm. Disabled is a flat gray. | `globals.css` |
+| **Row menu «…»** | Rare or destructive row actions go in one «Más acciones» menu: a `role="menu"` with arrow keys, Home and End, Escape and outside click; it flips up near the bottom; danger items ask through the app's confirm dialog. | `components/row-menu.tsx` |
+| **Segmented control** | Two to four short options on one line, 34 px, gray track, the chosen one a white pill. More or longer options become a select (phone) or radios (desktop), as in the guide preview's «Ver como». | `div.segmented` |
+| **Filter bar** | Every list's filters sit in one labelled group above the list (search, selects, segmented, «Incluir demo»). On admin pages «Incluir demo» means the same everywhere: ticked, the list and every count and total include the demo; exports and payouts never do. | `components/filter-bar.tsx`, `admin/demo.tsx` |
+| **Page header and back link** | One `PageHeader` (title, help line, one action, optional back link) and one `BackLink` («‹ Calendario») above sub-page titles. Property tabs keep the current tab in view and fade the cut edge. | `shell/page-header.tsx`, `shell/back-link.tsx` |
+| **Stat tile** | A label, the value, its period («últimos 30 días», the month) and an optional detail line; a tile that leads somewhere is a link. Earnings show «₡2 200 acumulados · se paga al llegar a ₡5 000» with a progress bar. | `components/stat-tile.tsx`, `earnings/next-payment.tsx` |
+| **Money** | Colones as «₡12 500» (`formatColones`), dollars as «USD 85» or «USD 8,23» (`formatUsd`); catalogs never write the currency themselves. | `lib/provider/format.ts` |
+| **Chart** | The opens chart has a y axis with round steps, gridlines, today's point dashed and labelled «Hoy (parcial)», and «Ver como tabla». | `analytics/daily-line-chart.tsx` |
+| **Tables** | From 1024 px a list is a table in a white card: 48 px rows, text left, numbers and dates right (`.num`), the row's actions at its end (`.row-actions`). A phone shows the same rows as stacked cards. | `.data-table`, `.ledger-table` |
+| **Dense rows** | Extras requests and Versiones are one row per item from 1024 px (`.row-list`); on a phone a request shows its facts as a label and value grid with «Vence» next to the status. | `.row-list`, `.request-facts` |
+| **List and detail** | Admin lists with a detail (Comercios, Compras) put the filters above both panes; from 1024 px the list and the detail sit side by side and both scroll on their own; a phone shows one at a time with «Volver a la lista». | `.list-detail` |
+
+### 5.2 More shared patterns (spec 036a, UX V2b portal)
+
+[Spec 036a](../../specs/036a-ux-v2b-portal/spec.md) adds these; they follow the same rule.
+
+| Pattern | Rule | Code |
+|---|---|---|
+| **Month bar** | Chevron icon buttons (44 px, «Mes anterior» and «Mes siguiente») around a month title in a slot as wide as the year's longest title, with tabular figures, so the arrows never move. «Hoy» is a plain link in a reserved slot, shown only off the current month. On a phone the same bar stays under the header, with the filters behind one «Filtros · N» button and its sheet. | `calendar/month-bar.tsx`, `calendar/calendar-filters.tsx` |
+| **Save bar** | A long form's «Guardar» sits in a bar at the bottom of the screen (above the phone's tab bar) while the form is in view; it is the form's last child, so it ends with the form, and focused fields scroll clear of it. Inside a card it is the card's bottom edge. | `components/save-bar.tsx` |
+| **Form section** | A long form is split into sections: the title (20 px) and a short description beside the fields from 1024 px (`17.5rem` column), above them on a phone, with the fields in a white card. | `components/form-section.tsx` |
+| **Link row** | A link that stands on its own line («Ver en Preguntas ›», «Cambiar en Ajustes ›») is a 44 px tap target. | `.link-row` |
+| **Settings index** | «Ajustes» is a list of sections (Asistente, Plan, Equipo, Cuenta, Seguridad), each its own page with a back link; from 1024 px the list stays beside the open section. Each role sees only its sections. | `settings/settings-list.tsx`, `settings/settings-frame.tsx` |
+| **Narrow side lists** | Label and value lists in a side column narrower than 22.5rem put the label above the value; a phone number or a code breaks only when a whole line can't hold it. | `.facts-list`, `.channel-summary` (container query) |
+| **Width-scoped recommendation** | When the recommended choice depends on the screen («A mano» on a phone), the mark and the filled button are scoped with `-phone` and `-wide` classes, so each width shows one filled button. | `.button-primary-phone`, `.button-primary-wide` |
+
+### 5.3 Guest guide patterns (spec 036b, UX V2b guide)
+
+[Spec 036b](../../specs/036b-ux-v2b-guide/spec.md) gives the guest guide these patterns; the host's
+preview renders the same components (`packages/guest-ui`).
+
+| Pattern | Rule | Code |
+|---|---|---|
+| **«Llegada» block** | The home's first block: a folding group with three one-line rows (Check-in, Wi-Fi, Cómo llegar), each with its summary. A row opens its part in a bottom sheet with the script, and the «Llegada» page at that part without it. Focus moves into the sheet; Esc and ✕ return it to the row. | `components/arrival.tsx`, `components/sheet.tsx` |
+| **Code card** | The guest's Beneficios code sits on the home in one card: the code, «Mostrar el QR en caja» (a sheet) and the points line. A property link says the code appears during the stay. | `.code-card`, `components/benefits.tsx` |
+| **Code in a sentence** | A protected value inside a host's text is an inline chip (a lock and ••••, the field's name for screen readers) with «Mostrar código» on a stay link; the note follows the paragraph once («Tu anfitrión puede ver cuándo se vio el código.»). Outside a stay the chip stays masked and the note says why. | `.locked-chip`, `p.locked-note` |
+| **Map links** | Under a map, the map apps are 44 px tiles in a row (Google Maps, Waze, Uber when it works there), each the whole tap target, named by what it does («Abrir en Waze»). Each shows its mark from its slot in `MAP_MARKS` (V2b-3 = B, ADR-0011): every tile has the same corners and 1 px ring; Uber's file draws its own black tile, and the Google Maps pin and Waze's glyph sit on a white tile. No mark is recoloured. An empty slot shows the app's name instead. | `components/map-links.tsx`, `@guidesk/ui` `MapMark` |
+| **Distance slider** | Beneficios filters by distance with a five-stop slider (5, 10, 25, 50 km, the country) and category chips, in the page without a reload; the line reads «Hasta 50 km · 3 comercios», an empty stop offers the next («Ver hasta 25 km»). Vertical swipes scroll the page (`touch-action: pan-y`). Without the script the stops are links. | `DistanceSlider`, `client/benefits-filters.ts` |
+| **Whole text** | Guide text never breaks inside a word or ends in an ellipsis, except the bar's house or page name; long values (network names, codes) wrap at a whole line. The e2e checks it with `expectWholeWords`. | `e2e/helpers/text.ts` |
+| **Desktop guide** | From 1024 px the bar carries Inicio, Beneficios, Extras and Chat and the tab bar goes; lists and a business page use two columns, with the discount card in view on the right; the chat is a side panel beside a page that stays usable. | `.topnav`, `guide.css` (64rem) |
+| **Images** | Photos carry their stored width and height; `srcset` offers the small and large variants with `sizes` per place (card, wide, gallery), so a desktop never draws a small variant. A gallery of two or more photos gets ‹ › buttons with a mouse. | `components/image.ts` |
+| **Sub-page bar** | A sub-page's bar names the page in place of the house, with a 44 × 44 px back link; the skip link reads «Saltar al contenido»; the page keeps a scroll padding as tall as the bar. | `frame.tsx` |
 
 ## 6. Accessibility rules (WCAG 2.2 AA)
 

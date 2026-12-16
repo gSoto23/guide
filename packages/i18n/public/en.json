@@ -26,7 +26,8 @@
     "privacy": "Privacy",
     "terms": "Terms",
     "contact": "Contact: {email}",
-    "rights": "© {year} {company}"
+    "rights": "© {year} {company}",
+    "business": "For businesses"
   },
   "legal": {
     "updated": "Last updated: {date}",
@@ -149,7 +150,7 @@
       "title": "Choose your plan.",
       "lead": "Each property has its own plan. Free for up to 2 properties, no card needed.",
       "tableLabel": "Plan comparison",
-      "price": "USD {amount}",
+      "price": "{amount}",
       "priceNote": "a month per property",
       "cta": "Start free",
       "unlimited": "Unlimited",

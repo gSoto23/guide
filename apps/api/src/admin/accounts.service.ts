@@ -65,8 +65,8 @@ export class AccountsService {
     @Inject(API_CONFIG) private readonly config: ApiConfig,
   ) {}
 
-  list(q: string, page: number): Promise<AccountList> {
-    return listAccounts(this.handle.db, { q, page });
+  list(q: string, page: number, includeDemo = false): Promise<AccountList> {
+    return listAccounts(this.handle.db, { q, page, includeDemo });
   }
 
   async detail(workspaceId: string): Promise<AccountDetail> {
@@ -131,6 +131,9 @@ export class AccountsService {
         }
         if (error.code === "unverified_account") {
           throw new ApiProblem(422, "unverified_account", "That account's email is not verified.");
+        }
+        if (error.code === "demo_exists") {
+          throw new ApiProblem(409, "demo_exists", "That account already has a demo workspace.");
         }
         throw new ApiProblem(403, "demo_not_allowed");
       }

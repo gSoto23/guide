@@ -20,7 +20,7 @@ async function newPage(browser: Browser): Promise<Page> {
 }
 
 async function signInWithEmail(page: Page, email: string) {
-  await page.getByLabel("Tu email").fill(email);
+  await page.getByLabel("Tu correo").fill(email);
   await page.getByRole("button", { name: "Enviarme un código" }).click();
   await expect(page).toHaveURL(/\/es\/verify/);
   await waitForSubject(email, "Tu código de Guidesk");
@@ -67,7 +67,9 @@ test("quickstart 1 and 2: the draft from listing text, editing, media, approval,
   await page.getByLabel(/^Máximo de huéspedes/).fill("4");
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
-  await expect(page.getByRole("heading", { name: "Casa Colibrí frente al mar" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Casa Colibrí frente al mar", exact: true }),
+  ).toBeVisible();
 
   // The builder: «Bienvenida y check-in» first, then the standard blocks (FR-001).
   await page.getByRole("link", { name: "Abrir la guía" }).click();
@@ -106,6 +108,19 @@ test("quickstart 1 and 2: the draft from listing text, editing, media, approval,
   await page.getByRole("link", { name: "Bloques", exact: true }).click();
   await page.getByRole("link", { name: /^Electrodomésticos y cómo usarlos/ }).click();
   const addToBlock = page.getByRole("group", { name: "Agregar al bloque" });
+  // Spec 036a FR-024: an even grid, two columns on a phone and one row at 1440 px.
+  await expect(addToBlock.locator(".button")).toHaveCount(5);
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const boxes = await addToBlock
+      .locator(".button")
+      .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect()));
+    const widths = boxes.map((box) => box.width);
+    expect(Math.max(...widths) - Math.min(...widths), `equal widths at ${width}px`).toBeLessThan(1);
+    const rows = new Set(boxes.map((box) => Math.round(box.y))).size;
+    expect(rows, `rows at ${width}px`).toBe(width === 390 ? Math.ceil(boxes.length / 2) : 1);
+  }
+  await page.setViewportSize({ width: 412, height: 839 });
   await addToBlock.getByRole("button", { name: "Texto", exact: true }).click();
   const editor = page.getByRole("textbox", { name: "Escribe para tus huéspedes…" });
   await editor.click();
@@ -115,6 +130,13 @@ test("quickstart 1 and 2: the draft from listing text, editing, media, approval,
   await expect(
     page.getByText("El aire acondicionado se enciende con el control remoto."),
   ).toBeVisible();
+  // Spec 036a US5: on a phone the text toolbar is one sideways row that never widens the page.
+  await expect(page.locator(".guide-editor-toolbar").first()).toBeVisible();
+  const [pageWidth, viewWidth] = await page.evaluate(() => [
+    document.documentElement.scrollWidth,
+    window.innerWidth,
+  ]);
+  expect(pageWidth, "no sideways scroll with the text toolbar").toBeLessThanOrEqual(viewWidth);
 
   // A photo, cleaned by the worker before it shows (FR-009, AC-SEC-010).
   await addToBlock.locator('input[type="file"][accept="image/*"]').setInputFiles({

@@ -3,7 +3,8 @@
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { PlanSummary } from "@guidesk/contracts";
-import { askMoreHref, formatDay, formatMoment, share, usdAmount } from "@/lib/plan";
+import { askMoreHref, formatDay, formatMoment, formatRenewal, share } from "@/lib/plan";
+import { formatUsd } from "@/lib/provider/format";
 import type { CurrentWorkspace } from "@/lib/use-workspace";
 
 /**
@@ -31,7 +32,6 @@ export function PlanCard({ locale, workspace }: { locale: string; workspace: Cur
     return () => controller.abort();
   }, [workspace]);
 
-  const titleId = `${id}-title`;
   let body;
   if (failed) {
     body = (
@@ -48,11 +48,11 @@ export function PlanCard({ locale, workspace }: { locale: string; workspace: Cur
     const replyNotes = [
       aiReplies.source === "custom" ? t("custom") : t("repliesRule"),
       ...(fromTopUps > 0 ? [t("fromTopUps", { count: fromTopUps })] : []),
-      t("resets", { date: formatMoment(locale, aiReplies.resetsAt) }),
+      t("resets", { date: formatRenewal(locale, aiReplies.resetsAt) }),
     ];
     body = (
       <>
-        <h3 id={`${id}-houses`}>{t("perHouseTitle")}</h3>
+        <h2 id={`${id}-houses`}>{t("perHouseTitle")}</h2>
         {summary.properties.length === 0 ? (
           <p className="muted">{t("noHouses")}</p>
         ) : (
@@ -62,15 +62,17 @@ export function PlanCard({ locale, workspace }: { locale: string; workspace: Cur
                 <span>{house.name}</span>
                 <span className="bar-value">
                   <span className="badge badge-neutral">{t(`names.${house.plan}`)}</span>{" "}
-                  {t("price", { amount: usdAmount(locale, house.priceCents) })}
+                  {t("price", { amount: formatUsd(locale, house.priceCents) })}
                 </span>
               </li>
             ))}
           </ul>
         )}
         <p>
-          <strong>{t("total", { amount: usdAmount(locale, summary.totalCents) })}</strong>
+          <strong>{t("total", { amount: formatUsd(locale, summary.totalCents) })}</strong>
         </p>
+        {/* Spec 034b B6: nothing is charged until staff set the first billing month. */}
+        <p className="muted">{t("pilotNote")}</p>
         {summary.prices.volume ? <p className="muted">{t("volume")}</p> : null}
         <ul className="bar-list">
           <li className="bar-row">
@@ -125,7 +127,7 @@ export function PlanCard({ locale, workspace }: { locale: string; workspace: Cur
           )}
         </p>
 
-        <h3>{t("topUpsTitle")}</h3>
+        <h2>{t("topUpsTitle")}</h2>
         <p className="muted">{t("topUpsIntro")}</p>
         {topUps.balance > 0 ? (
           <>
@@ -171,9 +173,9 @@ export function PlanCard({ locale, workspace }: { locale: string; workspace: Cur
 
         <details className="plan-details">
           <summary>{t("details")}</summary>
-          <h3>{t("whatCountsTitle")}</h3>
+          <h2>{t("whatCountsTitle")}</h2>
           <p>{t("whatCounts")}</p>
-          <h3>{t("changePlan")}</h3>
+          <h2>{t("changePlan")}</h2>
           <p>{t("changeBody")}</p>
           <p>
             {t("workspaceId")}: <code className="plan-id">{summary.workspaceId}</code>
@@ -190,10 +192,6 @@ export function PlanCard({ locale, workspace }: { locale: string; workspace: Cur
     );
   }
 
-  return (
-    <section id="plan" className="card settings-card-panel" aria-labelledby={titleId}>
-      <h2 id={titleId}>{t("title")}</h2>
-      {body}
-    </section>
-  );
+  // The page's title names the section (spec 036a FR-017).
+  return <div className="card settings-card-panel">{body}</div>;
 }

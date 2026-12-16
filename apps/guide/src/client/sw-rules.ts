@@ -9,7 +9,8 @@ export function strategyFor(url: URL, mode: string, method: string, origin: stri
   const path = url.pathname;
   if (path.startsWith("/api/v1/guest/media/")) return "media";
   if (path.startsWith("/api/")) return "network";
-  if (path.startsWith("/assets/") || path.startsWith("/icons/")) return "static";
+  // Spec 036b FR-041: hashed icons are under /assets/; the old /icons/ names go to the network.
+  if (path.startsWith("/assets/")) return "static";
   if (mode === "navigate")
     return /^\/g\/[a-z2-7]{26}\/(es|en)(\/|$)/.test(path) ? "page" : "navigate-other";
   return "ignore";

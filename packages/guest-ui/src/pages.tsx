@@ -1,8 +1,10 @@
+import { imageSources, SIZES } from "./components/image.js";
 import type { GuestGuide } from "@guidesk/contracts";
-import { chevron, copy, gift, Icon, type IconData } from "@guidesk/ui";
-import { BenefitsHomeCard } from "./components/benefits.js";
+import { bag, chevron, copy, gift, Icon, type IconData } from "@guidesk/ui";
+import { ArrivalBlock, ArrivalSheets } from "./components/arrival.js";
+import { BenefitsCodeCard } from "./components/benefits.js";
 import { ItemList, sectionTitle } from "./components/content.js";
-import { AddressCard, BlockTiles, CheckInCard, InstallCard, WifiCell } from "./components/home.js";
+import { BlockTiles, InstallCard } from "./components/home.js";
 import type { GuestLocale, Translate } from "./i18n.js";
 import { useGuestView } from "./view-state.js";
 
@@ -46,7 +48,7 @@ function CopyPassword({ password, t }: { password: string; t: Translate }) {
   );
 }
 
-/** A full-width photo under a hero title: the small variant first, the large one on wide screens. */
+/** A full-width photo under a hero title, at the variant its drawn width needs (FR-013). */
 function HeroImage({
   photo,
   alt,
@@ -57,9 +59,7 @@ function HeroImage({
   return (
     <img
       className="cover"
-      src={photo.smallUrl ?? photo.url}
-      srcSet={photo.smallUrl ? `${photo.smallUrl} 640w, ${photo.url} 1600w` : undefined}
-      sizes="(max-width: 48rem) 100vw, 48rem"
+      {...imageSources(photo, SIZES.wide)}
       alt={alt}
       width={photo.width ?? 1600}
       height={photo.height ?? 900}
@@ -86,15 +86,18 @@ function StayCard({ t }: { t: Translate }) {
 }
 
 /**
- * G1: the guide home (spec 026, FR-001): check-in card, Wi-Fi, «Cómo llegar», tiles, install. The
- * guide renders it in its document; the host's preview renders it in a frame (spec 032c R1).
+ * G1: the guide home (spec 036b GH-1, FR-032): the cover, the «Llegada» block and the code card
+ * (side by side from 64rem), the tiles, the extras row and install. The guide renders it in its
+ * document; the host's preview renders it in a frame (spec 032c R1).
  */
 export function GuestHome({ guide, locale, t, mapsKey }: GuestPageProps) {
   const view = useGuestView();
-  const href = (sectionId: string) => `/g/${guide.publicId}/${locale}/${sectionId}`;
+  const base = `/g/${guide.publicId}/${locale}`;
+  const href = (sectionId: string) => `${base}/${sectionId}`;
+  const stepsHref = guide.checkIn.stepsSectionId ? href(guide.checkIn.stepsSectionId) : null;
   // FR-001: the zone sits under the name, over the photo when there is one.
   const zone = guide.zone ? <p className="zone">{guide.zone}</p> : null;
-  // UI plan G8: outside a stay (property link, or after it) the home says blocks and chat work.
+  // Spec 036b FR-015 (G-06): only the host's preview says blocks and chat work outside a stay.
   const outOfStay = view ? view.state !== "inside" : false;
   return (
     <>
@@ -118,23 +121,20 @@ export function GuestHome({ guide, locale, t, mapsKey }: GuestPageProps) {
         </hgroup>
       )}
       <StayCard t={t} />
-      {/* UI plan G1: from 48rem the check-in card is on the left, Wi-Fi and «Cómo llegar» on the
-          right (guide.css); on phones the three stack. */}
-      <div className="arrival">
-        <CheckInCard
-          guide={guide}
-          stepsHref={guide.checkIn.stepsSectionId ? href(guide.checkIn.stepsSectionId) : null}
-          t={t}
-        />
-        <div className="arrival-side">
-          <WifiCell guide={guide} t={t} />
-          <AddressCard guide={guide} mapsKey={mapsKey ?? null} t={t} />
-        </div>
+      {outOfStay ? <p className="muted out-of-stay">{t("home.outOfStay")}</p> : null}
+      <div className="home-top">
+        <ArrivalBlock guide={guide} pageHref={`${base}/arrival`} t={t} />
+        {guide.benefits ? (
+          <BenefitsCodeCard
+            code={guide.benefits.propertyLinkCode}
+            base={`${base}/benefits`}
+            t={t}
+            locale={locale}
+            seeBusinesses
+          />
+        ) : null}
       </div>
-      <p id="out-of-stay" className="muted out-of-stay" hidden={!outOfStay}>
-        {t("home.outOfStay")}
-      </p>
-      <BenefitsHomeCard guide={guide} t={t} locale={locale} />
+      <ArrivalSheets guide={guide} stepsHref={stepsHref} mapsKey={mapsKey ?? null} t={t} />
       <BlockTiles guide={guide} hrefOf={href} t={t} />
       {guide.extras.visible ? (
         <ul className="group">
@@ -153,6 +153,7 @@ export function GuestHome({ guide, locale, t, mapsKey }: GuestPageProps) {
 /** G-02 and G-03: one section, with a large title and the host's items as cards. */
 export function GuestSection({
   guide,
+  locale,
   t,
   section,
 }: Omit<GuestPageProps, "mapsKey"> & { section: GuestGuide["sections"][number] }) {
@@ -177,6 +178,16 @@ export function GuestSection({
         <CopyPassword password={guide.wifi.password} t={t} />
       ) : null}
       <ItemList items={section.items} guide={guide} sectionTitle={title} t={t} eager />
+      {/* Spec 036b FR-021 (G-17): the host's places, then the network's discounts nearby. */}
+      {section.kind === "local_recommendations" && guide.benefits ? (
+        <ul className="group">
+          <Row
+            href={`/g/${guide.publicId}/${locale}/benefits`}
+            icon={bag}
+            title={t("benefits.seeDiscounts")}
+          />
+        </ul>
+      ) : null}
       {/* Spec 026: the chat sheet opens from here once the page script runs (no chat without it). */}
       <p className="section-ask" hidden={!view} data-ask-link>
         <button type="button" className="button-secondary">

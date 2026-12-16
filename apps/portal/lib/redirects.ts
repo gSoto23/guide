@@ -76,18 +76,8 @@ export const REMOVED_ROUTE_REDIRECTS: readonly RemovedRouteRedirect[] = [
     destination: "/:locale/analytics?propertyId=:propertyId",
     until: UNTIL,
   },
-  // Spec 032c: «Ajustes» is one page (H14, FR-016); the workspace lives in «Cuenta».
-  {
-    source: "/:locale(es|en)/settings/assistant",
-    destination: "/:locale/settings#asistente",
-    until: UNTIL,
-  },
-  { source: "/:locale(es|en)/settings/plan", destination: "/:locale/settings#plan", until: UNTIL },
-  {
-    source: "/:locale(es|en)/settings/members",
-    destination: "/:locale/settings#equipo",
-    until: UNTIL,
-  },
+  // Spec 032c: the workspace lives in «Cuenta» (FR-015). Asistente, Plan and Equipo are pages
+  // again since spec 036a (FR-017).
   {
     source: "/:locale(es|en)/settings/workspace",
     destination: "/:locale/settings/account#espacio",

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import type {
   AnalyticsSummary,
+  GuideView,
   HostEarnings,
   SharedBlockProperties,
   ProviderBookingList,
@@ -47,14 +48,18 @@ let staffUserId = "";
 let result: DemoSeedResult;
 let emailsBefore = 0;
 
-beforeAll(async () => {
-  ctx = await createTestApp(inject("databaseUrl"));
-  db = systemQuery(inject("databaseUrl"));
-  const created = await newOwner(ctx, "demo-seed");
+async function memberOf(tag: string): Promise<Member> {
+  const created = await newOwner(ctx, tag);
   const { rows } = await db.query<{ id: string }>(`SELECT id FROM "user" WHERE email = $1`, [
     created.email,
   ]);
-  owner = { email: created.email, cookie: created.cookie, userId: rows[0]!.id };
+  return { email: created.email, cookie: created.cookie, userId: rows[0]!.id };
+}
+
+beforeAll(async () => {
+  ctx = await createTestApp(inject("databaseUrl"));
+  db = systemQuery(inject("databaseUrl"));
+  owner = await memberOf("demo-seed");
   deps = {
     db: ctx.app.get<DbHandle>(DB_HANDLE).db,
     vault: ctx.app.get<Vault>(VAULT),
@@ -160,7 +165,8 @@ describe("demo workspace (feature 014 US3)", () => {
     );
     expect(rows[0]!.past).toBeGreaterThanOrEqual(6);
     expect(rows[0]!.current).toBe(3);
-    expect(rows[0]!.upcoming).toBe(3);
+    // One in each house, and Casa Demo Completa's three later ones (spec 037).
+    expect(rows[0]!.upcoming).toBe(6);
     const links = await db.query<{ n: number }>(
       `SELECT count(*)::int AS n FROM stay_link WHERE workspace_id = $1 AND status = 'active'`,
       [result.workspaceId],
@@ -218,7 +224,7 @@ describe("demo workspace (feature 014 US3)", () => {
     const brisa = (await properties()).find((row) => row.name === "Casa Brisa")!;
     const { rows } = await db.query<{ stay_id: string; door: string; public_id: string }>(
       `SELECT s.id AS stay_id,
-              (SELECT id FROM restricted_value WHERE property_id = $1 AND kind = 'door_code') AS door,
+              (SELECT gate_code_field_id FROM property WHERE id = $1) AS door,
               (SELECT public_id FROM guide_link WHERE property_id = $1 AND status = 'active') AS public_id
          FROM stay s WHERE s.property_id = $1
           AND s.check_in_date <= current_date AND s.checkout_date > current_date`,
@@ -302,14 +308,17 @@ describe("demo workspace (feature 014 US3)", () => {
       `SELECT count(*)::int AS n FROM extra WHERE workspace_id = $1`,
       [result.workspaceId],
     );
-    expect(extras.rows[0]!.n).toBe(7);
+    expect(extras.rows[0]!.n).toBe(10);
     const statuses = await db.query<{ status: string }>(
       `SELECT DISTINCT status FROM service_request WHERE workspace_id = $1`,
       [result.workspaceId],
     );
     expect(statuses.rows.map((row) => row.status).sort()).toEqual([
+      "cancelled",
       "confirmed",
       "declined",
+      "expired",
+      "host_cancelled",
       "waiting",
     ]);
     const events = await db.query<{ actor: string; metadata: Record<string, number> }>(
@@ -537,6 +546,129 @@ describe("Casa Demo Completa, the test house (spec 031b US4, T027)", () => {
       [house.id],
     );
     expect(rows.map((row) => row.decision).sort()).toEqual(["answered", "held"]);
+  });
+
+  it("covers every guide topic, in two published versions (spec 037 FR-003)", async () => {
+    const house = await completa();
+    const view = await wsApi(
+      ctx,
+      owner,
+      "GET",
+      result.workspaceId,
+      `/properties/${house.id}/guide`,
+    );
+    expect(view.statusCode, view.body).toBe(200);
+    const guideView = view.json() as GuideView;
+    expect(guideView.missingTopics).toEqual([]);
+    const kinds = await db.query<{ number: number; kinds: string[]; items: number }>(
+      `SELECT v.number, count(*)::int AS items, array_agg(DISTINCT it->>'kind') AS kinds
+         FROM guide_version v JOIN guide g ON g.id = v.guide_id,
+              jsonb_array_elements(v.snapshot->'sections') sec,
+              jsonb_array_elements(sec->'items') it
+        WHERE g.property_id = $1 GROUP BY v.number ORDER BY v.number`,
+      [house.id],
+    );
+    expect(kinds.rows.map((row) => row.number)).toEqual([1, 2]);
+    expect(kinds.rows[1]!.items).toBe(kinds.rows[0]!.items + 1);
+    expect(kinds.rows[1]!.kinds.sort()).toEqual([
+      "fact",
+      "image",
+      "recommendation",
+      "step",
+      "text",
+    ]);
+  });
+
+  it("gives its current guest today's points and a redemption (spec 037 FR-004)", async () => {
+    const house = await completa();
+    const { rows } = await db.query<{ source: string; points: number }>(
+      `SELECT e.source, e.points FROM points_entry e
+         JOIN benefit_code c ON c.id = e.benefit_code_id
+         JOIN stay s ON s.id = c.stay_id
+        WHERE s.property_id = $1 AND s.check_in_date <= current_date
+          AND s.checkout_date > current_date
+        ORDER BY e.points DESC`,
+      [house.id],
+    );
+    expect(rows).toEqual([
+      { source: "purchase", points: 45 },
+      { source: "redemption", points: -25 },
+    ]);
+  });
+
+  it("has a question saved in the guide, one discarded and one waiting (spec 037)", async () => {
+    const house = await completa();
+    const { rows } = await db.query<{ outcome: string; in_guide: boolean; n: number }>(
+      `SELECT coalesce(r.outcome, 'pending') AS outcome, bool_and(i.id IS NOT NULL) AS in_guide,
+              count(*)::int AS n
+         FROM agent_trace t JOIN conversation c ON c.id = t.conversation_id
+         LEFT JOIN question_resolution r ON r.trace_id = t.id
+         LEFT JOIN guide_item i ON i.id = r.item_id AND i.section_id = r.section_id
+        WHERE c.property_id = $1 AND t.decision = 'held'
+        GROUP BY 1 ORDER BY 1`,
+      [house.id],
+    );
+    expect(rows.map((row) => row.outcome)).toEqual(["discarded", "pending", "saved"]);
+    expect(rows[2]!.in_guide).toBe(true);
+  });
+
+  it("hides its unpublished extra from the guest (spec 037 FR-003)", async () => {
+    const house = await completa();
+    const { rows } = await db.query<{ name: string; visible: boolean }>(
+      `SELECT name->>'es' AS name, visible FROM extra WHERE property_id = $1 ORDER BY position`,
+      [house.id],
+    );
+    expect(rows.filter((row) => !row.visible).map((row) => row.name)).toEqual([
+      "Masaje en la terraza",
+    ]);
+    expect(rows).toHaveLength(5);
+  });
+});
+
+describe("the demo's house data (spec 037 FR-005, FR-006)", () => {
+  it("gives every house its check-in card, Wi-Fi, district and health center", async () => {
+    const { rows } = await db.query<Record<string, unknown>>(
+      `SELECT p.name, p.access_method, p.district_code, p.cover_alt IS NOT NULL AS alt,
+              p.wifi_network IS NOT NULL AND p.wifi_password_field_id IS NOT NULL AS wifi,
+              p.check_in_note IS NOT NULL AS note, p.health_center_name IS NOT NULL AS center,
+              (SELECT kind FROM restricted_value r
+                WHERE r.id = coalesce(p.gate_code_field_id, p.lockbox_code_field_id)) AS code
+         FROM property p WHERE p.workspace_id = $1 ORDER BY p.name`,
+      [result.workspaceId],
+    );
+    const filled = { alt: true, wifi: true, note: true, center: true };
+    expect(rows).toEqual([
+      {
+        name: "Casa Brisa",
+        access_method: "gate",
+        district_code: "60111",
+        code: "gate_code",
+        ...filled,
+      },
+      {
+        name: "Casa Demo Completa",
+        access_method: "keybox",
+        district_code: "60111",
+        code: "lockbox_code",
+        ...filled,
+      },
+      {
+        name: "Loft Escazú",
+        access_method: "reception",
+        district_code: "10201",
+        code: null,
+        ...filled,
+      },
+    ]);
+  });
+
+  it("uses only a phone number nobody can have", async () => {
+    const { rows } = await db.query<{ phone: string }>(
+      `SELECT health_center_phone AS phone FROM property WHERE workspace_id = $1
+       UNION SELECT whatsapp_number FROM workspace_contact WHERE workspace_id = $1`,
+      [result.workspaceId],
+    );
+    expect(rows).toEqual([{ phone: "50600000000" }]);
   });
 });
 
@@ -809,12 +941,12 @@ describe("the demo's money and bookings (spec 031b US2, T020)", () => {
 });
 
 describe("demo refusals (AC-SEC-001, AC-SEC-002, AC-SEC-008)", () => {
-  const demoCount = async () =>
+  const demoCount = async (userId: string) =>
     (
       await db.query<{ n: number }>(
         `SELECT count(*)::int AS n FROM workspace w JOIN membership m ON m.workspace_id = w.id
           WHERE w.demo AND m.user_id = $1`,
-        [owner.userId],
+        [userId],
       )
     ).rows[0]!.n;
 
@@ -843,22 +975,53 @@ describe("demo refusals (AC-SEC-001, AC-SEC-002, AC-SEC-008)", () => {
     });
   });
 
+  it("leaves no request for the worker to email the host about (spec 037 FR-009)", async () => {
+    const { rows } = await db.query<{ made: number; unnoticed: number }>(
+      `SELECT count(*)::int AS made, count(*) FILTER (WHERE notified_at IS NULL)::int AS unnoticed
+         FROM service_request WHERE workspace_id = $1`,
+      [result.workspaceId],
+    );
+    expect(rows[0]!.made).toBeGreaterThan(0);
+    expect(rows[0]!.unnoticed).toBe(0);
+  });
+
   it("leaves nothing behind when the run fails midway", async () => {
-    const before = await demoCount();
+    const other = await memberOf("demo-half");
     await expect(
       seedDemo(deps, {
-        email: owner.email,
+        email: other.email,
         guideUrl: GUIDE_URL,
         staffUserId,
         failAfterWorkspace: true,
       }),
     ).rejects.toThrow("forced failure");
-    expect(await demoCount()).toBe(before);
+    expect(await demoCount(other.userId)).toBe(0);
   });
 
-  it("numbers a second demo workspace and leaves the first one alone", async () => {
-    const second = await seedDemo(deps, { email: owner.email, guideUrl: GUIDE_URL, staffUserId });
-    expect(second.workspaceName).toBe("Demo · Guidesk 2");
+  it("refuses a second demo for the account, until the first is deleted (spec 037 FR-002)", async () => {
+    const other = await memberOf("demo-twice");
+    const input = { email: other.email, guideUrl: GUIDE_URL, staffUserId };
+    // Two clicks at once make one demo.
+    const runs = await Promise.allSettled([seedDemo(deps, input), seedDemo(deps, input)]);
+    expect(runs.map((run) => run.status).sort()).toEqual(["fulfilled", "rejected"]);
+    await expect(seedDemo(deps, input)).rejects.toMatchObject({ code: "demo_exists" });
+    expect(await demoCount(other.userId)).toBe(1);
+
+    await db.query(
+      `UPDATE workspace SET status = 'pending_deletion', deleted_at = now(),
+              purge_after = now() + interval '30 days'
+        WHERE id = (SELECT workspace_id FROM membership m JOIN workspace w ON w.id = m.workspace_id
+                     WHERE m.user_id = $1 AND w.demo)`,
+      [other.userId],
+    );
+    const again = await seedDemo(deps, input);
+    expect(again.workspaceName).toBe("Demo · Guidesk 2");
+  }, 120_000);
+
+  it("makes another account its own demo and leaves the first one alone", async () => {
+    const other = await memberOf("demo-second");
+    const second = await seedDemo(deps, { email: other.email, guideUrl: GUIDE_URL, staffUserId });
+    expect(second.workspaceName).toBe("Demo · Guidesk");
     expect(second.workspaceId).not.toBe(result.workspaceId);
     const first = await db.query<{ n: number }>(
       `SELECT count(*)::int AS n FROM property WHERE workspace_id = $1`,
@@ -882,7 +1045,7 @@ describe("demo refusals (AC-SEC-001, AC-SEC-002, AC-SEC-008)", () => {
     const owners = await db.query<{ n: number }>(
       `SELECT count(*)::int AS n FROM business_access a JOIN business b ON b.id = a.business_id
         WHERE b.demo AND a.email = lower($1)`,
-      [owner.email],
+      [other.email],
     );
     expect(owners.rows[0]!.n).toBe(6);
     // Statements both runs bill hold every purchase line in their totals; no batch is left open.
@@ -914,15 +1077,15 @@ describe("demo refusals (AC-SEC-001, AC-SEC-002, AC-SEC-008)", () => {
     expect(shared.rows[0]!.n).toBeGreaterThan(0);
 
     // Each workspace's «Ganancias» lists only its own purchases, month by month.
-    for (const [workspaceId, own, other] of [
-      [result.workspaceId, firstPurchases, secondPurchases],
-      [second.workspaceId, secondPurchases, firstPurchases],
+    for (const [member, workspaceId, own, others] of [
+      [owner, result.workspaceId, firstPurchases, secondPurchases],
+      [other, second.workspaceId, secondPurchases, firstPurchases],
     ] as const) {
       const ownIds = new Set(own.map((row) => row.id));
-      const otherIds = new Set(other.map((row) => row.id));
+      const otherIds = new Set(others.map((row) => row.id));
       const listed: string[] = [];
       for (const month of new Set(own.map((row) => row.day.slice(0, 7)))) {
-        const response = await wsApi(ctx, owner, "GET", workspaceId, `/earnings?month=${month}`);
+        const response = await wsApi(ctx, member, "GET", workspaceId, `/earnings?month=${month}`);
         expect(response.statusCode, response.body).toBe(200);
         listed.push(...(response.json() as HostEarnings).rows.map((row) => row.purchaseId));
       }

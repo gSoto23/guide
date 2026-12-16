@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import {
   agentTrace,
+  assistantInstructionVersion,
   assistantSettings,
   blockSnapshotItems,
   chatMessage,
@@ -19,6 +20,7 @@ import {
   guideVersion,
   membership,
   property,
+  questionResolution,
   restrictedValue,
   adminAction,
   securityEvent,
@@ -46,7 +48,10 @@ import {
 import type { ObjectStoragePort } from "@guidesk/integrations";
 import { createDataKeyStore, type Vault } from "@guidesk/vault";
 import {
+  DEMO_ASSISTANT_INSTRUCTIONS,
   DEMO_GUEST_NAMES,
+  DEMO_PHONE,
+  DEMO_PINNED_QUESTIONS,
   DEMO_PROPERTIES,
   DEMO_QUESTIONS,
   DEMO_BLOCK_PHOTOS,
@@ -60,10 +65,11 @@ import { publishBlockDraft } from "../guides/block-drafts.js";
 import {
   queueInvoicePhotos,
   seedPurchases,
+  seedRedemption,
   seedStayCodes,
   type PhotoQueue,
 } from "./benefits-history.js";
-import { aiReplies, planHistory, type PlannedQuestion } from "./history.js";
+import { aiReplies, planHistory, type PlannedQuestion, type PropertyHistory } from "./history.js";
 import { seedBookings } from "./bookings-history.js";
 import { seedPaidPayout, seedStatements } from "./money.js";
 import { ensureDemoNetwork } from "./network.js";
@@ -75,7 +81,8 @@ import { addNetworkPhotos, guidePhotos, queueDemoPhotos, type DemoPhotos } from 
  * product does. It never calls the AI model or a notification channel, and it never returns or
  * logs a code or a stay link.
  */
-export type DemoSeedErrorCode = "production_refused" | "unknown_account" | "unverified_account";
+export type DemoSeedErrorCode =
+  "production_refused" | "unknown_account" | "unverified_account" | "demo_exists";
 
 export class DemoSeedError extends Error {
   constructor(
@@ -135,6 +142,26 @@ const STAY_GUESTS: Record<DemoProperty["key"], readonly [string, string]> = {
   loft: ["Lucas", "Daniel"],
   completa: ["Valeria", "Mateo"],
 };
+
+/** The one code each way of getting in uses; a reception house keeps a door code in its guide. */
+const CODE_OF = {
+  keybox: { kind: "lockbox_code", label: "Código de caja de llaves" },
+  gate: { kind: "gate_code", label: "Código del portón" },
+  reception: { kind: "door_code", label: "Código de la puerta" },
+} as const;
+interface StayRequest {
+  extra: number;
+  status: "confirmed" | "declined" | "cancelled" | "host_cancelled" | "expired";
+}
+const ANSWERED_BY_HOST = new Set<string>(["confirmed", "declined", "host_cancelled"]);
+/** Spec 037: Casa Demo Completa's oldest stays end its requests in the ways no draw gives. */
+const OTHER_REQUESTS: readonly StayRequest[] = [
+  { extra: 1, status: "cancelled" },
+  { extra: 0, status: "host_cancelled" },
+  { extra: 1, status: "expired" },
+];
+/** Days before today when the host added the items marked `addedLater`, in a second version. */
+const SECOND_VERSION_DAYS_AGO = 12;
 
 /** A day in the property's time zone, as YYYY-MM-DD, `offset` days from `now`. */
 function localDate(now: Date, timeZone: string, offset: number): string {
@@ -225,12 +252,25 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
     const store = createDataKeyStore(tx);
     const workspaceId = randomUUID();
 
-    const [{ count: existing } = { count: 0 }] = await tx
-      .select({ count: sql<number>`count(*)::int` })
+    // Spec 037 FR-002: one demo at a time per account. The lock makes two clicks at once wait, so
+    // the second one sees the first one's workspace. One waiting for its deletion doesn't count.
+    // «No key» because rows that point at this user (a new session) must not wait for the photos.
+    await tx.select({ id: user.id }).from(user).where(eq(user.id, owner.id)).for("no key update");
+    const owned = await tx
+      .select({ status: workspace.status })
       .from(workspace)
       .innerJoin(membership, eq(membership.workspaceId, workspace.id))
-      .where(and(eq(workspace.demo, true), eq(membership.userId, owner.id)));
-    const workspaceName = existing === 0 ? DEMO_NAME : `${DEMO_NAME} ${existing + 1}`;
+      .where(
+        and(
+          eq(workspace.demo, true),
+          eq(membership.userId, owner.id),
+          eq(membership.role, "owner"),
+        ),
+      );
+    if (owned.some((row) => row.status === "active")) {
+      throw new DemoSeedError("demo_exists", "That account already has a demo workspace.");
+    }
+    const workspaceName = owned.length === 0 ? DEMO_NAME : `${DEMO_NAME} ${owned.length + 1}`;
 
     await tx.insert(workspace).values({
       id: workspaceId,
@@ -246,12 +286,22 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
     await tx.insert(membership).values({ workspaceId, userId: owner.id, role: "owner" });
     if (input.failAfterWorkspace) throw new Error("forced failure (test)");
 
-    // The workspace's assistant settings: the defaults (casual tone, every member notified).
-    await tx.insert(assistantSettings).values({ workspaceId, updatedBy: owner.id });
-    // Spec 026 FR-024: requests reach the host by WhatsApp; fictional number and address.
+    // The workspace's assistant settings: the defaults (casual tone, every member notified) and the
+    // host's own instructions.
+    const [instructions] = await tx
+      .insert(assistantInstructionVersion)
+      .values({ workspaceId, text: DEMO_ASSISTANT_INSTRUCTIONS, createdBy: owner.id, createdAt })
+      .returning({ id: assistantInstructionVersion.id });
+    await tx.insert(assistantSettings).values({
+      workspaceId,
+      instructionVersionId: instructions!.id,
+      updatedBy: owner.id,
+    });
+    // Spec 026 FR-024: requests reach the host by WhatsApp; a number nobody has, and a fictional
+    // address.
     await tx.insert(workspaceContact).values({
       workspaceId,
-      whatsappNumber: "50688880000",
+      whatsappNumber: DEMO_PHONE,
       whatsappEnabled: true,
       email: "pedidos@example.com",
       emailEnabled: false,
@@ -269,8 +319,10 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
     const photo = guidePhotos(tx, deps.storage, photos, { workspaceId, ownerId: owner.id });
 
     const results: DemoSeedResult["properties"] = [];
-    // The houses near the network's businesses; Casa Demo Completa keeps no purchase history.
+    // The houses near the network's businesses. Casa Demo Completa keeps no purchase history, only
+    // today's purchase and redemption on its current stay (spec 037 FR-004).
     const houses: { id: string; key: "brisa" | "loft" }[] = [];
+    let currentStayId = "";
     let stayCount = 0;
 
     // Spec 031b FR-010: «Parqueo y transporte», published before the houses that inherit it.
@@ -286,7 +338,8 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
         photo,
       });
       stayCount += built.stays;
-      if (content.key !== "completa") houses.push({ id: built.propertyId, key: content.key });
+      if (content.key === "completa") currentStayId = built.currentStayId;
+      else houses.push({ id: built.propertyId, key: content.key });
       results.push({ name: content.name, guideUrl: `${guideUrl}/g/${built.publicId}` });
     }
     await seedStayCodes(tx, workspaceId);
@@ -298,8 +351,10 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
       now,
       network,
       properties: houses,
+      currentStayId,
       storage: deps.storage,
     });
+    await seedRedemption(tx, { workspaceId, network, stayId: currentStayId });
     stayCount += history.addedStays;
     await seedBookings(tx, { workspaceId, ownerId: owner.id, now, network, properties: houses });
     await seedStatements(tx, { history, now, staffUserId: input.staffUserId });
@@ -449,7 +504,7 @@ async function buildProperty(
     /** Stores a guide photo once for the workspace and returns its media (spec 031b US5). */
     photo: (file: string) => Promise<string>;
   },
-): Promise<{ publicId: string; propertyId: string; stays: number }> {
+): Promise<{ publicId: string; propertyId: string; currentStayId: string; stays: number }> {
   const { content, workspaceId, ownerId, now, createdAt, shared, photo } = input;
   const offset = zoneOffset(now, content.timeZone);
   const day = (offsetDays: number) => localDate(now, content.timeZone, offsetDays);
@@ -467,6 +522,12 @@ async function buildProperty(
       latitude: content.pin.latitude,
       longitude: content.pin.longitude,
       country: "CR",
+      districtCode: content.districtCode,
+      healthCenterName: content.healthCenter.name,
+      healthCenterPhone: DEMO_PHONE,
+      healthCenterHours: content.healthCenter.hours,
+      healthCenterLatitude: content.healthCenter.pin.latitude,
+      healthCenterLongitude: content.healthCenter.pin.longitude,
       timeZone: content.timeZone,
       checkInTime: content.checkInTime,
       checkoutTime: content.checkoutTime,
@@ -475,6 +536,7 @@ async function buildProperty(
       setupStatus: "ready",
       source: "manual",
       coverMediaId: await photo(content.cover),
+      coverAlt: content.coverAlt,
       createdBy: ownerId,
       createdAt,
     })
@@ -500,8 +562,9 @@ async function buildProperty(
       );
   }
 
-  // Locked fields: the door code (a keybox house's keybox code) is vault ciphertext bound to its
-  // row (SEC-06); the Wi-Fi password is public by design.
+  // Locked fields: the house's code (its keybox's, its gate's or its door's) is vault ciphertext
+  // bound to its row (SEC-06); the Wi-Fi password is public by design.
+  const code = CODE_OF[content.checkIn.method];
   const doorId = randomUUID();
   const door = await vault.encrypt(
     store,
@@ -514,8 +577,8 @@ async function buildProperty(
       id: doorId,
       workspaceId,
       propertyId,
-      kind: content.checkIn ? "lockbox_code" : "door_code",
-      label: content.checkIn ? "Código de caja de llaves" : "Código de la puerta",
+      kind: code.kind,
+      label: code.label,
       valueCiphertext: door.ciphertext,
       dataKeyId: door.dataKeyId,
       source: "host",
@@ -536,19 +599,18 @@ async function buildProperty(
       updatedBy: ownerId,
     },
   ]);
-  // Spec 031b FR-010: the house data behind the guest's check-in and Wi-Fi cards.
-  if (content.checkIn) {
-    await tx
-      .update(property)
-      .set({
-        accessMethod: content.checkIn.method,
-        checkInNote: content.checkIn.note,
-        lockboxCodeFieldId: doorId,
-        wifiNetwork: content.wifiNetwork,
-        wifiPasswordFieldId: wifiId,
-      })
-      .where(eq(property.id, propertyId));
-  }
+  // The house data behind the guest's check-in and Wi-Fi cards (spec 031b FR-010, spec 037).
+  await tx
+    .update(property)
+    .set({
+      accessMethod: content.checkIn.method,
+      checkInNote: content.checkIn.note,
+      lockboxCodeFieldId: code.kind === "lockbox_code" ? doorId : null,
+      gateCodeFieldId: code.kind === "gate_code" ? doorId : null,
+      wifiNetwork: content.wifiNetwork,
+      wifiPasswordFieldId: wifiId,
+    })
+    .where(eq(property.id, propertyId));
 
   // Section items in Spanish (the source) and English (reviewed).
   const sections = await tx
@@ -570,6 +632,9 @@ async function buildProperty(
       ),
     );
   const reviewedAt = new Date(createdAt.getTime() + DAY_MS);
+  const secondVersionAt = new Date(now.getTime() - SECOND_VERSION_DAYS_AGO * DAY_MS);
+  /** The items the second version added, by ID, with their block. */
+  const later = new Map<string, string>();
   const draft: DraftSection[] = [];
   for (const section of sections) {
     const kind = section.kind as keyof DemoProperty["sections"];
@@ -594,41 +659,44 @@ async function buildProperty(
     const entries = content.sections[kind] ?? [];
     for (const [index, entry] of entries.entries()) {
       const itemId = randomUUID();
-      const position = 10 + index;
-      await tx.insert(guideItem).values({
+      const itemKind = entry.recommendation ? "recommendation" : entry.step ? "step" : "text";
+      const common = {
         id: itemId,
+        kind: itemKind,
+        position: 10 + index,
+        source: "host",
+        sourceLanguage: "es",
+        topics: entry.topics ?? [],
+        mediaId: entry.step?.photo ? await photo(entry.step.photo) : null,
+        recommendation: entry.recommendation ?? null,
+      } as const;
+      await tx.insert(guideItem).values({
+        ...common,
         workspaceId,
         sectionId: section.id,
-        kind: "text",
-        position,
-        source: "host",
-        reviewedAt,
+        reviewedAt: entry.addedLater ? secondVersionAt : reviewedAt,
         reviewedBy: ownerId,
-        sourceLanguage: "es",
-        topics: entry.topics ?? [],
       });
-      const docs = await writeItemTexts(tx, workspaceId, itemId, entry, {
-        door: doorId,
-        wifi: wifiId,
-      });
+      // A local tip is its name, address and category, with no text of its own.
+      const docs = entry.recommendation
+        ? null
+        : await writeItemTexts(tx, workspaceId, itemId, entry, { door: doorId, wifi: wifiId });
+      if (entry.addedLater) later.set(itemId, section.id);
       items.push({
-        id: itemId,
-        kind: "text",
-        position,
-        source: "host",
+        ...common,
         reviewed: true,
-        sourceLanguage: "es",
-        topics: entry.topics ?? [],
-        texts: {
-          es: { doc: docs.es, origin: "source", state: "current" },
-          en: { doc: docs.en, origin: "reviewed", state: "current" },
-        },
+        texts: docs
+          ? {
+              es: { doc: docs.es, origin: "source", state: "current" },
+              en: { doc: docs.en, origin: "reviewed", state: "current" },
+            }
+          : {},
       });
     }
     // Image items after the block's texts, as a host adds a photo to a block.
     for (const [index, file] of (content.images?.[kind] ?? []).entries()) {
       const itemId = randomUUID();
-      const position = 30 + index;
+      const position = 60 + index;
       const mediaId = await photo(file);
       await tx.insert(guideItem).values({
         id: itemId,
@@ -664,32 +732,42 @@ async function buildProperty(
     });
   }
 
-  const snapshot = buildSnapshot({
-    languages: ["es", "en"],
-    sections: draft,
-    sharedBlocks: [shared.block],
-    links: shared.inherits ? {} : { [shared.block.blockId]: "exclude" },
-  });
-  const [version] = await tx
-    .insert(guideVersion)
-    .values({
-      workspaceId,
-      guideId,
-      number: 1,
-      cause: "publish",
-      snapshot,
-      snapshotSchema: SNAPSHOT_SCHEMA,
+  // The guide as first published, and as it is now when the host added items later.
+  const versions = [{ publishedAt: reviewedAt, without: later }];
+  if (later.size > 0) versions.push({ publishedAt: secondVersionAt, without: new Map() });
+  let publishedVersionId = "";
+  for (const [index, entry] of versions.entries()) {
+    const snapshot = buildSnapshot({
       languages: ["es", "en"],
-      publishedBy: ownerId,
-      publishedAt: reviewedAt,
-    })
-    .returning({ id: guideVersion.id });
+      sections: draft.map((section) => ({
+        ...section,
+        items: section.items.filter((item) => !entry.without.has(item.id)),
+      })),
+      sharedBlocks: [shared.block],
+      links: shared.inherits ? {} : { [shared.block.blockId]: "exclude" },
+    });
+    const [version] = await tx
+      .insert(guideVersion)
+      .values({
+        workspaceId,
+        guideId,
+        number: index + 1,
+        cause: "publish",
+        snapshot,
+        snapshotSchema: SNAPSHOT_SCHEMA,
+        languages: ["es", "en"],
+        publishedBy: ownerId,
+        publishedAt: entry.publishedAt,
+      })
+      .returning({ id: guideVersion.id });
+    publishedVersionId = version!.id;
+  }
   await tx
     .update(guide)
     .set({
       status: "published",
-      publishedVersionId: version!.id,
-      publishedAt: reviewedAt,
+      publishedVersionId,
+      publishedAt: versions.at(-1)!.publishedAt,
       publishedBy: ownerId,
       hasUnpublishedChanges: false,
       draftState: "ready",
@@ -700,8 +778,10 @@ async function buildProperty(
   const publicId = encodePropertyLinkId(randomBytes(17));
   await tx.insert(guideLink).values({ workspaceId, propertyId, publicId, createdBy: ownerId });
 
-  const extraPhotos: string[] = [];
-  for (const entry of content.extras) extraPhotos.push(await photo(entry.photo));
+  const extraPhotos: (string | null)[] = [];
+  for (const entry of content.extras) {
+    extraPhotos.push(entry.photo ? await photo(entry.photo) : null);
+  }
   const extras = await tx
     .insert(extra)
     .values(
@@ -714,9 +794,14 @@ async function buildProperty(
         price: entry.price,
         currency: "USD" as const,
         needsDate: entry.needsDate,
+        needsTime: entry.needsTime ?? false,
+        leadTimeHours: entry.leadTimeHours ?? 0,
+        preApproved: entry.preApproved ?? false,
+        turnover: entry.turnover ?? null,
+        visible: entry.visible ?? true,
         maxPerStay: entry.maxPerStay,
         position,
-        mediaId: extraPhotos[position]!,
+        mediaId: extraPhotos[position],
         updatedBy: ownerId,
       })),
     )
@@ -727,9 +812,11 @@ async function buildProperty(
     today: now,
     questionsPerDay: content.questionsPerDay,
     guestNames: DEMO_GUEST_NAMES,
-    extras: content.extras.length,
+    // The extras a past stay asked for: the first ones, which every guest sees and which take a day.
+    extras: content.extras.filter((entry) => entry.needsDate && entry.visible !== false).length,
     maxGuests: content.maxGuests,
   });
+  if (content.key === "completa") pinQuestions(plan.days);
 
   // Stays: the history's past stays, then the current one (yesterday to three days from now, in the
   // property's time zone, so its link works now) and an upcoming one.
@@ -742,16 +829,21 @@ async function buildProperty(
       openedAt: entry.openedGuide
         ? localInstant(day(-entry.checkInDaysAgo), 16, 10 + (index % 40), offset)
         : null,
-      requests: entry.requests,
+      requests: [
+        ...entry.requests,
+        ...(content.key === "completa" ? OTHER_REQUESTS.slice(index, index + 1) : []),
+      ] as StayRequest[],
+      channel: null,
       role: "past" as const,
     })),
     {
       checkIn: day(-1),
-      checkout: day(3),
+      checkout: day(content.currentStayDays ?? 3),
       guestName: STAY_GUESTS[content.key][0],
       guestCount: Math.min(2, content.maxGuests),
       openedAt: new Date(now.getTime() - 20 * 3_600_000),
-      requests: [] as { extra: number; status: "confirmed" | "declined" }[],
+      requests: [] as StayRequest[],
+      channel: null,
       role: "current" as const,
     },
     {
@@ -760,10 +852,22 @@ async function buildProperty(
       guestName: STAY_GUESTS[content.key][1],
       guestCount: Math.min(4, content.maxGuests),
       openedAt: null,
-      requests: [] as { extra: number; status: "confirmed" | "declined" }[],
+      requests: [] as StayRequest[],
+      channel: null,
       role: "upcoming" as const,
     },
+    ...(content.upcomingStays ?? []).map((entry) => ({
+      checkIn: day(entry.inDays),
+      checkout: day(entry.inDays + entry.nights),
+      guestName: entry.guest?.name ?? null,
+      guestCount: entry.guest?.count ?? null,
+      openedAt: null,
+      requests: [] as StayRequest[],
+      channel: entry.channel,
+      role: "later" as const,
+    })),
   ];
+  const channelOf = (index: number) => stays[index]!.channel ?? CHANNELS[index % CHANNELS.length]!;
   const stayRows = await tx
     .insert(stay)
     .values(
@@ -773,30 +877,30 @@ async function buildProperty(
         source: "manual" as const,
         checkInDate: entry.checkIn,
         checkoutDate: entry.checkout,
-        channel: CHANNELS[index % CHANNELS.length]!,
+        channel: channelOf(index),
         guestCount: entry.guestCount,
         guestName: entry.guestName,
         // Feature 018: typed by the host, and a fictional Airbnb code on Airbnb stays.
-        guestDetailsSource: "host" as const,
+        guestDetailsSource: entry.guestName ? ("host" as const) : null,
         bookingReference:
-          CHANNELS[index % CHANNELS.length] === "Airbnb"
-            ? `HMDEMO${String(index + 1).padStart(4, "0")}`
-            : null,
+          channelOf(index) === "Airbnb" ? `HMDEMO${String(index + 1).padStart(4, "0")}` : null,
         createdBy: ownerId,
         guideOpenedAt: entry.openedAt,
       })),
     )
     .returning({ id: stay.id });
-  const currentStayId = stayRows[stays.length - 2]!.id;
+  const idOf = (role: "current" | "upcoming") =>
+    stayRows[stays.findIndex((entry) => entry.role === role)]!.id;
+  const currentStayId = idOf("current");
 
-  // Stay links for the current and upcoming stays: the token is generated, hashed, and encrypted
+  // Stay links for the current and next stays: the token is generated, hashed, and encrypted
   // here, then dropped; staff copy the link from the portal (FR-028, AC-SEC-003).
   // Casa Demo Completa also gets one for its last ended stay, so staging can open an ended stay's page.
   const ended = stays
     .map((entry, index) => ({ checkout: entry.checkout, index }))
     .filter((entry, index) => stays[index]!.role === "past" && entry.checkout <= day(0))
     .sort((a, b) => b.checkout.localeCompare(a.checkout))[0];
-  const linked = [currentStayId, stayRows[stays.length - 1]!.id];
+  const linked = [currentStayId, idOf("upcoming")];
   if (content.key === "completa" && ended) linked.push(stayRows[ended.index]!.id);
   for (const stayId of linked) {
     const id = randomUUID();
@@ -818,7 +922,8 @@ async function buildProperty(
     });
   }
 
-  // Requests: the past stays' answered ones, and one waiting on the current stay.
+  // Requests: the past stays' answered ones, and one waiting on the current stay. They count as
+  // notified, so the worker doesn't email the host about them (spec 037 FR-009).
   const requestCounts = new Map<string, number>();
   const count = (date: string, status: string) =>
     requestCounts.set(`${date}|${status}`, (requestCounts.get(`${date}|${status}`) ?? 0) + 1);
@@ -826,6 +931,7 @@ async function buildProperty(
   stays.forEach((entry, index) => {
     for (const request of entry.requests) {
       const chosen = content.extras[request.extra]!;
+      const answered = ANSWERED_BY_HOST.has(request.status);
       const madeAt = localInstant(entry.checkIn, 18, 5, offset);
       requestRows.push({
         workspaceId,
@@ -837,18 +943,26 @@ async function buildProperty(
         price: chosen.price,
         currency: "USD",
         requestedDate: entry.checkIn,
+        requestedTime: chosen.needsTime ? "14:00" : null,
         status: request.status,
-        reasonCode: request.status === "declined" ? "fully_booked" : null,
+        reasonCode:
+          request.status === "declined"
+            ? "fully_booked"
+            : request.status === "host_cancelled"
+              ? "unavailable"
+              : null,
         channel: index % 2 === 0 ? "whatsapp" : "email",
-        answeredBy: ownerId,
-        answeredAt: new Date(madeAt.getTime() + 2 * 3_600_000),
+        answeredBy: answered ? ownerId : null,
+        answeredAt: answered ? new Date(madeAt.getTime() + 2 * 3_600_000) : null,
         expiresAt: new Date(madeAt.getTime() + DAY_MS),
         createdAt: madeAt,
+        notifiedAt: madeAt,
       });
       count(entry.checkIn, "waiting");
       count(entry.checkIn, request.status);
     }
   });
+  const waitingSince = new Date(now.getTime() - 2 * 3_600_000);
   const cleaning = content.extras.findIndex((entry) => entry.name.en === "Extra cleaning");
   requestRows.push({
     workspaceId,
@@ -864,7 +978,8 @@ async function buildProperty(
     note: "Por la mañana, si es posible.",
     channel: "whatsapp",
     expiresAt: new Date(now.getTime() + 2 * DAY_MS),
-    createdAt: new Date(now.getTime() - 2 * 3_600_000),
+    createdAt: waitingSince,
+    notifiedAt: waitingSince,
   });
   count(day(0), "waiting");
   if (requestRows.length > 0) await tx.insert(serviceRequest).values(requestRows);
@@ -911,7 +1026,10 @@ async function buildProperty(
       date,
       offset,
       now,
+      ownerId,
       questions: entry.questions,
+      answeredIn: [...later].map(([itemId, sectionId]) => ({ itemId, sectionId }))[0] ?? null,
+      resolvedAt: secondVersionAt,
     });
     const replies = aiReplies(entry.questions);
     if (replies > 0) usage.set(date, { replies, cost: replies * 41_000 });
@@ -929,7 +1047,29 @@ async function buildProperty(
     );
   }
 
-  return { publicId, propertyId, stays: stays.length };
+  return { publicId, propertyId, currentStayId, stays: stays.length };
+}
+
+/**
+ * Puts `DEMO_PINNED_QUESTIONS` in the house's history. The host answered the plug adapter one in the
+ * guide's second version: earlier ones are saved with it, and nobody asks it unanswered again.
+ */
+function pinQuestions(days: PropertyHistory["days"]): void {
+  const scenarioOf = (reason: string) =>
+    DEMO_QUESTIONS.findIndex((question) => question.reason === reason);
+  const adapter = scenarioOf("not_confident");
+  for (const day of days) {
+    day.questions = day.questions
+      .filter((question) => question.scenario !== adapter || day.daysAgo > SECOND_VERSION_DAYS_AGO)
+      .map((question) =>
+        question.scenario === adapter ? { ...question, resolution: "saved" as const } : question,
+      );
+    for (const pinned of DEMO_PINNED_QUESTIONS) {
+      if (pinned.daysAgo !== day.daysAgo) continue;
+      const { reason, language, hour, resolution } = pinned;
+      day.questions.push({ scenario: scenarioOf(reason), language, hour, resolution });
+    }
+  }
 }
 
 async function addQuestions(
@@ -940,7 +1080,11 @@ async function addQuestions(
     date: string;
     offset: string;
     now: Date;
+    ownerId: string;
     questions: readonly PlannedQuestion[];
+    /** The guide item a saved answer went into. */
+    answeredIn: { itemId: string; sectionId: string } | null;
+    resolvedAt: Date;
   },
 ): Promise<void> {
   const { workspaceId, propertyId } = input;
@@ -995,18 +1139,31 @@ async function addQuestions(
       ])
       .returning({ id: chatMessage.id });
     const answered = !held;
-    await tx.insert(agentTrace).values({
+    const [trace] = await tx
+      .insert(agentTrace)
+      .values({
+        workspaceId,
+        conversationId,
+        guestMessageId: guestMessage!.id,
+        replyMessageId: answered ? reply!.id : null,
+        classification: { topic: scenario.topic },
+        decision: scenario.decision,
+        reason: scenario.reason as (typeof agentTrace.$inferInsert)["reason"],
+        answerKind: answered ? "grounded" : null,
+        model: "demo",
+        costUsdMicros: held ? 0 : 41_000,
+        createdAt: repliedAt,
+      })
+      .returning({ id: agentTrace.id });
+    if (!planned.resolution) continue;
+    const saved = planned.resolution === "saved";
+    await tx.insert(questionResolution).values({
+      traceId: trace!.id,
       workspaceId,
-      conversationId,
-      guestMessageId: guestMessage!.id,
-      replyMessageId: answered ? reply!.id : null,
-      classification: { topic: scenario.topic },
-      decision: scenario.decision,
-      reason: scenario.reason as (typeof agentTrace.$inferInsert)["reason"],
-      answerKind: answered ? "grounded" : null,
-      model: "demo",
-      costUsdMicros: held ? 0 : 41_000,
-      createdAt: repliedAt,
+      outcome: planned.resolution,
+      ...(saved ? { ...input.answeredIn, published: true } : {}),
+      resolvedBy: input.ownerId,
+      resolvedAt: input.resolvedAt,
     });
   }
 }

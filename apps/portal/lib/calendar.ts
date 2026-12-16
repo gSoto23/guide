@@ -58,6 +58,35 @@ export function weekdayIndex(date: string): number {
   return (day + 6) % 7;
 }
 
+/** "noviembre de 2026" → "Noviembre de 2026": only the first letter, as Spanish writes dates. */
+function upperFirst(text: string): string {
+  return text.charAt(0).toLocaleUpperCase() + text.slice(1);
+}
+
+/** The month bar's title in a language: «Septiembre de 2026», "September 2026". */
+export function monthTitle(locale: string, month: Month): string {
+  return upperFirst(
+    new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(
+      new Date(Date.UTC(month.year, month.month - 1, 15)),
+    ),
+  );
+}
+
+/**
+ * Every month title of a year: the month bar stacks them in one slot, so the slot is as wide as
+ * the longest and the arrows never move (spec 036a FR-008).
+ */
+export function monthTitles(locale: string, year: number): string[] {
+  return Array.from({ length: 12 }, (_, index) => monthTitle(locale, { year, month: index + 1 }));
+}
+
+/** The month's Saturdays and Sundays, as day numbers, for the timeline's shaded columns. */
+export function weekendDays(month: Month): number[] {
+  return daysInMonth(month)
+    .filter((date) => weekdayIndex(date) >= 5)
+    .map((date) => Number(date.slice(8, 10)));
+}
+
 function addDays(date: string, days: number): string {
   const time = new Date(`${date}T00:00:00Z`).getTime() + days * 86_400_000;
   return new Date(time).toISOString().slice(0, 10);
@@ -93,23 +122,43 @@ export function barSpan(
   };
 }
 
-export interface AgendaDay {
-  date: string;
-  arrivals: CalendarStay[];
-  staying: CalendarStay[];
-  departures: CalendarStay[];
+interface AgendaEntry {
+  kind: "arrival" | "departure" | "inHouse";
+  stay: CalendarStay;
 }
 
-/** The month's days that have arrivals, departures, or stays in progress, in order. */
+export interface AgendaDay {
+  date: string;
+  entries: AgendaEntry[];
+}
+
+/**
+ * The phone list (spec 036a FR-012): a stay shows on its arrival day and its departure day only,
+ * never on the nights between; one that covers the whole month shows once, on the 1st, as «En
+ * casa». Departures come before arrivals on the same day (the house empties first).
+ */
 export function agenda(stays: readonly CalendarStay[], month: Month): AgendaDay[] {
-  return daysInMonth(month)
+  const days = daysInMonth(month);
+  const first = days[0]!;
+  const last = days[days.length - 1]!;
+  return days
     .map((date) => ({
       date,
-      arrivals: stays.filter((stay) => stay.checkInDate === date),
-      departures: stays.filter((stay) => stay.checkoutDate === date),
-      staying: stays.filter((stay) => stay.checkInDate < date && stay.checkoutDate > date),
+      entries: [
+        ...stays
+          .filter((stay) => stay.checkoutDate === date)
+          .map((stay) => ({ kind: "departure" as const, stay })),
+        ...stays
+          .filter((stay) => stay.checkInDate === date)
+          .map((stay) => ({ kind: "arrival" as const, stay })),
+        ...(date === first
+          ? stays
+              .filter((stay) => stay.checkInDate < first && stay.checkoutDate > last)
+              .map((stay) => ({ kind: "inHouse" as const, stay }))
+          : []),
+      ],
     }))
-    .filter((day) => day.arrivals.length + day.departures.length + day.staying.length > 0);
+    .filter((day) => day.entries.length > 0);
 }
 
 /** The month's stays on one day (nights only), for the property month grid. */
@@ -141,6 +190,12 @@ export function loadFilters(): CalendarFilters {
   } catch {
     return DEFAULT_FILTERS;
   }
+}
+
+/** How many filters are on, for the phone's «Filtros · 2» (spec 036a FR-013). */
+export function activeFilters(filters: CalendarFilters): number {
+  return [filters.propertyId !== "", filters.channel !== "", filters.cancelled].filter(Boolean)
+    .length;
 }
 
 export function saveFilters(filters: CalendarFilters): void {

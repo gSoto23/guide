@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gte, sql } from "drizzle-orm";
 import { printHouseAddress } from "@guidesk/domain/cr-divisions";
 import {
   chatUsageDaily,
@@ -19,6 +19,7 @@ import {
 import {
   allPassed,
   checkAnswer,
+  costaRicaDate,
   decideAfterAnswer,
   decideBeforeAnswer,
   emergencyNumberFor,
@@ -27,6 +28,7 @@ import {
   greetingReply,
   holdingReply,
   hostDisplayName,
+  monthBounds,
   pointerReply,
   pointerSectionKind,
   renderKnowledge,
@@ -216,26 +218,28 @@ export interface UsageNow {
 }
 
 /**
- * Today's (UTC) model replies for the property and the whole workspace (feature 005 R8), the
- * workspace's replies this UTC month (feature 011 R3), and its top-up balance (feature 019).
+ * Today's model replies for the property and the whole workspace (feature 005 R8), the workspace's
+ * replies this month (feature 011 R3), and its top-up balance (feature 019). Days and months are
+ * Costa Rica's (spec 035 FR-037); rows counted before that keep their UTC day (V2a-3).
  */
 export async function usageToday(
   db: Database,
   workspaceId: string,
   propertyId: string,
+  now: Date = new Date(),
 ): Promise<UsageNow> {
-  const today = sql`(now() AT TIME ZONE 'utc')::date`;
+  const today = costaRicaDate(now);
   const [row] = await db
     .select({
-      property: sql<number>`coalesce(sum(${chatUsageDaily.replies}) FILTER (WHERE ${chatUsageDaily.propertyId} = ${propertyId} AND ${chatUsageDaily.day} = ${today}), 0)::int`,
-      workspace: sql<number>`coalesce(sum(${chatUsageDaily.replies}) FILTER (WHERE ${chatUsageDaily.day} = ${today}), 0)::int`,
+      property: sql<number>`coalesce(sum(${chatUsageDaily.replies}) FILTER (WHERE ${chatUsageDaily.propertyId} = ${propertyId} AND ${chatUsageDaily.day} = ${today}::date), 0)::int`,
+      workspace: sql<number>`coalesce(sum(${chatUsageDaily.replies}) FILTER (WHERE ${chatUsageDaily.day} = ${today}::date), 0)::int`,
       month: sql<number>`coalesce(sum(${chatUsageDaily.replies}), 0)::int`,
     })
     .from(chatUsageDaily)
     .where(
       and(
         eq(chatUsageDaily.workspaceId, workspaceId),
-        sql`${chatUsageDaily.day} >= date_trunc('month', now() AT TIME ZONE 'utc')::date`,
+        gte(chatUsageDaily.day, monthBounds(now).firstDay),
       ),
     );
   return {
@@ -263,23 +267,26 @@ function budgetStop(
 }
 
 /**
- * Adds one model reply to today's usage; `db` may be a transaction. When the month's replies,
- * this one included, are above the workspace's allowance, the reply is paid from the oldest open
- * top-up and counted in `top_up_replies` (feature 019 FR-006, research R4). With no top-up reply
- * left it is counted in the month only (a reply already in flight).
+ * Adds one model reply to today's usage, on its Costa Rica day (spec 035 FR-037); `db` may be a
+ * transaction. When the month's replies, this one included, are above the workspace's allowance,
+ * the reply is paid from the oldest open top-up and counted in `top_up_replies` (feature 019
+ * FR-006, research R4). With no top-up reply left it is counted in the month only (a reply already
+ * in flight).
  */
 export async function recordUsage(
   db: Database | Transaction,
   workspaceId: string,
   propertyId: string,
   usage: AgentUsage,
+  now: Date = new Date(),
 ): Promise<void> {
+  const today = costaRicaDate(now);
   await db
     .insert(chatUsageDaily)
     .values({
       workspaceId,
       propertyId,
-      day: sql`(now() AT TIME ZONE 'utc')::date`,
+      day: today,
       replies: 1,
       costUsdMicros: usage.costUsdMicros,
     })
@@ -298,7 +305,7 @@ export async function recordUsage(
     .where(
       and(
         eq(chatUsageDaily.workspaceId, workspaceId),
-        sql`${chatUsageDaily.day} >= date_trunc('month', now() AT TIME ZONE 'utc')::date`,
+        gte(chatUsageDaily.day, monthBounds(now).firstDay),
       ),
     );
   if (Number(month?.replies ?? 0) <= replyLimit(inputs).limit) return;
@@ -306,12 +313,7 @@ export async function recordUsage(
   await db
     .update(chatUsageDaily)
     .set({ topUpReplies: sql`${chatUsageDaily.topUpReplies} + 1` })
-    .where(
-      and(
-        eq(chatUsageDaily.propertyId, propertyId),
-        sql`${chatUsageDaily.day} = (now() AT TIME ZONE 'utc')::date`,
-      ),
-    );
+    .where(and(eq(chatUsageDaily.propertyId, propertyId), eq(chatUsageDaily.day, today)));
 }
 
 async function knowledgeInput(

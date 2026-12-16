@@ -69,6 +69,9 @@ writeFileSync(join(out, manifest["chat.css"]), chatCss);
 // The service worker keeps a stable path (/sw.js); browsers check it for updates on every visit.
 writeFileSync(join(out, "sw.js"), await bundle("src/client/sw.ts"));
 
+// Spec 036b FR-041: each icon under a content-hashed name, which pages and the manifest link, so
+// a changed icon gets a new address that no browser or saved copy has. The fixed names stay for
+// installed guides whose saved manifest points at them.
 for (const icon of [
   "favicon.svg",
   "icon-192.png",
@@ -76,7 +79,12 @@ for (const icon of [
   "icon-maskable-512.png",
   "apple-touch-icon.png",
 ]) {
-  copyFileSync(join(repo, "docs", "brand", "icons", icon), join(out, "icons", icon));
+  const source = join(repo, "docs", "brand", "icons", icon);
+  copyFileSync(source, join(out, "icons", icon));
+  const dot = icon.lastIndexOf(".");
+  manifest[`icons/${icon}`] =
+    `assets/${icon.slice(0, dot)}.${hash(readFileSync(source))}${icon.slice(dot)}`;
+  copyFileSync(source, join(out, manifest[`icons/${icon}`]!));
 }
 
 writeFileSync(join(out, "assets-manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -12,6 +11,7 @@ import { HouseSummary } from "./house-summary";
 import { PropertyCoverCard } from "./property-cover";
 import { SetupSteps } from "./setup-steps";
 import { LoadingSkeleton } from "../loading-skeleton";
+import { BackLink } from "../shell/back-link";
 
 // Loaded after the facts, so the page stays inside its JavaScript budget (plan, Performance).
 // Shown only while editing, so it isn't part of the page's first download (Performance Budget).
@@ -140,23 +140,11 @@ export function PropertyFacts({ locale, propertyId }: { locale: string; property
 
   return (
     <>
-      <p>
-        <Link className="back-link" href={`/${locale}/properties`}>
-          {t("detail.back")}
-        </Link>
-      </p>
-      {/* Feature 017 FR-016: one DOM order (cover, header, body, aside) that reads well on phones;
-          from 1024 px a grid puts the cover and the summary cards in a side column. */}
+      <BackLink href={`/${locale}/properties`} label={t("detail.back")} />
+      {/* One DOM order (header, cover, body, aside): on a phone the name and status come before the
+          photo (spec 036a FR-027); from 1024 px a grid puts the cover and the summary cards in a
+          side column (feature 017 FR-016). */}
       <div className="property-layout">
-        {!removed ? (
-          <div className="property-cover-area">
-            <PropertyCoverCard
-              propertyId={propertyId}
-              cover={property.cover ?? null}
-              canManage={workspace.canManage}
-            />
-          </div>
-        ) : null}
         <div className="property-header">
           <h1>{property.name}</h1>
           <p className="property-meta">
@@ -168,6 +156,15 @@ export function PropertyFacts({ locale, propertyId }: { locale: string; property
             <span className="badge">{t(`source.${property.source}`)}</span>
           </p>
         </div>
+        {!removed ? (
+          <div className="property-cover-area">
+            <PropertyCoverCard
+              propertyId={propertyId}
+              cover={property.cover ?? null}
+              canManage={workspace.canManage}
+            />
+          </div>
+        ) : null}
         <div className="property-body">
           {removed ? (
             <div className="card">

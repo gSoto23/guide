@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { PlanSummary } from "@guidesk/contracts";
-import { aiState, formatMoment } from "@/lib/plan";
+import { aiState, formatRenewal } from "@/lib/plan";
 import { useWorkspace } from "@/lib/use-workspace";
 
 /**
@@ -42,11 +42,11 @@ export function PlanUsageBanner({ locale }: { locale: string }) {
   return (
     <p className={`plan-banner${state === "paused" ? " plan-banner-reached" : ""}`} role="status">
       {state === "paused"
-        ? t("bannerReached", { date: formatMoment(locale, ai.resetsAt) })
+        ? t("bannerReached", { date: formatRenewal(locale, ai.resetsAt) })
         : state === "topUp"
           ? t("bannerTopUp", { left: ai.topUpBalance })
           : t("bannerWarning", { left: ai.limit - ai.used, limit: ai.limit })}{" "}
-      <Link href={`/${locale}/settings#plan`}>{t("link")}</Link>
+      <Link href={`/${locale}/settings/plan`}>{t("link")}</Link>
     </p>
   );
 }

@@ -1,10 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { PageHeader } from "../shell/page-header";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FocusEvent,
+  type MouseEvent,
+} from "react";
 import { useTranslations } from "next-intl";
 import type { CalendarResponse, CalendarStay } from "@guidesk/contracts";
 import {
+  activeFilters,
   agenda,
   barSpan,
   daysInMonth,
@@ -13,22 +23,20 @@ import {
   monthOf,
   monthRange,
   saveFilters,
-  shiftMonth,
   staysOn,
   todayIn,
   weekdayIndex,
+  weekendDays,
   type CalendarFilters,
   type Month,
 } from "@/lib/calendar";
 import { useWorkspace } from "@/lib/use-workspace";
 import { LoadingSkeleton } from "../loading-skeleton";
+import { MonthBar } from "./month-bar";
+import { FilterControls, FiltersSheet } from "./calendar-filters";
+import { CalendarLegend } from "./calendar-legend";
 
-/** "noviembre de 2026" → "Noviembre de 2026": only the first letter, as Spanish writes dates. */
-function upperFirst(text: string): string {
-  return text.charAt(0).toLocaleUpperCase() + text.slice(1);
-}
-
-/** Below this width the calendar is an agenda by day (FR-003). */
+/** Below this width the calendar is a list of arrivals and departures (FR-003, spec 036a US2). */
 const NARROW = "(max-width: 767px)";
 
 function useNarrow(): boolean {
@@ -43,10 +51,22 @@ function useNarrow(): boolean {
   return narrow;
 }
 
+/** A stay's details, shown on hover and focus and read as the bar's name (spec 036a FR-004). */
+interface Tip {
+  lines: string[];
+  left: number;
+  top: number;
+  above: boolean;
+}
+
+type ShowTip = (event: MouseEvent<HTMLElement> | FocusEvent<HTMLElement>, lines: string[]) => void;
+/** Hides the details: at once (blur), or `soon` so the pointer can move onto them (WCAG 1.4.13). */
+type HideTip = (soon?: boolean) => void;
+
 /**
- * The stay calendar (feature 018 US1): every stay Guidesk knows, read-only. All properties as rows
- * of bars on wide screens, one property as a month grid, and an agenda by day on phones. Filters
- * stay on this device. Each stay opens its stay view.
+ * The stay calendar (feature 018 US1, spec 036a): every stay Guidesk knows, read-only. All
+ * properties as rows of bars on wide screens, one property as a month grid, and arrivals and
+ * departures by day on phones. Filters stay on this device. Each stay opens its stay view.
  */
 export function CalendarView({ locale }: { locale: string }) {
   const t = useTranslations("calendar");
@@ -56,9 +76,14 @@ export function CalendarView({ locale }: { locale: string }) {
   const [filters, setFilters] = useState<CalendarFilters>(DEFAULT_FILTERS);
   const [data, setData] = useState<CalendarResponse | null>(null);
   const [failed, setFailed] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  const [tip, setTip] = useState<Tip | null>(null);
+  const hideTimer = useRef<number | undefined>(undefined);
+  const [headerHeight, setHeaderHeight] = useState(0);
+  const toolbar = useRef<HTMLDivElement>(null);
   const api = workspace?.api;
 
-  // A house's «Estadías» tab opens the calendar filtered to it (spec 032a FR-014).
+  // A house’s «Calendario» tab opens the calendar filtered to it (spec 032a FR-014).
   useEffect(() => {
     const saved = loadFilters();
     const propertyId = new URLSearchParams(window.location.search).get("propertyId");
@@ -87,91 +112,93 @@ export function CalendarView({ locale }: { locale: string }) {
     return () => controller.abort();
   }, [api, month, filters]);
 
+  // On a phone the month bar stays under the app's header while the list scrolls (FR-011).
+  useEffect(() => {
+    if (!narrow) return;
+    setHeaderHeight(document.querySelector<HTMLElement>(".app-header")?.offsetHeight ?? 0);
+  }, [narrow]);
+
+  useEffect(() => () => window.clearTimeout(hideTimer.current), []);
+
+  // The details close on scroll and on Escape, like any tooltip (WCAG 1.4.13).
+  useEffect(() => {
+    if (!tip) return;
+    const hide = () => setTip(null);
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") hide();
+    };
+    window.addEventListener("scroll", hide, { capture: true, passive: true });
+    window.addEventListener("keydown", escape);
+    return () => {
+      window.removeEventListener("scroll", hide, { capture: true });
+      window.removeEventListener("keydown", escape);
+    };
+  }, [tip]);
+
   function update(next: CalendarFilters) {
     setFilters(next);
     saveFilters(next);
   }
 
+  // Leaving a bar waits a moment, so the pointer can cross the gap onto the details and stay
+  // there (WCAG 1.4.13, hoverable); leaving the details or the bar's focus hides them.
+  const keepTip = () => window.clearTimeout(hideTimer.current);
+  const hideTip: HideTip = (soon = false) => {
+    keepTip();
+    if (soon) hideTimer.current = window.setTimeout(() => setTip(null), 150);
+    else setTip(null);
+  };
+
+  const showTip: ShowTip = (event, lines) => {
+    keepTip();
+    const rect = event.currentTarget.getBoundingClientRect();
+    const above = rect.bottom + 140 > window.innerHeight;
+    setTip({
+      lines,
+      left: Math.max(8, Math.min(rect.left, window.innerWidth - 328)),
+      top: above ? rect.top - 6 : rect.bottom + 6,
+      above,
+    });
+  };
+
   const channels = useMemo(
     () => [...new Set((data?.stays ?? []).map((stay) => stay.channel))].sort(),
     [data],
   );
-  const title = upperFirst(
-    new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(
-      new Date(Date.UTC(month.year, month.month - 1, 15)),
-    ),
+  const controls = (
+    <FilterControls
+      filters={filters}
+      properties={data?.properties ?? []}
+      channels={channels}
+      onChange={update}
+    />
   );
+  const count = activeFilters(filters);
 
   return (
     <>
-      <h1>{t("title")}</h1>
-      <p className="muted">{t("intro")}</p>
-      <div className="toolbar calendar-toolbar">
-        <div className="calendar-nav">
+      <PageHeader title={t("title")} help={t("intro")} />
+      <div
+        ref={toolbar}
+        className="toolbar calendar-toolbar"
+        style={narrow ? { top: headerHeight } : undefined}
+      >
+        <MonthBar locale={locale} month={month} onMonth={setMonth} />
+        {narrow ? (
           <button
             type="button"
-            className="button button-secondary"
-            aria-label={t("previous")}
-            onClick={() => setMonth(shiftMonth(month, -1))}
+            className="button button-secondary button-small calendar-filters-button"
+            onClick={() => setSheet(true)}
           >
-            ‹
+            {count > 0 ? t("filtersCount", { count }) : t("filters")}
           </button>
-          <h2 className="calendar-month" aria-live="polite">
-            {title}
-          </h2>
-          <button
-            type="button"
-            className="button button-secondary"
-            aria-label={t("next")}
-            onClick={() => setMonth(shiftMonth(month, 1))}
-          >
-            ›
-          </button>
-          <button
-            type="button"
-            className="button button-secondary"
-            onClick={() => setMonth(monthOf(todayIn()))}
-          >
-            {t("today")}
-          </button>
-        </div>
-        <label className="calendar-filter">
-          <span>{t("property")}</span>
-          <select
-            value={filters.propertyId}
-            onChange={(event) => update({ ...filters, propertyId: event.target.value })}
-          >
-            <option value="">{t("allProperties")}</option>
-            {(data?.properties ?? []).map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="calendar-filter">
-          <span>{t("channel")}</span>
-          <select
-            value={filters.channel}
-            onChange={(event) => update({ ...filters, channel: event.target.value })}
-          >
-            <option value="">{t("allChannels")}</option>
-            {channels.map((channel) => (
-              <option key={channel} value={channel}>
-                {channel}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="calendar-check">
-          <input
-            type="checkbox"
-            checked={filters.cancelled}
-            onChange={(event) => update({ ...filters, cancelled: event.target.checked })}
-          />
-          <span>{t("showCancelled")}</span>
-        </label>
+        ) : (
+          controls
+        )}
       </div>
+      {narrow && sheet ? (
+        <FiltersSheet onClose={() => setSheet(false)}>{controls}</FiltersSheet>
+      ) : null}
       {failed ? (
         <p className="alert alert-error" role="alert">
           {t("error")}
@@ -181,34 +208,50 @@ export function CalendarView({ locale }: { locale: string }) {
       ) : data.properties.length === 0 ? (
         <p className="muted">{t("noProperties")}</p>
       ) : narrow ? (
-        <Agenda locale={locale} month={month} stays={data.stays} names={data.properties} />
-      ) : filters.propertyId ? (
-        <MonthGrid locale={locale} month={month} stays={data.stays} />
+        <Agenda
+          locale={locale}
+          month={month}
+          stays={data.stays}
+          names={data.properties}
+          offset={() => headerHeight + (toolbar.current?.offsetHeight ?? 0)}
+        />
       ) : (
-        <Timeline locale={locale} month={month} data={data} />
+        <>
+          {filters.propertyId ? (
+            <MonthGrid locale={locale} month={month} data={data} onTip={showTip} onHide={hideTip} />
+          ) : (
+            <Timeline locale={locale} month={month} data={data} onTip={showTip} onHide={hideTip} />
+          )}
+          <CalendarLegend />
+        </>
       )}
       <p className="muted calendar-note">{t("readOnly")}</p>
-    </>
-  );
-}
-
-function StayLabel({ stay }: { stay: CalendarStay }) {
-  const t = useTranslations("calendar");
-  return (
-    <>
-      <span className="calendar-guest">
-        {stay.guestName ?? t("guestOf", { channel: stay.channel })}
-      </span>
-      {stay.guestCount ? (
-        <span className="calendar-count"> · {t("guests", { count: stay.guestCount })}</span>
+      {tip ? (
+        <div
+          className={`calendar-tip${tip.above ? " calendar-tip-above" : ""}`}
+          style={{ left: tip.left, top: tip.top }}
+          aria-hidden="true"
+          onMouseEnter={keepTip}
+          onMouseLeave={() => hideTip()}
+        >
+          {tip.lines.map((line) => (
+            <span key={line}>{line}</span>
+          ))}
+        </div>
       ) : null}
     </>
   );
 }
 
-/** Marks with a visible symbol and a spoken label, never color alone (FR-023). */
-function Marks({ stay }: { stay: CalendarStay }) {
-  const t = useTranslations("calendar");
+function guestName(t: ReturnType<typeof useTranslations>, stay: CalendarStay): string {
+  return stay.guestName ?? t("guestOf", { channel: stay.channel });
+}
+
+/** Marks with a visible symbol and a label, never color alone (FR-023). */
+function markList(
+  t: ReturnType<typeof useTranslations>,
+  stay: CalendarStay,
+): { symbol: string; label: string }[] {
   const marks: { symbol: string; label: string }[] = [];
   if (stay.status === "cancelled") marks.push({ symbol: "✕", label: t("cancelled") });
   if (stay.mayBeBlock) marks.push({ symbol: "?", label: t("mayBeBlock") });
@@ -225,13 +268,67 @@ function Marks({ stay }: { stay: CalendarStay }) {
     });
   }
   if (stay.marks.linkOpened) marks.push({ symbol: "✓", label: t("markLink") });
+  return marks;
+}
+
+/** The lines of a stay's details: name, house and dates, guests and channel, then its marks. */
+function stayDetails(
+  t: ReturnType<typeof useTranslations>,
+  locale: string,
+  stay: CalendarStay,
+  house: string,
+): string[] {
+  const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" });
+  const date = (value: string) => day.format(new Date(`${value}T12:00:00Z`));
+  return [
+    guestName(t, stay),
+    `${house} · ${date(stay.checkInDate)} → ${date(stay.checkoutDate)}`,
+    stay.guestCount ? `${t("guests", { count: stay.guestCount })} · ${stay.channel}` : stay.channel,
+    ...markList(t, stay).map((mark) => mark.label),
+  ];
+}
+
+function StayLabel({ stay }: { stay: CalendarStay }) {
+  const t = useTranslations("calendar");
+  return (
+    <>
+      <span className="calendar-guest">{guestName(t, stay)}</span>
+      {stay.guestCount ? (
+        <span className="calendar-count"> · {t("guests", { count: stay.guestCount })}</span>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * The marks as symbols on a bar, kept at its right while the name is cut first; the bar's name and
+ * its details carry their labels.
+ */
+function Marks({ stay }: { stay: CalendarStay }) {
+  const t = useTranslations("calendar");
+  const marks = markList(t, stay);
   if (marks.length === 0) return null;
   return (
-    <span className="calendar-marks">
+    <span className="calendar-marks" aria-hidden="true">
       {marks.map((mark) => (
-        <span key={mark.label} className="calendar-mark" title={mark.label}>
-          <span aria-hidden="true">{mark.symbol}</span>
-          <span className="visually-hidden">{mark.label}</span>
+        <span key={mark.label} className="calendar-mark">
+          {mark.symbol}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** The marks as short text chips, on a phone (spec 036a FR-014). */
+function Tags({ stay }: { stay: CalendarStay }) {
+  const t = useTranslations("calendar");
+  const marks = markList(t, stay);
+  if (marks.length === 0) return null;
+  return (
+    <span className="calendar-tags">
+      {marks.map((mark) => (
+        <span key={mark.label} className="calendar-tag">
+          {mark.label}
         </span>
       ))}
     </span>
@@ -248,31 +345,106 @@ function stayClass(stay: CalendarStay): string {
     .join(" ");
 }
 
+/**
+ * A bar or chip that opens the stay; its details show on hover and focus. Its name starts with
+ * the text it shows, then the details (WCAG 2.5.3, label in name).
+ */
+function StayLink({
+  locale,
+  stay,
+  house,
+  className,
+  prefix = "",
+  onTip,
+  onHide,
+}: {
+  locale: string;
+  stay: CalendarStay;
+  house: string;
+  className: string;
+  /** Text shown before the name, such as «Llega: ». */
+  prefix?: string;
+  onTip: ShowTip;
+  onHide: HideTip;
+}) {
+  const t = useTranslations("calendar");
+  const lines = stayDetails(t, locale, stay, house);
+  const marked = markList(t, stay).length > 0;
+  const shown = `${prefix}${guestName(t, stay)}${
+    stay.guestCount ? ` · ${t("guests", { count: stay.guestCount })}` : ""
+  }`;
+  const details = [lines[1], stay.channel, ...markList(t, stay).map((mark) => mark.label)];
+  return (
+    <Link
+      href={`/${locale}/calendar/stays/${stay.id}`}
+      className={marked ? `${className} calendar-bar-marked` : className}
+      aria-label={[shown, ...details].join(", ")}
+      onMouseEnter={(event) => onTip(event, lines)}
+      onFocus={(event) => onTip(event, lines)}
+      onMouseLeave={() => onHide(true)}
+      onBlur={() => onHide()}
+    >
+      <span className="calendar-name">
+        {prefix}
+        <StayLabel stay={stay} />
+      </span>
+      <Marks stay={stay} />
+      {marked ? <span className="calendar-dot" aria-hidden="true" /> : null}
+    </Link>
+  );
+}
+
+/** The shaded weekend columns of a month, as a background for every row (FR-003). */
+function weekendShade(month: Month, days: number): string {
+  const stops = weekendDays(month).flatMap((day) => {
+    const from = ((day - 1) / days) * 100;
+    const to = (day / days) * 100;
+    return [
+      `transparent ${from}%`,
+      `var(--calendar-weekend) ${from}%`,
+      `var(--calendar-weekend) ${to}%`,
+      `transparent ${to}%`,
+    ];
+  });
+  return `linear-gradient(to right, ${stops.join(", ")})`;
+}
+
 function Timeline({
   locale,
   month,
   data,
+  onTip,
+  onHide,
 }: {
   locale: string;
   month: Month;
   data: CalendarResponse;
+  onTip: ShowTip;
+  onHide: HideTip;
 }) {
   const t = useTranslations("calendar");
   const days = daysInMonth(month);
-  const columns = `repeat(${days.length}, minmax(2rem, 1fr))`;
   const today = todayIn();
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: "narrow", timeZone: "UTC" });
+  const style = {
+    "--days": days.length,
+    "--weekends": weekendShade(month, days.length),
+  } as CSSProperties;
   return (
     <div className="calendar-scroll">
-      <div className="calendar-timeline">
+      <div className="calendar-timeline" style={style}>
         <div className="calendar-row calendar-head">
           <span className="calendar-prop" />
-          <div className="calendar-track" style={{ gridTemplateColumns: columns }}>
+          <div className="calendar-track">
             {days.map((day) => (
               <span
                 key={day}
                 className={`calendar-day${day === today ? " calendar-today" : ""}`}
                 aria-hidden="true"
               >
+                <span className="calendar-day-initial">
+                  {weekday.format(new Date(`${day}T12:00:00Z`))}
+                </span>
                 {Number(day.slice(8, 10))}
               </span>
             ))}
@@ -283,7 +455,7 @@ function Timeline({
           return (
             <div key={item.id} className="calendar-row">
               <span className="calendar-prop">{item.name}</span>
-              <ul className="calendar-track" style={{ gridTemplateColumns: columns }}>
+              <ul className="calendar-track">
                 {stays.length === 0 ? <li className="calendar-empty muted">{t("empty")}</li> : null}
                 {stays.map((stay) => {
                   const span = barSpan(stay, month);
@@ -294,14 +466,14 @@ function Timeline({
                       className="calendar-cell"
                       style={{ gridColumn: `${span.start} / ${span.end + 1}` }}
                     >
-                      <Link
-                        href={`/${locale}/calendar/stays/${stay.id}`}
+                      <StayLink
+                        locale={locale}
+                        stay={stay}
+                        house={item.name}
                         className={`${stayClass(stay)}${span.cutStart ? " calendar-cut-start" : ""}${span.cutEnd ? " calendar-cut-end" : ""}`}
-                        aria-label={`${stay.guestName ?? t("guestOf", { channel: stay.channel })}, ${item.name}, ${stay.checkInDate} → ${stay.checkoutDate}`}
-                      >
-                        <StayLabel stay={stay} />
-                        <Marks stay={stay} />
-                      </Link>
+                        onTip={onTip}
+                        onHide={onHide}
+                      />
                     </li>
                   );
                 })}
@@ -317,25 +489,35 @@ function Timeline({
 function MonthGrid({
   locale,
   month,
-  stays,
+  data,
+  onTip,
+  onHide,
 }: {
   locale: string;
   month: Month;
-  stays: CalendarStay[];
+  data: CalendarResponse;
+  onTip: ShowTip;
+  onHide: HideTip;
 }) {
   const t = useTranslations("calendar");
   const days = daysInMonth(month);
   const lead = weekdayIndex(days[0]!);
   const weekdays = Array.from({ length: 7 }, (_, index) =>
-    new Intl.DateTimeFormat(locale, { weekday: "short" }).format(
-      new Date(Date.UTC(2031, 2, 3 + index)),
+    new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(
+      new Date(Date.UTC(2031, 2, 3 + index, 12)),
     ),
   );
   const today = todayIn();
+  const house = (stay: CalendarStay) =>
+    data.properties.find((item) => item.id === stay.propertyId)?.name ?? "";
   return (
     <div className="calendar-grid">
-      {weekdays.map((name) => (
-        <span key={name} className="calendar-weekday" aria-hidden="true">
+      {weekdays.map((name, index) => (
+        <span
+          key={name}
+          className={`calendar-weekday${index >= 5 ? " calendar-weekend" : ""}`}
+          aria-hidden="true"
+        >
           {name}
         </span>
       ))}
@@ -343,24 +525,33 @@ function MonthGrid({
         <span key={`lead-${index}`} className="calendar-blank" aria-hidden="true" />
       ))}
       {days.map((day) => {
-        const on = staysOn(stays, day);
-        const leaving = stays.filter((stay) => stay.checkoutDate === day);
+        const on = staysOn(data.stays, day);
+        const leaving = data.stays.filter((stay) => stay.checkoutDate === day);
+        const classes = [
+          "calendar-date",
+          day === today ? "calendar-today" : "",
+          weekdayIndex(day) >= 5 ? "calendar-weekend" : "",
+        ];
         return (
-          <div key={day} className={`calendar-date${day === today ? " calendar-today" : ""}`}>
+          <div key={day} className={classes.filter(Boolean).join(" ")}>
             <span className="calendar-date-number">{Number(day.slice(8, 10))}</span>
             <ul>
               {on.map((stay) => (
                 <li key={stay.id}>
-                  <Link href={`/${locale}/calendar/stays/${stay.id}`} className={stayClass(stay)}>
-                    {stay.checkInDate === day ? `${t("arrives")}: ` : ""}
-                    <StayLabel stay={stay} />
-                    <Marks stay={stay} />
-                  </Link>
+                  <StayLink
+                    locale={locale}
+                    stay={stay}
+                    house={house(stay)}
+                    className={stayClass(stay)}
+                    prefix={stay.checkInDate === day ? `${t("arrives")}: ` : ""}
+                    onTip={onTip}
+                    onHide={onHide}
+                  />
                 </li>
               ))}
               {leaving.map((stay) => (
-                <li key={`out-${stay.id}`} className="muted">
-                  {t("leaves")}: {stay.guestName ?? t("guestOf", { channel: stay.channel })}
+                <li key={`out-${stay.id}`} className="muted calendar-leaving">
+                  {t("leaves")}: {guestName(t, stay)}
                 </li>
               ))}
             </ul>
@@ -371,52 +562,75 @@ function MonthGrid({
   );
 }
 
+/**
+ * The phone list (spec 036a US2): only days with an arrival or a departure, opening at today (or
+ * the next day with an entry) right under the month bar.
+ */
 function Agenda({
   locale,
   month,
   stays,
   names,
+  offset,
 }: {
   locale: string;
   month: Month;
   stays: CalendarStay[];
   names: { id: string; name: string }[];
+  offset: () => number;
 }) {
   const t = useTranslations("calendar");
   const days = agenda(stays, month);
+  const list = useRef<HTMLOListElement>(null);
+  const scrolled = useRef("");
+  const today = todayIn();
+  const key = `${month.year}-${month.month}`;
+  const isCurrent = key === `${monthOf(today).year}-${monthOf(today).month}`;
   const propertyName = (id: string) => names.find((item) => item.id === id)?.name ?? "";
+
+  useEffect(() => {
+    if (!isCurrent || scrolled.current === key || !list.current) return;
+    scrolled.current = key;
+    const items = [...list.current.querySelectorAll<HTMLElement>("[data-date]")];
+    const target =
+      items.find((item) => (item.dataset.date ?? "") >= today) ?? items[items.length - 1];
+    if (!target) return;
+    const top = target.getBoundingClientRect().top + window.scrollY - offset() - 8;
+    window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
+  }, [isCurrent, key, today, offset, days.length]);
+
   if (days.length === 0) return <p className="muted">{t("empty")}</p>;
-  const groups: ["arrivals" | "staying" | "departures", string][] = [
-    ["arrivals", t("arrives")],
-    ["staying", t("staying")],
-    ["departures", t("leaves")],
-  ];
+  const labels = { arrival: t("arrives"), departure: t("leaves"), inHouse: t("inHouse") };
   return (
-    <ol className="calendar-agenda">
+    <ol className="calendar-agenda" ref={list}>
       {days.map((day) => (
-        <li key={day.date}>
+        <li key={day.date} data-date={day.date}>
           <h3>
-            {upperFirst(
-              new Intl.DateTimeFormat(locale, {
-                weekday: "long",
-                day: "numeric",
-                month: "long",
-                timeZone: "UTC",
-              }).format(new Date(`${day.date}T12:00:00Z`)),
-            )}
+            {new Intl.DateTimeFormat(locale, {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+              timeZone: "UTC",
+            })
+              .format(new Date(`${day.date}T12:00:00Z`))
+              .replace(/^./, (first) => first.toLocaleUpperCase())}
+            {day.date === today ? <span className="calendar-today-badge">{t("today")}</span> : null}
           </h3>
           <ul>
-            {groups.flatMap(([key, label]) =>
-              day[key].map((stay) => (
-                <li key={`${key}-${stay.id}`}>
-                  <Link href={`/${locale}/calendar/stays/${stay.id}`} className={stayClass(stay)}>
-                    <span className="calendar-agenda-kind">{label}</span> <StayLabel stay={stay} />{" "}
-                    · {propertyName(stay.propertyId)}
-                    <Marks stay={stay} />
-                  </Link>
-                </li>
-              )),
-            )}
+            {day.entries.map(({ kind, stay }) => (
+              <li key={`${kind}-${stay.id}`}>
+                <Link
+                  href={`/${locale}/calendar/stays/${stay.id}`}
+                  className={`${stayClass(stay)} calendar-entry`}
+                >
+                  <span className="calendar-agenda-kind">{labels[kind]}</span>
+                  <span>
+                    <StayLabel stay={stay} /> · {propertyName(stay.propertyId)}
+                  </span>
+                  <Tags stay={stay} />
+                </Link>
+              </li>
+            ))}
           </ul>
         </li>
       ))}

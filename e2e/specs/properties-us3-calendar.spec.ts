@@ -41,7 +41,7 @@ async function newPage(browser: Browser): Promise<Page> {
 }
 
 async function signInWithEmail(page: Page, email: string) {
-  await page.getByLabel("Tu email").fill(email);
+  await page.getByLabel("Tu correo").fill(email);
   await page.getByRole("button", { name: "Enviarme un código" }).click();
   await expect(page).toHaveURL(/\/es\/verify/);
   await waitForSubject(email, "Tu código de Guidesk");
@@ -83,7 +83,10 @@ test("quickstart 7 and 8: a calendar feed, a hidden block, and a direct stay", a
   await expect(page.getByText("Puede ser un bloqueo")).toHaveCount(1);
 
   // Hiding a "may be a block" stay survives the next refresh (FR-022, FR-023).
-  await page.getByRole("button", { name: "Ocultar" }).click();
+  // Spec 035: the stay's actions live in its «…» menu.
+  const block = stays.filter({ hasText: "Puede ser un bloqueo" });
+  await block.getByRole("button", { name: /^Más acciones de la estadía/ }).click();
+  await block.getByRole("menuitem", { name: "Ocultar" }).click();
   await expect(page.getByText(/Estadía oculta/)).toBeVisible();
   await expect(stays).toHaveCount(1);
   const hitsBefore = server.hits(FEED);

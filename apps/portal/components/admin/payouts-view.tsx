@@ -11,8 +11,9 @@ import { costaRicaToday } from "@/lib/money";
 import { problemOf } from "@/lib/properties-api";
 import { formatColones, formatLongDay, formatMonth, formatShortDay } from "@/lib/provider/format";
 import { PageHeader } from "../shell/page-header";
+import { StatTile, StatTiles } from "../stat-tile";
 import { useAdminAccessCheck, useAdminWrite } from "./admin-actions";
-import { DemoBadge, IncludeDemo } from "./demo";
+import { AdminFilters, DemoBadge } from "./demo";
 import { MarkPayoutsPaidDialog, PAYOUT_PROBLEMS } from "./payout-dialogs";
 
 type Notice = { kind: "success" | "error"; text: string } | null;
@@ -139,7 +140,7 @@ export function PayoutsPage({ locale }: { locale: string }) {
   return (
     <section aria-labelledby="payouts-title">
       <PageHeader title={t("title")} titleId="payouts-title" help={t("help")} />
-      <IncludeDemo checked={includeDemo} onChange={setIncludeDemo} />
+      <AdminFilters includeDemo={includeDemo} onIncludeDemo={setIncludeDemo} />
       {failed ? <p className="alert alert-error">{t("loadFailed")}</p> : null}
       {notice ? (
         <p
@@ -157,16 +158,15 @@ export function PayoutsPage({ locale }: { locale: string }) {
       {data ? (
         <>
           <p className="muted">{t("payoutOn", { date: formatLongDay(locale, data.payoutOn) })}</p>
-          <div className="metric-grid">
+          <StatTiles>
             {(["ready", "waiting", "rollsOver"] as const).map((key) => (
-              <div key={key} className="metric">
-                <p className="metric-label">
-                  {t(`tiles.${key}`, { count: data.tiles[key].count })}
-                </p>
-                <p className="metric-value">{money(data.tiles[key].amountCrc)}</p>
-              </div>
+              <StatTile
+                key={key}
+                label={t(`tiles.${key}`, { count: data.tiles[key].count })}
+                value={money(data.tiles[key].amountCrc)}
+              />
             ))}
-          </div>
+          </StatTiles>
           {data.hosts.length === 0 ? <p className="muted">{t("empty")}</p> : null}
           {data.hosts.length > 0 ? (
             <>
@@ -185,10 +185,14 @@ export function PayoutsPage({ locale }: { locale: string }) {
                     <tr>
                       <th scope="col">{t("columns.host")}</th>
                       <th scope="col">{t("columns.details")}</th>
-                      <th scope="col">{t("columns.purchases")}</th>
-                      <th scope="col">{t("columns.amount")}</th>
+                      <th scope="col" className="num">
+                        {t("columns.purchases")}
+                      </th>
+                      <th scope="col" className="num">
+                        {t("columns.amount")}
+                      </th>
                       <th scope="col">{t("columns.status")}</th>
-                      <th scope="col">
+                      <th scope="col" className="row-actions">
                         <span className="visually-hidden">{t("columns.actions")}</span>
                       </th>
                     </tr>
@@ -200,10 +204,10 @@ export function PayoutsPage({ locale }: { locale: string }) {
                           {host.name} {host.demo ? <DemoBadge /> : null}
                         </th>
                         <td>{details(host)}</td>
-                        <td>{host.purchases}</td>
-                        <td>{money(host.amountCrc)}</td>
+                        <td className="num">{host.purchases}</td>
+                        <td className="num">{money(host.amountCrc)}</td>
                         <td>{status(host)}</td>
-                        <td>{askButton(host)}</td>
+                        <td className="row-actions">{askButton(host)}</td>
                       </tr>
                     ))}
                   </tbody>

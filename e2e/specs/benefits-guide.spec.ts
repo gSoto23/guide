@@ -8,6 +8,7 @@ import {
 } from "../helpers/benefits";
 import { addStay, propertyLink, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 import { expectNoViolations, expectNoViolationsAtBothSizes } from "../helpers/staff";
+import { expectWholeWords } from "../helpers/text";
 
 /**
  * Spec 028 US2 and US3 (T031, T038): Guidesk Benefits in the guest guide. A house in the e2e zone
@@ -19,6 +20,12 @@ import { expectNoViolations, expectNoViolationsAtBothSizes } from "../helpers/st
  */
 const CODE = /^EAG-[0-9A-Z]{4}-[0-9A-Z]{4}$/;
 const tabs = (guest: Page) => guest.getByRole("navigation", { name: "Secciones de la guía" });
+
+/** Spec 036b SC-003: no «Benefits», «host» or «email» in a Spanish guide page's text. */
+async function expectSpanishWords(guest: Page, where: string) {
+  const text = await guest.locator("body").innerText();
+  expect(text, where).not.toMatch(/\b(Benefits|hosts?|e-?mails?)\b/i);
+}
 
 async function guestPage(browser: Browser, options: { javaScriptEnabled?: boolean } = {}) {
   const context = await browser.newContext({
@@ -69,22 +76,39 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   const guest = await guestPage(browser);
   await guest.goto(shared);
   await expect(guest).toHaveURL(/\/es$/);
-  const home = guest.locator("section.benefit-card");
-  await expect(home.getByRole("heading", { name: "Guidesk Benefits" })).toBeVisible();
+  // Spec 036b GH-6: the home shows the same code card as «Beneficios», with the same QR sheet.
+  const home = guest.locator("section.code-card");
+  await expect(home.locator("#benefits-code")).toBeVisible();
   await expect(home.locator(".benefit-code [translate=no]")).toHaveText(CODE);
-  await tabs(guest).getByRole("link", { name: "Benefits" }).click();
+  await home.getByRole("link", { name: "Mostrar el QR en caja" }).click();
+  const homeQr = guest.getByRole("dialog", { name: "Tu código" });
+  await expect(homeQr.getByRole("img", { name: /^Código QR/ })).toBeVisible();
+  await homeQr.getByRole("button", { name: "Cerrar" }).click();
+  await expect(home.getByRole("link", { name: "Ver comercios con descuento" })).toBeVisible();
+  await expectNoViolations(guest, "guide home with the code card, 375 px");
+  // FR-038: from 1024 px «Llegada» and the code card sit side by side under the cover.
+  await guest.setViewportSize({ width: 1440, height: 900 });
+  const arrival = (await guest.locator("details.arrival").boundingBox())!;
+  const beside = (await home.boundingBox())!;
+  expect(beside.x, "the code card is right of «Llegada»").toBeGreaterThan(
+    arrival.x + arrival.width,
+  );
+  expect(beside.y).toBeLessThan(arrival.y + arrival.height);
+  await guest.setViewportSize({ width: 375, height: 812 });
+  await tabs(guest).getByRole("link", { name: "Beneficios" }).click();
   await expect(guest).toHaveURL(/\/es\/benefits$/);
-  await expect(guest.getByRole("heading", { name: "Guidesk Benefits", level: 1 })).toBeVisible();
+  await expect(guest.getByRole("heading", { name: "Beneficios", level: 1 })).toBeVisible();
+  await expectSpanishWords(guest, "Beneficios");
   await expect(guest.getByText("Descuentos en comercios cerca de la casa")).toBeVisible();
   const card = guest.locator("section.benefit-card");
   const code = (await card.locator(".benefit-code [translate=no]").textContent()) ?? "";
   expect(code).toMatch(CODE);
   // V1-09 (variant B): the card is compact; the QR waits in a sheet behind «Mostrar el QR en caja».
-  await expect(card.getByRole("img", { name: "Código QR de tu código Benefits" })).toHaveCount(0);
+  await expect(card.getByRole("img", { name: "Código QR de tu código de Beneficios" })).toHaveCount(0);
   await expect(card.getByText("Tus puntos se ven con tu enlace de estadía")).toBeVisible();
   await card.getByRole("link", { name: "Mostrar el QR en caja" }).click();
   const qrSheet = guest.getByRole("dialog", { name: "Tu código" });
-  await expect(qrSheet.getByRole("img", { name: "Código QR de tu código Benefits" })).toBeVisible();
+  await expect(qrSheet.getByRole("img", { name: "Código QR de tu código de Beneficios" })).toBeVisible();
   await expect(qrSheet.locator(".benefit-code-large [translate=no]")).toHaveText(code);
   await expect(qrSheet.getByText("Muéstralo en caja antes de pagar")).toBeVisible();
   await expectNoViolations(guest, "Benefits QR sheet");
@@ -95,7 +119,7 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   // The tour is 30 km away: not within the first 10 km.
   await expect(guest.getByRole("link", { name: new RegExp(tour) })).toHaveCount(0);
   // The founder's criterion (V1-09): the businesses show on the first screen, above the tab bar,
-  // at 390 and 1280 px.
+  // at 390 and 1280 px (spec 036b: from 1024 px there is no tab bar, so above the window's edge).
   for (const size of [
     { width: 390, height: 844 },
     { width: 1280, height: 800 },
@@ -103,10 +127,10 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
     await guest.setViewportSize(size);
     await guest.evaluate(() => window.scrollTo(0, 0));
     const first = await guest.locator(".business-card").first().boundingBox();
-    const bar = await tabs(guest).boundingBox();
+    const bar = size.width < 1024 ? await tabs(guest).boundingBox() : null;
     expect(first, `first business at ${size.width} px`).not.toBeNull();
     expect(first!.y + first!.height, `first business at ${size.width} px`).toBeLessThanOrEqual(
-      bar!.y,
+      bar?.y ?? size.height,
     );
   }
   await guest.setViewportSize({ width: 375, height: 812 });
@@ -120,6 +144,14 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   await expect(guest.getByRole("heading", { name: soda, level: 1 })).toBeVisible();
   await expect(guest.locator(".business-offer")).toContainText("10");
   await expect(guest.getByText("En consumo en el local")).toBeVisible();
+  // Spec 036b FR-017 (G-10): the week in one group and the next change on the house's clock.
+  const hours = guest.locator("section[aria-labelledby=business-hours]");
+  await expect(hours.locator(".hours li")).toHaveText(["Todos los días 07:00–22:00"]);
+  await expect(hours.locator(".hours-next")).toHaveText(
+    /^(Abre (hoy|mañana) a las 07:00|Cierra hoy a las 22:00)$/,
+  );
+  // SC-003 (decision 6): the Spanish guide says «Beneficios», «anfitrión» and «correo».
+  await expectSpanishWords(guest, "a business");
   await expectNoViolationsAtBothSizes(guest, "food business");
   const show = guest.getByRole("link", { name: "Mostrar mi código", exact: true });
   await show.click();
@@ -146,7 +178,7 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   const stayGuest = await guestPage(browser);
   await stayGuest.goto(await stayLink(page, guide, today.id));
   await expect(stayGuest).toHaveURL(/\/es$/);
-  await tabs(stayGuest).getByRole("link", { name: "Benefits" }).click();
+  await tabs(stayGuest).getByRole("link", { name: "Beneficios" }).click();
   await expect(stayGuest.locator("section.benefit-card .benefit-code [translate=no]")).toHaveText(
     code,
   );
@@ -156,39 +188,69 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   // An upcoming stay's link: the code comes with the stay, even though the house has one today.
   const early = await guestPage(browser);
   await early.goto(await stayLink(page, guide, later.id));
-  await tabs(early).getByRole("link", { name: "Benefits" }).click();
+  await tabs(early).getByRole("link", { name: "Beneficios" }).click();
   const earlyCard = early.locator("section.benefit-card");
   await expect(earlyCard).toContainText("Tu código aparece durante tu estadía");
   await expect(earlyCard.locator(".benefit-code")).toHaveCount(0);
   await early.context().close();
 
-  // The distance chips: 25 km has no tour yet, so the empty message links to 50 km; the guide
-  // keeps 50 km for the session, so the tab bar's Benefits opens there again.
+  // Spec 036b decision 3: the slider and the chips filter in the page. 25 km has no tour yet, so
+  // the empty message offers 50 km; the guide keeps 50 km for the session, so the tab bar's
+  // Benefits opens there again.
   const near = await guestPage(browser);
   await near.goto(shared);
-  await tabs(near).getByRole("link", { name: "Benefits" }).click();
-  const distance = near.getByRole("navigation", { name: "Distancia" });
-  await expect(distance.getByRole("link", { name: "10 km" })).toHaveAttribute("aria-current", "page");
-  await distance.getByRole("link", { name: "25 km" }).click();
-  await near.getByRole("navigation", { name: "Categorías" }).getByRole("link", { name: "Tours" }).click();
+  await tabs(near).getByRole("link", { name: "Beneficios" }).click();
+  const slider = near.getByRole("slider", { name: "Distancia desde la casa" });
+  const value = near.locator("[data-benefits-value]");
+  await expect(slider).toHaveAttribute("aria-valuetext", "10 km");
+  await expect(value).toHaveText(/^Hasta 10 km · \d+ comercios?$/);
+  // FR-003: vertical swipes scroll the page.
+  expect(await slider.evaluate((input) => getComputedStyle(input).touchAction)).toBe("pan-y");
+  // No reload and no new history entry for an in-page change (FR-005).
+  await near.evaluate(() => ((window as unknown as { kept: boolean }).kept = true));
+  const entries = await near.evaluate(() => history.length);
+  await slider.focus();
+  await near.keyboard.press("ArrowRight");
+  await expect(near).toHaveURL(/\/benefits\?r=25$/);
+  await expect(value).toHaveText(/^Hasta 25 km · \d+ comercios?$/);
+  await expect(slider).toBeFocused();
+  await near
+    .getByRole("navigation", { name: "Categoría" })
+    .getByRole("link", { name: "Tours" })
+    .click();
   await expect(near).toHaveURL(/\/benefits\?r=25&c=tours$/);
   await expect(near.getByText("No hay comercios de Tours a menos de 25 km de la casa.")).toBeVisible();
+  await expect(value).toHaveText("Hasta 25 km · 0 comercios");
   await expectNoViolations(near, "Benefits with nothing that close");
-  await near.getByRole("link", { name: "Ver a 50 km" }).click();
+  // FR-006: «Ver hasta 50 km» moves the slider there.
+  await near.getByRole("link", { name: "Ver hasta 50 km" }).click();
+  await expect(slider).toHaveAttribute("aria-valuetext", "50 km");
   await expect(near.getByRole("link", { name: new RegExp(tour) })).toContainText(/a 30,\d km/);
-  await tabs(near).getByRole("link", { name: "Benefits" }).click();
+  expect(await near.evaluate(() => (window as unknown as { kept?: boolean }).kept)).toBe(true);
+  expect(await near.evaluate(() => history.length)).toBe(entries);
+  await tabs(near).getByRole("link", { name: "Beneficios" }).click();
   await expect(near).toHaveURL(/\/benefits\?r=50$/);
+  await expect(slider).toHaveAttribute("aria-valuetext", "50 km");
   await expect(near.getByRole("link", { name: new RegExp(tour) })).toBeVisible();
-  await distance.getByRole("link", { name: "Todo el país" }).click();
+  // A tap on a stop's label jumps there.
+  await near.locator(".distance-stops a", { hasText: "Todo el país" }).click();
   await expect(near).toHaveURL(/\/benefits\?r=country$/);
+  await expect(value).toHaveText(/^Todo el país · \d+ comercios?$/);
   await expect(near.getByRole("link", { name: new RegExp(soda) })).toBeVisible();
+  await expectWholeWords(near, "main", "Benefits at 375 px");
   await near.context().close();
 
-  // Without scripts: the chips are links, and «Mostrar mi código» opens the code page.
+  // Without scripts: the stops and the chips are links, and «Mostrar mi código» opens the code
+  // page.
   const plain = await guestPage(browser, { javaScriptEnabled: false });
   await plain.goto(shared);
   await plain.goto(`${plain.url()}/benefits?c=souvenirs`);
-  const chips = plain.getByRole("navigation", { name: "Categorías" });
+  await expect(plain.getByRole("slider")).toHaveCount(0);
+  await expect(plain.getByRole("link", { name: "25 km" })).toHaveAttribute(
+    "href",
+    /\/benefits\?r=25&c=souvenirs$/,
+  );
+  const chips = plain.getByRole("navigation", { name: "Categoría" });
   await expect(chips.getByRole("link", { name: "Souvenirs" })).toHaveAttribute(
     "aria-current",
     "page",
@@ -216,7 +278,7 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   const none = await guestPage(browser);
   await none.goto(await propertyLink(page, empty));
   await expect(none.getByRole("heading", { name: "Casa Vacía", level: 1 })).toBeVisible();
-  await expect(tabs(none).getByRole("link", { name: "Benefits" })).toHaveCount(0);
+  await expect(tabs(none).getByRole("link", { name: "Beneficios" })).toHaveCount(0);
   await expect(none.locator("section.benefit-card")).toHaveCount(0);
   const homeUrl = none.url();
   await none.goto(`${homeUrl}/benefits`);

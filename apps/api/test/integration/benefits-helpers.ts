@@ -105,8 +105,8 @@ export async function insertNetworkImage(
   });
   const { rows } = await db.query<{ id: string }>(
     `INSERT INTO network_image (id, business_id, position, status, upload_key, object_prefix,
-       declared_type, declared_size, variants)
-     VALUES ($1, $2, $3, 'ready', $4, $5, 'image/webp', 1000, $6::jsonb)
+       declared_type, declared_size, variants, width, height)
+     VALUES ($1, $2, $3, 'ready', $4, $5, 'image/webp', 1000, $6::jsonb, 1600, 1200)
      RETURNING id`,
     [
       id,

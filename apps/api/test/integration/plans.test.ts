@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import type { PlanSummary } from "@guidesk/contracts";
+import { costaRicaDate } from "@guidesk/domain";
 import { systemQuery } from "./helpers.js";
 import { seedTeam, wsApi, type TeamWorkspace } from "./property-helpers.js";
 import { createTestApp } from "./test-app.js";
@@ -8,8 +9,8 @@ import { createTestApp } from "./test-app.js";
 /**
  * GET plan (spec 034a US1, FR-010 to FR-013; feature 011 US4, T016): owners and admins read each
  * house's plan and price, the total, the Free houses, the reply cap with its source and usage, the
- * renewal moment and the contact; agents are refused and logged; the query is strict; there is no
- * way to write a plan through the API. Synthetic data only.
+ * renewal moment (the Costa Rica month, spec 035) and the contact; agents are refused and logged;
+ * the query is strict; there is no way to write a plan through the API. Synthetic data only.
  */
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
@@ -43,7 +44,7 @@ async function insertProperty(
 async function usedThisMonth(workspaceId: string, propertyId: string, replies: number) {
   await db.query(
     `INSERT INTO chat_usage_daily (workspace_id, property_id, day, replies)
-     VALUES ($1, $2, date_trunc('month', now() AT TIME ZONE 'utc')::date, $3)
+     VALUES ($1, $2, date_trunc('month', now() AT TIME ZONE 'America/Costa_Rica')::date, $3)
      ON CONFLICT (property_id, day) DO UPDATE SET replies = $3`,
     [workspaceId, propertyId, replies],
   );
@@ -62,7 +63,8 @@ describe("GET plan (spec 034a FR-010 to FR-013; feature 011 FR-014)", () => {
     // Usage of last month does not count.
     await db.query(
       `INSERT INTO chat_usage_daily (workspace_id, property_id, day, replies)
-       VALUES ($1, $2, (date_trunc('month', now() AT TIME ZONE 'utc') - interval '1 day')::date, 40)`,
+       VALUES ($1, $2,
+         (date_trunc('month', now() AT TIME ZONE 'America/Costa_Rica') - interval '1 day')::date, 40)`,
       [team.workspaceId, propertyId],
     );
     const summary = await read();
@@ -79,12 +81,18 @@ describe("GET plan (spec 034a FR-010 to FR-013; feature 011 FR-014)", () => {
       aiReplies: { limit: 50, used: 35, source: "plan" },
       topUps: { balance: 0, items: [] },
     });
-    const start = new Date(summary.aiReplies.monthStart);
-    const resets = new Date(summary.aiReplies.resetsAt);
-    expect(start.getUTCDate()).toBe(1);
-    expect(resets.getUTCDate()).toBe(1);
-    expect(resets.getTime()).toBeGreaterThan(Date.now());
     expect((await read(team.admin)).mix.free).toBe(1);
+  });
+
+  it("starts and renews the month on the 1st at 00:00 in Costa Rica (spec 035 FR-037)", async () => {
+    // The service reads the real clock: the month is today's in Costa Rica (UTC−6, no DST), so
+    // in December 2026 it is 2026-12-01T06:00Z to 2027-01-01T06:00Z.
+    const [year, month] = costaRicaDate(new Date()).split("-").map(Number) as [number, number];
+    const first = (y: number, m: number) => `${y}-${String(m).padStart(2, "0")}-01T06:00:00.000Z`;
+    const { aiReplies } = await read();
+    expect(aiReplies.monthStart).toBe(first(year, month));
+    expect(aiReplies.resetsAt).toBe(month === 12 ? first(year + 1, 1) : first(year, month + 1));
+    expect(new Date(aiReplies.resetsAt).getTime()).toBeGreaterThan(Date.now());
   });
 
   it("adds 100 replies per Pro and 200 per Business house, at list or volume prices", async () => {

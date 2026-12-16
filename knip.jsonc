@@ -9,7 +9,12 @@
     ".": {
       // k6 load tests (run in Docker, see README) and the docs build scripts. Knip's SST plugin
       // finds sst.config.ts, which imports infra/.
-      "entry": ["perf/k6/*.js", "docs/brand/build/*.mjs", "docs/presentation/interactive/app.js"],
+      "entry": [
+        "perf/k6/*.js",
+        "docs/brand/build/*.mjs",
+        "docs/qa/build/*.mjs",
+        "docs/presentation/interactive/app.js",
+      ],
       "project": ["infra/**/*.ts", "perf/**/*.js", "docs/**/*.{js,mjs}"],
       // `k6/*` modules are built into the k6 binary, not npm packages.
       "ignoreDependencies": ["k6"],

@@ -8,6 +8,7 @@ import { BusinessPage } from "../src/pages/benefits-pages.js";
 import { BookingPage } from "../src/pages/booking-page.js";
 import { translator } from "../src/i18n.js";
 import { fixtureHandler, FIXTURE_PUBLIC_ID, get } from "./helpers.js";
+import { FIXED_ICONS } from "../src/assets.js";
 
 /**
  * Spec 030 US1 on the guest guide (T020): the business page's booking section, the booking page
@@ -26,6 +27,7 @@ const assets = {
   style: "/assets/guide.test.css",
   chatScript: "/assets/chat.test.js",
   chatStyle: "/assets/chat.test.css",
+  icons: FIXED_ICONS,
   publicDir: "/tmp",
 };
 

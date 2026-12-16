@@ -1,3 +1,5 @@
+import { isEmail } from "../email";
+
 /**
  * Stage settings for the public pages (feature 014 research R4). Read on the server at request
  * time; the pages render per request already (the locale layout reads the CSP nonce).
@@ -15,16 +17,6 @@ export interface PublicSettings {
 
 const DEFAULT_COMPANY = "Guidesk";
 const DEFAULT_PORTAL_URL = "http://localhost:3000";
-
-/** A plain shape check without a regular expression (the value comes from deploy settings). */
-export function isEmail(value: string): boolean {
-  if (value.length > 254 || /\s/.test(value)) return false;
-  const at = value.indexOf("@");
-  if (at <= 0 || at !== value.lastIndexOf("@")) return false;
-  const domain = value.slice(at + 1);
-  const dot = domain.lastIndexOf(".");
-  return dot > 0 && dot < domain.length - 1;
-}
 
 function origin(value: string | undefined): string {
   if (!value) return DEFAULT_PORTAL_URL;

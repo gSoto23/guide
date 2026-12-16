@@ -56,7 +56,8 @@ describe("Extras › Pedidos (spec 032a US5, T031)", () => {
     expect(html).toContain("<h3>Paseo en lancha</h3>");
     expect(html).toContain('<span class="badge badge-waiting">');
     expect(html).toContain("Casa Colibrí");
-    expect(html).toContain("Recibido hace 3 horas");
+    expect(html).toContain("<dt>Recibido</dt><dd>hace 3 horas</dd>");
+    expect(html).toMatch(/<span class="muted">Vence [^<]+<\/span>/);
     expect(html).toContain("Somos cuatro");
     expect(html).toContain("WhatsApp");
   });

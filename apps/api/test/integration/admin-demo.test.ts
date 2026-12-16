@@ -42,6 +42,11 @@ describe("admin demo accounts (T048)", () => {
       result.workspaceId,
     ]);
     expect(rows[0]!.demo).toBe(true);
+
+    // Spec 037 FR-002: one demo at a time per account.
+    const second = await adminCall(ctx, staff, "POST", "/accounts/demo", { email: owner.email });
+    expect(second.statusCode, second.body).toBe(409);
+    expect(second.json()).toMatchObject({ code: "demo_exists" });
   }, 120_000);
 
   it("refuses an unknown or unverified email", async () => {

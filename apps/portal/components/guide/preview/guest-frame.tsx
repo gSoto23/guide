@@ -11,6 +11,8 @@ import {
   GuestSection,
   GuestViewContext,
   guideChrome,
+  mapEmbedUrl,
+  sectionTitle,
   type GuestLocale,
   type GuestViewState,
 } from "@guidesk/guest-ui";
@@ -79,10 +81,18 @@ export function GuestPreviewFrame({
   const frame = useRef<HTMLIFrameElement>(null);
   const navigate = useRef(onNavigate);
   const [body, setBody] = useState<HTMLElement | null>(null);
+  // The «Cómo llegar» sheet's map address, built from the guide's data as the guest page does, so
+  // nothing read back from the frame's page becomes an address (CodeQL js/xss-through-dom).
+  const { map, language: guideLanguage } = preview.guide;
+  const mapSrc = useRef<string | null>(null);
 
   useEffect(() => {
     navigate.current = onNavigate;
   }, [onNavigate]);
+  useEffect(() => {
+    mapSrc.current =
+      map?.plusCode && mapsKey ? mapEmbedUrl(map.plusCode, mapsKey, guideLanguage) : null;
+  }, [map, mapsKey, guideLanguage]);
 
   useEffect(() => {
     const element = frame.current;
@@ -91,9 +101,28 @@ export function GuestPreviewFrame({
     const onClick = (event: MouseEvent) => {
       // The frame's nodes come from another realm: no `instanceof Element` here.
       const origin = event.target as { closest?: (selector: string) => Element | null } | null;
+      // Spec 036b FR-035: the home's sheets («Llegada» rows, the QR) open and close in the frame
+      // as for a guest; the guide's own script doesn't run here.
+      const closer = origin?.closest?.("dialog.sheet [data-close]");
+      if (closer) {
+        (closer.closest("dialog") as HTMLDialogElement | null)?.close();
+        return;
+      }
       const anchor = origin?.closest?.("a[href]") as HTMLAnchorElement | null | undefined;
       if (!anchor) return;
       event.preventDefault();
+      const sheet = anchor.ownerDocument.getElementById(anchor.getAttribute("data-sheet") ?? "");
+      if (sheet && sheet.tagName === "DIALOG") {
+        const dialog = sheet as HTMLDialogElement;
+        const src = mapSrc.current;
+        if (src) {
+          dialog.querySelectorAll("iframe[data-src]:not([src])").forEach((mapFrame) => {
+            mapFrame.setAttribute("src", src);
+          });
+        }
+        dialog.showModal();
+        return;
+      }
       const href = anchor.getAttribute("href") ?? "";
       if (href.startsWith("#")) {
         // The skip link: the frame's document would resolve `#main` against the portal's address
@@ -154,9 +183,10 @@ export function GuestPreviewFrame({
         locale={language}
         guide={guideChrome({ guide, locale: language }, section ? `/${section.id}` : "")}
         back={section ? { href: home, label: guestT("nav.home") } : undefined}
+        pageTitle={section ? sectionTitle(section, guestT) : undefined}
         hero={Boolean(section ? section.cover : guide.cover)}
         tab={section ? undefined : "home"}
-        privacyHref={`/${language}/privacy`}
+        privacyHref={`/${language}/privacy?from=guide`}
         portalUrl={typeof window === "undefined" ? undefined : window.location.origin}
         credit={guide.credit}
         footer={!section}

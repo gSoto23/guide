@@ -14,7 +14,7 @@ function uniqueEmail(prefix: string): string {
 
 async function signIn(page: Page, email: string) {
   await page.goto("/es/sign-in");
-  await page.getByLabel("Tu email").fill(email);
+  await page.getByLabel("Tu correo").fill(email);
   await page.getByRole("button", { name: "Enviarme un código" }).click();
   await expect(page).toHaveURL(/\/es\/verify/);
   await waitForSubject(email, "Tu código de Guidesk");
@@ -66,7 +66,7 @@ test("quickstart 6: machine translation, review, out of date, keep, and translat
   // Translated within 2 minutes of the last save (SC-005).
   await page.goto(guideUrl);
   await page.getByRole("main").getByRole("button", { name: "Más", exact: true }).click();
-  await page.getByRole("link", { name: "Traducciones" }).click();
+  await page.getByRole("menuitem", { name: "Traducciones" }).click();
   await expect(page.getByRole("heading", { name: "Traducciones" })).toBeVisible();
   const row = page.locator(".translation-row").filter({ hasText: "El aire acondicionado" });
   await expect(row.getByText(`[en] ${ORIGINAL}`)).toBeVisible({ timeout: 120_000 });
@@ -92,7 +92,7 @@ test("quickstart 6: machine translation, review, out of date, keep, and translat
   await expect(page.getByText("Guardando…")).toHaveCount(0, { timeout: 10_000 });
   await page.goto(guideUrl);
   await page.getByRole("main").getByRole("button", { name: "Más", exact: true }).click();
-  await page.getByRole("link", { name: "Traducciones" }).click();
+  await page.getByRole("menuitem", { name: "Traducciones" }).click();
   const changed = page.locator(".translation-row").filter({ hasText: CHANGED });
   await expect(changed.getByText(/Desactualizada/)).toBeVisible();
   await expect(changed.getByText(`[en] ${ORIGINAL}`)).toBeVisible();

@@ -1,9 +1,9 @@
 import { setRequestLocale } from "next-intl/server";
-import { SettingsView } from "@/components/settings/settings-view";
+import { SettingsIndex } from "@/components/settings/settings-index";
 
-/** «Ajustes» (spec 032c US2, H14): the Asistente, Plan and Equipo cards on one page. */
+/** «Ajustes» (spec 036a US3): the list of sections, each on its own page. */
 export default async function SettingsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  return <SettingsView locale={locale} />;
+  return <SettingsIndex locale={locale} />;
 }

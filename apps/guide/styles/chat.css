@@ -47,6 +47,28 @@
   }
 }
 
+/* Spec 036b FR-011: from 64rem a panel at the right under the bar, opened without a backdrop, so
+   the page beside it stays visible and usable. */
+@media (min-width: 64rem) {
+  .chat {
+    inset: calc(var(--bar-height) + env(safe-area-inset-top)) 0 0 auto;
+    width: 24rem;
+    height: auto;
+    margin: 0;
+    border-left: 0.5px solid var(--separator);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .chat[open] {
+    animation: none;
+  }
+
+  .chat-grabber {
+    display: none;
+  }
+}
+
 .chat-grabber {
   flex: none;
   width: 2.25rem;

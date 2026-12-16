@@ -16,7 +16,8 @@ import {
   type PlanFormState,
 } from "@/lib/admin/accounts";
 import { focusSoon } from "@/lib/admin/focus";
-import { mixParts, usdAmount } from "@/lib/plan";
+import { mixParts } from "@/lib/plan";
+import { formatUsd } from "@/lib/provider/format";
 import { useSubmissionKey } from "@/lib/admin/submission-key";
 import { problemOf } from "@/lib/properties-api";
 import { useAdminAccessCheck, useAdminWrite } from "./admin-actions";
@@ -541,7 +542,7 @@ export function AccountPanel({
                   .map(({ plan, count }) => `${count} ${t(`plans.${plan}`)}`)
                   .join(" · ") || t("noActiveHouses"),
               replies: number.format(account.limits.aiReplies),
-              total: usdAmount(locale, account.totalCents),
+              total: formatUsd(locale, account.totalCents),
             })}
           </p>
           <p role="status" className={notice ? "alert alert-success" : "visually-hidden"}>

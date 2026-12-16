@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { COSTA_RICA_TIME_ZONE } from "@guidesk/domain";
 import type { Database } from "../client.js";
 
 /**
@@ -49,8 +50,9 @@ const share = (numerator: number, denominator: number): Share => ({
 });
 
 /**
- * The cohort: users who signed up between `from` and `to` (UTC days, inclusive). Demo workspaces
- * (feature 014) are left out of every metric, and so are users whose only workspaces are demo ones.
+ * The cohort: users who signed up between `from` and `to` (Costa Rica days, inclusive; spec 035
+ * FR-037). Demo workspaces (feature 014) are left out of every metric, and so are users whose only
+ * workspaces are demo ones.
  */
 export async function pilotMetrics(
   db: Database,
@@ -60,8 +62,8 @@ export async function pilotMetrics(
   const nowIso = now.toISOString();
   const users = sql`
     SELECT u.id, u.created_at FROM "user" u
-     WHERE u.created_at >= ${cohort.from}::date
-       AND u.created_at < (${cohort.to}::date + 1)
+     WHERE u.created_at >= (${cohort.from}::date)::timestamp AT TIME ZONE ${COSTA_RICA_TIME_ZONE}
+       AND u.created_at < (${cohort.to}::date + 1)::timestamp AT TIME ZONE ${COSTA_RICA_TIME_ZONE}
        AND NOT (
          EXISTS (SELECT 1 FROM membership m WHERE m.user_id = u.id)
          AND NOT EXISTS (
@@ -84,7 +86,7 @@ export async function pilotMetrics(
                  JOIN property p ON p.workspace_id = m.workspace_id
                  JOIN guide_open_daily g ON g.property_id = p.id
                 WHERE m.user_id = c.id AND m.role = 'owner'
-                  AND g.day <= (c.created_at + interval '7 days')::date
+                  AND g.day <= ((c.created_at + interval '7 days') AT TIME ZONE ${COSTA_RICA_TIME_ZONE})::date
              ))::int AS activated
         FROM c`)
   ).rows;

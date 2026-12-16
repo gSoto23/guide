@@ -39,9 +39,22 @@ test("auth, onboarding, settings, and invitation screens have no WCAG A/AA viola
 
   await page.goto("/es/sign-in");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // Spec 036b FR-023: the tab's title, and the button stays enabled with an inline error.
+  await expect(page).toHaveTitle("Entrar · Guidesk");
+  const field = page.getByLabel("Tu correo");
+  await field.fill("nombre@ejemplo");
+  await page.getByRole("button", { name: "Enviarme un código" }).click();
+  await expect(page.locator("#email-error")).toHaveText(
+    "Escribe un correo completo, como nombre@ejemplo.com",
+  );
+  await expect(field).toHaveAttribute("aria-invalid", "true");
+  await expect(field).toHaveAttribute("aria-describedby", "email-error");
+  await expect(field).toBeFocused();
+  await expect(page).toHaveURL(/\/es\/sign-in$/);
   await expectNoViolations(page, "sign-in (es)");
 
-  await page.getByLabel("Tu email").fill(email);
+  await field.fill(email);
+  await expect(page.locator("#email-error")).toHaveCount(0);
   await page.getByRole("button", { name: "Enviarme un código" }).click();
   await expect(page).toHaveURL(/\/es\/verify/);
   await expect(page.getByLabel("Código")).toBeVisible();
@@ -70,8 +83,8 @@ test("auth, onboarding, settings, and invitation screens have no WCAG A/AA viola
 
   // The invitation page as the invitee sees it before signing in.
   const invitee = uniqueEmail("a11y-invitee");
-  await page.goto("/es/settings#equipo");
-  await page.getByLabel("Email", { exact: true }).fill(invitee);
+  await page.goto("/es/settings/members");
+  await page.getByLabel("Correo", { exact: true }).fill(invitee);
   await page.getByRole("button", { name: "Enviar invitación" }).click();
   await expect(page.getByText(`Invitación enviada a ${invitee}`)).toBeVisible();
   const { text } = await latestMessageTo(invitee);
@@ -102,7 +115,7 @@ test("property screens have no WCAG A/AA violations", async ({ browser }) => {
   };
 
   await page.goto("/es/sign-in");
-  await page.getByLabel("Tu email").fill(email);
+  await page.getByLabel("Tu correo").fill(email);
   await page.getByRole("button", { name: "Enviarme un código" }).click();
   await waitForSubject(email, "Tu código de Guidesk");
   await page.getByLabel("Código").fill(await latestCodeFor(email));
@@ -189,7 +202,7 @@ test("guide builder screens have no WCAG A/AA violations (feature 003 T123)", as
   const email = uniqueEmail("a11y-guide");
   const page = await newPage(browser);
   await page.goto("/es/sign-in");
-  await page.getByLabel("Tu email").fill(email);
+  await page.getByLabel("Tu correo").fill(email);
   await page.getByRole("button", { name: "Enviarme un código" }).click();
   await expect(page).toHaveURL(/\/es\/verify/);
   await waitForSubject(email, "Tu código de Guidesk");
@@ -358,14 +371,16 @@ test("assistant settings screens have no WCAG A/AA violations (feature 007 T047)
   await signIn(host, uniqueEmail("a11y-settings"));
   const guide = await publishGuide(host);
 
-  await host.goto("/es/settings");
-  await expect(host.getByRole("heading", { name: "Asistente", level: 2 })).toBeVisible();
+  await host.goto("/es/settings/assistant");
+  await expect(host.getByRole("heading", { name: "Asistente", level: 1 })).toBeVisible();
   await host.getByRole("radio", { name: "Solo a estas personas" }).check();
-  await expectNoViolations(host, "«Ajustes» with the assistant's members");
+  await expectNoViolations(host, "«Asistente» with the assistant's members");
 
   // Spec 032b: the test chat sits beside the preview; on a phone it opens as a sheet.
   await host.goto(`/en/properties/${guide.propertyId}/guide/preview`);
-  await expect(host.getByRole("heading", { name: "Casa Colibrí · Preview", level: 1 })).toBeVisible();
+  await expect(
+    host.getByRole("heading", { name: "Casa Colibrí · Preview", level: 1 }),
+  ).toBeVisible();
   await host.getByRole("button", { name: "Test the chat" }).click();
   const chat = host.getByRole("dialog");
   await chat.getByLabel("Write a test question").fill("How do I open the lockbox?");
@@ -489,7 +504,10 @@ test("Analytics for a property and the workspace have no WCAG A/AA violations (f
 
   await host.goto(`/es/analytics?propertyId=${guide.propertyId}`);
   await expect(
-    host.locator(".metric").filter({ hasText: "Preguntas sin respuesta" }).locator(".metric-value"),
+    host
+      .locator(".stat-tile")
+      .filter({ hasText: "Preguntas sin respuesta" })
+      .locator(".stat-tile-value"),
   ).toHaveText("1");
   await expectNoViolations(host, "a house's analytics");
   await host.goto("/es/questions");
@@ -530,7 +548,7 @@ test("the Plan card and the AI usage banner have no WCAG A/AA violations (featur
     ["en", 1280],
   ] as const) {
     await host.setViewportSize({ width, height: 844 });
-    await host.goto(`/${locale}/settings#plan`);
+    await host.goto(`/${locale}/settings/plan`);
     await expect(host.locator(".bar-row").first()).toBeVisible();
     await expect(host.locator(".plan-banner")).toBeVisible();
     await expectNoViolations(host, `the Plan card with the banner (${locale}, ${width} px)`);

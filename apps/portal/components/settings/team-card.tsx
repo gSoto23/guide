@@ -161,13 +161,11 @@ export function TeamCard({
     }
   }
 
-  const titleId = `${id}-title`;
   return (
-    <section id="equipo" className="card settings-card-panel" aria-labelledby={titleId}>
-      <h2 id={titleId}>{t("title")}</h2>
+    <div className="card settings-card-panel">
       <p className="settings-note">{t("agentNote")}</p>
 
-      <h3 id={`${id}-invite`}>{t("inviteTitle")}</h3>
+      <h2 id={`${id}-invite`}>{t("inviteTitle")}</h2>
       <form onSubmit={invite} noValidate aria-labelledby={`${id}-invite`}>
         <label htmlFor="invite-email">{t("emailLabel")}</label>
         <input
@@ -196,9 +194,10 @@ export function TeamCard({
             </label>
           ))}
         </fieldset>
+        {/* Spec 035 R1: Ajustes has no filled button; each card's action is secondary. */}
         <button
           type="submit"
-          className="button button-primary"
+          className="button button-secondary"
           disabled={busy || !email.includes("@")}
         >
           {busy ? t("sending") : t("send")}
@@ -220,7 +219,7 @@ export function TeamCard({
         </p>
       ) : null}
 
-      <h3>{t("membersTitle")}</h3>
+      <h2>{t("membersTitle")}</h2>
       <ul className="team-list">
         {members.map((member) => (
           <li key={member.membershipId} className="member-row">
@@ -253,7 +252,7 @@ export function TeamCard({
         ))}
       </ul>
 
-      <h3>{t("invitationsTitle")}</h3>
+      <h2>{t("invitationsTitle")}</h2>
       {invitations.length === 0 ? <p className="muted">{t("noInvitations")}</p> : null}
       <ul className="team-list">
         {invitations.map((invitation) => (
@@ -298,6 +297,6 @@ export function TeamCard({
           }}
         />
       ) : null}
-    </section>
+    </div>
   );
 }

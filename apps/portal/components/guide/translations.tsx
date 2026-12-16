@@ -17,6 +17,7 @@ import { documentHasText, sectionTitle } from "@/lib/guide/labels";
 import { problemOf } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
 import type { TextItemEditorProps } from "./text-item-editor";
+import { BackLink } from "../shell/back-link";
 
 /** Loaded only when the host edits a translation (research R3). */
 const TextItemEditor = dynamic<TextItemEditorProps>(() => import("./text-item-editor"), {
@@ -94,11 +95,7 @@ export function Translations({ locale, propertyId }: { locale: string; propertyI
   if (view.languages.length < 2) {
     return (
       <section aria-labelledby="translations-title">
-        <p>
-          <Link className="back-link" href={`/${locale}${base}`}>
-            {t("editor.backToGuide")}
-          </Link>
-        </p>
+        <BackLink href={`/${locale}${base}`} label={t("editor.backToGuide")} />
         <h1 id="translations-title">{t("translations.title")}</h1>
         <p className="alert alert-info">
           {t("translations.singleLanguage")}{" "}
@@ -162,11 +159,7 @@ export function Translations({ locale, propertyId }: { locale: string; propertyI
 
   return (
     <section aria-labelledby="translations-title">
-      <p>
-        <Link className="back-link" href={`/${locale}${base}`}>
-          {t("editor.backToGuide")}
-        </Link>
-      </p>
+      <BackLink href={`/${locale}${base}`} label={t("editor.backToGuide")} />
       <h1 id="translations-title">{t("translations.title")}</h1>
       <p className="muted">{t("translations.intro")}</p>
       {conflict && (

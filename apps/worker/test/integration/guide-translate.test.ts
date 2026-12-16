@@ -15,6 +15,7 @@ import {
   workspace,
   type DbHandle,
 } from "@guidesk/db";
+import { guideAiLimitKey } from "@guidesk/domain";
 import { FakeLlmAdapter } from "@guidesk/integrations";
 import {
   findTranslationWork,
@@ -265,8 +266,9 @@ describe("the translation job (T094)", () => {
     );
     await handle.db.execute(sql`
       INSERT INTO rate_limit_bucket (key, window_start, count)
-      VALUES (${`guide-ai:${workspaceId}:${new Date().toISOString().slice(0, 10)}`},
-              date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC', 5)
+      VALUES (${guideAiLimitKey(workspaceId, new Date())},
+              date_trunc('day', now() AT TIME ZONE 'America/Costa_Rica')
+                AT TIME ZONE 'America/Costa_Rica', 5)
       ON CONFLICT (key, window_start) DO UPDATE SET count = 5`);
     const llm = new FakeLlmAdapter();
     const itemId = await addItem(paragraph(text("La lavadora está en el patio.")));

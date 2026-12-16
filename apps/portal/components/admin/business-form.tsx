@@ -223,6 +223,7 @@ export function BusinessForm({
           {t("contract")}
           <input
             id="business-contractSignedOn"
+            className="field-short"
             type="date"
             max={today()}
             value={form.contractSignedOn}
@@ -279,7 +280,7 @@ export function BusinessForm({
 
       <fieldset>
         <legend>{t("links")}</legend>
-        <p className="muted">{t("linksHelp")}</p>
+        <p className="field-hint">{t("linksHelp")}</p>
         {(["instagram", "tiktok", "website"] as const).map((kind) => (
           <label key={kind}>
             {t(`link.${kind}`)}
@@ -313,6 +314,7 @@ export function BusinessForm({
           {t("whatsapp")}
           <input
             id="business-booking-whatsapp"
+            className="field-short"
             type="tel"
             inputMode="tel"
             autoComplete="off"
@@ -324,7 +326,7 @@ export function BusinessForm({
               .join(" ")}
             onChange={(event) => set({ whatsapp: event.target.value })}
           />
-          <span className="muted" id="business-whatsapp-help">
+          <span className="field-hint" id="business-whatsapp-help">
             {t("whatsappHelp")}
           </span>
           {fieldError("booking.whatsapp")}
@@ -350,7 +352,8 @@ export function BusinessForm({
       {detail ? null : <p className="muted">{t("photosLater")}</p>}
 
       <div className="actions">
-        <button type="submit" className="button" disabled={saving}>
+        {/* Spec 036a FR-035 (D-21): the form's one filled button. */}
+        <button type="submit" className="button button-primary" disabled={saving}>
           {saving ? t("saving") : detail ? t("save") : t("create")}
         </button>
         {onCancel ? (

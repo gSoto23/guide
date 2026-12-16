@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
@@ -126,11 +125,6 @@ export function GuidePreviewView({
 
   return (
     <section className="preview-page" aria-labelledby="preview-title">
-      <p>
-        <Link className="back-link" href={base}>
-          {t("editor.backToGuide")}
-        </Link>
-      </p>
       <h1 id="preview-title">
         {preview ? t("preview.titleFor", { name: preview.guide.propertyName }) : t("preview.title")}
       </h1>

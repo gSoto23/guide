@@ -6,7 +6,7 @@ import { expectNoViolations, openAdmin, signInAsStaff } from "../helpers/staff";
 
 /**
  * Spec 027 US2 to US4 (T027, quickstart 3 to 5): a business with every field, the pin from «Pegar
- * enlace» (the no-key path), the status chips, master-detail at 1280 px and the detail page at
+ * enlace» (the no-key path), the status chips, list-detail at 1280 px and the detail page at
  * 375 px; a photo through the real upload pipeline; an offer and a new version with the host
  * commission at 2,5 % (the passkey asked again after 10 minutes); an access added, changed and
  * removed; then «Mandar aviso» with its reason and date, «Sacar de la red» with the passkey once
@@ -121,14 +121,14 @@ test("staff create a business, add its photo, offer and accesses, and change its
   await detail.getByRole("button", { name: "Agregar oferta" }).click();
   await detail.getByLabel("Descuento al huésped").fill("10");
   await detail.getByLabel("Comisión de Guidesk").fill("3");
-  await detail.getByLabel("Parte del host").fill("2");
+  await detail.getByLabel("Parte del anfitrión").fill("2");
   await expect(detail.locator("form .offer-pays")).toHaveText(/El comercio paga 5\s?%/);
   await detail.getByLabel("Condición en español").fill("En consumo de comida");
   await detail.getByRole("button", { name: "Guardar oferta" }).click();
   await expect(detail.getByText("Oferta guardada. La versión nueva ya está vigente.")).toBeVisible();
   await expect(detail.locator(".offer-values .offer-pays")).toHaveText(/El comercio paga 5\s?%/);
   await detail.getByRole("button", { name: "Cambiar oferta" }).click();
-  await detail.getByLabel("Parte del host").fill("2,5");
+  await detail.getByLabel("Parte del anfitrión").fill("2,5");
   await expect(detail.locator("form .offer-pays")).toHaveText(/El comercio paga 5,5\s?%/);
   // A commission change asks for the passkey again after 10 minutes (A-03), then saves.
   agePasskey(email);
@@ -176,7 +176,7 @@ test("staff create a business, add its photo, offer and accesses, and change its
   await page.reload();
   await expect(detail.getByRole("heading", { name })).toBeVisible();
   // Under 1024 px the page header stays and the list body steps aside.
-  await expect(page.locator(".business-list-body")).toBeHidden();
+  await expect(page.locator(".list-detail-body")).toBeHidden();
   await expect(detail.getByRole("link", { name: "Todos los comercios" })).toBeVisible();
   await expectNoViolations(page, "business detail at 375 px");
 });

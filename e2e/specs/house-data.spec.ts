@@ -27,8 +27,8 @@ async function expectNoViolations(page: Page, screen: string) {
 
 async function inviteAgent(browser: Browser, owner: Page): Promise<Page> {
   const email = uniqueEmail("house-agent");
-  await owner.goto("/es/settings#equipo");
-  await owner.getByLabel("Email", { exact: true }).fill(email);
+  await owner.goto("/es/settings/members");
+  await owner.getByLabel("Correo", { exact: true }).fill(email);
   await owner.getByRole("radio", { name: /Invitado/ }).check();
   await owner.getByRole("button", { name: "Enviar invitación" }).click();
   const { text } = await latestMessageTo(email);
@@ -37,7 +37,7 @@ async function inviteAgent(browser: Browser, owner: Page): Promise<Page> {
   const agent = await context.newPage();
   await agent.goto(invitePath);
   await agent.getByRole("button", { name: "Continuar" }).click();
-  await agent.getByLabel("Tu email").fill(email);
+  await agent.getByLabel("Tu correo").fill(email);
   await agent.getByRole("button", { name: "Enviarme un código" }).click();
   await waitForSubject(email, "Tu código de Guidesk");
   await agent.getByLabel("Código").fill(await latestCodeFor(email));
@@ -94,14 +94,23 @@ test("house data: access and codes, note warning, address, pin, overview, Invita
   await expect(page.getByText("Pin en 9.935500, -84.056700")).toBeVisible();
   await expectNoViolations(page, "house data form");
 
-  await page.getByRole("button", { name: "Guardar" }).click();
+  // Spec 036a FR-020: at the top of the long form «Guardar» is already in view, above the tab bar.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const save = page.getByRole("button", { name: "Guardar" });
+  await expect(save).toBeInViewport();
+  const tabBar = await page.locator(".bottom-bar").boundingBox();
+  const saveBox = await save.boundingBox();
+  expect(saveBox!.y + saveBox!.height).toBeLessThanOrEqual(tabBar!.y);
+  await save.click();
   await expect(page.getByText("Datos guardados.")).toBeVisible();
   await expect(page.getByText(/La nota tiene un código guardado de esta casa/)).toBeVisible();
   await expect(page.getByText("guardado", { exact: false }).first()).toBeVisible();
   expect(await page.content()).not.toContain(GATE + "<");
   await expect(page.getByLabel("Código del portón")).toHaveCount(0);
 
-  await page.getByRole("link", { name: "‹ Resumen" }).click();
+  // Spec 035 FR-016: the «Resumen» tab, not a back link to a sibling tab.
+  await page.locator(".property-tabs").getByRole("link", { name: "Resumen" }).click();
   const summary = page.locator(".house-summary");
   await expect(summary).toContainText("Portón y caja");
   await expect(summary).toContainText("2 códigos guardados");
@@ -110,6 +119,18 @@ test("house data: access and codes, note warning, address, pin, overview, Invita
   await expect(summary.getByRole("button", { name: "Ver Código del portón" })).toBeVisible();
   await summary.getByRole("button", { name: "Ver Código del portón" }).click();
   await expect(summary.locator("code")).toHaveText(GATE);
+
+  // FR-021: from 1024 px each part's title is beside its fields, and the bar still saves.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/es/properties/${id}/details`);
+  const wifi = page.getByRole("region", { name: "Wi-Fi" });
+  const head = await wifi.locator(".form-section-head").boundingBox();
+  const fields = await wifi.locator(".form-section-fields").boundingBox();
+  expect(fields!.x).toBeGreaterThan(head!.x + head!.width);
+  await expect(page.getByRole("button", { name: "Guardar" })).toBeInViewport();
+  await page.getByRole("button", { name: "Guardar" }).click();
+  await expect(page.getByText("Datos guardados.")).toBeVisible();
+  await expectNoViolations(page, "house data form at 1440 px");
 
   const agent = await inviteAgent(browser, page);
   await agent.goto(`/es/properties/${id}/details`);

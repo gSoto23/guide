@@ -8,6 +8,7 @@ import { BenefitsPage } from "../src/pages/benefits-pages.js";
 import { BookingPage } from "../src/pages/booking-page.js";
 import { translator } from "../src/i18n.js";
 import { FIXTURE_PUBLIC_ID } from "./helpers.js";
+import { FIXED_ICONS } from "../src/assets.js";
 
 /**
  * Spec 030 US3 (T043): what each booking card says, its tone by meaning (C3) and its answers
@@ -144,6 +145,7 @@ describe("where the list sits (R5, FR-016)", () => {
     style: "/assets/guide.test.css",
     chatScript: "/assets/chat.test.js",
     chatStyle: "/assets/chat.test.css",
+    icons: FIXED_ICONS,
     publicDir: "/tmp",
   };
   const benefits: GuestBenefits = {

@@ -84,11 +84,6 @@ export function ShareScreen({ locale, propertyId }: { locale: string; propertyId
 
   return (
     <section aria-labelledby="share-title" className="share">
-      <p>
-        <Link className="back-link" href={`/${locale}/properties/${propertyId}`}>
-          {t("back")}
-        </Link>
-      </p>
       <h1 id="share-title">{t("title", { property: overview.propertyName })}</h1>
       <p className="muted">{t("intro")}</p>
       <p className="alert alert-info" role="note">
@@ -173,7 +168,7 @@ export function ShareScreen({ locale, propertyId }: { locale: string; propertyId
                   <button
                     key={code}
                     type="button"
-                    className={`button ${language === code ? "button-primary" : "button-secondary"}`}
+                    className="button"
                     aria-pressed={language === code}
                     onClick={() => setLanguage(code)}
                   >
@@ -185,7 +180,7 @@ export function ShareScreen({ locale, propertyId }: { locale: string; propertyId
                 {overview.templates[language]}
               </pre>
               <CopyButton
-                className="button button-primary"
+                className="button button-secondary"
                 text={overview.templates[language]}
                 label={t("template.copy")}
                 copiedLabel={t("template.copied")}

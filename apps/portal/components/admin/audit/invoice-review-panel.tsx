@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { AuditPurchaseDetail } from "@guidesk/contracts";
@@ -13,6 +12,7 @@ import { useAdminAccessCheck, useAdminWrite } from "../admin-actions";
 import { DemoBadge } from "../demo";
 import { TextDialog, useAuditProblemText } from "./audit-dialogs";
 import { CorrectDialog } from "./staff-change-dialogs";
+import { BackLink } from "../../shell/back-link";
 
 /**
  * One purchase for staff (spec 033 FR-018, FR-019, FR-021 to FR-023, UI plan A4
@@ -121,11 +121,7 @@ export function InvoiceReviewPanel({
     }
   }
 
-  const back = (
-    <Link href={backHref} className="business-detail-back">
-      {t("panel.back")}
-    </Link>
-  );
+  const back = <BackLink href={backHref} label={t("panel.back")} className="list-detail-back" />;
   if (failed) {
     return (
       <section className="card">

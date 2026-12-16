@@ -236,6 +236,9 @@ describe("guest guide v2 (spec 026 US1)", () => {
     expect(rules?.photo).toEqual({
       url: `/api/v1/guest/media/${plain.publicId}/${mediaId}/large`,
       smallUrl: `/api/v1/guest/media/${plain.publicId}/${mediaId}/small`,
+      // Spec 036b FR-013: the large variant's size, for `srcset`.
+      width: 1200,
+      height: 800,
       alt: "",
     });
     expect(guide.blocks.find((block) => block.kind === "wifi")?.photo).toBeNull();

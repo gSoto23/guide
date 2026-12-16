@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import type { HomeSummary } from "@guidesk/contracts";
 import { formatColones, formatLongDay } from "@/lib/provider/format";
 import { PageHeader } from "../shell/page-header";
+import { StatTile, StatTiles } from "../stat-tile";
 
 type Step = HomeSummary["steps"][number];
 type Todo = HomeSummary["todos"][number];
@@ -45,17 +46,29 @@ export function HomeView({ locale, summary }: { locale: string; summary: HomeSum
         titleId="home-title"
         help={formatLongDay(locale, summary.date)}
       />
-      <ul className="metric-grid home-tiles" aria-label={t("tiles.label")}>
+      <StatTiles label={t("tiles.label")}>
         {tiles.map((tile) => (
-          <li key={tile.key} className="metric card">
-            <Link href={href(tile.path)} className="home-tile">
-              <span className="metric-label">{t(`tiles.${tile.key}`)}</span>
-              <span className="metric-value">{tile.value}</span>
-            </Link>
-          </li>
+          <StatTile
+            key={tile.key}
+            label={t(`tiles.${tile.key}`)}
+            value={tile.value}
+            href={href(tile.path)}
+          />
         ))}
-      </ul>
+      </StatTiles>
       <div className="home-columns">
+        {/* Spec 035 FR-024: «Por hacer» first, so a phone shows it before the day's list. */}
+        <section className="card" aria-labelledby="home-todos">
+          <h2 id="home-todos">{t("todos.title")}</h2>
+          {summary.todos.length === 0 ? <p className="muted">{t("todos.empty")}</p> : null}
+          <ul className="home-list">
+            {summary.todos.map((todo) => (
+              <li key={todoKey(todo)}>
+                <Link href={href(todoPath(todo))}>{todoText(t, todo)}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
         <section className="card" aria-labelledby="home-movements">
           <h2 id="home-movements">{t("movements.title")}</h2>
           {days.length === 0 ? <p className="muted">{t("movements.empty")}</p> : null}
@@ -82,17 +95,6 @@ export function HomeView({ locale, summary }: { locale: string; summary: HomeSum
               </ul>
             </div>
           ))}
-        </section>
-        <section className="card" aria-labelledby="home-todos">
-          <h2 id="home-todos">{t("todos.title")}</h2>
-          {summary.todos.length === 0 ? <p className="muted">{t("todos.empty")}</p> : null}
-          <ul className="home-list">
-            {summary.todos.map((todo) => (
-              <li key={todoKey(todo)}>
-                <Link href={href(todoPath(todo))}>{todoText(t, todo)}</Link>
-              </li>
-            ))}
-          </ul>
         </section>
       </div>
       {done < summary.steps.length ? (

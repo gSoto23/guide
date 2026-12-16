@@ -39,7 +39,7 @@ describe("currentDestination", () => {
     expect(currentDestination(path)).toBeNull();
   });
 
-  it("puts Inicio, Propiedades and Estadías in the bottom bar, the rest under More (Q1)", () => {
+  it("puts Inicio, Propiedades and Calendario in the bottom bar, the rest under More (Q1)", () => {
     expect(DESTINATIONS.filter((item) => item.inBar).map((item) => item.id)).toEqual([
       "home",
       "properties",

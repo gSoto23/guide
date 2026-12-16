@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import type { AuditCounts, BusinessList, CodeLookup } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
 import { auditHref } from "@/lib/admin/audit";
+import { withDemo } from "@/lib/admin/demo";
 import { closedMonths, costaRicaToday } from "@/lib/money";
 import { problemOf } from "@/lib/properties-api";
 import { formatMonth } from "@/lib/provider/format";
@@ -57,7 +58,15 @@ export function allPath(base: string, query: AllPurchasesQuery, month: string): 
  * The switch and the filters both lists share (FR-027, FR-028; spec 033b FR-015): month, business
  * and a typed code, which is looked up by POST and kept as its id.
  */
-export function AllFilters({ locale, query }: { locale: string; query: AllPurchasesQuery }) {
+export function AllFilters({
+  locale,
+  query,
+  includeDemo,
+}: {
+  locale: string;
+  query: AllPurchasesQuery;
+  includeDemo: boolean;
+}) {
   const t = useTranslations("admin.audit");
   const router = useRouter();
   const monthId = useId();
@@ -72,11 +81,14 @@ export function AllFilters({ locale, query }: { locale: string; query: AllPurcha
 
   useEffect(() => {
     const controller = new AbortController();
-    apiFetch<BusinessList>("/api/v1/admin/businesses?status=all", { signal: controller.signal })
+    // Spec 035 FR-012: the «Comercio» choices follow «Incluir demo» like the list.
+    apiFetch<BusinessList>(withDemo("/api/v1/admin/businesses?status=all", includeDemo), {
+      signal: controller.signal,
+    })
       .then((list) => setBusinesses(list.items))
       .catch(() => setBusinesses([]));
     return () => controller.abort();
-  }, []);
+  }, [includeDemo]);
 
   const go = (next: AllPurchasesQuery) =>
     router.push(auditHref(locale, "all", { ...next, kind: filters.kind }));
@@ -117,7 +129,7 @@ export function AllFilters({ locale, query }: { locale: string; query: AllPurcha
           </Link>
         </div>
       </nav>
-      <div className="audit-filters">
+      <div className="filter-bar">
         {query.codeId ? (
           <button
             type="button"
@@ -158,7 +170,13 @@ export function AllFilters({ locale, query }: { locale: string; query: AllPurcha
           </select>
         </div>
         <form className="field" onSubmit={(event) => void findCode(event)} noValidate>
-          <label htmlFor={codeId}>{t("all.code")}</label>
+          {/* The hint sits on the label's line, so the three boxes line up (staging V2a note 3). */}
+          <div className="audit-code-label">
+            <label htmlFor={codeId}>{t("all.code")}</label>
+            <span id={`${codeId}-help`} className="muted">
+              {t("all.codeHelp")}
+            </span>
+          </div>
           <div className="audit-code-search">
             <input
               id={codeId}
@@ -166,7 +184,7 @@ export function AllFilters({ locale, query }: { locale: string; query: AllPurcha
               autoComplete="off"
               spellCheck={false}
               maxLength={40}
-              aria-describedby={`${codeId}-help`}
+              aria-describedby={codeMessage ? `${codeId}-help ${codeId}-error` : `${codeId}-help`}
               value={typed}
               onChange={(event) => setTyped(event.target.value)}
             />
@@ -178,16 +196,13 @@ export function AllFilters({ locale, query }: { locale: string; query: AllPurcha
               {t("all.find")}
             </button>
           </div>
-          <p id={`${codeId}-help`} className="muted">
-            {t("all.codeHelp")}
-          </p>
-          {codeMessage ? (
-            <p className="alert alert-error" role="alert">
-              {codeMessage}
-            </p>
-          ) : null}
         </form>
       </div>
+      {codeMessage ? (
+        <p id={`${codeId}-error`} className="alert alert-error" role="alert">
+          {codeMessage}
+        </p>
+      ) : null}
     </>
   );
 }

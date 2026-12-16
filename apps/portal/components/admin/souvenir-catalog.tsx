@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import type { SouvenirList, SouvenirShop, SouvenirView } from "@guidesk/contracts";
 import { formatColones } from "@guidesk/domain";
 import { apiFetch } from "@/lib/api";
+import { withDemo } from "@/lib/admin/demo";
 import { focusSoon } from "@/lib/admin/focus";
 import { uploadNetworkImage } from "@/lib/admin/network-image";
 import { Modal } from "../modal";
@@ -20,7 +21,7 @@ import { useSubmissionKey } from "@/lib/admin/submission-key";
 import { problemOf } from "@/lib/properties-api";
 import { PageHeader } from "../shell/page-header";
 import { useAdminAccessCheck, useAdminWrite } from "./admin-actions";
-import { DemoBadge } from "./demo";
+import { AdminFilters, DemoBadge } from "./demo";
 
 type Editing = { kind: "new" } | { kind: "edit"; souvenir: SouvenirView };
 
@@ -311,12 +312,13 @@ export function SouvenirCatalog({ locale }: { locale: string }) {
   const [failed, setFailed] = useState(false);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [includeDemo, setIncludeDemo] = useState(false);
   const lang = locale === "es" ? "es" : "en";
 
   const load = useCallback(async () => {
     try {
       const [souvenirs, shopList] = await Promise.all([
-        apiFetch<SouvenirList>("/api/v1/admin/souvenirs"),
+        apiFetch<SouvenirList>(withDemo("/api/v1/admin/souvenirs", includeDemo)),
         apiFetch<SouvenirShop[]>("/api/v1/admin/souvenirs/shops"),
       ]);
       setList(souvenirs);
@@ -326,7 +328,7 @@ export function SouvenirCatalog({ locale }: { locale: string }) {
       setFailed(true);
       await checkAccess(caught);
     }
-  }, [checkAccess]);
+  }, [checkAccess, includeDemo]);
   const items = list?.items ?? null;
   /** Where focus goes back to when the form closes: the button that opened it. */
   const opener = (current: Editing) =>
@@ -344,13 +346,13 @@ export function SouvenirCatalog({ locale }: { locale: string }) {
     </span>
   );
   const shopCell = (item: SouvenirView) => (
-    <>
+    <span className="souvenir-shop">
       {item.shop.name}
       {item.shop.status === "out" ? (
-        <span className="badge badge-neutral"> {t("shopIsOut")}</span>
+        <span className="badge badge-neutral">{t("shopIsOut")}</span>
       ) : null}
       {item.shop.demo ? <DemoBadge /> : null}
-    </>
+    </span>
   );
   const edit = (item: SouvenirView) => (
     <button
@@ -393,6 +395,7 @@ export function SouvenirCatalog({ locale }: { locale: string }) {
           </button>
         }
       />
+      <AdminFilters includeDemo={includeDemo} onIncludeDemo={setIncludeDemo} />
       <p role="status" className={notice ? "alert alert-success" : "visually-hidden"}>
         {notice}
       </p>
@@ -438,10 +441,14 @@ export function SouvenirCatalog({ locale }: { locale: string }) {
                 <tr>
                   <th scope="col">{t("columns.souvenir")}</th>
                   <th scope="col">{t("columns.shop")}</th>
-                  <th scope="col">{t("columns.points")}</th>
-                  <th scope="col">{t("columns.cost")}</th>
+                  <th scope="col" className="num">
+                    {t("columns.points")}
+                  </th>
+                  <th scope="col" className="num">
+                    {t("columns.cost")}
+                  </th>
                   <th scope="col">{t("columns.status")}</th>
-                  <th scope="col">
+                  <th scope="col" className="row-actions">
                     <span className="visually-hidden">{t("columns.actions")}</span>
                   </th>
                 </tr>
@@ -455,11 +462,11 @@ export function SouvenirCatalog({ locale }: { locale: string }) {
                         {item.name}
                       </span>
                     </th>
-                    <td className="souvenir-shop">{shopCell(item)}</td>
-                    <td>{points(item.points)}</td>
-                    <td>{formatColones(item.costCrc, lang)}</td>
+                    <td>{shopCell(item)}</td>
+                    <td className="num">{points(item.points)}</td>
+                    <td className="num">{formatColones(item.costCrc, lang)}</td>
                     <td>{status(item)}</td>
-                    <td>{edit(item)}</td>
+                    <td className="row-actions">{edit(item)}</td>
                   </tr>
                 ))}
               </tbody>

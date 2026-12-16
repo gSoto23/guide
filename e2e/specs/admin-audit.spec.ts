@@ -86,7 +86,7 @@ test("staff review warnings, invoices and guest reports in «Compras y auditorí
   // «Facturas por revisar»: the one away from the business comes first of the run's two.
   await tabs.getByRole("link", { name: /^Facturas por revisar/ }).click();
   await expect(page).toHaveURL(/\/es\/admin\/purchases\/invoices$/);
-  const rows = page.locator(".audit-master-list .business-row").filter({ hasText: soda });
+  const rows = page.locator(".list-detail-list .business-row").filter({ hasText: soda });
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText(/Lejos del comercio \(\d+,\d km\)/);
   await rows.first().click();
@@ -107,7 +107,7 @@ test("staff review warnings, invoices and guest reports in «Compras y auditorí
 
   // The purchase at the counter is fine.
   const counter = page
-    .locator(".audit-master-list .business-row")
+    .locator(".list-detail-list .business-row")
     .filter({ hasText: soda })
     .filter({ hasText: /₡12\s500/ });
   await counter.click();
@@ -136,18 +136,18 @@ test("staff review warnings, invoices and guest reports in «Compras y auditorí
   await page.getByRole("button", { name: "Buscar" }).click();
   await expect(page).toHaveURL(/\/all\?codeId=[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: /^Compras del código / })).toBeVisible();
-  await expect(page.locator(".audit-master-list .business-row")).toHaveCount(2);
+  await expect(page.locator(".list-detail-list .business-row")).toHaveCount(2);
   await expectNoViolations(page, "audit all purchases at 1280 px");
 
   // On a phone the panel is its own page, with a way back to the list.
   await page.setViewportSize({ width: 390, height: 844 });
   await tabs.getByRole("link", { name: /^Facturas por revisar/ }).click();
-  await expect(page.locator(".audit-master-list")).toBeVisible();
+  await expect(page.locator(".list-detail-list")).toBeVisible();
   await expectNoViolations(page, "audit invoices at 390 px");
-  await page.locator(".audit-master-list .business-row").first().click();
-  await expect(page.locator(".audit-master-list")).toBeHidden();
+  await page.locator(".list-detail-list .business-row").first().click();
+  await expect(page.locator(".list-detail-list")).toBeHidden();
   await expect(panel.getByRole("heading", { name: "Factura por revisar" })).toBeVisible();
   await expectNoViolations(page, "audit invoice panel at 390 px");
-  await panel.getByRole("link", { name: "‹ Volver a la lista" }).click();
-  await expect(page.locator(".audit-master-list")).toBeVisible();
+  await panel.getByRole("link", { name: "Volver a la lista" }).click();
+  await expect(page.locator(".list-detail-list")).toBeVisible();
 });

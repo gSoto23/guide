@@ -196,6 +196,7 @@ The order follows the UI plan §8.1, which the founder approved with the pages. 
 | 9 | **033 Admin, the rest** (n5b; split a/b on 2026-12-15) | A1, A4 | 029, 030, 031 | — (033a: A1, A4 and «Levantar pausa», built in specs/033-admin-rest; 033b: staff corrections after the 30-minute window and reversals of redemptions, built in specs/033b-staff-corrections; the founder confirmed the five 033 recommendations on 2026-12-15) |
 | 10 | **034 Plans and billing** (n8) | The plan and card parts of H3 and H14; A7 volume pricing | 032 | OQ-01 and a gateway account (OQ-13, OQ-37). Until then the existing simulated payments adapter charges nothing |
 | V1 | **Visual review** (added by the founder on 2026-12-10) | All pages of the pages doc, on phone and desktop | 032, D1, the media CSP fix (#110) | — (next after #110, before 033, by the founder's order of 2026-12-14; 033's pages get the same check when 033 merges; the founder reviews the screenshot set) |
+| V2 | **UX V2** (the UX/UI review of 2026-12-15, approved by the founder that day) | The ten shared fix packages over the host portal, admin, guide and public pages | 034a | — (V2a, packages 1–5, in specs/035-ux-v2a; then V2b, packages 6–10; then 034b. The B6 copy change (#127) comes first) |
 | P1 | **iCal export** (n9) | H8 «Calendarios iCal» | 025 | — |
 | P2 | **Printed material** (n10) | H11 | 026, 028 | — |
 | P3 | **Public pages** | W1, W2, W3 | 025; W1 screenshots after 028 | W3 needs the lawyer (OQ-35) before launch, not before merge |
@@ -211,7 +212,7 @@ The order follows the UI plan §8.1, which the founder approved with the pages. 
 - Phase 5 is 032, D1, the media CSP fix (#110), the visual review V1, then 033. On 2026-12-14
   the founder moved V1 before 033, right after #110, so that photos render in its screenshots.
   033 starts only once V1 has merged; its pages (A1, A4) get V1's check when it merges.
-- Phase 6 is 034.
+- Phase 6 is 034a, the B6 copy change, V2a, V2b, then 034b (the founder's order of 2026-12-15).
 
 **Parallel track.** P1–P3 can run while a main-line spec waits on a gate. They run in their own worktree and only when their files do not overlap the main-line spec in progress. At most two writers work at once (§10).
 
@@ -437,6 +438,25 @@ The founder added it on 2026-12-10. Each spec checks its own pages; this pass ch
 - **Fixes:** small pull requests under the normal merge rule. Anything that changes a page's structure goes to the founder first.
 - **Done when:** the founder has reviewed the screenshot set, and every finding is fixed, decided or accepted.
 - **Cost:** no paid model calls; the screenshots come from Playwright against a local build with the demo seed.
+
+### V2 UX
+
+The founder approved it on 2026-12-15, after a UX/UI review of staging on desktop (1440 and 1280
+px) and phone (390 and 320 px) found 71 issues (desktop D-01…D-22, phone M-01…M-22, guide and
+public G-01…G-19 and P-01…P-08). Most come from ten shared causes, each fixed once in a component
+or the shared styles.
+
+- **V2a** (specs/035-ux-v2a): 1 button hierarchy; 2 filters, selects and segmented controls, with
+  one «Incluir demo» rule; 3 page header and navigation; 4 stat tiles, one money format, earnings
+  progress, the analytics chart; 5 dense lists and tables, grouped questions, list-detail panes.
+  Also the reply month in Costa Rica time and a 390-px pass over the admin pages.
+- **V2b**: 6 calendar; 7 long forms, the settings index and the guide editor; 8 the guide's own
+  desktop layout; 9 copy and no-stay cases («Beneficios», «correo»); 10 public pages and
+  accessibility details; the distance slider.
+- **Out of V2:** G-18 (the Wi-Fi password on the property link is the host's setting) and P-04
+  (legal pages, for the lawyer under OQ-35).
+- **Checks:** the coordinator checks staging at 390 and 1440 px against the findings after each
+  merge.
 
 ### Parallel track
 

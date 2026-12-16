@@ -1,7 +1,8 @@
 "use client";
 
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { FilterBar } from "../filter-bar";
 
 /** Spec 031b FR-021, FR-022: the label on a demo network row. */
 export function DemoBadge() {
@@ -10,23 +11,22 @@ export function DemoBadge() {
 }
 
 /**
- * «Incluir demo» (spec 031b FR-021): lists the demo rows too; in Cobros and Pagos the totals never
- * count them. In Resumen and Compras the figures count them too (spec 033 FR-007): `counted`.
+ * «Incluir demo» (spec 035 FR-012, decision 5): one rule on every admin page. Unticked, the list
+ * and its figures are real only; ticked, both include the demo, so the counts always match the
+ * rows shown. Exports, the bank list and «Pagado» never include it (spec 031b).
  */
-export function IncludeDemo({
+function IncludeDemo({
   checked,
   onChange,
-  counted = false,
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
-  counted?: boolean;
 }) {
   const t = useTranslations("admin.demo");
   const help = useId();
   return (
-    <div className="field">
-      <label className="checkbox">
+    <div className="field filter-demo-field">
+      <label className="checkbox filter-demo">
         <input
           type="checkbox"
           checked={checked}
@@ -35,9 +35,28 @@ export function IncludeDemo({
         />
         {t("include")}
       </label>
-      <p id={help} className="muted">
-        {counted ? t("counted") : t("totals")}
+      <p id={help} className="field-hint">
+        {t("help")}
       </p>
     </div>
+  );
+}
+
+/** An admin page's filter bar with «Incluir demo» at its end (spec 035 R4). */
+export function AdminFilters({
+  includeDemo,
+  onIncludeDemo,
+  children,
+}: {
+  includeDemo: boolean;
+  onIncludeDemo: (checked: boolean) => void;
+  children?: ReactNode;
+}) {
+  const t = useTranslations("admin.demo");
+  return (
+    <FilterBar label={t("filters")}>
+      {children}
+      <IncludeDemo checked={includeDemo} onChange={onIncludeDemo} />
+    </FilterBar>
   );
 }

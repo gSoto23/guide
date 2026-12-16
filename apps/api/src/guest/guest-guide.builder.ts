@@ -269,7 +269,15 @@ export async function buildGuestGuide(
           kind: section.kind,
           title: section.title,
           // Decorative: the tile's title names the block.
-          photo: photo ? { url: photo.url, smallUrl: photo.smallUrl, alt: "" } : null,
+          photo: photo
+            ? {
+                url: photo.url,
+                smallUrl: photo.smallUrl,
+                width: photo.width,
+                height: photo.height,
+                alt: "",
+              }
+            : null,
         };
       }),
     // Feature 008: the Extras entry shows when the property has visible extras (FR-007).

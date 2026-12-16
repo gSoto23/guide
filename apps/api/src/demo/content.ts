@@ -12,6 +12,17 @@ export type DemoBlock = string | { list: string[] };
 export interface DemoItem {
   topics?: string[];
   texts: Record<DemoLanguage, DemoBlock[]>;
+  /** Spec 037: a numbered step (its first line is its title), with an optional photo. */
+  step?: { photo?: string };
+  /** Spec 037: a local tip. Fictional places only, so it has no link. */
+  recommendation?: {
+    name: string;
+    category: "restaurant" | "grocery" | "beach" | "activity" | "shopping";
+    address: string;
+    personalTip: boolean;
+  };
+  /** Spec 037: added after the guide's first version, so «Versiones» has a history. */
+  addedLater?: boolean;
 }
 
 type DemoSectionKind =
@@ -32,8 +43,25 @@ interface DemoExtra {
   /** Per day for rentals; per stay otherwise. */
   needsDate: boolean;
   maxPerStay: number;
-  /** Its photo in `assets/` (spec 031b US5). */
-  photo: string;
+  /** Its photo in `assets/` (spec 031b US5); an extra can have none. */
+  photo?: string;
+  /** Spec 037: the options a host can set on an extra. */
+  needsTime?: boolean;
+  leadTimeHours?: number;
+  preApproved?: boolean;
+  turnover?: "early_check_in" | "late_checkout";
+  visible?: boolean;
+}
+
+/**
+ * An upcoming stay besides the one every house has (spec 037). A stay without a guest reads as one
+ * a calendar brought in: the host still has to type who is coming.
+ */
+interface DemoUpcomingStay {
+  inDays: number;
+  nights: number;
+  channel: "Airbnb" | "Booking.com" | "Vrbo" | "Directo";
+  guest: { name: string; count: number } | null;
 }
 
 export interface DemoProperty {
@@ -49,13 +77,22 @@ export interface DemoProperty {
   checkInTime: string;
   checkoutTime: string;
   maxGuests: number;
+  /** The 5-digit Costa Rica district; `city` and `region` are its cantón and provincia. */
+  districtCode: string;
+  coverAlt: string;
   /** Fictional; stored only as vault ciphertext. */
   doorCode: string;
   /**
-   * Spec 031b FR-010: the house data's check-in card. A keybox house stores `doorCode` as its
-   * keybox code, and the card shows its Wi-Fi; without it the house keeps feature 014's door code.
+   * The house data's check-in card (spec 031b FR-010, spec 037). `doorCode` is the code the method
+   * asks for: the keybox's or the gate's; a reception house keeps it as a door code in its guide.
    */
-  checkIn?: { method: "keybox"; note: string };
+  checkIn: { method: "keybox" | "gate" | "reception"; note: string };
+  /** Spec 037: fictional, for the guide's emergency page. */
+  healthCenter: {
+    name: string;
+    hours: string;
+    pin: { latitude: number; longitude: number };
+  };
   wifiNetwork: string;
   /**
    * Shown to every guest by design (the schema allows a public Wi-Fi value). A neutral placeholder,
@@ -67,9 +104,18 @@ export interface DemoProperty {
   cover: string;
   images?: Partial<Record<DemoSectionKind, readonly string[]>>;
   extras: DemoExtra[];
+  upcomingStays?: readonly DemoUpcomingStay[];
+  /** Days from today to the current stay's checkout, 3 unless set. */
+  currentStayDays?: number;
   /** Busier properties get more guest questions a day. */
   questionsPerDay: number;
 }
+
+/**
+ * Where «WhatsApp» opens for the demo's host and health centers: no Costa Rica number starts with
+ * a zero, so it can never reach a person (spec 037 FR-006).
+ */
+export const DEMO_PHONE = "50600000000";
 
 export const DEMO_GUEST_NAMES = [
   "Emily",
@@ -96,16 +142,27 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
   {
     key: "brisa",
     name: "Casa Brisa",
-    addressLine1: "150 m norte del supermercado, portón de madera número 12",
-    city: "Santa Teresa",
+    addressLine1: "Santa Teresa, 150 m norte del supermercado, portón de madera número 12",
+    city: "Puntarenas",
     region: "Puntarenas",
     postalCode: "60111",
+    districtCode: "60111",
+    coverAlt: "Terraza de madera con vista al mar",
     pin: { latitude: 9.6436, longitude: -85.1684 },
     timeZone: "America/Costa_Rica",
     checkInTime: "15:00",
     checkoutTime: "11:00",
     maxGuests: 6,
     doorCode: "4821",
+    checkIn: {
+      method: "gate",
+      note: "El teclado está a la derecha del portón. Empújalo hasta oír el clic.",
+    },
+    healthCenter: {
+      name: "Clínica Demo del Pueblo",
+      hours: "Lunes a viernes, 7:00 a 16:00",
+      pin: { latitude: 9.6571, longitude: -85.1622 },
+    },
     wifiNetwork: "CasaBrisa-5G",
     wifiShown: "DEMO-1111",
     questionsPerDay: 4,
@@ -324,12 +381,23 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
     city: "Escazú",
     region: "San José",
     postalCode: "10201",
+    districtCode: "10201",
+    coverAlt: "Balcón con silla colgante y vista a la ciudad",
     pin: { latitude: 9.9186, longitude: -84.1393 },
     timeZone: "America/Costa_Rica",
     checkInTime: "14:00",
     checkoutTime: "11:00",
     maxGuests: 3,
     doorCode: "7395",
+    checkIn: {
+      method: "reception",
+      note: "Da tu nombre en la caseta; el guarda tiene la lista de llegadas.",
+    },
+    healthCenter: {
+      name: "Clínica Demo Las Colinas",
+      hours: "Todos los días, 7:00 a 22:00",
+      pin: { latitude: 9.9241, longitude: -84.1402 },
+    },
     wifiNetwork: "LoftEscazu",
     wifiShown: "DEMO-2222",
     questionsPerDay: 2,
@@ -475,10 +543,12 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
     // shows is filled in: pin, keybox, Wi-Fi, a guide in both languages and a shared block.
     key: "completa",
     name: "Casa Demo Completa",
-    addressLine1: "Calle a Playa Hermosa, 300 m oeste de la escuela, casa celeste",
-    city: "Santa Teresa",
+    addressLine1: "Santa Teresa, 300 m oeste de la escuela, casa celeste",
+    city: "Puntarenas",
     region: "Puntarenas",
     postalCode: "60111",
+    districtCode: "60111",
+    coverAlt: "Casa celeste de madera entre árboles y flores",
     pin: { latitude: 9.6503, longitude: -85.1611 },
     timeZone: "America/Costa_Rica",
     checkInTime: "15:00",
@@ -488,6 +558,11 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
     checkIn: {
       method: "keybox",
       note: "La caja de llaves está a la izquierda de la puerta, detrás de la maceta grande.",
+    },
+    healthCenter: {
+      name: "Clínica Demo del Pueblo",
+      hours: "Lunes a viernes, 7:00 a 16:00",
+      pin: { latitude: 9.6571, longitude: -85.1622 },
     },
     wifiNetwork: "CasaDemoCompleta",
     wifiShown: "DEMO-3333",
@@ -499,50 +574,91 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
       appliances: ["item-coffee.webp", "item-washer.webp"],
       amenities: ["item-pool.webp", "item-bbq.webp"],
     },
+    // Spec 037: a host who filled in everything, so every topic of the guide is covered.
     sections: {
       arrival: [
         {
-          topics: ["arrival", "access"],
           texts: {
             es: [
-              "La casa es la celeste, 300 m al oeste de la escuela, en la calle a Playa Hermosa.",
+              "La casa es la celeste, 300 m al oeste de la escuela. Usa Waze o Google Maps con los botones de «Cómo llegar»: el pin está sobre la puerta.",
               "Las llaves están en la caja de llaves junto a la puerta. El código es {door}.",
             ],
             en: [
-              "It's the light-blue house, 300 m west of the school, on the road to Playa Hermosa.",
+              "It's the light-blue house, 300 m west of the school. Use Waze or Google Maps from the directions buttons: the pin is on the door.",
               "The keys are in the keybox next to the door. The code is {door}.",
+            ],
+          },
+        },
+        {
+          step: { photo: "block-arrival.webp" },
+          texts: {
+            es: ["Busca la puerta de madera", "Está al fondo del jardín, después de las flores."],
+            en: ["Find the wooden door", "It's at the end of the garden, past the flowers."],
+          },
+        },
+        {
+          step: { photo: "item-keybox.webp" },
+          texts: {
+            es: ["Abre la caja de llaves", "Marca el código y baja la tapa con el pulgar."],
+            en: ["Open the keybox", "Enter the code and pull the cover down with your thumb."],
+          },
+        },
+        {
+          step: {},
+          texts: {
+            es: ["Guarda las llaves", "Cierra la caja y mueve los números al salir."],
+            en: ["Keep the keys with you", "Close the box and scramble the numbers."],
+          },
+        },
+        {
+          texts: {
+            es: [
+              "¿Llegas antes de las 15:00? Puedes dejar las maletas en la bodega desde las 11:00.",
+            ],
+            en: [
+              "Arriving before 3 p.m.? You can leave your luggage in the storage room from 11 a.m.",
             ],
           },
         },
       ],
       wifi: [
         {
-          topics: ["wifi"],
           texts: {
-            es: ["Red: CasaDemoCompleta", "Contraseña: {wifi}", "El router está en el pasillo."],
-            en: ["Network: CasaDemoCompleta", "Password: {wifi}", "The router is in the hallway."],
+            es: [
+              "Red: CasaDemoCompleta",
+              "Contraseña: {wifi}",
+              "El router está en el pasillo. Si la señal se cae, desconéctalo 30 segundos y vuelve a conectarlo.",
+            ],
+            en: [
+              "Network: CasaDemoCompleta",
+              "Password: {wifi}",
+              "The router is in the hallway. If the signal drops, unplug it for 30 seconds and plug it back in.",
+            ],
           },
         },
       ],
       house_rules: [
         {
-          topics: ["parties", "quiet_hours", "smoking"],
           texts: {
             es: [
               {
                 list: [
-                  "No se permiten fiestas.",
+                  "No se permiten fiestas ni eventos.",
                   "Horas de silencio de 22:00 a 7:00.",
-                  "No se fuma dentro de la casa.",
+                  "No se permite fumar dentro de la casa.",
+                  "No se permiten mascotas.",
+                  "Separa la basura: orgánico en el verde, reciclaje en el azul.",
                 ],
               },
             ],
             en: [
               {
                 list: [
-                  "No parties.",
+                  "No parties or events.",
                   "Quiet hours from 10 p.m. to 7 a.m.",
                   "No smoking inside the house.",
+                  "No pets.",
+                  "Sort the trash: organic in the green bin, recycling in the blue one.",
                 ],
               },
             ],
@@ -551,52 +667,158 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
       ],
       appliances: [
         {
-          topics: ["washing_machine", "coffee"],
+          texts: {
+            es: [
+              "Aire acondicionado: el control está en la mesa de noche. Usa el modo «Cool» a 24 °C y cierra las ventanas.",
+              "Agua caliente: el calentador de la ducha se enciende con el botón rojo del baño; espera 5 minutos.",
+            ],
+            en: [
+              "Air conditioning: the remote is on the nightstand. Use Cool mode at 24 °C and close the windows.",
+              "Hot water: the red switch in the bathroom turns on the shower's water heater; wait 5 minutes.",
+            ],
+          },
+        },
+        {
           texts: {
             es: [
               "La lavadora está en la pila de atrás; el detergente está en el estante de arriba.",
               "Hay café molido y un chorreador en la cocina.",
+              "El televisor tiene Netflix; entra con tu propia cuenta y ciérrala al salir.",
             ],
             en: [
               "The washing machine is by the back sink; detergent is on the shelf above it.",
               "There's ground coffee and a pour-over stand in the kitchen.",
+              "The TV has Netflix; sign in with your own account and sign out when you leave.",
             ],
           },
         },
       ],
       amenities: [
         {
-          topics: ["pool", "towels"],
           texts: {
-            es: [{ list: ["Piscina pequeña, sin salvavidas.", "Toallas de playa en el baño."] }],
-            en: [{ list: ["Small pool, no lifeguard.", "Beach towels in the bathroom."] }],
+            es: [
+              {
+                list: [
+                  "Piscina pequeña, sin salvavidas.",
+                  "Toallas de playa en el baño.",
+                  "Parrilla de carbón en la terraza; el carbón está en la bodega.",
+                  "Cuna y silla alta, gratis: pídelas antes de llegar.",
+                ],
+              },
+            ],
+            en: [
+              {
+                list: [
+                  "Small pool, no lifeguard.",
+                  "Beach towels in the bathroom.",
+                  "Charcoal grill on the terrace; charcoal is in the storage room.",
+                  "Free crib and high chair: ask for them before you arrive.",
+                ],
+              },
+            ],
+          },
+        },
+        {
+          addedLater: true,
+          texts: {
+            es: ["Hay un adaptador de enchufe para Europa en la primera gaveta de la cocina."],
+            en: ["There's a plug adapter for Europe in the kitchen's first drawer."],
+          },
+        },
+      ],
+      parking: [
+        {
+          texts: {
+            es: ["Parquea frente a la casa: caben dos carros bajo techo."],
+            en: ["Park in front of the house: there's covered parking for two cars."],
           },
         },
       ],
       local_recommendations: [
         {
-          topics: ["beach"],
           texts: {
-            es: ["Playa Hermosa está a 5 minutos caminando; al atardecer hay buenas olas."],
-            en: ["Playa Hermosa is a 5-minute walk; the waves are good at sunset."],
+            es: [
+              "Playa Hermosa está a 5 minutos caminando; al atardecer hay buenas olas para surf.",
+              "Para la compra, el supermercado del centro abre de 7:00 a 21:00.",
+            ],
+            en: [
+              "Playa Hermosa is a 5-minute walk; the waves are good for surfing at sunset.",
+              "For groceries, the supermarket in the center is open from 7 a.m. to 9 p.m.",
+            ],
           },
+        },
+        {
+          recommendation: {
+            name: "Restaurante El Almendro (ficticio)",
+            category: "restaurant",
+            address: "Frente a la plaza, 400 m al sur de la casa",
+            personalTip: true,
+          },
+          texts: { es: [], en: [] },
+        },
+        {
+          recommendation: {
+            name: "Mirador La Ventana (ficticio)",
+            category: "activity",
+            address: "Camino al mirador, 2 km al norte",
+            personalTip: true,
+          },
+          texts: { es: [], en: [] },
+        },
+        {
+          recommendation: {
+            name: "Minisúper La Esquina (ficticio)",
+            category: "grocery",
+            address: "Cruce de la escuela, 300 m al este",
+            personalTip: false,
+          },
+          texts: { es: [], en: [] },
         },
       ],
       emergency: [
         {
-          topics: ["emergency_number", "medical"],
           texts: {
-            es: ["En una emergencia llama al 911.", "El centro de salud está en Cóbano."],
-            en: ["In an emergency, call 911.", "The health center is in Cóbano."],
+            es: [
+              "En una emergencia llama al 911.",
+              "La clínica más cercana está a 5 minutos en carro; la farmacia queda al lado.",
+              "El extintor está junto a la cocina y el botiquín, en el baño.",
+              "Para lo demás, escríbele a tu anfitrión por la plataforma de tu reserva.",
+            ],
+            en: [
+              "In an emergency, call 911.",
+              "The nearest clinic is 5 minutes away by car; the pharmacy is next to it.",
+              "The fire extinguisher is by the kitchen and the first-aid kit is in the bathroom.",
+              "For anything else, message your host through your booking platform.",
+            ],
           },
         },
       ],
       checkout: [
         {
-          topics: ["checkout_steps"],
+          step: {},
           texts: {
-            es: [{ list: ["Salida hasta las 10:00.", "Deja las llaves en la caja."] }],
-            en: [{ list: ["Checkout by 10 a.m.", "Leave the keys in the keybox."] }],
+            es: ["Lava lo que usaste", "Deja los platos en el escurridor."],
+            en: ["Wash what you used", "Leave the dishes on the rack."],
+          },
+        },
+        {
+          step: {},
+          texts: {
+            es: ["Apaga todo", "Las luces, el aire y el calentador de agua."],
+            en: ["Turn everything off", "The lights, the AC and the water heater."],
+          },
+        },
+        {
+          step: { photo: "item-keybox.webp" },
+          texts: {
+            es: ["Devuelve las llaves", "Déjalas en la caja a más tardar a las 10:00."],
+            en: ["Return the keys", "Leave them in the keybox by 10 a.m."],
+          },
+        },
+        {
+          texts: {
+            es: ["¿Quieres una salida tardía? Pídela en Extras el día antes."],
+            en: ["Need a late checkout? Ask for it in Extras the day before."],
           },
         },
       ],
@@ -610,6 +832,8 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
         },
         price: 85,
         needsDate: true,
+        needsTime: true,
+        leadTimeHours: 48,
         maxPerStay: 2,
         photo: "extra-pickup.webp",
       },
@@ -624,6 +848,50 @@ export const DEMO_PROPERTIES: readonly DemoProperty[] = [
         maxPerStay: 2,
         photo: "extra-cleaning.webp",
       },
+      {
+        name: { es: "Salida tardía", en: "Late checkout" },
+        description: {
+          es: "Quédate hasta las 13:00, si la casa está libre ese día.",
+          en: "Stay until 1 p.m., if the house is free that day.",
+        },
+        price: 25,
+        needsDate: false,
+        leadTimeHours: 12,
+        turnover: "late_checkout",
+        maxPerStay: 1,
+      },
+      {
+        name: { es: "Cuna y silla alta", en: "Crib and high chair" },
+        description: {
+          es: "Gratis. Las dejamos listas antes de que llegues.",
+          en: "Free. We have them ready before you arrive.",
+        },
+        price: 0,
+        needsDate: false,
+        preApproved: true,
+        maxPerStay: 1,
+      },
+      {
+        // Hidden: the host sees it in «Extras», and no guest does.
+        name: { es: "Masaje en la terraza", en: "Massage on the terrace" },
+        description: {
+          es: "Una hora, con terapeuta de la zona. Todavía sin publicar.",
+          en: "One hour, with a local therapist. Not published yet.",
+        },
+        price: 60,
+        needsDate: true,
+        needsTime: true,
+        leadTimeHours: 24,
+        maxPerStay: 2,
+        visible: false,
+      },
+    ],
+    // Long enough for a few days of testing with one stay link (spec 037 FR-003).
+    currentStayDays: 9,
+    upcomingStays: [
+      { inDays: 17, nights: 4, channel: "Airbnb", guest: null },
+      { inDays: 24, nights: 3, channel: "Booking.com", guest: { name: "Camila", count: 4 } },
+      { inDays: 38, nights: 7, channel: "Directo", guest: { name: "Noah", count: 2 } },
     ],
   },
 ];
@@ -844,3 +1112,23 @@ export const DEMO_QUESTIONS: readonly DemoQuestion[] = [
     reply: DEMO_HOLDING,
   },
 ];
+
+/**
+ * Spec 037: questions «Casa Demo Completa» always has, by the reason the assistant couldn't answer,
+ * so «Preguntas» shows one the host answered in the guide, one discarded and one still waiting.
+ */
+export const DEMO_PINNED_QUESTIONS: readonly {
+  daysAgo: number;
+  reason: "not_confident" | "money" | "malfunction";
+  language: DemoLanguage;
+  hour: number;
+  resolution: "saved" | "discarded" | null;
+}[] = [
+  { daysAgo: 20, reason: "money", language: "es", hour: 10, resolution: "discarded" },
+  { daysAgo: 13, reason: "not_confident", language: "en", hour: 19, resolution: "saved" },
+  { daysAgo: 1, reason: "malfunction", language: "es", hour: 9, resolution: null },
+];
+
+/** The host's own instructions for the assistant (spec 037); they hold nothing a guest can't see. */
+export const DEMO_ASSISTANT_INSTRUCTIONS =
+  "Responde corto y amable. Si preguntan por la playa, recuerda que la piscina y la playa no tienen salvavidas.";

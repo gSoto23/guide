@@ -85,7 +85,7 @@ test("Benefits for hosts: today's stay, the code, «Extender» and agents (spec 
   await guest.goto(await stayLink(page, guide, stay.id));
   await guest
     .getByRole("navigation", { name: "Secciones de la guía" })
-    .getByRole("link", { name: "Benefits" })
+    .getByRole("link", { name: "Beneficios" })
     .click();
   await expect(guest.locator("section.benefit-card .benefit-valid")).toHaveText(
     `Válido hasta el ${guideDay(extended)}`,

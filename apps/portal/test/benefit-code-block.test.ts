@@ -37,7 +37,7 @@ function render(code: StayBenefitCode): string {
 describe("the stay's Benefits code block (spec 028 US6, T042)", () => {
   it("shows the code, its state and last day, and «Extender» for owners and admins", () => {
     const html = render(LIVE);
-    expect(html).toContain("Código Guidesk Benefits");
+    expect(html).toContain("Código de Beneficios");
     // Shown as is, and spelled one character at a time for screen readers (FR-020).
     expect(html).toContain('translate="no" aria-hidden="true">LF-7Q4M-2HXP</span>');
     expect(html).toContain('<span class="visually-hidden">Código: L F, 7 Q 4 M, 2 H X P</span>');

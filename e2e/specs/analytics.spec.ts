@@ -21,8 +21,8 @@ const day = (offset: number) => {
 
 const tile = (page: Page, label: string) =>
   page
-    .locator(".metric")
-    .filter({ has: page.locator(".metric-label").getByText(label, { exact: true }) });
+    .locator(".stat-tile")
+    .filter({ has: page.locator(".stat-tile-label").getByText(label, { exact: true }) });
 
 test("Analítica: the guide's value and the network, filters and roles (T014)", async ({
   page,
@@ -34,7 +34,12 @@ test("Analítica: the guide's value and the network, filters and roles (T014)", 
   const cafe = `Café Analítica ${tag}`;
   readyPlace(ANALYTICS_PLACE);
   for (const name of [soda, cafe]) {
-    seedBusiness(ANALYTICS_PLACE, { name, category: "food", discount: 10, conditionEs: "En el local" });
+    seedBusiness(ANALYTICS_PLACE, {
+      name,
+      category: "food",
+      discount: 10,
+      conditionEs: "En el local",
+    });
   }
 
   await signIn(page, uniqueEmail("analitica-anfitrion"));
@@ -111,21 +116,27 @@ test("Analítica: the guide's value and the network, filters and roles (T014)", 
     "Sobre qué preguntaron",
     "Solicitudes de extras",
   ]);
-  await expect(tile(page, "Aperturas por reserva").locator(".metric-value")).toHaveText("1,7");
+  await expect(tile(page, "Aperturas por reserva").locator(".stat-tile-value")).toHaveText("1,7");
   await expect(tile(page, "Aperturas por reserva")).toContainText(
     "2 de 3 estadías abrieron la guía",
   );
-  await expect(tile(page, "Preguntas respondidas").locator(".metric-value")).toHaveText(/^75\s?%$/);
-  await expect(tile(page, "Preguntas sin respuesta").locator(".metric-value")).toHaveText("1");
+  await expect(tile(page, "Preguntas respondidas").locator(".stat-tile-value")).toHaveText(
+    /^75\s?%$/,
+  );
+  await expect(tile(page, "Preguntas sin respuesta").locator(".stat-tile-value")).toHaveText("1");
+  // Asked in the period, so it names the period like its neighbours (staging V2a note 2).
+  await expect(tile(page, "Preguntas sin respuesta").locator(".stat-tile-period")).toHaveText(
+    await tile(page, "Preguntas respondidas").locator(".stat-tile-period").innerText(),
+  );
   await expect(
     tile(page, "Preguntas sin respuesta").getByRole("link", { name: "Ver en Preguntas ›" }),
   ).toHaveAttribute("href", "/es/questions");
   await expect(page.locator(".line-chart figcaption")).toHaveText(/^5 aperturas en el periodo\./);
   await expect(page.getByRole("table", { name: "Aperturas de la guía por día" })).toBeAttached();
-  await expect(tile(page, "Compras").locator(".metric-value")).toHaveText("3");
-  await expect(tile(page, "Ventas en la red").locator(".metric-value")).toHaveText(/^₡20\s000$/);
-  await expect(tile(page, "Ahorraron").locator(".metric-value")).toHaveText(/^₡2\s000$/);
-  await expect(tile(page, "Tus ganancias").locator(".metric-value")).toHaveText("₡600");
+  await expect(tile(page, "Compras").locator(".stat-tile-value")).toHaveText("3");
+  await expect(tile(page, "Ventas en la red").locator(".stat-tile-value")).toHaveText(/^₡20\s000$/);
+  await expect(tile(page, "Ahorraron").locator(".stat-tile-value")).toHaveText(/^₡2\s000$/);
+  await expect(tile(page, "Tus ganancias").locator(".stat-tile-value")).toHaveText("₡600");
   const businesses = page.getByRole("list", { name: "Comercios donde más compran tus huéspedes" });
   await expect(businesses.locator(".bar-row")).toHaveCount(2);
   await expect(businesses.locator(".bar-row").first()).toContainText(soda);
@@ -140,14 +151,14 @@ test("Analítica: the guide's value and the network, filters and roles (T014)", 
   await page.reload();
   await expect(page.getByLabel("Propiedad")).toHaveValue(guide.propertyId);
   await expect(page.getByLabel("Periodo")).toHaveValue("7");
-  await expect(tile(page, "Aperturas por reserva").locator(".metric-value")).toHaveText("1,5");
+  await expect(tile(page, "Aperturas por reserva").locator(".stat-tile-value")).toHaveText("1,5");
   await expect(tile(page, "Aperturas por reserva")).toContainText(
     "1 de 2 estadías abrieron la guía",
   );
   await expect(
     tile(page, "Preguntas sin respuesta").getByRole("link", { name: "Ver en Preguntas ›" }),
   ).toHaveAttribute("href", `/es/questions?propertyId=${guide.propertyId}`);
-  await expect(tile(page, "Compras").locator(".metric-value")).toHaveText("3");
+  await expect(tile(page, "Compras").locator(".stat-tile-value")).toHaveText("3");
 
   await page.goto(`/es/properties/${guide.propertyId}/analytics`);
   await expect(page).toHaveURL(new RegExp(`/es/analytics\\?propertyId=${guide.propertyId}$`));
@@ -160,7 +171,7 @@ test("Analítica: the guide's value and the network, filters and roles (T014)", 
   await signIn(agent, agentEmail);
   addMember(ws, agentEmail, "agent");
   await agent.goto("/es/analytics");
-  await expect(tile(agent, "Compras").locator(".metric-value")).toHaveText("3");
+  await expect(tile(agent, "Compras").locator(".stat-tile-value")).toHaveText("3");
   await expect(tile(agent, "Tus ganancias")).toHaveCount(0);
   const response = await agent.request.get(`/api/v1/workspaces/${ws}/analytics?period=30`);
   expect(response.ok()).toBe(true);

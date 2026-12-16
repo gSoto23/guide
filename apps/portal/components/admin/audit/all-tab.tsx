@@ -39,64 +39,69 @@ function PurchasesAll({ locale, query, includeDemo, onCounts }: AllTabProps) {
   const money = (amount: number) => formatColones(locale, amount);
 
   return (
-    <div className="audit-master" data-view={query.id ? "detail" : "list"}>
-      <section className="audit-master-list" aria-labelledby="audit-all">
-        <h2 id="audit-all">
-          {query.codeId && items[0]
-            ? t("all.forCode", { code: items[0].code.masked })
-            : t("all.title")}
-        </h2>
-        <AllFilters locale={locale} query={query} />
-        {failed ? <p className="alert alert-error">{t("loadFailed")}</p> : null}
-        {!data && !failed ? (
-          <p className="muted" role="status">
-            {t("loading")}
-          </p>
-        ) : null}
-        {data && items.length === 0 ? <p className="muted">{t("all.empty")}</p> : null}
-        <ul className="business-list">
-          {items.map((row) => (
-            <li key={row.id}>
-              <Link
-                href={auditHref(locale, "all", { ...filters, id: row.id })}
-                aria-current={row.id === query.id ? "page" : undefined}
-                className="business-row"
-              >
-                <span className="business-row-name">
-                  {row.business.name} {row.business.demo ? <DemoBadge /> : null}
-                </span>
-                <span className="muted">
-                  {formatMoment(locale, row.deviceTime)} · {money(row.totalCrc)} ·{" "}
-                  {t("all.commission")} {money(row.commissionCrc)} · {row.code.masked}
-                </span>
-                <span className="business-row-pills">
-                  <span className={row.state === "registered" ? "badge" : "badge badge-waiting"}>
-                    {t(`states.${row.state}`)}
-                  </span>
-                </span>
-                <PurchaseFlags row={row} withPending />
-              </Link>
-            </li>
-          ))}
-        </ul>
-        {more ? (
-          <button type="button" className="button button-secondary" onClick={() => void more()}>
-            {t("loadMore")}
-          </button>
-        ) : null}
-      </section>
-      <div className="audit-master-detail">
-        {query.id ? (
-          <InvoiceReviewPanel
-            locale={locale}
-            purchaseId={query.id}
-            backHref={auditHref(locale, "all", filters)}
-            onChanged={() => void reload()}
-          />
-        ) : (
-          <p className="muted audit-master-empty">{t("panel.select")}</p>
-        )}
+    <>
+      {/* Spec 035 R4: the filters above the split; a phone shows them with the list only. */}
+      <div className={query.id ? "list-detail-wide-only" : undefined}>
+        <AllFilters locale={locale} query={query} includeDemo={includeDemo} />
       </div>
-    </div>
+      <div className="list-detail" data-view={query.id ? "detail" : "list"}>
+        <section className="list-detail-list" aria-labelledby="audit-all">
+          <h2 id="audit-all">
+            {query.codeId && items[0]
+              ? t("all.forCode", { code: items[0].code.masked })
+              : t("all.title")}
+          </h2>
+          {failed ? <p className="alert alert-error">{t("loadFailed")}</p> : null}
+          {!data && !failed ? (
+            <p className="muted" role="status">
+              {t("loading")}
+            </p>
+          ) : null}
+          {data && items.length === 0 ? <p className="muted">{t("all.empty")}</p> : null}
+          <ul className="business-list">
+            {items.map((row) => (
+              <li key={row.id}>
+                <Link
+                  href={auditHref(locale, "all", { ...filters, id: row.id })}
+                  aria-current={row.id === query.id ? "page" : undefined}
+                  className="business-row"
+                >
+                  <span className="business-row-name">
+                    {row.business.name} {row.business.demo ? <DemoBadge /> : null}
+                  </span>
+                  <span className="muted">
+                    {formatMoment(locale, row.deviceTime)} · {money(row.totalCrc)} ·{" "}
+                    {t("all.commission")} {money(row.commissionCrc)} · {row.code.masked}
+                  </span>
+                  <span className="business-row-pills">
+                    <span className={row.state === "registered" ? "badge" : "badge badge-waiting"}>
+                      {t(`states.${row.state}`)}
+                    </span>
+                  </span>
+                  <PurchaseFlags row={row} withPending />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {more ? (
+            <button type="button" className="button button-secondary" onClick={() => void more()}>
+              {t("loadMore")}
+            </button>
+          ) : null}
+        </section>
+        <div className="list-detail-detail">
+          {query.id ? (
+            <InvoiceReviewPanel
+              locale={locale}
+              purchaseId={query.id}
+              backHref={auditHref(locale, "all", filters)}
+              onChanged={() => void reload()}
+            />
+          ) : (
+            <p className="muted list-detail-empty">{t("panel.select")}</p>
+          )}
+        </div>
+      </div>
+    </>
   );
 }

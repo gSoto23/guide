@@ -295,6 +295,15 @@ describe("pilot metrics (feature 010 US5)", () => {
     });
   });
 
+  it("reads the cohort's days in Costa Rica time (spec 035 FR-037)", async () => {
+    // 9 Feb 23:00 in Costa Rica (10 Feb in UTC): before the cohort.
+    await host(6, "2025-02-10T05:00:00Z");
+    // 10 Feb 23:00 in Costa Rica (11 Feb in UTC): still in the cohort.
+    await host(7, "2025-02-11T05:00:00Z");
+    const m = await pilotMetrics(handle.db, { from: "2025-02-10", to: "2025-02-10" }, NOW);
+    expect(m.cohort.signUps).toBe(1);
+  });
+
   it("prints aggregates without names, emails, or IDs", async () => {
     const m = await pilotMetrics(handle.db, { from: FROM, to: TO }, NOW);
     const text = `${formatPilotMetrics(m)}\n${JSON.stringify(m)}`;

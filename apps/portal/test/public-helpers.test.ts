@@ -3,7 +3,8 @@ import { publicCatalog } from "../lib/public/catalog";
 import { legalDate } from "../lib/public/legal";
 import { planGrid } from "../lib/public/plans";
 import { alternates, publicUrls, robotsAllow } from "../lib/public/routes";
-import { isEmail, publicSettings } from "../lib/public/settings";
+import { isEmail } from "../lib/email";
+import { publicSettings } from "../lib/public/settings";
 import { complete, fill, usableLines } from "../lib/public/text";
 
 describe("public settings (feature 014 research R4)", () => {

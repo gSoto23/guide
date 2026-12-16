@@ -15,17 +15,19 @@ import {
 
 /**
  * `consumeAiHelp` (spec 027 FR-037, research R13): counts under the host's RLS context, refuses at
- * the network's cap with the next month's start, starts again each UTC month, and never passes the
- * cap under concurrency. Other test files may change the cap meanwhile, so the checks read the cap
- * each call returns. Fictional data.
+ * the network's cap with the next month's start, starts again each Costa Rica month (spec 035
+ * FR-037), and never passes the cap under concurrency. Other test files may change the cap
+ * meanwhile, so the checks read the cap each call returns. Fictional data.
  */
 let handle: DbHandle;
 const host = `host-${randomUUID()}`;
 const ws = randomUUID();
 let propertyId = "";
 
-const DECEMBER = new Date("2026-12-31T23:59:59.000Z");
-const JANUARY = new Date("2027-01-01T00:00:00.000Z");
+/** 31 Dec 23:59:59 in Costa Rica, already 1 Jan in UTC. */
+const DECEMBER = new Date("2027-01-01T05:59:59.000Z");
+/** 1 Jan 00:00 in Costa Rica (UTC−6). */
+const JANUARY = new Date("2027-01-01T06:00:00.000Z");
 
 function consume(now: Date) {
   return withRlsContext(handle.db, { userId: host, workspaceId: ws }, (tx) =>
@@ -72,7 +74,7 @@ afterAll(async () => {
 });
 
 describe("consumeAiHelp (R13)", () => {
-  it("counts each action in the property's UTC month, as the host", async () => {
+  it("counts each action in the property's Costa Rica month, as the host", async () => {
     const first = await consume(DECEMBER);
     expect(first).toMatchObject({ ok: true, used: 1 });
     expect(await consume(DECEMBER)).toMatchObject({ ok: true, used: 2 });
@@ -87,7 +89,7 @@ describe("consumeAiHelp (R13)", () => {
     expect(await usedIn("2026-12-01")).toBe(1000);
   });
 
-  it("starts again on the 1st (UTC)", async () => {
+  it("starts again on the 1st at 00:00 in Costa Rica", async () => {
     expect(await consume(JANUARY)).toMatchObject({ ok: true, used: 1 });
     expect(await usedIn("2026-12-01")).toBe(1000);
   });

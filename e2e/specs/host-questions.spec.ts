@@ -21,7 +21,10 @@ test("Preguntas: turning unanswered questions into guide content", async ({ page
   await signIn(page, uniqueEmail("host-questions"));
   const guide = await publishGuide(page);
 
-  const visitor = await browser.newContext({ locale: "es-CR", viewport: { width: 390, height: 844 } });
+  const visitor = await browser.newContext({
+    locale: "es-CR",
+    viewport: { width: 390, height: 844 },
+  });
   const guest = await visitor.newPage();
   await guest.goto(await propertyLink(page, guide));
   await openChat(guest);
@@ -74,7 +77,10 @@ test("Preguntas: turning unanswered questions into guide content", async ({ page
   await expect(page.getByText("No hay preguntas pendientes.")).toBeVisible();
 
   // The published answer now reaches guests.
-  const later = await browser.newContext({ locale: "es-CR", viewport: { width: 390, height: 844 } });
+  const later = await browser.newContext({
+    locale: "es-CR",
+    viewport: { width: 390, height: 844 },
+  });
   const again = await later.newPage();
   await again.goto(await propertyLink(page, guide));
   await openChat(again);
@@ -84,4 +90,85 @@ test("Preguntas: turning unanswered questions into guide content", async ({ page
     { timeout: 15_000 },
   );
   await later.close();
+});
+
+/**
+ * Spec 035 R11 (T036): the same question asked three times in two houses is one group,
+ * «3 veces · 2 casas», answered once into the block of that kind in each house; another group is
+ * ticked and discarded after one confirmation. Fake model; fictional data.
+ */
+test("Preguntas: a repeated question is one group with one answer", async ({ page, browser }) => {
+  test.setTimeout(240_000);
+  await signIn(page, uniqueEmail("host-question-groups"));
+  const colibri = await publishGuide(page);
+  const tucan = await publishGuide(page, { name: "Casa Tucán" });
+
+  const asked: [typeof colibri, string][] = [
+    [colibri, "¿Tienen un adaptador?"],
+    [tucan, "¿tienen un adaptador"],
+    [tucan, "¿Tienen  un adaptador?"],
+    [colibri, "¿Hay bicicletas?"],
+    [colibri, "¿Hay toallas de playa?"],
+  ];
+  for (const [house, question] of asked) {
+    const visitor = await browser.newContext({
+      locale: "es-CR",
+      viewport: { width: 390, height: 844 },
+    });
+    const guest = await visitor.newPage();
+    await guest.goto(await propertyLink(page, house));
+    await openChat(guest);
+    await sendChatMessage(guest, question);
+    await expect(guest.getByRole("dialog").locator(".chat-msg-assistant").last()).toContainText(
+      "No encuentro esto en la guía",
+      { timeout: 15_000 },
+    );
+    await visitor.close();
+  }
+
+  await expect(async () => {
+    await page.goto("/es/questions");
+    await expect(page.getByRole("button", { name: "Pendientes (5)" })).toBeVisible({
+      timeout: 2_000,
+    });
+  }).toPass({ timeout: 30_000 });
+  const adapter = page.locator(".question-group").filter({ hasText: "adaptador" });
+  await expect(adapter).toContainText("3 veces · 2 casas");
+  await expect(page.locator(".question-card")).toHaveCount(3);
+  await expectNoViolationsAtBothSizes(page, "Preguntas with a group");
+
+  // The tick box's tap area is its 44 px label, not the 20 px box (WCAG 2.5.8).
+  const pickBox = await page.locator(".question-pick").first().boundingBox();
+  expect(pickBox?.width).toBeGreaterThanOrEqual(24);
+  expect(pickBox?.height).toBeGreaterThanOrEqual(24);
+
+  // A ticked question settled on its own card leaves the selection (auditor NIT 2 on #128).
+  const towels = page.locator(".question-card").filter({ hasText: "toallas" });
+  await page.getByLabel("Seleccionar: ¿Hay toallas de playa?").check();
+  await expect(page.locator(".question-bulk")).toContainText("1 seleccionada");
+  await towels.getByRole("button", { name: "Descartar" }).click();
+  await expect(towels.getByText("Descartada")).toBeVisible();
+  await expect(page.locator(".question-bulk")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Pendientes (4)" })).toBeVisible();
+
+  // «Descartar» on the ticked group asks once.
+  await page.getByLabel("Seleccionar: ¿Hay bicicletas?").check();
+  await page.locator(".question-bulk").getByRole("button", { name: "Descartar" }).click();
+  const confirm = page.getByRole("dialog");
+  await expect(confirm).toContainText("¿Descartar 1 pregunta?");
+  await confirm.getByRole("button", { name: "Descartar" }).click();
+  await expect(page.getByText("1 pregunta descartada.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pendientes (3)" })).toBeVisible();
+
+  // One answer reaches both houses and settles the three questions.
+  await adapter.getByRole("button", { name: "Responder" }).click();
+  await expect(adapter.getByText(/bloque elegido en cada casa/)).toBeVisible();
+  await adapter.getByLabel("Bloque de la guía").selectOption({ index: 0 });
+  await adapter.getByLabel("Respuesta").fill("Sí, hay un adaptador en la gaveta de la entrada.");
+  await adapter.getByRole("button", { name: "Guardar en la guía" }).click();
+  await expect(page.getByText("Respuesta agregada en 2 casas.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pendientes (0)" })).toBeVisible();
+  await expect(page.getByText("No hay preguntas pendientes.")).toBeVisible();
+  await page.getByRole("button", { name: "Resueltas" }).click();
+  await expect(page.locator(".question-card")).toHaveCount(5);
 });

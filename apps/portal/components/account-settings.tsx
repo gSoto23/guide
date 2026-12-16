@@ -7,6 +7,7 @@ import { apiFetch, ApiError } from "@/lib/api";
 import { useMeContext } from "@/lib/me-context";
 import { errorKey, useStepUp } from "@/lib/use-step-up";
 import { useConfirm } from "@/components/confirm-dialog";
+import { PageHeader } from "./shell/page-header";
 
 const KNOWN = [
   "forbidden",
@@ -20,6 +21,7 @@ const KNOWN = [
 /** Account settings (FR-028, FR-029, T099): email change, data export, account deletion. */
 export function AccountSettings({ locale }: { locale: string }) {
   const t = useTranslations("settings.account");
+  const nav = useTranslations("settings");
   const ask = useConfirm();
   const errors = useTranslations("errors");
   const router = useRouter();
@@ -106,7 +108,7 @@ export function AccountSettings({ locale }: { locale: string }) {
 
   return (
     <>
-      <h1>{t("title")}</h1>
+      <PageHeader back={{ href: `/${locale}/settings`, label: nav("back") }} title={t("title")} />
       {message ? (
         <p
           className={`alert ${message.kind === "error" ? "alert-error" : "alert-info"}`}
@@ -167,7 +169,7 @@ export function AccountSettings({ locale }: { locale: string }) {
       <section className="card danger-zone" aria-labelledby="delete-account-title">
         <h2 id="delete-account-title">{t("deleteTitle")}</h2>
         <p className="muted">{t("deleteBody")}</p>
-        <button type="button" className="button button-danger" onClick={remove}>
+        <button type="button" className="button button-danger-quiet" onClick={remove}>
           {t("delete")}
         </button>
       </section>

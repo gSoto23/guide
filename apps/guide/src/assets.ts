@@ -12,8 +12,32 @@ export interface Assets {
   /** Feature 005: the chat's script and styles, loaded only when the guest opens it (FR-002). */
   chatScript: string;
   chatStyle: string;
+  /** Spec 036b FR-041: the icons under content-hashed names, so a new icon reaches every tab. */
+  icons: Icons;
   publicDir: string;
 }
+
+export interface Icons {
+  favicon: string;
+  appleTouch: string;
+  icon192: string;
+  icon512: string;
+  maskable512: string;
+}
+
+/** The icons' file names in docs/brand/icons, by the name the pages use. */
+const ICON_FILES: Record<keyof Icons, string> = {
+  favicon: "favicon.svg",
+  appleTouch: "apple-touch-icon.png",
+  icon192: "icon-192.png",
+  icon512: "icon-512.png",
+  maskable512: "icon-maskable-512.png",
+};
+
+/** The fixed names, kept for installed guides whose saved manifest still points at them. */
+export const FIXED_ICONS = Object.fromEntries(
+  Object.entries(ICON_FILES).map(([name, file]) => [name, `/icons/${file}`]),
+) as unknown as Icons;
 
 function publicDir(env: NodeJS.ProcessEnv = process.env): string {
   return env.GUIDE_PUBLIC_DIR ?? fileURLToPath(new URL("./public/", import.meta.url));
@@ -29,6 +53,12 @@ export function loadAssets(dir: string = publicDir()): Assets {
     style: `/${manifest["guide.css"] ?? "assets/guide.css"}`,
     chatScript: `/${manifest["chat.js"] ?? "assets/chat.js"}`,
     chatStyle: `/${manifest["chat.css"] ?? "assets/chat.css"}`,
+    icons: Object.fromEntries(
+      Object.entries(ICON_FILES).map(([name, file]) => [
+        name,
+        manifest[`icons/${file}`] ? `/${manifest[`icons/${file}`]}` : `/icons/${file}`,
+      ]),
+    ) as unknown as Icons,
     publicDir: dir,
   };
 }

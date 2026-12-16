@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { BackLink } from "../shell/back-link";
+import { PageHeader } from "../shell/page-header";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { StayOverview } from "@guidesk/contracts";
@@ -9,14 +11,7 @@ import { useWorkspace } from "@/lib/use-workspace";
 import { BenefitCodeBlock } from "./benefit-code-block";
 import { GuestForm } from "./guest-form";
 import { LoadingSkeleton } from "../loading-skeleton";
-
-function money(locale: string, amount: number, currency: string): string {
-  try {
-    return new Intl.NumberFormat(locale, { style: "currency", currency }).format(amount);
-  } catch {
-    return `${currency} ${amount.toFixed(2)}`;
-  }
-}
+import { formatMoney } from "@/lib/provider/format";
 
 /** Extras request pills by meaning (UI plan §5.3): waiting, approved, or closed. */
 const REQUEST_BADGE: Record<StayOverview["requests"][number]["status"], string> = {
@@ -96,11 +91,7 @@ export function StayView({ locale, stayId }: { locale: string; stayId: string })
     }
   }
 
-  const back = (
-    <p>
-      <Link href={`/${locale}/calendar`}>← {t("back")}</Link>
-    </p>
-  );
+  const back = <BackLink href={`/${locale}/calendar`} label={t("back")} />;
   if (missing) {
     return (
       <>
@@ -117,11 +108,15 @@ export function StayView({ locale, stayId }: { locale: string; stayId: string })
 
   return (
     <>
-      {back}
-      <h1>
-        {stay.guestName ?? property.name}
-        {stay.guestName ? <span className="muted"> · {property.name}</span> : null}
-      </h1>
+      <PageHeader
+        back={{ href: `/${locale}/calendar`, label: t("back") }}
+        title={
+          <>
+            {stay.guestName ?? property.name}
+            {stay.guestName ? <span className="muted"> · {property.name}</span> : null}
+          </>
+        }
+      />
       {notice ? (
         <p
           className={`alert alert-${notice.kind}`}
@@ -218,7 +213,9 @@ export function StayView({ locale, stayId }: { locale: string; stayId: string })
           </p>
           {view.canManage ? (
             <p>
-              <Link href={`/${locale}/properties/${property.id}/share`}>{t("share")}</Link>
+              <Link className="link-row" href={`/${locale}/properties/${property.id}/share`}>
+                {t("share")}
+              </Link>
             </p>
           ) : null}
         </section>
@@ -245,7 +242,7 @@ export function StayView({ locale, stayId }: { locale: string; stayId: string })
                     <strong>
                       {request.name} × {request.quantity}
                     </strong>{" "}
-                    · {money(locale, request.price * request.quantity, request.currency)}
+                    · {formatMoney(locale, request.price * request.quantity, request.currency)}
                     {request.requestedDate ? ` · ${day(locale, request.requestedDate)}` : ""}
                     {request.requestedTime ? ` ${request.requestedTime.slice(0, 5)}` : ""}{" "}
                     <span className={REQUEST_BADGE[request.status]}>
@@ -269,7 +266,7 @@ export function StayView({ locale, stayId }: { locale: string; stayId: string })
               {view.totals.map((total) => (
                 <p key={total.currency}>
                   {t("totals", {
-                    confirmed: money(locale, total.confirmed, total.currency),
+                    confirmed: formatMoney(locale, total.confirmed, total.currency),
                   })}
                 </p>
               ))}

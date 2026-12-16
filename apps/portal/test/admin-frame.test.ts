@@ -6,7 +6,10 @@ import es from "@guidesk/i18n/messages/es.json";
 import { AdminFrame } from "../components/admin/admin-frame";
 import { ADMIN_DESTINATIONS, currentAdminDestination } from "../components/admin/destinations";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/es/admin/souvenirs" }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/es/admin/souvenirs",
+  useRouter: () => ({ replace: vi.fn() }),
+}));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: ReactNode }) =>
     createElement("a", { href, ...rest }, children),
@@ -62,6 +65,18 @@ describe("admin frame", () => {
     expect(html).toContain('href="/es/start"');
     expect(html).toContain("Portal de anfitrión");
     expect(html).not.toContain("switcher");
+  });
+
+  it("lets staff sign out from the sidebar and from «Más» (spec 035 FR-019)", () => {
+    const html = render();
+    expect(html.match(/more-item-button">Cerrar sesión<\/button>/g)).toHaveLength(2);
+  });
+
+  it("says «Más» opens a menu and whether it is open (spec 035 FR-019)", () => {
+    const html = render();
+    expect(html).toMatch(
+      /popovertarget="admin-more-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="admin-more-menu"/i,
+    );
   });
 
   it("marks the current destination", () => {

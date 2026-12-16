@@ -2,14 +2,20 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { PageHeader } from "./shell/page-header";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { loadAuthClient, usePreloadAuthClient } from "@/lib/auth-client";
+import { timeSince } from "@/lib/extras";
 import { displayLocation } from "@/lib/location";
+import { formatDay } from "@/lib/plan";
+import { deviceName, orderSessions } from "@/lib/security-sessions";
 import type { StepUpMethod } from "@/lib/step-up";
 import { useMe } from "@/lib/use-me";
+import { useConfirm } from "./confirm-dialog";
 import { StepUpDialog } from "./step-up-dialog";
 import { LoadingSkeleton } from "./loading-skeleton";
+import { SignOutButton } from "./shell/sign-out-button";
 
 interface PasskeyItem {
   id: string;
@@ -20,15 +26,20 @@ interface PasskeyItem {
 interface SessionItem {
   id: string;
   token: string;
+  userAgent?: string | null;
   deviceLabel?: string | null;
   approxLocation?: string | null;
   updatedAt?: string | Date;
 }
 
+const iso = (value: string | Date) => new Date(value).toISOString();
+
 /** Passkeys, authenticator app, recovery codes, and sessions (FR-008 to FR-013, T062). */
 export function SecuritySettings({ locale }: { locale: string }) {
   const t = useTranslations("security");
+  const nav = useTranslations("settings");
   const router = useRouter();
+  const ask = useConfirm();
   const me = useMe(locale);
   usePreloadAuthClient();
   const [passkeys, setPasskeys] = useState<PasskeyItem[]>([]);
@@ -130,21 +141,16 @@ export function SecuritySettings({ locale }: { locale: string }) {
     router.refresh();
   }
 
-  async function signOut() {
-    await (await loadAuthClient()).signOut();
-    router.replace(`/${locale}/sign-in`);
-  }
-
   if (!me) {
     return <LoadingSkeleton label={t("loading")} />;
   }
 
   return (
     <>
-      <h1>{t("title")}</h1>
+      <PageHeader back={{ href: `/${locale}/settings`, label: nav("back") }} title={t("title")} />
       {/* The log had its own card in the old settings hub (spec 032c FR-018). */}
       <p>
-        <Link href={`/${locale}/settings/security-log`}>
+        <Link className="link-row" href={`/${locale}/settings/security-log`}>
           {t("logLink")}
           <span aria-hidden="true"> ›</span>
         </Link>
@@ -158,18 +164,34 @@ export function SecuritySettings({ locale }: { locale: string }) {
       <section className="card" aria-labelledby="passkeys-title">
         <h2 id="passkeys-title">{t("passkeysTitle")}</h2>
         <p className="muted">{t("passkeysBody")}</p>
-        <ul>
+        <ul className="security-list">
           {passkeys.map((key) => (
-            <li key={key.id}>
-              {key.name ?? t("passkeyDefaultName")}{" "}
+            <li key={key.id} className="security-row">
+              <div>
+                <p className="security-row-name">{key.name || t("passkeyDefaultName")}</p>
+                {key.createdAt ? (
+                  <p className="muted">
+                    {t("passkeyAddedOn", { date: formatDay(locale, iso(key.createdAt)) })}
+                  </p>
+                ) : null}
+              </div>
+              {/* Spec 035 FR-003: removing a passkey is destructive, so it is red and confirmed. */}
               <button
                 type="button"
-                className="button button-link"
-                onClick={() =>
+                className="button button-danger-quiet button-small"
+                onClick={async () => {
+                  const confirmed = await ask({
+                    title: t("removePasskeyConfirm", {
+                      name: key.name ?? t("passkeyDefaultName"),
+                    }),
+                    action: t("remove"),
+                    danger: true,
+                  });
+                  if (!confirmed) return;
                   void withStepUp(async () =>
                     (await loadAuthClient()).passkey.deletePasskey({ id: key.id }),
-                  )
-                }
+                  );
+                }}
               >
                 {t("remove")}
               </button>
@@ -225,12 +247,43 @@ export function SecuritySettings({ locale }: { locale: string }) {
 
       <section className="card" aria-labelledby="sessions-title">
         <h2 id="sessions-title">{t("sessionsTitle")}</h2>
-        <ul>
-          {sessions.map((s) => (
-            <li key={s.id}>
-              {s.deviceLabel ?? t("unknownDevice")}
-              {s.approxLocation ? ` · ${displayLocation(s.approxLocation)}` : ""}
-              {s.token === currentToken ? ` · ${t("thisDevice")}` : null}
+        {/* Spec 036a FR-032 (M-19): the bulk action first, then this device and the others. */}
+        {sessions.some((s) => s.token !== currentToken) ? (
+          <button
+            type="button"
+            className="button button-secondary"
+            onClick={() =>
+              void withStepUp(async () => (await loadAuthClient()).revokeOtherSessions())
+            }
+          >
+            {t("signOutOthers")}
+          </button>
+        ) : null}
+        <ul className="security-list">
+          {orderSessions(sessions, currentToken).map((s) => (
+            <li key={s.id} className="security-row">
+              <div>
+                <p className="security-row-name">
+                  {deviceName(s, {
+                    device: (browser, os) => t("device", { browser, os }),
+                    browser: t("browser"),
+                    unknown: t("unknownDevice"),
+                  })}
+                  {s.token === currentToken ? (
+                    <span className="badge badge-neutral">{t("thisDevice")}</span>
+                  ) : null}
+                </p>
+                <p className="muted">
+                  {[
+                    s.approxLocation ? displayLocation(s.approxLocation) : null,
+                    s.updatedAt
+                      ? t("lastActive", { when: timeSince(locale, iso(s.updatedAt)) })
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              </div>
               {s.token !== currentToken ? (
                 <button
                   type="button"
@@ -247,20 +300,9 @@ export function SecuritySettings({ locale }: { locale: string }) {
             </li>
           ))}
         </ul>
-        <button
-          type="button"
-          className="button button-secondary"
-          onClick={() =>
-            void withStepUp(async () => (await loadAuthClient()).revokeOtherSessions())
-          }
-        >
-          {t("signOutOthers")}
-        </button>
       </section>
 
-      <button type="button" className="button button-link" onClick={() => void signOut()}>
-        {t("signOut")}
-      </button>
+      <SignOutButton locale={locale} className="button button-link" />
 
       {message ? (
         <p className="alert alert-info" role="status">

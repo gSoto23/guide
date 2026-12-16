@@ -1,5 +1,6 @@
 import type { GuestGuide } from "@guidesk/contracts";
 import {
+  ArrivalParts,
   EmergencyAddress,
   GuestHome,
   GuestSection,
@@ -193,6 +194,35 @@ export function HomePage(input: GuidePageInput) {
   );
 }
 
+/**
+ * Spec 036b FR-036: the «Llegada» page, where the home's rows lead without the script and offline:
+ * check-in, Wi-Fi and «Cómo llegar», with the same access rules as the home.
+ */
+export function ArrivalPage(input: GuidePageInput) {
+  const { guide, t } = input;
+  const home = `/g/${guide.publicId}/${input.locale}`;
+  return (
+    <Layout
+      {...input}
+      title={`${t("arrival.title")} · ${guide.propertyName}`}
+      guide={guideChrome(input, "/arrival")}
+      back={{ href: home, label: t("nav.home") }}
+      pageTitle={t("arrival.title")}
+      clientTexts={clientTexts(t)}
+    >
+      <h1 className="title" id="page-title">
+        {t("arrival.title")}
+      </h1>
+      <ArrivalParts
+        guide={guide}
+        stepsHref={guide.checkIn.stepsSectionId ? `${home}/${guide.checkIn.stepsSectionId}` : null}
+        mapsKey={input.mapsKey ?? null}
+        t={t}
+      />
+    </Layout>
+  );
+}
+
 /** G-02 and G-03: one section, with a large title and the host's items as cards. */
 export function SectionPage(input: GuidePageInput & { sectionId: string }) {
   const { guide, t } = input;
@@ -204,6 +234,7 @@ export function SectionPage(input: GuidePageInput & { sectionId: string }) {
       title={`${title} · ${guide.propertyName}`}
       guide={guideChrome(input, `/${section.id}`)}
       back={{ href: `/g/${guide.publicId}/${input.locale}`, label: t("nav.home") }}
+      pageTitle={title}
       hero={Boolean(section.cover)}
       clientTexts={clientTexts(t)}
       credit={guide.credit}
@@ -223,6 +254,7 @@ export function EmergencyPage(input: GuidePageInput) {
       title={`${t("emergency.title")} · ${guide.propertyName}`}
       guide={guideChrome(input, "/emergency")}
       back={{ href: `/g/${guide.publicId}/${input.locale}`, label: t("nav.home") }}
+      pageTitle={t("emergency.title")}
       clientTexts={clientTexts(t)}
     >
       <h1 className="title" id="page-title">

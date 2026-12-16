@@ -105,19 +105,20 @@ export function derivedBasis(inputs: WorkspaceLimitInputs): number {
 }
 
 /**
- * AI replies this UTC month (feature 011 R3): the daily counts of every model reply (guide chat
- * and tests) since the 1st. Members may read the counts of their workspace.
+ * AI replies this month (feature 011 R3; spec 035 FR-037, the Costa Rica month): the daily counts
+ * of every model reply (guide chat and tests) since the 1st. Members may read the counts of their
+ * workspace.
  */
 export async function monthlyAiReplies(
   db: Database | Transaction,
   workspaceId: string,
   now: Date = new Date(),
 ): Promise<number> {
-  const start = monthBounds(now).start.toISOString().slice(0, 10);
+  const { firstDay } = monthBounds(now);
   const result = await db.execute<{ replies: number }>(sql`
     SELECT coalesce(sum(replies), 0)::int AS replies
       FROM chat_usage_daily
-     WHERE workspace_id = ${workspaceId} AND day >= ${start}::date`);
+     WHERE workspace_id = ${workspaceId} AND day >= ${firstDay}::date`);
   return Number(result.rows[0]?.replies ?? 0);
 }
 

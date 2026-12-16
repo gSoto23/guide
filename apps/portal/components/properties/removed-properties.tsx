@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { PropertyDetail, PropertyList, PropertySummary } from "@guidesk/contracts";
@@ -8,6 +7,7 @@ import { problemNumber, problemOf } from "@/lib/properties-api";
 import { useOnline } from "@/lib/use-online";
 import { useWorkspace } from "@/lib/use-workspace";
 import { LoadingSkeleton } from "../loading-skeleton";
+import { BackLink } from "../shell/back-link";
 
 const DAY_MS = 86_400_000;
 
@@ -76,11 +76,7 @@ export function RemovedProperties({ locale }: { locale: string }) {
 
   return (
     <>
-      <p>
-        <Link className="back-link" href={`/${locale}/properties`}>
-          {removedText("back")}
-        </Link>
-      </p>
+      <BackLink href={`/${locale}/properties`} label={removedText("back")} />
       <h1>{removedText("title")}</h1>
       <p className="muted">{removedText("intro")}</p>
       {message ? (

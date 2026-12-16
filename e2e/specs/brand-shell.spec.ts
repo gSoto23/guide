@@ -46,13 +46,13 @@ test("the shell changes with the width and marks the current page (US1)", async 
   test.setTimeout(120_000);
   await signIn(page, uniqueEmail("brand-shell"));
 
-  // Spec 032a FR-001: the bar keeps four columns, Inicio, Propiedades, Estadías, and Más.
+  // Spec 032a FR-001: the bar keeps four columns, Inicio, Propiedades, Calendario (spec 035), Más.
   for (const width of [320, 375, 768]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/es/properties");
     const bar = page.getByRole("navigation", { name: "Guidesk" });
     await expect(bar.getByRole("link", { name: "Propiedades" })).toHaveAttribute("aria-current", "page");
-    await expect(bar.locator("a.bottom-item")).toHaveText([/Inicio/, /Propiedades/, /Estadías/]);
+    await expect(bar.locator("a.bottom-item")).toHaveText([/Inicio/, /Propiedades/, /Calendario/]);
     await expect(bar.getByRole("button", { name: "Más" })).toBeVisible();
     await expect(page.locator(".side-nav")).toBeHidden();
     await expectNothingCut(page, `properties at ${width}px`);
@@ -68,7 +68,10 @@ test("the shell changes with the width and marks the current page (US1)", async 
     /Ganancias/,
     /Analítica/,
     /Ajustes/,
+    // Spec 035 FR-019: the account and sign-out, on the phone too.
+    /Mi cuenta/,
   ]);
+  await expect(page.locator(".more-menu").getByRole("button", { name: "Cerrar sesión" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("link", { name: "Analítica" })).toBeHidden();
   await expect(page.getByRole("button", { name: "Más" })).toBeFocused();
@@ -85,7 +88,7 @@ test("the shell changes with the width and marks the current page (US1)", async 
   await expect(side.locator("a.side-item")).toHaveText([
     /Inicio/,
     /Propiedades/,
-    /Estadías/,
+    /Calendario/,
     /Preguntas/,
     /Extras/,
     /Ganancias/,

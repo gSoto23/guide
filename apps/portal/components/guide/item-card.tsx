@@ -448,7 +448,7 @@ export function ItemCard({
           {!item.reviewed && (
             <button
               type="button"
-              className="button button-primary"
+              className="button button-secondary button-small"
               onClick={() => void actions.approve(item)}
             >
               {t("editor.approve")}
@@ -456,7 +456,7 @@ export function ItemCard({
           )}
           <button
             type="button"
-            className="button button-danger item-actions-delete"
+            className="button button-danger-quiet button-small item-actions-delete"
             onClick={() =>
               void ask({
                 title: t("editor.deleteConfirm"),

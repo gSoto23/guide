@@ -26,6 +26,20 @@ async function expectNoViolations(page: Page, screen: string) {
   expect(summary, `axe violations on ${screen}`).toEqual([]);
 }
 
+/** The buttons in `scope` drawn as filled (the primary look), by their text. */
+async function filledButtons(page: Page, scope: string): Promise<string[]> {
+  return page.locator(`${scope} .button`).evaluateAll((buttons) => {
+    const probe = document.createElement("a");
+    probe.className = "button button-primary";
+    document.body.append(probe);
+    const filled = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return buttons
+      .filter((button) => getComputedStyle(button).backgroundColor === filled)
+      .map((button) => button.textContent?.trim() ?? "");
+  });
+}
+
 test("wide screens get label-sized buttons, toolbars, and icon cards (US1, US3)", async ({
   page,
 }) => {
@@ -48,9 +62,14 @@ test("wide screens get label-sized buttons, toolbars, and icon cards (US1, US3)"
   await expect(cards.first().locator(".option-icon svg")).toHaveCount(1);
   const [first, second] = [await box(cards.nth(0)), await box(cards.nth(1))];
   expect(Math.abs(first.y - second.y)).toBeLessThan(2);
-  const pill = page.locator(".option-card .badge").first();
+  const pill = page.locator(".option-card .badge:visible").first();
   expect((await box(pill)).width).toBeLessThan(first.width / 2);
   await expectNoViolations(page, "add property at 1280px");
+  // Spec 036a FR-033 (M-20): one filled button, on the recommended card; «A mano» on a phone.
+  expect(await filledButtons(page, ".option-grid")).toHaveLength(1);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await filledButtons(page, ".option-grid")).toEqual(["Empezar"]);
+  await page.setViewportSize({ width: 1280, height: 900 });
 
   // Extras › Pedidos (spec 032a): the side cards sit beside the list; the filter stays narrow.
   await page.goto("/es/extras");
@@ -74,18 +93,28 @@ test("wide screens get label-sized buttons, toolbars, and icon cards (US1, US3)"
   );
   expect(topmost).toBe(true);
 
-  // «Ajustes» (spec 032c FR-011): the Asistente card fills the first column, Plan and Equipo stack
-  // in the second, then the Cuenta and Seguridad rows.
+  // «Ajustes» (spec 036a FR-016, FR-018): a list of sections; on a section's page the list
+  // stays on the left with the current one marked, and the section on the right.
   await page.goto("/es/settings");
-  await expect(page.getByRole("button", { name: "Enviar invitación" })).toBeVisible();
-  const assistantCard = await box(page.locator("#asistente"));
-  const planCard = await box(page.locator("#plan"));
-  const teamCard = await box(page.locator("#equipo"));
-  expect(planCard.x).toBeGreaterThanOrEqual(assistantCard.x + assistantCard.width);
-  expect(Math.abs(teamCard.x - planCard.x)).toBeLessThan(2);
-  expect(teamCard.y).toBeGreaterThan(planCard.y);
-  await expect(page.locator(".settings-row")).toHaveText([/Cuenta/, /Seguridad/]);
+  await expect(page.locator(".settings-row")).toHaveText([
+    /Asistente/,
+    /Plan/,
+    /Equipo/,
+    /Cuenta/,
+    /Seguridad/,
+  ]);
   await expectNoViolations(page, "settings at 1280px");
+  await page.locator(".settings-row").filter({ hasText: "Equipo" }).click();
+  await expect(page).toHaveURL(/\/es\/settings\/members$/);
+  const sections = page.getByRole("navigation", { name: "Secciones de Ajustes" });
+  await expect(sections.getByRole("link", { name: "Equipo" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  const team = await box(page.getByRole("region", { name: "Equipo", exact: true }));
+  const sidebar = await box(sections);
+  expect(team.x).toBeGreaterThanOrEqual(sidebar.x + sidebar.width);
+  await expectNoViolations(page, "settings members at 1280px");
 });
 
 test("the editor toolbar is a compact row and phones keep full-width buttons (US2)", async ({
@@ -141,9 +170,9 @@ test("admin and the provider panel use the desktop width, not a phone column (st
 
   // A business beside the list: the detail column was 72 px when the 480 px phone column held.
   await openAdmin(page, `/businesses/${businessId}`);
-  await expect(page.locator(".master-detail-detail")).toBeVisible();
+  await expect(page.locator(".list-detail-detail")).toBeVisible();
   expect((await box(page.getByRole("main"))).width).toBeGreaterThan(900);
-  expect((await box(page.locator(".master-detail-detail"))).width).toBeGreaterThan(450);
+  expect((await box(page.locator(".list-detail-detail"))).width).toBeGreaterThan(450);
 
   const owner = uniqueEmail("wide-owner");
   createAccess(businessId, owner, "owner");

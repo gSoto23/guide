@@ -87,7 +87,9 @@ describe("SummaryFigures", () => {
     expect(html).toContain("Ventas por comercio · diciembre de 2026");
     expect(html.indexOf("Soda La Choza")).toBeLessThan(html.indexOf("Café Volcán"));
     expect(html).toContain("Otros 3 comercios");
-    expect(html).toMatch(/Para hosts ₡37\s500 · Guidesk ₡25\s000 antes del costo de los canjes/);
+    expect(html).toMatch(
+      /Para anfitriones ₡37\s500 · Guidesk ₡25\s000 antes del costo de los canjes/,
+    );
   });
 
   it("says a past month had no purchases, and the current one has none yet", () => {

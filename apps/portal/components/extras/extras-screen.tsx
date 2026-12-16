@@ -9,7 +9,8 @@ import type {
   ServiceRequestReason,
 } from "@guidesk/contracts";
 import { Illustration, noRequestsScene } from "@guidesk/ui";
-import { ANSWER_REASONS, formatPrice, timeSince } from "@/lib/extras";
+import { ANSWER_REASONS, timeSince } from "@/lib/extras";
+import { formatMoney } from "@/lib/provider/format";
 import { formatDateTime, formatRange } from "@/lib/dates";
 import { problemOf } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
@@ -150,9 +151,10 @@ export function ExtrasScreen({ locale }: { locale: string }) {
         />
       ) : request.status === "waiting" ? (
         <div className="actions">
+          {/* Spec 035 R1: row actions are secondary, so a list of requests has no wall of green. */}
           <button
             type="button"
-            className="button button-primary"
+            className="button button-secondary button-small"
             disabled={busy}
             onClick={() => void answer(request, "confirm")}
           >
@@ -160,7 +162,7 @@ export function ExtrasScreen({ locale }: { locale: string }) {
           </button>
           <button
             type="button"
-            className="button button-secondary"
+            className="button button-secondary button-small"
             disabled={busy}
             onClick={() => setAnswering({ request, action: "decline" })}
           >
@@ -171,7 +173,7 @@ export function ExtrasScreen({ locale }: { locale: string }) {
         <div className="actions">
           <button
             type="button"
-            className="button button-secondary"
+            className="button button-secondary button-small"
             disabled={busy}
             onClick={() => setAnswering({ request, action: "cancel" })}
           >
@@ -302,60 +304,68 @@ export function RequestRow({
       dateStyle: "medium",
       timeStyle: "short",
     }).format(new Date(iso));
+  const facts: { key: string; value: ReactNode }[] = [
+    {
+      key: "when",
+      value: request.requestedDate
+        ? formatDateTime(request.requestedDate, request.requestedTime, lang)
+        : t("noDate"),
+    },
+    { key: "quantity", value: request.quantity },
+    {
+      key: "price",
+      value: request.price === 0 ? t("free") : formatMoney(locale, request.price, request.currency),
+    },
+    { key: "stay", value: formatRange(request.stay.checkInDate, request.stay.checkoutDate, lang) },
+    ...(request.stay.guestName ? [{ key: "guest", value: request.stay.guestName }] : []),
+    ...(request.channel ? [{ key: "channel", value: t(`channels.${request.channel}`) }] : []),
+    ...(request.status === "waiting"
+      ? [{ key: "arrived", value: timeSince(locale, request.createdAt, now) }]
+      : []),
+  ];
+  // Spec 035 FR-031: one row on desktop; on a phone, the facts as a label and value grid, and
+  // «Vence» next to the status.
   return (
     <li className="card request-row">
-      <div className="request-head">
+      <div className="request-main">
         <h3>{request.name}</h3>
-        <span className={BADGE[request.status]}>{t(`status.${request.status}`)}</span>
+        <p className="muted request-property">{request.propertyName}</p>
       </div>
-      <p className="muted request-property">{request.propertyName}</p>
-      <ul className="list-plain request-facts">
-        <li>
-          {request.requestedDate
-            ? t("when", {
-                when: formatDateTime(request.requestedDate, request.requestedTime, lang),
-              })
-            : t("noDate")}
-        </li>
-        <li>{t("quantity", { count: request.quantity })}</li>
-        <li>
-          {t("price", { price: formatPrice(locale, request.price, request.currency, t("free")) })}
-        </li>
-        <li>
-          {t("stay", {
-            range: formatRange(request.stay.checkInDate, request.stay.checkoutDate, lang),
+      <p className="request-state">
+        <span className={BADGE[request.status]}>{t(`status.${request.status}`)}</span>
+        {request.status === "waiting" ? (
+          <span className="muted">{t("expires", { at: dateTime(request.expiresAt) })}</span>
+        ) : null}
+      </p>
+      <dl className="request-facts" aria-label={t("facts.label")}>
+        {facts.map((fact) => (
+          <div key={fact.key}>
+            <dt>{t(`facts.${fact.key}` as "facts.when")}</dt>
+            <dd>{fact.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {request.answeredBy && request.answeredAt ? (
+        <p className="request-extra muted">
+          {t("answeredBy", {
+            status: t(`status.${request.status}`),
+            name: request.answeredBy,
+            at: dateTime(request.answeredAt),
           })}
-        </li>
-        {request.stay.guestName && <li>{t("guest", { name: request.stay.guestName })}</li>}
-        {request.channel && <li>{t("channel", { channel: t(`channels.${request.channel}`) })}</li>}
-        {request.status === "waiting" && (
-          <>
-            <li>{t("arrived", { ago: timeSince(locale, request.createdAt, now) })}</li>
-            <li className="request-wide">{t("expires", { at: dateTime(request.expiresAt) })}</li>
-          </>
-        )}
-        {request.answeredBy && request.answeredAt && (
-          <li className="request-wide muted">
-            {t("answeredBy", {
-              status: t(`status.${request.status}`),
-              name: request.answeredBy,
-              at: dateTime(request.answeredAt),
-            })}
-          </li>
-        )}
-        {request.reasonCode && (
-          <li className="request-wide">
-            {t(`reasons.${request.reasonCode}`)}
-            {request.reasonText ? `: ${request.reasonText}` : ""}
-          </li>
-        )}
-      </ul>
+        </p>
+      ) : null}
+      {request.reasonCode ? (
+        <p className="request-extra">
+          {t(`reasons.${request.reasonCode}`)}
+          {request.reasonText ? `: ${request.reasonText}` : ""}
+        </p>
+      ) : null}
       {request.note && (
-        <>
+        <div className="request-extra">
           <h4>{t("note")}</h4>
           {/* Guest text, shown as plain text only. */}
           <p className="transcript-text">{request.note}</p>
-        </>
+        </div>
       )}
       {children}
     </li>

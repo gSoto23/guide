@@ -2,7 +2,7 @@
 
 import { EditorContent, Node, mergeAttributes, useEditor, type JSONContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { GuideDocument } from "@guidesk/contracts";
 
@@ -107,6 +107,23 @@ export default function TextItemEditor({
     },
   });
 
+  // Spec 036a FR-026: on a phone the toolbar is one row that scrolls; a fade shows the side with
+  // more buttons.
+  const toolbar = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState<"start" | "end" | "both" | undefined>(undefined);
+  const measure = useCallback(() => {
+    const row = toolbar.current;
+    if (!row) return;
+    const start = row.scrollLeft > 1;
+    const end = row.scrollLeft + row.clientWidth < row.scrollWidth - 1;
+    setMore(start && end ? "both" : start ? "start" : end ? "end" : undefined);
+  }, []);
+  useEffect(() => {
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [measure, editor]);
+
   if (!editor) return <div className="guide-editor-content" aria-busy="true" />;
 
   const button = (label: string, active: boolean, run: () => void) => (
@@ -122,7 +139,14 @@ export default function TextItemEditor({
 
   return (
     <div className="guide-editor">
-      <div className="guide-editor-toolbar" role="toolbar" aria-label={ariaLabel}>
+      <div
+        ref={toolbar}
+        className="guide-editor-toolbar"
+        role="toolbar"
+        aria-label={ariaLabel}
+        data-more={more}
+        onScroll={measure}
+      >
         {button(t("bold"), editor.isActive("bold"), () =>
           editor.chain().focus().toggleBold().run(),
         )}

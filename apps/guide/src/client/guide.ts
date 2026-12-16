@@ -5,6 +5,7 @@
  */
 import type { GuestBookingView } from "@guidesk/contracts";
 import { createBenefits, rememberedRadius } from "./benefits.js";
+import { wireFilters } from "./benefits-filters.js";
 import { createBookings } from "./bookings.js";
 import { createMyBookings } from "./my-bookings.js";
 import { channelTarget, requestCard, type ExtraRequest } from "./requests.js";
@@ -122,10 +123,21 @@ function wireCopy(button: HTMLButtonElement): void {
 const fields = (): HTMLElement[] =>
   Array.from(document.querySelectorAll<HTMLElement>(".locked[data-field-id]"));
 
+// Spec 036b FR-016: a chip inside a sentence keeps its status in the note after the paragraph.
+const chip = (field: HTMLElement): boolean => field.classList.contains("locked-chip");
+
 function setStatus(field: HTMLElement, message: string): void {
-  const status = field.querySelector<HTMLElement>(".locked-status");
+  const next = field.closest("p")?.nextElementSibling;
+  const status = chip(field)
+    ? next?.matches("[data-locked-note]")
+      ? next
+      : null
+    : field.querySelector<HTMLElement>(".locked-status");
   if (status) status.textContent = message;
 }
+
+/** Where «Mostrar código» and the value go: after the status, or after a chip's dots. */
+const slot = (field: HTMLElement) => field.querySelector(".locked-status, .locked-dots");
 
 function clearValue(field: HTMLElement): void {
   field.querySelector(".locked-reveal")?.remove();
@@ -136,7 +148,7 @@ function showButton(field: HTMLElement): void {
   const button = el("button", "button-primary locked-show", text("locked.show"));
   button.type = "button";
   button.addEventListener("click", () => void reveal(field, button));
-  field.querySelector(".locked-status")?.after(button);
+  slot(field)?.after(button);
 }
 
 function applyState(): void {
@@ -166,12 +178,6 @@ function applyState(): void {
         setStatus(field, text("locked.public"));
     }
   }
-}
-
-/** UI plan G8: outside a stay, the home says blocks and the chat work the same. */
-function outOfStay(): void {
-  const note = document.getElementById("out-of-stay");
-  if (note) note.hidden = session?.state !== "public" && session?.state !== "ended";
 }
 
 function stayCard(): void {
@@ -212,8 +218,10 @@ async function reveal(field: HTMLElement, button: HTMLButtonElement): Promise<vo
       // «Copiar Código de la caja»: each copy button names its field (WCAG 2.4.6).
       const name = field.querySelector(".locked-label")?.textContent?.trim();
       if (name) copy.setAttribute("aria-label", text("copy.field", { field: name }));
-      box.append(shown, copy, el("span", "locked-note", text("locked.viewed")));
-      field.querySelector(".locked-status")?.after(box);
+      box.append(shown, copy);
+      if (chip(field)) setStatus(field, text("locked.viewed"));
+      else box.append(el("span", "locked-note", text("locked.viewed")));
+      slot(field)?.after(box);
       wireCopy(copy);
       return;
     }
@@ -320,7 +328,6 @@ async function loadSession(): Promise<void> {
   }
   applyState();
   stayCard();
-  outOfStay();
 }
 
 function countOpen(): void {
@@ -731,16 +738,17 @@ async function exchange(container: HTMLElement): Promise<void> {
 // The chat (feature 005 research R10): its script and styles load on the first tap ---------------------
 
 function wireAsk(): void {
-  const ask = document.getElementById("ask") as HTMLButtonElement | null;
-  if (!ask || !publicId) return;
-  ask.hidden = false;
-  // Spec 026: a block page's «Pregúntale al asistente» opens the same chat.
-  document.querySelectorAll<HTMLElement>("[data-ask-link]").forEach((link) => {
-    link.hidden = false;
-    link.querySelector("button")?.addEventListener("click", () => ask.click());
-  });
+  // Spec 036b FR-008: the tab bar's Chat and, from 1024 px, the top bar's.
+  const asks = Array.from(document.querySelectorAll<HTMLButtonElement>("button[data-ask]"));
+  const first = asks[0];
+  if (!first || !publicId) return;
   let loaded = false;
-  ask.addEventListener("click", () => {
+  // FR-011: the chat gives focus back to the control that opened it.
+  const openFrom = (opener: HTMLElement) => {
+    document
+      .querySelectorAll("[data-ask-opener]")
+      .forEach((marked) => marked.removeAttribute("data-ask-opener"));
+    opener.setAttribute("data-ask-opener", "");
     if (loaded) {
       document.dispatchEvent(new Event("guidesk:ask"));
       return;
@@ -748,14 +756,68 @@ function wireAsk(): void {
     loaded = true;
     const style = el("link");
     style.rel = "stylesheet";
-    style.href = ask.dataset.chatStyle ?? "";
+    style.href = first.dataset.chatStyle ?? "";
     document.head.append(style);
     const script = el("script");
-    script.src = ask.dataset.chatScript ?? "";
+    script.src = first.dataset.chatScript ?? "";
     script.defer = true;
     script.addEventListener("error", () => (loaded = false));
     document.head.append(script);
+  };
+  for (const ask of asks) {
+    ask.hidden = false;
+    ask.addEventListener("click", () => openFrom(ask));
+  }
+  // Spec 026: a block page's «Pregúntale al asistente» opens the same chat.
+  document.querySelectorAll<HTMLElement>("[data-ask-link]").forEach((link) => {
+    link.hidden = false;
+    const button = link.querySelector("button");
+    button?.addEventListener("click", () => openFrom(button));
   });
+}
+
+// The language button says whether its menu is open (spec 036b FR-029) ----------------------------
+
+function wireLanguageMenu(): void {
+  const menu = document.getElementById("lang-menu");
+  const button = document.querySelector<HTMLElement>('[popovertarget="lang-menu"]');
+  if (!menu || !button) return;
+  menu.addEventListener("toggle", (event) => {
+    button.setAttribute("aria-expanded", String((event as ToggleEvent).newState === "open"));
+  });
+}
+
+// A business gallery's arrows (spec 036b FR-012): one photo per press, off at either end ----------
+
+function wireGallery(): void {
+  const strip = document.getElementById("business-photos");
+  const arrows = Array.from(document.querySelectorAll<HTMLButtonElement>("button[data-gallery]"));
+  if (!strip || arrows.length === 0) return;
+  // aria-disabled, not disabled: a pressed arrow keeps the keyboard focus at the end.
+  const ends = () => {
+    for (const arrow of arrows) {
+      const end =
+        arrow.dataset.gallery === "-1"
+          ? strip.scrollLeft <= 1
+          : strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 1;
+      arrow.setAttribute("aria-disabled", String(end));
+    }
+  };
+  for (const arrow of arrows) {
+    arrow.hidden = false;
+    arrow.addEventListener("click", () => {
+      if (arrow.getAttribute("aria-disabled") === "true") return;
+      const photo = strip.querySelector("img");
+      const step = (photo?.getBoundingClientRect().width ?? strip.clientWidth) + 8;
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      strip.scrollBy({
+        left: Number(arrow.dataset.gallery) * step,
+        behavior: still ? "auto" : "smooth",
+      });
+    });
+  }
+  strip.addEventListener("scroll", ends, { passive: true });
+  ends();
 }
 
 // Bottom sheets (feature 023 FR-006): their links lead to the section or anchor without scripts ------
@@ -767,10 +829,21 @@ function wireSheets(): void {
     link.addEventListener("click", (event) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
       event.preventDefault();
-      sheet.showModal();
+      openSheet(sheet);
     });
   });
   document.querySelectorAll<HTMLDialogElement>("dialog.sheet").forEach(wireSheet);
+}
+
+/** Spec 036b AC-SEC-004: a map frame in a sheet loads only once the sheet has been opened. */
+function openSheet(sheet: HTMLDialogElement): void {
+  sheet.dataset.opened = "";
+  if (navigator.onLine) {
+    sheet.querySelectorAll<HTMLIFrameElement>("iframe[data-src]:not([src])").forEach((frame) => {
+      frame.setAttribute("src", frame.dataset.src ?? "");
+    });
+  }
+  sheet.showModal();
 }
 
 /** A sheet closes from its ✕, the dimmed backdrop and a pull down from the top. */
@@ -828,6 +901,7 @@ function wireMap(): void {
   if (frames.length === 0) return;
   const set = (online: boolean) => {
     for (const frame of frames) {
+      if (frame.closest("dialog.sheet:not([data-opened])")) continue;
       const src = frame.getAttribute("src") ?? frame.dataset.src;
       if (!src) continue;
       frame.dataset.src = src;
@@ -902,6 +976,8 @@ function start(): void {
   offlineBanner();
   wireSheets();
   wireAsk();
+  wireGallery();
+  wireLanguageMenu();
   wireMap();
   wireInstall();
   wireExtras();
@@ -917,14 +993,20 @@ function start(): void {
     setItem: (key: string, value: string) => localStorage.setItem(key, value),
     removeItem: (key: string) => localStorage.removeItem(key),
   };
-  // Spec 028 FR-011a: G4 opens at the distance the guest chose earlier in this browser session.
+  // Spec 028 FR-011a: G4 opens at the distance the guest chose earlier in this browser session;
+  // spec 036b FR-005: the filters apply in the page, and so does the remembered distance.
   if (document.querySelector("[data-benefits-list]")) {
-    try {
-      const to = rememberedRadius(location.href, publicId, sessionStorage);
-      if (to) location.replace(to);
-    } catch {
-      // No session storage (private mode): the page keeps the address's distance.
-    }
+    const remember = () => {
+      try {
+        return rememberedRadius(location.href, publicId, sessionStorage);
+      } catch {
+        // No session storage (private mode): the page keeps the address's distance.
+        return null;
+      }
+    };
+    const go = wireFilters(() => void remember());
+    const to = remember();
+    if (to) (go ?? ((href: string) => location.replace(href)))(to);
   }
   const benefits = createBenefits({ publicId, lang, text, api, storage, wireSheet });
   const bookings = createBookings({ lang, text, api });

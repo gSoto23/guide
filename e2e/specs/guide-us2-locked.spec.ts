@@ -20,7 +20,7 @@ async function newPage(browser: Browser): Promise<Page> {
 }
 
 async function signInWithEmail(page: Page, email: string) {
-  await page.getByLabel("Tu email").fill(email);
+  await page.getByLabel("Tu correo").fill(email);
   await page.getByRole("button", { name: "Enviarme un código" }).click();
   await expect(page).toHaveURL(/\/es\/verify/);
   await waitForSubject(email, "Tu código de Guidesk");
@@ -56,7 +56,7 @@ test("quickstart 3: locked fields, references, code warnings, and the agent view
 
   // Add a lockbox code with a masked input (FR-015, FR-016).
   await owner.getByRole("main").getByRole("button", { name: "Más", exact: true }).click();
-  await owner.getByRole("link", { name: /^Datos protegidos/ }).click();
+  await owner.getByRole("menuitem", { name: /^Datos protegidos/ }).click();
   await expect(owner.getByRole("heading", { name: "Campos protegidos" })).toBeVisible();
   await owner.getByRole("button", { name: "Agregar campo protegido" }).click();
   await owner.getByLabel("Tipo").selectOption("lockbox_code");
@@ -124,9 +124,9 @@ test("quickstart 3: locked fields, references, code warnings, and the agent view
   await expect(owner.getByText("4821")).toHaveCount(0);
 
   // An agent sees only that the fields exist (FR-063, AC-SEC-001).
-  await owner.goto("/es/settings#equipo");
+  await owner.goto("/es/settings/members");
   const agentEmail = uniqueEmail("guide-us2-agent");
-  await owner.getByLabel("Email", { exact: true }).fill(agentEmail);
+  await owner.getByLabel("Correo", { exact: true }).fill(agentEmail);
   await owner.getByRole("radio", { name: /Invitado/ }).check();
   await owner.getByRole("button", { name: "Enviar invitación" }).click();
   await expect(owner.getByText(`Invitación enviada a ${agentEmail}`)).toBeVisible();

@@ -1,0 +1,224 @@
+import { expect, test, type Page } from "@playwright/test";
+import { readyPlace, seedBusiness, stayLink, type BenefitsPlace } from "../helpers/benefits";
+import { addExtra } from "../helpers/extras";
+import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
+import { businessIdOf } from "../helpers/provider";
+import { expectNoViolations, openAdmin, signInAsStaff } from "../helpers/staff";
+import { expectWholeWords } from "../helpers/text";
+
+/**
+ * Spec 035 (UX V2a) R13: every host and admin page at 390, 1280 and 1440 px keeps the shared
+ * rules: at most one filled button in view, no sideways scroll, segmented controls on one line
+ * and selects wide enough for their choice. axe checks each page at 390 and 1280 px (T042). Admin
+ * pages at 390 px are also saved as screenshots in the run's output for the phone pass (not
+ * committed). Spec 036b SC-007 (T068): the guest guide and the public pages at the same widths
+ * keep every word whole and never scroll sideways.
+ */
+const WIDTHS = [390, 1280, 1440] as const;
+
+async function settle(page: Page, route: string): Promise<void> {
+  await page.goto(route);
+  await expect(page.locator("h1").first()).toBeVisible();
+  await expect(page.locator(".skeleton")).toHaveCount(0);
+}
+
+async function expectSharedRules(page: Page, where: string): Promise<void> {
+  const primaries = await page.locator(".button-primary:visible").count();
+  expect(primaries, `${where}: filled buttons in view`).toBeLessThanOrEqual(1);
+
+  const sideways = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(sideways, `${where}: sideways scroll`).toBeLessThanOrEqual(0);
+
+  const wrapped = await page
+    .locator("div.segmented:visible")
+    .evaluateAll((controls) =>
+      controls
+        .filter((control) => control.getBoundingClientRect().height >= 44)
+        .map((control) => control.textContent?.trim() ?? ""),
+    );
+  expect(wrapped, `${where}: segmented controls on two lines`).toEqual([]);
+
+  const cut = await page.locator("select:visible").evaluateAll((selects) =>
+    (selects as HTMLSelectElement[])
+      .filter((select) => {
+        const style = getComputedStyle(select);
+        const probe = document.createElement("span");
+        probe.style.font = style.font;
+        probe.style.position = "absolute";
+        probe.style.visibility = "hidden";
+        probe.style.whiteSpace = "nowrap";
+        probe.textContent = select.selectedOptions[0]?.textContent ?? "";
+        document.body.append(probe);
+        const needed = probe.getBoundingClientRect().width + parseFloat(style.paddingLeft);
+        probe.remove();
+        return select.getBoundingClientRect().width < needed;
+      })
+      .map((select) => select.selectedOptions[0]?.textContent ?? select.id),
+  );
+  expect(cut, `${where}: selects narrower than their choice`).toEqual([]);
+}
+
+test("host pages keep the shared layout rules at 390, 1280 and 1440 px", async ({ page }) => {
+  test.setTimeout(600_000);
+  await signIn(page, uniqueEmail("layout-host"));
+  await page.getByRole("button", { name: "Omitir por ahora" }).click();
+  const guide = await publishGuide(page);
+  await addStay(page, guide, 0, 3);
+  const house = `/es/properties/${guide.propertyId}`;
+  const routes = [
+    "/es/home",
+    "/es/properties",
+    "/es/properties/new",
+    house,
+    `${house}/details`,
+    `${house}/guide`,
+    `${house}/guide/preview`,
+    `${house}/guide/versions`,
+    `${house}/extras`,
+    `${house}/share`,
+    `${house}/settings`,
+    "/es/calendar",
+    "/es/questions",
+    "/es/extras",
+    "/es/analytics",
+    "/es/earnings",
+    "/es/settings",
+    "/es/settings/assistant",
+    "/es/settings/plan",
+    "/es/settings/members",
+    "/es/settings/account",
+    "/es/settings/security",
+  ];
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    for (const route of routes) {
+      await settle(page, route);
+      await expectSharedRules(page, `${route} at ${width} px`);
+      if (width !== 1440) await expectNoViolations(page, `${route} at ${width} px`);
+    }
+  }
+
+  // D-04: the month fits a 1280 px window, about 1224 px of viewport, with no sideways scroll in
+  // the calendar (staging check on #130).
+  for (const width of [1224, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await settle(page, "/es/calendar");
+    const overflow = await page
+      .locator(".calendar-scroll")
+      .evaluate((element) => element.scrollWidth - element.clientWidth);
+    expect(overflow, `calendar sideways scroll at ${width} px`).toBeLessThanOrEqual(0);
+  }
+});
+
+test("admin pages keep the shared layout rules at 390, 1280 and 1440 px", async ({ page }) => {
+  test.setTimeout(600_000);
+  await signInAsStaff(page, "layout-admin");
+  await openAdmin(page);
+  const routes = [
+    "/es/admin",
+    "/es/admin/businesses",
+    "/es/admin/businesses/new",
+    "/es/admin/souvenirs",
+    "/es/admin/purchases",
+    "/es/admin/purchases/invoices",
+    "/es/admin/purchases/all",
+    "/es/admin/collections",
+    "/es/admin/payouts",
+    "/es/admin/accounts",
+  ];
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    for (const route of routes) {
+      await settle(page, route);
+      await expectSharedRules(page, `${route} at ${width} px`);
+      if (width !== 1440) await expectNoViolations(page, `${route} at ${width} px`);
+      if (width === 390) {
+        const name = route.replaceAll("/", "-").replace(/^-es-/, "");
+        await page.screenshot({ path: test.info().outputPath(`${name}-390.png`), fullPage: true });
+      }
+    }
+  }
+  // Compras y auditoría: «Mes», «Comercio» and «Código» line up (staging V2a note 3).
+  await settle(page, "/es/admin/purchases/all");
+  const bar = page.locator(".filter-bar", { has: page.getByLabel("Código", { exact: true }) });
+  const tops = await bar
+    .locator("select, input[type=text]")
+    .evaluateAll((boxes) => boxes.map((box) => Math.round(box.getBoundingClientRect().top)));
+  expect(tops).toHaveLength(3);
+  expect(new Set(tops).size, "Compras filters on one line").toBe(1);
+});
+
+/** Lima (UTC−5): no other spec puts houses or businesses in Peru. */
+const SWEEP_PLACE: BenefitsPlace = {
+  country: "PE",
+  timeZone: "America/Lima",
+  pin: { latitude: -12.0464, longitude: -77.0428 },
+  zone: { slug: "prueba-e2e-lima", name: "Prueba Lima", prefix: "EPE" },
+};
+
+async function expectNoSideways(page: Page, where: string): Promise<void> {
+  const sideways = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(sideways, `${where}: sideways scroll`).toBeLessThanOrEqual(0);
+}
+
+test("the guest guide and the public pages keep whole words at 390, 1280 and 1440 px (spec 036b SC-007)", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(600_000);
+  const business = `Soda Barrido ${Date.now() % 1_000_000}`;
+  readyPlace(SWEEP_PLACE);
+  seedBusiness(SWEEP_PLACE, {
+    name: business,
+    category: "food",
+    discount: 10,
+    conditionEs: "En consumo en el local",
+  });
+  await signIn(page, uniqueEmail("layout-guest"));
+  const guide = await publishGuide(page, { name: "Casa Barrido", place: SWEEP_PLACE });
+  const extra = await addExtra(page, guide, { name: { es: "Traslado al aeropuerto" }, price: 40 });
+  const stay = await addStay(page, guide, 0);
+  const link = await stayLink(page, guide, stay.id);
+
+  const context = await browser.newContext({ locale: "es-CR" });
+  const guest = await context.newPage();
+  const visitorContext = await browser.newContext({ locale: "es-CR" });
+  const visitor = await visitorContext.newPage();
+  await guest.goto(link);
+  await expect(guest).toHaveURL(/\/es$/);
+  const home = guest.url();
+  const block = (await guest.locator("a.tile").first().getAttribute("href"))!;
+  const guestRoutes = [
+    home,
+    `${home}/arrival`,
+    new URL(block, home).href,
+    `${home}/benefits`,
+    `${home}/benefits/${businessIdOf(business)}`,
+    `${home}/extras`,
+    `${home}/extras/${extra.id}`,
+  ];
+  const publicRoutes = ["/es", "/es/sign-in", "/es/provider/sign-in", "/es/privacy"];
+  for (const width of WIDTHS) {
+    await guest.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    for (const route of guestRoutes) {
+      await guest.goto(route);
+      await expect(guest.locator("h1").first()).toBeAttached();
+      const where = `${new URL(route).pathname.split("/").slice(3).join("/") || "home"} at ${width} px`;
+      await expectNoSideways(guest, where);
+      await expectWholeWords(guest, "main", where);
+    }
+    await visitor.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    for (const route of publicRoutes) {
+      await visitor.goto(route);
+      await expect(visitor.locator("h1").first()).toBeVisible();
+      await expectNoSideways(visitor, `${route} at ${width} px`);
+      await expectWholeWords(visitor, "main", `${route} at ${width} px`);
+    }
+  }
+  await context.close();
+  await visitorContext.close();
+});

@@ -51,7 +51,9 @@ test("quickstart 2: stay link", async ({ page, browser }) => {
   await expect(future.getByText(/^Available from /).first()).toBeVisible();
   await futureContext.close();
 
-  await page.getByRole("button", { name: "Revocar" }).first().click();
+  // Spec 035: «Revocar» lives in the stay's «…» menu.
+  await page.getByRole("button", { name: /^Más acciones del enlace/ }).first().click();
+  await page.getByRole("menuitem", { name: "Revocar" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Revocar" }).click();
   await expect(page.getByText("Revocado").first()).toBeVisible();
   await guest.reload();

@@ -3,12 +3,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
 import es from "@guidesk/i18n/messages/es.json";
-import type { HostQuestion, HostQuestionDetail } from "@guidesk/contracts";
+import type { HostQuestion, HostQuestionDetail, HostQuestionGroup } from "@guidesk/contracts";
+import { ConfirmProvider } from "../components/confirm-dialog";
 import {
   AnswerForm,
+  answerProblem,
   QuestionSummary,
   type AnswerProblem,
 } from "../components/questions/question-card";
+import { QuestionGroupCard } from "../components/questions/question-group";
+import type { CurrentWorkspace } from "../lib/use-workspace";
 
 const QUESTION: HostQuestion = {
   traceId: "t1",
@@ -102,5 +106,71 @@ describe("a question card (spec 032a US4, T028)", () => {
     expect(html).not.toContain("Guardar en la guía");
     expect(html).toContain("Solo dueños y administradores agregan respuestas a la guía.");
     expect(html).toContain("Descartar");
+  });
+});
+
+describe("a question group (spec 035 R11, FR-032)", () => {
+  const group: HostQuestionGroup = {
+    key: "tienen un adaptador",
+    text: "¿Tienen un adaptador?",
+    reason: "no_info",
+    count: 10,
+    houses: [
+      { id: "p1", name: "Casa Colibrí" },
+      { id: "p2", name: "Casa Tucán" },
+      { id: "p3", name: "Casa Perezoso" },
+    ],
+    latestAt: "2026-12-11T20:30:00.000Z",
+    traceIds: ["t1", "t2"],
+  };
+  const card = (canManage: boolean) =>
+    render(
+      createElement(ConfirmProvider, {
+        children: createElement(QuestionGroupCard, {
+          locale: "es",
+          workspace: { canManage } as CurrentWorkspace,
+          group,
+          onDone: () => undefined,
+        }),
+      }),
+    );
+
+  it("shows the text once with how many times and in how many houses", () => {
+    const html = card(true);
+    expect(html).toContain("¿Tienen un adaptador?");
+    expect(html).toContain("10 veces · 3 casas");
+    expect(html).toContain("Casa Colibrí, Casa Tucán, Casa Perezoso");
+    expect(html).toContain(">Responder</button>");
+    expect(html).toContain(">Descartar</button>");
+  });
+
+  it("lets an invitado discard but not answer", () => {
+    const html = card(false);
+    expect(html).not.toContain(">Responder</button>");
+    expect(html).toContain(">Descartar</button>");
+  });
+
+  it("offers the template blocks for several houses and always «Guardar sin publicar»", () => {
+    const html = render(
+      createElement(AnswerForm, {
+        locale: "es",
+        detail: { ...DETAIL, blocks: [{ id: "arrival", kind: "arrival", title: null }] },
+        busy: false,
+        problem: null,
+        manyHouses: true,
+        onSave: () => undefined,
+        onDiscard: () => undefined,
+        onCancel: () => undefined,
+      }),
+    );
+    expect(html).toContain("La respuesta se agrega al bloque elegido en cada casa.");
+    expect(html).toContain("Guardar sin publicar");
+  });
+
+  it("maps the API's codes to the form's problems", () => {
+    expect(answerProblem("not_ready_to_publish")).toBe("not_ready");
+    expect(answerProblem("contains_access_code")).toBe("contains_access_code");
+    expect(answerProblem("workspace_pending_deletion")).toBe("failed");
+    expect(answerProblem(undefined)).toBe("failed");
   });
 });
