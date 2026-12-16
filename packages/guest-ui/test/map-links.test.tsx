@@ -5,7 +5,7 @@ import guestEs from "@guidesk/i18n/messages/guest.es.json";
 import { createGuestTranslator } from "../src/index.js";
 import { MapLinks } from "../src/components/map-links.js";
 
-/** Spec 036b GH-3 (T021, FR-040): the map apps as buttons with spoken names, in a new tab. */
+/** Spec 036b GH-3 (T021, FR-040): the map apps as buttons with logo and name, in a new tab. */
 const map = {
   plusCode: "66XPVFC2+22",
   googleUrl: "https://www.google.com/maps/search/?api=1&query=9.6%2C-85.1",
@@ -26,22 +26,15 @@ describe("the map buttons (spec 036b FR-040)", () => {
       "Pedir un Uber",
     ]);
     for (const tag of tags) {
-      expect(tag).toContain('class="map-link ');
+      expect(tag).toContain('class="button-secondary map-link ');
       expect(tag).toContain('target="_blank"');
       expect(tag).toContain('rel="noopener noreferrer"');
     }
-    // V2b-3 = B: each shows its mark, an image with an empty text alternative inside the named
-    // link; the Google Maps pin and Waze's glyph get the page's tile, Uber's file has its own. No
-    // name as text while a mark is in its slot.
-    expect(tags.map((tag) => /<img [^>]*class="([^"]+)"/.exec(tag)?.[1])).toEqual([
-      "map-mark map-mark-glyph",
-      "map-mark map-mark-glyph",
-      "map-mark",
-    ]);
-    for (const tag of tags) {
-      expect(tag).toMatch(/<img src="data:image\/svg\+xml;base64,[^"]+" alt=""/);
-      expect(tag).not.toContain("map-link-name");
-    }
+    // GH-3 (founder, 2026-12-15): each shows its mark, with an empty text alternative, and its name.
+    const shown = tags.map((tag) =>
+      /<img src="data:image\/svg\+xml;base64,[^"]+" alt=""[^>]*><span>([^<]+)<\/span>/.exec(tag),
+    );
+    expect(shown.map((match) => match?.[1])).toEqual(["Google Maps", "Waze", "Uber"]);
   });
 
   it("leaves Uber out without its link, and speaks English in English", () => {

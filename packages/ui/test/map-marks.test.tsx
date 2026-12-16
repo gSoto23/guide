@@ -60,7 +60,7 @@ describe("the map apps' marks (spec 036b FR-040, ADR-0011 amendment 2026-12-15)"
     }
   });
 
-  it("draws a filled slot as a 44 px image with an empty text alternative, and nothing when empty", () => {
+  it("draws a filled slot as a 24 px image with an empty text alternative, and nothing when empty", () => {
     for (const brand of BRANDS) {
       const html = renderToStaticMarkup(<MapMark brand={brand} />);
       const mark = MAP_MARKS[brand];
@@ -69,9 +69,7 @@ describe("the map apps' marks (spec 036b FR-040, ADR-0011 amendment 2026-12-15)"
         continue;
       }
       expect(html).toBe(
-        `<img src="${mark.src}" alt="" width="44" height="44" decoding="async" class="${
-          mark.ownTile ? "map-mark" : "map-mark map-mark-glyph"
-        }"/>`,
+        `<img src="${mark.src}" alt="" width="24" height="24" decoding="async" class="map-mark"/>`,
       );
     }
   });

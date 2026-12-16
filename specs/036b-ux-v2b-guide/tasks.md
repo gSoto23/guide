@@ -284,6 +284,11 @@ guide's size gate runs at the end of every story.
   - the findings closed listed in the PR, with V2b-3's state;
   - status note and memory.
 
+## Phase 11: After the merge (founder and audit, 2026-12-15)
+
+- [X] T072 [US7] GH-3 as changed: `packages/guest-ui/src/components/map-links.tsx`, `packages/ui/src/brands/map-mark.tsx` and `guide.css` draw three equal buttons with logo and name; delete the tile styles and `ownTile`; the unit tests, `guide-v2.spec.ts` (320, 375 and 1440 px), the ADR-0011 amendment and the design system follow
+- [X] T073 [US5] `guide.css` `.bar-row`, `.bar-back` and `.bar-lang`, and `frame.tsx`: a sub-page's bar fits from 320 px, with no overlap (FR-027); `layout-sweep.spec.ts` checks it at 320, 390 and 1440 px
+
 ## Dependencies
 
 - Phase 2 (T003–T005) blocks US6, US7 and US1.

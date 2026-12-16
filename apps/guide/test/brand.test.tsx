@@ -74,7 +74,7 @@ describe("guide rows and tiles (feature 015 FR-010, FR-014; spec 026 FR-007)", (
     expect(html).toContain('<h1 class="title" id="page-title">');
     expect(html).toMatch(
       new RegExp(
-        `<a class="bar-back" href="/g/${FIXTURE_PUBLIC_ID}/es">.*?<span>Inicio</span></a>`,
+        `<a class="bar-back" href="/g/${FIXTURE_PUBLIC_ID}/es">.*?<span class="truncate-name">Inicio</span></a>`,
       ),
     );
   });
