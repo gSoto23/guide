@@ -43,7 +43,7 @@ describe("admin demo accounts (T048)", () => {
     ]);
     expect(rows[0]!.demo).toBe(true);
 
-    // Spec 037 FR-001: one demo at a time per account.
+    // Spec 037 FR-002: one demo at a time per account.
     const second = await adminCall(ctx, staff, "POST", "/accounts/demo", { email: owner.email });
     expect(second.statusCode, second.body).toBe(409);
     expect(second.json()).toMatchObject({ code: "demo_exists" });

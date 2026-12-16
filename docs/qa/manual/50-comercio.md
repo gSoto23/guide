@@ -196,7 +196,7 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
   - Propón una hora con el comercio cerrado → «El comercio está cerrado en ese momento.»
   - Propón una hora a menos de 30 minutos → no se ofrece, o «Esa hora está muy cerca. Elige una más tarde.»
   - No respondas antes de la hora (reserva real, no demo) → queda «Sin confirmar».
-- Cuidado: «Confirmar» y «No hay espacio» no piden confirmación y no se pueden cambiar desde el panel. No sale ningún correo.
+- Cuidado: «Confirmar» y «No hay espacio» no piden confirmación y no se pueden cambiar desde el panel. No sale ningún correo. La demo trae una sola reserva por responder y vence en 2 días.
 
 ### Enlace de reserva (solo redirige)
 - URL: `/es/provider/bookings/link/<enlace>`

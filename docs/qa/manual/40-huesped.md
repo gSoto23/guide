@@ -213,7 +213,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Qué probar:
   - Aprueba un pedido en el portal y vuelve a abrir la página → dice «Aprobado».
   - Cancela un pedido en espera → dice «Cancelado» y ya no tiene botón.
-  - Propón otra hora desde el comercio y toca «Aceptar …» → queda «Confirmada».
+  - En Casa Brisa o Loft Escazú, busca la reserva con otra hora propuesta y toca «Aceptar …» → queda «Confirmada». Hazlo en los 2 días después de crear la demo.
   - Abre la misma página con el enlace de la propiedad en incógnito → la lista no aparece.
 - Cuidado: el huésped no recibe avisos cuando le responden. Tiene que volver a abrir la página. Un extra sin respuesta vence solo: a las 48 horas si no tiene fecha, o al acabarse el tiempo de anticipación.
 
@@ -296,11 +296,9 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Mensaje (fecha, hora, personas, nota, código y enlace para responder) → calculado por Guidesk
 - Solo lectura: el código y el texto del enlace para responder.
 - Qué probar:
-  - Haz una reserva → aparece «Pendiente» en «Mis pedidos y reservas».
-  - Lee el mensaje de WhatsApp → no trae el nombre del huésped ni el de la casa.
   - Abre un comercio demo → el botón está apagado y dice «Demo: las reservas por WhatsApp están desactivadas para este comercio.»
   - Entra con el enlace de la propiedad → dice que las reservas se hacen desde el enlace de tu estadía.
-- Cuidado: en un comercio real, **el mensaje le llega a una persona de verdad** si lo envías. Avísale antes. Máximo 10 reservas por hora por estadía.
+- Cuidado: con la demo no se pueden crear reservas. Para ver cómo quedan, usa las que ya trae, en las estadías en curso de Casa Brisa y Loft Escazú. No reserves en comercios reales: **el mensaje le llega a una persona de verdad**.
 
 ### Mis puntos
 - URL: `/g/<link>/es/benefits/points`
@@ -421,7 +419,6 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Abre el inicio y dos secciones, ponte en modo avión y vuelve a abrirlas → se leen, con el aviso de copia guardada.
   - Toca una sección que no habías abierto → sale el aviso de que no está guardada.
   - Busca el código de la puerta sin conexión → «Conéctate a internet para ver el código.» Es correcto: nunca se guarda.
-  - Intenta reservar → «Necesitas conexión para reservar.»
 
 ### Esta guía no está disponible
 - URL: cualquier dirección que no exista, o `/g/<link>` de una guía sin publicar.

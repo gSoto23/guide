@@ -4,11 +4,10 @@
 // The sources use a small part of Markdown: headings, paragraphs, lists, tables, quotes, images,
 // **bold**, `code` and links. A `### Page` whose first list entry is `- URL:` becomes a page card,
 // and every card goes into the address index. `<!-- base: https://… -->` sets the cards' site.
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 const QA = fileURLToPath(new URL("../", import.meta.url));
 const output = process.argv[2] ?? join(QA, "guidesk-guia-qa.pdf");
@@ -96,7 +95,7 @@ ${block("Qué probar", "Qué probar → qué debe pasar", "ul", "checks")}${bloc
 
 function render(source, file) {
   const base = /<!-- base: (https:\/\/[^\s]+) -->/.exec(source)?.[1] ?? "";
-  const lines = source.replace(/^<!--.*-->$/gm, "").split("\n");
+  const lines = source.split("\n").filter((line) => !line.startsWith("<!--"));
   const out = [];
   let chapter = "";
   let i = 0;
@@ -190,12 +189,10 @@ ${index}
 </body></html>`;
 
 const { chromium } = createRequire(join(QA, "../../e2e/package.json"))("@playwright/test");
-const page = join(tmpdir(), `guidesk-qa-${process.pid}.html`);
-writeFileSync(page, html);
 const browser = await chromium.launch();
 try {
   const tab = await browser.newPage();
-  await tab.goto(pathToFileURL(page).href);
+  await tab.setContent(html);
   await tab.pdf({
     path: output,
     format: "Letter",

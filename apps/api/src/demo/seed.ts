@@ -252,9 +252,10 @@ export async function seedDemo(deps: DemoSeedDeps, input: DemoSeedInput): Promis
     const store = createDataKeyStore(tx);
     const workspaceId = randomUUID();
 
-    // Spec 037 FR-001: one demo at a time per account. The lock makes two clicks at once wait, so
+    // Spec 037 FR-002: one demo at a time per account. The lock makes two clicks at once wait, so
     // the second one sees the first one's workspace. One waiting for its deletion doesn't count.
-    await tx.select({ id: user.id }).from(user).where(eq(user.id, owner.id)).for("update");
+    // «No key» because rows that point at this user (a new session) must not wait for the photos.
+    await tx.select({ id: user.id }).from(user).where(eq(user.id, owner.id)).for("no key update");
     const owned = await tx
       .select({ status: workspace.status })
       .from(workspace)

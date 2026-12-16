@@ -10,7 +10,7 @@
 | «No encontramos lo que buscas» en una casa que existe | Estás en otro espacio de trabajo. Cambia a «Demo · Guidesk» |
 | No pide «Confirma que eres tú» | Entraste o confirmaste hace menos de 10 minutos |
 | «Agrega un segundo factor para continuar» | Te falta la passkey |
-| «Reservar por WhatsApp» está apagado | Los comercios demo no reciben reservas nuevas |
+| «Reservar por WhatsApp» está apagado | Los comercios demo no reciben reservas nuevas. Solo traen las de ejemplo |
 | «Lejos del comercio» en una compra | Registraste desde tu casa. Es correcto |
 | «Actualizaste hace poco…» en un calendario | Se puede actualizar cada 5 minutos. Solo, se lee cada 3 horas |
 | El chat deja de contestar | Se acabaron las respuestas del mes, o mandaste más de 25 mensajes en 10 minutos |
@@ -73,4 +73,3 @@ Salieron al leer el código, pero nadie las ha confirmado en pantalla. Si te pas
 | «Seguridad» | «Activar app de autenticación» seguiría saliendo aunque ya esté activa |
 | «Plan» | Dice que las pruebas del chat gastan respuestas, pero no las gastan |
 | Invitación aceptada como «Invitado» | «Ir al inicio» podría llevar a la página pública |
-| Equipo → comercio demo | Diría «No recibe reservas.» aunque sí las recibe |

@@ -625,7 +625,7 @@ describe("Casa Demo Completa, the test house (spec 031b US4, T027)", () => {
   });
 });
 
-describe("the demo's house data (spec 037 FR-002, FR-006)", () => {
+describe("the demo's house data (spec 037 FR-005, FR-006)", () => {
   it("gives every house its check-in card, Wi-Fi, district and health center", async () => {
     const { rows } = await db.query<Record<string, unknown>>(
       `SELECT p.name, p.access_method, p.district_code, p.cover_alt IS NOT NULL AS alt,
@@ -998,7 +998,7 @@ describe("demo refusals (AC-SEC-001, AC-SEC-002, AC-SEC-008)", () => {
     expect(await demoCount(other.userId)).toBe(0);
   });
 
-  it("refuses a second demo for the account, until the first is deleted (spec 037 FR-001)", async () => {
+  it("refuses a second demo for the account, until the first is deleted (spec 037 FR-002)", async () => {
     const other = await memberOf("demo-twice");
     const input = { email: other.email, guideUrl: GUIDE_URL, staffUserId };
     // Two clicks at once make one demo.
