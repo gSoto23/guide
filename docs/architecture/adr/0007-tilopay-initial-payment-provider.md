@@ -120,6 +120,12 @@ The commission network changes what the payments adapter is for. Decided by the 
 - **Extras payments are removed** in spec 025, with the 10/7/5 % platform fees, refunds and host
   payout onboarding ([ADR-0015](0015-remove-copilot-explore-and-inbox.md)). Extras stay as requests
   that the host and guest settle between them.
+- **Built in spec 034b (2026-12-15):** `PaymentPort` with a saved card, a charge and an order status,
+  the simulated adapter, and a Tilopay adapter written from the public documentation. The Tilopay
+  adapter is **unconfirmed** and off by default. It never reports a card as saved, because the
+  check of Tilopay's return (`OrderHash`) is not public, so no real card can be saved before item 8
+  of the [checklist](../../../specs/034b-card-billing/tilopay-checklist.md). Charges are confirmed by
+  reading the order's status (`consult`), not by a webhook.
 - **Kept until spec 034:** the port, the factory and the simulated adapter in
   `packages/integrations/src/payments/`. Spec 034 reshapes them for plan billing. Anything the
   remaining code does not use goes in spec 025.
@@ -153,6 +159,7 @@ Item 1 above (charges confirmed only after server-side verification) still holds
 
 *Change log:*
 - 2026-12-08: updated for the commission network.
+- 2026-12-15: spec 034b built the port and an unconfirmed Tilopay adapter.
 - 2026-12-15: Tilopay confirmed by the founder as the card gateway for plan billing (spec 034b);
   the confirmation steps wait for the founder's Tilopay sandbox.
 

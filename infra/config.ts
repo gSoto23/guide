@@ -4,6 +4,9 @@
  */
 export const isProduction = $app.stage === "production";
 
+const paymentsMode: "simulated" | "tilopay" =
+  process.env.GUIDESK_PAYMENTS_MODE === "tilopay" ? "tilopay" : "simulated";
+
 export const stageConfig = {
   /** Single-AZ for the pilot; switch to true before the public launch (ADR-0009). */
   databaseMultiAz: false,
@@ -36,6 +39,11 @@ export const stageConfig = {
   demoGuideUrl: process.env.GUIDESK_DEMO_GUIDE_URL?.trim() ?? "",
   /** Feature 011: where hosts ask for a plan change (shown on Plan and limits); optional. */
   planContactEmail: process.env.GUIDESK_PLAN_CONTACT_EMAIL ?? "",
+  /**
+   * Spec 034b (FR-026, FR-027): the plans' payment gateway. Simulated unless the stage names
+   * Tilopay, which needs its three secrets set first.
+   */
+  paymentsMode,
   /**
    * Feature flags (feature 002 research R15, feature 003 research R22). Off unless set to "true"
    * for the stage: screenshots for the R3 accuracy gate, voice answers for the Transcribe and
@@ -78,6 +86,11 @@ if (stageConfig.demoGuideUrl && !stageConfig.demoGuideUrl.startsWith("https://")
 
 if (stageConfig.contactEmail && !looksLikeEmail(stageConfig.contactEmail)) {
   throw new Error("GUIDESK_CONTACT_EMAIL must be an email address");
+}
+
+if (isProduction && stageConfig.paymentsMode === "simulated") {
+  // The services refuse to start with it too (spec 034b AC-SEC-004).
+  throw new Error("GUIDESK_PAYMENTS_MODE=tilopay is required for production");
 }
 
 if (isProduction && !stageConfig.contactEmail) {

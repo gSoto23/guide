@@ -1,15 +1,20 @@
-import { Body, Controller, Get, Patch, Post, Put, Query, Req } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Patch, Post, Put, Query, Req } from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
 import {
   accountsQuerySchema,
   adminSettingsSchema,
+  billingStartSchema,
+  chargeActionSchema,
   demoAccountSchema,
   planChangeSchema,
   topUpCorrectionSchema,
   topUpSchema,
   type AccountDetail,
   type AccountList,
+  type AccountsQuery,
   type AdminSettings,
+  type BillingStart,
+  type BillingStartBody,
   type DemoAccountResult,
   type PlanChangeBody,
 } from "@guidesk/contracts";
@@ -17,14 +22,15 @@ import { ZodValidationPipe } from "../common/zod.pipe.js";
 import { AccountsService } from "./accounts.service.js";
 import { AdminRoute, AdminStepUp } from "./admin.guard.js";
 import { staffCaller } from "./caller.js";
+import { ChargesService } from "./charges.service.js";
 import { IdParam } from "./params.js";
 import { SettingsService } from "./settings.service.js";
 import { Idempotent } from "../common/idempotency.interceptor.js";
 
 /**
  * Host accounts and the network's settings (spec 027 US6, contracts/api.md «Accounts», «Settings»):
- * /api/v1/admin/accounts and /api/v1/admin/settings. Every write here touches money or access
- * (plans, top-ups, demo accounts, the AI-help cap), so each needs a passkey confirmation in the
+ * /api/v1/admin/accounts and /api/v1/admin/settings; the plans' charges and when charging starts
+ * (spec 034b US5). Every write here touches money or access, so each needs a passkey confirmation in the
  * last 10 minutes (`AdminStepUp`, on each method so it runs after the class's `AdminGuard`).
  */
 @Controller("v1/admin")
@@ -32,19 +38,15 @@ import { Idempotent } from "../common/idempotency.interceptor.js";
 export class AccountsController {
   constructor(
     private readonly accounts: AccountsService,
+    private readonly charges: ChargesService,
     private readonly settings: SettingsService,
   ) {}
 
   @Get("accounts")
   list(
-    @Query(new ZodValidationPipe(accountsQuerySchema))
-    query: {
-      q: string;
-      page: number;
-      includeDemo?: "true" | "false";
-    },
+    @Query(new ZodValidationPipe(accountsQuerySchema)) query: AccountsQuery,
   ): Promise<AccountList> {
-    return this.accounts.list(query.q, query.page, query.includeDemo === "true");
+    return this.accounts.list(query);
   }
 
   @Post("accounts/demo")
@@ -92,6 +94,46 @@ export class AccountsController {
     @Body(new ZodValidationPipe(topUpCorrectionSchema)) body: { remaining: number; note: string },
   ): Promise<AccountDetail> {
     return this.accounts.correctTopUp(staffCaller(request), workspaceId, topUpId, body);
+  }
+
+  /** Spec 034b FR-023: an unpaid month is tried again now, with the card on file. */
+  @Post("accounts/:workspaceId/charges/:chargeId/retry")
+  @AdminStepUp()
+  @HttpCode(200)
+  retryCharge(
+    @Req() request: FastifyRequest,
+    @IdParam("workspaceId") workspaceId: string,
+    @IdParam("chargeId") chargeId: string,
+    @Body(new ZodValidationPipe(chargeActionSchema)) body: { note: string },
+  ): Promise<AccountDetail> {
+    return this.charges.retry(staffCaller(request), workspaceId, chargeId, body.note);
+  }
+
+  @Post("accounts/:workspaceId/charges/:chargeId/waive")
+  @AdminStepUp()
+  @HttpCode(200)
+  waiveCharge(
+    @Req() request: FastifyRequest,
+    @IdParam("workspaceId") workspaceId: string,
+    @IdParam("chargeId") chargeId: string,
+    @Body(new ZodValidationPipe(chargeActionSchema)) body: { note: string },
+  ): Promise<AccountDetail> {
+    return this.charges.waive(staffCaller(request), workspaceId, chargeId, body.note);
+  }
+
+  /** When Guidesk starts to charge for plans (spec 034b B1). */
+  @Get("billing-start")
+  getBillingStart(): Promise<BillingStart> {
+    return this.settings.billingStart();
+  }
+
+  @Put("billing-start")
+  @AdminStepUp()
+  setBillingStart(
+    @Req() request: FastifyRequest,
+    @Body(new ZodValidationPipe(billingStartSchema)) body: BillingStartBody,
+  ): Promise<BillingStart> {
+    return this.settings.setBillingStart(staffCaller(request), body);
   }
 
   @Get("settings")

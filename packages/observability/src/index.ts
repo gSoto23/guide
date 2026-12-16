@@ -8,6 +8,21 @@ export * from "./scrub.js";
 
 let sdk: NodeSDK | undefined;
 
+/**
+ * Addresses that carry a secret, so they are never traced: OAuth callbacks (one-time codes in the
+ * query), public invitations (the token in the path, T103), and the payment gateway's card return
+ * (the card's token in the query, spec 034b research R4).
+ */
+const UNTRACED_PATHS = [
+  "/api/auth/callback",
+  "/api/v1/invitations/",
+  "/api/v1/billing/card-return/",
+] as const;
+
+export function isUntracedPath(url: string | undefined): boolean {
+  return url !== undefined && UNTRACED_PATHS.some((path) => url.startsWith(path));
+}
+
 /** Starts OpenTelemetry and Sentry when configured (T025). Import before anything else. */
 export function initObservability(serviceName: string): void {
   if (process.env.SENTRY_DSN) {
@@ -33,12 +48,8 @@ export function initObservability(serviceName: string): void {
       instrumentations: [
         getNodeAutoInstrumentations({
           "@opentelemetry/instrumentation-fs": { enabled: false },
-          // OAuth callbacks carry one-time codes in the query string, and public invitation
-          // routes carry the token in the path: never trace them (T103).
           "@opentelemetry/instrumentation-http": {
-            ignoreIncomingRequestHook: (request) =>
-              (request.url?.startsWith("/api/auth/callback") ?? false) ||
-              (request.url?.startsWith("/api/v1/invitations/") ?? false),
+            ignoreIncomingRequestHook: (request) => isUntracedPath(request.url),
           },
         }),
       ],

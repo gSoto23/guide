@@ -12,6 +12,7 @@ import {
   feedUrlPepper,
   googleClientId,
   googleClientSecret,
+  tilopaySecrets,
   vapidPrivateKey,
   vapidPublicKey,
 } from "./secrets";
@@ -35,6 +36,15 @@ const vapidSecretArns = {
   VAPID_PRIVATE_KEY: runtimeSecret("VapidPrivateKey", vapidPrivateKey.value),
 };
 
+/** Spec 034b: the API saves cards and the worker charges them; only on a Tilopay stage. */
+const tilopaySecretArns: Record<string, $util.Output<string>> = tilopaySecrets
+  ? {
+      TILOPAY_API_USER: runtimeSecret("TilopayApiUser", tilopaySecrets.apiUser.value),
+      TILOPAY_API_PASSWORD: runtimeSecret("TilopayApiPassword", tilopaySecrets.apiPassword.value),
+      TILOPAY_KEY: runtimeSecret("TilopayKey", tilopaySecrets.key.value),
+    }
+  : {};
+
 /** Secrets only the API needs. */
 export const apiSecretArns = {
   DATABASE_PASSWORD: databasePasswordArn,
@@ -44,12 +54,14 @@ export const apiSecretArns = {
   EDGE_SHARED_SECRET: runtimeSecret("EdgeSharedSecret", edgeSharedSecret.value),
   FEED_URL_PEPPER: feedUrlPepperArn,
   ...vapidSecretArns,
+  ...tilopaySecretArns,
 };
 
-/** The worker: the database, the feed-link pepper, the Claude key, and the push keys. */
+/** The worker: the database, the feed-link pepper, the Claude key, the push and gateway keys. */
 export const workerSecretArns = {
   DATABASE_PASSWORD: databasePasswordArn,
   FEED_URL_PEPPER: feedUrlPepperArn,
   ANTHROPIC_API_KEY: runtimeSecret("AnthropicApiKey", anthropicApiKey.value),
   ...vapidSecretArns,
+  ...tilopaySecretArns,
 };

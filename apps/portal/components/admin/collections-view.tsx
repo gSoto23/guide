@@ -11,6 +11,7 @@ import { formatColones, formatLongDay, formatMonth, formatShortDay } from "@/lib
 import { PageHeader } from "../shell/page-header";
 import { StatTile, StatTiles } from "../stat-tile";
 import { useAdminAccessCheck } from "./admin-actions";
+import { BillingStartForm } from "./billing-start";
 import { AdminFilters, DemoBadge } from "./demo";
 import { CallDialog, MarkPaidDialog, UndoPaymentDialog } from "./statement-dialogs";
 
@@ -260,6 +261,7 @@ export function CollectionsPage({ locale }: { locale: string }) {
         <h2 id="collections-invoice">{t("invoiceTitle")}</h2>
         <p>{t("invoiceBody")}</p>
       </section>
+      <BillingStartForm locale={locale} />
       {dialog?.kind === "pay" ? (
         <MarkPaidDialog
           row={dialog.row}

@@ -1,7 +1,12 @@
+import { formatUsd } from "@guidesk/domain";
+
 /**
  * Money and rates as the portals show them (spec 029 R16; spec 035 FR-025): the one colones and the
- * one dollars formatter for every page, and percents from basis points.
+ * one dollars formatter for every page (the emails share the dollars), and percents from basis
+ * points.
  */
+export { formatUsd };
+
 const tag = (locale: string) => (locale === "en" ? "en-US" : "es-CR");
 
 /** "₡18 000" (es), "₡18,000" (en). */
@@ -14,15 +19,6 @@ export function formatColones(locale: string, amount: number): string {
     maximumFractionDigits: 0,
     minimumFractionDigits: 0,
   }).format(amount);
-}
-
-/** Dollars from whole cents: «USD 85» for whole amounts, «USD 8,23» (es) or «USD 8.23» (en). */
-export function formatUsd(locale: string, cents: number): string {
-  const amount = new Intl.NumberFormat(tag(locale), {
-    minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
-    maximumFractionDigits: 2,
-  }).format(cents / 100);
-  return `USD ${amount}`;
 }
 
 /** An amount in its currency's major unit (extras prices): colones or dollars as above. */

@@ -1,5 +1,6 @@
 import { and, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
 import {
+  cardSave,
   chatUsageDaily,
   extractionRequest,
   guideAiRequest,
@@ -45,6 +46,7 @@ import { runInJobSpan, type JobSpanDeps } from "./span.js";
  *   row stays, `purged`); a purchase's location 12 months after it arrived.
  * - spec 030 (research D15): bookings 12 months after their date, with their events; the
  *   purchase and the validation stay.
+ * - spec 034b: tries to save a card, 90 days after they started (no card is in them).
  *
  * It logs counts only, never values.
  */
@@ -81,6 +83,8 @@ const LOCATION_BATCH = 1000;
 /** Spec 030 research D15: bookings are kept 12 months after their date. */
 const BOOKING_MONTHS = 12;
 const BOOKING_BATCH = 1000;
+/** Spec 034b data model §2: tries to save a card; the limits look back a day. */
+const CARD_SAVE_DAYS = 90;
 
 /**
  * Spec 027 (auditor follow-up): a staff photo still `processing` an hour after it was added never
@@ -125,6 +129,7 @@ export interface RetentionCounts {
   purgedInvoicePhotos: number;
   purchaseLocations: number;
   bookings: number;
+  cardSaves: number;
 }
 
 function daysBefore(now: Date, days: number): Date {
@@ -428,6 +433,11 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
     .where(lt(planUsageNotice.month, monthsBefore(now, CHAT_USAGE_MONTHS)))
     .returning({ month: planUsageNotice.month });
 
+  const cardSaves = await db
+    .delete(cardSave)
+    .where(lt(cardSave.createdAt, daysBefore(now, CARD_SAVE_DAYS)))
+    .returning({ id: cardSave.id });
+
   // Feature 007: tests and their traces (cascade) after 30 days; instruction versions no settings
   // row points to and no trace refers to (FR-021: versions live as long as the traces they explain).
   const assistantTests = await db.execute<{ id: string }>(sql`
@@ -558,6 +568,7 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionCounts
     purchaseLocations: purchaseLocations.rows.length,
     serviceRequests: serviceRequests.rows.length,
     planUsageNotices: planUsageNotices.length,
+    cardSaves: cardSaves.length,
     conversations: conversations.rows.length,
     chatUsage: chatUsage.length,
     assistantTests: assistantTests.rows.length,
@@ -616,6 +627,7 @@ export function createRetentionHandler(deps: RetentionDeps) {
           "retention.purged_invoice_photos": counts.purgedInvoicePhotos,
           "retention.purchase_locations": counts.purchaseLocations,
           "retention.bookings": counts.bookings,
+          "retention.card_saves": counts.cardSaves,
         });
       },
       deps.span,

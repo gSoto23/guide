@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { HouseData, RevealedValue } from "@guidesk/contracts";
@@ -7,9 +8,14 @@ import { requiredCodes } from "@guidesk/domain";
 import { problemOf, type WorkspaceApi } from "@/lib/properties-api";
 import { useStepUp } from "@/lib/use-step-up";
 
+// For owners and admins only, after the house data (Performance Budget).
+const HousePlanRow = dynamic(() => import("../plan/house-plan-row").then((m) => m.HousePlanRow), {
+  ssr: false,
+});
+
 /**
  * The house data on the property overview (spec 026, FR-016): times, Wi-Fi, «Acceso: {method} ·
- * •••• Ver», the address and pin status, missing codes, and «Editar datos de la casa ›» as a plain
+ * •••• Ver», the address and pin status, the plan (spec 034b US2), missing codes, and «Editar datos de la casa ›» as a plain
  * link, so the form page's own headers (CSP picker variant, geolocation) apply on load.
  */
 export function HouseSummary({
@@ -134,6 +140,7 @@ export function HouseSummary({
           <br />
           <span className="muted">{data.pin ? t("pinSet") : t("pinMissing")}</span>
         </dd>
+        {canReveal ? <HousePlanRow api={api} locale={locale} propertyId={propertyId} /> : null}
       </dl>
       {data.missingCodes.length > 0 ? (
         <p className="alert alert-info">

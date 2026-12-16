@@ -28,12 +28,18 @@ describe("plans per property (spec 034a FR-006, FR-012)", () => {
 
   it("caps replies at 50 with a Free house, plus 100 per Pro and 200 per Business", () => {
     // The business model's example: 2 Pro, 1 Business and 1 Free give 450.
-    expect(replyCap(mix(1, 2, 1), null)).toEqual({ limit: 450, source: "plan" });
-    expect(replyCap(mix(2, 0, 0), null).limit).toBe(50);
-    expect(replyCap(mix(0, 1, 0), null).limit).toBe(100);
+    expect(replyCap(mix(1, 2, 1), null, false)).toEqual({ limit: 450, source: "plan" });
+    expect(replyCap(mix(2, 0, 0), null, false).limit).toBe(50);
+    expect(replyCap(mix(0, 1, 0), null, false).limit).toBe(100);
     // No active house: a Free account, never at its cap.
-    expect(replyCap(mix(0, 0, 0), null).limit).toBe(50);
-    expect(replyCap(mix(1, 2, 1), 2000)).toEqual({ limit: 2000, source: "custom" });
+    expect(replyCap(mix(0, 0, 0), null, false).limit).toBe(50);
+    expect(replyCap(mix(1, 2, 1), 2000, false)).toEqual({ limit: 2000, source: "custom" });
+  });
+
+  it("caps at 50 while a month is unpaid after its last retry, over a custom cap (034b FR-020)", () => {
+    const failed = { limit: 50, source: "payment_failed" };
+    expect(replyCap(mix(0, 3, 1), null, true)).toEqual(failed);
+    expect(replyCap(mix(0, 3, 1), 2000, true)).toEqual(failed);
   });
 
   it("prices houses at the list or the account's volume price", () => {

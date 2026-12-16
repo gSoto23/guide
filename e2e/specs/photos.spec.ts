@@ -34,7 +34,9 @@ test("a cover photo shows on the property, the list, and the guest guide (US1)",
     .setInputFiles({ name: "casa.jpg", mimeType: "image/jpeg", buffer: await photo(page) });
   // Processing runs in the worker; the cover appears once the photo is ready.
   await expect(page.locator("img.cover-photo")).toBeVisible({ timeout: 120_000 });
-  await expect(page.getByRole("status")).toContainText("Foto de portada guardada.");
+  await expect(
+    page.getByRole("status").filter({ hasText: "Foto de portada guardada." }),
+  ).toBeVisible();
   // Spec 036a FR-028: one «Editar foto» on the photo opens a sheet with the description and
   // the other actions.
   await expect(page.getByRole("button", { name: "Quitar foto" })).toHaveCount(0);

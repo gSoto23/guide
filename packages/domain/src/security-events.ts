@@ -95,6 +95,12 @@ export const SECURITY_EVENT_TYPES = [
   // Spec 027: the founder's command granted or removed the staff role (no actor).
   "staff.granted",
   "staff.revoked",
+  // Spec 034b: the account's card, the owner's plan changes and the monthly charge. Never a token.
+  "billing.card_added",
+  "billing.card_removed",
+  "billing.card_save_refused",
+  "billing.charge_changed",
+  "property.plan_changed",
   // Spec 029: a business access opened the panel the first time; a route of a business the caller
   // has no access to.
   "business_access.activated",
@@ -189,6 +195,11 @@ const METADATA_ALLOWLIST: Partial<Record<SecurityEventType, readonly string[]>> 
   "workspace.ai_top_up_corrected": ["from", "to"],
   // Counts only; never guest names, codes, or links (feature 014).
   "workspace.demo_seeded": ["properties", "stays"],
+  "billing.card_added": ["brand", "replaced"],
+  "billing.card_removed": ["reason"],
+  "billing.card_save_refused": ["reason"],
+  "billing.charge_changed": ["month", "to", "cause"],
+  "property.plan_changed": ["from", "to"],
   // Nothing: the account is the event's target; the note stays off the log (spec 027).
   "staff.granted": [],
   "staff.revoked": [],

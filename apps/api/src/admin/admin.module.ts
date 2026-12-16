@@ -13,6 +13,7 @@ import { BusinessPartsController } from "./business-parts.controller.js";
 import { BusinessesController } from "./businesses.controller.js";
 import { BusinessesService } from "./businesses.service.js";
 import { CollectionsController } from "./collections.controller.js";
+import { ChargesService } from "./charges.service.js";
 import { CollectionsService } from "./collections.service.js";
 import { NetworkImagesController } from "./images.controller.js";
 import { NetworkImagesService } from "./images.service.js";
@@ -57,6 +58,7 @@ import { SummaryService } from "./summary.service.js";
     AccessesService,
     SouvenirsService,
     AccountsService,
+    ChargesService,
     SettingsService,
     CollectionsService,
     PayoutsService,

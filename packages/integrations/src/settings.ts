@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { z } from "zod";
+import type { TilopaySettings } from "./payments/tilopay.adapter.js";
 
 /**
  * Settings for the feature 002 adapters, shared by the API and the worker (T006). Values come
@@ -37,6 +38,11 @@ export interface IntegrationSettings {
    * The private key is a secret: never log it.
    */
   push: { publicKey: string; privateKey: string; subject: string } | null;
+  /**
+   * Spec 034b: the plans' payment gateway. Simulated on every stage but production; Tilopay's
+   * credentials are secrets.
+   */
+  payments: { mode: "simulated" } | ({ mode: "tilopay" } & TilopaySettings);
   flags: {
     extractionScreenshots: boolean;
     /** Feature 003: voice answers in the interview (research R22). */
@@ -85,6 +91,12 @@ const schema = z.object({
   VAPID_PUBLIC_KEY: optionalText,
   VAPID_PRIVATE_KEY: optionalText,
   VAPID_SUBJECT: optionalText,
+  PAYMENTS_MODE: z.enum(["simulated", "tilopay"]).default("simulated"),
+  TILOPAY_API_USER: optionalText,
+  TILOPAY_API_PASSWORD: optionalText,
+  TILOPAY_KEY: optionalText,
+  /** The deployed stage; staging also runs with `NODE_ENV=production`. */
+  STAGE: optionalText,
 });
 
 type Parsed = z.infer<typeof schema>;
@@ -134,6 +146,15 @@ function problems(env: Parsed, production: boolean, usesLlm: boolean): string[] 
       env.VAPID_SUBJECT,
     ), "VAPID_SUBJECT must be a mailto: or https: URL");
   }
+
+  // Staging runs with NODE_ENV=production too, so the stage decides (AC-SEC-004).
+  require(env.PAYMENTS_MODE !== "simulated" ||
+    env.STAGE !==
+      "production", "PAYMENTS_MODE=simulated is not allowed on the production stage (spec 034b FR-026)");
+  require(env.PAYMENTS_MODE !== "tilopay" ||
+    Boolean(
+      env.TILOPAY_API_USER && env.TILOPAY_API_PASSWORD && env.TILOPAY_KEY,
+    ), "TILOPAY_API_USER, TILOPAY_API_PASSWORD, and TILOPAY_KEY are required with PAYMENTS_MODE=tilopay");
 
   if (production) {
     require(env.KMS_MODE !== "local", "KMS_MODE=local is not allowed in production (research R5)");
@@ -210,6 +231,15 @@ export function loadIntegrationSettings(
             subject: parsed.VAPID_SUBJECT,
           }
         : null,
+    payments:
+      parsed.PAYMENTS_MODE === "tilopay"
+        ? {
+            mode: "tilopay",
+            apiUser: parsed.TILOPAY_API_USER as string,
+            apiPassword: parsed.TILOPAY_API_PASSWORD as string,
+            key: parsed.TILOPAY_KEY as string,
+          }
+        : { mode: "simulated" },
     flags: {
       extractionScreenshots: parsed.EXTRACTION_SCREENSHOTS,
       guideInterviewVoice: parsed.GUIDE_INTERVIEW_VOICE,

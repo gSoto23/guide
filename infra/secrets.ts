@@ -3,6 +3,8 @@
  * `pnpm sst secret set <Name> --stage <stage> < file` (docs/operations/aws.md §4).
  * Values never live in the repository (constitution, Principle VI).
  */
+import { stageConfig } from "./config";
+
 export const betterAuthSecret = new sst.Secret("BetterAuthSecret");
 export const googleClientId = new sst.Secret("GoogleClientId");
 export const googleClientSecret = new sst.Secret("GoogleClientSecret");
@@ -28,6 +30,19 @@ export const vapidPrivateKey = new sst.Secret("VapidPrivateKey");
  */
 export const googleMapsApiKey = new sst.Secret("GoogleMapsApiKey", "unset");
 
+/**
+ * Spec 034b: Tilopay's API user, password and key. They exist only on a stage that charges through
+ * Tilopay, so the others deploy without them.
+ */
+export const tilopaySecrets =
+  stageConfig.paymentsMode === "tilopay"
+    ? {
+        apiUser: new sst.Secret("TilopayApiUser"),
+        apiPassword: new sst.Secret("TilopayApiPassword"),
+        key: new sst.Secret("TilopayKey"),
+      }
+    : undefined;
+
 export const allSecrets = [
   betterAuthSecret,
   googleClientId,
@@ -37,4 +52,5 @@ export const allSecrets = [
   feedUrlPepper,
   vapidPublicKey,
   vapidPrivateKey,
+  ...(tilopaySecrets ? Object.values(tilopaySecrets) : []),
 ];

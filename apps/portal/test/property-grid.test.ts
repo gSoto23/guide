@@ -73,6 +73,7 @@ describe("the property grid (spec 032a US2, T015)", () => {
       mix: { free: 1, pro: 2, business: 1 },
       totalCents: 2000,
       aiReplies: { used: 120, limit: 450 },
+      billing: { firstMonth: null },
     } as unknown as PlanSummary;
     const html = render(createElement(PlanSummaryCard, { locale: "es", summary }));
     expect(html).toContain("Plan de este mes");

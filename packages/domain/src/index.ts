@@ -42,6 +42,7 @@ export * from "./extras/index.js";
 export * from "./extras/messages.js";
 export * from "./analytics/index.js";
 export * from "./plans/index.js";
+export * from "./billing/index.js";
 export * from "./network/index.js";
 export * from "./benefits/index.js";
 export * from "./provider/index.js";

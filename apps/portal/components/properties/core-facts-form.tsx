@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import type {
@@ -122,6 +122,8 @@ export interface CoreFactsFormProps {
    * from a listing. With it the pin is required (spec 028 FR-008a); editing the facts has none.
    */
   picker?: { mapsKey: string | null; nonce?: string };
+  /** More fields before the button, such as a new house's plan (spec 034b US2). */
+  children?: ReactNode;
 }
 
 /**
@@ -500,6 +502,7 @@ export function CoreFactsForm(props: CoreFactsFormProps) {
         ))}
         {fieldError("guideLanguages")}
       </fieldset>
+      {props.children}
       {!online ? (
         <p className="alert alert-info" role="status">
           {offline("notice")} {offline("draftSaved")}

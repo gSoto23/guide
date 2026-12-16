@@ -150,7 +150,13 @@ export type ProblemCode =
   // Spec 033b (contracts/staff-changes-api.md).
   | "total_changed"
   | "same_total"
-  | "already_reversed";
+  | "already_reversed"
+  // Spec 034b (contracts/billing-api.md).
+  | "card_required"
+  | "card_in_use"
+  | "payments_unavailable"
+  | "charge_not_open"
+  | "month_too_soon";
 
 /**
  * Extra members of a problem body, such as `{limit, used}` or `{reason}`. Plain values only, and

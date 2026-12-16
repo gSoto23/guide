@@ -1,3 +1,5 @@
+import type { OpenChargeView, Plan, PlanSummary } from "@guidesk/contracts";
+
 /**
  * Feature 011 helpers for the client. Kept out of `@guidesk/contracts/values` so routes stay within
  * the 150 KB budget (research R9).
@@ -61,4 +63,61 @@ export function mixParts(mix: Record<MixPlan, number>): { plan: MixPlan; count: 
 /** A mail link to Guidesk with a subject naming the workspace (feature 019 FR-012). */
 export function askMoreHref(email: string, subject: string): string {
   return `mailto:${email}?subject=${encodeURIComponent(subject)}`;
+}
+
+/**
+ * When Guidesk charges (spec 034b B6): nothing yet while the pilot is free, «Cobramos desde el 1 de
+ * marzo» until that month comes, then each month. `today` is the Costa Rica day.
+ */
+export function chargingLine(
+  locale: string,
+  firstMonth: string | null,
+  today: string,
+): { key: "pilotNote" } | { key: "chargesFrom"; date: string } | { key: "chargesMonthly" } {
+  if (firstMonth === null) return { key: "pilotNote" };
+  if (today.slice(0, 7) >= firstMonth) return { key: "chargesMonthly" };
+  return { key: "chargesFrom", date: formatRenewal(locale, `${firstMonth}-01T12:00:00Z`) };
+}
+
+/** A month whose last try failed; a charge still waiting for its answer is no problem yet. */
+export function unpaidCharge(open: OpenChargeView[]): OpenChargeView | null {
+  return open.find((charge) => charge.reason !== null) ?? null;
+}
+
+/** Every plan, cheapest first, as the lists show them. */
+export const PLANS: readonly Plan[] = ["free", "pro", "business"];
+
+/** Why the owner cannot put a house on this plan, before asking the API; null when they can. */
+export function planRefusal(
+  plan: Plan,
+  summary: Pick<PlanSummary, "free" | "billing">,
+): "card_required" | "plan_limit_reached" | null {
+  if (plan !== "free") return summary.billing.card ? null : "card_required";
+  return summary.free.used >= summary.free.limit ? "plan_limit_reached" : null;
+}
+
+/** The plans a new house can start on: Free only while one of the 2 places is left. */
+export function newHousePlans(summary: Pick<PlanSummary, "free">): Plan[] {
+  return summary.free.used < summary.free.limit ? [...PLANS] : ["pro", "business"];
+}
+
+/**
+ * The result the gateway's return left in the address (`?card=saved`), once: it is removed so that a
+ * reload or a shared address does not show it again.
+ */
+export function takeCardResult(
+  location: Pick<Location, "pathname" | "search" | "hash">,
+  history: Pick<History, "replaceState" | "state">,
+): "saved" | "failed" | null {
+  const query = new URLSearchParams(location.search);
+  const result = query.get("card");
+  if (result === null) return null;
+  query.delete("card");
+  const rest = query.toString();
+  history.replaceState(
+    history.state,
+    "",
+    `${location.pathname}${rest ? `?${rest}` : ""}${location.hash}`,
+  );
+  return result === "saved" || result === "failed" ? result : null;
 }

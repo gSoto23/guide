@@ -101,7 +101,7 @@ export async function runPlanUsageTick(deps: PlanUsageTickDeps): Promise<PlanUsa
         used,
         limit,
         resetsAt: formatResetsAt(owner.locale, resetsAt),
-        planLink: `${deps.portalUrl}/${owner.locale}/settings#plan`,
+        planLink: `${deps.portalUrl}/${owner.locale}/settings/plan`,
         topUpLeft,
       });
       await deps.queueEmail({ to: owner.email, ...rendered, template: "plan.ai_usage" });
@@ -148,7 +148,7 @@ async function notifyUsedUpTopUps(
         monthLeft: Math.max(0, limit - used),
         otherTopUpsLeft,
         resetsAt: formatResetsAt(owner.locale, resetsAt),
-        planLink: `${deps.portalUrl}/${owner.locale}/settings#plan`,
+        planLink: `${deps.portalUrl}/${owner.locale}/settings/plan`,
       });
       await deps.queueEmail({ to: owner.email, ...rendered, template: "plan.top_up_used_up" });
     }

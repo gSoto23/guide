@@ -20,6 +20,7 @@ import { mixParts } from "@/lib/plan";
 import { formatUsd } from "@/lib/provider/format";
 import { useSubmissionKey } from "@/lib/admin/submission-key";
 import { problemOf } from "@/lib/properties-api";
+import { AccountBilling } from "./account-billing";
 import { useAdminAccessCheck, useAdminWrite } from "./admin-actions";
 
 function useErrorText() {
@@ -454,7 +455,10 @@ function TopUpCard({
   );
 }
 
-/** One account (spec 027 US6; spec 034a US2): its summary, plans and prices, and top-ups. */
+/**
+ * One account (spec 027 US6; spec 034a US2): its summary, plans and prices, its card and charges
+ * (spec 034b US5), and top-ups.
+ */
 export function AccountPanel({
   workspaceId,
   locale,
@@ -554,6 +558,7 @@ export function AccountPanel({
             onSaved={saved}
             onConflict={() => void reloadChanged()}
           />
+          <AccountBilling account={account} locale={locale} onSaved={saved} />
           <TopUpCard account={account} locale={locale} onSaved={saved} />
         </>
       ) : null}

@@ -64,6 +64,8 @@ const integrationEnvironment = {
   SANDBOX_FILE_PROCESSOR_FUNCTION: fileProcessor.name,
   SPEECH_MODE: "transcribe",
   MEDIA_REQUIRE_SCAN: "true",
+  // Spec 034b: the plans' payment gateway.
+  PAYMENTS_MODE: stageConfig.paymentsMode,
   ...stageConfig.flags,
 };
 

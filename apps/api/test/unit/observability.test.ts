@@ -1,6 +1,6 @@
 import type { ErrorEvent } from "@sentry/node";
 import { describe, expect, it } from "vitest";
-import { describeError, scrubEvent, stripQuery } from "@guidesk/observability";
+import { describeError, isUntracedPath, scrubEvent, stripQuery } from "@guidesk/observability";
 
 describe("scrubEvent (T025, SEC-06)", () => {
   it("drops cookies, headers, bodies, and user emails", () => {
@@ -51,6 +51,19 @@ describe("error scrubbing (T103 finding D11)", () => {
     const text = describeError(error);
     expect(text).not.toContain("ana@example.com");
     expect(text).toContain("23505");
+  });
+});
+
+describe("addresses with a secret are never traced (T103, spec 034b)", () => {
+  it("leaves out sign-in callbacks, invitations and the card return", () => {
+    const secret = [
+      "/api/auth/callback/google?code=x",
+      "/api/v1/invitations/token/accept",
+      "/api/v1/billing/card-return/6a1f?token=x&signature=y",
+    ];
+    expect(secret.map((url) => isUntracedPath(url))).toEqual([true, true, true]);
+    expect(isUntracedPath("/api/v1/workspaces/1/billing/card")).toBe(false);
+    expect(isUntracedPath(undefined)).toBe(false);
   });
 });
 

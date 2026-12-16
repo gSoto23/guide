@@ -16,6 +16,8 @@ import {
   createCalendarRefreshHandler,
   createCalendarScheduler,
 } from "./jobs/calendar-refresh.js";
+import { createBillingChargeHandler } from "./jobs/billing-charge.js";
+import { BILLING_TICK_CRON, createBillingTickHandler } from "./jobs/billing-tick.js";
 import { COLLECTIONS_TICK_CRON, createCollectionsTickHandler } from "./jobs/collections-tick.js";
 import { createMoneyDeadLetterHandler } from "./jobs/money-dead-letter.js";
 import { createEmailHandler, EMAIL_QUEUE } from "./jobs/email.js";
@@ -345,6 +347,36 @@ async function main(): Promise<void> {
     }),
   );
   await boss.schedule(JOB_QUEUES.collectionsTick, COLLECTIONS_TICK_CRON, null, {
+    tz: "UTC",
+    retryLimit: 0,
+    expireInSeconds: 900,
+  });
+  // Spec 034b (research R6, R7): the plans' monthly charges, every hour, one job per charge.
+  const billing = {
+    db: services.db.db,
+    payments: services.payments,
+    decrypter: services.decrypter,
+    queueEmail: services.queueEmail,
+    portalUrl: services.portalUrl,
+  };
+  await createQueue(JOB_QUEUES.billingTick);
+  await createQueue(JOB_QUEUES.billingCharge);
+  await boss.work(
+    JOB_QUEUES.billingTick,
+    createBillingTickHandler({
+      ...billing,
+      enqueue: async (job) => {
+        await boss.send(JOB_QUEUES.billingCharge, job, {
+          singletonKey: job.chargeId,
+          // The next hour's run queues it again: no retry here, and a hung one gives its slot back.
+          retryLimit: 0,
+          expireInSeconds: 300,
+        });
+      },
+    }),
+  );
+  await boss.work(JOB_QUEUES.billingCharge, createBillingChargeHandler(billing));
+  await boss.schedule(JOB_QUEUES.billingTick, BILLING_TICK_CRON, null, {
     tz: "UTC",
     retryLimit: 0,
     expireInSeconds: 900,

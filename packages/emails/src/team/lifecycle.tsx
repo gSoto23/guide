@@ -49,7 +49,13 @@ export function renderRoleChanged(
 /** `team.ownership_transferred` (FR-026), to the previous and the new owner. */
 export function renderOwnershipTransferred(
   locale: EmailLocale,
-  details: { workspaceName: string; newOwnerName: string; recipientIsNewOwner: boolean },
+  details: {
+    workspaceName: string;
+    newOwnerName: string;
+    recipientIsNewOwner: boolean;
+    /** Spec 034b FR-005: the former owner's card was on file and left with them. */
+    cardRemoved: boolean;
+  },
 ): Promise<Rendered> {
   if (locale === "en") {
     return renderNotice(locale, {
@@ -61,6 +67,13 @@ export function renderOwnershipTransferred(
         details.recipientIsNewOwner
           ? "You can now manage billing, transfer ownership, or delete the workspace."
           : "You stay in the workspace as an admin.",
+        ...(details.cardRemoved
+          ? [
+              details.recipientIsNewOwner
+                ? "We removed the former owner's card. To keep paying for Pro or Business, add yours in Settings, Plan."
+                : "We removed your card.",
+            ]
+          : []),
       ],
       security: true,
     });
@@ -74,6 +87,13 @@ export function renderOwnershipTransferred(
       details.recipientIsNewOwner
         ? "Ahora puedes gestionar el plan, transferir la propiedad o eliminar el workspace."
         : "Sigues en el workspace como administrador.",
+      ...(details.cardRemoved
+        ? [
+            details.recipientIsNewOwner
+              ? "Quitamos la tarjeta de la persona anterior. Para seguir pagando Pro o Business, agrega la tuya en Ajustes, Plan."
+              : "Quitamos tu tarjeta.",
+          ]
+        : []),
     ],
     security: true,
   });

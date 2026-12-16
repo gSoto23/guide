@@ -48,17 +48,20 @@ export function activeHouses(mix: PlanMix): number {
   return mix.free + mix.pro + mix.business;
 }
 
-export type ReplyCapSource = "plan" | "custom";
+export type ReplyCapSource = "plan" | "custom" | "payment_failed";
 
 /**
  * The account's monthly reply cap (FR-006): the custom cap staff set, or 50 with a Free house plus
  * 100 per Pro house and 200 per Business house. An account with no active house is a Free account,
- * so it has the 50 too: a new account is never at its cap.
+ * so it has the 50 too: a new account is never at its cap. While a month stays unpaid after its last
+ * retry, every house counts as Free: 50, whatever custom cap staff set (spec 034b FR-020).
  */
 export function replyCap(
   mix: PlanMix,
   custom: number | null,
+  paymentFailed: boolean,
 ): { limit: number; source: ReplyCapSource } {
+  if (paymentFailed) return { limit: PLAN_REPLIES.freeBase, source: "payment_failed" };
   if (custom !== null) return { limit: custom, source: "custom" };
   const base = mix.free > 0 || activeHouses(mix) === 0 ? PLAN_REPLIES.freeBase : 0;
   return {
@@ -162,4 +165,13 @@ export type AiUsageThreshold = (typeof AI_USAGE_THRESHOLDS)[number];
 export function aiUsageThreshold(used: number, limit: number): AiUsageThreshold | null {
   if (limit <= 0 || used >= limit) return 100;
   return used * 100 >= limit * 80 ? 80 : null;
+}
+
+/** Dollars from whole cents: «USD 85» for whole amounts, «USD 8,23» (es) or «USD 8.23» (en). */
+export function formatUsd(locale: string, cents: number): string {
+  const amount = new Intl.NumberFormat(locale === "en" ? "en-US" : "es-CR", {
+    minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(cents / 100);
+  return `USD ${amount}`;
 }

@@ -142,6 +142,11 @@ const TITLES: Record<ProblemCode, string> = {
   total_changed: "The purchase's total changed since you opened it",
   same_total: "The new total is the same as the current one",
   already_reversed: "Another staff member already reversed this redemption",
+  card_required: "A paid plan needs a card",
+  card_in_use: "The account still needs its card",
+  payments_unavailable: "The payment gateway is not answering",
+  charge_not_open: "This month can't be charged or waived now",
+  month_too_soon: "The first month must start at least 30 days from today",
 };
 
 const CODE_BY_STATUS: Record<number, ProblemCode> = {

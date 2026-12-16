@@ -39,6 +39,9 @@ export const JOB_QUEUES = {
   statementCloseTick: "statement-close.tick",
   statementClose: "statement.close",
   collectionsTick: "collections.tick",
+  // Spec 034b (research R6, R7): the plans' monthly charges, every hour, and one charge at a time.
+  billingTick: "billing.tick",
+  billingCharge: "billing.charge",
   // Spec 031 (standards D-07): where the money jobs land after their last retry. Nobody works it;
   // its jobs are the record of what failed, kept for pg-boss's retention.
   moneyDeadLetter: "money.dead-letter",
@@ -72,6 +75,9 @@ const QUEUE_POLICIES: Partial<Record<string, "standard" | "stately" | "singleton
   [JOB_QUEUES.statementCloseTick]: "singleton",
   [JOB_QUEUES.statementClose]: "stately",
   [JOB_QUEUES.collectionsTick]: "singleton",
+  // Spec 034b: one queued and one active attempt per charge.
+  [JOB_QUEUES.billingTick]: "singleton",
+  [JOB_QUEUES.billingCharge]: "stately",
 };
 
 /** Dead-letter queues per queue (standards D-07, audit SCL-B-17). */
@@ -79,6 +85,8 @@ const QUEUE_DEAD_LETTERS: Partial<Record<string, string>> = {
   [JOB_QUEUES.statementCloseTick]: JOB_QUEUES.moneyDeadLetter,
   [JOB_QUEUES.statementClose]: JOB_QUEUES.moneyDeadLetter,
   [JOB_QUEUES.collectionsTick]: JOB_QUEUES.moneyDeadLetter,
+  [JOB_QUEUES.billingTick]: JOB_QUEUES.moneyDeadLetter,
+  [JOB_QUEUES.billingCharge]: JOB_QUEUES.moneyDeadLetter,
 };
 
 /**
@@ -184,4 +192,10 @@ export interface NotificationPushJob {
   conversationId?: string;
   reason?: string;
   count?: number;
+}
+
+/** Spec 034b: one plan charge to send or to ask about; `cause` when staff asked for the try. */
+export interface BillingChargeJob {
+  chargeId: string;
+  cause?: "staff";
 }

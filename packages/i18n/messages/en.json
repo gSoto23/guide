@@ -74,7 +74,12 @@
     "ai_help_limit_reached": "This property used all its AI help for this month. It renews on the 1st of next month.",
     "plan_changed": "The plan changed while you were editing it. Load the account again.",
     "already_queued": "This block is already being drafted again. Wait for it to finish.",
-    "free_limit_reached": "An account can hold at most 2 active Free homes. Change another home's plan."
+    "free_limit_reached": "An account can hold at most 2 active Free homes. Change another home's plan.",
+    "card_required": "Add a card to use Pro or Business.",
+    "card_in_use": "To remove the card, all your properties must be on Free with nothing left to charge. You can also change it.",
+    "payments_unavailable": "We couldn't open the card page. Try again in a few minutes.",
+    "charge_not_open": "This charge is already paid, waived or on its way. Load the account again.",
+    "month_too_soon": "Choose a month that starts at least 30 days from now."
   },
   "auth": {
     "signInCta": "Sign in or create an account",
@@ -213,7 +218,7 @@
     "limits": {
       "free": "Free properties: {used} of {limit}",
       "count": "{count, plural, one {# property} other {# properties}}",
-      "reached": "You already have {limit} Free properties, the most an account can hold. To add more, ask Guidesk for the Pro or Business plan for your new properties."
+      "reached": "You already have {limit} Free properties, the most an account can hold. To add more, the account's owner adds a card and chooses Pro or Business."
     },
     "start": {
       "title": "New property",
@@ -2195,7 +2200,6 @@
     "resets": "They renew on {date}.",
     "whatCountsTitle": "What counts as an AI reply?",
     "whatCounts": "Every reply the assistant writes with AI: in the guide chat and in assistant tests. Fixed messages, like the reply that sends guests to you, don't count. When the month's replies are used up, the AI keeps going with your top-ups; without one, guests are asked to write to you on their booking platform. Your guides always keep working.",
-    "changeBody": "During the pilot, Guidesk changes your properties' plans at no cost. Write to us and include your workspace ID.",
     "contact": "Write to {email}",
     "noContact": "Reply to any Guidesk email to ask.",
     "workspaceId": "Workspace ID",
@@ -2223,12 +2227,64 @@
     "free": "Free: {used} of {limit}",
     "freeHint": "Each account has up to 2 Free properties, no card needed.",
     "extra": "New properties after the 2 Free ones go on {plan}.",
-    "extraNone": "To have more than 2 properties, ask Guidesk for the Pro or Business plan.",
+    "extraNone": "To have more than 2 properties, add a card and choose Pro or Business.",
     "noHouses": "No active properties yet.",
     "repliesRule": "50 a month if you have any Free property, plus 100 per Pro and 200 per Business property.",
     "changed": "Last changed: {date}",
-    "changePlan": "Change plan",
-    "changeSubject": "Plan change for workspace {workspaceId}"
+    "extraChoose": "You choose each new property's plan when you create it.",
+    "chargesFrom": "We charge from {date}.",
+    "chargesMonthly": "On the 1st of each month we charge for the days used the month before.",
+    "estimate": "Estimate for {month}: {amount}, for each plan's days.",
+    "limitsTitle": "This month's limits",
+    "repliesUnpaid": "The limit went down because a month is unpaid. It goes back to your plans' once that is paid.",
+    "cardNeeded": "Add a card to use Pro or Business.",
+    "howChargedTitle": "How are you charged?",
+    "howCharged": "Each property counts the days it was active on Pro or Business. On the 1st we add up the month before and charge once, in US dollars. Free costs nothing.",
+    "bannerUnpaid": "We couldn't charge your plan ({amount}).",
+    "bannerUnpaidCap": "Meanwhile you have {limit} AI replies a month; your guides keep working.",
+    "bannerChangeCard": "Change the card ›",
+    "bannerAddCard": "Add a card ›",
+    "card": {
+      "title": "Card",
+      "none": "No card.",
+      "value": "Card •••• {last4} · {brand}",
+      "expires": "expires {month}",
+      "add": "Add card",
+      "change": "Change",
+      "remove": "Remove",
+      "removeTitle": "Remove the card?",
+      "removeBody": "Guidesk deletes the card. To use Pro or Business you'll need to add another.",
+      "removed": "Card removed.",
+      "saved": "Card saved.",
+      "failed": "We couldn't save the card. Try again.",
+      "keep": "To remove it, all your properties must be on Free with nothing left to charge.",
+      "safe": "You type the card on the secure payment page; Guidesk never sees the number.",
+      "ownerOnly": "Only the account's owner changes the card and the plans."
+    },
+    "unpaid": {
+      "month": "{month}: {amount}.",
+      "waiting": "We're charging it now.",
+      "card": "The card was declined.",
+      "no_card": "There is no card to charge.",
+      "next": "We'll try again on {date}; if you change the card, we try right away.",
+      "last": "We won't try again on our own: add another card and we try right away."
+    },
+    "house": {
+      "label": "Plan for {name}",
+      "asksFirst": "We ask you to confirm before a plan changes.",
+      "title": "Move {name} to {plan}?",
+      "paid": "It costs {amount} a month and counts from today.",
+      "free": "It stops costing from today.",
+      "daysUsed": "The days it already used this month on a paid plan are charged.",
+      "action": "Change plan",
+      "saved": "{name} is on {plan}.",
+      "freeFull": "You already have {limit} Free properties, the most an account can hold."
+    },
+    "newHouse": {
+      "label": "This property's plan",
+      "choose": "Choose a plan",
+      "option": "{plan} · {amount} a month"
+    }
   },
   "calendar": {
     "title": "Calendar",
@@ -2990,7 +3046,9 @@
       "statuses": {
         "ok": "Up to date",
         "at_cap": "Reached the cap",
-        "demo": "Demo"
+        "demo": "Demo",
+        "card_failed": "Card failed",
+        "no_card": "No card"
       },
       "open": "Open",
       "close": "Close",
@@ -3067,7 +3125,37 @@
         },
         "replaces": "Replaces the founder's commands for plans, top-ups and demos."
       },
-      "noActiveHouses": "no active homes"
+      "noActiveHouses": "no active homes",
+      "onlyCardFailed": "Card failed only",
+      "billing": {
+        "title": "Card and charges",
+        "card": "Card •••• {last4} · {brand}",
+        "noCard": "No card",
+        "none": "No charges yet.",
+        "row": "{month} · {amount}",
+        "reference": "Receipt {reference}",
+        "attempts": "{count, plural, =0 {No tries} one {1 try} other {# tries}}",
+        "next": "next try on {date}",
+        "states": {
+          "scheduled": "To charge",
+          "sent": "Waiting for an answer",
+          "declined": "Failed",
+          "failed": "Failed, no more tries",
+          "paid": "Paid",
+          "waived": "Waived"
+        },
+        "reasons": {
+          "card": "The card was declined",
+          "no_card": "There was no card"
+        },
+        "retry": "Retry",
+        "waive": "Waive",
+        "forMonth": "{action} {month}",
+        "retryHelp": "{amount} for {month} is charged now to the saved card.",
+        "waiveHelp": "{month} is not charged ({amount}) and the account gets its replies back. This can't be undone.",
+        "retried": "The charge is on its way. The result shows in a few minutes.",
+        "waived": "Charge waived."
+      }
     },
     "collections": {
       "title": "Collections from businesses",
@@ -3143,6 +3231,20 @@
         "not_paid": "This statement has no payment to undo.",
         "invalid_paid_on": "The date must be between the start of the month and today.",
         "payout_depends": "A host payout already depends on this payment; it can't be undone."
+      },
+      "planStart": {
+        "title": "Start charging for plans",
+        "off": "Plans aren't charged: the pilot is on.",
+        "on": "Charged from {month}. The first charge is on {date}.",
+        "help": "The month starts at least 30 days from now. On saving, we email each owner of an account with paid homes. Stopping ends the automatic charges and retries.",
+        "label": "Start charging from",
+        "none": "Don't charge",
+        "note": "Note (why)",
+        "save": "Save",
+        "saving": "Saving…",
+        "saved": "Saved.",
+        "loadFailed": "We couldn't read when charging starts.",
+        "noteRule": "Write a note of 1 to 200 characters."
       }
     },
     "payouts": {

@@ -1,6 +1,13 @@
 import { Injectable } from "@nestjs/common";
-import { FREE_PROPERTY_LIMIT, newPropertyPlans, type Plan } from "@guidesk/domain";
-import { lockPropertySlots, type PropertySlots, type Transaction } from "@guidesk/db";
+import {
+  can,
+  FREE_PROPERTY_LIMIT,
+  isPaidPlan,
+  newPropertyPlans,
+  type Plan,
+  type Role,
+} from "@guidesk/domain";
+import { cardOnFile, lockPropertySlots, type PropertySlots, type Transaction } from "@guidesk/db";
 import { ApiProblem } from "../common/problem.js";
 
 /**
@@ -27,6 +34,25 @@ export class PropertyLimitService {
       throw limitReached(slots);
     }
     return plans;
+  }
+
+  /**
+   * The plan the owner picked for a new house (spec 034b FR-007, FR-008): a paid one needs a card,
+   * a Free one a Free place. The `property_plan_guard` trigger checks the same at the insert.
+   */
+  async withChosenPlan(
+    tx: Transaction,
+    caller: { role: Role },
+    workspaceId: string,
+    plan: Plan,
+  ): Promise<Plan> {
+    if (!can(caller.role, "workspace.billing")) throw new ApiProblem(403, "forbidden");
+    const slots = await this.lock(tx, workspaceId);
+    if (plan === "free" && slots.freeActive >= FREE_PROPERTY_LIMIT) throw limitReached(slots);
+    if (isPaidPlan(plan) && !(await cardOnFile(tx, workspaceId))) {
+      throw new ApiProblem(409, "card_required");
+    }
+    return plan;
   }
 
   /** A removed house comes back on its own plan; a Free one needs a Free place (FR-003). */

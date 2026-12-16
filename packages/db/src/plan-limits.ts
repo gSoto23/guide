@@ -33,6 +33,11 @@ export interface WorkspaceLimitInputs {
   /** Feature 003 overrides for the derived daily guide AI and media limits. */
   guideAiDailyLimit: number | null;
   mediaStorageLimitMb: number | null;
+  /**
+   * A month's charge is unpaid after its last retry (spec 034b FR-020). Members below admin do not
+   * see charges, so only managers and jobs may use the reply cap.
+   */
+  paymentFailed: boolean;
 }
 
 const numberOrNull = (value: unknown): number | null =>
@@ -61,13 +66,17 @@ export async function workspaceLimitInputs(
     guide_ai_daily_limit: number | null;
     media_storage_limit_mb: number | null;
     mix: Record<string, number> | null;
+    payment_failed: boolean;
   }>(sql`
     SELECT w.status, w.ai_reply_monthly_limit, w.pro_price_cents, w.business_price_cents,
            w.extra_property_plan, w.guide_ai_daily_limit, w.media_storage_limit_mb,
            (SELECT jsonb_object_agg(c.plan, c.n)
               FROM (SELECT p.plan, count(*)::int AS n FROM property p
                      WHERE p.workspace_id = w.id AND p.status = 'active'
-                     GROUP BY p.plan) c) AS mix
+                     GROUP BY p.plan) c) AS mix,
+           EXISTS (SELECT 1 FROM plan_charge ch
+                    WHERE ch.workspace_id = w.id AND ch.failed_on IS NOT NULL
+                      AND ch.resolved_on IS NULL) AS payment_failed
       FROM workspace w
      WHERE w.id = ${workspaceId}`);
   const row = result.rows[0];
@@ -83,15 +92,16 @@ export async function workspaceLimitInputs(
     extraPropertyPlan: isPaidPlan(row.extra_property_plan) ? row.extra_property_plan : null,
     guideAiDailyLimit: numberOrNull(row.guide_ai_daily_limit),
     mediaStorageLimitMb: numberOrNull(row.media_storage_limit_mb),
+    paymentFailed: row.payment_failed,
   };
 }
 
-/** The month's AI reply cap (spec 034a FR-006): the custom cap or the plans' sum. */
+/** The month's AI reply cap (spec 034a FR-006, 034b FR-020): 50 while unpaid, the custom cap or the plans' sum. */
 export function replyLimit(inputs: WorkspaceLimitInputs): {
   limit: number;
   source: ReplyCapSource;
 } {
-  return replyCap(inputs.mix, inputs.aiReplyMonthlyLimit);
+  return replyCap(inputs.mix, inputs.aiReplyMonthlyLimit, inputs.paymentFailed);
 }
 
 /** The account's prices per house (spec 034a FR-012). */

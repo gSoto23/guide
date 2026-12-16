@@ -470,6 +470,13 @@
       "when": 1797348807887,
       "tag": "0066_plans_per_property",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1797388408423,
+      "tag": "0067_card_billing",
+      "breakpoints": true
     }
   ]
 }

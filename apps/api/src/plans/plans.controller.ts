@@ -1,6 +1,8 @@
-import { Controller, Get, Param, Query } from "@nestjs/common";
+import { Controller, Get, Param, Query, Req } from "@nestjs/common";
+import type { FastifyRequest } from "fastify";
 import { planQuerySchema, type PlanSummary } from "@guidesk/contracts";
 import { ZodValidationPipe } from "../common/zod.pipe.js";
+import { callerOf } from "../properties/properties.controller.js";
 import { WorkspaceAction } from "../tenancy/workspace-access.guard.js";
 import { PlansService } from "./plans.service.js";
 
@@ -15,9 +17,10 @@ export class PlansController {
   @Get()
   @WorkspaceAction({ capability: "workspace.settings" })
   summary(
+    @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
     @Query(new ZodValidationPipe(planQuerySchema)) _query: Record<string, never>,
   ): Promise<PlanSummary> {
-    return this.plans.summary(workspaceId);
+    return this.plans.summary(workspaceId, callerOf(request).role);
   }
 }

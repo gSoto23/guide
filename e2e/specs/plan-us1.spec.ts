@@ -64,5 +64,8 @@ test("quickstart 1 and 2: AI replies and the Free houses follow the plans", asyn
   await page.goto("/es/settings/plan");
   const plan = page.getByRole("region", { name: "Plan", exact: true });
   await expect(plan.locator(".bar-row").filter({ hasText: "Free:" })).toContainText("Free: 2 de 2");
-  await expect(plan.getByText(/pide a Guidesk el plan Pro o Business/)).toBeVisible();
+  // Spec 034b: more houses need a card and a paid plan.
+  await expect(
+    plan.getByText("Para tener más de 2 propiedades, agrega una tarjeta y elige Pro o Business."),
+  ).toBeVisible();
 });

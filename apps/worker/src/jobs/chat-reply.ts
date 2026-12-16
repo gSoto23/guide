@@ -9,6 +9,7 @@ import {
   stay,
   user,
   type Database,
+  type Transaction,
 } from "@guidesk/db";
 import {
   costaRicaDate,
@@ -226,7 +227,7 @@ interface Recipient {
 }
 
 export async function membersOf(
-  db: Database,
+  db: Database | Transaction,
   workspaceId: string,
   roles: ("owner" | "admin" | "agent")[],
 ): Promise<(Recipient & { membershipId: string })[]> {
@@ -353,7 +354,7 @@ async function notifyLimit(deps: ChatReplyDeps, loaded: Loaded): Promise<void> {
     const rendered = await renderChatLimitReached(owner.locale, {
       propertyName: propertyReached ? loaded.propertyName : null,
       limit: propertyReached ? loaded.propertyLimit : loaded.workspaceLimit,
-      planLink: `${deps.portalUrl.replace(/\/$/, "")}/${owner.locale}/settings#plan`,
+      planLink: `${deps.portalUrl.replace(/\/$/, "")}/${owner.locale}/settings/plan`,
     });
     await deps.queueEmail({ to: owner.email, ...rendered, template: "chat.limit_reached" });
   }

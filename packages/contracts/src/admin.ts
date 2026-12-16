@@ -164,8 +164,26 @@ export const accountsQuerySchema = z
     q: z.string().trim().max(100).default(""),
     page: z.coerce.number().int().min(1).max(10_000).default(1),
     includeDemo: includeDemoFlag,
+    /** Spec 034b US5: only the accounts whose card was declined. */
+    status: z.literal("card_failed").optional(),
   })
   .strict();
+export type AccountsQuery = z.infer<typeof accountsQuerySchema>;
+
+/** Spec 034b FR-023: staff try an unpaid month again, or waive it, with a note. */
+export const chargeActionSchema = z.object({ note }).strict();
+
+/** Spec 034b FR-018: the first month Guidesk charges, or null to stop charging. */
+export const billingStartSchema = z
+  .object({
+    firstMonth: z
+      .string()
+      .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+      .nullable(),
+    note,
+  })
+  .strict();
+export type BillingStartBody = z.infer<typeof billingStartSchema>;
 
 const priceCents = z.number().int().min(0).max(100_000).nullable();
 /** Spec 034a: one save changes houses' plans and the account's plan settings (FR-016, FR-017). */
@@ -351,7 +369,8 @@ export interface SouvenirShop {
   name: string;
 }
 
-export type AccountStatus = "demo" | "at_cap" | "ok";
+/** Spec 034b: `card_failed` («Tarjeta falló») and `no_card` («Sin tarjeta») while a month is unpaid. */
+export type AccountStatus = "demo" | "card_failed" | "no_card" | "at_cap" | "ok";
 
 export interface AccountListItem {
   workspaceId: string;
@@ -386,6 +405,26 @@ export interface AccountHouse {
   status: "active" | "removed";
 }
 
+/** A month's charge as staff see it (spec 034b FR-023). */
+export interface AccountCharge {
+  id: string;
+  month: string;
+  totalCents: number;
+  state: "scheduled" | "sent" | "declined" | "failed" | "paid" | "waived";
+  reason: "card" | "no_card" | null;
+  attempts: number;
+  nextAttemptOn: string | null;
+  reference: string | null;
+}
+
+/** When Guidesk starts to charge for plans (spec 034b B1). */
+export interface BillingStart {
+  firstMonth: string | null;
+  setAt: string | null;
+  /** The earliest month staff can choose today: its 1st is at least 30 days away. */
+  earliestMonth: string;
+}
+
 export interface AccountDetail extends AccountListItem {
   /** Every house: active ones first, oldest first, then removed ones. */
   houses: AccountHouse[];
@@ -397,6 +436,8 @@ export interface AccountDetail extends AccountListItem {
   totalCents: number;
   topUps: AccountTopUp[];
   planNote: string | null;
+  /** Newest charges first. The card's token is never here. */
+  billing: { card: { brand: string; last4: string } | null; charges: AccountCharge[] };
   /** When staff last changed plans or their settings; the save sends it back. */
   changedAt: string | null;
 }

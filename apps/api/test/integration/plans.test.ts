@@ -81,7 +81,18 @@ describe("GET plan (spec 034a FR-010 to FR-013; feature 011 FR-014)", () => {
       aiReplies: { limit: 50, used: 35, source: "plan" },
       topUps: { balance: 0, items: [] },
     });
-    expect((await read(team.admin)).mix.free).toBe(1);
+    // Spec 034b FR-003: the owner manages the card and the plans; an admin only reads them.
+    expect(summary.billing).toEqual({
+      firstMonth: null,
+      card: null,
+      canManage: true,
+      canRemoveCard: false,
+      estimate: { month: costaRicaDate(new Date()).slice(0, 7), totalCents: 0 },
+      open: [],
+    });
+    const admin = await read(team.admin);
+    expect(admin.mix.free).toBe(1);
+    expect(admin.billing).toEqual({ ...summary.billing, canManage: false });
   });
 
   it("starts and renews the month on the 1st at 00:00 in Costa Rica (spec 035 FR-037)", async () => {

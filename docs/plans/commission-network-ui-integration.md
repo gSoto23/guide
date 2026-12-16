@@ -221,11 +221,13 @@ system §2.1.
     third-party brand assets.
     - Buttons that open WhatsApp use WhatsApp's dark green `#008069` with a white label and
       logo, and `#075E54` when pressed (C4, Q19).
-    - «Pedir Uber» keeps the Uber logo and black (C25).
+    - «Pedir Uber» keeps the Uber logo and black (C25; replaced on 2026-12-15, see below).
 
     Both logos are inline SVGs that we host, drawn with presentation attributes or classes, never
     a `style` attribute. Each follows its owner's brand guidelines, which the spec checks when it
-    builds the button. Instagram, TikTok, Google Maps and Waze stay text links (C23).
+    builds the button. Instagram and TikTok stay text links (C23). Since 2026-12-15 (the
+    founder's GH-3, spec 036b, ADR-0011) Google Maps, Waze and Uber are three equal gray buttons, each
+    with its logo and its name.
   - **Google Maps (the founder's decision, 2026-12-08; §5.4).** G1 and G5 show a Google Maps
     Embed iframe. The pin pickers (H4, H5, A2) load the Maps JavaScript API. This is a recorded
     exception to the no-third-party rule, limited to those pages and routes. It needs an ADR
@@ -583,7 +585,8 @@ with the stay's data. Portal routes sit under `/{locale}`.
 - **Route:** `/{locale}/properties` (kept).
 - **Shell:** Host · **Today:** *Changed*. The list becomes a card grid with the guide state and the
   plan. The grid was built in 032a; the plan pill and «Plan de este mes» with each house's plan in
-  034a ([specs/034-plans-billing](../../specs/034-plans-billing/spec.md)).
+  034a ([specs/034-plans-billing](../../specs/034-plans-billing/spec.md)). Since 034b an owner with a
+  card can always add a house and picks its plan, and a house's page shows its plan.
 - **Structure:**
   1. «Propiedades» and «Nueva propiedad».
   2. Search «Buscar por nombre o zona».
@@ -901,7 +904,8 @@ with the stay's data. Portal routes sit under `/{locale}`.
   `/security-log` are kept.
 - **Shell:** Host · **Today:** *Replaced*. The settings hub of icon cards becomes one page with
   three cards; plan, assistant and members fold into it. Built in 032c; the plan per house, the
-  total and the reply cap of the mix in 034a. The card row waits for 034b and the gateway.
+  total and the reply cap of the mix in 034a. 034b adds the card (added and changed on the gateway's
+  page), a plan list per house for the owner, the month's estimate and the unpaid months.
 - **Structure:**
   1. «Ajustes» and «Asistente, plan, equipo, cuenta y seguridad».
   2. Asistente:
@@ -1210,7 +1214,8 @@ All admin routes sit under `/{locale}/admin` and use the admin frame (§4.2).
 - **Conflicts:** C2, C10, C18 · **Questions:** Q8, Q11.
 
 #### A5 Cobros a comercios
-- **Route:** `/{locale}/admin/collections` · **Today:** *New*.
+- **Route:** `/{locale}/admin/collections` · **Today:** *New*. 034b adds «Empezar a cobrar los
+  planes»: the first month the host plans are charged, with a note and the passkey.
 - **Structure:**
   1. «Cobros a comercios»; «Noviembre 2026 ▾»; «Estados de cuenta enviados el 1 de diciembre ·
      vencen el día 10».
@@ -1248,7 +1253,8 @@ All admin routes sit under `/{locale}/admin` and use the admin frame (§4.2).
 - **Route:** `/{locale}/admin/accounts` · **Today:** *New*. It replaces the plan, top-up and demo
   commands. Built in 027 (US6); 034a gives each house its plan, the volume prices per account
   (Pro and Business), the plan for houses past the 2 Free ones and the custom reply cap, in one
-  save. «Tarjeta falló» waits for 034b.
+  save. 034b adds «Tarjeta falló» and «Sin tarjeta» with a filter, and the account's card and
+  charges with «Reintentar» and «Condonar».
 - **Structure:**
   1. «Cuentas y planes» and «42 cuentas · 118 propiedades»; «Buscar cuenta o correo».
   2. The table: Cuenta, Casas, Planes, Respuestas del mes, Estado (Al día / Llegó al tope / Tarjeta
@@ -1507,7 +1513,7 @@ listed so each can be tested and drawn.
 | `CheckInCard` | G1; H7 preview | The times, the `AccessMethodRow`s, the host's note (the «Nota de check-in» house data field, Q14), and «Ver los pasos con fotos ›» (shown only when the fixed block has steps). **No method set**: times and note only. **No note**: the note line is left out. **Outside a stay**: G8 draws the times as a pair and the method as a muted row. |
 | `AccessMethodRow` | G1, G8; H7 preview | One row per method: «Caja de llaves», «Código de portón», «Llaves en persona», «Recepción». **Stay link, keybox or gate**: the code in `--text-code` style at row size, read character by character, with Copiar and the hint «El código solo se ve con el enlace de estadía». **Property link**: the method and «El código se ve con tu enlace de estadía», no code. **Method without code** (in person, reception): the method only. **Gate and keybox**: two rows, each with its own code. **Code missing**: the method only. The code comes from the `LockedField` reveal, never from block text. Copy feedback goes in a status region. |
 | `AddressCard` | G1; G8 (emergency variant) | The written address in Costa Rica order (otras señas; distrito, cantón, provincia, código postal), with Copiar. Copiar copies one line in the order of the migration form. **G1**: the hint «Para el formulario de migración». **G8**: «Abrir en el mapa» instead of the hint. **No address**: G1 hides the card and keeps the map pills. |
-| `MapPills` + `RideLink` | G1 | Links, not buttons. **Google Maps** and **Waze** are gray pills that open at the pin, or search the written address when there is no pin. **«Pedir Uber»** is black with the Uber logo, an inline SVG that we host, following Uber's brand guidelines (C25). Its link is Uber's universal link (`https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=…&dropoff[longitude]=…&dropoff[nickname]=…`), built on the server from the pin, with no script. It opens the Uber app, or Uber's mobile site when the app is missing. Uber asks the guest for the pickup, so the guide never asks for the guest's location. **No pin**: «Pedir Uber» is hidden. The link never carries a code. The spec that builds it checks the parameters and the logo rules against Uber's docs of that time. |
+| `MapPills` + `RideLink` | G1 | **Changed by the founder on 2026-12-15 (GH-3, spec 036b):** three equal gray buttons with logo and name, «Google Maps», «Waze» and «Uber»; the links below stay the same. Before: links, not buttons. **Google Maps** and **Waze** are gray pills that open at the pin, or search the written address when there is no pin. **«Pedir Uber»** is black with the Uber logo, an inline SVG that we host, following Uber's brand guidelines (C25). Its link is Uber's universal link (`https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=…&dropoff[longitude]=…&dropoff[nickname]=…`), built on the server from the pin, with no script. It opens the Uber app, or Uber's mobile site when the app is missing. Uber asks the guest for the pickup, so the guide never asks for the guest's location. **No pin**: «Pedir Uber» is hidden. The link never carries a code. The spec that builds it checks the parameters and the logo rules against Uber's docs of that time. |
 | `MapView` (Google Maps Embed) | G1, G5 | An `<iframe>` of the Maps Embed API in place mode at the stored latitude and longitude, with `loading="lazy"`, `referrerpolicy="origin"` and a `title` (the place's name). It is drawn on the server, so it adds no script. It keeps Google's own attribution and «Ver mapa más grande» link, which open Google Maps; nothing is laid over the iframe. **Before it loads**: a placeholder box of the final size (CLS) with the address. **No pin**: no map, only the address and the link pills. **Offline or blocked**: the placeholder stays, and Google Maps, Waze and «Pedir Uber» below still work. The written address is the text equivalent. Never the LCP element. H7 preview shows the placeholder, not the iframe. |
 | `WhatsAppButton` (guide and portal) | G5, G7, G9; H8; P6; every other WhatsApp action | A `wa.me` link styled as a pill: the label and the WhatsApp logo glyph in white (`#FFFFFF`) on WhatsApp's dark green `#008069` (4.89:1), and `#075E54` when pressed or hovered (7.67:1) (C4, Q19). The logo is an inline SVG that we host, following WhatsApp's brand guidelines. The light `#25D366` is never behind text. At least 44 px. **Main action** (G9 «Abrir WhatsApp»): full width. **Secondary** (G5 «Reservar por WhatsApp», G7 «Enviar por WhatsApp»): label width. **Compact** (H8 stay panel, P6 rows): label width at row height, still 44 px tall. It keeps its place in the page's order of importance. It is the one button for every WhatsApp action, so they all look the same. The pages-doc mockups stay line wireframes, where it is a green outline; the build uses this button. |
 | `WifiCell` | G1 | Network, password and Copiar, with copy feedback in a status region. |
@@ -1738,7 +1744,7 @@ The «Treatment» column is now what gets built. Since V1-03 (palette D, 2026-12
 | **C22** | W1, W2, W3 | The language picker in the header; plans as three cards; bordered step cards; privacy and terms side by side | 023: the language in the footer; plans as a compare table; no card borders; two legal routes | Keep the drawn order and content in 023 components: compare-table plans, steps without borders. Keep the drawn ES \| EN in the header, because the approved page shows it there, and keep Español \| English in the footer. W3 as one page shown at both routes with anchors | Accepted: plans as the 023 comparison table |
 | **C23** | G5; A2 | Instagram and TikTok as pills | No third-party brand assets | Text links with the external icon, no logos | Accepted |
 | **C24** | H13; A1 | Blue bars and a blue line | Bars are decoration next to text numbers (010) | The existing `BarList` style and a terracota line with text values | Accepted |
-| **C25** | G1 | «Pedir Uber» drawn as a pill beside Google Maps and Waze | No third-party scripts or brand assets; links out are fine | **A recorded exception, of the same kind as C4.** «Pedir Uber» uses the Uber logo and black, following Uber's brand guidelines. The logo is an inline SVG that we host, and the button is a plain deep link with no script. Google Maps and Waze stay gray pills | **No.** Uber keeps its logo and black |
+| **C25** | G1 | «Pedir Uber» drawn as a pill beside Google Maps and Waze | No third-party scripts or brand assets; links out are fine | **A recorded exception, of the same kind as C4.** «Pedir Uber» uses the Uber logo and black, following Uber's brand guidelines. The logo is an inline SVG that we host, and the button is a plain deep link with no script. Google Maps and Waze stay gray pills. **Changed on 2026-12-15 (GH-3):** the three are equal gray buttons with logo and name | **No.** Uber keeps its logo and black |
 
 ### 7.2 Gaps the pages doc leaves open
 
