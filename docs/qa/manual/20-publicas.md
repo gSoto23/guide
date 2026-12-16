@@ -15,7 +15,7 @@ No piden cuenta. Sirven para conocer Guidesk, entrar y crear la cuenta.
   - El menú de arriba baja a cada sección: «La guía» (`#guide`), «Asistente» (`#assistant`), «Extras» (`#extras`) y «Planes» (`#plans`).
   - «Entrar» y «Empieza gratis» llevan a `/es/sign-in`.
   - Más abajo están las secciones «La guía. En cualquier teléfono.», «Pregunta lo que sea. A las 3 a. m. también.», «Extras que se ofrecen solos.», «Sabes qué preguntan. Y qué ya se resolvió.», «Tres pasos.», «Elige tu plan.» y «Prepara tu primera guía hoy.».
-  - El pie tiene «Privacidad», «Términos», el cambio de idioma «Español · English».
+  - El pie tiene «Privacidad», «Términos», «Para comercios» y el cambio de idioma «Español · English».
 - Datos que muestra y de dónde vienen:
   - Textos, imágenes, chat y gráfico «Lo más preguntado · ejemplo» → texto fijo (son ejemplos, no datos reales)
   - Precios y límites de la tabla de planes → calculado por Guidesk (salen de las mismas reglas que usa el producto)
@@ -26,7 +26,8 @@ No piden cuenta. Sirven para conocer Guidesk, entrar y crear la cuenta.
   - Revisa los límites → Free «Hasta 2» propiedades por cuenta y 50 respuestas de IA al mes por cuenta; Pro 100 y Business 200 respuestas al mes por propiedad, propiedades «Sin límite».
   - Busca un botón para comprar Pro o Business → no existe; solo la columna Free tiene «Empieza gratis».
   - Toca «English» en el pie → la misma página en inglés.
-  - Ábrela en un teléfono → la tabla de planes se desliza hacia los lados; el resto de la página no.
+  - Ábrela en un teléfono → cada plan sale en su propia tarjeta y nada se desliza hacia los lados.
+  - Toca «Para comercios» en el pie → abre la entrada de los comercios.
 
 ### Política de privacidad
 - URL: `/es/privacy`
@@ -43,6 +44,7 @@ No piden cuenta. Sirven para conocer Guidesk, entrar y crear la cuenta.
   - Toca un título del índice → baja a esa sección.
   - Cambia a «English» → la política en inglés.
   - Ábrela sin haber entrado → se ve completa, sin pedir cuenta.
+  - Ábrela desde el pie de la guía del huésped → arriba solo sale el logo, sin «Entrar» ni «Empieza gratis».
 
 ### Términos del servicio
 - URL: `/es/terms`
@@ -66,20 +68,20 @@ No piden cuenta. Sirven para conocer Guidesk, entrar y crear la cuenta.
 - Cómo funciona:
   - «Continuar con Google» usa tu cuenta de Google.
   - «Entrar con passkey» usa la huella, la cara o el PIN del equipo (solo si ya agregaste una passkey a tu cuenta).
-  - O escribe «Tu email» y toca «Enviarme un código».
+  - O escribe «Tu correo» y toca «Enviarme un código».
   - Al terminar vas al inicio de tu cuenta; si es nueva, a los primeros pasos.
 - Datos que muestra y de dónde vienen:
   - Todo el texto → texto fijo
 - Solo lectura: Nada.
 - Qué probar:
-  - Deja «Tu email» vacío o sin «@» → «Enviarme un código» no se puede tocar.
-  - Escribe tu correo y toca «Enviarme un código» → pasas a «Revisa tu email» y llega un código.
-  - Toca «Entrar con passkey» y cancela → «No pudimos usar tu passkey. Intenta con Google o con un código por email.»
+  - Deja «Tu correo» vacío o sin «@» y toca «Enviarme un código» → «Escribe un correo completo, como nombre@ejemplo.com».
+  - Escribe tu correo y toca «Enviarme un código» → pasas a «Revisa tu correo» y llega un código.
+  - Toca «Entrar con passkey» y cancela → «No pudimos usar tu passkey. Intenta con Google o con un código por correo.»
   - Busca un campo de contraseña → no hay; dice «Guidesk no usa contraseñas.»
   - Pide más de 5 códigos en una hora con el mismo correo → «Demasiados intentos. Espera un momento y vuelve a intentarlo.» (deja esta prueba para el final)
 - Cuidado: «Enviarme un código» manda un correo. Entrar desde un equipo nuevo también puede mandar un aviso por correo.
 
-### Revisa tu email
+### Revisa tu correo
 - URL: `/es/verify`
 - Para qué sirve: escribir el código que llegó por correo.
 - Cómo se llega: solo después de «Enviarme un código». Si la abres directo, te devuelve a `/es/sign-in`.

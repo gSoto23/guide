@@ -8,6 +8,7 @@
 | «Un momento. Inténtalo de nuevo en un momento.» | Hubo muchas visitas seguidas desde tu conexión. Espera un minuto |
 | «Este enlace ya se abrió en demasiados dispositivos» | Cada enlace de estadía sirve para 10 dispositivos. Cada ventana de incógnito nueva cuenta como otro |
 | «No encontramos lo que buscas» en una casa que existe | Estás en otro espacio de trabajo. Cambia a «Demo · Guidesk» |
+| «Este workspace se va a eliminar» | Estás en una demo vieja que ya se eliminó. Toca su nombre, arriba, y elige la nueva: «Demo · Guidesk 2». No la restaures |
 | No pide «Confirma que eres tú» | Entraste o confirmaste hace menos de 10 minutos |
 | «Agrega un segundo factor para continuar» | Te falta la passkey |
 | «Reservar por WhatsApp» está apagado | Los comercios demo no reciben reservas nuevas. Solo traen las de ejemplo |
@@ -55,7 +56,6 @@ Lo que escribe la inteligencia artificial en la guía queda «Por revisar» y no
 
 | Dónde | Qué pasa |
 |---|---|
-| Guía → «Mis puntos», en teléfono | El nombre del comercio se parte letra por letra cuando la línea también trae el monto |
 | Guía → «Versiones» | Después de la fecha falta el nombre de quien publicó, si entró con código y no con Google |
 | «Registro de seguridad» | Los eventos salen con nombres técnicos en inglés |
 

@@ -82,6 +82,8 @@ export class PurchasesAuditService {
     private readonly requestDb: RequestDb,
     private readonly log: AdminLogService,
     private readonly outbox: OutboxService,
+    // The system handle (T-02): staff's own context can't read other people's accounts, so it reads
+    // here staff names (staffNames) and the owners' addresses and languages (businessOwnerAddresses).
     @Inject(DB_HANDLE) private readonly handle: DbHandle,
     @Inject(MEDIA_STORAGE) private readonly media: MediaStoragePort,
     @Inject(API_CONFIG) private readonly config: ApiConfig,

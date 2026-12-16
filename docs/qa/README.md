@@ -7,7 +7,7 @@ guide, what it does, where its data comes from, a test plan by role, and how to 
 | Path | What it is |
 |---|---|
 | `manual/*.md` | The text, one file per chapter, in order |
-| `img/` | Screenshots of a demo account on a local stack, and one of the public demo guide on staging (the map). Fictional data only |
+| `img/` | Screenshots of a demo account on a local stack; «Cómo llegar» is from the staging demo, which has the map. Fictional data only |
 | `build/pdf.mjs`, `build/print.css` | Turn the text into the PDF |
 
 ## Build the PDF
@@ -26,8 +26,6 @@ It writes `docs/qa/guidesk-guia-qa.pdf`, which git ignores. Pass another path to
   funciona`, `Datos que muestra y de dónde vienen`, `Solo lectura`, `Qué probar` and, if needed,
   `Cuidado`. The address index is made from them.
 - When a route is added, moved or removed, change its page here.
-- 036b (PR 132) redesigns the guide's home. When it ships, update «Inicio de la guía», remove «Qué
-  cambia pronto en el inicio» and retake the guide's screenshots.
 - No partner emails, stay links or real names.
 
 ## Give a partner a demo account

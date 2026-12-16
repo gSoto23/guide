@@ -23,10 +23,10 @@ Es para los restaurantes, tours y tiendas de la red. Con él revisan el código 
 ### Entra a tu panel (Guidesk para comercios)
 - URL: `/es/provider/sign-in`
 - Para qué sirve: la entrada de los comercios de la red.
-- Cómo se llega: escribe la dirección, o abre un código QR o un enlace de reserva sin haber entrado. La página de inicio no tiene enlace a esta entrada.
+- Cómo se llega: «Para comercios» en el pie de las páginas públicas, o un código QR o enlace de reserva sin haber entrado.
 - Cómo funciona:
   - Entra con Google o con un código por correo, usando el correo que registró Guidesk.
-  - El código se escribe en la misma página «Revisa tu email».
+  - El código se escribe en la misma página «Revisa tu correo».
   - Después vas al panel, o a la página del panel que querías abrir.
 - Datos que muestra y de dónde vienen:
   - Todo el texto → texto fijo
