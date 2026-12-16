@@ -1,0 +1,134 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { readyPlace, seedBusiness, stayLink, type BenefitsPlace } from "../helpers/benefits";
+import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
+import { expectNoViolations } from "../helpers/staff";
+
+/**
+ * Spec 036b US2 (T040, decision 4): the guide from 1024 px. The bar carries Inicio, Beneficios,
+ * Extras and Chat and the tab bar goes; «Beneficios» lists in two columns; a business page keeps
+ * its discount card in view on the right; the chat opens as a side panel beside a page that stays
+ * usable. At 390 px the phone layout and the tab bar stay. All data is fictional.
+ */
+
+/** Asunción (UTC−3): no other spec puts houses or businesses in Paraguay. */
+const DESKTOP_PLACE: BenefitsPlace = {
+  country: "PY",
+  timeZone: "America/Asuncion",
+  pin: { latitude: -25.2867, longitude: -57.647 },
+  zone: { slug: "prueba-e2e-asuncion", name: "Prueba Asunción", prefix: "EPY" },
+};
+
+async function guestPage(browser: Browser, width: number, height: number) {
+  const context = await browser.newContext({ locale: "es-CR", viewport: { width, height } });
+  return context.newPage();
+}
+
+const box = async (page: Page, selector: string) =>
+  (await page.locator(selector).first().boundingBox())!;
+
+test("the guide on a desktop: top bar, two columns, the business page and the chat panel (spec 036b US2)", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(300_000);
+  const tag = `${Date.now() % 1_000_000}`;
+  const first = `Soda Escritorio ${tag}`;
+  const second = `Comedor Escritorio ${tag}`;
+  readyPlace(DESKTOP_PLACE);
+  seedBusiness(DESKTOP_PLACE, {
+    name: first,
+    category: "food",
+    discount: 10,
+    conditionEs: "En consumo en el local",
+  });
+  seedBusiness(
+    DESKTOP_PLACE,
+    { name: second, category: "food", discount: 15, conditionEs: "En todo el menú" },
+    800,
+  );
+  await signIn(page, uniqueEmail("guide-desktop"));
+  const guide = await publishGuide(page, { name: "Casa Escritorio", place: DESKTOP_PLACE });
+  const stay = await addStay(page, guide, 0);
+  const link = await stayLink(page, guide, stay.id);
+
+  for (const width of [1024, 1440]) {
+    const guest = await guestPage(browser, width, 900);
+    await guest.goto(link);
+    await expect(guest).toHaveURL(/\/es$/);
+    // FR-008: the destinations in the bar, the current one marked; no tab bar.
+    const top = guest.getByRole("navigation", { name: "Secciones de la guía" });
+    await expect(top).toHaveCount(1);
+    await expect(top.getByRole("link", { name: "Inicio" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(top.getByRole("button", { name: "Chat" })).toBeVisible();
+    await expect(guest.locator("nav.tabbar")).toBeHidden();
+    expect((await box(guest, ".bar")).y).toBe(0);
+
+    // FR-009: «Beneficios» lists in two columns, in a column wider than the phone's 704 px.
+    await top.getByRole("link", { name: /Benefits|Beneficios/ }).click();
+    await expect(guest).toHaveURL(/\/benefits$/);
+    const cards = guest.locator(".business-card");
+    await expect(cards).toHaveCount(2);
+    const [left, right] = [(await cards.nth(0).boundingBox())!, (await cards.nth(1).boundingBox())!];
+    expect(right.x, "the second card is beside the first").toBeGreaterThan(left.x + left.width);
+    expect(Math.abs(right.y - left.y)).toBeLessThan(2);
+    expect((await box(guest, "main")).width).toBeGreaterThan(704);
+    await expectNoViolations(guest, `Beneficios at ${width} px`);
+
+    // FR-010: the business page in two columns, the discount card kept in view on the right.
+    await cards.nth(0).click();
+    await expect(guest.getByRole("heading", { name: first, level: 1 })).toBeVisible();
+    const side = guest.locator(".business-side");
+    const head = await box(guest, ".page-head");
+    expect((await side.boundingBox())!.x).toBeGreaterThan(head.x + head.width);
+    await guest.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const stuck = (await side.boundingBox())!;
+    expect(stuck.y, "the discount card stays under the bar").toBeGreaterThanOrEqual(0);
+    expect(stuck.y + stuck.height).toBeLessThanOrEqual(900);
+    await expectNoViolations(guest, `a business at ${width} px`);
+
+    // FR-011: the chat beside the page; the page scrolls and takes clicks; Esc and ✕ give focus
+    // back to «Chat». A short window, so this page is taller than it.
+    await guest.setViewportSize({ width, height: 560 });
+    await guest.evaluate(() => window.scrollTo(0, 0));
+    expect(
+      await guest.evaluate(() => document.documentElement.scrollHeight > window.innerHeight),
+    ).toBe(true);
+    const chat = top.getByRole("button", { name: "Chat" });
+    await chat.click();
+    const panel = guest.locator("dialog.chat");
+    await expect(panel).toBeVisible();
+    expect(await panel.evaluate((dialog) => dialog.matches(":modal"))).toBe(false);
+    const drawn = (await panel.boundingBox())!;
+    expect(drawn.x + drawn.width).toBe(width);
+    const main = await box(guest, "main");
+    expect(main.x + main.width, "the page is beside the panel").toBeLessThanOrEqual(drawn.x + 1);
+    if (width === 1024) expect(drawn.x).toBeGreaterThanOrEqual(600);
+    await guest.mouse.move(main.x + 40, 300);
+    await guest.mouse.wheel(0, 300);
+    await expect.poll(() => guest.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    await guest.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+    await expect(chat).toBeFocused();
+    await chat.click();
+    await expect(panel).toBeVisible();
+    await guest.getByRole("button", { name: "Cerrar el chat" }).click();
+    await expect(panel).toBeHidden();
+    await expect(chat).toBeFocused();
+    // A link in the page beside the open panel still works.
+    await chat.click();
+    await top.getByRole("link", { name: "Inicio" }).click();
+    await expect(guest).toHaveURL(/\/es$/);
+    await guest.context().close();
+  }
+
+  // FR-014: at 390 px the phone layout and the tab bar stay; the bar has no destinations.
+  const phone = await guestPage(browser, 390, 844);
+  await phone.goto(link);
+  await expect(phone.locator("nav.tabbar")).toBeVisible();
+  await expect(phone.locator("nav.topnav")).toBeHidden();
+  await expect(phone.locator("nav.tabbar").getByRole("button", { name: "Chat" })).toBeVisible();
+  await phone.context().close();
+});

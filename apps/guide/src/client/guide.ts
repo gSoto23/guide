@@ -123,10 +123,21 @@ function wireCopy(button: HTMLButtonElement): void {
 const fields = (): HTMLElement[] =>
   Array.from(document.querySelectorAll<HTMLElement>(".locked[data-field-id]"));
 
+// Spec 036b FR-016: a chip inside a sentence keeps its status in the note after the paragraph.
+const chip = (field: HTMLElement): boolean => field.classList.contains("locked-chip");
+
 function setStatus(field: HTMLElement, message: string): void {
-  const status = field.querySelector<HTMLElement>(".locked-status");
+  const next = field.closest("p")?.nextElementSibling;
+  const status = chip(field)
+    ? next?.matches("[data-locked-note]")
+      ? next
+      : null
+    : field.querySelector<HTMLElement>(".locked-status");
   if (status) status.textContent = message;
 }
+
+/** Where «Mostrar código» and the value go: after the status, or after a chip's dots. */
+const slot = (field: HTMLElement) => field.querySelector(".locked-status, .locked-dots");
 
 function clearValue(field: HTMLElement): void {
   field.querySelector(".locked-reveal")?.remove();
@@ -137,7 +148,7 @@ function showButton(field: HTMLElement): void {
   const button = el("button", "button-primary locked-show", text("locked.show"));
   button.type = "button";
   button.addEventListener("click", () => void reveal(field, button));
-  field.querySelector(".locked-status")?.after(button);
+  slot(field)?.after(button);
 }
 
 function applyState(): void {
@@ -167,12 +178,6 @@ function applyState(): void {
         setStatus(field, text("locked.public"));
     }
   }
-}
-
-/** UI plan G8: outside a stay, the home says blocks and the chat work the same. */
-function outOfStay(): void {
-  const note = document.getElementById("out-of-stay");
-  if (note) note.hidden = session?.state !== "public" && session?.state !== "ended";
 }
 
 function stayCard(): void {
@@ -213,8 +218,10 @@ async function reveal(field: HTMLElement, button: HTMLButtonElement): Promise<vo
       // «Copiar Código de la caja»: each copy button names its field (WCAG 2.4.6).
       const name = field.querySelector(".locked-label")?.textContent?.trim();
       if (name) copy.setAttribute("aria-label", text("copy.field", { field: name }));
-      box.append(shown, copy, el("span", "locked-note", text("locked.viewed")));
-      field.querySelector(".locked-status")?.after(box);
+      box.append(shown, copy);
+      if (chip(field)) setStatus(field, text("locked.viewed"));
+      else box.append(el("span", "locked-note", text("locked.viewed")));
+      slot(field)?.after(box);
       wireCopy(copy);
       return;
     }
@@ -321,7 +328,6 @@ async function loadSession(): Promise<void> {
   }
   applyState();
   stayCard();
-  outOfStay();
 }
 
 function countOpen(): void {
@@ -770,6 +776,39 @@ function wireAsk(): void {
   });
 }
 
+// A business gallery's arrows (spec 036b FR-012): one photo per press, off at either end ----------
+
+function wireGallery(): void {
+  const strip = document.getElementById("business-photos");
+  const arrows = Array.from(document.querySelectorAll<HTMLButtonElement>("button[data-gallery]"));
+  if (!strip || arrows.length === 0) return;
+  // aria-disabled, not disabled: a pressed arrow keeps the keyboard focus at the end.
+  const ends = () => {
+    for (const arrow of arrows) {
+      const end =
+        arrow.dataset.gallery === "-1"
+          ? strip.scrollLeft <= 1
+          : strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 1;
+      arrow.setAttribute("aria-disabled", String(end));
+    }
+  };
+  for (const arrow of arrows) {
+    arrow.hidden = false;
+    arrow.addEventListener("click", () => {
+      if (arrow.getAttribute("aria-disabled") === "true") return;
+      const photo = strip.querySelector("img");
+      const step = (photo?.getBoundingClientRect().width ?? strip.clientWidth) + 8;
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      strip.scrollBy({
+        left: Number(arrow.dataset.gallery) * step,
+        behavior: still ? "auto" : "smooth",
+      });
+    });
+  }
+  strip.addEventListener("scroll", ends, { passive: true });
+  ends();
+}
+
 // Bottom sheets (feature 023 FR-006): their links lead to the section or anchor without scripts ------
 
 function wireSheets(): void {
@@ -926,6 +965,7 @@ function start(): void {
   offlineBanner();
   wireSheets();
   wireAsk();
+  wireGallery();
   wireMap();
   wireInstall();
   wireExtras();

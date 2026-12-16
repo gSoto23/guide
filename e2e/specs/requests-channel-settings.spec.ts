@@ -22,12 +22,12 @@ test("the contacts in «Ajustes»: hints, field errors and a version conflict", 
     card.getByText(/tus huéspedes ven ahí el número de WhatsApp, aunque no recibas pedidos/),
   ).toBeVisible();
   const save = card.getByRole("button", { name: "Guardar ajustes" });
-  const email = card.getByLabel("Email para pedidos", { exact: true });
+  const email = card.getByLabel("Correo para pedidos", { exact: true });
 
   await email.fill("no-es-un-email");
   await save.click();
   await expect(card.getByText("Revisa los campos marcados.")).toBeVisible();
-  await expect(card.getByText("Revisa el email.")).toBeVisible();
+  await expect(card.getByText("Revisa el correo.")).toBeVisible();
   await expect(email).toHaveAttribute("aria-invalid", "true");
 
   await email.fill("anfitrion@example.com");
@@ -35,7 +35,7 @@ test("the contacts in «Ajustes»: hints, field errors and a version conflict", 
   await save.click();
   await expect(card.getByText(/^Revisa el número/)).toBeVisible();
   await expect(card.getByLabel("Número de WhatsApp")).toHaveAttribute("aria-invalid", "true");
-  await expect(card.getByText("Revisa el email.")).toHaveCount(0);
+  await expect(card.getByText("Revisa el correo.")).toHaveCount(0);
 
   await card.getByLabel("Número de WhatsApp").fill("8888 7777");
   await save.click();

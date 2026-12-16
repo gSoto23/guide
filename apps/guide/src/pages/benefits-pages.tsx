@@ -6,7 +6,7 @@ import {
   type GuestBenefitsBusiness,
   type GuestGuide,
 } from "@guidesk/contracts";
-import { chevron, Icon, pin, WhatsAppGlyph } from "@guidesk/ui";
+import { chevron, chevronLeft, Icon, pin, WhatsAppGlyph } from "@guidesk/ui";
 import {
   BENEFIT_CATEGORIES,
   BenefitsCode,
@@ -20,9 +20,11 @@ import {
   DistanceSlider,
   guideChrome,
   HowItWorksSteps,
+  imageSources,
   mapEmbedUrl,
   scopeLine,
   Sheet,
+  SIZES,
   TillNotes,
   WhatsAppLink,
 } from "@guidesk/guest-ui";
@@ -37,8 +39,6 @@ import { clientTexts, type GuidePageInput } from "./guide-pages.js";
  * sheet's fallback without script), G6 Mis puntos and Canjear puntos. All are the property link's
  * view and shared-cacheable; the stay link's script fills its own code and points.
  */
-
-const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
 export const benefitsBase = (guide: GuestGuide, locale: GuestLocale) =>
   `/g/${guide.publicId}/${locale}/benefits`;
@@ -288,26 +288,48 @@ function ShowCode({
   );
 }
 
+type Day = keyof GuestBenefitsBusiness["hours"];
+
+/** «Lun–Vie», «Sáb»: a run of days by their first and last short names. */
+function dayRun(days: Day[], t: Translate): string {
+  const first = t(`benefits.dayShort.${days[0]}`);
+  return days.length === 1 ? first : `${first}–${t(`benefits.dayShort.${days.at(-1)}`)}`;
+}
+
+/**
+ * Spec 036b FR-017 (G-10): the week in groups («Lun–Vie 08:00–17:00 · Sáb 09:00–13:00 · Dom
+ * cerrado», «Todos los días 07:00–17:00») and when it next opens or closes, on the house's clock.
+ */
 function Hours({ business, t }: { business: GuestBenefitsBusiness; t: Translate }) {
-  const hours = business.hours;
-  if (!hours || WEEKDAYS.every((day) => hours[day].length === 0)) return null;
+  const summary = business.hoursSummary;
+  if (!summary) return null;
+  const next = summary.next;
+  const when = next ? t(`benefits.when.${next.day}`) : null;
   return (
     <section className="card" aria-labelledby="business-hours">
       <h2 className="card-title" id="business-hours">
         {t("benefits.hours")}
       </h2>
-      <dl className="hours">
-        {WEEKDAYS.map((day) => (
-          <div key={day}>
-            <dt>{t(`benefits.days.${day}`)}</dt>
-            <dd>
-              {hours[day].length === 0
+      {next && when ? (
+        <p className="hours-next">
+          {t(next.kind === "opens" ? "benefits.opensAt" : "benefits.closesAt", {
+            when,
+            time: next.time,
+          })}
+        </p>
+      ) : null}
+      <ul className="hours">
+        {summary.groups.map((group) => (
+          <li key={group.days[0]}>
+            <span>{group.days.length === 7 ? t("benefits.everyDay") : dayRun(group.days, t)}</span>{" "}
+            <span>
+              {group.ranges === "closed"
                 ? t("benefits.closed")
-                : hours[day].map((range) => `${range.open}–${range.close}`).join(", ")}
-            </dd>
-          </div>
+                : group.ranges.map((range) => `${range.open}–${range.close}`).join(", ")}
+            </span>
+          </li>
         ))}
-      </dl>
+      </ul>
     </section>
   );
 }
@@ -343,18 +365,45 @@ export function BusinessPage(input: GuidePageInput & { business: GuestBenefitsBu
           a phone the same order as before. */}
       <div className="business-layout">
         {business.photos.length > 0 ? (
-          <div className="business-photos">
-            {business.photos.map((photo, index) => (
-              <img
-                key={photo.url}
-                src={photo.url}
-                alt={index === 0 ? photo.alt : ""}
-                width={640}
-                height={480}
-                loading={index === 0 ? "eager" : "lazy"}
-                decoding="async"
-              />
-            ))}
+          <div className="gallery">
+            <div className="business-photos" id="business-photos">
+              {business.photos.map((photo, index) => (
+                <img
+                  key={photo.url}
+                  {...imageSources(photo, SIZES.gallery)}
+                  alt={index === 0 ? photo.alt : ""}
+                  width={photo.width ?? 640}
+                  height={photo.height ?? 480}
+                  loading={index === 0 ? "eager" : "lazy"}
+                  decoding="async"
+                />
+              ))}
+            </div>
+            {/* Spec 036b FR-012 (G-19): previous and next on a desktop pointer; the script shows them. */}
+            {business.photos.length > 1 ? (
+              <>
+                <button
+                  type="button"
+                  className="gallery-arrow gallery-prev"
+                  aria-label={t("benefits.photoPrevious")}
+                  aria-controls="business-photos"
+                  data-gallery="-1"
+                  hidden
+                >
+                  <Icon data={chevronLeft} size={22} />
+                </button>
+                <button
+                  type="button"
+                  className="gallery-arrow gallery-next"
+                  aria-label={t("benefits.photoNext")}
+                  aria-controls="business-photos"
+                  data-gallery="1"
+                  hidden
+                >
+                  <Icon data={chevron} size={22} />
+                </button>
+              </>
+            ) : null}
           </div>
         ) : null}
         <hgroup className="page-head">
@@ -409,7 +458,13 @@ export function BusinessPage(input: GuidePageInput & { business: GuestBenefitsBu
             <h2 className="card-title" id="business-address">
               {t("benefits.address")}
             </h2>
-            {business.address ? <p>{business.address}</p> : null}
+            {business.addressLines.length > 0 ? (
+              <p className="address-lines">
+                {business.addressLines.map((line, index) => (
+                  <span key={index}>{line}</span>
+                ))}
+              </p>
+            ) : null}
             {business.pin && input.mapsKey ? (
               <div className="map-box">
                 <p className="map-placeholder" aria-hidden="true">
@@ -533,7 +588,7 @@ function SouvenirGrid({
           <span className="souvenir-photo">
             {souvenir.photo ? (
               <img
-                src={souvenir.photo.url}
+                {...imageSources(souvenir.photo, SIZES.half)}
                 alt=""
                 width={160}
                 height={160}
@@ -608,7 +663,8 @@ export function PointsPage(input: GuidePageInput) {
           {t("benefits.missingExpired")}
         </p>
       </section>
-      <ul className="group">
+      {/* Spec 036b FR-020 (G-14): no points without a stay, so the stay link's script shows it. */}
+      <ul className="group" data-benefits-stay hidden>
         <li>
           <a className="row" href={`${base}/redeem`}>
             <span className="row-body">

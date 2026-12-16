@@ -58,9 +58,11 @@ describe("guide rows and tiles (feature 015 FR-010, FR-014; spec 026 FR-007)", (
     expect(html).toContain('Bienvenida y <span class="whole-word">check-in</span>');
   });
 
-  it("reaches emergency from the bar on the home", () => {
+  it("reaches emergency from the bar on the home, with «SOS» shown (spec 036b FR-018)", () => {
     const { html } = home("es", false);
-    expect(html).toMatch(/<a[^>]*href="\/g\/[a-z2-7]+\/es\/emergency"[^>]*aria-label="Emergencia"/);
+    expect(html).toMatch(
+      /<a class="bar-button bar-emergency" href="\/g\/[a-z2-7]+\/es\/emergency">(<svg[^]*?<\/svg>)<span aria-hidden="true">SOS<\/span><span class="visually-hidden">SOS · Emergencia<\/span><\/a>/,
+    );
   });
 
   it("gives section pages a large title and a back link to the home", () => {

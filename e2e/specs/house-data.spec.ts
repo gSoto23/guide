@@ -28,7 +28,7 @@ async function expectNoViolations(page: Page, screen: string) {
 async function inviteAgent(browser: Browser, owner: Page): Promise<Page> {
   const email = uniqueEmail("house-agent");
   await owner.goto("/es/settings/members");
-  await owner.getByLabel("Email", { exact: true }).fill(email);
+  await owner.getByLabel("Correo", { exact: true }).fill(email);
   await owner.getByRole("radio", { name: /Invitado/ }).check();
   await owner.getByRole("button", { name: "Enviar invitación" }).click();
   const { text } = await latestMessageTo(email);
@@ -37,7 +37,7 @@ async function inviteAgent(browser: Browser, owner: Page): Promise<Page> {
   const agent = await context.newPage();
   await agent.goto(invitePath);
   await agent.getByRole("button", { name: "Continuar" }).click();
-  await agent.getByLabel("Tu email").fill(email);
+  await agent.getByLabel("Tu correo").fill(email);
   await agent.getByRole("button", { name: "Enviarme un código" }).click();
   await waitForSubject(email, "Tu código de Guidesk");
   await agent.getByLabel("Código").fill(await latestCodeFor(email));

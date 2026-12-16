@@ -4,19 +4,20 @@ No migration. Every new field is additive in an API response and read from data 
 
 ## Guest guide (`packages/contracts`, guest guide response)
 
-- **Photo**: today `{ url, smallUrl, alt, … }`. It gains `width` and `smallWidth`, the stored pixel
-  widths of the large and small variants. A small original is not enlarged, so the widths can be
-  less than 1600 and 640. They are used only for `srcset` descriptors.
+- **Photo**: today `{ url, smallUrl, alt, … }`. It gains `width` and `height`, the stored pixels of
+  the large variant. The small variant's width follows from the 640 px box (`smallWidthOf`), and a
+  small original is not enlarged, so the widths can be less than 1600 and 640. They are used for
+  `srcset` descriptors and the image box.
 
 ## Guest Benefits (`packages/contracts/src/benefits.ts`)
 
-- **Network photo**: today `{ url, alt }`. It gains `smallUrl`, `width` and `smallWidth`, from
+- **Network photo**: today `{ url, alt }`. It gains `smallUrl`, `width` and `height`, from
   `network_image`'s variants and stored width and height.
 - **Business detail**: it gains:
   - `addressLines: string[]`, the printed address: the address line, then district, canton and
     province, from `printHouseAddress`;
   - `hoursSummary`:
-    - `groups: { days: Weekday[]; ranges: { from: "HH:MM"; to: "HH:MM" }[] | "closed" }[]`;
+    - `groups: { days: Weekday[]; ranges: { open: "HH:MM"; close: "HH:MM" }[] | "closed" }[]`;
     - `next: { kind: "opens" | "closes"; day: "today" | "tomorrow" | Weekday; time: "HH:MM" } |
       null`;
     - computed in the house's time zone by `summarizeHours` (`packages/domain`), with `null` when

@@ -329,6 +329,21 @@ describe("G4 Benefits (FR-011 to FR-013)", () => {
 });
 
 describe("G5 one business and the code page (FR-014 to FR-016)", () => {
+  it("gives a gallery of two or more photos ‹ › buttons for the script to show (spec 036b FR-012)", async () => {
+    const { html } = await page(`${base}/benefits/${SODA}`);
+    expect(html).toContain('<div class="business-photos" id="business-photos">');
+    expect(html.match(/<img[^>]*src="\/icons\/icon[^"]*"/g)).toHaveLength(3);
+    expect(html).toMatch(
+      /<button type="button" class="gallery-arrow gallery-prev" aria-label="Foto anterior" aria-controls="business-photos" data-gallery="-1" hidden="">/,
+    );
+    expect(html).toMatch(
+      /<button type="button" class="gallery-arrow gallery-next" aria-label="Foto siguiente" aria-controls="business-photos" data-gallery="1" hidden="">/,
+    );
+    // One photo or none: no arrows.
+    const other = await page(`${base}/benefits/00000000-0000-4000-8000-0000000000b2`);
+    expect(other.html).not.toContain("gallery-arrow");
+  });
+
   it("shows the offer, «Mostrar mi código», hours and the address", async () => {
     const { html } = await page(`${base}/benefits/${SODA}`);
     expect(html).toContain("Tu descuento");
@@ -336,9 +351,14 @@ describe("G5 one business and the code page (FR-014 to FR-016)", () => {
     expect(html).toContain('data-sheet="code-sheet"');
     expect(html).toContain("Mostrar mi código");
     expect(html).toContain("Horario");
-    expect(html).toContain("08:00–18:00");
-    expect(html).toContain("Cerrado");
-    expect(html).toContain("Calle Ficticia 45; Sámara, Nicoya, Guanacaste");
+    // Spec 036b FR-017: the next change, the days grouped, and the address on its lines.
+    expect(html).toContain('<p class="hours-next">Abre mañana a las 08:00</p>');
+    expect(html).toContain("<li><span>Lun–Sáb</span> <span>08:00–18:00</span></li>");
+    expect(html).toContain("<li><span>Dom</span> <span>Cerrado</span></li>");
+    expect(html).not.toContain("Lunes");
+    expect(html).toContain(
+      '<p class="address-lines"><span>Calle Ficticia 45</span><span>Sámara, Nicoya, Guanacaste</span></p>',
+    );
     expect(html).toContain('<dialog class="sheet" id="code-sheet"');
     // No pin: no map frame and no frame origin in the policy.
     expect(html).not.toContain("<iframe");
@@ -361,14 +381,14 @@ describe("G5 one business and the code page (FR-014 to FR-016)", () => {
     expect(html).toContain('class="qr"');
     expect(html).toContain(`href="${base}/benefits/${SODA}"`);
     expect(html).not.toContain("Un solo código para todos los comercios");
-    // G4's own (V1-09): back to Benefits, with the till lines.
+    // G4's own (V1-09): back to «Beneficios», with the till lines.
     const g4Code = await page(`${base}/benefits/code`);
     expect(g4Code.response.status).toBe(200);
     expect(g4Code.html).toContain("benefit-code-large");
     expect(g4Code.html).toContain('class="qr"');
     expect(g4Code.html).toContain("Muéstralo en caja antes de pagar");
     expect(g4Code.html).toMatch(
-      new RegExp(`href="${base}/benefits"[^>]*>[^<]*(<[^>]+>[^<]*)*Benefits`),
+      new RegExp(`href="${base}/benefits"[^>]*>[^<]*(<[^>]+>[^<]*)*Beneficios`),
     );
   });
 });
@@ -390,6 +410,12 @@ describe("Mis puntos and Canjear puntos (FR-017, FR-021 to FR-024)", () => {
     expect(html.match(/id="report-sheet"/g)).toHaveLength(1);
     expect(html).toContain('id="report-business-error"');
     expect(html).toContain(`href="${base}/benefits/redeem"`);
+    // Spec 036b FR-020 (G-14): «Canjear puntos» waits for the stay link's script.
+    expect(html).toMatch(
+      new RegExp(
+        `<ul class="group" data-benefits-stay="true" hidden=""><li><a class="row" href="${base}/benefits/redeem"`,
+      ),
+    );
   });
 
   it("lists the nearest souvenir shops in the country and their catalog", async () => {

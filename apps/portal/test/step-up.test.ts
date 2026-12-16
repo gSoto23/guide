@@ -90,6 +90,6 @@ describe("step-up dialog", () => {
   it("keeps a choice of methods as equal, quieter buttons", () => {
     const html = dialog(["passkey", "email_otp"]);
     expect(html).toMatch(/class="button button-secondary"[^>]*>Usar mi passkey</);
-    expect(html).toMatch(/class="button button-secondary"[^>]*>Enviarme un código por email</);
+    expect(html).toMatch(/class="button button-secondary"[^>]*>Enviarme un código por correo</);
   });
 });

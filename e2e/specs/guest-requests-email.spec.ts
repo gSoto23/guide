@@ -37,7 +37,7 @@ test("requests by email: Pendiente, then the prefilled mailto:", async ({ page, 
       response.url().includes("/api/v1/guest/extras/requests") &&
       response.request().method() === "POST",
   );
-  await sheet.getByRole("button", { name: "Pedir por email" }).click();
+  await sheet.getByRole("button", { name: "Pedir por correo" }).click();
   const response = await saved;
   expect(response.status()).toBe(201);
   const created = (await response.json()) as { channel: string; channelUrl: string };
@@ -55,7 +55,7 @@ test("requests by email: Pendiente, then the prefilled mailto:", async ({ page, 
   await expect(guest).toHaveURL(/\/extras\/[0-9a-f-]{36}/);
   const requests = guest.locator("[data-extra-requests]");
   await expect(requests.getByText("Pendiente", { exact: true })).toBeVisible();
-  await expect(requests.getByRole("link", { name: "Abrir el email de nuevo" })).toHaveAttribute(
+  await expect(requests.getByRole("link", { name: "Abrir el correo de nuevo" })).toHaveAttribute(
     "href",
     created.channelUrl,
   );

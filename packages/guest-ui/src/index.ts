@@ -18,3 +18,4 @@ export { createGuestTranslator, type GuestLocale, type Translate } from "./i18n.
 export { GuestHome, GuestSection, type GuestPageProps } from "./pages.js";
 export { Sheet } from "./components/sheet.js";
 export { GuestViewContext, type GuestViewState } from "./view-state.js";
+export { imageSources, SIZES, type ImageVariants } from "./components/image.js";

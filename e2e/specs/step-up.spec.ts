@@ -133,7 +133,7 @@ test("an emailed code confirms it's you, and the stay link is copied", async ({ 
   const email = uniqueEmail("step-up-email");
   await signIn(page, email);
   await openStayLinks(page, email);
-  await page.getByRole("button", { name: "Enviarme un código por email" }).click();
+  await page.getByRole("button", { name: "Enviarme un código por correo" }).click();
   // The sign-in code was the first email; the step-up code is the second.
   const code = await codeInEmail(email, 2);
   await page.getByLabel("Código de 6 dígitos").fill(code);
@@ -148,7 +148,7 @@ test("each refused code says why, and a lockout says how long to wait (staging, 
   const email = uniqueEmail("step-up-refused");
   await signIn(page, email);
   await openStayLinks(page, email);
-  await page.getByRole("button", { name: "Enviarme un código por email" }).click();
+  await page.getByRole("button", { name: "Enviarme un código por correo" }).click();
   const first = await codeInEmail(email, 2);
   await expect(page.getByRole("status")).toContainText("solo sirve el más reciente");
   await page.getByRole("button", { name: "Enviar otro código" }).click();

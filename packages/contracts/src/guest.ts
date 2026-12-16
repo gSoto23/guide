@@ -151,7 +151,14 @@ export interface GuestGuide {
     id: string;
     kind: (typeof SECTION_KIND_VALUES)[number];
     title: string | null;
-    photo: { url: string; smallUrl: string | null; alt: string } | null;
+    /** Spec 036b FR-013: the large variant's stored size, for `srcset`. */
+    photo: {
+      url: string;
+      smallUrl: string | null;
+      width: number | null;
+      height: number | null;
+      alt: string;
+    } | null;
   }[];
   /** Feature 008: whether the property has visible extras. */
   extras: { visible: boolean };

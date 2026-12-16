@@ -6,6 +6,17 @@ export { BENEFITS_RADIUS_VALUES, QR_PATH_PATTERN };
 
 type BusinessCategory = z.infer<typeof businessCategorySchema>;
 type BusinessHours = z.infer<typeof businessHoursSchema>;
+type Weekday = keyof BusinessHours;
+type HoursRange = BusinessHours[Weekday][number];
+
+/**
+ * Spec 036b FR-017: a business's week, matching days in a row grouped, and when it next opens or
+ * closes on the house's clock (`summarizeHours` in the domain package).
+ */
+export interface GuestHoursSummary {
+  groups: { days: Weekday[]; ranges: HoursRange[] | "closed" }[];
+  next: { kind: "opens" | "closes"; day: "today" | "tomorrow" | Weekday; time: string } | null;
+}
 
 /**
  * Spec 028: Guidesk Benefits for guests and the code on the host's stay page (contracts/api.md).
@@ -25,7 +36,12 @@ export type CodeState =
   | { state: "none" };
 
 export interface GuestPhoto {
+  /** The large variant. */
   url: string;
+  /** Spec 036b FR-013: the small variant, and the large one's stored size, for `srcset`. */
+  smallUrl: string | null;
+  width: number | null;
+  height: number | null;
   alt: string;
 }
 
@@ -92,8 +108,12 @@ export interface GuestBenefitsBusiness extends Omit<BenefitsBusinessCard, "photo
   /** Null without hours. */
   openNow: boolean | null;
   hours: BusinessHours;
-  /** The written address in Costa Rica order. */
+  /** Spec 036b FR-017: null without hours. */
+  hoursSummary: GuestHoursSummary | null;
+  /** The written address in Costa Rica order, on one line (directions, the map's placeholder). */
   address: string | null;
+  /** Spec 036b FR-017: the same address as printed: the signs, then distrito, cantón, provincia. */
+  addressLines: string[];
   pin: { latitude: number; longitude: number } | null;
   links: { instagram: string | null; tiktok: string | null; directions: string | null };
   /** Souvenir shops only: their active souvenirs. */

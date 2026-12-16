@@ -3,6 +3,7 @@ import { BENEFITS_RADIUS_VALUES, QR_PATH_PATTERN } from "@guidesk/contracts/valu
 import { formatBenefitCodeForSpeech, formatDistance } from "@guidesk/domain";
 import { chevron, Icon } from "@guidesk/ui";
 import type { GuestLocale, Translate } from "../i18n.js";
+import { imageSources, SIZES } from "./image.js";
 import { Sheet } from "./sheet.js";
 
 /**
@@ -282,7 +283,7 @@ export function BusinessCard({
         <span className="business-photo">
           {business.photo ? (
             <img
-              src={business.photo.url}
+              {...imageSources(business.photo, SIZES.thumb)}
               alt=""
               width={160}
               height={120}

@@ -1,5 +1,5 @@
 import type { GuestExtra, GuestExtras, GuestGuide } from "@guidesk/contracts";
-import { guideChrome, WhatsAppButton } from "@guidesk/guest-ui";
+import { guideChrome, imageSources, SIZES, WhatsAppButton } from "@guidesk/guest-ui";
 import { bookingListTexts } from "../components/bookings-list.js";
 import { Layout, type PageChrome } from "../components/layout.js";
 import type { GuestLocale, Translate } from "../i18n.js";
@@ -186,7 +186,7 @@ export function ExtrasPage(input: ExtrasPageInput) {
                 // Feature 016 FR-009: the extra's photo in a fixed 16:9 box; decorative here.
                 <img
                   className="extra-image"
-                  src={extra.image.smallUrl ?? extra.image.url}
+                  {...imageSources(extra.image, SIZES.card)}
                   alt=""
                   width={extra.image.width ?? 1600}
                   height={extra.image.height ?? 900}
@@ -245,13 +245,7 @@ export function ExtraPage(input: ExtrasPageInput & { extra: GuestExtra }) {
       {extra.image ? (
         <img
           className="cover"
-          src={extra.image.smallUrl ?? extra.image.url}
-          srcSet={
-            extra.image.smallUrl
-              ? `${extra.image.smallUrl} 640w, ${extra.image.url} 1600w`
-              : undefined
-          }
-          sizes="(max-width: 40rem) 100vw, 40rem"
+          {...imageSources(extra.image, SIZES.wide)}
           alt={t("extras.photoAlt", { name: extra.name })}
           width={extra.image.width ?? 1600}
           height={extra.image.height ?? 900}

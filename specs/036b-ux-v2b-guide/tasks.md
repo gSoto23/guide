@@ -157,16 +157,15 @@ guide's size gate runs at the end of every story.
 
 ### Tests for User Story 2
 
-- [ ] T038 [P] [US2] Unit tests in `packages/guest-ui/test/frame.test.tsx` (new or extend): `Bar` renders `nav.topnav` with the current page marked and `[data-ask]` Chat; `TabBar` uses `[data-ask]`; no `#ask` id is left
-- [ ] T039 [P] [US2] Unit tests in `apps/api/test/unit` or the benefits read service tests: network photos carry `smallUrl`, `width` and `smallWidth`; guest photos carry `width` and `smallWidth` (data-model.md)
-- [ ] T040 [P] [US2] e2e `e2e/specs/guide-desktop.spec.ts` (new):
-  - at 1024 and 1440 px: the top bar with Inicio, Beneficios, Extras and Chat, and no tab bar;
-  - two-column «Beneficios» and extras;
+- [X] T038 [P] [US2] Unit tests in `apps/guide/test/pages.test.tsx` and `apps/guide/test/chat.test.ts` (the frame renders there with the guide's catalogs): `Bar` renders `nav.topnav` with the current page marked and `[data-ask]` Chat; `TabBar` uses `[data-ask]`; no `#ask` id is left
+- [X] T039 [P] [US2] API tests `apps/api/test/integration/guest-benefits.test.ts` and `guest-guide-v2.test.ts`: network photos carry `smallUrl`, `width` and `height`; guest block photos carry `width` and `height`; `packages/guest-ui/test/image.test.ts` derives the small width from the 640 box (data-model.md)
+- [X] T040 [P] [US2] e2e `e2e/specs/guide-desktop.spec.ts` (new):
+  - at 1024 and 1440 px: the top bar with Inicio, Beneficios and Chat (Extras when the house has them), and no tab bar;
+  - two-column «Beneficios»;
   - a business page in two columns with the discount card sticky;
   - the chat as a side panel with the page still scrollable and clickable, ≥ 600 px of page at 1024, Esc and ✕ returning focus;
-  - the gallery arrows by mouse and keyboard;
-  - each image's `currentSrc` width ≥ its drawn width × DPR, up to the large variant;
   - at 390 px the phone layout and the tab bar stay.
+  - The e2e businesses have no photos, so the gallery arrows are covered by `apps/guide/test/benefits-pages.test.tsx` and a browser check on the fixture server, and the `srcset` widths by `packages/guest-ui/test/image.test.ts` and `apps/guide/test/pages.test.tsx`.
 
 ### Implementation for User Story 2
 
@@ -176,15 +175,15 @@ guide's size gate runs at the end of every story.
   - from 64rem, open with `show()` as a side panel, with `html.chat-open` and Esc by `keydown`;
   - below 64rem it stays modal;
   - update `apps/guide/test/chat.test.ts` and `e2e/helpers/guest.ts` `openChat`.
-- [ ] T043 [US2] `apps/guide/styles/chat.css` and `packages/guest-ui/styles/guide.css`:
+- [X] T043 [US2] `apps/guide/styles/chat.css` and `packages/guest-ui/styles/guide.css`:
   - from 64rem: `.topnav` shown and `.tabbar` hidden, `.main` 72rem;
   - `.business-list` and `.extras` in two columns;
   - the business page grid with the sticky discount card;
   - the chat panel (24rem, right, under the bar) and `html.chat-open` padding;
-  - delete the floating tab bar pill rules from 48rem that 64rem replaces.
-- [ ] T044 [US2] Gallery: `apps/guide/src/pages/benefits-pages.tsx` adds ‹ › buttons (`hidden`) around `.business-photos`; `guide.ts` reveals them and scrolls one photo; CSS shows them on `(hover: hover) and (min-width: 64rem)` (FR-012)
-- [ ] T045 [US2] Image widths:
-  - `packages/contracts` (guest photo `width`, `smallWidth`; network photo `smallUrl`, `width`, `smallWidth`);
+  - the floating tab bar pill from 48rem stays for tablets (48 to 64rem); from 64rem the tab bar is hidden.
+- [X] T044 [US2] Gallery: `apps/guide/src/pages/benefits-pages.tsx` adds ‹ › buttons (`hidden`) around `.business-photos`; `guide.ts` reveals them and scrolls one photo; CSS shows them on `(hover: hover) and (min-width: 64rem)` (FR-012)
+- [X] T045 [US2] Image widths:
+  - `packages/contracts` (guest block photo `width`, `height`; network photo `smallUrl`, `width`, `height`; the small width follows from the 640 box);
   - `apps/api/src/benefits/benefits-read.service.ts` `photosOf` and the guest guide photo mapping;
   - `srcset` and `sizes` in `HeroImage`, the block image, the tiles, steps, `BusinessCard`, souvenirs, the extras list, the extra page and the gallery (R7, FR-013).
 - [ ] T046 [US2] Run the guide size gate and the Lighthouse run for the changed pages
@@ -201,26 +200,26 @@ guide's size gate runs at the end of every story.
 
 ### Tests for User Story 3
 
-- [ ] T047 [P] [US3] Unit tests in `packages/domain/test/benefits/hours.test.ts`: `summarizeHours` groups matching days («Todos los días», «Lun–Vie 08:00–17:00 · Sáb 09:00–13:00 · Dom cerrado»), two ranges per day, `next` opens/closes today, tomorrow or a weekday, across midnight, in the house's time zone, and `null` without hours
-- [ ] T048 [P] [US3] Unit tests:
-  - `packages/ui/test/guide-document.test.tsx`: the inline locked chip inside a sentence and one `p.locked-note` after the paragraph;
+- [X] T047 [P] [US3] Unit tests in `packages/domain/test/benefits/hours.test.ts`: `summarizeHours` groups matching days («Todos los días», «Lun–Vie 08:00–17:00 · Sáb 09:00–13:00 · Dom cerrado»), two ranges per day, `next` opens/closes today, tomorrow or a weekday, across midnight, in the house's time zone, and `null` without hours
+- [X] T048 [P] [US3] Unit tests:
+  - `packages/ui/test/guide-renderer.test.tsx`: one note after a paragraph with locked fields; `packages/guest-ui/test/states.test.tsx`: the inline locked chip inside a sentence and its `p.locked-note`;
   - `packages/guest-ui/test/states.test.tsx`: the out-of-stay note only in the preview;
   - `apps/guide/test/pages.test.tsx`: «SOS» on the emergency button, the «Recomendaciones locales» row, «Canjear puntos» with `data-benefits-stay hidden`.
-- [ ] T049 [P] [US3] e2e: `benefits-points.spec.ts` («Canjear puntos» hidden on the property link, shown on the stay link); `guide-v2.spec.ts` (no preview note on a property link, «SOS», the inline chip); a business page with address lines, map and «Abre mañana a las 07:00» in `benefits-guide.spec.ts`; a Spanish text sweep for «Benefits», «host» and «email» on guide pages (SC-003)
+- [X] T049 [P] [US3] e2e: `benefits-points.spec.ts` («Canjear puntos» hidden on the property link, shown on the stay link); `guide-v2.spec.ts` (no preview note on a property link, «SOS», the inline chip); a business page with address lines, map and «Abre mañana a las 07:00» in `benefits-guide.spec.ts`; a Spanish text sweep for «Benefits», «host» and «email» on guide pages (SC-003)
 
 ### Implementation for User Story 3
 
-- [ ] T050 [US3] `packages/guest-ui/src/pages.tsx` and `apps/guide/src/client/guide.ts`: the out-of-stay note renders only in the preview; delete `outOfStay()` and the guide's markup for it (FR-015)
-- [ ] T051 [US3] `packages/ui/src/guide-renderer/guide-document.tsx` and `packages/guest-ui/src/components/content.tsx`: `LockedChip` inline (a reveal button on a stay link), and `p.locked-note` after the paragraph; CSS `.locked-chip` (FR-016)
-- [ ] T052 [US3] `packages/domain/src/benefits/hours.ts` `summarizeHours`; `packages/contracts/src/benefits.ts` `addressLines` and `hoursSummary`; `apps/api/src/benefits/benefits-read.service.ts` fills both; `apps/guide/src/pages/benefits-pages.tsx` `BusinessPage` shows the lines, the map, and the grouped hours with the next change; delete the per-day `Hours` list (FR-017)
-- [ ] T053 [US3] `packages/guest-ui/src/frame.tsx`: «SOS» shown next to the emergency icon; update `brand.test.tsx` and `pages.test.tsx` (FR-018)
-- [ ] T054 [US3] Wording (R8):
+- [X] T050 [US3] `packages/guest-ui/src/pages.tsx` and `apps/guide/src/client/guide.ts`: the out-of-stay note renders only in the preview; delete `outOfStay()` and the guide's markup for it (FR-015)
+- [X] T051 [US3] `packages/ui/src/guide-renderer/guide-document.tsx` and `packages/guest-ui/src/components/content.tsx`: `LockedChip` inline (a reveal button on a stay link), and `p.locked-note` after the paragraph; CSS `.locked-chip` (FR-016)
+- [X] T052 [US3] `packages/domain/src/benefits/hours.ts` `summarizeHours`; `packages/contracts/src/benefits.ts` `addressLines` and `hoursSummary`; `apps/api/src/benefits/benefits-read.service.ts` fills both; `apps/guide/src/pages/benefits-pages.tsx` `BusinessPage` shows the lines, the map, and the grouped hours with the next change; delete the per-day `Hours` list (FR-017)
+- [X] T053 [US3] `packages/guest-ui/src/frame.tsx`: «SOS» shown next to the emergency icon; update `brand.test.tsx` and `pages.test.tsx` (FR-018)
+- [X] T054 [US3] Wording (R8):
   - guest.es.json: «Beneficios» (tab, title, home card, code label, QR label, back, `business_out`), «anfitrión» (`extras.paidDirect`), «correo» (`extras.byEmail`, `reopen.email`);
   - es.json: «compras con código de Beneficios», «anfitrión» and «correo» throughout;
   - English unchanged;
   - update the e2e specs that read the old words (`benefits-guide.spec.ts` «Guidesk Benefits» and the «Benefits» tab).
-- [ ] T055 [US3] `apps/guide/src/pages/benefits-pages.tsx` `PointsPage`: «Canjear puntos» gets `data-benefits-stay hidden` (FR-020)
-- [ ] T056 [US3] `packages/guest-ui/src/pages.tsx` `GuestSection`: a `local_recommendations` section ends with «Ver comercios con descuento ›» to «Beneficios» when `guide.benefits` exists (FR-021)
+- [X] T055 [US3] `apps/guide/src/pages/benefits-pages.tsx` `PointsPage`: «Canjear puntos» gets `data-benefits-stay hidden` (FR-020)
+- [X] T056 [US3] `packages/guest-ui/src/pages.tsx` `GuestSection`: a `local_recommendations` section ends with «Ver comercios con descuento ›» to «Beneficios» when `guide.benefits` exists (FR-021)
 
 **Checkpoint**: package 9 done.
 

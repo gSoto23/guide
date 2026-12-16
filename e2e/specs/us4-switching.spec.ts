@@ -14,7 +14,7 @@ async function newPage(browser: Browser): Promise<Page> {
 
 async function signIn(page: Page, email: string) {
   await page.goto("/es/sign-in");
-  await page.getByLabel("Tu email").fill(email);
+  await page.getByLabel("Tu correo").fill(email);
   await page.getByRole("button", { name: "Enviarme un código" }).click();
   await expect(page).toHaveURL(/\/es\/verify/);
   await waitForSubject(email, "Tu código de Guidesk");
@@ -50,7 +50,7 @@ test("V13: a co-host switches between workspaces in under 2 s, seeing only each 
   await signIn(marco, marcoEmail);
   await renameCurrentWorkspace(marco, marcoWorkspace);
   await marco.goto("/es/settings/members");
-  await marco.getByLabel("Email", { exact: true }).fill(luisaEmail);
+  await marco.getByLabel("Correo", { exact: true }).fill(luisaEmail);
   await marco.getByRole("button", { name: "Enviar invitación" }).click();
   await expect(marco.getByText(`Invitación enviada a ${luisaEmail}`)).toBeVisible();
   const { text } = await latestMessageTo(luisaEmail);

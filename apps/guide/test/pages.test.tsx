@@ -144,15 +144,26 @@ describe("guide pages", () => {
     expect(response.status).toBe(200);
   });
 
-  it("has the out-of-stay note above the tiles, for the script to show (UI plan G8)", () => {
-    const html = render(base);
-    expect(html).toContain(
-      '<p id="out-of-stay" class="muted out-of-stay" hidden="">Los bloques y el chat se ven igual que durante la estadía.</p>',
+  it("ends «Recomendaciones locales» with the network's discounts when the house has them (spec 036b FR-021)", () => {
+    const id = "00000000-0000-4000-8000-000000000007";
+    const page = render(base, id);
+    expect(page).toMatch(
+      new RegExp(
+        `<a class="row" href="/g/${FIXTURE_PUBLIC_ID}/es/benefits">.*Ver comercios con descuento`,
+      ),
     );
-    expect(html.indexOf('id="out-of-stay"')).toBeLessThan(html.indexOf('id="blocks-title"'));
-    expect(render(fixtureGuide(FIXTURE_PUBLIC_ID, "en")!)).toContain(
-      "Blocks and the chat look the same as during the stay.",
+    expect(page.indexOf("Ver comercios con descuento")).toBeGreaterThan(
+      page.indexOf('class="items"'),
     );
+    expect(render({ ...base, benefits: null }, id)).not.toContain("Ver comercios con descuento");
+    expect(render(base, "00000000-0000-4000-8000-000000000001")).not.toContain(
+      "Ver comercios con descuento",
+    );
+  });
+
+  it("has no out-of-stay note for a guest (spec 036b FR-015)", () => {
+    expect(render(base)).not.toContain("out-of-stay");
+    expect(render(fixtureGuide(FIXTURE_PUBLIC_ID, "en")!)).not.toContain("Blocks and the chat");
   });
 
   it("puts the zone under the house's name, and leaves it out when unknown (FR-001)", () => {
@@ -305,7 +316,13 @@ describe("guide pages", () => {
           id: "00000000-0000-4000-8000-000000000003",
           kind: "house_rules",
           title: null,
-          photo: { url: "/api/v1/guest/media/x/m/large", smallUrl: null, alt: "" },
+          photo: {
+            url: "/api/v1/guest/media/x/m/large",
+            smallUrl: null,
+            width: null,
+            height: null,
+            alt: "",
+          },
         },
         {
           id: "00000000-0000-4000-8000-000000000008",
@@ -333,7 +350,7 @@ describe("guide pages", () => {
     expect(html).toMatch(
       /<a class="menu-item" href="[^"]+\/en" hrefLang="en" lang="en" data-switch-locale="en">English<\/a>/,
     );
-    expect(html).toContain('aria-label="Emergencia"');
+    expect(html).toContain('<span class="visually-hidden">SOS · Emergencia</span>');
   });
 
   it("renders locked fields as placeholders with their label and every state text for the script", () => {
@@ -457,7 +474,11 @@ describe("guide pages", () => {
     );
     expect(sizeless).toContain('<span class="muted document-meta" lang="es">PDF</span>');
     expect(sizeless).not.toContain("KB");
-    const order = ["<video", '/a2/large"', '<ol class="steps"', "document-row"].map((marker) =>
+    // Spec 036b FR-013: each photo lists its variants at their real widths.
+    expect(html).toContain(
+      `srcSet="/api/v1/guest/media/${FIXTURE_PUBLIC_ID}/a2/small 640w, /api/v1/guest/media/${FIXTURE_PUBLIC_ID}/a2/large 1200w" sizes="(min-width: 46rem) 46rem, 100vw"`,
+    );
+    const order = ["<video", "/a2/large 1200w", '<ol class="steps"', "document-row"].map((marker) =>
       html.indexOf(marker),
     );
     expect(order).toEqual([...order].sort((a, b) => a - b));

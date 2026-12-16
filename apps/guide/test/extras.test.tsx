@@ -67,7 +67,7 @@ describe("Extras list (feature 008 US2, FR-007)", () => {
     expect(html).toMatch(/₡\s?15\s?000/);
     expect(html.split("Ofrecido por tu anfitrión").length - 1).toBe(extras.extras.length);
     // Spec 026 FR-012: payment is settled with the host; «Pedir» leads to the extra's sheet.
-    expect(html).toContain("El pago se coordina directo con tu host. Guidesk no cobra los extras.");
+    expect(html).toContain("El pago se coordina directo con tu anfitrión. Guidesk no cobra los extras.");
     expect(html).toMatch(
       new RegExp(
         `<a class="button-secondary extra-ask" href="/g/${FIXTURE_PUBLIC_ID}/es/extras/00000000-0000-4000-8000-0000000000e1#pedir" hidden="">Pedir</a>`,
@@ -307,12 +307,12 @@ describe("Request channels on an extra's page (spec 026 FR-012, FR-013, FR-024)"
 
   it("offers one button per channel the host turned on, WhatsApp in its own style", () => {
     const both = page({ whatsapp: true, email: true });
-    expect(both).toContain("El pago se coordina directo con tu host. Guidesk no cobra los extras.");
+    expect(both).toContain("El pago se coordina directo con tu anfitrión. Guidesk no cobra los extras.");
     expect(both).toMatch(
       /<button type="submit" class="button-whatsapp" value="whatsapp" name="channel"><svg [^>]*class="whatsapp-glyph">.*?<\/svg>Pedir por WhatsApp<\/button>/,
     );
     expect(both).toMatch(
-      /<button type="submit" class="button-secondary" value="email" name="channel">Pedir por email<\/button>/,
+      /<button type="submit" class="button-secondary" value="email" name="channel">Pedir por correo<\/button>/,
     );
     // The page never carries the host's number or email: the API builds the link after saving.
     expect(both).not.toContain("50688887777");

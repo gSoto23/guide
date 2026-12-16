@@ -74,7 +74,7 @@ test("a business access signs in, sees the welcome once and is active in A2 (T02
   const strangerEmail = uniqueEmail("sin-acceso");
   await stranger.goto("/es/provider");
   await expect(stranger).toHaveURL(/\/es\/provider\/sign-in$/);
-  await stranger.getByLabel("Tu email").fill(strangerEmail);
+  await stranger.getByLabel("Tu correo").fill(strangerEmail);
   await stranger.getByRole("button", { name: "Enviarme un código" }).click();
   await expect(stranger).toHaveURL(/\/es\/verify/);
   const prefetch = await stranger.request.get("/es/sign-in", {

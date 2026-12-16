@@ -57,7 +57,7 @@ test("requests by WhatsApp: Pendiente, wa.me, Rechazado with the reason", async 
   // «Pedir» on the list opens the extra's sheet directly; only WhatsApp is offered.
   const sheet = guest.getByRole("dialog", { name: "Pedir este servicio" });
   await expect(sheet).toBeVisible();
-  await expect(sheet.getByRole("button", { name: "Pedir por email" })).toHaveCount(0);
+  await expect(sheet.getByRole("button", { name: "Pedir por correo" })).toHaveCount(0);
   await expectNoViolations(guest, "request sheet");
   await sheet.getByRole("button", { name: "Cerrar" }).click();
 

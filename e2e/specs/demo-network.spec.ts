@@ -67,7 +67,7 @@ test("a demo stay sees the demo network, with WhatsApp bookings turned off (spec
   await expect(guest).toHaveURL(/\/es$/);
   await guest
     .getByRole("navigation", { name: "Secciones de la guía" })
-    .getByRole("link", { name: "Benefits" })
+    .getByRole("link", { name: "Beneficios" })
     .click();
   const demoLink = guest.getByRole("link", { name: new RegExp(demoSoda) });
   await expect(demoLink).toBeVisible();
@@ -105,7 +105,7 @@ test("a demo stay sees the demo network, with WhatsApp bookings turned off (spec
   await expect(realGuest).toHaveURL(/\/es$/);
   await realGuest
     .getByRole("navigation", { name: "Secciones de la guía" })
-    .getByRole("link", { name: "Benefits" })
+    .getByRole("link", { name: "Beneficios" })
     .click();
   await expect(realGuest.getByRole("link", { name: new RegExp(realSoda) })).toBeVisible();
   await expect(realGuest.getByRole("link", { name: new RegExp(demoSoda) })).toHaveCount(0);

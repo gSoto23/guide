@@ -42,7 +42,7 @@ test("quickstart 2: guests request extras", async ({ page, browser }) => {
   await guest.getByRole("link", { name: "Servicios extra" }).click();
   await expect(guest.getByRole("heading", { name: "Servicios extra", level: 1 })).toBeVisible();
   await expect(guest.getByText("Ofrecido por tu anfitrión").first()).toBeVisible();
-  await expect(guest.getByText("El pago se coordina directo con tu host.")).toBeVisible();
+  await expect(guest.getByText("El pago se coordina directo con tu anfitrión.")).toBeVisible();
 
   await guest.getByRole("link", { name: "Recogida en el aeropuerto" }).click();
   await expect(guest.getByRole("heading", { name: "Recogida en el aeropuerto", level: 1 })).toBeVisible();

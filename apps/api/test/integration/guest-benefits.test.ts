@@ -189,7 +189,14 @@ describe("businesses by distance (G4, FR-011 to FR-013)", () => {
       id: ids.near,
       category: "food",
       offer: { text: "10% off", condition: "Dine-in only" },
-      photo: { url: `/api/v1/guest/media/network/${photos[1]}/small`, alt: "Soda Cerca" },
+      // Spec 036b FR-013: both variants and the large one's size, for `srcset`.
+      photo: {
+        url: `/api/v1/guest/media/network/${photos[1]}/large`,
+        smallUrl: `/api/v1/guest/media/network/${photos[1]}/small`,
+        width: 1600,
+        height: 1200,
+        alt: "Soda Cerca",
+      },
     });
     expect(near.distanceMeters).toBeGreaterThan(100);
     expect(near.distanceMeters).toBeLessThan(200);
@@ -312,10 +319,30 @@ describe("one business (G5, FR-014 to FR-016)", () => {
       `/api/v1/guest/media/network/${photos[1]}/large`,
       `/api/v1/guest/media/network/${photos[0]}/large`,
     ]);
+    expect(body.photos[0]).toEqual({
+      url: `/api/v1/guest/media/network/${photos[1]}/large`,
+      smallUrl: `/api/v1/guest/media/network/${photos[1]}/small`,
+      width: 1600,
+      height: 1200,
+      alt: "Soda Cerca",
+    });
     expect(body.hours).toEqual(DAY_HOURS);
     expect(body.openNow).toBe(isOpenNow(DAY_HOURS as never, PANAMA.timeZone, new Date()));
+    // Spec 036b FR-017: every day the same, so one group; the next change on the house's clock.
+    expect(body.hoursSummary?.groups).toEqual([
+      {
+        days: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
+        ranges: [{ open: "08:00", close: "20:00" }],
+      },
+    ]);
+    expect(body.hoursSummary?.next).toEqual({
+      kind: body.openNow ? "closes" : "opens",
+      day: expect.stringMatching(/^(today|tomorrow)$/),
+      time: body.openNow ? "20:00" : "08:00",
+    });
     // The written address is printed from a Costa Rica distrito; this business has none.
     expect(body.address).toBeNull();
+    expect(body.addressLines).toEqual([]);
     expect(body.distanceMeters).toBeGreaterThan(100);
     expect(body.pin).toEqual({ latitude: 8.981, longitude: -79.521 });
     expect(body.links).toEqual({
@@ -327,16 +354,37 @@ describe("one business (G5, FR-014 to FR-016)", () => {
     expect(body.propertyLinkCode).toEqual({ state: "none" });
   });
 
+  it("prints a Costa Rica address on its lines (spec 036b FR-017)", async () => {
+    await db.query(
+      `UPDATE business SET district_code = '10101', address_line1 = 'Calle Ficticia 45' WHERE id = $1`,
+      [ids.near!],
+    );
+    try {
+      const body = (await detail(house, ids.near!)).json() as GuestBenefitsBusiness;
+      expect(body.addressLines).toEqual(["Calle Ficticia 45", "Carmen, San José, San José"]);
+      expect(body.address).toBe("Calle Ficticia 45; Carmen, San José, San José");
+    } finally {
+      await db.query(
+        `UPDATE business SET district_code = NULL, address_line1 = NULL WHERE id = $1`,
+        [ids.near!],
+      );
+    }
+  });
+
   it("lists only a shop's active souvenirs, cheapest first, and no open-now without hours", async () => {
     const body = (await detail(house, ids.shop!)).json() as GuestBenefitsBusiness;
     expect(body.openNow).toBeNull();
+    expect(body.hoursSummary).toBeNull();
     expect(body.souvenirs).toEqual([
       expect.objectContaining({ name: "Llavero", points: 100, photo: null }),
       expect.objectContaining({
         name: "Taza",
         points: 300,
         photo: {
-          url: `/api/v1/guest/media/network/${ids.activeSouvenirPhoto}/small`,
+          url: `/api/v1/guest/media/network/${ids.activeSouvenirPhoto}/large`,
+          smallUrl: `/api/v1/guest/media/network/${ids.activeSouvenirPhoto}/small`,
+          width: 1600,
+          height: 1200,
           alt: "Taza",
         },
       }),

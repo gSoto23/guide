@@ -8,6 +8,7 @@
   "nav": {
     "home": "Inicio",
     "emergency": "Emergencia",
+    "sos": "SOS",
     "language": "Idioma",
     "languageButton": "Idioma: {language}. Cambiar idioma"
   },
@@ -175,7 +176,7 @@
     "tile": "Servicios extra",
     "title": "Servicios extra",
     "intro": "Servicios que tu anfitrión ofrece para tu estadía.",
-    "paidDirect": "El pago se coordina directo con tu host. Guidesk no cobra los extras.",
+    "paidDirect": "El pago se coordina directo con tu anfitrión. Guidesk no cobra los extras.",
     "offeredBy": "Ofrecido por tu anfitrión",
     "free": "Gratis",
     "empty": "Por ahora no hay servicios extra.",
@@ -198,10 +199,10 @@
     "outside": "Podrás pedirlos durante tu estadía.",
     "noChannel": "Tu anfitrión aún no activó los pedidos.",
     "byWhatsApp": "Pedir por WhatsApp",
-    "byEmail": "Pedir por email",
+    "byEmail": "Pedir por correo",
     "reopen": {
       "whatsapp": "Abrir WhatsApp de nuevo",
-      "email": "Abrir el email de nuevo"
+      "email": "Abrir el correo de nuevo"
     },
     "close": "Cerrar",
     "blocked": {
@@ -275,7 +276,7 @@
   "tabs": {
     "label": "Secciones de la guía",
     "home": "Inicio",
-    "benefits": "Benefits",
+    "benefits": "Beneficios",
     "extras": "Extras",
     "chat": "Chat"
   },
@@ -332,15 +333,15 @@
     "ios": "En Safari, toca Compartir y luego «Agregar a inicio»."
   },
   "benefits": {
-    "title": "Guidesk Benefits",
+    "title": "Beneficios",
     "nearHouse": "Descuentos en comercios cerca de la casa",
-    "homeCard": "Guidesk Benefits",
+    "homeCard": "Beneficios",
     "seeBusinesses": "Ver comercios con descuento",
     "listTitle": "Comercios con descuento",
     "showQr": "Mostrar el QR en caja",
-    "codeLabel": "Tu código Benefits",
+    "codeLabel": "Tu código de Beneficios",
     "codeSpelled": "Código: {characters}",
-    "qrLabel": "Código QR de tu código Benefits",
+    "qrLabel": "Código QR de tu código de Beneficios",
     "validUntil": "Válido hasta el {date}",
     "expired": "Venció el {date}",
     "duringStay": "Tu código aparece durante tu estadía",
@@ -380,20 +381,11 @@
     "souvenirs": "Souvenirs",
     "hours": "Horario",
     "closed": "Cerrado",
-    "days": {
-      "mon": "Lunes",
-      "tue": "Martes",
-      "wed": "Miércoles",
-      "thu": "Jueves",
-      "fri": "Viernes",
-      "sat": "Sábado",
-      "sun": "Domingo"
-    },
     "address": "Dirección",
     "mapTitle": "Mapa de {business}",
     "directions": "Cómo llegar",
     "close": "Cerrar",
-    "back": "Benefits",
+    "back": "Beneficios",
     "codePageTitle": "Tu código",
     "myPoints": "Mis puntos",
     "rule": "1 punto por cada ₡1.000 de compra",
@@ -485,7 +477,7 @@
         "no_space": "El comercio no tiene espacio en ese momento.",
         "guest": "La cancelaste.",
         "stay_changed": "Tu estadía cambió.",
-        "business_out": "El comercio ya no está en Guidesk Benefits."
+        "business_out": "El comercio ya no está en Beneficios."
       },
       "errors": {
         "no_session": "Para reservar, abre la guía desde el enlace de tu estadía.",
@@ -507,6 +499,32 @@
     "businessesOther": "{count} comercios",
     "categoryLabel": "Categoría",
     "retry": "No se pudo actualizar.",
-    "retryButton": "Reintentar"
+    "retryButton": "Reintentar",
+    "photoPrevious": "Foto anterior",
+    "photoNext": "Foto siguiente",
+    "seeDiscounts": "Ver comercios con descuento",
+    "dayShort": {
+      "mon": "Lun",
+      "tue": "Mar",
+      "wed": "Mié",
+      "thu": "Jue",
+      "fri": "Vie",
+      "sat": "Sáb",
+      "sun": "Dom"
+    },
+    "everyDay": "Todos los días",
+    "when": {
+      "today": "hoy",
+      "tomorrow": "mañana",
+      "mon": "el lunes",
+      "tue": "el martes",
+      "wed": "el miércoles",
+      "thu": "el jueves",
+      "fri": "el viernes",
+      "sat": "el sábado",
+      "sun": "el domingo"
+    },
+    "opensAt": "Abre {when} a las {time}",
+    "closesAt": "Cierra {when} a las {time}"
   }
 }

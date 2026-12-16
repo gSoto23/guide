@@ -212,12 +212,11 @@ function Bar({
               </div>
             </>
           ) : null}
-          <a
-            className="bar-button bar-emergency"
-            href={guide.emergencyHref}
-            aria-label={t("nav.emergency")}
-          >
-            <Icon data={phone} size={19} />
+          {/* Spec 036b FR-018 (G-12): «SOS» shown; the name starts with it (WCAG 2.5.3). */}
+          <a className="bar-button bar-emergency" href={guide.emergencyHref}>
+            <Icon data={phone} size={17} />
+            <span aria-hidden="true">{t("nav.sos")}</span>
+            <span className="visually-hidden">{`${t("nav.sos")} · ${t("nav.emergency")}`}</span>
           </a>
         </div>
       </div>

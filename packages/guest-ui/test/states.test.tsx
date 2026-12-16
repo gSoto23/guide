@@ -102,7 +102,7 @@ describe("the guest page for each guest in the preview (spec 032c R2)", () => {
     expect(html).toContain('data-state="inside"');
     expect(html).toContain("••••");
     expect(html).toContain("Mostrar código");
-    expect(html).toMatch(/<p id="out-of-stay"[^>]*hidden=""/);
+    expect(html).not.toContain("Los bloques y el chat");
     expect(block(INSIDE)).toContain("Mostrar código");
   });
 
@@ -111,10 +111,24 @@ describe("the guest page for each guest in the preview (spec 032c R2)", () => {
     expect(property).not.toContain("Tu estadía</");
     expect(property).toContain("El código se ve con tu enlace de estadía.");
     expect(property).not.toContain("Mostrar código");
-    expect(property).toMatch(/<p id="out-of-stay"[^>]*>Los bloques/);
+    // Spec 036b FR-015: the note is the host's, in the preview only.
+    expect(property).toContain('<p class="muted out-of-stay">Los bloques');
     const ended = block({ state: "ended" });
     expect(ended).toContain("Tu estadía terminó.");
-    expect(ended).not.toContain("••••");
+    expect(ended).not.toContain("Mostrar código");
+  });
+
+  it("keeps a code inside its sentence as a chip, with one note after the paragraph (spec 036b FR-016)", () => {
+    const inside = block(INSIDE);
+    expect(inside).toMatch(
+      /<p><span>Abre la caja de llaves con <\/span><span class="locked-field-ref"><span class="locked locked-chip" data-field-id="[^"]+" data-kind="lockbox_code" data-state="inside"><span class="locked-label"><svg[^]*?<\/svg><span class="visually-hidden">Caja de llaves<\/span><\/span><span class="locked-dots" aria-hidden="true">••••<\/span><button type="button" class="button-primary locked-show">Mostrar código<\/button><\/span><\/span><\/p><p class="locked-note" data-locked-note="true" aria-live="polite"><\/p>/,
+    );
+    const property = block({ state: "public" });
+    expect(property.match(/class="locked-note"/g)).toHaveLength(1);
+    expect(property).toContain(
+      '<p class="locked-note" data-locked-note="true" aria-live="polite">El código se ve con tu enlace de estadía.</p>',
+    );
+    expect(property).not.toContain("Mostrar código");
   });
 
   it("shows the copy buttons and the block's ask link, which the guide's script shows", () => {

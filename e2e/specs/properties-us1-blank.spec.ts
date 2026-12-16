@@ -18,7 +18,7 @@ async function newPage(browser: Browser): Promise<Page> {
 }
 
 async function signInWithEmail(page: Page, email: string) {
-  await page.getByLabel("Tu email").fill(email);
+  await page.getByLabel("Tu correo").fill(email);
   await page.getByRole("button", { name: "Enviarme un código" }).click();
   await expect(page).toHaveURL(/\/es\/verify/);
   await waitForSubject(email, "Tu código de Guidesk");
@@ -84,7 +84,7 @@ test("quickstart 1 and 2: blank property, zone choice, agent view, and the limit
   // An agent of the same workspace views it, without edit controls.
   const agentEmail = uniqueEmail("us1-agent");
   await owner.goto("/es/settings#equipo");
-  await owner.getByLabel("Email", { exact: true }).fill(agentEmail);
+  await owner.getByLabel("Correo", { exact: true }).fill(agentEmail);
   await owner.getByRole("radio", { name: /Invitado/ }).check();
   await owner.getByRole("button", { name: "Enviar invitación" }).click();
   const { text } = await latestMessageTo(agentEmail);

@@ -330,10 +330,28 @@ export function fixtureBenefitsBusiness(
     category: business.category,
     offer: { text: business[language], condition: null },
     distanceMeters: business.distanceMeters,
-    photos: [],
+    // Spec 036b FR-012: the first business has a gallery, drawn with the guide's own icons.
+    photos:
+      business.id === FIXTURE_BUSINESSES[0]!.id
+        ? ["icon-512.png", "icon-maskable-512.png", "icon-512.png"].map((file, index) => ({
+            url: `/icons/${file}?${index}`,
+            smallUrl: null,
+            width: 512,
+            height: 512,
+            alt: business.name,
+          }))
+        : [],
     openNow: null,
     hours: { mon: open, tue: open, wed: open, thu: open, fri: open, sat: open, sun: [] },
+    hoursSummary: {
+      groups: [
+        { days: ["mon", "tue", "wed", "thu", "fri", "sat"], ranges: open },
+        { days: ["sun"], ranges: "closed" },
+      ],
+      next: { kind: "opens", day: "tomorrow", time: "08:00" },
+    },
     address: "Calle Ficticia 45; Sámara, Nicoya, Guanacaste",
+    addressLines: ["Calle Ficticia 45", "Sámara, Nicoya, Guanacaste"],
     pin: null,
     links: { instagram: null, tiktok: null, directions: null },
     souvenirs:

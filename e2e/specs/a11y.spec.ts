@@ -41,7 +41,7 @@ test("auth, onboarding, settings, and invitation screens have no WCAG A/AA viola
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expectNoViolations(page, "sign-in (es)");
 
-  await page.getByLabel("Tu email").fill(email);
+  await page.getByLabel("Tu correo").fill(email);
   await page.getByRole("button", { name: "Enviarme un código" }).click();
   await expect(page).toHaveURL(/\/es\/verify/);
   await expect(page.getByLabel("Código")).toBeVisible();
@@ -71,7 +71,7 @@ test("auth, onboarding, settings, and invitation screens have no WCAG A/AA viola
   // The invitation page as the invitee sees it before signing in.
   const invitee = uniqueEmail("a11y-invitee");
   await page.goto("/es/settings/members");
-  await page.getByLabel("Email", { exact: true }).fill(invitee);
+  await page.getByLabel("Correo", { exact: true }).fill(invitee);
   await page.getByRole("button", { name: "Enviar invitación" }).click();
   await expect(page.getByText(`Invitación enviada a ${invitee}`)).toBeVisible();
   const { text } = await latestMessageTo(invitee);
@@ -102,7 +102,7 @@ test("property screens have no WCAG A/AA violations", async ({ browser }) => {
   };
 
   await page.goto("/es/sign-in");
-  await page.getByLabel("Tu email").fill(email);
+  await page.getByLabel("Tu correo").fill(email);
   await page.getByRole("button", { name: "Enviarme un código" }).click();
   await waitForSubject(email, "Tu código de Guidesk");
   await page.getByLabel("Código").fill(await latestCodeFor(email));
@@ -189,7 +189,7 @@ test("guide builder screens have no WCAG A/AA violations (feature 003 T123)", as
   const email = uniqueEmail("a11y-guide");
   const page = await newPage(browser);
   await page.goto("/es/sign-in");
-  await page.getByLabel("Tu email").fill(email);
+  await page.getByLabel("Tu correo").fill(email);
   await page.getByRole("button", { name: "Enviarme un código" }).click();
   await expect(page).toHaveURL(/\/es\/verify/);
   await waitForSubject(email, "Tu código de Guidesk");

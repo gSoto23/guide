@@ -72,7 +72,7 @@ describe("offer editor", () => {
     ]);
     expect(html).toContain("Oferta: 10 % de descuento al huésped");
     expect(html).toContain("Comisión de Guidesk 3 %");
-    expect(html).toContain("Parte del host 2,5 %");
+    expect(html).toContain("Parte del anfitrión 2,5 %");
     expect(html).toContain("El comercio paga 5,5 %");
     expect(html).toContain("En consumo de comida y bebida, no aplica a licores");
     expect(html).toContain('lang="en"');

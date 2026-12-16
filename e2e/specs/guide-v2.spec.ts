@@ -75,9 +75,11 @@ test("guide v2: «Llegada» and its sheets (spec 036b US6)", async ({ page, brow
   const favicon = (await guest.locator('link[rel="icon"]').getAttribute("href")) ?? "";
   expect(favicon).toMatch(/^\/assets\/favicon\.[0-9a-f]{10}\.svg$/);
   expect((await guest.request.get(new URL(favicon, guest.url()).href)).status()).toBe(200);
-  // UI plan G8: outside a stay the home says blocks and the chat work the same.
+  // Spec 036b FR-015 (G-06): the preview's note never shows on a guest's link.
   const outOfStay = guest.getByText("Los bloques y el chat se ven igual que durante la estadía.");
-  await expect(outOfStay).toBeVisible();
+  await expect(outOfStay).toHaveCount(0);
+  // FR-018 (G-12): the emergency button says «SOS», and its name starts with it.
+  await expect(guest.getByRole("link", { name: "SOS · Emergencia" })).toHaveText("SOS");
 
   // Spec 036b GH-2: «Llegada», open, three one-line rows with their summaries (FR-032, FR-033).
   const arrival = guest.locator("details.arrival");
@@ -159,11 +161,24 @@ test("guide v2: «Llegada» and its sheets (spec 036b US6)", async ({ page, brow
   // The stay link, inside the stay: the card's code shows in the check-in sheet.
   await guest.goto(stayLink);
   await expect(guest).toHaveURL(/\/es$/);
-  await expect(outOfStay).toBeHidden();
+  await expect(outOfStay).toHaveCount(0);
   await checkInRow.click();
   await checkIn.getByRole("button", { name: "Mostrar código" }).click();
   await expect(checkIn).toContainText(CARD_CODE);
   await expect(checkIn.getByRole("button", { name: "Copiar Código de la caja" })).toBeVisible();
+  // FR-016 (G-07): in a block, a code stays inside its sentence as a chip that shows it in place,
+  // and the note after the paragraph says the host sees when.
+  await guest.goto(stayLink);
+  await guest.locator("a.tile", { hasText: "Bienvenida y check-in" }).click();
+  const sentence = guest.locator("p", { hasText: "Abre la caja de llaves con" });
+  const chip = sentence.locator(".locked-chip");
+  await expect(chip).toHaveCount(1);
+  await chip.getByRole("button", { name: "Mostrar código" }).click();
+  await expect(chip.locator(".locked-value")).toBeVisible();
+  await expect(sentence.locator("+ p.locked-note")).toHaveText(
+    "Tu anfitrión puede ver cuándo se vio el código.",
+  );
+  await expectNoViolations(guest, "a block with a code chip");
   await context.close();
 
   // Without the script, a row is a link to the «Llegada» page at its part (FR-036).
@@ -179,6 +194,15 @@ test("guide v2: «Llegada» and its sheets (spec 036b US6)", async ({ page, brow
   await expect(noScript.getByRole("heading", { name: "Llegada", level: 1 })).toBeVisible();
   await expect(noScript.locator("#wifi")).toContainText("CasaColibri");
   await expect(noScript.locator("#checkin")).toContainText("Acceso: caja de llaves");
+  // FR-016: on the property link the chip keeps the sentence, and the note says how to see it.
+  await noScript.goto(link);
+  await noScript.locator("a.tile", { hasText: "Bienvenida y check-in" }).click();
+  const masked = noScript.locator("p", { hasText: "Abre la caja de llaves con" });
+  await expect(masked.locator(".locked-chip")).toContainText("••••");
+  await expect(masked.getByRole("button")).toHaveCount(0);
+  await expect(masked.locator("+ p.locked-note")).toHaveText(
+    "El código se ve con tu enlace de estadía.",
+  );
   await plain.close();
 });
 

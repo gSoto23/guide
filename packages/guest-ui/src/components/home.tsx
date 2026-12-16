@@ -1,3 +1,4 @@
+import { imageSources, SIZES } from "./image.js";
 import type { GuestGuide } from "@guidesk/contracts";
 import { copy, Icon, sectionIcon } from "@guidesk/ui";
 import type { Translate } from "../i18n.js";
@@ -65,12 +66,12 @@ export function BlockTiles({
               {block.photo ? (
                 <img
                   className="tile-photo"
-                  src={block.photo.smallUrl ?? block.photo.url}
+                  {...imageSources(block.photo, SIZES.tile)}
                   alt={block.photo.alt}
                   loading="lazy"
                   decoding="async"
-                  width={640}
-                  height={480}
+                  width={block.photo.width ?? 640}
+                  height={block.photo.height ?? 480}
                 />
               ) : (
                 <span className="tile-icon">

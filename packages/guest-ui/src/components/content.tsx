@@ -1,3 +1,4 @@
+import { imageSources, SIZES } from "./image.js";
 import type {
   GuestGuide,
   GuestItem,
@@ -122,17 +123,53 @@ export function CodePlaceholder({
   );
 }
 
-function LockedField({ field, t }: { field: GuestLockedField | undefined; t: Translate }) {
-  if (!field) return null;
+/**
+ * Spec 036b FR-016 (G-07): a code inside a sentence, as an inline chip (🔒 ••••, its name for
+ * screen readers) that keeps the sentence whole. Inside the stay the page script adds «Mostrar
+ * código» and shows the value in place; the note after the paragraph says how to see it.
+ */
+function LockedChip({ field, t }: { field: GuestLockedField; t: Translate }) {
+  const view = useGuestView();
+  const state = view?.state ?? "public";
   if (!field.set) {
     return (
-      <span className="locked locked-unset">
-        <span className="locked-label">{field.label}</span>{" "}
-        <span className="locked-status">{t("locked.notSet")}</span>
+      <span className="locked-chip locked-unset">
+        {field.label} · {t("locked.notSet")}
       </span>
     );
   }
-  return <CodePlaceholder fieldId={field.id} kind={field.kind} label={field.label} t={t} />;
+  return (
+    <span
+      className="locked locked-chip"
+      data-field-id={field.id}
+      data-kind={field.kind}
+      data-state={state}
+    >
+      <span className="locked-label">
+        <Icon data={lock} size={14} />
+        <span className="visually-hidden">{field.label}</span>
+      </span>
+      <span className="locked-dots" aria-hidden="true">
+        ••••
+      </span>
+      {state === "inside" ? (
+        <button type="button" className="button-primary locked-show">
+          {t("locked.show")}
+        </button>
+      ) : null}
+    </span>
+  );
+}
+
+/** The note after a paragraph with a code chip; the page script keeps it to the guest's state. */
+function LockedNote({ t }: { t: Translate }) {
+  const view = useGuestView();
+  const state = view?.state ?? "public";
+  return (
+    <p className="locked-note" data-locked-note aria-live="polite">
+      {state === "inside" ? "" : t(state === "ended" ? "locked.ended" : "locked.public")}
+    </p>
+  );
 }
 
 function CopyValue({ value, t }: { value: string; t: Translate }) {
@@ -159,7 +196,20 @@ function renderField(guide: GuestGuide, t: Translate) {
     if (guide.wifi.fieldId === fieldId && guide.wifi.password) {
       return <CopyValue value={guide.wifi.password} t={t} />;
     }
-    return <LockedField field={guide.lockedFields.find((field) => field.id === fieldId)} t={t} />;
+    const field = guide.lockedFields.find((candidate) => candidate.id === fieldId);
+    return field ? <LockedChip field={field} t={t} /> : null;
+  };
+}
+
+/** One note after a paragraph that holds a code to reveal (not a public Wi-Fi password). */
+function renderNote(guide: GuestGuide, t: Translate) {
+  return (fieldIds: string[]) => {
+    const codes = fieldIds.some(
+      (fieldId) =>
+        !(guide.wifi.fieldId === fieldId && guide.wifi.password) &&
+        guide.lockedFields.some((field) => field.id === fieldId && field.set),
+    );
+    return codes ? <LockedNote t={t} /> : null;
   };
 }
 
@@ -253,7 +303,7 @@ function Steps({
           {step.media?.kind === "image" ? (
             <img
               className="step-photo"
-              src={step.media.smallUrl ?? step.media.url}
+              {...imageSources(step.media, SIZES.column)}
               alt={t("item.stepPhoto", { number: start + index })}
               loading="lazy"
               decoding="async"
@@ -268,6 +318,7 @@ function Steps({
             <GuideDocumentView
               doc={step.doc as RenderableDocument | null}
               renderLockedField={renderField(guide, t)}
+              renderLockedNote={renderNote(guide, t)}
             />
           </div>
         </li>
@@ -347,9 +398,7 @@ function Item({
     return (
       <img
         className="media"
-        src={media.url}
-        srcSet={media.smallUrl ? `${media.smallUrl} 640w, ${media.url} 1600w` : undefined}
-        sizes={media.smallUrl ? "(max-width: 44rem) 100vw, 42rem" : undefined}
+        {...imageSources(media, SIZES.column)}
         alt={t("item.photo", { section: sectionTitle })}
         loading={eager ? "eager" : "lazy"}
         decoding="async"
@@ -362,6 +411,7 @@ function Item({
       <GuideDocumentView
         doc={item.doc as RenderableDocument | null}
         renderLockedField={renderField(guide, t)}
+        renderLockedNote={renderNote(guide, t)}
       />
       {item.translated ? null : (
         <p className="muted untranslated" lang={guide.language}>

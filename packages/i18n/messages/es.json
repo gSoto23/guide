@@ -26,14 +26,14 @@
     "internal_error": "Algo salió mal. Inténtalo de nuevo.",
     "network": "Sin conexión. Revisa tu internet e inténtalo de nuevo.",
     "already_member": "Esa persona ya forma parte del workspace.",
-    "already_invited": "Ese email ya tiene una invitación abierta.",
-    "email_mismatch": "Esta invitación es para otra dirección de email.",
+    "already_invited": "Ese correo ya tiene una invitación abierta.",
+    "email_mismatch": "Esta invitación es para otra dirección de correo.",
     "idempotency_conflict": "Esta solicitud ya se está procesando.",
     "owner_must_transfer": "Primero transfiere la propiedad a un administrador.",
     "target_not_admin": "La propiedad solo puede pasar a un administrador.",
     "target_mfa_required": "La persona debe agregar primero una passkey o una app de autenticación.",
     "owns_shared_workspace": "Primero transfiere la propiedad o elimina los workspaces que compartes con otras personas.",
-    "email_in_use": "Otra cuenta de Guidesk ya usa ese email.",
+    "email_in_use": "Otra cuenta de Guidesk ya usa ese correo.",
     "workspace_pending_deletion": "Este workspace se va a eliminar. Restáuralo primero.",
     "plan_limit_reached": "Llegaste al límite de propiedades. Quita una propiedad o escríbenos para ampliar el límite.",
     "feed_limit_reached": "Esta propiedad ya tiene 5 calendarios.",
@@ -79,16 +79,16 @@
   "auth": {
     "signInCta": "Entrar o crear cuenta",
     "title": "Entra a Guidesk",
-    "subtitle": "Usa tu cuenta de Google, una passkey o un código por email.",
+    "subtitle": "Usa tu cuenta de Google, una passkey o un código por correo.",
     "google": "Continuar con Google",
     "passkey": "Entrar con passkey",
-    "passkeyFailed": "No pudimos usar tu passkey. Intenta con Google o con un código por email.",
+    "passkeyFailed": "No pudimos usar tu passkey. Intenta con Google o con un código por correo.",
     "or": "o",
-    "emailLabel": "Tu email",
+    "emailLabel": "Tu correo",
     "sendCode": "Enviarme un código",
     "sending": "Enviando…",
     "noPasswords": "Guidesk no usa contraseñas.",
-    "verifyTitle": "Revisa tu email",
+    "verifyTitle": "Revisa tu correo",
     "verifySubtitle": "Enviamos un código de 6 dígitos a {email}. Vence en 10 minutos.",
     "codeLabel": "Código",
     "verify": "Entrar",
@@ -800,7 +800,7 @@
         "title": "Este mes en {house}",
         "opens": "Aperturas de la guía",
         "answered": "Preguntas que respondió el chat",
-        "purchases": "Compras con código Benefits",
+        "purchases": "Compras con código de Beneficios",
         "generated": "Tu parte generada"
       }
     },
@@ -809,10 +809,10 @@
       "removed": "Esta propiedad está quitada. Restáurala desde su resumen.",
       "contact": {
         "title": "Cómo te llegan los pedidos de esta casa",
-        "intro": "Opcional. Si los llenas, los pedidos de extras de esta casa van a este WhatsApp o email en lugar de los de la cuenta. El contacto urgente de la guía no cambia.",
+        "intro": "Opcional. Si los llenas, los pedidos de extras de esta casa van a este WhatsApp o correo en lugar de los de la cuenta. El contacto urgente de la guía no cambia.",
         "readOnly": "Solo dueños y administradores pueden cambiarlo.",
         "whatsappNumber": "WhatsApp de esta casa",
-        "email": "Email de esta casa",
+        "email": "Correo de esta casa",
         "fallback": "Si lo dejas vacío, se usa el de la cuenta: {value}",
         "fallbackNone": "Si lo dejas vacío, se usa el de la cuenta, que no tiene uno activo.",
         "save": "Guardar",
@@ -820,7 +820,7 @@
         "invalid": "Revisa los campos marcados.",
         "errors": {
           "invalid_phone": "Escribe un número con código de país, por ejemplo +506 8888 7777.",
-          "invalid_email": "Escribe un email válido."
+          "invalid_email": "Escribe un correo válido."
         }
       }
     }
@@ -862,12 +862,12 @@
     "stepUpTooManyLater": "Demasiados intentos. Por seguridad, espera un rato antes de volver a intentarlo.",
     "stepUpPasskeyCancelled": "No se confirmó con la passkey. Vuelve a intentarlo o usa otro método.",
     "stepUpPasskeyWaiting": "Confirma con tu passkey en la ventana de tu navegador o de tu gestor de contraseñas.",
-    "stepUpCodeSent": "Te enviamos un código por email. Si pides otro, solo sirve el más reciente.",
+    "stepUpCodeSent": "Te enviamos un código por correo. Si pides otro, solo sirve el más reciente.",
     "stepUpResend": "Enviar otro código",
     "methods": {
       "passkey": "Usar mi passkey",
       "totp": "Usar mi app de autenticación",
-      "email_otp": "Enviarme un código por email"
+      "email_otp": "Enviarme un código por correo"
     },
     "logLink": "Ver el registro de seguridad",
     "device": "{browser} en {os}",
@@ -889,7 +889,7 @@
       "agent": "Atiende las solicitudes de los huéspedes y ve la analítica. No ve códigos de acceso."
     },
     "inviteTitle": "Invitar a alguien",
-    "emailLabel": "Email",
+    "emailLabel": "Correo",
     "roleLabel": "Rol",
     "send": "Enviar invitación",
     "sending": "Enviando…",
@@ -921,14 +921,14 @@
     "title": "Te invitaron a {workspace}",
     "body": "{inviter} te invitó a unirte con el rol de {role}.",
     "bodyNoInviter": "Te invitaron a unirte con el rol de {role}.",
-    "signInToAccept": "Inicia sesión o crea tu cuenta con el email al que llegó la invitación.",
+    "signInToAccept": "Inicia sesión o crea tu cuenta con el correo al que llegó la invitación.",
     "continue": "Continuar",
     "accept": "Aceptar invitación",
     "accepting": "Aceptando…",
     "accepted": "¡Listo! Ya formas parte de {workspace}.",
     "goToTeam": "Ir al equipo",
     "goHome": "Ir al inicio",
-    "mismatch": "Esta invitación a {workspace} es para otra dirección de email. Cierra sesión y entra con el email al que llegó la invitación.",
+    "mismatch": "Esta invitación a {workspace} es para otra dirección de correo. Cierra sesión y entra con el correo al que llegó la invitación.",
     "signOut": "Cerrar sesión",
     "gone": "Esta invitación ya no es válida. Puede que haya vencido, que la hayan revocado o que ya se haya usado. Pide una nueva a quien te invitó.",
     "roles": {
@@ -1006,9 +1006,9 @@
     },
     "account": {
       "title": "Tu cuenta",
-      "emailTitle": "Email",
-      "current": "Email actual: {email}",
-      "newEmail": "Nuevo email",
+      "emailTitle": "Correo",
+      "current": "Correo actual: {email}",
+      "newEmail": "Nuevo correo",
       "sendCode": "Enviar código",
       "codeSent": "Te enviamos un código a {email}. Vence en 10 minutos.",
       "codeLabel": "Código de 6 dígitos",
@@ -2011,7 +2011,7 @@
     },
     "channels": {
       "whatsapp": "WhatsApp",
-      "email": "email"
+      "email": "correo"
     },
     "noDate": "Sin fecha",
     "facts": {
@@ -2047,19 +2047,19 @@
       "whatsappNumber": "Número de WhatsApp",
       "whatsappHint": "Con el código de país, o los 8 dígitos de Costa Rica.",
       "whatsappEnabled": "Recibir pedidos por WhatsApp",
-      "email": "Email para pedidos",
-      "emailEnabled": "Recibir pedidos por email",
+      "email": "Correo para pedidos",
+      "emailEnabled": "Recibir pedidos por correo",
       "urgentPhone": "Teléfono para urgencias",
       "urgentHint": "Sale en la página de emergencias de la guía. Si lo dejas vacío, tus huéspedes ven ahí el número de WhatsApp, aunque no recibas pedidos por WhatsApp.",
       "invalid": "Revisa los campos marcados.",
       "errors": {
         "invalid_phone": "Revisa el número: incluye el código de país o usa 8 dígitos de Costa Rica.",
         "channel_without_value": "Escribe el dato para activar este canal.",
-        "invalid_email": "Revisa el email."
+        "invalid_email": "Revisa el correo."
       },
       "summary": {
         "whatsapp": "WhatsApp",
-        "email": "Email",
+        "email": "Correo",
         "on": "Activo: {value}",
         "off": "Desactivado",
         "noUrgent": "Sin número: la página de emergencias muestra el de WhatsApp.",
@@ -2379,7 +2379,7 @@
         "emptyCurrent": "Todavía no hay compras este mes.",
         "emptyPast": "No hubo compras en este mes."
       },
-      "split": "Para hosts {host} · Guidesk {guidesk} antes del costo de los canjes"
+      "split": "Para anfitriones {host} · Guidesk {guidesk} antes del costo de los canjes"
     },
     "businesses": {
       "title": "Comercios y ofertas",
@@ -2618,7 +2618,7 @@
       "none": "Sin oferta todavía. Sin oferta, el comercio no aparece en las guías.",
       "discount": "Oferta: {value} de descuento al huésped",
       "guidesk": "Comisión de Guidesk {value}",
-      "host": "Parte del host {value}",
+      "host": "Parte del anfitrión {value}",
       "pays": "El comercio paga {value}",
       "paysPending": "El comercio paga: escribe las dos comisiones",
       "inEnglish": "En inglés:",
@@ -2634,7 +2634,7 @@
       "fields": {
         "guestDiscount": "Descuento al huésped",
         "guideskCommission": "Comisión de Guidesk",
-        "hostCommission": "Parte del host",
+        "hostCommission": "Parte del anfitrión",
         "conditionEs": "Condición en español",
         "conditionEn": "Condición en inglés (opcional)",
         "start": "Empieza"
@@ -3248,8 +3248,8 @@
     "locationUnavailable": "No pudimos leer tu ubicación. Puedes pegar un enlace o usar el mapa."
   },
   "benefits": {
-    "title": "Guidesk Benefits",
-    "codeTitle": "Código Guidesk Benefits",
+    "title": "Beneficios",
+    "codeTitle": "Código de Beneficios",
     "codeSpelled": "Código: {characters}",
     "validUntil": "Vale hasta el {date}",
     "extendedUntil": "Extendido hasta el {date}",
@@ -3263,7 +3263,7 @@
       "no_pin": "La casa no tiene su ubicación en el mapa, así que esta estadía no tiene código.",
       "no_country": "La casa no tiene país, así que esta estadía no tiene código.",
       "not_a_stay": "Es un bloqueo o una estadía repetida: no lleva código.",
-      "past_stay": "Esta estadía terminó antes de Guidesk Benefits y no tiene código."
+      "past_stay": "Esta estadía terminó antes de que existieran los Beneficios y no tiene código."
     },
     "editHouse": "Editar datos de la casa",
     "extend": "Extender",
@@ -3280,9 +3280,9 @@
       "zone": "Zona: {name}",
       "noZone": "Sin zona: los códigos de esta casa empiezan con el código del país.",
       "needsPin": "Marca la ubicación de la casa",
-      "needsPinBody": "Sin su ubicación en el mapa, la guía no muestra Guidesk Benefits y las estadías no tienen código.",
+      "needsPinBody": "Sin su ubicación en el mapa, la guía no muestra Beneficios y las estadías no tienen código.",
       "needsCountry": "Completa el país de la casa",
-      "needsCountryBody": "Sin país, las estadías de esta casa no tienen código Benefits.",
+      "needsCountryBody": "Sin país, las estadías de esta casa no tienen código de Beneficios.",
       "today": "Estadía de hoy",
       "dates": "{checkIn} – {checkout}",
       "noCode": "Sin código",
@@ -3555,7 +3555,7 @@
     "points": "{count, plural, one {# punto} other {# puntos}}",
     "link": {
       "title": "Panel de comercio",
-      "body": "Tu correo también tiene acceso al panel de un comercio de la red Guidesk Benefits.",
+      "body": "Tu correo también tiene acceso al panel de un comercio de la red de Beneficios.",
       "open": "Abrir el panel de comercio"
     },
     "bookings": {

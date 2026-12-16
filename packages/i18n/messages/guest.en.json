@@ -8,6 +8,7 @@
   "nav": {
     "home": "Home",
     "emergency": "Emergency",
+    "sos": "SOS",
     "language": "Language",
     "languageButton": "Language: {language}. Change language"
   },
@@ -380,15 +381,6 @@
     "souvenirs": "Souvenirs",
     "hours": "Hours",
     "closed": "Closed",
-    "days": {
-      "mon": "Monday",
-      "tue": "Tuesday",
-      "wed": "Wednesday",
-      "thu": "Thursday",
-      "fri": "Friday",
-      "sat": "Saturday",
-      "sun": "Sunday"
-    },
     "address": "Address",
     "mapTitle": "Map of {business}",
     "directions": "Directions",
@@ -507,6 +499,32 @@
     "businessesOther": "{count} businesses",
     "categoryLabel": "Category",
     "retry": "Couldn't update.",
-    "retryButton": "Try again"
+    "retryButton": "Try again",
+    "photoPrevious": "Previous photo",
+    "photoNext": "Next photo",
+    "seeDiscounts": "See businesses with a discount",
+    "dayShort": {
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat",
+      "sun": "Sun"
+    },
+    "everyDay": "Every day",
+    "when": {
+      "today": "today",
+      "tomorrow": "tomorrow",
+      "mon": "on Monday",
+      "tue": "on Tuesday",
+      "wed": "on Wednesday",
+      "thu": "on Thursday",
+      "fri": "on Friday",
+      "sat": "on Saturday",
+      "sun": "on Sunday"
+    },
+    "opensAt": "Opens {when} at {time}",
+    "closesAt": "Closes {when} at {time}"
   }
 }

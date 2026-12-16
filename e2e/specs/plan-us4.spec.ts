@@ -96,7 +96,7 @@ test("quickstart 3 and 4: plans set by staff, the Plan card and the house pills"
   // An agent joins (no seat limit since spec 034a) and can't see the plans.
   const agentEmail = uniqueEmail("plan-us4-agent");
   await page.goto("/es/settings/members");
-  await page.getByLabel("Email", { exact: true }).fill(agentEmail);
+  await page.getByLabel("Correo", { exact: true }).fill(agentEmail);
   await page.getByRole("radio", { name: /Invitado/ }).check();
   await page.getByRole("button", { name: "Enviar invitación" }).click();
   await expect(page.getByText(/Invitación enviada/)).toBeVisible();
@@ -109,7 +109,7 @@ test("quickstart 3 and 4: plans set by staff, the Plan card and the house pills"
   const agent = await context.newPage();
   await agent.goto(invitePath);
   await agent.getByRole("button", { name: "Continuar" }).click();
-  await agent.getByLabel("Tu email").fill(agentEmail);
+  await agent.getByLabel("Tu correo").fill(agentEmail);
   await agent.getByRole("button", { name: "Enviarme un código" }).click();
   await waitForSubject(agentEmail, "Tu código de Guidesk");
   await agent.getByLabel("Código").fill(await latestCodeFor(agentEmail));
