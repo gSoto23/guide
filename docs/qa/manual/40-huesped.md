@@ -171,7 +171,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Cómo funciona:
   - Toca una tarjeta para ver el detalle.
   - Toca «Pedir» para ir directo al formulario.
-  - Con el enlace de estadía, revisa «Mis pedidos y reservas».
+  - Con el enlace de estadía, «Mis pedidos y reservas» está al final. Si algo espera respuesta, arriba sale «1 pedido pendiente ›», que te lleva ahí.
 - Datos que muestra y de dónde vienen:
   - Foto, nombre, precio y descripción → lo escribe el anfitrión
   - «El pago se coordina directo con tu anfitrión. Guidesk no cobra los extras.» → texto fijo
@@ -180,6 +180,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Qué probar:
   - Con el enlace de la propiedad → ves los servicios, sin botón «Pedir», y «Podrás pedirlos durante tu estadía.»
   - Con una estadía actual o futura → aparece «Pedir».
+  - Con la estadía actual de Casa Demo Completa → arriba dice «1 pedido pendiente». Tócalo → baja a «Mis pedidos y reservas».
   - Oculta un extra en el portal → desaparece de la lista en 1 o 2 minutos.
 
 ### Un servicio extra y su formulario

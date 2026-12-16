@@ -23,7 +23,7 @@ Solo lo ven las cuentas del equipo. Las demás personas ven «página no encontr
   - En «Pendientes», toca una fila para ir a resolverla.
 - Datos que muestra y de dónde vienen:
   - «Compras del mes» y «Ventas en la red» → lo escribe el comercio al registrar
-  - «Comisiones» y la parte de hosts y de Guidesk → calculado por Guidesk
+  - «Comisiones» y la parte de los anfitriones y la de Guidesk → calculado por Guidesk
   - «Comercios en la red» → lo escribe staff
   - «Pendientes» → calculado por Guidesk, al día de hoy
 - Solo lectura: todo.
@@ -79,13 +79,13 @@ Solo lo ven las cuentas del equipo. Las demás personas ven «página no encontr
 - Cómo se llega: «Comercios» → toca uno.
 - Cómo funciona:
   - «Editar» cambia los datos → «Guardar cambios».
-  - «Fotos»: «Agregar foto» (hasta 6), «Antes», «Después» y «Quitar».
-  - «Oferta»: escribe el descuento al huésped, la comisión de Guidesk, la parte del host y la condición; elige «Ahora, al guardar» o «En otra fecha» → «Guardar oferta» (pide passkey).
+  - «Oferta»: escribe el descuento al huésped, la comisión de Guidesk, la parte del anfitrión y la condición; elige «Ahora, al guardar» o «En otra fecha» → «Guardar oferta» (pide passkey).
   - «Accesos al panel»: «+ Agregar» → correo y rol → «Agregar acceso» (pide passkey).
+  - «Fotos»: «Agregar foto» (hasta 6), «Antes», «Después» y «Quitar».
   - «Mandar aviso», «Sacar de la red» (pide passkey) y «Volver a activar» cambian el estado.
 - Datos que muestra y de dónde vienen:
   - Datos, fotos, oferta y accesos → lo escribe staff
-  - «El comercio paga X» → calculado por Guidesk (comisión más parte del host)
+  - «El comercio paga X» → calculado por Guidesk (comisión más parte del anfitrión)
   - Última visita de cada acceso → actividad del comercio
   - Reservas confirmadas sin compra y zona → calculado por Guidesk
 - Solo lectura: «Versiones anteriores» de la oferta y «Historial».
@@ -228,7 +228,7 @@ Solo lo ven las cuentas del equipo. Las demás personas ven «página no encontr
   - Pon una fecha futura → no se acepta.
 - Cuidado: **no cambies «Empezar a cobrar desde»**: manda un correo a cada dueño con casas de pago y activa los cobros para todas las cuentas. Debe decir «Los planes no se cobran: dura el piloto.» Lo demás solo anota; no mueve dinero real. «Deshacer pago» no se puede si un pago a un anfitrión ya depende de ese cobro. Los comercios reales reciben correos automáticos: al cerrar el mes y, si no pagan, el día 11 y el 15.
 
-### Pagos a hosts
+### Pagos a anfitriones
 - URL: `/es/admin/payouts`
 - Para qué sirve: preparar lo que Guidesk paga a cada anfitrión el último día hábil del mes.
 - Cómo se llega: «Pagos» (teléfono: «Más» → «Pagos»).
@@ -238,7 +238,7 @@ Solo lo ven las cuentas del equipo. Las demás personas ven «página no encontr
   - «Exportar lista para el banco» congela los pagos listos en un lote y descarga la lista (pide passkey).
   - Después de pagar en el banco, «Marcar como pagados»: marca solo los que salieron (pide passkey).
 - Datos que muestra y de dónde vienen:
-  - Montos y compras → calculado por Guidesk (parte del host de cada compra)
+  - Montos y compras → calculado por Guidesk (parte del anfitrión en cada compra)
   - Datos de pago (solo una pista) → lo escribe el anfitrión en su cuenta
 - Solo lectura: los montos y los «Lotes anteriores».
 - Qué probar:
@@ -251,7 +251,7 @@ Solo lo ven las cuentas del equipo. Las demás personas ven «página no encontr
 - Para qué sirve: ver las cuentas de anfitriones, su plan y sus respuestas de IA, y crear demos.
 - Cómo se llega: «Cuentas» (teléfono: «Más» → «Cuentas»).
 - Cómo funciona:
-  - Busca con «Buscar cuenta o correo»; hay 25 cuentas por página. «Solo tarjeta falló» deja las que tienen un cobro sin pagar.
+  - Busca con «Buscar cuenta o correo»; hay 25 cuentas por página. Filtra con «Todas», «Tarjeta falló» o «Llegó al tope».
   - «Abrir» muestra la cuenta. En «Planes y precios» elige el plan de cada casa, escribe la «Nota (por qué)» y toca «Guardar planes» (pide passkey).
   - «Tarjeta y cobros» muestra la tarjeta (marca y últimos 4 números) y los cobros por mes. En un cobro sin pagar salen «Reintentar» y «Condonar», con nota (piden passkey).
   - En «Recarga de respuestas» elige +50, +100 u «Otra cantidad», con nota → «Agregar recarga» (pide passkey).
@@ -270,6 +270,7 @@ Solo lo ven las cuentas del equipo. Las demás personas ven «página no encontr
   - Cambia una casa a Pro con nota → «Planes guardados.» y sube el límite de respuestas.
   - Agrega una recarga de 50 → «Recarga de 50 respuestas agregada.» y la ves en «Recargas abiertas».
   - Marca «Incluir demo» → salen las cuentas con estado «Demostración».
+  - Toca «Tarjeta falló» sin ningún cobro fallido → «Ninguna cuenta tiene la tarjeta rechazada.»
   - Abre tu demo después de guardar una tarjeta → en «Tarjeta y cobros» sale la misma, y «Todavía no hay cobros.»
 - Cuidado: no cambies «Ayuda con IA por propiedad (al mes)»: afecta a todas las propiedades de inmediato. En staging nada de esto cobra dinero.
 
