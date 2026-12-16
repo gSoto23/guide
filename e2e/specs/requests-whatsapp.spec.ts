@@ -5,7 +5,7 @@ import { addExtra, costaRicaDay, HOST_WHATSAPP, requestByWhatsApp, stayLinkFor }
 
 /**
  * Spec 026 US3 (T055, quickstart 7 and 8): the host turns WhatsApp on in the Asistente card of
- * «Ajustes» (spec 032c), and Extras' «Cómo te llegan los pedidos» shows it; a guest in a stay asks for an extra, the request is saved as Pendiente and wa.me opens
+ * «Ajustes» (spec 032c), and Extras says where requests arrive; a guest in a stay asks for an extra, the request is saved as Pendiente and wa.me opens
  * with the prefilled text; the host rejects it with a reason and the guest sees Rechazado and the
  * reason. All data is fictional.
  */
@@ -44,9 +44,8 @@ test("requests by WhatsApp: Pendiente, wa.me, Rechazado with the reason", async 
   await expect(card.getByText("Ajustes guardados.")).toBeVisible();
   await expect(card.getByLabel("Número de WhatsApp")).toHaveValue(`+${HOST_WHATSAPP}`);
   await page.goto("/es/extras");
-  const summary = page.getByRole("region", { name: "Cómo te llegan los pedidos" });
-  await expect(summary).toContainText(`Activo: +${HOST_WHATSAPP}`);
-  await expectNoViolations(page, "Requests with «Cómo te llegan los pedidos»");
+  await expect(page.getByText("Los pedidos te llegan por WhatsApp al +506 8888 7777")).toBeVisible();
+  await expectNoViolations(page, "Requests with their channel");
 
   const context = await browser.newContext({ locale: "es-CR", viewport: { width: 390, height: 844 } });
   const guest = await context.newPage();
@@ -86,8 +85,10 @@ test("requests by WhatsApp: Pendiente, wa.me, Rechazado with the reason", async 
   // The host sees it as Pendiente, sent by WhatsApp, and rejects it with a reason.
   await page.goto("/es/extras");
   const row = page.locator(".request-row").filter({ hasText: "Cena privada" });
-  await expect(row).toContainText("Pendiente");
-  await expect(row.locator(".request-facts")).toContainText("CanalWhatsApp");
+  await expect(row).toContainText("7:30 p. m.");
+  await expect(row).toContainText("«Sin mariscos, por favor");
+  // Only WhatsApp is on, so the row doesn't repeat it.
+  await expect(row).not.toContainText("WhatsApp");
   await row.getByRole("button", { name: "Rechazar" }).click();
   await row.getByLabel("Otro").check();
   await row.getByRole("button", { name: "Enviar" }).click();
@@ -95,9 +96,9 @@ test("requests by WhatsApp: Pendiente, wa.me, Rechazado with the reason", async 
   await row.getByLabel(/obligatorio con «Otro»/).fill("Esa noche el chef no está.");
   await row.getByRole("button", { name: "Enviar" }).click();
   await expect(page.getByText(/^Rechazado\. El huésped ve el motivo/)).toBeVisible();
-  // Spec 032a: a decided request leaves «Por aprobar» for «Ver aprobados y rechazados».
+  // Spec 032a: a decided request leaves «Por aprobar» for «Historial».
   await expect(row).toHaveCount(0);
-  await page.getByRole("button", { name: "Ver aprobados y rechazados" }).click();
+  await page.getByRole("button", { name: "Historial" }).click();
   await expect(row).toContainText("Rechazado");
 
   await guest.reload();

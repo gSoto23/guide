@@ -1912,7 +1912,7 @@
     "newTitle": "New extra",
     "hide": "Hide",
     "show": "Show",
-    "hidden": "Hidden from guests",
+    "hidden": "Hidden",
     "moveUp": "Move “{name}” up",
     "moveDown": "Move “{name}” down",
     "copy": "Copy to other properties",
@@ -1993,14 +1993,15 @@
       "max": "Up to {count} per stay",
       "preApproved": "Confirmed automatically"
     },
-    "policy": "Extras are always optional: don't use them for fees the stay requires, and they never change the reservation's dates or guests.",
-    "catalogTitle": "This house's extras"
+    "policy": "Extras are always optional: don't use them for fees the stay requires, and they never change the reservation's dates or guests."
   },
   "requests": {
     "title": "Extras",
-    "intro": "What your guests ask for from the guide, and what you offer in each house.",
+    "introRequests": "Your guests ask from the guide. Approve or decline here, and they see your answer in the guide.",
+    "introCatalog": "The services your guests can ask for in each house.",
     "filterProperty": "Property",
     "allProperties": "All properties",
+    "allShort": "All",
     "more": "Show more",
     "status": {
       "waiting": "Pending",
@@ -2021,20 +2022,17 @@
       "whatsapp": "WhatsApp",
       "email": "email"
     },
+    "for": "For",
+    "stay": "stay {dates}",
+    "guestStay": "{guest}, stay {dates}",
+    "received": "received {ago}",
+    "via": "by {channel}",
     "noDate": "No date",
-    "facts": {
-      "label": "Request details",
-      "when": "For",
-      "quantity": "Quantity",
-      "price": "Price",
-      "stay": "Stay",
-      "guest": "Guest",
-      "channel": "Channel",
-      "arrived": "Received"
-    },
     "free": "Free",
     "note": "Guest's note",
-    "expires": "Expires {at}",
+    "quote": "“{note}”",
+    "expires": "Expires {day}",
+    "expiresToday": "Expires today, {time}",
     "answeredBy": "{status} by {name}, {at}",
     "confirm": "Approve",
     "decline": "Decline",
@@ -2051,7 +2049,6 @@
     "notWaiting": "Someone already answered this request. We reloaded the list.",
     "notConfirmed": "This request isn't confirmed any more. We reloaded the list.",
     "contact": {
-      "title": "How requests reach you",
       "whatsappNumber": "WhatsApp number",
       "whatsappHint": "With the country code, or the 8 digits of a Costa Rica number.",
       "whatsappEnabled": "Get requests on WhatsApp",
@@ -2064,41 +2061,44 @@
         "invalid_phone": "Check the number: include the country code or use 8 Costa Rica digits.",
         "channel_without_value": "Fill this in to turn the channel on.",
         "invalid_email": "Check the email."
-      },
-      "summary": {
-        "whatsapp": "WhatsApp",
-        "email": "Email",
-        "on": "On: {value}",
-        "off": "Off",
-        "noUrgent": "No number: the emergency page shows the WhatsApp number.",
-        "change": "Change in Settings"
       }
     },
     "tabs": {
       "label": "Extras sections",
       "requests": "Requests",
-      "catalog": "Catalog by property"
+      "catalog": "What you offer",
+      "waiting": "{count} to approve"
     },
     "pendingTitle": "To approve ({count})",
     "emptyWaiting": "No requests to approve.",
-    "decidedOpen": "See approved and rejected",
-    "decidedHide": "Hide approved and rejected",
-    "decidedTitle": "Approved and rejected",
     "emptyDecided": "No approved or rejected requests yet.",
-    "asideLabel": "Channels and the month's numbers",
-    "noCommission": "Guidesk doesn't charge or take a commission on extras: what you charge is yours.",
+    "noCommission": "Guidesk doesn't charge a commission on extras.",
     "month": {
       "title": "This month",
-      "total": "Requests",
-      "approved": "Approved",
-      "rejected": "Rejected",
-      "amounts": "Approved amount",
+      "total": "{count, plural, one {<b>#</b> request} other {<b>#</b> requests}}",
+      "approved": "{count, plural, one {<b>#</b> approved} other {<b>#</b> approved}}",
+      "rejected": "{count, plural, one {<b>#</b> rejected} other {<b>#</b> rejected}}",
+      "amounts": "<b>{amounts}</b> approved",
       "noAmounts": "Nothing approved yet"
     },
     "catalog": {
       "loading": "Loading properties…",
       "none": "You don't have active properties yet.",
       "properties": "Go to Properties"
+    },
+    "loading": "Loading requests…",
+    "view": {
+      "label": "Requests you see"
+    },
+    "pendingShort": "To approve",
+    "history": "History",
+    "historyLoading": "Loading the history…",
+    "route": {
+      "whatsapp": "Requests reach you on <b>WhatsApp</b> at {number}",
+      "email": "Requests reach you by <b>email</b> at {email}",
+      "both": "Requests reach you on <b>WhatsApp</b> at {number} and by <b>email</b> at {email}",
+      "none": "WhatsApp and email are both off for requests: your guests can only ask in the houses that have their own contact",
+      "change": "Change in Settings"
     }
   },
   "analytics": {
@@ -2320,6 +2320,7 @@
     "leaves": "Leaves",
     "inHouse": "In the house",
     "open": "View stay",
+    "openHouse": "Open the property",
     "readOnly": "Read-only: Guidesk never changes dates or availability on your platforms."
   },
   "stayView": {

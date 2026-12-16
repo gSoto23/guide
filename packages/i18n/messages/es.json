@@ -1912,7 +1912,7 @@
     "newTitle": "Nuevo extra",
     "hide": "Ocultar",
     "show": "Mostrar",
-    "hidden": "Oculto para huéspedes",
+    "hidden": "Oculto",
     "moveUp": "Subir “{name}”",
     "moveDown": "Bajar “{name}”",
     "copy": "Copiar a otras propiedades",
@@ -1993,14 +1993,15 @@
       "max": "Hasta {count} por estadía",
       "preApproved": "Se confirma automáticamente"
     },
-    "policy": "Los extras siempre son opcionales: no los uses para cargos que la estadía exige, y nunca cambian las fechas ni los huéspedes de la reserva.",
-    "catalogTitle": "Extras de esta casa"
+    "policy": "Los extras siempre son opcionales: no los uses para cargos que la estadía exige, y nunca cambian las fechas ni los huéspedes de la reserva."
   },
   "requests": {
     "title": "Extras",
-    "intro": "Lo que tus huéspedes piden desde la guía y lo que ofreces en cada casa.",
+    "introRequests": "Tus huéspedes piden desde la guía. Aprueba o rechaza aquí y ellos ven tu respuesta en la guía.",
+    "introCatalog": "Los servicios que tus huéspedes pueden pedir en cada casa.",
     "filterProperty": "Propiedad",
     "allProperties": "Todas las propiedades",
+    "allShort": "Todas",
     "more": "Ver más",
     "status": {
       "waiting": "Pendiente",
@@ -2021,20 +2022,17 @@
       "whatsapp": "WhatsApp",
       "email": "correo"
     },
+    "for": "Para",
+    "stay": "estadía {dates}",
+    "guestStay": "{guest}, estadía {dates}",
+    "received": "recibido {ago}",
+    "via": "por {channel}",
     "noDate": "Sin fecha",
-    "facts": {
-      "label": "Detalles del pedido",
-      "when": "Para",
-      "quantity": "Cantidad",
-      "price": "Precio",
-      "stay": "Estadía",
-      "guest": "Huésped",
-      "channel": "Canal",
-      "arrived": "Recibido"
-    },
     "free": "Gratis",
     "note": "Nota del huésped",
-    "expires": "Vence {at}",
+    "quote": "«{note}»",
+    "expires": "Vence {day}",
+    "expiresToday": "Vence hoy, {time}",
     "answeredBy": "{status} por {name}, {at}",
     "confirm": "Aprobar",
     "decline": "Rechazar",
@@ -2051,7 +2049,6 @@
     "notWaiting": "Alguien ya respondió esta solicitud. Recargamos la lista.",
     "notConfirmed": "Esta solicitud ya no está confirmada. Recargamos la lista.",
     "contact": {
-      "title": "Cómo te llegan los pedidos",
       "whatsappNumber": "Número de WhatsApp",
       "whatsappHint": "Con el código de país, o los 8 dígitos de Costa Rica.",
       "whatsappEnabled": "Recibir pedidos por WhatsApp",
@@ -2064,41 +2061,44 @@
         "invalid_phone": "Revisa el número: incluye el código de país o usa 8 dígitos de Costa Rica.",
         "channel_without_value": "Escribe el dato para activar este canal.",
         "invalid_email": "Revisa el correo."
-      },
-      "summary": {
-        "whatsapp": "WhatsApp",
-        "email": "Correo",
-        "on": "Activo: {value}",
-        "off": "Desactivado",
-        "noUrgent": "Sin número: la página de emergencias muestra el de WhatsApp.",
-        "change": "Cambiar en Ajustes"
       }
     },
     "tabs": {
       "label": "Secciones de Extras",
       "requests": "Pedidos",
-      "catalog": "Catálogo por propiedad"
+      "catalog": "Lo que ofreces",
+      "waiting": "{count} por aprobar"
     },
     "pendingTitle": "Por aprobar ({count})",
     "emptyWaiting": "No hay pedidos por aprobar.",
-    "decidedOpen": "Ver aprobados y rechazados",
-    "decidedHide": "Ocultar aprobados y rechazados",
-    "decidedTitle": "Aprobados y rechazados",
     "emptyDecided": "Todavía no hay pedidos aprobados ni rechazados.",
-    "asideLabel": "Canales y números del mes",
-    "noCommission": "Guidesk no cobra ni se queda con una comisión de los extras: lo que cobras es tuyo.",
+    "noCommission": "Guidesk no cobra comisión por los extras.",
     "month": {
       "title": "Este mes",
-      "total": "Pedidos",
-      "approved": "Aprobados",
-      "rejected": "Rechazados",
-      "amounts": "Monto aprobado",
+      "total": "{count, plural, one {<b>#</b> pedido} other {<b>#</b> pedidos}}",
+      "approved": "{count, plural, one {<b>#</b> aprobado} other {<b>#</b> aprobados}}",
+      "rejected": "{count, plural, one {<b>#</b> rechazado} other {<b>#</b> rechazados}}",
+      "amounts": "<b>{amounts}</b> aprobado",
       "noAmounts": "Nada aprobado todavía"
     },
     "catalog": {
       "loading": "Cargando propiedades…",
       "none": "Todavía no tienes propiedades activas.",
       "properties": "Ir a Propiedades"
+    },
+    "loading": "Cargando pedidos…",
+    "view": {
+      "label": "Pedidos que ves"
+    },
+    "pendingShort": "Por aprobar",
+    "history": "Historial",
+    "historyLoading": "Cargando el historial…",
+    "route": {
+      "whatsapp": "Los pedidos te llegan por <b>WhatsApp</b> al {number}",
+      "email": "Los pedidos te llegan por <b>correo</b> a {email}",
+      "both": "Los pedidos te llegan por <b>WhatsApp</b> al {number} y por <b>correo</b> a {email}",
+      "none": "No tienes WhatsApp ni correo activos para los pedidos: tus huéspedes solo pueden pedir en las casas que tienen su propio contacto",
+      "change": "Cambiar en Ajustes"
     }
   },
   "analytics": {
@@ -2320,6 +2320,7 @@
     "leaves": "Sale",
     "inHouse": "En casa",
     "open": "Ver estadía",
+    "openHouse": "Ver la propiedad",
     "readOnly": "Solo lectura: Guidesk no cambia fechas ni disponibilidad en tus plataformas."
   },
   "stayView": {

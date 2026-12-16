@@ -71,16 +71,6 @@ test("wide screens get label-sized buttons, toolbars, and icon cards (US1, US3)"
   expect(await filledButtons(page, ".option-grid")).toEqual(["Empezar"]);
   await page.setViewportSize({ width: 1280, height: 900 });
 
-  // Extras › Pedidos (spec 032a): the side cards sit beside the list; the filter stays narrow.
-  await page.goto("/es/extras");
-  const [list, aside] = [
-    await box(page.locator(".extras-main")),
-    await box(page.locator(".extras-aside")),
-  ];
-  expect(aside.x).toBeGreaterThan(list.x + list.width - 1);
-  expect(Math.abs(aside.y - list.y)).toBeLessThan(2);
-  expect((await box(page.locator(".extras-main .toolbar-field"))).width).toBeLessThanOrEqual(336);
-
   // The workspace menu paints above the sidebar navigation (FR-008).
   await page.goto("/es/properties");
   await page.locator(".app-header .switcher-current").click();

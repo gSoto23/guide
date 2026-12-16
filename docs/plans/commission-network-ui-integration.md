@@ -856,6 +856,9 @@ with the stay's data. Portal routes sit under `/{locale}`.
 - **Phone:** the tabs; side cards under the list.
 - **Desktop:** the list (two thirds) and the side (one third).
 - **Conflicts:** C1, C3, C10.
+- **Redesigned 2026-12-16 (founder):** no side column; tabs «Pedidos» and «Lo que ofreces»; «Este
+  mes» as one strip, «Por aprobar» and «Historial», one row per request and per extra. The rules are
+  in spec 032a, FR-028 to FR-034.
 
 #### H11 Compartir y material impreso
 - **Route:** `/{locale}/properties/{propertyId}/share` (kept). The PDF replaces `/share/poster`.

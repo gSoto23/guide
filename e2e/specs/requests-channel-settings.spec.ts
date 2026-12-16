@@ -5,16 +5,15 @@ import { signIn, uniqueEmail } from "../helpers/guest";
  * Spec 026 US3 (FR-024), on the Asistente card of «Ajustes» since spec 032c (FR-012, FR-017): the
  * urgent-phone hint says guests see the WhatsApp number when it is empty; a bad email and a bad
  * number show by their fields; a save over someone else's says so and keeps what the host typed,
- * and the next save keeps it. Extras shows the channels read-only. The channel switch without a
+ * and the next save keeps it. Extras says which channels are on. The channel switch without a
  * value is covered by requests-whatsapp. All numbers and addresses are fictional.
  */
 test("the contacts in «Ajustes»: hints, field errors and a version conflict", async ({ page }) => {
   test.setTimeout(120_000);
   await signIn(page, uniqueEmail("channels"));
   await page.goto("/es/extras");
-  const summary = page.getByRole("region", { name: "Cómo te llegan los pedidos" });
-  await expect(summary).toContainText("Desactivado");
-  await summary.getByRole("link", { name: "Cambiar en Ajustes" }).click();
+  await expect(page.getByText(/^No tienes WhatsApp ni correo activos/)).toBeVisible();
+  await page.getByRole("link", { name: "Cambiar en Ajustes" }).click();
   await expect(page).toHaveURL(/\/es\/settings\/assistant$/);
 
   const card = page.getByRole("region", { name: "Asistente", exact: true });

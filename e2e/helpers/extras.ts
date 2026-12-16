@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { runSql } from "./db";
 import type { PublishedGuide } from "./guest";
 
 /** Feature 008 fixtures: extras through the member API and a stay link for the guest. Fictional data. */
@@ -112,4 +113,54 @@ export async function openRequestSheet(
   if (fill.time) await sheet.getByLabel("Hora").fill(fill.time);
   if (fill.note) await sheet.getByLabel("Nota para tu anfitrión (opcional)").fill(fill.note);
   return sheet;
+}
+
+/** A request as a guest would have left it, straight in the database, for the host's lists. */
+export function seedRequest(
+  guide: PublishedGuide,
+  stayId: string,
+  request: {
+    name: { es: string; en: string };
+    price: number;
+    currency?: "USD" | "CRC";
+    date?: string | null;
+    time?: string | null;
+    quantity?: number;
+    note?: string | null;
+    channel?: "whatsapp" | "email";
+    status?: "waiting" | "confirmed" | "declined" | "expired";
+    reason?: { code: "fully_booked" | "other"; text?: string };
+    /** Hours from now; the default is tomorrow. */
+    expiresIn?: number;
+  },
+): void {
+  const answered = request.status === "confirmed" || request.status === "declined";
+  runSql(
+    `INSERT INTO service_request
+       (workspace_id, property_id, stay_id, extra_name, source_language, price, currency,
+        requested_date, requested_time, quantity, note, channel, status, reason_code, reason_text,
+        answered_by, answered_at, expires_at, notified_at, created_at)
+     VALUES ($1, $2, $3, $4, 'es', $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
+       CASE WHEN $15 THEN (SELECT user_id FROM membership WHERE workspace_id = $1 LIMIT 1) END,
+       CASE WHEN $15 THEN now() END, now() + make_interval(hours => $16), now(),
+       now() - interval '3 hours')`,
+    [
+      guide.workspaceId,
+      guide.propertyId,
+      stayId,
+      JSON.stringify(request.name),
+      request.price,
+      request.currency ?? "USD",
+      request.date ?? null,
+      request.time ?? null,
+      request.quantity ?? 1,
+      request.note ?? null,
+      request.channel ?? "whatsapp",
+      request.status ?? "waiting",
+      request.reason?.code ?? null,
+      request.reason?.text ?? null,
+      answered,
+      request.expiresIn ?? 24,
+    ],
+  );
 }

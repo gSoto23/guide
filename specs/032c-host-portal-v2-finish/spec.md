@@ -488,7 +488,8 @@ in Spanish and in English.
   - `/settings/workspace` to «Espacio de trabajo» in «Cuenta».
   Every link in the app and in emails MUST point to the new places.
 - **FR-017**: Extras' «Cómo te llegan los pedidos» MUST become a read-only summary with
-  «Cambiar en Ajustes ›».
+  «Cambiar en Ajustes ›». *(2026-12-16: one line under the list, without the urgent phone; see spec
+  032a FR-031.)*
 - **FR-018**: The old settings hub, the separate plan, assistant, members and workspace pages,
   and any component, string or test used only by them MUST be removed.
 

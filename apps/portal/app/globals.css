@@ -794,7 +794,8 @@ input[type="radio"] {
   color: var(--color-text);
 }
 
-.setup-toggle::after {
+.setup-toggle::after,
+.requests-history > button::after {
   content: "";
   width: 0.75rem;
   height: 0.75rem;
@@ -803,7 +804,8 @@ input[type="radio"] {
     center / contain no-repeat;
 }
 
-.setup-toggle[aria-expanded="true"]::after {
+.setup-toggle[aria-expanded="true"]::after,
+.requests-history > button[aria-expanded="true"]::after {
   transform: rotate(180deg);
 }
 
@@ -836,12 +838,6 @@ input[type="radio"] {
 .feed-hint {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   overflow-wrap: anywhere;
-}
-
-.stay-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
 }
 
 .content-item > .button-link,
@@ -2103,7 +2099,6 @@ button {
 
 .cover-photo,
 .property-thumb,
-.extra-thumb,
 .extra-photo-preview,
 .poster-cover {
   display: block;
@@ -2177,12 +2172,6 @@ button {
   place-items: center;
   color: var(--color-tint);
   background: var(--color-tile);
-}
-
-.extra-thumb {
-  max-width: 20rem;
-  margin-bottom: var(--space-2);
-  border-radius: var(--radius-sm);
 }
 
 .extra-photo-preview {
@@ -2727,105 +2716,6 @@ div.segmented > .button[aria-current="true"],
   }
 }
 
-/* Requests (FR-012; spec 035 FR-031): on a phone a card with the status and «Vence» under the
-   title, then the facts as a label and value grid; from 1024 px one row per request. ---------- */
-
-.request-list {
-  display: grid;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
-}
-
-.request-list > .request-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2) var(--space-3);
-  margin-top: 0;
-  min-width: 0;
-}
-
-.request-main h3 {
-  margin: 0;
-  font-size: 1.125rem;
-}
-
-.request-property {
-  margin: 0;
-}
-
-.request-state {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
-  margin: 0;
-  font-size: 0.8125rem;
-}
-
-.request-facts,
-.request-extra,
-.request-row > .actions,
-.request-row > form {
-  grid-column: 1 / -1;
-}
-
-.request-facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2) var(--space-4);
-  margin: 0;
-}
-
-.request-facts dt {
-  color: var(--color-text-muted);
-  font-size: 0.8125rem;
-}
-
-.request-facts dd {
-  margin: 0;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.request-extra {
-  margin: 0;
-}
-
-.request-row > .actions {
-  margin: 0;
-}
-
-.request-row h4 {
-  margin: var(--space-2) 0 0;
-  font-size: 1rem;
-}
-
-@media (min-width: 1024px) {
-  .request-list > .request-row {
-    grid-template-columns: minmax(12rem, 1fr) minmax(0, 2.5fr) auto;
-    align-items: center;
-  }
-
-  .request-facts {
-    grid-column: 2;
-    grid-row: 1;
-    grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
-  }
-
-  .request-state {
-    display: grid;
-    justify-items: end;
-    gap: 2px;
-    grid-column: 3;
-    grid-row: 1;
-    text-align: right;
-  }
-
-  .request-row > .actions {
-    justify-content: flex-end;
-  }
-}
-
 /* Option cards: add-property choices and similar hubs (FR-015). ------------------------------ */
 
 .option-grid {
@@ -3346,39 +3236,19 @@ html:has(.save-bar) {
   outline-offset: 2px;
 }
 
-/* Extras: the contact channels, read-only (spec 032c FR-017). */
-.channel-summary {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--space-1) var(--space-3);
-  margin: 0 0 var(--space-3);
-}
-
-.channel-summary dt {
-  font-weight: 600;
-}
-
-.channel-summary dd {
-  margin: 0;
-  overflow-wrap: break-word;
-}
-
 /* Spec 036a FR-030 (D-12): in a narrow side column, labels sit above their values, and a phone
    number or a code breaks only when the whole line can't hold it. */
-.property-aside,
-.extras-aside {
+.property-aside {
   container-type: inline-size;
 }
 
 @container (max-width: 22.5rem) {
-  .facts-list,
-  .channel-summary {
+  .facts-list {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 0;
   }
 
-  .facts-list dd,
-  .channel-summary dd {
+  .facts-list dd {
     margin-bottom: var(--space-2);
   }
 }
@@ -3457,25 +3327,15 @@ html:has(.save-bar) {
   }
 }
 
-/* Extras: a grid of cards, delete as a quiet danger action (spec 017 T020). ------------------ */
-
-.extra-list {
-  display: grid;
-  gap: var(--space-3);
+/* Extras' «Aprobar» (2026-12-16, an exception to spec 035 R1 for that page): tinted, not filled. */
+.button-tint {
+  border-color: var(--color-primary);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-strong);
 }
 
-.extra-list > .extra-row {
-  margin-top: 0;
-  min-width: 0;
-}
-
-.extra-row h2 {
-  margin: 0 0 var(--space-1);
-  font-size: 1.125rem;
-}
-
-.extra-row .badge {
-  margin-left: var(--space-2);
+.button-tint:hover {
+  background: color-mix(in srgb, var(--color-primary) 22%, var(--color-surface));
 }
 
 /* Spec 035 R1: a destructive action on a page is red text; only a dialog's confirm is filled. */
@@ -3487,17 +3347,6 @@ html:has(.save-bar) {
 
 .button-danger-quiet:hover {
   background: var(--color-danger-bg);
-}
-
-@media (min-width: 1024px) {
-  .extra-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
-
-  .extra-row .extra-thumb {
-    max-width: none;
-  }
 }
 
 /* Short form fields side by side (FR-011). --------------------------------------------------- */
@@ -4088,6 +3937,35 @@ html:has(.save-bar) {
     grid-column: 1 / -1;
   }
 }
+
+/* A house's stays and calendar links, under its month (founder 2026-12-16): rows in a white card.
+   A stay shows its dates, then what is known of it, and its «…» at the end. */
+.house-calendars {
+  margin-top: var(--space-5);
+}
+
+.house-calendars-name {
+  margin: 0 0 var(--space-3);
+}
+
+.house-calendars-columns {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.house-calendars-columns > .card {
+  min-width: 0;
+  margin: 0;
+}
+
+.house-stays > h2,
+.house-feeds > h2 {
+  margin-top: 0;
+  /* Under the phone's header and month bar when an address names the block. */
+  scroll-margin-top: 8rem;
+}
+
 .stay-list {
   display: grid;
   gap: 0.6rem;
@@ -4095,6 +3973,7 @@ html:has(.save-bar) {
   padding: 0;
   list-style: none;
 }
+
 .stay-list .actions {
   display: inline-flex;
   flex-wrap: wrap;
@@ -4102,6 +3981,66 @@ html:has(.save-bar) {
   align-items: center;
   margin-left: 0.5rem;
 }
+
+.house-stays .stay-list {
+  gap: 0;
+  margin: var(--space-3) 0;
+}
+
+.house-stays .stay-list > li,
+.house-feeds > .content-item {
+  margin: 0;
+  padding: var(--space-3) 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  border-radius: 0;
+}
+
+.house-stays .stay-list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px var(--space-3);
+}
+
+.house-stays .stay-list > li > .row-menu {
+  grid-row: 1;
+  grid-column: 2;
+  margin-block: -10px;
+}
+
+.stay-details {
+  grid-column: 1 / -1;
+}
+
+.stay-details > p {
+  margin: 2px 0;
+}
+
+@media (min-width: 768px) {
+  .house-stays .stay-list > li {
+    grid-template-columns: 13rem minmax(0, 1fr) auto;
+    align-items: start;
+  }
+
+  .house-stays .content-item-head {
+    justify-content: flex-start;
+  }
+
+  .stay-details {
+    grid-column: auto;
+  }
+
+  .house-stays .stay-list > li > .row-menu {
+    grid-column: 3;
+  }
+}
+
+@media (min-width: 1200px) {
+  .house-calendars-columns:has(> .house-feeds) {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+}
+
 .guest-form {
   display: grid;
   gap: 0.75rem;
@@ -6529,26 +6468,594 @@ html:has(.save-bar) {
   }
 }
 
-/* Host daily screens (spec 032a): Extras ----------------------------------------------------- */
+/* Extras (spec 032a US5, screen H10; redesigned 2026-12-16): the title with its two tabs, one line
+   of controls, and one row per request or extra from 1024 px. ------------------------------- */
 
-.extras-tabs {
-  margin: 0 0 var(--space-4);
+.extras-header {
+  display: grid;
+  gap: var(--space-3) var(--space-5);
+  margin-bottom: var(--space-4);
 }
 
-.extras-aside > * {
+.extras-header h1 {
+  margin: 0;
+}
+
+.extras-tabs {
+  min-width: 0;
+}
+
+.extras-tabs > .segmented {
+  display: grid;
+  margin: 0;
+}
+
+.extras-tabs .button {
+  gap: 6px;
+  padding-right: var(--space-2);
+  padding-left: var(--space-2);
+}
+
+.tab-count {
+  min-width: 1.25rem;
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  font-size: 0.78125rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* A phone goes straight to the list. */
+.extras-intro {
+  display: none;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.extras-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 var(--space-3);
+}
+
+.extras-bar > * {
+  min-width: 0;
+}
+
+.extras-bar h2,
+.extras-bar .segmented {
+  margin: 0;
+}
+
+.extras-bar h2 {
+  font-size: 1.25rem;
+}
+
+.extras-bar select {
+  width: auto;
+  max-width: 100%;
+  min-height: var(--tap-min);
+  padding-top: 8px;
+  padding-bottom: 8px;
+  field-sizing: content;
+}
+
+.extras-bar-house > :first-child {
+  flex: 1 1 auto;
+}
+
+.extras-bar-house > :empty {
+  display: none;
+}
+
+.extras-bar-house select {
+  width: 100%;
+}
+
+.requests-month {
+  display: grid;
+  gap: var(--space-2);
+  min-height: 3.375rem;
+  margin: var(--space-4) 0 0;
+  padding: 14px var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.requests-month h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.requests-month ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-4);
+}
+
+.requests-month li {
+  color: var(--color-text-muted);
+}
+
+.requests-month li:last-child {
+  grid-column: 1 / -1;
+}
+
+.requests-month strong {
+  color: var(--color-text);
+  font-size: 1.1875rem;
+}
+
+.request-list {
+  display: grid;
+  gap: 10px;
+}
+
+.request-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  min-width: 0;
+  padding: 14px var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.request-row h3,
+.request-row p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.request-row h3 {
+  font-size: 1.0625rem;
+}
+
+.request-ends {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px var(--space-3);
+}
+
+.request-due {
+  color: var(--color-warning);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.request-when > span {
+  font-weight: 600;
+}
+
+.request-line {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.request-text {
+  font-size: 0.875rem;
+  white-space: pre-wrap;
+}
+
+.request-row > .actions {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: var(--space-2) 0 0;
+}
+
+.request-row > .actions > .button {
+  width: 100%;
+  min-height: var(--tap-min);
+}
+
+/* As drawn, the rows' buttons are white on the white card. */
+.request-list .button-secondary,
+.extra-list .button-secondary {
+  background: var(--color-surface);
+}
+
+.reason-form {
+  margin-top: var(--space-2);
+}
+
+.reason-form fieldset,
+.reason-form .checkbox {
+  margin-top: 0;
+}
+
+.reason-form .checkbox {
+  min-height: var(--tap-min);
+}
+
+.reason-form legend {
+  margin-bottom: 0;
+  padding: 0;
+}
+
+.reason-form .actions {
+  margin-bottom: 0;
+}
+
+.requests-history {
+  margin: var(--space-4) 0 var(--space-3);
+  font-size: 1rem;
+}
+
+.requests-history > button {
+  justify-content: space-between;
+  margin: 0;
+  padding: 12px var(--space-4);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.extras-foot {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-4);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.extras-foot p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.extras-foot strong {
+  color: var(--color-text);
+}
+
+/* Lo que ofreces, and the same rows in a house's own «Extras» tab. */
+
+.extra-list {
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.extra-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--space-3);
+  align-items: center;
+  padding: 12px;
+}
+
+.extra-row + .extra-row {
+  border-top: 1px solid var(--color-border);
+}
+
+.has-photos > .extra-row {
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+}
+
+.has-photos > .extra-row > .extra-text {
+  grid-column: 2;
+}
+
+.extra-thumb {
+  display: block;
+  width: 84px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.extra-text {
+  min-width: 0;
+}
+
+.extra-text p,
+.extra-price {
+  margin: 0;
+}
+
+.extra-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-2);
+}
+
+.extra-name h2 {
+  min-width: 0;
+  margin: 0;
+  font-size: 1rem;
+}
+
+/* On a phone the whole row opens «Editar»; its «…» menu and the copy form stay above it. */
+.extra-open {
+  display: inline;
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+}
+
+.extra-open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.extra-open:focus-visible {
+  outline: none;
+}
+
+.extra-open:focus-visible::after {
+  border-radius: var(--radius-lg);
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.extra-row .row-menu-button,
+.extra-row > .extra-copy {
+  position: relative;
+  z-index: 1;
+}
+
+/* The menu's button is 44 px wide around three dots, so it needs no gap beside the text. */
+@media (max-width: 1023px) {
+  .extra-row > .extra-actions {
+    margin-inline: calc(var(--space-3) * -1) -8px;
+  }
+}
+
+.extra-price {
+  font-weight: 600;
+}
+
+.extra-text > .extra-price {
+  color: var(--color-tint);
+}
+
+.extra-rules {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.extra-row > .extra-copy {
+  grid-column: 1 / -1;
+}
+
+.extra-add {
   margin-top: var(--space-4);
 }
 
 @media (min-width: 1024px) {
-  .extras-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 22rem;
-    gap: 0 var(--space-6);
-    align-items: start;
+  .extras-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    row-gap: 6px;
+    margin-bottom: var(--space-5);
   }
 
-  .extras-aside > :first-child {
-    margin-top: 0;
+  .extras-tabs > .segmented {
+    display: inline-grid;
+  }
+
+  .extras-tabs .button {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+
+  .extras-intro {
+    display: block;
+    grid-column: 1 / -1;
+  }
+
+  .extras-bar {
+    margin: var(--space-5) 0 14px;
+  }
+
+  .extras-bar select {
+    max-width: 20rem;
+  }
+
+  .extras-bar-house > :first-child {
+    flex: 0 1 auto;
+  }
+
+  .extras-bar-house select {
+    width: auto;
+  }
+
+  .extras-bar .extra-add,
+  .page-header-action .extra-add {
+    width: auto;
+    margin: 0;
+    padding-right: 22px;
+    padding-left: 22px;
+  }
+
+  .requests-month {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 26px;
+    align-items: center;
+    margin: 0;
+    padding: 12px 22px;
+  }
+
+  /* Equal columns while the numbers fit, and a second line when they don't. */
+  .requests-month ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) 26px;
+  }
+
+  .requests-month li {
+    flex: 1 1 0;
+    min-width: max-content;
+  }
+
+  .requests-month li:last-child {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  /* The rows' own side padding comes out of their first column (subgrid). */
+  .request-list {
+    grid-template-columns: calc(7.5rem + 22px) minmax(0, 1fr) auto auto;
+    gap: 0 20px;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+  }
+
+  .request-row {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    gap: 0 20px;
+    align-items: center;
+    padding: 15px 22px;
+    border-radius: 0;
+    background: none;
+  }
+
+  .request-row + .request-row {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .request-when > span {
+    display: block;
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+
+  .request-when > strong {
+    font-size: 1.0625rem;
+  }
+
+  .request-body {
+    min-width: 0;
+  }
+
+  .request-title > h3 {
+    display: inline;
+    font-size: 1rem;
+  }
+
+  .request-title > span {
+    color: var(--color-text-muted);
+  }
+
+  .request-row > .request-due,
+  .request-row > .badge {
+    justify-self: end;
+    white-space: nowrap;
+  }
+
+  .request-row > .actions {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    margin: 0;
+  }
+
+  .request-row > .actions > .button {
+    width: auto;
+    min-height: 36px;
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+
+  .request-row > .reason-form {
+    grid-column: 1 / -1;
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .reason-form .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+  }
+
+  .extra-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 0 20px;
+  }
+
+  .extra-list.has-photos {
+    grid-template-columns: calc(128px + 18px) minmax(0, 1fr) auto auto;
+  }
+
+  .extra-row,
+  .has-photos > .extra-row {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    gap: 0 20px;
+    padding: 14px 18px;
+  }
+
+  .extra-thumb {
+    width: 128px;
+    height: 76px;
+  }
+
+  .extra-row > .extra-price {
+    justify-self: end;
+    font-size: 1.0625rem;
+  }
+
+  .extra-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+}
+
+@media (min-width: 1200px) {
+  .extras-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-5);
+  }
+}
+
+/* Beside the menu, a small window has no room for one line: «Vence» goes over the buttons. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .request-list {
+    grid-template-columns: calc(5.75rem + 22px) minmax(0, 1fr) auto;
+  }
+
+  .request-when,
+  .request-body {
+    grid-row: 1 / span 2;
+  }
+
+  .request-row > .request-due,
+  .request-row > .badge {
+    grid-column: 3;
+    align-self: end;
+  }
+
+  .request-row > .actions {
+    grid-column: 3;
+    align-self: start;
+    margin-top: var(--space-1);
+  }
+
+  .request-row > .badge:last-child {
+    grid-row: 1 / span 2;
+    align-self: center;
   }
 }
 
@@ -7585,7 +8092,7 @@ a.stat-tile-body:hover {
   }
 }
 
-/* Dense rows on desktop (R10): Preguntas, Extras requests and Versiones are one line per item from
+/* Dense rows on desktop (R10): Preguntas and Versiones are one line per item from
    1024 px, inside one card; a phone keeps the cards. */
 @media (min-width: 1024px) {
   .row-list {

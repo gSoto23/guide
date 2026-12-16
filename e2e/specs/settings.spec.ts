@@ -132,8 +132,8 @@ test("quickstart 4 and 5: «Ajustes» for an owner and an invitado", async ({ pa
   await expect(agent.getByRole("region", { name: "Equipo", exact: true })).toHaveCount(0);
 
   await agent.goto("/es/extras");
-  const summary = agent.getByRole("region", { name: "Cómo te llegan los pedidos" });
-  await expect(summary).toContainText("+50688885555");
-  await expect(summary.getByRole("link", { name: "Cambiar en Ajustes" })).toBeVisible();
+  // Only the urgent phone is set, which takes no requests.
+  await expect(agent.getByText(/^No tienes WhatsApp ni correo activos para los pedidos/)).toBeVisible();
+  await expect(agent.getByRole("link", { name: "Cambiar en Ajustes" })).toBeVisible();
   await context.close();
 });

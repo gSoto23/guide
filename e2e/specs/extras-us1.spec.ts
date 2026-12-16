@@ -32,7 +32,7 @@ test("quickstart 1: the extras catalog", async ({ page }) => {
   const pickup = page.locator(".extra-row").filter({ hasText: "Recogida en el aeropuerto" });
   await expect(pickup).toContainText("85");
   await expect(pickup).toContainText("24 horas de anticipación");
-  await expect(pickup).toContainText("El huésped elige fecha y hora");
+  await expect(pickup).toContainText("Todos los días · Hasta 1 por estadía");
 
   // A wrong price is explained next to the field and nothing is saved.
   await page.getByRole("button", { name: "Agregar un extra" }).click();
@@ -67,8 +67,24 @@ test("quickstart 1: the extras catalog", async ({ page }) => {
   await late.getByRole("button", { name: "Más acciones de “Salida tardía”" }).click();
   await late.getByRole("menuitem", { name: "Ocultar" }).click();
   await expect(page.locator(".extra-row").filter({ hasText: "Salida tardía" })).toContainText(
-    "Oculto para huéspedes",
+    "Oculto",
   );
+
+  // Spec 035 FR-006: on a phone the row itself opens «Editar», and the keyboard goes to the form and
+  // back to the row.
+  await expect(page.getByRole("button", { name: "Editar", exact: true })).toHaveCount(0);
+  await pickup.click({ position: { x: 24, y: 24 } });
+  const form = page.getByRole("form", { name: "Editar “Recogida en el aeropuerto”" });
+  await expect(form.getByRole("heading", { level: 2 })).toBeFocused();
+  await form.getByRole("button", { name: "Cancelar" }).click();
+  await expect(pickup.getByRole("button", { name: /^Editar/ })).toBeFocused();
+  // From 1024 px it is a button on the row, and the rules also say what the guest picks.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(pickup).toContainText("El huésped elige fecha y hora");
+  await pickup.getByRole("button", { name: "Editar", exact: true }).click();
+  await expect(form).toBeVisible();
+  await form.getByRole("button", { name: "Cancelar" }).click();
+  await page.setViewportSize({ width: 412, height: 839 });
 
   // Copy the pickup to the other property.
   await pickup.getByRole("button", { name: /^Más acciones de/ }).click();

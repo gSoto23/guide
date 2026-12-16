@@ -3,16 +3,15 @@
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import type { PropertyList } from "@guidesk/contracts";
+import type { PropertyList, ServiceRequestPage } from "@guidesk/contracts";
 import { useWorkspace } from "@/lib/use-workspace";
 import { LoadingSkeleton } from "../loading-skeleton";
-import { PageHeader } from "../shell/page-header";
-import { ExtrasTabs } from "./extras-tabs";
+import { ExtrasHeader } from "./extras-header";
 import { PropertyExtras } from "./property-extras";
 
 /**
- * Extras › Catálogo por propiedad (spec 032a FR-034): pick a house, then edit its extras as the
- * house's own Extras tab does. `?propertyId=` preselects one.
+ * Extras › Lo que ofreces (spec 032a FR-034, redesigned 2026-12-16): pick a house, then edit its
+ * extras as the house's own Extras tab does. `?propertyId=` preselects one.
  */
 export function ExtrasCatalog({ locale }: { locale: string }) {
   const t = useTranslations("requests");
@@ -20,6 +19,9 @@ export function ExtrasCatalog({ locale }: { locale: string }) {
   const id = useId();
   const [houses, setHouses] = useState<{ id: string; name: string }[] | null>(null);
   const [propertyId, setPropertyId] = useState("");
+  const [waiting, setWaiting] = useState<number | null>(null);
+  // «Agregar un extra» belongs to the house's catalog but sits on the house select's line.
+  const [addSlot, setAddSlot] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!workspace) return;
@@ -35,13 +37,16 @@ export function ExtrasCatalog({ locale }: { locale: string }) {
         setPropertyId(active.find((house) => house.id === asked)?.id ?? active[0]?.id ?? "");
       })
       .catch(() => setHouses([]));
+    workspace.api
+      .get<ServiceRequestPage>("/service-requests?status=waiting", controller.signal)
+      .then((page) => setWaiting(page.waiting))
+      .catch(() => undefined);
     return () => controller.abort();
   }, [workspace]);
 
   return (
     <section aria-labelledby={`${id}-title`}>
-      <PageHeader title={t("title")} titleId={`${id}-title`} help={t("intro")} />
-      <ExtrasTabs locale={locale} current="catalog" />
+      <ExtrasHeader locale={locale} current="catalog" waiting={waiting} titleId={`${id}-title`} />
       {houses === null ? <LoadingSkeleton label={t("catalog.loading")} /> : null}
       {houses?.length === 0 ? (
         <p>
@@ -50,9 +55,11 @@ export function ExtrasCatalog({ locale }: { locale: string }) {
       ) : null}
       {houses && houses.length > 0 ? (
         <>
-          <div className="filter-controls">
-            <div className="toolbar-field">
-              <label htmlFor={`${id}-house`}>{t("filterProperty")}</label>
+          <div className="extras-bar extras-bar-house">
+            <div>
+              <label className="visually-hidden" htmlFor={`${id}-house`}>
+                {t("filterProperty")}
+              </label>
               <select
                 id={`${id}-house`}
                 value={propertyId}
@@ -65,9 +72,15 @@ export function ExtrasCatalog({ locale }: { locale: string }) {
                 ))}
               </select>
             </div>
+            <div ref={setAddSlot} />
           </div>
           {propertyId ? (
-            <PropertyExtras key={propertyId} locale={locale} propertyId={propertyId} embedded />
+            <PropertyExtras
+              key={propertyId}
+              locale={locale}
+              propertyId={propertyId}
+              addSlot={addSlot}
+            />
           ) : null}
         </>
       ) : null}
