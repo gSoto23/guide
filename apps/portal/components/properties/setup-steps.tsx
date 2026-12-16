@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { PropertyDetail } from "@guidesk/contracts";
+import { propertyTabHref } from "@/lib/property-tabs";
 
 /** The guide counts as built from this completeness on (feature 022 clarification). */
 const GUIDE_BUILT_AT = 80;
@@ -18,9 +19,10 @@ interface Step {
 
 /**
  * The property's setup steps as cards with their state (feature 022 FR-008, Enso R8): details,
- * calendar (optional), the guide, and publishing. The first step not done carries the main button;
- * once every step is done the card goes away. Once one is done, the list folds into «N de 4 listos»
- * with the next action beside it, and opens on request (spec 036a FR-029).
+ * calendar (optional), the guide, and publishing. The first required step not done carries the
+ * main button; once one is done, the list folds into «N de 4 listos» with that action beside it,
+ * and opens on request (spec 036a FR-029). Once the guide is published the card goes away
+ * (founder 2026-12-16).
  */
 export function SetupSteps({ locale, property }: { locale: string; property: PropertyDetail }) {
   const t = useTranslations("properties.steps");
@@ -28,7 +30,7 @@ export function SetupSteps({ locale, property }: { locale: string; property: Pro
   const [open, setOpen] = useState(false);
   const guidePath = `/${locale}/properties/${property.id}/guide`;
   const completeness = property.guide?.completeness ?? 0;
-  const published = property.guide?.status === "published";
+  if (property.guide?.status === "published") return null;
   const steps: Step[] = [
     {
       key: "details",
@@ -40,20 +42,18 @@ export function SetupSteps({ locale, property }: { locale: string; property: Pro
       key: "calendar",
       done: property.calendarStatus !== "none",
       optional: true,
-      href: "#calendars-title",
+      href: `${propertyTabHref(locale, property.id, "stays")}#calendars-title`,
       body: t("calendarBody"),
     },
     {
       key: "guide",
-      done: published || completeness >= GUIDE_BUILT_AT,
+      done: completeness >= GUIDE_BUILT_AT,
       href: guidePath,
       body: t("guideBody", { percent: completeness }),
     },
-    { key: "publish", done: published, href: guidePath, body: t("publishBody") },
+    { key: "publish", done: false, href: guidePath, body: t("publishBody") },
   ];
-  if (steps.every((step) => step.done)) return null;
-  const next =
-    steps.find((step) => !step.done && !step.optional) ?? steps.find((step) => !step.done);
+  const next = steps.find((step) => !step.done && !step.optional)!;
   const done = steps.filter((step) => step.done).length;
   const folded = done > 0;
 
@@ -85,7 +85,7 @@ export function SetupSteps({ locale, property }: { locale: string; property: Pro
           >
             {t("progress", { done, total: steps.length })}
           </button>
-          {next ? link(next, true) : null}
+          {link(next, true)}
         </div>
       ) : null}
       <ol className="setup-step-list" id={listId} hidden={folded && !open}>

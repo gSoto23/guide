@@ -27,7 +27,7 @@ describe("lifecycle emails (US5)", () => {
       recipientIsNewOwner: false,
       cardRemoved: false,
     });
-    expect(owner.text).toContain("Sigues en el workspace como administrador");
+    expect(owner.text).toContain("Sigues en el espacio de trabajo como administrador");
     expect(owner.text).not.toContain("tarjeta");
     // Spec 034b FR-005: the card leaves with the former owner.
     const moved = { workspaceName: "Casa Marco", newOwnerName: "Lucía", cardRemoved: true };

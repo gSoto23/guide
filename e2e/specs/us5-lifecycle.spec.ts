@@ -31,15 +31,17 @@ test("V15–V17: removal, the owner leaving, and deletion with restore", async (
   await signIn(owner, ownerEmail);
   await expect(owner).toHaveURL(/\/es\/onboarding/);
 
-  // Rename the workspace so it can be typed later (spec 032c: «Espacio de trabajo» in «Cuenta»).
+  // Rename the workspace so it can be typed later, in its own section since 2026-12-16.
   await owner.goto("/es/settings/workspace");
-  await expect(owner).toHaveURL(/\/es\/settings\/account#espacio$/);
-  await owner.getByLabel("Nombre", { exact: true }).fill(workspaceName);
+  await owner.getByRole("button", { name: "Cambiar Nombre" }).click();
+  await expect(owner.getByLabel("Nuevo nombre")).toBeFocused();
+  await owner.getByLabel("Nuevo nombre").fill(workspaceName);
   await owner.getByRole("button", { name: "Guardar" }).click();
   await expect(owner.getByText("Nombre guardado.")).toBeVisible();
 
   // Invite an agent, who joins from the link.
   await owner.goto("/es/settings#equipo");
+  await owner.getByRole("button", { name: "Invitar", exact: true }).click();
   await owner.getByLabel("Correo", { exact: true }).fill(agentEmail);
   await owner.getByRole("button", { name: "Enviar invitación" }).click();
   await expect(owner.getByText(`Invitación enviada a ${agentEmail}`)).toBeVisible();
@@ -55,27 +57,35 @@ test("V15–V17: removal, the owner leaving, and deletion with restore", async (
 
   // V15: the owner removes the agent, who loses access on the next request.
   await owner.reload();
-  await owner.getByRole("button", { name: "Quitar" }).click();
+  await owner.getByRole("button", { name: `Más acciones para ${agentEmail}` }).click();
+  await owner.getByRole("menuitem", { name: "Quitar" }).click();
   // The app's own confirmation (spec 032c FR-026).
   await owner.getByRole("dialog").getByRole("button", { name: "Quitar" }).click();
-  await expect(owner.getByText("ya no forma parte del workspace")).toBeVisible();
+  await expect(owner.getByText("ya no forma parte del espacio de trabajo")).toBeVisible();
   expect((await agent.request.get(`/api/v1/workspaces/${me.lastWorkspaceId}`)).status()).toBe(404);
   await agent.goto("/es/settings");
-  await expect(agent.getByTestId("current-workspace")).toHaveText("Sin workspace: crea uno");
+  await expect(agent.getByTestId("current-workspace")).toHaveText("Sin espacio de trabajo: crea uno");
 
   // V16: the owner can't leave before transferring ownership.
   await owner.goto("/es/settings/account#espacio");
+  await expect(owner).toHaveURL(/\/es\/settings\/workspace$/);
   await expect(owner.getByText("Como dueño, primero transfiere la propiedad")).toBeVisible();
   await expect(owner.getByRole("button", { name: "Salir", exact: true })).toBeDisabled();
   const leave = await owner.request.post(`/api/v1/workspaces/${me.lastWorkspaceId}/leave`);
   expect(leave.status()).toBe(409);
 
   // V17: delete with the typed name, members are told, and the owner restores it.
-  await owner.getByLabel("Nombre del workspace", { exact: true }).fill(workspaceName);
-  await owner.getByRole("button", { name: "Eliminar workspace" }).click();
-  await expect(owner.getByText(/El workspace se eliminará el/)).toBeVisible();
-  await expect(owner.getByRole("heading", { name: "Este workspace se va a eliminar" })).toBeVisible();
+  await owner.getByRole("button", { name: /^Eliminar el espacio de trabajo/ }).click();
+  await expect(owner.getByText(/después se borra para siempre/)).toBeVisible();
+  const remove = owner.getByRole("button", { name: "Eliminar espacio de trabajo", exact: true });
+  await expect(remove).toBeDisabled();
+  await owner.getByLabel("Nombre del espacio de trabajo", { exact: true }).fill(workspaceName);
+  await remove.click();
+  await expect(owner.getByText(/El espacio de trabajo se eliminará el/)).toBeVisible();
+  await expect(
+    owner.getByRole("heading", { name: "Este espacio de trabajo se va a eliminar" }),
+  ).toBeVisible();
   expect(await waitForSubject(ownerEmail, "se eliminará")).toContain(workspaceName);
-  await owner.getByRole("button", { name: "Restaurar workspace" }).click();
-  await expect(owner.getByText("Workspace restaurado.")).toBeVisible();
+  await owner.getByRole("button", { name: "Restaurar espacio de trabajo" }).click();
+  await expect(owner.getByText("Espacio de trabajo restaurado.")).toBeVisible();
 });

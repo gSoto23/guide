@@ -6,7 +6,7 @@ import { latestCodeFor, latestMessageTo, waitForSubject } from "../helpers/mailp
 import { PORTAL_URL } from "../helpers/urls";
 
 /**
- * Spec 026 US2 (T041, quickstart 1–4): the owner fills «Editar datos de la casa» with Portón y caja,
+ * Spec 026 US2 (T041, quickstart 1–4): the owner fills «Datos de la casa» with Portón y caja,
  * both codes, a note that holds a code (warning), Wi-Fi, a Costa Rica address and a pin pasted as
  * coordinates; the overview shows the access with covered codes and the printed address; an
  * «Invitado» sees the page read-only. No Maps key here: the picker shows only its shortcuts. All
@@ -28,6 +28,7 @@ async function expectNoViolations(page: Page, screen: string) {
 async function inviteAgent(browser: Browser, owner: Page): Promise<Page> {
   const email = uniqueEmail("house-agent");
   await owner.goto("/es/settings/members");
+  await owner.getByRole("button", { name: "Invitar", exact: true }).click();
   await owner.getByLabel("Correo", { exact: true }).fill(email);
   await owner.getByRole("radio", { name: /Invitado/ }).check();
   await owner.getByRole("button", { name: "Enviar invitación" }).click();
@@ -71,7 +72,7 @@ test("house data: access and codes, note warning, address, pin, overview, Invita
   const { id } = (await created.json()) as { id: string };
 
   await page.goto(`/es/properties/${id}`);
-  await page.getByRole("link", { name: "Editar datos de la casa ›" }).click();
+  await page.getByRole("link", { name: "Editar acceso y ubicación" }).click();
   await expect(page).toHaveURL(new RegExp(`/es/properties/${id}/details$`));
   await expect(page.getByRole("heading", { name: "Datos de la casa", level: 1 })).toBeVisible();
   // No key on this stage: no map, the shortcuts still work (FR-021).
@@ -111,11 +112,11 @@ test("house data: access and codes, note warning, address, pin, overview, Invita
 
   // Spec 035 FR-016: the «Resumen» tab, not a back link to a sibling tab.
   await page.locator(".property-tabs").getByRole("link", { name: "Resumen" }).click();
-  const summary = page.locator(".house-summary");
+  const summary = page.getByRole("region", { name: "Datos de la casa" });
   await expect(summary).toContainText("Portón y caja");
   await expect(summary).toContainText("2 códigos guardados");
   await expect(summary).toContainText("Zapote, San José, San José, 10105");
-  await expect(summary).toContainText("Con pin en el mapa");
+  await expect(summary).toContainText("con pin en el mapa");
   await expect(summary.getByRole("button", { name: "Ver Código del portón" })).toBeVisible();
   await summary.getByRole("button", { name: "Ver Código del portón" }).click();
   await expect(summary.locator("code")).toHaveText(GATE);
@@ -138,6 +139,6 @@ test("house data: access and codes, note warning, address, pin, overview, Invita
   await expect(agent.getByRole("button", { name: "Guardar" })).toHaveCount(0);
   await expect(agent.getByLabel("Nombre de la red")).toBeDisabled();
   await agent.goto(`/es/properties/${id}`);
-  await expect(agent.locator(".house-summary")).toContainText("Portón y caja");
+  await expect(agent.getByRole("region", { name: "Datos de la casa" })).toContainText("Portón y caja");
   await expect(agent.getByRole("button", { name: /^Ver Código/ })).toHaveCount(0);
 });

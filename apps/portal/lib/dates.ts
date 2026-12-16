@@ -45,3 +45,36 @@ export function formatRange(from: string, to: string, locale: string): string {
       : `${format.format(start)} – ${format.format(end)}`;
   return text.replace(/\.(?= |$)/g, "");
 }
+
+/** The day's parts, with the year only when a date is not in the current one. */
+function nearDay(dates: Date[], now: number): Intl.DateTimeFormatOptions {
+  const year = new Date(now).getFullYear();
+  const { year: shown, ...day } = DAY;
+  return dates.every((date) => date.getUTCFullYear() === year) ? day : { ...day, year: shown };
+}
+
+/** A near date with its weekday: "mar 15 dic" (es), "Tue, Dec 15" (en). */
+export function formatWeekday(value: string, locale: string, now: number = Date.now()): string {
+  const date = calendarDate(value);
+  if (!date) return value;
+  const text = new Intl.DateTimeFormat(locale, { ...nearDay([date], now), weekday: "short" })
+    .format(date)
+    .replace(/\.(?=,| |$)/g, "");
+  return locale === "es" ? text.replace(",", "") : text;
+}
+
+/** A stay's dates without the current year: "13–17 dic" (es), "Dec 13 – 17" (en). */
+export function formatStay(
+  from: string,
+  to: string,
+  locale: string,
+  now: number = Date.now(),
+): string {
+  const start = calendarDate(from);
+  const end = calendarDate(to);
+  if (!start || !end) return `${from} → ${to}`;
+  return new Intl.DateTimeFormat(locale, nearDay([start, end], now))
+    .formatRange(start, end)
+    .replace(/\.(?= |$)/g, "")
+    .replace(/\s/g, "\u00a0");
+}

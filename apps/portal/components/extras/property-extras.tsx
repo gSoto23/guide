@@ -1,15 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
+import { gift, Icon } from "@guidesk/ui";
 import type { ExtraInput, MemberExtra, MemberExtras, PropertyList } from "@guidesk/contracts";
 import { problemOf } from "@/lib/properties-api";
+import { useWide } from "@/lib/use-wide";
 import { useWorkspace } from "@/lib/use-workspace";
 import { blankExtra, ExtraForm, WEEKDAYS } from "./extra-form";
 import { SUGGESTIONS } from "@/lib/extras";
 import { formatMoney } from "@/lib/provider/format";
 import { RowMenu } from "@/components/row-menu";
 import { useConfirm } from "@/components/confirm-dialog";
+import { PageHeader } from "@/components/shell/page-header";
 
 type Suggestion = (typeof SUGGESTIONS)[number];
 
@@ -37,23 +41,26 @@ const nameOf = (extra: Pick<MemberExtra, "name" | "sourceLanguage">, locale: str
 type Editing = { kind: "new"; input: ExtraInput } | { kind: "edit"; extra: MemberExtra } | null;
 
 /**
- * A property's extras (feature 008 US1, screen H-27): suggestions when empty, the form with rules,
- * order, hide, copy to other properties, and delete. Agents see the catalog without actions (FR-005).
+ * A property's extras (feature 008 US1, screen H-27; redesigned 2026-12-16): one row per extra,
+ * suggestions when empty, the form with rules, order, hide, copy to other properties, and delete.
+ * Agents see the catalog without actions (FR-005). On a phone the row itself opens «Editar» (spec
+ * 035 FR-006) and «Agregar un extra» comes after the list.
  */
 export function PropertyExtras({
   locale,
   propertyId,
-  embedded = false,
+  addSlot,
 }: {
   locale: string;
   propertyId: string;
-  /** Inside Extras › Catálogo (spec 032a), under that page's own title. */
-  embedded?: boolean;
+  /** Inside Extras › Lo que ofreces, under that page's own title: where its «Agregar» goes. */
+  addSlot?: HTMLElement | null;
 }) {
   const t = useTranslations("extras");
   const errors = useTranslations("errors");
   const ask = useConfirm();
   const workspace = useWorkspace();
+  const wide = useWide();
   const id = useId();
   const [data, setData] = useState<MemberExtras | null>(null);
   const [editing, setEditing] = useState<Editing>(null);
@@ -61,6 +68,17 @@ export function PropertyExtras({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const lang = locale === "en" ? "en" : "es";
+
+  // When the form closes, the keyboard goes back to what opened it: the row's control or «Agregar».
+  const opener = useRef<string | null>(null);
+  useEffect(() => {
+    if (editing) {
+      opener.current = editing.kind === "edit" ? `${id}-edit-${editing.extra.id}` : `${id}-add`;
+    } else if (opener.current && !busy) {
+      document.getElementById(opener.current)?.focus();
+      opener.current = null;
+    }
+  }, [editing, busy, id]);
 
   const load = useCallback(async () => {
     if (!workspace) return;
@@ -183,8 +201,12 @@ export function PropertyExtras({
     });
   };
 
+  // On a phone the line keeps what sets the extra apart; the form has the rest.
   const rules = (extra: MemberExtra) => {
-    const parts = [t("rules.notice", { hours: extra.leadTimeHours })];
+    const parts: string[] = [];
+    if (wide || extra.leadTimeHours > 0) {
+      parts.push(t("rules.notice", { hours: extra.leadTimeHours }));
+    }
     parts.push(
       extra.weekdays.length === WEEKDAYS.length
         ? t("rules.everyDay")
@@ -192,28 +214,139 @@ export function PropertyExtras({
             days: extra.weekdays.map((day) => t(`weekdayNames.${day}`)).join(", "),
           }),
     );
-    if (extra.turnover) parts.push(t(`rules.${extra.turnover}`));
-    else if (extra.needsDate) {
+    if (extra.turnover) {
+      // «Salida tardía · Salida tardía» would say it twice.
+      const kind = t(`rules.${extra.turnover}`);
+      if (kind.toLowerCase() !== nameOf(extra, locale).trim().toLowerCase()) parts.push(kind);
+    } else if (wide && extra.needsDate) {
       const kind = extra.needsTime ? t("rules.dateTime") : t("rules.date");
       parts.push(
         extra.dateRange === "before_arrival" ? `${kind}, ${t("rules.beforeArrival")}` : kind,
       );
-    } else parts.push(t("rules.noDate"));
+    } else if (wide) parts.push(t("rules.noDate"));
     if (!extra.turnover) parts.push(t("rules.max", { count: extra.maxPerStay }));
     if (extra.preApproved) parts.push(t("rules.preApproved"));
     return parts.join(" · ");
   };
 
-  return (
-    <section aria-labelledby={`${id}-title`} className="extras">
-      {embedded ? (
-        <h2 id={`${id}-title`}>{t("catalogTitle")}</h2>
-      ) : (
-        <>
-          <h1 id={`${id}-title`}>{t("title")}</h1>
-          <p className="muted">{t("intro")}</p>
-        </>
-      )}
+  const embedded = addSlot !== undefined;
+  const someMedia = data.extras.some((extra) => extra.media);
+  const add =
+    canEdit && !editing ? (
+      <button
+        type="button"
+        id={`${id}-add`}
+        className="button button-primary extra-add"
+        onClick={() => setEditing({ kind: "new", input: blankExtra(lang) })}
+      >
+        <span aria-hidden="true">+</span>
+        {t("add")}
+      </button>
+    ) : null;
+
+  const row = (extra: MemberExtra, index: number) => {
+    const name = nameOf(extra, locale);
+    const edit = {
+      type: "button" as const,
+      id: `${id}-edit-${extra.id}`,
+      disabled: busy,
+      onClick: () => setEditing({ kind: "edit", extra }),
+    };
+    const price = (
+      <p className="extra-price">
+        {extra.price === 0 ? t("free") : formatMoney(locale, extra.price, extra.currency)}
+      </p>
+    );
+    return (
+      <li key={extra.id} className="extra-row">
+        {extra.media ? (
+          <img
+            className="extra-thumb"
+            src={extra.media.smallUrl ?? extra.media.url}
+            alt=""
+            width={128}
+            height={76}
+            loading="lazy"
+          />
+        ) : someMedia ? (
+          <span className="extra-thumb">
+            <Icon data={gift} size={24} />
+          </span>
+        ) : null}
+        <div className="extra-text">
+          <div className="extra-name">
+            <h2>
+              {canEdit && !wide ? (
+                <button {...edit} className="extra-open" aria-label={t("editTitle", { name })}>
+                  {name}
+                </button>
+              ) : (
+                name
+              )}
+            </h2>
+            {!extra.visible && <span className="badge badge-neutral">{t("hidden")}</span>}
+          </div>
+          {wide ? null : price}
+          <p className="extra-rules">{rules(extra)}</p>
+        </div>
+        {wide ? price : null}
+        {canEdit && (
+          // Spec 035 R2: «Editar» on the row (the row itself on a phone); the rest in «…».
+          <div className="extra-actions">
+            {wide ? (
+              <button {...edit} className="button button-secondary button-small">
+                {t("edit")}
+              </button>
+            ) : null}
+            <RowMenu
+              label={t("more", { name })}
+              items={[
+                {
+                  label: extra.visible ? t("hide") : t("show"),
+                  disabled: busy,
+                  onSelect: () => toggle(extra),
+                },
+                {
+                  label: t("moveUp", { name }),
+                  disabled: busy || index === 0,
+                  onSelect: () => move(index, -1),
+                },
+                {
+                  label: t("moveDown", { name }),
+                  disabled: busy || index === data.extras.length - 1,
+                  onSelect: () => move(index, 1),
+                },
+                { label: t("copy"), disabled: busy, onSelect: () => setCopying(extra) },
+                {
+                  label: t("delete"),
+                  danger: true,
+                  disabled: busy,
+                  onSelect: () => remove(extra),
+                },
+              ]}
+            />
+          </div>
+        )}
+        {copying?.id === extra.id && (
+          <CopyExtra
+            extra={extra}
+            name={name}
+            propertyId={propertyId}
+            busy={busy}
+            onDone={(count) => {
+              setCopying(null);
+              setMessage({ kind: "success", text: t("copied", { count }) });
+            }}
+            onCancel={() => setCopying(null)}
+            onError={(text) => setMessage({ kind: "error", text })}
+          />
+        )}
+      </li>
+    );
+  };
+
+  const content = (
+    <>
       {!canEdit && <p className="muted">{t("readOnly")}</p>}
       <div role="status" aria-live="polite">
         {message && (
@@ -242,19 +375,7 @@ export function PropertyExtras({
           onSave={(input) => void save(input)}
           onCancel={() => setEditing(null)}
         />
-      ) : (
-        canEdit && (
-          <p>
-            <button
-              type="button"
-              className="button button-primary"
-              onClick={() => setEditing({ kind: "new", input: blankExtra(lang) })}
-            >
-              {t("add")}
-            </button>
-          </p>
-        )
-      )}
+      ) : null}
 
       {data.extras.length === 0 && !editing && (
         <div className="card">
@@ -282,86 +403,32 @@ export function PropertyExtras({
       )}
 
       {data.extras.length > 0 && (
-        <ul className="list-plain extra-list">
-          {data.extras.map((extra, index) => {
-            const name = nameOf(extra, locale);
-            return (
-              <li key={extra.id} className="card extra-row">
-                {extra.media ? (
-                  <img
-                    className="extra-thumb"
-                    src={extra.media.smallUrl ?? extra.media.url}
-                    alt=""
-                    width={640}
-                    height={360}
-                    loading="lazy"
-                  />
-                ) : null}
-                <h2>{name}</h2>
-                <p>
-                  {extra.price === 0 ? t("free") : formatMoney(locale, extra.price, extra.currency)}
-                  {!extra.visible && <span className="badge badge-neutral">{t("hidden")}</span>}
-                </p>
-                <p className="muted">{rules(extra)}</p>
-                {canEdit && (
-                  // Spec 035 R2: «Editar» on the card; the rest in its «…» menu.
-                  <div className="actions">
-                    <button
-                      type="button"
-                      className="button button-secondary button-small"
-                      disabled={busy}
-                      onClick={() => setEditing({ kind: "edit", extra })}
-                    >
-                      {t("edit")}
-                    </button>
-                    <RowMenu
-                      label={t("more", { name })}
-                      items={[
-                        {
-                          label: extra.visible ? t("hide") : t("show"),
-                          disabled: busy,
-                          onSelect: () => toggle(extra),
-                        },
-                        {
-                          label: t("moveUp", { name }),
-                          disabled: busy || index === 0,
-                          onSelect: () => move(index, -1),
-                        },
-                        {
-                          label: t("moveDown", { name }),
-                          disabled: busy || index === data.extras.length - 1,
-                          onSelect: () => move(index, 1),
-                        },
-                        { label: t("copy"), disabled: busy, onSelect: () => setCopying(extra) },
-                        {
-                          label: t("delete"),
-                          danger: true,
-                          disabled: busy,
-                          onSelect: () => remove(extra),
-                        },
-                      ]}
-                    />
-                  </div>
-                )}
-                {copying?.id === extra.id && (
-                  <CopyExtra
-                    extra={extra}
-                    name={name}
-                    propertyId={propertyId}
-                    busy={busy}
-                    onDone={(count) => {
-                      setCopying(null);
-                      setMessage({ kind: "success", text: t("copied", { count }) });
-                    }}
-                    onCancel={() => setCopying(null)}
-                    onError={(text) => setMessage({ kind: "error", text })}
-                  />
-                )}
-              </li>
-            );
-          })}
+        // A row without a photo shows a tile in its place; with no photo at all, no column.
+        <ul className={`list-plain extra-list${someMedia ? " has-photos" : ""}`}>
+          {data.extras.map(row)}
         </ul>
       )}
+      {wide ? null : add}
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <>
+        {wide && addSlot ? createPortal(add, addSlot) : null}
+        {content}
+      </>
+    );
+  }
+  return (
+    <section aria-labelledby={`${id}-title`}>
+      <PageHeader
+        title={t("title")}
+        titleId={`${id}-title`}
+        help={t("intro")}
+        action={wide ? add : null}
+      />
+      {content}
     </section>
   );
 }

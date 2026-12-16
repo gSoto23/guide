@@ -83,6 +83,11 @@ test("Ganancias: the share of a guest's purchase and the payout details (T026, T
   expect(stored).not.toContain("Ana Prueba Mora");
 
   // Deleting the workspace forfeits the unpaid share, and the danger zone says so (E2, FR-041).
-  await page.goto("/es/settings/account#espacio");
-  await expect(page.getByText(/^Tus ganancias tienen ₡563 sin pagar\. Si eliminas el workspace, no se pagarán\.$/)).toBeVisible();
+  await page.goto("/es/settings/workspace");
+  await page.getByRole("button", { name: /^Eliminar el espacio de trabajo/ }).click();
+  await expect(
+    page.getByText(
+      "Tus ganancias tienen ₡563 sin pagar. Si eliminas el espacio de trabajo, no se pagarán.",
+    ),
+  ).toBeVisible();
 });

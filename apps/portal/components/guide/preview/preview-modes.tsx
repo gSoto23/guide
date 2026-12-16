@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId } from "react";
+import { startTransition, useId, useOptimistic } from "react";
 import { useTranslations } from "next-intl";
 import type { GuidePreview } from "@guidesk/contracts";
 import { PREVIEW_VIEW_VALUES } from "@guidesk/contracts/values";
@@ -67,21 +67,31 @@ export function PreviewModes({
       : value === "published"
         ? t("published")
         : t("version", { number: Number(value) });
+  // The chosen guest shows at once, while the page for it loads.
+  const [chosen, setChosen] = useOptimistic(view);
+  const chooseView = (value: PreviewViewValue) =>
+    startTransition(() => {
+      setChosen(value);
+      router.replace(previewHref(base, current, { view: value }), { scroll: false });
+    });
   return (
     <div className="preview-modes">
-      {/* Spec 035 R3: three long names fit a segmented control on a wide screen; a phone gets a
-          select, so nothing is cut or wraps. */}
+      {/* Design system, segmented control: names this long are radios beside the phone (from
+          1024 px) and a select under that, so nothing is cut or covers the preview. */}
       <fieldset className="preview-view-wide">
         <legend>{t("viewAs")}</legend>
-        <div className="segmented">
+        <div className="choices">
           {PREVIEW_VIEW_VALUES.map((value) => (
-            <Choice
-              key={value}
-              href={previewHref(base, current, { view: value })}
-              current={value === view}
-            >
-              {t(`views.${value}`)}
-            </Choice>
+            <label key={value} className="choice">
+              <input
+                type="radio"
+                name={`${viewId}-wide`}
+                value={value}
+                checked={value === chosen}
+                onChange={() => chooseView(value)}
+              />
+              <span>{t(`views.${value}`)}</span>
+            </label>
           ))}
         </div>
       </fieldset>
@@ -89,13 +99,8 @@ export function PreviewModes({
         <label htmlFor={viewId}>{t("viewAs")}</label>
         <select
           id={viewId}
-          value={view}
-          onChange={(event) =>
-            router.replace(
-              previewHref(base, current, { view: event.target.value as PreviewViewValue }),
-              { scroll: false },
-            )
-          }
+          value={chosen}
+          onChange={(event) => chooseView(event.target.value as PreviewViewValue)}
         >
           {PREVIEW_VIEW_VALUES.map((value) => (
             <option key={value} value={value}>

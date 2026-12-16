@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import type { ExtraCurrency, ExtraInput } from "@guidesk/contracts";
 import { MediaUploadButton } from "@/components/guide/media-upload";
@@ -154,6 +154,9 @@ export function ExtraForm({
   const set = <K extends keyof Fields>(key: K, value: Fields[K]) =>
     setFields((current) => ({ ...current, [key]: value }));
   const turnover = fields.when === "early_check_in" || fields.when === "late_checkout";
+  // The form opens above the list, away from the row or the button that opened it.
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -180,7 +183,9 @@ export function ExtraForm({
 
   return (
     <form className="card extra-form" aria-labelledby={`${id}-title`} onSubmit={submit} noValidate>
-      <h2 id={`${id}-title`}>{title}</h2>
+      <h2 id={`${id}-title`} ref={heading} tabIndex={-1}>
+        {title}
+      </h2>
       <label htmlFor={`${id}-lang`}>{t("fields.sourceLanguage")}</label>
       <select
         id={`${id}-lang`}

@@ -290,6 +290,10 @@ or tile on every list page.
   «Calendarios» and «Próximas estadías» move to Estadías. FD 17 hides «Primeros pasos» once only
   optional steps remain. Optional *founder decision* (**new**): on the phone, while a stay is
   active, «Estadía de hoy» comes right after the tabs.
+- **Done since:** on the phone, «Estadía de hoy» comes right after the name while a stay is active
+  (2026-12-15), and «Guía», «Este mes» and «Enlace de la propiedad» come before «Calendarios» and
+  «Próximas estadías» (2026-12-16). Those two stay on this page until the founder decides if they
+  move to Estadías.
 
 #### H6 Constructor de la guía · ok with notes
 - **390:** tabs, «Loft Escazú · Guía», «49 % completa», «Vista previa», «Publicar», «Más», the first
@@ -309,6 +313,8 @@ or tile on every list page.
 - **1280:** the controls on the left and the phone preview on the right.
 - **Why:** Clear on desktop. On the phone the controls fill the whole fold before any preview shows.
 - **Orden propuesto:** FD 21, in the notes.
+- **Fixed on 2026-12-16:** from 1024 px, «Ver como» ran over the phone. It is now one option per
+  row inside its column, and at 1024 px the page no longer scrolls sideways.
 
 #### H8 Estadías y calendario · needs reorder
 - **Calendar, 390:** «Calendario», a four-line intro, the month and «Hoy», the «Propiedad» and

@@ -45,28 +45,40 @@ test("quickstart 3: hosts answer requests", async ({ page, browser }) => {
   // Spec 032a: requests live in Extras › Pedidos, waiting ones first under «Por aprobar».
   await page.goto("/es/extras");
   await expect(page.getByRole("heading", { name: "Extras", level: 1 })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Por aprobar (2)" })).toBeVisible();
-  await expect(
-    page.locator(".request-facts").filter({ hasText: "CanalWhatsApp" }).first(),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Por aprobar", exact: true })).toBeVisible();
+  const tabs = page.getByRole("navigation", { name: "Secciones de Extras" });
+  await expect(tabs.getByRole("link", { name: /^Pedidos.*2 por aprobar$/ })).toBeVisible();
   const pickupRow = page.locator(".request-row").filter({ hasText: "Recogida en el aeropuerto" });
-  // On a phone the status and «Vence» sit under the title, not beside it (staging V2a note 4).
-  const title = await pickupRow.locator(".request-main").boundingBox();
-  const state = await pickupRow.locator(".request-state").boundingBox();
-  expect(state!.y).toBeGreaterThanOrEqual(title!.y + title!.height - 1);
+  await expect(pickupRow).toContainText(/Para\s.+Vence /);
+  // On a phone «Vence» sits under the title, not beside it (staging V2a note 4).
+  const title = await pickupRow.getByRole("heading").boundingBox();
+  const due = await pickupRow.locator(".request-due").boundingBox();
+  expect(due!.y).toBeGreaterThanOrEqual(title!.y + title!.height - 1);
   const cleaningRow = page.locator(".request-row").filter({ hasText: "Limpieza adicional" });
   await pickupRow.getByRole("button", { name: "Aprobar" }).click();
   await expect(page.getByText(/^Aprobado\. El huésped lo ve en la guía/)).toBeVisible();
   await expect(pickupRow).toHaveCount(0);
-  await cleaningRow.getByRole("button", { name: "Rechazar" }).click();
+  // The answered row is gone: the keyboard goes on from the one now in its place.
+  await expect(cleaningRow.getByRole("heading")).toBeFocused();
+  const decline = cleaningRow.getByRole("button", { name: "Rechazar" });
+  await decline.click();
+  await expect(decline).toHaveAttribute("aria-expanded", "true");
+  await cleaningRow.getByRole("button", { name: "Volver" }).click();
+  await expect(decline).toBeFocused();
+  await decline.click();
   await cleaningRow.getByLabel("Sin cupo").check();
   await cleaningRow.getByLabel("Mensaje para el huésped (opcional)").fill("Esa semana no tenemos personal.");
-  await cleaningRow.getByRole("button", { name: "Enviar" }).click();
+  await cleaningRow.getByRole("button", { name: "Enviar rechazo" }).click();
   await expect(page.getByText(/^Rechazado\. El huésped ve el motivo/)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Por aprobar (0)" })).toBeVisible();
+  await expect(page.getByText("No hay pedidos por aprobar.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Por aprobar", exact: true })).toBeFocused();
+  await expect(tabs.getByRole("link", { name: "Pedidos", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Este mes" })).toContainText(
+    /2 pedidos.*1 aprobado.*1 rechazado.*85/,
+  );
 
-  // «Ver aprobados y rechazados» lists both, the latest answer first, with their status.
-  await page.getByRole("button", { name: "Ver aprobados y rechazados" }).click();
+  // «Historial» lists both, the latest answer first, with their status.
+  await page.getByRole("button", { name: "Historial" }).click();
   await expect(page.locator(".request-row")).toHaveCount(2);
   await expect(page.locator(".request-row").first()).toContainText("Rechazado");
   await expect(pickupRow).toContainText("Aprobado");

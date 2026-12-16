@@ -326,19 +326,41 @@ the current mark on each page and the Más sheet.
 - **FR-014**: Every property page MUST show the property's name and seven tabs: Resumen, Guía,
   Vista previa, Estadías, Extras, Compartir, Ajustes, each opening the existing page for that
   house (Estadías opens the calendar filtered to it). The current tab MUST be marked, and the
-  tabs MUST scroll sideways on phones.
+  tabs MUST scroll sideways on phones. *(2026-12-16: the founder moved «Calendarios» and «Próximas
+  estadías» from Resumen to that filtered calendar. They sit under the month, shown only with one
+  house chosen, with every action they had; «Calendarios» is for owners and admins, as before.
+  «Conectar calendario», the failing-calendar email and the old addresses
+  `/properties/{id}#calendars-title` and `#stays-title` open them there. A removed house, which the
+  calendar does not list, keeps «Próximas estadías» on its own page.)*
+*(2026-12-16: the founder approved a new order for Resumen. FR-015 to FR-019 keep their first text,
+and each says what changed. At every width: the header, one notice, the cards, and one card with the
+house's data; from 1024 px nothing sits in a side column, and the three cards share one row from
+1200 px. On a phone «Compartir la guía» comes before «Este mes». A removed house keeps its message,
+«Restaurar», its data to read, and its stays.)*
+
 - **FR-015**: Resumen MUST show the cover, check-in and check-out, Wi-Fi, the access method with
   any code covered, the written address and whether a pin is set, and a link to «Editar datos de
   la casa». Showing a code MUST require step-up, as today, and MUST NOT be offered to invitados.
+  *(2026-12-16: «Datos de la casa» is the only card: «Horarios y capacidad», whose «Editar» opens the
+  facts in place, «Acceso y ubicación», whose «Editar» opens the house-data page, and the plan for
+  owners and admins. A missing value reads «Falta agregarlo» and leads to where it goes; an invitado
+  reads «Sin definir». The time zone's technical name shows only in the form. The cover is small,
+  beside the name, and is one «Editar foto» button.)*
 - **FR-016**: Resumen MUST show a guide card with the state, the number of blocks, the completion
-  and up to three missing items, linking to the guide.
-- **FR-017**: Resumen MUST show the property link with copy and QR.
+  and up to three missing items, linking to the guide. *(2026-12-16: no card. The header says the
+  guide's state, with the plan for owners and admins. One notice shows what a published guide lacks,
+  «Tu guía está publicada, pero va al N %» with up to three topics, and whether it has changes its
+  guests don't see; a complete guide with nothing to publish has none. Until it is published,
+  «Primeros pasos» takes that place. The test chat is in «Vista previa».)*
+- **FR-017**: Resumen MUST show the property link with copy and QR. *(2026-12-16: the card is
+  «Compartir la guía»; a phone shows its buttons without the link's text.)*
 - **FR-018**: Resumen MUST show «Estadía de hoy» for the stay that covers today, with dates,
   channel, guests and its benefits code, linking to the stay; with none, a sentence and a link to
   the house's stays.
 - **FR-019**: Resumen MUST show «Este mes en {casa}»: guide opens, questions the chat answered,
   network purchases with a Benefits code from this house, and, for owners and admins only, the
-  host's share generated from this house.
+  host's share generated from this house. *(2026-12-16: the title is «Este mes»: the house's name is
+  at the top. If the month can't be read, the other two cards share the row.)*
 - **FR-020**: The Ajustes tab MUST hold the house's extras channel override and «Quitar
   propiedad» (today's removal with its warnings). Only roles that may remove properties today may
   remove it.
@@ -366,19 +388,41 @@ the current mark on each page and the Más sheet.
 
 **H10 Extras y pedidos**
 
-- **FR-028**: Extras MUST have two tabs: «Pedidos» and «Catálogo por propiedad».
-- **FR-029**: «Por aprobar (N)» MUST list pending requests oldest first with extra, price,
-  house, date, channel, the guest's note and the time since it arrived, with Aprobar and
-  Rechazar. Rejecting MUST ask for a reason, as today.
+*(2026-12-16: the founder approved a redesign of both tabs. FR-028 to FR-034 keep their first text,
+with what changed in a note after each.)*
+
+- **FR-028**: Extras MUST have two tabs: «Pedidos» and «Catálogo por propiedad». *(2026-12-16: the
+  second is «Lo que ofreces». The tabs sit on the title's line from 1024 px and under it at full
+  width on a phone; both show how many requests wait, nothing at 0; each has its own intro from
+  1024 px. No side column.)*
+- **FR-029**: «Por aprobar (N)» MUST list pending requests oldest first with extra, price, house,
+  date, channel, the guest's note and the time since it arrived, with Aprobar and Rechazar.
+  Rejecting MUST ask for a reason, as today. *(2026-12-16: one row per request inside one white card
+  from 1024 px, about 95 px tall with a note; cards on a phone, without the time since it arrived.
+  The quantity shows only above 1, with the price «c/u», and the channel only when it is email or
+  when both channels are on. «Vence hoy, 6:35 p. m.» on the day, otherwise the short date. «Aprobar»
+  is tinted green. The reason form opens under its row and ends with «Enviar rechazo». The property
+  filter shows with more than one active house. After an answer the keyboard goes on from the
+  request now in its place.)*
 - **FR-030**: «Ver aprobados y rechazados» MUST list decided requests, newest first, with status
-  pills by meaning.
+  pills by meaning. *(2026-12-16: «Historial», beside «Por aprobar (N)» from 1024 px and under the
+  waiting list on a phone, loaded when it first opens.)*
 - **FR-031**: A side card «Cómo te llegan» MUST show and change the workspace's WhatsApp number and
-  email for requests, as today's channel settings do.
+  email for requests, as today's channel settings do. *(2026-12-16: one line under the list says
+  where requests arrive, by one channel, both or none, with «Cambiar en Ajustes». The urgent phone
+  is only in Ajustes.)*
 - **FR-032**: A side card «Este mes» MUST show this month's requests, approved and rejected
-  counts, and the approved amounts per currency.
+  counts, and the approved amounts per currency. *(2026-12-16: one strip above the list from
+  1024 px, and a card under it on a phone.)*
 - **FR-033**: A note MUST say that Guidesk does not charge or take a commission on extras.
-- **FR-034**: «Catálogo por propiedad» MUST let the host pick a house and edit its extras as
-  today.
+  *(2026-12-16: «Guidesk no cobra comisión por los extras.», beside the channel line.)*
+- **FR-034**: «Catálogo por propiedad» MUST let the host pick a house and edit its extras as today.
+  *(2026-12-16: «Lo que ofreces», one white card with a row per extra: photo, name with «Oculto»
+  when hidden, rules, price, «Editar» and «…». Beside extras with a photo, one without shows a
+  neutral tile with an icon; when none has a photo there is no column. The rules don't repeat the
+  name («Salida tardía»). The same rows are in the house's own «Extras» tab. On a phone the row
+  opens «Editar», its rules leave out «Sin anticipación» and what the guest picks, and «Agregar un
+  extra» comes after the list.)*
 
 **Across the screens**
 

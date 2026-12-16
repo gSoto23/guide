@@ -71,19 +71,25 @@ test("quickstart 1 and 2: blank property, zone choice, agent view, and the limit
   await fillCostaRica(owner, "Casa Colibrí");
   await owner.getByRole("button", { name: "Guardar propiedad" }).click();
   await expect(owner.getByRole("heading", { name: "Casa Colibrí", level: 1 })).toBeVisible();
-  await expect(owner.getByText("Lista para la guía")).toBeVisible();
+  await expect(owner.getByText("Guía en borrador")).toBeVisible();
   expect(outside, "requests outside Guidesk").toEqual([]);
 
-  // The owner changes the checkout time; times stay in the property's zone.
-  await owner.getByRole("button", { name: "Editar datos" }).click();
-  await owner.getByLabel(/^Hora de salida/).fill("10:30");
-  await owner.getByRole("button", { name: "Guardar cambios" }).click();
-  await expect(owner.getByText(/Salida 10:30 \(America\/Costa_Rica\)/)).toBeVisible();
+  // The owner changes the checkout time in place. The zone's technical name is in the form only.
+  const facts = owner.getByRole("region", { name: "Datos de la casa" });
+  await expect(facts).not.toContainText("America/Costa_Rica");
+  await facts.getByRole("button", { name: "Editar horarios y capacidad" }).click();
+  await expect(facts.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
+  await facts.getByLabel(/^Hora de salida/).fill("10:30");
+  await facts.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(facts.getByText("Cambios guardados.")).toBeVisible();
+  await expect(facts.getByText("10:30", { exact: true })).toBeVisible();
+  await expect(facts.getByRole("button", { name: "Editar horarios y capacidad" })).toBeFocused();
   const propertyUrl = owner.url();
 
   // An agent of the same workspace views it, without edit controls.
   const agentEmail = uniqueEmail("us1-agent");
   await owner.goto("/es/settings#equipo");
+  await owner.getByRole("button", { name: "Invitar", exact: true }).click();
   await owner.getByLabel("Correo", { exact: true }).fill(agentEmail);
   await owner.getByRole("radio", { name: /Invitado/ }).check();
   await owner.getByRole("button", { name: "Enviar invitación" }).click();
@@ -98,7 +104,8 @@ test("quickstart 1 and 2: blank property, zone choice, agent view, and the limit
   await agent.goto(propertyUrl);
   await expect(agent.getByRole("heading", { name: "Casa Colibrí", level: 1 })).toBeVisible();
   await expect(agent.getByText("Puedes ver esta propiedad")).toBeVisible();
-  await expect(agent.getByRole("button", { name: "Editar datos" })).toHaveCount(0);
+  await expect(agent.getByRole("button", { name: /^Editar/ })).toHaveCount(0);
+  await expect(agent.getByRole("link", { name: /^Editar/ })).toHaveCount(0);
 
   // A second Free house reaches the limit of 2 Free houses (spec 034a), and the list explains it.
   await owner.goto("/es/properties/new/blank");

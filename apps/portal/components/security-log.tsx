@@ -4,20 +4,17 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { SecurityEventPage, SecurityEventView } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
-import { displayLocation } from "@/lib/location";
 import { useMeContext } from "@/lib/me-context";
+import { SecurityEventRow } from "./settings/security-event-row";
+import { SettingRows } from "./settings/setting-rows";
 import { PageHeader } from "./shell/page-header";
-
-/** Events written by Guidesk staff (the admin portal, spec 027), shown as made by Guidesk. */
-const GUIDESK_EVENTS = new Set([
-  "workspace.plan_changed",
-  "workspace.ai_top_up_added",
-  "workspace.ai_top_up_corrected",
-]);
 
 type Tab = "workspace" | "mine";
 
-/** Security log viewer (FR-030, T099): the workspace's events and the user's own account events. */
+/**
+ * Security log viewer (FR-030, T099): the workspace's events and the user's own account events,
+ * every one with its own time, under plain names (founder 2026-12-16).
+ */
 export function SecurityLog({ locale }: { locale: string }) {
   const t = useTranslations("settings.log");
   const context = useMeContext();
@@ -63,14 +60,13 @@ export function SecurityLog({ locale }: { locale: string }) {
         back={{ href: `/${locale}/settings/security`, label: t("back") }}
         title={t("title")}
       />
-      <div role="tablist" className="choices">
+      <div role="group" aria-label={t("title")} className="segmented">
         {(["workspace", "mine"] as const).map((option) => (
           <button
             key={option}
             type="button"
-            role="tab"
-            aria-selected={tab === option}
-            className={`button ${tab === option ? "button-primary" : "button-secondary"}`}
+            aria-pressed={tab === option}
+            className="button"
             onClick={() => setTab(option)}
           >
             {option === "workspace" ? t("workspaceTab") : t("mineTab")}
@@ -84,30 +80,16 @@ export function SecurityLog({ locale }: { locale: string }) {
       ) : events.length === 0 ? (
         <p className="muted">{t("empty")}</p>
       ) : (
-        <ul className="event-list">
+        <SettingRows label={t("title")}>
           {events.map((event) => (
-            <li key={event.id} className="card">
-              <strong>{event.type}</strong>
-              {event.outcome !== "success" ? ` · ${event.outcome}` : ""}
-              <br />
-              <span className="muted">
-                {new Date(event.occurredAt).toLocaleString(locale)}
-                {tab === "workspace"
-                  ? ` · ${
-                      event.actor
-                        ? event.actor.name || event.actor.email
-                        : // Plan changes and top-ups come from Guidesk staff, whose name stays hidden.
-                          GUIDESK_EVENTS.has(event.type)
-                          ? t("guidesk")
-                          : t("unknownActor")
-                    }`
-                  : ""}
-                {event.userAgentFamily ? ` · ${event.userAgentFamily}` : ""}
-                {event.approxLocation ? ` · ${displayLocation(event.approxLocation)}` : ""}
-              </span>
-            </li>
+            <SecurityEventRow
+              key={event.id}
+              locale={locale}
+              event={event}
+              withActor={tab === "workspace"}
+            />
           ))}
-        </ul>
+        </SettingRows>
       )}
       {cursor ? (
         <button type="button" className="button button-secondary" onClick={() => void load(cursor)}>

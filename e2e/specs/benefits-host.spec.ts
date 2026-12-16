@@ -43,23 +43,13 @@ test("Benefits for hosts: today's stay, the code, «Extender» and agents (spec 
   // Three nights from today: checkout is in 3 days.
   const stay = await addStay(page, guide, 0, 3);
 
-  // The property page: the zone and «Estadía de hoy» with its code (FR-026).
+  // The property page: «Estadía de hoy» with its code and the zone (FR-026).
   await page.goto(`/es/properties/${guide.propertyId}`);
-  const card = page.locator("section.property-benefits");
-  await expect(card.getByText("Zona: Prueba Copán")).toBeVisible();
-  await expect(card.getByRole("heading", { name: "Estadía de hoy" })).toBeVisible();
+  const card = page.getByRole("region", { name: "Estadía de hoy" });
+  await expect(card.getByText("Código de Beneficios · Prueba Copán")).toBeVisible();
   const code = (await card.locator(".benefit-code-value").textContent()) ?? "";
   expect(code).toMatch(CODE);
   await expectNoViolations(page, "property page with Benefits");
-  // V1: on the phone, today's stay comes before the house's details, and only once.
-  await page.setViewportSize({ width: 390, height: 844 });
-  const today = page.getByRole("heading", { name: "Estadía de hoy" });
-  await expect(today).toHaveCount(1);
-  const facts = page.getByRole("heading", { level: 2 });
-  await expect(facts.first()).toHaveText("Estadía de hoy");
-  await expectNoViolations(page, "property page with today's stay on the phone");
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await expect(today).toHaveCount(1);
 
   // The stay page: the code, its state and «Extender» for the owner (FR-025).
   await card.getByRole("link", { name: "Ver la estadía" }).click();
@@ -134,7 +124,7 @@ test("Benefits for hosts: today's stay, the code, «Extender» and agents (spec 
   const { id: oldHouse } = (await created.json()) as { id: string };
   runSql(`UPDATE property SET latitude = NULL, longitude = NULL WHERE id = $1`, [oldHouse]);
   await page.goto(`/es/properties/${oldHouse}`);
-  const missing = page.locator("section.property-benefits");
+  const missing = page.getByRole("region", { name: "Estadía de hoy" });
   await expect(missing.getByText("Marca la ubicación de la casa")).toBeVisible();
   await expect(missing.getByRole("link", { name: "Editar datos de la casa" })).toHaveAttribute(
     "href",

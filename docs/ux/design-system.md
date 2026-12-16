@@ -265,7 +265,7 @@ gives each one a single pattern; a page uses the pattern, not its own copy.
 
 | Pattern | Rule | Code |
 |---|---|---|
-| **Buttons** | One filled `.button-primary` per screen. A bare `button` or `.button` is secondary (white, border, green text). `.button-small` is 36 px for rows and toolbars. Page deletes use `.button-danger-quiet` (red text, no fill); the filled `.button-danger` is only the confirm dialog's confirm. Disabled is a flat gray. | `globals.css` |
+| **Buttons** | One filled `.button-primary` per screen. A bare `button` or `.button` is secondary (white, border, green text). `.button-small` is 36 px for rows and toolbars. Page deletes use `.button-danger-quiet` (red text, no fill); the filled `.button-danger` is only the confirm dialog's confirm. `.button-tint` (soft green) is only for «Aprobar» on Extras › Pedidos, and the secondary buttons in Extras' rows are white (2026-12-16). Disabled is a flat gray. | `globals.css` |
 | **Row menu «…»** | Rare or destructive row actions go in one «Más acciones» menu: a `role="menu"` with arrow keys, Home and End, Escape and outside click; it flips up near the bottom; danger items ask through the app's confirm dialog. | `components/row-menu.tsx` |
 | **Segmented control** | Two to four short options on one line, 34 px, gray track, the chosen one a white pill. More or longer options become a select (phone) or radios (desktop), as in the guide preview's «Ver como». | `div.segmented` |
 | **Filter bar** | Every list's filters sit in one labelled group above the list (search, selects, segmented, «Incluir demo»). On admin pages «Incluir demo» means the same everywhere: ticked, the list and every count and total include the demo; exports and payouts never do. | `components/filter-bar.tsx`, `admin/demo.tsx` |
@@ -274,7 +274,7 @@ gives each one a single pattern; a page uses the pattern, not its own copy.
 | **Money** | Colones as «₡12 500» (`formatColones`), dollars as «USD 85» or «USD 8,23» (`formatUsd`); catalogs never write the currency themselves. | `lib/provider/format.ts` |
 | **Chart** | The opens chart has a y axis with round steps, gridlines, today's point dashed and labelled «Hoy (parcial)», and «Ver como tabla». | `analytics/daily-line-chart.tsx` |
 | **Tables** | From 1024 px a list is a table in a white card: 48 px rows, text left, numbers and dates right (`.num`), the row's actions at its end (`.row-actions`). A phone shows the same rows as stacked cards. | `.data-table`, `.ledger-table` |
-| **Dense rows** | Extras requests and Versiones are one row per item from 1024 px (`.row-list`); on a phone a request shows its facts as a label and value grid with «Vence» next to the status. | `.row-list`, `.request-facts` |
+| **Dense rows** | Preguntas and Versiones are one row per item from 1024 px (`.row-list`). Extras' requests and extras are rows inside one white card from 1024 px, their columns in line from row to row; on a phone a request is its own card, and an extra's row opens «Editar» (2026-12-16). | `.row-list`, `.request-list`, `.extra-list` |
 | **List and detail** | Admin lists with a detail (Comercios, Compras) put the filters above both panes; from 1024 px the list and the detail sit side by side and both scroll on their own; a phone shows one at a time with «Volver a la lista». | `.list-detail` |
 
 ### 5.2 More shared patterns (spec 036a, UX V2b portal)
@@ -288,7 +288,7 @@ gives each one a single pattern; a page uses the pattern, not its own copy.
 | **Form section** | A long form is split into sections: the title (20 px) and a short description beside the fields from 1024 px (`17.5rem` column), above them on a phone, with the fields in a white card. | `components/form-section.tsx` |
 | **Link row** | A link that stands on its own line («Ver en Preguntas ›», «Cambiar en Ajustes ›») is a 44 px tap target. | `.link-row` |
 | **Settings index** | «Ajustes» is a list of sections (Asistente, Plan, Equipo, Cuenta, Seguridad), each its own page with a back link; from 1024 px the list stays beside the open section. Each role sees only its sections. | `settings/settings-list.tsx`, `settings/settings-frame.tsx` |
-| **Narrow side lists** | Label and value lists in a side column narrower than 22.5rem put the label above the value; a phone number or a code breaks only when a whole line can't hold it. | `.facts-list`, `.channel-summary` (container query) |
+| **Narrow side lists** | Label and value lists in a side column narrower than 22.5rem put the label above the value; a phone number or a code breaks only when a whole line can't hold it. | `.facts-list` (container query) |
 | **Width-scoped recommendation** | When the recommended choice depends on the screen («A mano» on a phone), the mark and the filled button are scoped with `-phone` and `-wide` classes, so each width shows one filled button. | `.button-primary-phone`, `.button-primary-wide` |
 
 ### 5.3 Guest guide patterns (spec 036b, UX V2b guide)

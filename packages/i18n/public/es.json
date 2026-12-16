@@ -47,13 +47,13 @@
       "lead": "La guía de tu propiedad y un asistente que contesta a tus huéspedes a cualquier hora, en su idioma. Lo delicado te lo pasa a ti.",
       "cta": "Empieza gratis",
       "demo": "Ver una guía de ejemplo",
-      "shotAlt": "La guía de una casa de ejemplo en un teléfono: las instrucciones de check-in con el acceso, la red de Wi-Fi con un botón para copiarla y cómo llegar."
+      "shotAlt": "La guía de una casa de ejemplo en un teléfono: la llegada con el check-in, el Wi-Fi y cómo llegar, y el código de Beneficios."
     },
     "guide": {
       "title": "La guía.",
       "titleMore": "En cualquier teléfono.",
       "text": "Wi-Fi, llegada, normas y salida en una página que abre al instante, incluso con poca señal. Sin app.",
-      "wifiAlt": "La guía más abajo: la red de Wi-Fi con un botón para copiarla, la dirección con Google Maps, Waze y Uber, y el código de Guidesk Benefits.",
+      "wifiAlt": "La misma guía con el Wi-Fi abierto: el nombre de la red y un botón para copiarlo.",
       "sectionAlt": "La sección Bienvenida y check-in, con el código de la caja de llaves protegido."
     },
     "assistant": {

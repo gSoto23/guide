@@ -370,7 +370,9 @@ código»). Create the three houses.
 
 - **FR-023**: The preview MUST offer «Ver como»: Huésped con enlace de estadía, Enlace de la
   propiedad, Fuera de una estadía. It also offers the guide's languages, and shows unpublished
-  changes.
+  changes. *(2026-12-16: the founder renamed the three options to «Huésped durante su estadía»,
+  «Cualquiera con el QR de la casa» and «Huésped que ya se fue». What each one shows is the same.
+  Beside the phone, from 1024 px, they are radios, one per row; under that, a select.)*
 - **FR-024**: Only the stay-link view MUST show the access code slots, masked. The preview never
   returns a code's value. The other views show the access method only.
 - **FR-025**: The test chat MUST show the question and answer as bubbles, with a chip for the

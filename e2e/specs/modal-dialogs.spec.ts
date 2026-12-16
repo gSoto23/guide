@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { runSql } from "../helpers/db";
 import { publishGuide, signIn, uniqueEmail } from "../helpers/guest";
@@ -10,6 +11,19 @@ import { expectNoViolations } from "../helpers/staff";
  * focus on its title; Escape and «Cancelar» close it and focus goes back to the button that asked;
  * a code confirms it and the action goes on. Fictional accounts only.
  */
+
+/** The code an authenticator app shows now for a setup key (RFC 6238: SHA-1, 30 s, 6 digits). */
+function totpCode(key: string) {
+  const bits = [...key.replaceAll("=", "")]
+    .map((char) => "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(char).toString(2).padStart(5, "0"))
+    .join("");
+  const secret = Buffer.from((bits.match(/.{8}/g) ?? []).map((byte) => Number.parseInt(byte, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const hash = createHmac("sha1", secret).update(counter).digest();
+  const offset = hash[19]! & 15;
+  return String((hash.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, "0");
+}
 
 /** Moves the session's last confirmation 11 minutes back, past the 10-minute window. */
 function ageConfirmation(email: string) {
@@ -62,6 +76,22 @@ test("the step-up dialog opens in view on a phone, and closes back to its button
   await again.getByRole("button", { name: "Confirmar" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText("Agrega esta clave en tu app de autenticación:")).toBeVisible();
+
+  // Once the app is on, its row says so and offers nothing: a second setup is always refused.
+  const row = page.locator(".setting-row").filter({ has: page.locator(".security-code") });
+  await page
+    .getByLabel("Código de 6 dígitos")
+    .fill(totpCode((await row.locator(".security-code").textContent()) ?? ""));
+  await row.getByRole("button", { name: "Confirmar" }).click();
+  const result = page.locator(".section-message");
+  await expect(result).toHaveText("App de autenticación activada.");
+  await expect(result).toBeFocused();
+  for (const visit of ["after the setup", "on a new visit"]) {
+    if (visit === "on a new visit") await page.reload();
+    const on = page.locator(".setting-row").filter({ hasText: "App de autenticación" });
+    await expect(on.getByText("Activada", { exact: true }), visit).toBeVisible();
+    await expect(on.getByRole("button"), visit).toHaveCount(0);
+  }
 });
 
 /**

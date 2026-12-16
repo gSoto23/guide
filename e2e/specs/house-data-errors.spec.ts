@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { signIn, uniqueEmail } from "../helpers/guest";
 
 /**
- * Spec 026 US2, «Editar datos de la casa» errors and edge cases (FR-017, FR-018): the error summary
+ * Spec 026 US2, «Datos de la casa» errors and edge cases (FR-017, FR-018): the error summary
  * counts the fields in words; a health center's phone without its name is caught before saving; an
  * API field error shows by the field; a note of 200 emoji fits, as the counter says; a code the
  * new method doesn't use can be deleted; and a save over someone else's shows the conflict. All
@@ -113,7 +113,7 @@ test("house data: error summary, health center name, note limit, unused code, co
 
   // Spec 035 FR-016: the «Resumen» tab, not a back link to a sibling tab.
   await page.locator(".property-tabs").getByRole("link", { name: "Resumen" }).click();
-  const overview = page.locator(".house-summary");
+  const overview = page.getByRole("region", { name: "Datos de la casa" });
   await expect(overview).toContainText("Código de portón");
   await expect(overview).toContainText("1 código guardado");
   await expect(overview.getByRole("button", { name: "Ver Código de la caja" })).toHaveCount(0);

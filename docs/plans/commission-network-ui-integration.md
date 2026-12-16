@@ -658,6 +658,15 @@ with the stay's data. Portal routes sit under `/{locale}`.
 - **Changed by the founder on 2026-12-15 (V1):** on the phone, while a stay is active, «Estadía de
   hoy» goes right after the tabs and the house's name, before the photo and the facts. The desktop
   keeps it in the side column.
+- **On the phone, since 2026-12-16:** «Guía», «Este mes» and «Enlace de la propiedad» come before
+  «Calendarios» and «Próximas estadías» (`visual-review.md` H5).
+- **Moved by the founder on 2026-12-16:** «Calendarios» and «Próximas estadías» leave Resumen for
+  the house's calendar (`/calendar?propertyId=`), under the month; «Estadía de hoy» stays.
+- **Redesigned 2026-12-16 (founder):** no side column. The header (small cover, back link, name, the
+  guide's state and the plan; «Ver como huésped» on a desktop), one notice (what a published guide
+  lacks or has unpublished; until it is published, «Primeros pasos»), «Estadía de hoy», «Este mes»
+  and «Compartir la guía» as equal cards, and one «Datos de la casa» card with the plan. This
+  replaces points 1 and 3 to 7 above and the two phone notes.
 - **Tab routes:**
 
   | Tab | Route |
@@ -773,7 +782,9 @@ with the stay's data. Portal routes sit under `/{locale}`.
   test chat.
 - **Structure:**
   1. «Casa Colibrí · Vista previa» and «Muestra los cambios sin publicar».
-  2. «Ver como»: Huésped con enlace de estadía, Enlace de la propiedad, Fuera de una estadía.
+  2. «Ver como»: Huésped durante su estadía, Cualquiera con el QR de la casa, Huésped que ya se
+     fue (the founder's names of 2026-12-16): radios beside the phone on a desktop, a select on a
+     phone.
   3. Idioma: Español, English.
   4. «Probar el chat»: question, answer and source chip; «Escribe una pregunta de prueba». These
      questions do not count against the plan's reply cap. They have a small cap of their own
@@ -852,6 +863,9 @@ with the stay's data. Portal routes sit under `/{locale}`.
 - **Phone:** the tabs; side cards under the list.
 - **Desktop:** the list (two thirds) and the side (one third).
 - **Conflicts:** C1, C3, C10.
+- **Redesigned 2026-12-16 (founder):** no side column; tabs «Pedidos» and «Lo que ofreces»; «Este
+  mes» as one strip, «Por aprobar» and «Historial», one row per request and per extra. The rules are
+  in spec 032a, FR-028 to FR-034.
 
 #### H11 Compartir y material impreso
 - **Route:** `/{locale}/properties/{propertyId}/share` (kept). The PDF replaces `/share/poster`.
@@ -944,6 +958,11 @@ with the stay's data. Portal routes sit under `/{locale}`.
 - **New:** `PlanPerPropertyList` (mixed plans), `CardOnFileRow` (n8), the tone segmented control.
 - **Phone:** cards stacked.
 - **Desktop:** two columns, as drawn.
+- **Redesigned 2026-12-16 (founder):** a list of seven sections in two groups, each its own page with
+  one row per setting; from 1024 px the list stays beside the section. Contacts and who to notify
+  leave Asistente for «Contactos y avisos», and «Espacio de trabajo» leaves Cuenta. This replaces
+  points 1 to 5, the phone and the desktop above; see specs 032c FR-011 to FR-018 and 036a FR-016 to
+  FR-018 and FR-032.
 - **Conflicts:** C1 · **Questions:** Q6.
 
 ### Provider panel

@@ -24,6 +24,7 @@ async function signInWithEmail(page: Page, email: string) {
 
 async function inviteFromTeamPage(page: Page, email: string, role: "Invitado" | "Administrador") {
   await page.goto("/es/settings/members");
+  await page.getByRole("button", { name: "Invitar", exact: true }).click();
   await page.getByLabel("Correo", { exact: true }).fill(email);
   await page.getByRole("radio", { name: new RegExp(role) }).check();
   await page.getByRole("button", { name: "Enviar invitación" }).click();

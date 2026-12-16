@@ -2,8 +2,8 @@ import { setRequestLocale } from "next-intl/server";
 import { PropertyFacts } from "@/components/properties/property-facts";
 
 /**
- * A house's Resumen (spec 032a US3, screen H5): the facts, the house data, listing content,
- * calendars and stays, with the guide, today's stay, this month and the property link beside them.
+ * A house's Resumen (spec 032a US3, screen H5; founder 2026-12-16): the header, one notice, today's
+ * stay, the month and the guide's link, then the house's data.
  */
 export default async function PropertyPage({
   params,

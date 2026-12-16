@@ -1,0 +1,121 @@
+import { expect, test, type Page } from "@playwright/test";
+import { runSql } from "../helpers/db";
+import { addExtra, costaRicaDay, enableRequestChannels, seedRequest } from "../helpers/extras";
+import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
+import { expectFits, LAYOUT_WIDTHS } from "../helpers/layout";
+import { drawnPhoto } from "../helpers/photo";
+
+/**
+ * Extras' two tabs, redesigned 2026-12-16 (spec 032a FR-028 to FR-034, spec 035 FR-031 and FR-036),
+ * at six widths in both languages: nothing cut, no sideways scroll, no axe violation, and one row
+ * per request on desktop. A request was 541 px tall at 1440 px beside the old side column; the
+ * height limits keep that from coming back unnoticed. Fictional data.
+ */
+/** The tallest allowed row or card, by width: a long name, a time and a note included. */
+const REQUEST_LIMIT: Record<(typeof LAYOUT_WIDTHS)[number], number> = {
+  320: 320,
+  375: 300,
+  800: 300,
+  1024: 180,
+  1280: 150,
+  1440: 150,
+};
+
+async function heights(page: Page, selector: string): Promise<number[]> {
+  return page
+    .locator(selector)
+    .evaluateAll((rows) => rows.map((row) => Math.round(row.getBoundingClientRect().height)));
+}
+
+test("Extras fits six widths in both languages, with one short row per request", async ({
+  page,
+}) => {
+  test.setTimeout(400_000);
+  await signIn(page, uniqueEmail("extras-layout"));
+  const guide = await publishGuide(page);
+  const other = await publishGuide(page, { name: "Casa Tucán de la Montaña" });
+  await enableRequestChannels(page, guide);
+  const stay = await addStay(page, guide, 0, 4);
+  const otherStay = await addStay(page, other, 0, 4);
+  // A name for «Aprobado por …»: the made-up address is longer than a phone's line.
+  runSql(
+    `UPDATE "user" SET name = 'Daniela Rojas' WHERE id IN
+       (SELECT user_id FROM membership WHERE workspace_id = $1)`,
+    [guide.workspaceId],
+  );
+  runSql("UPDATE stay SET guest_name = 'Valeria' WHERE id = $1", [stay.id]);
+  runSql("UPDATE stay SET guest_name = 'Maximiliano Fernández' WHERE id = $1", [otherStay.id]);
+  const cleaning = { es: "Limpieza extra", en: "Extra cleaning" };
+  const note = "Por la mañana, si es posible.";
+  seedRequest(guide, stay.id, { name: cleaning, price: 30, date: costaRicaDay(1), note });
+  seedRequest(other, otherStay.id, {
+    name: { es: "Traslado al aeropuerto Juan Santamaría", en: "Transfer to the San José airport" },
+    price: 45_000,
+    currency: "CRC",
+    date: costaRicaDay(2),
+    time: "15:30",
+    quantity: 2,
+    note,
+    channel: "email",
+  });
+  seedRequest(guide, stay.id, {
+    name: cleaning,
+    price: 35,
+    note,
+    status: "declined",
+    reason: { code: "other", text: "Esa semana no tenemos personal." },
+  });
+  seedRequest(guide, stay.id, { name: cleaning, price: 35, status: "confirmed" });
+  for (const name of ["Traslado al aeropuerto", "Salida tardía"]) {
+    await addExtra(page, guide, { name: { es: name }, price: 85, needsDate: true });
+  }
+
+  // One extra with a photo and one without.
+  await page.goto(`/es/extras/catalog?propertyId=${guide.propertyId}`);
+  const photoRow = page.locator(".extra-row").filter({ hasText: "Traslado al aeropuerto" });
+  await photoRow.getByRole("button", { name: /^Editar/ }).click();
+  await page.locator(".extra-form input[type=file]").setInputFiles({
+    name: "traslado.jpg",
+    mimeType: "image/jpeg",
+    buffer: await drawnPhoto(page),
+  });
+  await expect(page.locator(".extra-form img")).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Guardar" }).click();
+  await expect(photoRow.locator("img")).toBeVisible();
+
+  for (const locale of ["es", "en"]) {
+    for (const width of LAYOUT_WIDTHS) {
+      const where = (tab: string) => `/${locale}${tab} at ${width} px`;
+      const wide = width >= 1024;
+      await page.setViewportSize({ width, height: wide ? 900 : 812 });
+      await page.goto(`/${locale}/extras`);
+      await expect(page.locator(".request-row")).toHaveCount(2);
+      await expect(page.locator(".requests-month li")).toHaveCount(4);
+      await expectFits(page, where("/extras"));
+      const limit = REQUEST_LIMIT[width];
+      for (const height of await heights(page, ".request-row")) {
+        expect(height, `${where("/extras")}: a request's height`).toBeLessThanOrEqual(limit);
+      }
+      await page.getByRole("button", { name: locale === "es" ? "Historial" : "History" }).click();
+      await expect(page.locator(".request-row .badge").first()).toBeVisible();
+      await expect(page.locator(".request-row")).toHaveCount(wide ? 2 : 4);
+      await expectFits(page, where("/extras, history"));
+
+      await page.goto(`/${locale}/extras/catalog?propertyId=${guide.propertyId}`);
+      const rows = page.locator(".extra-row");
+      await expect(rows).toHaveCount(2);
+      await expect(page.locator(".tab-count")).toHaveText("2");
+      await expectFits(page, where("/extras/catalog"));
+      // The row without a photo shows a tile as big as the photo, so the names stay in line.
+      await expect(rows.nth(1).locator("img")).toHaveCount(0);
+      const thumbs = await page.locator(".extra-thumb").evaluateAll((boxes) =>
+        boxes.map((box) => `${box.clientWidth}×${box.clientHeight}`),
+      );
+      expect(thumbs).toEqual([thumbs[0], thumbs[0]]);
+      const lefts = await page
+        .locator(".extra-text")
+        .evaluateAll((texts) => texts.map((text) => Math.round(text.getBoundingClientRect().left)));
+      expect(new Set(lefts).size, `${where("/extras/catalog")}: names in line`).toBe(1);
+    }
+  }
+});

@@ -446,6 +446,9 @@ conditions as the phone review.
   aligned with the row's text.
 - **FR-031**: On desktop, Preguntas, Extras requests and Versiones MUST show items as rows about
   56 px tall; on phone they stay cards, with a request's status and «Vence» under its title.
+  *(2026-12-16: an Extras request is a row about 95 px tall with its note; `extras-layout.spec.ts`
+  limits the height. It had grown to 541 px at 1440 px beside the side column, which is gone; see
+  spec 032a FR-029.)*
 - **FR-032**: Preguntas MUST group pending questions with the same normalized text across the
   account's houses (V2a-2), showing «N veces · M casas», one «Responder» and one «Descartar».
 - **FR-033**: Answering a group MUST add the answer, in one step, to the block of the chosen kind in
@@ -457,7 +460,8 @@ conditions as the phone review.
   on its own, show a centred empty state, and show no detail placeholder when the list is empty;
   on phone the detail is its own view with a back control.
 - **FR-036**: Extras requests on phone MUST show their fields as a key-value grid with the
-  deadline next to the status.
+  deadline next to the status. *(2026-12-16: replaced by the card in spec 032a FR-029: name and
+  price, «Para» and «Vence», the house and stay, the note, and both buttons at full width.)*
 
 **Reply month and phone width**
 

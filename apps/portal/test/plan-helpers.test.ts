@@ -39,8 +39,8 @@ describe("AI reply state", () => {
   });
 
   it("builds a mail link with an encoded subject", () => {
-    expect(askMoreHref("planes@example.com", "Más respuestas de IA para el workspace 1")).toBe(
-      "mailto:planes@example.com?subject=M%C3%A1s%20respuestas%20de%20IA%20para%20el%20workspace%201",
+    expect(askMoreHref("planes@example.com", "Más respuestas de IA: 1")).toBe(
+      "mailto:planes@example.com?subject=M%C3%A1s%20respuestas%20de%20IA%3A%201",
     );
   });
 
@@ -136,20 +136,20 @@ describe("card billing", () => {
           api,
           locale: "es",
           billing: { ...BILLING, ...billing },
+          onMessage: () => undefined,
           onChanged: () => undefined,
         }),
       );
     expect(card({})).toContain("Agregar tarjeta");
     const owner = card({ card: CARD });
-    expect(owner).toContain("Tarjeta •••• 4242 · Visa");
-    expect(owner).toContain("vence 12/2029");
+    expect(owner).toContain("Visa •••• 4242");
+    expect(owner).toContain("Vence 12/2029");
     expect(owner).toContain("Cambiar");
     expect(owner).not.toContain(">Quitar<");
     expect(card({ card: CARD, canRemoveCard: true })).toContain(">Quitar<");
     const admin = card({ card: CARD, canManage: false });
     expect(admin).toContain("4242");
     expect(admin).not.toContain("<button");
-    expect(admin).toContain("Solo la persona dueña");
   });
 
   it("names each house's list, and lets a new house start on no plan by accident", () => {

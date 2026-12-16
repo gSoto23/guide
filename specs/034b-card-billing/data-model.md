@@ -135,7 +135,7 @@ API's admin guard and step-up come first.
 | Data | Kept |
 |---|---|
 | A card's token | Until the gateway deletes it (at replace, removal, ownership change or purge) |
-| Brand and last four digits | With the account |
+| The saved card's brand and last four digits | With the account |
 | Days and prices | With the account |
-| Charges, lines and attempts | After the account, without its ID or house names |
+| Charges, lines and attempts | After the account, without its ID or house names. A paid charge keeps the brand and last four digits of the card that paid, and a waived one keeps the staff's note |
 | Card-save tries | 90 days |

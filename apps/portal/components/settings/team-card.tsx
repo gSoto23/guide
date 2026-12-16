@@ -1,17 +1,23 @@
 "use client";
 
-import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { Invitation, InvitationList, MemberList } from "@guidesk/contracts";
 import { ApiError, apiFetch } from "@/lib/api";
+import { useMeContext } from "@/lib/me-context";
 import type { StepUpMethod } from "@/lib/step-up";
 import type { CurrentWorkspace } from "@/lib/use-workspace";
 import { useStepUp } from "@/lib/use-step-up";
 import { Avatar } from "@/components/avatar";
 import { useConfirm } from "@/components/confirm-dialog";
 import { EmailText } from "@/components/email-text";
+import { LoadingSkeleton } from "@/components/loading-skeleton";
+import { RowMenu } from "@/components/row-menu";
 import { StepUpDialog } from "@/components/step-up-dialog";
+import { SectionHeader } from "./section-header";
+import { SectionMessage, type SectionNotice } from "./section-message";
+import { MoreRow, SettingRow, SettingRows } from "./setting-rows";
 
 const KNOWN_ERRORS = new Set([
   "forbidden",
@@ -26,30 +32,34 @@ const KNOWN_ERRORS = new Set([
   "workspace_pending_deletion",
 ]);
 
+/** Days until a moment, for «vence en 5 días»: 7 just after inviting, 1 on the last day. */
+function daysUntil(iso: string): number {
+  return Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
+}
+
 /**
- * «Equipo» in Ajustes (spec 032c US2; FR-016, FR-018, FR-025 of the first spec): invite with a
- * step-up, the members with their roles, and the invitations, plus what an invitado can't do.
- * Removing someone asks with the app's dialog. Owners and admins only.
+ * «Equipo» in Ajustes (spec 032c US2; FR-016, FR-018, FR-025 of the first spec; founder
+ * 2026-12-16): the people and the pending invitations in one list, each with its role and a «…»
+ * menu, «Invitar» with its form and step-up, and what an invitado can't do. Removing someone asks
+ * with the app's dialog. Owners and admins only.
  */
-export function TeamCard({
-  locale,
-  workspace,
-  userId,
-}: {
-  locale: string;
-  workspace: CurrentWorkspace;
-  userId: string;
-}) {
+export function TeamCard({ locale, workspace }: { locale: string; workspace: CurrentWorkspace }) {
   const t = useTranslations("team");
+  const common = useTranslations("common");
   const errors = useTranslations("errors");
   const ask = useConfirm();
   const id = useId();
-  const [members, setMembers] = useState<MemberList["members"]>([]);
+  const userId = useMeContext()?.me?.user.id;
+  const [members, setMembers] = useState<MemberList["members"] | null>(null);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [email, setEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<"admin" | "agent">("agent");
+  const [inviting, setInviting] = useState(false);
+  const [past, setPast] = useState(false);
+  const inviteButton = useRef<HTMLButtonElement>(null);
+  const emailInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ kind: "info" | "error"; text: string } | null>(null);
+  const [message, setMessage] = useState<SectionNotice | null>(null);
   const [stepUp, setStepUp] = useState<{ methods: StepUpMethod[]; retry: () => void } | null>(null);
   const base = `/api/v1/workspaces/${workspace.workspaceId}`;
   const memberActions = useStepUp();
@@ -64,12 +74,31 @@ export function TeamCard({
   }, [base]);
 
   useEffect(() => {
-    void refresh().catch(() => undefined);
-  }, [refresh]);
+    refresh().catch(() => setMessage({ kind: "error", text: errors("internal_error") }));
+  }, [refresh, errors]);
+
+  // The focus goes to the form with «Invitar», and back to it when the form closes.
+  const wasInviting = useRef(false);
+  useEffect(() => {
+    if (inviting) emailInput.current?.focus();
+    else if (wasInviting.current) inviteButton.current?.focus();
+    wasInviting.current = inviting;
+  }, [inviting]);
 
   function showError(error: unknown) {
     const code = error instanceof ApiError ? error.problem.code : "internal_error";
-    setMessage({ kind: "error", text: errors(KNOWN_ERRORS.has(code) ? code : "internal_error") });
+    const text = errors(KNOWN_ERRORS.has(code) ? code : "internal_error");
+    setMessage({
+      kind: "error",
+      text:
+        code === "mfa_enrollment_required" ? (
+          <>
+            {text} <Link href={`/${locale}/settings/security`}>{t("securityLink")}</Link>
+          </>
+        ) : (
+          text
+        ),
+    });
   }
 
   /** Inviting needs a recent re-authentication: ask for it, then retry once (FR-011). */
@@ -84,6 +113,7 @@ export function TeamCard({
       });
       setMessage({ kind: "info", text: t("sent", { email: email.trim().toLowerCase() }) });
       setEmail("");
+      setInviting(false);
       await refresh();
     } catch (error) {
       if (error instanceof ApiError && error.problem.code === "step_up_required") {
@@ -109,12 +139,11 @@ export function TeamCard({
     try {
       if (action === "resend") {
         await apiFetch(`${base}/invitations/${invitation.id}/resend`, { method: "POST" });
-        setMessage({ kind: "info", text: t("resent") });
       } else {
         await apiFetch(`${base}/invitations/${invitation.id}`, { method: "DELETE" });
-        setMessage({ kind: "info", text: t("revoked") });
       }
       await refresh();
+      setMessage({ kind: "info", text: t(action === "resend" ? "resent" : "revoked") });
     } catch (error) {
       showError(error);
     }
@@ -145,6 +174,7 @@ export function TeamCard({
             }).then(() => true),
       );
       if (!done) return;
+      await refresh();
       setMessage({
         kind: "info",
         text:
@@ -155,135 +185,176 @@ export function TeamCard({
                 role: t(`roles.${action === "promote" ? "admin" : "agent"}`),
               }),
       });
-      await refresh();
     } catch (error) {
       showError(error);
     }
   }
 
+  const pending = invitations.filter((invitation) => invitation.status === "pending");
+  const others = invitations.filter((invitation) => invitation.status !== "pending");
+  const role = (name: MemberList["members"][number]["role"]) => (
+    <span className="badge badge-neutral">{t(`roles.${name}`)}</span>
+  );
+
   return (
-    <div className="card settings-card-panel">
-      <p className="settings-note">{t("agentNote")}</p>
+    <>
+      <SectionHeader
+        locale={locale}
+        section="members"
+        action={
+          inviting ? null : (
+            <button
+              ref={inviteButton}
+              type="button"
+              className="button button-primary"
+              onClick={() => {
+                setMessage(null);
+                setInviting(true);
+              }}
+            >
+              {t("invite")}
+            </button>
+          )
+        }
+      />
+      <SectionMessage message={message} />
 
-      <h2 id={`${id}-invite`}>{t("inviteTitle")}</h2>
-      <form onSubmit={invite} noValidate aria-labelledby={`${id}-invite`}>
-        <label htmlFor="invite-email">{t("emailLabel")}</label>
-        <input
-          id="invite-email"
-          type="email"
-          inputMode="email"
-          autoComplete="off"
-          required
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-        <fieldset className="choices">
-          <legend>{t("roleLabel")}</legend>
-          {(["agent", "admin"] as const).map((option) => (
-            <label key={option} className="choice">
-              <input
-                type="radio"
-                name="invite-role"
-                value={option}
-                checked={inviteRole === option}
-                onChange={() => setInviteRole(option)}
-              />
-              <span>
-                <strong>{t(`roles.${option}`)}</strong> — {t(`roleHelp.${option}`)}
-              </span>
-            </label>
-          ))}
-        </fieldset>
-        {/* Spec 035 R1: Ajustes has no filled button; each card's action is secondary. */}
-        <button
-          type="submit"
-          className="button button-secondary"
-          disabled={busy || !email.includes("@")}
-        >
-          {busy ? t("sending") : t("send")}
-        </button>
-      </form>
-
-      {message ? (
-        <p
-          className={`alert ${message.kind === "error" ? "alert-error" : "alert-info"}`}
-          role={message.kind === "error" ? "alert" : "status"}
-        >
-          {message.text}
-          {message.kind === "error" && message.text === errors("mfa_enrollment_required") ? (
-            <>
-              {" "}
-              <Link href={`/${locale}/settings/security`}>{t("securityLink")}</Link>
-            </>
-          ) : null}
-        </p>
+      {inviting ? (
+        <form className="card" onSubmit={invite} noValidate aria-labelledby={`${id}-invite`}>
+          <h2 id={`${id}-invite`}>{t("inviteTitle")}</h2>
+          <label htmlFor={`${id}-email`}>{t("emailLabel")}</label>
+          <input
+            ref={emailInput}
+            id={`${id}-email`}
+            type="email"
+            inputMode="email"
+            autoComplete="off"
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+          <fieldset className="choices">
+            <legend>{t("roleLabel")}</legend>
+            {(["agent", "admin"] as const).map((option) => (
+              <label key={option} className="choice">
+                <input
+                  type="radio"
+                  name="invite-role"
+                  value={option}
+                  checked={inviteRole === option}
+                  onChange={() => setInviteRole(option)}
+                />
+                <span>
+                  <strong>{t(`roles.${option}`)}</strong> — {t(`roleHelp.${option}`)}
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          <div className="actions">
+            <button
+              type="submit"
+              className="button button-primary"
+              disabled={busy || !email.includes("@")}
+            >
+              {busy ? t("sending") : t("send")}
+            </button>
+            <button
+              type="button"
+              className="button button-secondary"
+              onClick={() => setInviting(false)}
+            >
+              {common("cancel")}
+            </button>
+          </div>
+        </form>
       ) : null}
 
-      <h2>{t("membersTitle")}</h2>
-      <ul className="team-list">
-        {members.map((member) => (
-          <li key={member.membershipId} className="member-row">
-            <Avatar name={member.name} email={member.email} />
-            {member.name ? `${member.name} · ` : ""}
-            <EmailText email={member.email} />
-            {member.userId === userId ? ` (${t("you")})` : ""} · {t(`roles.${member.role}`)}
-            {member.role !== "owner" && member.userId !== userId ? (
-              <>
-                {" "}
-                <button
-                  type="button"
-                  className="button button-link"
-                  onClick={() =>
-                    void manage(member, member.role === "agent" ? "promote" : "demote")
+      {members === null ? (
+        message ? null : (
+          <LoadingSkeleton label={t("loading")} />
+        )
+      ) : (
+        <SettingRows label={t("listLabel")}>
+          {[...members]
+            .sort((a, b) => Number(b.userId === userId) - Number(a.userId === userId))
+            .map((member) => {
+              const self = member.userId === userId;
+              const name = member.name || member.email;
+              return (
+                <SettingRow
+                  key={member.membershipId}
+                  lead={<Avatar name={member.name} email={member.email} />}
+                  title={self ? t("you") : member.name || <EmailText email={member.email} />}
+                  value={self || member.name ? <EmailText email={member.email} /> : null}
+                  action={
+                    <>
+                      {role(member.role)}
+                      {member.role !== "owner" && !self ? (
+                        <RowMenu
+                          label={t("more", { name })}
+                          items={[
+                            {
+                              label: t(member.role === "agent" ? "makeAdmin" : "makeAgent"),
+                              onSelect: () =>
+                                manage(member, member.role === "agent" ? "promote" : "demote"),
+                            },
+                            {
+                              label: t("remove"),
+                              danger: true,
+                              onSelect: () => manage(member, "remove"),
+                            },
+                          ]}
+                        />
+                      ) : null}
+                    </>
                   }
-                >
-                  {member.role === "agent" ? t("makeAdmin") : t("makeAgent")}
-                </button>
-                <button
-                  type="button"
-                  className="button button-link"
-                  onClick={() => void manage(member, "remove")}
-                >
-                  {t("remove")}
-                </button>
-              </>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-
-      <h2>{t("invitationsTitle")}</h2>
-      {invitations.length === 0 ? <p className="muted">{t("noInvitations")}</p> : null}
-      <ul className="team-list">
-        {invitations.map((invitation) => (
-          <li key={invitation.id}>
-            <EmailText email={invitation.email} /> · {t(`roles.${invitation.role}`)} ·{" "}
-            {t(`status.${invitation.status}`)}
-            {invitation.status === "pending" ? (
-              <>
-                {" · "}
-                {t("expires", {
-                  date: new Date(invitation.expiresAt).toLocaleDateString(locale),
-                })}{" "}
-                <button
-                  type="button"
-                  className="button button-link"
-                  onClick={() => void act(invitation, "resend")}
-                >
-                  {t("resend")}
-                </button>
-                <button
-                  type="button"
-                  className="button button-link"
-                  onClick={() => void act(invitation, "revoke")}
-                >
-                  {t("revoke")}
-                </button>
-              </>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+                />
+              );
+            })}
+          {pending.map((invitation) => (
+            <SettingRow
+              key={invitation.id}
+              lead={<Avatar name={null} email={invitation.email} />}
+              title={<EmailText email={invitation.email} />}
+              value={t("pending", { days: daysUntil(invitation.expiresAt) })}
+              action={
+                <>
+                  {role(invitation.role)}
+                  <RowMenu
+                    label={t("more", { name: invitation.email })}
+                    items={[
+                      { label: t("resend"), onSelect: () => act(invitation, "resend") },
+                      {
+                        label: t("revoke"),
+                        danger: true,
+                        onSelect: () => act(invitation, "revoke"),
+                      },
+                    ]}
+                  />
+                </>
+              }
+            />
+          ))}
+          {others.length > 0 ? (
+            <MoreRow
+              title={t("past")}
+              value={t("pastCount", { count: others.length })}
+              expanded={past}
+              onClick={() => setPast((current) => !current)}
+            >
+              <ul className="list-plain">
+                {others.map((invitation) => (
+                  <li key={invitation.id}>
+                    <EmailText email={invitation.email} /> · {t(`roles.${invitation.role}`)} ·{" "}
+                    {t(`status.${invitation.status}`)}
+                  </li>
+                ))}
+              </ul>
+            </MoreRow>
+          ) : null}
+        </SettingRows>
+      )}
+      <p className="setting-note">{t("agentNote")}</p>
 
       {memberActions.dialog}
       {stepUp ? (
@@ -297,6 +368,6 @@ export function TeamCard({
           }}
         />
       ) : null}
-    </div>
+    </>
   );
 }

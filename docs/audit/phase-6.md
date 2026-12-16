@@ -29,8 +29,9 @@ in [standards.md](standards.md).
   or critical dependency alert.
 - **One BLOCKING rule was not met, with no harm:** three portal routes had no size budget (STD-P6-01). #141
   fixed it the same day, so nothing BLOCKING is open.
-- **Four more findings,** two LOW and two INFO (§3). #141 also fixed two of them. The one
-  to settle first: two retention periods in `security.md` that no job applies (SEC-P6-01).
+- **Four more findings,** two LOW and two INFO (§3), all closed. #141 also fixed two of them, and #146
+  the other two. The founder decided SEC-P6-01 on 2026-12-16: points history and missing-purchase
+  reports are kept, and `security.md` now says so.
 - **Earlier findings:** 1 baseline finding fixed, 95 open (8 HIGH). Two phase 3 findings are fixed.
 - **Production is not ready for real charges.** The 8 HIGH findings are still open, and four of them
   are missing error reporting, which card billing now depends on (§5).
@@ -92,10 +93,10 @@ PERF-B-01 (MEDIUM), which leaves 94.
 | ID | Sev | Finding | Fix |
 |---|---|---|---|
 | STD-P6-01, fixed by #141 | BLOCKING by P-01; no harm | `apps/portal/bundle-budget.json` doesn't list `/admin/purchases` and `/admin/purchases/[tab]` (033a, #123; my review missed it) or `/calendar/stays/[stayId]` (PERF-B-01). CI would not notice if they grew too large. Measured today: 148.9, up to 162.0, and 152.1 KB of 175 | Add the three routes. Better: make the check fail when a `page.tsx` has no entry |
-| SEC-P6-01 | LOW | `docs/architecture/security.md` §1.1 says missing-purchase reports are kept 12 months after they close, and points history 12 months after the code expires. `apps/worker/src/jobs/retention.ts` has no rule for either, and the table further down the same file says both are kept. The card billing tables are missing from that document; their retention is only in 034b's `data-model.md` | Decide which text is right, then add the two rules or correct §1.1. Add the billing tables |
+| SEC-P6-01, decided 2026-12-16, fixed by #146 | LOW | `docs/architecture/security.md` §1.1 proposes to keep missing-purchase reports 12 months after they close, and points history 12 months after the code expires. The column is headed «initial proposal», and the same file says no job applies those periods yet: `apps/worker/src/jobs/retention.ts` has no rule for either. The table further down says both are kept. The card billing tables are missing from that document; their retention is only in 034b's `data-model.md` | The founder decided to keep both with their Benefits code, with no retention job; the legal review (OQ-35) can still set a period. Correct §1.1 and add the billing tables |
 | STD-P6-02, fixed by #141 | LOW; T-02 asks for the comment | Four services use the system database handle without saying why: `admin/audit.service.ts:91`, `admin/purchases-audit.service.ts:85`, `admin/staff-changes.service.ts:89` and `assistant/assistant.service.ts:89`, all in `apps/api/src`. I read each use and none exposes another account's data: they read staff names, business owners' emails, lockouts, one purchase total and a daily counter | One comment in each |
 | STD-P6-03, fixed by #141 | INFO | The migration tool silently skips a migration whose journal time is earlier than the newest one applied. CI can't see it, because it always starts from an empty database. `main` is in order today; #138 and #136 nearly met this case | A test that fails when `when` in `meta/_journal.json` doesn't increase, and a rebase rule: regenerate the later migration |
-| STD-P6-04 | INFO | The public home's phone drawing still shows the guide's old home («Instrucciones de check-in», a phone icon instead of «SOS») | Redraw it with the «Llegada» block |
+| STD-P6-04, fixed by #146 | INFO | The public home's phone drawing still shows the guide's old home («Instrucciones de check-in», a phone icon instead of «SOS») | Redraw it with the «Llegada» block |
 
 ## 4. Spec reviews
 
@@ -135,8 +136,6 @@ first:
 
 | What | Who |
 |---|---|
-| SEC-P6-01: which retention text is right | The founder, then the implementer |
-| STD-P6-04, and the «Ver como» control over the phone at 1440 px in the host's preview | The implementer, with the next portal change |
 | The staging check of 034b. «Empezar a cobrar desde» stays unset, because setting it emails owners | The coordinator |
 | Earlier staging checks still unticked: 030 T063 (R2, redo on Thursday 2026-12-17), 031 T039 and 037 T010 | The coordinator, with the founder |
 | The phase 3 audit (#95) closes with R2's result | The auditor |

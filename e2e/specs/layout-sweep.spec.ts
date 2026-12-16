@@ -87,8 +87,10 @@ test("host pages keep the shared layout rules at 390, 1280 and 1440 px", async (
     "/es/earnings",
     "/es/settings",
     "/es/settings/assistant",
+    "/es/settings/contacts",
     "/es/settings/plan",
     "/es/settings/members",
+    "/es/settings/workspace",
     "/es/settings/account",
     "/es/settings/security",
   ];
@@ -172,7 +174,11 @@ async function expectNoSideways(page: Page, where: string): Promise<void> {
  * «SOS» stays on the screen.
  */
 async function expectBarFits(page: Page, width: number, where: string): Promise<void> {
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  // A short page stays at its large title, so the bar shows none: make every page scroll past it.
+  await page.evaluate(() => {
+    document.querySelector("main")!.style.minHeight = "200vh";
+    window.scrollTo(0, document.documentElement.scrollHeight);
+  });
   const box = async (selector: string) => {
     const part = page.locator(selector).last();
     await expect(part, `${where}: ${selector}`).toBeVisible();
@@ -191,6 +197,50 @@ async function expectBarFits(page: Page, width: number, where: string): Promise<
     title.x + title.width,
   );
   expect(actions.x + actions.width, `${where}: «SOS» leaves the screen`).toBeLessThanOrEqual(width);
+}
+
+/**
+ * Spec 036b FR-042: below 1024 px the visible pills stand 10 px from the top, at rest and once
+ * scrolled, with 8 px between them, and «SOS» ends where the page's cards do. Each stays a 44 px
+ * target. From 1024 px the bar keeps its 44 px.
+ */
+async function expectBarSpacing(page: Page, width: number, where: string): Promise<void> {
+  for (const top of [0, 600]) {
+    await page.evaluate((y) => window.scrollTo(0, y), top);
+    const bar = await page.evaluate(() => {
+      const pill = (selector: string) => {
+        const part = document.querySelector(selector)!;
+        const box = part.getBoundingClientRect();
+        const drawn = getComputedStyle(part, "::before");
+        return {
+          width: box.width,
+          height: box.height,
+          top: box.top + parseFloat(drawn.top),
+          left: box.left + parseFloat(drawn.left),
+          right: box.right - parseFloat(drawn.right),
+        };
+      };
+      const main = document.querySelector("main")!;
+      return {
+        height: document.querySelector(".bar-row")!.getBoundingClientRect().height,
+        lang: pill(".bar-lang"),
+        sos: pill(".bar-emergency"),
+        cards: main.getBoundingClientRect().right - parseFloat(getComputedStyle(main).paddingRight),
+      };
+    });
+    const at = `${where}, scrolled to ${top}`;
+    if (width >= 1024) {
+      expect(bar.height, `${at}: the desktop bar`).toBe(44);
+      continue;
+    }
+    expect(bar.sos.top, `${at}: room over «SOS»`).toBe(10);
+    expect(bar.lang.top, `${at}: room over the language`).toBe(10);
+    expect(bar.sos.right, `${at}: «SOS» and the cards end together`).toBeCloseTo(bar.cards, 0);
+    expect(bar.sos.left - bar.lang.right, `${at}: between the pills`).toBeCloseTo(8, 0);
+    for (const target of [bar.sos, bar.lang]) {
+      expect(Math.min(target.width, target.height), `${at}: target`).toBeGreaterThanOrEqual(44);
+    }
+  }
 }
 
 test("the guest guide and the public pages keep whole words at 390, 1280 and 1440 px (spec 036b SC-007)", async ({
@@ -258,12 +308,15 @@ test("the guest guide and the public pages keep whole words at 390, 1280 and 144
     `${home}/benefits/points`,
     `${home}/benefits/redeem`,
   ];
-  for (const width of [320, 390, 1024, 1440]) {
+  for (const width of [320, 375, 800, 1024, 1440]) {
     await guest.setViewportSize({ width, height: width === 1440 ? 900 : 844 });
+    await guest.goto(home);
+    await expectBarSpacing(guest, width, `home at ${width} px`);
     for (const route of subPages) {
       await guest.goto(route);
       const where = `${new URL(route).pathname.split("/").slice(3).join("/")} at ${width} px`;
       await expect(guest.locator("h1").first(), where).toBeAttached();
+      await expectBarSpacing(guest, width, where);
       await expectBarFits(guest, width, where);
     }
   }

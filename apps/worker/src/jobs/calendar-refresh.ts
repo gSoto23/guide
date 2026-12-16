@@ -165,7 +165,8 @@ export async function refreshFeed(
             propertyName: feed.propertyName,
             channelName,
             lastSuccessAt: feed.lastSuccessAt,
-            link: `${deps.portalUrl}/${locale}/properties/${feed.propertyId}`,
+            // «Calendarios» sits under the house's month (founder 2026-12-16).
+            link: `${deps.portalUrl}/${locale}/calendar?propertyId=${feed.propertyId}#calendars-title`,
           }),
       );
     }

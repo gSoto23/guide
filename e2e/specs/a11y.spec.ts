@@ -67,9 +67,12 @@ test("auth, onboarding, settings, and invitation screens have no WCAG A/AA viola
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expectNoViolations(page, "onboarding");
 
-  // Spec 032c: «Ajustes» is one page with its cards; the workspace lives in «Cuenta».
+  // Founder 2026-12-16: «Ajustes» is a list of seven sections in two groups.
   const settings = [
     "/es/settings",
+    "/es/settings/contacts",
+    "/es/settings/members",
+    "/es/settings/workspace",
     "/es/settings/account",
     "/es/settings/security",
     "/es/settings/security-log",
@@ -84,6 +87,7 @@ test("auth, onboarding, settings, and invitation screens have no WCAG A/AA viola
   // The invitation page as the invitee sees it before signing in.
   const invitee = uniqueEmail("a11y-invitee");
   await page.goto("/es/settings/members");
+  await page.getByRole("button", { name: "Invitar", exact: true }).click();
   await page.getByLabel("Correo", { exact: true }).fill(invitee);
   await page.getByRole("button", { name: "Enviar invitación" }).click();
   await expect(page.getByText(`Invitación enviada a ${invitee}`)).toBeVisible();
@@ -142,9 +146,13 @@ test("property screens have no WCAG A/AA violations", async ({ browser }) => {
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
   await expect(page.getByRole("heading", { name: "Casa Colibrí", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Próximas estadías" })).toBeVisible();
   await settled("property");
   const propertyUrl = page.url();
+  await page
+    .getByRole("navigation", { name: "Secciones de la propiedad" })
+    .getByRole("link", { name: "Calendario" })
+    .click();
+  await expect(page.getByRole("heading", { name: "Próximas estadías" })).toBeVisible();
   await page.getByRole("button", { name: "Agregar un calendario" }).click();
   await settled("calendar form");
   await page.getByRole("button", { name: "Agregar una estadía a mano" }).click();
@@ -220,7 +228,7 @@ test("guide builder screens have no WCAG A/AA violations (feature 003 T123)", as
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
   await expect(page.getByRole("heading", { name: "Casa Accesible", level: 1 })).toBeVisible();
-  await page.getByRole("link", { name: "Abrir la guía" }).click();
+  await page.getByRole("link", { name: "Guía", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Casa Accesible · Guía" })).toBeVisible();
   const guide = page.url();
   await expectNoViolations(page, "guide builder");
@@ -357,10 +365,9 @@ test("guide chat and the property's summary have no WCAG A/AA violations (featur
     await context.close();
   }
 
-  // Spec 032b: the guide card on Resumen links to the test chat beside the preview.
   await host.goto(`/es/properties/${guide.propertyId}`);
-  await expect(host.getByRole("link", { name: "Probar el chat de esta propiedad" })).toBeVisible();
-  await expectNoViolations(host, "property summary with the guide card");
+  await expect(host.getByRole("heading", { name: /^Tu guía está publicada, pero/ })).toBeVisible();
+  await expectNoViolations(host, "property summary with the guide's notice");
 });
 
 test("assistant settings screens have no WCAG A/AA violations (feature 007 T047)", async ({
@@ -374,8 +381,11 @@ test("assistant settings screens have no WCAG A/AA violations (feature 007 T047)
 
   await host.goto("/es/settings/assistant");
   await expect(host.getByRole("heading", { name: "Asistente", level: 1 })).toBeVisible();
-  await host.getByRole("radio", { name: "Solo a estas personas" }).check();
-  await expectNoViolations(host, "«Asistente» with the assistant's members");
+  await expectNoViolations(host, "«Asistente»");
+  await host.goto("/es/settings/contacts");
+  await host.getByRole("combobox", { name: "A quién avisar" }).selectOption({ label: "Algunas personas" });
+  await expect(host.getByRole("group", { name: "Solo a estas personas" })).toBeVisible();
+  await expectNoViolations(host, "«Contactos y avisos» with the people to choose");
 
   // Spec 032b: the test chat sits beside the preview; on a phone it opens as a sheet.
   await host.goto(`/en/properties/${guide.propertyId}/guide/preview`);
@@ -392,7 +402,7 @@ test("assistant settings screens have no WCAG A/AA violations (feature 007 T047)
   await expectNoViolations(host, "preview with a test chat reply");
 });
 
-test("the alerts card has no WCAG A/AA violations and removed screens redirect (feature 006 T039)", async ({
+test("the alerts row has no WCAG A/AA violations and removed screens redirect (feature 006 T039)", async ({
   browser,
 }) => {
   test.setTimeout(120_000);
@@ -411,8 +421,9 @@ test("the alerts card has no WCAG A/AA violations and removed screens redirect (
   }
 
   await host.goto("/es/settings/account");
-  await expect(host.getByRole("heading", { name: "Alertas en este dispositivo" })).toBeVisible();
-  await expectNoViolations(host, "account settings with the alerts card");
+  await expect(host.getByText("Alertas en este dispositivo", { exact: true })).toBeVisible();
+  await expect(host.getByText("Comprobando…")).toHaveCount(0);
+  await expectNoViolations(host, "«Mi cuenta» with the alerts");
 });
 
 test("Extras, extra detail with requests, the catalog, and Requests have no WCAG A/AA violations (feature 008 T027)", async ({
@@ -476,7 +487,7 @@ test("Extras, extra detail with requests, the catalog, and Requests have no WCAG
   await expectNoViolations(host, "extra form with errors");
   await host.goto("/en/extras");
   await expect(host.locator(".request-row").first()).toBeVisible();
-  await expect(host.getByRole("heading", { name: "How requests reach you" })).toBeVisible();
+  await expect(host.getByText(/^Requests reach you /)).toBeVisible();
   await host.locator(".request-row").first().getByRole("button", { name: "Decline" }).click();
   await expectNoViolations(host, "Requests with the reason form");
 });
@@ -550,9 +561,10 @@ test("the Plan card and the AI usage banner have no WCAG A/AA violations (featur
   ] as const) {
     await host.setViewportSize({ width, height: 844 });
     await host.goto(`/${locale}/settings/plan`);
-    await expect(host.locator(".bar-row").first()).toBeVisible();
+    await expect(host.locator(".plan-figure")).toHaveCount(3);
     await expect(host.locator(".plan-banner")).toBeVisible();
-    await expectNoViolations(host, `the Plan card with the banner (${locale}, ${width} px)`);
+    for (const row of await host.locator("button.setting-more").all()) await row.click();
+    await expectNoViolations(host, `Plan, its details open, with the banner (${locale}, ${width} px)`);
     await host.goto(`/${locale}/properties`);
     await expect(host.locator(".plan-summary-card")).toBeVisible();
     await expectNoViolations(host, `the houses with their plans (${locale}, ${width} px)`);

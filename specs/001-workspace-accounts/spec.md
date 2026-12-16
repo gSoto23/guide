@@ -298,6 +298,8 @@ access within one minute; a user exports their data and receives a complete file
   - denied cross-workspace attempts.
 
   Owners and admins see their workspace's events; every user sees their own account events.
+  *(2026-12-16, founder: the log shows a plain name in Spanish and English for every event type and
+  outcome, never its code; a type without a name fails the tests.)*
 - **FR-031**: All screens and emails in this feature MUST be available in Spanish and English,
   following the user's preferred language.
 - **FR-032**: Every flow in this feature MUST be fully usable on a phone (NFR-12).

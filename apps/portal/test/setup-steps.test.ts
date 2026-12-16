@@ -40,4 +40,14 @@ describe("setup steps (spec 036a FR-029)", () => {
     expect(html).toMatch(/class="button button-primary"[^>]*>Armar mi guía</);
     expect(html.match(/button-primary/g)).toHaveLength(1);
   });
+
+  it("goes away once the guide is published, with or without a calendar (2026-12-16)", () => {
+    expect(
+      render({
+        setupStatus: "ready",
+        calendarStatus: "none",
+        guide: { completeness: 49, status: "published" } as PropertyDetail["guide"],
+      }),
+    ).toBe("");
+  });
 });

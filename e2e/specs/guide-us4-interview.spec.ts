@@ -64,7 +64,7 @@ test("quickstart 5: the interview by text and voice, with codes kept out", async
   await expect(page.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await page.getByRole("button", { name: "Guardar propiedad" }).click();
   await expect(page.getByRole("heading", { name: "Casa Tortuga", level: 1 })).toBeVisible();
-  await page.getByRole("link", { name: "Abrir la guía" }).click();
+  await page.getByRole("link", { name: "Guía", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Casa Tortuga · Guía" })).toBeVisible();
   const guideUrl = page.url();
 

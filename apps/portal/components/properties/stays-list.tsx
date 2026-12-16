@@ -32,9 +32,10 @@ export interface StaysListProps {
   propertyId: string;
   checkInTime: string | null;
   checkoutTime: string | null;
-  timeZone: string | null;
   /** Changes when a feed was added, removed, or refreshed, so the list reloads. */
-  version: number;
+  version?: number;
+  /** Called after a stay is added, edited, hidden or cancelled here. */
+  onChanged?: () => void;
 }
 
 /**
@@ -96,6 +97,7 @@ export function StaysList(props: StaysListProps) {
       return next.sort((a, b) => a.checkInDate.localeCompare(b.checkInDate));
     });
     setReload((count) => count + 1);
+    props.onChanged?.();
   }
 
   async function act(request: () => Promise<Stay>, done: string) {
@@ -161,9 +163,9 @@ export function StaysList(props: StaysListProps) {
       : t(`source.${stay.source}`);
 
   return (
-    <section aria-labelledby="stays-title">
+    <section className="card house-stays" aria-labelledby="stays-title">
       <h2 id="stays-title">{t("title")}</h2>
-      <p className="muted">{t("intro", { zone: props.timeZone ?? t("zoneUnknown") })}</p>
+      <p className="muted">{t("intro")}</p>
       {message ? (
         <p
           className={`alert ${message.kind === "error" ? "alert-error" : "alert-info"}`}
@@ -187,43 +189,47 @@ export function StaysList(props: StaysListProps) {
                 </h3>
                 <span className="badge">{channelLabel(stay)}</span>
               </div>
-              <p className="muted">
-                {t("times", {
-                  checkIn: stay.checkInTime ?? defaultCheckIn,
-                  checkout: stay.checkoutTime ?? defaultCheckout,
-                })}
-                {" · "}
-                {sourceLabel(stay)}
-                {stay.guestCount ? ` · ${t("guests", { count: stay.guestCount })}` : ""}
-              </p>
-              {stay.guestName ? <p>{stay.guestName}</p> : null}
-              {stay.guestNameRemoved ? <p className="muted">{t("nameRemoved")}</p> : null}
-              <p className="property-meta">
-                {stay.mayBeBlock ? (
-                  <span className="badge badge-waiting">{t("mayBeBlock")}</span>
+              <div className="stay-details">
+                <p className="muted">
+                  {t("times", {
+                    checkIn: stay.checkInTime ?? defaultCheckIn,
+                    checkout: stay.checkoutTime ?? defaultCheckout,
+                  })}
+                  {" · "}
+                  {sourceLabel(stay)}
+                  {stay.guestCount ? ` · ${t("guests", { count: stay.guestCount })}` : ""}
+                </p>
+                {stay.guestName ? <p>{stay.guestName}</p> : null}
+                {stay.guestNameRemoved ? <p className="muted">{t("nameRemoved")}</p> : null}
+                {stay.mayBeBlock || stay.possiblyOutdated ? (
+                  <p className="property-meta">
+                    {stay.mayBeBlock ? (
+                      <span className="badge badge-waiting">{t("mayBeBlock")}</span>
+                    ) : null}
+                    {stay.possiblyOutdated ? (
+                      <span className="badge badge-waiting">{t("possiblyOutdated")}</span>
+                    ) : null}
+                  </p>
                 ) : null}
                 {stay.possiblyOutdated ? (
-                  <span className="badge badge-waiting">{t("possiblyOutdated")}</span>
+                  <p className="field-warning">{t("possiblyOutdatedNote")}</p>
                 ) : null}
-              </p>
-              {stay.possiblyOutdated ? (
-                <p className="field-warning">{t("possiblyOutdatedNote")}</p>
-              ) : null}
-              {stay.overlaps && !dismissed.has(stay.id) ? (
-                <div className="alert alert-info" role="status">
-                  {t("overlaps")}
-                  <button
-                    type="button"
-                    className="button-link"
-                    onClick={() => {
-                      dismiss(stay.id);
-                      setDismissed(new Set([...dismissed, stay.id]));
-                    }}
-                  >
-                    {t("dismiss")}
-                  </button>
-                </div>
-              ) : null}
+                {stay.overlaps && !dismissed.has(stay.id) ? (
+                  <div className="alert alert-info" role="status">
+                    {t("overlaps")}
+                    <button
+                      type="button"
+                      className="button-link"
+                      onClick={() => {
+                        dismiss(stay.id);
+                        setDismissed(new Set([...dismissed, stay.id]));
+                      }}
+                    >
+                      {t("dismiss")}
+                    </button>
+                  </div>
+                ) : null}
+              </div>
               {canManage && stayActions(stay).length > 0 ? (
                 // Spec 035 R2: the stay's actions in one «…» menu, destructive ones confirmed with
                 // the app's dialog instead of an inline box.

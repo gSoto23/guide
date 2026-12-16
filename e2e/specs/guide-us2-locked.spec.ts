@@ -50,7 +50,7 @@ test("quickstart 3: locked fields, references, code warnings, and the agent view
   await expect(owner.getByLabel(/^Zona horaria/)).toHaveValue("America/Costa_Rica");
   await owner.getByRole("button", { name: "Guardar propiedad" }).click();
   await expect(owner.getByRole("heading", { name: "Casa Tucán", level: 1 })).toBeVisible();
-  await owner.getByRole("link", { name: "Abrir la guía" }).click();
+  await owner.getByRole("link", { name: "Guía", exact: true }).click();
   await expect(owner.getByRole("heading", { name: "Casa Tucán · Guía" })).toBeVisible();
   const guideUrl = owner.url();
 
@@ -126,6 +126,7 @@ test("quickstart 3: locked fields, references, code warnings, and the agent view
   // An agent sees only that the fields exist (FR-063, AC-SEC-001).
   await owner.goto("/es/settings/members");
   const agentEmail = uniqueEmail("guide-us2-agent");
+  await owner.getByRole("button", { name: "Invitar", exact: true }).click();
   await owner.getByLabel("Correo", { exact: true }).fill(agentEmail);
   await owner.getByRole("radio", { name: /Invitado/ }).check();
   await owner.getByRole("button", { name: "Enviar invitación" }).click();

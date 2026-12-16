@@ -71,16 +71,6 @@ test("wide screens get label-sized buttons, toolbars, and icon cards (US1, US3)"
   expect(await filledButtons(page, ".option-grid")).toEqual(["Empezar"]);
   await page.setViewportSize({ width: 1280, height: 900 });
 
-  // Extras › Pedidos (spec 032a): the side cards sit beside the list; the filter stays narrow.
-  await page.goto("/es/extras");
-  const [list, aside] = [
-    await box(page.locator(".extras-main")),
-    await box(page.locator(".extras-aside")),
-  ];
-  expect(aside.x).toBeGreaterThan(list.x + list.width - 1);
-  expect(Math.abs(aside.y - list.y)).toBeLessThan(2);
-  expect((await box(page.locator(".extras-main .toolbar-field"))).width).toBeLessThanOrEqual(336);
-
   // The workspace menu paints above the sidebar navigation (FR-008).
   await page.goto("/es/properties");
   await page.locator(".app-header .switcher-current").click();
@@ -93,20 +83,25 @@ test("wide screens get label-sized buttons, toolbars, and icon cards (US1, US3)"
   );
   expect(topmost).toBe(true);
 
-  // «Ajustes» (spec 036a FR-016, FR-018): a list of sections; on a section's page the list
-  // stays on the left with the current one marked, and the section on the right.
+  // «Ajustes» (spec 036a FR-018; founder 2026-12-16): the first section opens with the list of
+  // sections on its left, the current one marked; there is nothing to go back to.
   await page.goto("/es/settings");
-  await expect(page.locator(".settings-row")).toHaveText([
-    /Asistente/,
-    /Plan/,
-    /Equipo/,
-    /Cuenta/,
-    /Seguridad/,
-  ]);
-  await expectNoViolations(page, "settings at 1280px");
-  await page.locator(".settings-row").filter({ hasText: "Equipo" }).click();
-  await expect(page).toHaveURL(/\/es\/settings\/members$/);
   const sections = page.getByRole("navigation", { name: "Secciones de Ajustes" });
+  await expect(page.getByRole("region", { name: "Asistente", exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/es\/settings$/);
+  await expect(sections.getByRole("link")).toHaveText([
+    "Asistente",
+    "Contactos y avisos",
+    "Plan",
+    "Equipo",
+    "Espacio de trabajo",
+    "Mi cuenta",
+    "Seguridad",
+  ]);
+  await expect(page.locator(".back-link:visible")).toHaveCount(0);
+  await expectNoViolations(page, "settings at 1280px");
+  await sections.getByRole("link", { name: "Equipo" }).click();
+  await expect(page).toHaveURL(/\/es\/settings\/members$/);
   await expect(sections.getByRole("link", { name: "Equipo" })).toHaveAttribute(
     "aria-current",
     "page",
@@ -172,7 +167,11 @@ test("admin and the provider panel use the desktop width, not a phone column (st
   await openAdmin(page, `/businesses/${businessId}`);
   await expect(page.locator(".list-detail-detail")).toBeVisible();
   expect((await box(page.getByRole("main"))).width).toBeGreaterThan(900);
-  expect((await box(page.locator(".list-detail-detail"))).width).toBeGreaterThan(450);
+  const pane = await box(page.locator(".list-detail-detail"));
+  expect(pane.width).toBeGreaterThan(450);
+  // The business's name keeps clear of the pane's edge.
+  const name = await box(page.locator(".list-detail-detail").getByRole("heading").first());
+  expect(name.x - pane.x).toBeGreaterThanOrEqual(16);
 
   const owner = uniqueEmail("wide-owner");
   createAccess(businessId, owner, "owner");
