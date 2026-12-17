@@ -32,7 +32,6 @@ import {
   businessTimeZone,
   nextBenefitsRadius,
   formatPercentBp,
-  googleMapsUrl,
   isOpenNow,
   MISSING_REPORTS_PER_CODE,
   stayForPropertyLink,
@@ -40,6 +39,7 @@ import {
   type BusinessHours,
   type GuideLanguage,
   type Pin,
+  mapLinks,
 } from "@guidesk/domain";
 import { findCrDistrict, printHouseAddress } from "@guidesk/domain/cr-divisions";
 import type { MediaStoragePort } from "@guidesk/integrations";
@@ -299,6 +299,7 @@ export class BenefitsReadService {
         : null;
     const printed = printedAddressOf(row);
     const address = printed?.copyLine ?? null;
+    const map = mapLinks(pin, address, row.name);
     return {
       ...this.cardOf(row, lang),
       photos,
@@ -308,10 +309,11 @@ export class BenefitsReadService {
       address,
       addressLines: printed ? printed.printed.split("\n") : [],
       pin,
+      map,
       links: {
         instagram: row.instagram_url,
         tiktok: row.tiktok_url,
-        directions: pin ? googleMapsUrl(pin) : address ? googleMapsUrl(address) : null,
+        directions: map?.googleUrl ?? null,
       },
       souvenirs: row.category === "souvenirs" ? await this.souvenirsOf(row.id) : null,
       propertyLinkCode: await this.propertyLinkCode(place, now),

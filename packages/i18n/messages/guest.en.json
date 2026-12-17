@@ -9,9 +9,8 @@
     "home": "Home",
     "skip": "Skip to content",
     "emergency": "Emergency",
-    "sos": "SOS",
     "language": "Language",
-    "languageButton": "Language: {language}. Change language"
+    "languageButton": "Language: {code}, {language}. Change language"
   },
   "sections": {
     "arrival": "Welcome and check-in",
@@ -48,7 +47,7 @@
     "documentMeta": "PDF · {size}",
     "document": "PDF",
     "open": "Open",
-    "ask": "Still have a question? Ask the assistant ›"
+    "ask": "Still have a question? Ask the assistant\u00a0›"
   },
   "copy": {
     "copy": "Copy",
@@ -372,7 +371,7 @@
     "noneInCategory": "No businesses in this category.",
     "radius": "{km} km",
     "wholeCountry": "Whole country",
-    "seeAllIn": "See all {count} in {category} ›",
+    "seeAllIn": "See all {count} in {category}\u00a0›",
     "more": "See more",
     "noneWithin": "No businesses within {km} km of the house.",
     "noneWithinCategory": "No {category} businesses within {km} km of the house.",
@@ -455,8 +454,8 @@
       "noDays": "There are no dates to book while your code is valid.",
       "noTimes": "There are no times left that day. Pick another date.",
       "mine": "My bookings",
-      "whereExtras": "Your bookings: Extras › My requests and bookings",
-      "whereBenefits": "Your bookings: Benefits › My bookings",
+      "whereExtras": "Your bookings: Extras\u00a0› My requests and bookings",
+      "whereBenefits": "Your bookings: Benefits\u00a0› My bookings",
       "partyOne": "1 person",
       "partyOther": "{count} people",
       "accept": "Accept {time}",

@@ -454,7 +454,8 @@ visited it before the deploy and look at the tab.
 
 - **FR-008**: From 1024 px the guide MUST show a top bar with the house name, Inicio, Beneficios,
   Extras and Chat (current page marked), the language button and the emergency button, and MUST NOT
-  show the floating bottom tab bar.
+  show the floating bottom tab bar. *(2026-12-16, spec 038 FR-004 and FR-005: the bar is 72 px
+  tall, the destinations stay centred on every page, and the house's name is always on its left.)*
 - **FR-009**: From 1024 px, «Beneficios» and the extras list MUST be two columns, and the content
   area MUST be wider than today's 704 px column (up to about 72 rem).
 - **FR-010**: From 1024 px a business page MUST be two columns, with the discount card staying in
@@ -477,7 +478,8 @@ visited it before the deploy and look at the tab.
 - **FR-017**: A business page MUST show its written address (address line, district, canton,
   province), a street map when it has a pin, and its hours summarized by matching days, with when
   it next opens or closes (G-10).
-- **FR-018**: The emergency button MUST show a visible «SOS» label (G-12).
+- **FR-018**: The emergency button MUST show a visible «SOS» label (G-12). *(2026-12-16, spec 038
+  FR-006: the label is «Emergencia» / «Emergency», on a light red pill.)*
 - **FR-019**: The Spanish guide and portal MUST say «Beneficios» for the program and «anfitrión»
   for the host; «Guidesk Benefits» appears only where V2b-2 allows (G-13, decision 6).
 - **FR-020**: «Canjear puntos» MUST be hidden without a stay (G-14).
@@ -503,7 +505,9 @@ visited it before the deploy and look at the tab.
   44×44 px (G-11). From 320 px up, the title, the back
   button's label and the actions MUST NOT overlap or leave the screen. On a phone a sub-page's
   language button shows its globe alone, with the same spoken name; the home keeps the language's
-  name.
+  name. *(2026-12-16, spec 038: from 1024 px the bar keeps the house's name and the back link is
+  above the title; on a phone's sub-page the back link is its chevron, with its full spoken name; the
+  language reads «ES» or «EN» beside the globe, and the globe alone under 360 px.)*
 - **FR-028**: An extra card MUST open from a tap anywhere on it, with one link per card (G-15).
 - **FR-029**: The skip link MUST read «Saltar al contenido»; the language button MUST expose its
   expanded state; the page MUST set a scroll padding equal to the sticky bar (G-16).
@@ -556,7 +560,8 @@ visited it before the deploy and look at the tab.
   top edge (plus the device's safe area), 8 px apart, and «SOS» MUST end where the page's cards do:
   at 16 px, or at the safe area when it is larger. Both stay at least 44 × 44 px to the touch, at
   rest and once scrolled, on the home and on sub-pages. From 1024 px nothing changes. The first
-  business of «Beneficios» MUST still end above the tabs at 390 × 844 px.
+  business of «Beneficios» MUST still end above the tabs at 390 × 844 px. *(2026-12-16, spec 038: the
+  pill says «Emergencia», and from 1024 px FR-004 and FR-005 there set the bar.)*
 
 **Cross-cutting**
 

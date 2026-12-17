@@ -69,7 +69,7 @@ test("quickstart 2: guests request extras", async ({ page, browser }) => {
     .locator(".extra", { hasText: "Alquiler de bicicleta" })
     .click({ position: { x: 8, y: 8 } });
   await expect(guest.getByRole("heading", { level: 1, name: "Alquiler de bicicleta" })).toBeVisible();
-  await expect(guest.locator(".bar-name")).toHaveText("Alquiler de bicicleta");
+  await expect(guest.locator(".bar-page")).toHaveText("Alquiler de bicicleta");
   await requestByWhatsApp(guest, { date: costaRicaDay(1) });
   await expect(requests.getByText("Aprobado", { exact: true })).toBeVisible();
 

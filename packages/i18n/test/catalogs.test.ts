@@ -47,6 +47,13 @@ describe("message catalogs (constitution, Principle IX)", () => {
     }
   });
 
+  // Spec 038 FR-011: the «›» that ends a guest's link never starts a line on its own.
+  it("keep «›» with the word before it in the guest catalogs", () => {
+    for (const locale of ["guest.es", "guest.en"]) {
+      expect(JSON.stringify(load(locale)), locale).not.toContain(" ›");
+    }
+  });
+
   it("cover every API error code", () => {
     const codes = [
       "unauthenticated",

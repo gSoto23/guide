@@ -117,6 +117,13 @@ test("Mis puntos, Canjear puntos and «¿Falta una compra?» (spec 028 T049, T05
   const hamaca = guest.locator("[data-benefits-missing]").filter({ hasText: "Te faltan 55" });
   await expect(hamaca).toBeVisible();
   await expectNoViolationsAtBothSizes(guest, "Canjear puntos");
+  // Spec 038 FR-003: «Cómo llegar» opens the shop's page at its address, under the bar.
+  await guest.getByRole("link", { name: "Cómo llegar" }).first().click();
+  await expect(guest).toHaveURL(/\/benefits\/[0-9a-f-]{36}#business-address$/);
+  const heading = guest.getByRole("heading", { name: "Dirección", level: 2 });
+  await expect(heading).toBeInViewport();
+  const bar = (await guest.locator("#bar").boundingBox())!;
+  expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height);
 
   // «¿Falta una compra?»: the sheet names each empty field, sends, and keeps focus in the sheet
   // (FR-023, WCAG 3.3.1).

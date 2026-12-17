@@ -1,10 +1,12 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { readyPlace, seedBusiness, stayLink, type BenefitsPlace } from "../helpers/benefits";
+import { clearGuestLimit } from "../helpers/db";
 import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
+import { businessIdOf } from "../helpers/provider";
 import { expectNoViolations } from "../helpers/staff";
 
 /**
- * Spec 036b US2 (T040, decision 4): the guide from 1024 px. The bar carries Inicio, Beneficios,
+ * Spec 036b US2 (T040, decision 4), spec 038 US1: the guide from 1024 px. The bar carries Inicio, Beneficios,
  * Extras and Chat and the tab bar goes; «Beneficios» lists in two columns; a business page keeps
  * its discount card in view on the right; the chat opens as a side panel beside a page that stays
  * usable. At 390 px the phone layout and the tab bar stay. All data is fictional.
@@ -25,6 +27,43 @@ async function guestPage(browser: Browser, width: number, height: number) {
 
 const box = async (page: Page, selector: string) =>
   (await page.locator(selector).first().boundingBox())!;
+
+/**
+ * Spec 038 FR-005 to FR-007 (SC-001): on every page the bar is 72 px tall with the house's name and
+ * the destinations at the same place, to the pixel; a sub-page's way back is over its title; the
+ * language menu opens under its button.
+ */
+async function expectBarStill(guest: Page, home: string, business: string): Promise<void> {
+  clearGuestLimit();
+  const places: Record<string, string> = {};
+  for (const path of ["", "/arrival", "/emergency", "/benefits", `/benefits/${business}`, "/benefits/points"]) {
+    await guest.goto(`${home}${path}`);
+    await expect(guest.locator(".topnav").getByRole("button", { name: "Chat" })).toBeVisible();
+    await expect(guest.locator(".bar-house")).toBeVisible();
+    expect((await box(guest, ".bar-row")).height).toBe(72);
+    const at = await guest
+      .locator(".topnav-link")
+      .evaluateAll((links) => links.map((link) => link.getBoundingClientRect().x).join());
+    places[at] = [places[at], path || "home"].filter(Boolean).join(" ");
+    const crumb = guest.locator(".crumb");
+    if (path === "" || path === "/benefits") await expect(crumb).toHaveCount(0);
+    else await expect(crumb).toBeVisible();
+    await expect(guest.locator(".bar-back")).toBeHidden();
+  }
+  expect(Object.keys(places), `the destinations move: ${JSON.stringify(places)}`).toHaveLength(1);
+  const language = guest.locator(".bar-lang");
+  await language.click();
+  // The menu grows into place, so its edge is read once it stops.
+  const button = (await language.boundingBox())!;
+  await expect
+    .poll(async () => {
+      const menu = await box(guest, "#lang-menu");
+      return Math.abs(menu.x + menu.width - (button.x + button.width));
+    })
+    .toBeLessThanOrEqual(1);
+  expect((await box(guest, "#lang-menu")).y).toBeGreaterThanOrEqual(button.y + button.height);
+  await guest.keyboard.press("Escape");
+}
 
 test("the guide on a desktop: top bar, two columns, the business page and the chat panel (spec 036b US2)", async ({
   page,
@@ -47,7 +86,11 @@ test("the guide on a desktop: top bar, two columns, the business page and the ch
     800,
   );
   await signIn(page, uniqueEmail("guide-desktop"));
-  const guide = await publishGuide(page, { name: "Casa Escritorio", place: DESKTOP_PLACE });
+  // 59 characters: the bar cuts it, and the destinations stay (spec 038 edge cases).
+  const guide = await publishGuide(page, {
+    name: "Casa Escritorio de los Almendros frente al mar de Asunción",
+    place: DESKTOP_PLACE,
+  });
   const stay = await addStay(page, guide, 0);
   const link = await stayLink(page, guide, stay.id);
 
@@ -65,6 +108,11 @@ test("the guide on a desktop: top bar, two columns, the business page and the ch
     await expect(top.getByRole("button", { name: "Chat" })).toBeVisible();
     await expect(guest.locator("nav.tabbar")).toBeHidden();
     expect((await box(guest, ".bar")).y).toBe(0);
+    const home = guest.url();
+    for (const locale of ["es", "en"]) {
+      await expectBarStill(guest, home.replace(/es$/, locale), businessIdOf(first));
+    }
+    await guest.goto(home);
 
     // FR-009: «Beneficios» lists in two columns, in a column wider than the phone's 704 px.
     await top.getByRole("link", { name: /Benefits|Beneficios/ }).click();
@@ -85,7 +133,7 @@ test("the guide on a desktop: top bar, two columns, the business page and the ch
     expect((await side.boundingBox())!.x).toBeGreaterThan(head.x + head.width);
     await guest.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     const stuck = (await side.boundingBox())!;
-    expect(stuck.y, "the discount card stays under the bar").toBeGreaterThanOrEqual(0);
+    expect(stuck.y, "the discount card stays under the bar").toBeGreaterThanOrEqual(72);
     expect(stuck.y + stuck.height).toBeLessThanOrEqual(900);
     await expectNoViolations(guest, `a business at ${width} px`);
 
@@ -106,6 +154,7 @@ test("the guide on a desktop: top bar, two columns, the business page and the ch
     expect(await panel.evaluate((dialog) => dialog.matches(":modal"))).toBe(false);
     const drawn = (await panel.boundingBox())!;
     expect(drawn.x + drawn.width).toBe(width);
+    expect(drawn.y, "the panel starts under the bar").toBeCloseTo(72, 0);
     const main = await box(guest, "main");
     expect(main.x + main.width, "the page is beside the panel").toBeLessThanOrEqual(drawn.x + 1);
     if (width === 1024) expect(drawn.x).toBeGreaterThanOrEqual(600);

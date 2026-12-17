@@ -58,10 +58,10 @@ describe("guide rows and tiles (feature 015 FR-010, FR-014; spec 026 FR-007)", (
     expect(html).toContain('Bienvenida y <span class="whole-word">check-in</span>');
   });
 
-  it("reaches emergency from the bar on the home, with «SOS» shown (spec 036b FR-018)", () => {
+  it("reaches emergency from the bar on the home, with its name shown (spec 038 FR-008)", () => {
     const { html } = home("es", false);
     expect(html).toMatch(
-      /<a class="bar-button bar-emergency" href="\/g\/[a-z2-7]+\/es\/emergency">(<svg[^]*?<\/svg>)<span aria-hidden="true">SOS<\/span><span class="visually-hidden">SOS · Emergencia<\/span><\/a>/,
+      /<a class="bar-button bar-emergency" href="\/g\/[a-z2-7]+\/es\/emergency">(<svg[^]*?<\/svg>)<span>Emergencia<\/span><\/a>/,
     );
   });
 
@@ -74,7 +74,7 @@ describe("guide rows and tiles (feature 015 FR-010, FR-014; spec 026 FR-007)", (
     expect(html).toContain('<h1 class="title" id="page-title">');
     expect(html).toMatch(
       new RegExp(
-        `<a class="bar-back" href="/g/${FIXTURE_PUBLIC_ID}/es">.*?<span class="truncate-name">Inicio</span></a>`,
+        `<a class="bar-back" href="/g/${FIXTURE_PUBLIC_ID}/es">.*?<span class="visually-hidden">Inicio</span></a>`,
       ),
     );
   });

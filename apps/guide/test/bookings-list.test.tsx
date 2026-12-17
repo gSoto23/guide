@@ -207,7 +207,7 @@ describe("where the list sits (R5, FR-016)", () => {
           until={null}
         />,
       );
-    expect(form(withExtras)).toContain("Tus reservas: Extras › Mis pedidos y reservas");
-    expect(form(withoutExtras)).toContain("Tus reservas: Beneficios › Mis reservas");
+    expect(form(withExtras)).toContain("Tus reservas: Extras\u00a0› Mis pedidos y reservas");
+    expect(form(withoutExtras)).toContain("Tus reservas: Beneficios\u00a0› Mis reservas");
   });
 });
