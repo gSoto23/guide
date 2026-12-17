@@ -47,10 +47,10 @@
 
 ## R5. The chart
 
-- **Decision**: keep the inline SVG and its geometry; drop the dots, add the area, the label of the
-  highest day, and one focusable `role="slider"`-free control: the drawing's container is focusable
-  with `role="img"` and a name; left and right arrows move the marked day, which is announced by a
-  polite live region. Pointer moves pick the nearest day.
+- **Decision**: keep the inline SVG and its geometry; drop the dots, add the area and the label of the
+  highest day. The drawing is one control, `role="slider"` with the day and its number as its value:
+  the arrows, Inicio and Fin move the marked day, and a screen reader says each one. Pointer moves
+  pick the nearest day.
 - **Rationale**: no library, and no tab stop per day (90 of them). The table stays the full text
   equivalent.
 - **Ticks**: 0 and three steps of a round number (0, 20, 40, 60), so the highest day has room above
