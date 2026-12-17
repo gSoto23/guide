@@ -69,7 +69,7 @@
   --il-sun: #9ad5bf;
   --il-line: #8e8e93;
   --radius: 12px;
-  /* Room around the bar's pills on a phone (spec 036b FR-042); 2.75rem again from 64rem. */
+  /* Room around the bar's pills on a phone (spec 036b FR-042); 4.5rem from 64rem (spec 038). */
   --bar-height: 3.5rem;
   --font-sans:
     system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
@@ -172,7 +172,7 @@ a {
   grid-template-columns: minmax(min-content, 1fr) minmax(0, max-content) minmax(min-content, 1fr);
   align-items: center;
   gap: 0.5rem;
-  /* As wide as `.main`, with the same side: «SOS» ends where the page's cards do. */
+  /* As wide as `.main`, with the same side: «Emergencia» ends where the page's cards do. */
   max-width: 44rem;
   min-height: var(--bar-height);
   margin: 0 auto;
@@ -183,18 +183,11 @@ a {
   justify-self: start;
   display: inline-flex;
   align-items: center;
-  /* Spec 036b FR-027: at least 44 × 44 px. */
+  /* Spec 036b FR-027: at least 44 × 44 px. Spec 038 FR-009: the chevron alone. */
   min-width: 2.75rem;
-  /* A business's name can be the label: it ends in an ellipsis before it takes the title's room. */
-  max-width: 40vw;
   min-height: 2.75rem;
   color: var(--bar-tint);
-  font-size: 1.0625rem;
   text-decoration: none;
-}
-
-.bar-back .icon {
-  margin-right: 0.125rem;
 }
 
 .bar-name {
@@ -204,6 +197,11 @@ a {
   font-weight: 600;
   text-align: center;
   text-decoration: none;
+}
+
+/* A phone's sub-page names itself in the bar; the house's name is for the home (spec 036b FR-027). */
+.bar-page ~ .bar-house {
+  display: none;
 }
 
 /* Names in compact chrome stay on one line, as in the portal (spec 023 edge cases): the header's
@@ -270,10 +268,24 @@ a {
   opacity: 0.7;
 }
 
-/* On a phone a sub-page's title needs the room of the language's name: the globe stays, with the
-   same spoken name. The home keeps the name. */
+/* Spec 038 FR-009: «ES» with the globe, and the language's name from 75rem; the spoken
+   name is the same. A sub-page's title needs the caret's room, and the code's on the narrowest. */
+.bar-lang-name {
+  display: none;
+}
+
 @media (max-width: 29.99rem) {
-  .bar-back ~ .bar-actions :is(.bar-lang > span, .bar-caret) {
+  .bar-back ~ .bar-actions .bar-lang {
+    padding: 0 0.625rem;
+  }
+
+  .bar-back ~ .bar-actions .bar-caret {
+    display: none;
+  }
+}
+
+@media (max-width: 22.49rem) {
+  .bar-back ~ .bar-actions .bar-lang-code {
     display: none;
   }
 }
@@ -281,16 +293,14 @@ a {
 .bar-emergency {
   padding: 0 0.75rem;
   color: var(--danger);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-weight: 600;
 }
 
-/* The light pill also over the home's cover, where the other controls turn white on a see-through
-   one: the red stays readable (5.04:1) whatever the photo. */
+/* Spec 038 FR-008: the light red pill also over the home's cover, where the other controls turn
+   white on a see-through one: the red stays readable (5.28:1) whatever the photo. */
 .bar-emergency::before {
   inset: 0.25rem 0;
-  background: var(--fill);
+  background: var(--danger-tint);
 }
 
 /* Spec 036b FR-008: the destinations in the bar from 1024 px; the phone keeps the tab bar. */
@@ -316,8 +326,23 @@ a {
   cursor: pointer;
 }
 
+/* Spec 038 FR-006: nothing moves the destinations. «Chat» keeps its place until the script shows it,
+   and each label keeps the width of its bold, current form. */
 .topnav-link[hidden] {
-  display: none;
+  display: inline-flex !important;
+  visibility: hidden;
+}
+
+.topnav-link > span {
+  display: inline-grid;
+}
+
+.topnav-link > span::after {
+  content: attr(data-label) / "";
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 600;
 }
 
 .topnav-link[aria-current="page"] {
@@ -472,6 +497,11 @@ a.menu-item:hover {
 }
 
 /* Page ------------------------------------------------------------------------------------------ */
+
+/* Spec 038 FR-006: a sub-page's back link over its title, from 64rem. */
+.crumb {
+  display: none;
+}
 
 .main {
   max-width: 44rem;
@@ -2373,6 +2403,10 @@ dialog.sheet::backdrop {
   margin: 1rem 0;
 }
 
+.booking-callout > p {
+  margin: 0;
+}
+
 .stepper {
   display: flex;
   align-items: center;
@@ -2534,43 +2568,48 @@ dialog.sheet::backdrop {
   }
 }
 
-/* Spec 036b decision 4 (FR-008 to FR-011): from 64rem the bar carries the destinations and the tab
-   bar goes; the column widens to 72rem, lists take two columns, a business page keeps its discount
+/* Spec 038 FR-005 to FR-007: from 64rem the bar is white and 72 px tall, with the house's name on the
+   left and the destinations centred: both sides take the same room, so no page and no name moves
+   them.
+   Spec 036b decision 4 (FR-008 to FR-011): the bar carries the destinations and the tab bar goes; the column widens to 72rem, lists take two columns, a business page keeps its discount
    in view on the right, and the chat opens as a side panel. FR-038: «Llegada» and the code card sit
    side by side under the cover; a missing one gives the other the whole width. Tiles in three
    columns. */
 @media (min-width: 64rem) {
   :root {
-    --bar-height: 2.75rem;
+    --bar-height: 4.5rem;
   }
 
-  .bar-emergency::before {
-    inset: 0.25rem;
-  }
-
-  .menu {
-    right: calc((100vw - 46rem) / 2 + 0.5rem);
+  .bar {
+    background-color: var(--cell);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    animation: none;
   }
 
   .bar-row {
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    /* The right side never shrinks, and it is the same on every page. */
+    grid-template-columns: minmax(0, 1fr) auto minmax(min-content, 1fr);
     gap: 1rem;
     max-width: 72rem;
     padding: 0 max(1.5rem, env(safe-area-inset-right)) 0 max(1.5rem, env(safe-area-inset-left));
   }
 
-  .bar-spacer {
+  .bar-spacer,
+  .bar-back,
+  .bar-page {
     display: none;
   }
 
-  .bar-back {
-    max-width: 16rem;
-  }
-
-  .bar-name {
+  .bar-house,
+  .bar-page ~ .bar-house {
+    display: block;
     justify-self: start;
-    /* Its column's width at most: a long title ends in an ellipsis before the destinations. */
+    /* Its column's width at most: a long name ends in an ellipsis before the destinations. */
     max-width: 100%;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
     text-align: left;
     animation: none;
   }
@@ -2580,12 +2619,65 @@ dialog.sheet::backdrop {
     gap: 0.25rem;
   }
 
+  .topnav-link {
+    font-size: 1rem;
+  }
+
+  .bar-button {
+    font-size: 1rem;
+  }
+
+  .bar-lang::before {
+    background: none;
+  }
+
+  .bar-emergency {
+    padding: 0 1.125rem;
+  }
+
+  .bar-emergency::before {
+    inset: 0;
+  }
+
+  /* Under its button: exactly where the browser can anchor it, close to it elsewhere. */
+  .menu {
+    right: calc(max(1.5rem, (100vw - 72rem) / 2 + 1.5rem) + 9.75rem);
+  }
+
+  @supports (anchor-name: --lang) {
+    .bar-lang {
+      anchor-name: --lang;
+    }
+
+    #lang-menu {
+      position-anchor: --lang;
+      top: calc(anchor(bottom) + 0.25rem);
+      right: anchor(right);
+    }
+  }
+
+  .crumb {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.125rem;
+    min-height: 1.5rem;
+    margin: 0 0 1rem -0.25rem;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .crumb:hover {
+    text-decoration: underline;
+  }
+
   .tabbar {
     display: none;
   }
 
   .main {
     max-width: 72rem;
+    /* About 40 px of air with the title's own line. */
+    padding-top: 2.25rem;
     padding-right: max(1.5rem, env(safe-area-inset-right));
     padding-left: max(1.5rem, env(safe-area-inset-left));
   }
@@ -2667,12 +2759,40 @@ dialog.sheet::backdrop {
   }
 }
 
-@media (min-width: 48rem) {
+@media (min-width: 48rem) and (max-width: 63.99rem) {
   @supports (animation-timeline: scroll()) {
     .bar-hero {
       animation-name: bar-edge;
       animation-range: 0 2.5rem;
     }
+  }
+}
+
+/* Spec 038 FR-005: the approved sizes where the bar has the room; from 64rem it is tighter. */
+@media (min-width: 75rem) {
+  .bar-row {
+    gap: 2rem;
+  }
+
+  .topnav {
+    gap: 0.5rem;
+  }
+
+  .topnav-link {
+    gap: 0.5rem;
+    padding: 0 1.125rem;
+  }
+
+  .bar-actions {
+    gap: 0.75rem;
+  }
+
+  .bar-lang-name {
+    display: inline;
+  }
+
+  .bar-lang-code {
+    display: none;
   }
 }
 
@@ -2712,11 +2832,12 @@ dialog.sheet::backdrop {
 /* Spec 030 C3: a booking's status by meaning (waiting, done, closed) uses the request chip's tones
    above; a decline is never red. */
 
+.request-actions,
 .booking-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.75rem;
   margin-top: 0.5rem;
 }
 

@@ -22,5 +22,8 @@ describe("security notice emails (T058, T059, T064)", () => {
   it("renders factor changes", async () => {
     const email = await renderFactorChanged("es", "passkey_added", "Safari on iOS");
     expect(email.text).toContain("Se agregó una passkey.");
+    const codes = await renderFactorChanged("en", "recovery_codes_regenerated", "Safari on iOS");
+    expect(codes.text).toContain("New recovery codes were created.");
+    expect(codes.text).toContain("From: Safari on iOS.");
   });
 });

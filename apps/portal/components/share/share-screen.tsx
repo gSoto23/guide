@@ -6,15 +6,15 @@ import { useTranslations } from "next-intl";
 import type { ShareOverview } from "@guidesk/contracts";
 import { problemOf } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
-import { CopyButton } from "./copy-button";
-import { StayMessageDialog } from "./stay-message-dialog";
+import { HouseLink } from "./house-link";
+import { MessageTemplate } from "./message-template";
 import { StaysCard } from "./stays-card";
 import { useConfirm } from "@/components/confirm-dialog";
 
 /**
- * The Share screen (feature 004 H-16, FR-037 to FR-044): the property link and QR code, the
- * scheduled-message template, and, for owners and admins, the stays with their stay links. «Copiar
- * enlace» comes first and the arrival reminder is a line of the message card (V1 FD 25).
+ * Compartir (feature 004 H-16, FR-037 to FR-044; redesigned in spec 038 US3): the house's link with
+ * its QR in view; for owners and admins, one link per stay and the confirmation code; and the
+ * message to program in the booking platform.
  */
 export function ShareScreen({ locale, propertyId }: { locale: string; propertyId: string }) {
   const t = useTranslations("share");
@@ -24,7 +24,6 @@ export function ShareScreen({ locale, propertyId }: { locale: string; propertyId
   const [overview, setOverview] = useState<ShareOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [language, setLanguage] = useState<"es" | "en">(locale === "en" ? "en" : "es");
   const base = `/properties/${propertyId}/share`;
 
   const load = useCallback(async () => {
@@ -81,12 +80,9 @@ export function ShareScreen({ locale, propertyId }: { locale: string; propertyId
     }
   }
 
-  const apiBase = `/api/v1/workspaces/${workspace.workspaceId}${base}`;
-
   return (
     <section aria-labelledby="share-title" className="share">
-      <h1 id="share-title">{t("title", { property: overview.propertyName })}</h1>
-      <p className="muted">{t("intro")}</p>
+      <h1 id="share-title">{t("title")}</h1>
       {error && (
         <p className="alert alert-error" role="alert">
           {error}
@@ -108,125 +104,34 @@ export function ShareScreen({ locale, propertyId }: { locale: string; propertyId
           </Link>
         </div>
       ) : (
-        // Feature 017 FR-019: two columns from 1024 px; the stays list spans both.
-        <div className="share-layout">
-          <div className="card">
-            <h2>{t("propertyLink.title")}</h2>
-            <p className="muted">{t("propertyLink.body")}</p>
-            <p className="share-url">
-              <code>{overview.propertyLink.url}</code>
-            </p>
-            <div className="actions">
-              <CopyButton
-                className="button button-primary"
-                text={overview.propertyLink.url}
-                label={t("propertyLink.copy")}
-                copiedLabel={t("propertyLink.copied")}
-              />
-              <a
-                className="button button-secondary"
-                href={overview.propertyLink.url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {t("propertyLink.open")}
-              </a>
-            </div>
-            <p className="muted">{t("propertyLink.opens", { count: overview.opensLast30Days })}</p>
-            <h3>{t("qr.title")}</h3>
-            <p className="muted">{t("qr.body")}</p>
-            <div className="actions">
-              <a className="button button-secondary" href={`${apiBase}/qr.svg`} download>
-                {t("qr.svg")}
-              </a>
-              <a className="button button-secondary" href={`${apiBase}/qr.png`} download>
-                {t("qr.png")}
-              </a>
-              <Link
-                className="button button-secondary"
-                href={`/${locale}/properties/${propertyId}/share/poster`}
-              >
-                {t("qr.poster")}
-              </Link>
-            </div>
-            {workspace.canManage && (
-              <p>
-                <button type="button" className="button-link" onClick={() => void regenerate()}>
-                  {t("regenerate.action")}
-                </button>
-              </p>
-            )}
-          </div>
-          {overview.templates && (
-            <div className="card">
-              <h2>{t("template.title")}</h2>
-              <p className="muted">{t("template.body")}</p>
-              <p className="muted">{t("reminder")}</p>
-              <div className="segmented" role="group" aria-label={t("template.title")}>
-                {(["es", "en"] as const).map((code) => (
-                  <button
-                    key={code}
-                    type="button"
-                    className="button"
-                    aria-pressed={language === code}
-                    onClick={() => setLanguage(code)}
-                  >
-                    {t(code === "es" ? "template.spanish" : "template.english")}
-                  </button>
-                ))}
-              </div>
-              <pre className="share-message" lang={language}>
-                {overview.templates[language]}
-              </pre>
-              <CopyButton
-                className="button button-secondary"
-                text={overview.templates[language]}
-                label={t("template.copy")}
-                copiedLabel={t("template.copied")}
-              />
-              <h3>{t("template.stepsTitle")}</h3>
-              <ul>
-                <li>{t("template.airbnb")}</li>
-                <li>{t("template.booking")}</li>
-                <li>{t("template.vrbo")}</li>
-              </ul>
-            </div>
-          )}
-          {workspace.canManage && overview.settings && (
-            <div className="card">
-              <h2>{t("confirmation.title")}</h2>
-              <p className="muted">{t("confirmation.body")}</p>
-              <label className="checkbox">
-                <input
-                  type="checkbox"
-                  checked={overview.settings.requireConfirmationCode}
-                  onChange={(event) => void setConfirmation(event.target.checked)}
-                />{" "}
-                {t("confirmation.toggle")}
-              </label>
-              <p className="muted">
-                {overview.settings.requireConfirmationCode
-                  ? t("confirmation.on")
-                  : t("confirmation.off")}
-              </p>
-            </div>
-          )}
-          {workspace.canManage && overview.stays && (
+        <>
+          <HouseLink
+            locale={locale}
+            propertyId={propertyId}
+            propertyName={overview.propertyName}
+            link={overview.propertyLink}
+            opens={overview.opensLast30Days}
+            qrBase={`/api/v1/workspaces/${workspace.workspaceId}${base}`}
+            onRegenerate={workspace.canManage ? regenerate : undefined}
+          />
+          {workspace.canManage && overview.stays && overview.settings && (
             <StaysCard
               locale={locale}
               propertyId={propertyId}
               stays={overview.stays}
-              requireConfirmationCode={overview.settings?.requireConfirmationCode ?? false}
+              requireConfirmationCode={overview.settings.requireConfirmationCode}
+              onConfirmationChange={setConfirmation}
               onChange={load}
-            >
-              {(stay) =>
-                stay.link.status === "ended" ? null : (
-                  <StayMessageDialog locale={locale} propertyId={propertyId} stay={stay} />
-                )
-              }
-            </StaysCard>
+            />
           )}
-        </div>
+          {overview.templates && (
+            <MessageTemplate
+              locale={locale}
+              templates={overview.templates}
+              link={overview.propertyLink.url}
+            />
+          )}
+        </>
       )}
     </section>
   );

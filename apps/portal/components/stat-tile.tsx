@@ -4,8 +4,13 @@ import type { ReactNode } from "react";
 export interface StatTileProps {
   label: string;
   value: ReactNode;
-  /** The period the number covers, such as «últimos 30 días» (spec 035 FR-028). */
+  /**
+   * The line under the number: the period it covers, such as «últimos 30 días» (spec 035 FR-028),
+   * or what it means today, such as «Próxima: jue 24 dic» (spec 038 FR-012).
+   */
   period?: string;
+  /** The line is a deadline, in the warning color. */
+  due?: boolean;
   /** A tile that opens its filtered list is one link. */
   href?: string;
   /** A line under the number, such as «3 de 4 estadías abrieron la guía»; never in a linked tile. */
@@ -16,12 +21,14 @@ export interface StatTileProps {
  * One number summary (spec 035 FR-023): label, value and an optional period, about 96 px tall on
  * desktop and 80 px on a phone. Every KPI of the host and admin portals uses it.
  */
-export function StatTile({ label, value, period, href, detail }: StatTileProps) {
+export function StatTile({ label, value, period, due, href, detail }: StatTileProps) {
   const body = (
     <>
       <p className="stat-tile-label">{label}</p>
       <p className="stat-tile-value">{value}</p>
-      {period ? <p className="stat-tile-period">{period}</p> : null}
+      {period ? (
+        <p className={due ? "stat-tile-period stat-tile-due" : "stat-tile-period"}>{period}</p>
+      ) : null}
       {detail ? <p className="stat-tile-detail">{detail}</p> : null}
     </>
   );
@@ -38,10 +45,18 @@ export function StatTile({ label, value, period, href, detail }: StatTileProps) 
   );
 }
 
-/** Tiles two per row on a phone and in one row on desktop. */
-export function StatTiles({ label, children }: { label?: string; children: ReactNode }) {
+/** Tiles two per row on a phone and in one row on desktop; `roomy` ones open a page (spec 038). */
+export function StatTiles({
+  label,
+  roomy,
+  children,
+}: {
+  label?: string;
+  roomy?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <ul className="stat-tiles" aria-label={label}>
+    <ul className={roomy ? "stat-tiles stat-tiles-roomy" : "stat-tiles"} aria-label={label}>
       {children}
     </ul>
   );

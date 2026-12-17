@@ -96,18 +96,18 @@ function Destinations({
     <>
       <a className={className} href={guide.homeHref} aria-current={current("home")}>
         <Icon data={house} size={size} />
-        <span>{t("tabs.home")}</span>
+        <span data-label={t("tabs.home")}>{t("tabs.home")}</span>
       </a>
       {guide.benefitsHref ? (
         <a className={className} href={guide.benefitsHref} aria-current={current("benefits")}>
           <Icon data={qr} size={size} />
-          <span>{t("tabs.benefits")}</span>
+          <span data-label={t("tabs.benefits")}>{t("tabs.benefits")}</span>
         </a>
       ) : null}
       {guide.extrasHref ? (
         <a className={className} href={guide.extrasHref} aria-current={current("extras")}>
           <Icon data={gift} size={size} />
-          <span>{t("tabs.extras")}</span>
+          <span data-label={t("tabs.extras")}>{t("tabs.extras")}</span>
         </a>
       ) : null}
       {/* Hidden until the page script runs: without scripts there is no chat (edge cases). */}
@@ -120,15 +120,16 @@ function Destinations({
         data-chat-style={chatAssets?.style}
       >
         <Icon data={chat} size={size} />
-        <span>{t("tabs.chat")}</span>
+        <span data-label={t("tabs.chat")}>{t("tabs.chat")}</span>
       </button>
     </>
   );
 }
 
 /**
- * Feature 023 FR-003, FR-004: the translucent bar with back link, name, language, emergency; from
- * 1024 px it also carries the destinations (spec 036b FR-008).
+ * Feature 023 FR-003, FR-004: the bar with back link, name, language and emergency. On a phone a
+ * sub-page shows its back link and names itself; from 1024 px (spec 038 FR-005, FR-006) every page
+ * shows the house's name, the destinations centred, and the back link moves over the page's title.
  */
 function Bar({
   guide,
@@ -152,23 +153,23 @@ function Bar({
     <header className={hero ? "bar bar-hero" : "bar"} id="bar">
       <div className="bar-row">
         {back ? (
+          // Spec 038 FR-009: the chevron alone, with its full spoken name.
           <a className="bar-back" href={back.href}>
             <Icon data={chevronLeft} size={22} />
-            <span className="truncate-name">{back.label}</span>
+            <span className="visually-hidden">{back.label}</span>
           </a>
         ) : (
           <span className="bar-spacer" />
         )}
-        {/* Spec 036b FR-027 (G-11): a sub-page's bar names the page; its h1 is the heading. */}
+        {/* Spec 036b FR-027 (G-11): a phone's sub-page names the page; its h1 is the heading. */}
         {pageTitle ? (
-          <span className="bar-name truncate-name" aria-hidden="true">
+          <span className="bar-name bar-page truncate-name" aria-hidden="true">
             {pageTitle}
           </span>
-        ) : (
-          <a className="bar-name truncate-name" href={guide.homeHref}>
-            {guide.propertyName}
-          </a>
-        )}
+        ) : null}
+        <a className="bar-name bar-house truncate-name" href={guide.homeHref}>
+          {guide.propertyName}
+        </a>
         <nav className="topnav" aria-label={t("tabs.label")}>
           <Destinations
             guide={guide}
@@ -188,10 +189,18 @@ function Bar({
                 popoverTarget="lang-menu"
                 // Spec 036b FR-029: the script follows the menu's toggle (popovers set no state).
                 aria-expanded="false"
-                aria-label={t("nav.languageButton", { language: t(`languages.${current.code}`) })}
+                // The name holds the «ES» the phone shows, outside brackets, which some voice
+                // control and axe leave out (spec 038 FR-009; WCAG 2.5.3).
+                aria-label={t("nav.languageButton", {
+                  language: t(`languages.${current.code}`),
+                  code: current.code.toUpperCase(),
+                })}
               >
                 <Icon data={globe} size={17} />
-                <span lang={current.code}>{t(`languages.${current.code}`)}</span>
+                <span className="bar-lang-name" lang={current.code}>
+                  {t(`languages.${current.code}`)}
+                </span>
+                <span className="bar-lang-code">{current.code.toUpperCase()}</span>
                 <Icon data={chevronDown} size={14} className="bar-caret" />
               </button>
               <div id="lang-menu" popover="auto" className="menu">
@@ -223,11 +232,9 @@ function Bar({
               </div>
             </>
           ) : null}
-          {/* Spec 036b FR-018 (G-12): «SOS» shown; the name starts with it (WCAG 2.5.3). */}
           <a className="bar-button bar-emergency" href={guide.emergencyHref}>
             <Icon data={phone} size={17} />
-            <span aria-hidden="true">{t("nav.sos")}</span>
-            <span className="visually-hidden">{`${t("nav.sos")} · ${t("nav.emergency")}`}</span>
+            <span>{t("nav.emergency")}</span>
           </a>
         </div>
       </div>
@@ -266,9 +273,9 @@ export interface GuestFrameProps {
   locale: GuestLocale;
   /** Guide pages: the public ID and links. */
   guide?: GuideChrome | undefined;
-  /** Feature 023: the iOS back link in the header ("‹ Home"). */
+  /** Where a sub-page goes back to: in the bar on a phone, over its title from 1024 px (038). */
   back?: { href: string; label: string } | undefined;
-  /** Spec 036b FR-027: a sub-page's title, shown in the bar in place of the house name. */
+  /** Spec 036b FR-027: a sub-page's title, in a phone's bar in place of the house's name. */
   pageTitle?: string | undefined;
   /** Feature 023: the home's cover carries the large title, so the bar starts see-through. */
   hero?: boolean | undefined;
@@ -335,6 +342,12 @@ export function GuestFrame({
       {/* Spec 026 SC-006: Copiar announces «Copiado» here. */}
       <p id="copy-status" className="visually-hidden" aria-live="polite" />
       <main id="main" className={hero ? "main main-hero" : "main"}>
+        {back ? (
+          <a className="crumb" href={back.href}>
+            <Icon data={chevronLeft} size={20} />
+            {back.label}
+          </a>
+        ) : null}
         {children}
         {footer && (privacyHref || (credit && portalUrl)) ? (
           <p className="foot">

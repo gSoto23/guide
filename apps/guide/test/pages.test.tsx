@@ -345,12 +345,12 @@ describe("guide pages", () => {
   it("puts the language button with the current language and a menu in the bar", async () => {
     const html = await (await fixtureHandler()(get(`/g/${FIXTURE_PUBLIC_ID}/es`))).text();
     expect(html).toContain('popoverTarget="lang-menu"');
-    expect(html).toMatch(/aria-label="Idioma: Español\. Cambiar idioma"/);
+    expect(html).toMatch(/aria-label="Idioma: ES, Español\. Cambiar idioma"/);
     expect(html).toMatch(/<span class="menu-item" aria-current="true" lang="es">Español/);
     expect(html).toMatch(
       /<a class="menu-item" href="[^"]+\/en" hrefLang="en" lang="en" data-switch-locale="en">English<\/a>/,
     );
-    expect(html).toContain('<span class="visually-hidden">SOS · Emergencia</span>');
+    expect(html).toContain("<span>Emergencia</span></a>");
   });
 
   it("renders locked fields as placeholders with their label and every state text for the script", () => {
@@ -483,7 +483,7 @@ describe("guide pages", () => {
     );
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(html).toMatch(/<p class="section-ask" hidden="" data-ask-link="true">/);
-    expect(html).toContain("¿Te queda una duda? Pregúntale al asistente ›");
+    expect(html).toContain("¿Te queda una duda? Pregúntale al asistente\u00a0›");
   });
 
   it("numbers steps on the emergency page in one list, going on after other items (audit S9)", () => {

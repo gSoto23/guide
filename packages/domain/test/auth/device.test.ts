@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deviceParts } from "../../src/auth/device.js";
+import { deviceLabel, deviceParts, labelParts } from "../../src/auth/device.js";
 
 const IPHONE =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
@@ -29,5 +29,22 @@ describe("deviceParts (spec 036a FR-032)", () => {
     expect(deviceParts(null)).toEqual({ browser: null, os: null });
     expect(deviceParts(undefined)).toEqual({ browser: null, os: null });
     expect(deviceParts("curl/8.7.1")).toEqual({ browser: null, os: null });
+  });
+});
+
+describe("the stored label (spec 038 FR-059)", () => {
+  it.each([
+    [{ browser: "Chrome", os: "Android" }, "Chrome on Android"],
+    [{ browser: null, os: "iOS" }, "Browser on iOS"],
+    [{ browser: "Edge", os: null }, "Edge on unknown OS"],
+    [{ browser: null, os: null }, "Browser on unknown OS"],
+  ])("keeps the names of %o", (parts, label) => {
+    expect(deviceLabel(parts)).toBe(label);
+    expect(labelParts(label)).toEqual(parts);
+  });
+
+  it("finds no name in anything else", () => {
+    expect(labelParts(null)).toEqual({ browser: null, os: null });
+    expect(labelParts("something else")).toEqual({ browser: null, os: null });
   });
 });

@@ -43,14 +43,14 @@ test("a guide photo loads once the service worker controls the page", async ({ p
     .toBeGreaterThan(0);
   expect(failed.filter((entry) => entry.includes("/api/v1/guest/media/"))).toEqual([]);
 
-  // Over the cover the bar is see-through; «SOS» keeps its red on a solid light pill, so it is
+  // Over the cover the bar is see-through; «Emergencia» keeps its red on a solid light pill, so it is
   // readable on any photo (036b staging note; axe cannot measure text over an image).
   const pill = (selector: string) =>
     guest
       .locator(selector)
       .evaluate((button) => getComputedStyle(button, "::before").backgroundColor);
   expect(await pill(".bar-hero .bar-lang"), "the bar is over the cover").toMatch(/^rgba\(0, 0, 0/);
-  expect(await pill(".bar-hero .bar-emergency")).toBe("rgb(233, 233, 238)");
+  expect(await pill(".bar-hero .bar-emergency")).toBe("rgb(253, 232, 232)");
   await expect(guest.locator(".bar-hero .bar-emergency")).toHaveCSS("color", "rgb(195, 21, 27)");
   await context.close();
 });

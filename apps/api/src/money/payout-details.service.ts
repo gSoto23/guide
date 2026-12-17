@@ -6,7 +6,7 @@ import type {
   PayoutDetailsSummary,
 } from "@guidesk/contracts";
 import { payoutDetails, user, type DbHandle } from "@guidesk/db";
-import { COSTA_RICA_TIME_ZONE, parsePayoutDetails, payoutHint } from "@guidesk/domain";
+import { COSTA_RICA_TIME_ZONE, parsePayoutDetails, payoutHint, wholeTimes } from "@guidesk/domain";
 import { renderPayoutDetailsChanged } from "@guidesk/emails";
 import { createDataKeyStore, type Vault } from "@guidesk/vault";
 import { ApiProblem } from "../common/problem.js";
@@ -95,11 +95,13 @@ export class PayoutDetailsService {
         renderPayoutDetailsChanged(locale, {
           hint,
           changedBy,
-          changedAt: new Intl.DateTimeFormat(locale === "en" ? "en-US" : "es-CR", {
-            dateStyle: "long",
-            timeStyle: "short",
-            timeZone: COSTA_RICA_TIME_ZONE,
-          }).format(changedAt),
+          changedAt: wholeTimes(
+            new Intl.DateTimeFormat(locale === "en" ? "en-US" : "es-CR", {
+              dateStyle: "long",
+              timeStyle: "short",
+              timeZone: COSTA_RICA_TIME_ZONE,
+            }).format(changedAt),
+          ),
           earningsLink: `${this.config.PORTAL_URL}/${locale}/earnings`,
         }),
       );

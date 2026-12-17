@@ -48,10 +48,6 @@ function bodyOf(ctx: { body?: unknown }): Record<string, unknown> {
   return ctx.body && typeof ctx.body === "object" ? (ctx.body as Record<string, unknown>) : {};
 }
 
-function hasSessionCookie(headers: Headers | undefined): boolean {
-  return headers?.get("cookie")?.includes("guidesk.session_token=") ?? false;
-}
-
 function tooManyAttempts(): APIError {
   return new APIError("TOO_MANY_REQUESTS", { message: "Too many attempts. Try again later." });
 }
@@ -122,6 +118,12 @@ export function buildAuthOptions({ db, config, sendOtp, events }: AuthDependenci
       // 7 days idle (sliding); the 30-day absolute limit is enforced by the session guard (T060).
       expiresIn: 7 * DAY,
       updateAge: DAY,
+      // Off: the library's rule on how long ago the person signed in (spec 038 FR-054). Adding a
+      // passkey goes by our identity step of the last 10 minutes, with the second factor when the
+      // account has one (FACTOR_PATHS). Its other routes with that rule are closed: /list-sessions
+      // and /unlink-account in DISABLED_AUTH_PATHS, and /delete-user, which is never turned on. An
+      // update of the library can add one: `auth-library-routes.test.ts` lists the open routes.
+      freshAge: 0,
       // Cookie cache stays off so revocation and removal apply within a minute (FR-025).
       cookieCache: { enabled: false },
       additionalFields: {
@@ -215,9 +217,18 @@ export function buildAuthOptions({ db, config, sendOtp, events }: AuthDependenci
           return { context: { [PENDING_CODE_FLAG]: pending ? "yes" : "no" } };
         }
 
-        if (SIGN_IN_PATHS.has(ctx.path) || !hasSessionCookie(ctx.headers)) return;
+        if (SIGN_IN_PATHS.has(ctx.path)) return;
         const active = await getSessionFromCtx(ctx);
-        if (!active) return;
+        if (!active) {
+          // Factors and second-factor checks are only for someone signed in.
+          if (FACTOR_PATHS.has(ctx.path) || SECOND_FACTOR_PATHS.has(ctx.path)) {
+            throw new APIError("UNAUTHORIZED", {
+              message: "Sign in to continue.",
+              code: "UNAUTHORIZED",
+            });
+          }
+          return;
+        }
 
         // 30-day absolute lifetime on the library's endpoints too (FR-015, T103).
         if (Date.now() - new Date(active.session.createdAt).getTime() > ABSOLUTE_SESSION_MS) {
@@ -295,6 +306,21 @@ export function buildAuthOptions({ db, config, sendOtp, events }: AuthDependenci
             if (typeof email === "string") await events.afterEmailOtpSignIn(email, ok, counted);
             break;
           }
+          case "/passkey/verify-authentication": {
+            // The cookie as it arrived. `getSessionFromCtx` could answer with a new cookie of its
+            // own here, over the one this sign-in just set.
+            const previous = await ctx.getSignedCookie(
+              ctx.context.authCookies.sessionToken.name,
+              ctx.context.secret,
+            );
+            if (ok && rotated?.session && previous) {
+              await events.afterPasskeySignIn(
+                { id: rotated.session.id, userId: rotated.session.userId },
+                previous,
+              );
+            }
+            break;
+          }
           case "/two-factor/verify-totp": {
             const code = bodyOf(ctx).code;
             if (current && sessionRef && ok && typeof code === "string") {
@@ -326,6 +352,15 @@ export function buildAuthOptions({ db, config, sendOtp, events }: AuthDependenci
                 sessionRef.id,
               );
             break;
+          case "/two-factor/generate-backup-codes":
+            // Turning the app on gives its first codes from /two-factor/enable, not from here.
+            if (current && ok)
+              await events.afterFactorChanged(
+                current.user.id,
+                "recovery_codes_regenerated",
+                headers,
+              );
+            break;
           case "/passkey/verify-registration":
             if (current && ok)
               await events.afterFactorChanged(current.user.id, "passkey_added", headers);
@@ -338,13 +373,6 @@ export function buildAuthOptions({ db, config, sendOtp, events }: AuthDependenci
                 headers,
                 current.session.id,
               );
-            break;
-          case "/revoke-session":
-            if (current && ok) await events.afterSessionsRevoked(current.user.id, false);
-            break;
-          case "/revoke-sessions":
-          case "/revoke-other-sessions":
-            if (current && ok) await events.afterSessionsRevoked(current.user.id, true);
             break;
           default:
             break;

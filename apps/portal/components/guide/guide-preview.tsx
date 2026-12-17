@@ -7,7 +7,7 @@ import type { GuidePreview } from "@guidesk/contracts";
 import { Modal } from "@/components/modal";
 import type { PreviewTarget } from "@/lib/guide/preview-target";
 import { problemOf } from "@/lib/properties-api";
-import { useWide, WIDE } from "@/lib/use-wide";
+import { useWide } from "@/lib/use-wide";
 import { useWorkspace } from "@/lib/use-workspace";
 import { GuestPreviewFrame, type GuestPage } from "./preview/guest-frame";
 import { PreviewModes, previewHref, type PreviewViewValue } from "./preview/preview-modes";
@@ -94,13 +94,6 @@ export function GuidePreviewView({
     return () => controller.abort();
   }, [workspace, propertyId, source, view, lang]);
 
-  // The house page links to `#test-chat`: on a phone it opens the sheet.
-  useEffect(() => {
-    if (window.location.hash === "#test-chat" && !window.matchMedia(WIDE).matches) {
-      setChatOpen(true);
-    }
-  }, []);
-
   if (!workspace) return null;
 
   const published = Boolean(preview?.guidePublished);
@@ -124,21 +117,19 @@ export function GuidePreviewView({
       <div className="preview-layout">
         <div className="preview-controls">
           <PreviewModes base={base} source={source} view={view} lang={lang} preview={preview} />
-          {wide ? (
-            <div id="test-chat">{chat}</div>
-          ) : (
-            (preview || missing) && (
-              <p className="actions">
-                <button
-                  type="button"
-                  className="button button-secondary"
-                  onClick={() => setChatOpen(true)}
-                >
-                  {t("testChat.open")}
-                </button>
-              </p>
-            )
-          )}
+          {wide
+            ? chat
+            : (preview || missing) && (
+                <p className="actions">
+                  <button
+                    type="button"
+                    className="button button-secondary"
+                    onClick={() => setChatOpen(true)}
+                  >
+                    {t("testChat.open")}
+                  </button>
+                </p>
+              )}
         </div>
         <div className="preview-phone">
           {failed && <p className="alert alert-error">{errors("internal_error")}</p>}

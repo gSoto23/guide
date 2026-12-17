@@ -8,7 +8,7 @@ import {
   type GuestBenefitsMe,
   type GuestGuide,
 } from "@guidesk/contracts";
-import { googleMapsUrl, isOpenNow } from "@guidesk/domain";
+import { isOpenNow, mapLinks } from "@guidesk/domain";
 import type { DbHandle } from "@guidesk/db";
 import { qrData } from "../../src/benefits/qr.js";
 import { DB_HANDLE } from "../../src/database/database.module.js";
@@ -345,10 +345,13 @@ describe("one business (G5, FR-014 to FR-016)", () => {
     expect(body.addressLines).toEqual([]);
     expect(body.distanceMeters).toBeGreaterThan(100);
     expect(body.pin).toEqual({ latitude: 8.981, longitude: -79.521 });
+    // Spec 038 FR-001, FR-002: the three map apps, with the business's pin and name only.
+    expect(body.map).toEqual(mapLinks({ latitude: 8.981, longitude: -79.521 }, null, body.name));
     expect(body.links).toEqual({
       instagram: "https://instagram.com/prueba",
       tiktok: null,
-      directions: googleMapsUrl({ latitude: 8.981, longitude: -79.521 }),
+      // Kept one release for the guide deployed before `map`.
+      directions: body.map!.googleUrl,
     });
     expect(body.souvenirs).toBeNull();
     expect(body.propertyLinkCode).toEqual({ state: "none" });

@@ -8,6 +8,7 @@ import { LOCKED_FIELD_KINDS } from "@/lib/guide/values";
 import { problemOf } from "@/lib/properties-api";
 import { useStepUp } from "@/lib/use-step-up";
 import { useWorkspace } from "@/lib/use-workspace";
+import { formatMoment } from "@/lib/plan";
 import { useConfirm } from "@/components/confirm-dialog";
 
 type ManagedField = Extract<LockedFieldView, { isSet: boolean }>;
@@ -215,10 +216,7 @@ export function LockedFields({ locale, propertyId }: { locale: string; propertyI
     }
   }
 
-  const dateOf = (iso: string) =>
-    new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(
-      new Date(iso),
-    );
+  const dateOf = (iso: string) => formatMoment(locale, iso);
 
   return (
     <section aria-labelledby="locked-title">

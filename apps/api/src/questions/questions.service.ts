@@ -33,6 +33,8 @@ const PAGE = 50;
 /** Pending questions older than this leave the list (spec 032a FR-021). */
 const WINDOW_DAYS = 90;
 const TRACE_REASONS = Object.keys(UNANSWERED_TRACE_REASONS);
+/** A question's characters on Inicio, where a row shows two lines (spec 038). */
+const REPEATED_TEXT = 200;
 
 /**
  * The question key in SQL (spec 035 R11, data-model.md), the same as `questionKey` in
@@ -67,6 +69,18 @@ type GroupRow = {
   latest_at: Date | string;
   latest_id: string;
   trace_ids: string[];
+};
+
+type RepeatedRow = {
+  pending: number;
+  distinct_questions: number;
+  top: {
+    trace_id: string;
+    text: string;
+    count: number;
+    houses: number;
+    property_name: string;
+  }[];
 };
 
 /**
@@ -175,6 +189,66 @@ export class QuestionsService {
         LEFT JOIN question_resolution r ON r.trace_id = t.id
        WHERE ${this.pending(workspaceId, propertyId)}`);
     return rows[0]?.pending ?? 0;
+  }
+
+  /**
+   * Inicio's read (spec 038 FR-012, FR-013): how many questions wait, how many different ones, and
+   * the most repeated with a text, in one query. Groups follow the same key as {@link groups}.
+   */
+  async mostRepeated(
+    workspaceId: string,
+    limit: number,
+  ): Promise<{
+    pending: number;
+    distinct: number;
+    top: {
+      traceId: string;
+      text: string;
+      count: number;
+      houses: number;
+      propertyName: string | null;
+    }[];
+  }> {
+    const { rows } = await this.tx.execute<RepeatedRow>(sql`
+      WITH pending AS (
+        SELECT t.id, t.created_at, c.property_id, pr.name AS property_name, m.body,
+               ${QUESTION_KEY} AS key
+          FROM agent_trace t
+          JOIN conversation c ON c.id = t.conversation_id
+          JOIN property pr ON pr.id = c.property_id
+          LEFT JOIN chat_message m ON m.id = t.guest_message_id
+          LEFT JOIN question_resolution r ON r.trace_id = t.id
+         WHERE ${this.pending(workspaceId)}
+      ), grouped AS (
+        SELECT min(key) AS key,
+               (array_agg(left(body, ${REPEATED_TEXT}) ORDER BY created_at DESC, id DESC))[1] AS text,
+               (array_agg(id::text ORDER BY created_at DESC, id DESC))[1] AS trace_id,
+               count(*)::int AS count,
+               count(DISTINCT property_id)::int AS houses,
+               min(property_name) AS property_name,
+               max(created_at) AS latest_at
+          FROM pending
+         GROUP BY coalesce(key, id::text)
+      ), top AS (
+        SELECT * FROM grouped WHERE key IS NOT NULL
+         ORDER BY count DESC, latest_at DESC, trace_id LIMIT ${limit}
+      )
+      SELECT (SELECT count(*)::int FROM pending) AS pending,
+             (SELECT count(*)::int FROM grouped) AS distinct_questions,
+             coalesce((SELECT jsonb_agg(to_jsonb(top) ORDER BY count DESC, latest_at DESC, trace_id)
+                         FROM top), '[]'::jsonb) AS top`);
+    const row = rows[0];
+    return {
+      pending: row?.pending ?? 0,
+      distinct: row?.distinct_questions ?? 0,
+      top: (row?.top ?? []).map((group) => ({
+        traceId: group.trace_id,
+        text: group.text,
+        count: group.count,
+        houses: group.houses,
+        propertyName: group.houses === 1 ? group.property_name : null,
+      })),
+    };
   }
 
   async detail(workspaceId: string, role: Role, traceId: string): Promise<HostQuestionDetail> {

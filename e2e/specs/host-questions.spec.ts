@@ -90,6 +90,31 @@ test("Preguntas: turning unanswered questions into guide content", async ({ page
     { timeout: 15_000 },
   );
   await later.close();
+
+  // Spec 038 FR-013: «Responder» on Inicio opens its question, even behind 55 newer ones, which is
+  // past the first page of Preguntas.
+  runSql(
+    `WITH asked AS (
+       INSERT INTO chat_message (workspace_id, conversation_id, seq, author, body, created_at)
+       SELECT c.workspace_id, c.id, 1000 + n, 'guest',
+              CASE WHEN n <= 3 THEN '¿Hay secadora de ropa?' ELSE '¿Pregunta número ' || n || '?' END,
+              now() - CASE WHEN n <= 3 THEN interval '5 days' ELSE n * interval '1 minute' END
+         FROM (SELECT id, workspace_id FROM conversation WHERE property_id = $1 LIMIT 1) c,
+              generate_series(1, 58) n
+       RETURNING id, workspace_id, conversation_id, created_at)
+     INSERT INTO agent_trace (workspace_id, conversation_id, guest_message_id, classification,
+       decision, reason, created_at)
+     SELECT workspace_id, conversation_id, id, '{"topic": "other"}', 'held', 'not_confident', created_at
+       FROM asked`,
+    [guide.propertyId],
+  );
+  await page.goto("/es/home");
+  const todos = page.getByRole("region", { name: "Por hacer" });
+  await todos.getByRole("link").filter({ hasText: "secadora" }).first().click();
+  await expect(page).toHaveURL(/\/questions\?question=/);
+  const dryer = page.locator(".question-card").filter({ hasText: "¿Hay secadora de ropa?" });
+  await expect(dryer.getByLabel("Respuesta")).toBeVisible();
+  await expect(dryer).toBeInViewport();
 });
 
 /**

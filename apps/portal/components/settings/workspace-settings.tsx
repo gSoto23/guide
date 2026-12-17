@@ -13,7 +13,9 @@ import { useMeContext } from "@/lib/me-context";
 import { formatColones } from "@/lib/provider/format";
 import { errorKey, useStepUp } from "@/lib/use-step-up";
 import type { CurrentWorkspace } from "@/lib/use-workspace";
+import { useConfirm } from "../confirm-dialog";
 import { LoadingSkeleton } from "../loading-skeleton";
+import { PendingWorkspaceCard } from "./pending-workspace";
 import { SectionHeader, sectionTitleId } from "./section-header";
 import { SectionMessage, type SectionNotice } from "./section-message";
 import { EditorRow, MoreRow, SettingGroup, SettingRow, SettingRows } from "./setting-rows";
@@ -49,6 +51,7 @@ export function WorkspaceSettings({
   const errors = useTranslations("errors");
   const context = useMeContext();
   const { run, dialog } = useStepUp();
+  const ask = useConfirm();
 
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [editing, setEditing] = useState<"name" | "transfer" | "delete" | null>(null);
@@ -138,12 +141,21 @@ export function WorkspaceSettings({
     });
   };
 
-  const leave = () =>
-    void attempt(async () => {
+  /** Asks first (spec 038 FR-056): coming back takes a new invitation. */
+  const leave = async () => {
+    const confirmed = await ask({
+      title: t("leaveConfirm", { name: workspace.name }),
+      body: t("leaveBody"),
+      action: t("leave"),
+      danger: true,
+    });
+    if (!confirmed) return;
+    await attempt(async () => {
       await apiFetch(`${base}/leave`, { method: "POST" });
       await context?.refresh();
       window.location.assign(`/${locale}/start`);
     });
+  };
 
   const remove = (event: FormEvent) => {
     event.preventDefault();
@@ -156,17 +168,9 @@ export function WorkspaceSettings({
       setConfirmName("");
       setEditing(null);
       setMessage({ kind: "info", text: t("deleted", { date: dateOf(result.purgeAfter) }) });
+      await context?.refresh();
     });
   };
-
-  const restore = () =>
-    void attempt(async () => {
-      const restored = await run(() => apiFetch<Workspace>(`${base}/restore`, { method: "POST" }));
-      if (!restored) return;
-      setWorkspace(restored);
-      await context?.refresh();
-      setMessage({ kind: "success", text: t("restored") });
-    });
 
   const open = (row: "name" | "transfer") => {
     setMessage(null);
@@ -184,15 +188,14 @@ export function WorkspaceSettings({
       <>
         {header}
         <SectionMessage message={message} />
-        <section className="card danger-zone" aria-labelledby="pending-title">
-          <h2 id="pending-title">{t("pendingTitle")}</h2>
-          <p>
-            {t("pendingBody", { date: workspace.purgeAfter ? dateOf(workspace.purgeAfter) : "—" })}
-          </p>
-          <button type="button" className="button button-primary" onClick={restore}>
-            {t("restore")}
-          </button>
-        </section>
+        <PendingWorkspaceCard
+          locale={locale}
+          workspace={workspace}
+          onRestored={(restored) => {
+            setWorkspace(restored);
+            setMessage({ kind: "success", text: t("restored") });
+          }}
+        />
         {dialog}
       </>
     );
@@ -278,7 +281,7 @@ export function WorkspaceSettings({
               type="button"
               className="button button-secondary"
               disabled={isOwner}
-              onClick={leave}
+              onClick={() => void leave()}
             >
               {t("leave")}
             </button>

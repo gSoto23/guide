@@ -7,6 +7,7 @@ import {
   COSTA_RICA_TIME_ZONE,
   LATE_ARRIVAL_MINUTES,
   NOT_REGISTERING_VALIDATIONS,
+  wholeTimes,
 } from "@guidesk/domain";
 
 /**
@@ -194,9 +195,11 @@ export function iso(value: Date | string): string {
 
 /** When a purchase or redemption was made, for the business's emails (Costa Rica time). */
 export function madeAtLabel(locale: EmailLocale, when: Date | string): string {
-  return new Intl.DateTimeFormat(locale === "en" ? "en-US" : "es-CR", {
-    dateStyle: "long",
-    timeStyle: "short",
-    timeZone: COSTA_RICA_TIME_ZONE,
-  }).format(new Date(when));
+  return wholeTimes(
+    new Intl.DateTimeFormat(locale === "en" ? "en-US" : "es-CR", {
+      dateStyle: "long",
+      timeStyle: "short",
+      timeZone: COSTA_RICA_TIME_ZONE,
+    }).format(new Date(when)),
+  );
 }

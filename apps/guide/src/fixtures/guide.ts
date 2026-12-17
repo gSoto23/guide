@@ -6,6 +6,7 @@ import type {
   GuestExtras,
   GuestGuide,
 } from "@guidesk/contracts";
+import { mapLinks } from "@guidesk/domain";
 
 /**
  * A fictional guide for Lighthouse CI and local design work (feature 004 research R19). Served
@@ -353,6 +354,7 @@ export function fixtureBenefitsBusiness(
     address: "Calle Ficticia 45; Sámara, Nicoya, Guanacaste",
     addressLines: ["Calle Ficticia 45", "Sámara, Nicoya, Guanacaste"],
     pin: null,
+    map: mapLinks(null, "Calle Ficticia 45; Sámara, Nicoya, Guanacaste", business.name),
     links: { instagram: null, tiktok: null, directions: null },
     souvenirs:
       business.category === "souvenirs"

@@ -7,6 +7,7 @@ import { useMeContext } from "@/lib/me-context";
 import { settingsSections, type SettingsSection } from "@/lib/settings-sections";
 import { useWorkspace, type CurrentWorkspace } from "@/lib/use-workspace";
 import { LoadingSkeleton } from "../loading-skeleton";
+import { PendingWorkspace } from "./pending-workspace";
 import { SectionHeader, sectionTitleId } from "./section-header";
 
 function Loading() {
@@ -47,7 +48,8 @@ const OWN_SECTIONS: Partial<Record<SettingsSection, ComponentType<{ locale: stri
 
 /**
  * One section of «Ajustes» (spec 036a FR-017), its title naming the region. A section the member
- * has no access to says so, as before: an invitado has no Plan or Equipo.
+ * has no access to says so, as before: an invitado has no Plan or Equipo. While the workspace waits
+ * for deletion its sections can't load, so each shows the notice instead (spec 038 FR-055).
  */
 export function SettingsSectionPage({
   locale,
@@ -66,6 +68,14 @@ export function SettingsSectionPage({
       <>
         <SectionHeader locale={locale} section={section} />
         {me ? <p className="muted">{t("unavailable")}</p> : <Loading />}
+      </>
+    );
+  }
+  if (workspace?.pendingDeletion && OfWorkspace && section !== "workspace") {
+    return (
+      <>
+        <SectionHeader locale={locale} section={section} />
+        <PendingWorkspace locale={locale} workspaceId={workspace.workspaceId} />
       </>
     );
   }

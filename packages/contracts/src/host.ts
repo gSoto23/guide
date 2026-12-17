@@ -7,31 +7,110 @@ import { DEFAULT_SECTION_KIND_VALUES } from "./values.js";
  * are `YYYY-MM-DD` and months `YYYY-MM`.
  */
 
+/** What Inicio says of a stay: no more than Calendario shows every member (spec 038 FR-016). */
+export interface HomeStay {
+  stayId: string;
+  /** The first name only. */
+  guestName: string | null;
+  guests: number | null;
+  channel: string;
+  mayBeBlock: boolean;
+}
+
+/** When the first waiting request expires, read in its house's time zone (spec 038 FR-012). */
+export interface HomeExpiry {
+  at: string;
+  timeZone: string;
+  /** Every waiting request expires in that same minute. */
+  together: boolean;
+}
+
+export type HomeTodo =
+  | {
+      kind: "approve_requests";
+      count: number;
+      /** When they all ask for the same extra. */
+      extraName: string | null;
+      firstExpiry: HomeExpiry | null;
+    }
+  | {
+      kind: "answer_question";
+      traceId: string;
+      text: string;
+      count: number;
+      houses: number;
+      /** The house, when only one asks it. */
+      propertyName: string | null;
+    }
+  | {
+      kind: "finish_guide";
+      propertyId: string;
+      propertyName: string;
+      published: boolean;
+      completeness: number;
+      /** Its least complete block, and whether there are more. */
+      missing: (typeof DEFAULT_SECTION_KIND_VALUES)[number] | null;
+      moreMissing: boolean;
+    }
+  | { kind: "add_payout_details" };
+
+/** Inicio in one read (spec 032a US1; spec 038 US2, contracts/api.md §1). */
 export interface HomeSummary {
   date: string;
   tiles: {
     arrivingToday: number;
+    /** The first day after today with an arrival. */
+    nextArrival: string | null;
     pendingRequests: number;
+    firstExpiry: HomeExpiry | null;
     pendingQuestions: number;
-    /** Only for those who manage earnings (spec 031 FR-024). */
+    distinctQuestions: number;
+    /** Only for those who manage earnings (spec 031 FR-024), with the purchases behind it. */
     generatedThisMonthCrc?: number;
+    purchasesThisMonth?: number;
   };
-  movements: {
+  movements: (HomeStay & {
     day: "today" | "tomorrow";
+    date: string;
     kind: "arrives" | "leaves";
-    stayId: string;
     propertyId: string;
     propertyName: string;
-    guests: number | null;
-    channel: string;
+  })[];
+  /** The next day with arrivals after tomorrow. */
+  nextDay: {
+    date: string;
+    stays: number;
+    houses: number;
+    /** One arrival in each house of the workspace. */
+    everyHouse: boolean;
+    /** The house, when only one has arrivals. */
+    propertyName: string | null;
+  } | null;
+  /** Five at most, in order; `rest` counts what they leave out. */
+  todos: HomeTodo[];
+  rest: { questions: number; guides: number; payout: boolean };
+  /** The next 14 days from `date`, ten houses at most. */
+  timeline: {
+    rows: {
+      propertyId: string;
+      propertyName: string;
+      stays: (HomeStay & { checkInDate: string; checkoutDate: string })[];
+    }[];
+    moreHouses: number;
+  };
+  /** Six at most, in Propiedades' order. */
+  houses: {
+    propertyId: string;
+    name: string;
+    cover: { url: string; smallUrl: string | null } | null;
+    published: boolean;
+    completeness: number;
+    /** The house's own today. */
+    today: string;
+    occupiedUntil: string | null;
+    nextArrival: string | null;
+    opensThisMonth: number;
   }[];
-  todos: (
-    | { kind: "approve_requests"; count: number }
-    | { kind: "answer_questions"; count: number }
-    | { kind: "finish_guide"; propertyId: string; propertyName: string }
-    | { kind: "more_guides"; count: number }
-    | { kind: "add_payout_details" }
-  )[];
   steps: { key: "property" | "guide" | "calendar" | "share" | "payout"; done: boolean }[];
 }
 

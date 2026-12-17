@@ -1,4 +1,4 @@
-import { Controller, Get, Header, Param, Req } from "@nestjs/common";
+import { Controller, Get, Header, Param, Query, Req } from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
 import type { HomeSummary } from "@guidesk/contracts";
 import { callerOf } from "../properties/properties.controller.js";
@@ -16,7 +16,9 @@ export class HomeController {
   read(
     @Req() request: FastifyRequest,
     @Param("workspaceId") workspaceId: string,
+    // The language an extra's name is read in (spec 038), as in the requests list.
+    @Query("lang") lang: unknown,
   ): Promise<HomeSummary> {
-    return this.home.read(workspaceId, callerOf(request).role);
+    return this.home.read(workspaceId, callerOf(request).role, lang === "en" ? "en" : "es");
   }
 }

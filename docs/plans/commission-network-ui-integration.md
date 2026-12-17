@@ -419,6 +419,9 @@ with the stay's data. Portal routes sit under `/{locale}`.
   3. «Souvenirs con puntos»: a grid of photo, name and points.
   4. «Mostrar mi código para canjear».
   5. «Canjéalos antes del 14 de diciembre».
+- **Changed by the founder on 2026-12-16 (spec 038):** under the map, the house's three buttons
+  (Google Maps, Waze and, with a pin, Uber) replace the «Cómo llegar» pill; the booking's note sits
+  by the WhatsApp button.
 - **Reuses:** bar back link, the hero photo, grouped cells, the 023 directions sheet behind «Cómo
   llegar».
 - **New:**
@@ -451,6 +454,8 @@ with the stay's data. Portal routes sit under `/{locale}`.
   2. «Dónde canjear»: the shop row with Cómo llegar.
   3. «Catálogo»: photo, name, points, «Te faltan 30».
   4. Notice «Canjéalos antes del 14 de diciembre · En caja muestra tu código y elige el souvenir».
+- **Changed by the founder on 2026-12-16 (spec 038):** the shop's «Cómo llegar» opens the business's
+  page at its address, where the map buttons are.
 - **Reuses:** grouped rows, notice.
 - **New:** `PointsBalance`, `PurchaseRow` (guest), `SouvenirRow` with the shortfall,
   `MissingPurchaseSheet` (the missing-purchase variant of `ActionSheetForm`).
@@ -496,6 +501,8 @@ with the stay's data. Portal routes sit under `/{locale}`.
   3. «Dirección de la casa, para dictarla»: Copiar, «Abrir en el mapa».
   4. «Centro de salud más cercano»: name, hours · distance, Cómo llegar, Llamar.
   5. «Tu host · Contacto urgente»: Llamar.
+- **Changed by the founder on 2026-12-16 (spec 038):** every page's button to here says «Emergencia»,
+  not «SOS».
 - **Structure, out of stay:**
   1. Bar with name and Emergencias.
   2. Photo.
@@ -577,6 +584,10 @@ with the stay's data. Portal routes sit under `/{locale}`.
      pago. Hidden when done.
 - **Changed by the founder on 2026-12-15 (V1, FD 14):** for a new account, with no house or no
   published guide, «Primeros pasos» goes first. It goes last for every other account.
+- **Redesigned 2026-12-16 (founder, spec 038 FR-012 to FR-021):** each tile has a line of context;
+  «Por hacer» shows the five most urgent tasks, with links to the rest; «Llegadas y salidas» adds
+  the guest's first name and the next day with arrivals; new «Próximos 14 días» (from 1024 px) and
+  «Tus casas». This replaces points 2 to 4 and the desktop below.
 - **Reuses:** `PageHeader`, `.metric-grid`, `.card`, and `SetupSteps` (022) laid out as a
   horizontal checklist.
 - **New:** `AttentionList`, `ArrivalsList`, `StepsProgress`.
@@ -883,6 +894,9 @@ with the stay's data. Portal routes sit under `/{locale}`.
   7. «Primeros socios · Guidesk te lo imprime y te lo lleva · Pedir impresión ›».
 - **Changed by the founder on 2026-12-15 (V1, FD 25):** the link's card with «Copiar enlace» goes
   first; the reminder to schedule the message is a line in the message's card, not a banner.
+- **Redesigned 2026-12-16 (founder, spec 038 FR-022 to FR-027):** «Enlace de la casa» with its QR in
+  view and the rarer actions in «…», then «Enlaces por estadía», then «Mensaje para cada reserva»
+  with numbered steps per platform. This replaces points 1 to 3 and 5.
 - **Reuses:** `ShareScreen`, `CopyButton`, the QR endpoints, the 017 two-column share layout.
 - **New:** `PrintKit` (previews and the PDF), the print request action.
 - **Phone:** one column.
@@ -923,6 +937,10 @@ with the stay's data. Portal routes sit under `/{locale}`.
   3. «Aperturas de la guía por día»: a line chart.
   4. «Red de comercios»: Compras, Ventas en la red, Ahorraron, Tus ganancias.
   5. «Comercios donde más compran tus huéspedes»: bars.
+- **Redesigned 2026-12-16 (founder, spec 038 FR-028 to FR-031):** house and period beside the title;
+  four tiles (opens, stays that opened it, questions answered, earnings); one chart card; the topics
+  beside the network and the extras. An invitado sees the network's purchases in the fourth tile.
+  This replaces points 1 to 5.
 - **Reuses:** `AnalyticsView`, `.metric`, `BarList`, the period segmented control.
 - **New:** `DailyLineChart` (inline SVG, with a table alternative for screen readers).
 - **Roles:** an invitado sees no «Tus ganancias».

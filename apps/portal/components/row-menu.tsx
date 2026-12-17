@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { chevronDown, Icon } from "@guidesk/ui";
 import { useConfirm, type ConfirmOptions } from "@/components/confirm-dialog";
 
 export type RowMenuItem =
@@ -13,7 +14,8 @@ export type RowMenuItem =
       confirm?: ConfirmOptions;
       disabled?: boolean;
     }
-  | { label: string; href: string };
+  /** A link; with `download`, to a file. */
+  | { label: string; href: string; download?: boolean };
 
 /** The item a key moves to in a menu of `count` items, or null for a key the menu ignores. */
 export function menuIndex(key: string, current: number, count: number): number | null {
@@ -44,6 +46,7 @@ export function RowMenu({
   label,
   items,
   text = "…",
+  look = "quiet",
   className,
 }: {
   /** The accessible name, such as «Más acciones de Casa Azul». */
@@ -51,6 +54,8 @@ export function RowMenu({
   items: RowMenuItem[];
   /** The visible text of the button; «…» by default. */
   text?: string;
+  /** «secondary» outlines the button and adds an arrow, for a named menu such as «Descargar QR». */
+  look?: "quiet" | "secondary";
   className?: string;
 }) {
   const ask = useConfirm();
@@ -124,7 +129,7 @@ export function RowMenu({
       <button
         ref={button}
         type="button"
-        className="button button-quiet row-menu-button"
+        className={`button button-${look} row-menu-button`}
         aria-label={text === "…" ? label : undefined}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -132,6 +137,7 @@ export function RowMenu({
         onClick={() => setOpen((current) => !current)}
       >
         {text === "…" ? <span aria-hidden="true">…</span> : text}
+        {look === "secondary" && <Icon data={chevronDown} />}
       </button>
       <ul
         ref={list}
@@ -144,7 +150,17 @@ export function RowMenu({
       >
         {items.map((item) => (
           <li key={item.label} role="none">
-            {"href" in item ? (
+            {"href" in item && item.download ? (
+              <a
+                role="menuitem"
+                tabIndex={-1}
+                href={item.href}
+                download
+                onClick={() => close(true)}
+              >
+                {item.label}
+              </a>
+            ) : "href" in item ? (
               <Link role="menuitem" tabIndex={-1} href={item.href} onClick={() => setOpen(false)}>
                 {item.label}
               </Link>

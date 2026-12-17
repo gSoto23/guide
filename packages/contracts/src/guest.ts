@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { CodeState } from "./benefits.js";
 import type { GuideDocument } from "./guide-document.js";
+import type { GuestMapLinks } from "./maps.js";
 import {
   BENEFIT_VALUES,
   LOCKED_FIELD_KIND_VALUES,
@@ -123,13 +124,12 @@ export interface GuestGuide {
   benefits: { propertyLinkCode: CodeState } | null;
   /** Spec 026: «Cómo llegar» (FR-004, FR-005); null when the house has no address and no pin. */
   address: { printed: string; copyLine: string } | null;
-  map: {
-    /** With a pin; the guide builds the Embed URL from it and its own key (research R6). */
-    plusCode: string | null;
-    googleUrl: string;
-    wazeUrl: string;
-    uberUrl: string | null;
-  } | null;
+  map:
+    | (GuestMapLinks & {
+        /** With a pin; the guide builds the Embed URL from it and its own key (research R6). */
+        plusCode: string | null;
+      })
+    | null;
   /** Spec 026: the nearest health center the host entered (FR-015). */
   healthCenter: {
     name: string;

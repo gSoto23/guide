@@ -23,10 +23,10 @@ describe("chat entry (feature 005 FR-001, FR-002)", () => {
       // Feature 023: the last tab of the tab bar, icon above the label; spec 036b FR-008: the same
       // button in the top bar's destinations, which show from 1024 px.
       expect(html).toMatch(
-        /<button type="button" class="tab tab-ask" hidden="" data-ask="" data-chat-script="\/assets\/chat.test.js" data-chat-style="\/assets\/chat.test.css"><svg[^>]*aria-hidden="true".*?<\/svg><span>Chat<\/span><\/button><\/nav>/,
+        /<button type="button" class="tab tab-ask" hidden="" data-ask="" data-chat-script="\/assets\/chat.test.js" data-chat-style="\/assets\/chat.test.css"><svg[^>]*aria-hidden="true".*?<\/svg><span data-label="Chat">Chat<\/span><\/button><\/nav>/,
       );
       expect(html).toMatch(
-        /<nav class="topnav" aria-label="Secciones de la guía">.*?<button type="button" class="topnav-link topnav-link-ask" hidden="" data-ask=""[^>]*><svg[^>]*aria-hidden="true".*?<\/svg><span>Chat<\/span><\/button><\/nav>/,
+        /<nav class="topnav" aria-label="Secciones de la guía">.*?<button type="button" class="topnav-link topnav-link-ask" hidden="" data-ask=""[^>]*><svg[^>]*aria-hidden="true".*?<\/svg><span data-label="Chat">Chat<\/span><\/button><\/nav>/,
       );
       expect(html).not.toContain('id="ask"');
       // Only the page script loads up front; the chat's files are not linked.

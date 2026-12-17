@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 
 /** The rows of «Ajustes» (founder 2026-12-16): one white card, one line per setting. */
 export function SettingRows({
@@ -97,6 +98,20 @@ export function SettingRow({
       {action ? <div className="setting-action">{action}</div> : null}
       {children ? <div className="setting-editor">{children}</div> : null}
     </li>
+  );
+}
+
+/** In place of a group's rows when they can't load: what failed, and the way to try again. */
+export function LoadFailedRow({ title, onRetry }: { title: string; onRetry: () => void }) {
+  return (
+    <SettingRow
+      title={<span role="alert">{title}</span>}
+      action={
+        <button type="button" className="button button-secondary" onClick={onRetry}>
+          {useTranslations("common")("retry")}
+        </button>
+      }
+    />
   );
 }
 

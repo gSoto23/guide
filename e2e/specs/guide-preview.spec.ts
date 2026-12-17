@@ -22,7 +22,7 @@ async function expectControlsBesidePhone(page: Page, group: string, title: strin
     const phone = (await page.locator(`iframe[title="${title}"]`).boundingBox())!;
     expect(phone.width, `the phone at ${width} px`).toBeGreaterThanOrEqual(width < 1280 ? 360 : 390);
     const options = await page
-      .locator(".preview-modes label:visible, .preview-modes .button:visible, #test-chat")
+      .locator(".preview-modes label:visible, .preview-modes .button:visible, .preview-controls .test-chat")
       .evaluateAll((nodes) =>
         nodes.map((node) => ({
           text: node.textContent?.trim().slice(0, 40) ?? "",

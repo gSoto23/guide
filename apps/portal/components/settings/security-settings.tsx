@@ -5,21 +5,19 @@ import { useTranslations } from "next-intl";
 import type { SecurityEventPage } from "@guidesk/contracts";
 import { apiFetch } from "@/lib/api";
 import { loadAuthClient, usePreloadAuthClient } from "@/lib/auth-client";
-import { timeSince } from "@/lib/extras";
-import { displayLocation } from "@/lib/location";
 import { useMeContext } from "@/lib/me-context";
 import { formatDay } from "@/lib/plan";
 import { groupEvents, type EventGroup } from "@/lib/security-events";
-import { deviceName, orderSessions } from "@/lib/security-sessions";
 import type { StepUpMethod } from "@/lib/step-up";
 import { useWorkspace } from "@/lib/use-workspace";
 import { useConfirm } from "../confirm-dialog";
 import { SignOutButton } from "../shell/sign-out-button";
 import { StepUpDialog } from "../step-up-dialog";
+import { OpenSessions } from "./open-sessions";
 import { SectionHeader } from "./section-header";
 import { SectionMessage, type SectionNotice } from "./section-message";
 import { SecurityEventRow } from "./security-event-row";
-import { EditorRow, MoreRow, SettingGroup, SettingRow } from "./setting-rows";
+import { EditorRow, LoadFailedRow, MoreRow, SettingGroup, SettingRow } from "./setting-rows";
 
 interface PasskeyItem {
   id: string;
@@ -27,26 +25,16 @@ interface PasskeyItem {
   createdAt?: string | Date | null;
 }
 
-interface SessionItem {
-  id: string;
-  token: string;
-  userAgent?: string | null;
-  deviceLabel?: string | null;
-  approxLocation?: string | null;
-  updatedAt?: string | Date;
-}
-
 const iso = (value: string | Date) => new Date(value).toISOString();
 
-/** What Seguridad shows before «Ver las restantes» and «Ver todo el registro». */
-const SESSIONS_SHOWN = 2;
+/** What Seguridad shows before «Ver todo el registro». */
 const EVENTS_SHOWN = 3;
 
 /**
  * «Seguridad» in Ajustes (FR-008 to FR-013, T062; founder 2026-12-16): how the person signs in
- * (passkeys, authenticator app and its recovery codes), the open sessions with this device and the
- * most recent one first, and the last entries of the security log: the workspace's for owners and
- * admins, the account's for an invitado.
+ * (passkeys, authenticator app and its recovery codes), the open sessions, and the last entries of
+ * the security log: the workspace's for owners and admins, the account's for an invitado. Each of
+ * the three loads on its own and says so when it can't (spec 038 FR-053).
  */
 export function SecuritySettings({ locale }: { locale: string }) {
   const t = useTranslations("security");
@@ -57,8 +45,7 @@ export function SecuritySettings({ locale }: { locale: string }) {
   const workspace = useWorkspace();
   usePreloadAuthClient();
   const [passkeys, setPasskeys] = useState<PasskeyItem[]>([]);
-  const [sessions, setSessions] = useState<SessionItem[]>([]);
-  const [currentToken, setCurrentToken] = useState<string | null>(null);
+  const [factorsFailed, setFactorsFailed] = useState(false);
   const [totpEnabled, setTotpEnabled] = useState(false);
   const [totpSetup, setTotpSetup] = useState<{ secret: string; backupCodes: string[] } | null>(
     null,
@@ -68,20 +55,21 @@ export function SecuritySettings({ locale }: { locale: string }) {
     methods: StepUpMethod[];
     retry: () => Promise<void>;
   } | null>(null);
-  const [allSessions, setAllSessions] = useState(false);
   const [events, setEvents] = useState<EventGroup[]>([]);
+  const [eventsFailed, setEventsFailed] = useState(false);
   const [message, setMessage] = useState<SectionNotice | null>(null);
 
   const refresh = useCallback(async () => {
-    const authClient = await loadAuthClient();
-    const [keys, list, current] = await Promise.all([
-      authClient.passkey.listUserPasskeys(),
-      authClient.listSessions(),
-      authClient.getSession(),
-    ]);
+    // A network failure throws; a refused read comes back as `error`.
+    const read = await loadAuthClient()
+      .then((authClient) =>
+        Promise.all([authClient.passkey.listUserPasskeys(), authClient.getSession()]),
+      )
+      .catch(() => null);
+    setFactorsFailed(!read || Boolean(read[0].error ?? read[1].error));
+    if (!read) return;
+    const [keys, current] = read;
     setPasskeys((keys.data as PasskeyItem[] | null) ?? []);
-    setSessions((list.data as SessionItem[] | null) ?? []);
-    setCurrentToken(current.data?.session.token ?? null);
     setTotpEnabled(
       (current.data?.user as { twoFactorEnabled?: boolean | null } | undefined)
         ?.twoFactorEnabled === true,
@@ -95,14 +83,22 @@ export function SecuritySettings({ locale }: { locale: string }) {
   const logPath = workspace?.canManage
     ? `/api/v1/workspaces/${workspace.workspaceId}/security-events`
     : "/api/v1/me/security-events";
+  const loadEvents = useCallback(
+    (signal?: AbortSignal) => {
+      setEventsFailed(false);
+      apiFetch<SecurityEventPage>(`${logPath}?limit=50`, { signal })
+        .then((page) => setEvents(groupEvents(page.events, page.nextCursor !== null)))
+        .catch(() => {
+          if (!signal?.aborted) setEventsFailed(true);
+        });
+    },
+    [logPath],
+  );
   useEffect(() => {
     const controller = new AbortController();
-    apiFetch<SecurityEventPage>(`${logPath}?limit=50`, { signal: controller.signal })
-      .then((page) => setEvents(groupEvents(page.events, page.nextCursor !== null)))
-      // Without its last entries, the link to the whole log is still there.
-      .catch(() => undefined);
+    loadEvents(controller.signal);
     return () => controller.abort();
-  }, [logPath]);
+  }, [loadEvents]);
 
   /** Reads the factors again here, and in /me, whose notice asks for one. */
   const reload = async () => {
@@ -183,15 +179,6 @@ export function SecuritySettings({ locale }: { locale: string }) {
   }
 
   if (!me) return null;
-  const ordered = orderSessions(sessions, currentToken);
-  const shown = allSessions ? ordered : ordered.slice(0, SESSIONS_SHOWN);
-  const hidden = ordered.length - SESSIONS_SHOWN;
-  const nameOf = (session: SessionItem) =>
-    deviceName(session, {
-      device: (browser, os) => t("device", { browser, os }),
-      browser: t("browser"),
-      unknown: t("unknownDevice"),
-    });
 
   return (
     <>
@@ -204,6 +191,9 @@ export function SecuritySettings({ locale }: { locale: string }) {
       ) : null}
 
       <SettingGroup title={t("signInTitle")}>
+        {factorsFailed ? (
+          <LoadFailedRow title={t("factorsFailed")} onRetry={() => void refresh()} />
+        ) : null}
         {passkeys.map((key) => {
           const name = key.name || t("passkeyDefaultName");
           return (
@@ -301,64 +291,12 @@ export function SecuritySettings({ locale }: { locale: string }) {
         </EditorRow>
       </SettingGroup>
 
-      {/* Spec 036a FR-032 (M-19): the bulk action first, then this device and the others. */}
-      <SettingGroup
-        title={t("sessionsTitle")}
-        action={
-          ordered.some((session) => session.token !== currentToken) ? (
-            <button
-              type="button"
-              className="button button-link"
-              onClick={() =>
-                void withStepUp(async () => (await loadAuthClient()).revokeOtherSessions())
-              }
-            >
-              {t("signOutOthers")}
-            </button>
-          ) : null
-        }
-      >
-        {shown.map((session) => (
-          <SettingRow
-            key={session.id}
-            title={nameOf(session)}
-            value={[
-              session.approxLocation ? displayLocation(session.approxLocation) : null,
-              session.updatedAt
-                ? t("lastActive", { when: timeSince(locale, iso(session.updatedAt)) })
-                : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-            action={
-              session.token === currentToken ? (
-                <span className="badge badge-success">{t("thisDevice")}</span>
-              ) : (
-                <button
-                  type="button"
-                  className="button button-link"
-                  aria-label={t("signOutDeviceName", { device: nameOf(session) })}
-                  onClick={() =>
-                    void withStepUp(async () =>
-                      (await loadAuthClient()).revokeSession({ token: session.token }),
-                    )
-                  }
-                >
-                  {t("signOutDevice")}
-                </button>
-              )
-            }
-          />
-        ))}
-        {hidden > 0 ? (
-          <MoreRow
-            title={allSessions ? t("fewerSessions") : t("moreSessions", { count: hidden })}
-            onClick={() => setAllSessions((current) => !current)}
-          />
-        ) : null}
-      </SettingGroup>
+      <OpenSessions locale={locale} onMessage={setMessage} />
 
       <SettingGroup title={log("title")}>
+        {eventsFailed ? (
+          <LoadFailedRow title={log("loadFailed")} onRetry={() => loadEvents()} />
+        ) : null}
         {events.slice(0, EVENTS_SHOWN).map((group) => (
           <SecurityEventRow
             key={group.event.id}

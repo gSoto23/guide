@@ -413,7 +413,7 @@ in Spanish and in English.
 
 - **FR-001**: Analítica MUST offer a house filter («Todas las propiedades» or one house of the
   account) and a period filter (last 7, 30 or 90 days; 30 by default). Both choices MUST be kept
-  in the page address.
+  in the page address. *(2026-12-16, spec 038 FR-028: both sit beside the page's title.)*
 - **FR-002**: «Valor de la guía» MUST show three numbers for the period and the chosen houses:
   - «Aperturas por reserva»: stay-link opens divided by the stays that checked in during the
     period, with «X de Y estadías abrieron la guía», where X is those stays that opened their
@@ -425,7 +425,10 @@ in Spanish and in English.
   line, along with:
   - the total and the busiest day, as text;
   - a table with the same numbers for assistive technology.
-  Days are counted in each house's time zone.
+  Days are counted in each house's time zone. *(2026-12-16, spec 038 FR-029 to FR-031: four tiles
+  open the page (openings with the day's average, stays that opened it, questions answered and the
+  earnings, or the purchases without that permission), then one chart card, then the topics beside
+  «Red de comercios» and «Extras».)*
 - **FR-004**: «Red de comercios» MUST show, for purchases made with the account's benefit codes
   that Guidesk recorded in the period, in Costa Rica time:
   - «Compras»: the number of purchases that are not cancelled;

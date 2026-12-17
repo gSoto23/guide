@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 
 /** The desktop layouts start here. */
-export const WIDE = "(min-width: 1024px)";
+const WIDE = "(min-width: 1024px)";
 
 function subscribe(onChange: () => void): () => void {
   const query = window.matchMedia(WIDE);

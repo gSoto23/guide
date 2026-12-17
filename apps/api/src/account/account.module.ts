@@ -7,16 +7,25 @@ import { SecurityLogController } from "../security-log/security-log.controller.j
 import { MeService } from "./me.service.js";
 import { OnboardingReportService } from "./onboarding-report.js";
 import { OnboardingService } from "./onboarding.service.js";
+import { SessionsController } from "./sessions.controller.js";
+import { SessionsService } from "./sessions.service.js";
 import { StepUpController } from "./step-up.controller.js";
 
 @Module({
-  controllers: [MeController, StepUpController, AccountController, SecurityLogController],
+  controllers: [
+    MeController,
+    StepUpController,
+    AccountController,
+    SessionsController,
+    SecurityLogController,
+  ],
   providers: [
     MeService,
     OnboardingService,
     OnboardingReportService,
     ExportService,
     EmailChangeService,
+    SessionsService,
   ],
   exports: [OnboardingReportService],
 })
