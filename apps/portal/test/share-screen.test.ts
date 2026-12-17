@@ -151,18 +151,18 @@ describe("«Enlaces por estadía»", () => {
 });
 
 describe("«Mensaje para cada reserva»", () => {
-  const text = `¡Hola! Aquí está la guía:\n${URL}\n\nTe enviaremos los datos de acceso.`;
+  const before = "¡Hola! Aquí está la guía:\n";
+  const after = "\n\nTe enviaremos los datos de acceso.";
   const html = render(
     createElement(MessageTemplate, {
       locale: "es",
-      templates: { es: text, en: "Hi!" },
+      templates: { es: `${before}${URL}${after}`, en: "Hi!" },
       link: URL,
     }),
   );
 
   it("shows the full text with its whole link", () => {
-    expect(html).toContain(`<span class="share-bubble-link">${URL}</span>`);
-    expect(html.replace(/<[^<>]+>/g, "")).toContain(text);
+    expect(html).toContain(`${before}<span class="share-bubble-link">${URL}</span>${after}`);
   });
 
   it("gives Airbnb's steps first, numbered, with the other platforms beside it", () => {

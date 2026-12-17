@@ -155,7 +155,7 @@ waiting to be deleted reads that, and can restore it.
 - A guide in one language: no language button; the destinations stay where they are.
 - A house without Beneficios or without Extras: fewer destinations, the same on all its pages.
 - A business with a pin and no address, and the reverse.
-- Waiting requests for different extras: «Aprobar 4 pedidos de extras».
+- Waiting requests for different extras: «Aprobar 4 pedidos».
 - A question whose text has expired: it counts, and never takes a row of «Por hacer».
 - A stay with no guest name: the row shows guests and channel only.
 - A stay that starts before today and ends after the 14 days: its bar is cut on both sides.
@@ -275,6 +275,9 @@ waiting to be deleted reads that, and can restore it.
 - **FR-062**: In the guide's «Mis pedidos y reservas», a request's actions MUST be 12 px apart, also
   when they wrap. In Resumen's edit form, «Código postal» MUST be over its field, in line with the
   one beside it.
+- **FR-063**: When a person signs in with a passkey on a browser where they already had a session,
+  as the identity step does, the new session MUST replace that one, and no other. Another person's
+  passkey MUST NOT close anything.
 
 ### Key Entities *(include if feature involves data)*
 

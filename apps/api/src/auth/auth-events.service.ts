@@ -148,6 +148,23 @@ export class AuthEventsService implements AuthEventHandlers {
     await this.assurance.recordWithoutSignIn(created.id, created.userId, rotatedFrom);
   }
 
+  /**
+   * The identity step with a passkey is a new sign-in, so without this the browser would keep two
+   * sessions and the list would show it twice (FR-063). Only the same person's: with someone else's
+   * passkey the first session stays as it was.
+   */
+  async afterPasskeySignIn(created: { id: string; userId: string }, previousToken: string) {
+    await this.handle.db
+      .delete(session)
+      .where(
+        and(
+          eq(session.token, previousToken),
+          eq(session.userId, created.userId),
+          ne(session.id, created.id),
+        ),
+      );
+  }
+
   isEmailLocked(email: string): Promise<boolean> {
     return this.lockout.isLocked(emailKey(email));
   }

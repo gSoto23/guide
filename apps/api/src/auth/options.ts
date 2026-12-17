@@ -300,6 +300,21 @@ export function buildAuthOptions({ db, config, sendOtp, events }: AuthDependenci
             if (typeof email === "string") await events.afterEmailOtpSignIn(email, ok, counted);
             break;
           }
+          case "/passkey/verify-authentication": {
+            // The cookie as it arrived. `getSessionFromCtx` could answer with a new cookie of its
+            // own here, over the one this sign-in just set.
+            const previous = await ctx.getSignedCookie(
+              ctx.context.authCookies.sessionToken.name,
+              ctx.context.secret,
+            );
+            if (ok && rotated?.session && previous) {
+              await events.afterPasskeySignIn(
+                { id: rotated.session.id, userId: rotated.session.userId },
+                previous,
+              );
+            }
+            break;
+          }
           case "/two-factor/verify-totp": {
             const code = bodyOf(ctx).code;
             if (current && sessionRef && ok && typeof code === "string") {

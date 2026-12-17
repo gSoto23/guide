@@ -54,6 +54,11 @@ test("a passkey confirms it's you, and the stay link is copied", async ({ page }
   await page.getByRole("button", { name: "Usar mi passkey" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page.locator(".stay-row .share-url code")).toContainText("http");
+  // Spec 038 FR-063: the step signed in again, and this browser is still one open session.
+  await page.goto("/es/settings/security");
+  const sessions = page.getByRole("region", { name: "Sesiones abiertas" }).locator(".setting-row");
+  await expect(sessions).toHaveCount(1);
+  await expect(sessions).toContainText("Este dispositivo");
   await removeAuthenticator();
 });
 

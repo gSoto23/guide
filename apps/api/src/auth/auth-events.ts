@@ -27,6 +27,8 @@ export interface AuthEventHandlers {
     /** Set when the library rotated an existing session instead of signing in. */
     rotatedFrom: Assurance | null,
   ): Promise<void>;
+  /** A passkey signed in a browser that held `previousToken`: its old session ends (FR-063). */
+  afterPasskeySignIn(session: { id: string; userId: string }, previousToken: string): Promise<void>;
   isEmailLocked(email: string): Promise<boolean>;
   isUserLocked(userId: string): Promise<boolean>;
   /** Per-email send limit for sign-in codes (research R8, AC-SEC-008). False when exceeded. */

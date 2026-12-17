@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type {
   HostQuestion,
@@ -10,6 +10,7 @@ import type {
   PropertyList,
 } from "@guidesk/contracts";
 import { problemOf } from "@/lib/properties-api";
+import { groupsUpTo } from "@/lib/question-groups";
 import { useWorkspace } from "@/lib/use-workspace";
 import { useConfirm } from "../confirm-dialog";
 import { FilterBar } from "../filter-bar";
@@ -62,10 +63,12 @@ export function QuestionsScreen({ locale }: { locale: string }) {
   // Alerts and Analítica link here with `?propertyId=` (FR-021), and Inicio's «Responder» with the
   // newest question of a group, which opens with its form (spec 038 FR-013).
   const [asked, setAsked] = useState<string | null>(null);
+  const seek = useRef<string | null>(null);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setPropertyId(params.get("propertyId") ?? "");
     setAsked(params.get("question"));
+    seek.current = params.get("question");
   }, []);
 
   useEffect(() => {
@@ -88,9 +91,16 @@ export function QuestionsScreen({ locale }: { locale: string }) {
     setSettled({});
     const load =
       status === "pending"
-        ? workspace.api
-            .get<HostQuestionGroupPage>(query(status, propertyId), controller.signal)
-            .then(setGroups)
+        ? groupsUpTo(seek.current, (cursor) =>
+            workspace.api.get<HostQuestionGroupPage>(
+              query(status, propertyId, cursor),
+              controller.signal,
+            ),
+          ).then((found) => {
+            // Only the first list looks for it: a filter or a reload starts at the top again.
+            seek.current = null;
+            setGroups(found);
+          })
         : workspace.api
             .get<HostQuestionPage>(query(status, propertyId), controller.signal)
             .then(setPage);

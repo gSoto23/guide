@@ -74,6 +74,8 @@ Guidesk hooks on these endpoints:
 
 - create the workspace and default onboarding profile on first sign-up (FR-004);
 - run new-device detection (R7);
+- end the browser's earlier session of the same person when they sign in there with a passkey, as
+  the passkey step-up does (spec 038 FR-063);
 - write security events (data model §4).
 
 ## Account (`/api/v1/me`)
@@ -92,7 +94,7 @@ Guidesk hooks on these endpoints:
 | `GET /me/export` | any | SU | JSON download of personal account data (FR-028): profile, onboarding, memberships, passkey names, sessions, devices, and own security events; never secrets | 200 |
 | `DELETE /me` | any | SU2 | Schedules deletion in 30 days, revokes open invitations in the user's own workspaces, and signs out everywhere; signing in again cancels it. Returns `{ purgeAfter }` | 202, 403, 409 (`owns_shared_workspace`) |
 | `GET /me/sessions` | any | — | The caller's open sessions, whatever the age of the sign-in: `{ sessions: [{ id, current, browser, os, approxLocation, lastActiveAt }] }`; never the key, the address or the device hash (spec 038) | 200 |
-| `DELETE /me/sessions/{sessionId}` | any | SU | Closes one; an unknown or another person's id is 404, the current one 409 | 204, 403, 404, 409 |
+| `DELETE /me/sessions/{sessionId}` | any | SU | Closes one; an unknown or another person's id is 404, the current one 409, an id that is not a UUID 422 | 204, 403, 404, 409, 422 |
 | `DELETE /me/sessions` | any | SU | Closes every session but the current one | 204, 403 |
 | `GET /me/security-events` | any | — | Own account events; `?limit` (≤ 100), `cursor` | 200 |
 
