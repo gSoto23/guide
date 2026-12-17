@@ -3992,8 +3992,26 @@ html:has(.save-bar) {
     display: none;
   }
 
-  /* So do the three platforms. */
-  .share-template-columns .segmented-option {
+  /* The QR's two buttons stay inside the card; a wider font takes a second line. */
+  .share-house {
+    column-gap: var(--space-2);
+  }
+
+  .share-qr {
+    width: 96px;
+  }
+
+  .share-qr-actions .button {
+    padding-inline: 8px;
+    white-space: normal;
+  }
+
+  /* The three platforms fit without scrolling their track: each as wide as its name. */
+  .share-template-columns .segmented {
+    grid-auto-columns: auto;
+  }
+
+  .share-template-columns .segmented > .button {
     padding-inline: 8px;
   }
 }

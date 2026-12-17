@@ -42,6 +42,23 @@ test("quickstart 1: property link and QR", async ({ page, browser }) => {
   }
   await page.keyboard.press("Escape");
   await expect(page.locator(".share-message")).toContainText(link);
+  // On the narrowest phone no button of a card leaves it.
+  await expect(page.locator(".share .card")).toHaveCount(3);
+  const viewport = page.viewportSize()!;
+  for (const width of [320, 375]) {
+    await page.setViewportSize({ width, height: viewport.height });
+    const outside = await page.locator(".share .card").evaluateAll((cards) =>
+      cards.flatMap((card) => {
+        const edge = card.getBoundingClientRect().right;
+        // A segmented control scrolls inside its own track, so the track is what counts.
+        return [...card.querySelectorAll(".button:not(.segmented > *), .segmented, .share-message")]
+          .filter((part) => part.getBoundingClientRect().right > edge - 4)
+          .map((part) => part.textContent);
+      }),
+    );
+    expect(outside, `outside their card at ${width} px`).toEqual([]);
+  }
+  await page.setViewportSize(viewport);
 
   const guestContext = await browser.newContext({ locale: "en-US", viewport: { width: 390, height: 844 } });
   const guest = await guestContext.newPage();
