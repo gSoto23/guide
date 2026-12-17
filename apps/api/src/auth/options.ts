@@ -344,13 +344,6 @@ export function buildAuthOptions({ db, config, sendOtp, events }: AuthDependenci
                 current.session.id,
               );
             break;
-          case "/revoke-session":
-            if (current && ok) await events.afterSessionsRevoked(current.user.id, false);
-            break;
-          case "/revoke-sessions":
-          case "/revoke-other-sessions":
-            if (current && ok) await events.afterSessionsRevoked(current.user.id, true);
-            break;
           default:
             break;
         }

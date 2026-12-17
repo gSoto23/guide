@@ -42,7 +42,9 @@ Decisions made in this spec, where the brief or a picture left room:
   Calendario. The brief says one row per house, and a workspace can have hundreds.
 - **The rest of «Por hacer»** is one line of links under the five rows, each to where that work is
   done: the other questions, the other guides, the payout details.
-- **A possible block** counts as an arrival, as today, and is marked as Calendario marks it.
+- **A possible block** is shown and marked as Calendario marks it, and no longer counts as an
+  arrival: not in «Llegan hoy», the next arrival or the next day with arrivals (auditor,
+  2026-12-16). A booking that comes through two calendars counts once, as in Calendario.
 - **Adding a passkey** with a sign-in older than a day fails today even after the identity step.
   This batch explains it and changes no rule (FR-054), unless the coordinator decides otherwise.
 
@@ -245,7 +247,7 @@ waiting to be deleted reads that, and can restore it.
 - **FR-050**: The API MUST list the caller's open sessions without any session key, address or
   device hash, however old the sign-in is.
 - **FR-051**: Closing one session, or all the others, MUST go by its id, only for the caller's own,
-  and ask for today's identity step. *(Waits for the auditor's OK.)*
+  and ask for today's identity step.
 - **FR-052**: The library's own session endpoints MUST be closed. Its freshness rule doesn't change.
 - **FR-053**: When a list in «Seguridad» fails to load, it MUST say so, with «Reintentar».
 - **FR-054**: When a passkey can't be added because the sign-in is older than a day, the message MUST

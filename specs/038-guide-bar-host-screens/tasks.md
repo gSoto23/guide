@@ -13,57 +13,57 @@
 
 **Goal**: FR-001 to FR-011. **Independent test**: every guide page at 320, 390, 1024 and 1440 px.
 
-- [ ] T003 [P] [US1] Tests for `mapLinks()` in `packages/domain/test/maps/links.test.ts` (pin, address only, neither; nothing but the place)
-- [ ] T004 [P] [US1] Tests for the bar, the crumb and the business page in `packages/guest-ui/test/` and `apps/guide/test/{pages,brand,benefits-pages}.test.tsx`
-- [ ] T005 [US1] `mapLinks()` in `packages/domain/src/maps/links.ts`, used by `apps/api/src/guest/guest-guide.builder.ts` and `apps/api/src/benefits/benefits-read.service.ts`; contract in `packages/contracts/src/benefits.ts`; `links.directions` goes
-- [ ] T006 [US1] The bar and crumb in `packages/guest-ui/src/frame.tsx`; `nav.emergencyShort` replaces `nav.sos` in the guest catalogs
-- [ ] T007 [US1] Bar, crumb, emergency pill, language menu and chat panel styles in `packages/guest-ui/styles/guide.css` and `apps/guide/styles/chat.css`
-- [ ] T008 [US1] Business page and «Canjear puntos» in `apps/guide/src/pages/benefits-pages.tsx`
-- [ ] T009 [US1] The host's preview and the public home's drawing in `apps/portal/`
-- [ ] T010 [US1] Non-breaking space before «›» in `packages/i18n/messages/guest.{es,en}.json`, with a catalog test
+- [x] T003 [P] [US1] Tests for `mapLinks()` in `packages/domain/test/maps/links.test.ts` (pin, address only, neither; nothing but the place)
+- [x] T004 [P] [US1] Tests for the bar, the crumb and the business page in `packages/guest-ui/test/` and `apps/guide/test/{pages,brand,benefits-pages}.test.tsx`
+- [x] T005 [US1] `mapLinks()` in `packages/domain/src/maps/links.ts`, used by `apps/api/src/guest/guest-guide.builder.ts` and `apps/api/src/benefits/benefits-read.service.ts`; contract in `packages/contracts/src/benefits.ts`; `links.directions` stays one release
+- [x] T006 [US1] The bar and crumb in `packages/guest-ui/src/frame.tsx`; `nav.sos` leaves the guest catalogs
+- [x] T007 [US1] Bar, crumb, emergency pill, language menu and chat panel styles in `packages/guest-ui/styles/guide.css` and `apps/guide/styles/chat.css`
+- [x] T008 [US1] Business page and «Canjear puntos» in `apps/guide/src/pages/benefits-pages.tsx`
+- [x] T009 [US1] The host's preview and the public home's drawing in `apps/portal/`
+- [x] T010 [US1] Non-breaking space before «›» in `packages/i18n/messages/guest.{es,en}.json`, with a catalog test
 - [ ] T011 [US1] Browser tests: destinations at the same place on every page, 320 px, long name, language menu, chat panel, map buttons (`e2e/specs/{guide-desktop,guide-v2,benefits-guide,layout-sweep}.spec.ts`)
 
 ## Phase 3: US2, Inicio (P1)
 
 **Goal**: FR-012 to FR-021. **Independent test**: owner, admin and invitado; a new account; 300 houses.
 
-- [ ] T012 [P] [US2] Tests for the rules in `packages/domain/test/host/` (tasks and rest, first name, 14 days)
-- [ ] T013 [P] [US2] Integration tests in `apps/api/test/integration/home.test.ts` (context lines, order, rest, roles, time zones, duplicates, next day, houses, query count and time with 300 houses)
-- [ ] T014 [US2] Rules in `packages/domain/src/host/`; contract in `packages/contracts/src/host.ts`
-- [ ] T015 [US2] `QuestionsService.summary()` in `apps/api/src/questions/questions.service.ts`; `HomeService` and its controller in `apps/api/src/home/`
-- [ ] T016 [US2] Inicio's parts in `apps/portal/components/home/`, its texts and styles; unit tests in `apps/portal/test/home-screen.test.ts`
+- [x] T012 [P] [US2] Tests for the rules in `packages/domain/test/host/` (tasks and rest, first name, 14 days)
+- [x] T013 [P] [US2] Integration tests in `apps/api/test/integration/home.test.ts` (context lines, order, rest, roles, time zones, duplicates, next day, houses, query count and time with 300 houses)
+- [x] T014 [US2] Rules in `packages/domain/src/host/`; contract in `packages/contracts/src/host.ts`
+- [x] T015 [US2] `QuestionsService.summary()` in `apps/api/src/questions/questions.service.ts`; `HomeService` and its controller in `apps/api/src/home/`
+- [x] T016 [US2] Inicio's parts in `apps/portal/components/home/`, its texts and styles; unit tests in `apps/portal/test/home-screen.test.ts`
 - [ ] T017 [US2] Browser test of Inicio on a phone and a computer, with axe
 
 ## Phase 4: US3, Compartir (P2)
 
 **Goal**: FR-022 to FR-027.
 
-- [ ] T018 [P] [US3] Integration test: `guestName` for owners and admins, no stays for an invitado (`apps/api/test/integration/share*.test.ts`)
-- [ ] T019 [US3] `guestName` in `packages/contracts/src/share.ts` and `apps/api/src/share/stay-links.service.ts`
-- [ ] T020 [US3] The three cards in `apps/portal/components/share/`, texts and styles
+- [x] T018 [P] [US3] Integration test: `guestName` for owners and admins, no stays for an invitado (`apps/api/test/integration/share*.test.ts`)
+- [x] T019 [US3] `guestName` in `packages/contracts/src/share.ts` and `apps/api/src/share/stay-links.service.ts`
+- [x] T020 [US3] The three cards in `apps/portal/components/share/`, texts and styles
 - [ ] T021 [US3] Browser tests: order, QR, menus, switch, message and steps, invitado, unpublished
 
 ## Phase 5: US4, Analítica (P2)
 
 **Goal**: FR-028 to FR-031.
 
-- [ ] T022 [P] [US4] Unit tests for ticks, area and nearest day in `apps/portal/test/analytics.test.ts`
-- [ ] T023 [US4] Chart geometry in `apps/portal/lib/analytics.ts` and the chart in `daily-line-chart.tsx`
-- [ ] T024 [US4] The page in `apps/portal/components/analytics/analytics-view.tsx`, texts and styles
+- [x] T022 [P] [US4] Unit tests for ticks, area and nearest day in `apps/portal/test/analytics.test.ts`
+- [x] T023 [US4] Chart geometry in `apps/portal/lib/analytics.ts` and the chart in `daily-line-chart.tsx`
+- [x] T024 [US4] The page in `apps/portal/components/analytics/analytics-view.tsx`, texts and styles
 - [ ] T025 [US4] Browser tests: filters in the address, keyboard, table, topics, invitado
 
 ## Phase 6: US5, fixes (P1)
 
 **Goal**: FR-050 to FR-059.
 
-- [ ] T026 [US5] **After the auditor's OK**: integration tests with a session days old in `apps/api/test/integration/sessions.test.ts`
-- [ ] T027 [US5] **After the auditor's OK**: the three routes in `apps/api/src/account/`, the library's endpoints disabled in `apps/api/src/auth/auth-events.ts`
-- [ ] T028 [US5] **After the auditor's OK**: «Sesiones abiertas» on the new routes in `apps/portal/components/settings/security-settings.tsx`
-- [ ] T029 [US5] Load errors with «Reintentar», and the passkey message, in `security-settings.tsx`
-- [ ] T030 [US5] `PendingWorkspace` on Inicio and Ajustes, with a browser test on a computer
-- [ ] T031 [US5] Confirmation before leaving a workspace in `workspace-settings.tsx`
-- [ ] T032 [US5] Buttons of the identity dialog; the house data form in `house-data-form.tsx`
-- [ ] T033 [US5] Device names in `security-event-row.tsx`; unused styles and the old comment go
+- [x] T026 [US5] Integration tests with a session days old in `apps/api/test/integration/sessions.test.ts`
+- [x] T027 [US5] The three routes in `apps/api/src/account/`, the library's endpoints disabled in `apps/api/src/auth/auth-events.ts`
+- [x] T028 [US5] «Sesiones abiertas» on the new routes in `apps/portal/components/settings/open-sessions.tsx`
+- [x] T029 [US5] Load errors with «Reintentar», and the passkey message, in `security-settings.tsx`
+- [x] T030 [US5] `PendingWorkspace` on Inicio and Ajustes, with a browser test on a computer
+- [x] T031 [US5] Confirmation before leaving a workspace in `workspace-settings.tsx`
+- [x] T032 [US5] Buttons of the identity dialog; «Datos de la casa» in `house-data-card.tsx` and `core-facts-form.tsx`
+- [x] T033 [US5] Device names in `security-event-row.tsx`; unused styles and the preview's dead code go
 
 ## Phase 7: Polish
 
@@ -76,7 +76,7 @@
 
 - Phases 2 to 6 are independent of each other. Inside each: tests, then rules and contracts, then API,
   then screens, then browser tests.
-- T026 to T028 wait for the auditor; everything else doesn't.
+- T026 to T028 waited for the auditor's OK (2026-12-16).
 - T037 comes before the push.
 
 ## Implementation strategy

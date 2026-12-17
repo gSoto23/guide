@@ -9,6 +9,8 @@ export interface CurrentWorkspace {
   role: "owner" | "admin" | "agent";
   /** Owners and admins manage properties (FR-046). */
   canManage: boolean;
+  /** Going to be deleted: the API answers only its restore (spec 038 FR-055). */
+  pendingDeletion: boolean;
   api: WorkspaceApi;
 }
 
@@ -17,12 +19,20 @@ export function useWorkspace(): CurrentWorkspace | null {
   const context = useMeContext();
   const me = context?.me ?? null;
   const workspaceId = me?.lastWorkspaceId ?? null;
-  const role = me?.memberships.find((m) => m.workspaceId === workspaceId)?.role ?? null;
+  const membership = me?.memberships.find((m) => m.workspaceId === workspaceId);
+  const role = membership?.role ?? null;
+  const pendingDeletion = membership?.status === "pending_deletion";
   return useMemo(
     () =>
       workspaceId && role
-        ? { workspaceId, role, canManage: role !== "agent", api: workspaceApi(workspaceId) }
+        ? {
+            workspaceId,
+            role,
+            canManage: role !== "agent",
+            pendingDeletion,
+            api: workspaceApi(workspaceId),
+          }
         : null,
-    [workspaceId, role],
+    [workspaceId, role, pendingDeletion],
   );
 }

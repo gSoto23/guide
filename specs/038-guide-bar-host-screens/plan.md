@@ -11,7 +11,7 @@ never moves, because the house's name is always on the left and the back link le
 business page reuses the house's `MapLinks`. Inicio gets a richer `GET /home`, still one read with a
 fixed number of queries. Compartir and Analítica are rebuilt on the data they already have; Compartir
 adds the guest's name to rows that only owners and admins receive. «Sesiones abiertas» gets routes of
-our own, after the auditor's OK.
+our own, as the auditor approved on 2026-12-16.
 
 ## Technical Context
 
@@ -60,6 +60,20 @@ axe, Lighthouse CI
 | `GET /home` | Queries | At most 10, the same with 1 house and with 300 | Integration test with a query counter |
 | `GET /home` | Time with 300 houses | 500 ms on the test database | Integration test |
 
+`GET /home` had a limit of 8 queries (spec 032a). The new one is 10: the next arrivals, each guide's
+least complete block, the covers and the month's opens are new, and the questions and the facts are
+read together. None depends on the number of houses.
+
+**Hot queries and their indexes** (no new index):
+
+| Query | Reads by | Index |
+|---|---|---|
+| Stays of today, tomorrow and the 14 days | `property_id`, `checkout_date >= today` | `stay_property_dates_idx` (`property_id`, `checkout_date`) |
+| The next arrival of each house | `property_id`, `checkout_date > today` | `stay_property_dates_idx` |
+| Opens of the month, six houses | `property_id`, `day` | The primary key of `guide_open_daily` |
+| Least complete block, five guides at most | `guide_id` | The guide's blocks index |
+| Open sessions of a person | `user_id` | `session`'s user index |
+
 ## Project Structure
 
 ### Documentation (this feature)
@@ -74,7 +88,7 @@ specs/038-guide-bar-host-screens/
 ### Source Code (repository root)
 
 ```text
-packages/contracts/src/{host,share,benefits,security}.ts     # response shapes
+packages/contracts/src/{host,share,benefits,maps,me}.ts     # response shapes
 packages/domain/src/{host,maps}/                             # pure rules: tasks, 14 days, links
 packages/guest-ui/{src,styles}/                              # bar, MapLinks, guide.css
 packages/i18n/messages/{es,en,guest.es,guest.en}.json

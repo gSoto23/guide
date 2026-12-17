@@ -327,12 +327,4 @@ export class AuthEventsService implements AuthEventHandlers {
       template: "auth.mfa_changed",
     });
   }
-
-  async afterSessionsRevoked(userId: string, all: boolean) {
-    await this.securityLog.record({
-      type: all ? "sessions.revoked_all" : "session.revoked",
-      outcome: "success",
-      actorUserId: userId,
-    });
-  }
 }

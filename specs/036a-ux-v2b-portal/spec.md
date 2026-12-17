@@ -393,7 +393,9 @@ form).
   restantes»; the last entries of the log show with a link to the whole log, equal ones in a row
   counted together («3 veces»), while the log keeps every event with its time. With the
   authenticator app on, its row says «Activada» and has no action, because the sign-in library
-  refuses a second setup; moving the app to another phone needs its own spec.)*
+  refuses a second setup; moving the app to another phone needs its own spec.)* *(Spec 038 FR-050 to
+  FR-054: the sessions come from the API's own list, whatever the age of the sign-in; a list that
+  can't load says so, with «Reintentar».)*
 - **FR-033**: Below 768 px, /properties/new MUST recommend «A mano» and give it the only filled
   button; from 768 px the recommendation follows the onboarding path as today, and the recommended
   card has the only filled button (M-20).

@@ -49,7 +49,6 @@ export interface AuthEventHandlers {
     /** For removals: the session to keep; every other session of the user is revoked (FR-013). */
     keepSessionId?: string,
   ): Promise<void>;
-  afterSessionsRevoked(userId: string, all: boolean): Promise<void>;
 }
 
 /** Sessions end 30 days after sign-in, even with daily use (FR-015). */
@@ -102,6 +101,11 @@ export const DISABLED_AUTH_PATHS = [
   "/update-user",
   "/link-social",
   "/unlink-account",
+  // Spec 038 FR-052: ours list without tokens and close with the identity step (SessionsService).
+  "/list-sessions",
+  "/revoke-session",
+  "/revoke-sessions",
+  "/revoke-other-sessions",
 ];
 
 /** Sign-in endpoints: they start sessions, so the absolute-lifetime check does not apply. */

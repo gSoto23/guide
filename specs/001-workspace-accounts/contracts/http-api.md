@@ -46,7 +46,7 @@ fix them in CI.
 | Sign in with Google | **Public.** Links to an existing account with the same verified email (FR-003) |
 | Register a passkey / sign in with a passkey | User verification required (R6) |
 | Enroll or verify an authenticator app; generate backup codes | Two-factor plugin (FR-009, FR-010) |
-| List and revoke sessions; sign out | FR-013 |
+| Sign out | FR-013. Listing and closing sessions are ours: see `/me/sessions` |
 
 Adding or removing a sign-in factor (`/two-factor/enable`, `/two-factor/disable`,
 `/two-factor/generate-backup-codes`, `/passkey/generate-register-options`,
@@ -67,7 +67,8 @@ Other library rules (T103):
 - Each authenticator code works once.
 - Disabled (`404`): `/two-factor/get-totp-uri`, `/two-factor/send-otp`, `/two-factor/verify-otp`,
   the email-code password-reset, verify-email, and change-email flows, `/update-user` (use
-  `PATCH /me`), `/link-social`, and `/unlink-account`.
+  `PATCH /me`), `/link-social`, `/unlink-account`, and `/list-sessions`, `/revoke-session`,
+  `/revoke-sessions` and `/revoke-other-sessions` (use `/me/sessions`; spec 038).
 
 Guidesk hooks on these endpoints:
 
@@ -90,6 +91,9 @@ Guidesk hooks on these endpoints:
 | `POST /me/email-change/confirm` | any | lockout | `{ code }`; notifies the old address; revokes other sessions (FR-029). An address another account uses answers `409 email_in_use` only here, after its code | 200, 403, 409, 410 |
 | `GET /me/export` | any | SU | JSON download of personal account data (FR-028): profile, onboarding, memberships, passkey names, sessions, devices, and own security events; never secrets | 200 |
 | `DELETE /me` | any | SU2 | Schedules deletion in 30 days, revokes open invitations in the user's own workspaces, and signs out everywhere; signing in again cancels it. Returns `{ purgeAfter }` | 202, 403, 409 (`owns_shared_workspace`) |
+| `GET /me/sessions` | any | — | The caller's open sessions, whatever the age of the sign-in: `{ sessions: [{ id, current, browser, os, approxLocation, lastActiveAt }] }`; never the key, the address or the device hash (spec 038) | 200 |
+| `DELETE /me/sessions/{sessionId}` | any | SU | Closes one; an unknown or another person's id is 404, the current one 409 | 204, 403, 404, 409 |
+| `DELETE /me/sessions` | any | SU | Closes every session but the current one | 204, 403 |
 | `GET /me/security-events` | any | — | Own account events; `?limit` (≤ 100), `cursor` | 200 |
 
 ## Workspaces (`/api/v1/workspaces`)

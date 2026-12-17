@@ -24,6 +24,19 @@ function first(table: readonly [RegExp, string][], userAgent: string): string | 
   return table.find(([pattern]) => pattern.test(userAgent))?.[1] ?? null;
 }
 
+/** The label stored with a session and in the security log, in English: «Chrome on macOS». */
+export function deviceLabel({ browser, os }: DeviceParts): string {
+  return `${browser ?? "Browser"} on ${os ?? "unknown OS"}`;
+}
+
+/** The names in a stored label, so the page can say it in its own language (spec 038 FR-059). */
+export function labelParts(label: string | null | undefined): DeviceParts {
+  const [browser = "", os = ""] = (label ?? "").split(" on ");
+  const known = (table: readonly [RegExp, string][], name: string) =>
+    table.some(([, value]) => value === name) ? name : null;
+  return { browser: known(BROWSERS, browser), os: known(SYSTEMS, os) };
+}
+
 /** Browser and system names (brand names, so not translated), or null when unknown. */
 export function deviceParts(userAgent: string | null | undefined): DeviceParts {
   const ua = userAgent ?? "";

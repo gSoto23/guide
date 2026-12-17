@@ -216,11 +216,13 @@ access within one minute; a user exports their data and receives a complete file
   - connecting, changing, or disconnecting integrations;
   - inviting members, changing roles, removing members, or transferring ownership;
   - deleting a workspace or the account;
-  - changing the account email or removing a second factor.
+  - changing the account email or removing a second factor;
+  - closing one or all of the other sessions (2026-12-16, spec 038 FR-051).
 - **FR-012**: The system MUST email the user when their account signs in from a new device.
 - **FR-013**: Users MUST be able to see their active sessions (device, approximate location, last
   activity) and revoke any of them. Changing the email or removing a second factor MUST revoke
-  all other sessions.
+  all other sessions. *(2026-12-16, spec 038 FR-050 to FR-052: from the API's own routes, with no
+  session key; the current session is closed by signing out.)*
 - **FR-014**: Sign-in attempts, including one-time code entries, MUST be rate-limited per account
   and per source. Repeated failures MUST temporarily block attempts and notify the account
   owner. Sign-up, sign-in, and recovery

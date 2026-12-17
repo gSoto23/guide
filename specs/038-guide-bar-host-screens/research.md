@@ -18,8 +18,8 @@
 ## R2. Map buttons on the business page
 
 - **Decision**: `GuestBenefitsBusiness.map` has the same shape as the house's links, built by
-  `mapLinks(pin, address, name)` in `packages/domain/src/maps`. `links.directions` goes. The business
-  page draws `MapLinks`; «Canjear puntos» links to `#business-address`.
+  `mapLinks(pin, address, name)` in `packages/domain/src/maps`. `links.directions` stays one release
+  more, for the guide's earlier version during a deploy. The business page draws `MapLinks`; «Canjear puntos» links to `#business-address`.
 - **Nothing about the guest**: the function receives only the business's pin, address and name.
 - **ADR-0011** limits the three marks to the house's map, so it gets an amendment: the founder asked
   for them here on 2026-12-16, with the same files, rules and recorded risk.
@@ -64,9 +64,12 @@
 
 ## R7. «Sesiones abiertas»
 
-- See `contracts/api.md` §4. Tested on main with a session two days old: the library's list answers
+- See `contracts/api.md` §4, built to the table the auditor approved on 2026-12-16. Tested on main with a session two days old: the library's list answers
   403 `SESSION_NOT_FRESH` before and after the identity step; closing the others asks for no identity
-  step at all. **Building it waits for the auditor's OK.**
+  step at all.
+- **`freshAge` stays** as the library sets it (one day), so adding a passkey still needs a sign-in of
+  the last day, and the message says so (FR-054).
+- **The list leaves out** the sign-in's date, which nothing shows.
 
 ## R8. A workspace pending deletion
 

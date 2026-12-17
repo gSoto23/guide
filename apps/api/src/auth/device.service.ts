@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import { and, count, eq } from "drizzle-orm";
 import { knownDevice, session, user, type DbHandle } from "@guidesk/db";
-import { deviceParts } from "@guidesk/domain";
+import { deviceLabel, deviceParts } from "@guidesk/domain";
 import { renderNewDevice, toEmailLocale } from "@guidesk/emails";
 import { API_CONFIG, type ApiConfig } from "../config/config.js";
 import { DB_HANDLE } from "../database/database.module.js";
@@ -33,8 +33,7 @@ export class DeviceService {
 
   /** The stored label, in English, for the new-device email and the security log. */
   label(headers: Headers | undefined): string {
-    const { browser, os } = deviceParts(headers?.get("user-agent"));
-    return `${browser ?? "Browser"} on ${os ?? "unknown OS"}`;
+    return deviceLabel(deviceParts(headers?.get("user-agent")));
   }
 
   /** City and country from CloudFront, trusted only with the edge secret. */

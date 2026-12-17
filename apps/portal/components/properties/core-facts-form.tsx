@@ -114,6 +114,8 @@ export interface CoreFactsFormProps {
   /** The property being edited, left out of the duplicate-address warning. */
   propertyId?: string;
   submitLabel?: string;
+  /** Beside the main button, where the form edits something that exists. */
+  onCancel?: () => void;
   /** Field errors from a `422 validation_failed`. */
   fieldErrors?: Record<string, string[]>;
   onSubmit: (body: CoreFactsBody) => Promise<boolean>;
@@ -134,6 +136,7 @@ export interface CoreFactsFormProps {
 export function CoreFactsForm(props: CoreFactsFormProps) {
   const t = useTranslations("properties.facts");
   const offline = useTranslations("properties.offline");
+  const common = useTranslations("common");
   const online = useOnline();
   const [value, setValue, clearDraft] = useSessionDraft<CoreFactsValue>(props.draftKey, {
     ...emptyFacts(props.locale),
@@ -508,14 +511,21 @@ export function CoreFactsForm(props: CoreFactsFormProps) {
           {offline("notice")} {offline("draftSaved")}
         </p>
       ) : null}
-      <button
-        type="submit"
-        className="button button-primary"
-        disabled={!online || saving || value.guideLanguages.length === 0}
-        title={online ? undefined : offline("actionDisabled")}
-      >
-        {saving ? t("saving") : (props.submitLabel ?? t("save"))}
-      </button>
+      <div className="actions">
+        <button
+          type="submit"
+          className="button button-primary"
+          disabled={!online || saving || value.guideLanguages.length === 0}
+          title={online ? undefined : offline("actionDisabled")}
+        >
+          {saving ? t("saving") : (props.submitLabel ?? t("save"))}
+        </button>
+        {props.onCancel ? (
+          <button type="button" className="button button-secondary" onClick={props.onCancel}>
+            {common("cancel")}
+          </button>
+        ) : null}
+      </div>
     </form>
   );
 }

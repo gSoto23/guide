@@ -30,6 +30,23 @@ export const meResponseSchema = z.object({
 });
 export type MeResponse = z.infer<typeof meResponseSchema>;
 
+/**
+ * `GET /me/sessions` (spec 038 FR-050): the person's own open sessions, this one first. Never a
+ * session's token, address, User-Agent or device hash.
+ */
+export interface OpenSession {
+  id: string;
+  current: boolean;
+  /** Names read from the User-Agent; null when unknown. */
+  browser: string | null;
+  os: string | null;
+  approxLocation: string | null;
+  lastActiveAt: string;
+}
+export interface OpenSessions {
+  sessions: OpenSession[];
+}
+
 export const updateMeSchema = z
   .object({
     name: z.string().trim().min(1).max(80).optional(),
