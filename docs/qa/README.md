@@ -7,7 +7,7 @@ guide, what it does, where its data comes from, a test plan by role, and how to 
 | Path | What it is |
 |---|---|
 | `manual/*.md` | The text, one file per chapter, in order |
-| `img/` | Screenshots of a demo account on a local stack; «Cómo llegar» is from the staging demo, which has the map. Fictional data only |
+| `img/` | Screenshots of a demo account on a local stack; «Cómo llegar» and the business with its map are from the staging demo, which has the maps. Fictional data only |
 | `build/pdf.mjs`, `build/print.css` | Turn the text into the PDF |
 
 ## Build the PDF
@@ -32,5 +32,5 @@ It writes `docs/qa/guidesk-guia-qa.pdf`, which git ignores. Pass another path to
 
 The partner signs in once on staging. Staff then open the admin portal → «Cuentas» → «Límites y
 herramientas», type the partner's email under «Cuenta de demostración» and press «Crear». Each account has one
-demo at a time. The partner removes it in «Mi cuenta» → «Espacio de trabajo» → «Eliminar workspace»; it can
-be restored for 30 days. The six demo businesses are shared and stay.
+demo at a time. The partner removes it in «Ajustes» → «Espacio de trabajo» → «Eliminar el espacio de
+trabajo»; it can be restored for 30 days. The six demo businesses are shared and stay.

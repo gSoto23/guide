@@ -30,7 +30,7 @@ Es lo que ve la persona que se hospeda. No pide cuenta: se abre con un enlace. H
 
 ## En computadora
 
-Desde 1024 px de ancho la guía cambia de forma. Las pestañas pasan de abajo a una barra arriba, las listas van en dos columnas y el chat se abre a un lado, sin tapar la página.
+Desde 1024 px de ancho la guía cambia de forma. Las pestañas pasan de abajo a una barra arriba, que siempre muestra el nombre de la casa y no cambia de lugar entre páginas. Las listas van en dos columnas y el chat se abre a un lado, sin tapar la página.
 
 ![La guía en computadora](../img/guia-estadia-d.jpg)
 
@@ -143,7 +143,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 ### Emergencias
 - URL: `/g/<link>/es/emergency`
 - Para qué sirve: da los teléfonos y la dirección que se necesitan en una emergencia.
-- Cómo se llega: con el botón «SOS» arriba a la derecha, en casi todas las páginas.
+- Cómo se llega: con el botón «Emergencia» arriba a la derecha, en casi todas las páginas.
 - Cómo funciona:
   - Toca «Llamar al 911» para llamar.
   - En «Dirección de la casa», toca el botón de copiar o «Abrir en el mapa».
@@ -234,6 +234,9 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 ![Un comercio](../img/comercio-huesped-m.jpg)
 ![Mis puntos](../img/puntos-m.jpg)
 
+![Un comercio: el mapa y los botones](../img/comercio-mapa-m.jpg)
+![Canjear puntos](../img/canjear-huesped-m.jpg)
+
 ### Beneficios
 - URL: `/g/<link>/es/benefits`. Opcional: `?r=10|25|50|100|country` (distancia) y `?c=food|tours|souvenirs` (categoría).
 - Para qué sirve: muestra el código de descuento y los comercios cercanos que lo aceptan.
@@ -284,7 +287,8 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
   - Lee «Tu descuento» y su condición.
   - Toca «Mostrar mi código».
   - Toca «Reservar por WhatsApp» si el comercio acepta reservas.
-  - Toca «Cómo llegar», «Instagram» o «TikTok».
+  - En «Dirección», toca «Google Maps», «Waze» o «Uber», debajo del mapa.
+  - Toca «Instagram» o «TikTok», si el comercio los tiene.
   - En una tienda de souvenirs, mira los productos y cuántos puntos te faltan.
 - Datos que muestra y de dónde vienen:
   - Fotos, descuento, horario, dirección y redes → red de comercios
@@ -295,7 +299,8 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Qué probar:
   - Compara «Abierto ahora» con el horario de hoy → coinciden. Si está cerrado, dice cuándo abre.
   - Abre una tienda de souvenirs → dice «Aquí canjeas tus puntos» y no muestra un descuento.
-  - Toca «Cómo llegar» → el mapa abre en el comercio.
+  - Toca «Google Maps» y «Waze» → abren en el comercio.
+- Cuidado: «Uber» abre Uber de verdad. No confirmes un viaje. Si el comercio no tiene punto en el mapa, «Uber» no sale; si tampoco tiene dirección, no sale ninguno.
 
 ### Reservar en un comercio
 - URL: Se abre como ventana; también existe `/g/<link>/es/benefits/<id del comercio>/book`
@@ -354,7 +359,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 - Para qué sirve: muestra dónde y por qué productos se cambian los puntos.
 - Cómo se llega: Mis puntos › «Canjear puntos».
 - Cómo funciona:
-  - Mira «Dónde canjear»: hasta 6 tiendas de souvenirs, la más cercana primero.
+  - Mira «Dónde canjear»: hasta 6 tiendas de souvenirs, la más cercana primero. «Cómo llegar» abre la página de la tienda en su dirección, con los botones de mapa.
   - Mira el «Catálogo» y cuántos puntos pide cada producto.
   - Ve a la tienda y muestra tu código. **El canje lo hace la tienda, no la guía.**
 - Datos que muestra y de dónde vienen:
@@ -393,7 +398,7 @@ En estas direcciones, `<link>` es el código de la casa. En inglés, cambia `/es
 ### Cambiar el idioma
 - URL: Es un menú: cambia «/es» por «/en» en la dirección.
 - Para qué sirve: muestra la guía en español o en inglés.
-- Cómo se llega: botón con el nombre del idioma, arriba. En el teléfono, en las páginas con botón de volver, es solo un globo. Solo aparece si la casa publicó más de un idioma.
+- Cómo se llega: botón con un globo, arriba. Dice «ES» o «EN» en el teléfono, y «Español» o «English» en una pantalla ancha. Solo aparece si la casa publicó más de un idioma.
 - Cómo funciona:
   - Toca el idioma actual y elige «Español» o «English».
   - Te quedas en la misma página.

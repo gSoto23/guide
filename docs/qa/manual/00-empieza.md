@@ -15,8 +15,8 @@ Guidesk tiene tres partes y las tres se prueban aquí:
 1. Entra a [staging.guidesk.io/es/sign-in](https://staging.guidesk.io/es/sign-in) con tu correo. No hay contraseña: te llega un código. Si te hace tres preguntas, toca «Omitir por ahora».
 2. Avísale a quien te mandó esta guía que ya entraste. Con eso te crea la demo.
 3. Agrega una passkey en «Ajustes» → «Seguridad» → «Agregar passkey». Es tu huella, tu cara o el PIN del equipo. **La demo tiene tres casas, y con tres casas Guidesk la exige** para ver códigos, copiar enlaces de estadía o invitar gente.
-4. Cuando la demo esté lista, toca el nombre del espacio, arriba, y elige **«Demo · Guidesk»**. Puede llamarse «Demo · Guidesk 2» si ya tuviste otra; la vieja dice «por eliminarse» en la lista. Si ves todo vacío o «Este workspace se va a eliminar», estás en otro espacio: cámbialo ahí mismo.
-5. Abre «Casa Demo Completa» → «Compartir». Copia el enlace de la propiedad y, más abajo, el enlace de la estadía en curso. Son los dos enlaces que usarás como huésped.
+4. Cuando la demo esté lista, toca el nombre del espacio, arriba, y elige **«Demo · Guidesk»**. Puede llamarse «Demo · Guidesk 2» si ya tuviste otra; la vieja dice «por eliminarse» en la lista. Si ves todo vacío o «Este espacio de trabajo se va a eliminar», estás en otro espacio: cámbialo ahí mismo.
+5. Abre «Casa Demo Completa» → «Compartir». Copia el enlace de la propiedad y, más abajo, en «Enlaces por estadía», el de la estadía en curso. Son los dos enlaces que usarás como huésped.
 
 ## Qué trae tu demo
 
@@ -34,11 +34,11 @@ Es tuya: puedes cambiar, publicar y borrar lo que quieras. Todo es inventado.
 - **Seis comercios ficticios** con fotos, descuento y horario, y seis souvenirs para canjear.
 - **Compras, puntos, ganancias y pagos** de los últimos meses, y 60 días de aperturas y preguntas en «Analítica».
 
-Para probar después de esos 9 días, agrega una estadía nueva: casa → «Resumen» → «Agregar una estadía a mano».
+Para probar después de esos 9 días, agrega una estadía nueva: casa → «Calendario» → baja hasta «Próximas estadías» → «Agregar una estadía a mano».
 
 **Lo que no trae:** ningún calendario conectado. Puedes conectar uno tuyo para probarlo.
 
-**Para borrarla:** «Mi cuenta» → «Espacio de trabajo» → «Eliminar workspace». Confirma antes que arriba diga «Demo · Guidesk». Se recupera durante 30 días. Los seis comercios no se borran, porque son de todos.
+**Para borrarla:** «Ajustes» → «Espacio de trabajo» → «Eliminar el espacio de trabajo». Confirma antes que arriba diga «Demo · Guidesk». Escribe su nombre y toca «Eliminar espacio de trabajo». Se recupera durante 30 días. Los seis comercios no se borran, porque son de todos.
 
 ## Lo que no se hace en staging
 
