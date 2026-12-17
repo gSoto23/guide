@@ -47,7 +47,14 @@ test("Extras fits six widths in both languages, with one short row per request",
   runSql("UPDATE stay SET guest_name = 'Maximiliano Fernández' WHERE id = $1", [otherStay.id]);
   const cleaning = { es: "Limpieza extra", en: "Extra cleaning" };
   const note = "Por la mañana, si es posible.";
-  seedRequest(guide, stay.id, { name: cleaning, price: 30, date: costaRicaDay(1), note });
+  // Due today, so it says the hour too: «Vence hoy, 6:54 p. m.» takes the most room.
+  seedRequest(guide, stay.id, {
+    name: cleaning,
+    price: 30,
+    date: costaRicaDay(1),
+    note,
+    expiresIn: 1,
+  });
   seedRequest(other, otherStay.id, {
     name: { es: "Traslado al aeropuerto Juan Santamaría", en: "Transfer to the San José airport" },
     price: 45_000,

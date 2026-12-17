@@ -8522,9 +8522,10 @@ span.extra-thumb {
     min-width: 0;
   }
 
-  /* The rows' own side padding comes out of their first column (subgrid). */
+  /* The rows' own side padding comes out of their first column (subgrid). «Vence hoy,» and its time
+     take a line each, so the text beside them keeps its room. */
   .request-list {
-    grid-template-columns: calc(7.5rem + 22px) minmax(0, 1fr) auto auto;
+    grid-template-columns: calc(7.5rem + 22px) minmax(0, 1fr) fit-content(7.5rem) auto;
     gap: 0 20px;
     border-radius: var(--radius-lg);
     background: var(--color-surface);
@@ -8571,6 +8572,10 @@ span.extra-thumb {
   .request-row > .request-due,
   .request-row > .badge {
     justify-self: end;
+    text-align: right;
+  }
+
+  .request-row > .badge {
     white-space: nowrap;
   }
 
