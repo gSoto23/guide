@@ -48,10 +48,6 @@ function bodyOf(ctx: { body?: unknown }): Record<string, unknown> {
   return ctx.body && typeof ctx.body === "object" ? (ctx.body as Record<string, unknown>) : {};
 }
 
-function hasSessionCookie(headers: Headers | undefined): boolean {
-  return headers?.get("cookie")?.includes("guidesk.session_token=") ?? false;
-}
-
 function tooManyAttempts(): APIError {
   return new APIError("TOO_MANY_REQUESTS", { message: "Too many attempts. Try again later." });
 }
@@ -215,9 +211,18 @@ export function buildAuthOptions({ db, config, sendOtp, events }: AuthDependenci
           return { context: { [PENDING_CODE_FLAG]: pending ? "yes" : "no" } };
         }
 
-        if (SIGN_IN_PATHS.has(ctx.path) || !hasSessionCookie(ctx.headers)) return;
+        if (SIGN_IN_PATHS.has(ctx.path)) return;
         const active = await getSessionFromCtx(ctx);
-        if (!active) return;
+        if (!active) {
+          // Factors and second-factor checks are only for someone signed in.
+          if (FACTOR_PATHS.has(ctx.path) || SECOND_FACTOR_PATHS.has(ctx.path)) {
+            throw new APIError("UNAUTHORIZED", {
+              message: "Sign in to continue.",
+              code: "UNAUTHORIZED",
+            });
+          }
+          return;
+        }
 
         // 30-day absolute lifetime on the library's endpoints too (FR-015, T103).
         if (Date.now() - new Date(active.session.createdAt).getTime() > ABSOLUTE_SESSION_MS) {
