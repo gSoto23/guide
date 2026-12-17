@@ -20,7 +20,7 @@ Rules for every email:
 | `auth.signin_code` | Email sign-in or sign-up request | Requester | 6-digit code and sign-in link, 10-minute expiry | API (inline, for speed) |
 | `auth.new_device` | Sign-in from an unknown device (FR-012) | Account user | Device, approximate location, time; link to sessions | Worker |
 | `auth.lockout` | Too many failed codes (AC-SEC-001) | Account user | That sign-in is paused, until when, and what to do | Worker |
-| `auth.mfa_changed` | Second factor or passkey added or removed | Account user | What changed, when, from which device | Worker |
+| `auth.mfa_changed` | Second factor or passkey added or removed, or new recovery codes (038) | Account user | What changed, when, from which device | Worker |
 | `account.email_change_code` | Email change requested | New address | 6-digit code, 10-minute expiry | API |
 | `account.email_changed` | Email change confirmed (FR-029) | Old address | That the email changed, and how to get help if it wasn't them | Worker |
 | `account.deletion_scheduled` | Account deletion requested (FR-028) | Account user | Deletion date (30 days) and how to cancel | Worker |

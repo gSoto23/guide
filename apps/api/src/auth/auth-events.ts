@@ -1,6 +1,11 @@
 import type { Assurance, AuthMethod } from "./assurance.service.js";
 
-export type FactorChange = "passkey_added" | "passkey_removed" | "totp_enabled" | "totp_disabled";
+export type FactorChange =
+  | "passkey_added"
+  | "passkey_removed"
+  | "totp_enabled"
+  | "totp_disabled"
+  | "recovery_codes_regenerated";
 
 export type SecondFactorMethod = "totp" | "recovery_code";
 

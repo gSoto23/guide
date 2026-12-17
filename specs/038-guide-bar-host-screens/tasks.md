@@ -54,7 +54,7 @@
 
 ## Phase 6: US5, fixes (P1)
 
-**Goal**: FR-050 to FR-059.
+**Goal**: FR-050 to FR-060.
 
 - [x] T026 [US5] Integration tests with a session days old in `apps/api/test/integration/sessions.test.ts`
 - [x] T027 [US5] The three routes in `apps/api/src/account/`, the library's endpoints disabled in `apps/api/src/auth/auth-events.ts`
@@ -64,10 +64,11 @@
 - [x] T031 [US5] Confirmation before leaving a workspace in `workspace-settings.tsx`
 - [x] T032 [US5] Buttons of the identity dialog; «Datos de la casa» in `house-data-card.tsx` and `core-facts-form.tsx`
 - [x] T033 [US5] Device names in `security-event-row.tsx`; unused styles and the preview's dead code go
+- [x] T038 [US5] New recovery codes in the log and by email, and the device and place on every factor change: `auth-events.service.ts`, `options.ts`, the emails and the event names; `factor-notices.test.ts`
 
 ## Phase 7: Polish
 
-- [ ] T034 Amend 036b, 032a, 032c, 010, 035, 004, 017, 036a and 001, and ADR-0011
+- [x] T034 Amend 036b, 032a, 032c, 010, 035, 004, 017, 036a and 001, and ADR-0011
 - [ ] T035 Gates: lint, types, format, unused code, units, sizes
 - [ ] T036 Changed-area browser specs in Linux Chromium, with axe, at the six widths
 - [ ] T037 Screenshots in the shared notes; the list of differences from the pictures; the coordinator's go-ahead

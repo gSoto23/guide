@@ -262,6 +262,12 @@ waiting to be deleted reads that, and can restore it.
   break, and «Guardar cambios» and «Cancelar» MUST share a line from 768 px.
 - **FR-059**: The security log MUST name a device in the reader's language. Styles and comments that
   nothing uses go.
+- **FR-060**: New recovery codes MUST add a line to the person's security log and send the email that
+  the other factor changes send. Every factor change MUST store the device and the approximate place,
+  as sign-ins do: the same columns, kept as long and seen by the same people. The codes MUST NOT be in
+  the log, the email or the application's logs. A failed email MUST NOT undo the change or its line,
+  and turning on the authenticator app, which gives the first codes, MUST send one email only
+  (coordinator, 2026-12-16).
 
 ### Key Entities *(include if feature involves data)*
 

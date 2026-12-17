@@ -331,6 +331,15 @@ export function buildAuthOptions({ db, config, sendOtp, events }: AuthDependenci
                 sessionRef.id,
               );
             break;
+          case "/two-factor/generate-backup-codes":
+            // Turning the app on gives its first codes from /two-factor/enable, not from here.
+            if (current && ok)
+              await events.afterFactorChanged(
+                current.user.id,
+                "recovery_codes_regenerated",
+                headers,
+              );
+            break;
           case "/passkey/verify-registration":
             if (current && ok)
               await events.afterFactorChanged(current.user.id, "passkey_added", headers);

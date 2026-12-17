@@ -37,6 +37,7 @@ const FACTOR_EVENTS: Record<FactorChange, SecurityEventType> = {
   passkey_removed: "passkey.removed",
   totp_enabled: "mfa.enrolled",
   totp_disabled: "mfa.removed",
+  recovery_codes_regenerated: "recovery_codes.regenerated",
 };
 
 /** Sign-in code sends per email per hour (research R8, AC-SEC-008). */
@@ -296,10 +297,13 @@ export class AuthEventsService implements AuthEventHandlers {
     headers: Headers | undefined,
     keepSessionId?: string,
   ) {
+    const device = this.devices.label(headers);
     await this.securityLog.record({
       type: FACTOR_EVENTS[change],
       outcome: "success",
       actorUserId: userId,
+      userAgentFamily: device,
+      approxLocation: this.devices.location(headers),
     });
     if (keepSessionId) {
       // Removing a factor ends every other session, so an attacker's sessions don't survive
@@ -316,11 +320,7 @@ export class AuthEventsService implements AuthEventHandlers {
     }
     const account = await this.findUser({ id: userId });
     if (!account) return;
-    const rendered = await renderFactorChanged(
-      toEmailLocale(account.language),
-      change,
-      this.devices.label(headers),
-    );
+    const rendered = await renderFactorChanged(toEmailLocale(account.language), change, device);
     await this.outbox.enqueueEmail({
       to: account.email,
       ...rendered,

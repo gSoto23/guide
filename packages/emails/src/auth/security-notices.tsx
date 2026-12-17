@@ -72,7 +72,12 @@ export async function renderLockout(locale: EmailLocale, minutes: number): Promi
   return { ...(await renderEmail(element)), subject: t.subject };
 }
 
-export type FactorChange = "passkey_added" | "passkey_removed" | "totp_enabled" | "totp_disabled";
+export type FactorChange =
+  | "passkey_added"
+  | "passkey_removed"
+  | "totp_enabled"
+  | "totp_disabled"
+  | "recovery_codes_regenerated";
 
 const factorCopy = {
   es: {
@@ -83,6 +88,8 @@ const factorCopy = {
       passkey_removed: "Se eliminó una passkey.",
       totp_enabled: "Se activó la app de autenticación.",
       totp_disabled: "Se desactivó la app de autenticación.",
+      recovery_codes_regenerated:
+        "Se crearon códigos de recuperación nuevos. Los anteriores ya no sirven.",
     },
     device: (device: string) => `Desde: ${device}.`,
   },
@@ -94,6 +101,7 @@ const factorCopy = {
       passkey_removed: "A passkey was removed.",
       totp_enabled: "An authenticator app was turned on.",
       totp_disabled: "An authenticator app was turned off.",
+      recovery_codes_regenerated: "New recovery codes were created. The old ones no longer work.",
     },
     device: (device: string) => `From: ${device}.`,
   },

@@ -1086,6 +1086,9 @@
         "recovery_code": {
           "used": "Recovery code used"
         },
+        "recovery_codes": {
+          "regenerated": "New recovery codes"
+        },
         "step_up": {
           "succeeded": "Identity confirmed",
           "failed": "Identity confirmation"
