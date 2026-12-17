@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { costaRicaDay, seedRequest } from "../helpers/extras";
 import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 import { expectFitsEverywhere } from "../helpers/layout";
 import { expectNoViolationsAtBothSizes } from "../helpers/staff";
@@ -92,6 +93,12 @@ test("Inicio: the landing page with today's arrivals and the first steps", async
   await expect(steps.getByRole("progressbar")).toBeVisible();
   // With a guide published, the day comes first.
   expect((await steps.boundingBox())!.y).toBeGreaterThan((await tiles.boundingBox())!.y);
+  // A waiting request puts its time in a number's card and in «Por hacer».
+  seedRequest(guide, stay.id, {
+    name: { es: "Limpieza extra", en: "Extra cleaning" },
+    price: 30,
+    date: costaRicaDay(1),
+  });
   await expectFitsEverywhere(page, "/home", page.locator(".home-house-facts"), {
     allowCut: ".home-bar",
   });

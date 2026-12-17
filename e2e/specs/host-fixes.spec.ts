@@ -220,17 +220,20 @@ test("«Datos de la casa»: values on one line, a whole note, and both buttons t
   ];
   for (const width of [768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    const [one, other] = [await box(save), await box(cancel)];
-    expect(Math.abs(one.y - other.y), `${width}: one line`).toBeLessThan(1);
-    expect(other.x - (one.x + one.width), `${width}: the gap`).toBeCloseTo(8, 0);
-    // «Código postal» is over its field, in line with the field beside it.
-    const [unit, postal] = [
-      await box(data.getByLabel("Casa, apartamento o local")),
-      await box(data.getByLabel("Código postal")),
-    ];
-    const label = await box(data.locator("label", { hasText: "Código postal" }));
-    expect(Math.abs(postal.y - unit.y), `${width}: the fields`).toBeLessThan(1);
-    expect(Math.abs(postal.x - label.x), `${width}: the label`).toBeLessThan(1);
+    // The page rearranges after a resize, and each box is its own read.
+    await expect(async () => {
+      const [one, other] = [await box(save), await box(cancel)];
+      expect(Math.abs(one.y - other.y), `${width}: one line`).toBeLessThan(1);
+      expect(other.x - (one.x + one.width), `${width}: the gap`).toBeCloseTo(8, 0);
+      // «Código postal» is over its field, in line with the field beside it.
+      const [unit, postal] = [
+        await box(data.getByLabel("Casa, apartamento o local")),
+        await box(data.getByLabel("Código postal")),
+      ];
+      const label = await box(data.locator("label", { hasText: "Código postal" }));
+      expect(Math.abs(postal.y - unit.y), `${width}: the fields`).toBeLessThan(1);
+      expect(Math.abs(postal.x - label.x), `${width}: the label`).toBeLessThan(1);
+    }).toPass({ timeout: 10_000 });
   }
   await cancel.click();
   await expect(save).toHaveCount(0);

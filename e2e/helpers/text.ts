@@ -2,7 +2,8 @@ import { expect, type Page } from "@playwright/test";
 
 /**
  * Spec 036b FR-039 and SC-007: no visible text under `selector` is cut or broken inside a word.
- * Each word (a run without spaces) must sit on one line, so its range has exactly one client rect;
+ * Each word must sit on one line, so its range has exactly one client rect. A word is a run without
+ * breakable spaces, so «7:40 p. m.» and «₡6 450» count as one (spec 038 FR-061);
  * and no element may hold content wider than its own box (a cut or a «…»). A word wider than its
  * whole row may wrap anywhere; such words are listed, not failed, when `allowLong` names them.
  * Screen-reader-only text (`.visually-hidden`, or clipped to nothing at some widths) is hidden on
@@ -34,7 +35,7 @@ export async function expectWholeWords(
           const text = node.textContent ?? "";
           const parent = node.parentElement;
           if (!parent || !visible(parent) || parent.closest("[hidden], .visually-hidden")) continue;
-          for (const match of text.matchAll(/\S+/g)) {
+          for (const match of text.matchAll(/(?:\S|\u00a0|\u202f)+/g)) {
             const range = document.createRange();
             range.setStart(node, match.index);
             range.setEnd(node, match.index + match[0].length);

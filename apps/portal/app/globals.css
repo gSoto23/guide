@@ -8644,10 +8644,20 @@ span.extra-thumb {
   }
 }
 
-/* Beside the menu, a small window has no room for one line: «Vence» goes over the buttons. */
+/* Beside the menu, a small window has no room for one line: «Vence» goes over the buttons. The first
+   column fits a whole «10:30 p. m.» in the widest fallback font. */
 @media (min-width: 1024px) and (max-width: 1199px) {
   .request-list {
-    grid-template-columns: calc(5.75rem + 22px) minmax(0, 1fr) auto;
+    grid-template-columns: calc(6.5rem + 22px) minmax(0, 1fr) auto;
+  }
+
+  .request-list,
+  .request-row {
+    column-gap: 14px;
+  }
+
+  .request-when > strong {
+    font-size: 1rem;
   }
 
   .request-when,
