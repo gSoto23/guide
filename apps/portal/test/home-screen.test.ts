@@ -258,9 +258,11 @@ describe("Inicio (spec 032a US1, T014; spec 038 US2)", () => {
     expect(houses).toContain("Guía completa");
     expect(houses).toContain("Guía al 49 %");
     expect(houses).toContain("Guía sin publicar");
-    expect(houses).toContain("Ocupada hasta mañana · 203 aperturas en dic");
-    expect(houses).toContain("Próxima llegada: jue 24 dic · 1 apertura en dic");
-    expect(houses).toContain("Sin reservas próximas · 0 aperturas en dic");
+    expect(houses).toContain("<span>Ocupada hasta mañana</span> <span>203 aperturas en dic</span>");
+    expect(houses).toContain(
+      "<span>Próxima llegada: jue 24 dic</span> <span>1 apertura en dic</span>",
+    );
+    expect(houses).toContain("<span>Sin reservas próximas</span> <span>0 aperturas en dic</span>");
   });
 
   it("puts «Primeros pasos» first for a new account, with no empty card under them (FR-019)", () => {

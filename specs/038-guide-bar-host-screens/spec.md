@@ -211,7 +211,7 @@ waiting to be deleted reads that, and can restore it.
   A screen reader gets the same stays as a list.
 - **FR-018**: «Tus casas» MUST show up to six houses with photo, name, guide state, «ocupada hasta»
   or the next arrival, and the opens of the month; then «Ver propiedades». With no photo, what
-  Propiedades shows.
+  Propiedades shows. When the last two don't fit on one line, each takes its own, without the «·».
 - **FR-019**: A new account MUST see the first steps first, and no card without content.
 - **FR-020**: Money, purchases and the payout task MUST reach owners and admins only, decided by the
   API.
@@ -271,6 +271,10 @@ waiting to be deleted reads that, and can restore it.
   the log, the email or the application's logs. A failed email MUST NOT undo the change or its line,
   and turning on the authenticator app, which gives the first codes, MUST send one email only
   (coordinator, 2026-12-16).
+- **FR-061**: A time MUST NOT split across lines («6:54 p. m.»), on any screen or in an email.
+- **FR-062**: In the guide's «Mis pedidos y reservas», a request's actions MUST be 12 px apart, also
+  when they wrap. In Resumen's edit form, «Código postal» MUST be over its field, in line with the
+  one beside it.
 
 ### Key Entities *(include if feature involves data)*
 

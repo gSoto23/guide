@@ -59,6 +59,22 @@ test("Inicio: the landing page with today's arrivals and the first steps", async
     "href",
     `/es/properties/${guide.propertyId}`,
   );
+  // The house's two facts are whole lines: side by side, or one under the other at the same edge.
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    const facts = await houses.locator(".home-house-facts > span").evaluateAll((spans) =>
+      spans.map((span) => {
+        const text = document.createRange();
+        text.selectNodeContents(span);
+        const lines = [...text.getClientRects()];
+        return { x: lines[0]!.x, y: lines[0]!.y, lines: lines.length };
+      }),
+    );
+    expect(facts, `${width} px`).toHaveLength(2);
+    expect(facts.map((fact) => fact.lines), `${width} px: a fact splits`).toEqual([1, 1]);
+    const [stayFact, opens] = facts as [(typeof facts)[0], (typeof facts)[0]];
+    if (opens.y > stayFact.y + 4) expect(opens.x, `${width} px`).toBeCloseTo(stayFact.x, 0);
+  }
   await page.setViewportSize({ width: 1280, height: 900 });
   await expect(strip.getByRole("listitem").getByRole("link")).toHaveAttribute(
     "href",

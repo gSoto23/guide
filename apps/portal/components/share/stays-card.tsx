@@ -8,6 +8,7 @@ import { formatStay } from "@/lib/dates";
 import { problemOf } from "@/lib/properties-api";
 import { useStepUp } from "@/lib/use-step-up";
 import { useWorkspace } from "@/lib/use-workspace";
+import { formatMoment } from "@/lib/plan";
 import { useConfirm } from "@/components/confirm-dialog";
 import { RowMenu, type RowMenuItem } from "@/components/row-menu";
 import { SettingRow, Switch } from "@/components/settings/setting-rows";
@@ -84,10 +85,7 @@ export function StaysCard({
   const [error, setError] = useState<string | null>(null);
   const base = `/properties/${propertyId}/share/stays`;
 
-  const instant = (iso: string) =>
-    new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(
-      new Date(iso),
-    );
+  const instant = (iso: string) => formatMoment(locale, iso);
 
   async function act(stay: ShareStay, action: "copy" | "regenerate" | "revoke") {
     if (!workspace) return;

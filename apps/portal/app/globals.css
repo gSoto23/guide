@@ -3817,6 +3817,7 @@ html:has(.save-bar) {
 
 /* FR-035 (D-21): fields whose values are short (a postal code, a phone) are sized to them. */
 .field-short {
+  display: block;
   max-width: 12rem;
 }
 
@@ -7362,6 +7363,26 @@ div + .home-next {
   display: grid;
   gap: var(--space-1);
   padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+/* Two facts on one line with «·» between them, or one under the other without it: every fact has
+   its «·» on its left, and the line's first one falls outside the box and is cut. */
+.home-house-facts {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -0.875rem;
+  clip-path: inset(0 0 0 0.875rem);
+}
+
+.home-house-facts > span {
+  position: relative;
+  padding-left: 0.875rem;
+}
+
+.home-house-facts > span::before {
+  content: "·" / "";
+  position: absolute;
+  left: 0.3125rem;
 }
 
 .home-house-name {

@@ -58,12 +58,14 @@ export function HomeHouses({ locale, houses }: { locale: string; houses: House[]
                           : t("houses.unpublished")}
                     </span>
                   </span>
-                  <span className="home-task-detail">
-                    {stay(item)} ·{" "}
-                    {t("houses.opens", {
-                      count: item.opensThisMonth,
-                      month: shortMonth(locale, item.today),
-                    })}
+                  <span className="home-task-detail home-house-facts">
+                    <span>{stay(item)}</span>{" "}
+                    <span>
+                      {t("houses.opens", {
+                        count: item.opensThisMonth,
+                        month: shortMonth(locale, item.today),
+                      })}
+                    </span>
                   </span>
                 </span>
               </Link>

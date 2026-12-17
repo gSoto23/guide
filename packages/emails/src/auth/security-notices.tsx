@@ -28,10 +28,10 @@ export async function renderNewDevice(
   details: { device: string; location: string | null; at: Date },
 ): Promise<Rendered> {
   const t = newDeviceCopy[locale];
-  const when = details.at.toLocaleString(locale === "en" ? "en-US" : "es-CR", {
-    timeZone: "UTC",
-    timeZoneName: "short",
-  });
+  // Non-breaking spaces, so «p. m.» doesn't split across lines.
+  const when = details.at
+    .toLocaleString(locale === "en" ? "en-US" : "es-CR", { timeZone: "UTC", timeZoneName: "short" })
+    .replace(/\s(?=[AP]M\b|[ap]\.|m\.)/g, "\u00a0");
   const element = (
     <EmailLayout locale={locale} preview={t.heading} security>
       <Heading as="h1" style={{ fontSize: "20px" }}>

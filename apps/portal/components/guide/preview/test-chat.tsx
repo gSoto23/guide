@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import type { AssistantTest } from "@guidesk/contracts";
+import { wholeTimes } from "@guidesk/domain/time-text";
 import { TEST_QUESTION_MAX } from "@/lib/assistant";
 import { problemOf, problemString } from "@/lib/properties-api";
 import { useWorkspace } from "@/lib/use-workspace";
@@ -95,7 +96,7 @@ export function TestChat({
           problem?.code === "tests_paused"
             ? t("paused", {
                 time: resetsAt
-                  ? format.dateTime(resetsAt, { hour: "numeric", minute: "2-digit" })
+                  ? wholeTimes(format.dateTime(resetsAt, { hour: "numeric", minute: "2-digit" }))
                   : "—",
               })
             : problem?.code === "guide_not_published"

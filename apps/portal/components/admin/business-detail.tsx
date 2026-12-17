@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { BusinessDetail } from "@guidesk/contracts";
 import { formatPhone, groupHours, WEEKDAYS } from "@guidesk/domain";
+import { wholeTimes } from "@guidesk/domain/time-text";
 import { apiFetch } from "@/lib/api";
 import {
   closesNextDay,
@@ -154,13 +155,15 @@ export function BusinessDetailView({
       new Date(`${value}T00:00:00Z`),
     );
   const dateTime = (value: string) =>
-    new Intl.DateTimeFormat(locale, {
-      day: "numeric",
-      month: "short",
-      hour: "numeric",
-      minute: "2-digit",
-      timeZone: "America/Costa_Rica",
-    }).format(new Date(value));
+    wholeTimes(
+      new Intl.DateTimeFormat(locale, {
+        day: "numeric",
+        month: "short",
+        hour: "numeric",
+        minute: "2-digit",
+        timeZone: "America/Costa_Rica",
+      }).format(new Date(value)),
+    );
   const meta = [
     t(`form.categories.${detail.category}`),
     detail.zone?.name ?? t("form.noZone"),

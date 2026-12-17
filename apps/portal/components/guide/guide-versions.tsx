@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { GuideVersionList, GuideView } from "@guidesk/contracts";
 import { useWorkspace } from "@/lib/use-workspace";
+import { formatMoment } from "@/lib/plan";
 import { useConfirm } from "@/components/confirm-dialog";
 import { PageHeader } from "../shell/page-header";
 
@@ -34,10 +35,7 @@ export function GuideVersions({ locale, propertyId }: { locale: string; property
 
   if (!workspace) return null;
 
-  const dateOf = (iso: string) =>
-    new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(
-      new Date(iso),
-    );
+  const dateOf = (iso: string) => formatMoment(locale, iso);
 
   async function restore(number: number) {
     if (!workspace) return;

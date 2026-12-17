@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { MemberServiceRequest } from "@guidesk/contracts";
+import { wholeTimes } from "@guidesk/domain/time-text";
 import { formatStay, formatWeekday } from "@/lib/dates";
 import { timeSince } from "@/lib/extras";
 import { formatMoney, formatTime } from "@/lib/provider/format";
@@ -40,7 +41,9 @@ export function RequestRow({
   const t = useTranslations("requests");
   const lang = locale === "en" ? "en" : "es";
   const instant = (iso: string, options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat(lang === "en" ? "en-US" : "es-CR", options).format(new Date(iso));
+    wholeTimes(
+      new Intl.DateTimeFormat(lang === "en" ? "en-US" : "es-CR", options).format(new Date(iso)),
+    );
 
   const expires = new Date(request.expiresAt);
   const today = new Date(now);

@@ -65,6 +65,7 @@
 - [x] T032 [US5] Buttons of the identity dialog; «Datos de la casa» in `house-data-card.tsx` and `core-facts-form.tsx`
 - [x] T033 [US5] Device names in `security-event-row.tsx`; unused styles and the preview's dead code go
 - [x] T038 [US5] New recovery codes in the log and by email, and the device and place on every factor change: `auth-events.service.ts`, `options.ts`, the emails and the event names; `factor-notices.test.ts`
+- [x] T039 [US5] Whole times (`packages/domain/src/time-text.ts`, every place that formats one), the actions of a guest's request, «Código postal» over its field, and the house's two facts on Inicio
 
 ## Phase 7: Polish
 
