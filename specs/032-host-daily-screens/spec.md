@@ -295,14 +295,17 @@ the current mark on each page and the Más sheet.
 - **FR-006**: Inicio MUST show the date and four tiles: «Llegan hoy» (stays arriving today),
   «Por aprobar» (pending extras requests), «Sin respuesta» (pending unanswered questions) and
   «Este mes» (the host's share generated this month in colones, the same number as Ganancias'
-  «Generado este mes»). «Este mes» MUST show only to owners and admins.
+  «Generado este mes»). «Este mes» MUST show only to owners and admins. *(2026-12-16, spec 038
+  FR-012: each tile adds a line of context when there is one.)*
 - **FR-007**: «Llegadas y salidas» MUST list today's and tomorrow's arrivals and departures in the
   house's time zone, grouped by day, each with house, arrives or leaves, guests and channel,
-  linking to the stay.
+  linking to the stay. *(2026-12-16, spec 038 FR-016 to FR-018: with the guest's first name and the next
+  day with arrivals, followed by «Próximos 14 días» on a computer and «Tus casas».)*
 - **FR-008**: «Por hacer» MUST list, only when they apply: approve N requests, answer N
   questions, finish the guide of a house whose guide is not published (one line per house, at
   most three, then «y N más»), and add payout details (owners and admins only, when none are
-  saved). Each line MUST link to where it is done.
+  saved). Each line MUST link to where it is done. *(2026-12-16, spec 038 FR-013 to FR-015: five rows
+  at most, with the two most repeated questions by their text and links to everything left out.)*
 - **FR-009**: «Primeros pasos» MUST show five steps: Propiedad (a house exists), Guía (a guide
   is published), Calendario (a house has a calendar or a stay), Compartir (a guest opened a
   guide) and Datos de pago (payout details saved), with «N de 5» and a progress bar, linking each missing step, and MUST be hidden once

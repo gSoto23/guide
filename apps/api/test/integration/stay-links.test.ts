@@ -146,6 +146,14 @@ describe("stay links (feature 004 US2)", () => {
     expect(statuses.has("active")).toBe(true);
     expect(statuses.has("not_created")).toBe(true);
     expect(statuses.has("revoked")).toBe(true);
+    // Spec 038 FR-024: the guest's first name only, as Calendario shows it.
+    await db.query(`UPDATE stay SET guest_name = 'Lucas Prueba Ficticia' WHERE id = $1`, [
+      stays[0]!.stayId,
+    ]);
+    const named = ((await share()).json() as ShareOverview).stays ?? [];
+    expect(named.filter((row) => row.guestName).map((row) => [row.stayId, row.guestName])).toEqual([
+      [stays[0]!.stayId, "Lucas"],
+    ]);
     const active = stays.find((row) => row.link.status === "active" && row.link.devices > 0);
     expect(active?.link.firstOpenedAt).toBeTruthy();
     expect(JSON.stringify(overview)).not.toMatch(/\/s\//);

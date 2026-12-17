@@ -3,6 +3,7 @@ import { addMember, ANALYTICS_PLACE, readyPlace, seedBusiness } from "../helpers
 import { querySql, runSql } from "../helpers/db";
 import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 import { businessIdOf, seedPurchase } from "../helpers/provider";
+import { expectNoViolationsAtBothSizes } from "../helpers/staff";
 import { PORTAL_URL } from "../helpers/urls";
 
 /**
@@ -107,58 +108,77 @@ test("Analítica: the guide's value and the network, filters and roles (T014)", 
   await page.goto("/es/analytics");
   await expect(page.getByRole("heading", { name: "Analítica", level: 1 })).toBeVisible();
   await expect(page.getByLabel("Propiedad")).toHaveValue("");
-  await expect(page.getByLabel("Periodo")).toHaveValue("30");
+  const period = page.getByRole("group", { name: "Periodo" });
+  await expect(period.getByRole("button", { pressed: true })).toHaveText("30 días");
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([
-    "Valor de la guía",
-    "Aperturas de la guía por día",
+    "Aperturas por día",
+    "Sobre qué preguntan",
     "Red de comercios",
-    "Comercios donde más compran tus huéspedes",
-    "Sobre qué preguntaron",
-    "Solicitudes de extras",
+    "Extras",
   ]);
-  await expect(tile(page, "Aperturas por reserva").locator(".stat-tile-value")).toHaveText("1,7");
-  await expect(tile(page, "Aperturas por reserva")).toContainText(
-    "2 de 3 estadías abrieron la guía",
+  await expect(tile(page, "Aperturas de la guía").locator(".stat-tile-value")).toHaveText("5");
+  await expect(tile(page, "Estadías que la abrieron").locator(".stat-tile-value")).toHaveText(
+    /^67\s?%$/,
+  );
+  await expect(tile(page, "Estadías que la abrieron")).toContainText(
+    "2 de 3 · 1,7 veces por reserva",
   );
   await expect(tile(page, "Preguntas respondidas").locator(".stat-tile-value")).toHaveText(
     /^75\s?%$/,
   );
-  await expect(tile(page, "Preguntas sin respuesta").locator(".stat-tile-value")).toHaveText("1");
-  // Asked in the period, so it names the period like its neighbours (staging V2a note 2).
-  await expect(tile(page, "Preguntas sin respuesta").locator(".stat-tile-period")).toHaveText(
-    await tile(page, "Preguntas respondidas").locator(".stat-tile-period").innerText(),
-  );
+  await expect(tile(page, "Preguntas respondidas")).toContainText("3 de 4");
   await expect(
-    tile(page, "Preguntas sin respuesta").getByRole("link", { name: "Ver en Preguntas ›" }),
+    tile(page, "Preguntas respondidas").getByRole("link", { name: "1 sin respuesta" }),
   ).toHaveAttribute("href", "/es/questions");
-  await expect(page.locator(".line-chart figcaption")).toHaveText(/^5 aperturas en el periodo\./);
-  await expect(page.getByRole("table", { name: "Aperturas de la guía por día" })).toBeAttached();
-  await expect(tile(page, "Compras").locator(".stat-tile-value")).toHaveText("3");
-  await expect(tile(page, "Ventas en la red").locator(".stat-tile-value")).toHaveText(/^₡20\s000$/);
-  await expect(tile(page, "Ahorraron").locator(".stat-tile-value")).toHaveText(/^₡2\s000$/);
   await expect(tile(page, "Tus ganancias").locator(".stat-tile-value")).toHaveText("₡600");
-  const businesses = page.getByRole("list", { name: "Comercios donde más compran tus huéspedes" });
-  await expect(businesses.locator(".bar-row")).toHaveCount(2);
-  await expect(businesses.locator(".bar-row").first()).toContainText(soda);
-  await expect(businesses.locator(".bar-row").first()).toContainText("2 compras");
+  await expect(tile(page, "Tus ganancias")).toContainText("3 compras en la red");
+
+  // Spec 038 FR-030: one day at a time on the chart, with the keyboard too; the table on request.
+  const chart = page.getByRole("slider", { name: "Día de la gráfica" });
+  await expect(chart).toHaveAttribute("aria-valuetext", /: 3 aperturas$/);
+  await chart.focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(chart).toHaveAttribute("aria-valuetext", /: 0 aperturas$/);
+  await page.keyboard.press("End");
+  await expect(chart).toHaveAttribute("aria-valuenow", "30");
+  await expect(page.locator(".line-chart-label")).toHaveText(/^0 · /);
+  const table = page.getByRole("table", { name: "Aperturas por día" });
+  await expect(table).toBeAttached();
+  await page.getByRole("button", { name: "Ver como tabla" }).click();
+  await expect(table.getByRole("row")).toHaveCount(31);
+  await page.getByRole("button", { name: "Ocultar la tabla" }).click();
+  await expectNoViolationsAtBothSizes(page, "Analítica");
+
+  const network = page.getByRole("region", { name: "Red de comercios" });
+  await expect(network.locator(".analytics-figures > li")).toHaveText([
+    /^₡20\s000ventas$/,
+    /^₡2\s000ahorraron$/,
+    "3compras",
+  ]);
+  const businesses = network.getByRole("list", { name: "Donde más compran" });
+  await expect(businesses.getByRole("listitem")).toHaveCount(2);
+  await expect(businesses.getByRole("listitem").first()).toContainText(soda);
+  await expect(businesses.getByRole("listitem").first()).toContainText("2 compras");
+  await expect(page.getByRole("region", { name: "Extras" })).toContainText(
+    "Ningún pedido en este periodo.",
+  );
 
   // Scenario 3: the house and 7 days, kept in the address and through a reload.
   await page.getByLabel("Propiedad").selectOption({ label: "Casa Colibrí" });
-  await page.getByLabel("Periodo").selectOption({ label: "Últimos 7 días" });
+  await period.getByRole("button", { name: "7 días" }).click();
   await expect(page).toHaveURL(
     new RegExp(`/es/analytics\\?period=7&propertyId=${guide.propertyId}$`),
   );
   await page.reload();
   await expect(page.getByLabel("Propiedad")).toHaveValue(guide.propertyId);
-  await expect(page.getByLabel("Periodo")).toHaveValue("7");
-  await expect(tile(page, "Aperturas por reserva").locator(".stat-tile-value")).toHaveText("1,5");
-  await expect(tile(page, "Aperturas por reserva")).toContainText(
-    "1 de 2 estadías abrieron la guía",
+  await expect(period.getByRole("button", { pressed: true })).toHaveText("7 días");
+  await expect(tile(page, "Estadías que la abrieron")).toContainText(
+    "1 de 2 · 1,5 veces por reserva",
   );
   await expect(
-    tile(page, "Preguntas sin respuesta").getByRole("link", { name: "Ver en Preguntas ›" }),
+    tile(page, "Preguntas respondidas").getByRole("link", { name: "1 sin respuesta" }),
   ).toHaveAttribute("href", `/es/questions?propertyId=${guide.propertyId}`);
-  await expect(tile(page, "Compras").locator(".stat-tile-value")).toHaveText("3");
+  await expect(tile(page, "Tus ganancias")).toContainText("3 compras en la red");
 
   await page.goto(`/es/properties/${guide.propertyId}/analytics`);
   await expect(page).toHaveURL(new RegExp(`/es/analytics\\?propertyId=${guide.propertyId}$`));
@@ -171,7 +191,7 @@ test("Analítica: the guide's value and the network, filters and roles (T014)", 
   await signIn(agent, agentEmail);
   addMember(ws, agentEmail, "agent");
   await agent.goto("/es/analytics");
-  await expect(tile(agent, "Compras").locator(".stat-tile-value")).toHaveText("3");
+  await expect(tile(agent, "Compras en la red").locator(".stat-tile-value")).toHaveText("3");
   await expect(tile(agent, "Tus ganancias")).toHaveCount(0);
   const response = await agent.request.get(`/api/v1/workspaces/${ws}/analytics?period=30`);
   expect(response.ok()).toBe(true);

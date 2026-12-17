@@ -3,10 +3,11 @@ import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 import { expectNoViolationsAtBothSizes } from "../helpers/staff";
 
 /**
- * Spec 032a US1 (T033): the portal's start sends a host to Inicio, where the tiles count today's
- * arrival, the arrival links to its stay, and the first steps show their progress; each tile opens
- * its screen. axe at 375 and 1280 px. The invitado's view (no «Este mes» tile, no payout step) is
- * covered by the API and portal unit tests. Fictional data.
+ * Spec 032a US1 (T033), spec 038 US2: the portal's start sends a host to Inicio. A new account sees
+ * its first steps and no empty card. With a house, the tiles count today's arrival, the arrival
+ * links to its stay, «Próximos 14 días» shows from 1024 px, the house has its card, and each tile
+ * opens its screen. axe at 375 and 1280 px. The invitado's view (no «Este mes» tile, no payout
+ * step) is covered by the API and portal unit tests. Fictional data.
  */
 test("Inicio: the landing page with today's arrivals and the first steps", async ({ page }) => {
   test.setTimeout(180_000);
@@ -14,19 +15,25 @@ test("Inicio: the landing page with today's arrivals and the first steps", async
   // The start sends a host who has finished or skipped onboarding to Inicio (FR-004).
   await page.getByRole("button", { name: "Omitir por ahora" }).click();
   await expect(page).toHaveURL(/\/es\/properties\/new/);
-  // V1 FD 14: a new account's first steps come before the tiles, with the card's own space around.
+  // V1 FD 14, spec 038 FR-019: a new account's first steps come first, and no card is empty.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/es/home");
   const steps = page.getByRole("region", { name: "Primeros pasos" });
   const tiles = page.getByRole("list", { name: "Resumen del día" });
   await expect(steps).toBeVisible();
-  const [card, title, grid] = await Promise.all([
+  const todos = page.getByRole("region", { name: "Por hacer" });
+  const movements = page.getByRole("region", { name: "Llegadas y salidas" });
+  const strip = page.getByRole("region", { name: "Próximos 14 días" });
+  const houses = page.getByRole("region", { name: "Tus casas" });
+  const [card, title, next] = await Promise.all([
     steps.boundingBox(),
     steps.getByRole("heading", { name: "Primeros pasos" }).boundingBox(),
-    tiles.boundingBox(),
+    todos.boundingBox(),
   ]);
   expect(title!.x - card!.x).toBeGreaterThanOrEqual(12);
-  expect(grid!.y - (card!.y + card!.height)).toBeGreaterThanOrEqual(8);
+  expect(next!.y - (card!.y + card!.height)).toBeGreaterThanOrEqual(8);
+  await expect(todos.getByRole("link")).toHaveText([/Agregar tus datos de pago/]);
+  for (const empty of [tiles, movements, strip, houses]) await expect(empty).toHaveCount(0);
   await expectNoViolationsAtBothSizes(page, "Inicio for a new account");
 
   const guide = await publishGuide(page);
@@ -41,12 +48,30 @@ test("Inicio: the landing page with today's arrivals and the first steps", async
   await expect(tile("Sin respuesta").locator(".stat-tile-value")).toHaveText("0");
   await expect(tile("Este mes")).toBeVisible();
 
-  const movements = page.getByRole("region", { name: "Llegadas y salidas" });
-  await expect(movements.getByRole("heading", { name: "Hoy" })).toBeVisible();
-  await expect(movements.getByRole("link", { name: "Casa Colibrí" })).toHaveAttribute(
+  await expect(movements.getByRole("heading", { name: /^Hoy, / })).toBeVisible();
+  await expect(movements.getByRole("link", { name: /Casa Colibrí/ })).toHaveAttribute(
     "href",
     `/es/calendar/stays/${stay.id}`,
   );
+  // FR-017, FR-018: the 14 days only from 1024 px, and the house with who is in it.
+  await expect(strip).toBeHidden();
+  await expect(houses.getByRole("link", { name: /Casa Colibrí.*Ocupada hasta/ })).toHaveAttribute(
+    "href",
+    `/es/properties/${guide.propertyId}`,
+  );
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(strip.getByRole("listitem").getByRole("link")).toHaveAttribute(
+    "href",
+    `/es/calendar/stays/${stay.id}`,
+  );
+  const days = strip.locator(".home-strip-day");
+  await expect(days).toHaveCount(14);
+  // Today and three nights more, up to the departure day: the bar ends where the fourth day does.
+  const [bar, fourth] = await Promise.all([
+    strip.locator(".home-bar").boundingBox(),
+    days.nth(3).boundingBox(),
+  ]);
+  expect(Math.abs(bar!.x + bar!.width - (fourth!.x + fourth!.width))).toBeLessThanOrEqual(2);
   await expect(steps.getByRole("progressbar")).toBeVisible();
   // With a guide published, the day comes first.
   expect((await steps.boundingBox())!.y).toBeGreaterThan((await tiles.boundingBox())!.y);

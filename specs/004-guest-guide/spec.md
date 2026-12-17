@@ -481,7 +481,9 @@ stored records contain no network address, device fingerprint, or guest identifi
   (download as PNG and SVG, and a printable poster with the property name, a Wi-Fi network name the host may type for the
   poster (not stored, because guides keep the network name as free text), and a line saying the
   poster opens the public guide and codes are in the booking messages), the
-  scheduled-message template, and the upcoming stays with their stay links.
+  scheduled-message template, and the upcoming stays with their stay links. *(2026-12-16, spec 038
+  FR-022 and FR-023: «Compartir», in three cards: the house's link with its QR in view, the links per
+  stay, and the message for every booking.)*
 - **FR-038**: The scheduled-message template MUST exist in Spanish and English, contain the property
   link and no codes or stay details, include steps for adding it to Airbnb, Booking.com, and Vrbo
   scheduled messages set to send after the booking is confirmed (PC-05), and pass the PC-06 check.
@@ -495,7 +497,8 @@ stored records contain no network address, device fingerprint, or guest identifi
   stay link)".
 - **FR-041**: The Share screen MUST list stays whose stay window has not ended, sorted by check-in
   date, with dates, channel, the "may be a block" label when it applies, and the stay link status:
-  Not copied yet, Active, Opened on N devices, Device limit reached, Revoked, or Ended.
+  Not copied yet, Active, Opened on N devices, Device limit reached, Revoked, or Ended. *(2026-12-16,
+  spec 038 FR-024: with the guest's first name, for owners and admins.)*
 - **FR-042**: The Share screen MUST show the reminder "Keep your check-in instructions in your platform
   messages too. The guide is optional for guests." (PC-01, PC-02).
 - **FR-043**: When the guide has never been published, the Share screen MUST say so and link to

@@ -15,14 +15,32 @@ test("quickstart 1: property link and QR", async ({ page, browser }) => {
   const guide = await publishGuide(page, { publicWifi: true });
 
   await page.goto(`/es/properties/${guide.propertyId}/share`);
-  await expect(page.getByRole("heading", { name: "Compartir la guía de Casa Colibrí" })).toBeVisible();
-  await expect(page.getByText(/La guía es opcional para los huéspedes/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Compartir", level: 1 })).toBeVisible();
+  // Spec 038 FR-022: the three cards in order, the house's QR in view.
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText([
+    "Enlace de la casa",
+    "Enlaces por estadía",
+    "Mensaje para cada reserva",
+  ]);
+  const qr = page.getByRole("img", { name: "Código QR de la guía de Casa Colibrí" });
+  await expect(qr).toBeVisible();
+  await expect
+    .poll(() => qr.evaluate((image) => (image as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
   const link = (await page.locator(".share-url code").textContent()) ?? "";
   expect(link).toMatch(new RegExp(`^${escapeRegExp(GUIDE_URL)}/g/[a-z2-7]{26}$`));
-  const svg = await page.request.get(
-    (await page.getByRole("link", { name: "Descargar SVG" }).getAttribute("href")) ?? "",
-  );
-  expect(svg.headers()["content-type"]).toContain("image/svg+xml");
+  // FR-023: «Descargar QR» opens PNG and SVG.
+  await page.getByRole("button", { name: "Descargar QR" }).click();
+  for (const [name, type] of [
+    ["Descargar PNG", "image/png"],
+    ["Descargar SVG", "image/svg+xml"],
+  ] as const) {
+    const file = page.getByRole("menuitem", { name });
+    await expect(file).toBeVisible();
+    const response = await page.request.get((await file.getAttribute("href")) ?? "");
+    expect(response.headers()["content-type"]).toContain(type);
+  }
+  await page.keyboard.press("Escape");
   await expect(page.locator(".share-message")).toContainText(link);
 
   const guestContext = await browser.newContext({ locale: "en-US", viewport: { width: 390, height: 844 } });
@@ -46,7 +64,7 @@ test("quickstart 1: property link and QR", async ({ page, browser }) => {
   await guest.getByRole("link", { name: "Local recommendations" }).click();
   await expect(guest.getByText("Your host may receive a commission or other benefit from this business.")).toBeVisible();
 
-  await guest.getByRole("button", { name: /^Language: English/ }).click();
+  await guest.getByRole("button", { name: /^Language: EN, English/ }).click();
   await guest.getByRole("link", { name: "Español" }).click();
   await expect(guest).toHaveURL(/\/es\/[0-9a-f-]{36}$/);
   await guest.goto(link);

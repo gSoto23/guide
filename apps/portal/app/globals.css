@@ -1030,7 +1030,7 @@ input[type="radio"] {
   }
 }
 
-/* Share screen and poster (feature 004 H-16). */
+/* Compartir and the poster (feature 004 H-16). */
 .share-url code,
 .share-message {
   display: block;
@@ -1052,15 +1052,6 @@ input[type="radio"] {
 .alert-success {
   background: var(--color-success-bg);
   color: var(--color-success);
-}
-
-.stay-row {
-  border-top: 1px solid var(--color-border);
-  padding: 0.75rem 0;
-}
-
-.stay-row:first-child {
-  border-top: 0;
 }
 
 .poster {
@@ -1125,12 +1116,6 @@ input[type="radio"] {
   padding: 0;
 }
 
-/* Plain text with its line breaks (questions, test replies). */
-.transcript-text {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 .why-list {
   margin: 4px 0;
   padding-left: 1.25rem;
@@ -1139,15 +1124,6 @@ input[type="radio"] {
 /* Feature 007: assistant settings (screen H-26). */
 
 .test-result {
-  margin-top: var(--space);
-}
-
-/* Filter rows (requests). */
-.filter-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
   margin-top: var(--space);
 }
 
@@ -1166,110 +1142,7 @@ input[type="radio"] {
   color: var(--color-warning);
 }
 
-/* Feature 010 and H13 (spec 032c): analytics. Bars and the line are decoration next to text
-   numbers, which a table repeats for assistive technology. */
-.line-chart {
-  margin: 8px 0 16px;
-}
-
-/* Spec 035 R9: the y labels in a narrow column left of the drawing, the dates under it. */
-.line-chart-plot {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: var(--space-2);
-}
-
-.line-chart-y {
-  position: relative;
-  min-width: 2ch;
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.line-chart-y span {
-  position: absolute;
-  right: 0;
-  transform: translateY(-50%);
-  white-space: nowrap;
-}
-
-.line-chart-drawing {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.line-chart-ticks {
-  grid-column: 2;
-}
-
-.line-chart-grid {
-  stroke: var(--color-border);
-  stroke-width: 1;
-  stroke-dasharray: 2 4;
-  vector-effect: non-scaling-stroke;
-}
-
-.line-chart-partial {
-  stroke-dasharray: 6 5;
-}
-
-.line-chart-hit {
-  fill: transparent;
-}
-
-.line-chart figcaption .button-link {
-  display: inline;
-  min-height: 0;
-  padding: 0;
-}
-
-.line-chart-base {
-  stroke: var(--color-border);
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-}
-
-.line-chart-line {
-  fill: none;
-  stroke: var(--color-primary);
-  stroke-width: 2;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.line-chart-point {
-  fill: var(--color-primary);
-}
-
-.line-chart-ticks {
-  position: relative;
-  height: 1.5em;
-  margin-top: 4px;
-  font-size: 0.8rem;
-  color: var(--color-text-muted);
-}
-
-.line-chart-ticks span {
-  position: absolute;
-  transform: translateX(-50%);
-  white-space: nowrap;
-}
-
-.line-chart-ticks span:first-child {
-  transform: none;
-}
-
-.line-chart-ticks span:last-child {
-  transform: translateX(-100%);
-}
-
-.line-chart figcaption {
-  margin-top: 4px;
-}
-
+/* Bars are decoration next to text numbers. */
 .bar-list {
   display: grid;
   gap: 8px;
@@ -2604,40 +2477,6 @@ div.segmented > .button[aria-current="true"],
     0 0 0 0.5px rgb(0 0 0 / 0.04);
 }
 
-/* Filter toolbar (FR-004). -------------------------------------------------------------------- */
-
-.filter-controls {
-  gap: var(--space-3);
-  margin: var(--space-4) 0;
-}
-
-.toolbar-field {
-  display: grid;
-  gap: 4px;
-  width: 100%;
-}
-
-.toolbar-field > label {
-  margin: 0;
-  font-size: 0.875rem;
-}
-
-@media (min-width: 600px) {
-  .filter-controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-  }
-
-  .filter-controls > select,
-  .filter-controls > .toolbar-field {
-    flex: 0 1 16rem;
-    width: auto;
-    min-width: 12rem;
-    max-width: 20rem;
-  }
-}
-
 /* Page headers and sub-page back links (M2). ------------------------------------------------- */
 
 .back-link {
@@ -3104,17 +2943,34 @@ div.segmented > .button[aria-current="true"],
   font-weight: 400;
 }
 
-/* A value the guide needs: the link to where it goes. */
-.fact-missing {
+/* «(1 código guardado)» goes to the next line whole (spec 038 FR-058). */
+.house-code-count {
+  white-space: nowrap;
+}
+
+/* A value the guide needs: the link to where it goes. With «Ver», a full tap area that leaves its
+   line as tall as the next column's, so both values line up (spec 038 FR-058). */
+.fact-missing,
+.house-code > .button-link {
   display: inline-flex;
   align-items: center;
   width: auto;
   min-height: var(--tap-min);
   margin: -10px 0;
   padding: 0;
+}
+
+.fact-missing {
   color: var(--color-warning);
   font-weight: 600;
   text-decoration: underline;
+}
+
+/* Half of the narrowest phones can't hold that note. */
+@media (max-width: 399px) {
+  .house-access > .house-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .house-data-plan {
@@ -3964,27 +3820,337 @@ html:has(.save-bar) {
   max-width: 12rem;
 }
 
-/* Share: two columns from 1024 px (FR-019). -------------------------------------------------- */
+/* Compartir (spec 038 US3). ------------------------------------------------------------------- */
 
-.share-url code {
-  overflow-wrap: anywhere;
+.share > .card {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+}
+
+.share h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.share h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.share .muted {
+  margin-block: var(--space-1) 0;
+}
+
+.share .button {
+  width: auto;
+  margin: 0;
+}
+
+/* On a phone: the QR beside its two buttons, then the link's. Wider, the QR is the first column. */
+.share-house {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.share-house-text,
+.share-link-actions,
+.share-opens {
+  grid-column: 1 / -1;
+}
+
+.share-house-text,
+.share-house > .share-more {
+  grid-row: 1;
+}
+
+.share-house > .share-more {
+  grid-column: 2;
+  align-self: start;
+  justify-self: end;
+  margin: -10px -8px 0 0;
+}
+
+.share-opens {
+  order: 1;
+}
+
+.share-house > .share-url {
+  display: none;
+}
+
+.share-qr {
+  width: 110px;
+  height: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: #ffffff;
+}
+
+.share-qr-actions {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.share-qr-actions .row-menu,
+.share-qr-actions .button {
+  width: 100%;
+}
+
+.share-link-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.share-link-actions > .button {
+  flex: 1 1 auto;
+}
+
+.share-stays > .list-plain {
+  margin-top: var(--space-3);
+}
+
+.stay-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2) var(--space-3);
+  padding-block: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.stay-row > * {
+  min-width: 0;
+  margin-block: 0;
+}
+
+.stay-row-who {
+  display: grid;
+  gap: 2px;
+  line-height: 1.35;
+}
+
+.stay-row-who > .muted,
+.stay-row-detail {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.stay-row-state {
+  display: contents;
+}
+
+.stay-row-state > .badge {
+  align-self: start;
+}
+
+.stay-row-detail,
+.stay-row-actions,
+.stay-row-wide,
+.stay-message {
+  grid-column: 1 / -1;
+}
+
+.stay-row-actions {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.stay-row-actions > .button {
+  flex: 1 1 auto;
+}
+
+.stay-message {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+
+.share-stays > .list-plain > .setting-row {
+  padding: 14px 0 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.share-template-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.share-template-columns {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-3);
+}
+
+/* As a chat shows it. */
+.share-bubble {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-4) 18px;
+  border: 0;
+  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) 4px;
+  background: color-mix(in srgb, var(--color-primary-tint) 60%, var(--color-surface));
+}
+
+.share-bubble-link {
+  color: var(--color-tint);
+}
+
+.share-steps {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+  counter-reset: share-step;
+}
+
+.share-steps > li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: var(--space-3);
+  counter-increment: share-step;
+}
+
+.share-steps > li::before {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--color-primary-tint);
+  color: var(--color-primary-strong);
+  content: counter(share-step);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.share .share-reminder {
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  font-size: 0.9375rem;
+}
+
+@media (min-width: 600px) {
+  .share-house {
+    grid-template-columns: auto auto auto minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: var(--space-2);
+  }
+
+  .share-qr {
+    grid-row: 1 / -1;
+    grid-column: 1;
+    align-self: start;
+    width: 150px;
+    margin-right: var(--space-4);
+  }
+
+  .share-house-text {
+    grid-column: 2 / -1;
+  }
+
+  /* At the end of the title's line. */
+  .share-opens {
+    grid-row: 1;
+    grid-column: 3 / -1;
+    align-self: start;
+    justify-self: end;
+    order: 0;
+  }
+
+  .share-house > .share-url {
+    display: block;
+    grid-row: 2;
+    grid-column: 2 / -1;
+    margin: 0;
+  }
+
+  .share-link-actions {
+    grid-row: 3;
+    grid-column: 2 / 4;
+  }
+
+  .share-link-actions > .button {
+    flex: 0 0 auto;
+  }
+
+  .share-qr-actions {
+    display: flex;
+    grid-row: 4;
+    grid-column: 2 / 4;
+    align-self: start;
+  }
+
+  .share-qr-actions .row-menu,
+  .share-qr-actions .button {
+    width: auto;
+  }
+
+  .share-house > .share-more {
+    grid-row: 3;
+    grid-column: -2;
+    margin: 0 -8px 0 0;
+  }
+}
+
+@media (min-width: 768px) {
+  .stay-row {
+    grid-template-columns: 165px minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .stay-row-state {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) 10px;
+    align-items: center;
+  }
+
+  .stay-row-state > .badge {
+    align-self: auto;
+  }
+
+  .stay-row-actions {
+    grid-column: 3;
+  }
 }
 
 @media (min-width: 1024px) {
-  .share-layout {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4);
-    align-items: start;
-    margin-top: var(--space-4);
+  .share > .card {
+    padding: 22px 24px;
   }
 
-  .share-layout > .card {
-    margin-top: 0;
+  .share-template-columns {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+}
+
+/* Room for the four buttons and the menu in one line. */
+@media (min-width: 1280px) {
+  .share-house {
+    grid-template-rows: auto auto 1fr;
   }
 
-  .share-layout > .card:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
+  .share-link-actions {
+    grid-column: 2;
+    align-self: start;
+  }
+
+  .share-qr-actions {
+    grid-row: 3;
+    grid-column: 3;
+  }
+
+  .share-house > .share-more {
+    grid-row: 3;
   }
 }
 
@@ -5892,6 +6058,16 @@ html:has(.save-bar) {
   margin: auto;
 }
 
+/* Spec 038 FR-057. */
+.step-up-methods {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.step-up-methods > .button {
+  margin: 0;
+}
+
 .modal.danger-zone {
   border: 1px solid var(--color-danger);
 }
@@ -6892,7 +7068,7 @@ html:has(.save-bar) {
   }
 }
 
-/* Host daily screens (spec 032a): Inicio ----------------------------------------------------- */
+/* Host daily screens (spec 032a): Inicio; redesigned in spec 038 US2 ------------------------- */
 
 .home-columns {
   display: grid;
@@ -6900,15 +7076,45 @@ html:has(.save-bar) {
   margin-block: var(--space-4);
 }
 
-/* V1 FD 14: a new account's first steps come before the tiles. */
-.card + .stat-tiles {
-  margin-top: var(--space-4);
+/* A host screen's card with a heading, a link beside it and rows under it (spec 038). */
+.screen-card {
+  margin: 0;
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+}
+
+.home > .screen-card,
+.home > .stat-tiles {
+  margin-block: 0 var(--space-4);
+}
+
+.screen-card h2,
+.home-houses h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.screen-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+}
+
+/* 44 px tall to tap, in a line as tall as its heading. */
+.screen-card-head > a {
+  margin-block: calc(-1 * var(--space-3));
+  padding-block: var(--space-3);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .home-day {
   margin: var(--space-3) 0 var(--space-1);
   color: var(--color-text-muted);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 
 .home-list {
@@ -6925,6 +7131,169 @@ html:has(.save-bar) {
   gap: var(--space-2);
   align-items: center;
   min-height: var(--tap-min);
+}
+
+.home-rows,
+.home-left {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-rows > li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.home-task,
+.home-move {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding-block: var(--space-3);
+  border-radius: var(--radius-sm);
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-task-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--color-primary-tint);
+  color: var(--color-tint);
+}
+
+.home-task-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A guest's question can be long: two lines, then «…»; Preguntas has it whole. */
+.home-task-title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 600;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.home-task-detail {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.home-due,
+.stat-tile-period.stat-tile-due {
+  color: var(--color-warning);
+  font-weight: 600;
+}
+
+/* The whole row is the link: its button is drawn on wide screens, a chevron on a phone. */
+.home-task-action {
+  display: none;
+  flex: none;
+  margin: 0;
+  border-radius: var(--radius-full);
+}
+
+.home-task-chevron {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.home-move > .badge {
+  flex: none;
+  min-width: 3.375rem;
+  text-align: center;
+}
+
+.home-next {
+  border-top: 1px solid var(--color-border);
+}
+
+.home-rows + .home-next,
+div + .home-next {
+  margin-top: var(--space-1);
+}
+
+.home-next p {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.home-left {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.home-left a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* «Próximos 14 días»: from 1024 px only (FR-017). */
+.home-strip {
+  display: none;
+}
+
+.home-houses {
+  margin-top: var(--space-5);
+}
+
+.home-house-grid {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-3) 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.home-house {
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-house-photo {
+  display: block;
+  width: 100%;
+  height: 118px;
+  object-fit: cover;
+  background: var(--color-fill);
+}
+
+.home-house-photo.property-thumb-empty {
+  display: grid;
+  background: var(--color-tile);
+}
+
+.home-house-text {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.home-house-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
 }
 
 .home-progress {
@@ -6952,9 +7321,451 @@ html:has(.save-bar) {
   color: var(--color-text-muted);
 }
 
+@media (min-width: 600px) {
+  .home-house-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (min-width: 1024px) {
-  .home-columns {
-    grid-template-columns: 1fr 1fr;
+  .screen-card {
+    padding: 20px 22px;
+  }
+
+  .home-columns:has(> :nth-child(2)) {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  }
+
+  .home-task-action {
+    display: inline-flex;
+  }
+
+  .home-task-chevron {
+    display: none;
+  }
+
+  .home-task:hover .home-task-title,
+  .home-move:hover .home-task-title,
+  .home-house:hover strong {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .home-house-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .home-strip {
+    display: block;
+  }
+
+  .home-strip-row {
+    display: grid;
+    grid-template-columns: 170px minmax(0, 1fr);
+    align-items: center;
+    padding-block: var(--space-2);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .home-strip-days {
+    margin-top: var(--space-3);
+    padding-block: 0;
+    border-top: 0;
+  }
+
+  /* Half days, so a departure and an arrival share theirs. */
+  .home-strip-track {
+    display: grid;
+    grid-template-columns: repeat(28, minmax(0, 1fr));
+    gap: var(--space-1) 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .home-strip-day {
+    display: grid;
+    padding: var(--space-1) 0 var(--space-2);
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.35;
+    text-align: center;
+  }
+
+  .home-strip-day b {
+    color: var(--color-text);
+  }
+
+  .home-strip-today {
+    border-radius: 9px 9px 0 0;
+    background: var(--color-primary-tint);
+  }
+
+  .home-strip-today,
+  .home-strip-today b {
+    color: var(--color-tint);
+  }
+
+  .home-strip-house {
+    margin: 0;
+    padding-right: var(--space-3);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+
+  .home-strip-track > li {
+    min-width: 0;
+    padding-inline: 1px;
+  }
+
+  .home-bar {
+    display: block;
+    overflow: hidden;
+    padding: 6px 10px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--color-primary) 20%, var(--color-surface));
+    color: var(--color-primary-strong);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .home-bar:hover,
+  .home-bar:focus-visible {
+    border-color: var(--color-primary);
+  }
+
+  .home-bar-block {
+    border: 1px dashed var(--color-border-strong);
+    background: var(--color-surface);
+    color: var(--color-text);
+  }
+
+  .home-bar-block::after {
+    content: " ?" / "";
+  }
+
+  .home-strip-more {
+    margin: 0;
+    border-top: 1px solid var(--color-border);
+    padding-top: var(--space-3);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+}
+
+@media (min-width: 1280px) {
+  .home-move {
+    gap: var(--space-5);
+  }
+}
+
+/* Analítica (H13, spec 032c; redesigned in spec 038 US4). ------------------------------------- */
+
+.analytics .page-header {
+  align-items: flex-end;
+  margin-bottom: var(--space-4);
+}
+
+.analytics .page-header-action {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.analytics .page-header-action > select {
+  width: 100%;
+  margin: 0;
+  font-weight: 600;
+}
+
+.analytics .page-header-action > .segmented {
+  margin: 0;
+}
+
+.analytics .stat-tiles,
+.analytics .screen-card {
+  margin-block: 0 var(--space-4);
+}
+
+/* The line's numbers are in the table too, so the drawing is decoration. */
+.line-chart {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+.line-chart-y {
+  position: relative;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.line-chart-y > span {
+  position: absolute;
+  right: 0;
+  translate: 0 -50%;
+  white-space: nowrap;
+}
+
+.line-chart-plot {
+  position: relative;
+  height: 200px;
+  border-radius: 4px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.line-chart-plot > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.line-chart-plot line,
+.line-chart-plot polyline {
+  vector-effect: non-scaling-stroke;
+}
+
+.line-chart-grid {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.line-chart-fill {
+  fill: color-mix(in srgb, var(--color-primary) 10%, transparent);
+}
+
+.line-chart-line {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.line-chart-partial {
+  stroke-dasharray: 5 4;
+}
+
+.line-chart-dot {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--color-primary);
+  translate: -50% -50%;
+}
+
+.line-chart-label {
+  position: absolute;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--color-surface);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  translate: -50% calc(-100% - 9px);
+  pointer-events: none;
+}
+
+.line-chart-label-start {
+  translate: -4px calc(-100% - 9px);
+}
+
+.line-chart-label-end {
+  translate: calc(-100% + 4px) calc(-100% - 9px);
+}
+
+.line-chart-ticks {
+  position: relative;
+  grid-column: 2;
+  height: 1.5em;
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.line-chart-ticks > span {
+  position: absolute;
+  translate: -50%;
+  white-space: nowrap;
+}
+
+.line-chart-ticks > span:first-child {
+  translate: none;
+}
+
+.line-chart-ticks > span:last-child {
+  translate: -100%;
+}
+
+/* Three dates are what a phone has room for. */
+@media (max-width: 599px) {
+  .line-chart-ticks > span:nth-child(even) {
+    display: none;
+  }
+}
+
+.analytics-columns {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.analytics .analytics-columns > .screen-card {
+  margin: 0;
+}
+
+.analytics-columns .muted,
+.analytics-columns h3 {
+  margin: 0;
+}
+
+.analytics-columns .bar-list {
+  gap: var(--space-4);
+  margin: var(--space-3) 0 var(--space-2);
+}
+
+.analytics-columns .bar-label {
+  font-weight: 600;
+}
+
+.analytics-columns .bar-value {
+  color: var(--color-text-muted);
+}
+
+.analytics-columns .bar-track {
+  margin-top: var(--space-1);
+  background: none;
+}
+
+.analytics-columns .bar-fill {
+  border-radius: 0 4px 4px 0;
+}
+
+/* On a phone the network comes first, and four topics before «Ver los 10 temas». */
+.analytics-network {
+  order: -1;
+}
+
+.analytics-topics-some .bar-row:nth-child(n + 5) {
+  display: none;
+}
+
+.analytics-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.analytics-figures-spread {
+  gap: var(--space-3);
+  justify-content: space-between;
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.analytics-figures > li {
+  display: grid;
+}
+
+.analytics-figures strong {
+  font-size: 1.375rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.analytics-figures .muted,
+.analytics-columns h3 {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.analytics-columns h3 {
+  padding-top: var(--space-3);
+}
+
+.analytics-shops {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.analytics-shops > li {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+  justify-content: space-between;
+  padding-block: 6px;
+}
+
+.analytics-shops strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.analytics-shops .muted {
+  flex: none;
+}
+
+.analytics-states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 600px) {
+  .analytics .page-header-action {
+    display: flex;
+    align-items: center;
+    width: auto;
+  }
+
+  .analytics .page-header-action > select {
+    width: auto;
+    max-width: 18rem;
+  }
+
+  .analytics-topics-some .bar-row:nth-child(n + 5) {
+    display: grid;
+  }
+
+  .analytics-topics-some .bar-row:nth-child(n + 9),
+  .analytics-topics-phone {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .line-chart-plot {
+    height: 250px;
+  }
+
+  .analytics-columns {
+    grid-template-rows: auto 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .analytics-topics {
+    grid-row: 1 / -1;
+  }
+
+  .analytics-network {
+    order: 0;
   }
 }
 
@@ -8497,6 +9308,16 @@ div.segmented.audit-kinds {
   letter-spacing: 0.04em;
 }
 
+/* The arrow of a menu named by its own words. */
+.row-menu-button.button-secondary {
+  padding-inline: var(--space-4);
+}
+
+.row-menu-button > .icon {
+  width: 16px;
+  height: 16px;
+}
+
 .row-menu-list {
   position: absolute;
   z-index: 30;
@@ -8692,6 +9513,17 @@ a.stat-tile-body:hover {
   font-size: 0.8125rem;
 }
 
+/* The tiles that open Inicio and Analítica (spec 038): larger numbers and corners. */
+.stat-tiles-roomy > .stat-tile {
+  border-radius: var(--radius-lg);
+}
+
+.stat-tiles-roomy .stat-tile-period,
+.stat-tiles-roomy .stat-tile-detail {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
 /* Spec 035 FR-026: the bar towards the payout minimum under «Próximo pago». */
 .earnings-progress {
   display: block;
@@ -8708,6 +9540,18 @@ a.stat-tile-body:hover {
 
   .stat-tile > .stat-tile-body {
     min-height: 96px;
+  }
+
+  .stat-tiles-roomy {
+    gap: var(--space-4);
+  }
+
+  .stat-tiles-roomy > .stat-tile > .stat-tile-body {
+    padding: 17px 20px;
+  }
+
+  .stat-tiles-roomy .stat-tile-value {
+    font-size: 1.6875rem;
   }
 }
 

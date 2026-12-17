@@ -59,9 +59,13 @@ export function QuestionsScreen({ locale }: { locale: string }) {
   // A single question answered or discarded here stays in place until the list reloads.
   const [settled, setSettled] = useState<Record<string, HostQuestion>>({});
 
-  // Alerts and Analítica link here with `?propertyId=` (FR-021).
+  // Alerts and Analítica link here with `?propertyId=` (FR-021), and Inicio's «Responder» with the
+  // newest question of a group, which opens with its form (spec 038 FR-013).
+  const [asked, setAsked] = useState<string | null>(null);
   useEffect(() => {
-    setPropertyId(new URLSearchParams(window.location.search).get("propertyId") ?? "");
+    const params = new URLSearchParams(window.location.search);
+    setPropertyId(params.get("propertyId") ?? "");
+    setAsked(params.get("question"));
   }, []);
 
   useEffect(() => {
@@ -275,6 +279,7 @@ export function QuestionsScreen({ locale }: { locale: string }) {
                 question={settled[group.traceIds[0] ?? ""] ?? onlyQuestion(group)}
                 onResolved={settle}
                 pick={settled[group.traceIds[0] ?? ""] ? undefined : pick(group)}
+                opened={asked !== null && group.traceIds.includes(asked)}
               />
             ) : (
               <QuestionGroupCard
@@ -284,6 +289,7 @@ export function QuestionsScreen({ locale }: { locale: string }) {
                 group={group}
                 pick={pick(group)}
                 onDone={done}
+                opened={asked !== null && group.traceIds.includes(asked)}
               />
             ),
           )}

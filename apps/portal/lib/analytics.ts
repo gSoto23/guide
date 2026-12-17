@@ -4,7 +4,7 @@
  * budget.
  */
 export const PERIODS = ["7", "30", "90"] as const;
-export type PeriodValue = (typeof PERIODS)[number];
+type PeriodValue = (typeof PERIODS)[number];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -67,57 +67,45 @@ export function busiestDay(days: DayOpens[]): DayOpens | null {
   return best;
 }
 
-/** The chart's drawing box; the SVG scales it to the page's width. */
-export const CHART = { width: 600, height: 160, top: 12, bottom: 8, side: 8 } as const;
-
 export interface ChartPoint {
   x: number;
   y: number;
 }
 
 /**
- * The top of the y axis (spec 035 R9): an even number up to 10, then 1, 2 or 5 times a power of
- * ten, so the axis reads 0, half and the top in whole numbers.
+ * The y axis (spec 038 FR-030): zero and up to four more marks, 1, 2 or 5 times a power of ten
+ * apart, the last one at or over the most opens.
  */
-export function niceMax(max: number): number {
-  if (max <= 10) return Math.max(2, Math.ceil(max / 2) * 2);
-  const magnitude = 10 ** Math.floor(Math.log10(max));
-  const factor = [1, 2, 5, 10].find((step) => step * magnitude >= max) ?? 10;
-  return factor * magnitude;
+export function axisMarks(max: number): number[] {
+  const magnitude = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, max))) - 1);
+  const step = [1, 2, 5, 10, 20, 50].map((factor) => factor * magnitude).find((s) => s * 4 >= max)!;
+  return Array.from({ length: Math.max(1, Math.ceil(max / step)) + 1 }, (_, index) => index * step);
 }
 
 /**
- * The line's points in the chart's box (zero at the bottom, the axis top at the top), five date
- * ticks spread from the first day to the last, each with its place as a share of the width, and
- * the y ticks 0, half and the top with their place as a share of the height. When the last day is
- * `today`, it is still counting (spec 035 FR-027): `partial` says so.
+ * The line in percent of the drawing (zero at the bottom), five dates spread from the first day to
+ * the last, and the y marks. When the last day is `today`, it is still counting (spec 035 FR-027):
+ * `partial` says so.
  */
 export function chartGeometry(
   days: DayOpens[],
   today?: string,
 ): {
   points: ChartPoint[];
-  ticks: { day: string; at: number }[];
-  yTicks: { value: number; y: number; at: number }[];
+  ticks: { day: string; x: number }[];
+  yTicks: { value: number; y: number }[];
   partial: boolean;
 } {
-  const { width, height, top, bottom, side } = CHART;
-  const max = niceMax(Math.max(0, ...days.map((entry) => entry.opens)));
-  const span = width - 2 * side;
-  const yOf = (value: number) => height - bottom - (value / max) * (height - top - bottom);
-  const xOf = (index: number) =>
-    days.length > 1 ? side + (index * span) / (days.length - 1) : width / 2;
-  const points = days.map((entry, index) => ({ x: xOf(index), y: yOf(entry.opens) }));
-  const indexes = [
-    ...new Set([0, 1, 2, 3, 4].map((step) => Math.round((step * (days.length - 1)) / 4))),
-  ];
-  const ticks = days.length
-    ? indexes.map((index) => ({ day: days[index]!.day, at: xOf(index) / width }))
-    : [];
-  const yTicks = [0, max / 2, max].map((value) => ({
-    value,
-    y: yOf(value),
-    at: yOf(value) / height,
-  }));
-  return { points, ticks, yTicks, partial: today !== undefined && days.at(-1)?.day === today };
+  const marks = axisMarks(Math.max(0, ...days.map((entry) => entry.opens)));
+  const last = days.length - 1;
+  const xOf = (index: number) => (last > 0 ? (index / last) * 100 : 50);
+  const yOf = (value: number) => 100 - (value / marks.at(-1)!) * 100;
+  return {
+    points: days.map((entry, index) => ({ x: xOf(index), y: yOf(entry.opens) })),
+    ticks: [...new Set([0, 1, 2, 3, 4].map((step) => Math.round((step * last) / 4)))]
+      .filter((index) => index >= 0)
+      .map((index) => ({ day: days[index]!.day, x: xOf(index) })),
+    yTicks: marks.map((value) => ({ value, y: yOf(value) })),
+    partial: today !== undefined && days.at(-1)?.day === today,
+  };
 }

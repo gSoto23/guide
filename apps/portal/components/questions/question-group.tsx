@@ -14,7 +14,7 @@ import { formatMoment } from "@/lib/plan";
 import { problemOf } from "@/lib/properties-api";
 import type { CurrentWorkspace } from "@/lib/use-workspace";
 import { useConfirm } from "../confirm-dialog";
-import { AnswerForm, answerProblem, type AnswerProblem } from "./question-card";
+import { AnswerForm, answerProblem, useOpenedCard, type AnswerProblem } from "./question-card";
 
 /** The template blocks every house has, for a group asked in several houses. */
 const KIND_BLOCKS = DEFAULT_SECTION_KIND_VALUES.map((kind) => ({ id: kind, kind, title: null }));
@@ -31,12 +31,14 @@ export function QuestionGroupCard({
   group,
   pick,
   onDone,
+  opened = false,
 }: {
   locale: string;
   workspace: CurrentWorkspace;
   group: HostQuestionGroup;
   pick?: ReactNode;
   onDone: (message: string) => void;
+  opened?: boolean;
 }) {
   const t = useTranslations("questions");
   const ask = useConfirm();
@@ -65,6 +67,10 @@ export function QuestionGroupCard({
     }
     setBusy(false);
   }
+
+  const card = useOpenedCard(opened, () => {
+    if (workspace.canManage) void open();
+  });
 
   async function act(run: () => Promise<void>) {
     setBusy(true);
@@ -127,7 +133,7 @@ export function QuestionGroupCard({
   };
 
   return (
-    <li className="card question-card question-group">
+    <li className="card question-card question-group" ref={card}>
       {pick}
       <div className="row-main">
         <p className="question-text">{group.text ?? t("noText")}</p>

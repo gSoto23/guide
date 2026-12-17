@@ -194,6 +194,9 @@ text.
 
 **Screen and access**
 
+*(The screen as it is today is in spec 032c FR-001 to FR-010 and, since 2026-12-16, spec 038 FR-028 to
+FR-031.)*
+
 - **FR-001**: The portal MUST offer an Analytics screen for one property and for the whole workspace,
   reachable from each property's page and from the main navigation.
 - **FR-002**: Every member of the workspace (owner, admin, agent) MUST be able to see Analytics for

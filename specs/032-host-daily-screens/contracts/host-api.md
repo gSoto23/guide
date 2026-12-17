@@ -7,7 +7,8 @@ matrix test: owner, admin, invitado (`agent`), a member of another workspace (40
 
 ## `GET /home`
 
-Inicio (spec FR-006 to FR-009). Role: any member.
+Inicio (spec FR-006 to FR-009). Role: any member. *(Since 2026-12-16 the shape is the one in
+`specs/038-guide-bar-host-screens/contracts/api.md` §1.)*
 
 ```ts
 {

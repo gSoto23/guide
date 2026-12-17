@@ -3,7 +3,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import type { ShareStay, StayLinkCopy } from "@guidesk/contracts";
 import { guideSession, securityEvent, stay, stayLink, type DbHandle } from "@guidesk/db";
-import { STAY_LINK_DEVICE_LIMIT, stayLinkWorking, stayWindow } from "@guidesk/domain";
+import { firstName, STAY_LINK_DEVICE_LIMIT, stayLinkWorking, stayWindow } from "@guidesk/domain";
 import { ApiProblem } from "../common/problem.js";
 import { API_CONFIG, type ApiConfig } from "../config/config.js";
 import { DB_HANDLE } from "../database/database.module.js";
@@ -147,6 +147,7 @@ export class StayLinksService {
           stayId: row.id,
           checkInDate: row.checkInDate,
           checkoutDate: row.checkoutDate,
+          guestName: firstName(row.guestName),
           channel: row.channel,
           mayBeBlock: row.mayBeBlock,
           link: {

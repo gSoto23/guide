@@ -273,7 +273,6 @@
     },
     "detail": {
       "back": "Todas las propiedades",
-      "cancel": "Cancelar",
       "save": "Guardar cambios",
       "saved": "Cambios guardados.",
       "readOnly": "Puedes ver esta propiedad. Los dueños y administradores pueden cambiarla.",
@@ -899,7 +898,13 @@
     "totpOff": "Sin activar",
     "signOutDeviceName": "Cerrar la sesión de {device}",
     "moreSessions": "{count, plural, one {Ver la restante} other {Ver las # restantes}}",
-    "fewerSessions": "Ver menos"
+    "fewerSessions": "Ver menos",
+    "passkeyNeedsSignIn": "Por seguridad, solo puedes agregar una passkey durante las 24 horas después de entrar. Cierra sesión, entra de nuevo y agrégala.",
+    "factorsFailed": "No pudimos cargar cómo entras.",
+    "sessionsFailed": "No pudimos cargar tus sesiones abiertas.",
+    "sessionClosed": "Cerramos la sesión de {device}.",
+    "othersClosed": "Cerramos las demás sesiones.",
+    "closeFailed": "No pudimos cerrar la sesión. Inténtalo de nuevo."
   },
   "team": {
     "you": "Tú",
@@ -1029,7 +1034,8 @@
       "loading": "Cargando…",
       "newName": "Nuevo nombre",
       "closeTitle": "Cerrar el espacio de trabajo",
-      "deleteHint": "Tienes 30 días para restaurarlo."
+      "deleteHint": "Tienes 30 días para restaurarlo.",
+      "leaveConfirm": "¿Salir de {name}?"
     },
     "account": {
       "emailTitle": "Correo",
@@ -1217,7 +1223,8 @@
       },
       "guest": "Un huésped",
       "times": "{count} veces",
-      "timesOrMore": "{count} veces o más"
+      "timesOrMore": "{count} veces o más",
+      "loadFailed": "No pudimos cargar el registro."
     },
     "pending": "Este espacio de trabajo se va a eliminar.",
     "pendingLink": "Restaurarlo en Espacio de trabajo",
@@ -1910,23 +1917,23 @@
   },
   "share": {
     "link": "Compartir",
-    "title": "Compartir la guía de {property}",
-    "intro": "Envía la guía a tus huéspedes y descarga el código QR para la casa.",
+    "title": "Compartir",
     "back": "Compartir",
-    "reminder": "Mantén también tus instrucciones de llegada en los mensajes de la plataforma. La guía es opcional para los huéspedes.",
+    "reminder": "Mantén también tus instrucciones de llegada en la plataforma.",
     "notPublished": "Publica la guía para compartirla. Los huéspedes solo ven la versión publicada.",
     "openGuide": "Ir a la guía",
     "propertyLink": {
-      "title": "Enlace de la propiedad",
-      "body": "Muestra solo el contenido público. Los códigos quedan bloqueados.",
+      "title": "Enlace de la casa",
+      "body": "El mismo para todos. Muestra la guía, nunca los códigos.",
       "copy": "Copiar enlace",
       "copied": "Enlace copiado",
-      "open": "Abrir como huésped",
-      "opens": "{count, plural, =0 {Sin aperturas en los últimos 30 días} one {Abierta # vez en los últimos 30 días} other {Abierta # veces en los últimos 30 días}}"
+      "open": "Ver como huésped",
+      "more": "Más acciones del enlace de la casa",
+      "opens": "{count, plural, =0 {Sin aperturas en 30 días} one {# apertura en 30 días} other {# aperturas en 30 días}}"
     },
     "qr": {
-      "title": "Código QR",
-      "body": "Para imprimir y poner en la casa. Abre la guía pública, nunca los códigos.",
+      "alt": "Código QR de la guía de {property}",
+      "download": "Descargar QR",
       "svg": "Descargar SVG",
       "png": "Descargar PNG",
       "poster": "Imprimir póster"
@@ -1937,16 +1944,31 @@
       "done": "Listo: el enlace nuevo ya funciona y el anterior dejó de funcionar."
     },
     "template": {
-      "title": "Mensaje programado para cada reserva",
-      "body": "Pégalo en los mensajes programados de tu plataforma, para enviarse cuando la reserva esté confirmada. Lleva el enlace de la propiedad, nunca códigos.",
+      "title": "Mensaje para cada reserva",
+      "body": "Déjalo programado en tu plataforma y se envía solo al confirmar cada reserva.",
       "copy": "Copiar mensaje",
       "copied": "Mensaje copiado",
       "spanish": "Español",
       "english": "Inglés",
       "stepsTitle": "Cómo programarlo",
-      "airbnb": "Airbnb: Mensajes → Mensajes programados → Crear. Envío: cuando la reserva esté confirmada.",
-      "booking": "Booking.com: Mensajes → Plantillas de mensajes → Programar después de la confirmación.",
-      "vrbo": "Vrbo: Bandeja → Mensajes programados → Después de la reserva."
+      "platform": "Plataforma",
+      "steps": {
+        "airbnb": {
+          "open": "Abre Mensajes y entra a Mensajes programados.",
+          "paste": "Toca Crear y pega el mensaje.",
+          "send": "En Envío, elige «cuando la reserva esté confirmada»."
+        },
+        "booking": {
+          "open": "Abre Mensajes y entra a Plantillas de mensajes.",
+          "paste": "Pega el mensaje en una plantilla.",
+          "send": "Prográmala para después de la confirmación."
+        },
+        "vrbo": {
+          "open": "Abre Bandeja y entra a Mensajes programados.",
+          "paste": "Pega el mensaje en uno nuevo.",
+          "send": "Prográmalo para después de la reserva."
+        }
+      }
     },
     "poster": {
       "title": "Escanea para ver la guía de la casa",
@@ -1957,40 +1979,38 @@
       "hint": "Usa tamaño Carta o A4. El nombre de la red no se guarda."
     },
     "stays": {
-      "title": "Estadías: enlaces que muestran los códigos",
-      "body": "Cada estadía tiene su propio enlace. Muestra los códigos solo del día de llegada hasta 2 horas después de la salida. Envíalo en el chat de esa reserva.",
+      "title": "Enlaces por estadía",
+      "body": "Uno para cada reserva. Muestra los códigos desde el día de llegada hasta 2 horas después de la salida.",
       "empty": "No hay estadías próximas. Conecta tu calendario o agrega una estadía a mano en la propiedad.",
-      "dates": "{checkIn} → {checkout}",
       "mayBeBlock": "Puede ser un bloqueo",
-      "copy": "Copiar enlace de estadía",
+      "copy": "Copiar enlace",
       "more": "Más acciones del enlace {dates}",
-      "copied": "Enlace de estadía copiado",
+      "copied": "Enlace copiado",
       "regenerate": "Crear enlace nuevo",
       "regenerateConfirm": "El enlace actual dejará de funcionar en todos los dispositivos. ¿Crear uno nuevo?",
       "revoke": "Revocar",
       "revokeConfirm": "El enlace dejará de mostrar los códigos de inmediato. ¿Revocarlo?",
       "code": "Código de confirmación: {code}",
       "status": {
-        "not_created": "Aún no se ha copiado",
-        "active": "Activo",
-        "device_limit": "Límite de dispositivos alcanzado",
+        "opened": "Abierto",
+        "unopened": "Sin abrir",
+        "device_limit": "Límite de dispositivos",
         "revoked": "Revocado",
         "ended": "Terminado"
       },
-      "devices": "{count, plural, =0 {Sin abrir todavía} one {Abierto en # dispositivo} other {Abierto en # dispositivos}}",
-      "firstOpened": "Primera apertura: {date}",
-      "valuesShown": "{count, plural, =0 {Códigos no vistos} one {Códigos vistos # vez} other {Códigos vistos # veces}}",
-      "locked": "Verificación en pausa hasta las {time} por intentos fallidos."
+      "devices": "en {count, plural, one {# dispositivo} other {# dispositivos}}",
+      "valuesShown": "{count, plural, =0 {códigos sin ver} one {códigos vistos # vez} other {códigos vistos # veces}}",
+      "locked": "Verificación en pausa hasta las {time} por intentos fallidos.",
+      "copyFor": "Copiar enlace de estadía, {dates}",
+      "copiedFor": "Enlace copiado de la estadía, {dates}",
+      "notCopied": "enlace sin copiar"
     },
     "confirmation": {
-      "title": "Código de confirmación",
-      "body": "Pide a los huéspedes un código de 6 caracteres antes de mostrar los códigos de acceso. Cada estadía recibe su propio código, que aparece junto a su enlace y en el mensaje de estadía.",
       "toggle": "Pedir un código de confirmación",
-      "on": "Los huéspedes deben escribir el código de su estadía la primera vez.",
-      "off": "El enlace de estadía basta para ver los códigos dentro de la estadía."
+      "body": "El huésped escribe 6 caracteres antes de ver los códigos. Va en el mensaje de su estadía."
     },
     "message": {
-      "open": "Mensaje de estadía",
+      "open": "Mensaje",
       "title": "Mensaje para el chat de la reserva",
       "body": "Incluye el enlace de estadía, los horarios, la dirección y los pasos de llegada publicados. Usar la guía es opcional para el huésped: este mensaje lleva lo esencial.",
       "language": "Idioma del mensaje",
@@ -1998,7 +2018,8 @@
       "generate": "Preparar mensaje",
       "copy": "Copiar mensaje",
       "copied": "Mensaje copiado",
-      "close": "Cerrar"
+      "close": "Cerrar",
+      "openFor": "Mensaje de estadía, {dates}"
     }
   },
   "assistant": {
@@ -2302,60 +2323,48 @@
   },
   "analytics": {
     "title": "Analítica",
-    "intro": "Cómo usan tus huéspedes la guía y lo que compran en la red, a partir de lo que Guidesk ya cuenta. No se rastrea a ningún huésped.",
+    "intro": "Sin rastrear a ningún huésped.",
     "open": "Ver analítica",
     "propertyLabel": "Propiedad",
     "allProperties": "Todas las propiedades",
     "removedProperty": "{name} (retirada)",
     "periodLabel": "Periodo",
-    "filters": "Filtros",
-    "periodShort": {
-      "7": "últimos 7 días",
-      "30": "últimos 30 días",
-      "90": "últimos 90 días"
-    },
     "periods": {
-      "7": "Últimos 7 días",
-      "30": "Últimos 30 días",
-      "90": "Últimos 90 días"
+      "7": "7 días",
+      "30": "30 días",
+      "90": "90 días"
     },
     "utcNote": "Una propiedad no tiene zona horaria, así que sus días se cuentan en UTC.",
     "removedNote": "Esta propiedad se retiró; sus números siguen en los totales hasta que se elimine.",
     "loading": "Cargando…",
     "noValue": "—",
     "sections": {
-      "guideValue": "Valor de la guía",
-      "opens": "Aperturas de la guía por día",
+      "opens": "Aperturas por día",
       "network": "Red de comercios",
-      "businesses": "Comercios donde más compran tus huéspedes",
-      "topics": "Sobre qué preguntaron",
-      "requests": "Solicitudes de extras"
+      "businesses": "Donde más compran",
+      "topics": "Sobre qué preguntan",
+      "requests": "Extras"
     },
     "metrics": {
-      "opensPerStay": "Aperturas por reserva",
-      "staysOpened": "{opened} de {stays, plural, one {# estadía abrió} other {# estadías abrieron}} la guía",
+      "opens": "Aperturas de la guía",
+      "perDay": "{count} al día en promedio",
+      "staysOpened": "Estadías que la abrieron",
+      "staysOpenedHint": "{opened} de {stays} · {times} veces por reserva",
       "noStays": "Sin estadías en este periodo",
       "answered": "Preguntas respondidas",
-      "answeredHint": "{answered} de {questions, plural, one {# pregunta} other {# preguntas}} de huéspedes",
-      "noQuestions": "No hubo preguntas en este periodo",
-      "unanswered": "Preguntas sin respuesta",
-      "unansweredLink": "Ver en Preguntas ›",
-      "purchases": "Compras",
-      "sales": "Ventas en la red",
-      "saved": "Ahorraron",
+      "answeredHint": "{answered} de {questions}",
+      "noQuestions": "Sin preguntas en este periodo",
+      "unanswered": "{count} sin respuesta",
       "earnings": "Tus ganancias",
-      "requestsMade": "Solicitudes hechas",
-      "attach": "Tasa de solicitud",
-      "attachHint": "Estadías con una solicitud ÷ estadías que abrieron la guía",
-      "noAttach": "Ninguna estadía abrió la guía en este periodo"
+      "purchasesHint": "{count, plural, =0 {Sin compras en la red} one {# compra en la red} other {# compras en la red}}",
+      "purchases": "Compras en la red",
+      "salesHint": "{amount} en ventas"
     },
-    "networkNote": "Compras con los códigos de tus huéspedes, por el día de la compra en hora de Costa Rica.",
     "chart": {
-      "summary": "{total, plural, one {# apertura} other {# aperturas}} en el periodo. El día con más: {day}, con {opens}.",
-      "caption": "Aperturas de la guía por día",
       "day": "Día",
       "opens": "Aperturas",
-      "today": "Hoy (parcial)",
+      "today": "Hoy, parcial",
+      "pick": "Día de la gráfica",
       "point": "{day}: {count, plural, one {# apertura} other {# aperturas}}",
       "showTable": "Ver como tabla",
       "hideTable": "Ocultar la tabla"
@@ -2363,7 +2372,8 @@
     "empty": {
       "opens": "Nadie abrió la guía en este periodo.",
       "network": "Todavía no hay compras con los códigos de tus huéspedes en este periodo.",
-      "list": "Ninguna en este periodo."
+      "topics": "Nadie preguntó nada en este periodo.",
+      "requests": "Ningún pedido en este periodo."
     },
     "businessPurchases": "{count, plural, one {# compra} other {# compras}}",
     "topics": {
@@ -2379,13 +2389,25 @@
       "other": "Otros"
     },
     "statuses": {
-      "confirmed": "Confirmadas",
-      "declined": "Rechazadas",
-      "cancelled": "Canceladas por el huésped",
-      "host_cancelled": "Canceladas por el anfitrión",
-      "expired": "Vencidas"
+      "confirmed": "{count, plural, one {# confirmado} other {# confirmados}}",
+      "declined": "{count, plural, one {# rechazado} other {# rechazados}}",
+      "cancelled": "{count, plural, one {# cancelado por el huésped} other {# cancelados por el huésped}}",
+      "host_cancelled": "{count, plural, one {# cancelado por el anfitrión} other {# cancelados por el anfitrión}}",
+      "expired": "{count, plural, one {# vencido} other {# vencidos}}"
     },
-    "byStatus": "Por estado"
+    "byStatus": "Por estado",
+    "topicsAll": "Ver los {count} temas",
+    "topicsLess": "Ver menos temas",
+    "requestsLink": "Ver pedidos",
+    "network": {
+      "sales": "ventas",
+      "saved": "ahorraron",
+      "purchases": "{count, plural, one {compra} other {compras}}"
+    },
+    "requests": {
+      "made": "{count, plural, one {pedido} other {pedidos}}",
+      "share": "de quienes abrieron la guía"
+    }
   },
   "plan": {
     "title": "Plan",
@@ -4037,25 +4059,70 @@
       "arriving": "Llegan hoy",
       "requests": "Por aprobar",
       "questions": "Sin respuesta",
-      "month": "Este mes"
+      "month": "Este mes",
+      "nextArrival": "Próxima: {day}",
+      "distinct": "{count, plural, one {# pregunta distinta} other {# preguntas distintas}}",
+      "purchases": "{count, plural, one {# compra en la red} other {# compras en la red}}"
+    },
+    "expiry": {
+      "one": "{day, select, today {Vence hoy, {time}} tomorrow {Vence mañana, {time}} other {Vence el {date}, {time}}}",
+      "together": "{day, select, today {Vencen hoy, {time}} tomorrow {Vencen mañana, {time}} other {Vencen el {date}, {time}}}",
+      "first": "{day, select, today {El primero vence hoy, {time}} tomorrow {El primero vence mañana, {time}} other {El primero vence el {date}, {time}}}"
+    },
+    "todos": {
+      "title": "Por hacer",
+      "empty": "Todo al día.",
+      "approve": "{count, plural, one {Aprobar # pedido} other {Aprobar # pedidos}}",
+      "approveNamed": "{count, plural, one {Aprobar # pedido} other {Aprobar # pedidos}} de {extra}",
+      "approveAction": "Revisar",
+      "question": "«{text}»",
+      "asked": "{count, plural, one {# vez} other {# veces}} en {houses, plural, one {# casa} other {# casas}}",
+      "askedIn": "{count, plural, one {# vez} other {# veces}} en {house}",
+      "questionAction": "Responder",
+      "finish": "Terminar la guía de {house}",
+      "complete": "Completar la guía de {house}",
+      "score": "Va al {score}\u00a0%",
+      "missing": "Va al {score}\u00a0%. Falta {block}",
+      "missingMore": "Va al {score}\u00a0%. Falta {block}, entre otros",
+      "ready": "Está al 100\u00a0%. Falta publicarla",
+      "finishAction": "Terminar",
+      "completeAction": "Completar",
+      "payout": "Agregar tus datos de pago",
+      "payoutDetail": "Para recibir tus ganancias",
+      "payoutAction": "Agregar",
+      "view": "Ver",
+      "moreQuestions": "{count, plural, one {Ver # pregunta más} other {Ver # preguntas más}}",
+      "moreGuides": "{count, plural, one {Ver # guía más por terminar} other {Ver # guías más por terminar}}"
     },
     "movements": {
       "title": "Llegadas y salidas",
+      "calendar": "Ver calendario",
       "today": "Hoy",
       "tomorrow": "Mañana",
       "arrives": "Llega",
       "leaves": "Sale",
       "guests": "{count, plural, one {# huésped} other {# huéspedes}}",
-      "empty": "Nadie llega ni sale hoy ni mañana."
+      "empty": "Nadie llega ni sale hoy ni mañana.",
+      "nextEvery": "Llegan {count} estadías, una en cada casa",
+      "nextOne": "{count, plural, one {Llega # estadía} other {Llegan # estadías}} a {house}",
+      "nextSome": "Llegan {count} estadías a {houses} casas"
     },
-    "todos": {
-      "title": "Por hacer",
-      "empty": "Todo al día.",
-      "approve_requests": "{count, plural, one {Aprobar # pedido} other {Aprobar # pedidos}}",
-      "answer_questions": "{count, plural, one {Responder # pregunta} other {Responder # preguntas}}",
-      "finish_guide": "Terminar la guía de {house}",
-      "more_guides": "{count, plural, one {y # guía más por terminar} other {y # guías más por terminar}}",
-      "add_payout_details": "Agregar tus datos de pago"
+    "strip": {
+      "title": "Próximos 14 días",
+      "empty": "No hay estadías en los próximos 14 días.",
+      "none": "Sin estadías",
+      "more": "{count, plural, one {Ver # casa más en Calendario} other {Ver # casas más en Calendario}}"
+    },
+    "houses": {
+      "title": "Tus casas",
+      "all": "Ver propiedades",
+      "complete": "Guía completa",
+      "progress": "Guía al {score}\u00a0%",
+      "unpublished": "Guía sin publicar",
+      "occupied": "{day, select, tomorrow {Ocupada hasta mañana} other {Ocupada hasta el {date}}}",
+      "next": "{day, select, tomorrow {Llegan mañana} other {Próxima llegada: {date}}}",
+      "free": "Sin reservas próximas",
+      "opens": "{count, plural, one {# apertura} other {# aperturas}} en {month}"
     },
     "steps": {
       "title": "Primeros pasos",

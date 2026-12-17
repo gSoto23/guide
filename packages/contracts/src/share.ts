@@ -17,6 +17,8 @@ export interface ShareStay {
   stayId: string;
   checkInDate: string;
   checkoutDate: string;
+  /** The guest's first name, as Calendario shows it to the same roles (spec 038 FR-024). */
+  guestName: string | null;
   channel: string;
   mayBeBlock: boolean;
   link: {
