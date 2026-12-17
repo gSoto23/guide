@@ -7372,6 +7372,7 @@ div + .home-next {
 .home-steps-list > li {
   display: flex;
   align-items: center;
+  gap: var(--space-1);
   min-height: var(--tap-min);
 }
 

@@ -61,7 +61,7 @@ export function HomeView({
             <li key={step.key} className={step.done ? "home-step-done" : undefined}>
               {step.done ? (
                 <>
-                  <span aria-hidden="true">✓ </span>
+                  <span aria-hidden="true">✓</span>
                   {t(`steps.${step.key}`)}
                   <span className="visually-hidden"> ({t("steps.done")})</span>
                 </>
