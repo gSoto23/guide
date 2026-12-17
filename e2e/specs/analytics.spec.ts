@@ -3,7 +3,7 @@ import { addMember, ANALYTICS_PLACE, readyPlace, seedBusiness } from "../helpers
 import { querySql, runSql } from "../helpers/db";
 import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 import { businessIdOf, seedPurchase } from "../helpers/provider";
-import { expectNoViolationsAtBothSizes } from "../helpers/staff";
+import { expectFitsEverywhere } from "../helpers/layout";
 import { PORTAL_URL } from "../helpers/urls";
 
 /**
@@ -147,7 +147,9 @@ test("Analítica: the guide's value and the network, filters and roles (T014)", 
   await page.getByRole("button", { name: "Ver como tabla" }).click();
   await expect(table.getByRole("row")).toHaveCount(31);
   await page.getByRole("button", { name: "Ocultar la tabla" }).click();
-  await expectNoViolationsAtBothSizes(page, "Analítica");
+  const filtered = page.url();
+  await expectFitsEverywhere(page, "/analytics", page.locator(".line-chart-label"));
+  await page.goto(filtered);
 
   const network = page.getByRole("region", { name: "Red de comercios" });
   await expect(network.locator(".analytics-figures > li")).toHaveText([
@@ -193,6 +195,7 @@ test("Analítica: the guide's value and the network, filters and roles (T014)", 
   await agent.goto("/es/analytics");
   await expect(tile(agent, "Compras en la red").locator(".stat-tile-value")).toHaveText("3");
   await expect(tile(agent, "Tus ganancias")).toHaveCount(0);
+  await expectFitsEverywhere(agent, "/analytics", agent.locator(".line-chart-label"));
   const response = await agent.request.get(`/api/v1/workspaces/${ws}/analytics?period=30`);
   expect(response.ok()).toBe(true);
   expect(await response.text()).not.toContain("earningsCrc");

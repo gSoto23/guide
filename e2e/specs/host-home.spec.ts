@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
+import { expectFitsEverywhere } from "../helpers/layout";
 import { expectNoViolationsAtBothSizes } from "../helpers/staff";
 
 /**
@@ -91,7 +92,10 @@ test("Inicio: the landing page with today's arrivals and the first steps", async
   await expect(steps.getByRole("progressbar")).toBeVisible();
   // With a guide published, the day comes first.
   expect((await steps.boundingBox())!.y).toBeGreaterThan((await tiles.boundingBox())!.y);
-  await expectNoViolationsAtBothSizes(page, "Inicio");
+  await expectFitsEverywhere(page, "/home", page.locator(".home-house-facts"), {
+    allowCut: ".home-bar",
+  });
+  await page.goto("/es/home");
 
   await tile("Sin respuesta").click();
   await expect(page).toHaveURL(/\/es\/questions$/);

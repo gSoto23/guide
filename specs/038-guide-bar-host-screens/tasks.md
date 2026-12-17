@@ -21,7 +21,7 @@
 - [x] T008 [US1] Business page and «Canjear puntos» in `apps/guide/src/pages/benefits-pages.tsx`
 - [x] T009 [US1] The host's preview and the public home's drawing in `apps/portal/`
 - [x] T010 [US1] Non-breaking space before «›» in `packages/i18n/messages/guest.{es,en}.json`, with a catalog test
-- [ ] T011 [US1] Browser tests: destinations at the same place on every page, 320 px, long name, language menu, chat panel, map buttons (`e2e/specs/{guide-desktop,guide-v2,benefits-guide,layout-sweep}.spec.ts`)
+- [x] T011 [US1] Browser tests: destinations at the same place on every page, 320 px, long name, language menu, chat panel, map buttons (`e2e/specs/{guide-desktop,guide-v2,benefits-guide,layout-sweep}.spec.ts`)
 
 ## Phase 3: US2, Inicio (P1)
 
@@ -32,7 +32,7 @@
 - [x] T014 [US2] Rules in `packages/domain/src/host/`; contract in `packages/contracts/src/host.ts`
 - [x] T015 [US2] `QuestionsService.summary()` in `apps/api/src/questions/questions.service.ts`; `HomeService` and its controller in `apps/api/src/home/`
 - [x] T016 [US2] Inicio's parts in `apps/portal/components/home/`, its texts and styles; unit tests in `apps/portal/test/home-screen.test.ts`
-- [ ] T017 [US2] Browser test of Inicio on a phone and a computer, with axe
+- [x] T017 [US2] Browser test of Inicio on a phone and a computer, with axe
 
 ## Phase 4: US3, Compartir (P2)
 
@@ -41,7 +41,7 @@
 - [x] T018 [P] [US3] Integration test: `guestName` for owners and admins, no stays for an invitado (`apps/api/test/integration/share*.test.ts`)
 - [x] T019 [US3] `guestName` in `packages/contracts/src/share.ts` and `apps/api/src/share/stay-links.service.ts`
 - [x] T020 [US3] The three cards in `apps/portal/components/share/`, texts and styles
-- [ ] T021 [US3] Browser tests: order, QR, menus, switch, message and steps, invitado, unpublished
+- [x] T021 [US3] Browser tests: order, QR, menus, switch, message and steps, invitado, unpublished
 
 ## Phase 5: US4, Analítica (P2)
 
@@ -50,7 +50,7 @@
 - [x] T022 [P] [US4] Unit tests for ticks, area and nearest day in `apps/portal/test/analytics.test.ts`
 - [x] T023 [US4] Chart geometry in `apps/portal/lib/analytics.ts` and the chart in `daily-line-chart.tsx`
 - [x] T024 [US4] The page in `apps/portal/components/analytics/analytics-view.tsx`, texts and styles
-- [ ] T025 [US4] Browser tests: filters in the address, keyboard, table, topics, invitado
+- [x] T025 [US4] Browser tests: filters in the address, keyboard, table, topics, invitado
 
 ## Phase 6: US5, fixes (P1)
 
@@ -70,9 +70,9 @@
 ## Phase 7: Polish
 
 - [x] T034 Amend 036b, 032a, 032c, 010, 035, 004, 017, 036a and 001, and ADR-0011
-- [ ] T035 Gates: lint, types, format, unused code, units, sizes
-- [ ] T036 Changed-area browser specs in Linux Chromium, with axe, at the six widths
-- [ ] T037 Screenshots in the shared notes; the list of differences from the pictures; the coordinator's go-ahead
+- [x] T035 Gates: lint, types, format, unused code, units, sizes
+- [x] T036 Changed-area browser specs in Linux Chromium, with axe, at the six widths
+- [x] T037 Screenshots in the shared notes; the list of differences from the pictures; the coordinator's go-ahead
 
 ## Dependencies
 
