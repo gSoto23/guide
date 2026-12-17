@@ -3840,11 +3840,21 @@ html:has(.save-bar) {
 
 .share .muted {
   margin-block: var(--space-1) 0;
+  color: var(--color-text-muted);
 }
 
 .share .button {
   width: auto;
+  min-height: var(--tap-min);
   margin: 0;
+  padding-inline: 14px;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+/* White on a white card, like the buttons of Resumen and Ajustes. */
+.share .button-secondary {
+  background: var(--color-surface);
 }
 
 /* On a phone: the QR beside its two buttons, then the link's. Wider, the QR is the first column. */
@@ -3873,8 +3883,12 @@ html:has(.save-bar) {
   margin: -10px -8px 0 0;
 }
 
+.share-link-actions {
+  grid-row: 3;
+}
+
 .share-opens {
-  order: 1;
+  grid-row: 4;
 }
 
 .share-house > .share-url {
@@ -3882,6 +3896,7 @@ html:has(.save-bar) {
 }
 
 .share-qr {
+  grid-row: 2;
   width: 110px;
   height: auto;
   border: 1px solid var(--color-border);
@@ -3891,6 +3906,8 @@ html:has(.save-bar) {
 
 .share-qr-actions {
   display: grid;
+  grid-row: 2;
+  grid-column: 2;
   gap: var(--space-2);
 }
 
@@ -3955,8 +3972,20 @@ html:has(.save-bar) {
 
 .stay-row-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
+}
+
+/* At 320 px the two buttons and the menu still share a line. */
+@media (max-width: 359px) {
+  .stay-row-actions > .button {
+    padding-inline: 10px;
+  }
+
+  .stay-row-actions > .button > .icon {
+    display: none;
+  }
 }
 
 .stay-row-actions > .button {
@@ -4062,7 +4091,6 @@ html:has(.save-bar) {
     grid-column: 3 / -1;
     align-self: start;
     justify-self: end;
-    order: 0;
   }
 
   .share-house > .share-url {
@@ -4125,6 +4153,10 @@ html:has(.save-bar) {
 @media (min-width: 1024px) {
   .share > .card {
     padding: 22px 24px;
+  }
+
+  .share .button {
+    padding-inline: 17px;
   }
 
   .share-template-columns {
@@ -7104,9 +7136,10 @@ html:has(.save-bar) {
 }
 
 /* 44 px tall to tap, in a line as tall as its heading. */
-.screen-card-head > a {
+.screen-card-head > :is(a, .button-link) {
+  min-height: 0;
   margin-block: calc(-1 * var(--space-3));
-  padding-block: var(--space-3);
+  padding: var(--space-3) 0;
   font-size: 0.875rem;
   font-weight: 600;
 }
@@ -7140,8 +7173,20 @@ html:has(.save-bar) {
   list-style: none;
 }
 
-.home-rows > li + li {
+.home-rows > li {
   border-top: 1px solid var(--color-border);
+}
+
+/* As drawn: under a card's title, the first row has its line only on a computer. */
+@media (max-width: 1023px) {
+  h2 + .home-rows > li:first-child {
+    border-top: 0;
+  }
+}
+
+/* White on a white card, like the buttons of Resumen and Ajustes. */
+.home-rows .button-secondary {
+  background: var(--color-surface);
 }
 
 .home-task,
@@ -7434,6 +7479,17 @@ div + .home-next {
     white-space: nowrap;
   }
 
+  /* A stay that started before today, or goes on after the last day. */
+  .home-bar.calendar-cut-start {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+
+  .home-bar.calendar-cut-end {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
   .home-bar:hover,
   .home-bar:focus-visible {
     border-color: var(--color-primary);
@@ -7516,7 +7572,7 @@ div + .home-next {
 
 .line-chart-plot {
   position: relative;
-  height: 200px;
+  height: 150px;
   border-radius: 4px;
   cursor: crosshair;
   touch-action: pan-y;
@@ -7627,6 +7683,14 @@ div + .home-next {
 .analytics-columns .muted,
 .analytics-columns h3 {
   margin: 0;
+  color: var(--color-text-muted);
+}
+
+.analytics-topics > .button-link {
+  min-height: var(--tap-min);
+  margin: 0;
+  padding: 0;
+  font-size: 0.875rem;
 }
 
 .analytics-columns .bar-list {
@@ -7688,7 +7752,6 @@ div + .home-next {
 
 .analytics-figures .muted,
 .analytics-columns h3 {
-  color: var(--color-text-muted);
   font-size: 0.875rem;
 }
 
@@ -7752,7 +7815,7 @@ div + .home-next {
 
 @media (min-width: 1024px) {
   .line-chart-plot {
-    height: 250px;
+    height: 190px;
   }
 
   .analytics-columns {

@@ -52,7 +52,7 @@ describe("tiles", () => {
   });
 
   it("shows the answered share as a whole percent", () => {
-    expect(formatters("es").percent(rate(4, 7)!)).toMatch(/^57\s?%$/);
+    expect(formatters("es").percent(rate(4, 7)!)).toBe("57 %");
     expect(formatters("en").percent(rate(4, 7)!)).toBe("57%");
   });
 });

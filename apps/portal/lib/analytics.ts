@@ -47,7 +47,11 @@ export function formatters(locale: string): Formatters {
   const tag = locale === "en" ? "en-US" : "es-CR";
   const number = new Intl.NumberFormat(tag);
   const decimal = new Intl.NumberFormat(tag, { maximumFractionDigits: 1 });
-  const percent = new Intl.NumberFormat(tag, { style: "percent", maximumFractionDigits: 0 });
+  // «88 %», as the rest of the portal writes it; es-CR leaves the space out.
+  const percent = new Intl.NumberFormat(locale === "en" ? tag : "es", {
+    style: "percent",
+    maximumFractionDigits: 0,
+  });
   return {
     number: (value) => number.format(value),
     decimal: (value) => decimal.format(value),
