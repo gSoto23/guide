@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { businessCategorySchema, businessHoursSchema } from "./admin.js";
+import type { GuestMapLinks } from "./maps.js";
 import { BENEFITS_RADIUS_VALUES, QR_PATH_PATTERN } from "./values.js";
 
 export { BENEFITS_RADIUS_VALUES, QR_PATH_PATTERN };
@@ -115,7 +116,17 @@ export interface GuestBenefitsBusiness extends Omit<BenefitsBusinessCard, "photo
   /** Spec 036b FR-017: the same address as printed: the signs, then distrito, cantón, provincia. */
   addressLines: string[];
   pin: { latitude: number; longitude: number } | null;
-  links: { instagram: string | null; tiktok: string | null; directions: string | null };
+  /** Spec 038 FR-001: the map apps, from the pin or the address; null without both. */
+  map: GuestMapLinks | null;
+  links: {
+    instagram: string | null;
+    tiktok: string | null;
+    /**
+     * The Google Maps link the guide used before `map`. The API and the guide deploy apart, so it
+     * stays for one release (spec 038 research R2); nothing new reads it.
+     */
+    directions: string | null;
+  };
   /** Souvenir shops only: their active souvenirs. */
   souvenirs: { id: string; name: string; points: number; photo: GuestPhoto | null }[] | null;
   propertyLinkCode: CodeState;

@@ -78,16 +78,21 @@ test("guide v2: «Llegada» and its sheets (spec 036b US6)", async ({ page, brow
   // Spec 036b FR-015 (G-06): the preview's note never shows on a guest's link.
   const outOfStay = guest.getByText("Los bloques y el chat se ven igual que durante la estadía.");
   await expect(outOfStay).toHaveCount(0);
-  // FR-018 (G-12): the emergency button says «SOS», and its name starts with it.
-  const sos = guest.getByRole("link", { name: "SOS · Emergencia" });
-  await expect(sos.locator('[aria-hidden="true"]', { hasText: "SOS" })).toHaveText("SOS");
+  // Spec 038 FR-008, FR-009: the button says «Emergencia», and the language shows as «ES».
+  await expect(
+    guest.locator("#bar").getByRole("link", { name: "Emergencia", exact: true }),
+  ).toBeVisible();
+  await expect(guest.locator(".bar-lang-code")).toHaveText("ES");
+  await expect(guest.locator(".bar-lang-name")).toBeHidden();
   // FR-029: the first Tab shows «Saltar al contenido»; the language button says when it is open.
   await guest.keyboard.press("Tab");
   const skip = guest.getByRole("link", { name: "Saltar al contenido" });
   await expect(skip).toBeFocused();
   await expect(skip).toBeInViewport();
-  const language = guest.getByRole("button", { name: /^Idioma: Español/ });
+  const language = guest.getByRole("button", { name: /^Idioma: ES, Español/ });
   await expect(language).toHaveAttribute("aria-expanded", "false");
+  // The skip link covers the bar while it has the focus, as it should.
+  await language.focus();
   await language.click();
   await expect(guest.locator("#lang-menu")).toBeVisible();
   await expect(language).toHaveAttribute("aria-expanded", "true");
@@ -225,7 +230,7 @@ test("guide v2: «Llegada» and its sheets (spec 036b US6)", async ({ page, brow
   await guest.goto(stayLink);
   await guest.locator("a.tile", { hasText: "Bienvenida y check-in" }).click();
   // FR-027 (G-11): the bar names the block, with a back link of at least 44 × 44 px.
-  await expect(guest.locator(".bar-name")).toHaveText("Bienvenida y check-in");
+  await expect(guest.locator(".bar-name:visible")).toHaveText("Bienvenida y check-in");
   const backLink = (await guest.locator(".bar-back").boundingBox())!;
   expect(Math.min(backLink.width, backLink.height)).toBeGreaterThanOrEqual(44);
   const sentence = guest.locator("p", { hasText: "Abre la caja de llaves con" });

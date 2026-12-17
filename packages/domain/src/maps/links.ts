@@ -23,13 +23,31 @@ export function wazeUrl(target: Pin | string): string {
 }
 
 /** Uber with the pin as the drop-off and Uber's own pickup choice (shown only with a pin). */
-export function uberUrl(pin: Pin, houseName: string): string {
+export function uberUrl(pin: Pin, placeName: string): string {
   const drop = JSON.stringify({
     latitude: pin.latitude,
     longitude: pin.longitude,
-    addressLine1: houseName,
+    addressLine1: placeName,
   });
   return `https://m.uber.com/looking?pickup=my_location&drop[0]=${encodeURIComponent(drop)}`;
+}
+
+/**
+ * The map apps' links to a place, a house or a business (spec 038 FR-001, FR-002): its pin when it
+ * has one, else a search for its printed address, without Uber, which needs a pin.
+ */
+export function mapLinks(
+  pin: Pin | null,
+  address: string | null,
+  name: string,
+): { googleUrl: string; wazeUrl: string; uberUrl: string | null } | null {
+  const target = pin ?? address;
+  if (!target) return null;
+  return {
+    googleUrl: googleMapsUrl(target),
+    wazeUrl: wazeUrl(target),
+    uberUrl: pin ? uberUrl(pin, name) : null,
+  };
 }
 
 /** A WhatsApp chat with this number (digits with country code) and a prefilled message. */

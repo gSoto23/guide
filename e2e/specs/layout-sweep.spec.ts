@@ -169,40 +169,52 @@ async function expectNoSideways(page: Page, where: string): Promise<void> {
 }
 
 /**
- * Spec 036b FR-027: once scrolled, a sub-page's bar shows its title between the back link and what
- * comes next, the destinations on a desktop: nothing overlaps, the label stays on one line, and
- * «SOS» stays on the screen.
+ * Spec 036b FR-027: once scrolled, a phone's sub-page shows its title between the back link and the
+ * controls. Spec 038 FR-005, FR-006: a computer's shows the house's name before the destinations, and
+ * the back link in the page. Nothing overlaps, and «Emergencia» stays on the screen.
  */
 async function expectBarFits(page: Page, width: number, where: string): Promise<void> {
+  const desktop = width >= 1024;
+  if (desktop) {
+    const crumb = (await page.locator(".crumb").boundingBox())!;
+    const title = (await page.locator("h1").first().boundingBox())!;
+    expect(crumb.y + crumb.height, `${where}: the back link over the title`).toBeLessThanOrEqual(
+      title.y,
+    );
+  }
   // A short page stays at its large title, so the bar shows none: make every page scroll past it.
   await page.evaluate(() => {
     document.querySelector("main")!.style.minHeight = "200vh";
     window.scrollTo(0, document.documentElement.scrollHeight);
   });
   const box = async (selector: string) => {
-    const part = page.locator(selector).last();
+    const part = page.locator(selector).first();
     await expect(part, `${where}: ${selector}`).toBeVisible();
     return (await part.boundingBox())!;
   };
-  const label = await box(".bar-back span");
-  const title = await box(".bar-name");
-  const next = await box(width < 1024 ? ".bar-actions" : ".topnav");
+  const title = await box(desktop ? ".bar-house" : ".bar-page");
+  const next = await box(desktop ? ".topnav" : ".bar-actions");
   const actions = await box(".bar-actions");
-  expect(label.height, `${where}: the back label wraps`).toBeLessThan(36);
-  expect(title.x, `${where}: the title is over the back label`).toBeGreaterThanOrEqual(
-    label.x + label.width,
-  );
+  if (!desktop) {
+    const back = await box(".bar-back");
+    expect(title.x, `${where}: the title is over the back link`).toBeGreaterThanOrEqual(
+      back.x + back.width,
+    );
+  }
   expect(title.width, `${where}: no room for the title`).toBeGreaterThan(32);
   expect(next.x, `${where}: the title is over what follows it`).toBeGreaterThanOrEqual(
     title.x + title.width,
   );
-  expect(actions.x + actions.width, `${where}: «SOS» leaves the screen`).toBeLessThanOrEqual(width);
+  expect(
+    actions.x + actions.width,
+    `${where}: «Emergencia» leaves the screen`,
+  ).toBeLessThanOrEqual(width);
 }
 
 /**
  * Spec 036b FR-042: below 1024 px the visible pills stand 10 px from the top, at rest and once
- * scrolled, with 8 px between them, and «SOS» ends where the page's cards do. Each stays a 44 px
- * target. From 1024 px the bar keeps its 44 px.
+ * scrolled, with 8 px between them, and «Emergencia» ends where the page's cards do. Each stays a
+ * 44 px target. Spec 038 FR-005: from 1024 px the bar is 72 px tall and still ends with the cards.
  */
 async function expectBarSpacing(page: Page, width: number, where: string): Promise<void> {
   for (const top of [0, 600]) {
@@ -224,20 +236,23 @@ async function expectBarSpacing(page: Page, width: number, where: string): Promi
       return {
         height: document.querySelector(".bar-row")!.getBoundingClientRect().height,
         lang: pill(".bar-lang"),
-        sos: pill(".bar-emergency"),
+        emergency: pill(".bar-emergency"),
         cards: main.getBoundingClientRect().right - parseFloat(getComputedStyle(main).paddingRight),
       };
     });
     const at = `${where}, scrolled to ${top}`;
+    expect(bar.emergency.right, `${at}: «Emergencia» and the cards end together`).toBeCloseTo(
+      bar.cards,
+      0,
+    );
     if (width >= 1024) {
-      expect(bar.height, `${at}: the desktop bar`).toBe(44);
+      expect(bar.height, `${at}: the desktop bar`).toBe(72);
       continue;
     }
-    expect(bar.sos.top, `${at}: room over «SOS»`).toBe(10);
+    expect(bar.emergency.top, `${at}: room over «Emergencia»`).toBe(10);
     expect(bar.lang.top, `${at}: room over the language`).toBe(10);
-    expect(bar.sos.right, `${at}: «SOS» and the cards end together`).toBeCloseTo(bar.cards, 0);
-    expect(bar.sos.left - bar.lang.right, `${at}: between the pills`).toBeCloseTo(8, 0);
-    for (const target of [bar.sos, bar.lang]) {
+    expect(bar.emergency.left - bar.lang.right, `${at}: between the pills`).toBeCloseTo(8, 0);
+    for (const target of [bar.emergency, bar.lang]) {
       expect(Math.min(target.width, target.height), `${at}: target`).toBeGreaterThanOrEqual(44);
     }
   }

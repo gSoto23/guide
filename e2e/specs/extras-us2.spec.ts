@@ -69,7 +69,7 @@ test("quickstart 2: guests request extras", async ({ page, browser }) => {
     .locator(".extra", { hasText: "Alquiler de bicicleta" })
     .click({ position: { x: 8, y: 8 } });
   await expect(guest.getByRole("heading", { level: 1, name: "Alquiler de bicicleta" })).toBeVisible();
-  await expect(guest.locator(".bar-name")).toHaveText("Alquiler de bicicleta");
+  await expect(guest.locator(".bar-page")).toHaveText("Alquiler de bicicleta");
   await requestByWhatsApp(guest, { date: costaRicaDay(1) });
   await expect(requests.getByText("Aprobado", { exact: true })).toBeVisible();
 
@@ -77,6 +77,21 @@ test("quickstart 2: guests request extras", async ({ page, browser }) => {
   await guest.goto(guest.url().replace(/\/extras\/.*$/, `/extras/${pickup.id}`));
   await expect(requests.getByText("Pendiente", { exact: true })).toBeVisible();
   await expect(requests.getByRole("link", { name: "Abrir WhatsApp de nuevo" })).toBeVisible();
+  // The two actions never touch: 12 px between them, side by side or one under the other.
+  const size = guest.viewportSize()!;
+  for (const width of [320, 1440]) {
+    await guest.setViewportSize({ width, height: size.height });
+    const [again, cancel] = await Promise.all([
+      requests.getByRole("link", { name: "Abrir WhatsApp de nuevo" }).first().boundingBox(),
+      requests.getByRole("button", { name: "Cancelar solicitud" }).first().boundingBox(),
+    ]);
+    const gap = Math.max(
+      cancel!.x - (again!.x + again!.width),
+      cancel!.y - (again!.y + again!.height),
+    );
+    expect(gap, `the two actions at ${width} px`).toBeGreaterThanOrEqual(11.5);
+  }
+  await guest.setViewportSize(size);
   await requests.getByRole("button", { name: "Cancelar solicitud" }).first().click();
   await expect(guest.getByText("Cancelaste la solicitud.")).toBeVisible();
   await context.close();

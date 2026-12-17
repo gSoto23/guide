@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type {
   HostQuestion,
@@ -218,6 +218,21 @@ export function AnswerForm({
 }
 
 /**
+ * Opens the card Inicio's «Responder» asked for (spec 038 FR-013), once: its form loads and the
+ * card comes into view. An invitado, who can't answer, only gets the card in view.
+ */
+export function useOpenedCard(opened: boolean, open: () => void) {
+  const card = useRef<HTMLLIElement>(null);
+  const run = useRef(open);
+  useEffect(() => {
+    if (!opened) return;
+    run.current();
+    card.current?.scrollIntoView({ block: "center" });
+  }, [opened]);
+  return card;
+}
+
+/**
  * One question: closed, open with its form, saving, then saved or discarded (T028). On desktop it
  * is one row (spec 035 FR-031); `pick` is its checkbox for «Descartar» on several at once.
  */
@@ -227,12 +242,14 @@ export function QuestionCard({
   question,
   onResolved,
   pick,
+  opened = false,
 }: {
   locale: string;
   workspace: CurrentWorkspace;
   question: HostQuestion;
   onResolved: (question: HostQuestion) => void;
   pick?: ReactNode;
+  opened?: boolean;
 }) {
   const t = useTranslations("questions");
   const [detail, setDetail] = useState<HostQuestionDetail | null>(null);
@@ -253,6 +270,10 @@ export function QuestionCard({
     }
     setBusy(false);
   }
+
+  const card = useOpenedCard(opened, () => {
+    if (workspace.canManage) void open();
+  });
 
   const resolve = (outcome: "saved" | "discarded") =>
     onResolved({ ...question, resolution: { outcome, at: new Date().toISOString(), by: null } });
@@ -285,7 +306,7 @@ export function QuestionCard({
     });
 
   return (
-    <li className="card question-card">
+    <li className="card question-card" ref={card}>
       {pick}
       <div className="row-main">
         <QuestionSummary locale={locale} question={question} />

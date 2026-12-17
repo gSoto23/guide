@@ -87,7 +87,7 @@ export function weekendDays(month: Month): number[] {
     .map((date) => Number(date.slice(8, 10)));
 }
 
-function addDays(date: string, days: number): string {
+export function addDays(date: string, days: number): string {
   const time = new Date(`${date}T00:00:00Z`).getTime() + days * 86_400_000;
   return new Date(time).toISOString().slice(0, 10);
 }

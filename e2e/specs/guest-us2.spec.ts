@@ -15,7 +15,7 @@ test("quickstart 2: stay link", async ({ page, browser }) => {
   await addStay(page, guide, 7);
 
   await page.goto(`/es/properties/${guide.propertyId}/share`);
-  await expect(page.getByRole("heading", { name: "Estadías: enlaces que muestran los códigos" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Enlaces por estadía" })).toBeVisible();
   await page.getByRole("button", { name: "Copiar enlace de estadía" }).first().click();
   const stayLink = (await page.locator(".stay-row .share-url code").first().textContent()) ?? "";
   expect(stayLink).toMatch(/\/s\/[A-Za-z0-9_-]{43}$/);
@@ -52,7 +52,7 @@ test("quickstart 2: stay link", async ({ page, browser }) => {
   await futureContext.close();
 
   // Spec 035: «Revocar» lives in the stay's «…» menu.
-  await page.getByRole("button", { name: /^Más acciones del enlace/ }).first().click();
+  await page.locator(".stay-row").first().getByRole("button", { name: /^Más acciones/ }).click();
   await page.getByRole("menuitem", { name: "Revocar" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Revocar" }).click();
   await expect(page.getByText("Revocado").first()).toBeVisible();

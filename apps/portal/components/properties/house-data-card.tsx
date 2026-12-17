@@ -137,14 +137,8 @@ export function HouseDataCard({
                 districtCode: property.districtCode ?? "",
               }}
               onSubmit={save}
+              onCancel={() => setEditing(false)}
             />
-            <button
-              type="button"
-              className="button button-secondary"
-              onClick={() => setEditing(false)}
-            >
-              {t("detail.cancel")}
-            </button>
           </div>
         ) : (
           <div>
@@ -323,7 +317,12 @@ function HouseAccess({
             </span>
           ))}
           {codes.length > 0 ? (
-            <span className="muted"> ({t("codesSaved", { count: codes.length })})</span>
+            <>
+              {" "}
+              <span className="muted house-code-count">
+                ({t("codesSaved", { count: codes.length })})
+              </span>
+            </>
           ) : null}
         </Fact>
         <Fact label={t("address")} wide>

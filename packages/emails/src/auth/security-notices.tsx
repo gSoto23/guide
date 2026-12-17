@@ -28,10 +28,10 @@ export async function renderNewDevice(
   details: { device: string; location: string | null; at: Date },
 ): Promise<Rendered> {
   const t = newDeviceCopy[locale];
-  const when = details.at.toLocaleString(locale === "en" ? "en-US" : "es-CR", {
-    timeZone: "UTC",
-    timeZoneName: "short",
-  });
+  // Non-breaking spaces, so «p. m.» doesn't split across lines.
+  const when = details.at
+    .toLocaleString(locale === "en" ? "en-US" : "es-CR", { timeZone: "UTC", timeZoneName: "short" })
+    .replace(/\s(?=[AP]M\b|[ap]\.|m\.)/g, "\u00a0");
   const element = (
     <EmailLayout locale={locale} preview={t.heading} security>
       <Heading as="h1" style={{ fontSize: "20px" }}>
@@ -72,7 +72,12 @@ export async function renderLockout(locale: EmailLocale, minutes: number): Promi
   return { ...(await renderEmail(element)), subject: t.subject };
 }
 
-export type FactorChange = "passkey_added" | "passkey_removed" | "totp_enabled" | "totp_disabled";
+export type FactorChange =
+  | "passkey_added"
+  | "passkey_removed"
+  | "totp_enabled"
+  | "totp_disabled"
+  | "recovery_codes_regenerated";
 
 const factorCopy = {
   es: {
@@ -83,6 +88,8 @@ const factorCopy = {
       passkey_removed: "Se eliminó una passkey.",
       totp_enabled: "Se activó la app de autenticación.",
       totp_disabled: "Se desactivó la app de autenticación.",
+      recovery_codes_regenerated:
+        "Se crearon códigos de recuperación nuevos. Los anteriores ya no sirven.",
     },
     device: (device: string) => `Desde: ${device}.`,
   },
@@ -94,6 +101,7 @@ const factorCopy = {
       passkey_removed: "A passkey was removed.",
       totp_enabled: "An authenticator app was turned on.",
       totp_disabled: "An authenticator app was turned off.",
+      recovery_codes_regenerated: "New recovery codes were created. The old ones no longer work.",
     },
     device: (device: string) => `From: ${device}.`,
   },

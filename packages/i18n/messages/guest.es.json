@@ -9,9 +9,8 @@
     "home": "Inicio",
     "skip": "Saltar al contenido",
     "emergency": "Emergencia",
-    "sos": "SOS",
     "language": "Idioma",
-    "languageButton": "Idioma: {language}. Cambiar idioma"
+    "languageButton": "Idioma: {code}, {language}. Cambiar idioma"
   },
   "sections": {
     "arrival": "Bienvenida y check-in",
@@ -48,7 +47,7 @@
     "documentMeta": "PDF · {size}",
     "document": "PDF",
     "open": "Abrir",
-    "ask": "¿Te queda una duda? Pregúntale al asistente ›"
+    "ask": "¿Te queda una duda? Pregúntale al asistente\u00a0›"
   },
   "copy": {
     "copy": "Copiar",
@@ -372,7 +371,7 @@
     "noneInCategory": "No hay comercios en esta categoría.",
     "radius": "{km} km",
     "wholeCountry": "Todo el país",
-    "seeAllIn": "Ver los {count} de {category} ›",
+    "seeAllIn": "Ver los {count} de {category}\u00a0›",
     "more": "Ver más",
     "noneWithin": "No hay comercios a menos de {km} km de la casa.",
     "noneWithinCategory": "No hay comercios de {category} a menos de {km} km de la casa.",
@@ -455,8 +454,8 @@
       "noDays": "No hay fechas para reservar mientras tu código vale.",
       "noTimes": "Ese día ya no quedan horas. Elige otra fecha.",
       "mine": "Mis reservas",
-      "whereExtras": "Tus reservas: Extras › Mis pedidos y reservas",
-      "whereBenefits": "Tus reservas: Beneficios › Mis reservas",
+      "whereExtras": "Tus reservas: Extras\u00a0› Mis pedidos y reservas",
+      "whereBenefits": "Tus reservas: Beneficios\u00a0› Mis reservas",
       "partyOne": "1 persona",
       "partyOther": "{count} personas",
       "accept": "Aceptar {time}",

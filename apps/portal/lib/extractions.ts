@@ -3,6 +3,7 @@
  * the API returns, and the notice of removed codes.
  */
 import type { CreatedExtraction, ExtractedItem } from "@guidesk/contracts";
+import { wholeTimes } from "@guidesk/domain/time-text";
 
 export const MAX_TEXT = 20_000;
 export const MAX_SCREENSHOTS = 10;
@@ -101,5 +102,7 @@ export function isEmpty(item: ReviewItem): boolean {
 export function formatResetTime(resetsAt: string | undefined, locale: string): string {
   const date = resetsAt ? new Date(resetsAt) : null;
   if (!date || Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(date);
+  return wholeTimes(
+    new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(date),
+  );
 }

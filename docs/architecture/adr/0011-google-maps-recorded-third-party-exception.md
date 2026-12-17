@@ -304,6 +304,23 @@ founder changed GH-3: each logo sits inside a button with the app's name. This s
   that suggest a partnership.
 - **Merge gate.** Met on 2026-12-15: the three files are in.
 
+## Amendment 2026-12-16: the same buttons on a business's page (spec 038 FR-001, FR-002)
+
+The founder asked on 2026-12-16 for Google Maps, Waze and Uber on every business's page (G5), as the
+house has them. GH-3 and V2b-3 had limited the three marks to the house's map.
+
+- **Same component.** `MapLinks` draws them under the business's map, with the same files, sizes and
+  spoken names as the house's. No file is added or changed, and the recorded risk of 2026-12-15
+  covers this page too: if an owner objects, its mark goes from both places at once.
+- **What shows.** With a pin, the three. With an address and no pin, Google Maps and Waze. With
+  neither, none.
+- **Links.** Our server builds them (`mapLinks()` in `packages/domain/src/maps`) from the business's
+  own pin, address and name. Nothing about the guest, the stay or the house goes in them. They open
+  with `rel="noopener noreferrer"`.
+- **Frames and CSP don't change**: G5 already has the Embed frame.
+- **«Canjear puntos» (G6)** now leads to the address on the business's page, not to Google Maps.
+  G8 keeps its links.
+
 ## Pros and cons of the options
 
 | Option | Pros | Cons |
@@ -321,3 +338,4 @@ founder changed GH-3: each logo sits inside a button with the app's name. This s
 - 2026-12-14: amendment for spec 032c: the map frame in the host's guide preview.
 - 2026-12-15: amendment for spec 036b: the map app logos (V2b-3 = B), Uber's without approval; then
   each logo inside a button with the app's name (GH-3 as changed).
+- 2026-12-16: amendment for spec 038: the same three buttons on a business's page (G5).

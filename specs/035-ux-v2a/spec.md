@@ -423,7 +423,8 @@ conditions as the phone review.
 
 - **FR-023**: One stat tile component MUST be used for every number summary in both portals:
   label, value, optional period and optional link, about 96 px tall on desktop and 80 px on phone,
-  in one row on desktop and a 2×2 grid on phone.
+  in one row on desktop and a 2×2 grid on phone. *(2026-12-16, spec 038 FR-012 and FR-029: a tile may
+  also have one line of context, and is as tall as it needs.)*
 - **FR-024**: /home MUST show «Llegadas y salidas» and «Por hacer» without scrolling at 1280×800;
   on phone, «Por hacer» comes first as rows at least 44 px tall.
 - **FR-025**: Each currency MUST have one formatter used everywhere: colones in whole units
@@ -434,7 +435,8 @@ conditions as the phone review.
   the minimum is reached.
 - **FR-027**: The analytics opens chart MUST have y-axis ticks and gridlines, draw the current
   (partial) day dashed with a label, show each day's value on hover, and keep the table
-  alternative for keyboard and screen-reader users.
+  alternative for keyboard and screen-reader users. *(2026-12-16, spec 038 FR-030: a soft fill under the
+  line, the highest day labelled, no dot per day, and each day's number with the keyboard too.)*
 - **FR-028**: Every KPI that depends on a period MUST name the period.
 - **FR-029**: Admin Resumen MUST put the month select and «Incluir demo» in the header toolbar and
   show «Pendientes» as rows with count badges, non-zero rows highlighted.

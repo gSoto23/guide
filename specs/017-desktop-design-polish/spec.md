@@ -270,7 +270,8 @@ grid; the guide column on an arena backdrop with three tile columns; at 375 px n
 - **FR-018**: The settings index MUST show each area as a card with an icon, its name, and a one-line
   description, in a grid up to three columns wide, in Spanish and English.
 - **FR-019**: The share page MUST use two columns from 1024 px (property link and QR on one side, the
-  scheduled message on the other), and the language choice MUST be a segmented control.
+  scheduled message on the other), and the language choice MUST be a segmented control. *(2026-12-16:
+  the founder approved three cards in one column; see spec 038 FR-022.)*
 
 **Loading (User Story 5)**
 

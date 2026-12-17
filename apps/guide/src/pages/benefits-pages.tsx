@@ -22,6 +22,7 @@ import {
   HowItWorksSteps,
   imageSources,
   mapEmbedUrl,
+  MapLinks,
   scopeLine,
   Sheet,
   SIZES,
@@ -340,7 +341,10 @@ export function businessDrawsMap(business: GuestBenefitsBusiness, mapsKey: strin
   return Boolean(business.pin && mapsKey);
 }
 
-/** G5 (FR-014 to FR-016): photos, offer, «Mostrar mi código», hours, address, map and links. */
+/**
+ * G5 (FR-014 to FR-016): photos, offer, «Mostrar mi código», hours, address with its map and the map
+ * apps (spec 038 FR-001), and the business's networks.
+ */
 export function BusinessPage(input: GuidePageInput & { business: GuestBenefitsBusiness }) {
   const { guide, t, locale, business } = input;
   const base = benefitsBase(guide, locale);
@@ -351,9 +355,6 @@ export function BusinessPage(input: GuidePageInput & { business: GuestBenefitsBu
   const code = business.propertyLinkCode;
   const shop = business.category === "souvenirs";
   const pills = [
-    business.links.directions
-      ? { href: business.links.directions, label: t("benefits.directions") }
-      : null,
     business.links.instagram ? { href: business.links.instagram, label: "Instagram" } : null,
     business.links.tiktok ? { href: business.links.tiktok, label: "TikTok" } : null,
   ].filter((pill): pill is { href: string; label: string } => pill !== null);
@@ -485,6 +486,7 @@ export function BusinessPage(input: GuidePageInput & { business: GuestBenefitsBu
                 />
               </div>
             ) : null}
+            {business.map ? <MapLinks map={business.map} t={t} /> : null}
           </section>
         ) : null}
         {pills.length > 0 ? (
@@ -502,7 +504,6 @@ export function BusinessPage(input: GuidePageInput & { business: GuestBenefitsBu
             ))}
           </p>
         ) : null}
-        {business.booking ? <p className="muted">{t("benefits.booking.whileValid")}</p> : null}
       </div>
     </Layout>
   );
@@ -532,6 +533,7 @@ function BookingSection({
         href={`${benefitsBase(guide, locale)}/${business.id}/book`}
         sheet="booking-sheet"
       />
+      <p className="muted">{t("benefits.booking.whileValid")}</p>
       <p className="muted" data-booking-stay-only hidden>
         {t("benefits.booking.stayLinkOnly")}
       </p>
@@ -568,6 +570,7 @@ export function DemoBookingNote({ t }: { t: GuidePageInput["t"] }) {
         <WhatsAppGlyph />
         {t("benefits.booking.button")}
       </button>
+      <p className="muted">{t("benefits.booking.whileValid")}</p>
       <p className="muted" id="booking-demo-note">
         {t("benefits.booking.demo")}
       </p>
@@ -787,10 +790,9 @@ export function RedeemPage(input: GuidePageInput & { shops: GuestBenefitsBusines
                     <a className="row-title" href={`${base}/${shop.id}`}>
                       {shop.name}
                     </a>
-                    {shop.links.directions ? (
-                      <a href={shop.links.directions} target="_blank" rel="noopener noreferrer">
-                        {t("benefits.directions")}
-                      </a>
+                    {/* Spec 038 FR-003: to its address, where the map and the map apps are. */}
+                    {shop.map ? (
+                      <a href={`${base}/${shop.id}#business-address`}>{t("benefits.directions")}</a>
                     ) : null}
                   </span>
                 </li>

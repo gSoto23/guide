@@ -2,8 +2,11 @@
 
 import { useTranslations } from "next-intl";
 import type { SecurityEventView } from "@guidesk/contracts";
+import { labelParts } from "@guidesk/domain";
+import { useDeviceName } from "@/lib/device-name";
 import { displayLocation } from "@/lib/location";
 import { eventActor, eventName, outcomeName, recentMoment } from "@/lib/security-events";
+import { formatMoment } from "@/lib/plan";
 import { SettingRow } from "./setting-rows";
 
 /**
@@ -30,17 +33,13 @@ export function SecurityEventRow({
   withActor: boolean;
 }) {
   const t = useTranslations("settings.log");
+  const nameOf = useDeviceName();
   const outcome = outcomeName(t, event.outcome);
   const details = [
-    short
-      ? recentMoment(locale, event.occurredAt)
-      : new Date(event.occurredAt).toLocaleString(locale, {
-          dateStyle: "medium",
-          timeStyle: "short",
-        }),
+    short ? recentMoment(locale, event.occurredAt) : formatMoment(locale, event.occurredAt),
     count > 1 ? t(orMore ? "timesOrMore" : "times", { count }) : null,
     withActor ? (you && event.actor?.email === you ? t("you") : eventActor(t, event)) : null,
-    event.userAgentFamily,
+    event.userAgentFamily ? nameOf(labelParts(event.userAgentFamily)) : null,
     event.approxLocation ? displayLocation(event.approxLocation) : null,
   ];
   return (

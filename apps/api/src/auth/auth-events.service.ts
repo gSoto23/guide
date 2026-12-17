@@ -37,6 +37,7 @@ const FACTOR_EVENTS: Record<FactorChange, SecurityEventType> = {
   passkey_removed: "passkey.removed",
   totp_enabled: "mfa.enrolled",
   totp_disabled: "mfa.removed",
+  recovery_codes_regenerated: "recovery_codes.regenerated",
 };
 
 /** Sign-in code sends per email per hour (research R8, AC-SEC-008). */
@@ -145,6 +146,23 @@ export class AuthEventsService implements AuthEventHandlers {
     }
     // A rotation is not a sign-in: no fresh authentication, no sign-in event (T103).
     await this.assurance.recordWithoutSignIn(created.id, created.userId, rotatedFrom);
+  }
+
+  /**
+   * The identity step with a passkey is a new sign-in, so without this the browser would keep two
+   * sessions and the list would show it twice (FR-063). Only the same person's: with someone else's
+   * passkey the first session stays as it was.
+   */
+  async afterPasskeySignIn(created: { id: string; userId: string }, previousToken: string) {
+    await this.handle.db
+      .delete(session)
+      .where(
+        and(
+          eq(session.token, previousToken),
+          eq(session.userId, created.userId),
+          ne(session.id, created.id),
+        ),
+      );
   }
 
   isEmailLocked(email: string): Promise<boolean> {
@@ -296,10 +314,13 @@ export class AuthEventsService implements AuthEventHandlers {
     headers: Headers | undefined,
     keepSessionId?: string,
   ) {
+    const device = this.devices.label(headers);
     await this.securityLog.record({
       type: FACTOR_EVENTS[change],
       outcome: "success",
       actorUserId: userId,
+      userAgentFamily: device,
+      approxLocation: this.devices.location(headers),
     });
     if (keepSessionId) {
       // Removing a factor ends every other session, so an attacker's sessions don't survive
@@ -316,23 +337,11 @@ export class AuthEventsService implements AuthEventHandlers {
     }
     const account = await this.findUser({ id: userId });
     if (!account) return;
-    const rendered = await renderFactorChanged(
-      toEmailLocale(account.language),
-      change,
-      this.devices.label(headers),
-    );
+    const rendered = await renderFactorChanged(toEmailLocale(account.language), change, device);
     await this.outbox.enqueueEmail({
       to: account.email,
       ...rendered,
       template: "auth.mfa_changed",
-    });
-  }
-
-  async afterSessionsRevoked(userId: string, all: boolean) {
-    await this.securityLog.record({
-      type: all ? "sessions.revoked_all" : "session.revoked",
-      outcome: "success",
-      actorUserId: userId,
     });
   }
 }

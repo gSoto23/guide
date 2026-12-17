@@ -13,8 +13,13 @@ test("quickstart 3: confirmation code", async ({ page, browser }) => {
   await addStay(page, guide, 0);
 
   await page.goto(`/es/properties/${guide.propertyId}/share`);
-  await page.getByLabel("Pedir un código de confirmación").check();
-  await expect(page.getByText("Los huéspedes deben escribir el código de su estadía la primera vez.")).toBeVisible();
+  // Spec 038 FR-025: the last row of «Enlaces por estadía», saved as it is switched.
+  const saved = page.waitForResponse(
+    (response) => response.url().endsWith("/share/settings") && response.ok(),
+  );
+  await page.getByRole("switch", { name: "Pedir un código de confirmación" }).click();
+  await saved;
+  await expect(page.getByRole("switch", { name: "Pedir un código de confirmación" })).toBeChecked();
   await page.getByRole("button", { name: "Copiar enlace de estadía" }).first().click();
   const row = page.locator(".stay-row").first();
   const stayLink = (await row.locator(".share-url code").textContent()) ?? "";

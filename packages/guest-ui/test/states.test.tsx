@@ -179,19 +179,37 @@ describe("the frame's accessibility details (spec 036b FR-027, FR-029)", () => {
       /<button type="button" class="bar-button bar-lang" popoverTarget="lang-menu" aria-expanded="false"/,
     );
     expect(html).toContain(
-      '<a class="bar-name truncate-name" href="/g/preview/es">Casa Prueba</a>',
+      '<a class="bar-name bar-house truncate-name" href="/g/preview/es">Casa Prueba</a>',
     );
+    expect(html).not.toContain('class="crumb"');
   });
 
-  it("names a sub-page in the bar in place of the house", () => {
+  it("says «Emergencia» and shows the language's code and name (spec 038 FR-008, FR-009)", () => {
+    const html = frame({});
+    expect(html).toMatch(
+      /<a class="bar-button bar-emergency" href="\/g\/preview\/es\/emergency"><svg[^]*?<\/svg><span>Emergencia<\/span><\/a>/,
+    );
+    expect(html).not.toContain("SOS");
+    expect(html).toContain('aria-label="Idioma: ES, Español. Cambiar idioma"');
+    expect(html).toContain('<span class="bar-lang-name" lang="es">Español</span>');
+    expect(html).toContain('<span class="bar-lang-code">ES</span>');
+  });
+
+  it("names a sub-page in a phone's bar, and keeps the house's name for a computer's", () => {
     const html = frame({
       back: { href: "/g/preview/es", label: "Inicio" },
       pageTitle: "Bienvenida y check-in",
     });
     expect(html).toContain(
-      '<span class="bar-name truncate-name" aria-hidden="true">Bienvenida y check-in</span>',
+      '<span class="bar-name bar-page truncate-name" aria-hidden="true">Bienvenida y check-in</span><a class="bar-name bar-house truncate-name" href="/g/preview/es">Casa Prueba</a>',
     );
-    expect(html).not.toContain(">Casa Prueba</a>");
-    expect(html).toContain('<a class="bar-back" href="/g/preview/es">');
+    // Spec 038 FR-006, FR-009: the chevron with its spoken name in the bar, and the same link in
+    // words over the page's title; the styles show one of them.
+    expect(html).toMatch(
+      /<a class="bar-back" href="\/g\/preview\/es"><svg[^]*?<\/svg><span class="visually-hidden">Inicio<\/span><\/a>/,
+    );
+    expect(html).toMatch(
+      /<main id="main" class="main"><a class="crumb" href="\/g\/preview\/es"><svg[^]*?<\/svg>Inicio<\/a>/,
+    );
   });
 });

@@ -9,6 +9,8 @@ export const SECURITY_EVENT_TYPES = [
   "mfa.enrolled",
   "mfa.removed",
   "recovery_code.used",
+  // Spec 038 FR-060: new recovery codes replaced the old ones. Never the codes.
+  "recovery_codes.regenerated",
   "step_up.succeeded",
   "step_up.failed",
   "session.revoked",

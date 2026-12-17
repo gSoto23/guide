@@ -11,6 +11,7 @@ import type {
 import { problemNumber, problemOf, problemString } from "@/lib/properties-api";
 import { useOnline } from "@/lib/use-online";
 import { useWorkspace } from "@/lib/use-workspace";
+import { formatMoment } from "@/lib/plan";
 import { LoadingSkeleton } from "../loading-skeleton";
 
 const CHANNELS: FeedChannel[] = ["airbnb", "booking", "vrbo", "other"];
@@ -72,7 +73,6 @@ export function CalendarFeeds({ propertyId, onStaysChanged }: CalendarFeedsProps
 
   if (!workspace?.canManage || !api) return null;
 
-  const dateTime = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
   const channelName = (feed: Pick<CalendarFeed, "channel" | "channelLabel">) =>
     feed.channel === "other"
       ? (feed.channelLabel ?? t("channels.other"))
@@ -161,13 +161,13 @@ export function CalendarFeeds({ propertyId, onStaysChanged }: CalendarFeedsProps
           <p className="muted feed-hint">{t("hint", { hint: feed.displayHint })}</p>
           <p className="muted">
             {feed.lastSuccessAt
-              ? t("lastSuccess", { time: dateTime.format(new Date(feed.lastSuccessAt)) })
+              ? t("lastSuccess", { time: formatMoment(locale, feed.lastSuccessAt) })
               : t("neverRead")}
           </p>
           {feed.status === "failing" ? (
             <p className="field-error">
               {t("failing", {
-                since: feed.failingSince ? dateTime.format(new Date(feed.failingSince)) : "",
+                since: feed.failingSince ? formatMoment(locale, feed.failingSince) : "",
                 reason: reason(feed.lastErrorCode),
               })}
             </p>

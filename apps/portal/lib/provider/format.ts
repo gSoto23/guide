@@ -1,4 +1,5 @@
 import { formatUsd } from "@guidesk/domain";
+import { wholeTimes } from "@guidesk/domain/time-text";
 
 /**
  * Money and rates as the portals show them (spec 029 R16; spec 035 FR-025): the one colones and the
@@ -37,11 +38,13 @@ export function formatPercent(locale: string, basisPoints: number): string {
 
 /** A time of day in the business's zone: "12:40 p. m." (es), "12:40 PM" (en). */
 export function formatTime(locale: string, iso: string, timeZone: string): string {
-  return new Intl.DateTimeFormat(tag(locale), {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone,
-  }).format(new Date(iso));
+  return wholeTimes(
+    new Intl.DateTimeFormat(tag(locale), {
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone,
+    }).format(new Date(iso)),
+  );
 }
 
 /** A calendar day `YYYY-MM-DD` as "14 dic" (es), "Dec 14" (en). */
@@ -83,9 +86,11 @@ export function formatMonthName(locale: string, month: string): string {
 /** A clock time `HH:MM` as "7:00 p. m." (es), "7:00 PM" (en). */
 export function formatClock(locale: string, clock: string): string {
   const [hour, minute] = clock.split(":").map(Number);
-  return new Intl.DateTimeFormat(tag(locale), {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(1970, 0, 1, hour ?? 0, minute ?? 0)));
+  return wholeTimes(
+    new Intl.DateTimeFormat(tag(locale), {
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: "UTC",
+    }).format(new Date(Date.UTC(1970, 0, 1, hour ?? 0, minute ?? 0))),
+  );
 }

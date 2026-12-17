@@ -17,7 +17,8 @@ import { SettingsList } from "./settings-list";
  * «Ajustes» (spec 036a US3; founder 2026-12-16): on a phone, the list of sections in two groups;
  * from 1024 px, the first section with the list beside it. Old links to the cards of spec 032c
  * (/settings#asistente, #plan, #equipo) open the matching page. A workspace waiting for deletion
- * says so, with a link to its section.
+ * says so over the list, with a link to its section; on a desktop that section opens (spec 038
+ * FR-055).
  */
 export function SettingsIndex({ locale }: { locale: string }) {
   const t = useTranslations("settings");
@@ -31,16 +32,8 @@ export function SettingsIndex({ locale }: { locale: string }) {
     if (section) router.replace(sectionPath(locale, section));
   }, [locale, router]);
 
-  const pending =
-    workspace !== null &&
-    me?.memberships.find((membership) => membership.workspaceId === workspace.workspaceId)
-      ?.status === "pending_deletion";
-  const notice = pending ? (
-    <p className="alert alert-warning">
-      {t("pending")} <Link href={sectionPath(locale, "workspace")}>{t("pendingLink")}</Link>
-    </p>
-  ) : null;
-  const first = settingsSections(workspace)[0];
+  const pending = workspace?.pendingDeletion === true;
+  const first = pending ? "workspace" : settingsSections(workspace)[0];
 
   if (!me) {
     // The server can't tell the width: from 1024 px the styles leave the title's place empty, so
@@ -59,11 +52,15 @@ export function SettingsIndex({ locale }: { locale: string }) {
   }
   return (
     <main>
-      {notice}
       {wide && first ? (
         <SettingsFrame locale={locale} current={first} />
       ) : (
         <>
+          {pending ? (
+            <p className="alert alert-warning">
+              {t("pending")} <Link href={sectionPath(locale, "workspace")}>{t("pendingLink")}</Link>
+            </p>
+          ) : null}
           <PageHeader title={t("title")} />
           <SettingsList locale={locale} />
         </>

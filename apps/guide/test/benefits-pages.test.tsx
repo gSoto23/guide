@@ -2,8 +2,9 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { CodeState, GuestBenefits, GuestGuide } from "@guidesk/contracts";
 import { BenefitsCode, QrImage } from "@guidesk/guest-ui";
-import { fixtureGuide } from "../src/fixtures/guide.js";
-import { BenefitsPage, benefitsViewOf } from "../src/pages/benefits-pages.js";
+import { mapLinks } from "@guidesk/domain";
+import { fixtureBenefitsBusiness, fixtureGuide } from "../src/fixtures/guide.js";
+import { BenefitsPage, benefitsViewOf, BusinessPage } from "../src/pages/benefits-pages.js";
 import { HomePage } from "../src/pages/guide-pages.js";
 import { translator } from "../src/i18n.js";
 import { fixtureHandler, FIXTURE_PUBLIC_ID, get } from "./helpers.js";
@@ -290,7 +291,7 @@ describe("G4 Benefits (FR-011 to FR-013)", () => {
       card(`00000000-0000-4000-8000-00000000010${index}`, `Soda ${index}`, 100 * (index + 1)),
     );
     const all = g4(listed({ groups: [{ category: "food", total: 9, businesses: six }] }));
-    expect(all).toContain(`href="${base}/benefits?r=10&amp;c=food">Ver los 9 de Comida ›</a>`);
+    expect(all).toContain(`href="${base}/benefits?r=10&amp;c=food">Ver los 9 de Comida\u00a0›</a>`);
     const one = g4(
       listed({
         category: "food",
@@ -364,6 +365,52 @@ describe("G5 one business and the code page (FR-014 to FR-016)", () => {
     expect(html).not.toContain("<iframe");
   });
 
+  it("puts the map apps in the «Dirección» card: Uber only with a pin (spec 038 FR-001)", async () => {
+    const card = (html: string) => {
+      const start = html.indexOf('aria-labelledby="business-address"');
+      return html.slice(start, html.indexOf("</section>", start));
+    };
+    const { html } = await page(`${base}/benefits/${SODA}`);
+    expect(card(html)).toContain('aria-label="Abrir en Google Maps"');
+    expect(card(html)).toContain('aria-label="Abrir en Waze"');
+    expect(html).not.toContain("uber.com");
+    // FR-002: the place only; nothing about the guest, the stay or the house.
+    expect(card(html)).toContain(
+      'href="https://waze.com/ul?q=Calle%20Ficticia%2045%3B%20S%C3%A1mara%2C%20Nicoya%2C%20Guanacaste&amp;navigate=yes"',
+    );
+    // The «Cómo llegar» pill is gone.
+    expect(html).not.toContain(">Cómo llegar</a>");
+
+    const guide = fixtureGuide(FIXTURE_PUBLIC_ID, "es")!;
+    const business = fixtureBenefitsBusiness(FIXTURE_PUBLIC_ID, SODA, "es")!;
+    const place = { latitude: 9.88, longitude: -85.53 };
+    const draw = (change: Partial<typeof business>) =>
+      renderToString(
+        <BusinessPage
+          t={t}
+          locale="es"
+          assets={assets}
+          mapsKey={null}
+          guide={guide}
+          business={{ ...business, ...change }}
+        />,
+      );
+    const pinned = draw({ pin: place, map: mapLinks(place, business.address, business.name) });
+    expect(card(pinned)).toContain("https://m.uber.com/looking?pickup=my_location");
+    // Neither a pin nor an address: no card.
+    const nowhere = draw({ pin: null, map: null, address: null, addressLines: [] });
+    expect(nowhere).not.toContain("business-address");
+  });
+
+  it("says when to book next to the WhatsApp button, demo or not (spec 038 FR-004)", async () => {
+    const { html } = await page(`${base}/benefits/${SODA}`);
+    const booking = html.slice(html.indexOf('class="booking-callout"'));
+    expect(booking.slice(0, booking.indexOf("</section>"))).toMatch(
+      /Reservar por WhatsApp<\/a><p class="muted">Se reserva mientras tu código vale<\/p>/,
+    );
+    expect(html.match(/Se reserva mientras tu código vale/g)).toHaveLength(1);
+  });
+
   it("names the souvenir shop as where points are redeemed, with its catalog", async () => {
     const { html } = await page(`${base}/benefits/${SHOP}`);
     expect(html).toContain("Aquí canjeas tus puntos");
@@ -425,6 +472,8 @@ describe("Mis puntos and Canjear puntos (FR-017, FR-021 to FR-024)", () => {
     const back = html.indexOf(`class="bar-back" href="${base}/benefits/points"`);
     expect(back).toBeGreaterThan(-1);
     expect(html.slice(back, html.indexOf("</a>", back))).toContain(">Mis puntos</span>");
+    // Spec 038 FR-003: each shop's «Cómo llegar» leads to the address on its page.
+    expect(html).toContain(`<a href="${base}/benefits/${SHOP}#business-address">Cómo llegar</a>`);
     for (const tag of html.match(/<a [^>]*target="_blank"[^>]*>/g) ?? []) {
       expect(tag).toContain('rel="noopener noreferrer"');
     }

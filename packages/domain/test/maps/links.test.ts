@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   googleMapsUrl,
   mailtoUrl,
+  mapLinks,
   straightLineKm,
   uberUrl,
   wazeUrl,
@@ -32,6 +33,33 @@ describe("guide links (spec 026, research R7)", () => {
       addressLine1: "Casa Almendro",
     });
     expect([...url.searchParams.keys()]).toEqual(["pickup", "drop[0]"]);
+  });
+
+  it("links a place by its pin, or by its address without Uber (spec 038 FR-001, FR-002)", () => {
+    expect(mapLinks(pin, "Cóbano, Puntarenas", "Soda La Ceiba")).toEqual({
+      googleUrl: googleMapsUrl(pin),
+      wazeUrl: wazeUrl(pin),
+      uberUrl: uberUrl(pin, "Soda La Ceiba"),
+    });
+    expect(mapLinks(null, "Cóbano, Puntarenas", "Soda La Ceiba")).toEqual({
+      googleUrl: googleMapsUrl("Cóbano, Puntarenas"),
+      wazeUrl: wazeUrl("Cóbano, Puntarenas"),
+      uberUrl: null,
+    });
+    expect(mapLinks(null, null, "Soda La Ceiba")).toBeNull();
+  });
+
+  // The whole URLs, so nothing about the guest or the house can be added unnoticed (AC-SEC-001).
+  it("carries only the place, encoded", () => {
+    expect(mapLinks(pin, null, `Café & Té "El Ñandú" #1`)).toEqual({
+      googleUrl: "https://www.google.com/maps/search/?api=1&query=9.6297%2C-85.1525",
+      wazeUrl: "https://waze.com/ul?ll=9.6297%2C-85.1525&navigate=yes",
+      uberUrl:
+        "https://m.uber.com/looking?pickup=my_location&drop[0]=%7B%22latitude%22%3A9.6297%2C%22longitude%22%3A-85.1525%2C%22addressLine1%22%3A%22Caf%C3%A9%20%26%20T%C3%A9%20%5C%22El%20%C3%91and%C3%BA%5C%22%20%231%22%7D",
+    });
+    expect(mapLinks(null, "Calle 1 & 2, #3 «La Ñ»", "Soda")!.googleUrl).toBe(
+      "https://www.google.com/maps/search/?api=1&query=Calle%201%20%26%202%2C%20%233%20%C2%ABLa%20%C3%91%C2%BB",
+    );
   });
 
   it("builds WhatsApp and email links with the encoded text", () => {

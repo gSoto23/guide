@@ -202,7 +202,7 @@ account-level events (`workspace_id` is null and `actor_user_id` is the user).
 | Group | Types |
 |---|---|
 | Sign-in | `signin.succeeded`, `signin.failed`, `signin.locked`, `signin.new_device` |
-| Factors | `passkey.added`, `passkey.removed`, `mfa.enrolled`, `mfa.removed`, `recovery_code.used`, `step_up.succeeded`, `step_up.failed` |
+| Factors | `passkey.added`, `passkey.removed`, `mfa.enrolled`, `mfa.removed`, `recovery_code.used`, `recovery_codes.regenerated` (038), `step_up.succeeded`, `step_up.failed` |
 | Sessions | `session.revoked`, `sessions.revoked_all` |
 | Account | `email.change_requested`, `email.changed`, `account.export_downloaded`, `account.deletion_scheduled`, `account.deletion_cancelled`, `account.deleted` |
 | Invitations | `invitation.sent`, `invitation.resent`, `invitation.accepted`, `invitation.revoked`, `invitation.accept_denied` |

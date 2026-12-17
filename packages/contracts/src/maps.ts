@@ -9,3 +9,10 @@ export interface MapLinkResult {
   longitude: number;
   source: "coordinates" | "google" | "waze";
 }
+
+/** The map apps' links to a place (spec 026 FR-005, spec 038 FR-001): Uber only with a pin. */
+export interface GuestMapLinks {
+  googleUrl: string;
+  wazeUrl: string;
+  uberUrl: string | null;
+}

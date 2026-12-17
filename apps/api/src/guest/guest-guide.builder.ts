@@ -12,10 +12,9 @@ import {
   emergencyNumberFor,
   encodePlusCode,
   googleMapsUrl,
+  mapLinks,
   mainLanguage,
   straightLineKm,
-  uberUrl,
-  wazeUrl,
   type GuideLanguage,
   type Pin,
   type PrintedAddress,
@@ -324,21 +323,9 @@ function mapOf(
   address: PrintedAddress | null,
   houseName: string,
 ): GuestGuide["map"] {
-  if (pin) {
-    return {
-      plusCode: encodePlusCode(pin.latitude, pin.longitude),
-      googleUrl: googleMapsUrl(pin),
-      wazeUrl: wazeUrl(pin),
-      uberUrl: uberUrl(pin, houseName),
-    };
-  }
-  if (!address) return null;
-  return {
-    plusCode: null,
-    googleUrl: googleMapsUrl(address.copyLine),
-    wazeUrl: wazeUrl(address.copyLine),
-    uberUrl: null,
-  };
+  const links = mapLinks(pin, address?.copyLine ?? null, houseName);
+  if (!links) return null;
+  return { plusCode: pin ? encodePlusCode(pin.latitude, pin.longitude) : null, ...links };
 }
 
 function guestItem(

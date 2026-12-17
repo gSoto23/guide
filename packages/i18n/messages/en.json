@@ -273,7 +273,6 @@
     },
     "detail": {
       "back": "All properties",
-      "cancel": "Cancel",
       "save": "Save changes",
       "saved": "Changes saved.",
       "readOnly": "You can view this property. Owners and admins can change it.",
@@ -899,7 +898,12 @@
     "totpOff": "Off",
     "signOutDeviceName": "Sign out {device}",
     "moreSessions": "{count, plural, one {See the other one} other {See the other #}}",
-    "fewerSessions": "See fewer"
+    "fewerSessions": "See fewer",
+    "factorsFailed": "We couldn't load how you sign in.",
+    "sessionsFailed": "We couldn't load your open sessions.",
+    "sessionClosed": "We signed out {device}.",
+    "othersClosed": "We signed out your other sessions.",
+    "closeFailed": "We couldn't sign out the session. Try again."
   },
   "team": {
     "you": "You",
@@ -1029,7 +1033,8 @@
       "loading": "Loading…",
       "newName": "New name",
       "closeTitle": "Close the workspace",
-      "deleteHint": "You have 30 days to restore it."
+      "deleteHint": "You have 30 days to restore it.",
+      "leaveConfirm": "Leave {name}?"
     },
     "account": {
       "emailTitle": "Email",
@@ -1078,6 +1083,9 @@
         },
         "recovery_code": {
           "used": "Recovery code used"
+        },
+        "recovery_codes": {
+          "regenerated": "New recovery codes"
         },
         "step_up": {
           "succeeded": "Identity confirmed",
@@ -1217,7 +1225,8 @@
       },
       "guest": "A guest",
       "times": "{count} times",
-      "timesOrMore": "{count} times or more"
+      "timesOrMore": "{count} times or more",
+      "loadFailed": "We couldn't load the log."
     },
     "pending": "This workspace is going to be deleted.",
     "pendingLink": "Restore it in Workspace",
@@ -1910,23 +1919,23 @@
   },
   "share": {
     "link": "Share",
-    "title": "Share the {property} guide",
-    "intro": "Send the guide to your guests and download the QR code for the house.",
+    "title": "Share",
     "back": "Share",
-    "reminder": "Keep your check-in instructions in your platform messages too. The guide is optional for guests.",
+    "reminder": "Keep your check-in instructions on the platform too.",
     "notPublished": "Publish the guide to share it. Guests only see the published version.",
     "openGuide": "Go to the guide",
     "propertyLink": {
-      "title": "Property link",
-      "body": "Shows public content only. Codes stay locked.",
+      "title": "House link",
+      "body": "The same for everyone. It shows the guide, never the codes.",
       "copy": "Copy link",
       "copied": "Link copied",
-      "open": "Open as a guest",
-      "opens": "{count, plural, =0 {No opens in the last 30 days} one {Opened # time in the last 30 days} other {Opened # times in the last 30 days}}"
+      "open": "View as a guest",
+      "more": "More actions for the house link",
+      "opens": "{count, plural, =0 {No opens in 30 days} one {# open in 30 days} other {# opens in 30 days}}"
     },
     "qr": {
-      "title": "QR code",
-      "body": "To print and place in the house. It opens the public guide, never the codes.",
+      "alt": "QR code for the {property} guide",
+      "download": "Download QR",
       "svg": "Download SVG",
       "png": "Download PNG",
       "poster": "Print poster"
@@ -1937,16 +1946,31 @@
       "done": "Done: the new link works and the old one stopped working."
     },
     "template": {
-      "title": "Scheduled message for every booking",
-      "body": "Paste it into your platform's scheduled messages, set to send when the booking is confirmed. It carries the property link, never codes.",
+      "title": "Message for every booking",
+      "body": "Schedule it on your platform and it sends itself when each booking is confirmed.",
       "copy": "Copy message",
       "copied": "Message copied",
       "spanish": "Spanish",
       "english": "English",
       "stepsTitle": "How to schedule it",
-      "airbnb": "Airbnb: Messages → Scheduled messages → Create. Send: when the booking is confirmed.",
-      "booking": "Booking.com: Messages → Message templates → Schedule after confirmation.",
-      "vrbo": "Vrbo: Inbox → Scheduled messages → After booking."
+      "platform": "Platform",
+      "steps": {
+        "airbnb": {
+          "open": "Open Messages and go to Scheduled messages.",
+          "paste": "Tap Create and paste the message.",
+          "send": "Under Send, choose “when the booking is confirmed”."
+        },
+        "booking": {
+          "open": "Open Messages and go to Message templates.",
+          "paste": "Paste the message into a template.",
+          "send": "Schedule it for after confirmation."
+        },
+        "vrbo": {
+          "open": "Open Inbox and go to Scheduled messages.",
+          "paste": "Paste the message into a new one.",
+          "send": "Schedule it for after booking."
+        }
+      }
     },
     "poster": {
       "title": "Scan to see the house guide",
@@ -1957,40 +1981,39 @@
       "hint": "Use Letter or A4. The network name is not saved."
     },
     "stays": {
-      "title": "Stays: links that show the codes",
-      "body": "Each stay has its own link. It shows the codes only from the check-in day until 2 hours after checkout. Send it in that booking's chat.",
+      "title": "Links for each stay",
+      "body": "One for each booking. It shows the codes from the check-in day until 2 hours after checkout.",
       "empty": "No upcoming stays. Connect your calendar or add a stay by hand on the property.",
-      "dates": "{checkIn} → {checkout}",
       "mayBeBlock": "May be a block",
-      "copy": "Copy stay link",
+      "copy": "Copy link",
       "more": "More link actions for {dates}",
-      "copied": "Stay link copied",
+      "copied": "Link copied",
       "regenerate": "Create a new link",
       "regenerateConfirm": "The current link will stop working on every device. Create a new one?",
       "revoke": "Revoke",
       "revokeConfirm": "The link will stop showing the codes right away. Revoke it?",
       "code": "Confirmation code: {code}",
       "status": {
-        "not_created": "Not copied yet",
-        "active": "Active",
-        "device_limit": "Device limit reached",
+        "opened": "Opened",
+        "unopened": "Not opened",
+        "device_limit": "Device limit",
         "revoked": "Revoked",
         "ended": "Ended"
       },
-      "devices": "{count, plural, =0 {Not opened yet} one {Opened on # device} other {Opened on # devices}}",
-      "firstOpened": "First opened: {date}",
-      "valuesShown": "{count, plural, =0 {Codes not viewed} one {Codes viewed # time} other {Codes viewed # times}}",
-      "locked": "Verification paused until {time} after failed tries."
+      "firstOpened": "Opened {date}",
+      "devices": "{count, plural, one {# device} other {# devices}}",
+      "valuesShown": "{count, plural, =0 {codes not viewed} one {codes viewed # time} other {codes viewed # times}}",
+      "locked": "Verification paused until {time} after failed tries.",
+      "copyFor": "Copy link for the stay, {dates}",
+      "copiedFor": "Link copied for the stay, {dates}",
+      "notCopied": "link not copied"
     },
     "confirmation": {
-      "title": "Confirmation code",
-      "body": "Ask guests for a 6-character code before showing access codes. Each stay gets its own code, shown next to its link and in the stay message.",
       "toggle": "Ask for a confirmation code",
-      "on": "Guests must enter their stay's code the first time.",
-      "off": "The stay link alone shows the codes during the stay."
+      "body": "The guest types 6 characters before seeing the codes. It goes in their stay's message."
     },
     "message": {
-      "open": "Stay message",
+      "open": "Message",
       "title": "Message for the booking chat",
       "body": "It has the stay link, times, address, and the published arrival steps. Using the guide is optional for the guest: this message carries the essentials.",
       "language": "Message language",
@@ -1998,7 +2021,8 @@
       "generate": "Prepare message",
       "copy": "Copy message",
       "copied": "Message copied",
-      "close": "Close"
+      "close": "Close",
+      "openFor": "Message for the stay, {dates}"
     }
   },
   "assistant": {
@@ -2302,68 +2326,57 @@
   },
   "analytics": {
     "title": "Analytics",
-    "intro": "How guests use your guides and what they buy in the network, from what Guidesk already counts. No guest is tracked.",
+    "intro": "Without tracking any guest.",
     "open": "Open analytics",
     "propertyLabel": "Property",
     "allProperties": "All properties",
     "removedProperty": "{name} (removed)",
     "periodLabel": "Period",
-    "filters": "Filters",
-    "periodShort": {
-      "7": "last 7 days",
-      "30": "last 30 days",
-      "90": "last 90 days"
-    },
     "periods": {
-      "7": "Last 7 days",
-      "30": "Last 30 days",
-      "90": "Last 90 days"
+      "7": "7 days",
+      "30": "30 days",
+      "90": "90 days"
     },
     "utcNote": "A property has no time zone, so its days are counted in UTC.",
     "removedNote": "This property was removed; its numbers stay in the totals until it's deleted.",
     "loading": "Loading…",
     "noValue": "—",
     "sections": {
-      "guideValue": "Guide value",
-      "opens": "Guide opens per day",
+      "opens": "Opens per day",
       "network": "Business network",
-      "businesses": "Businesses where your guests buy most",
-      "topics": "What guests asked about",
-      "requests": "Add-on requests"
+      "businesses": "Where they buy most",
+      "topics": "What they ask about",
+      "requests": "Extras"
     },
     "metrics": {
-      "opensPerStay": "Opens per booking",
-      "staysOpened": "{opened} of {stays, plural, one {# stay} other {# stays}} opened the guide",
+      "opens": "Guide opens",
+      "perDay": "{count} a day on average",
+      "staysOpened": "Stays that opened it",
+      "staysOpenedHint": "{opened} of {stays} · {times} times per booking",
       "noStays": "No stays in this period",
       "answered": "Questions answered",
-      "answeredHint": "{answered} of {questions, plural, one {# guest question} other {# guest questions}}",
+      "answeredHint": "{answered} of {questions}",
       "noQuestions": "No questions in this period",
-      "unanswered": "Unanswered questions",
-      "unansweredLink": "See in Questions ›",
-      "purchases": "Purchases",
-      "sales": "Network sales",
-      "saved": "Guests saved",
+      "unanswered": "{count} unanswered",
       "earnings": "Your earnings",
-      "requestsMade": "Requests made",
-      "attach": "Request rate",
-      "attachHint": "Stays with a request ÷ stays that opened the guide",
-      "noAttach": "No stay opened the guide in this period"
+      "purchasesHint": "{count, plural, =0 {No purchases in the network} one {# purchase in the network} other {# purchases in the network}}",
+      "purchases": "Purchases in the network",
+      "salesHint": "{amount} in sales"
     },
-    "networkNote": "Purchases made with your guests' codes, by the purchase day in Costa Rica time.",
     "chart": {
-      "summary": "{total, plural, one {# open} other {# opens}} in the period. Busiest day: {day}, with {opens}.",
-      "caption": "Guide opens per day",
       "day": "Day",
       "opens": "Opens",
-      "today": "Today (partial)",
+      "today": "Today, partial",
+      "pick": "Day on the chart",
       "point": "{day}: {count, plural, one {# open} other {# opens}}",
-      "showTable": "Show as a table",
+      "showTable": "View as a table",
       "hideTable": "Hide the table"
     },
     "empty": {
       "opens": "Nobody opened the guide in this period.",
       "network": "No purchases with your guests' codes in this period yet.",
-      "list": "None in this period."
+      "topics": "Nobody asked anything in this period.",
+      "requests": "No requests in this period."
     },
     "businessPurchases": "{count, plural, one {# purchase} other {# purchases}}",
     "topics": {
@@ -2379,13 +2392,25 @@
       "other": "Other"
     },
     "statuses": {
-      "confirmed": "Confirmed",
-      "declined": "Declined",
-      "cancelled": "Cancelled by the guest",
-      "host_cancelled": "Cancelled by the host",
-      "expired": "Expired"
+      "confirmed": "{count} confirmed",
+      "declined": "{count} declined",
+      "cancelled": "{count} cancelled by the guest",
+      "host_cancelled": "{count} cancelled by the host",
+      "expired": "{count} expired"
     },
-    "byStatus": "By status"
+    "byStatus": "By status",
+    "topicsAll": "See all {count} topics",
+    "topicsLess": "See fewer topics",
+    "requestsLink": "See requests",
+    "network": {
+      "sales": "sales",
+      "saved": "saved",
+      "purchases": "{count, plural, one {purchase} other {purchases}}"
+    },
+    "requests": {
+      "made": "{count, plural, one {request} other {requests}}",
+      "share": "of those who opened the guide"
+    }
   },
   "plan": {
     "title": "Plan",
@@ -4037,25 +4062,70 @@
       "arriving": "Arriving today",
       "requests": "To approve",
       "questions": "Unanswered",
-      "month": "This month"
+      "month": "This month",
+      "nextArrival": "Next: {day}",
+      "distinct": "{count, plural, one {# different question} other {# different questions}}",
+      "purchases": "{count, plural, one {# network purchase} other {# network purchases}}"
+    },
+    "expiry": {
+      "one": "{day, select, today {Expires today, {time}} tomorrow {Expires tomorrow, {time}} other {Expires {date}, {time}}}",
+      "together": "{day, select, today {They expire today, {time}} tomorrow {They expire tomorrow, {time}} other {They expire {date}, {time}}}",
+      "first": "{day, select, today {First expires today, {time}} tomorrow {First expires tomorrow, {time}} other {First expires {date}, {time}}}"
+    },
+    "todos": {
+      "title": "To do",
+      "empty": "All caught up.",
+      "approve": "{count, plural, one {Approve # request} other {Approve # requests}}",
+      "approveNamed": "{count, plural, one {Approve # request} other {Approve # requests}} for {extra}",
+      "approveAction": "Review",
+      "question": "“{text}”",
+      "asked": "{count, plural, one {# time} other {# times}} in {houses, plural, one {# house} other {# houses}}",
+      "askedIn": "{count, plural, one {# time} other {# times}} in {house}",
+      "questionAction": "Answer",
+      "finish": "Finish the guide of {house}",
+      "complete": "Complete the guide of {house}",
+      "score": "It is {score}% done",
+      "missing": "It is {score}% done. {block} is missing details",
+      "missingMore": "It is {score}% done. {block} is missing details, among others",
+      "ready": "It is 100% done. It still needs publishing",
+      "finishAction": "Finish",
+      "completeAction": "Complete",
+      "payout": "Add your payout details",
+      "payoutDetail": "To receive your earnings",
+      "payoutAction": "Add",
+      "view": "View",
+      "moreQuestions": "{count, plural, one {See # more question} other {See # more questions}}",
+      "moreGuides": "{count, plural, one {See # more guide to finish} other {See # more guides to finish}}"
     },
     "movements": {
       "title": "Arrivals and departures",
+      "calendar": "See calendar",
       "today": "Today",
       "tomorrow": "Tomorrow",
       "arrives": "Arrives",
       "leaves": "Leaves",
       "guests": "{count, plural, one {# guest} other {# guests}}",
-      "empty": "Nobody arrives or leaves today or tomorrow."
+      "empty": "Nobody arrives or leaves today or tomorrow.",
+      "nextEvery": "{count} stays arrive, one in each house",
+      "nextOne": "{count, plural, one {# stay arrives} other {# stays arrive}} at {house}",
+      "nextSome": "{count} stays arrive at {houses} houses"
     },
-    "todos": {
-      "title": "To do",
-      "empty": "All caught up.",
-      "approve_requests": "{count, plural, one {Approve # request} other {Approve # requests}}",
-      "answer_questions": "{count, plural, one {Answer # question} other {Answer # questions}}",
-      "finish_guide": "Finish the guide of {house}",
-      "more_guides": "{count, plural, one {and # more guide to finish} other {and # more guides to finish}}",
-      "add_payout_details": "Add your payout details"
+    "strip": {
+      "title": "Next 14 days",
+      "empty": "No stays in the next 14 days.",
+      "none": "No stays",
+      "more": "{count, plural, one {See # more house in Calendar} other {See # more houses in Calendar}}"
+    },
+    "houses": {
+      "title": "Your houses",
+      "all": "See properties",
+      "complete": "Guide complete",
+      "progress": "Guide {score}% done",
+      "unpublished": "Guide not published",
+      "occupied": "{day, select, tomorrow {Occupied until tomorrow} other {Occupied until {date}}}",
+      "next": "{day, select, tomorrow {Arriving tomorrow} other {Next arrival: {date}}}",
+      "free": "No upcoming bookings",
+      "opens": "{count, plural, one {# open} other {# opens}} in {month}"
     },
     "steps": {
       "title": "First steps",

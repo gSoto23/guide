@@ -150,6 +150,16 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   await expect(hours.locator(".hours-next")).toHaveText(
     /^(Abre (hoy|mañana) a las 07:00|Cierra hoy a las 22:00)$/,
   );
+  // Spec 038 FR-001, FR-002: the three map apps in the «Dirección» card, with the business's own pin
+  // and name and nothing else, in a new tab; the «Cómo llegar» pill is gone.
+  const address = guest.locator("section[aria-labelledby=business-address]");
+  const uber = address.getByRole("link", { name: "Pedir un Uber" });
+  await expect(address.getByRole("link")).toHaveText(["Google Maps", "Waze", "Uber"]);
+  const drop = new URL((await uber.getAttribute("href"))!);
+  expect([...drop.searchParams.keys()]).toEqual(["pickup", "drop[0]"]);
+  expect(JSON.parse(drop.searchParams.get("drop[0]")!).addressLine1).toBe(soda);
+  await expect(uber).toHaveAttribute("target", "_blank");
+  await expect(guest.getByRole("link", { name: "Cómo llegar" })).toHaveCount(0);
   // SC-003 (decision 6): the Spanish guide says «Beneficios», «anfitrión» and «correo».
   await expectSpanishWords(guest, "a business");
   await expectNoViolationsAtBothSizes(guest, "food business");

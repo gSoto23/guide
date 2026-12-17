@@ -179,7 +179,7 @@ describe("G9 the booking page without script (FR-003 to FR-005, FR-009)", () => 
     );
     expect(booking).toContain("El comercio verá tu número de WhatsApp.");
     // FR-009's third line (R5): the fixture house has extras.
-    expect(booking).toContain("Tus reservas: Extras › Mis pedidos y reservas");
+    expect(booking).toContain("Tus reservas: Extras\u00a0› Mis pedidos y reservas");
     expect(booking).toMatch(
       /<button type="submit" class="button-whatsapp button-block"><svg [^>]*class="whatsapp-glyph">.*?<\/svg>Abrir WhatsApp<\/button>/,
     );

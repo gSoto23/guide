@@ -4,6 +4,7 @@
  * page's JSON data block, never from a bundled catalog, and never stores a locked value.
  */
 import type { GuestBookingView } from "@guidesk/contracts";
+import { wholeTimes } from "@guidesk/domain/time-text";
 import { createBenefits, rememberedRadius } from "./benefits.js";
 import { wireFilters } from "./benefits-filters.js";
 import { createBookings } from "./bookings.js";
@@ -69,14 +70,14 @@ function formatInstant(iso: string, timeZone: string | undefined): string {
     minute: "2-digit",
   };
   const date = new Date(iso);
-  const inProperty = new Intl.DateTimeFormat(lang, {
-    ...options,
-    timeZone,
-    timeZoneName: "short",
-  }).format(date);
+  const inProperty = wholeTimes(
+    new Intl.DateTimeFormat(lang, { ...options, timeZone, timeZoneName: "short" }).format(date),
+  );
   const device = Intl.DateTimeFormat().resolvedOptions().timeZone;
   if (!timeZone || device === timeZone) return inProperty;
-  const local = new Intl.DateTimeFormat(lang, { ...options, timeZoneName: "short" }).format(date);
+  const local = wholeTimes(
+    new Intl.DateTimeFormat(lang, { ...options, timeZoneName: "short" }).format(date),
+  );
   return `${inProperty} (${text("stay.deviceTime", { time: local })})`;
 }
 
@@ -520,16 +521,19 @@ function wireExtras(): void {
     );
     if (view.reason) li.append(el("p", "", view.reason));
     if (view.note) li.append(el("p", "muted", view.note));
+    const actions = el("div", "request-actions");
     if (view.reopen) {
       const reopen = el("a", "request-reopen", view.reopen.label);
       reopen.href = view.reopen.href;
       reopen.rel = "noopener";
-      li.append(reopen);
+      actions.append(reopen);
     }
+    if (view.reopen || view.cancellable) li.append(actions);
     if (view.cancellable) {
       const message = el("p", "error");
       message.setAttribute("role", "alert");
-      li.append(cancelButton(request, message), message);
+      actions.append(cancelButton(request, message));
+      li.append(message);
     }
     return li;
   };
@@ -708,8 +712,8 @@ function offlineBanner(): void {
   const at = root.dataset.offlineAt;
   const box = document.getElementById("offline-banner");
   if (!at || !box) return;
-  const time = new Intl.DateTimeFormat(lang, { hour: "numeric", minute: "2-digit" }).format(
-    new Date(at),
+  const time = wholeTimes(
+    new Intl.DateTimeFormat(lang, { hour: "numeric", minute: "2-digit" }).format(new Date(at)),
   );
   box.textContent = text("offline.banner", { time });
   box.hidden = false;

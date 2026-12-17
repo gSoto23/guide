@@ -117,19 +117,21 @@ export function StepUpDialog({
         {t("stepUpTitle")}
       </h2>
       <p className="muted">{body ?? t("stepUpBody")}</p>
-      {methods.map((m) => (
-        <button
-          key={m}
-          type="button"
-          // Spec 036a FR-034 (M-22): a single method is the dialog's main action, until its own
-          // code form takes that place.
-          className={`button ${methods.length === 1 && !codeForm ? "button-primary" : "button-secondary"}`}
-          disabled={busy}
-          onClick={() => void choose(m)}
-        >
-          {t(`methods.${m}`)}
-        </button>
-      ))}
+      <div className="step-up-methods">
+        {methods.map((m) => (
+          <button
+            key={m}
+            type="button"
+            // Spec 036a FR-034 (M-22): a single method is the dialog's main action, until its own
+            // code form takes that place.
+            className={`button ${methods.length === 1 && !codeForm ? "button-primary" : "button-secondary"}`}
+            disabled={busy}
+            onClick={() => void choose(m)}
+          >
+            {t(`methods.${m}`)}
+          </button>
+        ))}
+      </div>
       {waitingForPasskey ? (
         <p className="muted" role="status">
           {t("stepUpPasskeyWaiting")}

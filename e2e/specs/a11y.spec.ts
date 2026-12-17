@@ -302,9 +302,12 @@ test("guest guide and Share screens have no WCAG A/AA violations (feature 004 T0
   await host.goto(`/es/properties/${guide.propertyId}/share`);
   await expect(host.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(
-    host.getByRole("heading", { name: "Estadías: enlaces que muestran los códigos" }),
+    host.getByRole("button", { name: /^Mensaje de estadía, / }),
   ).toBeVisible();
   await expectNoViolations(host, "share screen");
+  await host.getByRole("button", { name: /^Mensaje de estadía, / }).click();
+  await expect(host.locator(".stay-message").getByLabel("Idioma del mensaje")).toBeFocused();
+  await expectNoViolations(host, "share screen with a stay's message open");
   await host.goto(`/es/properties/${guide.propertyId}/share/poster`);
   await expect(host.getByRole("heading", { name: "Casa Colibrí" })).toBeVisible();
   await expectNoViolations(host, "poster");
@@ -518,15 +521,15 @@ test("Analytics for a property and the workspace have no WCAG A/AA violations (f
   await expect(
     host
       .locator(".stat-tile")
-      .filter({ hasText: "Preguntas sin respuesta" })
-      .locator(".stat-tile-value"),
-  ).toHaveText("1");
+      .filter({ hasText: "Preguntas respondidas" })
+      .getByRole("link", { name: "1 sin respuesta" }),
+  ).toBeVisible();
   await expectNoViolations(host, "a house's analytics");
   await host.goto("/es/questions");
   await expect(host.locator(".question-card").first()).toBeVisible();
   await expectNoViolations(host, "Preguntas");
   await host.goto("/en/analytics?period=7");
-  await expect(host.getByRole("heading", { name: "Guide opens per day", level: 2 })).toBeVisible();
+  await expect(host.getByRole("heading", { name: "Opens per day", level: 2 })).toBeVisible();
   await expectNoViolations(host, "workspace analytics");
 });
 

@@ -1,6 +1,11 @@
 import type { Assurance, AuthMethod } from "./assurance.service.js";
 
-export type FactorChange = "passkey_added" | "passkey_removed" | "totp_enabled" | "totp_disabled";
+export type FactorChange =
+  | "passkey_added"
+  | "passkey_removed"
+  | "totp_enabled"
+  | "totp_disabled"
+  | "recovery_codes_regenerated";
 
 export type SecondFactorMethod = "totp" | "recovery_code";
 
@@ -22,6 +27,8 @@ export interface AuthEventHandlers {
     /** Set when the library rotated an existing session instead of signing in. */
     rotatedFrom: Assurance | null,
   ): Promise<void>;
+  /** A passkey signed in a browser that held `previousToken`: its old session ends (FR-063). */
+  afterPasskeySignIn(session: { id: string; userId: string }, previousToken: string): Promise<void>;
   isEmailLocked(email: string): Promise<boolean>;
   isUserLocked(userId: string): Promise<boolean>;
   /** Per-email send limit for sign-in codes (research R8, AC-SEC-008). False when exceeded. */
@@ -49,7 +56,6 @@ export interface AuthEventHandlers {
     /** For removals: the session to keep; every other session of the user is revoked (FR-013). */
     keepSessionId?: string,
   ): Promise<void>;
-  afterSessionsRevoked(userId: string, all: boolean): Promise<void>;
 }
 
 /** Sessions end 30 days after sign-in, even with daily use (FR-015). */
@@ -102,6 +108,11 @@ export const DISABLED_AUTH_PATHS = [
   "/update-user",
   "/link-social",
   "/unlink-account",
+  // Spec 038 FR-052: ours list without tokens and close with the identity step (SessionsService).
+  "/list-sessions",
+  "/revoke-session",
+  "/revoke-sessions",
+  "/revoke-other-sessions",
 ];
 
 /** Sign-in endpoints: they start sessions, so the absolute-lifetime check does not apply. */

@@ -4,6 +4,7 @@ import { useId, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import type { BusinessDetail, OfferVersion } from "@guidesk/contracts";
 import { formatPercentBp } from "@guidesk/domain";
+import { wholeTimes } from "@guidesk/domain/time-text";
 import { apiFetch } from "@/lib/api";
 import {
   formBusinessPaysBp,
@@ -75,14 +76,16 @@ export function OfferCard({
   const id = useId();
 
   const when = (value: string) =>
-    new Intl.DateTimeFormat(locale, {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-      timeZone: "America/Costa_Rica",
-    }).format(new Date(value));
+    wholeTimes(
+      new Intl.DateTimeFormat(locale, {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        timeZone: "America/Costa_Rica",
+      }).format(new Date(value)),
+    );
   const errorText = (code: string | undefined) =>
     code && errorsT.has(code) ? errorsT(code) : errorsT("internal_error");
   const closeForm = () => {
