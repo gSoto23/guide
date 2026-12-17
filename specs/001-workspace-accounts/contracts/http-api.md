@@ -56,6 +56,8 @@ Adding or removing a sign-in factor (`/two-factor/enable`, `/two-factor/disable`
 - otherwise these endpoints return `403` with `STEP_UP_REQUIRED`;
 - once the user has a passkey or the authenticator app, the step-up must use one of them, or the
   endpoints return `403` with `SECOND_FACTOR_REQUIRED`;
+- how long ago the person signed in doesn't count: the library's own rule on it is off (spec 038
+  FR-054);
 - removing a factor revokes every other session.
 
 Other library rules (T103):

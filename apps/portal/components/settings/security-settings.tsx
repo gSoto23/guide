@@ -30,9 +30,6 @@ const iso = (value: string | Date) => new Date(value).toISOString();
 /** What Seguridad shows before «Ver todo el registro». */
 const EVENTS_SHOWN = 3;
 
-/** The library adds a passkey only to a sign-in of the last day (spec 038 FR-054). */
-const PASSKEY_SIGN_IN_MS = 24 * 60 * 60 * 1000;
-
 /**
  * «Seguridad» in Ajustes (FR-008 to FR-013, T062; founder 2026-12-16): how the person signs in
  * (passkeys, authenticator app and its recovery codes), the open sessions, and the last entries of
@@ -50,7 +47,6 @@ export function SecuritySettings({ locale }: { locale: string }) {
   const [passkeys, setPasskeys] = useState<PasskeyItem[]>([]);
   const [factorsFailed, setFactorsFailed] = useState(false);
   const [totpEnabled, setTotpEnabled] = useState(false);
-  const [signedInAt, setSignedInAt] = useState<number | null>(null);
   const [totpSetup, setTotpSetup] = useState<{ secret: string; backupCodes: string[] } | null>(
     null,
   );
@@ -78,7 +74,6 @@ export function SecuritySettings({ locale }: { locale: string }) {
       (current.data?.user as { twoFactorEnabled?: boolean | null } | undefined)
         ?.twoFactorEnabled === true,
     );
-    setSignedInAt(current.data ? new Date(current.data.session.createdAt).getTime() : null);
   }, []);
 
   useEffect(() => {
@@ -143,32 +138,14 @@ export function SecuritySettings({ locale }: { locale: string }) {
     await reload();
   }
 
-  const passkeyNeedsSignIn: SectionNotice = {
-    kind: "info",
-    text: (
-      <>
-        {t("passkeyNeedsSignIn")}
-        <br />
-        <SignOutButton locale={locale} className="button-link" label={t("signInAgain")} />
-      </>
-    ),
-  };
-
   async function addPasskey() {
-    // Said before the identity step, so nobody confirms it's them for nothing.
-    if (signedInAt !== null && Date.now() - signedInAt >= PASSKEY_SIGN_IN_MS) {
-      setMessage(passkeyNeedsSignIn);
-      return;
-    }
     await withStepUp(
       async () => (await loadAuthClient()).passkey.addPasskey({ name: t("passkeyDefaultName") }),
       (result) =>
         setMessage(
-          !result?.error
-            ? { kind: "success", text: t("passkeyAdded") }
-            : (result.error as { code?: string }).code === "SESSION_NOT_FRESH"
-              ? passkeyNeedsSignIn
-              : { kind: "error", text: t("passkeyAddFailed") },
+          result?.error
+            ? { kind: "error", text: t("passkeyAddFailed") }
+            : { kind: "success", text: t("passkeyAdded") },
         ),
     );
   }

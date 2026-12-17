@@ -1,8 +1,8 @@
-import { createHash, generateKeyPairSync, randomBytes, sign, type KeyObject } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, inject, it, vi } from "vitest";
 import type { OpenSessions } from "@guidesk/contracts";
 import { signIn, systemQuery, uniqueEmail } from "./helpers.js";
-import { createTestApp, PORTAL_URL, updateCookies } from "./test-app.js";
+import { newPasskey, passkeyOf, usePasskey } from "./passkeys.js";
+import { createTestApp, PORTAL_URL } from "./test-app.js";
 
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let db: ReturnType<typeof systemQuery>;
@@ -195,74 +195,14 @@ describe("the open sessions (spec 038 FR-050 to FR-052)", () => {
   });
 });
 
-interface TestPasskey {
-  id: string;
-  key: KeyObject;
-}
-
-/** A passkey of `email` whose private key the test holds. */
-async function passkeyOf(email: string): Promise<TestPasskey> {
-  const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
-  const { x, y } = publicKey.export({ format: "jwk" });
-  // The key as COSE: EC2, ES256, P-256 and the two coordinates.
-  const cose = Buffer.concat([
-    Buffer.from("a5010203262001215820", "hex"),
-    Buffer.from(x!, "base64url"),
-    Buffer.from("225820", "hex"),
-    Buffer.from(y!, "base64url"),
-  ]);
-  const id = randomBytes(16).toString("base64url");
-  await db.query(
-    `INSERT INTO passkey (id, public_key, user_id, credential_id, counter, device_type, backed_up)
-     SELECT $2, $3, id, $2, 0, 'singleDevice', false FROM "user" WHERE email = $1`,
-    [email, id, cose.toString("base64")],
-  );
-  return { id, key: privateKey };
-}
-
-/** Signs in with the passkey from a browser holding `cookie`, and returns that browser's cookies. */
-async function usePasskey(cookie: string, passkey: TestPasskey): Promise<string> {
-  const sha = (data: Buffer | string) => createHash("sha256").update(data).digest();
-  const asked = await call("GET", "/api/auth/passkey/generate-authenticate-options", cookie);
-  const { challenge, rpId } = asked.json() as { challenge: string; rpId: string };
-  const client = Buffer.from(
-    JSON.stringify({ type: "webauthn.get", challenge, origin: PORTAL_URL, crossOrigin: false }),
-  );
-  // The site, "the person is there and was verified", and the use counter.
-  const data = Buffer.concat([sha(rpId), Buffer.from([5, 0, 0, 0, 1])]);
-  const jar = updateCookies(cookie, asked.headers["set-cookie"]);
-  const verified = await ctx.fastify.inject({
-    method: "POST",
-    url: "/api/auth/passkey/verify-authentication",
-    headers: { origin: PORTAL_URL, cookie: jar, "content-type": "application/json" },
-    payload: {
-      response: {
-        id: passkey.id,
-        rawId: passkey.id,
-        type: "public-key",
-        clientExtensionResults: {},
-        response: {
-          clientDataJSON: client.toString("base64url"),
-          authenticatorData: data.toString("base64url"),
-          signature: sign("sha256", Buffer.concat([data, sha(client)]), passkey.key).toString(
-            "base64url",
-          ),
-        },
-      },
-    },
-  });
-  expect(verified.statusCode, verified.body).toBe(200);
-  return updateCookies(jar, verified.headers["set-cookie"]);
-}
-
 describe("a passkey on a browser that is already signed in (FR-063)", () => {
   it("replaces that browser's session and keeps the person's others", async () => {
     const email = uniqueEmail("sessions-passkey");
     const phone = await signIn(ctx, email);
     const before = await signIn(ctx, email);
-    const passkey = await passkeyOf(email);
+    const passkey = await passkeyOf(db, email);
     const phoneId = await currentId(phone);
-    const after = await usePasskey(before, passkey);
+    const after = await usePasskey(ctx, before, passkey);
     expect(await probe(before)).toBe(401);
     expect(await probe(after)).toBe(200);
     const sessions = await list(after);
@@ -280,15 +220,14 @@ describe("a passkey on a browser that is already signed in (FR-063)", () => {
     const other = uniqueEmail("sessions-passkey-other");
     const mine = await signIn(ctx, email);
     const theirs = await signIn(ctx, other);
-    const passkey = await passkeyOf(other);
-    const after = await usePasskey(mine, passkey);
+    const passkey = await passkeyOf(db, other);
+    const after = await usePasskey(ctx, mine, passkey);
     expect(await probe(mine)).toBe(200);
     expect(await probe(theirs)).toBe(200);
     expect(await list(after)).toHaveLength(2);
 
-    const { privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
-    const own = await passkeyOf(email);
-    await expect(usePasskey(mine, { id: own.id, key: privateKey })).rejects.toThrow();
+    const own = await passkeyOf(db, email);
+    await expect(usePasskey(ctx, mine, { ...newPasskey(), id: own.id })).rejects.toThrow();
     expect(await probe(mine)).toBe(200);
     expect(await list(mine)).toHaveLength(1);
   });
@@ -296,7 +235,7 @@ describe("a passkey on a browser that is already signed in (FR-063)", () => {
   it("only signs in when the browser had no session", async () => {
     const email = uniqueEmail("sessions-passkey-new");
     const laptop = await signIn(ctx, email);
-    const after = await usePasskey("", await passkeyOf(email));
+    const after = await usePasskey(ctx, "", await passkeyOf(db, email));
     expect(await probe(laptop)).toBe(200);
     expect(await list(after)).toHaveLength(2);
   });

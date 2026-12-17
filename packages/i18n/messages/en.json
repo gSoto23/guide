@@ -899,8 +899,6 @@
     "signOutDeviceName": "Sign out {device}",
     "moreSessions": "{count, plural, one {See the other one} other {See the other #}}",
     "fewerSessions": "See fewer",
-    "passkeyNeedsSignIn": "For your security, you can only add a passkey within 24 hours of signing in. Sign in again and come back to Security to add it.",
-    "signInAgain": "Sign out and sign in again",
     "factorsFailed": "We couldn't load how you sign in.",
     "sessionsFailed": "We couldn't load your open sessions.",
     "sessionClosed": "We signed out {device}.",

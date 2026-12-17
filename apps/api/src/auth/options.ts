@@ -118,6 +118,12 @@ export function buildAuthOptions({ db, config, sendOtp, events }: AuthDependenci
       // 7 days idle (sliding); the 30-day absolute limit is enforced by the session guard (T060).
       expiresIn: 7 * DAY,
       updateAge: DAY,
+      // Off: the library's rule on how long ago the person signed in (spec 038 FR-054). Adding a
+      // passkey goes by our identity step of the last 10 minutes, with the second factor when the
+      // account has one (FACTOR_PATHS). Its other routes with that rule are closed: /list-sessions
+      // and /unlink-account in DISABLED_AUTH_PATHS, and /delete-user, which is never turned on. An
+      // update of the library can add one: `auth-library-routes.test.ts` lists the open routes.
+      freshAge: 0,
       // Cookie cache stays off so revocation and removal apply within a minute (FR-025).
       cookieCache: { enabled: false },
       additionalFields: {

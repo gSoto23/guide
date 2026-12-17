@@ -147,6 +147,56 @@ test("an emailed code confirms it's you, and the stay link is copied", async ({ 
   await expect(page.locator(".stay-row .share-url code")).toContainText("http");
 });
 
+test("a passkey is added two days after signing in, and then another (spec 038 FR-054)", async ({
+  page,
+}) => {
+  const removeFirst = await addVirtualAuthenticator(page);
+  const email = uniqueEmail("step-up-old");
+  await signIn(page, email);
+  /** Two days go by: the sign-in and the last confirmation are that old. */
+  const twoDaysGoBy = () => {
+    runSql(
+      `UPDATE session SET created_at = now() - interval '2 days'
+       WHERE user_id = (SELECT id FROM "user" WHERE lower(email) = lower($1))`,
+      [email],
+    );
+    staleStepUp(email);
+  };
+  twoDaysGoBy();
+  await page.goto("/es/settings/security");
+  const dialog = page.getByRole("dialog", { name: "Confirma que eres tú" });
+  const passkeys = page.locator(".setting-row").filter({ hasText: /Agregada el / });
+
+  // With no passkey yet, an emailed code says who it is.
+  await page.getByRole("button", { name: /^Agregar passkey/ }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Enviarme un código por correo" }).click();
+  await dialog.getByLabel("Código de 6 dígitos").fill(await codeInEmail(email, 2));
+  await dialog.getByRole("button", { name: "Confirmar" }).click();
+  await expect(page.getByText("Passkey agregada.")).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await expect(passkeys).toHaveCount(1);
+
+  // With one, only that passkey does, and the new one is kept in another device.
+  twoDaysGoBy();
+  await page.reload();
+  await expect(passkeys).toHaveCount(1);
+  await page.getByRole("button", { name: /^Agregar otra passkey/ }).click();
+  await expect(dialog.getByRole("button", { name: "Usar mi passkey" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /código por correo/ })).toHaveCount(0);
+  let removeSecond = async () => {};
+  await page.route("**/api/auth/passkey/generate-register-options*", async (route) => {
+    await removeFirst();
+    removeSecond = await addVirtualAuthenticator(page);
+    await route.continue();
+  });
+  await dialog.getByRole("button", { name: "Usar mi passkey" }).click();
+  await expect(page.getByText("Passkey agregada.")).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await expect(passkeys).toHaveCount(2);
+  await removeSecond();
+});
+
 test("each refused code says why, and a lockout says how long to wait (staging, 2026-12-14)", async ({
   page,
 }) => {

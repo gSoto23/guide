@@ -67,12 +67,15 @@
 - See `contracts/api.md` §4, built to the table the auditor approved on 2026-12-16. Tested on main with a session two days old: the library's list answers
   403 `SESSION_NOT_FRESH` before and after the identity step; closing the others asks for no identity
   step at all.
-- **`freshAge` stays** as the library sets it (one day), so adding a passkey still needs a sign-in of
-  the last day. The page knows the sign-in's date, so it says so before the identity step (FR-054);
-  the library's own refusal shows the same message. Only its two passkey registration endpoints use
-  the rule: the authenticator app and removing a passkey don't. After signing in again the person
-  lands on Inicio: the sign-in returns only to invitations and provider pages, and this adds no new
-  return page.
+- **`freshAge` is 0**, which turns off the library's rule on the age of the sign-in (founder,
+  2026-12-16; reviewed by the auditor the same day). Of the open routes, only the two that register a
+  passkey used it, and both already need our identity step of the last 10 minutes, with the second
+  factor when the account has one. The others with that rule are closed or never turned on:
+  `/list-sessions`, `/unlink-account` and `/delete-user` answer 404.
+  `auth-library-routes.test.ts` checks this and lists the open routes, because the library is
+  installed by range (`^1.7.21`) and an update could add one.
+- **Alternative**: a message asking to sign in again when the sign-in is over a day old. It was built
+  first, and removed with its check and its texts.
 - **The list leaves out** the sign-in's date, which nothing shows.
 
 ## R8. A workspace pending deletion

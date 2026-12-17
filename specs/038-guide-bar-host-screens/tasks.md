@@ -59,7 +59,7 @@
 - [x] T026 [US5] Integration tests with a session days old in `apps/api/test/integration/sessions.test.ts`
 - [x] T027 [US5] The three routes in `apps/api/src/account/`, the library's endpoints disabled in `apps/api/src/auth/auth-events.ts`
 - [x] T028 [US5] «Sesiones abiertas» on the new routes in `apps/portal/components/settings/open-sessions.tsx`
-- [x] T029 [US5] Load errors with «Reintentar», and the passkey message, in `security-settings.tsx`
+- [x] T029 [US5] Load errors with «Reintentar» in `security-settings.tsx`
 - [x] T030 [US5] `PendingWorkspace` on Inicio and Ajustes, with a browser test on a computer
 - [x] T031 [US5] Confirmation before leaving a workspace in `workspace-settings.tsx`
 - [x] T032 [US5] Buttons of the identity dialog; «Datos de la casa» in `house-data-card.tsx` and `core-facts-form.tsx`
@@ -67,6 +67,8 @@
 - [x] T038 [US5] New recovery codes in the log and by email, and the device and place on every factor change: `auth-events.service.ts`, `options.ts`, the emails and the event names; `factor-notices.test.ts`
 - [x] T039 [US5] Whole times (`packages/domain/src/time-text.ts`, every place that formats one), the actions of a guest's request, «Código postal» over its field, and the house's two facts on Inicio
 - [x] T040 [US5] A passkey sign-in replaces that browser's session (`auth/options.ts`, `auth-events.service.ts`; `sessions.test.ts`); Preguntas loads up to the question Inicio asks for (`lib/question-groups.ts`)
+- [x] T041 [US5] A passkey can be added after the identity step, whatever the age of the sign-in (FR-054): `freshAge: 0` in `auth/options.ts`; `auth-library-routes.test.ts` with every case, the closed routes and the list of open ones; `step-up.spec.ts` with and without a passkey
+- [x] T042 [US5] Room for a whole time in Extras' rows from 1024 px, and «Vence hoy,» over its time from 1200 px (FR-061): `globals.css`, `extras-layout.spec.ts`
 
 ## Phase 7: Polish
 

@@ -45,8 +45,8 @@ Decisions made in this spec, where the brief or a picture left room:
 - **A possible block** is shown and marked as Calendario marks it, and no longer counts as an
   arrival: not in «Llegan hoy», the next arrival or the next day with arrivals (auditor,
   2026-12-16). A booking that comes through two calendars counts once, as in Calendario.
-- **Adding a passkey** with a sign-in older than a day fails today even after the identity step.
-  This batch explains it and changes no rule (FR-054), unless the coordinator decides otherwise.
+- **Adding a passkey** goes by the identity step, however old the sign-in is (founder, 2026-12-16:
+  «Sí, agrégalo»). Until now it also needed a sign-in of the last day (FR-054).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -252,11 +252,12 @@ waiting to be deleted reads that, and can restore it.
 - **FR-051**: Closing one session, or all the others, MUST go by its id, only for the caller's own,
   and ask for the identity step of the last 10 minutes. This is new: until now the server asked for
   none. Seeing the list asks for nothing (auditor, 2026-12-16).
-- **FR-052**: The library's own session endpoints MUST be closed. Its freshness rule doesn't change.
+- **FR-052**: The library's own session endpoints MUST be closed.
 - **FR-053**: When a list in «Seguridad» fails to load, it MUST say so, with «Reintentar».
-- **FR-054**: When a passkey can't be added because the sign-in is older than a day, the page MUST say
-  so before the identity step, with a button to sign out and sign in again. Nothing else on
-  Seguridad depends on that one-day rule.
+- **FR-054**: A person MUST be able to add a passkey right after confirming who they are, however old
+  the sign-in is (founder, 2026-12-16). The identity step stays as it is: within the last 10 minutes,
+  and with a passkey or the authenticator app when the account has one. The library's open routes MUST
+  be listed in a test, so an update that adds one is reviewed.
 - **FR-055**: In a workspace pending deletion, Inicio, Ajustes and each section of Ajustes that
   belongs to the workspace MUST say until when it can be restored, with the way to do it.
 - **FR-056**: Leaving a workspace MUST ask for confirmation.
@@ -271,7 +272,8 @@ waiting to be deleted reads that, and can restore it.
   the log, the email or the application's logs. A failed email MUST NOT undo the change or its line,
   and turning on the authenticator app, which gives the first codes, MUST send one email only
   (coordinator, 2026-12-16).
-- **FR-061**: A time MUST NOT split across lines («6:54 p. m.»), on any screen or in an email.
+- **FR-061**: A time MUST NOT split across lines («6:54 p. m.»), on any screen or in an email. Where a
+  column is narrow, the date and the time take a line each.
 - **FR-062**: In the guide's «Mis pedidos y reservas», a request's actions MUST be 12 px apart, also
   when they wrap. In Resumen's edit form, «Código postal» MUST be over its field, in line with the
   one beside it.
@@ -311,6 +313,7 @@ No new stored data. No migration.
 | Threat | Where | Control |
 |---|---|---|
 | Spoofing | Someone at an open laptop closes the owner's other sessions | The identity step (FR-051) |
+| Spoofing | Someone at an open laptop adds a passkey of their own | The identity step, with the second factor when there is one (FR-054) |
 | Tampering | A session id of another person | The delete filters by the caller; 404 |
 | Information disclosure | Session keys in the page | FR-050, FR-052 |
 | Information disclosure | Money or payout state to an invitado | Decided by the API (FR-020, FR-029) |
@@ -335,6 +338,9 @@ Analítica already reads with the system handle.
   guest names.
 - **AC-SEC-005**: Given a business page opened from a stay link, then no map link has the stay, the
   guest, the house or a code.
+- **AC-SEC-006**: Given a sign-in two days old, when a person adds a passkey without the identity step,
+  or with an email code while the account has a passkey or the authenticator app, then the API answers
+  403 and adds nothing.
 
 ### Official Channels and Optional Guide
 
