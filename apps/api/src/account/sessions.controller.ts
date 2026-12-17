@@ -1,8 +1,9 @@
 import { Controller, Delete, Get, Header, HttpCode, Param, Req } from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
-import type { OpenSessions } from "@guidesk/contracts";
+import { sessionIdSchema, type OpenSessions } from "@guidesk/contracts";
 import { RequireStepUp } from "../auth/step-up.guard.js";
 import { ApiProblem } from "../common/problem.js";
+import { ZodValidationPipe } from "../common/zod.pipe.js";
 import { SessionsService } from "./sessions.service.js";
 
 function authOf(request: FastifyRequest) {
@@ -27,7 +28,10 @@ export class SessionsController {
   @Delete(":sessionId")
   @HttpCode(204)
   @RequireStepUp()
-  close(@Req() request: FastifyRequest, @Param("sessionId") sessionId: string): Promise<void> {
+  close(
+    @Req() request: FastifyRequest,
+    @Param("sessionId", new ZodValidationPipe(sessionIdSchema)) sessionId: string,
+  ): Promise<void> {
     return this.sessions.close(authOf(request), sessionId);
   }
 

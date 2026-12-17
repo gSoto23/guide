@@ -247,11 +247,13 @@ waiting to be deleted reads that, and can restore it.
 - **FR-050**: The API MUST list the caller's open sessions without any session key, address or
   device hash, however old the sign-in is.
 - **FR-051**: Closing one session, or all the others, MUST go by its id, only for the caller's own,
-  and ask for today's identity step.
+  and ask for the identity step of the last 10 minutes. This is new: until now the server asked for
+  none. Seeing the list asks for nothing (auditor, 2026-12-16).
 - **FR-052**: The library's own session endpoints MUST be closed. Its freshness rule doesn't change.
 - **FR-053**: When a list in «Seguridad» fails to load, it MUST say so, with «Reintentar».
-- **FR-054**: When a passkey can't be added because the sign-in is older than a day, the message MUST
-  say to sign out, sign in and try again.
+- **FR-054**: When a passkey can't be added because the sign-in is older than a day, the page MUST say
+  so before the identity step, with a button to sign out and sign in again. Nothing else on
+  Seguridad depends on that one-day rule.
 - **FR-055**: In a workspace pending deletion, Inicio, Ajustes and each section of Ajustes that
   belongs to the workspace MUST say until when it can be restored, with the way to do it.
 - **FR-056**: Leaving a workspace MUST ask for confirmation.

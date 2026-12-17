@@ -68,7 +68,11 @@
   403 `SESSION_NOT_FRESH` before and after the identity step; closing the others asks for no identity
   step at all.
 - **`freshAge` stays** as the library sets it (one day), so adding a passkey still needs a sign-in of
-  the last day, and the message says so (FR-054).
+  the last day. The page knows the sign-in's date, so it says so before the identity step (FR-054);
+  the library's own refusal shows the same message. Only its two passkey registration endpoints use
+  the rule: the authenticator app and removing a passkey don't. After signing in again the person
+  lands on Inicio: the sign-in returns only to invitations and provider pages, and this adds no new
+  return page.
 - **The list leaves out** the sign-in's date, which nothing shows.
 
 ## R8. A workspace pending deletion

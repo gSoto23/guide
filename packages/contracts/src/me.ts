@@ -46,6 +46,8 @@ export interface OpenSession {
 export interface OpenSessions {
   sessions: OpenSession[];
 }
+/** `DELETE /me/sessions/{sessionId}`. */
+export const sessionIdSchema = z.uuid();
 
 export const updateMeSchema = z
   .object({

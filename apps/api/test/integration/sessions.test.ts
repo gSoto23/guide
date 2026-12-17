@@ -148,11 +148,12 @@ describe("the open sessions (spec 038 FR-050 to FR-052)", () => {
     expect(own.statusCode).toBe(409);
     expect(await probe(mine)).toBe(200);
     const answers = [];
-    for (const id of [await currentId(theirs), "00000000-0000-4000-8000-000000000000", "x"]) {
+    for (const id of [await currentId(theirs), "00000000-0000-4000-8000-000000000000"]) {
       const response = await call("DELETE", `/api/v1/me/sessions/${id}`, mine);
       answers.push([response.statusCode, (response.json() as { code: string }).code]);
     }
-    expect(answers).toEqual(Array(3).fill([404, "not_found"]));
+    expect(answers).toEqual(Array(2).fill([404, "not_found"]));
+    expect((await call("DELETE", "/api/v1/me/sessions/x", mine)).statusCode).toBe(422);
     expect(await probe(theirs)).toBe(200);
   });
 

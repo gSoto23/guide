@@ -75,7 +75,7 @@ the guide's earlier version still reads it. It goes in the next one.
 | Route | Identity step | Answer |
 |---|---|---|
 | `GET /me/sessions` | No | `{ sessions: [{ id, current, browser, os, approxLocation, lastActiveAt }] }` |
-| `DELETE /me/sessions/{sessionId}` | Yes (10 minutes) | 204; 404 `not_found` for an unknown, closed or another person's; 409 `conflict` for the current one |
+| `DELETE /me/sessions/{sessionId}` | Yes (10 minutes) | 204; 422 for an id that isn't a UUID; 404 `not_found` for an unknown, closed or another person's; 409 `conflict` for the current one |
 | `DELETE /me/sessions` | Yes (10 minutes) | 204; every session but the current one |
 
 The list has the caller's sessions that still work (not expired, and 30 days old at most), this one

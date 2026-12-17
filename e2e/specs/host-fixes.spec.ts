@@ -65,6 +65,22 @@ test("«Sesiones abiertas» two days after signing in, and when the list can't l
   await expect(rows).toHaveCount(1);
   expect((await phone.request.get("/api/v1/me")).status()).toBe(401);
   await phone.close();
+
+  // A passkey needs a sign-in of the last day: said before asking who it is, with the way to do it.
+  runSql(
+    `UPDATE session_assurance SET strong_auth_at = now() - interval '1 day'
+      WHERE user_id = ${bodyOf(email)}`,
+  );
+  await page.getByRole("button", { name: /^Agregar passkey/ }).click();
+  const again = page.getByRole("button", { name: "Cerrar sesión y entrar de nuevo" });
+  await expect(again).toBeVisible();
+  await expect(page.getByRole("status").filter({ has: again })).toContainText(
+    "solo puedes agregar una passkey durante las 24 horas después de entrar",
+  );
+  await expect(dialog).toHaveCount(0);
+  await expectNoViolations(page, "Seguridad, with the passkey's message");
+  await again.click();
+  await expect(page).toHaveURL(/\/es\/sign-in$/);
 });
 
 test("a workspace waiting for deletion says so in Inicio and Ajustes", async ({ page }) => {

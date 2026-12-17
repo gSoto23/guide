@@ -5,7 +5,16 @@ import { useTranslations } from "next-intl";
 import { loadAuthClient } from "@/lib/auth-client";
 
 /** «Cerrar sesión» (spec 035 FR-019): in Seguridad and in the host and admin «Más» menus. */
-export function SignOutButton({ locale, className }: { locale: string; className: string }) {
+export function SignOutButton({
+  locale,
+  className,
+  label,
+}: {
+  locale: string;
+  className: string;
+  /** Says why to sign out here; «Cerrar sesión» when left out. */
+  label?: string;
+}) {
   const common = useTranslations("common");
   const router = useRouter();
   async function signOut() {
@@ -14,7 +23,7 @@ export function SignOutButton({ locale, className }: { locale: string; className
   }
   return (
     <button type="button" className={className} onClick={() => void signOut()}>
-      {common("signOut")}
+      {label ?? common("signOut")}
     </button>
   );
 }
