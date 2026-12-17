@@ -3924,6 +3924,7 @@ html:has(.save-bar) {
 
 .share-link-actions > .button {
   flex: 1 1 auto;
+  padding-inline: 10px;
 }
 
 .share-stays > .list-plain {
@@ -3979,12 +3980,21 @@ html:has(.save-bar) {
 
 /* At 320 px the two buttons and the menu still share a line. */
 @media (max-width: 359px) {
+  .stay-row-actions {
+    gap: var(--space-1);
+  }
+
   .stay-row-actions > .button {
     padding-inline: 10px;
   }
 
   .stay-row-actions > .button > .icon {
     display: none;
+  }
+
+  /* So do the three platforms. */
+  .share-template-columns .segmented-option {
+    padding-inline: 8px;
   }
 }
 
@@ -4013,6 +4023,7 @@ html:has(.save-bar) {
 
 .share-template-columns {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
   margin-top: var(--space-3);
 }
@@ -4107,6 +4118,7 @@ html:has(.save-bar) {
 
   .share-link-actions > .button {
     flex: 0 0 auto;
+    padding-inline: 14px;
   }
 
   .share-qr-actions {
@@ -4155,7 +4167,8 @@ html:has(.save-bar) {
     padding: 22px 24px;
   }
 
-  .share .button {
+  .share .button,
+  .share-link-actions > .button {
     padding-inline: 17px;
   }
 
