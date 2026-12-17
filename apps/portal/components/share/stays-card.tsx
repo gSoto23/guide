@@ -13,8 +13,8 @@ import { RowMenu, type RowMenuItem } from "@/components/row-menu";
 import { SettingRow, Switch } from "@/components/settings/setting-rows";
 import { StayMessage } from "./stay-message";
 
-/** A link's state in one word, and whether a guest has opened it (spec 038 FR-024). */
-function StayState({ link }: { link: ShareStay["link"] }) {
+/** A link's state in one word, and since when and where a guest has it open (spec 038 FR-024). */
+function StayState({ locale, link }: { locale: string; link: ShareStay["link"] }) {
   const t = useTranslations("share.stays");
   const opened = link.devices > 0;
   const state =
@@ -25,7 +25,19 @@ function StayState({ link }: { link: ShareStay["link"] }) {
         : "unopened";
   const look = { opened: "success", device_limit: "waiting", revoked: "danger" } as const;
   const detail = opened
-    ? `${t("devices", { count: link.devices })} · ${t("valuesShown", { count: link.valuesShown })}`
+    ? [
+        link.firstOpenedAt
+          ? t("firstOpened", {
+              date: new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(
+                new Date(link.firstOpenedAt),
+              ),
+            })
+          : null,
+        t("devices", { count: link.devices }),
+        t("valuesShown", { count: link.valuesShown }),
+      ]
+        .filter(Boolean)
+        .join(" · ")
     : link.status === "not_created"
       ? t("notCopied")
       : null;
@@ -150,7 +162,7 @@ export function StaysCard({
                 </span>
               </p>
               <p className="stay-row-state">
-                <StayState link={stay.link} />
+                <StayState locale={locale} link={stay.link} />
               </p>
               <div className="stay-row-actions">
                 {usable && (

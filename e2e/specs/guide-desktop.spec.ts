@@ -94,6 +94,25 @@ test("the guide on a desktop: top bar, two columns, the business page and the ch
   const stay = await addStay(page, guide, 0);
   const link = await stayLink(page, guide, stay.id);
 
+  // FR-009: «Español» in the bar from 1200 px and «ES» below it, with room beside the long name.
+  const bar = await guestPage(browser, 1200, 900);
+  for (const width of [1024, 1199, 1200]) {
+    await bar.setViewportSize({ width, height: 900 });
+    await bar.goto(link);
+    await expect(bar.locator(".bar-lang-name")).toBeVisible({ visible: width >= 1200 });
+    await expect(bar.locator(".bar-lang-code")).toBeVisible({ visible: width < 1200 });
+    const [house, nav, actions] = [
+      await box(bar, ".bar-house"),
+      await box(bar, ".topnav"),
+      await box(bar, ".bar-actions"),
+    ];
+    expect(house.x + house.width, `the name at ${width} px`).toBeLessThanOrEqual(nav.x);
+    expect(nav.x + nav.width, `the destinations at ${width} px`).toBeLessThanOrEqual(actions.x);
+    expect(actions.x + actions.width).toBeLessThanOrEqual(width);
+    expect(house.width, `the name's room at ${width} px`).toBeGreaterThan(120);
+  }
+  await bar.context().close();
+
   for (const width of [1024, 1440]) {
     const guest = await guestPage(browser, width, 900);
     await guest.goto(link);

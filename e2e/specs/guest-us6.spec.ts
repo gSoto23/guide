@@ -28,5 +28,5 @@ test("quickstart 6: counts", async ({ page, browser }) => {
 
   await page.goto(`/es/properties/${guide.propertyId}/share`);
   await expect(page.getByText("3 aperturas en 30 días")).toBeVisible();
-  await expect(page.locator(".stay-row-state")).toContainText(/Abierto\s*en 1 dispositivo/);
+  await expect(page.locator(".stay-row-state")).toContainText(/Abierto\s*Abierto el \d+ [a-z]+ · 1 dispositivo · códigos sin ver/);
 });

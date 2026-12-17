@@ -187,7 +187,9 @@ waiting to be deleted reads that, and can restore it.
 - **FR-008**: The emergency button MUST say «Emergencia» / «Emergency» wherever it said «SOS», on a
   light red pill with a contrast of 4.5:1 or more.
 - **FR-009**: On a phone the language button MUST show the globe and «ES» / «EN», and a sub-page's
-  back link the chevron alone. Both keep their full spoken names. Everything fits at 320 px.
+  back link the chevron alone. Both keep their full spoken names. Everything fits at 320 px. From
+  1200 px the button says «Español» / «English»; from 1024 to 1199 px, «ES» / «EN», so the bar fits
+  a long house name (coordinator, 2026-12-16).
 - **FR-010**: The host's preview and the public home's drawing MUST show the same bar as the guide.
 - **FR-011**: The space before «›» in guest texts MUST NOT break the line.
 
@@ -222,7 +224,8 @@ waiting to be deleted reads that, and can restore it.
 - **FR-023**: «Descargar QR» MUST open PNG and SVG. «Crear un enlace nuevo» MUST be in the «…» menu,
   with today's confirmation.
 - **FR-024**: A stay row MUST show dates, guest's first name and channel, its state, «Copiar enlace»,
-  «Mensaje» and «…». The stay link shows only where it shows today.
+  «Mensaje» and «…». The stay link shows only where it shows today. For an opened link, a line says
+  the day a guest first opened it, the devices and the codes seen.
 - **FR-025**: «Pedir un código de confirmación» MUST be the last row of that card, as a switch.
 - **FR-026**: The message MUST keep its full text, with the language beside its title, and the steps
   to program it in Airbnb, Booking.com and Vrbo, numbered, with the menu names used today.

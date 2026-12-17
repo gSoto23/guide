@@ -96,7 +96,7 @@ describe("«Enlace de la casa»", () => {
 describe("«Enlaces por estadía»", () => {
   it("says who stays, from where, and whether the guest opened the link", () => {
     const html = stays([
-      stay("s1", {}, { devices: 1 }),
+      stay("s1", {}, { devices: 1, firstOpenedAt: "2026-12-14T18:00:00.000Z" }),
       stay("s2", { guestName: null, channel: "Airbnb", mayBeBlock: true }),
       stay("s3", {}, { status: "not_created", lastCopiedAt: null }),
       stay("s4", {}, { status: "device_limit", devices: 5, valuesShown: 2 }),
@@ -105,13 +105,13 @@ describe("«Enlaces por estadía»", () => {
     expect(rows[0]).toContain("<strong>13–17 dic</strong>");
     expect(rows[0]).toContain("Lucas · Directo");
     expect(rows[0]).toContain("badge-success");
-    expect(rows[0]).toContain("en 1 dispositivo · códigos sin ver");
+    expect(rows[0]).toContain("Abierto el 14 dic · 1 dispositivo · códigos sin ver");
     expect(rows[1]).toContain(">Airbnb · Puede ser un bloqueo<");
     expect(rows[1]).toContain("Sin abrir");
     expect(rows[1]).not.toContain("stay-row-detail");
     expect(rows[2]).toContain("enlace sin copiar");
     expect(rows[3]).toContain("Límite de dispositivos");
-    expect(rows[3]).toContain("en 5 dispositivos · códigos vistos 2 veces");
+    expect(rows[3]).toContain(">5 dispositivos · códigos vistos 2 veces<");
   });
 
   it("names each button with its stay, and keeps the link itself for after the identity step", () => {

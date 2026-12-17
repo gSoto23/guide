@@ -2002,7 +2002,8 @@
         "revoked": "Revocado",
         "ended": "Terminado"
       },
-      "devices": "en {count, plural, one {# dispositivo} other {# dispositivos}}",
+      "firstOpened": "Abierto el {date}",
+      "devices": "{count, plural, one {# dispositivo} other {# dispositivos}}",
       "valuesShown": "{count, plural, =0 {códigos sin ver} one {códigos vistos # vez} other {códigos vistos # veces}}",
       "locked": "Verificación en pausa hasta las {time} por intentos fallidos.",
       "copyFor": "Copiar enlace de estadía, {dates}",

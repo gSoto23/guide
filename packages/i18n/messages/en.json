@@ -2002,7 +2002,8 @@
         "revoked": "Revoked",
         "ended": "Ended"
       },
-      "devices": "on {count, plural, one {# device} other {# devices}}",
+      "firstOpened": "Opened {date}",
+      "devices": "{count, plural, one {# device} other {# devices}}",
       "valuesShown": "{count, plural, =0 {codes not viewed} one {codes viewed # time} other {codes viewed # times}}",
       "locked": "Verification paused until {time} after failed tries.",
       "copyFor": "Copy link for the stay, {dates}",
