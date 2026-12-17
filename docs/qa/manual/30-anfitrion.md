@@ -61,22 +61,27 @@ Es donde el anfitrión maneja sus casas. Pide cuenta.
 - Para qué sirve: ver de un vistazo lo de hoy y lo que está pendiente.
 - Cómo se llega: menú «Inicio».
 - Cómo funciona:
-  - Toca un cuadro: «Llegan hoy» abre «Calendario», «Por aprobar» abre «Extras», «Sin respuesta» abre «Preguntas», «Este mes» abre «Ganancias».
-  - En «Por hacer», toca una tarea para ir directo a resolverla. Muestra hasta 3 guías por terminar y luego «y N guías más por terminar».
-  - En «Llegadas y salidas», toca una estadía para abrirla.
+  - Toca un cuadro: «Llegan hoy» abre «Calendario», «Por aprobar» abre «Extras», «Sin respuesta» abre «Preguntas», «Este mes» abre «Ganancias». Debajo del número hay un dato más: la próxima llegada, cuándo vence el primer pedido, cuántas preguntas distintas hay y cuántas compras.
+  - En «Por hacer» hay hasta 5 tareas, en este orden: pedidos por aprobar, las dos preguntas más repetidas, guías por terminar o completar y tus datos de pago. Si hay más, debajo salen enlaces al resto.
+  - En «Llegadas y salidas» está lo de hoy y mañana, y el siguiente día con llegadas.
+  - En computadora, «Próximos 14 días» muestra cada casa con sus estadías. Toca una para abrirla.
+  - En «Tus casas» salen hasta 6: cómo va su guía, hasta cuándo está ocupada y cuántas veces abrieron la guía este mes.
   - En «Primeros pasos», toca lo que falta. En una cuenta nueva sale arriba; cuando ya hay una guía publicada, al final. Desaparece cuando todo está hecho.
 - Datos que muestra y de dónde vienen:
-  - llegadas y salidas de hoy y mañana → calendario (iCal) y estadías que escribe el anfitrión
+  - llegadas, salidas y «Próximos 14 días» → calendario (iCal) y estadías que escribe el anfitrión
   - «Por aprobar» → actividad de huéspedes (pedidos de extras)
   - «Sin respuesta» → actividad de huéspedes (chat, últimos 90 días)
   - «Este mes» (₡, solo dueño o administrador) → red de comercios, calculado por Guidesk
-  - «Primeros pasos» → calculado por Guidesk
+  - «Guía al N %» y «Primeros pasos» → calculado por Guidesk
 - Solo lectura: todo. Aquí no se cambia nada.
 - Qué probar:
-  - Agregar una estadía a mano con llegada hoy, en el «Calendario» de una casa → sube «Llegan hoy» y sale en «Llegadas y salidas» con «Llega».
+  - Agregar una estadía a mano con llegada hoy, en el «Calendario» de una casa → sube «Llegan hoy» y sale en «Llegadas y salidas» con «Llega» y el nombre del huésped.
   - Aprobar un pedido pendiente en «Extras» y volver → «Por aprobar» baja en 1.
+  - Tocar «Responder» en una pregunta → abre «Preguntas» en esa misma pregunta.
+  - Abrir Casa Brisa, volver y ver «Tus casas» → dice «Guía al N %», y en «Por hacer» sale «Completar la guía de Casa Brisa».
   - Sin nada pendiente → «Por hacer» dice «Todo al día.».
   - Entrar como «Invitado» → no se ve el cuadro «Este mes» ni la tarea «Agregar tus datos de pago».
+- Cuidado: una estadía que «Puede ser un bloqueo» no cuenta en «Llegan hoy».
 
 ## Propiedades
 
@@ -202,6 +207,8 @@ Es donde el anfitrión maneja sus casas. Pide cuenta.
 Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Calendario», «Extras», «Compartir» y «Ajustes». «Calendario» abre el calendario general con esa casa ya elegida; debajo del mes están sus estadías y sus calendarios conectados.
 
 ![Editor de la guía de Casa Demo Completa](../img/guia-editor-d.jpg)
+
+![Resumen de Casa Demo Completa](../img/resumen-d.jpg)
 
 ### Resumen de la casa
 - URL: `/es/properties/<casa>`
@@ -420,31 +427,35 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Tocar «Ocultar» → dice «Oculto» y ya no sale en la guía.
 - Cuidado: los cambios llegan al huésped en menos de un minuto, **sin publicar**. Si marcas «Confirmar automáticamente…», los pedidos quedan aprobados sin que los veas.
 
-### Compartir la guía
+![Compartir: el enlace de la casa y los de cada estadía](../img/compartir-d.jpg)
+
+### Compartir
 - URL: `/es/properties/<casa>/share`
 - Para qué sirve: obtener el enlace, el QR y los mensajes para tus huéspedes.
 - Cómo se llega: casa → pestaña «Compartir».
 - Cómo funciona:
-  - Copia el enlace general con «Copiar enlace», o ábrelo con «Abrir como huésped».
-  - Baja el QR: «Descargar SVG», «Descargar PNG» o «Imprimir póster».
-  - Copia el «Mensaje programado para cada reserva» en español o inglés.
-  - En «Estadías: enlaces que muestran los códigos», toca «Copiar enlace de estadía».
-  - Con «Mensaje de estadía» → «Preparar mensaje» armas el texto para el chat de la reserva.
-  - Si quieres más seguridad, marca «Pedir un código de confirmación».
+  - En «Enlace de la casa», toca «Copiar enlace», o «Ver como huésped» para abrirlo. Es el mismo para todos.
+  - Baja el QR con «Descargar QR» (PNG o SVG), o toca «Imprimir póster».
+  - En «…» está «Crear un enlace nuevo».
+  - En «Enlaces por estadía», toca «Copiar enlace» en la reserva. En su «…» están «Crear enlace nuevo» y «Revocar».
+  - Con «Mensaje» → «Preparar mensaje» armas el texto para el chat de esa reserva.
+  - Si quieres más seguridad, prende «Pedir un código de confirmación».
+  - En «Mensaje para cada reserva», cópialo en español o inglés. Al lado están los pasos para programarlo en Airbnb, Booking.com y Vrbo.
 - Datos que muestra y de dónde vienen:
   - enlaces, QR y mensajes → calculado por Guidesk
   - estadías → calendario (iCal) o lo escribe el anfitrión
-  - aperturas, dispositivos y códigos vistos → actividad de huéspedes
+  - «Sin abrir» o «Abierto», con el día, los dispositivos y los códigos vistos → actividad de huéspedes
 - Solo lectura: los textos de los mensajes (se copian; se cambian al pegarlos). El invitado no ve la lista de estadías ni puede crear enlaces nuevos.
 - Qué probar:
   - Sin guía publicada → «Publica la guía para compartirla…» y el botón «Ir a la guía».
-  - Tocar «Abrir como huésped» → abre la guía con los códigos bloqueados.
-  - Tocar «Copiar enlace de estadía» → pide confirmar y dice «Enlace de estadía copiado». Al abrirlo el día de llegada, se ven los códigos.
+  - Tocar «Ver como huésped» → abre la guía con los códigos bloqueados.
+  - Tocar «Copiar enlace» en una estadía → pide confirmar y dice «Enlace copiado». Al abrirlo el día de llegada, se ven los códigos.
+  - Abrir ese enlace como huésped y recargar «Compartir» → pasa de «Sin abrir» a «Abierto», con la fecha y «1 dispositivo».
   - Tocar «Revocar» en el menú de una estadía → el estado pasa a «Revocado» y ese enlace deja de mostrar códigos.
   - Prender «Pedir un código de confirmación» → al copiar el enlace sale «Código de confirmación: …» (6 letras o números).
 - Cuidado:
   - «Crear un enlace nuevo» **apaga el enlace y los QR ya impresos**. No se puede deshacer.
-  - «Copiar enlace de estadía», «Crear enlace nuevo» de una estadía y «Preparar mensaje» piden confirmar identidad.
+  - Copiar el enlace de una estadía, «Crear enlace nuevo» y «Preparar mensaje» piden confirmar identidad.
   - «Incluir los códigos de acceso» queda en el registro.
   - El enlace de estadía muestra códigos desde las 00:00 del día de llegada hasta 2 horas después de la salida, en máximo 10 dispositivos.
   - 5 códigos de confirmación malos en 15 minutos pausan el enlace y llega un correo a dueños y administradores.
@@ -632,30 +643,35 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Abrir la dirección como «Invitado» → «Solo los dueños y administradores del espacio ven las ganancias.».
 - Cuidado: usa datos de prueba en staging, no tu cuenta real. Guardar manda un correo al dueño. El pago mínimo es ₡5 000; si no se llega, pasa al mes siguiente.
 
+![Analítica: cuánto usan la guía y qué compran](../img/analitica-d.jpg)
+
 ### Analítica
 - URL: `/es/analytics`
 - Para qué sirve: ver cuánto usan tus huéspedes la guía y qué compran.
 - Cómo se llega: menú «Analítica» (en el teléfono, «Más» → «Analítica»), o «Ver analítica» en una casa.
 - Cómo funciona:
-  - Elige «Propiedad» y «Periodo»: 7, 30 o 90 días.
-  - Toca «Ver como tabla» para ver los números del gráfico.
-  - Toca «Ver en Preguntas ›» para contestar lo que faltó.
+  - Al lado del título, elige la casa y 7, 30 o 90 días.
+  - Mira los cuatro cuadros: «Aperturas de la guía», «Estadías que la abrieron», «Preguntas respondidas» y «Tus ganancias».
+  - En la gráfica, pasa el mouse, el dedo o las flechas del teclado para ver el número de cada día. «Ver como tabla» los muestra todos.
+  - En «Sobre qué preguntan», toca «Ver los N temas» para ver el resto.
+  - Toca «N sin respuesta» para ir a «Preguntas», o «Ver pedidos» para ir a «Extras».
 - Datos que muestra y de dónde vienen:
-  - aperturas, preguntas, temas y solicitudes → actividad de huéspedes
+  - aperturas, preguntas, temas y «Extras» → actividad de huéspedes
   - estadías → calendario (iCal) o lo escribe el anfitrión
-  - «Compras», «Ventas en la red», «Ahorraron», comercios → red de comercios
-  - «Tus ganancias» (no la ve el invitado) → calculado por Guidesk
+  - «Red de comercios» y «Donde más compran» → red de comercios
+  - «Tus ganancias» (el invitado ve «Compras en la red») → calculado por Guidesk
 - Solo lectura: todo.
 - Qué probar:
-  - Cambiar a «Últimos 7 días» → cambian los números y la dirección; al recargar, el filtro sigue.
-  - Abrir la guía como huésped y volver → sube la apertura de hoy («Hoy (parcial)»).
+  - Cambiar a «7 días» → cambian los números y la dirección; al recargar, el filtro sigue.
+  - Abrir la guía como huésped y volver → sube la apertura de hoy («Hoy, parcial»).
   - Elegir una casa sin datos → «Nadie abrió la guía en este periodo.».
-  - Entrar como «Invitado» → no sale «Tus ganancias».
+  - Entrar como «Invitado» → no sale «Tus ganancias», sino «Compras en la red».
 
 ## Ajustes de la cuenta
 
 ![Las secciones de «Ajustes»](../img/ajustes-m.jpg)
 ![Contactos y avisos](../img/contactos-m.jpg)
+![Seguridad](../img/seguridad-m.jpg)
 
 ### Ajustes
 - URL: `/es/settings`
@@ -671,7 +687,7 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
 - Qué probar:
   - Entrar como dueño → salen las 7 secciones.
   - Entrar como «Invitado» → no salen «Plan» ni «Equipo». Si escribe la dirección: «No tienes acceso a esta sección.».
-  - Con el espacio de trabajo por eliminarse → sale el aviso con «Restaurarlo en Espacio de trabajo».
+  - Con el espacio de trabajo por eliminarse → «Este espacio de trabajo se va a eliminar», con la fecha y «Restaurar espacio de trabajo». Sale también en «Inicio».
 
 ### Asistente
 - URL: `/es/settings/assistant`
@@ -786,7 +802,7 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
 - Cómo funciona:
   - «Nombre» → «Cambiar» → «Guardar» (hasta 80 letras).
   - «Transferir la propiedad» a un administrador.
-  - «Salir», si no eres el dueño.
+  - «Salir», si no eres el dueño. Pregunta «¿Salir de …?» antes de sacarte.
   - «Eliminar el espacio de trabajo»: escribe su nombre y toca «Eliminar espacio de trabajo».
 - Datos que muestra y de dónde vienen:
   - nombre → lo escribe el anfitrión
@@ -832,6 +848,7 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
   - Toca «Agregar passkey» y sigue los pasos de tu teléfono o navegador.
   - En «App de autenticación», toca «Activar», agrega la clave en tu app, guarda los códigos de recuperación y escribe los 6 dígitos.
   - En «Sesiones abiertas» están este dispositivo y el más reciente; «Ver las N restantes» muestra los demás. Toca «Cerrar» en uno, o «Cerrar las demás».
+  - Agregar una passkey y cerrar sesiones piden «Confirma que eres tú» si entraste o confirmaste hace más de 10 minutos. Ver la lista no pide nada.
   - Abajo salen los últimos movimientos. Toca «Ver todo el registro» para ver el resto.
 - Datos que muestra y de dónde vienen:
   - passkeys → lo agrega el anfitrión
@@ -839,7 +856,8 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
 - Solo lectura: los datos de cada dispositivo.
 - Qué probar:
   - Agregar una passkey, salir y entrar con ella → entra sin código por correo.
-  - Entrar desde otro navegador → sale un dispositivo más; al cerrarlo, allá pide entrar otra vez.
+  - Entrar desde otro navegador → sale un dispositivo más. Al cerrarlo dice «Cerramos la sesión de …» y allá pide entrar otra vez.
+  - Esperar más de 10 minutos y cerrar una sesión → pide «Confirma que eres tú». Con «Cancelar» no se cierra nada.
   - Quitar una passkey → pregunta antes de quitarla.
   - Activar la app de autenticación → dice «Activada» y ya no sale el botón «Activar».
 - Cuidado: cada cambio de passkey o app manda un correo. Guarda los códigos de recuperación: se muestran solo al activar. Entrar desde un dispositivo nuevo también manda un correo.
@@ -857,6 +875,7 @@ Toda casa tiene estas pestañas: «Resumen», «Guía», «Vista previa», «Cal
 - Qué probar:
   - Ver un código de la casa y volver aquí → sale «Dato protegido visto» en «Este espacio de trabajo».
   - Copiar un enlace de estadía y volver → sale «Enlace de estadía copiado».
+  - Agregar una passkey y abrir «Mi cuenta» → sale «Passkey agregada», con el navegador y el lugar aproximado si se conoce.
   - Entrar como «Invitado» → «Solo el dueño y los administradores ven el registro del espacio de trabajo.».
 
 ## Direcciones viejas que solo redirigen

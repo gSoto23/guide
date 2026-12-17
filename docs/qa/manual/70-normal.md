@@ -56,6 +56,7 @@ Lo que escribe la inteligencia artificial en la guía queda «Por revisar» y no
 
 | Dónde | Qué pasa |
 |---|---|
+| «Inicio», en una demo nueva | Las tres guías dicen «Guía completa» hasta que abres cada casa una vez. Después salen los valores reales: Casa Brisa y Loft Escazú no están completas |
 | Guía → «Versiones» | Después de la fecha falta el nombre de quien publicó, si entró con código y no con Google |
 
 ## Revísalas con atención

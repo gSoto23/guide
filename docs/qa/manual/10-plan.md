@@ -45,7 +45,7 @@ Usa el espacio «Demo · Guidesk» (o «Demo · Guidesk 2»).
 
 | # | Haz esto | Debe pasar | Tel | PC |
 |---|---|---|---|---|
-| 2.1 | Abre «Inicio» | Ves llegadas, pedidos por aprobar, preguntas y ganancias del mes | ☐ | ☐ |
+| 2.1 | Abre «Inicio» | Ves llegadas, pedidos por aprobar, preguntas y ganancias del mes, lo que falta por hacer y tus tres casas | ☐ | ☐ |
 | 2.2 | En Casa Brisa → «Calendario», baja y agrega una estadía a mano en días libres | Sale en «Próximas estadías» y en su mes, sin recargar | ☐ | ☐ |
 | 2.3 | En «Calendario», pasa de mes con las flechas | Las flechas no se mueven de lugar y aparece «Hoy» | ☐ | ☐ |
 | 2.4 | Filtra por «Casa Demo Completa» | Solo quedan sus estadías | ☐ | ☐ |
@@ -69,7 +69,7 @@ Usa el espacio «Demo · Guidesk» (o «Demo · Guidesk 2»).
 | 3.7 | Toca «Publicar» → «Publicar ahora» | «Publicaste la versión 1. Los huéspedes ya la ven.» | ☐ | ☐ |
 | 3.8 | Cambia un texto sin publicar y abre «Vista previa» | El cambio sale en «Borrador» y no en «Publicada» | ☐ | ☐ |
 | 3.9 | En «Más» → «Traducciones», revisa el inglés | Cada texto tiene traducción o dice «Traduciendo…» | ☐ | ☐ |
-| 3.10 | En «Compartir», descarga el QR y escanéalo | Abre la guía de tu casa | ☐ | ☐ |
+| 3.10 | En «Compartir», toca «Descargar QR», baja uno y escanéalo | Abre la guía de tu casa | ☐ | ☐ |
 | 3.11 | En «Ajustes» → «Equipo» → «Invitar», invita a otro socio como «Invitado» | Le llega un correo y puede entrar | ☐ | ☐ |
 | 3.12 | Que esa persona busque «Ganancias», «Plan» y los códigos | No los ve | ☐ | ☐ |
 | 3.13 | Elimina la casa «Prueba» y luego restáurala | Sale en «Propiedades eliminadas» y vuelve a la lista | ☐ | ☐ |
@@ -89,7 +89,7 @@ Abre el enlace de la propiedad de Casa Demo Completa en una ventana de incógnit
 | 4.4 | Cambia a «English» dentro de una sección | Sigues en esa sección, en inglés | ☐ | ☐ |
 | 4.5 | Abre «Extras» | Ves los servicios sin «Pedir». El masaje no aparece: está escondido | ☐ | ☐ |
 | 4.6 | Abre «Beneficios» y mueve la barra de 10 km a «Todo el país» | Salen más comercios, del más cercano al más lejano | ☐ | ☐ |
-| 4.7 | Toca «SOS», arriba | Ves el 911, la dirección y la clínica. No llames | ☐ | ☐ |
+| 4.7 | Toca «Emergencia», arriba | Ves el 911, la dirección y la clínica. No llames | ☐ | ☐ |
 | 4.8 | Cambia una letra del enlace | «Esta guía no está disponible», sin el nombre de la casa | ☐ | ☐ |
 
 ## Ruta 5. Huésped con el enlace de estadía

@@ -16,7 +16,7 @@ Guidesk tiene tres partes y las tres se prueban aquí:
 2. Avísale a quien te mandó esta guía que ya entraste. Con eso te crea la demo.
 3. Agrega una passkey en «Ajustes» → «Seguridad» → «Agregar passkey». Es tu huella, tu cara o el PIN del equipo. **La demo tiene tres casas, y con tres casas Guidesk la exige** para ver códigos, copiar enlaces de estadía o invitar gente.
 4. Cuando la demo esté lista, toca el nombre del espacio, arriba, y elige **«Demo · Guidesk»**. Puede llamarse «Demo · Guidesk 2» si ya tuviste otra; la vieja dice «por eliminarse» en la lista. Si ves todo vacío o «Este espacio de trabajo se va a eliminar», estás en otro espacio: cámbialo ahí mismo.
-5. Abre «Casa Demo Completa» → «Compartir». Copia el enlace de la propiedad y, más abajo, el enlace de la estadía en curso. Son los dos enlaces que usarás como huésped.
+5. Abre «Casa Demo Completa» → «Compartir». Copia el enlace de la propiedad y, más abajo, en «Enlaces por estadía», el de la estadía en curso. Son los dos enlaces que usarás como huésped.
 
 ## Qué trae tu demo
 
