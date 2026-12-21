@@ -126,11 +126,12 @@ pnpm dev
   so run `pnpm --filter @guidesk/guide build` after changing it. `GUIDE_FIXTURES=true` serves a
   fictional guide at `/g/demoguidedemoguidedemoguid/es` for design and Lighthouse work.
 - Emails, including sign-in codes: Mailpit at `http://localhost:8025`.
-- Demo data: staff make a demo workspace for a verified account in the admin portal («Cuentas»).
-  It has three houses (Casa Demo Completa is the complete test house), the shared demo network of six
-  businesses with purchases, bookings, statements and a paid payout, and 45 photos processed like
-  a host's, so the worker must be running. Demo rows carry a `demo` mark and stay out of real
-  totals, billing, payouts and emails (spec 031b); production refuses the command.
+- Test data (spec 039): every house sees one network, with no demo mode. The seed fills a stage
+  for three existing, verified accounts: a host's workspace of three houses (Casa Prueba Completa
+  is the complete test house) and a network of six businesses with purchases, bookings,
+  statements and a paid payout, the business account owning one of them. Its photos, video and
+  PDF are processed like a host's, so the worker must be running. The reset empties the stage but
+  one staff account. Both refuse production; see the two commands below.
 - Google sign-in needs a development OAuth client in `GOOGLE_CLIENT_ID` and
   `GOOGLE_CLIENT_SECRET`; email codes and passkeys work without it.
 
@@ -143,7 +144,8 @@ pnpm dev
 | `pnpm test:integration` | API and database tests against a disposable PostgreSQL (Testcontainers; needs Docker) |
 | `pnpm lint:rls` | Fails if a tenant table lacks forced row-level security |
 | `pnpm --filter @guidesk/db report:pilot -- --from YYYY-MM-DD [--to YYYY-MM-DD] [--json]` | The founder's pilot metrics (PRD §8) for a sign-up cohort, aggregates only (feature 010); needs `DATABASE_URL` with the migration user |
-| `pnpm --filter @guidesk/db staff:grant -- --email <address>` | Gives an account the Guidesk staff role for the admin portal (spec 027), where plans, top-ups and demo accounts are managed; `staff:revoke` removes it; needs `DATABASE_URL` with the migration user |
+| `pnpm --filter @guidesk/db staff:grant -- --email <address>` | Gives an account the Guidesk staff role for the admin portal (spec 027), where plans and top-ups are managed; `staff:revoke` removes it; needs `DATABASE_URL` with the migration user |
+| `pnpm --filter @guidesk/api seed -- --host <address> --business <address> --staff <address>` | Fills a test stage (spec 039): the host and business accounts must be verified and free, the staff one staff. Prints the stage, the houses with plans and scores, and counts. Refuses production and a seeded stage; on AWS, `scripts/aws-task.sh <stage> seed …` |
 | `pnpm --filter @guidesk/worker reset -- --stage <name> --keep-sha256 <hex> (--dry-run \| --confirm <text>)` | Empties a test stage but one verified staff account, named by the SHA-256 of its lower-case email (spec 040 Part C): every table but the admin log and the network's settings, the queued jobs, and the files under `uploads/`, `transcripts/` and `media/`. The dry run counts and prints the `--confirm` text; the real run refuses if the counts moved by more than 10 % or 50. Refuses production. On AWS: `scripts/aws-task.sh <stage> reset …`, with the worker service scaled to 0 first |
 | `pnpm test:e2e` | Playwright end-to-end and accessibility tests (needs the running stack) |
 | `scripts/e2e-ci.sh` | What the CI `e2e` job runs: migrates, starts the built API, worker, guide and portal, and runs each spec file with the rate-limit counters cleared in between. Needs PostgreSQL, Mailpit and `pnpm build` with `API_PROXY_URL`; ports and URLs come from the environment (see the job in `.github/workflows/ci.yml`) |

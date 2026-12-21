@@ -38,8 +38,8 @@ Decisions made in this spec, where the brief left room:
 
 - **The demo flag protects nothing in production.** Production refuses demo accounts, so no row
   there carries the flag and every demo filter is a no-op. On staging the flag keeps the old demo
-  rows out of the worker's mail and billing; the order of deploy and reset is the coordinator's
-  question 1 (pending).
+  rows out of the worker's mail and billing. The founder requires no window where the worker treats
+  them as real; how is the coordinator's question R1 (pending).
 - **The seed grants no role.** The staff email must already belong to a staff account, given with
   the existing staff command; the seed refuses otherwise. Granting stays in one audited place.
 - **Nobody else is a member of anything.** Seeded houses and businesses beyond the three emails have
@@ -47,10 +47,13 @@ Decisions made in this spec, where the brief left room:
 - **WhatsApp bookings in the seed**: every seeded business starts with bookings off; the business
   account turns them on with its own number (the coordinator's question 2, recommended option;
   pending). Seeded booking history stays.
-- **«Sin foto» is a label, not an alert** in staff's lists (the coordinator's question 4,
-  recommended option; pending).
-- **The reset keeps sign-in accounts, passkeys and staff roles by default**; deleting them too
-  takes an explicit option. Uploaded files stay in the bucket: no row points to them afterwards.
+- **«Sin foto» is a label, not an alert** in staff's lists: a purchase without a photo is listed in
+  «Por revisar» like any other unreviewed purchase, with its label (the founder, 2026-12-21).
+- **The reset keeps the admin log** (pending question R3): the log refuses deletes by design, and a
+  removed account's lines keep no staff member, as after any account deletion.
+- **Uploaded files, the window and the seed's accounts after a reset** are the coordinator's
+  questions R2, R4 and R1 (pending): the API's role may neither list nor delete files, the worker's
+  may delete but not list them; the seed needs host and business accounts that the reset removes.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -272,7 +275,7 @@ they don't, at any width.
   the correction may add a photo.
 - **FR-032**: Staff's invoice review and purchases list MUST show «Sin foto» for a purchase that
   has none, apart from «La foto no está disponible» for a rejected or purged photo; the purchase
-  stays in every list and its review works. «Sin foto» is not an alert (pending question 4).
+  stays in every list, «Por revisar» included, and its review works. «Sin foto» is not an alert.
 - **FR-033**: SEC-23, spec 029, spec 033, spec 033b, ADR-0013 and the risk register MUST say the
   photo is optional and what that costs; the risk row in `docs/product/business-model.md` is the
   coordinator's to change (pending question 3).

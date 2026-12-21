@@ -538,8 +538,21 @@ describe("corrections and cancellations (FR-020, AC-SEC-007)", () => {
       ).rows[0]!.photo;
     expect(await stored()).toBeNull();
 
-    // Staff see it in every list, with «Sin foto» and no photo link (FR-032).
+    // Staff see it in every list, with «Sin foto» and no photo link (FR-032), and «Facturas por
+    // revisar» lists it like any other purchase still to review.
     const staff = (await staffAccount(ctx, db, { passkey: true })).cookie;
+    const toReview = await adminCall(
+      ctx,
+      staff,
+      "GET",
+      `/purchases?tab=invoices&businessId=${picanteria}`,
+    );
+    expect(toReview.statusCode, toReview.body).toBe(200);
+    expect(
+      toReview
+        .json<{ items: { id: string; hasPhoto: boolean; review: string }[] }>()
+        .items.find((item) => item.id === view.purchaseId),
+    ).toMatchObject({ hasPhoto: false, review: "pending" });
     const detail = await adminCall(ctx, staff, "GET", `/purchases/${view.purchaseId}`);
     expect(detail.statusCode, detail.body).toBe(200);
     expect(detail.json<{ hasPhoto: boolean; photo: unknown }>()).toMatchObject({
