@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { costaRicaDay, seedRequest } from "../helpers/extras";
 import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
-import { expectFitsEverywhere } from "../helpers/layout";
+import { expectFitsEverywhere, expectFullTileRows } from "../helpers/layout";
 import { expectNoViolationsAtBothSizes } from "../helpers/staff";
 
 /**
@@ -77,6 +77,8 @@ test("Inicio: the landing page with today's arrivals and the first steps", async
     const [stayFact, opens] = facts as [(typeof facts)[0], (typeof facts)[0]];
     if (opens.y > stayFact.y + 4) expect(opens.x, `${width} px`).toBeCloseTo(stayFact.x, 0);
   }
+  // Spec 039 FR-040: the four cards make one row or two and two, never three and one.
+  await expectFullTileRows(page, tiles);
   await page.setViewportSize({ width: 1280, height: 900 });
   await expect(strip.getByRole("listitem").getByRole("link")).toHaveAttribute(
     "href",

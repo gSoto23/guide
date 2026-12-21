@@ -3,7 +3,7 @@ import { addMember, ANALYTICS_PLACE, readyPlace, seedBusiness } from "../helpers
 import { querySql, runSql } from "../helpers/db";
 import { addStay, publishGuide, signIn, uniqueEmail } from "../helpers/guest";
 import { businessIdOf, seedPurchase } from "../helpers/provider";
-import { expectFitsEverywhere } from "../helpers/layout";
+import { expectFitsEverywhere, expectFullTileRows } from "../helpers/layout";
 import { PORTAL_URL } from "../helpers/urls";
 
 /**
@@ -132,6 +132,8 @@ test("Analítica: the guide's value and the network, filters and roles (T014)", 
   ).toHaveAttribute("href", "/es/questions");
   await expect(tile(page, "Tus ganancias").locator(".stat-tile-value")).toHaveText("₡600");
   await expect(tile(page, "Tus ganancias")).toContainText("3 compras en la red");
+  // Spec 039 FR-040: the four cards make one row or two and two, never three and one.
+  await expectFullTileRows(page, page.locator(".analytics .stat-tiles").first());
 
   // Spec 038 FR-030: one day at a time on the chart, with the keyboard too; the table on request.
   const chart = page.getByRole("slider", { name: "Día de la gráfica" });

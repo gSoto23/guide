@@ -9691,6 +9691,31 @@ a.stat-tile-body:hover {
   .stat-tiles-roomy .stat-tile-value {
     font-size: 1.6875rem;
   }
+
+  /* Spec 039 FR-040: four tiles make one row or two full rows, never three and one. A track is a
+     quarter of the row while a quarter is at least 12rem, else a half: the last term is negative
+     above that width and huge below it. The 0.1px keeps rounding from losing a track. */
+  .stat-tiles:has(> .stat-tile:nth-child(4):last-child) {
+    --tiles-gap: var(--space-3);
+    gap: var(--tiles-gap);
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(
+        max(
+          calc((100% - 3 * var(--tiles-gap)) / 4 - 0.1px),
+          min(
+            calc((100% - var(--tiles-gap)) / 2 - 0.1px),
+            calc((48rem + 3 * var(--tiles-gap) - 100%) * 999)
+          )
+        ),
+        1fr
+      )
+    );
+  }
+
+  .stat-tiles-roomy:has(> .stat-tile:nth-child(4):last-child) {
+    --tiles-gap: var(--space-4);
+  }
 }
 
 /* List-detail (R10): under 1024 px the list and the detail are separate views; from 1024 px both
