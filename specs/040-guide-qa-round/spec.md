@@ -17,6 +17,7 @@ says go, so the round has two reviews in all.
 |---|---|---|---|
 | A | 9 | On an iPhone, a sheet opens without a box around its ✕, and a saved copy shows its map once the phone is online | 023 FR-006; 026 FR-006; 036b FR-036 |
 | B | follow-up of 038 | The guest API drops `links.directions`, which nothing reads since 038 | 038 research R2 |
+| C | 4 (reset) | A command empties a test stage but one staff account, moved here from 039 US3 | 039 US3, FR-020 to FR-023 |
 
 ## Part A: sheets on a phone
 
@@ -89,6 +90,51 @@ is online, so the map loads under the address, as it does in a sheet.
 - **FR-B02**: The contract, the API, its test and the guide's fixture MUST lose the field in the
   same PR (plan §2.2).
 
+## Part C: empty a test stage with one command
+
+The coordinator's answer R1 (2026-12-21) moves the reset from PR B to this PR. This PR's code still
+skips the old demo rows, so the order closes the window in which a new worker would treat them as
+real: this PR merges and deploys, the coordinator runs the reset just before PR B merges, PR B
+lands on an empty stage, then the coordinator runs the seed. The demo flag's removal and migration
+0069 stay in PR B. The coordinator runs it on staging, nobody else.
+
+### User Story 3: Empty a test stage (Priority: P1)
+
+Before seeding, the coordinator empties a test stage. One account stays, a verified staff account
+given by email, with its sign-in methods, passkeys and staff role; everything else goes, the
+uploaded files included. A dry run counts first and changes nothing.
+
+**Acceptance Scenarios**:
+
+1. **Given** a stage with data, **When** the reset runs with the stage's own name and the kept
+   account's email, **Then** every other account and every workspace, house, guide, stay,
+   business, access, code, purchase, statement, payout, session, security event and message is
+   gone; the kept account, its sign-in methods, passkeys and staff role remain, and so does the
+   admin log.
+2. **Given** the same stage, **When** the dry run runs, **Then** it prints what the reset would
+   delete per table and nothing changes.
+3. **Given** the production stage, a stage name that doesn't match the stage it runs on, no stage
+   name, or a kept email whose account is missing, unverified or not staff, **When** the reset
+   starts, **Then** it stops before touching anything.
+4. **Given** a reset that fails halfway, **When** it stops, **Then** nothing was deleted.
+
+### Requirements
+
+- **FR-C01**: A reset command MUST delete a stage's data in one transaction, users included. It
+  keeps one account, given by email, with its sign-in methods, passkeys and staff role, the admin
+  log and its guard (R3) and the network's settings row. It never deletes the migrations' record.
+- **FR-C02**: The reset MUST refuse production, a deployed stage that doesn't name itself, a run
+  whose typed stage name differs from the stage it runs on, and a kept account that is missing,
+  unverified or not staff.
+- **FR-C03**: The reset MUST print what it deleted, as table names and row counts only, never the
+  kept email. Its dry run prints the same counts and changes nothing.
+- **FR-C04** (design with the auditor first, R2): the reset also deletes every uploaded file, runs
+  as a one-off task of the worker, whose list permission covers only the two buckets and exists on
+  non-production stages only. The dry run counts files per prefix and says whether a bucket keeps
+  old versions of deleted objects.
+- **FR-C05** (design with the auditor first): the real run needs a separate, explicit confirmation
+  flag, and refuses when the counts changed a lot since the dry run.
+
 ## Edge Cases
 
 - A sheet without a title: none exists today. The helper focuses nothing extra then, and the
@@ -104,6 +150,8 @@ is online, so the map loads under the address, as it does in a sheet.
   sheet opens and that Tab reaches «Cerrar» with a round ring.
 - **SC-003**: A saved copy served while online shows the map frame on the «Llegada» page.
 - **SC-004**: No code, type or fixture names `links.directions` after this PR.
+- **SC-005**: After a reset, zero rows remain outside the kept account's own rows, the admin log,
+  the network's settings and the migrations' record.
 
 ## Assumptions
 

@@ -32,6 +32,13 @@
   `apps/api/src/benefits/benefits-read.service.ts`, `apps/api/test/integration/guest-benefits.test.ts`
   and `apps/guide/src/fixtures/guide.ts`; note the removal in 038's contract and research
 
+## Phase 4b: Part C, the stage reset (moved from 039)
+
+- [x] T011 [US3] `packages/db/src/stage-reset.ts`, `packages/db/src/cli/reset.ts`, the `reset`
+  script, and `packages/db/test/integration/stage-reset.test.ts` (6 of 6 on this branch's schema)
+- [ ] T012 [US3] Design of FR-C04 and FR-C05 to the auditor; build after its review
+- [ ] T013 [US3] `scripts/aws-task.sh` runs the reset as a worker task; README command row
+
 ## Phase 5: Polish
 
 - [x] T008 Re-check in the iOS Simulator: no box around the ✕; the keyboard path in Chromium
