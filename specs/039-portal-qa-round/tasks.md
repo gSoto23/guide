@@ -56,7 +56,7 @@
 
 ## Phase 7: Polish
 
-- [ ] T032 Run the fast gates, knip and the budgets; run the changed areas' browser tests in Linux Chromium
+- [X] T032 Run the fast gates, knip and the budgets; run the changed areas' browser tests in Linux Chromium
 - [X] T033 Update the docs that describe the demo (docs/plans, docs/architecture, the specs' notes) and the partner manual's notes in the shared notes
 
 ## Dependencies

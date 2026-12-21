@@ -63,10 +63,10 @@ test("a purchase with photo and location, Mis puntos, correction and cancellatio
   await expect(caja.getByText(code)).toBeVisible();
   await expect(caja.getByText("Ubicación lista")).toBeVisible();
 
-  // The photo and the total are required.
+  // The total is required; the photo is optional (spec 039 FR-030).
   await caja.getByRole("button", { name: "Registrar compra" }).click();
   await expect(caja.getByText("Escribe el monto.")).toBeVisible();
-  await expect(caja.getByText("Toma la foto de la factura.")).toBeVisible();
+  await expect(caja.getByText("Foto de la factura (opcional)")).toBeVisible();
 
   await caja.getByLabel("Monto total, antes del descuento").fill("18000");
   await expect(caja.getByText(/Con tu 10\s?%, el huésped paga ₡16\s200/)).toBeVisible();
