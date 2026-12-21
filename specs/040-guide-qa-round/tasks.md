@@ -22,7 +22,9 @@
 ## Phase 3: User Story 2, the saved copy's map (P2)
 
 - [x] T006 [US2] `wireMap()` in `apps/guide/src/client/guide.ts` loads frames at page load when
-  online, skipping unopened sheets
+  online, skipping unopened sheets. The browser specs run without a maps key, so no frame is drawn
+  there; checked by hand in Chromium by loading «Llegada» as the worker's saved copy (frames with
+  `data-src`) while online: the frame got its `src` and showed
 
 ## Phase 4: Part B, the old directions link
 
@@ -33,7 +35,9 @@
 ## Phase 5: Polish
 
 - [x] T008 Re-check in the iOS Simulator: no box around the ✕; the keyboard path in Chromium
-- [ ] T009 Gates: typecheck, lint, format, knip, the guide's size check, the guest-benefits API
-  test, and the changed browser specs in Linux Chromium
+- [x] T009 Gates: typecheck, lint, format, knip, the guide's size check, the guest-benefits API
+  test, and the changed browser specs in Linux Chromium (guide-v2, benefits-guide, benefits-points,
+  bookings-guest, bookings-guest-status, bookings-after, guest-requests-email, requests-whatsapp,
+  guest-us1, guest-us2, guest-us3, guest-us5, a11y, guide-preview: all pass)
 - [ ] T010 Ask the coordinator whether the founder saw «Sin conexión. Copia guardada de las …»
   when the map was missing; add a requirement here if the answer shows another cause
