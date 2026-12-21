@@ -931,7 +931,9 @@ function wireMap(): void {
       else if (!frame.hasAttribute("src")) frame.setAttribute("src", src);
     }
   };
-  if (!navigator.onLine) set(false);
+  // A saved copy the worker serves while the phone is online (the network took over 4 s) comes
+  // with `data-src` too, and no `online` event follows: its frames load now (spec 040 FR-A02).
+  set(navigator.onLine);
   window.addEventListener("online", () => set(true));
   window.addEventListener("offline", () => set(false));
 }
