@@ -1550,6 +1550,12 @@ dialog.sheet::backdrop {
   text-align: center;
 }
 
+/* Spec 040 FR-A01: the title takes focus when the sheet opens, for the screen reader; it is no
+   control, so it shows no ring. */
+.sheet-title:focus {
+  outline: none;
+}
+
 .sheet-close {
   position: relative;
   display: grid;
@@ -1562,6 +1568,12 @@ dialog.sheet::backdrop {
   color: var(--label-2);
   cursor: pointer;
   isolation: isolate;
+}
+
+.sheet-close:focus-visible {
+  /* The keyboard's ring follows the ✕'s circle (spec 040 FR-A01). */
+  border-radius: 999px;
+  outline-offset: -2px;
 }
 
 .sheet-close::before {

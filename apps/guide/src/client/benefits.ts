@@ -141,6 +141,8 @@ export interface BenefitsDeps {
   storage: Pick<Storage, "getItem" | "setItem" | "removeItem">;
   /** Closes a sheet from its ✕, the backdrop and a pull down, as the page's other sheets. */
   wireSheet: (sheet: HTMLDialogElement) => void;
+  /** Opens a sheet with its title focused, as the page's other sheets (spec 040 FR-A01). */
+  showSheet: (sheet: HTMLDialogElement) => void;
 }
 
 /** The report form's fields, by the name the API uses in `fields`. */
@@ -170,7 +172,15 @@ export function reportErrors(values: {
   return errors;
 }
 
-export function createBenefits({ publicId, lang, text, api, storage, wireSheet }: BenefitsDeps) {
+export function createBenefits({
+  publicId,
+  lang,
+  text,
+  api,
+  storage,
+  wireSheet,
+  showSheet,
+}: BenefitsDeps) {
   /** The house's time zone, from the session (stay link); the phone's otherwise. */
   let timeZone: string | undefined;
   const day = (date: string) =>
@@ -375,7 +385,7 @@ export function createBenefits({ publicId, lang, text, api, storage, wireSheet }
     button.addEventListener("click", () => {
       form.hidden = false;
       status.textContent = "";
-      sheet.showModal();
+      showSheet(sheet);
     });
     form.addEventListener("submit", (event) => {
       event.preventDefault();

@@ -471,7 +471,7 @@ function wireExtras(): void {
   if (open && note) {
     open.type = "button";
     open.hidden = true;
-    open.addEventListener("click", () => sheet?.showModal());
+    open.addEventListener("click", () => sheet && showSheet(sheet));
     note.after(open);
   }
   let state: ExtraRequests | null = null;
@@ -599,7 +599,7 @@ function wireExtras(): void {
     // «Pedir» on the list leads here with #pedir: the sheet opens once the stay can request.
     if (allowed && sheet && !sheet.open && location.hash === "#pedir") {
       history.replaceState(null, "", location.pathname + location.search);
-      sheet.showModal();
+      showSheet(sheet);
     }
   };
 
@@ -852,7 +852,20 @@ function openSheet(sheet: HTMLDialogElement): void {
       frame.setAttribute("src", frame.dataset.src ?? "");
     });
   }
+  showSheet(sheet);
+}
+
+/**
+ * Spec 040 FR-A01: a sheet opens with its title focused, not its ✕. iOS Safari draws the focus ring
+ * on a control that a script focuses after a tap, so the ✕ showed a box. The title is no control,
+ * so it shows none; a screen reader starts at the sheet's name, and Tab reaches the ✕ with its ring.
+ */
+function showSheet(sheet: HTMLDialogElement): void {
   sheet.showModal();
+  const title = sheet.querySelector<HTMLElement>(".sheet-title");
+  if (!title) return;
+  title.tabIndex = -1;
+  title.focus();
 }
 
 /** A sheet closes from its ✕, the dimmed backdrop and a pull down from the top. */
@@ -1017,7 +1030,7 @@ function start(): void {
     const to = remember();
     if (to) (go ?? ((href: string) => location.replace(href)))(to);
   }
-  const benefits = createBenefits({ publicId, lang, text, api, storage, wireSheet });
+  const benefits = createBenefits({ publicId, lang, text, api, storage, wireSheet, showSheet });
   const bookings = createBookings({ lang, text, api });
   void loadSession().then(async () => {
     countOpen();

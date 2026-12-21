@@ -117,6 +117,17 @@ test("guide v2: «Llegada» and its sheets (spec 036b US6)", async ({ page, brow
   await checkInRow.click();
   const checkIn = guest.getByRole("dialog", { name: "Check-in" });
   await expect(checkIn).toBeVisible();
+  // Spec 040 FR-A01: it opens with its title focused, which shows no ring (iOS Safari drew one on
+  // the ✕ after a tap); Tab reaches «Cerrar», whose ring follows its circle.
+  const checkInTitle = checkIn.getByRole("heading", { name: "Check-in" });
+  await expect(checkInTitle).toBeFocused();
+  expect(await checkInTitle.evaluate((title) => getComputedStyle(title).outlineStyle)).toBe("none");
+  await guest.keyboard.press("Tab");
+  const checkInClose = checkIn.getByRole("button", { name: "Cerrar" });
+  await expect(checkInClose).toBeFocused();
+  expect(await checkInClose.evaluate((close) => getComputedStyle(close).borderRadius)).toBe(
+    "999px",
+  );
   await expect(checkIn).toContainText("Entrada desde las 15:00");
   await expect(checkIn).toContainText("Acceso: caja de llaves");
   await expect(checkIn).toContainText("La caja está junto al portón verde.");

@@ -168,7 +168,8 @@ test("Benefits in the guide: links, chips, businesses and the code sheet (spec 0
   const sheet = guest.getByRole("dialog", { name: "Tu código" });
   await expect(sheet).toBeVisible();
   await expect(sheet.locator(".benefit-code [translate=no]")).toHaveText(code);
-  await expect(sheet.getByRole("button", { name: "Cerrar" })).toBeFocused();
+  // Spec 040 FR-A01: the sheet opens with its title focused, not its ✕.
+  await expect(sheet.getByRole("heading", { name: "Tu código" })).toBeFocused();
   await expectNoViolationsAtBothSizes(guest, "code sheet");
   await guest.keyboard.press("Escape");
   await expect(sheet).toBeHidden();

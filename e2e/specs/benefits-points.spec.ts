@@ -132,7 +132,8 @@ test("Mis puntos, Canjear puntos and «¿Falta una compra?» (spec 028 T049, T05
   await open.click();
   const sheet = guest.getByRole("dialog", { name: "¿Falta una compra?" });
   await expect(sheet).toBeVisible();
-  await expect(sheet.getByRole("button", { name: "Cerrar" })).toBeFocused();
+  // Spec 040 FR-A01: the sheet opens with its title focused, not its ✕.
+  await expect(sheet.getByRole("heading", { name: "¿Falta una compra?" })).toBeFocused();
   await sheet.getByRole("button", { name: "Enviar" }).click();
   const business = sheet.getByLabel("Comercio");
   await expect(business).toBeFocused();

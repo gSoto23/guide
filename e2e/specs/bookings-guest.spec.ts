@@ -91,7 +91,8 @@ test("booking through WhatsApp with the stay link, with and without the script (
   await book.click();
   const sheet = guest.getByRole("dialog", { name: `Reservar en ${soda}` });
   await expect(sheet).toBeVisible();
-  await expect(sheet.getByRole("button", { name: "Cerrar" })).toBeFocused();
+  // Spec 040 FR-A01: the sheet opens with its title focused, not its ✕.
+  await expect(sheet.getByRole("heading", { name: `Reservar en ${soda}` })).toBeFocused();
   await expect(sheet.getByText(/^Hasta el .+, mientras tu código vale$/)).toBeVisible();
   await expectNoViolationsAtBothSizes(guest, "booking sheet");
   await guest.keyboard.press("Escape");
