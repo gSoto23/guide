@@ -58,7 +58,7 @@ export const PURCHASE_ROW_COLUMNS = sql`
   p.location_purged_at IS NOT NULL AS purged, b.latitude IS NOT NULL AS business_pinned,
   CASE WHEN p.latitude IS NOT NULL AND b.latitude IS NOT NULL
     THEN geo_distance_m(p.latitude, p.longitude, b.latitude, b.longitude) END AS distance_m,
-  p.accuracy_m, ${ODD_TIME} AS odd_time,
+  p.accuracy_m, p.invoice_photo_id IS NOT NULL AS has_photo, ${ODD_TIME} AS odd_time,
   ${CODE_WARNED} AS code_warned, r.status AS review_status, r.question AS review_question,
   r.reviewed_by AS review_by, r.reviewed_at AS review_at`;
 
@@ -86,6 +86,7 @@ export type PurchaseRowRecord = {
   business_pinned: boolean;
   distance_m: number | null;
   accuracy_m: number | null;
+  has_photo: boolean;
   odd_time: boolean;
   code_warned: boolean;
   review_status: "correct" | "clarification" | null;

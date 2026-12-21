@@ -41,7 +41,7 @@ import type { StaffCaller } from "./businesses.service.js";
 
 type DetailRecord = PurchaseRowRecord & {
   validated_at: Date | string;
-  photo_status: string;
+  photo_status: string | null;
   photo_key: string | null;
   guidesk_commission_bp: number;
   host_commission_bp: number;
@@ -273,7 +273,7 @@ export class PurchasesAuditService {
              p.guidesk_commission_bp, p.host_commission_bp
         ${FROM_PURCHASES}
         JOIN code_validation v ON v.id = p.validation_id
-        JOIN invoice_photo f ON f.id = p.invoice_photo_id
+        LEFT JOIN invoice_photo f ON f.id = p.invoice_photo_id
        WHERE p.id = ${purchaseId}
     `);
     if (!rows[0]) throw new ApiProblem(404, "not_found");
@@ -304,6 +304,7 @@ export class PurchasesAuditService {
         distanceM: row.distance_m === null ? null : Number(row.distance_m),
         accuracyM: row.accuracy_m === null ? null : Number(row.accuracy_m),
       }),
+      hasPhoto: row.has_photo,
       oddTime: row.odd_time,
       codeWarned: row.code_warned,
       state: row.cancelled_at ? "cancelled" : row.corrected_at ? "corrected" : "registered",

@@ -3151,7 +3151,8 @@
       "flags": {
         "late": "Arrived late",
         "oddTime": "Odd time",
-        "codeWarned": "Code with a warning"
+        "codeWarned": "Code with a warning",
+        "noPhoto": "No photo"
       },
       "invoices": {
         "title": "Invoices to review",
@@ -3167,6 +3168,7 @@
         "commission": "Commission {amount}",
         "photoAlt": "Photo of {name}'s invoice",
         "photoMissing": "The photo isn't available.",
+        "noPhoto": "No photo: it was registered without an invoice.",
         "zoom": "See the photo full size",
         "zoomTitle": "{name}'s invoice",
         "close": "Close",
@@ -3762,7 +3764,7 @@
       "total": "Total amount, before the discount",
       "totalHelp": "In colones, no decimals.",
       "guestPays": "With your {percent}, the guest pays {amount}",
-      "photo": "Invoice photo",
+      "photo": "Invoice photo (optional)",
       "takePhoto": "Take the photo",
       "retake": "Take another",
       "photoTaken": "Photo taken · {time}",
@@ -3792,7 +3794,6 @@
       "queueFull": "There are {count} purchases waiting: connect to send them.",
       "totalRequired": "Enter the amount.",
       "totalRange": "Between ₡1 and ₡5,000,000, no decimals.",
-      "photoRequired": "Take the photo of the invoice.",
       "alreadyRegistered": "It was already registered from another phone.",
       "expired": "More than 24 hours have passed since the validation: validate again.",
       "failed": "It couldn't be registered. Try again.",

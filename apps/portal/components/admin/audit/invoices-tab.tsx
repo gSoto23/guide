@@ -33,6 +33,8 @@ export function PurchaseFlags({
       {row.late ? <span className="badge badge-waiting">{t("flags.late")}</span> : null}
       {row.oddTime ? <span className="badge badge-waiting">{t("flags.oddTime")}</span> : null}
       {row.codeWarned ? <span className="badge badge-waiting">{t("flags.codeWarned")}</span> : null}
+      {/* Spec 039 FR-032: a fact, not an alert, so it keeps the plain badge. */}
+      {row.hasPhoto ? null : <span className="badge">{t("flags.noPhoto")}</span>}
       {row.review !== "pending" || withPending ? (
         <span className="badge">{t(`review.${row.review}`)}</span>
       ) : null}

@@ -164,7 +164,8 @@ const totalCrc = z.number().int().min(1).max(5_000_000);
 export const providerPurchaseSchema = z.object({
   validationId: z.uuid(),
   sendId: z.uuid(),
-  photoId: z.uuid(),
+  /** Spec 039 FR-030: optional; the location stays required. */
+  photoId: z.uuid().optional(),
   totalCrc,
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),

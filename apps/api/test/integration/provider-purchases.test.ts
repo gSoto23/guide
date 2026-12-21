@@ -514,6 +514,51 @@ describe("POST …/purchases (FR-015 to FR-019, FR-029, AC-SEC-005, AC-SEC-006)"
 });
 
 describe("corrections and cancellations (FR-020, AC-SEC-007)", () => {
+  it("registers without a photo, keeps the location required, and takes one later (spec 039)", async () => {
+    const caja = await access(picanteria, "cashier", "caja-sin-foto");
+    const code = await newCode();
+    const validationId = await validated(caja, code);
+    const { photoId: _photoId, ...noPhoto } = purchaseBody(validationId, "");
+    const { latitude: _latitude, ...noLocation } = noPhoto;
+    const refused = await call(caja, "POST", "/purchases", noLocation);
+    expect(refused.statusCode, refused.body).toBe(422);
+    expect(refused.json<{ code: string }>().code).toBe("validation_failed");
+
+    const created = await call(caja, "POST", "/purchases", noPhoto);
+    expect(created.statusCode, created.body).toBe(201);
+    const view = created.json<ProviderPurchaseView>();
+    expect(view).toMatchObject({ totalCrc: 18_000, points: 18, hasInvoice: false });
+    expect(await pointsOf(code)).toEqual([18]);
+    const stored = async () =>
+      (
+        await db.query<{ photo: string | null }>(
+          `SELECT invoice_photo_id AS photo FROM purchase WHERE id = $1`,
+          [view.purchaseId],
+        )
+      ).rows[0]!.photo;
+    expect(await stored()).toBeNull();
+
+    // Staff see it in every list, with «Sin foto» and no photo link (FR-032).
+    const staff = (await staffAccount(ctx, db, { passkey: true })).cookie;
+    const detail = await adminCall(ctx, staff, "GET", `/purchases/${view.purchaseId}`);
+    expect(detail.statusCode, detail.body).toBe(200);
+    expect(detail.json<{ hasPhoto: boolean; photo: unknown }>()).toMatchObject({
+      hasPhoto: false,
+      photo: null,
+    });
+
+    // A photo of another validation is still refused; this validation's own is taken (FR-031).
+    const foreign = await photo(caja, await validated(caja));
+    const wrong = await call(caja, "PATCH", `/purchases/${view.purchaseId}`, { photoId: foreign });
+    expect(wrong.statusCode, wrong.body).toBe(422);
+    const own = await photo(caja, validationId);
+    const added = await call(caja, "PATCH", `/purchases/${view.purchaseId}`, { photoId: own });
+    expect(added.statusCode, added.body).toBe(200);
+    expect(await stored()).toBe(own);
+    const after = await adminCall(ctx, staff, "GET", `/purchases/${view.purchaseId}`);
+    expect(after.json<{ hasPhoto: boolean }>().hasPhoto).toBe(true);
+  });
+
   it("lets the registering access and a Dueño correct and cancel for 30 minutes", async () => {
     const caja = await access(picanteria, "cashier", "caja-corrige");
     const otraCaja = await access(picanteria, "cashier", "caja-mira");

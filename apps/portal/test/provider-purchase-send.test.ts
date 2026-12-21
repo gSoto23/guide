@@ -57,6 +57,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("a purchase without a photo (spec 039 FR-030)", () => {
+  it("is sent alone, with no upload and no photo id", async () => {
+    const fetch = serve(
+      async () => new Response(null, { status: 204 }),
+      async () => json({ purchaseId: "x" }, 201),
+    );
+    await sendPurchase({ ...draft, photo: null });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const [url, init] = fetch.mock.calls[0]!;
+    expect(String(url)).toMatch(/\/purchases$/);
+    expect(JSON.parse(String(init?.body))).not.toHaveProperty("photoId");
+  });
+});
+
 describe("a purchase send that fails (FR-024)", () => {
   it("is kept as offline only when nothing answers", async () => {
     serve(

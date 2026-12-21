@@ -217,6 +217,8 @@ export interface AuditPurchaseRow {
   receivedAt: string;
   late: boolean;
   location: AuditLocationVerdict;
+  /** Spec 039 FR-032: the business gave a receipt photo; «Sin foto» otherwise (not an alert). */
+  hasPhoto: boolean;
   oddTime: boolean;
   codeWarned: boolean;
   state: "registered" | "corrected" | "cancelled";
@@ -224,7 +226,10 @@ export interface AuditPurchaseRow {
 }
 
 export interface AuditPurchaseDetail extends AuditPurchaseRow {
-  /** A signed link that lasts minutes; null while the photo is not ready or was purged. */
+  /**
+   * A signed link that lasts minutes; null while the photo is not ready, was purged, or was never
+   * given (`hasPhoto` false).
+   */
   photo: { url: string } | null;
   validatedAt: string;
   /** The business has an active owner to write to (FR-023). */

@@ -13,8 +13,8 @@ export interface PurchaseDraft {
   /** Made once per purchase, so a repeated send answers the stored purchase (FR-028). */
   sendId: string;
   totalCrc: number;
-  /** Already downscaled (`prepareInvoicePhoto`). */
-  photo: Blob;
+  /** Already downscaled (`prepareInvoicePhoto`); null without one (spec 039 FR-030). */
+  photo: Blob | null;
   latitude: number;
   longitude: number;
   accuracyM: number;
@@ -50,15 +50,20 @@ async function uploadInvoice(
   return created.photoId;
 }
 
-/** Uploads the photo, then registers the purchase; `ApiError` carries the contract's refusals. */
+/**
+ * Uploads the photo, if there is one, then registers the purchase; `ApiError` carries the
+ * contract's refusals.
+ */
 export async function sendPurchase(draft: PurchaseDraft): Promise<ProviderPurchaseView> {
-  const photoId = await uploadInvoice(draft.businessId, draft.validationId, draft.photo);
+  const photoId = draft.photo
+    ? await uploadInvoice(draft.businessId, draft.validationId, draft.photo)
+    : null;
   return apiFetch<ProviderPurchaseView>(businessPath(draft.businessId, "/purchases"), {
     method: "POST",
     body: {
       validationId: draft.validationId,
       sendId: draft.sendId,
-      photoId,
+      ...(photoId ? { photoId } : {}),
       totalCrc: draft.totalCrc,
       latitude: draft.latitude,
       longitude: draft.longitude,

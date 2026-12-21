@@ -191,9 +191,10 @@ export const purchase = pgTable(
         (): SQL =>
           sql`((${purchase.totalCrc}::bigint * ${purchase.hostCommissionBp} + 5000) / 10000)::integer`,
       ),
-    invoicePhotoId: uuid("invoice_photo_id")
-      .notNull()
-      .references(() => invoicePhoto.id, { onDelete: "restrict" }),
+    // Spec 039 FR-030: the receipt photo is optional; a given one is checked by purchase_guard.
+    invoicePhotoId: uuid("invoice_photo_id").references(() => invoicePhoto.id, {
+      onDelete: "restrict",
+    }),
     latitude: doublePrecision("latitude"),
     longitude: doublePrecision("longitude"),
     accuracyM: integer("accuracy_m"),

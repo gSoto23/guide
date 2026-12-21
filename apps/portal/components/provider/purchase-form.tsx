@@ -26,8 +26,9 @@ export function refusalMessage(code: string, t: ReturnType<typeof useTranslation
 
 /**
  * «Registrar compra» (spec 029 P3, FR-015 to FR-018, FR-023): the total before the discount, the
- * invoice photo and the phone's location, then one purchase for this validation. The send id is
- * made once, so tapping again after a lost answer gets the same purchase back (FR-028). Only
+ * invoice photo when there is one (spec 039 FR-030) and the phone's location, then one purchase for
+ * this validation. The send id is made once, so tapping again after a lost answer gets the same
+ * purchase back (FR-028). Only
  * without an answer, or when the session ended, is the purchase kept on the phone and sent from
  * there (US4, FR-024); a server error says so and leaves the form as it was.
  */
@@ -97,11 +98,11 @@ export function PurchaseForm({ view }: { view: ProviderValidationView }) {
         : totalCrc === null
           ? { total: t("totalRange") }
           : {}),
-      ...(photo ? {} : { photo: t("photoRequired") }),
     };
     setErrors(next);
     setMessage(null);
-    if (totalCrc === null || !photo) return;
+    // Spec 039 FR-030: the photo is optional; the location stays required (`locate`).
+    if (totalCrc === null) return;
     setBusy(true);
     const reading = await locate();
     if (!reading.ok) {
@@ -114,7 +115,7 @@ export function PurchaseForm({ view }: { view: ProviderValidationView }) {
       validationId: view.validationId,
       sendId: sendId.current,
       totalCrc,
-      photo: photo.blob,
+      photo: photo?.blob ?? null,
       latitude: reading.latitude,
       longitude: reading.longitude,
       accuracyM: reading.accuracyM,

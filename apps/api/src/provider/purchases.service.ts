@@ -100,7 +100,10 @@ export class ProviderPurchasesService {
     if (!isRegistrable(validation.createdAt, clamp.deviceTime)) {
       throw new ApiProblem(409, "validation_expired");
     }
-    const photo = await this.photos.usable(caller, body.photoId, body.validationId);
+    // Spec 039 FR-030: the photo is optional; one that is given must be usable.
+    const photo = body.photoId
+      ? await this.photos.usable(caller, body.photoId, body.validationId)
+      : null;
     const [offer] = await this.tx
       .select()
       .from(businessOffer)
@@ -120,7 +123,7 @@ export class ProviderPurchasesService {
         guideskCommissionBp: offer!.guideskCommissionBp,
         hostCommissionBp: offer!.hostCommissionBp,
         totalCrc: body.totalCrc,
-        invoicePhotoId: photo.id,
+        invoicePhotoId: photo?.id ?? null,
         latitude: body.latitude,
         longitude: body.longitude,
         accuracyM: Math.round(body.accuracyM),
@@ -137,8 +140,8 @@ export class ProviderPurchasesService {
       return this.replay(winner, body.sendId, caller);
     }
     // A device time before the validation or ahead of the server: the ledger trigger warns staff.
-    this.photos.process(photo);
-    return { created: true, view: purchaseView(row, photo.status, caller) };
+    if (photo) this.photos.process(photo);
+    return { created: true, view: purchaseView(row, photo?.status ?? null, caller) };
   }
 
   /** `PATCH …/purchases/:id`: the total, the photo or both, within 30 minutes (FR-020). */
@@ -321,7 +324,8 @@ export class ProviderPurchasesService {
     return row;
   }
 
-  private async photoStatus(photoId: string) {
+  private async photoStatus(photoId: string | null) {
+    if (photoId === null) return null;
     const [row] = await this.tx
       .select({ status: invoicePhoto.status })
       .from(invoicePhoto)

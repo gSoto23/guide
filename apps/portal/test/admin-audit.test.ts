@@ -58,6 +58,7 @@ const row: AuditPurchaseRow = {
   late: false,
   location: { kind: "at_business" },
   oddTime: false,
+  hasPhoto: true,
   codeWarned: false,
   state: "registered",
   review: "pending",
@@ -80,6 +81,8 @@ describe("audit helpers", () => {
     expect(isFlagged({ ...row, late: true })).toBe(true);
     expect(isFlagged({ ...row, oddTime: true })).toBe(true);
     expect(isFlagged({ ...row, codeWarned: true })).toBe(true);
+    // Spec 039 FR-032: a purchase without a receipt photo is not an alert.
+    expect(isFlagged({ ...row, hasPhoto: false })).toBe(false);
     expect(isFlagged({ ...row, location: { kind: "no_business_pin" } })).toBe(false);
   });
 

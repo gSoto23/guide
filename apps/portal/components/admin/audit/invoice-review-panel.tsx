@@ -163,7 +163,7 @@ export function InvoiceReviewPanel({
           </button>
         </div>
       ) : (
-        <p className="muted">{t("panel.photoMissing")}</p>
+        <p className="muted">{t(detail.hasPhoto ? "panel.photoMissing" : "panel.noPhoto")}</p>
       )}
       <ul className="invoice-checks">
         <li>

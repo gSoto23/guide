@@ -3151,7 +3151,8 @@
       "flags": {
         "late": "Llegó tarde",
         "oddTime": "Hora rara",
-        "codeWarned": "Código con aviso"
+        "codeWarned": "Código con aviso",
+        "noPhoto": "Sin foto"
       },
       "invoices": {
         "title": "Facturas por revisar",
@@ -3167,6 +3168,7 @@
         "commission": "Comisión {amount}",
         "photoAlt": "Foto de la factura de {name}",
         "photoMissing": "La foto no está disponible.",
+        "noPhoto": "Sin foto: se registró sin factura.",
         "zoom": "Ver la foto en grande",
         "zoomTitle": "Factura de {name}",
         "close": "Cerrar",
@@ -3762,7 +3764,7 @@
       "total": "Monto total, antes del descuento",
       "totalHelp": "En colones, sin decimales.",
       "guestPays": "Con tu {percent}, el huésped paga {amount}",
-      "photo": "Foto de la factura",
+      "photo": "Foto de la factura (opcional)",
       "takePhoto": "Tomar la foto",
       "retake": "Tomar otra",
       "photoTaken": "Foto tomada · {time}",
@@ -3792,7 +3794,6 @@
       "queueFull": "Hay {count} compras por enviar: conéctate para enviarlas.",
       "totalRequired": "Escribe el monto.",
       "totalRange": "Entre ₡1 y ₡5 000 000, sin decimales.",
-      "photoRequired": "Toma la foto de la factura.",
       "alreadyRegistered": "Ya se registró desde otro teléfono.",
       "expired": "Pasaron más de 24 horas desde la validación: valida de nuevo.",
       "failed": "No se pudo registrar. Inténtalo de nuevo.",
