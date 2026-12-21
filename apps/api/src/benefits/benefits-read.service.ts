@@ -310,11 +310,7 @@ export class BenefitsReadService {
       addressLines: printed ? printed.printed.split("\n") : [],
       pin,
       map,
-      links: {
-        instagram: row.instagram_url,
-        tiktok: row.tiktok_url,
-        directions: map?.googleUrl ?? null,
-      },
+      links: { instagram: row.instagram_url, tiktok: row.tiktok_url },
       souvenirs: row.category === "souvenirs" ? await this.souvenirsOf(row.id) : null,
       propertyLinkCode: await this.propertyLinkCode(place, now),
       // The query already leaves out businesses that are `out` (spec 030 FR-001).

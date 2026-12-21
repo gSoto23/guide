@@ -355,7 +355,7 @@ export function fixtureBenefitsBusiness(
     addressLines: ["Calle Ficticia 45", "Sámara, Nicoya, Guanacaste"],
     pin: null,
     map: mapLinks(null, "Calle Ficticia 45; Sámara, Nicoya, Guanacaste", business.name),
-    links: { instagram: null, tiktok: null, directions: null },
+    links: { instagram: null, tiktok: null },
     souvenirs:
       business.category === "souvenirs"
         ? [

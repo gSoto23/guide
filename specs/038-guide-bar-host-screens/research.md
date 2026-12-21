@@ -19,7 +19,7 @@
 
 - **Decision**: `GuestBenefitsBusiness.map` has the same shape as the house's links, built by
   `mapLinks(pin, address, name)` in `packages/domain/src/maps`. `links.directions` stays one release
-  more, for the guide's earlier version during a deploy. The business page draws `MapLinks`; «Canjear puntos» links to `#business-address`.
+  more, for the guide's earlier version during a deploy (removed by spec 040). The business page draws `MapLinks`; «Canjear puntos» links to `#business-address`.
 - **Nothing about the guest**: the function receives only the business's pin, address and name.
 - **ADR-0011** limits the three marks to the house's map, so it gets an amendment: the founder asked
   for them here on 2026-12-16, with the same files, rules and recorded risk.

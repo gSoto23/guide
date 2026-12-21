@@ -121,11 +121,6 @@ export interface GuestBenefitsBusiness extends Omit<BenefitsBusinessCard, "photo
   links: {
     instagram: string | null;
     tiktok: string | null;
-    /**
-     * The Google Maps link the guide used before `map`. The API and the guide deploy apart, so it
-     * stays for one release (spec 038 research R2); nothing new reads it.
-     */
-    directions: string | null;
   };
   /** Souvenir shops only: their active souvenirs. */
   souvenirs: { id: string; name: string; points: number; photo: GuestPhoto | null }[] | null;

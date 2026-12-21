@@ -347,12 +347,8 @@ describe("one business (G5, FR-014 to FR-016)", () => {
     expect(body.pin).toEqual({ latitude: 8.981, longitude: -79.521 });
     // Spec 038 FR-001, FR-002: the three map apps, with the business's pin and name only.
     expect(body.map).toEqual(mapLinks({ latitude: 8.981, longitude: -79.521 }, null, body.name));
-    expect(body.links).toEqual({
-      instagram: "https://instagram.com/prueba",
-      tiktok: null,
-      // Kept one release for the guide deployed before `map`.
-      directions: body.map!.googleUrl,
-    });
+    // Spec 040 FR-B01: the map links are in `map` only.
+    expect(body.links).toEqual({ instagram: "https://instagram.com/prueba", tiktok: null });
     expect(body.souvenirs).toBeNull();
     expect(body.propertyLinkCode).toEqual({ state: "none" });
   });
